@@ -222,6 +222,9 @@ public:
     std::uint32_t triggerCount(int layer) const { return layer >= 0 && layer < kLayerCount ? triggerCounts_[static_cast<size_t>(layer)] : 0; }
     void triggerColumn(int column);
     void clearLayer(int layer);
+    int playLooseClip(int layer, int clip);
+    void stopLooseClip(int layer, int column);
+    static constexpr int kLooseGuest = -7;
     void fadeCrossfaderTo(float target);
     void cancelCrossfade() { crossfadeActive_ = false; }
     bool crossfading() const { return crossfadeActive_; }

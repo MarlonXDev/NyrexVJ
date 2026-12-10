@@ -25,10 +25,28 @@ void EditHistory::capture(const Composition& comp, State& state) {
     state.shape = comp.layerCount * 100 + comp.columnCount;
     const size_t active = static_cast<size_t>(std::clamp(comp.activeDeck, 0, kDeckCount - 1));
     state.decks[active] = captureDeck(comp);
+    const auto tidySlots = [](std::array<EffectSlot, kEffectSlots>& slots) {
+        for (EffectSlot& slot : slots) {
+            if (slot.loose) {
+                slot = EffectSlot{};
+            }
+        }
+    };
     for (DeckData& deck : state.decks) {
         for (Layer& layer : deck.layers) {
             layer.activeColumn = -1;
+            for (size_t c = 0; c < layer.cells.size(); ++c) {
+                if (layer.guestOf[c] != 0) {
+                    layer.cells[c] = -1;
+                    layer.guestOf[c] = 0;
+                }
+            }
+            tidySlots(layer.fx);
         }
+        for (LayerGroup& group : deck.groups) {
+            tidySlots(group.fx);
+        }
+        tidySlots(deck.master.fx);
     }
 }
 

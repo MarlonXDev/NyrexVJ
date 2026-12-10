@@ -1515,6 +1515,102 @@ void testSoundLanesReadAhead() {
     CHECK(near(host.values["sound/master/fx/delay/mix"], (runner.position() + nvj::kMaxLaneLead) / 10.0, 3e-3));
 }
 
+void testTracks() {
+    using namespace nvj;
+    ShowTimeline tl;
+    CHECK(addTrack(tl, TrackKind::Clip, "Intro", 3) == 0);
+    CHECK(addTrack(tl, TrackKind::Effect, "", 0) == 1);
+    CHECK(addTrack(tl, TrackKind::Column, "", 99) == 2);
+    CHECK(tl.tracks[0].target == 3 && tl.tracks[1].target == 0 && tl.tracks[2].target == 8);
+    for (size_t i = tl.tracks.size(); i < kMaxTimelineTracks; ++i) {
+        addTrack(tl, TrackKind::Clip, "", 1);
+    }
+    CHECK(addTrack(tl, TrackKind::Clip, "", 1) < 0);
+    while (tl.tracks.size() > 3) {
+        removeTrack(tl, tl.tracks.size() - 1);
+    }
+
+    TimelineBlock countdown;
+    countdown.start = 0.0;
+    countdown.length = 10.0;
+    countdown.source = "Countdown";
+    CHECK(placeBlock(tl, 0, countdown) == 0);
+    TimelineBlock second;
+    second.start = 5.0;
+    second.length = 4.0;
+    second.source = "Plasma";
+    CHECK(placeBlock(tl, 0, second) == 1);
+    CHECK(tl.tracks[0].blocks[1].start == 10.0);
+    CHECK(tl.tracks[0].blocks[0].id != tl.tracks[0].blocks[1].id);
+    CHECK(blockAt(tl.tracks[0], 9.99) == 0 && blockAt(tl.tracks[0], 10.0) == 1 && blockAt(tl.tracks[0], 14.0) < 0);
+
+    double low = 0.0;
+    double high = 0.0;
+    blockRoom(tl.tracks[0], 1, low, high);
+    CHECK(low == 10.0 && high == kMaxTimelineSeconds);
+    blockRoom(tl.tracks[0], 0, low, high);
+    CHECK(low == 0.0 && high == 10.0);
+    CHECK(moveBlock(tl, 0, 1, 8.0, 4.0) == 1 && tl.tracks[0].blocks[1].start == 10.0);
+    CHECK(moveBlock(tl, 0, 1, 20.0, 2.0) == 1 && tl.tracks[0].blocks[1].start == 20.0 && tl.tracks[0].blocks[1].length == 2.0);
+
+    const int cut = splitBlock(tl, 0, 0, 4.0);
+    CHECK(cut == 1 && tl.tracks[0].blocks.size() == 3);
+    CHECK(tl.tracks[0].blocks[0].length == 4.0 && tl.tracks[0].blocks[1].start == 4.0 && tl.tracks[0].blocks[1].length == 6.0);
+    CHECK(tl.tracks[0].blocks[1].source == "Countdown");
+    CHECK(splitBlock(tl, 0, 0, 0.01) < 0);
+    CHECK(removeBlock(tl, 0, 1) && tl.tracks[0].blocks.size() == 2);
+
+    TimelineBlock fade;
+    fade.start = 2.0;
+    fade.length = 4.0;
+    fade.fadeIn = 1.0;
+    fade.fadeOut = 2.0;
+    fade.source = "Glow";
+    fade.color = {2.0f, -1.0f, 0.5f};
+    CHECK(placeBlock(tl, 1, fade) == 0);
+    const TimelineBlock& placed = tl.tracks[1].blocks[0];
+    CHECK(placed.color[0] == 1.0f && placed.color[1] == 0.0f);
+    CHECK(std::fabs(blockFade(placed, 2.5) - 0.5f) < 1.0e-5f);
+    CHECK(blockFade(placed, 3.5) == 1.0f);
+    CHECK(std::fabs(blockFade(placed, 5.0) - 0.5f) < 1.0e-5f);
+    CHECK(timelineLength(tl) == 22.0);
+
+    TimelineBlock column;
+    column.start = 1.0;
+    column.length = 1.0;
+    column.source = "3";
+    placeBlock(tl, 2, column);
+    tl.tracks[2].muted = true;
+    tl.tracks[0].locked = true;
+
+    ShowTimeline back;
+    CHECK(timelineFromJson(timelineToJson(tl), back));
+    CHECK(back.tracks.size() == 3);
+    bool same = back.tracks.size() == tl.tracks.size();
+    for (size_t t = 0; same && t < tl.tracks.size(); ++t) {
+        const TimelineTrack& a = tl.tracks[t];
+        const TimelineTrack& b = back.tracks[t];
+        same = a.name == b.name && a.kind == b.kind && a.target == b.target && a.muted == b.muted && a.locked == b.locked && a.blocks.size() == b.blocks.size();
+        for (size_t i = 0; same && i < a.blocks.size(); ++i) {
+            same = a.blocks[i].start == b.blocks[i].start && a.blocks[i].length == b.blocks[i].length && a.blocks[i].source == b.blocks[i].source && a.blocks[i].fadeIn == b.blocks[i].fadeIn && a.blocks[i].color == b.blocks[i].color;
+        }
+    }
+    CHECK(same);
+
+    ShowTimeline plain;
+    CHECK(timelineToJson(plain).find("tracks") == std::string::npos);
+    ShowTimeline hostile;
+    CHECK(timelineFromJson(R"({"version":1,"lanes":[],"tracks":[{"kind":"laser"},{"kind":"clip","target":-5,"blocks":[{"start":-1,"length":2,"source":"a"},{"start":1,"length":1e9,"source":"b"},{"start":2,"length":1,"source":3},{"start":3,"length":1,"source":"ok","color":[1,1]}]}]})", hostile));
+    CHECK(hostile.tracks.size() == 1 && hostile.tracks[0].target == 1 && hostile.tracks[0].blocks.size() == 1 && hostile.tracks[0].blocks[0].source == "ok");
+
+    TimelineDoc a;
+    a.timeline = tl;
+    TimelineDoc b = a;
+    CHECK(sameDoc(a, b));
+    b.timeline.tracks[1].blocks[0].label = "changed";
+    CHECK(!sameDoc(a, b));
+}
+
 int main() {
     const std::filesystem::path dataDir = std::filesystem::temp_directory_path() / "nvj_timeline_test_data";
     std::error_code ec;
@@ -1527,6 +1623,7 @@ int main() {
 #endif
     testEvaluate();
     testEdits();
+    testTracks();
     testJson();
     testJsonHostile();
     testOldFilesAndUnchangedCues();

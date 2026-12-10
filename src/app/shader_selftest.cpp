@@ -8,6 +8,7 @@
 #include "core/color_lut.hpp"
 #include "core/render_policy.hpp"
 #include "render/effect_library.hpp"
+#include "core/node_compile.hpp"
 #include "render/transition_library.hpp"
 
 #include <glad/gl.h>
@@ -1027,6 +1028,57 @@ void runNodeTransition(Runner& run, const std::string& name, const std::string& 
     run.step(60);
     run.expect(label + ": ends on the new deck", run.centre(), 0, 0, 255, 2);
     run.record(label + ": the transition is over", !run.engine().transitioning(), "idle");
+}
+
+void testEveryNode(Runner& run) {
+    Engine& engine = run.engine();
+    int compiled = 0;
+    std::string broken;
+    for (const NodeSpec& spec : nodeCatalogue()) {
+        const std::string category = spec.category;
+        if (spec.isOutput || spec.scope == 2 || category == "Group" || spec.outputs.empty()) {
+            continue;
+        }
+        GraphDocument graph = newGraph(std::string("node_check_") + spec.id);
+        int output = -1;
+        for (const GraphNode& node : graph.nodes) {
+            const NodeSpec* found = findNodeSpec(node.type);
+            if (found && found->isOutput) {
+                output = node.id;
+            }
+        }
+        const int node = graph.addNode(spec.id, 40.0f, 40.0f);
+        if (output < 0 || node < 0) {
+            broken += std::string(spec.id) + " (not placed) ";
+            continue;
+        }
+        graph.disconnect(output, 0);
+        std::string problem;
+        if (spec.outputs[0].type == PortType::Vec2) {
+            const int sample = graph.addNode("sample", 200.0f, 40.0f);
+            problem = sample < 0 ? std::string("no sample node") : graph.connect(node, 0, sample, 0);
+            if (problem.empty()) {
+                problem = graph.connect(sample, 0, output, 0);
+            }
+        } else {
+            problem = graph.connect(node, 0, output, 0);
+        }
+        const CompiledGraph result = compileGraph(graph);
+        if (!problem.empty() || !result.ok) {
+            broken += std::string(spec.id) + " (" + (problem.empty() ? result.firstError() : problem) + ") ";
+            continue;
+        }
+        std::array<float, kParamCount> defaults{};
+        const int effect = registerEffect(std::string("Node check ") + spec.id, result.glsl, result.usesPrevious, defaults, result.usesMacros);
+        engine.syncEffects();
+        const std::string error = engine.effectError(effect);
+        if (effect < 0 || !error.empty()) {
+            broken += std::string(spec.id) + " (" + error.substr(0, 120) + ") ";
+            continue;
+        }
+        ++compiled;
+    }
+    run.record("every node of the catalogue compiles on its own into a working shader", broken.empty() && compiled > 60, std::to_string(compiled) + " nodes compiled" + (broken.empty() ? std::string() : ", broken: " + broken));
 }
 
 void testNodeTransition(Runner& run) {
@@ -4635,6 +4687,15 @@ int runShaderSelfTest(Engine& engine, int benchFrames, const std::string& output
         logLine("Shader self test result:\n" + report.dump(2));
         return run.failed() == 0 ? 0 : 1;
     }
+    if (const char* only = std::getenv("NYREXVJ_SHADER_ONLY"); only != nullptr && std::string(only) == "nodes") {
+        testEveryNode(run);
+        report["checks"] = run.items();
+        report["failed"] = run.failed();
+        report["passed"] = run.failed() == 0;
+        run.finish();
+        logLine("Shader self test result:\n" + report.dump(2));
+        return run.failed() == 0 ? 0 : 1;
+    }
     if (const char* only = std::getenv("NYREXVJ_SHADER_ONLY"); only != nullptr && std::string(only) == "effect-completeness") {
         testEffectCompleteness(run, std::getenv("NYREXVJ_SHADER_HEAVY") != nullptr);
         report["checks"] = run.items();
@@ -4666,6 +4727,7 @@ int runShaderSelfTest(Engine& engine, int benchFrames, const std::string& output
     testCustomTransitionFeedback(run);
     testCustomTransitionPreview(run);
     testNodeTransition(run);
+    testEveryNode(run);
     testBuiltinsAfterCustom(run);
     testFeedbackLab(run);
     testGraphOptimizer(run);

@@ -224,6 +224,85 @@ std::vector<NodeSpec> buildCatalogue() {
         n.push_back(s);
     }
 
+    n.push_back(make("modulo", "Modulo", "Maths", {gin("Value", 0.0f), fin("Divisor", 1.0f)}, {gout("Result")}, {}, "{o0} = mod({i0}, max(abs({i1}), 0.00001));"));
+    n.push_back(make("sign", "Sign", "Maths", {gin("Value", 0.0f)}, {gout("Result")}, {}, "{o0} = sign({i0});"));
+    n.push_back(make("sqrt", "Square Root", "Maths", {gin("Value", 1.0f)}, {gout("Result")}, {}, "{o0} = sqrt(max({i0}, {T}(0.0)));"));
+    n.push_back(make("round", "Round", "Maths", {gin("Value", 0.0f)}, {gout("Result")}, {}, "{o0} = floor({i0} + 0.5);"));
+    n.push_back(make("ceil", "Ceiling", "Maths", {gin("Value", 0.0f)}, {gout("Result")}, {}, "{o0} = ceil({i0});"));
+    n.push_back(make("tan", "Tangent", "Maths", {gin("Value", 0.0f)}, {gout("Result")}, {}, "{o0} = clamp(tan({i0}), {T}(-1000.0), {T}(1000.0));"));
+    n.push_back(make("exp", "Exponent", "Maths", {gin("Value", 0.0f)}, {gout("Result")}, {}, "{o0} = exp(clamp({i0}, {T}(-16.0), {T}(16.0)));"));
+    n.push_back(make("log", "Logarithm", "Maths", {gin("Value", 1.0f)}, {gout("Result")}, {}, "{o0} = log(max({i0}, {T}(0.00001)));"));
+    n.push_back(make("pingpong", "Ping Pong", "Maths", {gin("Value", 0.0f)}, {gout("Result")}, {}, "{o0} = {T}(1.0) - abs({T}(1.0) - 2.0 * fract({i0} * 0.5));"));
+    n.push_back(make("atan2", "Angle", "Maths", {fin("Y", 0.0f), fin("X", 1.0f)}, {out("Turns", F)}, {}, "{o0} = atan({i0}, abs({i1}) < 0.000001 ? 0.000001 : {i1}) / 6.2831853;"));
+    n.push_back(make("compare", "Compare", "Maths", {fin("A", 0.0f), fin("B", 0.5f)}, {out("Result", F)}, {cst("Test", 0.0f, 0.0f, 2.0f, true, "A greater than B,A less than B,A about B")},
+                     "if ({c0i} == 1) {o0} = {i0} < {i1} ? 1.0 : 0.0;\nelse if ({c0i} == 2) {o0} = abs({i0} - {i1}) < 0.01 ? 1.0 : 0.0;\nelse {o0} = {i0} > {i1} ? 1.0 : 0.0;"));
+    n.push_back(make("switch", "Switch", "Maths", {gin("A", 0.0f), gin("B", 1.0f), fin("Choose B", 0.0f, 0.0f, 1.0f)}, {gout("Result")}, {}, "{o0} = {i2} >= 0.5 ? {i1} : {i0};"));
+    n.push_back(make("random", "Random", "Maths", {vin("UV", V2, kUv), fin("Seed", 0.0f, -100.0f, 100.0f)}, {out("Value", F)}, {}, "{o0} = fract(sin(dot({i0} + {i1}, vec2(12.9898, 78.233))) * 43758.5453);"));
+
+    n.push_back(make("polygon", "Polygon", "Shape", {vin("Position", V2, kCentered), fin("Sides", 5.0f, 3.0f, 12.0f), fin("Radius", 0.3f, 0.0f, 2.0f), fin("Softness", 0.02f, 0.0f, 1.0f)}, {out("Mask", F)}, {},
+                     "float a{id} = atan({i0}.x, {i0}.y) + PI;\nfloat n{id} = clamp(floor({i1} + 0.5), 3.0, 12.0);\nfloat r{id} = 6.2831853 / n{id};\nfloat d{id} = cos(floor(0.5 + a{id} / r{id}) * r{id} - a{id}) * length({i0});\n{o0} = 1.0 - smoothstep({i2} - {i3}, {i2} + {i3} + 0.00001, d{id});"));
+    n.push_back(make("star", "Star", "Shape", {vin("Position", V2, kCentered), fin("Points", 5.0f, 2.0f, 16.0f), fin("Radius", 0.3f, 0.0f, 2.0f), fin("Inner", 0.45f, 0.05f, 1.0f), fin("Softness", 0.02f, 0.0f, 1.0f)}, {out("Mask", F)}, {},
+                     "float n{id} = clamp(floor({i1} + 0.5), 2.0, 16.0);\nfloat seg{id} = PI / n{id};\nfloat a{id} = atan({i0}.x, {i0}.y) + PI;\nfloat m{id} = abs(mod(a{id}, seg{id} * 2.0) - seg{id}) / seg{id};\nfloat edge{id} = mix({i2}, {i2} * {i3}, m{id});\n{o0} = 1.0 - smoothstep(edge{id} - {i4}, edge{id} + {i4} + 0.00001, length({i0}));"));
+    n.push_back(make("ring", "Ring", "Shape", {vin("Position", V2, kCentered), fin("Radius", 0.3f, 0.0f, 2.0f), fin("Thickness", 0.03f, 0.0f, 1.0f), fin("Softness", 0.01f, 0.0f, 1.0f)}, {out("Mask", F)}, {},
+                     "float d{id} = abs(length({i0}) - {i1});\n{o0} = 1.0 - smoothstep({i2} - {i3}, {i2} + {i3} + 0.00001, d{id});"));
+    n.push_back(make("line", "Line", "Shape", {vin("Position", V2, kCentered), fin("Angle", 0.0f, -2.0f, 2.0f), fin("Width", 0.02f, 0.0f, 1.0f), fin("Softness", 0.01f, 0.0f, 1.0f)}, {out("Mask", F)}, {},
+                     "vec2 q{id} = rot({i1} * 6.2831853) * {i0};\n{o0} = 1.0 - smoothstep({i2} - {i3}, {i2} + {i3} + 0.00001, abs(q{id}.y));"));
+    n.push_back(make("checker", "Checker", "Shape", {vin("UV", V2, kUv), fin("Cells", 8.0f, 1.0f, 256.0f)}, {out("Value", F)}, {},
+                     "vec2 q{id} = floor({i0} * vec2(uAspect, 1.0) * max({i1}, 1.0));\n{o0} = mod(q{id}.x + q{id}.y, 2.0);"));
+    n.push_back(make("stripes", "Stripes", "Shape", {vin("UV", V2, kUv), fin("Frequency", 10.0f, 0.0f, 128.0f), fin("Angle", 0.0f, -2.0f, 2.0f), fin("Speed", 0.0f, -8.0f, 8.0f)}, {out("Value", F)}, {},
+                     "vec2 q{id} = rot({i2} * 6.2831853) * (({i0} - 0.5) * vec2(uAspect, 1.0));\n{o0} = 0.5 + 0.5 * sin((q{id}.x * {i1} + uTime * {i3}) * 6.2831853);"));
+
+    n.push_back(make("static", "Static", "Noise", {vin("UV", V2, kUv), fin("Speed", 1.0f, 0.0f, 4.0f)}, {out("Value", F)}, {},
+                     "{o0} = fract(sin(dot(floor({i0} * uRes) + floor(uTime * {i1} * 30.0) * 17.0, vec2(12.9898, 78.233))) * 43758.5453);"));
+    {
+        NodeSpec s = make("ridged", "Ridged Noise", "Noise", {vin("UV", V2, kUv), fin("Scale", 4.0f, 0.0f, 64.0f), fin("Speed", 0.1f, -4.0f, 4.0f)}, {out("Value", F)}, {cst("Octaves", 3.0f, 1.0f, 5.0f, true)},
+                          "{o0} = 1.0 - abs(nfxFbm({i0} * {i1} + vec2(uTime * {i2}, 0.0), {c0i}) * 2.0 - 1.0);");
+        s.helpers = "nfxFbm";
+        n.push_back(s);
+    }
+
+    n.push_back(make("posterize", "Posterize", "Colour", {vin("Colour", V3, "vec3(1.0)"), fin("Levels", 4.0f, 2.0f, 64.0f)}, {out("Colour", V3)}, {},
+                     "float l{id} = max(floor({i1}), 2.0);\n{o0} = min(floor(max({i0}, 0.0) * l{id}), l{id} - 1.0) / (l{id} - 1.0);"));
+    n.push_back(make("threshold", "Threshold", "Colour", {vin("Colour", V3, "vec3(1.0)"), fin("Level", 0.5f, 0.0f, 1.0f), fin("Softness", 0.02f, 0.0f, 1.0f)}, {out("Mask", F)}, {},
+                     "{o0} = smoothstep({i1} - {i2}, {i1} + {i2} + 0.00001, luma({i0}));"));
+    n.push_back(make("gamma", "Gamma", "Colour", {vin("Colour", V3, "vec3(1.0)"), fin("Gamma", 1.0f, 0.1f, 4.0f)}, {out("Colour", V3)}, {}, "{o0} = pow(max({i0}, 0.0), vec3(1.0 / max({i1}, 0.01)));"));
+    n.push_back(make("tint", "Tint", "Colour", {vin("Colour", V3, "vec3(1.0)"), vin("Tint", V3, "vec3(1.0, 0.6, 0.2)"), fin("Amount", 1.0f, 0.0f, 1.0f)}, {out("Colour", V3)}, {},
+                     "{o0} = mix({i0}, luma({i0}) * {i1}, {i2});"));
+    n.push_back(make("ramp", "Colour Ramp", "Colour", {fin("Position", 0.0f, 0.0f, 1.0f), vin("First", V3, "vec3(0.0, 0.0, 0.2)"), vin("Middle", V3, "vec3(0.9, 0.2, 0.5)"), vin("Last", V3, "vec3(1.0, 0.9, 0.3)"), fin("Middle at", 0.5f, 0.01f, 0.99f)}, {out("Colour", V3)}, {},
+                     "float t{id} = clamp({i0}, 0.0, 1.0);\nfloat m{id} = clamp({i4}, 0.01, 0.99);\n{o0} = t{id} < m{id} ? mix({i1}, {i2}, t{id} / m{id}) : mix({i2}, {i3}, (t{id} - m{id}) / (1.0 - m{id}));"));
+    n.push_back(make("hsv", "Hue Saturation Value", "Colour", {fin("Hue", 0.0f), fin("Saturation", 1.0f, 0.0f, 1.0f), fin("Value", 1.0f, 0.0f, 4.0f)}, {out("Colour", V3)}, {},
+                     "vec3 k{id} = clamp(abs(mod({i0} * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);\n{o0} = {i2} * mix(vec3(1.0), k{id}, clamp({i1}, 0.0, 1.0));"));
+
+    n.push_back(make("shear", "Shear", "Distort", {vin("UV", V2, kUv), fin("X", 0.0f, -4.0f, 4.0f), fin("Y", 0.0f, -4.0f, 4.0f)}, {out("UV", V2)}, {},
+                     "{o0} = {i0} + vec2(({i0}.y - 0.5) * {i1}, ({i0}.x - 0.5) * {i2});"));
+    n.push_back(make("ripple", "Ripple", "Distort", {vin("UV", V2, kUv), fin("Amount", 0.02f, -0.5f, 0.5f), fin("Frequency", 20.0f, 0.0f, 128.0f), fin("Speed", 2.0f, -16.0f, 16.0f)}, {out("UV", V2)}, {},
+                     "vec2 c{id} = ({i0} - 0.5) * vec2(uAspect, 1.0);\nfloat l{id} = length(c{id});\nvec2 dir{id} = l{id} > 0.00001 ? c{id} / l{id} : vec2(0.0);\n{o0} = {i0} + dir{id} / vec2(uAspect, 1.0) * sin(l{id} * {i2} - uTime * {i3}) * {i1};"));
+    n.push_back(make("displace", "Displace", "Distort", {vin("UV", V2, kUv), fin("Value", 0.5f, 0.0f, 1.0f), fin("Direction", 0.0f, -2.0f, 2.0f), fin("Amount", 0.05f, -1.0f, 1.0f)}, {out("UV", V2)}, {},
+                     "{o0} = {i0} + vec2(cos({i2} * 6.2831853), sin({i2} * 6.2831853)) * ({i1} - 0.5) * {i3};"));
+    n.push_back(make("scroll", "Scroll", "Distort", {vin("UV", V2, kUv), fin("Speed X", 0.1f, -4.0f, 4.0f), fin("Speed Y", 0.0f, -4.0f, 4.0f)}, {out("UV", V2)}, {},
+                     "{o0} = fract({i0} + vec2({i1}, {i2}) * uTime);"));
+    n.push_back(make("flip", "Flip", "Distort", {vin("UV", V2, kUv)}, {out("UV", V2)}, {cst("Flip left to right", 1.0f, 0.0f, 1.0f, true), cst("Flip top to bottom", 0.0f, 0.0f, 1.0f, true)},
+                     "{o0} = {i0};\nif ({c0i} != 0) {o0}.x = 1.0 - {o0}.x;\nif ({c1i} != 0) {o0}.y = 1.0 - {o0}.y;"));
+
+    {
+        NodeSpec s = make("sharpen", "Sharpen", "Filter", {vin("UV", V2, kUv), fin("Amount", 1.0f, 0.0f, 4.0f)}, {out("Colour", V4)}, {},
+                          "vec2 px{id} = 1.0 / max(uRes, vec2(1.0));\nvec4 c{id} = texture(uTex, {i0});\nvec4 b{id} = (texture(uTex, {i0} + vec2(px{id}.x, 0.0)) + texture(uTex, {i0} - vec2(px{id}.x, 0.0)) + texture(uTex, {i0} + vec2(0.0, px{id}.y)) + texture(uTex, {i0} - vec2(0.0, px{id}.y))) * 0.25;\n{o0} = vec4(max(c{id}.rgb + (c{id}.rgb - b{id}.rgb) * {i1}, 0.0), c{id}.a);");
+        s.reads = 1;
+        n.push_back(s);
+    }
+    {
+        NodeSpec s = make("chroma", "Colour Split", "Filter", {vin("UV", V2, kUv), fin("Amount", 0.005f, -0.1f, 0.1f), fin("Angle", 0.0f, -2.0f, 2.0f)}, {out("Colour", V4)}, {},
+                          "vec2 d{id} = vec2(cos({i2} * 6.2831853), sin({i2} * 6.2831853)) * {i1};\nvec4 g{id} = texture(uTex, {i0});\n{o0} = vec4(texture(uTex, clamp({i0} + d{id}, 0.0, 1.0)).r, g{id}.g, texture(uTex, clamp({i0} - d{id}, 0.0, 1.0)).b, g{id}.a);");
+        s.reads = 1;
+        n.push_back(s);
+    }
+    {
+        NodeSpec s = make("glow", "Glow", "Filter", {vin("UV", V2, kUv), fin("Radius", 0.02f, 0.0f, 0.2f), fin("Strength", 0.8f, 0.0f, 4.0f), fin("Threshold", 0.6f, 0.0f, 1.0f)}, {out("Colour", V4)}, {},
+                          "vec4 base{id} = texture(uTex, {i0});\nvec3 acc{id} = vec3(0.0);\nfor (int i = 0; i < 12; ++i) {\n    float t{id} = (float(i) + 0.5) / 12.0;\n    float a{id} = float(i) * 2.39996323;\n    vec3 s{id} = texture(uTex, clamp({i0} + vec2(cos(a{id}), sin(a{id})) * sqrt(t{id}) * {i1} * vec2(1.0 / uAspect, 1.0), 0.0, 1.0)).rgb;\n    acc{id} += max(s{id} - {i3}, 0.0);\n}\n{o0} = vec4(base{id}.rgb + acc{id} / 12.0 * {i2}, base{id}.a);");
+        s.reads = 1;
+        n.push_back(s);
+    }
+
     {
         NodeSpec s = make("transition_from", "From Picture", "Transition", {vin("UV", V2, kUv)}, {out("Colour", V4)}, {}, "{o0} = colFrom({i0});");
         s.reads = 1;

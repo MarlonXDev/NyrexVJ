@@ -617,6 +617,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_chrome.cpp
     src/app/ui_deck.cpp
     src/app/ui_monitors.cpp
+    src/app/ui_icons.cpp
     src/app/ui_animations.cpp
     src/app/ui_show_tools.cpp
     src/app/ui_layer_strip.cpp

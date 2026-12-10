@@ -216,6 +216,28 @@ void testPiano(Rig& rig, Report& report) {
     report.check(rig.active(0) == -1, "piano: the cancelled start never happens");
 }
 
+void testLooseClip(Rig& rig, Report& report) {
+    rig.reset();
+    const int clip = rig.layer(0).cells[0];
+    const int column = rig.engine.playLooseClip(1, clip);
+    const bool hidden = column >= rig.engine.comp.columnCount;
+    report.check(column >= 0 && rig.active(1) == column && rig.layer(1).guestOf[static_cast<size_t>(column)] == Engine::kLooseGuest, "timeline block: a clip plays on a layer without a cell of its own", std::to_string(column));
+    report.check(hidden, "timeline block: the clip uses a column outside the shown grid", std::to_string(column) + " of " + std::to_string(rig.engine.comp.columnCount));
+    const std::string saved = compositionToJson(rig.engine.comp);
+    Composition reloaded;
+    std::string error;
+    const bool loaded = compositionFromJson(saved, reloaded, error);
+    report.check(loaded && reloaded.layers[1].cells[static_cast<size_t>(column)] < 0, "timeline block: the clip is not saved with the show");
+    rig.step();
+    rig.step();
+    report.check(rig.active(1) == column, "timeline block: the clip keeps playing over frames");
+    rig.engine.stopLooseClip(1, column);
+    report.check(rig.active(1) == -1 && rig.layer(1).cells[static_cast<size_t>(column)] < 0 && rig.layer(1).guestOf[static_cast<size_t>(column)] == 0, "timeline block: at the end of the block the clip stops and the cell is free again");
+    rig.engine.trigger(1, 0);
+    rig.engine.stopLooseClip(1, 0);
+    report.check(rig.active(1) == 0, "timeline block: stopping never touches a normal clip of the layer");
+}
+
 void testClipTarget(Rig& rig, Report& report) {
     rig.reset();
     rig.layer(0).transport[1].mode = TriggerMode::Piano;
@@ -627,6 +649,7 @@ int runTransportSelfTest(Engine& engine, const std::string& outputPath) {
     testDecks(rig, report);
     testPersistent(rig, report);
     testPreset(rig, report);
+    testLooseClip(rig, report);
     testCost(rig, report, out);
     rig.reset();
     out["checks"] = report.items();

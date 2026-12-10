@@ -48,7 +48,8 @@ std::string readString(const json& node, const char* key) {
 nlohmann::json effectsToJson(const std::array<EffectSlot, kEffectSlots>& slots) {
     nlohmann::json list = json::array();
     const std::vector<EffectDef>& library = effectLibrary();
-    for (const EffectSlot& slot : slots) {
+    for (const EffectSlot& stored : slots) {
+        const EffectSlot slot = stored.loose ? EffectSlot{} : stored;
         nlohmann::json entry;
         if (slot.effect >= 0 && slot.effect < static_cast<int>(library.size())) {
             entry["effect"] = library[static_cast<size_t>(slot.effect)].name;

@@ -48,6 +48,21 @@ ImU32 typeColour(PortType type) {
 }
 
 ImU32 categoryColour(const char* category) {
+    struct Entry {
+        const char* name;
+        ImU32 colour;
+    };
+    static const Entry kColours[] = {
+        {"Input", IM_COL32(176, 64, 64, 255)},     {"Shape", IM_COL32(204, 112, 48, 255)},  {"Noise", IM_COL32(190, 140, 50, 255)},
+        {"Colour", IM_COL32(178, 160, 40, 255)},   {"Vector", IM_COL32(110, 80, 170, 255)}, {"Maths", IM_COL32(60, 110, 180, 255)},
+        {"Distort", IM_COL32(40, 150, 150, 255)},  {"Filter", IM_COL32(70, 150, 80, 255)},  {"Output", IM_COL32(150, 40, 60, 255)},
+        {"Group", IM_COL32(60, 140, 100, 255)},    {"Transition", IM_COL32(180, 80, 150, 255)},
+    };
+    for (const Entry& entry : kColours) {
+        if (std::strcmp(entry.name, category) == 0) {
+            return entry.colour;
+        }
+    }
     unsigned int hash = 2166136261u;
     for (const char* p = category; *p; ++p) {
         hash = (hash ^ static_cast<unsigned char>(*p)) * 16777619u;
@@ -945,6 +960,110 @@ void drawAddMenu(NodeEditorState& s) {
     ImGui::EndPopup();
 }
 
+void alignPicked(NodeEditorState& s, int how) {
+    std::vector<GraphNode*> nodes;
+    for (int id : s.picked) {
+        if (GraphNode* node = s.graph.find(id)) {
+            nodes.push_back(node);
+        }
+    }
+    if (nodes.size() < 2) {
+        return;
+    }
+    if (how == 0 || how == 1) {
+        float edge = how == 0 ? nodes[0]->x : nodes[0]->y;
+        for (const GraphNode* node : nodes) {
+            edge = std::min(edge, how == 0 ? node->x : node->y);
+        }
+        for (GraphNode* node : nodes) {
+            (how == 0 ? node->x : node->y) = edge;
+        }
+        return;
+    }
+    const bool across = how == 2;
+    std::sort(nodes.begin(), nodes.end(), [across](const GraphNode* a, const GraphNode* b) { return across ? a->x < b->x : a->y < b->y; });
+    float cursor = across ? nodes.front()->x : nodes.front()->y;
+    for (GraphNode* node : nodes) {
+        if (across) {
+            node->x = cursor;
+            cursor += kNodeWidth + 40.0f;
+        } else {
+            node->y = cursor;
+            cursor += nodeExtent(*node) + 24.0f;
+        }
+    }
+}
+
+void drawMinimap(NodeEditorState& s, const View& view, const ImVec2& cmin, const ImVec2& cmax) {
+    if (!s.minimap || s.graph.nodes.empty()) {
+        s.minimapDrag = false;
+        return;
+    }
+    float lx = s.graph.nodes[0].x;
+    float ly = s.graph.nodes[0].y;
+    float hx = lx;
+    float hy = ly;
+    for (const GraphNode& node : s.graph.nodes) {
+        lx = std::min(lx, node.x);
+        ly = std::min(ly, node.y);
+        hx = std::max(hx, node.x + kNodeWidth);
+        hy = std::max(hy, node.y + nodeExtent(node));
+    }
+    const float viewLeft = -s.pan.x / view.k;
+    const float viewTop = -s.pan.y / view.k;
+    const float viewRight = viewLeft + (cmax.x - cmin.x) / view.k;
+    const float viewBottom = viewTop + (cmax.y - cmin.y) / view.k;
+    lx = std::min(lx, viewLeft) - 40.0f;
+    ly = std::min(ly, viewTop) - 40.0f;
+    hx = std::max(hx, viewRight) + 40.0f;
+    hy = std::max(hy, viewBottom) + 40.0f;
+    const float boxW = std::min(220.0f * view.k / std::max(view.zoom, 0.01f), (cmax.x - cmin.x) * 0.3f);
+    const float boxH = boxW * 0.62f;
+    if (boxW < 60.0f) {
+        return;
+    }
+    const ImVec2 bmax(cmax.x - 10.0f, cmax.y - 10.0f);
+    const ImVec2 bmin(bmax.x - boxW, bmax.y - boxH);
+    const float scale = std::min(boxW / (hx - lx), boxH / (hy - ly));
+    const ImVec2 base(bmin.x + (boxW - (hx - lx) * scale) * 0.5f, bmin.y + (boxH - (hy - ly) * scale) * 0.5f);
+    const auto toMap = [&](float x, float y) { return ImVec2(base.x + (x - lx) * scale, base.y + (y - ly) * scale); };
+    ImDrawList* list = ImGui::GetWindowDrawList();
+    list->AddRectFilled(bmin, bmax, IM_COL32(10, 10, 12, 220), 4.0f);
+    list->AddRect(bmin, bmax, IM_COL32(255, 255, 255, 40), 4.0f);
+    for (const GraphNode& node : s.graph.nodes) {
+        const NodeSpec* spec = findNodeSpec(node.type);
+        const ImU32 colour = spec ? categoryColour(spec->category) : IM_COL32(120, 120, 120, 255);
+        list->AddRectFilled(toMap(node.x, node.y), toMap(node.x + kNodeWidth, node.y + nodeExtent(node)), withAlpha(colour, isPicked(s, node.id) ? 1.0f : 0.7f), 1.5f);
+    }
+    list->AddRect(toMap(viewLeft, viewTop), toMap(viewRight, viewBottom), IM_COL32(255, 200, 80, 220), 2.0f, 0, 1.5f);
+    const ImVec2 mouse = ImGui::GetIO().MousePos;
+    const bool over = mouse.x >= bmin.x && mouse.x <= bmax.x && mouse.y >= bmin.y && mouse.y <= bmax.y;
+    if (over && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+        s.minimapDrag = true;
+    }
+    if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        s.minimapDrag = false;
+    }
+    if (s.minimapDrag) {
+        const float gx = lx + (mouse.x - base.x) / scale;
+        const float gy = ly + (mouse.y - base.y) / scale;
+        s.pan.x = -(gx - (viewRight - viewLeft) * 0.5f) * view.k;
+        s.pan.y = -(gy - (viewBottom - viewTop) * 0.5f) * view.k;
+    }
+}
+
+bool overMinimap(const NodeEditorState& s, const ImVec2& cmax, float k, float zoom, float width) {
+    if (!s.minimap || s.graph.nodes.empty()) {
+        return false;
+    }
+    const float boxW = std::min(220.0f * k / std::max(zoom, 0.01f), width * 0.3f);
+    if (boxW < 60.0f) {
+        return false;
+    }
+    const ImVec2 mouse = ImGui::GetIO().MousePos;
+    return mouse.x >= cmax.x - 10.0f - boxW && mouse.x <= cmax.x - 10.0f && mouse.y >= cmax.y - 10.0f - boxW * 0.62f && mouse.y <= cmax.y - 10.0f;
+}
+
 void drawNodeMenu(NodeEditorState& s) {
     if (!ImGui::BeginPopup("##nodemenu")) {
         return;
@@ -975,6 +1094,22 @@ void drawNodeMenu(NodeEditorState& s) {
     }
     if (ImGui::MenuItem(tr("Delete"), editorShortcutText(shortcuts::Action::NodeDelete).c_str(), false, !spec->isOutput)) {
         removeSelected(s);
+    }
+    if (s.picked.size() >= 2) {
+        ImGui::Separator();
+        if (ImGui::MenuItem(tr("Align left"))) {
+            alignPicked(s, 0);
+        }
+        if (ImGui::MenuItem(tr("Align top"))) {
+            alignPicked(s, 1);
+        }
+        if (ImGui::MenuItem(tr("Spread out from left to right"))) {
+            alignPicked(s, 2);
+        }
+        if (ImGui::MenuItem(tr("Spread out from top to bottom"))) {
+            alignPicked(s, 3);
+        }
+        ImGui::Separator();
     }
     if (ImGui::MenuItem(tr("Disconnect inputs"))) {
         for (size_t i = 0; i < spec->inputs.size(); ++i) {
@@ -1360,8 +1495,14 @@ void handleCanvasInput(NodeEditorState& s, const View& view, bool hovered, bool 
                 for (const auto& origin : s.dragOrigins) {
                     GraphNode* node = s.graph.find(origin.first);
                     if (node) {
-                        node->x = std::clamp(origin.second.x + dx, -kCanvasLimit, kCanvasLimit);
-                        node->y = std::clamp(origin.second.y + dy, -kCanvasLimit, kCanvasLimit);
+                        float nx = origin.second.x + dx;
+                        float ny = origin.second.y + dy;
+                        if (s.snap && !ImGui::GetIO().KeyAlt) {
+                            nx = std::round(nx / kNodeSnap) * kNodeSnap;
+                            ny = std::round(ny / kNodeSnap) * kNodeSnap;
+                        }
+                        node->x = std::clamp(nx, -kCanvasLimit, kCanvasLimit);
+                        node->y = std::clamp(ny, -kCanvasLimit, kCanvasLimit);
                     }
                 }
                 for (const auto& origin : s.dragCommentOrigins) {
@@ -1504,7 +1645,8 @@ void drawCanvas(NodeEditorState& s, const ImVec2& size, bool windowFocused) {
 
     syncOrder(s);
     cleanPicks(s);
-    handleCanvasInput(s, view, hovered, windowFocused);
+    const bool onMap = s.minimapDrag || overMinimap(s, cmax, view.k, view.zoom, cmax.x - cmin.x);
+    handleCanvasInput(s, view, hovered && !onMap, windowFocused);
     view.pan = s.pan;
     view.zoom = s.zoom;
     view.k = baseScale * view.zoom;
@@ -1514,15 +1656,23 @@ void drawCanvas(NodeEditorState& s, const ImVec2& size, bool windowFocused) {
     const bool interactive = hovered && !s.panning && s.dragNode < 0 && s.valueNode < 0;
     ImDrawList* list = ImGui::GetWindowDrawList();
     list->PushClipRect(cmin, cmax, true);
-    list->AddRectFilled(cmin, cmax, IM_COL32(18, 18, 21, 255));
+    list->AddRectFilledMultiColor(cmin, cmax, IM_COL32(24, 24, 28, 255), IM_COL32(24, 24, 28, 255), IM_COL32(14, 14, 17, 255), IM_COL32(14, 14, 17, 255));
     const float grid = 32.0f * view.k;
-    const float startX = std::fmod(s.pan.x, grid);
-    const float startY = std::fmod(s.pan.y, grid);
-    for (float x = startX; x < cmax.x - cmin.x; x += grid) {
-        list->AddLine(ImVec2(cmin.x + x, cmin.y), ImVec2(cmin.x + x, cmax.y), IM_COL32(255, 255, 255, 10));
-    }
-    for (float y = startY; y < cmax.y - cmin.y; y += grid) {
-        list->AddLine(ImVec2(cmin.x, cmin.y + y), ImVec2(cmax.x, cmin.y + y), IM_COL32(255, 255, 255, 10));
+    if (grid >= 6.0f) {
+        const float originX = s.pan.x;
+        const float originY = s.pan.y;
+        const int firstX = static_cast<int>(std::floor(-originX / grid));
+        const int firstY = static_cast<int>(std::floor(-originY / grid));
+        for (int i = firstX; cmin.x + originX + static_cast<float>(i) * grid < cmax.x; ++i) {
+            const float x = cmin.x + originX + static_cast<float>(i) * grid;
+            const bool major = i % 4 == 0;
+            list->AddLine(ImVec2(x, cmin.y), ImVec2(x, cmax.y), major ? IM_COL32(255, 255, 255, 22) : IM_COL32(255, 255, 255, 9));
+        }
+        for (int i = firstY; cmin.y + originY + static_cast<float>(i) * grid < cmax.y; ++i) {
+            const float y = cmin.y + originY + static_cast<float>(i) * grid;
+            const bool major = i % 4 == 0;
+            list->AddLine(ImVec2(cmin.x, y), ImVec2(cmax.x, y), major ? IM_COL32(255, 255, 255, 22) : IM_COL32(255, 255, 255, 9));
+        }
     }
 
     drawCanvasComments(list, view.origin, view.pan, view.k, view.zoom, s.graph.comments, s.pickedComments);
@@ -1564,6 +1714,14 @@ void drawCanvas(NodeEditorState& s, const ImVec2& size, bool windowFocused) {
         const ImVec2 b(std::max(s.boxStart.x, mouse.x), std::max(s.boxStart.y, mouse.y));
         list->AddRectFilled(a, b, IM_COL32(255, 140, 30, 30));
         list->AddRect(a, b, IM_COL32(255, 140, 30, 180));
+    }
+    drawMinimap(s, view, cmin, cmax);
+    {
+        const std::string info = std::to_string(s.graph.nodes.size()) + " " + tr("nodes") + "  |  " + std::to_string(s.graph.links.size()) + " " + tr("links") + "  |  " + std::to_string(static_cast<int>(std::lround(s.zoom * 100.0f))) + " %" + (s.picked.empty() ? std::string() : "  |  " + std::to_string(s.picked.size()) + " " + tr("selected"));
+        const ImVec2 at(cmin.x + 10.0f, cmax.y - ImGui::GetFontSize() - 10.0f);
+        const ImVec2 textSize = ImGui::CalcTextSize(info.c_str());
+        list->AddRectFilled(ImVec2(at.x - 6.0f, at.y - 3.0f), ImVec2(at.x + textSize.x + 6.0f, at.y + textSize.y + 3.0f), IM_COL32(10, 10, 12, 200), 4.0f);
+        list->AddText(at, s.compiled.ok ? IM_COL32(200, 200, 205, 255) : IM_COL32(255, 120, 100, 255), info.c_str());
     }
     list->PopClipRect();
 
@@ -1781,6 +1939,12 @@ void App::drawNodeEditor() {
             s.pan = ImVec2(24.0f, 24.0f);
         }
         ImGui::SetItemTooltip("%s", tr("Place the nodes in columns from the inputs to the output"));
+        ImGui::SameLine();
+        ImGui::Checkbox(trId("Snap", "nodeSnap"), &s.snap);
+        ImGui::SetItemTooltip("%s", tr("Nodes snap to the grid while you move them. Hold Alt to move freely."));
+        ImGui::SameLine();
+        ImGui::Checkbox(trId("Overview", "nodeMinimap"), &s.minimap);
+        ImGui::SetItemTooltip("%s", tr("Shows a small map of the whole graph in the corner. Click or drag in it to move the view."));
         ImGui::SameLine();
         ImGui::BeginDisabled(s.picked.empty());
         if (ImGui::Button(tr("Group"))) {

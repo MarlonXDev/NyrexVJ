@@ -223,11 +223,260 @@ void setLoop(ShowTimeline& timeline, bool enabled, double start, double end) {
     timeline.loop.end = end;
 }
 
+
+namespace {
+
+bool overlapsOthers(const TimelineTrack& track, size_t self, double start, double end) {
+    for (size_t i = 0; i < track.blocks.size(); ++i) {
+        if (i == self) {
+            continue;
+        }
+        const TimelineBlock& other = track.blocks[i];
+        if (start < other.end() - 1.0e-9 && other.start < end - 1.0e-9) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void sortBlocks(TimelineTrack& track) {
+    std::stable_sort(track.blocks.begin(), track.blocks.end(), [](const TimelineBlock& a, const TimelineBlock& b) { return a.start < b.start; });
+}
+
+std::string clampText(std::string text) {
+    if (text.size() > kMaxBlockText) {
+        text.resize(kMaxBlockText);
+        while (!text.empty() && (static_cast<unsigned char>(text.back()) & 0xC0) == 0x80) {
+            text.pop_back();
+        }
+        if (!text.empty() && static_cast<unsigned char>(text.back()) >= 0xC0) {
+            text.pop_back();
+        }
+    }
+    return text;
+}
+
+void cleanBlock(TimelineBlock& block) {
+    block.start = std::clamp(std::isfinite(block.start) ? block.start : 0.0, 0.0, kMaxTimelineSeconds);
+    block.length = std::clamp(std::isfinite(block.length) ? block.length : 4.0, kMinBlockLength, kMaxTimelineSeconds - block.start);
+    block.fadeIn = std::clamp(std::isfinite(block.fadeIn) ? block.fadeIn : 0.0, 0.0, block.length);
+    block.fadeOut = std::clamp(std::isfinite(block.fadeOut) ? block.fadeOut : 0.0, 0.0, block.length - block.fadeIn);
+    for (float& c : block.color) {
+        c = std::clamp(std::isfinite(c) ? c : 0.5f, 0.0f, 1.0f);
+    }
+    block.source = clampText(block.source);
+    block.label = clampText(block.label);
+}
+
+int indexOfId(const TimelineTrack& track, std::uint32_t id) {
+    for (size_t i = 0; i < track.blocks.size(); ++i) {
+        if (track.blocks[i].id == id) {
+            return static_cast<int>(i);
+        }
+    }
+    return -1;
+}
+
+}
+
+const char* trackKindName(TrackKind kind) {
+    switch (kind) {
+    case TrackKind::Effect:
+        return "effect";
+    case TrackKind::Column:
+        return "column";
+    default:
+        return "clip";
+    }
+}
+
+TrackKind trackKindFromName(const std::string& name, bool& known) {
+    known = true;
+    if (name == "clip") {
+        return TrackKind::Clip;
+    }
+    if (name == "effect") {
+        return TrackKind::Effect;
+    }
+    if (name == "column") {
+        return TrackKind::Column;
+    }
+    known = false;
+    return TrackKind::Clip;
+}
+
+int addTrack(ShowTimeline& timeline, TrackKind kind, const std::string& name, int target) {
+    if (timeline.tracks.size() >= kMaxTimelineTracks) {
+        return -1;
+    }
+    TimelineTrack track;
+    track.kind = kind;
+    track.name = clampText(name);
+    track.target = std::clamp(target, kind == TrackKind::Effect ? 0 : 1, 8);
+    timeline.tracks.push_back(std::move(track));
+    return static_cast<int>(timeline.tracks.size()) - 1;
+}
+
+bool removeTrack(ShowTimeline& timeline, size_t track) {
+    if (track >= timeline.tracks.size()) {
+        return false;
+    }
+    timeline.tracks.erase(timeline.tracks.begin() + static_cast<std::ptrdiff_t>(track));
+    return true;
+}
+
+int placeBlock(ShowTimeline& timeline, size_t track, TimelineBlock block) {
+    if (track >= timeline.tracks.size() || timeline.tracks[track].blocks.size() >= kMaxTrackBlocks) {
+        return -1;
+    }
+    TimelineTrack& t = timeline.tracks[track];
+    cleanBlock(block);
+    if (block.id == 0 || indexOfId(t, block.id) >= 0) {
+        block.id = timeline.nextBlockId++;
+        if (timeline.nextBlockId == 0) {
+            timeline.nextBlockId = 1;
+        }
+    }
+    const size_t none = t.blocks.size();
+    double start = block.start;
+    for (int guard = 0; guard < static_cast<int>(kMaxTrackBlocks) + 2 && overlapsOthers(t, none, start, start + block.length); ++guard) {
+        double next = start;
+        for (const TimelineBlock& other : t.blocks) {
+            if (start < other.end() && other.start < start + block.length) {
+                next = std::max(next, other.end());
+            }
+        }
+        start = next;
+    }
+    if (start + block.length > kMaxTimelineSeconds || overlapsOthers(t, none, start, start + block.length)) {
+        return -1;
+    }
+    block.start = start;
+    const std::uint32_t id = block.id;
+    t.blocks.push_back(std::move(block));
+    sortBlocks(t);
+    return indexOfId(t, id);
+}
+
+int moveBlock(ShowTimeline& timeline, size_t track, size_t block, double start, double length) {
+    if (track >= timeline.tracks.size() || block >= timeline.tracks[track].blocks.size()) {
+        return -1;
+    }
+    TimelineTrack& t = timeline.tracks[track];
+    TimelineBlock moved = t.blocks[block];
+    moved.start = start;
+    moved.length = length;
+    cleanBlock(moved);
+    if (overlapsOthers(t, block, moved.start, moved.end())) {
+        return static_cast<int>(block);
+    }
+    const std::uint32_t id = moved.id;
+    t.blocks[block] = moved;
+    sortBlocks(t);
+    return indexOfId(t, id);
+}
+
+int splitBlock(ShowTimeline& timeline, size_t track, size_t block, double at) {
+    if (track >= timeline.tracks.size() || block >= timeline.tracks[track].blocks.size() || timeline.tracks[track].blocks.size() >= kMaxTrackBlocks) {
+        return -1;
+    }
+    TimelineTrack& t = timeline.tracks[track];
+    TimelineBlock first = t.blocks[block];
+    if (!(at - first.start >= kMinBlockLength && first.end() - at >= kMinBlockLength)) {
+        return -1;
+    }
+    TimelineBlock second = first;
+    second.id = timeline.nextBlockId++;
+    if (timeline.nextBlockId == 0) {
+        timeline.nextBlockId = 1;
+    }
+    second.start = at;
+    second.length = first.end() - at;
+    second.fadeIn = 0.0;
+    second.fadeOut = std::min(first.fadeOut, second.length);
+    first.length = at - first.start;
+    first.fadeOut = 0.0;
+    first.fadeIn = std::min(first.fadeIn, first.length);
+    t.blocks[block] = first;
+    const std::uint32_t id = second.id;
+    t.blocks.push_back(second);
+    sortBlocks(t);
+    return indexOfId(t, id);
+}
+
+bool removeBlock(ShowTimeline& timeline, size_t track, size_t block) {
+    if (track >= timeline.tracks.size() || block >= timeline.tracks[track].blocks.size()) {
+        return false;
+    }
+    TimelineTrack& t = timeline.tracks[track];
+    t.blocks.erase(t.blocks.begin() + static_cast<std::ptrdiff_t>(block));
+    return true;
+}
+
+int blockAt(const TimelineTrack& track, double seconds) {
+    for (size_t i = 0; i < track.blocks.size(); ++i) {
+        if (seconds >= track.blocks[i].start && seconds < track.blocks[i].end()) {
+            return static_cast<int>(i);
+        }
+    }
+    return -1;
+}
+
+int findBlockById(const TimelineTrack& track, std::uint32_t id) {
+    return indexOfId(track, id);
+}
+
+float blockFade(const TimelineBlock& block, double seconds) {
+    double amount = 1.0;
+    if (block.fadeIn > 1.0e-6) {
+        amount = std::min(amount, (seconds - block.start) / block.fadeIn);
+    }
+    if (block.fadeOut > 1.0e-6) {
+        amount = std::min(amount, (block.end() - seconds) / block.fadeOut);
+    }
+    return static_cast<float>(std::clamp(amount, 0.0, 1.0));
+}
+
+void blockRoom(const TimelineTrack& track, size_t block, double& low, double& high) {
+    low = 0.0;
+    high = kMaxTimelineSeconds;
+    if (block >= track.blocks.size()) {
+        return;
+    }
+    const TimelineBlock& self = track.blocks[block];
+    for (size_t i = 0; i < track.blocks.size(); ++i) {
+        if (i == block) {
+            continue;
+        }
+        const TimelineBlock& other = track.blocks[i];
+        if (other.end() <= self.start + 1.0e-9) {
+            low = std::max(low, other.end());
+        } else if (other.start >= self.end() - 1.0e-9) {
+            high = std::min(high, other.start);
+        }
+    }
+}
+
+double timelineLength(const ShowTimeline& timeline) {
+    double end = 0.0;
+    for (const Lane& lane : timeline.lanes) {
+        if (!lane.keys.empty()) {
+            end = std::max(end, lane.keys.back().seconds);
+        }
+    }
+    for (const TimelineTrack& track : timeline.tracks) {
+        for (const TimelineBlock& block : track.blocks) {
+            end = std::max(end, block.end());
+        }
+    }
+    return end;
+}
+
 bool sameDoc(const TimelineDoc& a, const TimelineDoc& b) {
     if (a.timeline.loop.enabled != b.timeline.loop.enabled || a.timeline.loop.start != b.timeline.loop.start || a.timeline.loop.end != b.timeline.loop.end) {
         return false;
     }
-    if (a.timeline.lanes.size() != b.timeline.lanes.size() || a.cues.size() != b.cues.size()) {
+    if (a.timeline.lanes.size() != b.timeline.lanes.size() || a.cues.size() != b.cues.size() || a.timeline.tracks != b.timeline.tracks) {
         return false;
     }
     for (size_t i = 0; i < a.timeline.lanes.size(); ++i) {
@@ -258,6 +507,12 @@ size_t docBytes(const TimelineDoc& doc) {
     for (const Cue& cue : doc.cues) {
         total += sizeof(Cue) + cue.target.capacity();
     }
+    for (const TimelineTrack& track : doc.timeline.tracks) {
+        total += sizeof(TimelineTrack) + track.name.capacity();
+        for (const TimelineBlock& block : track.blocks) {
+            total += sizeof(TimelineBlock) + block.source.capacity() + block.label.capacity();
+        }
+    }
     return total;
 }
 
@@ -286,6 +541,42 @@ std::string timelineToJson(const ShowTimeline& timeline) {
         lanes.push_back(item);
     }
     doc["lanes"] = lanes;
+    if (!timeline.tracks.empty()) {
+        nlohmann::json tracks = nlohmann::json::array();
+        for (const TimelineTrack& track : timeline.tracks) {
+            nlohmann::json item;
+            item["name"] = track.name;
+            item["kind"] = trackKindName(track.kind);
+            item["target"] = track.target;
+            if (track.muted) {
+                item["muted"] = true;
+            }
+            if (track.locked) {
+                item["locked"] = true;
+            }
+            nlohmann::json blocks = nlohmann::json::array();
+            for (const TimelineBlock& block : track.blocks) {
+                nlohmann::json entry;
+                entry["start"] = roundSix(block.start);
+                entry["length"] = roundSix(block.length);
+                entry["source"] = block.source;
+                if (!block.label.empty()) {
+                    entry["label"] = block.label;
+                }
+                entry["color"] = {roundSix(block.color[0]), roundSix(block.color[1]), roundSix(block.color[2])};
+                if (block.fadeIn > 0.0) {
+                    entry["fadeIn"] = roundSix(block.fadeIn);
+                }
+                if (block.fadeOut > 0.0) {
+                    entry["fadeOut"] = roundSix(block.fadeOut);
+                }
+                blocks.push_back(entry);
+            }
+            item["blocks"] = blocks;
+            tracks.push_back(item);
+        }
+        doc["tracks"] = tracks;
+    }
     return doc.dump(2);
 }
 
@@ -365,6 +656,75 @@ bool timelineFromJson(const std::string& text, ShowTimeline& timeline) {
                 std::stable_sort(lane.keys.begin(), lane.keys.end(), [](const Keyframe& a, const Keyframe& b) { return a.seconds < b.seconds; });
             }
             parsed.lanes.push_back(std::move(lane));
+        }
+    }
+    const auto tracks = doc.find("tracks");
+    if (tracks != doc.end() && tracks->is_array()) {
+        for (const nlohmann::json& item : *tracks) {
+            if (!item.is_object() || parsed.tracks.size() >= kMaxTimelineTracks) {
+                continue;
+            }
+            const auto kindIt = item.find("kind");
+            bool known = false;
+            const TrackKind kind = kindIt != item.end() && kindIt->is_string() ? trackKindFromName(kindIt->get<std::string>(), known) : TrackKind::Clip;
+            if (!known) {
+                continue;
+            }
+            const auto nameIt = item.find("name");
+            const auto targetIt = item.find("target");
+            const int target = targetIt != item.end() && targetIt->is_number_integer() ? targetIt->get<int>() : 1;
+            const int index = addTrack(parsed, kind, nameIt != item.end() && nameIt->is_string() ? nameIt->get<std::string>() : std::string(), target);
+            if (index < 0) {
+                continue;
+            }
+            TimelineTrack& track = parsed.tracks[static_cast<size_t>(index)];
+            const auto mutedIt = item.find("muted");
+            track.muted = mutedIt != item.end() && mutedIt->is_boolean() && mutedIt->get<bool>();
+            const auto lockedIt = item.find("locked");
+            track.locked = lockedIt != item.end() && lockedIt->is_boolean() && lockedIt->get<bool>();
+            const auto blocks = item.find("blocks");
+            if (blocks == item.end() || !blocks->is_array()) {
+                continue;
+            }
+            for (const nlohmann::json& entry : *blocks) {
+                if (!entry.is_object()) {
+                    continue;
+                }
+                const auto start = entry.find("start");
+                const auto length = entry.find("length");
+                const auto source = entry.find("source");
+                if (start == entry.end() || length == entry.end() || !start->is_number() || !length->is_number() || source == entry.end() || !source->is_string()) {
+                    continue;
+                }
+                TimelineBlock block;
+                block.start = start->get<double>();
+                block.length = length->get<double>();
+                if (!finiteIn(block.start, 0.0, kMaxTimelineSeconds) || !finiteIn(block.length, kMinBlockLength, kMaxTimelineSeconds)) {
+                    continue;
+                }
+                block.source = source->get<std::string>();
+                const auto label = entry.find("label");
+                if (label != entry.end() && label->is_string()) {
+                    block.label = label->get<std::string>();
+                }
+                const auto color = entry.find("color");
+                if (color != entry.end() && color->is_array() && color->size() == 3) {
+                    for (size_t c = 0; c < 3; ++c) {
+                        if ((*color)[c].is_number()) {
+                            block.color[c] = static_cast<float>((*color)[c].get<double>());
+                        }
+                    }
+                }
+                const auto fadeIn = entry.find("fadeIn");
+                if (fadeIn != entry.end() && fadeIn->is_number()) {
+                    block.fadeIn = fadeIn->get<double>();
+                }
+                const auto fadeOut = entry.find("fadeOut");
+                if (fadeOut != entry.end() && fadeOut->is_number()) {
+                    block.fadeOut = fadeOut->get<double>();
+                }
+                placeBlock(parsed, static_cast<size_t>(index), block);
+            }
         }
     }
     timeline = std::move(parsed);

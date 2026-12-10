@@ -2,14 +2,17 @@
 #include "app/shortcut_keys.hpp"
 
 #include "app/ui_common.hpp"
+#include "app/ui_icons.hpp"
 #include "app/ui_targets.hpp"
 #include "core/show_timeline.hpp"
+#include "render/effect_library.hpp"
 
 #include <algorithm>
 #include <cctype>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <string>
 #include <utility>
 #include <vector>
@@ -22,6 +25,8 @@ constexpr float kLabelWidth = 214.0f;
 constexpr float kRulerHeight = 28.0f;
 constexpr float kCueHeight = 36.0f;
 constexpr float kLaneHeight = 62.0f;
+constexpr float kTrackHeight = 42.0f;
+constexpr float kEdgeGrab = 6.0f;
 constexpr float kLanePad = 8.0f;
 constexpr float kHitRadius = 9.0f;
 constexpr float kMinPixelsPerSecond = 2.0f;
@@ -244,6 +249,100 @@ void App::updateTimeline(double dt) {
     timeline_.configure(config);
     const double soundLead = clipAudio_.running() && clipAudio_.outputOpen() ? clipAudio_.driver().heardDelaySeconds() : 0.0;
     timeline_.update(dt, timelineInputs(sync_, engine_.beatClock().time(), !engine_.paused), sync_, control_, soundLead);
+    updateTimelineBlocks();
+}
+
+namespace {
+
+std::array<EffectSlot, kEffectSlots>* fxChainOf(Composition& comp, int target) {
+    if (target == 0) {
+        return &comp.master.fx;
+    }
+    if (target >= 1 && target <= kLayerCount) {
+        return &comp.layers[static_cast<size_t>(target - 1)].fx;
+    }
+    return nullptr;
+}
+
+}
+
+void App::endTimelineBlock(size_t track) {
+    if (track >= blockRuns_.size()) {
+        return;
+    }
+    BlockRun& run = blockRuns_[track];
+    if (run.layer >= 0 && run.column >= 0) {
+        engine_.stopLooseClip(run.layer, run.column);
+    }
+    if (std::array<EffectSlot, kEffectSlots>* chain = fxChainOf(engine_.comp, run.fxTarget)) {
+        if (run.fxSlot >= 0 && run.fxSlot < kEffectSlots && (*chain)[static_cast<size_t>(run.fxSlot)].loose) {
+            (*chain)[static_cast<size_t>(run.fxSlot)] = EffectSlot{};
+        }
+    }
+    run = BlockRun{};
+}
+
+void App::updateTimelineBlocks() {
+    const ShowTimeline& tl = timeline_.timeline();
+    const TimelineRunner& runner = timeline_.runner();
+    const bool live = settings_.timelineEnabled && runner.engaged() && !netSync_.suppressesAutomation();
+    const double position = runner.position();
+    if (blockRuns_.size() < tl.tracks.size()) {
+        blockRuns_.resize(tl.tracks.size());
+    }
+    for (size_t t = tl.tracks.size(); t < blockRuns_.size(); ++t) {
+        endTimelineBlock(t);
+    }
+    blockRuns_.resize(tl.tracks.size());
+    for (size_t t = 0; t < tl.tracks.size(); ++t) {
+        const TimelineTrack& track = tl.tracks[t];
+        const int index = live && !track.muted ? blockAt(track, position) : -1;
+        const TimelineBlock* block = index >= 0 ? &track.blocks[static_cast<size_t>(index)] : nullptr;
+        BlockRun& run = blockRuns_[t];
+        if (run.block != 0 && (block == nullptr || block->id != run.block)) {
+            endTimelineBlock(t);
+        }
+        if (block == nullptr) {
+            continue;
+        }
+        if (run.block == 0) {
+            run.block = block->id;
+            if (track.kind == TrackKind::Clip) {
+                const int clip = clipIndexByName(block->source);
+                const int layer = std::clamp(track.target, 1, kLayerCount) - 1;
+                if (clip >= 0) {
+                    run.layer = layer;
+                    run.column = engine_.playLooseClip(layer, clip);
+                }
+            } else if (track.kind == TrackKind::Column) {
+                const int column = std::atoi(block->source.c_str()) - 1;
+                if (column >= 0 && column < engine_.comp.columnCount) {
+                    engine_.triggerColumn(column);
+                }
+            } else if (track.kind == TrackKind::Effect) {
+                const int effect = effectIndexByName(block->source);
+                std::array<EffectSlot, kEffectSlots>* chain = fxChainOf(engine_.comp, track.target);
+                if (effect >= 0 && chain) {
+                    for (int s = 0; s < kEffectSlots; ++s) {
+                        if ((*chain)[static_cast<size_t>(s)].effect < 0) {
+                            EffectSlot& slot = (*chain)[static_cast<size_t>(s)];
+                            setEffect(slot, effect);
+                            slot.loose = true;
+                            slot.label = block->label.empty() ? std::string("Timeline") : block->label;
+                            run.fxTarget = track.target;
+                            run.fxSlot = s;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        if (std::array<EffectSlot, kEffectSlots>* chain = fxChainOf(engine_.comp, run.fxTarget)) {
+            if (run.fxSlot >= 0 && run.fxSlot < kEffectSlots && (*chain)[static_cast<size_t>(run.fxSlot)].loose) {
+                (*chain)[static_cast<size_t>(run.fxSlot)].opacity = blockFade(*block, position);
+            }
+        }
+    }
 }
 
 void App::drawTimelineToolbar() {
@@ -318,6 +417,32 @@ void App::drawTimelineToolbar() {
     }
     ImGui::EndDisabled();
     ImGui::SetItemTooltip("%s", tr("A lane automates one control with keyframes. Triggers such as clips and columns are cues, not lanes."));
+    ImGui::SameLine();
+    ImGui::BeginDisabled(tl.tracks.size() >= kMaxTimelineTracks);
+    if (ImGui::Button(trId("Add track", "timelineAddTrack"))) {
+        ImGui::OpenPopup("##tlAddTrack");
+    }
+    ImGui::EndDisabled();
+    ImGui::SetItemTooltip("%s", tr("Tracks hold coloured blocks like in a video editor: clips that play on a layer without a cell, effects on a layer or the master, or columns of the deck."));
+    if (ImGui::BeginPopup("##tlAddTrack")) {
+        const int layer = std::clamp(selectedLayer_ + 1, 1, kLayerCount);
+        if (ImGui::MenuItem(tr("Clip track"))) {
+            timelineBeginEdit();
+            addTrack(tl, TrackKind::Clip, std::string(), layer);
+            timelineEndEdit();
+        }
+        if (ImGui::MenuItem(tr("Effect track"))) {
+            timelineBeginEdit();
+            addTrack(tl, TrackKind::Effect, std::string(), 0);
+            timelineEndEdit();
+        }
+        if (ImGui::MenuItem(tr("Column track"))) {
+            timelineBeginEdit();
+            addTrack(tl, TrackKind::Column, std::string(), 1);
+            timelineEndEdit();
+        }
+        ImGui::EndPopup();
+    }
     ImGui::SameLine();
     ImGui::BeginDisabled(sync_.cues().size() >= kMaxCues);
     if (ImGui::Button(trId("Add cue", "timelineAddCue"))) {
@@ -533,8 +658,10 @@ void App::drawTimelineCanvas() {
 
     const float laneCount = static_cast<float>(tl.lanes.size());
     const float cueTop = origin.y + kRulerHeight;
-    const float lanesTop = cueTop + kCueHeight;
-    const float totalHeight = kRulerHeight + kCueHeight + laneCount * kLaneHeight + 12.0f;
+    const float tracksTop = cueTop + kCueHeight;
+    const float trackCount = static_cast<float>(tl.tracks.size());
+    const float lanesTop = tracksTop + trackCount * kTrackHeight;
+    const float totalHeight = kRulerHeight + kCueHeight + trackCount * kTrackHeight + laneCount * kLaneHeight + 12.0f;
 
     ImDrawList* draw = ImGui::GetWindowDrawList();
     const ImU32 lineColor = ImGui::GetColorU32(ImGuiCol_Border);
@@ -655,6 +782,42 @@ void App::drawTimelineCanvas() {
         }
     }
 
+    for (size_t ti = 0; ti < tl.tracks.size(); ++ti) {
+        const TimelineTrack& track = tl.tracks[ti];
+        const float top = tracksTop + static_cast<float>(ti) * kTrackHeight;
+        draw->AddRectFilled(ImVec2(geo.x0, top), ImVec2(geo.x1, top + kTrackHeight), IM_COL32(0, 0, 0, ti % 2 == 0 ? 70 : 50));
+        draw->AddLine(ImVec2(geo.x0, top + kTrackHeight), ImVec2(geo.x1, top + kTrackHeight), lineColor);
+        for (size_t bi = 0; bi < track.blocks.size(); ++bi) {
+            const TimelineBlock& block = track.blocks[bi];
+            const float bx0 = geo.toX(block.start);
+            const float bx1 = geo.toX(block.end());
+            if (bx1 < geo.x0 - 2.0f || bx0 > geo.x1 + 2.0f) {
+                continue;
+            }
+            const bool selected = static_cast<int>(ti) == view.selectTrack && static_cast<int>(bi) == view.selectBlock;
+            const bool playing = on && position >= block.start && position < block.end() && !track.muted;
+            const ImVec4 base(block.color[0], block.color[1], block.color[2], 1.0f);
+            const float dim = track.muted ? 0.35f : 1.0f;
+            const ImVec2 b0(bx0, top + 3.0f);
+            const ImVec2 b1(std::max(bx0 + 2.0f, bx1 - 1.0f), top + kTrackHeight - 3.0f);
+            draw->AddRectFilled(b0, b1, ImGui::GetColorU32(ImVec4(base.x * 0.55f * dim, base.y * 0.55f * dim, base.z * 0.55f * dim, 1.0f)), 4.0f);
+            draw->AddRectFilled(b0, ImVec2(b1.x, b0.y + 5.0f), ImGui::GetColorU32(ImVec4(base.x * dim, base.y * dim, base.z * dim, 1.0f)), 4.0f, ImDrawFlags_RoundCornersTop);
+            const float fx0 = geo.toX(block.start + block.fadeIn);
+            const float fx1 = geo.toX(block.end() - block.fadeOut);
+            if (block.fadeIn > 0.0) {
+                draw->AddTriangleFilled(ImVec2(bx0, b1.y), ImVec2(fx0, b0.y + 6.0f), ImVec2(bx0, b0.y + 6.0f), IM_COL32(0, 0, 0, 90));
+            }
+            if (block.fadeOut > 0.0) {
+                draw->AddTriangleFilled(ImVec2(bx1, b1.y), ImVec2(fx1, b0.y + 6.0f), ImVec2(bx1, b0.y + 6.0f), IM_COL32(0, 0, 0, 90));
+            }
+            draw->AddRect(b0, b1, selected ? IM_COL32(255, 255, 255, 255) : (playing ? IM_COL32(255, 255, 255, 140) : IM_COL32(0, 0, 0, 160)), 4.0f, 0, selected ? 2.0f : 1.0f);
+            const std::string name = block.label.empty() ? (track.kind == TrackKind::Column ? std::string(tr("Column")) + " " + block.source : block.source) : block.label;
+            draw->PushClipRect(ImVec2(std::max(b0.x, geo.x0) + 4.0f, b0.y), ImVec2(std::min(b1.x, geo.x1) - 3.0f, b1.y), true);
+            draw->AddText(ImVec2(std::max(b0.x, geo.x0) + 6.0f, b0.y + 8.0f), IM_COL32(245, 245, 248, static_cast<int>(255 * dim)), name.c_str());
+            draw->PopClipRect();
+        }
+    }
+
     if (on) {
         const float px = geo.toX(position);
         if (px >= geo.x0 - 8.0f && px <= geo.x1 + 8.0f) {
@@ -663,6 +826,81 @@ void App::drawTimelineCanvas() {
         }
     }
     draw->PopClipRect();
+
+    for (size_t ti = 0; ti < tl.tracks.size(); ++ti) {
+        TimelineTrack& track = tl.tracks[ti];
+        const float top = tracksTop + static_cast<float>(ti) * kTrackHeight;
+        ImGui::PushID(static_cast<int>(ti) + 5000);
+        const float icon = 20.0f;
+        draw->AddRectFilled(ImVec2(origin.x, top), ImVec2(origin.x + kLabelWidth - 4.0f, top + kTrackHeight), IM_COL32(255, 255, 255, 8));
+        ImGui::SetCursorScreenPos(ImVec2(origin.x + 4.0f, top + (kTrackHeight - icon) * 0.5f));
+        bool visible = !track.muted;
+        if (ui::iconToggle("##eye", ui::Icon::Eye, ui::Icon::EyeClosed, visible, icon, tr("Turn this track on or off"))) {
+            timelineBeginEdit();
+            track.muted = !visible;
+            timelineEndEdit();
+        }
+        ImGui::SameLine(0.0f, 2.0f);
+        bool locked = track.locked;
+        if (ui::iconToggle("##lock", ui::Icon::Lock, ui::Icon::Unlock, locked, icon, tr("Lock this track so its blocks cannot be moved"))) {
+            timelineBeginEdit();
+            track.locked = locked;
+            timelineEndEdit();
+        }
+        ImGui::SameLine(0.0f, 6.0f);
+        const ImVec2 textAt = ImGui::GetCursorScreenPos();
+        std::string kindText = track.kind == TrackKind::Clip ? std::string(tr("Clips on layer")) + " " + std::to_string(track.target) : (track.kind == TrackKind::Effect ? (track.target == 0 ? std::string(tr("Effects on master")) : std::string(tr("Effects on layer")) + " " + std::to_string(track.target)) : std::string(tr("Columns")));
+        const std::string title = track.name.empty() ? kindText : track.name;
+        ImGui::PushClipRect(textAt, ImVec2(origin.x + kLabelWidth - 6.0f, top + kTrackHeight), true);
+        draw->AddText(ImVec2(textAt.x, top + 5.0f), textColor, title.c_str());
+        if (!track.name.empty()) {
+            draw->AddText(ImVec2(textAt.x, top + 5.0f + ImGui::GetFontSize()), dimColor, kindText.c_str());
+        }
+        ImGui::PopClipRect();
+        ImGui::SetCursorScreenPos(textAt);
+        ImGui::InvisibleButton("##trackhead", ImVec2(std::max(10.0f, origin.x + kLabelWidth - 6.0f - textAt.x), kTrackHeight - 6.0f));
+        if (ImGui::IsItemClicked(ImGuiMouseButton_Right) || ImGui::IsItemClicked(ImGuiMouseButton_Left)) {
+            view.menuTrack = static_cast<int>(ti);
+            std::snprintf(view.blockName, sizeof(view.blockName), "%s", track.name.c_str());
+            ImGui::OpenPopup("##tlTrackMenu");
+        }
+        if (ImGui::BeginPopup("##tlTrackMenu")) {
+            ImGui::SetNextItemWidth(180.0f);
+            if (ImGui::InputTextWithHint("##trackname", tr("Track name"), view.blockName, sizeof(view.blockName)) || ImGui::IsItemDeactivatedAfterEdit()) {
+                timelineBeginEdit();
+                track.name = view.blockName;
+                timelineEndEdit();
+            }
+            if (track.kind != TrackKind::Column) {
+                int target = track.target;
+                ImGui::SetNextItemWidth(180.0f);
+                if (ImGui::SliderInt(track.kind == TrackKind::Effect ? tr("Layer (0 = master)") : tr("Layer"), &target, track.kind == TrackKind::Effect ? 0 : 1, std::clamp(engine_.comp.layerCount, 1, kLayerCount))) {
+                    timelineBeginEdit();
+                    track.target = target;
+                    timelineEndEdit();
+                }
+            }
+            if (ImGui::MenuItem(tr("Add a block at the playhead"))) {
+                view.pickTrack = static_cast<int>(ti);
+                view.pickSeconds = roundMillis(on ? runner.position() : 0.0);
+                view.blockFilter[0] = '\0';
+                view.openBlockPick = true;
+            }
+            ImGui::Separator();
+            if (ImGui::MenuItem(tr("Delete track"))) {
+                timelineBeginEdit();
+                removeTrack(tl, ti);
+                timelineEndEdit();
+                view.selectTrack = -1;
+                view.selectBlock = -1;
+            }
+            ImGui::EndPopup();
+        }
+        ImGui::PopID();
+        if (ti >= tl.tracks.size()) {
+            break;
+        }
+    }
 
     for (size_t li = 0; li < tl.lanes.size(); ++li) {
         const Lane& lane = tl.lanes[li];
@@ -743,12 +981,30 @@ void App::drawTimelineCanvas() {
         int cue = -1;
         double seconds = 0.0;
         float value = 0.0f;
+        int track = -1;
+        int block = -1;
+        int edge = 0;
     };
     auto probe = [&](const ImVec2& at) {
         Hit hit;
         hit.seconds = clampSeconds(geo.toTime(at.x));
         if (at.y < cueTop) {
             hit.region = 1;
+            return hit;
+        }
+        if (at.y >= tracksTop && at.y < lanesTop) {
+            hit.region = 4;
+            hit.track = std::clamp(static_cast<int>((at.y - tracksTop) / kTrackHeight), 0, static_cast<int>(tl.tracks.size()) - 1);
+            const TimelineTrack& track = tl.tracks[static_cast<size_t>(hit.track)];
+            for (size_t b = 0; b < track.blocks.size(); ++b) {
+                const float bx0 = geo.toX(track.blocks[b].start);
+                const float bx1 = geo.toX(track.blocks[b].end());
+                if (at.x >= bx0 - 2.0f && at.x <= bx1 + 2.0f) {
+                    hit.block = static_cast<int>(b);
+                    const float grab = std::min(kEdgeGrab, (bx1 - bx0) * 0.3f);
+                    hit.edge = at.x <= bx0 + grab ? 1 : (at.x >= bx1 - grab ? 2 : 0);
+                }
+            }
             return hit;
         }
         if (at.y < lanesTop) {
@@ -839,6 +1095,26 @@ void App::drawTimelineCanvas() {
                         view.openPick = true;
                     }
                 }
+            } else if (hit.region == 4) {
+                view.selectLane = -1;
+                view.selectKey = -1;
+                view.selectCue = -1;
+                view.selectTrack = hit.track;
+                view.selectBlock = hit.block;
+                const TimelineTrack& track = tl.tracks[static_cast<size_t>(hit.track)];
+                if (hit.block >= 0 && !track.locked) {
+                    const TimelineBlock& block = track.blocks[static_cast<size_t>(hit.block)];
+                    view.drag = hit.edge == 1 ? TimelineDrag::BlockLeft : (hit.edge == 2 ? TimelineDrag::BlockRight : TimelineDrag::BlockMove);
+                    view.blockGrab = hit.seconds - block.start;
+                    view.blockStart = block.start;
+                    view.blockLength = block.length;
+                    timelineBeginEdit();
+                } else if (hit.block < 0 && doubleClick && !track.locked) {
+                    view.pickTrack = hit.track;
+                    view.pickSeconds = roundMillis(hit.seconds);
+                    view.blockFilter[0] = '\0';
+                    view.openBlockPick = true;
+                }
             } else if (hit.region == 3) {
                 view.selectLane = hit.lane;
                 view.selectCue = -1;
@@ -910,6 +1186,59 @@ void App::drawTimelineCanvas() {
         case TimelineDrag::Pan:
             view.viewStart = std::clamp(view.dragViewStart - static_cast<double>(mouse.x - view.dragMouseStart) / geo.pps, 0.0, kMaxTimelineSeconds);
             break;
+        case TimelineDrag::BlockMove:
+        case TimelineDrag::BlockLeft:
+        case TimelineDrag::BlockRight:
+            if (view.selectTrack >= 0 && view.selectTrack < static_cast<int>(tl.tracks.size()) && view.selectBlock >= 0 && view.selectBlock < static_cast<int>(tl.tracks[static_cast<size_t>(view.selectTrack)].blocks.size())) {
+                const size_t ti = static_cast<size_t>(view.selectTrack);
+                const size_t bi = static_cast<size_t>(view.selectBlock);
+                const TimelineTrack& track = tl.tracks[ti];
+                double low = 0.0;
+                double high = kMaxTimelineSeconds;
+                blockRoom(track, bi, low, high);
+                const double gridStep = rulerStep(geo.pps) / 5.0;
+                const double reach = 8.0 / geo.pps;
+                const auto snap = [&](double t) {
+                    if (io.KeyAlt) {
+                        return t;
+                    }
+                    double best = std::round(t / gridStep) * gridStep;
+                    double bestDistance = std::fabs(best - t);
+                    std::vector<double> marks{position, low, high};
+                    for (const TimelineTrack& other : tl.tracks) {
+                        for (const TimelineBlock& b : other.blocks) {
+                            marks.push_back(b.start);
+                            marks.push_back(b.end());
+                        }
+                    }
+                    for (double m : marks) {
+                        if (std::fabs(m - t) < reach && std::fabs(m - t) < bestDistance + reach * 0.5) {
+                            best = m;
+                            bestDistance = std::fabs(m - t);
+                        }
+                    }
+                    return best;
+                };
+                double start = view.blockStart;
+                double length = view.blockLength;
+                if (view.drag == TimelineDrag::BlockMove) {
+                    start = snap(now - view.blockGrab);
+                    const double snappedEnd = snap(start + length);
+                    if (std::fabs(snappedEnd - (start + length)) < std::fabs(start - (now - view.blockGrab)) && !io.KeyAlt) {
+                        start = snappedEnd - length;
+                    }
+                    start = std::clamp(start, low, std::max(low, high - length));
+                } else if (view.drag == TimelineDrag::BlockLeft) {
+                    const double end = view.blockStart + view.blockLength;
+                    start = std::clamp(snap(now), low, end - kMinBlockLength);
+                    length = end - start;
+                } else {
+                    const double end = std::clamp(snap(now), view.blockStart + kMinBlockLength, high);
+                    length = end - view.blockStart;
+                }
+                view.selectBlock = moveBlock(tl, ti, bi, roundMillis(start), roundMillis(length));
+            }
+            break;
         default:
             break;
         }
@@ -926,7 +1255,22 @@ void App::drawTimelineCanvas() {
         view.menuCue = hit.cue;
         view.menuSeconds = roundMillis(hit.seconds);
         view.menuValue = hit.value;
-        if (hit.region == 3 && hit.key >= 0) {
+        if (hit.region == 4) {
+            view.menuTrack = hit.track;
+            view.menuBlock = hit.block;
+            view.selectTrack = hit.track;
+            view.selectBlock = hit.block;
+            if (hit.block >= 0) {
+                const TimelineBlock& block = tl.tracks[static_cast<size_t>(hit.track)].blocks[static_cast<size_t>(hit.block)];
+                std::snprintf(view.blockName, sizeof(view.blockName), "%s", block.label.c_str());
+                ImGui::OpenPopup("##tlBlockMenu");
+            } else {
+                view.pickTrack = hit.track;
+                view.pickSeconds = roundMillis(hit.seconds);
+                view.blockFilter[0] = '\0';
+                view.openBlockPick = true;
+            }
+        } else if (hit.region == 3 && hit.key >= 0) {
             view.selectLane = hit.lane;
             view.selectKey = hit.key;
             view.selectCue = -1;
@@ -943,6 +1287,138 @@ void App::drawTimelineCanvas() {
         } else if (hit.region == 1) {
             ImGui::OpenPopup("##tlRulerMenu");
         }
+    }
+
+    if (ImGui::BeginPopup("##tlBlockMenu")) {
+        if (view.menuTrack >= 0 && view.menuTrack < static_cast<int>(tl.tracks.size()) && view.menuBlock >= 0 && view.menuBlock < static_cast<int>(tl.tracks[static_cast<size_t>(view.menuTrack)].blocks.size())) {
+            const size_t ti = static_cast<size_t>(view.menuTrack);
+            const size_t bi = static_cast<size_t>(view.menuBlock);
+            TimelineBlock& block = tl.tracks[ti].blocks[bi];
+            ImGui::TextDisabled("%s", block.source.c_str());
+            ImGui::SetNextItemWidth(200.0f);
+            if (ImGui::InputTextWithHint("##blockname", tr("Name on the block"), view.blockName, sizeof(view.blockName))) {
+                timelineBeginEdit();
+                block.label = view.blockName;
+                timelineEndEdit();
+            }
+            static const float kSwatches[10][3] = {{0.26f, 0.48f, 0.86f}, {0.20f, 0.68f, 0.64f}, {0.36f, 0.70f, 0.32f}, {0.86f, 0.74f, 0.22f}, {0.92f, 0.52f, 0.18f}, {0.86f, 0.28f, 0.28f}, {0.86f, 0.34f, 0.64f}, {0.56f, 0.38f, 0.86f}, {0.55f, 0.55f, 0.58f}, {0.30f, 0.30f, 0.33f}};
+            for (int c = 0; c < 10; ++c) {
+                ImGui::PushID(c);
+                if (c > 0) {
+                    ImGui::SameLine(0.0f, 3.0f);
+                }
+                if (ImGui::ColorButton("##swatch", ImVec4(kSwatches[c][0], kSwatches[c][1], kSwatches[c][2], 1.0f), ImGuiColorEditFlags_NoTooltip, ImVec2(18.0f, 18.0f))) {
+                    timelineBeginEdit();
+                    block.color = {kSwatches[c][0], kSwatches[c][1], kSwatches[c][2]};
+                    timelineEndEdit();
+                }
+                ImGui::PopID();
+            }
+            float colour[3] = {block.color[0], block.color[1], block.color[2]};
+            if (ImGui::ColorEdit3(tr("Colour"), colour, ImGuiColorEditFlags_NoInputs)) {
+                timelineBeginEdit();
+                block.color = {colour[0], colour[1], colour[2]};
+                timelineEndEdit();
+            }
+            if (tl.tracks[ti].kind == TrackKind::Effect) {
+                float fadeIn = static_cast<float>(block.fadeIn);
+                float fadeOut = static_cast<float>(block.fadeOut);
+                ImGui::SetNextItemWidth(160.0f);
+                if (ImGui::DragFloat(tr("Fade in"), &fadeIn, 0.02f, 0.0f, static_cast<float>(block.length), "%.2f s")) {
+                    timelineBeginEdit();
+                    block.fadeIn = std::clamp(static_cast<double>(fadeIn), 0.0, block.length - block.fadeOut);
+                    timelineEndEdit();
+                }
+                ImGui::SetNextItemWidth(160.0f);
+                if (ImGui::DragFloat(tr("Fade out"), &fadeOut, 0.02f, 0.0f, static_cast<float>(block.length), "%.2f s")) {
+                    timelineBeginEdit();
+                    block.fadeOut = std::clamp(static_cast<double>(fadeOut), 0.0, block.length - block.fadeIn);
+                    timelineEndEdit();
+                }
+            }
+            ImGui::Separator();
+            const double cut = on ? runner.position() : view.menuSeconds;
+            if (ImGui::MenuItem(tr("Split at the playhead"), nullptr, false, on && cut > block.start && cut < block.end())) {
+                timelineBeginEdit();
+                view.selectBlock = splitBlock(tl, ti, bi, roundMillis(cut));
+                timelineEndEdit();
+            }
+            if (ImGui::MenuItem(tr("Duplicate after it"))) {
+                TimelineBlock copy = block;
+                copy.id = 0;
+                copy.start = block.end();
+                timelineBeginEdit();
+                view.selectBlock = placeBlock(tl, ti, copy);
+                timelineEndEdit();
+            }
+            if (ImGui::MenuItem(tr("Delete block"))) {
+                timelineBeginEdit();
+                removeBlock(tl, ti, bi);
+                timelineEndEdit();
+                view.selectBlock = -1;
+            }
+        }
+        ImGui::EndPopup();
+    }
+    if (view.openBlockPick) {
+        ImGui::OpenPopup("##tlBlockPick");
+        view.openBlockPick = false;
+    }
+    if (ImGui::BeginPopup("##tlBlockPick")) {
+        if (view.pickTrack >= 0 && view.pickTrack < static_cast<int>(tl.tracks.size())) {
+            const size_t ti = static_cast<size_t>(view.pickTrack);
+            const TrackKind kind = tl.tracks[ti].kind;
+            std::vector<std::string> names;
+            if (kind == TrackKind::Clip) {
+                for (const ClipDef& clip : clipLibrary()) {
+                    if (!clip.missing) {
+                        names.push_back(clip.name);
+                    }
+                }
+            } else if (kind == TrackKind::Effect) {
+                for (const EffectDef& effect : effectLibrary()) {
+                    names.push_back(effect.name);
+                }
+            } else {
+                for (int c = 1; c <= std::clamp(engine_.comp.columnCount, 1, kColumnCount); ++c) {
+                    names.push_back(std::to_string(c));
+                }
+            }
+            ImGui::TextDisabled("%s %s", tr("Add at"), clockText(view.pickSeconds).c_str());
+            if (kind != TrackKind::Column) {
+                if (ImGui::IsWindowAppearing()) {
+                    ImGui::SetKeyboardFocusHere();
+                }
+                ImGui::SetNextItemWidth(240.0f);
+                ImGui::InputTextWithHint("##blockfilter", tr("Search"), view.blockFilter, sizeof(view.blockFilter));
+            }
+            const std::string filter = lowerText(view.blockFilter);
+            ImGui::BeginChild("##blockpicklist", ImVec2(260.0f, 240.0f));
+            for (const std::string& name : names) {
+                if (!filter.empty() && lowerText(name).find(filter) == std::string::npos) {
+                    continue;
+                }
+                const std::string label = kind == TrackKind::Column ? std::string(tr("Column")) + " " + name : name;
+                if (ImGui::Selectable(label.c_str())) {
+                    TimelineBlock block;
+                    block.start = view.pickSeconds;
+                    block.length = std::max(kMinBlockLength, rulerStep(geo.pps) * (kind == TrackKind::Column ? 1.0 : 2.0));
+                    block.source = name;
+                    if (kind == TrackKind::Effect) {
+                        block.color = {0.56f, 0.38f, 0.86f};
+                    } else if (kind == TrackKind::Column) {
+                        block.color = {0.20f, 0.68f, 0.64f};
+                    }
+                    timelineBeginEdit();
+                    view.selectTrack = static_cast<int>(ti);
+                    view.selectBlock = placeBlock(tl, ti, block);
+                    timelineEndEdit();
+                    ImGui::CloseCurrentPopup();
+                }
+            }
+            ImGui::EndChild();
+        }
+        ImGui::EndPopup();
     }
 
     if (ImGui::BeginPopup("##tlKeyMenu")) {
@@ -1091,6 +1567,11 @@ void App::drawTimeline() {
                 removeKey(tl, static_cast<size_t>(view.selectLane), static_cast<size_t>(view.selectKey));
                 timelineEndEdit();
                 view.selectKey = -1;
+            } else if (view.selectTrack >= 0 && view.selectTrack < static_cast<int>(tl.tracks.size()) && view.selectBlock >= 0 && !tl.tracks[static_cast<size_t>(view.selectTrack)].locked) {
+                timelineBeginEdit();
+                removeBlock(tl, static_cast<size_t>(view.selectTrack), static_cast<size_t>(view.selectBlock));
+                timelineEndEdit();
+                view.selectBlock = -1;
             } else if (view.selectCue >= 0 && view.selectCue < static_cast<int>(sync_.cues().size())) {
                 timelineBeginEdit();
                 sync_.cues().erase(sync_.cues().begin() + view.selectCue);

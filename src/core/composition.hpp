@@ -259,6 +259,7 @@ struct EffectSlot {
     std::array<ParamAnimation, kParamCount> animations{};
     std::string label;
     std::uint8_t color = 0;
+    bool loose = false;
     bool operator==(const EffectSlot&) const = default;
 };
 

@@ -450,6 +450,8 @@ private:
     void updateSync(double dt);
     void updatePluginSync(SyncConfig& config, double now);
     void updateTimeline(double dt);
+    void updateTimelineBlocks();
+    void endTimelineBlock(size_t track);
     void updateEvents(double dt);
     void updateDjShow(double dt);
     void drawDjShowWindow();
@@ -854,6 +856,14 @@ private:
     int pixelRingCount_ = 48;
     int pixelTestChoice_ = 0;
     TimelineView timelineView_;
+    struct BlockRun {
+        std::uint32_t block = 0;
+        int layer = -1;
+        int column = -1;
+        int fxTarget = -2;
+        int fxSlot = -1;
+    };
+    std::vector<BlockRun> blockRuns_;
     bool timelineOpen_ = false;
     bool timelineFocus_ = false;
     bool timelineHasFocus_ = false;

@@ -4784,6 +4784,56 @@ void Engine::trigger(int layer, int column) {
     armAutopilot(layer, automatic);
 }
 
+int Engine::playLooseClip(int layer, int clip) {
+    if (layer < 0 || layer >= kLayerCount || clip < 0 || clip >= static_cast<int>(clips_.size())) {
+        return -1;
+    }
+    Layer& l = comp.layers[static_cast<size_t>(layer)];
+    if (l.locked) {
+        return -1;
+    }
+    const int shown = std::clamp(comp.columnCount, 1, kColumnCount);
+    int column = -1;
+    for (int c = kColumnCount - 1; c >= shown; --c) {
+        if (l.cells[static_cast<size_t>(c)] < 0 || l.guestOf[static_cast<size_t>(c)] == kLooseGuest) {
+            column = c;
+            break;
+        }
+    }
+    if (column < 0) {
+        column = guestColumn(l.cells.data(), shown, -1);
+    }
+    if (column < 0) {
+        return -1;
+    }
+    const size_t ci = static_cast<size_t>(column);
+    l.setCell(ci, clip);
+    l.playback[ci] = ClipPlayback{};
+    l.transport[ci] = ClipTransport{};
+    l.clipTransform[ci] = Transform{};
+    l.guestOf[ci] = kLooseGuest;
+    guestPlaced_[static_cast<size_t>(layer)][ci] = clock_;
+    guestStarted_[static_cast<size_t>(layer)][ci] = false;
+    trigger(layer, column);
+    return l.activeColumn == column ? column : -1;
+}
+
+void Engine::stopLooseClip(int layer, int column) {
+    if (layer < 0 || layer >= kLayerCount || column < 0 || column >= kColumnCount) {
+        return;
+    }
+    Layer& l = comp.layers[static_cast<size_t>(layer)];
+    const size_t ci = static_cast<size_t>(column);
+    if (l.guestOf[ci] != kLooseGuest) {
+        return;
+    }
+    if (l.activeColumn == column) {
+        clearLayer(layer);
+    }
+    l.setCell(ci, -1);
+    guestStarted_[static_cast<size_t>(layer)][ci] = false;
+}
+
 void Engine::rememberAway(int layer) {
     if (layer < 0 || layer >= kLayerCount) {
         return;

@@ -1,3 +1,4 @@
+#include "app/ui_icons.hpp"
 #include "app/app.hpp"
 #include "app/color_tools.hpp"
 #include "app/creator.hpp"
@@ -2197,64 +2198,33 @@ void App::drawCreator() {
     }
 
     const auto drawOutliner = [&]() {
-        ImGui::BeginChild("creatorList", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
-        if (ImGui::Selectable(tr("Scene, camera and sky"), cs.selectKind == CreatorSelect::Scene)) {
-            cs.selectKind = CreatorSelect::Scene;
-        }
-        ui::sectionHeader(tr("Objects"));
-        const std::vector<int> listOrder = docObjectOrder(cs.doc);
-        for (const int i : listOrder) {
-            const DocObject& o = cs.doc.objects[static_cast<size_t>(i)];
-            const int depth = docObjectDepth(cs.doc, i);
-            ImGui::PushID(i);
-            if (depth > 0) {
-                ImGui::Indent(14.0f * static_cast<float>(depth));
-            }
-            const std::string label = o.name + (o.visible ? "" : std::string("  (") + tr("hidden") + ")");
-            if (ImGui::Selectable(label.c_str(), cs.selectKind == CreatorSelect::Object && cs.selectIndex == i)) {
-                cs.selectKind = CreatorSelect::Object;
-                cs.selectIndex = i;
-            }
-            if (depth > 0) {
-                ImGui::Unindent(14.0f * static_cast<float>(depth));
-            }
-            ImGui::PopID();
-        }
-        ui::sectionHeader(tr("Lights"));
-        for (int i = 0; i < static_cast<int>(cs.doc.lights.size()); ++i) {
-            ImGui::PushID(1000 + i);
-            if (ImGui::Selectable(cs.doc.lights[static_cast<size_t>(i)].name.c_str(), cs.selectKind == CreatorSelect::Light && cs.selectIndex == i)) {
-                cs.selectKind = CreatorSelect::Light;
-                cs.selectIndex = i;
-            }
-            ImGui::PopID();
-        }
-        ImGui::Spacing();
-        ImGui::Separator();
-        if (ImGui::Button(tr("Add to scene"), ImVec2(-FLT_MIN, 0.0f))) {
-            cs.openAddMenu = true;
-        }
-        ImGui::BeginDisabled(!haveSelection);
-        const float half = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
-        if (ImGui::Button(tr("Duplicate"), ImVec2(half, 0.0f)) && haveSelection) {
-            duplicateSelection();
-        }
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Delete"), ImVec2(half, 0.0f)) && haveSelection) {
-            deleteSelection();
-        }
+        const float tool = ui::px(22.0f);
+        const float gap = ui::px(2.0f);
         const std::vector<int> moveOrder = docObjectOrder(cs.doc);
         const auto shownAt = std::find(moveOrder.begin(), moveOrder.end(), cs.selectIndex);
         const int shownPos = shownAt == moveOrder.end() ? -1 : static_cast<int>(shownAt - moveOrder.begin());
-        if (ImGui::Button(tr("Move up"), ImVec2(half, 0.0f)) && cs.selectKind == CreatorSelect::Object && shownPos > 0) {
+        if (ui::iconButton("##outAdd", ui::Icon::Add, false, tool, tr("Add to scene"))) {
+            cs.openAddMenu = true;
+        }
+        ImGui::BeginDisabled(!haveSelection);
+        ImGui::SameLine(0.0f, gap);
+        if (ui::iconButton("##outDup", ui::Icon::Duplicate, false, tool, tr("Duplicate")) && haveSelection) {
+            duplicateSelection();
+        }
+        ImGui::SameLine(0.0f, gap);
+        if (ui::iconButton("##outDel", ui::Icon::Delete, false, tool, tr("Delete")) && haveSelection) {
+            deleteSelection();
+        }
+        ImGui::SameLine(0.0f, gap * 4.0f);
+        if (ui::iconButton("##outUp", ui::Icon::Up, false, tool, tr("Move up")) && cs.selectKind == CreatorSelect::Object && shownPos > 0) {
             snapshot();
             const int other = moveOrder[static_cast<size_t>(shownPos - 1)];
             std::swap(cs.doc.objects[static_cast<size_t>(cs.selectIndex)], cs.doc.objects[static_cast<size_t>(other)]);
             cs.selectIndex = other;
             markChanged(cs);
         }
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Move down"), ImVec2(half, 0.0f)) && cs.selectKind == CreatorSelect::Object && shownPos >= 0 && shownPos + 1 < static_cast<int>(moveOrder.size())) {
+        ImGui::SameLine(0.0f, gap);
+        if (ui::iconButton("##outDown", ui::Icon::Down, false, tool, tr("Move down")) && cs.selectKind == CreatorSelect::Object && shownPos >= 0 && shownPos + 1 < static_cast<int>(moveOrder.size())) {
             snapshot();
             const int other = moveOrder[static_cast<size_t>(shownPos + 1)];
             std::swap(cs.doc.objects[static_cast<size_t>(cs.selectIndex)], cs.doc.objects[static_cast<size_t>(other)]);
@@ -2262,13 +2232,71 @@ void App::drawCreator() {
             markChanged(cs);
         }
         ImGui::EndDisabled();
+        ImGui::BeginChild("creatorList", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
+        const float rowHeight = ImGui::GetFrameHeight();
+        int row = 0;
+        const auto outlinerRow = [&](const char* id, ui::Icon icon, ImU32 iconColour, const std::string& name, int depth, bool selected, bool* visible) {
+            const ImVec2 pos = ImGui::GetCursorScreenPos();
+            const float width = ImGui::GetContentRegionAvail().x;
+            ImDrawList* list = ImGui::GetWindowDrawList();
+            if (row % 2 == 1) {
+                list->AddRectFilled(pos, ImVec2(pos.x + width, pos.y + rowHeight), IM_COL32(255, 255, 255, 6));
+            }
+            ++row;
+            bool clicked = false;
+            ImGui::PushID(id);
+            const float eye = visible ? rowHeight : 0.0f;
+            if (ImGui::Selectable("##row", selected, ImGuiSelectableFlags_AllowOverlap, ImVec2(width - eye, rowHeight))) {
+                clicked = true;
+            }
+            const float indent = ui::px(6.0f) + ui::px(14.0f) * static_cast<float>(depth);
+            ui::drawIcon(list, icon, ImVec2(pos.x + indent + rowHeight * 0.4f, pos.y + rowHeight * 0.5f), rowHeight * 0.55f, iconColour);
+            const bool hidden = visible && !*visible;
+            list->AddText(ImVec2(pos.x + indent + rowHeight * 0.95f, pos.y + (rowHeight - ImGui::GetFontSize()) * 0.5f), hidden ? IM_COL32(130, 130, 136, 255) : IM_COL32(225, 225, 230, 255), name.c_str());
+            if (visible) {
+                ImGui::SameLine(width - eye + ImGui::GetStyle().WindowPadding.x * 0.0f);
+                ImGui::SetCursorScreenPos(ImVec2(pos.x + width - eye, pos.y));
+                if (ImGui::InvisibleButton("##eye", ImVec2(eye, rowHeight))) {
+                    snapshot();
+                    *visible = !*visible;
+                    markChanged(cs);
+                }
+                ImGui::SetItemTooltip("%s", tr("Show or hide in the picture"));
+                ui::drawIcon(list, *visible ? ui::Icon::Eye : ui::Icon::EyeClosed, ImVec2(pos.x + width - eye * 0.5f, pos.y + rowHeight * 0.5f), rowHeight * 0.55f, ImGui::IsItemHovered() ? IM_COL32(255, 255, 255, 255) : IM_COL32(170, 170, 176, 255));
+            }
+            ImGui::PopID();
+            return clicked;
+        };
+        if (outlinerRow("scene", ui::Icon::Scene, IM_COL32(150, 180, 220, 255), tr("Scene, camera and sky"), 0, cs.selectKind == CreatorSelect::Scene, nullptr)) {
+            cs.selectKind = CreatorSelect::Scene;
+        }
+        const std::vector<int> listOrder = docObjectOrder(cs.doc);
+        for (const int i : listOrder) {
+            DocObject& o = cs.doc.objects[static_cast<size_t>(i)];
+            const ui::Icon icon = o.kind == PrimitiveKind::Model ? ui::Icon::Model : (o.kind == PrimitiveKind::Graph ? ui::Icon::Graph : ui::Icon::Mesh);
+            const std::string id = "o" + std::to_string(i);
+            if (outlinerRow(id.c_str(), icon, IM_COL32(230, 160, 90, 255), o.name, docObjectDepth(cs.doc, i) + 1, cs.selectKind == CreatorSelect::Object && cs.selectIndex == i, &o.visible)) {
+                cs.selectKind = CreatorSelect::Object;
+                cs.selectIndex = i;
+            }
+        }
+        for (int i = 0; i < static_cast<int>(cs.doc.lights.size()); ++i) {
+            const std::string id = "l" + std::to_string(i);
+            if (outlinerRow(id.c_str(), ui::Icon::Light, IM_COL32(240, 220, 120, 255), cs.doc.lights[static_cast<size_t>(i)].name, 1, cs.selectKind == CreatorSelect::Light && cs.selectIndex == i, nullptr)) {
+                cs.selectKind = CreatorSelect::Light;
+                cs.selectIndex = i;
+            }
+        }
+        if (cs.doc.objects.empty() && cs.doc.lights.empty()) {
+            ImGui::TextDisabled("%s", tr("Empty scene. Add something with +."));
+        }
         ImGui::EndChild();
     };
     const auto drawViewport = [&](float height) {
         ImGui::BeginChild("creatorView", ImVec2(0.0f, height), ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
         const ImVec2 area = ImGui::GetContentRegionAvail();
         const ImVec2 areaPos = ImGui::GetCursorScreenPos();
-        ImGui::GetWindowDrawList()->AddRectFilled(areaPos, ImVec2(areaPos.x + area.x, areaPos.y + area.y), IM_COL32(38, 38, 42, 255));
+        ImGui::GetWindowDrawList()->AddRectFilledMultiColor(areaPos, ImVec2(areaPos.x + area.x, areaPos.y + area.y), IM_COL32(58, 58, 62, 255), IM_COL32(58, 58, 62, 255), IM_COL32(34, 34, 37, 255), IM_COL32(34, 34, 37, 255));
         const float imageW = std::max(64.0f, std::min(area.x, area.y * 16.0f / 9.0f));
         const ImVec2 imageSize(imageW, imageW * 9.0f / 16.0f);
         ImGui::SetCursorScreenPos(ImVec2(areaPos.x + std::max(0.0f, (area.x - imageSize.x) * 0.5f), areaPos.y + std::max(0.0f, (area.y - imageSize.y) * 0.5f)));
@@ -2393,51 +2421,58 @@ void App::drawCreator() {
         }
         const ImVec2 afterPreview = ImGui::GetCursorScreenPos();
         {
-            const float button = ui::px(26.0f);
-            const float gap = ui::px(3.0f);
-            ImGui::SetCursorScreenPos(ImVec2(imagePos.x + ui::px(8.0f), imagePos.y + ui::px(8.0f)));
+            const float button = ui::px(28.0f);
+            const float gap = ui::px(2.0f);
             struct ToolButton {
                 gizmo::Tool tool;
-                const char* glyph;
+                ui::Icon icon;
                 const char* tip;
                 shortcuts::Action action;
             };
             const ToolButton tools[] = {
-                {gizmo::Tool::Select, "Q", tr("Select: click an object or a light in the picture"), shortcuts::Action::CreatorToolSelect},
-                {gizmo::Tool::Move, "G", tr("Move: drag a red, green or blue arrow"), shortcuts::Action::CreatorToolMove},
-                {gizmo::Tool::Rotate, "R", tr("Rotate: drag a red, green or blue ring"), shortcuts::Action::CreatorToolRotate},
-                {gizmo::Tool::Scale, "S", tr("Scale: drag a handle, the white box in the middle scales evenly"), shortcuts::Action::CreatorToolScale},
+                {gizmo::Tool::Select, ui::Icon::Select, tr("Select: click an object or a light in the picture"), shortcuts::Action::CreatorToolSelect},
+                {gizmo::Tool::Move, ui::Icon::Move, tr("Move: drag a red, green or blue arrow"), shortcuts::Action::CreatorToolMove},
+                {gizmo::Tool::Rotate, ui::Icon::Rotate, tr("Rotate: drag a red, green or blue ring"), shortcuts::Action::CreatorToolRotate},
+                {gizmo::Tool::Scale, ui::Icon::Scale, tr("Scale: drag a handle, the white box in the middle scales evenly"), shortcuts::Action::CreatorToolScale},
             };
-            for (const ToolButton& t : tools) {
-                ImGui::PushID(t.glyph);
-                const bool on = cs.tool == t.tool;
-                ImGui::PushStyleColor(ImGuiCol_Button, on ? ui::kAccent : ImVec4(0.08f, 0.08f, 0.09f, 0.85f));
-                ImGui::PushStyleColor(ImGuiCol_Text, on ? ImVec4(0.05f, 0.05f, 0.06f, 1.0f) : ImVec4(0.9f, 0.9f, 0.92f, 1.0f));
+            const ImVec2 shelf(imagePos.x + ui::px(8.0f), imagePos.y + ui::px(8.0f));
+            ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(shelf.x - ui::px(3.0f), shelf.y - ui::px(3.0f)), ImVec2(shelf.x + button + ui::px(3.0f), shelf.y + (button + gap) * 4.0f + ui::px(1.0f)), IM_COL32(30, 30, 33, 210), ui::px(5.0f));
+            for (int i = 0; i < 4; ++i) {
+                const ToolButton& t = tools[i];
+                ImGui::SetCursorScreenPos(ImVec2(shelf.x, shelf.y + static_cast<float>(i) * (button + gap)));
                 const std::string key = shortcuts::format(shortcuts_.get(t.action));
-                const char* shortName = t.tool == gizmo::Tool::Select ? tr("Select") : (t.tool == gizmo::Tool::Move ? tr("Move") : (t.tool == gizmo::Tool::Rotate ? tr("Rotate") : tr("Scale")));
-                if (ImGui::Button(shortName, ImVec2(0.0f, button))) {
+                const std::string tip = std::string(t.tip) + (key.empty() ? "" : "\n" + key);
+                ImGui::PushID(i);
+                if (ui::iconButton("##tool", t.icon, cs.tool == t.tool, button, tip.c_str())) {
                     cs.tool = t.tool;
                 }
-                ImGui::SetItemTooltip("%s%s%s", t.tip, key.empty() ? "" : "\n", key.c_str());
-                ImGui::PopStyleColor(2);
                 ImGui::PopID();
-                ImGui::SameLine(0.0f, gap);
             }
-            ImGui::Dummy(ImVec2(ui::px(6.0f), button));
-            ImGui::SameLine(0.0f, gap);
-            ImGui::PushStyleColor(ImGuiCol_Button, cs.showGrid ? ImVec4(0.22f, 0.22f, 0.25f, 0.9f) : ImVec4(0.08f, 0.08f, 0.09f, 0.85f));
-            if (ImGui::Button(tr("Grid"), ImVec2(0.0f, button))) {
+            const float headerRight = imagePos.x + imageSize.x - ui::px(8.0f);
+            const float headerTop = imagePos.y + ui::px(8.0f);
+            const float small = ui::px(24.0f);
+            ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(headerRight - small * 3.0f - gap * 2.0f - ui::px(4.0f), headerTop - ui::px(3.0f)), ImVec2(headerRight + ui::px(3.0f), headerTop + small + ui::px(3.0f)), IM_COL32(30, 30, 33, 210), ui::px(5.0f));
+            ImGui::SetCursorScreenPos(ImVec2(headerRight - small * 3.0f - gap * 2.0f, headerTop));
+            if (ui::iconButton("##grid", ui::Icon::Grid, cs.showGrid, small, tr("Shows the floor grid with the red X and the blue Z axis"))) {
                 cs.showGrid = !cs.showGrid;
             }
-            ImGui::PopStyleColor();
-            ImGui::SetItemTooltip("%s", tr("Shows the floor grid with the red X and the blue Z axis"));
             ImGui::SameLine(0.0f, gap);
-            ImGui::PushStyleColor(ImGuiCol_Button, cs.snap ? ImVec4(0.22f, 0.22f, 0.25f, 0.9f) : ImVec4(0.08f, 0.08f, 0.09f, 0.85f));
-            if (ImGui::Button(tr("Snap"), ImVec2(0.0f, button))) {
+            if (ui::iconButton("##snap", ui::Icon::Snap, cs.snap, small, tr("Moves in steps of 0.1, turns in steps of 15 degrees and scales in steps of 0.1. Holding Ctrl while dragging does the opposite."))) {
                 cs.snap = !cs.snap;
             }
-            ImGui::PopStyleColor();
-            ImGui::SetItemTooltip("%s", tr("Moves in steps of 0.1, turns in steps of 15 degrees and scales in steps of 0.1. Holding Ctrl while dragging does the opposite."));
+            ImGui::SameLine(0.0f, gap);
+            if (ui::iconButton("##freecam", ui::Icon::Camera, !cs.freeCamera, small, cs.freeCamera ? tr("Free camera: look around. Click to look through the camera of the scene.") : tr("Looking through the camera of the scene. Click for the free camera."))) {
+                cs.freeCamera = !cs.freeCamera;
+            }
+            const std::string viewText = cs.freeCamera ? std::string(tr("User Perspective")) : std::string(tr("Scene Camera"));
+            ImGui::GetWindowDrawList()->AddText(ImVec2(shelf.x + button + ui::px(12.0f), shelf.y), IM_COL32(220, 220, 225, 230), viewText.c_str());
+            std::string selectedText = tr("Scene");
+            if (cs.selectKind == CreatorSelect::Object && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.objects.size())) {
+                selectedText = cs.doc.objects[static_cast<size_t>(cs.selectIndex)].name;
+            } else if (cs.selectKind == CreatorSelect::Light && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.lights.size())) {
+                selectedText = cs.doc.lights[static_cast<size_t>(cs.selectIndex)].name;
+            }
+            ImGui::GetWindowDrawList()->AddText(ImVec2(shelf.x + button + ui::px(12.0f), shelf.y + ImGui::GetFontSize() + ui::px(2.0f)), IM_COL32(170, 170, 176, 210), ("(" + selectedText + ")").c_str());
         }
         ImGui::SetCursorScreenPos(afterPreview);
         ImGui::Dummy(ImVec2(0.0f, 0.0f));
@@ -2450,14 +2485,23 @@ void App::drawCreator() {
     };
     const auto drawPlaybar = [&]() {
         ImGui::BeginChild("creatorPlaybar", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
-        if (ImGui::Button(cs.playing ? tr("Pause") : tr("Play"))) {
+        const float play = ui::px(24.0f);
+        if (ui::iconButton("##restart", ui::Icon::Restart, false, play, tr("Restart"))) {
+            cs.time = 0.0;
+        }
+        ImGui::SameLine(0.0f, ui::px(2.0f));
+        if (ui::iconButton("##play", cs.playing ? ui::Icon::Pause : ui::Icon::Play, cs.playing, play, cs.playing ? tr("Pause") : tr("Play"))) {
             cs.playing = !cs.playing;
         }
         ImGui::SameLine();
-        if (ImGui::Button(tr("Restart"))) {
-            cs.time = 0.0;
+        {
+            const int total = static_cast<int>(cs.time * 10.0);
+            char clock[32];
+            std::snprintf(clock, sizeof(clock), "%02d:%02d.%d", (total / 600) % 100, (total / 10) % 60, total % 10);
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted(clock);
         }
-        ImGui::SameLine();
+        ImGui::SameLine(0.0f, ui::px(16.0f));
         ImGui::Checkbox(tr("Free camera"), &cs.freeCamera);
         ImGui::SameLine();
         ImGui::Checkbox(tr("Simulate audio"), &cs.simulateAudio);

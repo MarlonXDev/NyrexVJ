@@ -11,8 +11,9 @@
 
 namespace nvj {
 
-constexpr float kNodeZoomMin = 0.4f;
-constexpr float kNodeZoomMax = 2.5f;
+constexpr float kNodeZoomMin = 0.2f;
+constexpr float kNodeZoomMax = 3.0f;
+constexpr float kNodeSnap = 16.0f;
 
 struct NodeEditorState {
     bool hasGraph = false;
@@ -108,6 +109,9 @@ struct NodeEditorState {
     char nameBuffer[64] = {};
     char pathBuffer[512] = {};
     bool hadFocus = false;
+    bool snap = true;
+    bool minimap = true;
+    bool minimapDrag = false;
 };
 
 }

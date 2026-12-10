@@ -2,7 +2,9 @@
 
 #include "core/cue_list.hpp"
 
+#include <array>
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -43,10 +45,56 @@ struct TimelineLoop {
     bool usable() const { return enabled && end - start >= kMinLoopLength; }
 };
 
+constexpr size_t kMaxTimelineTracks = 16;
+constexpr size_t kMaxTrackBlocks = 512;
+constexpr size_t kMaxBlockText = 64;
+constexpr double kMinBlockLength = 0.05;
+
+enum class TrackKind { Clip = 0, Effect = 1, Column = 2 };
+
+struct TimelineBlock {
+    std::uint32_t id = 0;
+    double start = 0.0;
+    double length = 4.0;
+    std::string source;
+    std::string label;
+    std::array<float, 3> color{0.26f, 0.48f, 0.86f};
+    double fadeIn = 0.0;
+    double fadeOut = 0.0;
+    bool operator==(const TimelineBlock&) const = default;
+    double end() const { return start + length; }
+};
+
+struct TimelineTrack {
+    std::string name;
+    TrackKind kind = TrackKind::Clip;
+    int target = 1;
+    bool muted = false;
+    bool locked = false;
+    std::vector<TimelineBlock> blocks;
+    bool operator==(const TimelineTrack&) const = default;
+};
+
 struct ShowTimeline {
     std::vector<Lane> lanes;
     TimelineLoop loop;
+    std::vector<TimelineTrack> tracks;
+    std::uint32_t nextBlockId = 1;
 };
+
+const char* trackKindName(TrackKind kind);
+TrackKind trackKindFromName(const std::string& name, bool& known);
+int addTrack(ShowTimeline& timeline, TrackKind kind, const std::string& name, int target);
+bool removeTrack(ShowTimeline& timeline, size_t track);
+int placeBlock(ShowTimeline& timeline, size_t track, TimelineBlock block);
+int moveBlock(ShowTimeline& timeline, size_t track, size_t block, double start, double length);
+int splitBlock(ShowTimeline& timeline, size_t track, size_t block, double at);
+bool removeBlock(ShowTimeline& timeline, size_t track, size_t block);
+int blockAt(const TimelineTrack& track, double seconds);
+int findBlockById(const TimelineTrack& track, std::uint32_t id);
+float blockFade(const TimelineBlock& block, double seconds);
+void blockRoom(const TimelineTrack& track, size_t block, double& low, double& high);
+double timelineLength(const ShowTimeline& timeline);
 
 struct TimelineDoc {
     ShowTimeline timeline;

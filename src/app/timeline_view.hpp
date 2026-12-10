@@ -4,7 +4,7 @@
 
 namespace nvj {
 
-enum class TimelineDrag { None, Scrub, Loop, Key, Cue, Pan };
+enum class TimelineDrag { None, Scrub, Loop, Key, Cue, Pan, BlockMove, BlockLeft, BlockRight };
 
 struct TimelineView {
     double viewStart = 0.0;
@@ -29,6 +29,18 @@ struct TimelineView {
     char filter[64] = {};
     bool showCounters = false;
     bool openPick = false;
+    int selectTrack = -1;
+    int selectBlock = -1;
+    int menuTrack = -1;
+    int menuBlock = -1;
+    double blockGrab = 0.0;
+    double blockStart = 0.0;
+    double blockLength = 0.0;
+    int pickTrack = -1;
+    bool openBlockPick = false;
+    bool openBlockRename = false;
+    char blockFilter[64] = {};
+    char blockName[68] = {};
 };
 
 }

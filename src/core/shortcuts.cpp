@@ -98,6 +98,8 @@ const ActionInfo kActions[] = {
     {Action::OpenShaderEditor, "open.shader", "Open or close the shader editor", Scope::Global},
     {Action::ToggleTimeline, "window.timeline", "Show or hide the timeline", Scope::Global},
     {Action::OpenMediaManager, "open.media", "Open or close the media manager", Scope::Global},
+    {Action::CloseOutputs, "outputs.close", "Close all output windows", Scope::Global},
+    {Action::IdentifyOutputs, "outputs.identify", "Show the number of each output", Scope::Global},
 };
 
 static_assert(sizeof(kActions) / sizeof(kActions[0]) == static_cast<size_t>(kActionCount), "every action needs an entry");
@@ -485,6 +487,16 @@ Binding defaultBinding(Action action) {
         break;
     case Action::OpenMediaManager:
         binding.key = "F6";
+        break;
+    case Action::CloseOutputs:
+        binding.key = "D";
+        binding.ctrl = true;
+        binding.shift = true;
+        break;
+    case Action::IdentifyOutputs:
+        binding.key = "I";
+        binding.ctrl = true;
+        binding.shift = true;
         break;
     case Action::CreatorToolSelect:
         binding.key = "Q";

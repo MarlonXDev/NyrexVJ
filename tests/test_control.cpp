@@ -864,6 +864,27 @@ void testUdp() {
     CHECK(host.blackoutOn);
     CHECK(host.columns.size() == 1 && host.columns[0] == 3);
 
+    UdpSocket asker;
+    std::string askError;
+    for (int candidate = 19800; candidate < 19900 && !asker.isOpen(); ++candidate) {
+        asker.open(candidate, false, askError);
+    }
+    CHECK(asker.isOpen());
+    const std::vector<unsigned char> query = encodeOscMessage(message("/nyrex/master/level", {OscArgument::fromText("?")}));
+    CHECK(asker.sendTo(0x7f000001u, static_cast<std::uint16_t>(port), query.data(), static_cast<int>(query.size())));
+    std::vector<OscMessage> answers;
+    for (int attempt = 0; attempt < 100 && answers.empty(); ++attempt) {
+        system.update(0.016);
+        unsigned char reply[512];
+        const int got = asker.receive(reply, static_cast<int>(sizeof(reply)));
+        if (got > 0) {
+            parseOscPacket(reply, static_cast<size_t>(got), answers);
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    CHECK(answers.size() == 1 && answers[0].address == "/nyrex/master/level" && answers[0].arguments.size() == 1 && near(answers[0].arguments[0].number, 0.5f));
+    CHECK(near(comp.master.level, 0.5f));
+
     ControlSystem second(comp, host);
     ControlConfig clash;
     clash.oscEnabled = true;

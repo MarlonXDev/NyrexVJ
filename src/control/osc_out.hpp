@@ -23,6 +23,7 @@ struct OscOutConfig {
     int port = 9011;
     int rate = 60;
     bool spectrum = true;
+    bool bundles = true;
     int inputPort = 0;
     std::string version;
     std::vector<OscOutParam> params;

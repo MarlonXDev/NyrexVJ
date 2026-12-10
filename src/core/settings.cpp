@@ -447,6 +447,8 @@ bool loadSettings(Settings& settings) {
     }
     result.oscOutEnabled = boolean("oscOutEnabled", false);
     result.oscOutSpectrum = boolean("oscOutSpectrum", true);
+    result.oscOutBundles = boolean("oscOutBundles", true);
+    result.outputShowFps = boolean("outputShowFps", false);
     auto oscOutHost = doc.find("oscOutHost");
     if (oscOutHost != doc.end() && oscOutHost->is_string() && !oscOutHost->get<std::string>().empty()) {
         result.oscOutHost = oscOutHost->get<std::string>().substr(0, 64);
@@ -1246,6 +1248,8 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["oscOutPort"] = settings.oscOutPort;
     doc["oscOutRate"] = settings.oscOutRate;
     doc["oscOutSpectrum"] = settings.oscOutSpectrum;
+    doc["oscOutBundles"] = settings.oscOutBundles;
+    doc["outputShowFps"] = settings.outputShowFps;
     nlohmann::json params = nlohmann::json::array();
     for (const OscOutParam& param : settings.oscOutParams) {
         params.push_back({{"name", param.name}, {"target", param.target}});

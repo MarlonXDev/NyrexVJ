@@ -77,6 +77,10 @@ public:
         markersOn_ = on;
         markerSelected_ = selected;
     }
+    void setOverlay(int identify, int fps) {
+        overlayIdentify_ = identify;
+        overlayFps_ = fps;
+    }
     bool depthAvailable() const { return depthBits_ > 0; }
     const OutputNdiStatus& ndiStatus() const { return ndiStatus_; }
 
@@ -125,6 +129,9 @@ private:
     };
 
     static void onKey(GLFWwindow* window, int key, int scancode, int action, int mods);
+    void drawOverlay(int frameWidth, int frameHeight);
+    int overlayIdentify_ = 0;
+    int overlayFps_ = -1;
     void leaveFullscreen();
     bool createResources();
     DisplayPath displayPath_;

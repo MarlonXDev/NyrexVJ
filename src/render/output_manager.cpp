@@ -361,6 +361,12 @@ void OutputManager::setMarkers(int index, bool on, int selected) {
     }
 }
 
+void OutputManager::setOverlay(int index, int identify, int fps) {
+    if (valid(index)) {
+        windows_[static_cast<size_t>(index)].setOverlay(identify, fps);
+    }
+}
+
 bool OutputManager::markers(int index) const {
     return valid(index) && markers_[static_cast<size_t>(index)];
 }

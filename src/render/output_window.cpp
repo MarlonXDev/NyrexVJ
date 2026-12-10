@@ -1051,6 +1051,91 @@ void OutputWindow::drawMarkers(const OutputSpec& spec, int frameWidth, int frame
     glUseProgram(0);
 }
 
+void OutputWindow::drawOverlay(int frameWidth, int frameHeight) {
+    if (!markerProgram_ || frameWidth <= 0 || frameHeight <= 0) {
+        return;
+    }
+    std::vector<float> vertices;
+    const float fw = static_cast<float>(frameWidth);
+    const float fh = static_cast<float>(frameHeight);
+    const auto rect = [&](float x0, float y0, float x1, float y1, const float* rgb) {
+        const float ax = x0 / fw * 2.0f - 1.0f;
+        const float bx = x1 / fw * 2.0f - 1.0f;
+        const float ay = 1.0f - y0 / fh * 2.0f;
+        const float by = 1.0f - y1 / fh * 2.0f;
+        const float corners[6][2] = {{ax, ay}, {bx, ay}, {ax, by}, {bx, ay}, {bx, by}, {ax, by}};
+        for (const auto& corner : corners) {
+            vertices.insert(vertices.end(), {corner[0], corner[1], rgb[0], rgb[1], rgb[2]});
+        }
+    };
+    static const unsigned char kSegments[10] = {0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f};
+    const auto digit = [&](float x, float y, float w, float h, int value, const float* rgb) {
+        const float t = std::max(2.0f, w * 0.16f);
+        const unsigned char bits = kSegments[std::clamp(value, 0, 9)];
+        const float mid = y + h * 0.5f;
+        if (bits & 0x01) rect(x, y, x + w, y + t, rgb);
+        if (bits & 0x02) rect(x + w - t, y, x + w, mid, rgb);
+        if (bits & 0x04) rect(x + w - t, mid, x + w, y + h, rgb);
+        if (bits & 0x08) rect(x, y + h - t, x + w, y + h, rgb);
+        if (bits & 0x10) rect(x, mid, x + t, y + h, rgb);
+        if (bits & 0x20) rect(x, y, x + t, mid, rgb);
+        if (bits & 0x40) rect(x, mid - t * 0.5f, x + w, mid + t * 0.5f, rgb);
+    };
+    const auto number = [&](float x, float y, float h, int value, const float* rgb, const float* back) {
+        const std::string text = std::to_string(std::max(value, 0));
+        const float w = h * 0.55f;
+        const float gap = w * 0.35f;
+        const float total = static_cast<float>(text.size()) * w + static_cast<float>(text.size() - 1) * gap;
+        rect(x - gap, y - gap, x + total + gap, y + h + gap, back);
+        for (size_t i = 0; i < text.size(); ++i) {
+            digit(x + static_cast<float>(i) * (w + gap), y, w, h, text[i] - '0', rgb);
+        }
+        return total;
+    };
+    const float white[3] = {1.0f, 1.0f, 1.0f};
+    const float black[3] = {0.0f, 0.0f, 0.0f};
+    if (overlayIdentify_ > 0) {
+        static const float kColours[4][3] = {{1.0f, 0.25f, 0.25f}, {0.2f, 0.85f, 0.35f}, {0.25f, 0.55f, 1.0f}, {1.0f, 0.8f, 0.15f}};
+        const float* colour = kColours[(overlayIdentify_ - 1) % 4];
+        const float border = std::max(6.0f, std::min(fw, fh) * 0.02f);
+        rect(0.0f, 0.0f, fw, border, colour);
+        rect(0.0f, fh - border, fw, fh, colour);
+        rect(0.0f, 0.0f, border, fh, colour);
+        rect(fw - border, 0.0f, fw, fh, colour);
+        const float h = fh * 0.45f;
+        const float w = h * 0.55f;
+        const std::string text = std::to_string(overlayIdentify_);
+        const float total = static_cast<float>(text.size()) * w + static_cast<float>(text.size() - 1) * w * 0.35f;
+        number((fw - total) * 0.5f, (fh - h) * 0.5f, h, overlayIdentify_, colour, black);
+    }
+    if (overlayFps_ >= 0) {
+        const float h = std::max(14.0f, fh * 0.035f);
+        number(h * 0.6f, h * 0.6f, h, std::min(overlayFps_, 999), white, black);
+    }
+    if (vertices.empty()) {
+        return;
+    }
+    if (!markerVao_) {
+        glGenVertexArrays(1, &markerVao_);
+        glGenBuffers(1, &markerVbo_);
+        glBindVertexArray(markerVao_);
+        glBindBuffer(GL_ARRAY_BUFFER, markerVbo_);
+        glEnableVertexAttribArray(0);
+        glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), reinterpret_cast<void*>(0));
+        glEnableVertexAttribArray(1);
+        glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), reinterpret_cast<void*>(2 * sizeof(float)));
+    }
+    glDisable(GL_BLEND);
+    glDisable(GL_DEPTH_TEST);
+    glUseProgram(markerProgram_);
+    glBindVertexArray(markerVao_);
+    glBindBuffer(GL_ARRAY_BUFFER, markerVbo_);
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(float)), vertices.data(), GL_STREAM_DRAW);
+    glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(vertices.size() / 5));
+    glBindVertexArray(0);
+    glUseProgram(0);
+}
+
 bool OutputWindow::draw(GLuint texture, int textureWidth, int textureHeight, const OutputSpec& spec, bool testPattern, int syncValue, OutputCapture* capture) {
     if (!window_) {
         return false;
@@ -1203,6 +1288,9 @@ bool OutputWindow::draw(GLuint texture, int textureWidth, int textureHeight, con
 
         if (markersOn_) {
             drawMarkers(spec, frameWidth, frameHeight);
+        }
+        if (overlayIdentify_ > 0 || overlayFps_ >= 0) {
+            drawOverlay(frameWidth, frameHeight);
         }
 
         if (capture) {

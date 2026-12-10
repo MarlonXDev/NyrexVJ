@@ -548,6 +548,10 @@ void App::drawOscOutSection() {
     if (ImGui::Checkbox(trId("Send spectrum bands", "oscOutSpectrum"), &settings_.oscOutSpectrum)) {
         persist();
     }
+    if (ImGui::Checkbox(trId("Pack the messages of a frame into one bundle", "oscOutBundles"), &settings_.oscOutBundles)) {
+        persist();
+    }
+    ImGui::SetItemTooltip("%s", tr("Off sends every message as its own packet, for receivers that do not read OSC bundles."));
     ImGui::EndDisabled();
     if (settings_.oscOutEnabled && settings_.oscOutHost != "127.0.0.1" && settings_.oscOutHost != "localhost") {
         ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "%s", tr("Data is sent to another address. Only use addresses in a network you trust."));

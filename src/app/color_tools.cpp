@@ -88,28 +88,90 @@ bool tools(ImGuiID id, float* rgb) {
         ImGui::OpenPopup("colorPalette");
     }
     if (ImGui::BeginPopup("colorPalette")) {
+        float hsv[3] = {0.0f, 0.0f, 0.0f};
+        ImGui::ColorConvertRGBtoHSV(rgb[0], rgb[1], rgb[2], hsv[0], hsv[1], hsv[2]);
+        ImGui::TextDisabled("%s", tr("Hue, saturation and brightness"));
+        bool hsvChanged = false;
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14.0f);
+        hsvChanged |= ImGui::SliderFloat(tr("Hue"), &hsv[0], 0.0f, 1.0f, "%.3f");
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14.0f);
+        hsvChanged |= ImGui::SliderFloat(tr("Saturation"), &hsv[1], 0.0f, 1.0f, "%.3f");
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14.0f);
+        hsvChanged |= ImGui::SliderFloat(tr("Brightness"), &hsv[2], 0.0f, 1.0f, "%.3f");
+        if (hsvChanged) {
+            ImGui::ColorConvertHSVtoRGB(hsv[0], hsv[1], hsv[2], rgb[0], rgb[1], rgb[2]);
+            changed = true;
+        }
+        ImGui::Separator();
         ImGui::TextDisabled("%s", tr("Your colours"));
         int removeAt = -1;
+        int updateAt = -1;
+        bool clearAll = false;
+        int sortMode = 0;
+        bool flip = false;
         if (s.palette != nullptr) {
             for (size_t i = 0; i < s.palette->size(); ++i) {
                 if (i % 8 != 0) {
                     ImGui::SameLine();
                 }
-                bool remove = false;
+                bool unusedRight = false;
                 char key[32];
                 std::snprintf(key, sizeof(key), "##own%zu", i);
-                if (swatch(key, (*s.palette)[i], rgb, remove)) {
+                if (swatch(key, (*s.palette)[i], rgb, unusedRight)) {
                     changed = true;
                 }
-                if (remove) {
-                    removeAt = static_cast<int>(i);
+                char menuId[32];
+                std::snprintf(menuId, sizeof(menuId), "##ownmenu%zu", i);
+                if (ImGui::BeginPopupContextItem(menuId)) {
+                    if (ImGui::MenuItem(tr("Use the current colour here"))) {
+                        updateAt = static_cast<int>(i);
+                    }
+                    if (ImGui::MenuItem(tr("Remove this colour"))) {
+                        removeAt = static_cast<int>(i);
+                    }
+                    ImGui::Separator();
+                    if (ImGui::MenuItem(tr("Sort by brightness"))) {
+                        sortMode = 1;
+                    }
+                    if (ImGui::MenuItem(tr("Sort by hue"))) {
+                        sortMode = 2;
+                    }
+                    if (ImGui::MenuItem(tr("Reverse the order"))) {
+                        flip = true;
+                    }
+                    if (ImGui::MenuItem(tr("Remove all colours"))) {
+                        clearAll = true;
+                    }
+                    ImGui::EndPopup();
                 }
             }
             if (s.palette->empty()) {
                 ImGui::TextDisabled("%s", tr("None yet"));
             }
+            if (updateAt >= 0) {
+                (*s.palette)[static_cast<size_t>(updateAt)] = toHex(rgb);
+            }
             if (removeAt >= 0) {
                 s.palette->erase(s.palette->begin() + removeAt);
+            }
+            if (clearAll) {
+                s.palette->clear();
+            }
+            if (sortMode != 0) {
+                std::stable_sort(s.palette->begin(), s.palette->end(), [sortMode](const std::string& a, const std::string& b) {
+                    float ca[3] = {0.0f, 0.0f, 0.0f};
+                    float cb[3] = {0.0f, 0.0f, 0.0f};
+                    parseHex(a, ca);
+                    parseHex(b, cb);
+                    float ha[3];
+                    float hb[3];
+                    ImGui::ColorConvertRGBtoHSV(ca[0], ca[1], ca[2], ha[0], ha[1], ha[2]);
+                    ImGui::ColorConvertRGBtoHSV(cb[0], cb[1], cb[2], hb[0], hb[1], hb[2]);
+                    return sortMode == 1 ? ha[2] < hb[2] : ha[0] < hb[0];
+                });
+            }
+            if (flip) {
+                std::reverse(s.palette->begin(), s.palette->end());
             }
             const std::string current = toHex(rgb);
             const bool known = std::find(s.palette->begin(), s.palette->end(), current) != s.palette->end();
@@ -118,7 +180,21 @@ bool tools(ImGuiID id, float* rgb) {
                 s.palette->push_back(current);
             }
             ImGui::EndDisabled();
-            ImGui::SetItemTooltip("%s", tr("Up to 32 colours. Right click a colour to remove it."));
+            ImGui::SetItemTooltip("%s", tr("Up to 32 colours. Right click a colour for more."));
+            ImGui::SameLine();
+            if (ImGui::BeginMenu(tr("Add a set"))) {
+                const char* setNames[] = {tr("Neon"), tr("Fire"), tr("Ice"), tr("Pastel"), tr("Grey")};
+                for (size_t p = 0; p < presets().size(); ++p) {
+                    if (ImGui::MenuItem(p < sizeof(setNames) / sizeof(setNames[0]) ? setNames[p] : presets()[p].name)) {
+                        for (const std::string& hex : presets()[p].colors) {
+                            if (s.palette->size() < 32 && std::find(s.palette->begin(), s.palette->end(), hex) == s.palette->end()) {
+                                s.palette->push_back(hex);
+                            }
+                        }
+                    }
+                }
+                ImGui::EndMenu();
+            }
         }
         ImGui::Separator();
         const char* names[] = {tr("Neon"), tr("Fire"), tr("Ice"), tr("Pastel"), tr("Grey")};

@@ -49,6 +49,7 @@ public:
     void setTestPattern(int index, bool on);
     bool testPattern(int index) const;
     void setMarkers(int index, bool on, int selected);
+    void setOverlay(int index, int identify, int fps);
     bool markers(int index) const;
     bool depthAvailable(int index) const;
     const DisplayPath* displayPath(int index) const;

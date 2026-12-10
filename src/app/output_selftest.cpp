@@ -1424,6 +1424,18 @@ void caseSpatialMarkers(Runner& run) {
     run.draw(spec);
     run.expect("markers disappear again", 0.3f, 0.3f, kRed, 4);
 
+    run.manager().setOverlay(0, 1, -1);
+    run.draw(spec);
+    run.expect("the output number shows a coloured frame at the edge", 0.002f, 0.5f, {255, 64, 64}, 8);
+    run.expect("the output number puts a dark box behind the digit", 0.5f, 0.5f, {0, 0, 0}, 4);
+    run.expect("the output number draws the stroke of the 1", 0.558f, 0.4f, {255, 64, 64}, 8);
+    run.expect("the output number leaves the picture between frame and digit", 0.15f, 0.5f, {0, 0, 255}, 4);
+    run.manager().setOverlay(0, 0, 88);
+    run.draw(spec);
+    run.expect("without the number the frame is gone", 0.002f, 0.5f, {0, 0, 255}, 4);
+    run.manager().setOverlay(0, 0, -1);
+    run.draw(spec);
+
     const char* path = std::getenv("NYREXVJ_NDI_LIB");
     FakeNdi fake;
     if (path && *path && fake.open(path)) {

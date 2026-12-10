@@ -673,6 +673,7 @@ private:
     std::string snapshotName_;
     int snapshotLayer_ = 0;
     int snapshotColumn_ = -1;
+    double identifyOutputsUntil_ = 0.0;
     char effectRenameBuffer_[64] = {};
     int quickSearchLayer_ = -1;
     int quickSearchColumn_ = -1;

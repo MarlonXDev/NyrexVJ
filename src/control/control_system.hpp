@@ -67,7 +67,8 @@ public:
     void refreshMidiOutDevices();
     void useMidiOutput(std::unique_ptr<MidiOutput> output);
 
-    bool handleOsc(const OscMessage& message);
+    unsigned long long oscQueries() const { return oscQueries_; }
+    bool handleOsc(const OscMessage& message, std::uint32_t replyAddress = 0, std::uint16_t replyPort = 0);
     void takePings(std::vector<std::int32_t>& out);
     unsigned long long pingCount() const { return pingCount_; }
     const ControlRouter& router() const { return router_; }
@@ -171,6 +172,7 @@ private:
     bool dirty_ = false;
     double dirtyFor_ = 0.0;
     unsigned long long oscCount_ = 0;
+    unsigned long long oscQueries_ = 0;
     unsigned long long pingCount_ = 0;
     std::vector<std::int32_t> pings_;
     unsigned long long midiCount_ = 0;

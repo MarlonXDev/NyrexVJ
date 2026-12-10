@@ -1164,6 +1164,7 @@ void App::frame(double dt, bool drawUi) {
         oscOut.port = settings_.oscOutPort;
         oscOut.rate = settings_.oscOutRate;
         oscOut.spectrum = settings_.oscOutSpectrum;
+        oscOut.bundles = settings_.oscOutBundles;
         oscOut.inputPort = control.oscEnabled ? control.oscPort : 0;
         oscOut.version = NYREXVJ_VERSION;
         oscOut.params = settings_.oscOutParams;
@@ -1207,6 +1208,13 @@ void App::frame(double dt, bool drawUi) {
         serviceStreamOut();
         outputs_.setFrameLock(settings_.outputFrameLock);
         outputs_.setSwapGroup(settings_.hardwareSwapGroup, settings_.swapGroupBarrier);
+        {
+            const bool identify = ImGui::GetTime() < identifyOutputsUntil_;
+            const int fps = settings_.outputShowFps ? static_cast<int>(std::lround(ImGui::GetIO().Framerate)) : -1;
+            for (int o = 0; o < kMaxOutputs; ++o) {
+                outputs_.setOverlay(o, identify ? o + 1 : 0, fps);
+            }
+        }
         outputs_.render(engine_.outputTexture(), engine_.width(), engine_.height());
         serviceFrameWatch(dt, true);
     }
@@ -1579,6 +1587,13 @@ void App::handleShortcuts() {
     if (shortcutPressed(Action::OpenMediaManager)) {
         mediaManagerOpen_ = !mediaManagerOpen_;
     }
+    if (shortcutPressed(Action::CloseOutputs) && outputs_.anyOpen()) {
+        outputs_.closeAll();
+        toast(tr("All output windows closed"));
+    }
+    if (shortcutPressed(Action::IdentifyOutputs)) {
+        identifyOutputsUntil_ = ImGui::GetTime() + 5.0;
+    }
     if (shortcutPressed(Action::InterfaceLarger)) {
         changeInterfaceScale(1);
     } else if (shortcutPressed(Action::InterfaceSmaller)) {
@@ -1841,7 +1856,7 @@ void App::drawMenuBar() {
     }
     drawViewMenu();
     if (ImGui::BeginMenu(trId("Output", "menuOutput"))) {
-        if (ImGui::MenuItem(outputs_.anyOpen() ? tr("Close output windows") : tr("Open output windows"))) {
+        if (ImGui::MenuItem(outputs_.anyOpen() ? tr("Close output windows") : tr("Open output windows"), outputs_.anyOpen() ? shortcuts::format(shortcuts_.get(shortcuts::Action::CloseOutputs)).c_str() : nullptr)) {
             if (outputs_.anyOpen()) {
                 outputs_.closeAll();
             } else {
@@ -1850,6 +1865,13 @@ void App::drawMenuBar() {
         }
         if (ImGui::MenuItem(tr("Fullscreen"), shortcuts::format(shortcuts_.get(shortcuts::Action::Fullscreen)).c_str(), outputs_.anyFullscreen(), outputs_.anyOpen())) {
             outputs_.toggleFullscreen(window_);
+        }
+        if (ImGui::MenuItem(tr("Show the number of each output"), shortcuts::format(shortcuts_.get(shortcuts::Action::IdentifyOutputs)).c_str(), false, outputs_.anyOpen())) {
+            identifyOutputsUntil_ = ImGui::GetTime() + 5.0;
+        }
+        if (ImGui::MenuItem(tr("Frame rate in the output windows"), nullptr, settings_.outputShowFps)) {
+            settings_.outputShowFps = !settings_.outputShowFps;
+            saveSettings(settings_);
         }
         if (ImGui::MenuItem(tr("Outputs and mapping..."))) {
             openSettings(SettingsOutput);

@@ -1,5 +1,7 @@
 #include "control/control_system.hpp"
 
+#include <cmath>
+
 #include "core/edit_history.hpp"
 #include "core/log.hpp"
 #include "core/recovery.hpp"
@@ -130,7 +132,7 @@ void ControlSystem::configure(const ControlConfig& config) {
     configured_ = true;
 }
 
-bool ControlSystem::handleOsc(const OscMessage& message) {
+bool ControlSystem::handleOsc(const OscMessage& message, std::uint32_t replyAddress, std::uint16_t replyPort) {
     ++oscCount_;
     lastOsc_ = describeOsc(message);
     if (tap_ != nullptr) {
@@ -157,11 +159,46 @@ bool ControlSystem::handleOsc(const OscMessage& message) {
     }
     const ControlTarget& info = controlTargets()[static_cast<size_t>(target)];
     const OscArgument* value = nullptr;
+    std::string op;
     for (const OscArgument& argument : message.arguments) {
+        if (argument.type == OscArgument::Type::Text && op.empty() && value == nullptr) {
+            op = argument.text;
+            continue;
+        }
         if (argument.type != OscArgument::Type::Text && argument.type != OscArgument::Type::Nil) {
             value = &argument;
             break;
         }
+    }
+    if (op == "?") {
+        ++oscQueries_;
+        if (replyAddress != 0 && replyPort != 0 && socket_.isOpen()) {
+            OscMessage reply;
+            reply.address = message.address;
+            const float current = info.kind == ControlKind::Toggle ? (router_.state(target) ? 1.0f : 0.0f) : router_.value(target);
+            reply.arguments.push_back(OscArgument::fromFloat(current));
+            const std::vector<unsigned char> bytes = encodeOscMessage(reply);
+            socket_.sendTo(replyAddress, replyPort, bytes.data(), static_cast<int>(bytes.size()));
+        }
+        return true;
+    }
+    if ((op == "+" || op == "-" || op == "*") && value != nullptr && info.kind != ControlKind::Trigger) {
+        const float current = info.kind == ControlKind::Toggle ? (router_.state(target) ? 1.0f : 0.0f) : router_.value(target);
+        float next = current;
+        if (op == "+") {
+            next = current + value->number;
+        } else if (op == "-") {
+            next = current - value->number;
+        } else {
+            next = current * value->number;
+        }
+        if (!std::isfinite(next)) {
+            return false;
+        }
+        return router_.set(target, std::clamp(next, 0.0f, 1.0f), false);
+    }
+    if (!op.empty() && op != "+" && op != "-" && op != "*") {
+        return false;
     }
     if (value == nullptr) {
         if (info.kind == ControlKind::Trigger) {
@@ -291,14 +328,16 @@ void ControlSystem::update(double dt) {
         unsigned char buffer[2048];
         std::vector<OscMessage> parsed;
         for (int packets = 0; packets < kMaxPacketsPerUpdate; ++packets) {
-            const int received = socket_.receive(buffer, static_cast<int>(sizeof(buffer)));
+            std::uint32_t from = 0;
+            std::uint16_t fromPort = 0;
+            const int received = socket_.receiveFrom(buffer, static_cast<int>(sizeof(buffer)), from, fromPort);
             if (received <= 0) {
                 break;
             }
             parsed.clear();
             if (parseOscPacket(buffer, static_cast<size_t>(received), parsed)) {
                 for (const OscMessage& message : parsed) {
-                    handleOsc(message);
+                    handleOsc(message, from, fromPort);
                 }
             }
         }

@@ -166,6 +166,8 @@ struct Settings {
     int oscOutPort = 9011;
     int oscOutRate = 60;
     bool oscOutSpectrum = true;
+    bool oscOutBundles = true;
+    bool outputShowFps = false;
     std::vector<OscOutParam> oscOutParams;
     DmxConfig dmx;
     VrchatConfig vrchat;

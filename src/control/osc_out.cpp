@@ -32,7 +32,7 @@ bool sameParams(const std::vector<OscOutParam>& a, const std::vector<OscOutParam
 }
 
 bool sameConfig(const OscOutConfig& a, const OscOutConfig& b) {
-    return a.enabled == b.enabled && a.host == b.host && a.port == b.port && a.rate == b.rate && a.spectrum == b.spectrum && a.inputPort == b.inputPort && a.version == b.version && sameParams(a.params, b.params);
+    return a.enabled == b.enabled && a.host == b.host && a.port == b.port && a.rate == b.rate && a.spectrum == b.spectrum && a.bundles == b.bundles && a.inputPort == b.inputPort && a.version == b.version && sameParams(a.params, b.params);
 }
 
 }
@@ -203,6 +203,15 @@ std::vector<OscMessage> OscSender::compose(const OscOutFrame& frame, const Contr
 }
 
 void OscSender::transmit(const std::vector<OscMessage>& messages) {
+    if (!config_.bundles) {
+        for (const OscMessage& item : messages) {
+            const std::vector<unsigned char> packet = encodeOscMessage(item);
+            if (packet.size() <= kMaxPacket && socket_.send(packet.data(), static_cast<int>(packet.size()))) {
+                ++packets_;
+            }
+        }
+        return;
+    }
     std::vector<OscMessage> chunk;
     size_t bytes = 16;
     auto flush = [this, &chunk, &bytes]() {

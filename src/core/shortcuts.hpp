@@ -87,6 +87,8 @@ enum class Action {
     OpenShaderEditor,
     ToggleTimeline,
     OpenMediaManager,
+    CloseOutputs,
+    IdentifyOutputs,
     Count
 };
 

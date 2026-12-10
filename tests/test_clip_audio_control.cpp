@@ -343,6 +343,25 @@ void testSources() {
     osc.address = "/nyrex/sound/master/fx/compressor/nothing";
     CHECK(!system.handleOsc(osc));
 
+    OscMessage relative;
+    relative.address = "/nyrex/sound/group/1/fx/delay/mix";
+    relative.arguments = {OscArgument::fromText("+"), OscArgument::fromFloat(0.25f)};
+    CHECK(system.handleOsc(relative));
+    CHECK(near(comp->audioMix.fx.groups[0].delay.mix, 0.75f));
+    relative.arguments = {OscArgument::fromText("*"), OscArgument::fromFloat(0.5f)};
+    CHECK(system.handleOsc(relative));
+    CHECK(near(comp->audioMix.fx.groups[0].delay.mix, 0.375f));
+    relative.arguments = {OscArgument::fromText("-"), OscArgument::fromFloat(2.0f)};
+    CHECK(system.handleOsc(relative));
+    CHECK(near(comp->audioMix.fx.groups[0].delay.mix, 0.0f));
+    relative.arguments = {OscArgument::fromText("%"), OscArgument::fromFloat(2.0f)};
+    CHECK(!system.handleOsc(relative));
+    const unsigned long long before = system.oscQueries();
+    relative.arguments = {OscArgument::fromText("?")};
+    CHECK(system.handleOsc(relative));
+    CHECK(system.oscQueries() == before + 1);
+    CHECK(near(comp->audioMix.fx.groups[0].delay.mix, 0.0f));
+
     system.startLearn(-1, "sound/group/2/fx/compressor/threshold");
     system.injectMidi({0xB0, 20, 100});
     system.update(0.016);

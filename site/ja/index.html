@@ -86,10 +86,10 @@
 <div class="wrap">
 <ul class="stats">
 <li><b>43</b><span>ジェネラティブクリップ</span></li>
-<li><b>92</b><span>エフェクト</span></li>
-<li><b>16</b><span>デッキ、15種類のトランジション</span></li>
+<li><b>103</b><span>エフェクト</span></li>
+<li><b>16</b><span>デッキ、17種類のトランジション</span></li>
 <li><b>68</b><span>自作エフェクト用のノード</span></li>
-<li><b>16</b><span>インターフェース言語</span></li>
+<li><b>39</b><span>インターフェース言語</span></li>
 </ul>
 </div>
 </section>
@@ -110,7 +110,7 @@
 <h2>できること</h2>
 <p class="lead">駆け足のツアーです。各カードは、その機能を説明するマニュアルの章にリンクしています。</p>
 <div class="cards">
-<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="ジェネラティブクリップを表示したクリップグリッド"><div class="body"><h3>クリップとエフェクト</h3><p>ジェネラティブクリップ43種類(フラクタル、レイマーチングによる3Dシーン、ネオンジオメトリ、レーザー、スペクトラムビジュアル)、パーティクルクリップ9種類、エフェクト100種類を収録。グリッチやガラスからフィードバックトレイルまで揃っています。自作のシェーダーファイル(Shadertoyのものも可)やISFファイルも読み込めます。</p><a class="more" href="../manual/shaders.html">自作シェーダー &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="ジェネラティブクリップを表示したクリップグリッド"><div class="body"><h3>クリップとエフェクト</h3><p>ジェネラティブクリップ43種類(フラクタル、レイマーチングによる3Dシーン、ネオンジオメトリ、レーザー、スペクトラムビジュアル)、パーティクルクリップ9種類、エフェクト103種類を収録。グリッチやガラスからフィードバックトレイルまで揃っています。自作のシェーダーファイル(Shadertoyのものも可)やISFファイルも読み込めます。</p><a class="more" href="../manual/shaders.html">自作シェーダー &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="光る球体を表示したClip Creator"><div class="body"><h3>3Dモデルとシーン</h3><p>.glbや.gltfのモデルを他のクリップと同じように再生できます。Clip Creatorでは、図形、モデル、ライト、カメラからシーンを組み立て、持ち運べる.nyxclipファイルとして保存できます。シーンの背景は透明にでき、複数のレイヤーで1つの3D空間を共有することもできます。</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="接続されたノードのグラフを表示したノードエフェクトエディター"><div class="body"><h3>ノードで作るエフェクト</h3><p>ノードエディターで自分だけのエフェクトを作れます。68種類のノード(映像、オーディオ、ビート、数学、色、歪み、ノイズ、図形)のグラフが1つのシェーダーになり、エフェクトは共有できる小さなファイルです。ノードでデッキのトランジションも作れます。</p><a class="more" href="../manual/nodes.html">ノードエフェクトエディター &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="スペクトラムとレベルメーターを表示したオーディオウィンドウ"><div class="body"><h3>音楽とライブコントロール</h3><p>レイヤーとエフェクトは、システムオーディオ、マイク、ライン入力に追従します。入力は同時に最大4つまで使えます。MIDIコントローラー、OSC、スマートフォンのWebページ、REST APIとWebSocketストリームを通じた自作プログラムから、ショーを操作できます。</p><a class="more" href="../manual/audio.html">オーディオと音楽 &rarr;</a></div></article>
@@ -209,6 +209,7 @@
 <div><h3>コミュニティパッケージ</h3><p>.nyxpackファイルには、プリセット、シェーダー、ノードエフェクト、マスク、会場設定を収められます。競合は最初に一覧表示され、プラグインは、作者を信頼するにチェックを入れた場合にのみ、オフの状態でコピーされます。<a href="../manual/presets.html#community-packages">コミュニティパッケージ</a></p></div>
 <div><h3>Resolumeからのインポート</h3><p>ResoPortはResolumeのコンポジション(.avc)を読み込み、メディアクリップをレイヤーと列の位置のまま、さらにレイヤーの不透明度、ブレンドモード、デッキ名を引き継ぎます。何かを変更する前に、引き継がれたものと引き継がれなかったものがレポートで示され、「元に戻す」を1回行えば、元のコンポジションに戻ります。エフェクト、ジェネレーター、オートメーションは一覧表示されるだけで、インポートされません。2つの実際のResolumeファイルをもとに作られており、本番のショーでは一度も動かしていません。<a href="../manual/presets.html#resoport">ResoPort</a></p></div>
 <div><h3>プラグイン</h3><p>プラグインは、1.xのすべてのバージョンで安定している小さなCインターフェースを通じて、モジュレーションソース、画像ソース、同期ソース、ビデオエフェクトを追加します。プラグインは独立したプロセスで動かせるため、クラッシュしてもショーは止まりません。ネイティブコードでありサンドボックスではなく、有効にするまでオフです。<a href="../manual/plugins.html">プラグイン</a></p></div>
+<div><h3>公式プラグイン</h3><p>Beat Patterns はビートに合わせたモジュレーションを追加し、Countdown はカウントダウン、タイマー、時計を表示し、VHS はテープ風の見た目にするエフェクトです。「設定」の「プラグイン」からインストールできます。ダウンロードはすべてチェックサムで確認され、オフの状態で始まります。<a href="download.html#plugins">公式プラグイン</a></p></div>
 <div><h3>Webページ、WebSocket、ネットワークアクセス</h3><p>Webページ、REST API、自作アプリ向けのWebSocketストリームは、初期状態ではオフです。設定のコントロールには、他のコンピューターからの接続をいま受け付けているすべての部分が、ポートと保護の方法とともに一覧表示されます。いずれも暗号化はされません。<a href="../manual/control.html#web">Webインターフェース</a></p></div>
 <div><h3>ワークスペースとアクセシビリティ</h3><p>ウィンドウの配置を保存して友人に渡したり、ショートカットを変更したり、インターフェースを0.7〜2.5倍に拡大縮小したり、ハイコントラストとキーボード操作をオンにしたりできます。スクリーンリーダーにはまだ対応していません。<a href="../manual/interface.html">インターフェースとアクセシビリティ</a></p></div>
 </div>
@@ -271,7 +272,7 @@
 <details><summary>NyrexVJは本当に無料ですか?</summary><p>はい。MITライセンスのオープンソースで、アカウント不要、広告なし、トラッキングなしです。</p></details>
 <details><summary>どのシステムで動きますか?</summary><p>Windowsでは単一の.exeファイル、Linux(x64)では単一ファイルまたはアーカイブで動作します。Linuxにはglibc 2.35以降、X11またはXWaylandのセッション、OpenGL 3.3に対応したグラフィックスドライバーが必要です。macOS用のビルドはありません。どちらのビルドも、変更のたびに継続的ビルドで作成されていますが、Windowsや実際のグラフィックスカードでのテスト実行はまだ記録されていません。詳しくは<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">互換性のページ</a>をご覧ください。</p></details>
 <details><summary>VRChatで使えますか?</summary><p>はい。映像をOBSに送るか出力ウィンドウを録画し、必要に応じてステージページのVRChatパラメーターとステージツールキットも使えます。実際のVRChatワールドの中では、まだ何も試していません。</p></details>
-<details><summary>インターネット接続は必要ですか?</summary><p>アップデートの確認と、ボタンを押した場合の動画用FFmpegライブラリや人物検出用の小さなAIモデルのダウンロードにだけ必要です。それ以外はすべてオフラインで動作します。</p></details>
+<details><summary>インターネット接続は必要ですか?</summary><p>アップデートの確認と、ボタンを押したときに動画用の FFmpeg ライブラリ、人物検出用の小さな AI モデル、または公式プラグインをダウンロードするときだけです。それ以外はすべてオフラインで動作します。</p></details>
 <details><summary>WindowsでSmartScreenの警告が表示されます。これは正常ですか?</summary><p>はい、プログラムにコード署名がないためです。「詳細情報」を選び、「実行」を選んでください。各ビルドにはSHA-256のリストがあり、プログラムはアップデート時に自分で照合します。</p></details>
 <details><summary>ヘルプはどこで受けられますか?</summary><p>まずはマニュアルの<a href="../manual/troubleshooting.html">トラブルシューティングの章</a>をご覧ください。不具合の報告やアイデアは、<a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>でIssueを作成してください。</p></details>
 </div>

@@ -229,7 +229,7 @@ Reply Router::handleRequest(const HttpRequest& request, std::uint32_t peerAddres
     if (request.method == "OPTIONS" && request.header("access-control-request-method") != nullptr && originListed(request.header("origin"), config_.allowedOrigins)) {
         HttpResponse response;
         response.status = 204;
-        response.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT");
+        response.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE");
         response.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
         response.setHeader("Access-Control-Max-Age", "600");
         applySecurityHeaders(response);
@@ -238,8 +238,8 @@ Reply Router::handleRequest(const HttpRequest& request, std::uint32_t peerAddres
     if (request.path == kWsPath) {
         return upgrade(request, peerAddress, now);
     }
-    if (request.method != "GET" && request.method != "POST" && request.method != "PUT") {
-        return methodNotAllowed("GET, POST, PUT");
+    if (request.method != "GET" && request.method != "POST" && request.method != "PUT" && request.method != "DELETE") {
+        return methodNotAllowed("GET, POST, PUT, DELETE");
     }
     if (const PageAsset* asset = findPageAsset(request.path)) {
         if (request.method != "GET") {
@@ -580,7 +580,7 @@ Reply Router::controlCommand(const std::string& id, float value) {
     });
 }
 
-Reply Router::layerRoute(const std::string& method, const std::vector<std::string>& rest, const HttpRequest&) {
+Reply Router::layerRoute(const std::string& method, const std::vector<std::string>& rest, const HttpRequest& request) {
     if (rest.empty()) {
         if (method != "GET") {
             return methodNotAllowed("GET");
@@ -629,6 +629,97 @@ Reply Router::layerRoute(const std::string& method, const std::vector<std::strin
             return ready(errorResponse(409, "cell_empty", "This cell has no clip"));
         }
         return controlCommand("layer/" + std::to_string(layer) + "/clip/" + std::to_string(column), 1.0f);
+    }
+    if (rest.size() == 3 && rest[1] == "clips" && parseIndex(rest[2], 1, kColumns, column)) {
+        if (method != "PUT" && method != "DELETE") {
+            return methodNotAllowed("PUT, DELETE");
+        }
+        Command command;
+        command.type = CommandType::SetCell;
+        command.layer = layer - 1;
+        command.column = column - 1;
+        command.control = -1;
+        if (method == "PUT") {
+            const std::shared_ptr<const Snapshot> snapshot = hub_.snapshot();
+            if (!snapshot || !snapshot->library) {
+                return unavailable();
+            }
+            const json body = json::parse(request.body, nullptr, false);
+            const int count = static_cast<int>(snapshot->library->clips.size());
+            if (body.is_object() && body.contains("clip") && body["clip"].is_number_integer()) {
+                const int number = body["clip"].get<int>();
+                if (number < 1 || number > count) {
+                    return ready(errorResponse(404, "not_found", "This clip does not exist"));
+                }
+                command.control = number - 1;
+            } else if (body.is_object() && body.contains("name") && body["name"].is_string()) {
+                const std::string wanted = body["name"].get<std::string>();
+                for (int i = 0; i < count; ++i) {
+                    if (snapshot->library->clips[static_cast<size_t>(i)].name == wanted) {
+                        command.control = i;
+                        break;
+                    }
+                }
+                if (command.control < 0) {
+                    return ready(errorResponse(404, "not_found", "No clip has this name"));
+                }
+            } else {
+                return ready(errorResponse(400, "bad_request", "Send the clip number or the clip name"));
+            }
+        }
+        return submit(command, [](const Result& result, HttpResponse& response) {
+            response = result.ok ? jsonResponse(200, "{}") : errorResponse(result.status, result.code, result.message);
+        });
+    }
+    int slot = 0;
+    if (rest.size() == 3 && rest[1] == "effects" && parseIndex(rest[2], 1, kSlots, slot)) {
+        if (method != "PUT" && method != "DELETE") {
+            return methodNotAllowed("PUT, DELETE");
+        }
+        Command command;
+        command.type = CommandType::SetEffect;
+        command.layer = layer - 1;
+        command.column = slot - 1;
+        command.control = -1;
+        if (method == "PUT") {
+            const std::shared_ptr<const Snapshot> snapshot = hub_.snapshot();
+            if (!snapshot || !snapshot->library) {
+                return unavailable();
+            }
+            const json body = json::parse(request.body, nullptr, false);
+            if (!body.is_object() || !body.contains("effect") || !body["effect"].is_string()) {
+                return ready(errorResponse(400, "bad_request", "Send the name of the effect"));
+            }
+            const std::string wanted = body["effect"].get<std::string>();
+            for (size_t i = 0; i < snapshot->library->effects.size(); ++i) {
+                if (snapshot->library->effects[i].name == wanted) {
+                    command.control = static_cast<int>(i);
+                    break;
+                }
+            }
+            if (command.control < 0) {
+                return ready(errorResponse(404, "not_found", "No effect has this name"));
+            }
+        }
+        return submit(command, [](const Result& result, HttpResponse& response) {
+            response = result.ok ? jsonResponse(200, "{}") : errorResponse(result.status, result.code, result.message);
+        });
+    }
+    if (rest.size() == 2 && rest[1] == "blend") {
+        if (method != "PUT") {
+            return methodNotAllowed("PUT");
+        }
+        const json body = json::parse(request.body, nullptr, false);
+        if (!body.is_object() || !body.contains("blend") || !body["blend"].is_string() || body["blend"].get<std::string>().size() > 40) {
+            return ready(errorResponse(400, "bad_request", "Send the name of the blend mode"));
+        }
+        Command command;
+        command.type = CommandType::SetBlend;
+        command.layer = layer - 1;
+        command.name = body["blend"].get<std::string>();
+        return submit(command, [](const Result& result, HttpResponse& response) {
+            response = result.ok ? jsonResponse(200, "{}") : errorResponse(result.status, result.code, result.message);
+        });
     }
     return notFound();
 }

@@ -143,6 +143,8 @@ vec4 effect(vec2 uv, vec4 p) {
 }
 )glsl", false, false});
     fx.push_back({"Strokes", {"Brush Size", "Stroke Length", "Direction", "Detail"}, {0.4f, 0.5f, 0.5f, 0.5f}, R"glsl(
+uniform sampler2D uMaskImage;
+uniform float uMaskOn;
 float strokeHash(vec2 q) {
     return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453);
 }
@@ -171,6 +173,12 @@ vec4 effect(vec2 uv, vec4 p) {
             float len = mix(0.6, 2.2, p.y);
             float mask = smoothstep(len, len * 0.6, abs(along)) * smoothstep(0.42, 0.18, abs(across));
             float bristle = 0.75 + 0.25 * sin(across * mix(12.0, 40.0, p.w) + strokeHash(id) * 6.28);
+            if (uMaskOn > 0.5) {
+                vec2 bq = vec2(along / len, across / 0.42) * 0.5 + 0.5;
+                float inside = step(0.0, bq.x) * step(0.0, bq.y) * step(bq.x, 1.0) * step(bq.y, 1.0);
+                mask = textureLod(uMaskImage, vec2(bq.x, 1.0 - bq.y), 0.0).r * inside;
+                bristle = 1.0;
+            }
             vec4 colour = texture(uTex, center);
             float w = mask * bristle * (0.6 + 0.4 * strokeHash(id + 1.7));
             sum += colour * w;
@@ -291,6 +299,60 @@ vec4 effect(vec2 uv, vec4 p) {
     vec3 heat = clamp(vec3(1.5 - abs(4.0 * d - 3.0), 1.5 - abs(4.0 * d - 2.0), 1.5 - abs(4.0 * d - 1.0)), 0.0, 1.0);
     vec3 shown = mix(gray, heat, step(0.5, p.y));
     return vec4(mix(c.rgb, shown * max(c.a, 0.0001), clamp(p.z, 0.0, 1.0)), c.a);
+}
+)glsl", false, false});
+}
+
+void appendLateEffects(std::vector<EffectDef>& fx) {
+    fx.push_back({"Auto Mask", {"Threshold", "Softness", "Invert", "Keep Colour"}, {0.1f, 0.3f, 0.0f, 1.0f}, R"glsl(
+vec4 effect(vec2 uv, vec4 p) {
+    vec4 s = texture(uTex, uv);
+    vec3 c = s.a > 0.001 ? s.rgb / s.a : s.rgb;
+    float l = max(max(c.r, c.g), c.b);
+    float w = max(p.y * 0.5, 0.002);
+    float m = smoothstep(p.x - w, p.x + w, l);
+    m = p.z > 0.5 ? 1.0 - m : m;
+    vec3 shown = mix(vec3(1.0), c, clamp(p.w, 0.0, 1.0));
+    float a = s.a * m;
+    return vec4(shown * a, a);
+}
+)glsl", false, false});
+    fx.back().writesAlpha = true;
+    fx.push_back({"Depth Pixelation", {"Cells Near", "Cells Far", "Center", "Smooth"}, {0.15f, 0.8f, 0.5f, 0.3f}, R"glsl(
+uniform sampler2D uDepth;
+uniform float uDepthOn;
+vec4 effect(vec2 uv, vec4 p) {
+    if (uDepthOn < 0.5) {
+        return texture(uTex, uv);
+    }
+    float d = textureLod(uDepth, uv, p.w * 4.0).r;
+    float k = smoothstep(p.z - 0.25, p.z + 0.25, d);
+    float near = mix(4.0, 120.0, p.x);
+    float far = mix(4.0, 120.0, p.y);
+    float cells = mix(far, near, k);
+    vec2 grid = vec2(cells * uAspect, cells);
+    vec2 q = (floor(uv * grid) + 0.5) / grid;
+    return texture(uTex, q);
+}
+)glsl", false, false});
+    fx.push_back({"Depth Shift", {"Amount", "Direction", "Split", "Colour Split"}, {0.3f, 0.0f, 0.5f, 0.0f}, R"glsl(
+uniform sampler2D uDepth;
+uniform float uDepthOn;
+vec4 effect(vec2 uv, vec4 p) {
+    if (uDepthOn < 0.5) {
+        return texture(uTex, uv);
+    }
+    float d = textureLod(uDepth, uv, 2.0).r;
+    float a = p.y * 6.2831853;
+    vec2 dir = vec2(cos(a), sin(a));
+    vec2 shift = dir * (d - p.z) * p.x * 0.06;
+    vec4 c = texture(uTex, clamp(uv + shift, 0.0, 1.0));
+    if (p.w > 0.001) {
+        vec2 extra = shift * p.w * 1.5;
+        c.r = texture(uTex, clamp(uv + shift + extra, 0.0, 1.0)).r;
+        c.b = texture(uTex, clamp(uv + shift - extra, 0.0, 1.0)).b;
+    }
+    return c;
 }
 )glsl", false, false});
 }

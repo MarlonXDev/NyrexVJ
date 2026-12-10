@@ -2,12 +2,21 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 namespace nvj {
 
 namespace {
 
 constexpr float kSyncChoices[kSyncBeatChoices] = {0.0f, 0.25f, 0.5f, 1.0f, 2.0f, 4.0f, 8.0f, 16.0f, 32.0f, 64.0f, 128.0f};
+
+double randomUnit(long long index) {
+    std::uint64_t z = static_cast<std::uint64_t>(index) + 0x9E3779B97F4A7C15ull;
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+    z ^= z >> 31;
+    return static_cast<double>(z >> 11) / 9007199254740992.0;
+}
 
 }
 
@@ -19,6 +28,8 @@ const char* loopModeName(LoopMode mode) {
         return "hold";
     case LoopMode::OnceStop:
         return "stop";
+    case LoopMode::Random:
+        return "random";
     default:
         return "loop";
     }
@@ -33,6 +44,9 @@ LoopMode loopModeFromName(const std::string& name) {
     }
     if (name == "stop") {
         return LoopMode::OnceStop;
+    }
+    if (name == "random") {
+        return LoopMode::Random;
     }
     return LoopMode::Loop;
 }
@@ -70,6 +84,15 @@ ClipPlayback clampedPlayback(const ClipPlayback& playback) {
         result.syncBeats = 0.0f;
     }
     result.syncBeats = syncBeatsChoice(syncBeatsIndex(result.syncBeats));
+    result.loop = static_cast<LoopMode>(std::clamp(static_cast<int>(result.loop), 0, kLoopModeCount - 1));
+    if (!std::isfinite(result.randomBeats)) {
+        result.randomBeats = 1.0f;
+    }
+    result.randomBeats = std::clamp(result.randomBeats, kMinRandomBeats, kMaxRandomBeats);
+    if (!std::isfinite(result.randomDistance)) {
+        result.randomDistance = 1.0f;
+    }
+    result.randomDistance = std::clamp(result.randomDistance, 0.0f, 1.0f);
     for (float& value : result.values) {
         if (!std::isfinite(value) || std::fabs(value) > 1.0e6f) {
             value = kClipValueUnset;
@@ -105,6 +128,8 @@ void Playhead::configure(const ClipPlayback& playback, double duration, double f
     if (modeChanged) {
         wraps_ = 0;
         passes_ = 0;
+        randomClock_ = 0.0;
+        randomJumps_ = 0;
         finished_ = false;
         leg_ = 1;
     }
@@ -126,6 +151,8 @@ double Playhead::endPosition() const {
 void Playhead::restart() {
     wraps_ = 0;
     passes_ = 0;
+    randomClock_ = 0.0;
+    randomJumps_ = 0;
     finished_ = false;
     leg_ = 1;
     position_ = playback_.speed < 0.0f ? endPosition() : range_.in;
@@ -179,6 +206,24 @@ void Playhead::advance(double seconds, double beats) {
     } else {
         delta = seconds * static_cast<double>(playback_.speed);
     }
+    if (playback_.loop == LoopMode::Random && std::isfinite(seconds) && std::isfinite(beats)) {
+        randomClock_ += beats > 0.0 ? beats : std::max(seconds, 0.0) * 2.0;
+        const double every = static_cast<double>(playback_.randomBeats);
+        if (randomClock_ >= every) {
+            const long long jumps = static_cast<long long>(std::floor(randomClock_ / every));
+            randomClock_ -= static_cast<double>(jumps) * every;
+            randomJumps_ += jumps;
+            ++passes_;
+            const double length = range_.length();
+            const double shift = (randomUnit(randomJumps_) * 2.0 - 1.0) * static_cast<double>(playback_.randomDistance) * length;
+            double q = std::fmod(position_ - range_.in + shift, length);
+            if (q < 0.0) {
+                q += length;
+            }
+            position_ = std::clamp(range_.in + q, range_.in, endPosition());
+            wraps_ = 0;
+        }
+    }
     if (delta == 0.0 || !std::isfinite(delta)) {
         return;
     }
@@ -188,6 +233,12 @@ void Playhead::advance(double seconds, double beats) {
 void Playhead::move(double delta) {
     const double length = range_.length();
     switch (playback_.loop) {
+    case LoopMode::Random: {
+        const double q = (position_ - range_.in) + delta;
+        const double w = std::floor(q / length);
+        position_ = range_.in + (q - w * length);
+        break;
+    }
     case LoopMode::Loop: {
         const double q = (position_ - range_.in) + delta;
         const double w = std::floor(q / length);

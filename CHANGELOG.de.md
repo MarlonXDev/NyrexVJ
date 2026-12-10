@@ -2,6 +2,30 @@
 
 Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht, und innerhalb einer Version stehen die Zeilen in dieser Reihenfolge: Neu, Änderung, Fix, Entfernt, Hinweis. NyrexVJ zeigt dieses Wort auf dem Willkommensbildschirm und in den Update-Hinweisen farbig: **Neu** in Grün, **Änderung** in Gelb, **Fix** in Blau, **Entfernt** in Hellrot und **Hinweis** in Grau (Grenzen, Tests, Dokumente und anderer Hintergrund).
 
+## 0.125.0 - 2026-12-10
+- Neu: Einstellungen, Plugins hat einen Block Offizielle Plugins. Offizielle Plugins anzeigen lädt die Liste aus dem Repository NyrexVJ-Plugins auf GitHub; Installieren lädt die Datei für dieses System, prüft Größe und SHA-256-Summe und legt sie ausgeschaltet in den Plugin-Ordner. Bei einer neueren Version steht Aktualisieren auf.
+- Neu: drei offizielle Plugins: Beat Patterns (fünf Modulationsquellen, die dem Beat folgen), Countdown (eine Bildquelle mit Countdown, Timer oder Uhr) und VHS (ein Videoeffekt mit verlaufenden Farben, Tracking-Fehlern und Zeilen).
+- Neu: neun Blendmodi für Ebenen, Gruppen und Clips: Farbig nachbelichten, Differenz I, Schnitt, Luma-Key, Luma-Key I, Luma als Alpha, Verschieben, 50-Maske und RGB. Farbig nachbelichten und Differenz I gibt es auch für Effekte.
+- Neu: die Übergänge RGB verschieben und Über Weiß, und Zufälliger Übergang für eine Ebene, der bei jedem Clipwechsel einen der Übergänge nimmt.
+- Neu: jeder Clip kann einen eigenen Blendmodus und einen eigenen Übergang mit eigener Zeit haben, und sein Ton oder sein Bild lässt sich ausschalten, während der Clip weiterläuft.
+- Neu: der Schleifenmodus Zufällige Sprünge lässt den Abspielkopf alle paar Beats an eine zufällige Stelle springen, mit einer Sprungweite. Ein Feld Dauer stellt das Clip-Tempo über die Länge eines Durchlaufs ein.
+- Neu: die Startmodi Weiterspielen und Weiterspielen wie im Hintergrund. Ein Clip macht dort weiter, wo er war oder wo er wäre, wenn er nach einem anderen Clip zurückkommt.
+- Neu: Beat-Schleife wiederholt die letzten 1/4 bis 8 Beats des laufenden Clips, bis du den Knopf noch einmal drückst, mit Aufholen, damit der Clip danach dort weitermacht, wo er ohne Schleife wäre.
+- Neu: zwei Knöpfe unter Nudge machen die Beat-Uhr um 8 Prozent schneller oder langsamer, solange du sie hältst.
+- Neu: ein Metronom, das auf jedem Beat über die Ausgabe des Clip-Tons klickt, auf dem ersten Beat eines Takts höher.
+- Neu: eine Pipette neben jedem Farbfeld nimmt eine Farbe von irgendwo im Fenster, und eine Palette hält bis zu 32 eigene Farben neben fünf fertigen Paletten.
+- Neu: Drehung X und Drehung Y in jeder Transformation kippen und drehen das Bild mit Perspektive.
+- Neu: TIFF-Bilder (.tif, .tiff) als Bild-Clips: unkomprimiert, LZW, Deflate und PackBits, Grau, RGB, RGBA und Palette, 1 bis 16 Bit, in Streifen oder Kacheln.
+- Neu: die Effekte Auto Mask, Depth Pixelation und Depth Shift. Es gibt jetzt 103 Effekte.
+- Neu: Strokes kann mit einem eigenen Pinselbild aus dem Masken-Ordner malen.
+- Neu: Animationen von Effektwerten können mit dem Clip oder beim Laden der Show starten, statt die ganze Zeit zu laufen.
+- Neu: eine Aufnahme kann beim nächsten Beat oder Takt starten, nach einer Zahl von Sekunden oder Beats von selbst stoppen und nach dem Speichern in eine leere Zelle der gewählten Ebene kommen.
+- Neu: REST-API und MCP können eine Komposition bauen: einen Clip in eine Zelle legen oder sie leeren, einen Effekt in einen Slot legen oder entfernen und den Blendmodus einer Ebene setzen (MCP-Werkzeuge set_cell, clear_cell, set_effect, clear_effect und set_blend_mode).
+- Neu: VST3-Audioeffekte anderer Hersteller können neben CLAP im Clip-Ton laufen, aus dem Ordner vst3 (experimentell, anfangs aus, unter Einstellungen, Plugins). Plugin-Fenster werden nicht gezeigt, die Einstellungen erscheinen als Regler.
+- Änderung: Countdown 1.0.1 wird beim Blinken dunkler, statt zu verschwinden.
+- Änderung: die Webseite hat einen Bereich zu den offiziellen Plugins, und das Handbuch erklärt, wie man sie installiert.
+- Änderung: ResoPort kennt die neun neuen Blendmodi unter ihren Resolume-Namen, und der Bericht sagt nicht mehr, NyrexVJ habe keinen FFGL-Host: FFGL-Effekte aus einem anderen Programm werden genannt, damit man sie von Hand wieder hinzufügen kann.
+
 ## 0.124.0 - 2026-12-09
 - Neu: Der Clip Creator hat eine Menüleiste wie Blender mit Datei, Bearbeiten, Hinzufügen und Ansicht. Hinzufügen hat Netz (Fläche, Würfel, Kugel, Zylinder, Kegel, Ring, Torusknoten), Geometrie-Graph, Modelle aus der Bibliothek und Lichter.
 - Neu: Zwei Arbeitsbereiche im Clip Creator. Anordnung zeigt Objekte, Bild und Einstellungen, Shading zeigt das Bild und darunter das Material des gewählten Objekts.

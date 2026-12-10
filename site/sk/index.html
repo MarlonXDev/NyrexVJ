@@ -86,10 +86,10 @@
 <div class="wrap">
 <ul class="stats">
 <li><b>43</b><span>generatívnych klipov</span></li>
-<li><b>92</b><span>efektov</span></li>
-<li><b>16</b><span>deckov, 15 prechodov</span></li>
+<li><b>103</b><span>efektov</span></li>
+<li><b>16</b><span>deckov, 17 prechodov</span></li>
 <li><b>68</b><span>uzlov pre vlastné efekty</span></li>
-<li><b>16</b><span>jazykov rozhrania</span></li>
+<li><b>39</b><span>jazykov rozhrania</span></li>
 </ul>
 </div>
 </section>
@@ -110,7 +110,7 @@
 <h2>Čo dokáže</h2>
 <p class="lead">Krátka prehliadka. Každá karta odkazuje na kapitolu príručky, ktorá ju vysvetľuje.</p>
 <div class="cards">
-<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Mriežka klipov s generatívnymi klipmi"><div class="body"><h3>Klipy a efekty</h3><p>43 generatívnych klipov (fraktály, raymarchované 3D scény, neónová geometria, lasery, spektrálne vizuály), 9 klipov častíc a 100 efektov, od glitchu a skla po stopy spätnej väzby. Pridaj vlastné súbory shaderov, aj zo Shadertoy, alebo súbory ISF.</p><a class="more" href="../manual/shaders.html">Tvoje vlastné shadery &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Mriežka klipov s generatívnymi klipmi"><div class="body"><h3>Klipy a efekty</h3><p>43 generatívnych klipov (fraktály, raymarchované 3D scény, neónová geometria, lasery, spektrálne vizuály), 9 klipov častíc a 103 efektov, od glitchu a skla po stopy spätnej väzby. Pridaj vlastné súbory shaderov, aj zo Shadertoy, alebo súbory ISF.</p><a class="more" href="../manual/shaders.html">Tvoje vlastné shadery &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator so žiariacou guľou"><div class="body"><h3>3D modely a scény</h3><p>Prehrávaj modely .glb a .gltf ako akýkoľvek klip alebo v Clip Creatore postav scény z tvarov, modelov, svetiel a kamier a ulož ich ako prenosné súbory .nyxclip. Scéna môže mať priehľadné pozadie a vrstvy môžu zdieľať jeden 3D svet.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Editor uzlových efektov s grafom prepojených uzlov"><div class="body"><h3>Efekty z uzlov</h3><p>Postav si vlastné efekty v editore uzlov. Graf zo 68 uzlov (obraz, zvuk, beat, matematika, farba, skreslenie, šum, tvary) sa stane jedným shaderom a efekty sú malé súbory, ktoré môžeš zdieľať. Uzly vytvárajú aj tvoje vlastné prechody deckov.</p><a class="more" href="../manual/nodes.html">Editor uzlových efektov &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Okno Audio so spektrom a meračmi úrovne"><div class="body"><h3>Hudba a živé ovládanie</h3><p>Vrstvy a efekty sledujú systémový zvuk, mikrofón alebo linkový vstup a naraz môžu bežať až štyri vstupy. Ovládaj show z MIDI ovládača, cez OSC, z webovej stránky v telefóne alebo z vlastného programu cez REST API a stream WebSocket.</p><a class="more" href="../manual/audio.html">Zvuk a hudba &rarr;</a></div></article>
@@ -209,6 +209,7 @@
 <div><h3>Komunitné balíky</h3><p>Súbor .nyxpack prináša predvoľby, shadery, uzlové efekty, masky a nastavenia miest. Konflikty sa vypíšu najprv a plugin sa skopíruje, vypnutý, len potom, čo zaškrtneš, že autorovi dôveruješ. <a href="../manual/presets.html#community-packages">Komunitné balíky</a></p></div>
 <div><h3>Import z Resolume</h3><p>ResoPort prečíta kompozíciu Resolume (.avc) a prevezme mediálne klipy na ich vrstve a stĺpci, krytie a režim miešania vrstiev a názvy deckov. Správa povie, čo sa prevzalo a čo nie, skôr než sa čokoľvek zmení, a jedno Späť vráti starú kompozíciu. Efekty, generátory a automatizácia sa vypíšu, neimportujú sa. Bol napísaný podľa dvoch skutočných súborov Resolume a nikdy nebežal na skutočnej show. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
 <div><h3>Pluginy</h3><p>Plugin pridáva zdroje modulácie, zdroje obrazu, zdroje synchronizácie a video efekty cez malé rozhranie C, ktoré je stabilné pre každú verziu 1.x. Plugin môže bežať vo vlastnom procese, takže pád neukončí show. Je to natívny kód, nie sandbox, a je vypnutý, kým ho nezapneš. <a href="../manual/plugins.html">Pluginy</a></p></div>
+<div><h3>Oficiálne pluginy</h3><p>Beat Patterns pridáva moduláciu, ktorá sleduje beat, Countdown ukazuje odpočet, časovač alebo hodiny a VHS je efekt vzhľadu videokazety. Nainštaluj ich v Nastavenia, Pluginy; každé stiahnutie sa overí podľa kontrolného súčtu a štartuje vypnuté. <a href="download.html#plugins">Oficiálne pluginy</a></p></div>
 <div><h3>Webová stránka, WebSocket a sieťový prístup</h3><p>Webová stránka, REST API a stream WebSocket pre tvoje vlastné aplikácie sú predvolene vypnuté. Nastavenia, Ovládanie vypíše každú časť, ktorá práve prijíma spojenia z iných počítačov, s jej portom a tým, čo ju chráni. Nič z toho nie je šifrované. <a href="../manual/control.html#web">Webové rozhranie</a></p></div>
 <div><h3>Pracovné priestory a prístupnosť</h3><p>Ukladaj usporiadania okien a daj ich kamarátovi, zmeň si skratky, zmeň mierku rozhrania od 0,7 do 2,5 a zapni vysoký kontrast a navigáciu klávesnicou. Čítačky obrazovky zatiaľ nefungujú. <a href="../manual/interface.html">Rozhranie a prístupnosť</a></p></div>
 </div>
@@ -271,7 +272,7 @@
 <details><summary>Je NyrexVJ naozaj zadarmo?</summary><p>Áno. Je to open source pod licenciou MIT, bez účtu, bez reklám a bez sledovania.</p></details>
 <details><summary>Na akých systémoch beží?</summary><p>Vo Windows ako jeden súbor .exe a v Linuxe (x64) ako jeden súbor alebo archív. Linux potrebuje glibc 2.35 alebo novší, reláciu X11 alebo XWayland a grafický ovládač s OpenGL 3.3. Pre macOS neexistujú zostavenia. Obe zostavenia vytvára priebežné zostavovanie pri každej zmene, ale zatiaľ nie je zaznamenaný žiadny test vo Windows ani na skutočnej grafickej karte, pozri <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">stránku kompatibility</a>.</p></details>
 <details><summary>Funguje s VRChatom?</summary><p>Áno. Pošli obraz do OBS alebo nahraj výstupné okno a ak chceš, použi parametre VRChat a nástroje pódia na stránke Pódium. Zatiaľ nič nebolo vyskúšané vnútri skutočného sveta VRChat.</p></details>
-<details><summary>Potrebujem internet?</summary><p>Len na kontrolu aktualizácií a, ak stlačíš tlačidlo, na stiahnutie knižníc FFmpeg pre video alebo malého AI modelu na detekciu osôb. Všetko ostatné funguje offline.</p></details>
+<details><summary>Potrebujem internet?</summary><p>Len na kontrolu aktualizácií a, ak stlačíš tlačidlo, na stiahnutie knižníc FFmpeg pre video, malého AI modelu na rozpoznávanie osôb alebo oficiálneho pluginu. Všetko ostatné funguje offline.</p></details>
 <details><summary>Windows zobrazuje upozornenie SmartScreen. Je to normálne?</summary><p>Áno, pretože program nie je podpísaný. Vyber Ďalšie informácie a potom Spustiť aj tak. Každé zostavenie má zoznam SHA-256 a program ho pri aktualizácii sám kontroluje.</p></details>
 <details><summary>Kde nájdem pomoc?</summary><p>Začni <a href="../manual/troubleshooting.html">kapitolou o riešení problémov</a> v príručke. Pre chyby a nápady otvor issue na <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHube</a>.</p></details>
 </div>

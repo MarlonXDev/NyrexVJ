@@ -189,6 +189,7 @@ void App::takeSnapshot() {
     }
     snapshotName_ = name;
     snapshotLayer_ = std::clamp(selectedLayer_, 0, kLayerCount - 1);
+    placeIsRecording_ = false;
     queueDroppedFiles({file.string()});
     logLine("Snapshot saved to " + file.string());
 }
@@ -210,13 +211,14 @@ void App::placeSnapshot() {
         }
     }
     if (free < 0) {
-        toast(std::string(tr("Snapshot added to the library, layer is full: ")) + snapshotName_);
+        toast(std::string(placeIsRecording_ ? tr("Recording added to the library, layer is full: ") : tr("Snapshot added to the library, layer is full: ")) + snapshotName_);
     } else {
         history_.checkpoint(engine_.comp);
         layer.setCell(static_cast<size_t>(free), clip);
-        toast(std::string(tr("Snapshot put into layer ")) + std::to_string(snapshotLayer_ + 1) + ", " + tr("column") + " " + std::to_string(free + 1));
+        toast(std::string(placeIsRecording_ ? tr("Recording put into layer ") : tr("Snapshot put into layer ")) + std::to_string(snapshotLayer_ + 1) + ", " + tr("column") + " " + std::to_string(free + 1));
     }
     snapshotName_.clear();
+    placeIsRecording_ = false;
 }
 
 }

@@ -68,6 +68,11 @@ json toolList() {
     tools.push_back(tool("clear_layer", "Stops the clip on a layer.", json{{"layer", integerProperty("Layer, from 1", 1, 64)}}, json::array({"layer"})));
     tools.push_back(tool("trigger_column", "Starts every clip in a column.", json{{"column", integerProperty("Column, from 1", 1, 64)}}, json::array({"column"})));
     tools.push_back(tool("activate_deck", "Switches to a deck. Decks count from 1.", json{{"deck", integerProperty("Deck, from 1", 1, 64)}}, json::array({"deck"})));
+    tools.push_back(tool("set_cell", "Puts a clip from the library into a cell, by its number from list_clips or by its name. Layers and columns count from 1.", json{{"layer", integerProperty("Layer, from 1", 1, 64)}, {"column", integerProperty("Column, from 1", 1, 64)}, {"clip", integerProperty("Clip number from list_clips, from 1", 1, 100000)}, {"clip_name", json{{"type", "string"}, {"description", "Clip name, used when no number is given"}}}}, json::array({"layer", "column"})));
+    tools.push_back(tool("clear_cell", "Empties a cell. A clip that plays there stops.", json{{"layer", integerProperty("Layer, from 1", 1, 64)}, {"column", integerProperty("Column, from 1", 1, 64)}}, json::array({"layer", "column"})));
+    tools.push_back(tool("set_effect", "Puts an effect into one of the four effect slots of a layer, with its default settings. Use a name from list_effects.", json{{"layer", integerProperty("Layer, from 1", 1, 64)}, {"slot", integerProperty("Effect slot, from 1", 1, 4)}, {"effect", json{{"type", "string"}, {"description", "Effect name from list_effects"}}}}, json::array({"layer", "slot", "effect"})));
+    tools.push_back(tool("clear_effect", "Removes the effect from a slot of a layer.", json{{"layer", integerProperty("Layer, from 1", 1, 64)}, {"slot", integerProperty("Effect slot, from 1", 1, 4)}}, json::array({"layer", "slot"})));
+    tools.push_back(tool("set_blend_mode", "Sets how a layer mixes with the layers below, for example Normal, Add, Screen, Multiply or Luma Key.", json{{"layer", integerProperty("Layer, from 1", 1, 64)}, {"blend", json{{"type", "string"}, {"description", "Name of the blend mode"}}}}, json::array({"layer", "blend"})));
     tools.push_back(tool("list_presets", "Lists the factory presets and your own presets.", json::object(), json::array()));
     tools.push_back(tool("load_preset", "Loads a preset into the current deck.", json{{"source", json{{"type", "string"}, {"enum", json::array({"factory", "user"})}}}, {"name", json{{"type", "string"}}}}, json::array({"source", "name"})));
     return tools;
@@ -136,6 +141,70 @@ bool toolCall(const std::string& name, const json& arguments, Call& call, std::s
         }
         call.method = "POST";
         call.path = "decks/" + std::to_string(deck) + "/activate";
+        return true;
+    }
+    if (name == "set_cell" || name == "clear_cell") {
+        int layer = 0;
+        int column = 0;
+        if (!readInteger(args, "layer", 1, 64, layer, error) || !readInteger(args, "column", 1, 64, column, error)) {
+            return false;
+        }
+        call.path = "layers/" + std::to_string(layer) + "/clips/" + std::to_string(column);
+        if (name == "clear_cell") {
+            call.method = "DELETE";
+            return true;
+        }
+        call.method = "PUT";
+        auto number = args.find("clip");
+        auto clipName = args.find("clip_name");
+        if (number != args.end()) {
+            int clip = 0;
+            if (!readInteger(args, "clip", 1, 100000, clip, error)) {
+                return false;
+            }
+            call.body = json{{"clip", clip}}.dump();
+            return true;
+        }
+        if (clipName != args.end() && clipName->is_string() && !clipName->get<std::string>().empty() && clipName->get<std::string>().size() <= 256) {
+            call.body = json{{"name", *clipName}}.dump();
+            return true;
+        }
+        error = "Send the clip number or the clip name";
+        return false;
+    }
+    if (name == "set_effect" || name == "clear_effect") {
+        int layer = 0;
+        int slot = 0;
+        if (!readInteger(args, "layer", 1, 64, layer, error) || !readInteger(args, "slot", 1, 4, slot, error)) {
+            return false;
+        }
+        call.path = "layers/" + std::to_string(layer) + "/effects/" + std::to_string(slot);
+        if (name == "clear_effect") {
+            call.method = "DELETE";
+            return true;
+        }
+        auto effect = args.find("effect");
+        if (effect == args.end() || !effect->is_string() || effect->get<std::string>().empty() || effect->get<std::string>().size() > 256) {
+            error = "Send the name of the effect";
+            return false;
+        }
+        call.method = "PUT";
+        call.body = json{{"effect", *effect}}.dump();
+        return true;
+    }
+    if (name == "set_blend_mode") {
+        int layer = 0;
+        if (!readInteger(args, "layer", 1, 64, layer, error)) {
+            return false;
+        }
+        auto blend = args.find("blend");
+        if (blend == args.end() || !blend->is_string() || blend->get<std::string>().empty() || blend->get<std::string>().size() > 40) {
+            error = "Send the name of the blend mode";
+            return false;
+        }
+        call.method = "PUT";
+        call.path = "layers/" + std::to_string(layer) + "/blend";
+        call.body = json{{"blend", *blend}}.dump();
         return true;
     }
     if (name == "load_preset") {

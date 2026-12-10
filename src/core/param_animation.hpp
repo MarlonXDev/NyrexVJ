@@ -8,6 +8,7 @@ namespace nvj {
 
 enum AnimSource { AnimOff = 0, AnimTime, AnimBeats, AnimClip, AnimMusic, AnimCrossfader, AnimSourceCount };
 enum AnimPlay { AnimLoop = 0, AnimPingPong, AnimOnce, AnimRandom, AnimPlayCount };
+enum AnimStart { AnimStartFree = 0, AnimStartClip, AnimStartLoad, AnimStartCount };
 enum EaseKind { EaseLinear = 0, EaseSmooth, EaseSine, EaseElastic, EaseBounce, EaseHold, EaseCount };
 
 constexpr int kMaxEnvelopeKeys = 16;
@@ -34,6 +35,7 @@ struct ParamAnimation {
     float seconds = 4.0f;
     float beats = 4.0f;
     int play = AnimLoop;
+    int start = AnimStartFree;
     bool reverse = false;
     int band = 1;
     float gain = 1.0f;
@@ -48,6 +50,10 @@ struct AnimInput {
     float clipPosition = -1.0f;
     float music = 0.0f;
     float crossfader = 0.5f;
+    double clipSeconds = -1.0;
+    double clipBeats = -1.0;
+    double loadSeconds = -1.0;
+    double loadBeats = -1.0;
 };
 
 const char* animSourceName(int source);
@@ -56,6 +62,9 @@ const char* animSourceLabel(int source);
 const char* animPlayName(int play);
 int animPlayFromName(const std::string& name);
 const char* animPlayLabel(int play);
+const char* animStartName(int start);
+int animStartFromName(const std::string& name);
+const char* animStartLabel(int start);
 const char* easeName(int ease);
 int easeFromName(const std::string& name);
 const char* easeLabel(int ease);

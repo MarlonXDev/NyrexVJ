@@ -86,10 +86,10 @@
 <div class="wrap">
 <ul class="stats">
 <li><b>43</b><span>clip tạo sinh</span></li>
-<li><b>92</b><span>hiệu ứng</span></li>
-<li><b>16</b><span>deck, 15 chuyển cảnh</span></li>
+<li><b>103</b><span>hiệu ứng</span></li>
+<li><b>16</b><span>deck, 17 chuyển cảnh</span></li>
 <li><b>68</b><span>nút cho hiệu ứng của riêng bạn</span></li>
-<li><b>16</b><span>ngôn ngữ giao diện</span></li>
+<li><b>39</b><span>ngôn ngữ giao diện</span></li>
 </ul>
 </div>
 </section>
@@ -110,7 +110,7 @@
 <h2>Nó làm được gì</h2>
 <p class="lead">Một chuyến tham quan ngắn. Mỗi thẻ liên kết tới chương của hướng dẫn sử dụng giải thích nó.</p>
 <div class="cards">
-<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Lưới clip với các clip tạo sinh"><div class="body"><h3>Clip và hiệu ứng</h3><p>43 clip tạo sinh (fractal, cảnh 3D raymarch, hình học neon, laser, visual phổ), 9 clip hạt và 100 hiệu ứng, từ glitch và thủy tinh tới vệt phản hồi. Thả vào tệp shader của riêng bạn, kể cả từ Shadertoy, hoặc tệp ISF.</p><a class="more" href="../manual/shaders.html">Shader của riêng bạn &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Lưới clip với các clip tạo sinh"><div class="body"><h3>Clip và hiệu ứng</h3><p>43 clip tạo sinh (fractal, cảnh 3D raymarch, hình học neon, laser, visual phổ), 9 clip hạt và 103 hiệu ứng, từ glitch và thủy tinh tới vệt phản hồi. Thả vào tệp shader của riêng bạn, kể cả từ Shadertoy, hoặc tệp ISF.</p><a class="more" href="../manual/shaders.html">Shader của riêng bạn &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator với một quả cầu phát sáng"><div class="body"><h3>Mô hình và cảnh 3D</h3><p>Phát mô hình .glb và .gltf như mọi clip, hoặc dựng cảnh từ hình khối, mô hình, đèn và camera trong Clip Creator và lưu chúng thành tệp .nyxclip mang đi được. Một cảnh có thể có nền trong suốt, và các lớp có thể dùng chung một thế giới 3D.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Trình sửa hiệu ứng nút với một đồ thị các nút đã kết nối"><div class="body"><h3>Hiệu ứng từ nút</h3><p>Tự tạo hiệu ứng trong trình sửa nút. Một đồ thị gồm 68 nút (hình, âm thanh, nhịp, toán học, màu, biến dạng, nhiễu, hình dạng) trở thành một shader, và hiệu ứng là các tệp nhỏ mà bạn có thể chia sẻ. Nút cũng dựng được chuyển cảnh deck của riêng bạn.</p><a class="more" href="../manual/nodes.html">Trình sửa hiệu ứng nút &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Cửa sổ Âm thanh với phổ và đồng hồ mức"><div class="body"><h3>Nhạc và điều khiển trực tiếp</h3><p>Lớp và hiệu ứng theo âm thanh hệ thống, micro hoặc line-in, và tối đa bốn đầu vào có thể chạy cùng lúc. Điều khiển show từ bộ điều khiển MIDI, qua OSC, từ một trang web trên điện thoại hoặc từ chương trình của riêng bạn qua REST API và luồng WebSocket.</p><a class="more" href="../manual/audio.html">Âm thanh và nhạc &rarr;</a></div></article>
@@ -209,6 +209,7 @@
 <div><h3>Gói cộng đồng</h3><p>Một tệp .nyxpack mang theo preset, shader, hiệu ứng nút, mặt nạ và thiết lập địa điểm. Xung đột được liệt kê trước, và plugin chỉ được sao chép, ở trạng thái tắt, sau khi bạn đánh dấu rằng bạn tin tưởng tác giả. <a href="../manual/presets.html#community-packages">Gói cộng đồng</a></p></div>
 <div><h3>Nhập từ Resolume</h3><p>ResoPort đọc một bố cục Resolume (.avc) và chuyển sang các clip media ở đúng lớp và cột, độ mờ đục và chế độ pha trộn của lớp và tên deck. Một báo cáo cho biết những gì được và không được chuyển sang trước khi có gì thay đổi, và một lần Hoàn tác đưa bố cục cũ trở lại. Hiệu ứng, bộ tạo và tự động hóa được liệt kê, không được nhập. Nó được viết dựa trên hai tệp Resolume thật và chưa bao giờ chạy trên một show thật. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
 <div><h3>Plugin</h3><p>Một plugin thêm nguồn điều biến, nguồn hình, nguồn đồng bộ và hiệu ứng video qua một giao diện C nhỏ, ổn định cho mọi phiên bản 1.x. Plugin có thể chạy trong tiến trình riêng, nên một sự cố không làm kết thúc show. Đây là mã gốc, không phải sandbox, và tắt cho tới khi bạn bật. <a href="../manual/plugins.html">Plugin</a></p></div>
+<div><h3>Plugin chính thức</h3><p>Beat Patterns thêm điều biến theo nhịp, Countdown hiện đồng hồ đếm ngược, bộ hẹn giờ hoặc đồng hồ, còn VHS là hiệu ứng giống băng video. Hãy cài chúng trong Cài đặt, Plugin; mỗi lần tải về đều được đối chiếu với checksum và bắt đầu ở trạng thái tắt. <a href="download.html#plugins">Plugin chính thức</a></p></div>
 <div><h3>Trang web, WebSocket và truy cập mạng</h3><p>Trang web, REST API và luồng WebSocket cho ứng dụng của riêng bạn đều mặc định tắt. Cài đặt, Điều khiển liệt kê mọi phần đang nhận kết nối từ máy tính khác, cùng cổng và thứ bảo vệ nó. Không phần nào được mã hóa. <a href="../manual/control.html#web">Giao diện web</a></p></div>
 <div><h3>Không gian làm việc và trợ năng</h3><p>Lưu cách sắp xếp cửa sổ và chia sẻ cho bạn bè, đổi phím tắt, co giãn giao diện từ 0,7 đến 2,5, và bật tương phản cao cùng điều hướng bằng bàn phím. Trình đọc màn hình chưa hoạt động. <a href="../manual/interface.html">Giao diện và trợ năng</a></p></div>
 </div>
@@ -271,7 +272,7 @@
 <details><summary>NyrexVJ có thực sự miễn phí không?</summary><p>Có. Nó là mã nguồn mở theo giấy phép MIT, không cần tài khoản, không quảng cáo và không theo dõi.</p></details>
 <details><summary>Nó chạy trên những hệ thống nào?</summary><p>Trên Windows dưới dạng một tệp .exe duy nhất, và trên Linux (x64) dưới dạng một tệp duy nhất hoặc một tệp nén. Linux cần glibc 2.35 trở lên, một phiên X11 hoặc XWayland và trình điều khiển đồ họa có OpenGL 3.3. Không có bản dựng cho macOS. Cả hai bản dựng đều được tạo bởi hệ thống dựng liên tục cho mọi thay đổi, nhưng chưa có lần chạy thử nào trên Windows hay trên card đồ họa thật được ghi lại, xem <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">trang tương thích</a>.</p></details>
 <details><summary>Nó có hoạt động với VRChat không?</summary><p>Có. Gửi hình tới OBS hoặc ghi cửa sổ đầu ra, và dùng tham số VRChat cùng công cụ sân khấu trên trang Sân khấu nếu bạn muốn. Chưa có gì được thử bên trong một world VRChat thật.</p></details>
-<details><summary>Tôi có cần internet không?</summary><p>Chỉ để kiểm tra cập nhật và, nếu bạn nhấn nút, để tải thư viện FFmpeg cho video hoặc mô hình AI nhỏ cho phát hiện người. Mọi thứ khác đều hoạt động ngoại tuyến.</p></details>
+<details><summary>Tôi có cần internet không?</summary><p>Chỉ để kiểm tra bản cập nhật và, nếu bạn nhấn nút, để tải thư viện FFmpeg cho video, mô hình AI nhỏ để nhận diện người hoặc một plugin chính thức. Mọi thứ khác đều hoạt động ngoại tuyến.</p></details>
 <details><summary>Windows hiện cảnh báo SmartScreen. Điều đó có bình thường không?</summary><p>Có, vì chương trình không được ký mã. Chọn More info, rồi Run anyway. Mọi bản dựng đều có danh sách SHA-256, và chương trình tự kiểm tra nó khi cập nhật.</p></details>
 <details><summary>Tôi tìm trợ giúp ở đâu?</summary><p>Hãy bắt đầu với <a href="../manual/troubleshooting.html">chương khắc phục sự cố</a> của hướng dẫn sử dụng. Với lỗi và ý tưởng, hãy mở một issue trên <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
 </div>

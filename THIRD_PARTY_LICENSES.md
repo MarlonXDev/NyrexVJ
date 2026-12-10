@@ -14,6 +14,7 @@ NyrexVJ itself is MIT licensed (see [LICENSE](LICENSE)). The components below ar
 | [Draco](https://github.com/google/draco) | 1.5.7 | Apache-2.0 | Decoder compiled into the program only when built with `NYREXVJ_DRACO=ON` (off by default, not in the release files) |
 | [U²-Net-P model file](https://github.com/xuebinqin/U-2-Net) (`u2netp.onnx`) | weights as published in the rembg release v0.0.0 | Apache-2.0 (LICENSE of the U-2-Net project) | Not part of the program and not in the release files. Downloaded once into the user data folder, only after the person agreed, when the AI model of person detection is chosen; checked with SHA-256 before every use |
 | [CLAP](https://github.com/free-audio/clap) headers | 1.2.11 | MIT | Headers in `third_party/clap/`, compiled into the program for loading CLAP audio plug-ins; the licence text is in `third_party/clap/LICENSE` |
+| [VST3 pluginterfaces](https://github.com/steinbergmedia/vst3_pluginterfaces) | 3.8 (commit 4f547e8) | MIT | Interface headers and two source files in `third_party/vst3/pluginterfaces/`, compiled into the program for loading VST3 audio plug-ins; the licence text is in `third_party/vst3/pluginterfaces/LICENSE.txt` |
 | [FFGL](https://github.com/resolume/ffgl) interface values | FFGL 2 | BSD-3-Clause (the SDK) | No file of the SDK is in the repository. `src/render/ffgl_host.cpp` uses the function codes, structure layouts and constants of the FFGL 2 interface, which a host needs to talk to a plug-in |
 | [MiDaS v2.1 small model file](https://github.com/isl-org/MiDaS) (`midas_v21_small.onnx`) | release v2_1, `model-small.onnx` | MIT (LICENSE of the MiDaS project) | Not part of the program and not in the release files. Downloaded once into the user data folder, only after the person agreed, when depth for the depth effects is switched on; checked with SHA-256 before it is used |
 | [Ableton Link](https://github.com/Ableton/link) | 4.1.1 and 5.0 beta 3 tried | GPL-2.0-or-later (or a separate licence from Ableton) | Not in the repository, not downloaded by CMake, not in the release files. Linked only when you build with `NYREXVJ_ABLETON_LINK=ON` and your own copy of the SDK. A program built so is GPL. Also inside the separate Link bridge program, which NyrexVJ downloads only after the person accepted the GPL |
@@ -193,6 +194,10 @@ The segmentation network U²-Net (<https://github.com/xuebinqin/U-2-Net>) is pub
 ## CLAP headers
 
 The CLAP headers (<https://github.com/free-audio/clap>, version 1.2.11) are in `third_party/clap/clap/` with their licence in `third_party/clap/LICENSE`: MIT License, Copyright (c) 2021 Alexandre BIQUE. They are compiled into the program.
+
+## VST3 pluginterfaces
+
+The interface files of the Steinberg VST3 SDK (<https://github.com/steinbergmedia/vst3_pluginterfaces>, version 3.8, commit 4f547e8) are in `third_party/vst3/pluginterfaces/` (folders `base`, `vst` and `gui`) with their licence in `third_party/vst3/pluginterfaces/LICENSE.txt`: MIT License, Copyright (c) 2026, Steinberg Media Technologies GmbH. The headers and the two files `base/funknown.cpp` and `base/coreiids.cpp` are compiled into the program. VST is a trademark of Steinberg Media Technologies GmbH; NyrexVJ does not use the VST logo.
 
 ## FFGL interface
 

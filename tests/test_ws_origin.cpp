@@ -221,7 +221,7 @@ void testHttpListed() {
     CHECK(preflight.response.status == 204);
     CHECK(preflight.response.body.empty());
     CHECK(preflight.response.header("Access-Control-Allow-Origin") != nullptr && *preflight.response.header("Access-Control-Allow-Origin") == "https://control.example.com");
-    CHECK(preflight.response.header("Access-Control-Allow-Methods") != nullptr && *preflight.response.header("Access-Control-Allow-Methods") == "GET, POST, PUT");
+    CHECK(preflight.response.header("Access-Control-Allow-Methods") != nullptr && *preflight.response.header("Access-Control-Allow-Methods") == "GET, POST, PUT, DELETE");
     CHECK(preflight.response.header("Access-Control-Allow-Headers") != nullptr && *preflight.response.header("Access-Control-Allow-Headers") == "Authorization, Content-Type");
     CHECK(preflight.response.header("Access-Control-Max-Age") != nullptr);
     CHECK(preflight.response.header("Access-Control-Allow-Credentials") == nullptr);

@@ -94,6 +94,16 @@ bool App::drawTransformFields(Transform& transform, bool withFit) {
     if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
         transform.rotation = 0.0f;
     }
+    ui::sliderFloat(tr("Rotation X"), &transform.rotationX, -kTransformMaxRotation, kTransformMaxRotation, "%.1f deg");
+    if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+        transform.rotationX = 0.0f;
+    }
+    ImGui::SetItemTooltip("%s", tr("Tilts the picture backwards or forwards in perspective. Right click resets."));
+    ui::sliderFloat(tr("Rotation Y"), &transform.rotationY, -kTransformMaxRotation, kTransformMaxRotation, "%.1f deg");
+    if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+        transform.rotationY = 0.0f;
+    }
+    ImGui::SetItemTooltip("%s", tr("Turns the picture to the left or right in perspective. Right click resets."));
     ui::sliderFloat(tr("Anchor X"), &transform.anchorX, 0.0f, 1.0f, "%.2f");
     if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
         transform.anchorX = 0.5f;

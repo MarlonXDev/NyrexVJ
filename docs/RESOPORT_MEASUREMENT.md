@@ -60,7 +60,7 @@ Other notes:
 - Step 2 and 3 tell whether the file is read at all and whether the check is repeatable on your data.
 - Step 4 and the list of unread kinds are what the tables are written from: an effect, a parameter or an envelope that a real file holds can get its row, with the line cited, in [RESOPORT_EVIDENCE.md](RESOPORT_EVIDENCE.md).
 - Step 5 settles undo, repeatability and "no data loss" on a real show; the tests only did it on the two real files with small stand-in media.
-- Step 6 settles whether Position X, Scale and the 14 blend modes that no real file shows can move from approximate to exact. The manual tests `M-RP-2` (blend names) and `M-RP-8` (position, scale, anchor, rotation) have the details.
+- Step 6 settles whether Position X, Scale and the 23 blend modes that no real file shows can move from approximate to exact. The manual tests `M-RP-2` (blend names) and `M-RP-8` (position, scale, anchor, rotation) have the details.
 
 ## What this page does not do
 It does not turn any value into "exact" by itself, and it does not add any Resolume effect to the tables. A row is only added when a file that holds it is in the repository ([RESOPORT_EVIDENCE.md](RESOPORT_EVIDENCE.md), "How an entry gets added").

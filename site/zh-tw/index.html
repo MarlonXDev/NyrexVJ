@@ -86,10 +86,10 @@
 <div class="wrap">
 <ul class="stats">
 <li><b>43</b><span>生成式片段</span></li>
-<li><b>92</b><span>效果</span></li>
-<li><b>16</b><span>Deck，15 種轉場</span></li>
+<li><b>103</b><span>效果</span></li>
+<li><b>16</b><span>Deck，17 種轉場</span></li>
 <li><b>68</b><span>用於自製效果的節點</span></li>
-<li><b>16</b><span>介面語言</span></li>
+<li><b>39</b><span>介面語言</span></li>
 </ul>
 </div>
 </section>
@@ -110,7 +110,7 @@
 <h2>功能介紹</h2>
 <p class="lead">簡短導覽。每張卡片都連結到手冊中說明該功能的章節。</p>
 <div class="cards">
-<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="含生成式片段的片段格"><div class="body"><h3>片段與效果</h3><p>43 個生成式片段（碎形、光線步進 3D 場景、霓虹幾何、雷射、頻譜視覺）、9 個粒子片段和 100 個效果，從故障、玻璃到回授拖尾。放入你自己的著色器檔案（也可以來自 Shadertoy）或 ISF 檔案。</p><a class="more" href="../manual/shaders.html">你自己的著色器 &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="含生成式片段的片段格"><div class="body"><h3>片段與效果</h3><p>43 個生成式片段（碎形、光線步進 3D 場景、霓虹幾何、雷射、頻譜視覺）、9 個粒子片段和 103 個效果，從故障、玻璃到回授拖尾。放入你自己的著色器檔案（也可以來自 Shadertoy）或 ISF 檔案。</p><a class="more" href="../manual/shaders.html">你自己的著色器 &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator 中的發光球體"><div class="body"><h3>3D 模型與場景</h3><p>像播放任何片段一樣播放 .glb 和 .gltf 模型，或在 Clip Creator 中用形狀、模型、燈光和攝影機建立場景，並儲存為可攜的 .nyxclip 檔案。場景可以有透明背景，圖層也可以共用一個 3D 世界。</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="節點效果編輯器，含已連接節點的圖形"><div class="body"><h3>由節點組成的效果</h3><p>在節點編輯器中打造你自己的效果。由 68 種節點（畫面、音訊、節拍、數學、顏色、扭曲、雜訊、形狀）組成的圖形會變成一個著色器，效果則是可以分享的小檔案。節點也能打造你自己的 Deck 轉場。</p><a class="more" href="../manual/nodes.html">節點效果編輯器 &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="含頻譜和音量表的音訊視窗"><div class="body"><h3>音樂與即時控制</h3><p>圖層和效果會跟隨系統音訊、麥克風或線路輸入，最多可同時執行四個輸入。可以用 MIDI 控制器、透過 OSC、從手機上的網頁，或透過 REST API 和 WebSocket 串流從你自己的程式控制演出。</p><a class="more" href="../manual/audio.html">音訊與音樂 &rarr;</a></div></article>
@@ -209,6 +209,7 @@
 <div><h3>社群套件</h3><p>.nyxpack 檔案可帶來預設、著色器、節點效果、遮罩和場地設定。衝突會先列出，外掛程式只有在你勾選信任作者後才會被複製，且保持關閉。<a href="../manual/presets.html#community-packages">社群套件</a></p></div>
 <div><h3>從 Resolume 匯入</h3><p>ResoPort 會讀取 Resolume 合成 (.avc)，並接收媒體片段及其圖層和欄、圖層不透明度和混合模式，以及 Deck 名稱。在任何變更之前，報告會說明接收了什麼、沒有接收什麼，一次復原就能帶回舊的合成。效果、產生器和自動化會被列出，但不會匯入。它是根據兩個真實的 Resolume 檔案撰寫的，從未在真實的演出上執行過。<a href="../manual/presets.html#resoport">ResoPort</a></p></div>
 <div><h3>外掛程式</h3><p>外掛程式透過一個在所有 1.x 版本中都保持穩定的小型 C 介面，新增調變來源、影像來源、同步來源和視訊效果。外掛程式可以在自己的處理程序中執行，因此當機不會結束演出。它是原生程式碼，不是沙箱，在你啟用之前保持關閉。<a href="../manual/plugins.html">外掛程式</a></p></div>
+<div><h3>官方外掛程式</h3><p>Beat Patterns 新增跟隨節拍的調變，Countdown 顯示倒數、計時器或時鐘，VHS 則是錄影帶質感的效果。請在「設定」的「外掛程式」中安裝；每次下載都會比對校驗碼，且預設為關閉。<a href="download.html#plugins">官方外掛程式</a></p></div>
 <div><h3>網頁、WebSocket 與網路存取</h3><p>網頁、REST API 和供你自己的應用程式使用的 WebSocket 串流預設為關閉。設定、控制會列出目前接受來自其他電腦連線的每個部分，以及其連接埠和保護方式。這些都沒有加密。<a href="../manual/control.html#web">網頁介面</a></p></div>
 <div><h3>工作區與無障礙</h3><p>儲存視窗排列並分享給朋友、變更快捷鍵、將介面縮放從 0.7 調到 2.5，並開啟高對比和鍵盤導覽。螢幕閱讀器目前尚無法使用。<a href="../manual/interface.html">介面與無障礙</a></p></div>
 </div>
@@ -271,7 +272,7 @@
 <details><summary>NyrexVJ 真的免費嗎？</summary><p>是的。它採用 MIT 授權開放原始碼，不需帳號、沒有廣告、沒有追蹤。</p></details>
 <details><summary>它可以在哪些系統上執行？</summary><p>在 Windows 上是單一 .exe 檔案，在 Linux (x64) 上是單一檔案或壓縮檔。Linux 需要 glibc 2.35 或更新版本、X11 或 XWayland 工作階段，以及支援 OpenGL 3.3 的顯示卡驅動程式。沒有 macOS 版本。兩種版本都會由持續建置為每次變更產生，但目前尚無在 Windows 或真正的顯示卡上的測試記錄，請參閱<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">相容性頁面</a>。</p></details>
 <details><summary>它可以搭配 VRChat 使用嗎？</summary><p>可以。將畫面送到 OBS 或錄製輸出視窗，如果你想要，也可以使用舞台頁面上的 VRChat 參數和舞台工具。目前尚未在真正的 VRChat 世界中試過任何東西。</p></details>
-<details><summary>我需要網際網路嗎？</summary><p>只有在檢查更新時，以及你按下按鈕下載影片用的 FFmpeg 函式庫或人物偵測用的小型 AI 模型時才需要。其他一切都可以離線運作。</p></details>
+<details><summary>我需要網際網路嗎？</summary><p>只會用來檢查更新，以及在你按下按鈕時，下載用於影片的 FFmpeg 程式庫、用於人物偵測的小型 AI 模型或官方外掛程式。其他所有功能都能離線使用。</p></details>
 <details><summary>Windows 顯示 SmartScreen 警告。這正常嗎？</summary><p>正常，因為程式沒有程式碼簽署。選擇「其他資訊」，然後選擇「仍要執行」。每個版本都有 SHA-256 清單，程式在更新時會自行檢查。</p></details>
 <details><summary>我可以在哪裡取得協助？</summary><p>先從手冊的<a href="../manual/troubleshooting.html">疑難排解章節</a>開始。錯誤回報和想法請在 <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a> 上開 issue。</p></details>
 </div>

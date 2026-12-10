@@ -24,6 +24,7 @@ struct PluginDesc {
     std::string name;
     std::string vendor;
     bool effect = false;
+    std::string format = "CLAP";
     std::string error;
 };
 
@@ -76,6 +77,7 @@ public:
     static Host& instance();
 
     std::filesystem::path folder() const;
+    std::filesystem::path vst3Folder() const;
     void setEnabled(bool enabled);
     bool enabled() const { return enabled_; }
     int scan(std::string& message);
@@ -85,6 +87,7 @@ public:
 private:
     struct Library;
     Host();
+    int scanVst3(std::string& message);
     ~Host();
     std::vector<std::unique_ptr<Library>> libraries_;
     std::vector<PluginDesc> plugins_;

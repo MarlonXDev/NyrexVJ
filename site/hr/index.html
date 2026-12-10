@@ -86,10 +86,10 @@
 <div class="wrap">
 <ul class="stats">
 <li><b>43</b><span>generativnih klipova</span></li>
-<li><b>92</b><span>efekata</span></li>
-<li><b>16</b><span>deckova, 15 prijelaza</span></li>
+<li><b>103</b><span>efekata</span></li>
+<li><b>16</b><span>deckova, 17 prijelaza</span></li>
 <li><b>68</b><span>čvorova za vlastite efekte</span></li>
-<li><b>16</b><span>jezika sučelja</span></li>
+<li><b>39</b><span>jezika sučelja</span></li>
 </ul>
 </div>
 </section>
@@ -110,7 +110,7 @@
 <h2>Što radi</h2>
 <p class="lead">Kratki obilazak. Svaka kartica vodi na poglavlje priručnika koje je objašnjava.</p>
 <div class="cards">
-<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Mreža klipova s generativnim klipovima"><div class="body"><h3>Klipovi i efekti</h3><p>43 generativna klipa (fraktali, raymarchane 3D scene, neonska geometrija, laseri, vizuali spektra), 9 klipova čestica i 100 efekata, od glitcha i stakla do tragova povratne veze. Ubaci vlastite datoteke shadera, i one sa Shadertoya, ili ISF datoteke.</p><a class="more" href="../manual/shaders.html">Tvoji vlastiti shaderi &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Mreža klipova s generativnim klipovima"><div class="body"><h3>Klipovi i efekti</h3><p>43 generativna klipa (fraktali, raymarchane 3D scene, neonska geometrija, laseri, vizuali spektra), 9 klipova čestica i 103 efekata, od glitcha i stakla do tragova povratne veze. Ubaci vlastite datoteke shadera, i one sa Shadertoya, ili ISF datoteke.</p><a class="more" href="../manual/shaders.html">Tvoji vlastiti shaderi &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator sa svjetlećom kuglom"><div class="body"><h3>3D modeli i scene</h3><p>Reproduciraj .glb i .gltf modele kao bilo koji klip ili gradi scene od oblika, modela, svjetala i kamera u Clip Creatoru i spremi ih kao prenosive .nyxclip datoteke. Scena može imati prozirnu pozadinu, a slojevi mogu dijeliti jedan 3D svijet.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Uređivač efekata s čvorovima s grafom povezanih čvorova"><div class="body"><h3>Efekti od čvorova</h3><p>Izgradi vlastite efekte u uređivaču čvorova. Graf od 68 čvorova (slika, zvuk, udarac, matematika, boja, izobličenje, šum, oblici) postaje jedan shader, a efekti su male datoteke koje možeš dijeliti. Čvorovima gradiš i vlastite prijelaze deckova.</p><a class="more" href="../manual/nodes.html">Uređivač efekata s čvorovima &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Prozor Zvuk sa spektrom i mjeračima razine"><div class="body"><h3>Glazba i upravljanje uživo</h3><p>Slojevi i efekti prate zvuk sustava, mikrofon ili linijski ulaz, a odjednom mogu raditi do četiri ulaza. Upravljaj showom s MIDI kontrolera, preko OSC-a, s web stranice na mobitelu ili iz vlastitog programa putem REST API-ja i WebSocket streama.</p><a class="more" href="../manual/audio.html">Zvuk i glazba &rarr;</a></div></article>
@@ -209,6 +209,7 @@
 <div><h3>Paketi zajednice</h3><p>.nyxpack datoteka donosi predloške, shadere, efekte s čvorovima, maske i postave prostora. Sukobi se najprije navode, a dodatak se samo kopira, isključen, nakon što označiš da vjeruješ autoru. <a href="../manual/presets.html#community-packages">Paketi zajednice</a></p></div>
 <div><h3>Uvoz iz Resolumea</h3><p>ResoPort čita Resolume kompoziciju (.avc) i preuzima medijske klipove na njihovom sloju i stupcu, neprozirnost i način miješanja slojeva te nazive deckova. Izvješće navodi što je preuzeto, a što nije, prije nego što se išta promijeni, a jedno Poništavanje vraća staru kompoziciju. Efekti, generatori i automatizacija se navode, ne uvoze. Napisan je na temelju dvije prave Resolume datoteke i nikad nije pokrenut na pravom showu. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
 <div><h3>Dodaci</h3><p>Dodatak dodaje izvore modulacije, izvore slike, izvore sinkronizacije i video efekte putem malog C sučelja koje je stabilno za svaku verziju 1.x. Dodatak može raditi u vlastitom procesu, pa rušenje ne prekida show. To je izvorni kôd, a ne sandbox, i isključen je dok ga ne omogućiš. <a href="../manual/plugins.html">Dodaci</a></p></div>
+<div><h3>Službeni dodaci</h3><p>Beat Patterns dodaje modulaciju koja prati udarac, Countdown prikazuje odbrojavanje, štopericu ili sat, a VHS je efekt izgleda kazete. Instaliraj ih u Postavke, Dodaci; svako preuzimanje provjerava se prema kontrolnom zbroju i počinje isključeno. <a href="download.html#plugins">Službeni dodaci</a></p></div>
 <div><h3>Web stranica, WebSocket i mrežni pristup</h3><p>Web stranica, REST API i WebSocket stream za tvoje vlastite aplikacije zadano su isključeni. Postavke, Upravljanje navodi svaki dio koji trenutno prihvaća veze s drugih računala, s njegovim priključkom i onim što ga štiti. Ništa od toga nije šifrirano. <a href="../manual/control.html#web">Web sučelje</a></p></div>
 <div><h3>Radni prostori i pristupačnost</h3><p>Spremi rasporede prozora i daj ih prijatelju, promijeni prečace, skaliraj sučelje od 0,7 do 2,5 te uključi visoki kontrast i navigaciju tipkovnicom. Čitači zaslona još ne rade. <a href="../manual/interface.html">Sučelje i pristupačnost</a></p></div>
 </div>
@@ -271,7 +272,7 @@
 <details><summary>Je li NyrexVJ stvarno besplatan?</summary><p>Da. Otvorenog je koda pod licencom MIT, bez računa, bez oglasa i bez praćenja.</p></details>
 <details><summary>Na kojim sustavima radi?</summary><p>Na Windowsima kao jedna .exe datoteka, a na Linuxu (x64) kao jedna datoteka ili arhiva. Linux treba glibc 2.35 ili noviji, X11 ili XWayland sesiju i grafički upravljački program s OpenGL 3.3. Nema verzija za macOS. Obje verzije izrađuje kontinuirana izgradnja za svaku promjenu, ali još nije zabilježen nijedan test na Windowsima ili na pravoj grafičkoj kartici, pogledaj <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">stranicu kompatibilnosti</a>.</p></details>
 <details><summary>Radi li s VRChatom?</summary><p>Da. Pošalji sliku u OBS ili snimi izlazni prozor, a ako želiš, koristi VRChat parametre i alate pozornice na stranici Pozornica. Još ništa nije isprobano unutar pravog VRChat svijeta.</p></details>
-<details><summary>Trebam li internet?</summary><p>Samo za provjeru ažuriranja i, ako pritisneš gumb, za preuzimanje FFmpeg biblioteka za video ili malog AI modela za otkrivanje osoba. Sve ostalo radi izvanmrežno.</p></details>
+<details><summary>Trebam li internet?</summary><p>Samo za provjeru ažuriranja i, ako pritisneš gumb, za preuzimanje FFmpeg biblioteka za video, malog AI modela za prepoznavanje osoba ili službenog dodatka. Sve ostalo radi bez interneta.</p></details>
 <details><summary>Windows prikazuje SmartScreen upozorenje. Je li to normalno?</summary><p>Da, jer program nije potpisan kodom. Odaberi Više informacija, zatim Svejedno pokreni. Svaka verzija ima SHA-256 popis, a program ga sam provjerava pri ažuriranju.</p></details>
 <details><summary>Gdje mogu dobiti pomoć?</summary><p>Počni s <a href="../manual/troubleshooting.html">poglavljem o rješavanju problema</a> u priručniku. Za greške i ideje otvori issue na <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHubu</a>.</p></details>
 </div>

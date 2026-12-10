@@ -86,10 +86,10 @@
 <div class="wrap">
 <ul class="stats">
 <li><b>43</b><span>generatiivset klippi</span></li>
-<li><b>92</b><span>efekti</span></li>
-<li><b>16</b><span>decki, 15 üleminekut</span></li>
+<li><b>103</b><span>efekti</span></li>
+<li><b>16</b><span>decki, 17 üleminekut</span></li>
 <li><b>68</b><span>sõlme oma efektide jaoks</span></li>
-<li><b>16</b><span>liidese keelt</span></li>
+<li><b>39</b><span>liidese keelt</span></li>
 </ul>
 </div>
 </section>
@@ -110,7 +110,7 @@
 <h2>Mida see teeb</h2>
 <p class="lead">Lühike ülevaade. Iga kaart viitab juhendi peatükile, mis seda selgitab.</p>
 <div class="cards">
-<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Klipiruudustik generatiivsete klippidega"><div class="body"><h3>Klipid ja efektid</h3><p>43 generatiivset klippi (fraktalid, raymarchitud 3D-stseenid, neoongeomeetria, laserid, spektrivisuaalid), 9 osakeste klippi ja 100 efekti, glitchist ja klaasist tagasiside jälgedeni. Lisa oma varjutifailid, ka Shadertoyst, või ISF-failid.</p><a class="more" href="../manual/shaders.html">Sinu oma varjutid &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Klipiruudustik generatiivsete klippidega"><div class="body"><h3>Klipid ja efektid</h3><p>43 generatiivset klippi (fraktalid, raymarchitud 3D-stseenid, neoongeomeetria, laserid, spektrivisuaalid), 9 osakeste klippi ja 103 efekti, glitchist ja klaasist tagasiside jälgedeni. Lisa oma varjutifailid, ka Shadertoyst, või ISF-failid.</p><a class="more" href="../manual/shaders.html">Sinu oma varjutid &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator helendava keraga"><div class="body"><h3>3D-mudelid ja stseenid</h3><p>Esita .glb- ja .gltf-mudeleid nagu iga klippi või ehita Clip Creatoris stseene kujunditest, mudelitest, valgustitest ja kaameratest ning salvesta need kaasaskantavate .nyxclip-failidena. Stseenil võib olla läbipaistev taust ja kihid võivad jagada üht 3D-maailma.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Sõlmefektide redaktor ühendatud sõlmede graafiga"><div class="body"><h3>Efektid sõlmedest</h3><p>Ehita oma efekte sõlmeredaktoris. 68 sõlmest (pilt, heli, löök, matemaatika, värv, moonutus, müra, kujundid) koosnev graaf muutub üheks varjutiks ja efektid on väikesed failid, mida saad jagada. Sõlmedest saab ehitada ka oma deckide üleminekuid.</p><a class="more" href="../manual/nodes.html">Sõlmefektide redaktor &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Heliaken spektri ja tasememõõturitega"><div class="body"><h3>Muusika ja live-juhtimine</h3><p>Kihid ja efektid järgivad süsteemi heli, mikrofoni või liinisisendit ning korraga võib töötada kuni neli sisendit. Juhi show'd MIDI-kontrollerist, OSC kaudu, telefoni veebilehelt või oma programmist REST API ja WebSocketi voo kaudu.</p><a class="more" href="../manual/audio.html">Heli ja muusika &rarr;</a></div></article>
@@ -209,6 +209,7 @@
 <div><h3>Kogukonna paketid</h3><p>.nyxpack-fail toob eelseaded, varjutid, sõlmefektid, maskid ja toimumiskohtade seadistused. Konfliktid loetletakse esmalt ja pistikprogramm kopeeritakse ainult välja lülitatuna, pärast seda kui märgid, et usaldad autorit. <a href="../manual/presets.html#community-packages">Kogukonna paketid</a></p></div>
 <div><h3>Import Resolume'ist</h3><p>ResoPort loeb Resolume'i kompositsiooni (.avc) ja võtab üle meediaklipid nende kihi ja veeru järgi, kihtide läbipaistmatuse ja segamisrežiimi ning deckide nimed. Aruanne ütleb enne mis tahes muudatust, mis võeti üle ja mis mitte, ning üks tagasivõtmine toob vana kompositsiooni tagasi. Efektid, generaatorid ja automatiseerimine loetletakse, kuid neid ei impordita. See kirjutati kahe päris Resolume'i faili põhjal ja seda pole kunagi päris show'ga käitatud. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
 <div><h3>Pistikprogrammid</h3><p>Pistikprogramm lisab modulatsiooniallikaid, pildiallikaid, sünkroonimisallikaid ja videoefekte väikese C-liidese kaudu, mis on stabiilne iga 1.x versiooni jaoks. Pistikprogramm võib töötada oma protsessis, nii et krahh ei lõpeta show'd. See on natiivne kood, mitte liivakast, ja väljas, kuni selle lubad. <a href="../manual/plugins.html">Pistikprogrammid</a></p></div>
+<div><h3>Ametlikud pistikprogrammid</h3><p>Beat Patterns lisab löögiga kaasa käivat modulatsiooni, Countdown näitab pöördloendust, taimerit või kella ning VHS on lindi välimusega efekt. Paigalda need jaotises Sätted, Pistikprogrammid; iga allalaadimist kontrollitakse kontrollsumma järgi ja see on alguses välja lülitatud. <a href="download.html#plugins">Ametlikud pistikprogrammid</a></p></div>
 <div><h3>Veebileht, WebSocket ja võrgujuurdepääs</h3><p>Veebileht, REST API ja WebSocketi voog sinu oma rakendustele on vaikimisi väljas. Sätted, Juhtimine loetleb iga osa, mis praegu teistest arvutitest ühendusi vastu võtab, koos selle pordi ja sellega, mis seda kaitseb. Midagi sellest pole krüpteeritud. <a href="../manual/control.html#web">Veebiliides</a></p></div>
 <div><h3>Tööalad ja ligipääsetavus</h3><p>Salvesta akende paigutusi ja anna neid sõbrale, muuda oma kiirklahve, skaleeri liidest 0,7-st 2,5-ni ning lülita sisse kõrge kontrast ja klaviatuuriga liikumine. Ekraanilugejad veel ei tööta. <a href="../manual/interface.html">Liides ja ligipääsetavus</a></p></div>
 </div>
@@ -271,7 +272,7 @@
 <details><summary>Kas NyrexVJ on tõesti tasuta?</summary><p>Jah. See on avatud lähtekoodiga MIT-litsentsi all, kontota, reklaamideta ja jälgimiseta.</p></details>
 <details><summary>Millistes süsteemides see töötab?</summary><p>Windowsis ühe .exe-failina ja Linuxis (x64) ühe faili või arhiivina. Linux vajab glibc 2.35 või uuemat, X11 või XWaylandi seanssi ja OpenGL 3.3-ga graafikadraiverit. macOS-i jaoks builde pole. Mõlemad buildid teeb pidev build iga muudatuse kohta, kuid ühtegi testi Windowsis ega päris graafikakaardil pole veel kirja pandud, vaata <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">ühilduvuse lehte</a>.</p></details>
 <details><summary>Kas see töötab VRChatiga?</summary><p>Jah. Saada pilt OBS-i või salvesta väljundaken ja kasuta soovi korral VRChati parameetreid ja lavatööriistu lehel Lava. Päris VRChati maailmas pole veel midagi proovitud.</p></details>
-<details><summary>Kas mul on internetti vaja?</summary><p>Ainult uuenduste otsimiseks ja, kui nuppu vajutad, video jaoks FFmpegi teekide või inimeste tuvastamise väikese AI-mudeli allalaadimiseks. Kõik muu töötab võrguühenduseta.</p></details>
+<details><summary>Kas mul on internetti vaja?</summary><p>Ainult uuenduste kontrollimiseks ja, kui vajutad nuppu, video jaoks FFmpeg-teekide, inimeste tuvastamise väikese AI-mudeli või ametliku pistikprogrammi allalaadimiseks. Kõik muu töötab võrguühenduseta.</p></details>
 <details><summary>Windows näitab SmartScreeni hoiatust. Kas see on normaalne?</summary><p>Jah, sest programm pole koodiga allkirjastatud. Vali More info, seejärel Run anyway. Igal buildil on SHA-256 loend ja programm kontrollib seda uuendamisel ise.</p></details>
 <details><summary>Kust ma abi saan?</summary><p>Alusta juhendi <a href="../manual/troubleshooting.html">veaotsingu peatükist</a>. Vigade ja ideede jaoks ava issue <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHubis</a>.</p></details>
 </div>

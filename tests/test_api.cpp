@@ -691,6 +691,44 @@ void testRouterReads() {
     CHECK(bare.handle(parser.request(), 1, 1.0).response.status == 503);
 }
 
+void testRouterBuild() {
+    Fixture f;
+    const std::string auth = f.auth();
+    Reply byNumber = f.send(post("/api/v1/layers/2/clips/3", "{\"clip\":2}", auth, "PUT"));
+    CHECK(byNumber.ticket != nullptr);
+    Reply byName = f.send(post("/api/v1/layers/1/clips/8", "{\"name\":\"Plasma\"}", auth, "PUT"));
+    CHECK(byName.ticket != nullptr);
+    Reply clear = f.send(std::string("DELETE /api/v1/layers/4/clips/1 HTTP/1.1\r\nHost: 127.0.0.1:9020\r\n") + auth + "\r\n");
+    CHECK(clear.ticket != nullptr);
+    Reply effect = f.send(post("/api/v1/layers/3/effects/2", "{\"effect\":\"Mirror\"}", auth, "PUT"));
+    CHECK(effect.ticket != nullptr);
+    Reply blend = f.send(post("/api/v1/layers/1/blend", "{\"blend\":\"Screen\"}", auth, "PUT"));
+    CHECK(blend.ticket != nullptr);
+    std::vector<Command> seen;
+    f.hub.drain(16, [&](const Command& command) {
+        seen.push_back(command);
+        return okResult(0.0f);
+    });
+    CHECK(seen.size() == 5);
+    if (seen.size() == 5) {
+        CHECK(seen[0].type == CommandType::SetCell && seen[0].layer == 1 && seen[0].column == 2 && seen[0].control == 1);
+        CHECK(seen[1].type == CommandType::SetCell && seen[1].layer == 0 && seen[1].column == 7 && seen[1].control == 0);
+        CHECK(seen[2].type == CommandType::SetCell && seen[2].layer == 3 && seen[2].column == 0 && seen[2].control == -1);
+        CHECK(seen[3].type == CommandType::SetEffect && seen[3].layer == 2 && seen[3].column == 1 && seen[3].control == 1);
+        CHECK(seen[4].type == CommandType::SetBlend && seen[4].layer == 0 && seen[4].name == "Screen");
+    }
+    CHECK(f.send(post("/api/v1/layers/2/clips/3", "{\"clip\":9}", auth, "PUT")).response.status == 404);
+    CHECK(f.send(post("/api/v1/layers/2/clips/3", "{\"name\":\"Nope\"}", auth, "PUT")).response.status == 404);
+    CHECK(f.send(post("/api/v1/layers/2/clips/3", "{}", auth, "PUT")).response.status == 400);
+    CHECK(f.send(post("/api/v1/layers/2/clips/9", "{\"clip\":1}", auth, "PUT")).response.status == 404);
+    CHECK(f.send(post("/api/v1/layers/2/effects/5", "{\"effect\":\"Blur\"}", auth, "PUT")).response.status == 404);
+    CHECK(f.send(post("/api/v1/layers/2/effects/1", "{\"effect\":\"Nope\"}", auth, "PUT")).response.status == 404);
+    CHECK(f.send(post("/api/v1/layers/2/blend", "{\"blend\":3}", auth, "PUT")).response.status == 400);
+    CHECK(f.send(post("/api/v1/layers/2/clips/3", "{\"clip\":1}", auth, "POST")).response.status == 405);
+    CHECK(f.send(post("/api/v1/layers/2/clips/3", "{\"clip\":1}", "", "PUT")).response.status == 401);
+    CHECK(f.hub.queued() == 0);
+}
+
 void testRouterWrites() {
     Fixture f;
     const std::string auth = f.auth();
@@ -1458,6 +1496,7 @@ int main() {
     testRouterBasics();
     testRouterLockout();
     testRouterReads();
+    testRouterBuild();
     testRouterWrites();
     testHubQueue();
     testHubThreads();

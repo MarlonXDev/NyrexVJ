@@ -2,6 +2,30 @@
 
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
+## 0.125.0 - 2026-12-10
+- New: Settings, Plugins has an Official plugins block. Show the official plugins loads the list from the NyrexVJ-Plugins repository on GitHub; Install downloads the file for this system, checks its size and SHA-256 sum and puts it into the plugins folder, switched off. A newer version shows Update to.
+- New: three official plugins: Beat Patterns (five modulation sources that follow the beat), Countdown (an image source with a countdown, a timer or the clock) and VHS (a video effect with colour bleed, tracking errors and scan lines).
+- New: nine blend modes for layers, groups and clips: Color Burn, Difference I, Cut, Luma Key, Luma Key I, Luma is Alpha, Displace, 50 Mask and RGB. Color Burn and Difference I also work for effects.
+- New: the transitions Shift RGB and To White, and Random transition for a layer, which picks one of the transitions at each clip change.
+- New: each clip can have its own blend mode and its own transition with its own time, and its sound or its picture can be switched off while the clip keeps playing.
+- New: the loop mode Random jumps lets the play head jump to a random place every few beats, with a jump distance. A Duration field sets the clip speed from how long one run takes.
+- New: the start modes Pick up and Relative pick up. A clip goes on where it was, or where it would be, when it comes back after another clip.
+- New: Beat loop repeats the last 1/4 to 8 beats of the playing clip until you press the button again, with Catch up to go on where the clip would be without the loop.
+- New: two buttons under Nudge speed the beat clock up or slow it down by 8 percent while you hold them.
+- New: a metronome that clicks on every beat through the clip sound output, with a higher click on the first beat of a bar.
+- New: an eyedropper next to every colour field takes a colour from anywhere in the window, and a palette keeps up to 32 of your own colours next to five ready-made palettes.
+- New: Rotation X and Rotation Y in every transform tilt and turn the picture in perspective.
+- New: TIFF images (.tif, .tiff) as image clips: uncompressed, LZW, Deflate and PackBits, grey, RGB, RGBA and palette, 1 to 16 bit, in strips or tiles.
+- New: the effects Auto Mask, Depth Pixelation and Depth Shift. There are now 103 effects.
+- New: Strokes can paint with your own brush image from the masks folder.
+- New: animations of effect values can start with the clip or when the show is loaded instead of running all the time.
+- New: a recording can start on the next beat or bar, stop by itself after a number of seconds or beats, and be put into an empty cell of the selected layer when it is saved.
+- New: the REST API and MCP can build a composition: put a clip into a cell or empty it, put an effect into a slot or remove it, and set the blend mode of a layer (MCP tools set_cell, clear_cell, set_effect, clear_effect and set_blend_mode).
+- New: VST3 audio effects of other makers can run on the clip sound next to CLAP, from the folder vst3 (experimental, off by default, in Settings, Plugins). Plugin windows are not shown; the settings appear as sliders.
+- Change: Countdown 1.0.1 dims instead of disappearing while it blinks.
+- Change: the website has a section on the official plugins, and the manual explains how to install them.
+- Change: ResoPort knows the nine new blend modes by their Resolume names, and its report no longer says that NyrexVJ has no FFGL host: FFGL effects from another program are named so you can add them again by hand.
+
 ## 0.124.0 - 2026-12-09
 - New: the Clip Creator has a menu bar like Blender with File, Edit, Add to scene and View. Add to scene has Mesh (Plane, Cube, Sphere, Cylinder, Cone, Torus, Torus Knot), Geometry graph, models from the library and lights.
 - New: two workspaces in the Clip Creator. Layout shows objects, picture and settings, Shading shows the picture with the material of the selected object below it.

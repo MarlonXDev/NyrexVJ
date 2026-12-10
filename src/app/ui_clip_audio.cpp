@@ -229,6 +229,16 @@ void App::drawClipAudioWindow() {
     }
     ui::sliderFloat(tr("Output delay to make up"), &settings_.clipAudioOffsetMs, -500.0f, 500.0f, "%.0f ms");
     ImGui::SetItemTooltip("%s", tr("The delay that your speakers or headphones add on top of what NyrexVJ measures, for example Bluetooth. The sound is sent this much earlier. Raise it if the sound comes too late, lower it if it comes too early."));
+    ImGui::Checkbox(tr("Metronome"), &settings_.metronome);
+    ImGui::SetItemTooltip("%s", tr("Plays a click on every beat of the beat clock through the clip sound output, with a higher click on the first beat of each bar. It needs the clip sound output to be on."));
+    if (settings_.metronome) {
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(ui::px(140.0f));
+        float volume = settings_.metronomeVolume * 100.0f;
+        if (ui::sliderFloat("##metronomeVolume", &volume, 0.0f, 100.0f, "%.0f %%")) {
+            settings_.metronomeVolume = std::clamp(volume / 100.0f, 0.0f, 1.0f);
+        }
+    }
 
     ClipAudioDriver& driver = clipAudio_.driver();
     if (settings_.clipAudio) {

@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 namespace nvj {
 
@@ -21,7 +22,15 @@ LayerFadeStep stepLayerFade(LayerFade& fade, int clip, int column, float seconds
         fade.running = true;
         fade.start = now;
         fade.seconds = std::min(seconds, kMaxLayerTransitionSeconds);
-        fade.type = std::clamp(type, 0, static_cast<int>(TransitionTypeCount) - 1);
+        if (type < 0) {
+            std::uint64_t z = static_cast<std::uint64_t>(std::fabs(now) * 1000.0) * 0x9E3779B97F4A7C15ull + static_cast<std::uint64_t>(clip + 1) * 0xBF58476D1CE4E5B9ull + static_cast<std::uint64_t>(column + 1);
+            z ^= z >> 31;
+            z *= 0x94D049BB133111EBull;
+            z ^= z >> 29;
+            fade.type = static_cast<int>(z % static_cast<std::uint64_t>(TransitionTypeCount));
+        } else {
+            fade.type = std::clamp(type, 0, static_cast<int>(TransitionTypeCount) - 1);
+        }
     }
     fade.clip = clip;
     fade.column = column;

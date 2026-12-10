@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "app/color_tools.hpp"
 #include "nyrexvj_build_info.h"
 #include "render/ffgl_host.hpp"
 #include "app/audio_plugin_sync.hpp"
@@ -75,6 +76,7 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     recoverInterfaceFiles(options);
 
     loadSettings(settings_);
+    colortools::setPaletteStorage(&settings_.colorPalette);
     if (freshSettings) {
         applyNewInstallDefaults(settings_);
     }
@@ -911,6 +913,8 @@ void App::updateClipAudio() {
     config.enabled = settings_.clipAudio;
     config.device = settings_.clipAudioDevice;
     config.offsetMs = settings_.clipAudioOffsetMs;
+    config.metronome = settings_.metronome;
+    config.metronomeVolume = settings_.metronomeVolume;
     clipAudio_.update(engine_, engine_.comp, config, steadyNowSeconds());
 }
 
@@ -1319,6 +1323,7 @@ void App::frame(double dt, bool drawUi) {
     drawConversionCards();
     drawWelcome();
     drawRecovery();
+    colortools::drawOverlay();
 
     if (tabFocusFrames_ > 0 && --tabFocusFrames_ == 0) {
         ImGui::SetWindowFocus("###clip");
@@ -1505,7 +1510,7 @@ void App::handleShortcuts() {
         if (recorder_.active()) {
             stopRecording();
         } else {
-            startRecording();
+            requestRecording();
         }
     }
     if (shortcutPressed(Action::NextDeck)) {
@@ -1870,7 +1875,7 @@ void App::drawMenuBar() {
                 stopRecording();
             }
         } else if (ImGui::MenuItem(tr("Start recording"), shortcuts::format(shortcuts_.get(shortcuts::Action::Record)).c_str())) {
-            startRecording();
+            requestRecording();
         }
         if (ImGui::MenuItem(tr("Recording settings..."))) {
             openSettings(SettingsRecording);

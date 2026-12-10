@@ -29,7 +29,7 @@ namespace fs = std::filesystem;
 namespace {
 
 const char* const kNewest = "0.50.0";
-const char* const kSettingsNewest = "0.121.0";
+const char* const kSettingsNewest = "0.125.0";
 
 fs::path compatDirectory() {
     return fs::path(NYREXVJ_TEST_DATA) / "compat";
@@ -122,6 +122,13 @@ nvj::Settings makeSettings() {
     settings.videoGpu = "fixture-graphics-card";
     settings.linkBridgeEnabled = true;
     settings.linkBridgeConsent = "GPL-2.0-or-later 1.0.0";
+    settings.metronome = true;
+    settings.metronomeVolume = 0.25f;
+    settings.colorPalette = {"#ff0000", "#00ff88"};
+    settings.recordStartAt = 2;
+    settings.recordLengthKind = 2;
+    settings.recordLength = 16.0f;
+    settings.recordIntoCell = true;
     return settings;
 }
 
@@ -268,6 +275,9 @@ void testSettings() {
     CHECK(loaded.stageLinqEnabled);
     CHECK(loaded.videoGpu == "fixture-graphics-card");
     CHECK(loaded.linkBridgeEnabled && loaded.linkBridgeConsent == "GPL-2.0-or-later 1.0.0");
+    CHECK(loaded.metronome && loaded.metronomeVolume == 0.25f);
+    CHECK(loaded.colorPalette.size() == 2 && loaded.colorPalette[1] == "#00ff88");
+    CHECK(loaded.recordStartAt == 2 && loaded.recordLengthKind == 2 && loaded.recordLength == 16.0f && loaded.recordIntoCell);
     CHECK(parsed(settingsText(scratch)) == parsed(text));
 
     CHECK(!loaded.videoZeroCopy && !loaded.hardwareSwapGroup && !loaded.swapGroupBarrier);

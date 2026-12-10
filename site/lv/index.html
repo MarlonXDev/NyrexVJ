@@ -86,10 +86,10 @@
 <div class="wrap">
 <ul class="stats">
 <li><b>43</b><span>ģeneratīvi klipi</span></li>
-<li><b>92</b><span>efekti</span></li>
-<li><b>16</b><span>deki, 15 pārejas</span></li>
+<li><b>103</b><span>efekti</span></li>
+<li><b>16</b><span>deki, 17 pārejas</span></li>
 <li><b>68</b><span>mezgli taviem efektiem</span></li>
-<li><b>16</b><span>saskarnes valodas</span></li>
+<li><b>39</b><span>saskarnes valodas</span></li>
 </ul>
 </div>
 </section>
@@ -110,7 +110,7 @@
 <h2>Ko tā dara</h2>
 <p class="lead">Īss apskats. Katra kartīte ved uz rokasgrāmatas nodaļu, kas to izskaidro.</p>
 <div class="cards">
-<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Klipu režģis ar ģeneratīviem klipiem"><div class="body"><h3>Klipi un efekti</h3><p>43 ģeneratīvi klipi (fraktāļi, raymarching 3D ainas, neona ģeometrija, lāzeri, spektra vizuāļi), 9 daļiņu klipi un 100 efekti, no glitch un stikla līdz atgriezeniskās saites astēm. Pievieno savus ēnotāju failus, arī no Shadertoy, vai ISF failus.</p><a class="more" href="../manual/shaders.html">Tavi ēnotāji &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Klipu režģis ar ģeneratīviem klipiem"><div class="body"><h3>Klipi un efekti</h3><p>43 ģeneratīvi klipi (fraktāļi, raymarching 3D ainas, neona ģeometrija, lāzeri, spektra vizuāļi), 9 daļiņu klipi un 103 efekti, no glitch un stikla līdz atgriezeniskās saites astēm. Pievieno savus ēnotāju failus, arī no Shadertoy, vai ISF failus.</p><a class="more" href="../manual/shaders.html">Tavi ēnotāji &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator ar mirdzošu sfēru"><div class="body"><h3>3D modeļi un ainas</h3><p>Atskaņo .glb un .gltf modeļus kā jebkuru klipu vai veido ainas no formām, modeļiem, gaismām un kamerām Clip Creator un saglabā tās kā pārnēsājamus .nyxclip failus. Ainai var būt caurspīdīgs fons, un slāņi var dalīt vienu 3D pasauli.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Mezglu efektu redaktors ar savienotu mezglu grafu"><div class="body"><h3>Efekti no mezgliem</h3><p>Veido savus efektus mezglu redaktorā. Grafs no 68 mezgliem (attēls, audio, sitiens, matemātika, krāsa, kropļojums, troksnis, formas) kļūst par vienu ēnotāju, un efekti ir mazi faili, ar kuriem vari dalīties. Ar mezgliem var veidot arī savas deku pārejas.</p><a class="more" href="../manual/nodes.html">Mezglu efektu redaktors &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Audio logs ar spektru un līmeņa mērītājiem"><div class="body"><h3>Mūzika un tiešraides vadība</h3><p>Slāņi un efekti seko sistēmas audio, mikrofonam vai līnijas ieejai, un vienlaikus var darboties līdz četrām ievadēm. Vadi šovu no MIDI kontroliera, ar OSC, no tīmekļa lapas telefonā vai no savas programmas caur REST API un WebSocket straumi.</p><a class="more" href="../manual/audio.html">Audio un mūzika &rarr;</a></div></article>
@@ -209,6 +209,7 @@
 <div><h3>Kopienas pakas</h3><p>.nyxpack fails atnes sagataves, ēnotājus, mezglu efektus, maskas un norises vietu iestatījumus. Konflikti tiek uzskaitīti vispirms, un spraudnis tiek tikai nokopēts, izslēgts, pēc tam kad atzīmē, ka uzticies autoram. <a href="../manual/presets.html#community-packages">Kopienas pakas</a></p></div>
 <div><h3>Imports no Resolume</h3><p>ResoPort nolasa Resolume kompozīciju (.avc) un pārņem mediju klipus to slānī un kolonnā, slāņu necaurredzamību un sajaukšanas režīmu un deku nosaukumus. Atskaite pasaka, kas tika un kas netika pārņemts, pirms kaut kas mainās, un viena atsaukšana atgriež veco kompozīciju. Efekti, ģeneratori un automatizācija tiek uzskaitīti, nevis importēti. Tas tika rakstīts pēc diviem īstiem Resolume failiem un nekad nav darbināts ar īstu šovu. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
 <div><h3>Spraudņi</h3><p>Spraudnis pievieno modulācijas avotus, attēlu avotus, sinhronizācijas avotus un video efektus caur nelielu C saskarni, kas ir stabila visām 1.x versijām. Spraudnis var darboties savā procesā, tāpēc avārija neaptur šovu. Tas ir vietējais kods, nevis smilškaste, un ir izslēgts, līdz to iespējo. <a href="../manual/plugins.html">Spraudņi</a></p></div>
+<div><h3>Oficiālie spraudņi</h3><p>Beat Patterns pievieno modulāciju, kas seko sitienam, Countdown rāda atpakaļskaitīšanu, taimeri vai pulksteni, un VHS ir kasetes izskata efekts. Instalē tos sadaļā Iestatījumi, Spraudņi; katra lejupielāde tiek pārbaudīta pēc kontrolsummas un sākumā ir izslēgta. <a href="download.html#plugins">Oficiālie spraudņi</a></p></div>
 <div><h3>Tīmekļa lapa, WebSocket un tīkla piekļuve</h3><p>Tīmekļa lapa, REST API un WebSocket straume tavām lietotnēm pēc noklusējuma ir izslēgtas. Iestatījumi, Vadība uzskaita katru daļu, kas pašlaik pieņem savienojumus no citiem datoriem, ar tās portu un to, kas to aizsargā. Nekas no tā nav šifrēts. <a href="../manual/control.html#web">Tīmekļa saskarne</a></p></div>
 <div><h3>Darbvietas un pieejamība</h3><p>Saglabā logu izkārtojumus un nodod tos draugam, maini savus īsinājumtaustiņus, mērogo saskarni no 0,7 līdz 2,5 un ieslēdz augstu kontrastu un navigāciju ar tastatūru. Ekrāna lasītāji vēl nedarbojas. <a href="../manual/interface.html">Saskarne un pieejamība</a></p></div>
 </div>
@@ -271,7 +272,7 @@
 <details><summary>Vai NyrexVJ tiešām ir bezmaksas?</summary><p>Jā. Tā ir atvērtā koda programma ar MIT licenci, bez konta, bez reklāmām un bez izsekošanas.</p></details>
 <details><summary>Uz kādām sistēmām tā darbojas?</summary><p>Windows kā viens .exe fails un Linux (x64) kā viens fails vai arhīvs. Linux vajag glibc 2.35 vai jaunāku, X11 vai XWayland sesiju un grafikas draiveri ar OpenGL 3.3. macOS būvējumu nav. Abus būvējumus izveido nepārtrauktā būvēšana katrai izmaiņai, bet vēl nav reģistrēts neviens testa palaidiens Windows vai uz īstas grafiskās kartes, skaties <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">saderības lapu</a>.</p></details>
 <details><summary>Vai tā darbojas ar VRChat?</summary><p>Jā. Sūti attēlu uz OBS vai ieraksti izvades logu, un, ja vēlies, izmanto VRChat parametrus un skatuves rīkus lapā Skatuve. Īstā VRChat pasaulē vēl nekas nav izmēģināts.</p></details>
-<details><summary>Vai man vajag internetu?</summary><p>Tikai, lai pārbaudītu atjauninājumus un, ja nospied pogu, lai lejupielādētu FFmpeg bibliotēkas video vai nelielo AI modeli cilvēku noteikšanai. Viss pārējais darbojas bezsaistē.</p></details>
+<details><summary>Vai man vajag internetu?</summary><p>Tikai lai pārbaudītu atjauninājumus un, ja nospied pogu, lejupielādētu FFmpeg bibliotēkas video, mazo AI modeli cilvēku noteikšanai vai oficiālu spraudni. Viss pārējais darbojas bezsaistē.</p></details>
 <details><summary>Windows rāda SmartScreen brīdinājumu. Vai tas ir normāli?</summary><p>Jā, jo programma nav parakstīta ar kodu. Izvēlies Vairāk informācijas, tad Tomēr palaist. Katram būvējumam ir SHA-256 saraksts, un programma to pārbauda pati, kad atjaunina.</p></details>
 <details><summary>Kur saņemt palīdzību?</summary><p>Sāc ar rokasgrāmatas <a href="../manual/troubleshooting.html">problēmu novēršanas nodaļu</a>. Kļūdām un idejām atver issue <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
 </div>

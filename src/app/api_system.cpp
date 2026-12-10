@@ -10,6 +10,7 @@
 #include "render/effect_library.hpp"
 
 #include <algorithm>
+#include <cctype>
 
 namespace nvj {
 
@@ -380,6 +381,69 @@ api::Result ApiSystem::execute(const api::Command& command) {
             return result;
         }
         load_(comp, command.name);
+        result.ok = true;
+        result.status = 200;
+        return result;
+    }
+    case api::CommandType::SetCell: {
+        if (command.layer < 0 || command.layer >= kLayerCount || command.column < 0 || command.column >= kColumnCount || command.control >= static_cast<int>(clipLibrary().size())) {
+            result.status = 404;
+            result.code = "not_found";
+            result.message = "This cell or clip does not exist";
+            return result;
+        }
+        Layer& layer = engine_.comp.layers[static_cast<size_t>(command.layer)];
+        if (layer.locked) {
+            result.status = 409;
+            result.code = "locked";
+            result.message = "This layer is locked";
+            return result;
+        }
+        const int clip = command.control < 0 ? -1 : command.control;
+        layer.setCell(static_cast<size_t>(command.column), clip);
+        if (clip < 0 && layer.activeColumn == command.column) {
+            engine_.clearLayer(command.layer);
+        }
+        result.ok = true;
+        result.status = 200;
+        return result;
+    }
+    case api::CommandType::SetEffect: {
+        if (command.layer < 0 || command.layer >= kLayerCount || command.column < 0 || command.column >= kEffectSlots || command.control >= static_cast<int>(effectLibrary().size())) {
+            result.status = 404;
+            result.code = "not_found";
+            result.message = "This slot or effect does not exist";
+            return result;
+        }
+        EffectSlot& slot = engine_.comp.layers[static_cast<size_t>(command.layer)].fx[static_cast<size_t>(command.column)];
+        if (command.control < 0) {
+            slot = EffectSlot{};
+        } else {
+            setEffect(slot, command.control);
+        }
+        result.ok = true;
+        result.status = 200;
+        return result;
+    }
+    case api::CommandType::SetBlend: {
+        if (command.layer < 0 || command.layer >= kLayerCount) {
+            result.status = 404;
+            result.code = "not_found";
+            result.message = "This layer does not exist";
+            return result;
+        }
+        const int blend = blendFromName(command.name);
+        std::string wanted = command.name;
+        std::string found = blendName(blend);
+        std::transform(wanted.begin(), wanted.end(), wanted.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        std::transform(found.begin(), found.end(), found.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        if (wanted != found) {
+            result.status = 404;
+            result.code = "not_found";
+            result.message = "No blend mode has this name";
+            return result;
+        }
+        engine_.comp.layers[static_cast<size_t>(command.layer)].blend = blend;
         result.ok = true;
         result.status = 200;
         return result;

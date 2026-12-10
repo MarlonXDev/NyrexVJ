@@ -16,11 +16,13 @@ constexpr std::array<float, kClipValueCount> unsetClipValues() {
     return values;
 }
 
-enum class LoopMode { Loop = 0, PingPong = 1, OnceHold = 2, OnceStop = 3 };
+enum class LoopMode { Loop = 0, PingPong = 1, OnceHold = 2, OnceStop = 3, Random = 4 };
 
 constexpr float kMinPlaySpeed = -4.0f;
 constexpr float kMaxPlaySpeed = 4.0f;
-constexpr int kLoopModeCount = 4;
+constexpr int kLoopModeCount = 5;
+constexpr float kMinRandomBeats = 0.25f;
+constexpr float kMaxRandomBeats = 64.0f;
 constexpr int kSyncBeatChoices = 11;
 
 struct ClipPlayback {
@@ -29,6 +31,8 @@ struct ClipPlayback {
     LoopMode loop = LoopMode::Loop;
     float speed = 1.0f;
     float syncBeats = 0.0f;
+    float randomBeats = 1.0f;
+    float randomDistance = 1.0f;
     std::array<float, kClipValueCount> values = unsetClipValues();
 
     bool operator==(const ClipPlayback&) const = default;
@@ -82,6 +86,8 @@ private:
     long long wraps_ = 0;
     long long passes_ = 0;
     bool finished_ = false;
+    double randomClock_ = 0.0;
+    long long randomJumps_ = 0;
 };
 
 }

@@ -50,6 +50,7 @@
 namespace nvj {
 
 void setCreatorWorkspace(int workspace);
+bool officialPluginsContacted();
 
 namespace {
 
@@ -2172,6 +2173,12 @@ void App::buildInterfaceTest() {
     add([this]() { settings_.videoGpu = "auto"; }, 4, nullptr, [this, record]() {
         record("with Automatic the decoder plan has no note", planHardware(settings_.videoGpu).note.empty(), settings_.videoGpu);
     });
+    add([this]() { openSettings(SettingsPlugins); }, 8, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow");
+        record("the Plugins page opens inside the main window with the official plugins block", window && insideMainWindow(window, 2.0f) && settingsPage_ == SettingsPlugins, describe(window));
+        record("opening the Plugins page does not load the list of official plugins", !officialPluginsContacted(), "");
+    });
+    shot("settings-plugins-official");
     add([this]() {
         settings_.linkEnabled = false;
         openSettings(SettingsSync);

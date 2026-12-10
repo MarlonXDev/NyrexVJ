@@ -86,10 +86,10 @@
 <div class="wrap">
 <ul class="stats">
 <li><b>43</b><span>generative klip</span></li>
-<li><b>92</b><span>effekter</span></li>
-<li><b>16</b><span>decks, 15 overgange</span></li>
+<li><b>103</b><span>effekter</span></li>
+<li><b>16</b><span>decks, 17 overgange</span></li>
 <li><b>68</b><span>nodes til dine egne effekter</span></li>
-<li><b>16</b><span>brugerfladesprog</span></li>
+<li><b>39</b><span>brugerfladesprog</span></li>
 </ul>
 </div>
 </section>
@@ -110,7 +110,7 @@
 <h2>Hvad det kan</h2>
 <p class="lead">En kort rundtur. Hvert kort linker til det kapitel i manualen, der forklarer det.</p>
 <div class="cards">
-<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Klipgitteret med generative klip"><div class="body"><h3>Klip og effekter</h3><p>43 generative klip (fraktaler, raymarchede 3D-scener, neongeometri, lasere, spektrum-visuals), 9 partikelklip og 100 effekter, fra glitch og glas til feedback-spor. Læg dine egne shaderfiler ind, også fra Shadertoy, eller ISF-filer.</p><a class="more" href="../manual/shaders.html">Dine egne shaders &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Klipgitteret med generative klip"><div class="body"><h3>Klip og effekter</h3><p>43 generative klip (fraktaler, raymarchede 3D-scener, neongeometri, lasere, spektrum-visuals), 9 partikelklip og 103 effekter, fra glitch og glas til feedback-spor. Læg dine egne shaderfiler ind, også fra Shadertoy, eller ISF-filer.</p><a class="more" href="../manual/shaders.html">Dine egne shaders &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator med en glødende kugle"><div class="body"><h3>3D-modeller og scener</h3><p>Afspil .glb- og .gltf-modeller som ethvert andet klip, eller byg scener af former, modeller, lys og kameraer i Clip Creator og gem dem som flytbare .nyxclip-filer. En scene kan have en gennemsigtig baggrund, og lag kan dele én 3D-verden.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Node-effekt-editoren med en graf af forbundne nodes"><div class="body"><h3>Effekter fra nodes</h3><p>Byg dine egne effekter i en node-editor. En graf med 68 nodes (billede, lyd, beat, matematik, farve, forvrængning, støj, former) bliver til én shader, og effekter er små filer, du kan dele. Nodes kan også bygge dine egne deck-overgange.</p><a class="more" href="../manual/nodes.html">Node-effekt-editoren &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Lydvinduet med spektrum og niveaumålere"><div class="body"><h3>Musik og live-styring</h3><p>Lag og effekter følger systemlyd, en mikrofon eller en line-in, og op til fire indgange kan køre på samme tid. Styr showet fra en MIDI-controller, over OSC, fra en webside på din telefon eller fra dit eget program via et REST-API og en WebSocket-stream.</p><a class="more" href="../manual/audio.html">Lyd og musik &rarr;</a></div></article>
@@ -209,6 +209,7 @@
 <div><h3>Community-pakker</h3><p>En .nyxpack-fil bringer presets, shaders, node-effekter, masker og venue-opsætninger. Konflikter vises først på en liste, og et plugin kopieres kun (slået fra), når du har sat hak ved, at du stoler på forfatteren. <a href="../manual/presets.html#community-packages">Community-pakker</a></p></div>
 <div><h3>Import fra Resolume</h3><p>ResoPort læser en Resolume-komposition (.avc) og overtager medieklip på deres lag og kolonne, lagets opacitet og blandingstilstand og deck-navne. En rapport siger, hvad der blev og ikke blev overtaget, før noget ændres, og ét Fortryd bringer den gamle komposition tilbage. Effekter, generatorer og automatisering vises på en liste, men importeres ikke. Den blev skrevet ud fra to rigtige Resolume-filer og er aldrig kørt på et rigtigt show. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
 <div><h3>Plugins</h3><p>Et plugin tilføjer modulationskilder, billedkilder, sync-kilder og videoeffekter gennem en lille C-grænseflade, der er stabil for hver 1.x-version. Et plugin kan køre i sin egen proces, så et nedbrud ikke afslutter showet. Det er native kode, ikke en sandbox, og slået fra, til du aktiverer det. <a href="../manual/plugins.html">Plugins</a></p></div>
+<div><h3>Officielle plugins</h3><p>Beat Patterns tilføjer modulation, der følger beatet, Countdown viser en nedtælling, en timer eller uret, og VHS er en effekt med båndlook. Installer dem under Indstillinger, Plugins; hver download kontrolleres mod sin checksum og starter slået fra. <a href="download.html#plugins">Officielle plugins</a></p></div>
 <div><h3>Webside, WebSocket og netværksadgang</h3><p>Websiden, REST-API'et og en WebSocket-stream til dine egne apps er slået fra som standard. Indstillinger, Styring viser hver del, der lige nu tager imod forbindelser fra andre computere, med dens port og det, der beskytter den. Intet af det er krypteret. <a href="../manual/control.html#web">Webgrænsefladen</a></p></div>
 <div><h3>Arbejdsområder og tilgængelighed</h3><p>Gem vinduesopsætninger og giv dem til en ven, ændr dine genveje, skalér brugerfladen fra 0,7 til 2,5, og slå høj kontrast og tastaturnavigation til. Skærmlæsere virker endnu ikke. <a href="../manual/interface.html">Brugerflade og tilgængelighed</a></p></div>
 </div>
@@ -271,7 +272,7 @@
 <details><summary>Er NyrexVJ virkelig gratis?</summary><p>Ja. Det er open source under MIT-licensen, uden konto, uden reklamer og uden tracking.</p></details>
 <details><summary>Hvilke systemer kører det på?</summary><p>På Windows som én enkelt .exe-fil og på Linux (x64) som én enkelt fil eller et arkiv. Linux kræver glibc 2.35 eller nyere, en X11- eller XWayland-session og en grafikdriver med OpenGL 3.3. Der er ingen builds til macOS. Begge builds bygges automatisk ved hver ændring, men der er endnu ikke registreret nogen testkørsel på Windows eller på et rigtigt grafikkort, se <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">kompatibilitetssiden</a>.</p></details>
 <details><summary>Virker det med VRChat?</summary><p>Ja. Send billedet til OBS eller optag udgangsvinduet, og brug VRChat-parametrene og scenetoolkittet på siden Scene, hvis du har lyst. Intet er prøvet inde i en rigtig VRChat-verden endnu.</p></details>
-<details><summary>Skal jeg bruge internettet?</summary><p>Kun for at tjekke efter opdateringer og, hvis du trykker på knappen, for at downloade FFmpeg-bibliotekerne til video eller den lille AI-model til personregistrering. Alt andet virker offline.</p></details>
+<details><summary>Skal jeg bruge internettet?</summary><p>Kun for at tjekke for opdateringer og, hvis du trykker på knappen, for at downloade FFmpeg-bibliotekerne til video, den lille AI-model til persongenkendelse eller et officielt plugin. Alt andet virker offline.</p></details>
 <details><summary>Windows viser en SmartScreen-advarsel. Er det normalt?</summary><p>Ja, fordi programmet ikke er kodesigneret. Vælg Flere oplysninger og derefter Kør alligevel. Hver build har en SHA-256-liste, og programmet tjekker den selv, når det opdaterer.</p></details>
 <details><summary>Hvor får jeg hjælp?</summary><p>Start med <a href="../manual/troubleshooting.html">kapitlet om fejlfinding</a> i manualen. Til fejl og idéer kan du oprette et issue på <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
 </div>

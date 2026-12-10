@@ -135,6 +135,9 @@ struct Settings {
     bool clipAudio = false;
     std::string clipAudioDevice;
     float clipAudioOffsetMs = 0.0f;
+    bool metronome = false;
+    std::vector<std::string> colorPalette;
+    float metronomeVolume = 0.5f;
     std::vector<std::string> mediaFolders;
     float audioCrossLow = 150.0f;
     float audioCrossHigh = 2000.0f;
@@ -243,6 +246,10 @@ struct Settings {
     int recordQuality = 70;
     bool recordAudio = true;
     bool recordCrashSafe = true;
+    int recordStartAt = 0;
+    int recordLengthKind = 0;
+    float recordLength = 8.0f;
+    bool recordIntoCell = false;
     std::string recordFolder;
     std::string streamOutUrl;
     int streamOutProfile = 1;

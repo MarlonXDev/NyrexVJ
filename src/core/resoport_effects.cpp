@@ -508,7 +508,7 @@ void appendEffectClasses(const Document& doc, const Report& report, std::vector<
     add("effects taken over into effect slots", Fidelity::Exact, c.applied - c.appliedApproximate, "the table says this counterpart is exact");
     add("effects taken over into effect slots", Fidelity::Approximate, c.appliedApproximate, "taken over because approximate values were switched on; the ranges of the parameters are not in the file and were not compared with a picture from Resolume");
     add("effects", Fidelity::NotSupported, c.unsupported, "no verified counterpart: no real file holds a built-in Resolume effect, and text is a clip source in NyrexVJ; the type, the parameters and the values are in the report");
-    add("effects that need an FFGL plugin", Fidelity::NotSupported, c.pluginMissing, "the plugin comes from another program and NyrexVJ has no FFGL host; it is named in the report and nothing runs in its place");
+    add("effects that need an FFGL plugin", Fidelity::NotSupported, c.pluginMissing, "the plugin comes from another program and the import does not connect it to the FFGL plugins of NyrexVJ; it is named in the report and nothing runs in its place");
     add("effects not taken over", Fidelity::NotSupported, c.notApplied, "approximate values are switched off, or the mixer of the effect is not the plain Alpha mixer; the values are in the report");
     add("effects without an effect slot", Fidelity::NotSupported, c.noSlot, "a clip has no effect slots, and a layer, a group and the composition have 4");
     add("effects of cells, layers and groups that are not in the composition", Fidelity::NotSupported, c.discarded, "they were left out together with their owner");

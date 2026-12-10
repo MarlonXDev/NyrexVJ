@@ -440,11 +440,22 @@ void App::drawPlaybackControls(MediaPlayer& player, ClipPlayback& playback) {
             playback.out = std::min(playback.in + period, duration);
         }
 
-        const char* loops[kLoopModeCount] = {tr("Loop"), tr("Ping-pong"), tr("Once, hold last frame"), tr("Once, then disappear")};
+        const char* loops[kLoopModeCount] = {tr("Loop"), tr("Ping-pong"), tr("Once, hold last frame"), tr("Once, then disappear"), tr("Random jumps")};
         int loop = static_cast<int>(playback.loop);
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
         if (ImGui::Combo(trId("Loop mode", "playLoop"), &loop, loops, kLoopModeCount)) {
             playback.loop = static_cast<LoopMode>(std::clamp(loop, 0, kLoopModeCount - 1));
+        }
+        if (playback.loop == LoopMode::Random) {
+            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+            ui::sliderFloat(trId("Jump every", "playRandomBeats"), &playback.randomBeats, kMinRandomBeats, kMaxRandomBeats, tr("%.2f beats"), ImGuiSliderFlags_Logarithmic);
+            ImGui::SetItemTooltip("%s", tr("The play head jumps to a random place this often and plays on from there at the clip speed."));
+            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+            float distance = playback.randomDistance * 100.0f;
+            if (ui::sliderFloat(trId("Jump distance", "playRandomDistance"), &distance, 0.0f, 100.0f, "%.0f %%")) {
+                playback.randomDistance = std::clamp(distance / 100.0f, 0.0f, 1.0f);
+            }
+            ImGui::SetItemTooltip("%s", tr("How far a jump may go, as a share of the range from In to Out. At 100 percent it can land anywhere."));
         }
 
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
@@ -473,6 +484,19 @@ void App::drawPlaybackControls(MediaPlayer& player, ClipPlayback& playback) {
             ImGui::EndCombo();
         }
         ImGui::SetItemTooltip("%s", tr("Plays the range from In to Out in exactly this many beats and follows the tempo of the deck. Off plays the clip at its own speed."));
+
+        if (playback.syncBeats <= 0.0f && playback.speed != 0.0f) {
+            const double range = std::max((playback.out > 0.0 ? std::min(playback.out, duration) : duration) - playback.in, period);
+            double seconds = range / std::fabs(static_cast<double>(playback.speed));
+            const double shortest = range / static_cast<double>(kMaxPlaySpeed);
+            const double longest = range * 100.0;
+            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+            if (ImGui::DragScalar(trId("Duration", "playDuration"), ImGuiDataType_Double, &seconds, 0.02f, &shortest, &longest, "%.2f s") && seconds > 0.0) {
+                const float sign = playback.speed < 0.0f ? -1.0f : 1.0f;
+                playback.speed = sign * std::clamp(static_cast<float>(range / seconds), 0.01f, kMaxPlaySpeed);
+            }
+            ImGui::SetItemTooltip("%s", tr("How long one run from In to Out takes. Changing it sets the clip speed."));
+        }
 
         if (!playback.isDefault() && ImGui::SmallButton(trId("Reset playback", "playReset"))) {
             playback = ClipPlayback{};
@@ -601,7 +625,7 @@ void App::drawTransportControls(Layer& layer, int column) {
             ImGui::EndCombo();
         }
         ImGui::SetItemTooltip("%s", tr("Normal starts the clip at every click or press. Toggle stops it with the next press. Piano plays it only while the pad, key or mouse button is held."));
-        const char* startLabels[kStartModeCount] = {tr("Restart"), tr("Continue")};
+        const char* startLabels[kStartModeCount] = {tr("Restart"), tr("Continue"), tr("Pick up"), tr("Relative pick up")};
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
         if (ui::beginCombo(tr("Start mode"), startLabels[static_cast<int>(transport.start)])) {
             for (int s = 0; s < kStartModeCount; ++s) {
@@ -611,7 +635,7 @@ void App::drawTransportControls(Layer& layer, int column) {
             }
             ImGui::EndCombo();
         }
-        ImGui::SetItemTooltip("%s", tr("Restart plays the clip from its start position at every trigger. Continue leaves a clip alone that already plays on the layer."));
+        ImGui::SetItemTooltip("%s", tr("Restart plays the clip from its start position at every trigger. Continue leaves a clip alone that already plays on the layer. Pick up goes on where the clip was when another clip took over. Relative pick up goes on as if the clip had kept playing in the background."));
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
         if (ui::beginCombo(tr("Quantize"), gridLabel(transport.quantize))) {
             for (int g = kTransportGridInherit; g < kQuantizeGridCount; ++g) {
@@ -624,6 +648,76 @@ void App::drawTransportControls(Layer& layer, int column) {
         ImGui::SetItemTooltip("%s", tr("Launch quantize for this clip alone. Deck setting uses the one from the toolbar."));
         ImGui::Checkbox(tr("Ignore column trigger"), &transport.ignoreColumn);
         ImGui::SetItemTooltip("%s", tr("Column triggers skip this clip. Clicking or pressing the clip itself still starts it."));
+    }
+    if (ui::section(tr("Clip mixing"))) {
+        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+        if (ui::beginCombo(tr("Clip blend mode"), transport.blend < 0 ? tr("Layer setting") : tr(blendName(transport.blend)))) {
+            if (ImGui::Selectable(tr("Layer setting"), transport.blend < 0)) {
+                transport.blend = kClipInherit;
+            }
+            for (int b = 0; b < BlendModeCount; ++b) {
+                if (ImGui::Selectable(tr(blendName(b)), transport.blend == b)) {
+                    transport.blend = b;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("%s", tr("While this clip plays, the layer mixes with this blend mode instead of its own."));
+        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+        if (ui::beginCombo(tr("Clip transition"), transport.transition < 0 ? tr("Layer setting") : tr(transitionName(transport.transition)))) {
+            if (ImGui::Selectable(tr("Layer setting"), transport.transition < 0)) {
+                transport.transition = kClipInherit;
+            }
+            for (int t = 0; t < TransitionTypeCount; ++t) {
+                if (ImGui::Selectable(tr(transitionName(t)), transport.transition == t)) {
+                    transport.transition = t;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        bool ownSeconds = transport.transitionSeconds >= 0.0f;
+        if (ImGui::Checkbox(tr("Own transition time"), &ownSeconds)) {
+            transport.transitionSeconds = ownSeconds ? std::max(layer.transitionSeconds, 0.5f) : kClipSecondsInherit;
+        }
+        if (ownSeconds) {
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.6f);
+            ui::sliderFloat("##clipTransitionSeconds", &transport.transitionSeconds, 0.0f, kMaxLayerTransitionSeconds, "%.2f s");
+        }
+        ImGui::SetItemTooltip("%s", tr("The transition into this clip. Layer setting uses the transition of the layer."));
+        ImGui::Checkbox(tr("Mute the sound of this clip"), &transport.muteAudio);
+        ImGui::Checkbox(tr("Hide the picture of this clip"), &transport.hideVideo);
+        ImGui::SetItemTooltip("%s", tr("The clip keeps playing, so its sound goes on, but its picture is not mixed into the layer."));
+    }
+    const int layerIndex = static_cast<int>(&layer - engine_.comp.layers.data());
+    if (layerIndex >= 0 && layerIndex < kLayerCount && layer.activeColumn == column && ui::section(tr("Beat loop"))) {
+        const float looping = engine_.beatLoopBeats(layerIndex);
+        const float sizes[] = {0.25f, 0.5f, 1.0f, 2.0f, 4.0f, 8.0f};
+        const char* labels[] = {"1/4", "1/2", "1", "2", "4", "8"};
+        for (int i = 0; i < 6; ++i) {
+            if (i > 0) {
+                ImGui::SameLine();
+            }
+            const bool on = looping == sizes[i];
+            if (on) {
+                ImGui::PushStyleColor(ImGuiCol_Button, ui::kAccent);
+            }
+            if (ImGui::SmallButton(labels[i])) {
+                if (on) {
+                    engine_.stopBeatLoop(layerIndex);
+                } else {
+                    engine_.startBeatLoop(layerIndex, sizes[i], beatLoopCatchUp_);
+                }
+            }
+            if (on) {
+                ImGui::PopStyleColor();
+            }
+        }
+        ImGui::Checkbox(tr("Catch up"), &beatLoopCatchUp_);
+        ImGui::SetItemTooltip("%s", tr("Repeats the last beats of the clip until you press the button again. With Catch up the clip then goes on where it would be without the loop, otherwise it goes on from the loop."));
+        if (looping > 0.0f && ImGui::SmallButton(tr("End the loop"))) {
+            engine_.stopBeatLoop(layerIndex);
+        }
     }
     if (ui::section(tr("Follow action"))) {
         ImGui::PushID("clipFollow");

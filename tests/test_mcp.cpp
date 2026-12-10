@@ -8,7 +8,7 @@ using nlohmann::json;
 
 int main() {
     const json tools = nvj::mcp::toolList();
-    CHECK(tools.is_array() && tools.size() == 12);
+    CHECK(tools.is_array() && tools.size() == 17);
     std::set<std::string> names;
     for (const json& item : tools) {
         CHECK(item.contains("name") && item.contains("description") && item["inputSchema"]["type"] == "object");
@@ -35,6 +35,21 @@ int main() {
     CHECK(nvj::mcp::toolCall("activate_deck", json{{"deck", 4}}, call, error) && call.path == "decks/4/activate");
     CHECK(nvj::mcp::toolCall("load_preset", json{{"source", "factory"}, {"name", "Neon"}}, call, error) && call.path == "presets/load");
     CHECK(!nvj::mcp::toolCall("load_preset", json{{"source", "factory"}}, call, error));
+    CHECK(nvj::mcp::toolCall("set_cell", json{{"layer", 1}, {"column", 3}, {"clip", 12}}, call, error));
+    CHECK(call.method == "PUT" && call.path == "layers/1/clips/3" && json::parse(call.body)["clip"] == 12);
+    CHECK(nvj::mcp::toolCall("set_cell", json{{"layer", 2}, {"column", 1}, {"clip_name", "Plasma"}}, call, error));
+    CHECK(json::parse(call.body)["name"] == "Plasma");
+    CHECK(!nvj::mcp::toolCall("set_cell", json{{"layer", 2}, {"column", 1}}, call, error));
+    CHECK(!nvj::mcp::toolCall("set_cell", json{{"layer", 2}, {"column", 1}, {"clip", 0}}, call, error));
+    CHECK(nvj::mcp::toolCall("clear_cell", json{{"layer", 4}, {"column", 8}}, call, error) && call.method == "DELETE" && call.path == "layers/4/clips/8");
+    CHECK(nvj::mcp::toolCall("set_effect", json{{"layer", 1}, {"slot", 2}, {"effect", "Kaleido"}}, call, error));
+    CHECK(call.method == "PUT" && call.path == "layers/1/effects/2" && json::parse(call.body)["effect"] == "Kaleido");
+    CHECK(!nvj::mcp::toolCall("set_effect", json{{"layer", 1}, {"slot", 5}, {"effect", "Kaleido"}}, call, error));
+    CHECK(!nvj::mcp::toolCall("set_effect", json{{"layer", 1}, {"slot", 1}}, call, error));
+    CHECK(nvj::mcp::toolCall("clear_effect", json{{"layer", 1}, {"slot", 1}}, call, error) && call.method == "DELETE");
+    CHECK(nvj::mcp::toolCall("set_blend_mode", json{{"layer", 3}, {"blend", "Luma Key"}}, call, error));
+    CHECK(call.method == "PUT" && call.path == "layers/3/blend" && json::parse(call.body)["blend"] == "Luma Key");
+    CHECK(!nvj::mcp::toolCall("set_blend_mode", json{{"layer", 3}, {"blend", std::string(60, 'x')}}, call, error));
     CHECK(!nvj::mcp::toolCall("format_disk", json::object(), call, error) && error.find("Unknown") == 0);
 
     const json init = nvj::mcp::initializeResult("0.122.0");

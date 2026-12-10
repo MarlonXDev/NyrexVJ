@@ -152,7 +152,7 @@ std::vector<const EffectDef*> builtinEffects() {
 
 void testLimits() {
     const std::vector<const EffectDef*> effects = builtinEffects();
-    CHECK(effects.size() == 100);
+    CHECK(effects.size() == 103);
     std::set<std::string> names;
     int transforms = 0;
     for (const EffectDef* def : effects) {
@@ -241,7 +241,7 @@ void testCatalogPage() {
         CHECK(sourceRows[i] == expectedSources[i]);
     }
 
-    CHECK(text.find("100 effects") != std::string::npos);
+    CHECK(text.find("103 effects") != std::string::npos);
     CHECK(text.find("92 built-in source entries") != std::string::npos);
 }
 
@@ -321,7 +321,7 @@ void testNewEffectsAreAppended() {
     CHECK(parameterNames(cutout) == "Softness|Invert|-|-|");
     CHECK(cutout.defaults[0] == 0.4f && cutout.defaults[1] == 0.0f);
     CHECK(cutout.writesAlpha && !cutout.usesPrevious && cutout.transformKind == 0 && !cutout.is3d);
-    CHECK(alphaWriters == 7);
+    CHECK(alphaWriters == 8);
     CHECK(feedback == 7);
 
     const EffectDef& chroma = library[90];

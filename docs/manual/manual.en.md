@@ -12,7 +12,7 @@ If you know Resolume Arena or similar programs, the layout will feel familiar. T
 
 ## What you can do with it {#what-you-can-do}
 
-- Play clips from a grid of 8 columns and 4 layers, keep up to 16 decks and glide between them with 15 transitions. See [The clip grid](#clip-grid), [Decks and transitions](#decks) and [Layers and blending](#layers).
+- Play clips from a grid of 8 columns and 4 layers, keep up to 16 decks and glide between them with 17 transitions. See [The clip grid](#clip-grid), [Decks and transitions](#decks) and [Layers and blending](#layers).
 - Choose from 92 built-in effects and 92 built-in clips: 43 generators, 7 3D scenes, 9 particle clips, 20 live inputs and 13 routing and feedback clips. See [Effects](#effects) and [The Library](#library).
 - Play your own images and videos, your own shaders (GLSL, Shadertoy and ISF), glTF models and text clips. See [Video and image clips](#video), [Your own shaders](#shaders), [3D models](#models) and [Text, particles and effect chains](#generators).
 - Build 3D scenes in the Clip Creator and let several layers share one 3D world, so that their objects hide each other. See [The Clip Creator](#creator) and [Shared 3D worlds](#creator/shared-worlds).
@@ -701,6 +701,8 @@ Keys: `Page Up` and `Page Down` go to the previous and next used deck, `Ctrl+1` 
 | Blur | The old picture blurs out and the new one comes into focus |
 | Checker | A grid of tiles flips from old to new in a diagonal wave |
 | Frost | The picture frosts over and thaws into the new one |
+| Shift RGB | The red, green and blue parts drift apart and come together again in the new picture |
+| To White | The old picture fades to white, then the new one comes out of the white |
 
 Choose the transition and its length in the Trigger window. Set the length in seconds (0 to 10), or tick Beat sync to count in beats (1 to 32) so the change follows the tempo. At first the transition is Fade and the length is 1.5 seconds, or 4 beats with Beat sync. At 128 BPM, 4 beats are 1.875 seconds. The transport bar has the same Transition list, and Beat sync, when it is wide enough. If you switch again in the middle of a transition, NyrexVJ freezes the picture you see and fades from there, so there is never a jump.
 
@@ -758,7 +760,7 @@ The Trigger window holds the settings of how things start and change. From top t
 
 - **Clip start**: Quantize with Off, Beat, Bar, 2 bars and 4 bars. A number next to the list says how many launches are waiting. The choice is saved with your settings.
 - **Transition**: Type, the tick Beat sync, Length (seconds, or beats with Beat sync), the tick Auto cycle and its slider every. Under them come the controls and the preview of a transition of your own, described above.
-- **Beat grid**: Beats per bar (2 to 8, 4 at first), Nudge with the buttons **<<** and **>>**, which move the grid by a sixteenth of a beat earlier or later, **Snap to beat**, which aligns the grid to the nearest beat without changing the count, and **Bar start here**, which makes the nearest beat the first beat of the bar. See [The beat grid](#modulation/beat-grid).
+- **Beat grid**: Beats per bar (2 to 8, 4 at first), Nudge with the buttons **<<** and **>>**, which move the grid by a sixteenth of a beat earlier or later, **Snap to beat**, which aligns the grid to the nearest beat without changing the count, and **Bar start here**, which makes the nearest beat the first beat of the bar. The two buttons **-** and **+** next to them slow the beat clock down or speed it up by 8 percent while you hold them, like pushing a record. See [The beat grid](#modulation/beat-grid).
 - **Tempo**: the tick Sync BPM to audio, with the detected BPM next to it. This part only shows while an audio input is active.
 
 # Layers and blending {#layers}
@@ -785,7 +787,7 @@ Audio reactivity and Effects are open when you first see the window, Transform i
 
 ## Opacity and blend mode {#opacity-blend}
 
-Opacity fades the layer from invisible to fully visible. A layer faded to zero is not drawn at all, so a hidden layer costs nothing. You set it with the slider Opacity in the Layer window or with the fader V in the layer strip, it is the same value. The fader M of the strip multiplies it, so a layer with M at 0 is not drawn either. The blend mode decides how the layer mixes with what is below it. You choose it in the Layer window and in the layer strip. These are the 14 modes:
+Opacity fades the layer from invisible to fully visible. A layer faded to zero is not drawn at all, so a hidden layer costs nothing. You set it with the slider Opacity in the Layer window or with the fader V in the layer strip, it is the same value. The fader M of the strip multiplies it, so a layer with M at 0 is not drawn either. The blend mode decides how the layer mixes with what is below it. You choose it in the Layer window and in the layer strip. These are the 23 modes:
 
 | Mode | What it does |
 | --- | --- |
@@ -803,10 +805,19 @@ Opacity fades the layer from invisible to fully visible. A layer faded to zero i
 | Darken | Keeps the darker of the two at every point |
 | Color Dodge | Brightens the picture below strongly where the layer is bright |
 | Linear Burn | Darkens the picture below strongly where the layer is dark |
+| Color Burn | Darkens the picture below strongly where the layer is dark, with more contrast than Linear Burn |
+| Difference I | The inverted Difference: where the two pictures are alike it turns light |
+| Cut | A hard switch: above half opacity the layer covers what is below, below half it is gone |
+| Luma Key | Opacity is a threshold: the parts of the layer brighter than it show fully, darker parts are left out |
+| Luma Key I | Like Luma Key the other way round: dark parts show, bright parts are left out |
+| Luma is Alpha | The brightness of the layer becomes its transparency, black is see-through, white covers |
+| Displace | Shifts the picture below to the side by the brightness of the layer instead of mixing it in |
+| 50 Mask | The first half of the opacity uses the brightness of the layer as a mask for the picture below, the second half fades the layer itself in |
+| RGB | Swaps in the red, then the green, then the blue channel of the layer while the opacity rises |
 
 > Tip: Black counts as nothing in Add and Screen. A bright clip on a black background layered with Add shows only its bright parts, which is what you want for most neon looks.
 
-The same 14 modes and an opacity slider also exist for each effect in a slot (on a layer, on a group and on the master) and for each of the two groups. A blend mode acts inside the bus or the group of the layer, see [Buses, groups and the crossfader](#layers/crossfader-mixer).
+The same modes and an opacity slider also exist for each of the two groups, and the first 16 of them (up to Difference I) for each effect in a slot (on a layer, on a group and on the master). A clip can bring its own blend mode, see [Clip mixing](#clip-window/clip-mixing). A blend mode acts inside the bus or the group of the layer, see [Buses, groups and the crossfader](#layers/crossfader-mixer).
 
 ## Masking the layers below {#layer-mask}
 
@@ -862,7 +873,7 @@ The keys `Ctrl+Shift+Left`, `Ctrl+Shift+Down` and `Ctrl+Shift+Right` press A, - 
 
 ## The layer transition {#layer-transition}
 
-A layer can fade from its old clip to its new one when the clip changes. This is the layer transition, and it is not the deck transition. It is set per layer in the menu of the layer strip (right click on the block of the layer, then Transition). You choose Off or one of the 15 transition types of the decks, and a length from 0 to 10 seconds. At 0 the clip changes at once. Above 0, the last picture of the layer, taken after its effects, fades into the new clip with the chosen type, the same way a deck fades into the next deck.
+A layer can fade from its old clip to its new one when the clip changes. This is the layer transition, and it is not the deck transition. It is set per layer in the menu of the layer strip (right click on the block of the layer, then Transition). You choose Off or one of the 17 transition types of the decks or Random transition, which picks one of them by chance at every clip change, and a length from 0 to 10 seconds. At 0 the clip changes at once. Above 0, the last picture of the layer, taken after its effects, fades into the new clip with the chosen type, the same way a deck fades into the next deck.
 
 While a layer has a length above 0, it keeps two extra pictures the size of the composition for the fade, and it releases them after 300 frames without a fade. A layer with length 0 keeps nothing and runs no extra pass. The transition is saved with the layer, so presets, decks and shows carry it. Its length can be played by MIDI, OSC and the other controls as `layer/N/transition-time`. See [The layer strip next to the grid](#clip-grid/layer-row) for the menu and [Decks and transitions](#decks/transitions) for the types.
 
@@ -951,7 +962,7 @@ Clip transform moves, scales and turns the picture of this clip before anything 
 
 - **Position X** and **Position Y** go from minus 200 to 200 percent of the picture size. A positive Y moves up. A right click on the slider puts it back to 0.
 - **Scale** goes from 0.05 to 8 and starts at 1. While **Link scale** is ticked, one slider scales both directions. Untick it to get Scale X and Scale Y. The tick is a setting of the program window and not of the clip.
-- **Rotation** goes from minus 360 to 360 degrees.
+- **Rotation** goes from minus 360 to 360 degrees. **Rotation X** and **Rotation Y** (also minus 360 to 360) tilt the picture backwards and turn it to the side in perspective, as if it stood on a card in the room. A right click on a slider puts it back to 0.
 - **Anchor X** and **Anchor Y** go from 0 to 1 and start at 0.5, the middle. The picture turns and scales around this point.
 - **Fit mode** decides how the clip is fitted into the output: Original size, Fit, Fill or Stretch. Fit is the default. A shader clip is drawn at the size of the output, so the four modes look the same for it.
 - **Reset transform** puts everything back, including Fit mode.
@@ -963,13 +974,21 @@ The box in the Preview window next to the label switches a gizmo on: Gizmo off, 
 Under Transport the Clip window decides how the selected clip is started and what happens after it.
 
 - **Trigger mode.** Normal starts the clip at every click. Toggle stops it with the next click on the same clip. Piano plays it only while you hold the pad, the key or the mouse button; a MIDI note off or an OSC value below 0.5 counts as letting go. The web interface and cues only start a clip.
-- **Start mode.** Restart plays the clip from its In point at every trigger. Continue leaves a clip alone that already plays on the layer.
+- **Start mode.** Restart plays the clip from its In point at every trigger. Continue leaves a clip alone that already plays on the layer. Pick up goes on where the clip was when another clip of the layer took over, and Relative pick up goes on where it would be if it had kept playing in the background. Both also leave a clip alone that already plays.
 - **Quantize.** Deck setting uses the grid chosen in the Trigger window. Choose Off, Beat, Bar, 2 bars or 4 bars and this clip waits for that grid alone, or choose Off to start it at once even when the deck waits for the bar. See [Starting on the beat](#clip-grid/quantize).
 - **Ignore column trigger.** The clip stays out of a column trigger. Clicking the clip itself still starts it.
 
 Under Follow action you choose what the layer plays next and when. Then play offers Layer setting, Do nothing, Next clip, Previous clip, Random clip, First clip, Last clip and Clip number (a slider from 1 to 8, the column). After sets the time: End of clip, Beats (1 to 128) or Clip frames (1 to 512), and Repeats repeats it from 1 up to 64 times before the action fires. Empty cells are skipped. The end exists for video clips only, because other clips never finish. The end is one full run through the part between the In and the Out point, and in ping-pong each direction counts as one run. Clip frames count at the frame rate of a video and at 30 a second for other clips.
 
 The Layer autopilot offers the same list with Off in place of Layer setting and Do nothing, and it works for every clip of the layer that has Layer setting as its follow action. A start by hand, clearing the layer or switching the deck starts the time again. Random uses a seed that is saved in the preset, so the same seed gives the same order after the same start. Random seed is a number field below the autopilot. Reset transport appears when something differs from the defaults and puts Trigger mode, Start mode, Quantize, Ignore column trigger and Follow action of this clip back.
+
+## Clip mixing {#clip-mixing}
+
+The section Clip mixing changes how the layer mixes while this clip plays. Clip blend mode replaces the blend mode of the layer, Layer setting keeps it. Clip transition chooses the transition into this clip, and Own transition time sets its length, so a single clip can cut hard while the others fade. Mute the sound of this clip keeps its picture but stops its sound in the clip sound, and Hide the picture of this clip does the opposite: the clip keeps playing, its sound goes on, but its picture is not mixed into the layer.
+
+## Beat loop {#beat-loop}
+
+Beat loop appears while the selected clip plays. The buttons 1/4, 1/2, 1, 2, 4 and 8 repeat that many beats of the clip from the moment you press, as long as the button is lit, in time with the beat clock. Press the lit button again or End the loop to let go. With Catch up the clip then goes on where it would be without the loop, so it stays in step with the music; without it the clip goes on from the loop. A new clip on the layer, a deck change or loading a show ends the loop.
 
 ## Shuffle, every clip once {#follow-bag}
 
@@ -992,6 +1011,8 @@ It reaches videos, image sequences and every clip that runs on the clock of the 
 The Look section has Speed and Scale. Speed runs from 0.1 to 4 times and changes how fast the clip moves, Scale zooms the clip from 0.25 to 4 times. Both start at 1, both are slider curves that make small values easy to set, and both belong to the layer, so they stay when you change the clip on that layer.
 
 The Color section has two colours, A and B (orange and cyan at first), a Swap button, a Rainbow switch and a Palette list. Generative clips use these two colours, so one click on a palette recolours a whole look. Choosing a palette sets both colours and switches Rainbow off. The ten palettes are Orange / Cyan, Neon Pink / Blue, Synthwave, Toxic, Ice, Sunset, Acid, Gold, Violet and Mono.
+
+Next to every colour field in NyrexVJ sit two small buttons. Eyedropper takes a colour from the window: press it, then click anywhere, for example on the output preview, and that colour goes into the field. Esc or a right click cancels. Palette opens your own colours, up to 32 that you add with Add this colour and remove with a right click, and five ready-made rows, Neon, Fire, Ice, Pastel and Grey. A click on a colour puts it into the field. Your colours are saved with the settings.
 
 Under Grade you find Hue (minus 0.5 to 0.5), Saturation (0 to 2), Brightness (minus 0.5 to 0.5) and Contrast (0.5 to 2) for the layer, with Reset grade next to them once something is changed. The grade is open when you first see the window. The same four controls exist for the whole picture in [The Master window](#master).
 
@@ -1046,7 +1067,7 @@ Each slot is a coloured band like in Resolume with a small triangle, the list to
 
 Right click the effect list of a slot for **Copy effect**, **Paste effect**, **Move up**, **Move down** and **Remove this effect**. To change the order you can also drag the small triangle of a slot (with high contrast the tick box) onto another slot, and the slots in between move along. [Copy, paste and change the order](#presets/clipboard) has the details.
 
-Under the sliders of an effect sit **Opacity** and **Blend**. Opacity says how much of the effect shows over the picture before it: at 0 the effect changes nothing, at 1 it shows fully. Blend says how the effect is laid over that picture before opacity is applied. Normal shows the effect alone, Add brightens the picture with it, Multiply darkens, Difference shows where the two differ, and so on: it is the same list of 14 modes as the blend mode of a layer. Opacity can be played like a slider through MIDI, OSC and the API as `fx/N/opacity`, where N is the slot. The three transform effects (see [Transform effects](#effects/transform-effects)) have neither, and an effect in Gate mode shows as much as the music and the opacity allow together.
+Under the sliders of an effect sit **Opacity** and **Blend**. Opacity says how much of the effect shows over the picture before it: at 0 the effect changes nothing, at 1 it shows fully. Blend says how the effect is laid over that picture before opacity is applied. Normal shows the effect alone, Add brightens the picture with it, Multiply darkens, Difference shows where the two differ, and so on: it is the list of the blend modes of a layer up to Difference I, 16 in all. Opacity can be played like a slider through MIDI, OSC and the API as `fx/N/opacity`, where N is the slot. The three transform effects (see [Transform effects](#effects/transform-effects)) have neither, and an effect in Gate mode shows as much as the music and the opacity allow together.
 
 ## Adding effects {#adding-effects}
 
@@ -1093,6 +1114,7 @@ Every value of an effect can also move by itself. Open Animation under the slide
 - The curve below shapes the run from left to right. Without points it is a straight line. Click into the curve to add a point (up to 16), drag a point to move it, and right click a point to choose the curve that leads to it (Linear, Smooth, Sine, Elastic, Bounce or Hold) or to delete it. Straight line removes all points.
 - Presets keeps an animation under a name and puts it on any other value, also of another effect. The files are kept in the folder `animation_presets` of the data folder, up to 200.
 - Off stops the animation, and the slider takes over again with the value it had.
+- With Time and Beats a second list says where the animation counts from. Runs all the time follows the clock of the layer or of the program as described below. Starts with the clip begins again each time a clip of this layer starts, also for Beats. Starts when the show is loaded begins again when a show, a preset or a deck is loaded.
 
 In the effects of a layer, Time counts from the moment the clip started, so a run with Once begins again with every new clip. Everywhere else, on the master for example, it counts the running time of the program. An animation sets its value after the music reaction, so a value with an animation does not react to the music as well. The animations are saved with the effect, in the presets of the effect and in the composition. A program older than 0.123 ignores them and uses the value of the slider.
 
@@ -1112,7 +1134,7 @@ The end of every effect works like this: where the layer is fully opaque, the re
 
 The lists come from a test that put every effect in turn on a 3D scene layer with a transparent background and counted the pixels. The rule is the same on every layer, but the lists were not measured on other layers. A few effects in the first row still fill a little at the edge: Blur and Trails fill about 1.5 % of the empty pixels. Invert, Duotone, Chrome Liquid, Frosted Glass, Image Terrain, Infinite Zoom and Kaleido Neon fill all of it. Channel Mask, Chroma Key and Edge Mask are keyers: making parts of the picture transparent is what they are for, and how much depends on the picture. The live outputs (the output window, Spout, NDI and a live recording) show a transparent area as black, whatever the effects do. The test ran on a software renderer and not on a graphics card.
 
-The lists were measured with the 92 effects that NyrexVJ had then. The effects added since (LUT, Strokes, Mask Blend and the five depth effects) were not measured. Mask Blend and Depth Mask are made to cut with their own alpha.
+The lists were measured with the 92 effects that NyrexVJ had then. The effects added since (LUT, Strokes, Mask Blend, Auto Mask and the seven depth effects) were not measured. Mask Blend, Depth Mask and Auto Mask are made to cut with their own alpha.
 
 ## Effect reference {#effect-ref}
 
@@ -1339,6 +1361,12 @@ Strokes repaints the picture with short brush strokes, like a quick painting. Th
 | Direction | The angle of the strokes in flat areas, where the picture has no edge to follow |
 | Detail | How much of the fine structure of the picture shows through the strokes |
 
+Under the sliders a list chooses the brush. Built-in brush draws soft bristles. A black and white PNG or JPEG from the masks folder paints with its white parts instead, stretched along each stroke, so a round dot gives dabs and a ragged line gives dry strokes. Masks folder opens that folder.
+
+## Auto Mask {#auto-mask}
+
+Auto Mask makes the dark parts of a picture transparent by themselves, so a clip on black lies over the layers below without a key. Threshold sets how bright a part must be to stay, Softness how soft the edge is, Invert keeps the dark parts instead, and Keep Colour at 0 turns what stays into white, for a mask on the next layer.
+
 Like every effect it can react to the music, see [Reacting to the music](#effects/effect-react). It is drawn in one pass.
 
 ## Mask Blend {#mask-blend-effect}
@@ -1367,6 +1395,8 @@ To switch it on, open Settings, Performance, Depth for effects and tick Work out
 | Depth Displace | Shifts near and far parts in different directions, which gives a flat picture a little room. Amount is the strength, Direction the angle, Center the distance that stays in place, Smooth how soft the shift is |
 | Depth Mask | Keeps only the parts between two distances and makes the rest see-through. Near and Far set the two distances, Softness the edge, Invert swaps inside and outside |
 | Depth View | Shows the depth itself, near in light and far in dark. Contrast spreads it, Colors turns the grey into a colour scale, Mix blends it with the picture |
+| Depth Pixelation | Pixelates near and far parts with different cell sizes. Cells Near and Cells Far set the two sizes, Center where near turns into far, Smooth how soft the depth is taken |
+| Depth Shift | Shifts the picture by its depth, with an optional colour split. Amount is the strength, Direction the angle, Split the distance that stays still, Colour Split pulls red and blue apart |
 
 - The depth is relative. The nearest part of each picture is 1 and the farthest is 0, so the same distance can get another value when something comes closer to the camera.
 - The model runs on the processor in its own thread, on a copy of 256 x 256 pixels. On the 2-core test computer one depth picture took about 0.46 seconds. Depth pictures per second (1 to 30, 5 at first) sets how often it tries; between two depth pictures the last one stays, so a fast mover trails behind. The page shows how long the last depth picture took.
@@ -1634,7 +1664,7 @@ ResoPort reads a composition that Resolume saved (a file that ends in `.avc`) an
 3. Choose the mode. Replace the open composition is the default. Add the decks to the open composition puts the chosen decks into free deck slots and keeps the tempo and the picture size of the open composition. When there are not enough free decks, nothing is added. Save as a new preset, keep the open composition leaves the open composition alone.
 4. Press Import. The media that were found are copied into the library, files with the same content once. If Save a backup of the open composition as a preset is ticked (it is by default, for Replace and Add), the composition as it was is then saved as the preset `ResoPort backup <date time>`, and if that fails, the copy is undone and nothing else changes. Then the composition is built and a report is saved. Cancel stops the copy and removes only the files that this import made. The newest five backups are kept.
 
-**What is taken over:** media clips (videos and images) at the same layer and column, with their names as the labels of the cells, the opacity and blend mode of each layer, up to two layer groups of the first four layers with their opacity and blend mode, the names of the decks, the name of the composition, the tempo (only when the file has one between 40 and 240 BPM, which the files that were read do not, so the tempo of the open composition stays) and the picture size (when NyrexVJ has the same size). A clip whose file was not found keeps a missing clip with its file name, which plays when you link the file in the media manager. **What is approximate:** only Alpha and Add are known from real files. The other fourteen blend modes that NyrexVJ knows (Normal, Over, Screen, Multiply, Subtract, Difference, Exclusion, Overlay, Soft Light, Hard Light, Lighten, Darken, Color Dodge and Linear Burn) are taken over by their name and marked approximate, and a name that NyrexVJ does not know becomes Normal and is named. Position X and Scale of the transforms are only listed, unless you tick Also take over values that are only approximate (position, scale, text clips) (off at first). Even then they are taken over only where the same transform sets no Position Y, rotation or anchor, because nothing in the files shows what those mean. The same option turns a Resolume text generator (Text Block, Text Animator) into a NyrexVJ text clip with the same text. Only the text is taken over: font, size, position, rotation, colours and outline are the defaults of a text clip and are listed in the report. The text clip is a new file in the texts folder of your library and stays there after Undo. **What is not taken over:** effects (also on a layer group, and an FFGL plugin effect is only named because NyrexVJ has no FFGL host), generators other than text, clips from other sources, parameter envelopes, groups beyond the second, Position Y, rotation, anchors, the clip transport, loop, speed, reverse, quantize, trigger, fit and every other Resolume setting, such as outputs, slices, MIDI, OSC and DMX. They are counted in the report so that you know what is missing, and nothing is guessed.
+**What is taken over:** media clips (videos and images) at the same layer and column, with their names as the labels of the cells, the opacity and blend mode of each layer, up to two layer groups of the first four layers with their opacity and blend mode, the names of the decks, the name of the composition, the tempo (only when the file has one between 40 and 240 BPM, which the files that were read do not, so the tempo of the open composition stays) and the picture size (when NyrexVJ has the same size). A clip whose file was not found keeps a missing clip with its file name, which plays when you link the file in the media manager. **What is approximate:** only Alpha and Add are known from real files. The other fourteen blend modes that NyrexVJ knows (Normal, Over, Screen, Multiply, Subtract, Difference, Exclusion, Overlay, Soft Light, Hard Light, Lighten, Darken, Color Dodge and Linear Burn) are taken over by their name and marked approximate, and a name that NyrexVJ does not know becomes Normal and is named. Position X and Scale of the transforms are only listed, unless you tick Also take over values that are only approximate (position, scale, text clips) (off at first). Even then they are taken over only where the same transform sets no Position Y, rotation or anchor, because nothing in the files shows what those mean. The same option turns a Resolume text generator (Text Block, Text Animator) into a NyrexVJ text clip with the same text. Only the text is taken over: font, size, position, rotation, colours and outline are the defaults of a text clip and are listed in the report. The text clip is a new file in the texts folder of your library and stays there after Undo. **What is not taken over:** effects (also on a layer group, and an FFGL plugin effect is only named, and you can add it again yourself through the [FFGL plugins](#shaders/ffgl-plugins)), generators other than text, clips from other sources, parameter envelopes, groups beyond the second, Position Y, rotation, anchors, the clip transport, loop, speed, reverse, quantize, trigger, fit and every other Resolume setting, such as outputs, slices, MIDI, OSC and DMX. They are counted in the report so that you know what is missing, and nothing is guessed.
 
 ResoPort looks for each medium next to the `.avc` file, at the path that Resolume recorded and in the extra folder. A medium that is not found leaves a missing clip in its cell; put the media next to the file and check again. If several files have the same name, the window shows up to 16 candidates and you choose, and nothing is picked by guessing. A medium outside those folders is not copied unless you tick Also copy media from outside the composition folder. A link with the name of a media file is not used, so copy the file itself. DXV movies are copied like any other file and then handled by the DXV to HAP setting, see [DXV videos](#video/dxv). That was not tried with a real DXV file from Resolume. After the import the library converts media that need another codec in the background. ResoPort does not wait for that, so Imported means that a clip is in the library, not that it is ready to play.
 
@@ -1725,7 +1755,7 @@ The position and the curve belong to the whole composition and do not change whe
 Group 1 and Group 2 are folded headers. Each group holds:
 
 - **Bus**: Neutral (the default), Bus A or Bus B. A layer in the group takes this bus.
-- **Opacity** from 0 to 1 (default 1) and **Blend**, the same 14 modes as for a layer, Normal at first.
+- **Opacity** from 0 to 1 (default 1) and **Blend**, the same 23 modes as for a layer, Normal at first.
 - **B**, the bypass button. A bypassed group is skipped.
 - Four effect slots, the same rack as in the Effects section. They act on the layers of the group together.
 - A **Transform** section, the same as below.
@@ -2112,10 +2142,12 @@ Every video cell has its own play head. The settings belong to the cell, which i
 | Step back one frame and Step forward one frame | Moves one picture |
 | The position slider | Shows the position as time and frame number. Dragging it jumps to exactly that picture: the decoder goes to the key frame before it and decodes up to it, so you get the right picture, not the nearest key frame |
 | In point and Out point | Limit the part of the video that plays. Drag the values, or press Set here to take the current position. An Out point at the end of the video means to the end |
-| Loop mode | Loop, Ping-pong (forwards, then backwards), Once, hold last frame, or Once, then disappear (the layer shows nothing after the end) |
+| Loop mode | Loop, Ping-pong (forwards, then backwards), Once, hold last frame, or Once, then disappear (the layer shows nothing after the end), or Random jumps (see below the table) |
 | Clip speed and Reverse | From minus 4 to plus 4 times. Negative values play backwards, Reverse flips the sign |
 | Clip length in beats | Off, or 0.25, 0.5, 1, 2, 4, 8, 16, 32, 64 or 128 beats. The range from In to Out then plays in exactly this many beats and follows the tempo of the deck |
 | Reset playback | Back to the defaults for this cell. It shows only when something was changed |
+
+With Random jumps the play head plays on at the clip speed and jumps to a random place every so often. Jump every sets how often, from a quarter beat to 64 beats, and Jump distance how far a jump may go, as a share of the range from In to Out; at 100 percent it can land anywhere. Duration, under Clip length in beats while that is Off, shows how long one run from In to Out takes at the clip speed. Typing a time there sets the clip speed to match.
 
 The layer clock still decides when a clip starts. A clip starts again at its In point when you trigger it, and the layer Speed, Tap and Pause still move it. The clip speed is multiplied with the layer speed. With Clip length in beats the video stays on the beat when you change the BPM, tap or nudge.
 
@@ -2137,9 +2169,13 @@ Video clips and audio files can play their sound through NyrexVJ. It is off by d
 
 **Output delay to make up.** NyrexVJ sends the sound earlier by the delay that the output reports. For a delay it cannot know, such as Bluetooth speakers, raise Output delay to make up until sound and picture meet: raise it if the sound comes too late, lower it if it comes too early.
 
+**Metronome.** When it is ticked, the clip sound output plays a click on every beat of the beat clock, with a higher click on the first beat of each bar, and the slider next to it sets its volume. The click goes out after the limiter and is not recorded. It needs the clip sound output to be on, and it takes Output delay to make up into account.
+
 **Effects.** Each of the four layers, Group 1, Group 2 and the master has an Effects section with a compressor, a delay and a reverb. Order sets the order in which they run (compressor, delay, reverb at first); a change fades the effects out and in again so it does not click. Every effect is off by default. A lane of the Show timeline on a sound control is read ahead by the delay until the sound is heard, so its keys are heard on time with the picture; a change by hand (a slider, MIDI or OSC) is heard that delay after you make it. Bypass switches the whole chain to the unchanged sound without a click, and Dry/Wet of an effect at 0 plays the sound as it is. The effects of a layer work on its sound after Level, the equalizer and the filter, and a delay or reverb dies away after the clip stops.
 
 **Audio plugins.** Each layer, group and the master can also run one CLAP audio effect of another maker, after its own effects. This is experimental and off by default: turn on Load CLAP audio plugins on the Plugins page of the settings, put the `.clap` files into the folder `clap` of the data folder (Open CLAP folder) and press Rescan. Then choose the plugin under Audio plugin in a strip. The first 24 controls of the plugin show up as sliders under it, and Bypass passes the sound through. NyrexVJ does not open the own window of a plugin. The settings of the plugin are saved with the composition. A plugin runs in the sound of NyrexVJ, so a faulty one can crash the program, and a plugin that reports an error is skipped until you choose it again. No real CLAP plugin has been tried yet.
+
+**VST3 plugins.** VST3 audio effects work the same way. Put whole `.vst3` bundles (the folders as they come from the maker) or single `.vst3` files into the folder `vst3` of the data folder (Open VST3 folder) and press Rescan; they appear in the same list as CLAP, with VST3 next to the name. Only 64 bit effects with one stereo or mono input and output are taken, instruments are listed but cannot be chosen. The values of a VST3 plugin are shown from 0 to 1, as the plugin reports them. The settings of the plugin and of its editor part are saved together with the composition. The VST3 interface files come from the Steinberg VST3 SDK under the MIT licence.
 
 **Controls.** Every level, mute and solo has a control id, `sound/layer/1/level` and so on, so MIDI, OSC, the Show timeline and the Dashboard can move them. The same is true for every effect setting: `sound/group/1/fx/delay/mix`, `sound/group/2/fx/reverb/size`, `sound/master/fx/compressor/threshold`, `sound/layer/1/fx/reverb/mix` and so on, 20 per chain. Right click a slider or a switch in an Effects section to learn a MIDI control and to see the OSC address. A change by hand is one step in the undo history; a value that the Show timeline writes is not. The effect settings are not shared in a collaboration session. Bring a project that you save with effects to a program older than 0.108 only with a copy: that program drops them. A project that has effects from a newer program opens in this one with the effects off and a notice. A program older than 0.123 drops the effects of the layers.
 
@@ -2175,10 +2211,10 @@ A video that is not on a layer for 6 seconds is released and loaded again when i
 
 An image clip is a still picture. It is loaded once, has no play head and takes effects, blend modes and the Scale slider like any other clip. It is fitted into the layer with its own proportions, empty areas are transparent, and PNG and TGA files keep their transparency. In the Library, transparent areas of the thumbnail show as a chequerboard.
 
-- NyrexVJ reads PNG, JPEG, BMP, TGA and GIF by looking at the content of the file, not at its ending. A file with another ending, such as WebP, TIFF or SVG, is not listed as an image. Convert it to PNG first.
+- NyrexVJ reads PNG, JPEG, BMP, TGA, GIF and TIFF by looking at the content of the file, not at its ending. A TIFF can be uncompressed or packed with LZW, Deflate or PackBits, in grey, RGB, RGBA or with a palette, from 1 to 16 bits, in strips or tiles; CMYK, YCbCr and floating point TIFFs are refused. A file with another ending, such as WebP or SVG, is not listed as an image. Convert it to PNG first.
 - An animated GIF shows its first picture only.
 - A file can be at most 256 MiB, and a picture can have at most 8192 pixels on a side. A bigger one stops with "Load failed" and the text "image dimensions exceed the limit".
-- Other texts that you can meet are "the file is empty", "the file is larger than 256 MiB", "unsupported image format (PNG, JPEG, BMP, TGA and GIF are read)" and "image could not be decoded". They appear in the Clip window and in the tooltip of the Library entry, in English in both interface languages. Try again loads the file once more.
+- Other texts that you can meet are "the file is empty", "the file is larger than 256 MiB", "unsupported image format (PNG, JPEG, BMP, TGA, GIF and TIFF are read)" and "image could not be decoded". They appear in the Clip window and in the tooltip of the Library entry, in English in both interface languages. Try again loads the file once more.
 
 There is no image sequence clip. A folder of numbered pictures does not open as one animation. Every file would become a clip of its own, and the Library lists at most 128 media clips, so do not drop hundreds of frames onto the window. Make one video from the frames in your editor or with the `ffmpeg` program and use HAP, or HAP Alpha when the frames have transparency.
 
@@ -2569,7 +2605,7 @@ The keys `Ctrl+F`, `Ctrl+H`, `Ctrl+G`, `Ctrl+D` and `Alt` with the arrow keys be
 
 ## Plugin effect formats {#shader-plugins}
 
-Since 0.123.0 NyrexVJ can load FFGL 2 video effects, as described below, and CLAP audio effects for the clip sound, see [Clip sound](#video/clip-sound). Both are experimental and off by default. VST3 plug-ins are not loaded. The document docs/EFFECT_PLUGIN_FORMATS.md of the project reads the public sources about the three formats and their licences.
+Since 0.123.0 NyrexVJ can load FFGL 2 video effects, as described below, and CLAP audio effects for the clip sound, see [Clip sound](#video/clip-sound). Both are experimental and off by default. Since 0.125.0 it also loads VST3 audio effects for the clip sound in the same place. The document docs/EFFECT_PLUGIN_FORMATS.md of the project reads the public sources about the three formats and their licences.
 
 What you can use today instead, for a video effect:
 
@@ -3820,6 +3856,8 @@ A file name looks like `NyrexVJ_2026-11-25_20-15-00.mp4`: the date and time of t
 
 Recording needs FFmpeg. If NyrexVJ does not find it, Settings, Recording says so and points to Settings, Performance. Check again repeats the test after you installed or changed FFmpeg, see [FFmpeg](#video/ffmpeg).
 
+Under Recording, Start can be Right away, On the next beat or On the next bar. While NyrexVJ waits for the beat the button says Waiting for the beat, cancel. Length can be Until you stop it, a number of seconds or a number of beats; with a length the recording stops by itself, and beats follow the beat clock, so a tempo change makes the file longer or shorter. Put the recording into an empty cell of the selected layer adds the saved file to the library and puts it into the first empty cell of the layer that is selected at that moment; if the layer is full, the file is only added to the library.
+
 ## What is recorded {#record-what}
 
 The picture that the engine renders for the composition, the same picture that goes to the preview, to Spout and to NDI. It has the resolution of the composition and is scaled to the size you choose for the file. What a single output window shows after mapping is not recorded, use NDI per output or a capture for that. The recording has no transparency and no sound from videos. Sound comes from the audio source in Settings, Audio when Record sound is ticked.
@@ -4166,6 +4204,9 @@ The web interface server also answers scripts under `/api/v1/`. Every request ne
 | `GET /api/v1/layers` | The four layers with their settings, clips and effect slots. One layer is `/api/v1/layers/{n}` |
 | `POST /api/v1/layers/{n}/clips/{c}/trigger` | Start the clip in that cell |
 | `POST /api/v1/layers/{n}/clear` | Stop the layer |
+| `PUT /api/v1/layers/{n}/clips/{c}`, `DELETE` | Put a clip into the cell with `{"clip": number}` or `{"name": "..."}`, or empty the cell |
+| `PUT /api/v1/layers/{n}/effects/{s}`, `DELETE` | Put an effect into slot s with `{"effect": "name"}`, or empty the slot |
+| `PUT /api/v1/layers/{n}/blend` | Set the blend mode with `{"blend": "Screen"}` |
 | `POST /api/v1/columns/{c}/trigger` | Trigger a column |
 | `GET /api/v1/decks` | The 16 decks with their name and whether they are used and active |
 | `POST /api/v1/decks/{n}/activate` | Switch to that deck. `POST /api/v1/decks/next` and `previous` step through the used decks |
@@ -4193,6 +4234,9 @@ The same server answers the Model Context Protocol (MCP) at `POST /api/v1/mcp`. 
 | `trigger_clip`, `clear_layer`, `trigger_column` | Start a clip in a cell, stop a layer, trigger a column. Layers and columns count from 1 |
 | `activate_deck` | Switch to a deck |
 | `load_preset` | Load a factory or user preset |
+| `set_cell`, `clear_cell` | Put a clip from the library into a cell, by its number from `list_clips` or by its name, or empty a cell |
+| `set_effect`, `clear_effect` | Put an effect into one of the four slots of a layer, with its default values, or empty the slot |
+| `set_blend_mode` | Set the blend mode of a layer by its name |
 
 The endpoint speaks JSON-RPC 2.0 with the methods `initialize`, `ping`, `tools/list` and `tools/call`, and answers each request with plain JSON. It does not send a stream of server events, so an assistant that only connects with server-sent events cannot use it. In the assistant, enter the address of the web interface with `/api/v1/mcp` at the end and the header `Authorization: Bearer` with the token.
 
@@ -5223,7 +5267,15 @@ The result is the folder `build/plugins/nyrexvj-example` with `plugin.json` and 
 
 ## Official plugins {#official-plugins}
 
-Official plugins made by the NyrexVJ project are collected in their own repository, [NyrexVJ-Plugins on GitHub](https://github.com/MarlonXDev/NyrexVJ-Plugins). It is just being set up and holds no finished plugin yet. When plugins arrive there, each one comes with a short description and is installed like any other plugin, see [Install and remove](#plugins/plugin-install).
+Official plugins made by the NyrexVJ project are collected in their own repository, [NyrexVJ-Plugins on GitHub](https://github.com/MarlonXDev/NyrexVJ-Plugins). There are three so far:
+
+- **Beat Patterns** adds five modulation sources that follow the beat: a pulse on every beat or bar, an offbeat pulse, a gate pattern, a build that rises over several bars and a random value that changes on the beat.
+- **Countdown** is an image source with large glowing digits on a transparent background. It counts down to a time of day, runs as a timer or shows the clock, and blinks when the time is up.
+- **VHS** is a video effect with colour bleed, tracking errors and scan lines. It runs on the graphics card and has a slower fallback without one.
+
+In Settings, Plugins, the block Official plugins installs them. Nothing is loaded until you press Show the official plugins. The list then comes from the latest release of the repository and shows each plugin with its version and a short description. Install downloads the file for this system, checks its size and SHA-256 checksum against the list and puts it into the plugins folder. A newly installed plugin is switched off; switch it on below like any other plugin. When a newer version is in the list, the button reads Update to and the version. Switch the plugin off first, then update it. If the list cannot be loaded, the block says so and the rest of the program keeps working.
+
+You can also download a zip from the release page of the repository and unpack it into the plugins folder, see [Install and remove](#plugins/plugin-install). The downloads exist for Windows and Linux (64 bit).
 
 The plugins in that repository may be used free of charge with NyrexVJ, at private and at paid shows. Changing them, passing them on or publishing them somewhere else needs the written permission of MarlonXDev; link to the repository instead. The licence file of the repository has the exact terms. This is different from NyrexVJ itself, which is under the MIT licence.
 
@@ -5467,7 +5519,7 @@ Extra modulation sources and image sources from plugin files. A plugin is native
 | Modulation sources | Plugin 1 to 8, for use like any other modulation source | |
 | Image sources | Source 1 to 4, which feed Plugin Source 1 to 4 in the library, and Add to the selected layer or Add to master for plugin effects | |
 | FFGL plugins (experimental) | Load FFGL plugins, Open FFGL folder, Rescan and the list of the files, see [FFGL plugins](#shaders/ffgl-plugins) | Off |
-| Audio plugins, CLAP (experimental) | Load CLAP audio plugins, Open CLAP folder, Rescan and the list of the plugins, see [Clip sound](#video/clip-sound) | Off |
+| Audio plugins, CLAP and VST3 (experimental) | Load audio plugins (CLAP and VST3), Open CLAP folder, Open VST3 folder, Rescan and the list of the plugins, see [Clip sound](#video/clip-sound) | Off |
 
 ## About {#settings-about}
 

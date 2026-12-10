@@ -114,7 +114,7 @@ void testEveryEntryAgainstItsLine() {
     const std::vector<EvidenceEntry> entries = evidenceEntries();
     const size_t expected = mappingRows().size() + blendRows().size() + effectRows().size() + effectSettingRows().size() + automationRows().size();
     CHECK(entries.size() == expected);
-    CHECK(entries.size() == 23 + 16 + 5 + 8 + 30);
+    CHECK(entries.size() == 23 + 25 + 5 + 8 + 30);
 
     std::set<std::string> ids;
     int cited = 0;
@@ -171,7 +171,7 @@ void testNothingWithoutALineIsMapped() {
         }
         CHECK(entry.accuracy == MapAccuracy::NotSupported);
     }
-    CHECK(nameOnly == 14);
+    CHECK(nameOnly == 23);
     CHECK(!effectTableMapsAnything(effectRows()));
     for (const EffectRow& row : effectRows()) {
         CHECK(row.accuracy == MapAccuracy::NotSupported && row.params.empty());
@@ -193,7 +193,7 @@ void testNothingWithoutALineIsMapped() {
 
 void testBlendTable() {
     const std::vector<BlendRow>& rows = blendRows();
-    CHECK(rows.size() == 16);
+    CHECK(rows.size() == 25);
     std::set<std::string> keys;
     std::set<int> targets;
     int seen = 0;

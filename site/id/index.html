@@ -86,10 +86,10 @@
 <div class="wrap">
 <ul class="stats">
 <li><b>43</b><span>klip generatif</span></li>
-<li><b>92</b><span>efek</span></li>
-<li><b>16</b><span>deck, 15 transisi</span></li>
+<li><b>103</b><span>efek</span></li>
+<li><b>16</b><span>deck, 17 transisi</span></li>
 <li><b>68</b><span>node untuk efek buatanmu</span></li>
-<li><b>16</b><span>bahasa antarmuka</span></li>
+<li><b>39</b><span>bahasa antarmuka</span></li>
 </ul>
 </div>
 </section>
@@ -110,7 +110,7 @@
 <h2>Apa yang dilakukannya</h2>
 <p class="lead">Tur singkat. Setiap kartu menautkan ke bab panduan yang menjelaskannya.</p>
 <div class="cards">
-<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Kisi klip dengan klip generatif"><div class="body"><h3>Klip dan efek</h3><p>43 klip generatif (fraktal, adegan 3D raymarching, geometri neon, laser, visual spektrum), 9 klip partikel, dan 100 efek, dari glitch dan kaca sampai jejak umpan balik. Masukkan file shader buatanmu, juga dari Shadertoy, atau file ISF.</p><a class="more" href="../manual/shaders.html">Shader buatanmu &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Kisi klip dengan klip generatif"><div class="body"><h3>Klip dan efek</h3><p>43 klip generatif (fraktal, adegan 3D raymarching, geometri neon, laser, visual spektrum), 9 klip partikel, dan 103 efek, dari glitch dan kaca sampai jejak umpan balik. Masukkan file shader buatanmu, juga dari Shadertoy, atau file ISF.</p><a class="more" href="../manual/shaders.html">Shader buatanmu &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator dengan bola bercahaya"><div class="body"><h3>Model dan adegan 3D</h3><p>Putar model .glb dan .gltf seperti klip biasa, atau bangun adegan dari bentuk, model, lampu, dan kamera di Clip Creator lalu simpan sebagai file .nyxclip yang portabel. Adegan bisa punya latar belakang transparan, dan layer bisa berbagi satu dunia 3D.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Editor efek node dengan graf node yang saling terhubung"><div class="body"><h3>Efek dari node</h3><p>Bangun efek sendiri di editor node. Graf dari 68 node (gambar, audio, ketukan, matematika, warna, distorsi, derau, bentuk) menjadi satu shader, dan efek adalah file kecil yang bisa kamu bagikan. Node juga bisa membangun transisi deck buatanmu.</p><a class="more" href="../manual/nodes.html">Editor efek node &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Jendela Audio dengan spektrum dan meter level"><div class="body"><h3>Musik dan kontrol live</h3><p>Layer dan efek mengikuti audio sistem, mikrofon, atau line-in, dan hingga empat input bisa berjalan sekaligus. Kendalikan pertunjukan dari controller MIDI, lewat OSC, dari halaman web di ponselmu, atau dari programmu sendiri lewat REST API dan stream WebSocket.</p><a class="more" href="../manual/audio.html">Audio dan musik &rarr;</a></div></article>
@@ -209,6 +209,7 @@
 <div><h3>Paket komunitas</h3><p>File .nyxpack membawa preset, shader, efek node, masker, dan pengaturan venue. Konflik dicantumkan lebih dulu, dan plugin hanya disalin, dalam keadaan mati, setelah kamu mencentang bahwa kamu memercayai pembuatnya. <a href="../manual/presets.html#community-packages">Paket komunitas</a></p></div>
 <div><h3>Impor dari Resolume</h3><p>ResoPort membaca komposisi Resolume (.avc) dan mengambil alih klip media pada layer dan kolomnya, opasitas dan mode campuran layer, serta nama deck. Sebuah laporan menyebutkan apa yang diambil alih dan apa yang tidak sebelum ada yang berubah, dan satu Urungkan mengembalikan komposisi lama. Efek, generator, dan otomasi dicantumkan, tidak diimpor. Fitur ini ditulis berdasarkan dua file Resolume sungguhan dan belum pernah dijalankan pada pertunjukan sungguhan. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
 <div><h3>Plugin</h3><p>Plugin menambahkan sumber modulasi, sumber gambar, sumber sinkron, dan efek video lewat antarmuka C kecil yang stabil untuk setiap versi 1.x. Plugin bisa berjalan di prosesnya sendiri, jadi crash tidak mengakhiri pertunjukan. Ini kode native, bukan sandbox, dan mati sampai kamu mengaktifkannya. <a href="../manual/plugins.html">Plugin</a></p></div>
+<div><h3>Plugin resmi</h3><p>Beat Patterns menambahkan modulasi yang mengikuti ketukan, Countdown menampilkan hitung mundur, timer, atau jam, dan VHS adalah efek bergaya kaset video. Pasang semuanya di Pengaturan, Plugin; setiap unduhan dicocokkan dengan checksum-nya dan dimulai dalam keadaan mati. <a href="download.html#plugins">Plugin resmi</a></p></div>
 <div><h3>Halaman web, WebSocket, dan akses jaringan</h3><p>Halaman web, REST API, dan stream WebSocket untuk aplikasimu sendiri bawaannya mati. Pengaturan, Kontrol mencantumkan setiap bagian yang saat ini menerima koneksi dari komputer lain, beserta port-nya dan apa yang melindunginya. Tidak ada yang dienkripsi. <a href="../manual/control.html#web">Antarmuka web</a></p></div>
 <div><h3>Ruang kerja dan aksesibilitas</h3><p>Simpan susunan jendela dan berikan ke teman, ubah pintasanmu, skalakan antarmuka dari 0,7 sampai 2,5, dan nyalakan kontras tinggi dan navigasi keyboard. Pembaca layar belum berfungsi. <a href="../manual/interface.html">Antarmuka dan aksesibilitas</a></p></div>
 </div>
@@ -271,7 +272,7 @@
 <details><summary>Apakah NyrexVJ benar-benar gratis?</summary><p>Ya. Open source di bawah lisensi MIT, tanpa akun, tanpa iklan, dan tanpa pelacakan.</p></details>
 <details><summary>Berjalan di sistem apa saja?</summary><p>Di Windows sebagai satu file .exe, dan di Linux (x64) sebagai satu file atau arsip. Linux butuh glibc 2.35 atau lebih baru, sesi X11 atau XWayland, dan driver grafis dengan OpenGL 3.3. Tidak ada build untuk macOS. Kedua build dibuat oleh build berkelanjutan untuk setiap perubahan, tetapi belum ada uji coba di Windows atau di kartu grafis sungguhan yang tercatat, lihat <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">halaman kompatibilitas</a>.</p></details>
 <details><summary>Apakah berfungsi dengan VRChat?</summary><p>Ya. Kirim gambar ke OBS atau rekam jendela output, dan gunakan parameter VRChat dan alat panggung di halaman Panggung jika kamu mau. Belum ada yang dicoba di dalam world VRChat sungguhan.</p></details>
-<details><summary>Apakah saya butuh internet?</summary><p>Hanya untuk memeriksa pembaruan dan, jika kamu menekan tombolnya, untuk mengunduh pustaka FFmpeg untuk video atau model AI kecil untuk deteksi orang. Semua yang lain berfungsi offline.</p></details>
+<details><summary>Apakah saya butuh internet?</summary><p>Hanya untuk memeriksa pembaruan dan, jika kamu menekan tombolnya, untuk mengunduh pustaka FFmpeg untuk video, model AI kecil untuk deteksi orang, atau plugin resmi. Semua yang lain bekerja secara offline.</p></details>
 <details><summary>Windows menampilkan peringatan SmartScreen. Apakah itu normal?</summary><p>Ya, karena program tidak ditandatangani kode. Pilih More info, lalu Run anyway. Setiap build punya daftar SHA-256, dan program memeriksanya sendiri saat memperbarui.</p></details>
 <details><summary>Di mana saya bisa mendapat bantuan?</summary><p>Mulailah dengan <a href="../manual/troubleshooting.html">bab pemecahan masalah</a> di panduan. Untuk bug dan ide, buka issue di <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
 </div>

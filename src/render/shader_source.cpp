@@ -937,6 +937,12 @@ vec3 nyrexFxBlend(vec3 b, vec3 s, int mode) {
     if (mode == 13) {
         return max(b + s - 1.0, 0.0);
     }
+    if (mode == 14) {
+        return 1.0 - (1.0 - b) / max(s, vec3(0.001));
+    }
+    if (mode == 15) {
+        return 1.0 - abs(b - s);
+    }
     return s;
 }
 )glsl";

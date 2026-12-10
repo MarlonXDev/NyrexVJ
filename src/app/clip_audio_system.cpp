@@ -141,6 +141,28 @@ void ClipAudioSystem::update(Engine& engine, const Composition& comp, const Clip
     }
     driver_.setMix(withMixFaders(comp.audioMix, layerMix, comp.master.mix));
     driver_.setOffsetSeconds(static_cast<double>(config.offsetMs) * 0.001);
+    if (config.metronome && driver_.outputRunning()) {
+        const double bpm = std::clamp(static_cast<double>(comp.bpm), 20.0, 400.0);
+        const double secondsPerBeat = 60.0 / bpm;
+        const double nowBeat = engine.beat();
+        const double lead = driver_.outputLatency() + driver_.mixer().latencySeconds() - static_cast<double>(config.offsetMs) * 0.001;
+        double target = std::floor(nowBeat) + 1.0;
+        while ((target - nowBeat) * secondsPerBeat < lead) {
+            target += 1.0;
+        }
+        const double rate = static_cast<double>(driver_.mixer().rate());
+        const double ahead = ((target - nowBeat) * secondsPerBeat - lead) * rate;
+        const std::uint64_t frame = driver_.mixer().audioClockFrames() + static_cast<std::uint64_t>(std::max(ahead, 0.0));
+        const int bar = std::max(comp.beatsPerBar, 1);
+        const bool accent = static_cast<long long>(target) % bar == 0;
+        const long long key = static_cast<long long>(target);
+        if (key != metronomeBeat_) {
+            metronomeBeat_ = key;
+            driver_.mixer().setClick(frame, accent, config.metronomeVolume);
+        }
+    } else {
+        metronomeBeat_ = -1;
+    }
     const std::vector<ClipDef>& clips = clipLibrary();
     const double clock = engine.time();
     const double beat = engine.beat();
@@ -165,7 +187,7 @@ void ClipAudioSystem::update(Engine& engine, const Composition& comp, const Clip
         info.name = def.name;
         request.group = std::clamp(layer.group, 0, kClipAudioGroups);
         const ClipPlayback& playback = layer.playback[static_cast<size_t>(column)];
-        const bool visible = !layer.bypass;
+        const bool visible = !layer.bypass && !layer.transport[static_cast<size_t>(column)].muteAudio;
         if (def.kind == ClipKind::VideoFile && !def.path.empty()) {
             info.video = true;
             request.path = def.path;

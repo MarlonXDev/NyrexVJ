@@ -35,7 +35,7 @@
    "parametersTotal": 0,
    "plugin": "KZRT",
    "position": 2,
-   "reason": "an FFGL plugin that comes from another program; NyrexVJ has no FFGL host (its own plugins and its ISF shaders are other formats), so the plugin is named in the report and nothing runs in its place",
+   "reason": "an FFGL plugin that comes from another program; the import does not connect it to the FFGL plugins of NyrexVJ, so the plugin is named in the report and nothing runs in its place; add it again by hand",
    "row": "effect.ffgl",
    "scope": "composition",
    "type": "FFGLEffect",

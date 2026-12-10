@@ -88,7 +88,7 @@ uniform sampler2D uTex;
 uniform sampler2D uMask;
 uniform int uMaskOn;
 uniform vec2 uCanvas;
-uniform vec4 uInverse;
+uniform mat3 uInverse;
 uniform vec2 uAnchor;
 uniform vec2 uOrigin;
 uniform vec4 uRect;
@@ -96,7 +96,12 @@ uniform vec2 uExtent;
 void main() {
     vec2 p = vUv * uCanvas;
     vec2 d = p - uOrigin;
-    vec2 u = uAnchor + vec2(uInverse.x * d.x + uInverse.y * d.y, uInverse.z * d.x + uInverse.w * d.y);
+    vec3 h = uInverse * vec3(d, 1.0);
+    if (h.z <= 1.0e-5) {
+        fragColor = vec4(0.0);
+        return;
+    }
+    vec2 u = uAnchor + h.xy / h.z;
     vec2 edge = min(u, 1.0 - u) * uExtent;
     float cover = clamp(min(edge.x, edge.y) + 0.5, 0.0, 1.0);
     vec2 r = p - uRect.xy;
@@ -379,8 +384,31 @@ void bindEffectLut(GLuint program, const std::string& name) {
     }
 }
 
+std::string blendModeDefines() {
+    return "const int kMaskMode = " + std::to_string(static_cast<int>(BlendModeCount)) + ";\n";
+}
+
+static_assert(TransitionShiftRgb == 15 && TransitionToWhite == 16, "the transition shader numbers the types");
+static_assert(BlendColorBurn == 14 && BlendDifferenceI == 15 && BlendCut == 16 && BlendLumaKey == 17 && BlendLumaKeyI == 18 && BlendLumaIsAlpha == 19 && BlendDisplace == 20 && BlendMask50 == 21 && BlendRgb == 22, "the blend shader numbers the modes");
+
+float videoOpacity(const Layer& layer, float opacity) {
+    if (layer.activeColumn >= 0 && layer.activeColumn < kColumnCount && layer.transport[static_cast<size_t>(layer.activeColumn)].hideVideo) {
+        return 0.0f;
+    }
+    return opacity;
+}
+
 int effectiveBlend(const Layer& layer) {
-    return layer.maskMode == MaskAllBelow ? static_cast<int>(BlendModeCount) : layer.blend;
+    if (layer.maskMode == MaskAllBelow) {
+        return static_cast<int>(BlendModeCount);
+    }
+    if (layer.activeColumn >= 0 && layer.activeColumn < kColumnCount) {
+        const int own = layer.transport[static_cast<size_t>(layer.activeColumn)].blend;
+        if (own >= 0 && own < BlendModeCount) {
+            return own;
+        }
+    }
+    return layer.blend;
 }
 
 const char* kBlendFunctions = R"glsl(
@@ -422,7 +450,54 @@ vec3 blendColors(vec3 b, vec3 s, int mode) {
     if (mode == 13) {
         return max(b + s - 1.0, 0.0);
     }
+    if (mode == 14) {
+        return 1.0 - (1.0 - b) / max(s, vec3(0.001));
+    }
+    if (mode == 15) {
+        return 1.0 - abs(b - s);
+    }
     return s;
+}
+
+float nyrexLuma(vec3 c) {
+    return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
+
+vec3 nyrexLayerBlend(vec3 b, vec3 s, float a) {
+    float op = uOpacity;
+    float l = nyrexLuma(s);
+    if (uMode == kMaskMode) {
+        return mix(b, b * l * a, op);
+    }
+    if (uMode == 16) {
+        return mix(b, s, step(0.5, op) * step(0.5, a));
+    }
+    if (uMode == 17) {
+        float th = 1.0 - op;
+        return mix(b, s, smoothstep(th - 0.02, th + 0.02, l) * a);
+    }
+    if (uMode == 18) {
+        float th = op;
+        return mix(b, s, (1.0 - smoothstep(th - 0.02, th + 0.02, l)) * a);
+    }
+    if (uMode == 19) {
+        return mix(b, s, l * a * op);
+    }
+    if (uMode == 20) {
+        vec2 q = clamp(vUv + vec2((l - 0.5) * 0.2 * op * a, 0.0), vec2(0.0), vec2(1.0));
+        return clamp(texture(uBack, q).rgb, 0.0, 1.0);
+    }
+    if (uMode == 21) {
+        vec3 masked = b * mix(1.0, l * a, min(op * 2.0, 1.0));
+        return mix(masked, s, a * max(op * 2.0 - 1.0, 0.0));
+    }
+    if (uMode == 22) {
+        float k = op * 3.0;
+        vec3 w = clamp(vec3(k, k - 1.0, k - 2.0), 0.0, 1.0) * a;
+        return mix(b, s, w);
+    }
+    vec3 r = clamp(blendColors(b, s, uMode), 0.0, 1.0);
+    return mix(b, r, op * a);
 }
 
 )glsl";
@@ -431,13 +506,7 @@ const char* kBlendMain = R"glsl(void main() {
     vec4 t = texture(uTex, vUv);
     vec3 s = clamp(applyGrade(t.a > 0.001 ? t.rgb / t.a : t.rgb, uGrade), 0.0, 1.0);
     vec3 b = texture(uBack, vUv).rgb;
-    if (uMode == 14) {
-        float m = dot(s, vec3(0.2126, 0.7152, 0.0722)) * t.a;
-        fragColor = vec4(mix(b, b * m, uOpacity), 1.0);
-        return;
-    }
-    vec3 r = clamp(blendColors(b, s, uMode), 0.0, 1.0);
-    fragColor = vec4(mix(b, r, uOpacity * t.a), 1.0);
+    fragColor = vec4(nyrexLayerBlend(b, s, t.a), 1.0);
 }
 )glsl";
 
@@ -476,13 +545,7 @@ const char* kLinearBlendMain = R"glsl(void main() {
     vec4 t = texture(uTex, vUv);
     vec3 s = clamp(decodeExtended(applyGrade(t.a > 0.001 ? t.rgb / t.a : t.rgb, uGrade)), 0.0, 1.0);
     vec3 b = clamp(texture(uBack, vUv).rgb, 0.0, 1.0);
-    if (uMode == 14) {
-        float m = dot(s, vec3(0.2126, 0.7152, 0.0722)) * t.a;
-        fragColor = vec4(mix(b, b * m, uOpacity), 1.0);
-        return;
-    }
-    vec3 r = clamp(blendColors(b, s, uMode), 0.0, 1.0);
-    fragColor = vec4(mix(b, r, uOpacity * t.a), 1.0);
+    fragColor = vec4(nyrexLayerBlend(b, s, t.a), 1.0);
 }
 )glsl";
 
@@ -717,6 +780,15 @@ void main() {
         float m = reveal(fbm(uv * asp * 3.0), p, 0.3);
         c = mix(a, b, m) / 16.0;
         c = mix(c, vec3(dot(c, vec3(0.299, 0.587, 0.114)) * 0.6 + 0.55), k * 0.2) + vec3(0.1 * k);
+    } else if (uType == 15) {
+        float k = sin(p * PI);
+        float d = 0.08 * k;
+        float m = smoothstep(0.3, 0.7, p);
+        vec3 a = vec3(colA(uv + vec2(d, 0.0)).r, colA(uv + vec2(0.0, d * 0.5)).g, colA(uv - vec2(d, 0.0)).b);
+        vec3 b = vec3(colB(uv + vec2(d, 0.0)).r, colB(uv + vec2(0.0, d * 0.5)).g, colB(uv - vec2(d, 0.0)).b);
+        c = mix(a, b, m);
+    } else if (uType == 16) {
+        c = p < 0.5 ? mix(colA(uv), vec3(1.0), p * 2.0) : mix(vec3(1.0), colB(uv), p * 2.0 - 1.0);
     } else {
         c = mix(colA(uv), colB(uv), p);
     }
@@ -833,7 +905,7 @@ bool Engine::buildPrograms() {
     composite_.grade = glGetUniformLocation(composite_.id, "uGrade");
 
     error.clear();
-    blend_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + grade + kBlendFunctions + kBlendMain, &error);
+    blend_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + grade + blendModeDefines() + kBlendFunctions + kBlendMain, &error);
     if (!blend_.id) {
         logLine("Blend shader failed: " + error);
         return false;
@@ -1509,7 +1581,7 @@ bool Engine::buildLinearPrograms() {
     }
     locate(compositeLin_);
     error.clear();
-    blendLin_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + grade + kLinearDecode + kBlendFunctions + kLinearBlendMain, &error);
+    blendLin_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + grade + kLinearDecode + blendModeDefines() + kBlendFunctions + kLinearBlendMain, &error);
     if (!blendLin_.id) {
         linearStatus_.error = "the linear blend shader failed: " + error;
         return false;
@@ -2786,18 +2858,30 @@ bool Engine::ensureFadeTargets(int layer, int width, int height) {
 
 RenderTarget* Engine::applyLayerFade(int layer, int clipIndex, const Layer& source, RenderTarget* result, RenderTarget* spare) {
     const size_t li = static_cast<size_t>(layer);
-    const bool wanted = source.transitionSeconds > 0.0f || layerFade_[li].running || layerFade_[li].haveLast;
+    float seconds = source.transitionSeconds;
+    int type = source.transitionRandom ? -1 : source.transitionType;
+    if (source.activeColumn >= 0 && source.activeColumn < kColumnCount) {
+        const ClipTransport& own = source.transport[static_cast<size_t>(source.activeColumn)];
+        if (own.transitionSeconds >= 0.0f) {
+            seconds = own.transitionSeconds;
+        }
+        if (own.transition >= 0) {
+            type = own.transition;
+        }
+    }
+    const bool anyOwn = std::any_of(source.transport.begin(), source.transport.end(), [](const ClipTransport& item) { return item.transitionSeconds > 0.0f; });
+    const bool wanted = seconds > 0.0f || anyOwn || layerFade_[li].running || layerFade_[li].haveLast;
     if (!wanted || result == nullptr) {
         return result;
     }
-    if (source.transitionSeconds <= 0.0f) {
+    if (seconds <= 0.0f && !anyOwn) {
         layerFade_[li] = LayerFade{};
         return result;
     }
     if (!ensureFadeTargets(layer, result->width, result->height)) {
         return result;
     }
-    const LayerFadeStep step = stepLayerFade(layerFade_[li], clipIndex, source.activeColumn, source.transitionSeconds, source.transitionType, clock_);
+    const LayerFadeStep step = stepLayerFade(layerFade_[li], clipIndex, source.activeColumn, std::max(seconds, 1.0e-4f), type, clock_);
     RenderTarget* shown = result;
     if (step.swapToFrom) {
         std::swap(fadeLast_[li], fadeFrom_[li]);
@@ -3815,7 +3899,10 @@ void Engine::applyComposition(const Composition& source) {
             layer.activeColumn = -1;
         }
         layerClock_[static_cast<size_t>(l)] = 0.0;
+        layerStartBeat_[static_cast<size_t>(l)] = beat_;
     }
+    loadTime_ = time_;
+    loadBeat_ = beat_;
     restartShaders(false);
 }
 
@@ -4246,6 +4333,7 @@ void Engine::update(double dt) {
         if (raised && faderLayer.faderStart && faderLayer.activeColumn >= 0 && faderLayer.activeColumn < kColumnCount && faderLayer.cells[static_cast<size_t>(faderLayer.activeColumn)] >= 0) {
             ++triggerCounts_[i];
             layerClock_[i] = 0.0;
+            layerStartBeat_[i] = beat_;
             restartShaderLayer(l);
             armAutopilot(l, false);
         }
@@ -4296,6 +4384,11 @@ bool Engine::switchDeck(int index) {
     selectDeck(comp, index);
     autopilot_.reset();
     layerClock_.fill(0.0);
+    beatLoop_.fill(BeatLoop{});
+    awayKnown_ = {};
+    layerStartBeat_.fill(beat_);
+    loadTime_ = time_;
+    loadBeat_ = beat_;
     restartShaders(carryShaders);
     startFirstClips();
     if (smooth) {
@@ -4341,6 +4434,11 @@ void Engine::clearDeck(int index) {
         restoreDeck(comp, emptyDeck());
         autopilot_.reset();
         layerClock_.fill(0.0);
+        beatLoop_.fill(BeatLoop{});
+        awayKnown_ = {};
+        layerStartBeat_.fill(beat_);
+        loadTime_ = time_;
+        loadBeat_ = beat_;
         restartShaders(false);
         transition_ = Transition{};
         for (int c = 0; c < kChainsPerSet * kEffectSlots; ++c) {
@@ -4380,6 +4478,11 @@ void Engine::loadLook(const Composition& look) {
         }
     }
     layerClock_.fill(0.0);
+    beatLoop_.fill(BeatLoop{});
+    awayKnown_ = {};
+    layerStartBeat_.fill(beat_);
+    loadTime_ = time_;
+    loadBeat_ = beat_;
     restartShaders(false);
     for (int c = 0; c < kChainsPerSet * kEffectSlots; ++c) {
         releaseFeedback(feedback_[static_cast<size_t>(feedbackSet_ * kChainsPerSet * kEffectSlots + c)]);
@@ -4433,17 +4536,108 @@ void Engine::trigger(int layer, int column) {
         return;
     }
     const bool automatic = launchAutomatic_;
-    if (l.activeColumn == column && l.transport[static_cast<size_t>(column)].start == StartMode::Continue) {
+    const StartMode start = l.transport[static_cast<size_t>(column)].start;
+    if (l.activeColumn == column && start != StartMode::Restart) {
         if (automatic) {
             armAutopilot(layer, true);
         }
         return;
     }
+    rememberAway(layer);
+    beatLoop_[static_cast<size_t>(layer)] = BeatLoop{};
     l.activeColumn = column;
     ++triggerCounts_[static_cast<size_t>(layer)];
-    layerClock_[static_cast<size_t>(layer)] = 0.0;
+    double clock = 0.0;
+    const size_t li = static_cast<size_t>(layer);
+    const size_t ci = static_cast<size_t>(column);
+    if ((start == StartMode::PickUp || start == StartMode::Relative) && awayKnown_[li][ci]) {
+        clock = awayClock_[li][ci];
+        if (start == StartMode::Relative) {
+            clock += std::max(clock_ - awayAt_[li][ci], 0.0) * static_cast<double>(std::max(effective_[li].speed, 0.0f)) * std::fabs(static_cast<double>(globalClipRate(comp)));
+        }
+    }
+    layerClock_[li] = clock;
+    layerStartBeat_[li] = beat_;
     restartShaderLayer(layer);
     armAutopilot(layer, automatic);
+}
+
+void Engine::rememberAway(int layer) {
+    if (layer < 0 || layer >= kLayerCount) {
+        return;
+    }
+    const size_t li = static_cast<size_t>(layer);
+    const int column = comp.layers[li].activeColumn;
+    if (column < 0 || column >= kColumnCount) {
+        return;
+    }
+    awayClock_[li][static_cast<size_t>(column)] = shownLayerClock(layer);
+    awayAt_[li][static_cast<size_t>(column)] = clock_;
+    awayKnown_[li][static_cast<size_t>(column)] = true;
+}
+
+void Engine::startBeatLoop(int layer, float beats, bool catchUp) {
+    if (layer < 0 || layer >= kLayerCount) {
+        return;
+    }
+    const size_t li = static_cast<size_t>(layer);
+    if (!(beats > 0.0f) || !std::isfinite(beats) || comp.layers[li].activeColumn < 0) {
+        stopBeatLoop(layer);
+        return;
+    }
+    const double bpm = std::max(static_cast<double>(comp.bpm), 1.0);
+    const double rate = static_cast<double>(std::max(effective_[li].speed, 0.01f)) * std::max(std::fabs(static_cast<double>(globalClipRate(comp))), 0.01);
+    BeatLoop& loop = beatLoop_[li];
+    const double start = loop.active ? shownLayerClock(layer) : layerClock_[li];
+    loop = BeatLoop{};
+    loop.active = true;
+    loop.beats = std::clamp(beats, 1.0f / 16.0f, 64.0f);
+    loop.catchUp = catchUp;
+    loop.start = start;
+    loop.length = static_cast<double>(loop.beats) * 60.0 / bpm * rate;
+    if (!catchUp) {
+        layerClock_[li] = start;
+    }
+}
+
+void Engine::stopBeatLoop(int layer) {
+    if (layer < 0 || layer >= kLayerCount) {
+        return;
+    }
+    const size_t li = static_cast<size_t>(layer);
+    if (beatLoop_[li].active && !beatLoop_[li].catchUp) {
+        layerClock_[li] = shownLayerClock(layer);
+    }
+    beatLoop_[li] = BeatLoop{};
+}
+
+float Engine::beatLoopBeats(int layer) const {
+    return layer >= 0 && layer < kLayerCount && beatLoop_[static_cast<size_t>(layer)].active ? beatLoop_[static_cast<size_t>(layer)].beats : 0.0f;
+}
+
+bool Engine::beatLoopCatchUp(int layer) const {
+    return layer >= 0 && layer < kLayerCount && beatLoop_[static_cast<size_t>(layer)].catchUp;
+}
+
+double Engine::shownLayerClock(int layer) const {
+    if (layer < 0 || layer >= kLayerCount) {
+        return 0.0;
+    }
+    const size_t li = static_cast<size_t>(layer);
+    const BeatLoop& loop = beatLoop_[li];
+    const double clock = layerClock_[li];
+    if (!loop.active || !(loop.length > 0.0) || clock < loop.start) {
+        return clock;
+    }
+    return loop.start + std::fmod(clock - loop.start, loop.length);
+}
+
+std::array<double, kLayerCount> Engine::shownClocks() const {
+    std::array<double, kLayerCount> clocks{};
+    for (int l = 0; l < kLayerCount; ++l) {
+        clocks[static_cast<size_t>(l)] = shownLayerClock(l);
+    }
+    return clocks;
 }
 
 void Engine::triggerColumn(int column) {
@@ -5333,6 +5527,10 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
             input.beats = beat_;
             input.clipPosition = chainClipPosition_;
             input.crossfader = comp.crossfader.position;
+            input.clipSeconds = chainSeconds_;
+            input.clipBeats = chainStartBeat_ >= 0.0 ? std::max(beat_ - chainStartBeat_, 0.0) : -1.0;
+            input.loadSeconds = std::max(time_ - loadTime_, 0.0);
+            input.loadBeats = std::max(beat_ - loadBeat_, 0.0);
             if (anim.source == AnimMusic) {
                 input.music = sourceValue(anim.band);
             }
@@ -5354,7 +5552,7 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
             const FeedbackTarget* base = feedback_.data();
             const bool inMain = !std::less<const FeedbackTarget*>{}(slotAddress, base) && std::less<const FeedbackTarget*>{}(slotAddress, base + feedback_.size());
             const int key = kEffectKeyBase + (inMain ? static_cast<int>(slotAddress - base) : static_cast<int>(feedback_.size()) + s);
-            fxBlend_ = std::clamp(slot.blend, 0, static_cast<int>(BlendModeCount) - 1);
+            fxBlend_ = std::clamp(slot.blend, 0, kEffectBlendModeCount - 1);
             RenderTarget* planned = runPlanEffect(static_cast<size_t>(slot.effect), key, slot, params, mixAmount, in, out);
             fxBlend_ = 0;
             if (planned == out) {
@@ -5420,13 +5618,13 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
         glUniform1f(effect.mix, mixAmount);
         if (effectLibrary()[static_cast<size_t>(slot.effect)].name == "LUT") {
             bindEffectLut(effect.id, slot.resource);
-        } else if (effectLibrary()[static_cast<size_t>(slot.effect)].name == "Mask Blend") {
+        } else if (effectLibrary()[static_cast<size_t>(slot.effect)].name == "Mask Blend" || effectLibrary()[static_cast<size_t>(slot.effect)].name == "Strokes") {
             bindEffectMaskImage(effect.id, slot.resource);
         } else if (isDepthEffect(effectLibrary()[static_cast<size_t>(slot.effect)].name)) {
             bindEffectDepth(effect.id);
         }
         if (effect.fxBlend >= 0) {
-            glUniform1i(effect.fxBlend, std::clamp(slot.blend, 0, static_cast<int>(BlendModeCount) - 1));
+            glUniform1i(effect.fxBlend, std::clamp(slot.blend, 0, kEffectBlendModeCount - 1));
         }
         const bool exactFade = effect.fadeExact >= 0 && feedbackExactFade_;
         if (effect.delta >= 0) {
@@ -5651,6 +5849,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
 
         chainAlphaAware_ = layerSourceHasAlpha(clipIndex);
         chainSeconds_ = clocks[li];
+        chainStartBeat_ = layerStartBeat_[li];
         chainClipPosition_ = -1.0f;
         if (const MediaPlayer* player = mediaPlayer(clipIndex)) {
             if (player->controllable()) {
@@ -5664,6 +5863,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         RenderTarget* result = runChain(layer.fx, chainFeedback(chainBase + l), chainUsed(chainBase + l), scopeIn, scopeOut, deck, l + 1);
         chainAlphaAware_ = false;
         chainSeconds_ = -1.0;
+        chainStartBeat_ = -1.0;
         chainClipPosition_ = -1.0f;
         if (updatePreviews && !hidden) {
             result = applyLayerFade(l, clipIndex, layer, result, result == chainSource ? chainScratch : chainSource);
@@ -5839,7 +6039,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
                     continue;
                 }
                 profiler_.mark(PassKind::Composite, deck, first + 1, 0, "");
-                compositeLayer(bus[static_cast<size_t>(layer.bus)], scratch, *result, effective[static_cast<size_t>(first)].opacity, effectiveBlend(layer), effective[static_cast<size_t>(first)].grade);
+                compositeLayer(bus[static_cast<size_t>(layer.bus)], scratch, *result, videoOpacity(layer, effective[static_cast<size_t>(first)].opacity), effectiveBlend(layer), effective[static_cast<size_t>(first)].grade);
                 continue;
             }
             const size_t g = static_cast<size_t>(unit.group - 1);
@@ -5859,7 +6059,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
                     continue;
                 }
                 profiler_.mark(PassKind::Composite, deck, l + 1, 0, "");
-                compositeLayer(inside, other, *result, effective[static_cast<size_t>(l)].opacity, effectiveBlend(layer), effective[static_cast<size_t>(l)].grade);
+                compositeLayer(inside, other, *result, videoOpacity(layer, effective[static_cast<size_t>(l)].opacity), effectiveBlend(layer), effective[static_cast<size_t>(l)].grade);
                 any = true;
             }
             if (!any || group.bypass || !layerVisible(group.opacity)) {
@@ -5938,7 +6138,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
                 continue;
             }
             profiler_.mark(PassKind::Composite, deck, l + 1, 0, "");
-            compositeLayerLinear(linAccum, linSpare, *result, effective[li].opacity, effectiveBlend(layer), effective[li].grade);
+            compositeLayerLinear(linAccum, linSpare, *result, videoOpacity(layer, effective[li].opacity), effectiveBlend(layer), effective[li].grade);
         }
         glDisable(GL_BLEND);
         linearEncodePass(*linAccum, *accum);
@@ -5959,7 +6159,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
                 continue;
             }
             profiler_.mark(PassKind::Composite, deck, l + 1, 0, "");
-            compositeLayer(accum, spare, *result, effective[li].opacity, effectiveBlend(layer), effective[li].grade);
+            compositeLayer(accum, spare, *result, videoOpacity(layer, effective[li].opacity), effectiveBlend(layer), effective[li].grade);
         }
     }
 
@@ -5986,7 +6186,7 @@ void Engine::transformPass(const RenderTarget& source, const RenderTarget& desti
     glUniform1i(transform_.mask, 1);
     glUniform1i(transform_.maskOn, maskTexture ? 1 : 0);
     glUniform2f(transform_.canvas, frame.targetWidth, frame.targetHeight);
-    glUniform4f(transform_.inverse, map.inverse[0], map.inverse[1], map.inverse[2], map.inverse[3]);
+    glUniformMatrix3fv(transform_.inverse, 1, GL_TRUE, map.homography.data());
     glUniform2f(transform_.anchor, map.anchor[0], map.anchor[1]);
     glUniform2f(transform_.origin, map.origin[0], map.origin[1]);
     glUniform4f(transform_.rect, map.rect[0], map.rect[1], map.rect[2], map.rect[3]);
@@ -6407,7 +6607,7 @@ void Engine::render() {
     const int effectCount = static_cast<int>(effects_.size());
     if (!transition_.active) {
         const DeckRoute route = planDeckRoute(graphOptimizer_ && !offlineAlpha_, finalIsNeutral(effectiveMasterGrade_, effectiveLevel_, blackout, holdOutput), chainIsEmpty(comp.master.fx, effectCount), colour);
-        RenderTarget* master = renderDeck(comp.layers, comp.groups, comp.master, effective_, layerClock_, feedbackSet_, true, route == DeckRoute::Land ? &out_ : nullptr);
+        RenderTarget* master = renderDeck(comp.layers, comp.groups, comp.master, effective_, shownClocks(), feedbackSet_, true, route == DeckRoute::Land ? &out_ : nullptr);
         if (route == DeckRoute::Direct) {
             ++graphStats_.finalSkipped;
             applyColorStageFrom(*master);
@@ -6425,7 +6625,7 @@ void Engine::render() {
             settleDeck(previous, outGrade_, outLevel_, deckTex_[0]);
         }
         const DeckRoute route = planDeckRoute(graphOptimizer_, finalIsNeutral(effectiveMasterGrade_, effectiveLevel_, blackout, holdOutput), chainIsEmpty(comp.master.fx, effectCount), false);
-        RenderTarget* master = renderDeck(comp.layers, comp.groups, comp.master, effective_, layerClock_, feedbackSet_, true, route == DeckRoute::Land ? &deckTex_[1] : nullptr);
+        RenderTarget* master = renderDeck(comp.layers, comp.groups, comp.master, effective_, shownClocks(), feedbackSet_, true, route == DeckRoute::Land ? &deckTex_[1] : nullptr);
         settleDeck(master, effectiveMasterGrade_, effectiveLevel_, deckTex_[1]);
         RenderTarget* mixed = colour && graphOptimizer_ ? &compA_ : &out_;
         bool custom = false;

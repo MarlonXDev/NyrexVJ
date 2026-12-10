@@ -1285,7 +1285,7 @@ std::string audioClipName(const std::string& stem) {
 }
 
 std::vector<AssetFile> listMediaAssets() {
-    std::vector<AssetFile> files = listFiles(mediaDirectory(), {".png", ".jpg", ".jpeg", ".bmp", ".tga", ".gif", ".mp4", ".mov", ".m4v", ".mkv", ".avi", ".webm", ".wav", ".mp3", ".flac", ".ogg", ".opus", ".m4a", ".aac"});
+    std::vector<AssetFile> files = listFiles(mediaDirectory(), {".png", ".jpg", ".jpeg", ".bmp", ".tga", ".gif", ".tif", ".tiff", ".mp4", ".mov", ".m4v", ".mkv", ".avi", ".webm", ".wav", ".mp3", ".flac", ".ogg", ".opus", ".m4a", ".aac"});
     return files;
 }
 

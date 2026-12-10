@@ -560,6 +560,7 @@ vec4 effect(vec2 uv, vec4 p) {
     appendSmoothTransformEffect(fx);
     appendPersonCutoutEffect(fx);
     appendKeyEffects(fx);
+    appendLateEffects(fx);
     assignAlphaKinds(fx);
     return fx;
 }

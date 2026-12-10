@@ -35,7 +35,7 @@ const std::vector<AutomationRow>& table() {
         {"generator.wire", "WireGenerator", "VideoSource/RenderPass[WireGenerator]@type,uniqueTypeId", "-", MapAccuracy::NotSupported, kStateConverted, "7.22.4:811",
          "a Wire patch has no documented format and the file holds the parameters of the generator (some with a key) and its animation settings and no patch, so there is nothing to convert; the clip is a generator clip and is not imported", ""},
         {"generator.ffgl", "FFGLGenerator", "VideoSource/RenderPass[FFGLGenerator]@type,uniqueTypeId and FFGLPlugin@uniqueId", "-", MapAccuracy::NotSupported, kStateConverted, "7.29.0:28",
-         "an FFGL plugin from another program; NyrexVJ has no FFGL host, so the plugin is named and nothing runs in its place; the clip is a generator clip and is not imported", ""},
+         "an FFGL plugin from another program; NyrexVJ loads only FFGL effects, not generators, so the plugin is named and nothing runs in its place; the clip is a generator clip and is not imported", ""},
         {"generator.text_block", "BlockTextGenerator", "VideoSource/RenderPass[BlockTextGenerator]/Params/ParamText[Text]@value", "a text clip with the same text", MapAccuracy::Approximate, kStateText, "7.22.4:712",
          "the text is a string in the file and is taken over as it is; the font, size, position, rotation, colour and outline of Resolume text are not verified and are listed, the text clip uses the defaults of NyrexVJ; only with the option for approximate values, otherwise the clip is a generator clip and is not imported", ""},
         {"generator.text", "TextGenerator", "VideoSource/RenderPass[TextGenerator]/Params/ParamText[Text]@value", "a text clip with the same text", MapAccuracy::Approximate, kStateText, "7.22.4:1058",
@@ -798,7 +798,7 @@ std::string generatorLine(const GeneratorEntry& entry) {
     if (entry.kind == GeneratorKind::Wire) {
         out += entry.otherChildren.empty() ? " (the file holds the parameters and no patch, and the format of a patch is not documented)" : " (the format of a patch is not documented)";
     } else if (entry.kind == GeneratorKind::Ffgl) {
-        out += " (NyrexVJ has no FFGL host)";
+        out += " (NyrexVJ loads only FFGL effects)";
     } else {
         out += " (no verified counterpart)";
     }
@@ -814,7 +814,7 @@ void appendAutomationClasses(const Document& doc, const Report&, std::vector<Cla
     };
     add("parameter envelopes", static_cast<int>(std::min<size_t>(a.envelopesTotal, 2000000000u)), "an envelope lies on a parameter that has no control id in NyrexVJ (a generator or an effect parameter), its time is in beats and its curve codes are not documented; every point is in the report");
     add("Wire generators (patches)", a.wireGenerators, "Wire has no documented format and the file holds the parameters of the patch and no patch, so nothing is converted; the clip is a generator clip and is not imported");
-    add("FFGL generators", a.ffglGenerators, "the plugin comes from another program and NyrexVJ has no FFGL host; it is named in the report and the clip is not imported");
+    add("FFGL generators", a.ffglGenerators, "the plugin comes from another program and NyrexVJ loads only FFGL effects, not generators; it is named in the report and the clip is not imported");
     add("settings of the composition that are read and not taken over", settingsFound(doc), "speed, the names of the shortcut presets, notes, the relative flag, the crossfader mixer and the columns of layer groups have no counterpart or no verified one; they are listed in the report");
 }
 

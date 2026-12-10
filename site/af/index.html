@@ -86,10 +86,10 @@
 <div class="wrap">
 <ul class="stats">
 <li><b>43</b><span>generatiewe snitte</span></li>
-<li><b>92</b><span>effekte</span></li>
-<li><b>16</b><span>decks, 15 oorgange</span></li>
+<li><b>103</b><span>effekte</span></li>
+<li><b>16</b><span>decks, 17 oorgange</span></li>
 <li><b>68</b><span>nodusse vir jou eie effekte</span></li>
-<li><b>16</b><span>koppelvlaktale</span></li>
+<li><b>39</b><span>koppelvlaktale</span></li>
 </ul>
 </div>
 </section>
@@ -110,7 +110,7 @@
 <h2>Wat dit doen</h2>
 <p class="lead">'n Kort toer. Elke kaart skakel na die hoofstuk van die handleiding wat dit verduidelik.</p>
 <div class="cards">
-<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Die snitrooster met generatiewe snitte"><div class="body"><h3>Snitte en effekte</h3><p>43 generatiewe snitte (fraktale, geraymarchte 3D-tonele, neongeometrie, lasers, spektrumbeelde), 9 deeltjiesnitte en 100 effekte, van glitch en glas tot terugvoerspore. Gebruik jou eie shader-lêers, ook van Shadertoy, of ISF-lêers.</p><a class="more" href="../manual/shaders.html">Jou eie shaders &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Die snitrooster met generatiewe snitte"><div class="body"><h3>Snitte en effekte</h3><p>43 generatiewe snitte (fraktale, geraymarchte 3D-tonele, neongeometrie, lasers, spektrumbeelde), 9 deeltjiesnitte en 103 effekte, van glitch en glas tot terugvoerspore. Gebruik jou eie shader-lêers, ook van Shadertoy, of ISF-lêers.</p><a class="more" href="../manual/shaders.html">Jou eie shaders &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Die Clip Creator met 'n gloeiende sfeer"><div class="body"><h3>3D-modelle en -tonele</h3><p>Speel .glb- en .gltf-modelle soos enige snit, of bou tonele uit vorms, modelle, ligte en kameras in die Clip Creator en stoor hulle as draagbare .nyxclip-lêers. 'n Toneel kan 'n deursigtige agtergrond hê, en lae kan een 3D-wêreld deel.</p><a class="more" href="../manual/creator.html">Die Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Die nodus-effekredigeerder met 'n grafiek van gekoppelde nodusse"><div class="body"><h3>Effekte uit nodusse</h3><p>Bou jou eie effekte in 'n nodusredigeerder. 'n Grafiek van 68 nodusse (beeld, klank, maatslag, wiskunde, kleur, vervorming, geraas, vorms) word een shader, en effekte is klein lêers wat jy kan deel. Nodusse bou ook jou eie deck-oorgange.</p><a class="more" href="../manual/nodes.html">Die nodus-effekredigeerder &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Die Klank-venster met spektrum- en vlakmeters"><div class="body"><h3>Musiek en regstreekse beheer</h3><p>Lae en effekte volg stelselklank, 'n mikrofoon of 'n lyn-in, en tot vier insette kan gelyktydig loop. Beheer die vertoning vanaf 'n MIDI-beheerder, oor OSC, vanaf 'n webblad op jou foon of vanaf jou eie program deur 'n REST API en 'n WebSocket-stroom.</p><a class="more" href="../manual/audio.html">Klank en musiek &rarr;</a></div></article>
@@ -209,6 +209,7 @@
 <div><h3>Gemeenskapspakkette</h3><p>'n .nyxpack-lêer bring voorafstellings, shaders, nodus-effekte, maskers en lokaal-opstellings. Konflikte word eers gelys, en 'n inprop word net gekopieer, afgeskakel, nadat jy merk dat jy die outeur vertrou. <a href="../manual/presets.html#community-packages">Gemeenskapspakkette</a></p></div>
 <div><h3>Invoer uit Resolume</h3><p>ResoPort lees 'n Resolume-komposisie (.avc) en neem mediasnitte by hul laag en kolom, laag-ondeursigtigheid en mengmodus en deck-name oor. 'n Verslag sê wat oorgeneem is en wat nie, voordat enigiets verander, en een Ontdoen bring die ou komposisie terug. Effekte, opwekkers en outomatisering word gelys, nie ingevoer nie. Dit is uit twee regte Resolume-lêers geskryf en nog nooit op 'n regte vertoning gebruik nie. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
 <div><h3>Inproppe</h3><p>'n Inprop voeg modulasiebronne, beeldbronne, sinkronisasiebronne en video-effekte by deur 'n klein C-koppelvlak wat vir elke 1.x-weergawe stabiel is. 'n Inprop kan in sy eie proses loop, sodat 'n omval nie die vertoning beëindig nie. Dit is inheemse kode, nie 'n sandput nie, en af totdat jy dit aktiveer. <a href="../manual/plugins.html">Inproppe</a></p></div>
+<div><h3>Amptelike inproppe</h3><p>Beat Patterns voeg modulasie by wat die slag volg, Countdown wys 'n aftelling, 'n tydhouer of die horlosie, en VHS is 'n effek met 'n kasselband-voorkoms. Installeer hulle in Instellings, Inproppe; elke aflaai word teen sy kontrolesom nagegaan en begin afgeskakel. <a href="download.html#plugins">Amptelike inproppe</a></p></div>
 <div><h3>Webblad, WebSocket en netwerktoegang</h3><p>Die webblad, die REST API en 'n WebSocket-stroom vir jou eie toeps is by verstek af. Instellings, Beheer lys elke deel wat nou verbindings van ander rekenaars aanvaar, met sy poort en wat dit beskerm. Niks daarvan is geënkripteer nie. <a href="../manual/control.html#web">Die webkoppelvlak</a></p></div>
 <div><h3>Werkruimtes en toeganklikheid</h3><p>Stoor vensterrangskikkings en gee hulle aan 'n vriend, verander jou kortpaaie, skaal die koppelvlak van 0,7 tot 2,5, en skakel hoë kontras en sleutelbordnavigasie aan. Skermlesers werk nog nie. <a href="../manual/interface.html">Koppelvlak en toeganklikheid</a></p></div>
 </div>
@@ -271,7 +272,7 @@
 <details><summary>Is NyrexVJ regtig gratis?</summary><p>Ja. Dit is oopbron onder die MIT-lisensie, sonder rekening, sonder advertensies en sonder opsporing.</p></details>
 <details><summary>Op watter stelsels loop dit?</summary><p>Op Windows as 'n enkele .exe-lêer, en op Linux (x64) as 'n enkele lêer of 'n argief. Linux het glibc 2.35 of nuwer nodig, 'n X11- of XWayland-sessie en 'n grafiese drywer met OpenGL 3.3. Daar is geen boue vir macOS nie. Albei boue word deur die deurlopende bou vir elke verandering gemaak, maar geen toetslopie op Windows of op 'n regte grafiese kaart is nog aangeteken nie, sien die <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">versoenbaarheidsbladsy</a>.</p></details>
 <details><summary>Werk dit met VRChat?</summary><p>Ja. Stuur die beeld na OBS of neem die uitsetvenster op, en gebruik die VRChat-parameters en die verhoognutsgoed op die Verhoog-bladsy as jy wil. Niks is nog binne 'n regte VRChat-wêreld probeer nie.</p></details>
-<details><summary>Het ek die internet nodig?</summary><p>Net om vir opdaterings te kyk en, as jy die knoppie druk, om die FFmpeg-biblioteke vir video of die klein KI-model vir persoonbespeuring af te laai. Alles anders werk vanlyn.</p></details>
+<details><summary>Het ek die internet nodig?</summary><p>Net om na opdaterings te kyk en, as jy die knoppie druk, om die FFmpeg-biblioteke vir video, die klein KI-model vir persoonbespeuring of 'n amptelike inprop af te laai. Alles anders werk vanlyn.</p></details>
 <details><summary>Windows wys 'n SmartScreen-waarskuwing. Is dit normaal?</summary><p>Ja, omdat die program nie kode-onderteken is nie. Kies More info en dan Run anyway. Elke bou het 'n SHA-256-lys, en die program kontroleer dit self wanneer dit bywerk.</p></details>
 <details><summary>Waar kry ek hulp?</summary><p>Begin met die <a href="../manual/troubleshooting.html">probleemoplossing-hoofstuk</a> van die handleiding. Vir foute en idees, maak 'n issue oop op <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
 </div>

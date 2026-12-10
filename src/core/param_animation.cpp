@@ -14,6 +14,8 @@ const char* const kSourceNames[AnimSourceCount] = {"off", "time", "beats", "clip
 const char* const kSourceLabels[AnimSourceCount] = {"Off", "Time", "Beats", "Clip position", "Music", "Crossfader"};
 const char* const kPlayNames[AnimPlayCount] = {"loop", "pingpong", "once", "random"};
 const char* const kPlayLabels[AnimPlayCount] = {"Loop", "Back and forth", "Once", "Random"};
+const char* const kStartNames[AnimStartCount] = {"free", "clip", "load"};
+const char* const kStartLabels[AnimStartCount] = {"Runs all the time", "Starts with the clip", "Starts when the show is loaded"};
 const char* const kEaseNames[EaseCount] = {"linear", "smooth", "sine", "elastic", "bounce", "hold"};
 const char* const kEaseLabels[EaseCount] = {"Linear", "Smooth", "Sine", "Elastic", "Bounce", "Hold"};
 
@@ -88,6 +90,18 @@ const char* animPlayLabel(int play) {
     return kPlayLabels[std::clamp(play, 0, AnimPlayCount - 1)];
 }
 
+const char* animStartName(int start) {
+    return kStartNames[std::clamp(start, 0, AnimStartCount - 1)];
+}
+
+int animStartFromName(const std::string& name) {
+    return byName(name, kStartNames, AnimStartCount, AnimStartFree);
+}
+
+const char* animStartLabel(int start) {
+    return kStartLabels[std::clamp(start, 0, AnimStartCount - 1)];
+}
+
 const char* easeName(int ease) {
     return kEaseNames[std::clamp(ease, 0, EaseCount - 1)];
 }
@@ -160,7 +174,14 @@ float animationPhase(const ParamAnimation& anim, const AnimInput& input) {
     case AnimTime:
     case AnimBeats: {
         const double length = anim.source == AnimTime ? std::max(static_cast<double>(anim.seconds), static_cast<double>(kMinAnimSeconds)) : std::max(static_cast<double>(anim.beats), static_cast<double>(kMinAnimBeats));
-        const double position = anim.source == AnimTime ? input.seconds : input.beats;
+        double position = anim.source == AnimTime ? input.seconds : input.beats;
+        if (anim.start == AnimStartClip) {
+            const double own = anim.source == AnimTime ? input.clipSeconds : input.clipBeats;
+            position = own >= 0.0 ? own : position;
+        } else if (anim.start == AnimStartLoad) {
+            const double own = anim.source == AnimTime ? input.loadSeconds : input.loadBeats;
+            position = own >= 0.0 ? own : position;
+        }
         if (!std::isfinite(position) || !std::isfinite(length)) {
             return 0.0f;
         }
@@ -212,6 +233,7 @@ ParamAnimation clampedAnimation(const ParamAnimation& anim) {
     ParamAnimation out = anim;
     out.source = std::clamp(out.source, 0, AnimSourceCount - 1);
     out.play = std::clamp(out.play, 0, AnimPlayCount - 1);
+    out.start = std::clamp(out.start, 0, AnimStartCount - 1);
     out.low = unit(out.low);
     out.high = std::clamp(finiteOr(out.high, 1.0f), 0.0f, 1.0f);
     out.seconds = std::clamp(finiteOr(out.seconds, 4.0f), kMinAnimSeconds, kMaxAnimSeconds);
@@ -240,6 +262,9 @@ std::string animationToJson(const ParamAnimation& anim) {
     j["seconds"] = clean.seconds;
     j["beats"] = clean.beats;
     j["play"] = animPlayName(clean.play);
+    if (clean.start != AnimStartFree) {
+        j["start"] = animStartName(clean.start);
+    }
     j["reverse"] = clean.reverse;
     j["band"] = clean.band;
     j["gain"] = clean.gain;
@@ -274,6 +299,9 @@ bool animationFromJson(const std::string& text, ParamAnimation& anim) {
     out.band = static_cast<int>(number("band", 1.0f));
     if (j.contains("play") && j["play"].is_string()) {
         out.play = animPlayFromName(j["play"].get<std::string>());
+    }
+    if (j.contains("start") && j["start"].is_string()) {
+        out.start = animStartFromName(j["start"].get<std::string>());
     }
     if (j.contains("reverse") && j["reverse"].is_boolean()) {
         out.reverse = j["reverse"].get<bool>();

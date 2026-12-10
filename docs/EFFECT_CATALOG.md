@@ -4,12 +4,12 @@ This page lists every effect and every built-in source of NyrexVJ and compares t
 
 It is a comparison of functions, not of pictures. NyrexVJ has its own shaders. No shader, preset or file of Resolume is used, and nothing here claims that a NyrexVJ effect looks like the effect of the same or a similar name somewhere else.
 
-Counts at version 0.123.0: **100 effects** and **92 built-in source entries** (43 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 13 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
+Counts at version 0.125.0: **103 effects** and **92 built-in source entries** (43 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 13 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
 
 ## Controls every effect has
 
 - **Bypass.** The on and off switch of the effect. It has a control target `fx/N/enable`, so it can be played from MIDI, OSC, the API and the timeline.
-- **Opacity** and **Blend**, new in 0.98.0. Opacity (0 to 1, default 1) says how much of the effect shows over the picture before it. Blend (14 modes, the same list as the layer blend modes, default Normal) says how the effect is laid over that picture before opacity is applied. Opacity has the control target `fx/N/opacity`. Both are done inside the shader of the effect: there is no extra render pass and no extra picture. They are not shown for the three transform effects (Transform, Slice Transform and Smooth Transform), which cut and place the picture instead of recolouring it; a value set for such a slot through a control is ignored.
+- **Opacity** and **Blend**, new in 0.98.0. Opacity (0 to 1, default 1) says how much of the effect shows over the picture before it. Blend (16 modes, the layer blend modes up to Difference I, default Normal) says how the effect is laid over that picture before opacity is applied. Opacity has the control target `fx/N/opacity`. Both are done inside the shader of the effect: there is no extra render pass and no extra picture. They are not shown for the three transform effects (Transform, Slice Transform and Smooth Transform), which cut and place the picture instead of recolouring it; a value set for such a slot through a control is ignored.
 - **Audio reaction.** Parameter mode moves one parameter with a band, Gate mode lets the effect show only while the band is loud. Gate and opacity multiply.
 - **Up to four parameters,** each from 0 to 1 with a default, and a right click that sets the default.
 - **Copy and paste** of a single effect (clipboard text, since 0.96.0), and chains: a whole chain is saved as a `.nyxchain` file and can be loaded into any layer, group or the master.
@@ -98,7 +98,7 @@ Sources of the middle column, read on 2026-12-04 (the first version of this tabl
 | Mask from the edges of the picture | not verified | Edge Mask: the picture shows only where it has edges (Sobel on the brightness), with threshold, softness, width and invert, new in 0.112.0 | present |
 | Blend of two pictures by a mask | Mask Blend (named in the 7.24.3 fix list, function not read) | Mask Blend: a black and white image from the masks folder cuts the picture of the chain out, with amount, invert, softness and scale, new in 0.123.0; Mask the layers below and Mask only the layer below use another layer as the mask | present, function of the Resolume effect not verified |
 | Cut out a person | Background Removal | Person Key (the picture on a backdrop colour) and Person Cutout (real transparency: the area outside the person shows the layers below, new in 0.109.0) | partial, options not compared |
-| Depth from a flat picture | Depth Estimation, Depth Blur, Depth Field (Ghost and Xray), Depth Displace, Depth Pixelation, Depth Shift, all new in Resolume 7.28 and built on its Wire nodes Human Segmentation and Depth Estimation; Depth Blend Mode (a blend mode that mixes two layers by their depth maps) | Depth Blur, Depth Fog, Depth Displace, Depth Mask and Depth View, new in 0.123.0. The depth comes from the MiDaS v2.1 small model (MIT), which the program downloads only after the user agrees, and which the built-in model reader runs on the processor in its own thread at a few pictures per second (about 0.46 s per picture at 256 x 256 on the 2-core test machine). No depth blend mode, no Depth Pixelation, no Depth Shift | present in part: five effects, no depth blend mode; quality and speed in a show not measured |
+| Depth from a flat picture | Depth Estimation, Depth Blur, Depth Field (Ghost and Xray), Depth Displace, Depth Pixelation, Depth Shift, all new in Resolume 7.28 and built on its Wire nodes Human Segmentation and Depth Estimation; Depth Blend Mode (a blend mode that mixes two layers by their depth maps) | Depth Blur, Depth Fog, Depth Displace, Depth Mask and Depth View, new in 0.123.0, and Depth Pixelation and Depth Shift, new in 0.125.0. The depth comes from the MiDaS v2.1 small model (MIT), which the program downloads only after the user agrees, and which the built-in model reader runs on the processor in its own thread at a few pictures per second (about 0.46 s per picture at 256 x 256 on the 2-core test machine). No depth blend mode, because there is one depth picture and not one per layer | present in part: seven effects, no depth blend mode; quality and speed in a show not measured |
 | Vignette | Vignette | Vignette | present |
 | Hue rotation | Hue Rotate | Hue Cycle (Offset and Speed) | partial |
 | Vibrance | Vibrance | Vibrance with Protect Skin and Mix, new in 0.108.0 | present |
@@ -107,7 +107,7 @@ Sources of the middle column, read on 2026-12-04 (the first version of this tabl
 | Shake on the beat | Screen Shake | Camera Shake | present |
 | Tape look | VHSifyer | VHS | present |
 | Blur quality and glow | Pixel Blur and Bloom (7.2.0): Pixel Blur is a slower blur "at the pixel level", Bloom a glow built on it | Blur and Glow | present, not compared |
-| Painterly brush strokes | Strokes (7.20; takes an image as the brush since 7.24) | Strokes: brush strokes that follow the edges, with brush size, stroke length, direction and detail, new in 0.122.0; no image as the brush | partial |
+| Painterly brush strokes | Strokes (7.20; takes an image as the brush since 7.24) | Strokes: brush strokes that follow the edges, with brush size, stroke length, direction and detail, new in 0.122.0; a black and white image from the masks folder as the brush since 0.125.0 | present |
 | LUT as an effect | LUT (7.22, `.cube` files, ten LUTs included) | LUT: a `.cube` file from the LUT folder on a layer, a clip or the master, new in 0.122.0; no LUTs included | present |
 | Old monitor look | CRT (7.24) | CRT | present |
 | Glitch, warp and reduce | Shifty, Space Warper, Reducto, Total Visual Annihilation (7.18.2: one line each) | Slice Shift, Glitch, Block Glitch, Wave Warp, Swirl, Posterize, Pixelate, Dither | not verified |
@@ -122,9 +122,9 @@ Sources of the middle column, read on 2026-12-04 (the first version of this tabl
 | Opacity and blend per effect | not verified | opacity and blend, new in 0.98.0 | present |
 | Presets | Presets | chains and copy and paste of one effect, no saved single-effect presets | partial |
 | Favorites | Effect Favorites | not verified for effects | not verified |
-| Audio effects | Audio Effects with dry and wet | none, the audio mixer has gain, mute and solo only | missing |
+| Audio effects | Audio Effects with dry and wet | clip sound effects with dry and wet, layer sound effects and CLAP plug-ins (0.123.0) | present |
 | Node patching | Wire | node graph editor (`Edit nodes`), no import of Wire files | partial |
-| Third-party plug-ins | FFGL plug-ins for video, VST plug-ins for audio (64-bit, copied into a folder of the user) | ISF filters, shader files and the plug-in interface for sources and video effects, no FFGL, no VST3, no CLAP | partial, licence, performance and API limits of the three formats are read and listed in [EFFECT_PLUGIN_FORMATS.md](EFFECT_PLUGIN_FORMATS.md), nothing is built |
+| Third-party plug-ins | FFGL plug-ins for video, VST plug-ins for audio (64-bit, copied into a folder of the user) | ISF filters, shader files and the plug-in interface for sources and video effects; FFGL 2 video effects and CLAP audio effects since 0.123.0, VST3 audio effects since 0.125.0, all experimental, without plug-in windows | present, see [EFFECT_PLUGIN_FORMATS.md](EFFECT_PLUGIN_FORMATS.md) |
 
 The opacity and blend row was implemented with 0.98.0, the rows Smoothed transform, Mask, Vibrance and Slit scan with 0.108.0 ([ADR 0119](adr/0119-vibrance-channel-mask-slit-scan-and-smooth-transform.md)) and the rows Colour key and Mask from the edges with 0.112.0 ([ADR 0143](adr/0143-chroma-key-edge-mask-exact-fade-and-the-resolume-comparison.md)). The other missing rows are open questions in [ADR 0092](adr/0092-effect-opacity-and-blend-in-the-shader.md), [ADR 0119](adr/0119-vibrance-channel-mask-slit-scan-and-smooth-transform.md) and ADR 0143 and are not planned until the maintainer decides. The functions that came with Resolume 7.28 and 7.29 were read from release posts and are listed as they are named there; a function that no public page describes is "not verified".
 
@@ -233,6 +233,9 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Depth Displace | Amount 0.30, Direction 0.25, Center 0.50, Smooth 0.30 | - |
 | Depth Mask | Near 1.00, Far 0.50, Softness 0.10, Invert 0.00 | alpha |
 | Depth View | Contrast 0.50, Colors 0.00, Mix 1.00 | - |
+| Auto Mask | Threshold 0.10, Softness 0.30, Invert 0.00, Keep Colour 1.00 | alpha |
+| Depth Pixelation | Cells Near 0.15, Cells Far 0.80, Center 0.50, Smooth 0.30 | - |
+| Depth Shift | Amount 0.30, Direction 0.00, Split 0.50, Colour Split 0.00 | - |
 <!-- effects:end -->
 
 ## Sources

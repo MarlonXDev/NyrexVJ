@@ -86,10 +86,10 @@
 <div class="wrap">
 <ul class="stats">
 <li><b>43</b><span>生成式剪辑</span></li>
-<li><b>92</b><span>效果</span></li>
-<li><b>16</b><span>Deck，15 种过渡</span></li>
+<li><b>103</b><span>效果</span></li>
+<li><b>16</b><span>Deck，17 种过渡</span></li>
 <li><b>68</b><span>用于自制效果的节点</span></li>
-<li><b>16</b><span>界面语言</span></li>
+<li><b>39</b><span>界面语言</span></li>
 </ul>
 </div>
 </section>
@@ -110,7 +110,7 @@
 <h2>功能一览</h2>
 <p class="lead">简短导览。每张卡片都链接到手册中对应的章节。</p>
 <div class="cards">
-<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="带有生成式剪辑的剪辑网格"><div class="body"><h3>剪辑和效果</h3><p>43 个生成式剪辑（分形、光线步进 3D 场景、霓虹几何、激光、频谱视觉）、9 个粒子剪辑和 100 个效果，从故障和玻璃到反馈拖尾应有尽有。可以加入自己的着色器文件，包括来自 Shadertoy 的，也可以加入 ISF 文件。</p><a class="more" href="../manual/shaders.html">自制着色器 &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="带有生成式剪辑的剪辑网格"><div class="body"><h3>剪辑和效果</h3><p>43 个生成式剪辑（分形、光线步进 3D 场景、霓虹几何、激光、频谱视觉）、9 个粒子剪辑和 103 个效果，从故障和玻璃到反馈拖尾应有尽有。可以加入自己的着色器文件，包括来自 Shadertoy 的，也可以加入 ISF 文件。</p><a class="more" href="../manual/shaders.html">自制着色器 &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="带有发光球体的 Clip Creator"><div class="body"><h3>3D 模型和场景</h3><p>像播放普通剪辑一样播放 .glb 和 .gltf 模型，或在 Clip Creator 中用形状、模型、灯光和相机搭建场景，并保存为可移植的 .nyxclip 文件。场景可以有透明背景，图层之间还能共享同一个 3D 世界。</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="带有相连节点图的节点效果编辑器"><div class="body"><h3>用节点制作效果</h3><p>在节点编辑器中构建自己的效果。由 68 种节点（画面、音频、节拍、数学、颜色、扭曲、噪声、形状）组成的图会变成一个着色器，效果则是可以分享的小文件。节点还能用来制作自己的 Deck 过渡。</p><a class="more" href="../manual/nodes.html">节点效果编辑器 &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="带有频谱和电平表的音频窗口"><div class="body"><h3>音乐和现场控制</h3><p>图层和效果可以跟随系统音频、麦克风或线路输入，最多可同时运行四路输入。可以用 MIDI 控制器、OSC、手机上的网页来控制演出，也可以从自己的程序通过 REST API 和 WebSocket 流来控制。</p><a class="more" href="../manual/audio.html">音频和音乐 &rarr;</a></div></article>
@@ -209,6 +209,7 @@
 <div><h3>社区包</h3><p>.nyxpack 文件可带来预设、着色器、节点效果、蒙版和场地设置。会先列出冲突，只有在勾选信任作者之后，插件才会被复制（保持关闭）。<a href="../manual/presets.html#community-packages">社区包</a></p></div>
 <div><h3>从 Resolume 导入</h3><p>ResoPort 读取 Resolume 合成（.avc），并沿用媒体剪辑在图层和列中的位置、图层不透明度和混合模式以及 Deck 名称。在任何改动发生之前，报告会说明哪些已沿用、哪些没有，一次撤销即可恢复原来的合成。效果、生成器和自动化只会列出，不会导入。它依据两个真实的 Resolume 文件编写，从未在真实演出中运行过。<a href="../manual/presets.html#resoport">ResoPort</a></p></div>
 <div><h3>插件</h3><p>插件通过一个小巧的 C 接口添加调制源、图像源、同步源和视频效果，该接口在每个 1.x 版本中都保持稳定。插件可以在自己的进程中运行，因此崩溃不会终止演出。它是原生代码，不是沙盒，在启用之前保持关闭。<a href="../manual/plugins.html">插件</a></p></div>
+<div><h3>官方插件</h3><p>Beat Patterns 添加跟随节拍的调制，Countdown 显示倒计时、计时器或时钟，VHS 是一种录像带质感的效果。在“设置”的“插件”中安装；每次下载都会对照校验和进行检查，并默认处于关闭状态。<a href="download.html#plugins">官方插件</a></p></div>
 <div><h3>网页、WebSocket 和网络访问</h3><p>网页、REST API 以及供自己的应用使用的 WebSocket 流默认关闭。设置、控制会列出当前所有接受其他电脑连接的部分，并附上其端口和保护方式。全部都不加密。<a href="../manual/control.html#web">网页界面</a></p></div>
 <div><h3>工作区和无障碍</h3><p>保存窗口布局并交给朋友，修改快捷键，把界面缩放到 0.7 至 2.5 倍，并开启高对比度和键盘导航。屏幕阅读器暂时还不能使用。<a href="../manual/interface.html">界面和无障碍</a></p></div>
 </div>
@@ -271,7 +272,7 @@
 <details><summary>NyrexVJ 真的免费吗？</summary><p>是的。它是基于 MIT 许可证的开源软件，无需账号，没有广告，也没有跟踪。</p></details>
 <details><summary>支持哪些系统？</summary><p>Windows 上是单个 .exe 文件，Linux（x64）上是单个文件或压缩包。Linux 需要 glibc 2.35 或更高版本、X11 或 XWayland 会话，以及支持 OpenGL 3.3 的显卡驱动。没有 macOS 版本。两个版本都由持续构建针对每次更改生成，但目前还没有在 Windows 或真实显卡上的测试运行记录，详见<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">兼容性页面</a>。</p></details>
 <details><summary>能与 VRChat 配合使用吗？</summary><p>可以。把画面发送到 OBS，或录制输出窗口，也可以按需使用舞台页面上的 VRChat 参数和舞台工具包。目前还没有在真实的 VRChat 世界中试过。</p></details>
-<details><summary>需要联网吗？</summary><p>只有检查更新时需要，以及在点击按钮后下载用于视频的 FFmpeg 库或用于人物检测的小型 AI 模型时需要。其他一切都可以离线使用。</p></details>
+<details><summary>需要联网吗？</summary><p>仅用于检查更新，以及在你按下按钮时下载用于视频的 FFmpeg 库、用于人物检测的小型 AI 模型或官方插件。其他一切都可以离线使用。</p></details>
 <details><summary>Windows 弹出 SmartScreen 警告，这正常吗？</summary><p>正常，因为程序没有代码签名。选择“更多信息”，再点击“仍要运行”。每个版本都有 SHA-256 清单，程序更新时会自行检查。</p></details>
 <details><summary>在哪里获取帮助？</summary><p>先看手册的<a href="../manual/troubleshooting.html">故障排除章节</a>。如有错误或想法，请在 <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a> 上提交 issue。</p></details>
 </div>

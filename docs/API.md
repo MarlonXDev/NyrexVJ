@@ -32,6 +32,11 @@ Everything is under `/api/v1/`. Every address needs the header `Authorization: B
 | `GET /api/v1/layers`, `GET /api/v1/layers/{1..4}` | Opacity, bypass, solo, speed, scale, running column, the 8 clips and the 4 effect slots |
 | `POST /api/v1/layers/{n}/clips/{1..8}/trigger` | Start the clip in that cell (409 `cell_empty` if there is none) |
 | `POST /api/v1/layers/{n}/clear` | Stop the layer |
+| `PUT /api/v1/layers/{n}/clips/{1..8}` | Put a clip from the library into the cell: `{"clip": 3}` (the number in `/clips`, from 1) or `{"name": "Plasma"}`. 404 if the clip does not exist, 409 `locked` on a locked layer |
+| `DELETE /api/v1/layers/{n}/clips/{1..8}` | Empty the cell; a clip that plays there stops |
+| `PUT /api/v1/layers/{n}/effects/{1..4}` | Put an effect into the slot with its default values: `{"effect": "Kaleido"}` (a name from `/effects`) |
+| `DELETE /api/v1/layers/{n}/effects/{1..4}` | Empty the slot |
+| `PUT /api/v1/layers/{n}/blend` | Set the blend mode: `{"blend": "Screen"}` (any name of the blend mode list, case does not matter) |
 | `POST /api/v1/columns/{1..8}/trigger` | Trigger a column |
 | `GET /api/v1/decks` | The 16 decks with name, `used` and `active` |
 | `POST /api/v1/decks/{1..16}/activate`, `POST /api/v1/decks/next`, `.../previous` | Switch the deck (409 `deck_not_used` for an empty deck) |
@@ -58,7 +63,7 @@ By design (see the ADR) these are not in version 1 and wait for a maintainer dec
 
 ## MCP
 
-`POST /api/v1/mcp` speaks the Model Context Protocol as JSON-RPC 2.0, with the same token as the rest of the API. It answers `initialize`, `ping`, `tools/list` and `tools/call` with plain JSON replies and sends no server-sent events. The tools map onto the routes above, so they follow the same checks: `get_status`, `list_clips`, `list_effects`, `list_controls`, `get_control`, `set_control`, `trigger_clip`, `clear_layer`, `trigger_column`, `activate_deck`, `list_presets` and `load_preset`. A tool that fails returns a result with `isError` and the message of the route. The code is in `src/control/mcp.cpp`, the tests in `tests/test_mcp.cpp`. It was not tried with a real AI assistant.
+`POST /api/v1/mcp` speaks the Model Context Protocol as JSON-RPC 2.0, with the same token as the rest of the API. It answers `initialize`, `ping`, `tools/list` and `tools/call` with plain JSON replies and sends no server-sent events. The tools map onto the routes above, so they follow the same checks: `get_status`, `list_clips`, `list_effects`, `list_controls`, `get_control`, `set_control`, `trigger_clip`, `clear_layer`, `trigger_column`, `activate_deck`, `list_presets`, `load_preset`, and since 0.125.0 `set_cell`, `clear_cell`, `set_effect`, `clear_effect` and `set_blend_mode`, which build a composition through the routes above. A tool that fails returns a result with `isError` and the message of the route. The code is in `src/control/mcp.cpp`, the tests in `tests/test_mcp.cpp`. It was not tried with a real AI assistant.
 
 ## WebSocket stream
 

@@ -86,10 +86,10 @@
 <div class="wrap">
 <ul class="stats">
 <li><b>43</b><span>myndskeið búin til jafnóðum</span></li>
-<li><b>92</b><span>áhrif</span></li>
-<li><b>16</b><span>deck, 15 umbreytingar</span></li>
+<li><b>103</b><span>áhrif</span></li>
+<li><b>16</b><span>deck, 17 umbreytingar</span></li>
 <li><b>68</b><span>hnútar fyrir þín eigin áhrif</span></li>
-<li><b>16</b><span>tungumál viðmóts</span></li>
+<li><b>39</b><span>tungumál viðmóts</span></li>
 </ul>
 </div>
 </section>
@@ -110,7 +110,7 @@
 <h2>Hvað það gerir</h2>
 <p class="lead">Stutt yfirferð. Hvert spjald tengir á kafla handbókarinnar sem útskýrir það.</p>
 <div class="cards">
-<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Myndskeiðanetið með myndskeiðum sem eru búin til jafnóðum"><div class="body"><h3>Myndskeið og áhrif</h3><p>43 myndskeið sem eru búin til jafnóðum (brotamyndir, raymarched þrívíddarsenur, neon-rúmfræði, leysar, rófsmyndefni), 9 agnamyndskeið og 100 áhrif, allt frá glitch og gleri að endurvarpsslóðum. Bættu við þínum eigin skyggingarskrám, líka úr Shadertoy, eða ISF-skrám.</p><a class="more" href="../manual/shaders.html">Þínar eigin skyggingar &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Myndskeiðanetið með myndskeiðum sem eru búin til jafnóðum"><div class="body"><h3>Myndskeið og áhrif</h3><p>43 myndskeið sem eru búin til jafnóðum (brotamyndir, raymarched þrívíddarsenur, neon-rúmfræði, leysar, rófsmyndefni), 9 agnamyndskeið og 103 áhrif, allt frá glitch og gleri að endurvarpsslóðum. Bættu við þínum eigin skyggingarskrám, líka úr Shadertoy, eða ISF-skrám.</p><a class="more" href="../manual/shaders.html">Þínar eigin skyggingar &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator með glóandi kúlu"><div class="body"><h3>Þrívíddarlíkön og senur</h3><p>Spilaðu .glb og .gltf líkön eins og hvaða myndskeið sem er, eða byggðu senur úr formum, líkönum, ljósum og myndavélum í Clip Creator og vistaðu þær sem færanlegar .nyxclip skrár. Sena getur haft gegnsæjan bakgrunn og lög geta deilt einum þrívíddarheimi.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Ritill fyrir hnútaáhrif með grafi af tengdum hnútum"><div class="body"><h3>Áhrif úr hnútum</h3><p>Byggðu þín eigin áhrif í hnútaritli. Graf úr 68 hnútum (mynd, hljóð, slag, stærðfræði, litur, bjögun, suð, form) verður að einni skyggingu, og áhrif eru litlar skrár sem þú getur deilt. Hnútar byggja líka þínar eigin deck-umbreytingar.</p><a class="more" href="../manual/nodes.html">Ritill fyrir hnútaáhrif &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Hljóðglugginn með rófi og styrkmælum"><div class="body"><h3>Tónlist og lifandi stýring</h3><p>Lög og áhrif fylgja kerfishljóði, hljóðnema eða línuinntaki, og allt að fjögur inntök geta keyrt í einu. Stjórnaðu sýningunni frá MIDI-stjórnborði, um OSC, af vefsíðu í símanum þínum eða úr þínu eigin forriti í gegnum REST API og WebSocket-straum.</p><a class="more" href="../manual/audio.html">Hljóð og tónlist &rarr;</a></div></article>
@@ -209,6 +209,7 @@
 <div><h3>Samfélagspakkar</h3><p>.nyxpack skrá færir forstillingar, skyggingar, hnútaáhrif, grímur og staðaruppsetningar. Árekstrar eru listaðir fyrst, og viðbót er aðeins afrituð, óvirk, eftir að þú hakar við að þú treystir höfundinum. <a href="../manual/presets.html#community-packages">Samfélagspakkar</a></p></div>
 <div><h3>Innflutningur úr Resolume</h3><p>ResoPort les Resolume-samsetningu (.avc) og tekur yfir miðlamyndskeið í lagi sínu og dálki, ógegnsæi og blöndunarham laga og heiti decka. Skýrsla segir hvað var og var ekki tekið yfir áður en nokkru er breytt, og eitt Afturkalla færir gömlu samsetninguna til baka. Áhrif, myndgjafar og sjálfvirkni eru listuð, ekki flutt inn. Það var skrifað út frá tveimur raunverulegum Resolume-skrám og aldrei keyrt á raunverulegri sýningu. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
 <div><h3>Viðbætur</h3><p>Viðbót bætir við mótunaruppsprettum, myndauppsprettum, samstillingaruppsprettum og myndáhrifum í gegnum lítið C-viðmót sem er stöðugt fyrir hverja 1.x útgáfu. Viðbót getur keyrt í eigin ferli, svo hrun bindur ekki enda á sýninguna. Þetta er innbyggður kóði, ekki sandkassi, og óvirkt þar til þú virkjar það. <a href="../manual/plugins.html">Viðbætur</a></p></div>
+<div><h3>Opinberar viðbætur</h3><p>Beat Patterns bætir við mótun sem fylgir slaginu, Countdown sýnir niðurtalningu, tímamæli eða klukkuna, og VHS eru áhrif sem líkja eftir myndbandsspólu. Settu þær upp í Stillingar, Viðbætur; hvert niðurhal er borið saman við gátsummu sína og byrjar slökkt. <a href="download.html#plugins">Opinberar viðbætur</a></p></div>
 <div><h3>Vefsíða, WebSocket og netaðgangur</h3><p>Vefsíðan, REST API og WebSocket-straumur fyrir þín eigin forrit eru óvirk sjálfgefið. Stillingar, Stýring listar hvern hluta sem tekur við tengingum frá öðrum tölvum núna, með gátt sinni og því sem verndar hann. Ekkert af því er dulkóðað. <a href="../manual/control.html#web">Vefviðmótið</a></p></div>
 <div><h3>Vinnusvæði og aðgengi</h3><p>Vistaðu gluggaskipan og láttu vin fá hana, breyttu flýtilyklunum þínum, skalaðu viðmótið frá 0.7 upp í 2.5, og kveiktu á miklum birtuskilum og lyklaborðsleiðsögn. Skjálesarar virka ekki enn. <a href="../manual/interface.html">Viðmót og aðgengi</a></p></div>
 </div>
@@ -271,7 +272,7 @@
 <details><summary>Er NyrexVJ virkilega ókeypis?</summary><p>Já. Það er með opnum frumkóða undir MIT-leyfinu, án aðgangs, án auglýsinga og án rakningar.</p></details>
 <details><summary>Á hvaða kerfum keyrir það?</summary><p>Á Windows sem ein .exe skrá, og á Linux (x64) sem ein skrá eða safnskrá. Linux þarf glibc 2.35 eða nýrra, X11- eða XWayland-lotu og skjákortsrekil með OpenGL 3.3. Engar smíðar eru til fyrir macOS. Báðar smíðarnar eru gerðar af samfelldu smíðinni fyrir hverja breytingu, en engin prófun á Windows eða á raunverulegu skjákorti hefur verið skráð enn, sjá <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">samhæfnisíðuna</a>.</p></details>
 <details><summary>Virkar það með VRChat?</summary><p>Já. Sendu myndina í OBS eða taktu upp úttaksgluggann, og notaðu VRChat-færibreyturnar og sviðsverkfærin á síðunni Svið ef þú vilt. Ekkert hefur verið prófað inni í raunverulegum VRChat-heimi enn.</p></details>
-<details><summary>Þarf ég internetið?</summary><p>Aðeins til að leita að uppfærslum og, ef þú ýtir á hnappinn, til að sækja FFmpeg-söfnin fyrir myndbönd eða litla gervigreindarlíkanið fyrir greiningu fólks. Allt annað virkar án nettengingar.</p></details>
+<details><summary>Þarf ég internetið?</summary><p>Aðeins til að leita að uppfærslum og, ef þú ýtir á hnappinn, til að sækja FFmpeg-söfnin fyrir myndband, litla gervigreindarlíkanið til að greina fólk eða opinbera viðbót. Allt annað virkar án nettengingar.</p></details>
 <details><summary>Windows sýnir SmartScreen-viðvörun. Er það eðlilegt?</summary><p>Já, því forritið er ekki kóðaundirritað. Veldu More info og svo Run anyway. Hver smíð hefur SHA-256-lista, og forritið athugar hann sjálft þegar það uppfærir sig.</p></details>
 <details><summary>Hvar fæ ég hjálp?</summary><p>Byrjaðu á <a href="../manual/troubleshooting.html">kaflanum um bilanaleit</a> í handbókinni. Fyrir villur og hugmyndir skaltu opna issue á <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
 </div>

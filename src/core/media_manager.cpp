@@ -116,7 +116,7 @@ std::string lowerAscii(std::string text) {
 }
 
 bool isImageExtension(const std::string& ext) {
-    return ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp" || ext == ".tga" || ext == ".gif";
+    return ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp" || ext == ".tga" || ext == ".gif" || ext == ".tif" || ext == ".tiff";
 }
 
 bool isVideoExtension(const std::string& ext) {

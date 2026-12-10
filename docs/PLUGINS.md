@@ -31,6 +31,16 @@ A plugin source only runs while something uses it. A modulation source that nobo
 
 Plugin bands are not available in the stage (3D scene) source list, which is a fixed list.
 
+### Official plugins
+
+The NyrexVJ project publishes its own plugins in the repository [NyrexVJ-Plugins](https://github.com/MarlonXDev/NyrexVJ-Plugins): Beat Patterns (modulation), Countdown (image source) and VHS (video effect), for Windows and Linux. Settings, Plugins, **Official plugins** installs them (since 0.125.0, `src/core/official_plugins.cpp`):
+
+- Nothing is fetched until **Show the official plugins** is pressed. Then NyrexVJ reads `index.json` from the latest release of that repository (at most 512 KiB). Each entry names the plugin, its version, its category, a short description in English and German, and per platform a download with size and SHA-256.
+- Only download addresses below `https://github.com/MarlonXDev/NyrexVJ-Plugins/releases/download/` are accepted, with no `..` and one file name. A file can be at most 64 MiB.
+- **Install** downloads into `cache/plugin-install` of the data folder, checks size and SHA-256, unpacks only the files inside the folder named after the plugin id and reads its `plugin.json`, which must have the same id and version as the list. It is then moved into `plugins/<id>`, or into the folder that already holds a plugin with that id; the old folder is kept until the new one is in place and put back if that fails. At most 16 plugin folders are allowed.
+- A new plugin starts switched off, like any plugin. **Update to** appears when the list has a newer version, and only while the plugin is switched off.
+- The plugins of that repository may be used with NyrexVJ for free; changing them or passing them on needs the written permission of MarlonXDev (see its licence file).
+
 ## States
 
 | State | Meaning |

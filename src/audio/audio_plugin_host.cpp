@@ -1,5 +1,7 @@
 #include "audio/audio_plugin_host.hpp"
 
+#include "audio/vst3_host.hpp"
+
 #include "core/dynlib.hpp"
 #include "core/log.hpp"
 #include "core/ws_codec.hpp"
@@ -156,6 +158,8 @@ struct Instance::Impl {
     std::atomic<size_t> queueTail{0};
     std::array<clap_event_param_value_t, kParamQueueSize> blockEvents{};
     size_t blockCount = 0;
+    std::unique_ptr<vst3::Plugin> vst3;
+    std::array<vst3::ParamChange, kParamQueueSize> vst3Changes{};
 };
 
 namespace {
@@ -215,6 +219,9 @@ int64_t streamRead(const clap_istream_t* stream, void* buffer, uint64_t size) {
 Instance::Instance() : impl_(std::make_unique<Impl>()) {}
 
 Instance::~Instance() {
+    if (impl_ && impl_->vst3) {
+        impl_->vst3.reset();
+    }
     if (impl_ && impl_->plugin) {
         stopProcessing();
         if (impl_->activated) {
@@ -226,6 +233,9 @@ Instance::~Instance() {
 }
 
 void Instance::stopProcessing() {
+    if (impl_ && impl_->vst3) {
+        impl_->vst3->stopProcessing();
+    }
     if (impl_ && impl_->plugin && impl_->processing) {
         impl_->plugin->stop_processing(impl_->plugin);
         impl_->processing = false;
@@ -246,10 +256,38 @@ void Instance::setParam(std::uint32_t id, double value) {
     }
     impl_->queue[head] = ParamEvent{id, value};
     impl_->queueHead.store(next, std::memory_order_release);
+    if (impl_->vst3) {
+        impl_->vst3->setControllerValue(id, value);
+    }
 }
 
 bool Instance::process(float* stereo, size_t frames) {
     Impl& s = *impl_;
+    if (s.vst3) {
+        if (failed_.load(std::memory_order_relaxed) || frames == 0 || frames > kMaxFramesPerBlock) {
+            return false;
+        }
+        size_t count = 0;
+        size_t tail = s.queueTail.load(std::memory_order_relaxed);
+        const size_t head = s.queueHead.load(std::memory_order_acquire);
+        while (tail != head && count < s.vst3Changes.size()) {
+            s.vst3Changes[count++] = vst3::ParamChange{s.queue[tail].id, s.queue[tail].value};
+            tail = (tail + 1) % kParamQueueSize;
+        }
+        s.queueTail.store(tail, std::memory_order_release);
+        if (bypass_.load(std::memory_order_relaxed) && count == 0) {
+            return true;
+        }
+        deinterleave(stereo, s.inLeft.data(), s.inRight.data(), frames);
+        if (!s.vst3->process(s.inLeft.data(), s.inRight.data(), frames, s.vst3Changes.data(), count)) {
+            failed_.store(true, std::memory_order_relaxed);
+            return false;
+        }
+        if (!bypass_.load(std::memory_order_relaxed)) {
+            interleave(s.inLeft.data(), s.inRight.data(), stereo, frames);
+        }
+        return true;
+    }
     if (s.plugin == nullptr || failed_.load(std::memory_order_relaxed) || frames == 0 || frames > kMaxFramesPerBlock) {
         return false;
     }
@@ -323,6 +361,14 @@ bool Instance::process(float* stereo, size_t frames) {
 }
 
 bool Instance::saveState(std::string& encoded) const {
+    if (impl_->vst3) {
+        std::string bytes;
+        if (!impl_->vst3->getState(bytes)) {
+            return false;
+        }
+        encoded = encodeState(bytes);
+        return true;
+    }
     if (impl_->plugin == nullptr || impl_->state == nullptr) {
         return false;
     }
@@ -338,6 +384,16 @@ bool Instance::saveState(std::string& encoded) const {
 }
 
 bool Instance::loadState(const std::string& encoded) {
+    if (impl_->vst3) {
+        std::string bytes;
+        if (encoded.empty() || !decodeState(encoded, bytes) || !impl_->vst3->setState(bytes)) {
+            return false;
+        }
+        for (ParamDesc& param : params_) {
+            param.value = impl_->vst3->controllerValue(param.id);
+        }
+        return true;
+    }
     if (impl_->plugin == nullptr || impl_->state == nullptr || encoded.empty()) {
         return false;
     }
@@ -365,6 +421,7 @@ bool Instance::loadState(const std::string& encoded) {
 
 struct Host::Library {
     DynamicLibrary library;
+    std::unique_ptr<vst3::Module> vst3;
     const clap_plugin_entry_t* entry = nullptr;
     const clap_plugin_factory_t* factory = nullptr;
     std::string file;
@@ -382,6 +439,10 @@ Host& Host::instance() {
 
 std::filesystem::path Host::folder() const {
     return pathOf(userDataDir()) / "clap";
+}
+
+std::filesystem::path Host::vst3Folder() const {
+    return pathOf(userDataDir()) / "vst3";
 }
 
 void Host::setEnabled(bool enabled) {
@@ -474,6 +535,7 @@ int Host::scan(std::string& message) {
         }
         libraries_.push_back(std::move(library));
     }
+    added += scanVst3(message);
     if (message.empty()) {
         message = std::to_string(added) + " audio plugins found";
     }
@@ -519,6 +581,16 @@ std::shared_ptr<Instance> Host::create(const std::string& key, int sampleRate, s
     instance->key_ = key;
     instance->name_ = desc->name;
     Instance::Impl& s = *instance->impl_;
+    if (library->vst3) {
+        s.vst3 = vst3::Plugin::create(*library->vst3, id, sampleRate, static_cast<int>(kMaxFramesPerBlock), error);
+        if (!s.vst3) {
+            return nullptr;
+        }
+        s.inLeft.assign(kMaxFramesPerBlock, 0.0f);
+        s.inRight.assign(kMaxFramesPerBlock, 0.0f);
+        instance->params_ = s.vst3->params();
+        return instance;
+    }
     s.plugin = library->factory->create_plugin(library->factory, sharedHost(), id.c_str());
     if (s.plugin == nullptr) {
         error = "The audio plugin could not be created";
@@ -568,6 +640,74 @@ std::shared_ptr<Instance> Host::create(const std::string& key, int sampleRate, s
         }
     }
     return instance;
+}
+
+int Host::scanVst3(std::string& message) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    fs::create_directories(vst3Folder(), ec);
+    std::vector<fs::path> bundles;
+    for (fs::directory_iterator it(vst3Folder(), ec), end; !ec && it != end; it.increment(ec)) {
+        if (vst3::isBundleName(utf8Of(it->path().filename()))) {
+            bundles.push_back(it->path());
+        }
+    }
+    std::sort(bundles.begin(), bundles.end());
+    int added = 0;
+    for (const fs::path& bundle : bundles) {
+        const std::string fileName = utf8Of(bundle.filename());
+        bool known = false;
+        for (const std::unique_ptr<Library>& library : libraries_) {
+            known = known || library->file == fileName;
+        }
+        if (known) {
+            continue;
+        }
+        if (static_cast<int>(libraries_.size()) >= kMaxPluginFiles) {
+            message = "Only the first 64 audio plugin files are loaded";
+            break;
+        }
+        auto library = std::make_unique<Library>();
+        library->file = fileName;
+        std::string error;
+        library->vst3 = vst3::Module::open(bundle, error);
+        if (!library->vst3) {
+            PluginDesc failure;
+            failure.file = fileName;
+            failure.name = utf8Of(bundle.stem());
+            failure.error = error;
+            logLine("VST3 " + fileName + ": " + error);
+            plugins_.push_back(failure);
+            libraries_.push_back(std::move(library));
+            continue;
+        }
+        library->ready = true;
+        const std::vector<vst3::ClassDesc>& classes = library->vst3->classes();
+        if (classes.empty()) {
+            PluginDesc failure;
+            failure.file = fileName;
+            failure.name = utf8Of(bundle.stem());
+            failure.error = "The plugin file offers no plugins";
+            plugins_.push_back(failure);
+        }
+        for (size_t i = 0; i < classes.size() && i < static_cast<size_t>(kMaxPluginsPerFile); ++i) {
+            PluginDesc plugin;
+            plugin.file = fileName;
+            plugin.id = classes[i].id;
+            plugin.name = classes[i].name.empty() ? classes[i].id : classes[i].name;
+            plugin.vendor = classes[i].vendor;
+            plugin.key = makeKey(fileName, plugin.id);
+            plugin.effect = classes[i].effect;
+            plugin.format = "VST3";
+            if (!plugin.effect) {
+                plugin.error = "This plugin is not an audio effect";
+            }
+            plugins_.push_back(plugin);
+            ++added;
+        }
+        libraries_.push_back(std::move(library));
+    }
+    return added;
 }
 
 }

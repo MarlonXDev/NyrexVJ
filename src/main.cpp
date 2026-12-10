@@ -49,6 +49,7 @@
 #include "app/theme.hpp"
 
 #include <glad/gl.h>
+#include "app/color_tools.hpp"
 
 #include <GLFW/glfw3.h>
 #ifdef _WIN32
@@ -977,6 +978,7 @@ int main(int argc, char** argv) {
         glClearColor(0.05f, 0.05f, 0.06f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+        nvj::colortools::afterRender(framebufferWidth, framebufferHeight);
     };
     const auto presentMainFrame = [&]() {
         if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {

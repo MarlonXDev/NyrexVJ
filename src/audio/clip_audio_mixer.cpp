@@ -187,6 +187,38 @@ void ClipAudioMixer::accumulate(float* destination, const float* source, size_t 
     }
 }
 
+void ClipAudioMixer::setClick(std::uint64_t frame, bool accent, float volume) {
+    clickAccent_.store(accent, std::memory_order_relaxed);
+    clickVolume_.store(std::isfinite(volume) ? std::clamp(volume, 0.0f, 1.0f) : 0.0f, std::memory_order_relaxed);
+    clickFrame_.store(frame, std::memory_order_release);
+}
+
+void ClipAudioMixer::renderClick(float* buffer, size_t frames, std::uint64_t blockStart) {
+    const std::uint64_t at = clickFrame_.load(std::memory_order_acquire);
+    size_t startOffset = frames;
+    if (at != ~0ull && at != clickStarted_ && at < blockStart + frames && blockStart - std::min(at, blockStart) < static_cast<std::uint64_t>(rate_ / 50)) {
+        startOffset = at > blockStart ? static_cast<size_t>(at - blockStart) : 0;
+        clickStarted_ = at;
+    }
+    const size_t length = static_cast<size_t>(rate_) / 25;
+    for (size_t n = 0; n < frames; ++n) {
+        if (n == startOffset) {
+            clickPos_ = 0;
+            clickHz_ = clickAccent_.load(std::memory_order_relaxed) ? 1600.0f : 1000.0f;
+            clickGain_ = 0.6f * clickVolume_.load(std::memory_order_relaxed);
+            clicksPlayed_.fetch_add(1, std::memory_order_relaxed);
+        }
+        if (clickPos_ >= length) {
+            continue;
+        }
+        const float t = static_cast<float>(clickPos_) / static_cast<float>(rate_);
+        const float v = std::sin(6.2831853f * clickHz_ * t) * std::exp(-t * 90.0f) * clickGain_;
+        buffer[2 * n] = std::clamp(buffer[2 * n] + v, -1.0f, 1.0f);
+        buffer[2 * n + 1] = std::clamp(buffer[2 * n + 1] + v, -1.0f, 1.0f);
+        ++clickPos_;
+    }
+}
+
 void ClipAudioMixer::render(float* stereo, size_t frames) {
     while (frames > 0) {
         const size_t block = std::min(frames, kMaxBlock);
@@ -313,6 +345,8 @@ void ClipAudioMixer::renderBlock(float* stereo, size_t frames) {
             masterBuffer_[i] = v;
         }
     }
+
+    renderClick(masterBuffer_.data(), frames, blockStart);
 
     float peakL = 0.0f;
     float peakR = 0.0f;

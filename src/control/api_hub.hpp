@@ -93,12 +93,14 @@ struct Result {
     float value = 0.0f;
 };
 
-enum class CommandType { Control, LoadFactoryPreset, LoadUserPreset };
+enum class CommandType { Control, LoadFactoryPreset, LoadUserPreset, SetCell, SetEffect, SetBlend };
 
 struct Command {
     CommandType type = CommandType::Control;
     int control = -1;
     float value = 0.0f;
+    int layer = -1;
+    int column = -1;
     std::string name;
     std::string text;
 };

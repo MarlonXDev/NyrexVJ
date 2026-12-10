@@ -99,6 +99,8 @@ public:
     void setPlugin(int bus, std::shared_ptr<audioplug::Instance> instance);
     std::shared_ptr<audioplug::Instance> plugin(int bus) const;
     void collectRetiredPlugins(bool audioStopped);
+    void setClick(std::uint64_t frame, bool accent, float volume);
+    unsigned long long clicksPlayed() const { return clicksPlayed_.load(std::memory_order_relaxed); }
 
 private:
     struct RetiredPlugin {
@@ -137,6 +139,15 @@ private:
     size_t fxPendingCount_ = 0;
     size_t fxBlockCount_ = 0;
     std::atomic<std::uint64_t> fxClock_{0};
+    std::atomic<std::uint64_t> clickFrame_{~0ull};
+    std::atomic<bool> clickAccent_{false};
+    std::atomic<float> clickVolume_{0.0f};
+    std::atomic<unsigned long long> clicksPlayed_{0};
+    std::uint64_t clickStarted_ = ~0ull;
+    size_t clickPos_ = ~size_t(0);
+    float clickHz_ = 1000.0f;
+    float clickGain_ = 0.0f;
+    void renderClick(float* buffer, size_t frames, std::uint64_t blockStart);
     std::atomic<int> latencyFrames_{Limiter::kLookahead};
     std::array<std::atomic<float>, kAudioFxBuses> fxReduction_{};
     std::atomic<unsigned long long> fxApplied_{0};

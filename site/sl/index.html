@@ -86,10 +86,10 @@
 <div class="wrap">
 <ul class="stats">
 <li><b>43</b><span>generativnih posnetkov</span></li>
-<li><b>92</b><span>učinkov</span></li>
-<li><b>16</b><span>deckov, 15 prehodov</span></li>
+<li><b>103</b><span>učinkov</span></li>
+<li><b>16</b><span>deckov, 17 prehodov</span></li>
 <li><b>68</b><span>vozlišč za lastne učinke</span></li>
-<li><b>16</b><span>jezikov vmesnika</span></li>
+<li><b>39</b><span>jezikov vmesnika</span></li>
 </ul>
 </div>
 </section>
@@ -110,7 +110,7 @@
 <h2>Kaj zna</h2>
 <p class="lead">Kratek ogled. Vsaka kartica vodi do poglavja priročnika, ki jo pojasni.</p>
 <div class="cards">
-<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Mreža posnetkov z generativnimi posnetki"><div class="body"><h3>Posnetki in učinki</h3><p>43 generativnih posnetkov (fraktali, 3D scene z raymarchingom, neonska geometrija, laserji, spektralni vizuali), 9 posnetkov delcev in 100 učinkov, od glitcha in stekla do sledi povratne zanke. Dodaj lastne datoteke senčilnikov, tudi iz Shadertoy, ali datoteke ISF.</p><a class="more" href="../manual/shaders.html">Tvoji lastni senčilniki &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Mreža posnetkov z generativnimi posnetki"><div class="body"><h3>Posnetki in učinki</h3><p>43 generativnih posnetkov (fraktali, 3D scene z raymarchingom, neonska geometrija, laserji, spektralni vizuali), 9 posnetkov delcev in 103 učinkov, od glitcha in stekla do sledi povratne zanke. Dodaj lastne datoteke senčilnikov, tudi iz Shadertoy, ali datoteke ISF.</p><a class="more" href="../manual/shaders.html">Tvoji lastni senčilniki &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator s svetlečo kroglo"><div class="body"><h3>3D modeli in scene</h3><p>Predvajaj modele .glb in .gltf kot vsak posnetek ali v Clip Creatorju zgradi scene iz oblik, modelov, luči in kamer ter jih shrani kot prenosljive datoteke .nyxclip. Scena ima lahko prosojno ozadje, plasti pa si lahko delijo en 3D svet.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Urejevalnik vozliščnih učinkov z grafom povezanih vozlišč"><div class="body"><h3>Učinki iz vozlišč</h3><p>Zgradi lastne učinke v urejevalniku vozlišč. Graf iz 68 vozlišč (slika, zvok, udarec, matematika, barva, popačenje, šum, oblike) postane en senčilnik, učinki pa so majhne datoteke, ki jih lahko deliš. Vozlišča zgradijo tudi lastne prehode deckov.</p><a class="more" href="../manual/nodes.html">Urejevalnik vozliščnih učinkov &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Okno Zvok s spektrom in merilniki ravni"><div class="body"><h3>Glasba in upravljanje v živo</h3><p>Plasti in učinki sledijo sistemskemu zvoku, mikrofonu ali linijskemu vhodu, hkrati pa lahko teče do štirih vhodov. Šov upravljaj s krmilnikom MIDI, prek OSC, s spletne strani na telefonu ali iz lastnega programa prek REST API in toka WebSocket.</p><a class="more" href="../manual/audio.html">Zvok in glasba &rarr;</a></div></article>
@@ -209,6 +209,7 @@
 <div><h3>Paketi skupnosti</h3><p>Datoteka .nyxpack prinese prednastavitve, senčilnike, vozliščne učinke, maske in postavitve prizorišč. Spori so najprej navedeni, vtičnik pa se kopira, izklopljen, šele ko označiš, da zaupaš avtorju. <a href="../manual/presets.html#community-packages">Paketi skupnosti</a></p></div>
 <div><h3>Uvoz iz Resolume</h3><p>ResoPort prebere kompozicijo Resolume (.avc) in prevzame medijske posnetke na njihovi plasti in stolpcu, prekrivnost in način mešanja plasti ter imena deckov. Poročilo pove, kaj je bilo in kaj ni bilo prevzeto, preden se kar koli spremeni, ena razveljavitev pa vrne staro kompozicijo. Učinki, generatorji in avtomatizacija so navedeni, ne uvoženi. Napisan je bil na podlagi dveh pravih datotek Resolume in nikoli ni tekel na pravem šovu. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
 <div><h3>Vtičniki</h3><p>Vtičnik doda vire modulacije, vire slike, vire sinhronizacije in video učinke prek majhnega vmesnika C, ki je stabilen za vse različice 1.x. Vtičnik lahko teče v lastnem procesu, zato sesutje ne konča šova. To je domača koda, ne peskovnik, in je izklopljen, dokler ga ne omogočiš. <a href="../manual/plugins.html">Vtičniki</a></p></div>
+<div><h3>Uradni vtičniki</h3><p>Beat Patterns doda modulacijo, ki sledi udarcu, Countdown prikaže odštevanje, časovnik ali uro, VHS pa je učinek videza kasete. Namestiš jih v Nastavitve, Vtičniki; vsak prenos se preveri s kontrolno vsoto in je na začetku izklopljen. <a href="download.html#plugins">Uradni vtičniki</a></p></div>
 <div><h3>Spletna stran, WebSocket in omrežni dostop</h3><p>Spletna stran, REST API in tok WebSocket za tvoje aplikacije so privzeto izklopljeni. Nastavitve, Upravljanje navede vsak del, ki trenutno sprejema povezave z drugih računalnikov, z njegovimi vrati in tem, kar ga ščiti. Nič od tega ni šifrirano. <a href="../manual/control.html#web">Spletni vmesnik</a></p></div>
 <div><h3>Delovni prostori in dostopnost</h3><p>Shrani razporeditve oken in jih daj prijatelju, spremeni bližnjice, prilagodi merilo vmesnika od 0,7 do 2,5 ter vklopi visok kontrast in navigacijo s tipkovnico. Bralniki zaslona še ne delujejo. <a href="../manual/interface.html">Vmesnik in dostopnost</a></p></div>
 </div>
@@ -271,7 +272,7 @@
 <details><summary>Je NyrexVJ res brezplačen?</summary><p>Da. Je odprtokoden pod licenco MIT, brez računa, brez oglasov in brez sledenja.</p></details>
 <details><summary>Na katerih sistemih teče?</summary><p>V Windows kot ena sama datoteka .exe, v Linuxu (x64) pa kot ena datoteka ali arhiv. Linux potrebuje glibc 2.35 ali novejši, sejo X11 ali XWayland in grafični gonilnik z OpenGL 3.3. Gradenj za macOS ni. Obe gradnji naredi neprekinjena gradnja za vsako spremembo, vendar noben test v Windows ali na pravi grafični kartici še ni zabeležen, glej <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">stran o združljivosti</a>.</p></details>
 <details><summary>Ali deluje z VRChatom?</summary><p>Da. Pošlji sliko v OBS ali posnemi izhodno okno in, če želiš, uporabi parametre VRChat in orodja za oder na strani Oder. V pravem svetu VRChat še ni bilo nič preizkušeno.</p></details>
-<details><summary>Ali potrebujem internet?</summary><p>Samo za preverjanje posodobitev in, če pritisneš gumb, za prenos knjižnic FFmpeg za video ali majhnega modela UI za zaznavanje oseb. Vse ostalo deluje brez povezave.</p></details>
+<details><summary>Ali potrebujem internet?</summary><p>Samo za preverjanje posodobitev in, če pritisneš gumb, za prenos knjižnic FFmpeg za video, majhnega modela AI za zaznavanje oseb ali uradnega vtičnika. Vse drugo deluje brez povezave.</p></details>
 <details><summary>Windows prikaže opozorilo SmartScreen. Je to normalno?</summary><p>Da, ker program ni podpisan s kodo. Izberi Več informacij, nato Vseeno zaženi. Vsaka gradnja ima seznam SHA-256, program pa ga ob posodabljanju preveri sam.</p></details>
 <details><summary>Kje dobim pomoč?</summary><p>Začni s <a href="../manual/troubleshooting.html">poglavjem o odpravljanju težav</a> v priročniku. Za napake in ideje odpri issue na <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHubu</a>.</p></details>
 </div>

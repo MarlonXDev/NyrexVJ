@@ -581,6 +581,7 @@ private:
     void stopStreamOut();
     void serviceStreamOut();
     bool startRecording();
+    void requestRecording();
     void stopRecording();
     void cancelRecording();
     void serviceRecording();
@@ -659,8 +660,13 @@ private:
     int clipClockLayer_ = -1;
     std::string snapshotName_;
     int snapshotLayer_ = 0;
+    bool placeIsRecording_ = false;
+    bool recordArmed_ = false;
+    double recordArmBeat_ = 0.0;
+    double recordStopBeat_ = -1.0;
     bool clipAudioOpen_ = false;
     bool mediaManagerOpen_ = false;
+    bool beatLoopCatchUp_ = true;
     MediaManagerSystem mediaManager_;
     struct MediaManagerUi {
         int tab = 0;

@@ -15,6 +15,8 @@ struct ClipAudioConfig {
     bool enabled = false;
     std::string device;
     float offsetMs = 0.0f;
+    bool metronome = false;
+    float metronomeVolume = 0.5f;
 };
 
 struct ClipAudioCost {
@@ -49,6 +51,7 @@ public:
     void clearCost();
 
 private:
+    long long metronomeBeat_ = -1;
     struct AudioHead {
         int clip = -1;
         int column = -1;

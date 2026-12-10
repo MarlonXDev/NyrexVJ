@@ -2,6 +2,7 @@
 
 #include "app/ui_common.hpp"
 #include "core/log.hpp"
+#include "core/official_plugins.hpp"
 #include "core/plugin_params.hpp"
 #include "platform/platform.hpp"
 #include "render/effect_library.hpp"
@@ -10,10 +11,13 @@
 #include "scene3d/scene_pack.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cstdio>
 #include <filesystem>
 #include <functional>
+#include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace nvj {
@@ -325,6 +329,223 @@ ImVec4 stateColor(PluginState state) {
     }
 }
 
+struct OfficialPlugins {
+    enum class Phase { Idle, Loading, Ready, Failed };
+    std::mutex mutex;
+    Phase phase = Phase::Idle;
+    official::Index index;
+    std::string error;
+    std::string installing;
+    std::string message;
+    bool messageGood = false;
+    bool rescan = false;
+    std::atomic<unsigned long long> received{0};
+    std::atomic<unsigned long long> total{0};
+    std::atomic<bool> cancel{false};
+    std::thread worker;
+
+    ~OfficialPlugins() {
+        cancel = true;
+        if (worker.joinable()) {
+            worker.join();
+        }
+    }
+
+    bool busy() {
+        std::lock_guard<std::mutex> lock(mutex);
+        return phase == Phase::Loading || !installing.empty();
+    }
+
+    void start(std::function<void()> job) {
+        if (worker.joinable()) {
+            worker.join();
+        }
+        worker = std::thread(std::move(job));
+    }
+};
+
+OfficialPlugins& officialPlugins() {
+    static OfficialPlugins state;
+    return state;
+}
+
+void loadOfficialList() {
+    OfficialPlugins& state = officialPlugins();
+    {
+        std::lock_guard<std::mutex> lock(state.mutex);
+        state.phase = OfficialPlugins::Phase::Loading;
+        state.error.clear();
+        state.message.clear();
+    }
+    state.start([&state]() {
+        platform::HttpResult result;
+        official::Index index;
+        std::string error;
+        bool ok = platform::httpGet(official::kIndexUrl, result) && result.status == 200;
+        if (!ok) {
+            if (result.status == 404) {
+                error = "There are no official plugins yet";
+            } else {
+                error = "The list of official plugins could not be loaded";
+            }
+            if (!result.error.empty()) {
+                logLine("Official plugins: " + result.error);
+            }
+        } else {
+            ok = official::parseIndex(std::string(result.body.begin(), result.body.end()), pluginPlatformKey(), index, error);
+        }
+        std::lock_guard<std::mutex> lock(state.mutex);
+        state.index = index;
+        state.error = error;
+        state.phase = ok ? OfficialPlugins::Phase::Ready : OfficialPlugins::Phase::Failed;
+    });
+}
+
+void installOfficialPlugin(const official::Entry& entry, const std::filesystem::path& pluginsDir) {
+    OfficialPlugins& state = officialPlugins();
+    {
+        std::lock_guard<std::mutex> lock(state.mutex);
+        state.installing = entry.id;
+        state.message.clear();
+    }
+    state.received = 0;
+    state.total = entry.download.size;
+    state.cancel = false;
+    state.start([&state, entry, pluginsDir]() {
+        const std::filesystem::path work = pluginsDir.parent_path() / "cache" / "plugin-install";
+        std::error_code ec;
+        std::filesystem::create_directories(work, ec);
+        const std::filesystem::path zip = work / (entry.id + ".zip");
+        platform::DownloadResult download;
+        const bool fetched = platform::httpDownload(entry.download.url, pathToUtf8(zip), official::kMaxPluginBytes, [&state](unsigned long long received, unsigned long long) {
+            state.received = received;
+            return !state.cancel.load();
+        }, download) && download.status == 200;
+        std::string error;
+        const bool ok = fetched && official::installFromZip(zip, pluginsDir, entry, error);
+        if (!fetched) {
+            error = "The plugin could not be downloaded";
+            if (!download.error.empty()) {
+                logLine("Official plugin " + entry.id + ": " + download.error);
+            }
+        }
+        std::filesystem::remove(zip, ec);
+        logLine(ok ? "Official plugin installed: " + entry.id + " " + entry.version : "Official plugin " + entry.id + " not installed: " + error);
+        std::lock_guard<std::mutex> lock(state.mutex);
+        state.installing.clear();
+        state.message = ok ? std::string() : error;
+        state.messageGood = ok;
+        state.rescan = ok;
+    });
+}
+
+void drawOfficialPlugins(PluginHost& host) {
+    OfficialPlugins& state = officialPlugins();
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", tr("Plugins made by the NyrexVJ project. The list and the files come from the NyrexVJ-Plugins repository on GitHub and are checked against their checksums before they are installed. Nothing from this computer is sent. A new plugin starts switched off."));
+    ImGui::PopTextWrapPos();
+    bool rescan = false;
+    OfficialPlugins::Phase phase;
+    official::Index index;
+    std::string error;
+    std::string installing;
+    std::string message;
+    bool messageGood = false;
+    {
+        std::lock_guard<std::mutex> lock(state.mutex);
+        rescan = state.rescan;
+        state.rescan = false;
+        phase = state.phase;
+        index = state.index;
+        error = state.error;
+        installing = state.installing;
+        message = state.message;
+        messageGood = state.messageGood;
+    }
+    if (rescan) {
+        host.rescan();
+    }
+    const bool busy = phase == OfficialPlugins::Phase::Loading || !installing.empty();
+    ImGui::BeginDisabled(busy);
+    if (ImGui::Button(phase == OfficialPlugins::Phase::Idle ? tr("Show the official plugins") : tr("Check again"))) {
+        loadOfficialList();
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Open on GitHub"))) {
+        platform::openUrl(official::kRepositoryUrl);
+    }
+    if (phase == OfficialPlugins::Phase::Loading) {
+        ImGui::TextDisabled("%s", tr("Loading the list..."));
+        return;
+    }
+    if (phase == OfficialPlugins::Phase::Failed) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextColored(kPluginWarn, "%s", trMessage(error).c_str());
+        ImGui::PopTextWrapPos();
+        return;
+    }
+    if (phase != OfficialPlugins::Phase::Ready) {
+        return;
+    }
+    if (!message.empty()) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextColored(messageGood ? ImVec4(0.45f, 0.9f, 0.55f, 1.0f) : kPluginWarn, "%s", trMessage(message).c_str());
+        ImGui::PopTextWrapPos();
+    }
+    if (index.plugins.empty()) {
+        ImGui::TextDisabled("%s", tr("There are no official plugins yet."));
+        return;
+    }
+    const std::string language = languageCode(currentLanguage());
+    for (const official::Entry& entry : index.plugins) {
+        ImGui::PushID(entry.id.c_str());
+        ImGui::Separator();
+        ImGui::TextUnformatted(entry.name.c_str());
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s", entry.version.c_str());
+        const std::string text = official::localizedDescription(entry, language);
+        if (!text.empty()) {
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextDisabled("%s", text.c_str());
+            ImGui::PopTextWrapPos();
+        }
+        const PluginInfo* info = host.find(entry.id);
+        const std::string have = info != nullptr ? info->entry.manifest.version : std::string();
+        if (installing == entry.id) {
+            const unsigned long long total = state.total.load();
+            const float done = total > 0 ? static_cast<float>(static_cast<double>(state.received.load()) / static_cast<double>(total)) : 0.0f;
+            ImGui::ProgressBar(std::clamp(done, 0.0f, 1.0f), ImVec2(ui::px(220.0f), 0.0f), tr("Downloading..."));
+        } else if (!entry.available) {
+            ImGui::TextDisabled("%s", tr("Not offered for this system"));
+        } else if (have.empty()) {
+            ImGui::BeginDisabled(busy);
+            if (ImGui::Button(tr("Install"))) {
+                installOfficialPlugin(entry, pluginsFolder(userDataDir()));
+            }
+            ImGui::EndDisabled();
+        } else if (official::compareVersions(have, entry.version) < 0) {
+            const bool running = info != nullptr && info->state != PluginState::NotEnabled && info->state != PluginState::SafeMode && info->state != PluginState::Failed && info->state != PluginState::Incompatible;
+            ImGui::BeginDisabled(busy || running);
+            const std::string label = std::string(tr("Update to")) + " " + entry.version;
+            if (ImGui::Button(label.c_str())) {
+                installOfficialPlugin(entry, pluginsFolder(userDataDir()));
+            }
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            ImGui::TextDisabled("%s %s", tr("Installed:"), have.c_str());
+            if (running) {
+                ImGui::PushTextWrapPos(0.0f);
+                ImGui::TextDisabled("%s", tr("Switch the plugin off below first, then update it."));
+                ImGui::PopTextWrapPos();
+            }
+        } else {
+            ImGui::TextColored(ImVec4(0.45f, 0.9f, 0.55f, 1.0f), "%s %s", tr("Installed:"), have.c_str());
+        }
+        ImGui::PopID();
+    }
+}
+
 void drawPluginEntry(PluginHost& host, const PluginInfo& info, const std::function<void(const PluginSourceDesc&)>& effectRow) {
     const std::string id = info.entry.manifest.id;
     const std::string folder = info.entry.directory.filename().string();
@@ -419,6 +640,12 @@ void drawPluginEntry(PluginHost& host, const PluginInfo& info, const std::functi
     ImGui::PopID();
 }
 
+}
+
+bool officialPluginsContacted() {
+    OfficialPlugins& state = officialPlugins();
+    std::lock_guard<std::mutex> lock(state.mutex);
+    return state.phase != OfficialPlugins::Phase::Idle;
 }
 
 void App::drawPluginEffectRow(const PluginSourceDesc& source) {
@@ -591,13 +818,13 @@ void App::drawPluginsPage() {
         }
     }
 
-    if (ui::section(tr("Audio plugins, CLAP (experimental)"))) {
+    if (ui::section(tr("Audio plugins, CLAP and VST3 (experimental)"))) {
         audioplug::Host& audioHost = audioplug::Host::instance();
         ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("%s", tr("CLAP audio effects from other makers for the clip sound. They run in the sound of NyrexVJ: a faulty plugin can crash the program. Choose a plugin per layer, group or master in the Clip sound window."));
+        ImGui::TextDisabled("%s", tr("CLAP and VST3 audio effects from other makers for the clip sound. They run in the sound of NyrexVJ: a faulty plugin can crash the program. Choose a plugin per layer, group or master in the Clip sound window. Plugin windows are not shown; the settings of a plugin appear as sliders."));
         ImGui::PopTextWrapPos();
         bool audioOn = settings_.audioPluginsEnabled;
-        if (ImGui::Checkbox(tr("Load CLAP audio plugins"), &audioOn)) {
+        if (ImGui::Checkbox(tr("Load audio plugins (CLAP and VST3)"), &audioOn)) {
             settings_.audioPluginsEnabled = audioOn;
             saveSettings(settings_);
             audioHost.setEnabled(audioOn && host.allowLoading());
@@ -611,6 +838,13 @@ void App::drawPluginsPage() {
             std::filesystem::create_directories(audioHost.folder(), ec);
             platform::openFolder(pathToUtf8(audioHost.folder()));
         }
+        ImGui::SameLine();
+        if (ImGui::Button(tr("Open VST3 folder"))) {
+            std::error_code ec;
+            std::filesystem::create_directories(audioHost.vst3Folder(), ec);
+            platform::openFolder(pathToUtf8(audioHost.vst3Folder()));
+        }
+        ImGui::SetItemTooltip("%s", tr("Copy whole .vst3 bundles (folders) or single .vst3 files into this folder. 64 bit only."));
         if (audioHost.enabled()) {
             ImGui::SameLine();
             if (ImGui::Button(trId("Rescan", "clapRescan"))) {
@@ -621,7 +855,7 @@ void App::drawPluginsPage() {
             }
             if (audioHost.plugins().empty()) {
                 ImGui::PushTextWrapPos(0.0f);
-                ImGui::TextDisabled("%s", tr("No CLAP plugins found. Put .clap files into the CLAP folder and press Rescan."));
+                ImGui::TextDisabled("%s", tr("No audio plugins found. Put .clap files into the CLAP folder or .vst3 bundles into the VST3 folder and press Rescan."));
                 ImGui::PopTextWrapPos();
             }
             for (const audioplug::PluginDesc& desc : audioHost.plugins()) {
@@ -629,7 +863,7 @@ void App::drawPluginsPage() {
                 ImGui::Bullet();
                 ImGui::TextUnformatted(desc.name.c_str());
                 ImGui::SameLine();
-                ImGui::TextDisabled("%s", desc.file.c_str());
+                ImGui::TextDisabled("%s, %s", desc.format.c_str(), desc.file.c_str());
                 if (!desc.error.empty()) {
                     ImGui::Indent();
                     ImGui::PushTextWrapPos(0.0f);
@@ -640,6 +874,10 @@ void App::drawPluginsPage() {
                 ImGui::PopID();
             }
         }
+    }
+
+    if (ui::section(tr("Official plugins"))) {
+        drawOfficialPlugins(host);
     }
 
     if (ui::section(tr("Installed plugins"))) {

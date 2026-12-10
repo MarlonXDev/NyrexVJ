@@ -86,10 +86,10 @@
 <div class="wrap">
 <ul class="stats">
 <li><b>43</b><span>generative clips</span></li>
-<li><b>92</b><span>effects</span></li>
-<li><b>16</b><span>decks, 15 transitions</span></li>
+<li><b>103</b><span>effects</span></li>
+<li><b>16</b><span>decks, 17 transitions</span></li>
 <li><b>68</b><span>nodes for your own effects</span></li>
-<li><b>16</b><span>interface languages</span></li>
+<li><b>39</b><span>interface languages</span></li>
 </ul>
 </div>
 </section>
@@ -110,7 +110,7 @@
 <h2>What it does</h2>
 <p class="lead">A short tour. Every card links to the chapter of the manual that explains it.</p>
 <div class="cards">
-<article class="card"><img src="assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="The clip grid with generative clips"><div class="body"><h3>Clips and effects</h3><p>43 generative clips (fractals, raymarched 3D scenes, neon geometry, lasers, spectrum visuals), 9 particle clips and 100 effects, from glitch and glass to feedback trails. Drop in your own shader files, also from Shadertoy, or ISF files.</p><a class="more" href="manual/shaders.html">Your own shaders &rarr;</a></div></article>
+<article class="card"><img src="assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="The clip grid with generative clips"><div class="body"><h3>Clips and effects</h3><p>43 generative clips (fractals, raymarched 3D scenes, neon geometry, lasers, spectrum visuals), 9 particle clips and 103 effects, from glitch and glass to feedback trails. Drop in your own shader files, also from Shadertoy, or ISF files.</p><a class="more" href="manual/shaders.html">Your own shaders &rarr;</a></div></article>
 <article class="card"><img src="assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="The Clip Creator with a glowing sphere"><div class="body"><h3>3D models and scenes</h3><p>Play .glb and .gltf models like any clip, or build scenes from shapes, models, lights and cameras in the Clip Creator and save them as portable .nyxclip files. A scene can have a transparent background, and layers can share one 3D world.</p><a class="more" href="manual/creator.html">The Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="The node effect editor with a graph of connected nodes"><div class="body"><h3>Effects from nodes</h3><p>Build your own effects in a node editor. A graph of 68 nodes (picture, audio, beat, maths, colour, distortion, noise, shapes) becomes one shader, and effects are small files you can share. Nodes build your own deck transitions too.</p><a class="more" href="manual/nodes.html">The node effect editor &rarr;</a></div></article>
 <article class="card"><img src="assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="The Audio window with spectrum and level meters"><div class="body"><h3>Music and live control</h3><p>Layers and effects follow system audio, a microphone or a line-in, and up to four inputs can run at once. Control the show from a MIDI controller, over OSC, from a web page on your phone or from your own program through a REST API and a WebSocket stream.</p><a class="more" href="manual/audio.html">Audio and music &rarr;</a></div></article>
@@ -209,6 +209,7 @@
 <div><h3>Community packages</h3><p>A .nyxpack file brings presets, shaders, node effects, masks and venue setups. Conflicts are listed first, and a plugin is only copied, switched off, after you tick that you trust the author. <a href="manual/presets.html#community-packages">Community packages</a></p></div>
 <div><h3>Import from Resolume</h3><p>ResoPort reads a Resolume composition (.avc) and takes over media clips at their layer and column, layer opacity and blend mode and deck names. A report says what was and was not taken over before anything changes, and one Undo brings the old composition back. Effects, generators and automation are listed, not imported. It was written from two real Resolume files and never run on a real show. <a href="manual/presets.html#resoport">ResoPort</a></p></div>
 <div><h3>Plugins</h3><p>A plugin adds modulation sources, image sources, sync sources and video effects through a small C interface that is stable for every 1.x version. A plugin can run in its own process, so a crash does not end the show. It is native code, not a sandbox, and off until you enable it. <a href="manual/plugins.html">Plugins</a></p></div>
+<div><h3>Official plugins</h3><p>Beat Patterns adds modulation that follows the beat, Countdown shows a countdown, a timer or the clock, and VHS is a tape look effect. Install them in Settings, Plugins; every download is checked against its checksum and starts switched off. <a href="download.html#plugins">Official plugins</a></p></div>
 <div><h3>Web page, WebSocket and network access</h3><p>The web page, the REST API and a WebSocket stream for your own apps are off by default. Settings, Control lists every part that accepts connections from other computers right now, with its port and what protects it. None of it is encrypted. <a href="manual/control.html#web">The web interface</a></p></div>
 <div><h3>Workspaces and accessibility</h3><p>Save window arrangements and hand them to a friend, change your shortcuts, scale the interface from 0.7 to 2.5, and switch on high contrast and keyboard navigation. Screen readers do not work yet. <a href="manual/interface.html">Interface and accessibility</a></p></div>
 </div>
@@ -271,7 +272,7 @@
 <details><summary>Is NyrexVJ really free?</summary><p>Yes. It is open source under the MIT licence, with no account, no ads and no tracking.</p></details>
 <details><summary>Which systems does it run on?</summary><p>On Windows as a single .exe file, and on Linux (x64) as a single file or an archive. Linux needs glibc 2.35 or newer, an X11 or XWayland session and a graphics driver with OpenGL 3.3. There are no builds for macOS. Both builds are made by the continuous build for every change, but no test run on Windows or on a real graphics card is recorded yet, see the <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">compatibility page</a>.</p></details>
 <details><summary>Does it work with VRChat?</summary><p>Yes. Send the picture to OBS or record the output window, and use the VRChat parameters and the stage toolkit on the Stage page if you like. Nothing has been tried inside a real VRChat world yet.</p></details>
-<details><summary>Do I need the internet?</summary><p>Only to check for updates and, if you press the button, to download the FFmpeg libraries for video or the small AI model for person detection. Everything else works offline.</p></details>
+<details><summary>Do I need the internet?</summary><p>Only to check for updates and, if you press the button, to download the FFmpeg libraries for video, the small AI model for person detection or an official plugin. Everything else works offline.</p></details>
 <details><summary>Windows shows a SmartScreen warning. Is that normal?</summary><p>Yes, because the program is not code-signed. Choose More info, then Run anyway. Every build has a SHA-256 list, and the program checks it itself when it updates.</p></details>
 <details><summary>Where do I get help?</summary><p>Start with the <a href="manual/troubleshooting.html">troubleshooting chapter</a> of the manual. For bugs and ideas open an issue on <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
 </div>

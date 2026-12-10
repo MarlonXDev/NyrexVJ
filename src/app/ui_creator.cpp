@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "app/color_tools.hpp"
 #include "app/creator.hpp"
 #include "app/graph_canvas.hpp"
 #include "app/shortcut_keys.hpp"
@@ -69,7 +70,7 @@ bool dragVec3(const char* label, Vec3& v, float speed, float lo, float hi, const
 }
 
 bool colorEdit(const char* label, std::array<float, 3>& color) {
-    return ImGui::ColorEdit3(label, color.data(), ImGuiColorEditFlags_NoInputs);
+    return colortools::edit3(label, color.data(), ImGuiColorEditFlags_NoInputs);
 }
 
 bool comboList(const char* label, int& index, const char* const* items, int count) {

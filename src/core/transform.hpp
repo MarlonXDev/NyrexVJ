@@ -27,6 +27,8 @@ struct Transform {
     float scaleX = 1.0f;
     float scaleY = 1.0f;
     float rotation = 0.0f;
+    float rotationX = 0.0f;
+    float rotationY = 0.0f;
     float anchorX = 0.5f;
     float anchorY = 0.5f;
     FitMode fit = FitMode::Fit;
@@ -46,6 +48,7 @@ struct TransformFrame {
 
 struct TransformMap {
     std::array<float, 4> inverse{1.0f, 0.0f, 0.0f, 1.0f};
+    std::array<float, 9> homography{1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
     std::array<float, 2> anchor{0.5f, 0.5f};
     std::array<float, 2> origin{0.0f, 0.0f};
     std::array<float, 4> rect{0.0f, 0.0f, 1.0f, 1.0f};

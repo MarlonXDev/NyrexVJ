@@ -1,5 +1,7 @@
 #include "core/clip_transport.hpp"
 
+#include "core/composition.hpp"
+
 #include <algorithm>
 #include <cmath>
 
@@ -8,7 +10,7 @@ namespace nvj {
 namespace {
 
 const char* const kTriggerNames[kTriggerModeCount] = {"normal", "toggle", "piano"};
-const char* const kStartNames[kStartModeCount] = {"restart", "continue"};
+const char* const kStartNames[kStartModeCount] = {"restart", "continue", "pickup", "relative"};
 const char* const kKindNames[kFollowKindCount] = {"inherit", "hold", "next", "previous", "random", "first", "last", "target", "bag"};
 const char* const kTimeNames[kFollowTimeCount] = {"end", "beats", "frames"};
 
@@ -85,6 +87,17 @@ ClipTransport clampedTransport(const ClipTransport& transport, int columns) {
     result.start = static_cast<StartMode>(std::clamp(static_cast<int>(result.start), 0, kStartModeCount - 1));
     result.quantize = std::clamp(result.quantize, kTransportGridInherit, kQuantizeGridCount - 1);
     result.follow = clampedFollow(result.follow, columns);
+    if (result.blend < kClipInherit || result.blend >= BlendModeCount) {
+        result.blend = kClipInherit;
+    }
+    if (result.transition < kClipInherit || result.transition >= TransitionTypeCount) {
+        result.transition = kClipInherit;
+    }
+    if (!std::isfinite(result.transitionSeconds) || result.transitionSeconds < 0.0f) {
+        result.transitionSeconds = kClipSecondsInherit;
+    } else {
+        result.transitionSeconds = std::min(result.transitionSeconds, kMaxLayerTransitionSeconds);
+    }
     return result;
 }
 

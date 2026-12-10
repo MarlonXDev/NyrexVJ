@@ -11,6 +11,7 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <cmath>
 #include <array>
 #include <chrono>
 #include <cstdio>
@@ -201,6 +202,23 @@ bool App::startRecording() {
     return true;
 }
 
+void App::requestRecording() {
+    if (recorder_.active() || recordArmed_) {
+        return;
+    }
+    const double beat = engine_.beat();
+    if (settings_.recordStartAt == 0) {
+        if (startRecording() && settings_.recordLengthKind == 2) {
+            recordStopBeat_ = beat + static_cast<double>(settings_.recordLength);
+        }
+        return;
+    }
+    const double bar = static_cast<double>(std::max(engine_.comp.beatsPerBar, 1));
+    recordArmBeat_ = settings_.recordStartAt == 1 ? std::floor(beat) + 1.0 : (std::floor(beat / bar) + 1.0) * bar;
+    recordArmed_ = true;
+    toast(settings_.recordStartAt == 1 ? tr("The recording starts on the next beat") : tr("The recording starts on the next bar"));
+}
+
 void App::stopRecording() {
     if (!recorder_.recording()) {
         return;
@@ -221,6 +239,24 @@ void App::serviceRecording() {
         recordCaps_ = recordProbe_.get();
         recordCapsKnown_ = true;
     }
+    const double beatNow = engine_.beat();
+    if (recordArmed_ && !recorder_.active() && beatNow >= recordArmBeat_) {
+        recordArmed_ = false;
+        if (startRecording() && settings_.recordLengthKind == 2) {
+            recordStopBeat_ = recordArmBeat_ + static_cast<double>(settings_.recordLength);
+        }
+    }
+    if (recorder_.recording()) {
+        const RecordStatus running = recorder_.status();
+        const bool timeUp = settings_.recordLengthKind == 1 && running.seconds >= static_cast<double>(settings_.recordLength);
+        const bool beatsUp = settings_.recordLengthKind == 2 && recordStopBeat_ >= 0.0 && beatNow >= recordStopBeat_;
+        if (timeUp || beatsUp) {
+            recordStopBeat_ = -1.0;
+            stopRecording();
+        }
+    } else {
+        recordStopBeat_ = recordStopBeat_ >= 0.0 && recorder_.active() ? recordStopBeat_ : -1.0;
+    }
     const RecordEvent event = recorder_.service();
     if (event == RecordEvent::None) {
         return;
@@ -236,6 +272,12 @@ void App::serviceRecording() {
             toast(recordLastNote_);
         } else {
             toast(tr("Recording saved"));
+            if (settings_.recordIntoCell && !status.path.empty()) {
+                snapshotName_ = pathToUtf8(pathFromUtf8(status.path).stem());
+                snapshotLayer_ = std::clamp(selectedLayer_, 0, kLayerCount - 1);
+                placeIsRecording_ = true;
+                queueDroppedFiles({status.path});
+            }
         }
         logLine("Recording finished: " + status.path + " (" + std::to_string(status.frames) + " frames, " + std::to_string(status.dropped()) + " dropped)");
     } else if (event == RecordEvent::Failed) {
@@ -547,10 +589,33 @@ void App::drawRecordingPage() {
 
     const RecordCheck check = checkRecordSettings(recordSettingsFromConfig(), engine_.width(), engine_.height());
     if (ui::section(tr("Recording"))) {
+        ImGui::BeginDisabled(running || recordArmed_);
+        const char* starts[] = {tr("Right away"), tr("On the next beat"), tr("On the next bar")};
+        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.5f);
+        ImGui::Combo(trId("Start", "recStartAt"), &settings_.recordStartAt, starts, 3);
+        const char* lengths[] = {tr("Until you stop it"), tr("Seconds"), tr("Beats")};
+        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.5f);
+        ImGui::Combo(trId("Length", "recLengthKind"), &settings_.recordLengthKind, lengths, 3);
+        if (settings_.recordLengthKind != 0) {
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(ui::px(90.0f));
+            ImGui::DragFloat("##recLength", &settings_.recordLength, settings_.recordLengthKind == 2 ? 0.25f : 0.5f, 0.25f, 36000.0f, settings_.recordLengthKind == 2 ? "%.2f" : "%.1f s");
+        }
+        ImGui::EndDisabled();
+        ImGui::SetItemTooltip("%s", tr("With a length the recording stops by itself. Beats follow the beat clock, so a tempo change makes the file longer or shorter."));
+        ImGui::Checkbox(trId("Put the recording into an empty cell of the selected layer", "recIntoCell"), &settings_.recordIntoCell);
+        ImGui::SetItemTooltip("%s", tr("When the file is saved it is added to the library and put into the first empty cell of the layer that is selected then."));
+        settings_.recordStartAt = std::clamp(settings_.recordStartAt, 0, 2);
+        settings_.recordLengthKind = std::clamp(settings_.recordLengthKind, 0, 2);
+        settings_.recordLength = std::clamp(settings_.recordLength, 0.25f, 36000.0f);
         if (!running) {
             ImGui::BeginDisabled(!check.valid);
-            if (ui::accentButton(trId("Start recording", "recStart"), true)) {
-                startRecording();
+            if (recordArmed_) {
+                if (ImGui::Button(trId("Waiting for the beat, cancel", "recDisarm"))) {
+                    recordArmed_ = false;
+                }
+            } else if (ui::accentButton(trId("Start recording", "recStart"), true)) {
+                requestRecording();
             }
             ImGui::EndDisabled();
             ImGui::SetItemTooltip("Ctrl+Shift+R");

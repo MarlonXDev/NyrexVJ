@@ -627,7 +627,7 @@ void testRealMade() {
     CHECK(parsed["automation"]["envelopes"]["total"] == 0 && parsed["automation"]["envelopes"]["entries"].empty());
     CHECK(parsed["automation"]["generators"]["ffgl"] == 13 && parsed["automation"]["generators"]["entries"].size() == 13);
     CHECK(parsed["automation"]["generators"]["entries"][0]["plugin"] == "KZMK");
-    CHECK(reportText(doc, built.report, ReportContext{}).find("plugin KZMK, 2 parameters: FFGL plugin, not converted (NyrexVJ has no FFGL host)") != std::string::npos);
+    CHECK(reportText(doc, built.report, ReportContext{}).find("plugin KZMK, 2 parameters: FFGL plugin, not converted (NyrexVJ loads only FFGL effects)") != std::string::npos);
 }
 
 void testUnreadPathList() {

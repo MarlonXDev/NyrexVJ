@@ -3059,7 +3059,7 @@ void writeEffectReferenceSheet(Runner& run) {
     };
     std::vector<Tile> tiles;
     tiles.push_back({false, 1.0f, BlendNormal});
-    for (int mode = 0; mode < BlendModeCount; ++mode) {
+    for (int mode = 0; mode < kEffectBlendModeCount; ++mode) {
         tiles.push_back({true, 1.0f, mode});
     }
     for (const float opacity : {0.0f, 0.25f, 0.5f, 0.75f, 1.0f}) {

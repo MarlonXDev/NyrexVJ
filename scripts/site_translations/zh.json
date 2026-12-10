@@ -19,7 +19,6 @@
   "The NyrexVJ main window with the clip grid, the deck buttons, the preview, the master and clip windows and the browser": "NyrexVJ 主窗口，包含剪辑网格、Deck 按钮、预览、主控窗口、剪辑窗口和浏览器",
   "generative clips": "生成式剪辑",
   "effects": "效果",
-  "decks, 15 transitions": "Deck，15 种过渡",
   "nodes for your own effects": "用于自制效果的节点",
   "interface languages": "界面语言",
   "How it works": "工作原理",
@@ -225,7 +224,6 @@
   "Does it work with VRChat?": "能与 VRChat 配合使用吗？",
   "Yes. Send the picture to OBS or record the output window, and use the VRChat parameters and the stage toolkit on the Stage page if you like. Nothing has been tried inside a real VRChat world yet.": "可以。把画面发送到 OBS，或录制输出窗口，也可以按需使用舞台页面上的 VRChat 参数和舞台工具包。目前还没有在真实的 VRChat 世界中试过。",
   "Do I need the internet?": "需要联网吗？",
-  "Only to check for updates and, if you press the button, to download the FFmpeg libraries for video or the small AI model for person detection. Everything else works offline.": "只有检查更新时需要，以及在点击按钮后下载用于视频的 FFmpeg 库或用于人物检测的小型 AI 模型时需要。其他一切都可以离线使用。",
   "Windows shows a SmartScreen warning. Is that normal?": "Windows 弹出 SmartScreen 警告，这正常吗？",
   "Yes, because the program is not code-signed. Choose More info, then Run anyway. Every build has a SHA-256 list, and the program checks it itself when it updates.": "正常，因为程序没有代码签名。选择“更多信息”，再点击“仍要运行”。每个版本都有 SHA-256 清单，程序更新时会自行检查。",
   "Where do I get help?": "在哪里获取帮助？",
@@ -414,5 +412,14 @@
   "Not affiliated": "无关联声明",
   "NyrexVJ is an independent open source project. Resolume, Arena and Avenue are names of their respective owner. NyrexVJ is not affiliated with, endorsed by or sponsored by them.": "NyrexVJ 是独立的开源项目。Resolume、Arena 和 Avenue 是各自所有者的名称。NyrexVJ 与它们没有任何关联，也未获得其认可或赞助。",
   "Open an issue on GitHub. <a href=\"https://github.com/MarlonXDev/NyrexVJ/issues\" target=\"_blank\" rel=\"noopener noreferrer\">Issues on GitHub</a>": "请在 GitHub 上提交 issue。<a href=\"https://github.com/MarlonXDev/NyrexVJ/issues\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub 上的 Issues</a>",
-  "43 generative clips (fractals, raymarched 3D scenes, neon geometry, lasers, spectrum visuals), 9 particle clips and 100 effects, from glitch and glass to feedback trails. Drop in your own shader files, also from Shadertoy, or ISF files.": "43 个生成式剪辑（分形、光线步进 3D 场景、霓虹几何、激光、频谱视觉）、9 个粒子剪辑和 100 个效果，从故障和玻璃到反馈拖尾应有尽有。可以加入自己的着色器文件，包括来自 Shadertoy 的，也可以加入 ISF 文件。"
+  "Official plugins": "官方插件",
+  "Beat Patterns adds modulation that follows the beat, Countdown shows a countdown, a timer or the clock, and VHS is a tape look effect. Install them in Settings, Plugins; every download is checked against its checksum and starts switched off. <a href=\"download.html#plugins\">Official plugins</a>": "Beat Patterns 添加跟随节拍的调制，Countdown 显示倒计时、计时器或时钟，VHS 是一种录像带质感的效果。在“设置”的“插件”中安装；每次下载都会对照校验和进行检查，并默认处于关闭状态。<a href=\"download.html#plugins\">官方插件</a>",
+  "Only to check for updates and, if you press the button, to download the FFmpeg libraries for video, the small AI model for person detection or an official plugin. Everything else works offline.": "仅用于检查更新，以及在你按下按钮时下载用于视频的 FFmpeg 库、用于人物检测的小型 AI 模型或官方插件。其他一切都可以离线使用。",
+  "The NyrexVJ project makes a few plugins of its own. The easiest way to get them is Settings, Plugins, Official plugins in the program, which downloads them for this system and checks them against their checksums. A new plugin starts switched off. They are free to use with NyrexVJ, also at paid shows. <a href=\"manual/plugins.html#official-plugins\">Official plugins in the manual</a>": "NyrexVJ 项目自己制作了几款插件。获取它们最简单的方法是在程序中打开“设置”→“插件”→“官方插件”，它会下载适用于此系统的版本并对照校验和进行检查。新插件默认处于关闭状态。它们可以与 NyrexVJ 一起免费使用，付费演出也可以。<a href=\"manual/plugins.html#official-plugins\">手册中的官方插件</a>",
+  "<strong>Beat Patterns</strong>: five modulation sources that follow the beat, such as a pulse, a gate pattern and a build over several bars.": "<strong>Beat Patterns</strong>：五个跟随节拍的调制源，例如脉冲、门限节奏型以及跨越数个小节的渐强。",
+  "<strong>Countdown</strong>: large glowing digits that count down to a time of day, run as a timer or show the clock.": "<strong>Countdown</strong>：大号发光数字，可倒数到某个时刻、作为计时器运行或显示时钟。",
+  "<strong>VHS</strong>: a video effect with colour bleed, tracking errors and scan lines.": "<strong>VHS</strong>：带有颜色渗色、跟踪错误和扫描线的视频效果。",
+  "To install by hand, unpack a zip for Windows or Linux into the plugins folder. <a href=\"https://github.com/MarlonXDev/NyrexVJ-Plugins/releases/latest\" target=\"_blank\" rel=\"noopener noreferrer\">Latest plugin release</a> &middot; <a href=\"https://github.com/MarlonXDev/NyrexVJ-Plugins\" target=\"_blank\" rel=\"noopener noreferrer\">NyrexVJ-Plugins on GitHub</a>": "如需手动安装，请将适用于 Windows 或 Linux 的 zip 解压到插件文件夹。<a href=\"https://github.com/MarlonXDev/NyrexVJ-Plugins/releases/latest\" target=\"_blank\" rel=\"noopener noreferrer\">最新插件发行版</a> &middot; <a href=\"https://github.com/MarlonXDev/NyrexVJ-Plugins\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub 上的 NyrexVJ-Plugins</a>",
+  "decks, 17 transitions": "Deck，17 种过渡",
+  "43 generative clips (fractals, raymarched 3D scenes, neon geometry, lasers, spectrum visuals), 9 particle clips and 103 effects, from glitch and glass to feedback trails. Drop in your own shader files, also from Shadertoy, or ISF files.": "43 个生成式剪辑（分形、光线步进 3D 场景、霓虹几何、激光、频谱视觉）、9 个粒子剪辑和 103 个效果，从故障和玻璃到反馈拖尾应有尽有。可以加入自己的着色器文件，包括来自 Shadertoy 的，也可以加入 ISF 文件。"
 }

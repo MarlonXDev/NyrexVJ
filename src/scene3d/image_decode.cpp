@@ -1,5 +1,7 @@
 #include "scene3d/image_decode.hpp"
 
+#include "media/tiff_decode.hpp"
+
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
 #define STBI_ONLY_JPEG
@@ -10,6 +12,8 @@
 #define STBI_NO_LINEAR
 #define STBI_NO_HDR
 #include "stb_image.h"
+
+#include <utility>
 
 namespace nvj {
 
@@ -34,6 +38,16 @@ bool decode(const uint8_t* data, size_t size, int maxDimension, size_t maxBytes,
         error = "empty image data";
         return false;
     }
+    if (anyFormat && isTiff(data, size)) {
+        TiffImage tiff;
+        if (!decodeTiff(data, size, maxDimension, maxBytes, tiff, error)) {
+            return false;
+        }
+        out.width = tiff.width;
+        out.height = tiff.height;
+        out.rgba = std::move(tiff.rgba);
+        return true;
+    }
     if (!anyFormat && !isPngOrJpeg(data, size)) {
         error = "unsupported image format (only PNG and JPEG are read)";
         return false;
@@ -42,7 +56,7 @@ bool decode(const uint8_t* data, size_t size, int maxDimension, size_t maxBytes,
     int height = 0;
     int channels = 0;
     if (!stbi_info_from_memory(data, static_cast<int>(size), &width, &height, &channels)) {
-        error = anyFormat ? "unsupported image format (PNG, JPEG, BMP, TGA and GIF are read)" : "unsupported image format (only PNG and JPEG are read)";
+        error = anyFormat ? "unsupported image format (PNG, JPEG, BMP, TGA, GIF and TIFF are read)" : "unsupported image format (only PNG and JPEG are read)";
         return false;
     }
     if (width <= 0 || height <= 0 || width > maxDimension || height > maxDimension) {

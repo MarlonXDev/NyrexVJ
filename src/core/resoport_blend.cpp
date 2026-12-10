@@ -13,6 +13,10 @@ constexpr const char* kNameOnly =
     "the name is the one NyrexVJ uses for this blend mode, but no real Resolume file holds a blend mixer of this name, so neither the spelling Resolume writes nor the look was seen; "
     "it is taken over by its name as it always was and the dialog and the report list it as approximate";
 
+constexpr const char* kManualName =
+    "the name is the one the Resolume manual gives for this blend mode, but no real Resolume file holds a blend mixer of this name, so neither the spelling Resolume writes nor the look was seen; "
+    "NyrexVJ has its own version of the mode since 0.125.0, and the dialog and the report list it as approximate";
+
 const std::vector<BlendRow>& table() {
     static const std::vector<BlendRow> rows = {
         {"blend.alpha", "Alpha", "A006", BlendNormal, "Normal", MapAccuracy::Exact, "7.22.4:194",
@@ -33,6 +37,15 @@ const std::vector<BlendRow>& table() {
         {"blend.darken", "Darken", "", BlendDarken, "Darken", MapAccuracy::Approximate, "none", kNameOnly},
         {"blend.color_dodge", "Color Dodge", "", BlendColorDodge, "Color Dodge", MapAccuracy::Approximate, "none", kNameOnly},
         {"blend.linear_burn", "Linear Burn", "", BlendLinearBurn, "Linear Burn", MapAccuracy::Approximate, "none", kNameOnly},
+        {"blend.burn", "Burn", "", BlendColorBurn, "Color Burn", MapAccuracy::Approximate, "none", kManualName},
+        {"blend.difference_i", "Difference I", "", BlendDifferenceI, "Difference I", MapAccuracy::Approximate, "none", kManualName},
+        {"blend.cut", "Cut", "", BlendCut, "Cut", MapAccuracy::Approximate, "none", kManualName},
+        {"blend.luma_key", "Luma Key", "", BlendLumaKey, "Luma Key", MapAccuracy::Approximate, "none", kManualName},
+        {"blend.luma_key_i", "Luma Key I", "", BlendLumaKeyI, "Luma Key I", MapAccuracy::Approximate, "none", kManualName},
+        {"blend.luma_is_alpha", "Luma is Alpha", "", BlendLumaIsAlpha, "Luma is Alpha", MapAccuracy::Approximate, "none", kManualName},
+        {"blend.displace", "Displace", "", BlendDisplace, "Displace", MapAccuracy::Approximate, "none", kManualName},
+        {"blend.50mask", "50Mask", "", BlendMask50, "50 Mask", MapAccuracy::Approximate, "none", kManualName},
+        {"blend.rgb", "RGB", "", BlendRgb, "RGB", MapAccuracy::Approximate, "none", kManualName},
     };
     return rows;
 }

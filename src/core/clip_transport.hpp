@@ -8,12 +8,14 @@
 namespace nvj {
 
 enum class TriggerMode { Normal = 0, Toggle, Piano };
-enum class StartMode { Restart = 0, Continue };
+enum class StartMode { Restart = 0, Continue, PickUp, Relative };
 enum class FollowKind { Inherit = 0, Hold, Next, Previous, Random, First, Last, Target, Bag };
 enum class FollowTime { End = 0, Beats, Frames };
 
 constexpr int kTriggerModeCount = 3;
-constexpr int kStartModeCount = 2;
+constexpr int kStartModeCount = 4;
+constexpr int kClipInherit = -1;
+constexpr float kClipSecondsInherit = -1.0f;
 constexpr int kFollowKindCount = 9;
 constexpr int kFollowTimeCount = 3;
 constexpr int kTransportGridInherit = -1;
@@ -38,6 +40,11 @@ struct ClipTransport {
     int quantize = kTransportGridInherit;
     bool ignoreColumn = false;
     FollowAction follow;
+    int blend = kClipInherit;
+    int transition = kClipInherit;
+    float transitionSeconds = kClipSecondsInherit;
+    bool muteAudio = false;
+    bool hideVideo = false;
 
     bool operator==(const ClipTransport&) const = default;
     bool isDefault() const { return *this == ClipTransport{}; }
@@ -47,6 +54,7 @@ const char* triggerModeName(TriggerMode mode);
 TriggerMode triggerModeFromName(const std::string& name);
 const char* startModeName(StartMode mode);
 StartMode startModeFromName(const std::string& name);
+
 const char* followKindName(FollowKind kind);
 FollowKind followKindFromName(const std::string& name);
 const char* followTimeName(FollowTime time);

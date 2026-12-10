@@ -16,7 +16,7 @@ It belongs to [ADR 0109](adr/0109-resoport-effect-lists-are-read-and-reported-an
 ## How to read the tables
 - **Evidence.** `7.22.4:82` is line 82 of `arena-7.22.4-groups-transform-text.avc`, where the element stands. The test opens the file, takes that line and checks that it holds the type, the unique type id or the XML name of the row. `none` means that neither real file has anything for it, and such a row can only say "not supported".
 - **Accuracy.** `exact`: the value means the same in NyrexVJ and that was verified. `approximate`: the meaning is known but not verified against a picture, so it is only taken over when you ask for it (below). `not supported`: nothing is taken over, and the effect and its values are listed in the report.
-- **Plugin.** `yes` for an effect that comes from another program through the FFGL interface. NyrexVJ has no FFGL host, so such an effect is named and nothing runs in its place.
+- **Plugin.** `yes` for an effect that comes from another program through the FFGL interface. The import does not connect such an effect to the FFGL plugins of NyrexVJ (since 0.123.0), so it is named and nothing runs in its place.
 
 ## Effect types
 <!-- effects:begin -->
@@ -25,7 +25,7 @@ It belongs to [ADR 0109](adr/0109-resoport-effect-lists-are-read-and-reported-an
 | `effect.transform_inserted` | `TransformEffect` | `17122039101699797593` | - | not supported | no | 7.22.4:59 | a transform that was inserted into the effect list; its position, scale, rotation and anchor are the values of the transform mapping (RESOPORT_MAPPING.md, row transform.inserted), none of which is exact, so no effect slot of type Transform is made from it; it is listed with its place in the chain |
 | `effect.text` | `TextEffect` | `742517306102898930` | - | not supported | no | 7.22.4:82 | NyrexVJ has text as a clip source and has no text effect, and the units of the size and the position of Resolume text are not verified |
 | `effect.text_block` | `TextBlock` | `920556808353999712` | - | not supported | no | 7.22.4:166 | NyrexVJ has text as a clip source and has no text block effect, and the units of the size and the position of Resolume text are not verified |
-| `effect.ffgl` | `FFGLEffect` | (any) | - | not supported | yes | 7.29.0:40 | an FFGL plugin that comes from another program; NyrexVJ has no FFGL host (its own plugins and its ISF shaders are other formats), so the plugin is named in the report and nothing runs in its place |
+| `effect.ffgl` | `FFGLEffect` | (any) | - | not supported | yes | 7.29.0:40 | an FFGL plugin that comes from another program; the import does not connect it to the FFGL plugins of NyrexVJ, so the plugin is named in the report and nothing runs in its place; add it again by hand |
 | `effect.builtin_other` | (any other type) | (any) | - | not supported | no | none | no real file holds a built-in Resolume effect such as Blur, Vignette or Hue Rotate, so the type strings, the parameter names, the value ranges and the defaults are not known; no effect is matched by its name |
 <!-- effects:end -->
 

@@ -1036,7 +1036,10 @@ void testEffectOpacityBlend() {
 }
 
 void testBlendModes() {
-    CHECK(nvj::BlendModeCount == 14);
+    CHECK(nvj::BlendModeCount == 23);
+    CHECK(nvj::kEffectBlendModeCount == 16);
+    CHECK(std::string(nvj::blendName(nvj::BlendLumaIsAlpha)) == "Luma is Alpha");
+    CHECK(nvj::blendFromName("50 mask") == nvj::BlendMask50);
     std::vector<std::string> names;
     for (int i = 0; i < nvj::BlendModeCount; ++i) {
         const std::string name = nvj::blendName(i);

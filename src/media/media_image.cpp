@@ -24,7 +24,7 @@ std::string extensionOf(const std::string& name) {
 
 bool isImageFileName(const std::string& name) {
     const std::string extension = extensionOf(name);
-    return extension == ".png" || extension == ".jpg" || extension == ".jpeg" || extension == ".bmp" || extension == ".tga" || extension == ".gif";
+    return extension == ".png" || extension == ".jpg" || extension == ".jpeg" || extension == ".bmp" || extension == ".tga" || extension == ".gif" || extension == ".tif" || extension == ".tiff";
 }
 
 bool isVideoFileName(const std::string& name) {

@@ -260,7 +260,7 @@ void App::drawLayerStrip(int row, float height) {
         if (layer.transitionSeconds > 0.0f) {
             char seconds[24];
             std::snprintf(seconds, sizeof(seconds), " %.1f s", static_cast<double>(layer.transitionSeconds));
-            status += std::string("\n") + tr("Transition") + ": " + tr(transitionName(layer.transitionType)) + seconds;
+            status += std::string("\n") + tr("Transition") + ": " + (layer.transitionRandom ? tr("Random transition") : tr(transitionName(layer.transitionType))) + seconds;
         }
         status += std::string("\n") + tr("Right click for more");
         ImGui::SetTooltip("%s", status.c_str());
@@ -445,9 +445,17 @@ void App::drawLayerStripMenu(int row) {
             layer.transitionSeconds = 0.0f;
         }
         ImGui::Separator();
+        if (ImGui::MenuItem(tr("Random transition"), nullptr, !off && layer.transitionRandom)) {
+            layer.transitionRandom = true;
+            if (layer.transitionSeconds <= 0.0f) {
+                layer.transitionSeconds = 1.0f;
+            }
+        }
+        ImGui::SetItemTooltip("%s", tr("Each clip change picks one of the transitions by chance."));
         for (int t = 0; t < TransitionTypeCount; ++t) {
-            if (ImGui::MenuItem(tr(transitionName(t)), nullptr, !off && layer.transitionType == t)) {
+            if (ImGui::MenuItem(tr(transitionName(t)), nullptr, !off && !layer.transitionRandom && layer.transitionType == t)) {
                 layer.transitionType = t;
+                layer.transitionRandom = false;
                 if (layer.transitionSeconds <= 0.0f) {
                     layer.transitionSeconds = 1.0f;
                 }

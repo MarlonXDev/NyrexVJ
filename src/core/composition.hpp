@@ -50,8 +50,19 @@ enum BlendMode {
     BlendDarken,
     BlendColorDodge,
     BlendLinearBurn,
+    BlendColorBurn,
+    BlendDifferenceI,
+    BlendCut,
+    BlendLumaKey,
+    BlendLumaKeyI,
+    BlendLumaIsAlpha,
+    BlendDisplace,
+    BlendMask50,
+    BlendRgb,
     BlendModeCount
 };
+
+constexpr int kEffectBlendModeCount = BlendDifferenceI + 1;
 
 enum AudioBand {
     BandOff = 0,
@@ -153,6 +164,8 @@ enum TransitionType {
     TransitionBlur,
     TransitionChecker,
     TransitionFrost,
+    TransitionShiftRgb,
+    TransitionToWhite,
     TransitionTypeCount
 };
 
@@ -325,6 +338,7 @@ struct Layer {
     float mix = 1.0f;
     int transitionType = TransitionFade;
     float transitionSeconds = 0.0f;
+    bool transitionRandom = false;
     MixBus bus = MixBus::Neutral;
     int group = 0;
     std::array<float, 3> colorA{1.0f, 0.45f, 0.0f};

@@ -213,6 +213,11 @@ public:
     int transitionTarget() const { return transition_.target; }
     int transitionSource() const { return transition_.from; }
     void trigger(int layer, int column);
+    void startBeatLoop(int layer, float beats, bool catchUp);
+    void stopBeatLoop(int layer);
+    float beatLoopBeats(int layer) const;
+    bool beatLoopCatchUp(int layer) const;
+    double shownLayerClock(int layer) const;
     std::uint32_t triggerCount(int layer) const { return layer >= 0 && layer < kLayerCount ? triggerCounts_[static_cast<size_t>(layer)] : 0; }
     void triggerColumn(int column);
     void clearLayer(int layer);
@@ -461,7 +466,7 @@ public:
     void settleOffline(int frames);
     void endOffline();
     bool offline() const { return offline_; }
-    double layerClock(int layer) const { return layer >= 0 && layer < kLayerCount ? layerClock_[static_cast<size_t>(layer)] : 0.0; }
+    double layerClock(int layer) const { return shownLayerClock(layer); }
     bool offlineAlpha() const { return offlineAlpha_; }
     unsigned long long offlineWaits() const { return offlineWaits_; }
     unsigned long long offlineTimeouts() const { return offlineTimeouts_; }
@@ -913,6 +918,10 @@ private:
     GLint unpremultiplyTex_ = -1;
     bool chainAlphaAware_ = false;
     double chainSeconds_ = -1.0;
+    double chainStartBeat_ = -1.0;
+    std::array<double, kLayerCount> layerStartBeat_{};
+    double loadTime_ = 0.0;
+    double loadBeat_ = 0.0;
     float chainClipPosition_ = -1.0f;
     RenderTarget chainPreviewB_;
     std::array<FeedbackTarget, kEffectSlots> chainPreviewFeedback_;
@@ -1077,6 +1086,19 @@ private:
     bool feedbackDenyLogged_ = false;
     std::array<bool, kFeedbackSets * kChainsPerSet * kEffectSlots> feedbackUsed_{};
     std::array<double, kLayerCount> layerClock_{};
+    struct BeatLoop {
+        bool active = false;
+        float beats = 1.0f;
+        bool catchUp = true;
+        double start = 0.0;
+        double length = 0.0;
+    };
+    std::array<BeatLoop, kLayerCount> beatLoop_{};
+    std::array<std::array<double, kColumnCount>, kLayerCount> awayClock_{};
+    std::array<std::array<double, kColumnCount>, kLayerCount> awayAt_{};
+    std::array<std::array<bool, kColumnCount>, kLayerCount> awayKnown_{};
+    void rememberAway(int layer);
+    std::array<double, kLayerCount> shownClocks() const;
     bool crossfadeActive_ = false;
     float crossfadeTarget_ = 0.5f;
     std::array<float, kLayerCount> faderOpacity_ = [] { std::array<float, kLayerCount> values{}; values.fill(-1.0f); return values; }();

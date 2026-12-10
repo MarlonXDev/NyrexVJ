@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.124.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.125.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -239,6 +239,10 @@ set(NYREXVJ_CORE_SOURCES
     src/audio/clip_audio_voice.cpp
     src/audio/clip_audio_mixer.cpp
     src/audio/audio_plugin_host.cpp
+    src/audio/vst3_host.cpp
+    src/audio/vst3_iids.cpp
+    third_party/vst3/pluginterfaces/base/funknown.cpp
+    third_party/vst3/pluginterfaces/base/coreiids.cpp
     src/audio/clip_audio_source.cpp
     src/audio/clip_audio_follow.cpp
     src/audio/clip_audio_feeder.cpp
@@ -286,6 +290,7 @@ set(NYREXVJ_CORE_SOURCES
     src/scene3d/gltf.cpp
     src/scene3d/gltf_compression.cpp
     src/scene3d/image_decode.cpp
+    src/media/tiff_decode.cpp
     src/scene3d/primitives.cpp
     src/scene3d/procedural.cpp
     src/scene3d/scene_doc.cpp
@@ -329,6 +334,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/dynlib.cpp
     src/core/plugin_host.cpp
     src/core/plugin_table.cpp
+    src/core/official_plugins.cpp
     src/core/plugin_worker_protocol.cpp
     src/core/plugin_worker_process.cpp
     src/core/plugin_worker.cpp
@@ -552,7 +558,7 @@ if(NYREXVJ_VIDEO)
     endif()
 endif()
 target_include_directories(nvj_core PUBLIC src plugins/include)
-target_include_directories(nvj_core SYSTEM PUBLIC third_party/json third_party/clap)
+target_include_directories(nvj_core SYSTEM PUBLIC third_party/json third_party/clap third_party/vst3)
 target_include_directories(nvj_core SYSTEM PRIVATE third_party/stb ${imgui_SOURCE_DIR})
 target_include_directories(nvj_core PUBLIC ${CMAKE_BINARY_DIR}/generated)
 
@@ -608,6 +614,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_layer_strip.cpp
     src/app/ui_control.cpp
     src/app/ui_creator.cpp
+    src/app/color_tools.cpp
     src/app/ui_nodes.cpp
     src/app/graph_canvas.cpp
     src/app/ui_settings.cpp
@@ -1052,6 +1059,19 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_ffgl_tests PRIVATE nvj_core)
     target_include_directories(nvj_ffgl_tests PRIVATE tests)
     add_test(NAME nvj_ffgl_tests COMMAND nvj_ffgl_tests)
+    add_executable(nvj_official_plugins_tests tests/test_official_plugins.cpp)
+    target_link_libraries(nvj_official_plugins_tests PRIVATE nvj_core)
+    target_include_directories(nvj_official_plugins_tests PRIVATE tests)
+    add_test(NAME nvj_official_plugins_tests COMMAND nvj_official_plugins_tests)
+    add_executable(nvj_tiff_tests tests/test_tiff.cpp)
+    target_link_libraries(nvj_tiff_tests PRIVATE nvj_core)
+    target_include_directories(nvj_tiff_tests PRIVATE tests)
+    target_compile_definitions(nvj_tiff_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
+    add_test(NAME nvj_tiff_tests COMMAND nvj_tiff_tests)
+    add_executable(nvj_vst3_tests tests/test_vst3.cpp)
+    target_link_libraries(nvj_vst3_tests PRIVATE nvj_core)
+    target_include_directories(nvj_vst3_tests PRIVATE tests)
+    add_test(NAME nvj_vst3_tests COMMAND nvj_vst3_tests)
 
     add_executable(nvj_param_animation_tests tests/test_param_animation.cpp)
     target_link_libraries(nvj_param_animation_tests PRIVATE nvj_core)

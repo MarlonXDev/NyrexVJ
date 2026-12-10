@@ -312,6 +312,18 @@ void App::drawTrigger() {
             engine_.shiftBeat(0.0625);
         }
         ImGui::SetItemTooltip("%s", tr("Move the beat grid later by a sixteenth of a beat"));
+        ImGui::SameLine();
+        ImGui::Button("-##tempoNudgeDown");
+        if (ImGui::IsItemActive()) {
+            engine_.shiftBeat(-0.08 * static_cast<double>(ImGui::GetIO().DeltaTime) * static_cast<double>(comp.bpm) / 60.0);
+        }
+        ImGui::SetItemTooltip("%s", tr("While you hold it, the beat clock runs 8 percent slower, like pushing a record back"));
+        ImGui::SameLine();
+        ImGui::Button("+##tempoNudgeUp");
+        if (ImGui::IsItemActive()) {
+            engine_.shiftBeat(0.08 * static_cast<double>(ImGui::GetIO().DeltaTime) * static_cast<double>(comp.bpm) / 60.0);
+        }
+        ImGui::SetItemTooltip("%s", tr("While you hold it, the beat clock runs 8 percent faster, like pushing a record forward"));
         if (ImGui::Button(trId("Snap to beat", "snapBeat"))) {
             engine_.nudgeBeat(1.0f);
         }

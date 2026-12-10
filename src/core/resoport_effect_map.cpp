@@ -17,7 +17,7 @@ const std::vector<EffectRow>& table() {
         {"effect.text_block", "TextBlock", "920556808353999712", "-", MapAccuracy::NotSupported, false, "7.22.4:166",
          "NyrexVJ has text as a clip source and has no text block effect, and the units of the size and the position of Resolume text are not verified", {}},
         {"effect.ffgl", "FFGLEffect", "", "-", MapAccuracy::NotSupported, true, "7.29.0:40",
-         "an FFGL plugin that comes from another program; NyrexVJ has no FFGL host (its own plugins and its ISF shaders are other formats), so the plugin is named in the report and nothing runs in its place", {}},
+         "an FFGL plugin that comes from another program; the import does not connect it to the FFGL plugins of NyrexVJ, so the plugin is named in the report and nothing runs in its place; add it again by hand", {}},
         {"effect.builtin_other", "", "", "-", MapAccuracy::NotSupported, false, "none",
          "no real file holds a built-in Resolume effect such as Blur, Vignette or Hue Rotate, so the type strings, the parameter names, the value ranges and the defaults are not known; no effect is matched by its name", {}},
     };

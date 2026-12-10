@@ -86,10 +86,10 @@
 <div class="wrap">
 <ul class="stats">
 <li><b>43</b><span>generatyviniai klipai</span></li>
-<li><b>92</b><span>efektai</span></li>
-<li><b>16</b><span>dekai, 15 perėjimų</span></li>
+<li><b>103</b><span>efektai</span></li>
+<li><b>16</b><span>dekai, 17 perėjimų</span></li>
 <li><b>68</b><span>mazgai tavo efektams</span></li>
-<li><b>16</b><span>sąsajos kalbos</span></li>
+<li><b>39</b><span>sąsajos kalbos</span></li>
 </ul>
 </div>
 </section>
@@ -110,7 +110,7 @@
 <h2>Ką ji daro</h2>
 <p class="lead">Trumpa apžvalga. Kiekviena kortelė veda į vadovo skyrių, kuriame tai paaiškinta.</p>
 <div class="cards">
-<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Klipų tinklelis su generatyviniais klipais"><div class="body"><h3>Klipai ir efektai</h3><p>43 generatyviniai klipai (fraktalai, raymarching 3D scenos, neoninė geometrija, lazeriai, spektro vizualai), 9 dalelių klipai ir 100 efektų, nuo glitch ir stiklo iki grįžtamojo ryšio pėdsakų. Įmesk savo šešėliuoklių failus, taip pat iš Shadertoy, ar ISF failus.</p><a class="more" href="../manual/shaders.html">Tavo šešėliuokliai &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-clips.webp" width="640" height="360" loading="lazy" alt="Klipų tinklelis su generatyviniais klipais"><div class="body"><h3>Klipai ir efektai</h3><p>43 generatyviniai klipai (fraktalai, raymarching 3D scenos, neoninė geometrija, lazeriai, spektro vizualai), 9 dalelių klipai ir 103 efektų, nuo glitch ir stiklo iki grįžtamojo ryšio pėdsakų. Įmesk savo šešėliuoklių failus, taip pat iš Shadertoy, ar ISF failus.</p><a class="more" href="../manual/shaders.html">Tavo šešėliuokliai &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator su švytinčia sfera"><div class="body"><h3>3D modeliai ir scenos</h3><p>Grok .glb ir .gltf modelius kaip bet kurį klipą arba kurk scenas iš formų, modelių, šviesų ir kamerų Clip Creator ir įrašyk jas kaip perkeliamus .nyxclip failus. Scena gali turėti skaidrų foną, o sluoksniai gali dalytis vienu 3D pasauliu.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Mazginių efektų redaktorius su sujungtų mazgų grafu"><div class="body"><h3>Efektai iš mazgų</h3><p>Kurk savo efektus mazgų redaktoriuje. 68 mazgų grafas (vaizdas, garsas, ritmas, matematika, spalva, iškraipymas, triukšmas, formos) tampa vienu šešėliuokliu, o efektai yra maži failai, kuriais gali dalytis. Iš mazgų galima kurti ir savo dekų perėjimus.</p><a class="more" href="../manual/nodes.html">Mazginių efektų redaktorius &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Garso langas su spektru ir lygio matuokliais"><div class="body"><h3>Muzika ir gyvas valdymas</h3><p>Sluoksniai ir efektai seka sistemos garsą, mikrofoną ar linijinę įvestį, o vienu metu gali veikti iki keturių įvesčių. Valdyk šou MIDI valdikliu, per OSC, iš tinklalapio telefone arba iš savo programos per REST API ir WebSocket srautą.</p><a class="more" href="../manual/audio.html">Garsas ir muzika &rarr;</a></div></article>
@@ -209,6 +209,7 @@
 <div><h3>Bendruomenės paketai</h3><p>.nyxpack failas atneša išankstinius nustatymus, šešėliuoklius, mazginius efektus, kaukes ir vietų sąrankas. Pirmiausia išvardijami konfliktai, o papildinys nukopijuojamas, išjungtas, tik pažymėjus, kad pasitiki autoriumi. <a href="../manual/presets.html#community-packages">Bendruomenės paketai</a></p></div>
 <div><h3>Importas iš Resolume</h3><p>ResoPort nuskaito Resolume kompoziciją (.avc) ir perima medijos klipus jų sluoksnyje ir stulpelyje, sluoksnių neskaidrumą ir maišymo režimą bei dekų pavadinimus. Ataskaita prieš bet kokį pakeitimą nurodo, kas buvo perimta ir kas ne, o vienas anuliavimas grąžina seną kompoziciją. Efektai, generatoriai ir automatizavimas išvardijami, bet neimportuojami. Tai parašyta pagal du tikrus Resolume failus ir niekada nevykdyta su tikru šou. <a href="../manual/presets.html#resoport">ResoPort</a></p></div>
 <div><h3>Papildiniai</h3><p>Papildinys prideda moduliacijos šaltinius, vaizdo šaltinius, sinchronizavimo šaltinius ir vaizdo efektus per mažą C sąsają, stabilią visoms 1.x versijoms. Papildinys gali veikti atskirame procese, todėl strigtis nenutraukia šou. Tai vietinis kodas, ne smėlio dėžė, ir jis išjungtas, kol jo neįjungsi. <a href="../manual/plugins.html">Papildiniai</a></p></div>
+<div><h3>Oficialūs papildiniai</h3><p>Beat Patterns prideda ritmą sekančią moduliaciją, Countdown rodo atgalinį skaičiavimą, laikmatį arba laikrodį, o VHS yra kasetės išvaizdos efektas. Įdiek juos per Nustatymai, Papildiniai; kiekvienas atsisiuntimas patikrinamas pagal kontrolinę sumą ir pradžioje būna išjungtas. <a href="download.html#plugins">Oficialūs papildiniai</a></p></div>
 <div><h3>Tinklalapis, WebSocket ir prieiga tinkle</h3><p>Tinklalapis, REST API ir WebSocket srautas tavo programoms pagal numatytąjį nustatymą išjungti. Skiltis Nustatymai, Valdymas išvardija kiekvieną dalį, kuri šiuo metu priima ryšius iš kitų kompiuterių, su jos prievadu ir tuo, kas ją saugo. Niekas iš to nešifruojama. <a href="../manual/control.html#web">Žiniatinklio sąsaja</a></p></div>
 <div><h3>Darbo sritys ir prieinamumas</h3><p>Įrašyk langų išdėstymus ir perduok juos draugui, keisk sparčiuosius klavišus, keisk sąsajos mastelį nuo 0,7 iki 2,5 ir įjunk didelį kontrastą bei naršymą klaviatūra. Ekrano skaitytuvai kol kas neveikia. <a href="../manual/interface.html">Sąsaja ir prieinamumas</a></p></div>
 </div>
@@ -271,7 +272,7 @@
 <details><summary>Ar NyrexVJ tikrai nemokama?</summary><p>Taip. Tai atvirasis kodas pagal MIT licenciją, be paskyros, be reklamų ir be sekimo.</p></details>
 <details><summary>Kokiose sistemose ji veikia?</summary><p>Windows sistemoje kaip vienas .exe failas, o Linux (x64) kaip vienas failas ar archyvas. Linux reikia glibc 2.35 ar naujesnės, X11 ar XWayland seanso ir vaizdo tvarkyklės su OpenGL 3.3. macOS leidinių nėra. Abu leidiniai sukuriami nuolatinio kūrimo sistemos kiekvienam pakeitimui, bet joks bandymas Windows sistemoje ar tikroje vaizdo plokštėje dar neužregistruotas, žr. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">suderinamumo puslapį</a>.</p></details>
 <details><summary>Ar ji veikia su VRChat?</summary><p>Taip. Siųsk vaizdą į OBS arba įrašyk išvesties langą, o jei nori, naudok VRChat parametrus ir scenos įrankius puslapyje Scena. Tikrame VRChat pasaulyje dar niekas neišbandyta.</p></details>
-<details><summary>Ar man reikia interneto?</summary><p>Tik naujinimams tikrinti ir, jei paspausi mygtuką, FFmpeg bibliotekoms vaizdui ar mažam DI modeliui žmonių aptikimui atsisiųsti. Visa kita veikia neprisijungus.</p></details>
+<details><summary>Ar man reikia interneto?</summary><p>Tik atnaujinimams patikrinti ir, jei paspausi mygtuką, atsisiųsti FFmpeg bibliotekas vaizdo įrašams, mažą AI modelį žmonėms aptikti arba oficialų papildinį. Visa kita veikia be interneto.</p></details>
 <details><summary>Windows rodo SmartScreen įspėjimą. Ar tai normalu?</summary><p>Taip, nes programa nepasirašyta kodo parašu. Pasirink More info, tada Run anyway. Kiekvienas leidinys turi SHA-256 sąrašą, o programa pati jį tikrina atnaujindama.</p></details>
 <details><summary>Kur gauti pagalbos?</summary><p>Pradėk nuo vadovo <a href="../manual/troubleshooting.html">problemų sprendimo skyriaus</a>. Dėl klaidų ir idėjų sukurk pranešimą <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub'e</a>.</p></details>
 </div>

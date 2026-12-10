@@ -19,7 +19,6 @@
   "The NyrexVJ main window with the clip grid, the deck buttons, the preview, the master and clip windows and the browser": "클립 그리드, 덱 버튼, 미리보기, 마스터 창과 클립 창, 브라우저가 보이는 NyrexVJ 메인 창",
   "generative clips": "제너레이티브 클립",
   "effects": "이펙트",
-  "decks, 15 transitions": "덱, 전환 15종",
   "nodes for your own effects": "나만의 이펙트를 위한 노드",
   "interface languages": "인터페이스 언어",
   "How it works": "사용 방법",
@@ -225,7 +224,6 @@
   "Does it work with VRChat?": "VRChat에서 사용할 수 있나요?",
   "Yes. Send the picture to OBS or record the output window, and use the VRChat parameters and the stage toolkit on the Stage page if you like. Nothing has been tried inside a real VRChat world yet.": "네. 화면을 OBS로 보내거나 출력 창을 녹화하고, 원하면 무대 페이지의 VRChat 파라미터와 무대 툴킷을 사용하세요. 실제 VRChat 월드 안에서는 아직 아무것도 시험해 보지 않았습니다.",
   "Do I need the internet?": "인터넷이 필요한가요?",
-  "Only to check for updates and, if you press the button, to download the FFmpeg libraries for video or the small AI model for person detection. Everything else works offline.": "업데이트를 확인할 때와, 버튼을 눌렀을 때 비디오용 FFmpeg 라이브러리나 사람 감지용 작은 AI 모델을 내려받을 때만 필요합니다. 그 밖의 모든 기능은 오프라인에서 동작합니다.",
   "Windows shows a SmartScreen warning. Is that normal?": "Windows에 SmartScreen 경고가 뜹니다. 정상인가요?",
   "Yes, because the program is not code-signed. Choose More info, then Run anyway. Every build has a SHA-256 list, and the program checks it itself when it updates.": "네, 프로그램에 코드 서명이 없기 때문입니다. 추가 정보를 누른 다음 실행을 선택하세요. 모든 빌드에는 SHA-256 목록이 있으며, 프로그램은 업데이트할 때 이를 스스로 확인합니다.",
   "Where do I get help?": "도움은 어디서 받나요?",
@@ -414,5 +412,14 @@
   "Not affiliated": "제휴 관계 없음",
   "NyrexVJ is an independent open source project. Resolume, Arena and Avenue are names of their respective owner. NyrexVJ is not affiliated with, endorsed by or sponsored by them.": "NyrexVJ는 독립적인 오픈 소스 프로젝트입니다. Resolume, Arena, Avenue는 각 소유자의 이름입니다. NyrexVJ는 이들과 제휴 관계가 아니며, 이들의 보증이나 후원을 받지 않았습니다.",
   "Open an issue on GitHub. <a href=\"https://github.com/MarlonXDev/NyrexVJ/issues\" target=\"_blank\" rel=\"noopener noreferrer\">Issues on GitHub</a>": "GitHub에서 이슈를 열어 주세요. <a href=\"https://github.com/MarlonXDev/NyrexVJ/issues\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub의 이슈</a>",
-  "43 generative clips (fractals, raymarched 3D scenes, neon geometry, lasers, spectrum visuals), 9 particle clips and 100 effects, from glitch and glass to feedback trails. Drop in your own shader files, also from Shadertoy, or ISF files.": "제너레이티브 클립 43개(프랙탈, 레이마칭 3D 장면, 네온 지오메트리, 레이저, 스펙트럼 비주얼), 파티클 클립 9개, 글리치와 글래스부터 피드백 트레일까지 이펙트 100개를 제공합니다. Shadertoy의 셰이더를 포함해 나만의 셰이더 파일이나 ISF 파일도 넣을 수 있습니다."
+  "Official plugins": "공식 플러그인",
+  "Beat Patterns adds modulation that follows the beat, Countdown shows a countdown, a timer or the clock, and VHS is a tape look effect. Install them in Settings, Plugins; every download is checked against its checksum and starts switched off. <a href=\"download.html#plugins\">Official plugins</a>": "Beat Patterns는 비트를 따라가는 모듈레이션을 추가하고, Countdown은 카운트다운, 타이머 또는 시계를 보여 주며, VHS는 테이프 느낌의 이펙트입니다. 설정의 플러그인에서 설치하세요. 모든 다운로드는 체크섬으로 확인되며 꺼진 상태로 시작합니다. <a href=\"download.html#plugins\">공식 플러그인</a>",
+  "Only to check for updates and, if you press the button, to download the FFmpeg libraries for video, the small AI model for person detection or an official plugin. Everything else works offline.": "업데이트를 확인할 때, 그리고 버튼을 누르면 비디오용 FFmpeg 라이브러리, 사람 감지용 작은 AI 모델 또는 공식 플러그인을 다운로드할 때만 사용합니다. 그 밖의 모든 기능은 오프라인으로 작동합니다.",
+  "The NyrexVJ project makes a few plugins of its own. The easiest way to get them is Settings, Plugins, Official plugins in the program, which downloads them for this system and checks them against their checksums. A new plugin starts switched off. They are free to use with NyrexVJ, also at paid shows. <a href=\"manual/plugins.html#official-plugins\">Official plugins in the manual</a>": "NyrexVJ 프로젝트는 자체 플러그인도 몇 가지 만듭니다. 가장 쉽게 받는 방법은 프로그램의 설정, 플러그인, 공식 플러그인으로, 이 시스템에 맞는 파일을 다운로드하고 체크섬으로 확인합니다. 새 플러그인은 꺼진 상태로 시작합니다. NyrexVJ와 함께 무료로 쓸 수 있으며, 유료 공연에서도 마찬가지입니다. <a href=\"manual/plugins.html#official-plugins\">매뉴얼의 공식 플러그인</a>",
+  "<strong>Beat Patterns</strong>: five modulation sources that follow the beat, such as a pulse, a gate pattern and a build over several bars.": "<strong>Beat Patterns</strong>: 펄스, 게이트 패턴, 여러 마디에 걸친 빌드업처럼 비트를 따라가는 모듈레이션 소스 5개.",
+  "<strong>Countdown</strong>: large glowing digits that count down to a time of day, run as a timer or show the clock.": "<strong>Countdown</strong>: 정한 시각까지 카운트다운하거나, 타이머로 작동하거나, 시계를 보여 주는 크고 빛나는 숫자.",
+  "<strong>VHS</strong>: a video effect with colour bleed, tracking errors and scan lines.": "<strong>VHS</strong>: 색 번짐, 트래킹 오류, 주사선이 있는 비디오 이펙트.",
+  "To install by hand, unpack a zip for Windows or Linux into the plugins folder. <a href=\"https://github.com/MarlonXDev/NyrexVJ-Plugins/releases/latest\" target=\"_blank\" rel=\"noopener noreferrer\">Latest plugin release</a> &middot; <a href=\"https://github.com/MarlonXDev/NyrexVJ-Plugins\" target=\"_blank\" rel=\"noopener noreferrer\">NyrexVJ-Plugins on GitHub</a>": "직접 설치하려면 Windows용 또는 Linux용 zip을 플러그인 폴더에 압축 해제하세요. <a href=\"https://github.com/MarlonXDev/NyrexVJ-Plugins/releases/latest\" target=\"_blank\" rel=\"noopener noreferrer\">최신 플러그인 릴리스</a> &middot; <a href=\"https://github.com/MarlonXDev/NyrexVJ-Plugins\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub의 NyrexVJ-Plugins</a>",
+  "decks, 17 transitions": "덱, 전환 17종",
+  "43 generative clips (fractals, raymarched 3D scenes, neon geometry, lasers, spectrum visuals), 9 particle clips and 103 effects, from glitch and glass to feedback trails. Drop in your own shader files, also from Shadertoy, or ISF files.": "제너레이티브 클립 43개(프랙탈, 레이마칭 3D 장면, 네온 지오메트리, 레이저, 스펙트럼 비주얼), 파티클 클립 9개, 글리치와 글래스부터 피드백 트레일까지 이펙트 103개를 제공합니다. Shadertoy의 셰이더를 포함해 나만의 셰이더 파일이나 ISF 파일도 넣을 수 있습니다."
 }

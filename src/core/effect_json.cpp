@@ -125,6 +125,9 @@ void effectsFromJson(const nlohmann::json& node, std::array<EffectSlot, kEffectS
         slot.enabled = readBool(entry, "enabled", true);
         slot.opacity = readNumber(entry, "opacity", 1.0f, 0.0f, 1.0f);
         slot.blend = blendFromName(readString(entry, "blend"));
+        if (slot.blend >= kEffectBlendModeCount) {
+            slot.blend = BlendNormal;
+        }
         auto params = entry.find("params");
         if (params != entry.end() && params->is_array()) {
             for (size_t p = 0; p < params->size() && p < static_cast<size_t>(kParamCount); ++p) {

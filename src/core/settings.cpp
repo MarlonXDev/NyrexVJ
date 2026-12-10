@@ -22,6 +22,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <initializer_list>
 #include <filesystem>
@@ -663,6 +664,26 @@ bool loadSettings(Settings& settings) {
         }
     }
     result.clipAudioOffsetMs = number("clipAudioOffsetMs", 0.0f, -500.0f, 500.0f);
+    result.metronome = boolean("metronome", false);
+    result.metronomeVolume = number("metronomeVolume", 0.5f, 0.0f, 1.0f);
+    {
+        const auto palette = doc.find("colorPalette");
+        if (palette != doc.end() && palette->is_array()) {
+            for (const nlohmann::json& entry : *palette) {
+                if (result.colorPalette.size() >= 32) {
+                    break;
+                }
+                if (!entry.is_string()) {
+                    continue;
+                }
+                const std::string hex = entry.get<std::string>();
+                const bool valid = hex.size() == 7 && hex[0] == '#' && std::all_of(hex.begin() + 1, hex.end(), [](unsigned char c) { return std::isxdigit(c) != 0; });
+                if (valid) {
+                    result.colorPalette.push_back(hex);
+                }
+            }
+        }
+    }
     {
         const auto folders = doc.find("mediaFolders");
         if (folders != doc.end() && folders->is_array()) {
@@ -771,6 +792,10 @@ bool loadSettings(Settings& settings) {
     result.recordQuality = recordInt("recordQuality", 70, 0, 100);
     result.recordAudio = boolean("recordAudio", true);
     result.recordCrashSafe = boolean("recordCrashSafe", true);
+    result.recordStartAt = static_cast<int>(number("recordStartAt", 0.0f, 0.0f, 2.0f));
+    result.recordLengthKind = static_cast<int>(number("recordLengthKind", 0.0f, 0.0f, 2.0f));
+    result.recordLength = number("recordLength", 8.0f, 0.25f, 36000.0f);
+    result.recordIntoCell = boolean("recordIntoCell", false);
     auto recordFolder = doc.find("recordFolder");
     if (recordFolder != doc.end() && recordFolder->is_string()) {
         result.recordFolder = recordFolder->get<std::string>().substr(0, 1024);
@@ -1086,6 +1111,11 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["clipAudio"] = settings.clipAudio;
     doc["clipAudioDevice"] = settings.clipAudioDevice;
     doc["clipAudioOffsetMs"] = settings.clipAudioOffsetMs;
+    doc["metronome"] = settings.metronome;
+    doc["metronomeVolume"] = settings.metronomeVolume;
+    if (!settings.colorPalette.empty()) {
+        doc["colorPalette"] = settings.colorPalette;
+    }
     if (!settings.mediaFolders.empty()) {
         doc["mediaFolders"] = settings.mediaFolders;
     }
@@ -1203,6 +1233,10 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["recordQuality"] = settings.recordQuality;
     doc["recordAudio"] = settings.recordAudio;
     doc["recordCrashSafe"] = settings.recordCrashSafe;
+    doc["recordStartAt"] = settings.recordStartAt;
+    doc["recordLengthKind"] = settings.recordLengthKind;
+    doc["recordLength"] = settings.recordLength;
+    doc["recordIntoCell"] = settings.recordIntoCell;
     doc["recordFolder"] = settings.recordFolder;
     if (!savedStreamOut.empty()) {
         doc["streamOut"] = {{"url", savedStreamOut}, {"profile", settings.streamOutProfile}, {"codec", settings.streamOutCodec}, {"width", settings.streamOutWidth}, {"height", settings.streamOutHeight}, {"fps", settings.streamOutFps}, {"quality", settings.streamOutQuality}};

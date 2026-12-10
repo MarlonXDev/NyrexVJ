@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "app/color_tools.hpp"
 #include "core/mask_images.hpp"
 #include "scene3d/scene_pack.hpp"
 #include "core/log.hpp"
@@ -599,7 +600,8 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
                     ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.45f, 1.0f), "%s", tr("This .cube file is not in the LUT folder"));
                 }
             }
-            if (def.name == "Mask Blend") {
+            if (def.name == "Mask Blend" || def.name == "Strokes") {
+                const bool brush = def.name == "Strokes";
                 std::vector<std::string> images;
                 {
                     std::error_code listError;
@@ -620,7 +622,11 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
                     std::sort(images.begin(), images.end());
                 }
                 ImGui::SetNextItemWidth(ui::px(200.0f));
-                if (ui::beginCombo("##maskBlendImage", slot.resource.empty() ? tr("Choose a mask image") : slot.resource.c_str())) {
+                if (ui::beginCombo("##maskBlendImage", slot.resource.empty() ? (brush ? tr("Built-in brush") : tr("Choose a mask image")) : slot.resource.c_str())) {
+                    if (brush && ImGui::Selectable(tr("Built-in brush"), slot.resource.empty())) {
+                        EditHistory::Transaction batch(history_, engine_.comp);
+                        slot.resource.clear();
+                    }
                     if (images.empty()) {
                         ImGui::TextDisabled("%s", tr("No images in the masks folder yet"));
                     }
@@ -638,7 +644,7 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
                     std::filesystem::create_directories(MaskImages::instance().folder(), maskError);
                     platform::openFolder(pathToUtf8(MaskImages::instance().folder()));
                 }
-                ImGui::SetItemTooltip("%s", tr("Put black and white PNG or JPEG images into this folder. White keeps the picture, black makes it see-through."));
+                ImGui::SetItemTooltip("%s", brush ? tr("Put black and white PNG or JPEG images into this folder. White is where the brush paints, black where it does not. The image is stretched along each stroke.") : tr("Put black and white PNG or JPEG images into this folder. White keeps the picture, black makes it see-through."));
                 if (!slot.resource.empty()) {
                     const std::string problem = MaskImages::instance().error(slot.resource);
                     if (std::find(images.begin(), images.end(), slot.resource) == images.end()) {
@@ -809,6 +815,18 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
                                     ImGui::EndCombo();
                                 }
                                 ImGui::SameLine();
+                                const char* startLabels[AnimStartCount] = {tr("Runs all the time"), tr("Starts with the clip"), tr("Starts when the show is loaded")};
+                                ImGui::SetNextItemWidth(ui::px(170.0f));
+                                if (ui::beginCombo("##animStart", startLabels[std::clamp(anim.start, 0, AnimStartCount - 1)])) {
+                                    for (int m = 0; m < AnimStartCount; ++m) {
+                                        if (ImGui::Selectable(startLabels[m], anim.start == m)) {
+                                            anim.start = m;
+                                        }
+                                    }
+                                    ImGui::EndCombo();
+                                }
+                                ImGui::SetItemTooltip("%s", tr("Where the animation counts from. With the clip it begins again each time a clip of this layer starts, with the show each time a show or deck is loaded."));
+                                ImGui::SameLine();
                             }
                             ImGui::Checkbox(tr("Reverse"), &anim.reverse);
                             drawEnvelopeEditor(anim, p);
@@ -833,7 +851,7 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
             ui::fieldLabel(tr("Blend"));
             ImGui::SetNextItemWidth(-FLT_MIN);
             if (ui::beginCombo("##fxBlendMode", tr(blendName(slot.blend)))) {
-                for (int b = 0; b < BlendModeCount; ++b) {
+                for (int b = 0; b < kEffectBlendModeCount; ++b) {
                     if (ImGui::Selectable(tr(blendName(b)), slot.blend == b)) {
                         slot.blend = b;
                     }
@@ -1063,7 +1081,7 @@ void drawShaderControlValues(const ShaderPlan& plan, ShaderValues& values) {
                 changed = ImGui::SliderFloat2(param.label.c_str(), value, std::min(param.min[0], param.min[1]), std::max(param.max[0], param.max[1]), "%.1f");
                 break;
             case ShaderParamKind::Color:
-                changed = ImGui::ColorEdit4(param.label.c_str(), value);
+                changed = colortools::edit4(param.label.c_str(), value);
                 break;
             case ShaderParamKind::List: {
                 int index = static_cast<int>(std::lround(value[0]));
@@ -1301,9 +1319,9 @@ void App::drawClipPanel() {
     }
 
     if (ui::section(tr("Color"))) {
-        ImGui::ColorEdit3(trId("Color A", "colorA"), layer.colorA.data(), ImGuiColorEditFlags_NoInputs);
+        colortools::edit3(trId("Color A", "colorA"), layer.colorA.data(), ImGuiColorEditFlags_NoInputs);
         ImGui::SameLine();
-        ImGui::ColorEdit3(trId("Color B", "colorB"), layer.colorB.data(), ImGuiColorEditFlags_NoInputs);
+        colortools::edit3(trId("Color B", "colorB"), layer.colorB.data(), ImGuiColorEditFlags_NoInputs);
         ImGui::SameLine();
         if (ImGui::SmallButton(trId("Swap", "colorSwap"))) {
             std::swap(layer.colorA, layer.colorB);

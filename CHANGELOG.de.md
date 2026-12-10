@@ -2,6 +2,9 @@
 
 Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht, und innerhalb einer Version stehen die Zeilen in dieser Reihenfolge: Neu, Änderung, Fix, Entfernt, Hinweis. NyrexVJ zeigt dieses Wort auf dem Willkommensbildschirm und in den Update-Hinweisen farbig: **Neu** in Grün, **Änderung** in Gelb, **Fix** in Blau, **Entfernt** in Hellrot und **Hinweis** in Grau (Grenzen, Tests, Dokumente und anderer Hintergrund).
 
+## 0.126.1 - 2026-12-10
+- Fix: Die Bibliothek im Browser und das Clip-Grid bremsen nicht mehr das ganze Programm aus. Die Vorschaubilder haben in jedem Frame auf der Festplatte nach einem eigenen Bild gesucht, und Plugin-Clips haben jedes Mal ihre Plugin-Datei gelesen. Das Ergebnis wird jetzt gemerkt und alle paar Sekunden neu geprüft.
+
 ## 0.126.0 - 2026-12-10
 - Neu: Eine Show kann auf 8 Ebenen und 16 Spalten wachsen (anfangs 4 mal 8). Ebenen, Spalten und Decks lassen sich über ihre Rechtsklick-Menüs einfügen, duplizieren, verschieben und entfernen, und jedes Deck, jeder Ton-Kanalzug, jeder Knopf und jede Animation zieht mit. Gespeichert werden nur die benutzten Ebenen und Spalten.
 - Neu: Deck-Tabs haben eine Farbe, Hier ein leeres Deck einfügen, Nach links und rechts und Deck aus einer gespeicherten Show holen.

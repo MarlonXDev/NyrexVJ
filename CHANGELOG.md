@@ -2,6 +2,9 @@
 
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
+## 0.126.1 - 2026-12-10
+- Fix: the Library in the Browser and the clip grid no longer slow the whole program down. Thumbnails looked on the disk for their own picture in every frame, and plugin clips read their plugin file each time. The result is now kept and checked again every few seconds.
+
 ## 0.126.0 - 2026-12-10
 - New: a show can grow to 8 layers and 16 columns (4 by 8 at first). Layers, columns and decks can be inserted, duplicated, moved and removed from their right-click menus, and every deck, sound strip, knob and animation moves with them. Only the layers and columns in use are saved.
 - New: deck tabs have a colour, Insert an empty deck here, Move left and right, and Take a deck from a saved show.

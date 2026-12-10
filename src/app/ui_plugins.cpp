@@ -584,7 +584,7 @@ void drawPluginEntry(PluginHost& host, const PluginInfo& info, const std::functi
     const std::string id = info.entry.manifest.id;
     const std::string folder = info.entry.directory.filename().string();
     ImGui::PushID(folder.c_str());
-    const unsigned int preview = pluginpreviews::texture(official::officialPreviewPath(info.entry.directory, id));
+    const unsigned int preview = pluginpreviews::texture(pluginpreviews::officialPreview(info.entry.directory, id));
     if (preview != 0) {
         ImGui::Image(ui::texId(preview), ImVec2(ui::px(96.0f), ui::px(54.0f)), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
         ImGui::SameLine();

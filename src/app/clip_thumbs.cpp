@@ -12,10 +12,12 @@
 #include <stb_image_write.h>
 
 #include <algorithm>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <system_error>
+#include <unordered_map>
 #include <vector>
 
 namespace nvj {
@@ -26,6 +28,49 @@ namespace {
 
 constexpr int kCustomThumbWidth = 320;
 constexpr int kCustomThumbHeight = 180;
+constexpr double kThumbRecheckSeconds = 2.0;
+constexpr int kThumbRechecksPerFrame = 4;
+
+struct ThumbCheck {
+    fs::path path;
+    double checkedAt = -1.0;
+    bool exists = false;
+};
+
+std::unordered_map<std::string, ThumbCheck>& thumbChecks() {
+    static std::unordered_map<std::string, ThumbCheck> entries;
+    return entries;
+}
+
+bool takeThumbRecheck() {
+    static int frame = -1;
+    static int used = 0;
+    const int now = ImGui::GetFrameCount();
+    if (now != frame) {
+        frame = now;
+        used = 0;
+    }
+    if (used >= kThumbRechecksPerFrame) {
+        return false;
+    }
+    ++used;
+    return true;
+}
+
+bool thumbExists(ThumbCheck& check) {
+    const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    if (check.checkedAt < 0.0 || (now - check.checkedAt >= kThumbRecheckSeconds && takeThumbRecheck())) {
+        std::error_code ec;
+        check.exists = fs::exists(check.path, ec) && !ec;
+        check.checkedAt = now;
+    }
+    return check.exists;
+}
+
+void forgetThumb(const std::string& clipName, const fs::path& path) {
+    thumbChecks().erase(clipName);
+    pluginpreviews::forget(path);
+}
 
 std::vector<unsigned char> shrink(const std::vector<unsigned char>& rgba, int width, int height) {
     std::vector<unsigned char> out(static_cast<size_t>(kCustomThumbWidth) * kCustomThumbHeight * 4u, 0);
@@ -80,8 +125,12 @@ bool App::hasCustomThumb(int clip) const {
     if (clip < 0 || static_cast<size_t>(clip) >= library.size()) {
         return false;
     }
-    std::error_code ec;
-    return fs::exists(customThumbPath(library[static_cast<size_t>(clip)].name), ec);
+    const std::string& name = library[static_cast<size_t>(clip)].name;
+    ThumbCheck& check = thumbChecks()[name];
+    if (check.path.empty()) {
+        check.path = customThumbPath(name);
+    }
+    return thumbExists(check);
 }
 
 unsigned int App::customThumbTexture(int clip) {
@@ -89,12 +138,15 @@ unsigned int App::customThumbTexture(int clip) {
     if (clip < 0 || static_cast<size_t>(clip) >= library.size()) {
         return 0;
     }
-    const fs::path path = customThumbPath(library[static_cast<size_t>(clip)].name);
-    std::error_code ec;
-    if (!fs::exists(path, ec)) {
+    const std::string& name = library[static_cast<size_t>(clip)].name;
+    ThumbCheck& check = thumbChecks()[name];
+    if (check.path.empty()) {
+        check.path = customThumbPath(name);
+    }
+    if (!thumbExists(check)) {
         return 0;
     }
-    return pluginpreviews::texture(path);
+    return pluginpreviews::texture(check.path);
 }
 
 void App::setCustomThumbFromTexture(int clip, unsigned int texture) {
@@ -117,7 +169,11 @@ void App::setCustomThumbFromTexture(int clip, unsigned int texture) {
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
     glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
     glBindTexture(GL_TEXTURE_2D, 0);
-    if (writeThumb(customThumbPath(library[static_cast<size_t>(clip)].name), pixels, width, height, true)) {
+    const std::string& name = library[static_cast<size_t>(clip)].name;
+    const fs::path path = customThumbPath(name);
+    const bool written = writeThumb(path, pixels, width, height, true);
+    forgetThumb(name, path);
+    if (written) {
         toast(tr("Thumbnail changed"));
     } else {
         toast(tr("The thumbnail could not be saved"));
@@ -144,7 +200,11 @@ void App::setCustomThumbFromImage(int clip, int imageClip) {
         toast(tr("The picture could not be read"));
         return;
     }
-    if (writeThumb(customThumbPath(library[static_cast<size_t>(clip)].name), decoded.rgba, decoded.width, decoded.height, false)) {
+    const std::string& name = library[static_cast<size_t>(clip)].name;
+    const fs::path path = customThumbPath(name);
+    const bool written = writeThumb(path, decoded.rgba, decoded.width, decoded.height, false);
+    forgetThumb(name, path);
+    if (written) {
         toast(tr("Thumbnail changed"));
     } else {
         toast(tr("The thumbnail could not be saved"));
@@ -156,8 +216,11 @@ void App::resetCustomThumb(int clip) {
     if (clip < 0 || static_cast<size_t>(clip) >= library.size()) {
         return;
     }
+    const std::string& name = library[static_cast<size_t>(clip)].name;
+    const fs::path path = customThumbPath(name);
     std::error_code ec;
-    fs::remove(customThumbPath(library[static_cast<size_t>(clip)].name), ec);
+    fs::remove(path, ec);
+    forgetThumb(name, path);
 }
 
 void App::drawThumbnailMenu(int clip, int row) {

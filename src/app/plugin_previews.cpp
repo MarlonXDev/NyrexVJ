@@ -6,7 +6,9 @@
 #include "scene3d/image_decode.hpp"
 
 #include <glad/gl.h>
+#include <imgui.h>
 
+#include <chrono>
 #include <fstream>
 #include <iterator>
 #include <map>
@@ -19,12 +21,45 @@ namespace fs = std::filesystem;
 
 namespace {
 
+constexpr double kRecheckSeconds = 2.0;
+constexpr int kRechecksPerFrame = 4;
+
+bool takeRecheck() {
+    static int frame = -1;
+    static int used = 0;
+    const int now = ImGui::GetFrameCount();
+    if (now != frame) {
+        frame = now;
+        used = 0;
+    }
+    if (used >= kRechecksPerFrame) {
+        return false;
+    }
+    ++used;
+    return true;
+}
+
+double nowSeconds() {
+    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
 struct Cached {
     GLuint texture = 0;
     std::uintmax_t size = 0;
     fs::file_time_type stamp{};
     bool failed = false;
+    double checkedAt = -1.0;
 };
+
+struct PreviewPath {
+    fs::path path;
+    double checkedAt = -1.0;
+};
+
+std::map<std::string, PreviewPath>& previewPaths() {
+    static std::map<std::string, PreviewPath> entries;
+    return entries;
+}
 
 std::map<std::string, Cached>& cache() {
     static std::map<std::string, Cached> entries;
@@ -56,13 +91,24 @@ unsigned int texture(const fs::path& png) {
     if (png.empty()) {
         return 0;
     }
+    Cached& entry = cache()[png.generic_string()];
+    const double now = nowSeconds();
+    if ((entry.texture != 0 || entry.failed) && entry.checkedAt >= 0.0 && (now - entry.checkedAt < kRecheckSeconds || !takeRecheck())) {
+        return entry.texture;
+    }
+    entry.checkedAt = now;
     std::error_code ec;
     const auto size = fs::file_size(png, ec);
     if (ec || size == 0 || size > official::kMaxPreviewBytes) {
+        if (entry.texture != 0) {
+            glDeleteTextures(1, &entry.texture);
+            entry.texture = 0;
+        }
+        entry.size = 0;
+        entry.failed = true;
         return 0;
     }
     const auto stamp = fs::last_write_time(png, ec);
-    Cached& entry = cache()[png.generic_string()];
     if (entry.size == size && entry.stamp == stamp && (entry.texture != 0 || entry.failed)) {
         return entry.texture;
     }
@@ -100,7 +146,7 @@ unsigned int frameSlotTexture(const PluginHost& host, int slot, std::string* sou
     if (info == nullptr) {
         return 0;
     }
-    const GLuint found = texture(official::officialPreviewPath(info->entry.directory, pluginId));
+    const GLuint found = texture(officialPreview(info->entry.directory, pluginId));
     if (found != 0 && sourceName != nullptr) {
         *sourceName = info->entry.manifest.name;
         for (const PluginSourceDesc& source : info->sources) {
@@ -110,6 +156,27 @@ unsigned int frameSlotTexture(const PluginHost& host, int slot, std::string* sou
         }
     }
     return found;
+}
+
+fs::path officialPreview(const fs::path& pluginDir, const std::string& id) {
+    PreviewPath& entry = previewPaths()[pluginDir.generic_string() + "|" + id];
+    const double now = nowSeconds();
+    if (entry.checkedAt < 0.0 || (now - entry.checkedAt >= kRecheckSeconds && takeRecheck())) {
+        entry.path = official::officialPreviewPath(pluginDir, id);
+        entry.checkedAt = now;
+    }
+    return entry.path;
+}
+
+void forget(const fs::path& png) {
+    auto found = cache().find(png.generic_string());
+    if (found == cache().end()) {
+        return;
+    }
+    if (found->second.texture != 0) {
+        glDeleteTextures(1, &found->second.texture);
+    }
+    cache().erase(found);
 }
 
 fs::path cachedIndexPreview(const fs::path& cacheDir, const std::string& id, const std::string& version) {
@@ -126,6 +193,7 @@ void releaseAll() {
         }
     }
     cache().clear();
+    previewPaths().clear();
 }
 
 }

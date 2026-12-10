@@ -2435,7 +2435,9 @@ void App::buildInterfaceTest() {
         settings_.uiAutoScale = false;
         uiScaleEdit_ = 1.0f;
         ui::testStepUpRect = ImRect();
-        ui::testValueCellLabel = trId("Interface size", "optScale");
+        static std::string scaleLabel;
+        scaleLabel = trId("Interface size", "optScale");
+        ui::testValueCellLabel = scaleLabel.c_str();
         openSettings(SettingsAppearance);
     }, 8);
     add([]() {

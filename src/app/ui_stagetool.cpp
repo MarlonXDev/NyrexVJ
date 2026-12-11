@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "platform/platform.hpp"
 
 #include "app/ui_common.hpp"
 #include "core/log.hpp"
@@ -525,6 +526,21 @@ void App::drawStageToolConnection() {
             }
         }
         ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(ui::px(130.0f));
+        ImGui::InputText("##artDiscovery", tool.discoveryAddress, sizeof(tool.discoveryAddress));
+        ImGui::SetItemTooltip("%s", tr("Broadcast address of your network, for example 2.255.255.255 or 192.168.1.255"));
+        ImGui::SameLine();
+        ImGui::BeginDisabled(probe.running());
+        if (ImGui::Button(tr("Find all nodes"))) {
+            std::string error;
+            tool.artnetNote.clear();
+            if (!probe.startArtDiscovery(tool.discoveryAddress, dmx.artnetPort, error)) {
+                tool.artnetNote = error;
+            }
+        }
+        ImGui::EndDisabled();
+        ImGui::SetItemTooltip("%s", tr("Sends one ArtPoll to the broadcast address and lists every node that answers within three seconds."));
         if (!tool.artnetNote.empty()) {
             coloredText(trMessage(tool.artnetNote), kBad);
         }
@@ -537,12 +553,22 @@ void App::drawStageToolConnection() {
             if (result.state != NetProbeState::Idle) {
                 ImGui::TextDisabled("%s %d, %llu %s", tr("Listening on port"), result.listenPort, result.packets, tr("packets"));
             }
-            if (result.state == NetProbeState::Done && !result.nodes.empty() && !result.targetReplied) {
+            if (result.state == NetProbeState::Done && !result.discovery && !result.nodes.empty() && !result.targetReplied) {
                 coloredText(tr("The node at the polled address did not answer, but other nodes did."), kWarn);
             }
             for (const ArtNodeInfo& node : result.nodes) {
                 ImGui::Separator();
                 ImGui::Text("%s  (%s)", node.shortName.c_str(), node.ip.c_str());
+                if (node.ip != dmx.artnetHost) {
+                    ImGui::SameLine();
+                    ImGui::PushID(node.ip.c_str());
+                    if (ImGui::SmallButton(tr("Send DMX here"))) {
+                        settings_.dmx.artnetHost = node.ip;
+                        stageDirty_ = true;
+                        toast(std::string(tr("Art-Net address set to ")) + node.ip);
+                    }
+                    ImGui::PopID();
+                }
                 if (!node.longName.empty()) {
                     ImGui::TextDisabled("%s", node.longName.c_str());
                 }
@@ -834,6 +860,8 @@ void App::drawStageToolProfiles() {
         }
         ImGui::SetNextItemWidth(ui::px(-230.0f));
         ImGui::InputTextWithHint("##profilePath", tr("File path"), tool.path, sizeof(tool.path));
+        ImGui::SameLine();
+        browseButton("profilePathBrowse", tool.path, sizeof(tool.path), platform::PickKind::OpenFile, "Profile", "*.*");
         ImGui::SameLine();
         ImGui::BeginDisabled(tool.path[0] == '\0' || !selected);
         if (ImGui::Button(tr("Export selected")) && selected) {

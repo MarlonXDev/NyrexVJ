@@ -3023,7 +3023,7 @@ void App::buildInterfaceTest() {
         fs::create_directories(*conflictDir, ec);
         std::ofstream avc(*conflictDir / "conflicts.avc", std::ios::binary);
         avc << R"avc(<?xml version='1.0' encoding='utf-8'?>
-<Composition name="Conflicts" numDecks="2" numLayers="10" numColumns="18">
+<Composition name="Conflicts" numDecks="2" numLayers="21" numColumns="18">
 <versionInfo name="Resolume Arena" majorVersion="7" minorVersion="22" microVersion="4" />
 <CompositionInfo name="Conflicts" width="1920" height="1080" />
 <TempoController name="TempoController"><ParamRange name="Tempo" T="DOUBLE" default="120" value="300"><PhaseSourceStatic /></ParamRange></TempoController>
@@ -3032,7 +3032,7 @@ void App::buildInterfaceTest() {
 <Deck><Params name="Params"><Param name="Name" value="First" /></Params>
 <Clip name="Clip" layerIndex="0" columnIndex="0"><Params name="Params"><Param name="Name" value="One" /></Params><VideoTrack><PrimarySource><VideoSource type="VideoFormatReaderSource" fileName="C:\x\one.mp4" /></PrimarySource></VideoTrack></Clip>
 <Clip name="Clip" layerIndex="0" columnIndex="0"><Params name="Params"><Param name="Name" value="Twin" /></Params><VideoTrack><PrimarySource><VideoSource type="VideoFormatReaderSource" fileName="C:\x\twin.mp4" /></PrimarySource></VideoTrack></Clip>
-<Clip name="Clip" layerIndex="9" columnIndex="0"><Params name="Params"><Param name="Name" value="Low" /></Params><VideoTrack><PrimarySource><VideoSource type="VideoFormatReaderSource" fileName="C:\x\low.mp4" /></PrimarySource></VideoTrack></Clip>
+<Clip name="Clip" layerIndex="20" columnIndex="0"><Params name="Params"><Param name="Name" value="Low" /></Params><VideoTrack><PrimarySource><VideoSource type="VideoFormatReaderSource" fileName="C:\x\low.mp4" /></PrimarySource></VideoTrack></Clip>
 </Deck><Deck><Params name="Params"><Param name="Name" value="A deck name that is much longer than forty bytes" /></Params></Deck></Composition>
 )avc";
         avc.close();

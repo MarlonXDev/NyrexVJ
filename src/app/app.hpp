@@ -45,6 +45,10 @@
 #include "control/tunnel_system.hpp"
 #include "control/dj_show_system.hpp"
 #include "control/stage_sim_store.hpp"
+#include "scene3d/scene_model.hpp"
+#include "control/mdns.hpp"
+#include "media/hap_convert.hpp"
+#include "platform/platform.hpp"
 #include "render/stage_sim_view.hpp"
 #include "render/pixel_sampler.hpp"
 #include "control/osc_out.hpp"
@@ -87,6 +91,7 @@
 #include <array>
 #include <functional>
 #include <future>
+#include <atomic>
 #include <memory>
 #include <string>
 #include <vector>
@@ -586,6 +591,8 @@ private:
     void drawMixer();
     void drawGroups();
     void syncSlices();
+    void drawDisplayInfo();
+    void drawOutputSpout(OutputSpec& spec, int index);
     void drawOutputControls();
     void serviceDisplayChanges();
     void serviceFrameWatch(double dt, bool rendered);
@@ -753,6 +760,8 @@ private:
     std::vector<OutputDevice> clipAudioDevices_;
     ClipAudioSystem clipAudio_;
     bool dashboardExpandAll_ = false;
+    int dashboardPage_ = 0;
+    bool dashboardUsedOnly_ = false;
     int knobPick_ = 0;
     bool knobPickRequest_ = false;
     char knobFilter_[64] = {};
@@ -1034,6 +1043,9 @@ private:
     bool restart_ = false;
     bool quitAsk_ = false;
     bool monitorOpen_ = false;
+    bool hoverHelpOpen_ = false;
+    bool hoverHelpOnly_ = false;
+    void drawHoverHelp();
     bool monitorPaused_ = false;
     int monitorTab_ = 0;
     char monitorFilter_[64] = {};
@@ -1047,6 +1059,7 @@ private:
     int pianoColumn_ = -1;
     int libraryMode_ = 0;
     bool effectFavOnly_ = false;
+    char columnName_[48] = {};
     bool clipTimeRemaining_ = false;
     int rangeDrag_ = 0;
     double rangeGrab_ = 0.0;
@@ -1097,6 +1110,54 @@ private:
     int draggedHandle_ = -1;
     float snapGrid_ = 0.0f;
     bool snapToSlices_ = true;
+    struct BatchJob {
+        std::string source;
+        int state = 0;
+        std::string message;
+    };
+    bool batchOpen_ = false;
+    std::vector<BatchJob> batchJobs_;
+    char batchAdd_[1024] = {};
+    char batchFolder_[1024] = {};
+    int batchPreset_ = 0;
+    int batchWidth_ = 1920;
+    int batchHeight_ = 1080;
+    int batchFit_ = 1;
+    int batchFormat_ = 0;
+    float batchTrimIn_ = 0.0f;
+    float batchTrimOut_ = 0.0f;
+    std::future<hapconv::Result> batchFuture_;
+    std::shared_ptr<std::atomic<int>> batchDone_ = std::make_shared<std::atomic<int>>(0);
+    std::shared_ptr<std::atomic<int>> batchTotal_ = std::make_shared<std::atomic<int>>(0);
+    std::shared_ptr<std::atomic<bool>> batchStop_ = std::make_shared<std::atomic<bool>>(false);
+    int batchRunning_ = -1;
+    void drawBatchConverter();
+    std::map<std::string, std::future<std::string>> picks_;
+    bool browseButton(const char* id, char* buffer, size_t size, platform::PickKind kind, const char* filterName, const char* patterns);
+    AudioAnalyzer clipAnalyzer_;
+    int clipAnalyzerRate_ = 0;
+    std::vector<float> clipTap_;
+    double clipTapQuiet_ = 0.0;
+    mdns::Responder oscAnnounce_;
+    int oscAnnouncedPort_ = 0;
+    std::string oscAnnounceError_;
+    void updateOscAnnounce(double dt);
+    unsigned int guideTexture_ = 0;
+    std::string guideLoaded_;
+    std::string guideError_;
+    std::string guidePending_;
+    std::future<std::pair<SceneImage, std::string>> guideJob_;
+    char guideInput_[512] = {};
+    std::vector<std::array<OutputSpec, kMaxOutputs>> outputUndo_;
+    std::vector<std::array<OutputSpec, kMaxOutputs>> outputRedo_;
+    std::array<OutputSpec, kMaxOutputs> outputStable_{};
+    bool outputStableSet_ = false;
+    bool outputEditorFocused_ = false;
+    int outputFocusFrame_ = -10;
+    void trackOutputUndo(bool focused);
+    int sliceGridColumns_ = 2;
+    int sliceGridRows_ = 2;
+    unsigned int guideTextureFor(const std::string& path);
     std::vector<int> maskSelection_;
     bool lassoActive_ = false;
     Vec2f lassoStart_;

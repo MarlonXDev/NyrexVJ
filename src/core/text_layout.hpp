@@ -47,6 +47,7 @@ struct PlacedGlyph {
     int line = 0;
     int index = 0;
     int indexInLine = 0;
+    int word = 0;
     int lineLength = 0;
 };
 
@@ -55,15 +56,20 @@ struct Layout {
     float width = 0.0f;
     float height = 0.0f;
     int lines = 0;
+    int words = 0;
     int visibleCount = 0;
     bool truncatedLines = false;
 };
 
 Layout layoutText(const Atlas& atlas, const std::u32string& text, const LayoutParams& params);
 
-enum class Animation { None, Typewriter, Fade, SlideUp, Wave, Pulse, Audio, Bounce };
+enum class Animation { None, Typewriter, Fade, SlideUp, Wave, Pulse, Audio, Bounce, Spin, Zoom, Drop };
+enum class AnimUnit { Character = 0, Word, Line, All };
+enum class AnimOrder { Forward = 0, Backward, Random, Centre };
 
-constexpr int kAnimationCount = 8;
+constexpr int kAnimationCount = 11;
+constexpr int kAnimUnitCount = 4;
+constexpr int kAnimOrderCount = 4;
 const char* animationName(Animation animation);
 Animation animationFromName(const std::string& name);
 
@@ -74,6 +80,11 @@ struct AnimationInput {
     float level = 0.0f;
     float speed = 1.0f;
     float amount = 0.5f;
+    AnimUnit unit = AnimUnit::Character;
+    AnimOrder order = AnimOrder::Forward;
+    float delay = 0.0f;
+    int words = 1;
+    int lines = 1;
 };
 
 struct GlyphPose {
@@ -81,6 +92,7 @@ struct GlyphPose {
     float offsetX = 0.0f;
     float offsetY = 0.0f;
     float scale = 1.0f;
+    float rotation = 0.0f;
 };
 
 GlyphPose poseGlyph(const PlacedGlyph& glyph, int glyphCount, const AnimationInput& input);

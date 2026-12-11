@@ -709,6 +709,8 @@ void App::drawWorkspacePanel() {
     ImGui::SetNextItemWidth(-(importWidth + ImGui::GetStyle().ItemSpacing.x));
     ImGui::InputTextWithHint("##workspaceImportPath", tr("Path of a .nyxlayout file"), workspaceImportPath_, sizeof(workspaceImportPath_));
     ImGui::SameLine();
+    browseButton("workspaceImportPathBrowse", workspaceImportPath_, sizeof(workspaceImportPath_), platform::PickKind::OpenFile, "Layout", "*.nyxlayout");
+    ImGui::SameLine();
     ImGui::BeginDisabled(workspaceImportPath_[0] == '\0');
     if (ImGui::Button(importLabel)) {
         importWorkspaceFile(workspaceImportPath_);

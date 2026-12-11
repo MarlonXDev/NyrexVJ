@@ -13,6 +13,8 @@
 #include <shellapi.h>
 #include <winhttp.h>
 #include <bcrypt.h>
+#include <commdlg.h>
+#include <shlobj.h>
 
 #include "core/log.hpp"
 
@@ -606,6 +608,56 @@ bool handleUpdateHelper(int, char**, int& exitCode) {
 bool openUrl(const std::string& url) {
     std::wstring wide = widen(url);
     return reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", wide.c_str(), nullptr, nullptr, SW_SHOWNORMAL)) > 32;
+}
+
+std::string pickPath(PickKind kind, const std::string& title, const std::string& filterName, const std::string& patterns, const std::string& start) {
+    const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+    std::string chosen;
+    if (kind == PickKind::Folder) {
+        std::wstring caption = widen(title);
+        BROWSEINFOW info{};
+        info.lpszTitle = caption.c_str();
+        info.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE;
+        PIDLIST_ABSOLUTE list = SHBrowseForFolderW(&info);
+        if (list != nullptr) {
+            wchar_t buffer[MAX_PATH * 4] = {};
+            if (SHGetPathFromIDListW(list, buffer)) {
+                chosen = narrow(buffer);
+            }
+            CoTaskMemFree(list);
+        }
+    } else {
+        std::wstring filter = widen(filterName.empty() ? std::string("Files") : filterName);
+        filter.push_back(L'\0');
+        filter += widen(patterns.empty() ? std::string("*.*") : patterns);
+        filter.push_back(L'\0');
+        filter += L"All files";
+        filter.push_back(L'\0');
+        filter += L"*.*";
+        filter.push_back(L'\0');
+        filter.push_back(L'\0');
+        std::vector<wchar_t> buffer(32768, L'\0');
+        const std::wstring first = widen(start);
+        if (!first.empty() && first.size() < buffer.size() - 1) {
+            std::copy(first.begin(), first.end(), buffer.begin());
+        }
+        std::wstring caption = widen(title);
+        OPENFILENAMEW dialog{};
+        dialog.lStructSize = sizeof(dialog);
+        dialog.lpstrFilter = filter.c_str();
+        dialog.lpstrFile = buffer.data();
+        dialog.nMaxFile = static_cast<DWORD>(buffer.size());
+        dialog.lpstrTitle = caption.c_str();
+        dialog.Flags = OFN_NOCHANGEDIR | OFN_EXPLORER | (kind == PickKind::SaveFile ? OFN_OVERWRITEPROMPT : (OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST));
+        const BOOL ok = kind == PickKind::SaveFile ? GetSaveFileNameW(&dialog) : GetOpenFileNameW(&dialog);
+        if (ok) {
+            chosen = narrow(std::wstring(buffer.data()));
+        }
+    }
+    if (SUCCEEDED(com)) {
+        CoUninitialize();
+    }
+    return chosen;
 }
 
 bool openFolder(const std::string& path) {

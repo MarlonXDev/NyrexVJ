@@ -14,6 +14,25 @@ struct MonitorInfo {
     bool operator==(const MonitorInfo&) const = default;
 };
 
+struct MonitorDetails {
+    std::string name;
+    int width = 0;
+    int height = 0;
+    int refreshHz = 0;
+    int redBits = 0;
+    int greenBits = 0;
+    int blueBits = 0;
+    int widthMm = 0;
+    int heightMm = 0;
+    float scaleX = 1.0f;
+    float scaleY = 1.0f;
+    int x = 0;
+    int y = 0;
+    bool primary = false;
+    int modeCount = 0;
+    int maxRefreshHz = 0;
+};
+
 struct MonitorId {
     std::string name;
     int width = 0;

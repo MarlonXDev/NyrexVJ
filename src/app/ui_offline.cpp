@@ -519,10 +519,15 @@ void App::drawOfflineNewJob() {
                     ImGui::TextColored(kWarn, "%s", tr("There may not be enough free space in this folder."));
                 }
             }
-            const std::vector<offline::Finding> findings = offline::auditShow(offlineInventory(engine_.comp, offlineContext()), check.spec, [](const std::string& path) {
-                std::error_code ec;
-                return std::filesystem::exists(std::filesystem::u8path(path), ec);
-            });
+            static std::vector<offline::Finding> findings;
+            static double findingsAt = -10.0;
+            if (ImGui::GetTime() - findingsAt > 1.0) {
+                findings = offline::auditShow(offlineInventory(engine_.comp, offlineContext()), check.spec, [](const std::string& path) {
+                    std::error_code ec;
+                    return std::filesystem::exists(std::filesystem::u8path(path), ec);
+                });
+                findingsAt = ImGui::GetTime();
+            }
             drawFindings(findings);
         }
         ImGui::BeginDisabled(!check.valid);

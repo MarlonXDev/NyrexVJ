@@ -49,6 +49,8 @@ void cleanupOldBinary();
 bool openUrl(const std::string& url);
 bool openFolder(const std::string& path);
 bool revealFile(const std::string& path);
+enum class PickKind { OpenFile, SaveFile, Folder };
+std::string pickPath(PickKind kind, const std::string& title, const std::string& filterName, const std::string& patterns, const std::string& start);
 struct ClipboardImage {
     std::vector<unsigned char> png;
     std::vector<unsigned char> rgba;

@@ -142,6 +142,14 @@ bool UdpSocket::sendTo(std::uint32_t address, std::uint16_t port, const unsigned
     return sent == size;
 }
 
+bool UdpSocket::allowBroadcast() {
+    if (impl_->handle < 0) {
+        return false;
+    }
+    int on = 1;
+    return ::setsockopt(impl_->handle, SOL_SOCKET, SO_BROADCAST, &on, sizeof(on)) == 0;
+}
+
 bool UdpSocket::parseIpv4(const std::string& host, std::uint32_t& address) {
     const std::string literal = host == "localhost" ? std::string("127.0.0.1") : host;
     in_addr parsed{};

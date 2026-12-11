@@ -202,6 +202,7 @@ std::vector<size_t>& resolvedStore() {
 struct FoundMedia {
     std::filesystem::path file;
     bool external = false;
+    std::string sequence;
 };
 
 void fillMedia(ClipDef& def, const std::filesystem::path& file, bool external) {
@@ -234,7 +235,21 @@ int appendMediaClips(std::vector<ClipDef>& clips) {
         }
         std::sort(files.begin(), files.end());
         for (fs::path& file : files) {
-            found.push_back({std::move(file), false});
+            found.push_back({std::move(file), false, std::string()});
+        }
+        std::vector<fs::path> folders;
+        for (fs::directory_iterator it(directory, ec), end; !ec && it != end; it.increment(ec)) {
+            std::error_code entryEc;
+            if (it->is_directory(entryEc) && !entryEc) {
+                folders.push_back(it->path());
+            }
+        }
+        std::sort(folders.begin(), folders.end());
+        for (fs::path& folder : folders) {
+            ImageSequence sequence;
+            if (findImageSequence(folder, sequence)) {
+                found.push_back({std::move(folder), false, sequence.pattern});
+            }
         }
     }
     {
@@ -246,7 +261,7 @@ int appendMediaClips(std::vector<ClipDef>& clips) {
         for (const std::string& text : outside) {
             const fs::path file = pathFromUtf8(text);
             if (isImageFileName(utf8(file.filename())) || isVideoFileName(utf8(file.filename())) || isAudioFileName(utf8(file.filename()))) {
-                found.push_back({file, true});
+                found.push_back({file, true, std::string()});
             }
         }
     }
@@ -273,14 +288,18 @@ int appendMediaClips(std::vector<ClipDef>& clips) {
     int added = 0;
     for (const FoundMedia& item : found) {
         const fs::path& file = item.file;
-        const bool audioFile = isAudioFileName(utf8(file.filename()));
-        const bool video = isVideoFileName(utf8(file.filename()));
+        const bool sequence = !item.sequence.empty();
+        const bool audioFile = !sequence && isAudioFileName(utf8(file.filename()));
+        const bool video = sequence || isVideoFileName(utf8(file.filename()));
         const std::string name = audioFile ? audioClipName(utf8(file.stem())) : (video ? videoClipName(utf8(file.stem())) : imageClipName(utf8(file.stem())));
         const auto waiting = missingByName.find(lowerCase(name));
         if (waiting != missingByName.end()) {
             ClipDef& def = clips[waiting->second];
             const bool wasPlaceholder = def.isFilePlaceholder();
             fillMedia(def, file, item.external);
+            if (sequence) {
+                def.path = item.sequence;
+            }
             resolvedStore().push_back(waiting->second);
             if (wasPlaceholder) {
                 if (audioFile) {
@@ -321,6 +340,9 @@ int appendMediaClips(std::vector<ClipDef>& clips) {
         def.name = name;
         def.kind = video ? ClipKind::VideoFile : ClipKind::ImageFile;
         fillMedia(def, file, item.external);
+        if (sequence) {
+            def.path = item.sequence;
+        }
         clips.push_back(std::move(def));
         ++count;
         ++added;

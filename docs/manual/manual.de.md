@@ -12,7 +12,7 @@ Wenn du Resolume Arena oder ähnliche Programme kennst, kommt dir die Aufteilung
 
 ## Was du damit machen kannst {#what-you-can-do}
 
-- Clips aus einem Raster mit bis zu 16 Spalten und 8 Layern abspielen (anfangs 8 mal 4), bis zu 16 Decks anlegen und mit 17 Übergängen zwischen ihnen gleiten. Siehe [Das Clip-Raster](#clip-grid), [Decks und Übergänge](#decks) und [Layer und Mischmodi](#layers).
+- Clips aus einem Raster mit bis zu 32 Spalten und 16 Layern abspielen (anfangs 8 mal 4), bis zu 16 Decks anlegen und mit 17 Übergängen zwischen ihnen gleiten. Siehe [Das Clip-Raster](#clip-grid), [Decks und Übergänge](#decks) und [Layer und Mischmodi](#layers).
 - Aus 92 eingebauten Effekten und 92 eingebauten Clips wählen: 43 Generatoren, 7 3D-Szenen, 9 Partikel-Clips, 20 Live-Eingänge und 13 Routing- und Feedback-Clips. Siehe [Effekte](#effects) und [Die Bibliothek](#library).
 - Eigene Bilder und Videos, eigene Shader (GLSL, Shadertoy und ISF), glTF-Modelle und Text-Clips abspielen. Siehe [Video- und Bild-Clips](#video), [Deine eigenen Shader](#shaders), [3D-Modelle](#models) und [Text, Partikel und Effektketten](#generators).
 - Im Clip Creator 3D-Szenen bauen und mehrere Layer in eine gemeinsame 3D-Welt legen, damit sich ihre Objekte gegenseitig verdecken. Siehe [Der Clip Creator](#creator) und [Gemeinsame 3D-Welten](#creator/shared-worlds).
@@ -209,7 +209,7 @@ Die zweite Zeile hat das BPM-Feld, das von 40 bis 240 geht. Die Knöpfe - und + 
 
 ## Das Deck-Fenster {#deck-window}
 
-Das große Fenster oben quer ist das Deck-Fenster. Es hat keinen eigenen Reiterstreifen, das Raster beginnt also direkt unter der Menüleiste. Es enthält das Clip-Raster mit anfangs 8 Spalten und 4 Layern (bis zu 16 Spalten und 8 Layer, siehe [Größere Raster](#clip-grid/grid-size)) und direkt unter dem Raster die Deck-Tabs und die Transportleiste. Die oberste Zeile hat die Knöpfe Spalte 1 bis Spalte 8, und ein Klick auf einen spielt die ganze Spalte. Layer 4 ist die oberste Zeile des Rasters und Layer 1 die unterste. Vor jeder Layer-Zeile steht die Layer-Leiste: ein schmaler Block mit dem Layer-Kürzel (es wird mintgrün, wenn der Layer gewählt ist) und dem Mischmodus in einer Zeile, darunter den Knöpfen X (stoppt den Clip), B (Bypass) und S (Solo), den Knöpfen für den vorherigen und den nächsten Clip und drei senkrechten Fadern M, A und V mit einem farbigen Buchstabenfeld oben (grau, rosa, grün). Unter den Fadern setzen die zwei Knöpfe A und B den Crossfader-Bus; ein Klick auf den leuchtenden stellt wieder Neutral ein. Über dem obersten Layer sitzt die Kompositionszeile mit den Knöpfen und Fadern für das ganze Bild. Die Leiste zeigt kein Bild des Layers, so behält das Raster den Platz. Siehe [Die Layer-Leiste neben dem Raster](#clip-grid/layer-row).
+Das große Fenster oben quer ist das Deck-Fenster. Es hat keinen eigenen Reiterstreifen, das Raster beginnt also direkt unter der Menüleiste. Es enthält das Clip-Raster mit anfangs 8 Spalten und 4 Layern (bis zu 32 Spalten und 16 Layer, siehe [Größere Raster](#clip-grid/grid-size)) und direkt unter dem Raster die Deck-Tabs und die Transportleiste. Die oberste Zeile hat die Knöpfe Spalte 1 bis Spalte 8, und ein Klick auf einen spielt die ganze Spalte. Layer 4 ist die oberste Zeile des Rasters und Layer 1 die unterste. Vor jeder Layer-Zeile steht die Layer-Leiste: ein schmaler Block mit dem Layer-Kürzel (es wird mintgrün, wenn der Layer gewählt ist) und dem Mischmodus in einer Zeile, darunter den Knöpfen X (stoppt den Clip), B (Bypass) und S (Solo), den Knöpfen für den vorherigen und den nächsten Clip und drei senkrechten Fadern M, A und V mit einem farbigen Buchstabenfeld oben (grau, rosa, grün). Unter den Fadern setzen die zwei Knöpfe A und B den Crossfader-Bus; ein Klick auf den leuchtenden stellt wieder Neutral ein. Über dem obersten Layer sitzt die Kompositionszeile mit den Knöpfen und Fadern für das ganze Bild. Die Leiste zeigt kein Bild des Layers, so behält das Raster den Platz. Siehe [Die Layer-Leiste neben dem Raster](#clip-grid/layer-row).
 
 Die grauen Bänder in den Fenstern (Audio-Reaktivität, Effekte, Farbkorrektur und die anderen) klappen mit einem Klick zu und auf, und die Tabs jedes Fensters sind mindestens 72 Punkte breit, der Name steht in der Mitte. Alles, was du live spielst, beginnt hier. Siehe [Das Clip-Raster](#clip-grid) und [Decks und Übergänge](#decks).
 
@@ -541,13 +541,79 @@ Ziel: eine in Resolume gemachte Komposition als NyrexVJ-Show öffnen.
 6. Gefällt dir das Ergebnis nicht, drück auf Komposition von vor dem Import wiederherstellen oder nimm Bearbeiten, Rückgängig.
 
 Wenn es nicht klappt: Dateien der Arten .pack und .avc2 werden nicht unterstützt. Öffne die Komposition in Resolume, speichere sie als .avc-Datei und importiere die. ResoPort wurde nur mit zwei echten Resolume-Dateien geprüft. Mehr unter [Import aus Resolume (ResoPort)](#presets/resoport).
+# Neu in 0.127 {#new-127}
+
+Dieses Kapitel listet, was mit 0.127 gekommen ist und wo es zu finden ist. Die anderen Kapitel beschreiben die älteren Teile genauer.
+
+## Raster, Clips und Decks {#new-127-grid}
+
+- Eine Show kann auf 16 Layer, 32 Spalten und 8 Layer-Gruppen wachsen.
+- Jeder Clip hat im Clip-Fenster eine eigene Effektkette und Deckkraft. Die Kette wandert mit dem Clip.
+- Zieh einen Effekt aus der Bibliothek auf eine leere Zelle, um einen Effekt-Clip zu machen. Er wirkt, solange er läuft, auf alle Layer darunter. Mit Alt kommt er mit Deckkraft 0.
+- Zieh einen Layer oder einen Deck-Tab am Namen, um ihn zu verschieben. Ein Clip am linken Rand einer belegten Zelle schiebt die anderen Clips der Zeile um eine Zelle nach rechts.
+- Rechtsklick auf einen Spaltenknopf gibt der Spalte Namen und Farbe. Deck schließen im Deck-Menü blendet ein Deck aus, das Menü Geschlossen holt es zurück.
+- Das Layer-Menü hat Fader-Stopp, Spalten-Auslöser ignorieren und Auflösung (100, 75, 50, 25 Prozent oder eigene Größe).
+- Eine Tondatei auf einer Video-Zelle spielt mit dem Video zusammen. Das Video wird auf die Länge des Tons gedehnt. Das Zellenmenü entfernt den Ton wieder.
+- Ein Ordner mit nummerierten Bildern (zum Beispiel shot_0001.png, shot_0002.png) im Medienordner erscheint als ein Video-Clip. Animierte GIFs laufen.
+
+## Effekte, Text und Dashboard {#new-127-effects}
+
+- Effektketten fassen bis zu 32 Effekte, und ein Effekt kann bis zu 16 Werte haben. Alle 23 Mischmodi gehen für Effekte.
+- Die Bibliothek markiert Lieblingseffekte mit einem Stern und zeigt die Presets eines Effekts darunter, direkt ziehbar.
+- Der Text-Effekt animiert pro Zeichen, Wort oder Zeile, vom Anfang, vom Ende, von der Mitte oder zufällig, mit Abstand zwischen den Teilen, und hat Hineindrehen, Hineinzoomen, Hineinfallen und Drehung.
+- Das Dashboard hat 64 Regler in Seiten zu acht. + Regler im Layer-, Gruppen- und Clip-Fenster legt einen Regler an, der dorthin gehört. Dial Range lässt einen Regler mehrere Ziele nacheinander bewegen.
+- Slice Transform wirkt auf eine Slice, auf mehrere Slices eines Ausgangs (mit B und S pro Slice) oder auf den ganzen Ausgang, und hat vier Spiegelungen und die Modi Maske und Umgekehrte Maske.
+
+## Ausgänge {#new-127-outputs}
+
+- Rückgängig und Wiederholen oben in den Ausgabe-Einstellungen, oder Strg+Z und Strg+Y, solange das Fenster vorne ist.
+- Bild aus im Abschnitt Slices lässt eine Slice einen Layer oder eine Gruppe statt der Komposition zeigen.
+- Wiederholen (Strg+D) kopiert eine Slice neben sich. Zentrieren, Links/rechts spiegeln, Oben/unten spiegeln und An Eingang anpassen setzen sie. Die Pfeile ändern die Zeichenreihenfolge. Slice-Raster füllt einen Ausgang mit gleichen Slices.
+- Drehung dreht den Eingangsbereich einer Slice. Jedes Zahlenfeld nimmt Rechnungen wie 1920/3.
+- Masken: Maske hinzufügen legt eine weitere Maske an, Weiter wechselt zu ihr, und Dreieck und Sechseck sind neue Formen.
+- Hilfsbild und LED-Raster zeigt einen Bühnenplan und die Grenzen von LED-Panels nur im Editor.
+- Die Kantenüberblendung hat Luminanz und Gamma R/G/B.
+- Jeder Ausgang kann als Spout (Windows) und als NDI mit Transparenz gesendet werden. Bildschirm-Infos zeigt, was das System über die Bildschirme meldet.
+
+## Steuerung {#new-127-control}
+
+- Hilfe, Hilfe unter der Maus öffnet ein Fenster, das die Hilfe zum Regler unter der Maus sofort zeigt.
+- Fenster, MIDI-, OSC- und DMX-Monitor zeigt, was hereinkommt und hinausgeht.
+- Neue Steuerziele: layer/N/blend-select, blend-next, blend-previous, blend-random, loop-select, loop-next, reverse, clip-select, column-select und selected-clip/trigger, opacity und speed.
+- Controller-Profile für Akai APC mini, APC40 mk2 und Korg nanoKONTROL2 stehen in Einstellungen, Steuerung.
+- Der OSC-Ausgang kann Clip-Starts, die Abspielposition und jede Änderung eines Reglers senden. Im Netz ankündigen lässt NyrexVJ in Apps wie TouchOSC erscheinen.
+- Der Spalten-Autopilot hat Regeln pro Spalte und kann dem Clip einer Leit-Ebene folgen.
+- Einstellungen, Steuerung, Web-Oberfläche speichert ein Paket für Claude Desktop, kopiert einen Befehl für Codex und einen Einstellungsblock für andere MCP-Programme. API und MCP können Layer und Spalten anlegen und entfernen und Effekte auf Master, Gruppe oder Clip setzen.
+- Bühne, Alle Geräte finden listet jedes Art-Net-Gerät im Netz.
+
+## Creator, Shader, Nodes und Zeitleiste {#new-127-creator}
+
+- Der Clip Creator arbeitet wie Blender: Strg und Umschalt wählen mehrere Objekte, Strg+C, Strg+V und Strg+D kopieren, fügen ein und duplizieren, A wählt alles, H blendet aus, Strg+P verknüpft, und Objekte lassen sich in der Gliederung aufeinander ziehen.
+- Der Shader-Editor beginnt jeden neuen Shader mit einer Vorlage mit Info-Kopf. Siehe [Einen Shader Schritt für Schritt schreiben](#shaders/shader-writing).
+- Nodes: Umschalt+A fügt hinzu, ein auf eine Verbindung gezogener Knoten wird hineingesetzt, der Monitor zeigt das Bild an einem Knoten, Rechtsklick gibt Farbe und Eingang als Regler, der Punkt im Titel zeigt die Kosten, und der Knoten Shader-Code führt eigenes GLSL aus. Der Makro-Knoten liest alle 64 Regler.
+- Die Show-Zeitleiste hat Spur-Kennungen, Farbetiketten, eine Spurhöhe und ein Einstellungsfenster.
+
+## Medien, Ton und Aufnahme {#new-127-media}
+
+- Einstellungen, Video, Stapel-Konverter macht viele Videos zu HAP, mit einer Größe, Einpassen, Füllen oder Strecken, Anfang und Ende und Zielordner.
+- Die Audio-Einstellungen bieten Ton der Clips für Steuert die Show und für die Aufnahme.
+- Pfadfelder haben einen Knopf ..., der das Dateifenster des Systems öffnet. Das Bild läuft weiter, solange es offen ist.
+- Mit Einstellungen, Farbe, 16 Bit pro Kanal ist auch das Bild für die Ausgänge 16 Bit.
+
+## Was nicht in 0.127 ist {#new-127-limits}
+
+- Capture-Karten über die SDKs von Blackmagic, AJA und Datapath, DJ-Player mit Titeln und Clip-Kopplung, virtuelle Screens, ein zweiter Node-Graph-Typ für Quellen und Mixer, Spout- und NDI-Bild-Knoten und NDI in 16 Bit sind nicht gebaut. Ohne die Hardware lassen sie sich nicht ausprobieren.
+- Der Knoten Shader-Code liest keine ISF-Köpfe. Eine eigene Layer-Größe wird über die Komposition gestreckt, Einpassen oder Füllen gibt es dafür nicht.
+- Die Aufnahme nimmt Komposition, Layer und Gruppen, nicht einen Ausgang mit Mapping oder die Crossfader-Busse. Umgewandelte HAP-Dateien haben keinen Ton.
+- NDI mit Transparenz trägt Alpha nur, wenn der Grafiktreiber dem Ausgabefenster einen Alpha-Kanal gibt.
+
 # Das Clip-Raster {#clip-grid}
 
 Das Clip-Raster ist der Ort, an dem du spielst: anfangs vier Layer mal acht Spalten Zellen, bis zu acht Layer mal sechzehn Spalten, jede Zelle mit einem Clip, links eine Leiste mit Reglern für jeden Layer und darunter die Transportleiste. Dieses Kapitel behandelt die Zellen, wie du sie füllst und auswählst, die Layer-Leiste und das Starten auf den Takt.
 
 ## Zellen, Zeilen und Spalten {#cells}
 
-Jedes Deck hat anfangs ein Raster aus 4 Layern mal 8 Spalten; eine Show kann auf 8 Layer mal 16 Spalten wachsen. Eine Zelle enthält einen Clip. Ein Klick auf eine Zelle spielt ihren Clip auf ihrem Layer ab, und der Layer spielt ihn weiter, bis du eine andere Zelle desselben Layers abspielst oder den Layer stoppst. Layer 1 ist der unterste Layer und Layer 4 der oberste, höhere Layer werden also über niedrigere gezeichnet.
+Jedes Deck hat anfangs ein Raster aus 4 Layern mal 8 Spalten; eine Show kann auf 16 Layer mal 32 Spalten wachsen. Eine Zelle enthält einen Clip. Ein Klick auf eine Zelle spielt ihren Clip auf ihrem Layer ab, und der Layer spielt ihn weiter, bis du eine andere Zelle desselben Layers abspielst oder den Layer stoppst. Layer 1 ist der unterste Layer und Layer 4 der oberste, höhere Layer werden also über niedrigere gezeichnet.
 
 Eine Spalte ist ein Satz Zellen, eine pro Layer. Ein Klick auf den Spaltenkopf oder die Taste `1` bis `8` spielt alle Zellen dieser Spalte auf einmal ab. So wechselst du einen ganzen Look mit einer Taste: Bau Looks als Spalten. Eine Zelle, bei der im Clip-Fenster Spalten-Trigger ignorieren gesetzt ist, bleibt davon ausgenommen, siehe [Folgeaktionen und Transport](#clip-window/clip-transport). Die obere Zeile des Rasters mit den Spaltenköpfen und die Leiste links bleiben sichtbar, wenn du ein Raster scrollst, das größer ist als sein Fenster.
 
@@ -649,13 +715,13 @@ Alle drei werden mit der Komposition gespeichert und sind anfangs aus. Eine Komp
 
 ## Größere Raster {#grid-size}
 
-Eine Show beginnt mit 4 Layern und 8 Spalten und kann auf 8 Layer und 16 Spalten wachsen. Das + nach dem letzten Spaltenknopf fügt eine Spalte hinzu, + Ebene über dem obersten Layer einen Layer. Das Rechtsklick-Menü eines Spaltenknopfs fügt davor oder dahinter eine Spalte ein, dupliziert sie, verschiebt sie nach links oder rechts oder entfernt sie; das Menü eines Layer-Namens macht dasselbe mit Layern (darüber oder darunter einfügen, duplizieren, verschieben, entfernen). Jedes Deck der Show ändert sich mit, ebenso die Ton-Kanalzüge, die Knöpfe und die Animationen, die auf einen Layer zeigen, Layer 2 ist also immer der zweite Layer von unten. In die Datei kommen nur die Layer und Spalten, die benutzt sind, eine Show mit 4 mal 8 bleibt also so klein wie vorher und öffnet sich auch in älteren Versionen. Eine Resolume-Komposition mit bis zu 8 Layern und 16 Spalten kommt ganz herein.
+Eine Show beginnt mit 4 Layern und 8 Spalten und kann auf 16 Layer und 32 Spalten wachsen. Das + nach dem letzten Spaltenknopf fügt eine Spalte hinzu, + Ebene über dem obersten Layer einen Layer. Das Rechtsklick-Menü eines Spaltenknopfs fügt davor oder dahinter eine Spalte ein, dupliziert sie, verschiebt sie nach links oder rechts oder entfernt sie; das Menü eines Layer-Namens macht dasselbe mit Layern (darüber oder darunter einfügen, duplizieren, verschieben, entfernen). Jedes Deck der Show ändert sich mit, ebenso die Ton-Kanalzüge, die Knöpfe und die Animationen, die auf einen Layer zeigen, Layer 2 ist also immer der zweite Layer von unten. In die Datei kommen nur die Layer und Spalten, die benutzt sind, eine Show mit 4 mal 8 bleibt also so klein wie vorher und öffnet sich auch in älteren Versionen. Eine Resolume-Komposition mit bis zu 16 Layern und 32 Spalten kommt ganz herein.
 
 Auch die Deck-Tabs haben ein Menü: Farbe gibt dem Tab einen Farbstreifen, Hier ein leeres Deck einfügen schafft Platz, Nach links und Nach rechts ändern die Reihenfolge, und Deck aus einer gespeicherten Show holen kopiert ein Deck aus einer anderen Show-Datei in diese.
 
 ## Layer-Gruppen {#groups-four}
 
-Es gibt vier Layer-Gruppen. Jede Gruppe im Layer-Fenster hat Bypass, Solo (nur Gruppen mit Solo werden gezeigt), Auswerfen (stoppt die Clips jedes Layers der Gruppe), Tempo (multipliziert das Tempo jedes Layers der Gruppe, 0,1- bis 4-fach) und eine Reihe Spalte spielen, die eine Spalte nur auf den Layern dieser Gruppe startet. Eine Gruppe kann auch ihren eigenen Spalten-Autopiloten haben, siehe [Der Spalten-Autopilot](#show-tools/column-pilot).
+Es gibt acht Layer-Gruppen. Jede Gruppe im Layer-Fenster hat Bypass, Solo (nur Gruppen mit Solo werden gezeigt), Auswerfen (stoppt die Clips jedes Layers der Gruppe), Tempo (multipliziert das Tempo jedes Layers der Gruppe, 0,1- bis 4-fach) und eine Reihe Spalte spielen, die eine Spalte nur auf den Layern dieser Gruppe startet. Eine Gruppe kann auch ihren eigenen Spalten-Autopiloten haben, siehe [Der Spalten-Autopilot](#show-tools/column-pilot).
 
 ## Auf den Takt starten {#quantize}
 
@@ -682,7 +748,7 @@ Die Deck-Leiste wechselt die Decks. Sie ist die erste Zeile der Transportleiste,
 - **Hoher Kontrast.** Mit der Optik Hoher Kontrast zeigt die Leiste statt der Reiter 16 nummerierte Knöpfe und die Beschriftung Decks und klappt zur Auswahl zusammen, wenn das Fenster schmal ist.
 - **Vorheriges und nächstes.** Die Knöpfe **<** und **>** gehen zum vorherigen und nächsten benutzten Deck. Hältst du den Zeiger über ein Deck, siehst du seinen Namen und den Hinweis, dass ein Klick weich dorthin wechselt.
 
-Ein Deck enthält die Layer mit ihren Spalten voller Clips und allen Einstellungen der Layer, die vier Layer-Gruppen und den Master (Pegel, Farbkorrektur, Audio-Reaktionen, Effekte und Transformation). Das Tempo und das Beat-Raster, die Übergangs-Einstellungen, der Crossfader, die Makros und LFOs, die Auflösung und der Ton-Mixer gehören nicht zu einem Deck, sie sind in jedem Deck dieselben.
+Ein Deck enthält die Layer mit ihren Spalten voller Clips und allen Einstellungen der Layer, die acht Layer-Gruppen und den Master (Pegel, Farbkorrektur, Audio-Reaktionen, Effekte und Transformation). Das Tempo und das Beat-Raster, die Übergangs-Einstellungen, der Crossfader, die Makros und LFOs, die Auflösung und der Ton-Mixer gehören nicht zu einem Deck, sie sind in jedem Deck dieselben.
 
 ## Decks wechseln {#deck-switch}
 
@@ -775,7 +841,7 @@ Das Trigger-Fenster enthält die Einstellungen dafür, wie Dinge starten und wec
 
 # Layer und Mischmodi {#layers}
 
-Ein Deck hat vier bis acht Layer, die übereinander gezeichnet werden. In diesem Kapitel geht es darum, was ein Layer kann: Deckkraft und Mischmodus, Bypass und Solo, die Busse und Gruppen mit dem Crossfader, den Layer-Übergang, das Verschieben und Drehen des Bildes und das Reagieren auf die Musik.
+Ein Deck hat vier bis sechzehn Layer, die übereinander gezeichnet werden. In diesem Kapitel geht es darum, was ein Layer kann: Deckkraft und Mischmodus, Bypass und Solo, die Busse und Gruppen mit dem Crossfader, den Layer-Übergang, das Verschieben und Drehen des Bildes und das Reagieren auf die Musik.
 
 ## Der Layer-Stapel {#stack}
 
@@ -925,7 +991,7 @@ Die Quelle steht anfangs auf Aus, dann tut der Slot nichts. Die Stärke geht von
 
 ## Grenzen und Kosten {#layer-limits}
 
-- Es gibt vier Gruppen, und eine Gruppe kann keine andere Gruppe enthalten. Ein Layer ist höchstens in einer Gruppe. Jede Gruppe hat Solo, Auswerfen, Tempo und Spalte spielen, siehe [Layer-Gruppen](#clip-grid/groups-four).
+- Es gibt acht Gruppen, und eine Gruppe kann keine andere Gruppe enthalten. Ein Layer ist höchstens in einer Gruppe. Jede Gruppe hat Solo, Auswerfen, Tempo und Spalte spielen, siehe [Layer-Gruppen](#clip-grid/groups-four).
 - Der Crossfader ist global, und die Gruppen gehören zum Deck. Decks haben kein eigenes A und B, der Deck-Übergang und der Crossfader sind getrennte Dinge.
 - Der Netzwerk-Sync sendet die Position des Crossfaders, aber nicht den Bus oder die Gruppe eines Layers. Ein Follower muss dieselbe Show laden, um dieselben Busse zu haben, siehe [Show-Sync und Timecode](#sync).
 - Ein Bus, eine Gruppe und ein Layer-Übergang brauchen je zusätzliche Bilder in der Größe der Komposition. Sie werden angelegt, wenn du sie zum ersten Mal benutzt, und nach 300 Bildern ohne Benutzung wieder freigegeben. Der Monitor fügt nur kleine Bilder hinzu, solange er an ist.
@@ -2403,6 +2469,54 @@ Jeder Fragment-Shader kann ein Clip werden. Leg eine `.glsl`-, `.frag`- oder `.f
 
 NyrexVJ sieht einmal pro Sekunde in den Ordner. Eine gespeicherte Änderung lädt den Shader neu, während er läuft, du kannst die Datei also in jedem Texteditor bearbeiten. Lässt sich der Shader nicht kompilieren, bleibt der Clip dunkel, und das Clip-Fenster zeigt die Meldung in Rot, mit der Zeilennummer ab der ersten Zeile deiner Datei. Nur der Shader-Editor behält ein letztes funktionierendes Bild, siehe unten. Bibliothek, Beispiel-Shader erstellen schreibt einen kleinen Shader als Ausgangspunkt.
 
+## Einen Shader Schritt für Schritt schreiben {#shader-writing}
+
+Dieser Abschnitt führt dich durch einen ersten eigenen Shader. Du brauchst keine Programmiererfahrung, nur etwas Geduld mit Klammern und Semikolons.
+
+1. Öffne Creator, Shader-Editor und drücke Neu. Wähle die Vorlage Starter mit Reglern. Jeder neue Shader beginnt mit einem Kopf wie diesem:
+
+   ```glsl
+   #pragma nyrexvj name "Mein erster Shader"
+   #pragma nyrexvj author "NyrexFur"
+   #pragma nyrexvj info "Ringe, die mit dem Beat pulsieren"
+   #pragma nyrexvj category "Abstrakt"
+   ```
+
+   Autor und Info stehen im Clip-Fenster des Clips, und der Shader-Editor zeigt alle vier über dem Text. Alle vier Zeilen sind freiwillig. Info-Kopf hinzufügen im Editor setzt sie über eine ältere Datei.
+
+2. Unter dem Kopf kommt das Programm. Ein Shader im NyrexVJ-Stil hat eine Funktion `void main()`, die für jeden Bildpunkt einmal läuft und `fragColor` setzen muss, die Farbe dieses Punkts als Rot, Grün, Blau und Alpha von 0 bis 1:
+
+   ```glsl
+   void main() {
+       vec2 p = centered();
+       float ring = ss(0.02, 0.0, abs(length(p) - 0.5));
+       fragColor = vec4(vec3(ring), 1.0);
+   }
+   ```
+
+   `centered()` gibt die Position des Punkts mit 0 in der Mitte, `length(p)` seinen Abstand von der Mitte und `ss` eine weiche Kante. Das Ergebnis ist ein weißer Ring.
+
+3. Lass ihn mit der Musik gehen. `uBeat` zählt die Schläge, `fract(uBeat)` geht innerhalb eines Schlags von 0 bis 1, und `uAudio.x` ist der Bass:
+
+   ```glsl
+       float radius = 0.3 + 0.2 * fract(uBeat) + 0.2 * uAudio.x;
+       float ring = ss(0.02, 0.0, abs(length(p) - radius));
+   ```
+
+4. Gib ihm Farbe. `pal(t)` gibt eine Farbe aus der Palette des Layers, der Clip folgt also Farbe A, Farbe B und Regenbogen des Layers:
+
+   ```glsl
+       fragColor = vec4(pal(length(p) + uTime * 0.1) * ring, 1.0);
+   ```
+
+5. Füge Regler hinzu. Eine Zeile `#pragma nyrexvj param width float "Width" 0.005 0.1 0.02` macht einen Schieber namens Width von 0.005 bis 0.1, der bei 0.02 beginnt; im Code schreibst du einfach `width`. Die Regler stehen im Clip-Fenster und lassen sich per MIDI, OSC, Zeitleiste und Dashboard bewegen. Siehe [Regler für deinen Shader](#shaders/shader-controls).
+
+6. Speichere. Die Datei kommt in den Shader-Ordner, und der Clip erscheint unter seinem Namen in der Bibliothek. Zieh ihn auf eine Zelle und spiele ihn ab.
+
+Der Editor markiert jeden Fehler in seiner Zeile. Die häufigsten sind ein fehlendes Semikolon am Zeilenende, `1`, wo eine Kommazahl gebraucht wird (schreib `1.0`), und ein `vec2`, das mit einem `vec3` gemischt wird. Das Menü Referenz listet jeden Namen, den du benutzen kannst, mit einer kurzen Erklärung, und ein Klick setzt den Namen in deinen Code.
+
+Die Vorlagen sind ein guter zweiter Schritt: Neon-Tunnel (3D) und Raymarching-Formen (3D) zeigen 3D mit Ray Marching, Transparenter Hintergrund zeigt, wie man Alpha schreibt, Zwei Durchgänge mit Puffer zeigt einen Puffer, der das letzte Bild behält, und Shadertoy-Stil zeigt, wie man einen Shader von Shadertoy einfügt.
+
 ## Der Shader-Ordner {#shader-folder}
 
 - Bibliothek, Shader-Ordner öffnen öffnet ihn. Es ist der Ordner `shaders` im Datenordner von NyrexVJ, siehe [Dateien und der Datenordner](#files/data-where). Benutzt werden Dateien mit der Endung `.glsl`, `.frag` oder `.fs`, bis zu 128 Stück und je bis zu 256 KiB. Eine ISF-Datei wird an ihrem Kopf erkannt und funktioniert aus demselben Ordner.
@@ -2577,7 +2691,7 @@ Ein neuer Deck-Wechsel, während ein Übergang läuft, friert das Bild ein, das 
 
 ## Der Shader-Editor {#shader-editor}
 
-Creator, Shader-Editor öffnet ein Fenster mit einem Texteditor links, einer Live-Vorschau rechts und einer Liste der Probleme unter dem Text. Im Clip-Fenster einer Shader-Datei öffnet Im Shader-Editor bearbeiten genau diese Datei. Neu beginnt mit einer von vier Vorlagen, Öffnen listet die Dateien des Ordners shaders, und die Schaltflächen Speichern, Speichern unter, Von Festplatte neu laden, Rückgängig, Wiederherstellen und Jetzt kompilieren tun, was draufsteht. Live-Vorschau schaltet die Vorschau und das Kompilieren aus. Die vier Vorlagen sind ein Shader im NyrexVJ-Stil, ein Shader im Shadertoy-Stil, ein transparenter Shader und ein Shader mit zwei Durchgängen und einem Puffer. Die Startoption `--shader-editor [DATEI]` öffnet den Editor beim Start von NyrexVJ, siehe [Die Befehlszeile](#cli).
+Creator, Shader-Editor öffnet ein Fenster mit einem Texteditor links, einer Live-Vorschau rechts und einer Liste der Probleme unter dem Text. Im Clip-Fenster einer Shader-Datei öffnet Im Shader-Editor bearbeiten genau diese Datei. Neu beginnt mit einer von sieben Vorlagen, jede mit Info-Kopf, Öffnen listet die Dateien des Ordners shaders, und die Schaltflächen Speichern, Speichern unter, Von Festplatte neu laden, Rückgängig, Wiederherstellen und Jetzt kompilieren tun, was draufsteht. Live-Vorschau schaltet die Vorschau und das Kompilieren aus. Die Vorlagen sind Starter mit Reglern, NyrexVJ-Stil, Neon-Tunnel (3D), Shadertoy-Stil, Raymarching-Formen (3D), Transparenter Hintergrund und Zwei Durchgänge mit Puffer. Referenz listet jeden Namen, den ein Shader benutzen kann, und Info-Kopf hinzufügen setzt die vier Kopfzeilen über eine Datei, die keine hat. Die Startoption `--shader-editor [DATEI]` öffnet den Editor beim Start von NyrexVJ, siehe [Die Befehlszeile](#cli).
 
 - Der Text hat Zeilennummern und Farben für Schlüsselwörter, Typen, eingebaute Funktionen, die NyrexVJ-Namen, `#pragma nyrexvj`-Zeilen, Zahlen und Kommentare. Strg+Z und Strg+Y machen rückgängig und stellen wieder her, Tab und Umschalt+Tab rücken ein, Strg+/ kommentiert eine Zeile, Strg+S speichert und F5 kompiliert sofort. Die Tasten zum Speichern und Kompilieren lassen sich ändern, siehe [Eigene Tastenkürzel](#interface/own-shortcuts).
 - Ein Fehler wird in seiner Zeile rot markiert, die Meldung steht als Tooltip an der Markierung am Rand und in der Liste unter dem Text.
@@ -6877,7 +6991,7 @@ Dieses Glossar erklärt die Fachwörter des Handbuchs in ein oder zwei Sätzen, 
 | [Crossfader](#layers/crossfader-mixer) | Der Fader im Master-Fenster, der Bus A und Bus B mischt. Er hat vier Kurven. |
 | [Cue](#sync/cues) | Eine Aktion, die zu einer Zeit des Timecodes auslöst. |
 | [Dashboard](#modulation/dashboard) | Macht aus den acht Makros benannte Regler. Ein Regler bewegt bis zu 16 Steuerungen, jede mit eigenem Bereich und eigener Kurve. |
-| [Deck](#decks/sixteen) | Ein vollständiges Raster aus bis zu 8 Layern mal 16 Spalten. Es gibt 16. |
+| [Deck](#decks/sixteen) | Ein vollständiges Raster aus bis zu 16 Layern mal 32 Spalten. Es gibt 16. |
 | [DMX](#stage/stage-what) | Ein Lichtsteuersignal aus Kanälen mit Werten von 0 bis 255. |
 | [DMX-Streifen](#stage/strip) | 120 mal 13 graue Blöcke am Rand des Ausgabebildes. Jeder Block zeigt einen Kanal, von Schwarz (0) bis Weiß (255). |
 | [Durchscheinende Objekte](#models/translucent-objects) | 3D-Objekte, deren Material ein Alpha unter 1 hat oder überblendet ist. Sie werden nach den festen Teilen gezeichnet. |

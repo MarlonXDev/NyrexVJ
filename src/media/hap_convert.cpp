@@ -442,8 +442,12 @@ Result convertFile(const std::string& sourceUtf8, const std::string& outputUtf8,
         return result;
     }
     AVStream* inStream = input.format->streams[input.stream];
-    const int width = inStream->codecpar->width;
-    const int height = inStream->codecpar->height;
+    const int sourceWidth = inStream->codecpar->width;
+    const int sourceHeight = inStream->codecpar->height;
+    const bool resize = options.targetWidth > 0 && options.targetHeight > 0;
+    const int width = resize ? roundToFour(options.targetWidth) : sourceWidth;
+    const int height = resize ? roundToFour(options.targetHeight) : sourceHeight;
+    std::vector<std::uint8_t> staging;
     if (width % 4 != 0 || height % 4 != 0) {
         result.error = "The picture size is not a multiple of 4, HAP cannot store it";
         return result;
@@ -626,8 +630,17 @@ Result convertFile(const std::string& sourceUtf8, const std::string& outputUtf8,
     };
 
     auto handleFrame = [&](AVFrame& frame) {
-        if (frame.width != width || frame.height != height) {
+        if (frame.width != sourceWidth || frame.height != sourceHeight) {
             fail("The picture size changes inside the video");
+            return;
+        }
+        const double at = static_cast<double>(framesIn) / std::max(result.fps, 1.0);
+        if (options.trimOut > options.trimIn && at >= options.trimOut) {
+            ++framesIn;
+            return;
+        }
+        if (options.trimIn > 0.0 && at < options.trimIn) {
+            ++framesIn;
             return;
         }
         if (!opened) {
@@ -641,7 +654,14 @@ Result convertFile(const std::string& sourceUtf8, const std::string& outputUtf8,
             return;
         }
         Clock encodeClock;
-        if (!converter.convert(*api, frame, output.frame->data[0], output.frame->linesize[0])) {
+        if (resize) {
+            staging.resize(static_cast<size_t>(sourceWidth) * static_cast<size_t>(sourceHeight) * 4u);
+            if (!converter.convert(*api, frame, staging.data(), sourceWidth * 4)) {
+                fail("The picture format of this video cannot be converted");
+                return;
+            }
+            resampleRgba(staging.data(), sourceWidth, sourceHeight, sourceWidth * 4, output.frame->data[0], width, height, output.frame->linesize[0], options.fit);
+        } else if (!converter.convert(*api, frame, output.frame->data[0], output.frame->linesize[0])) {
             fail("The picture format of this video cannot be converted");
             return;
         }
@@ -786,5 +806,58 @@ Result convertFile(const std::string&, const std::string&, const Options&, const
 }
 
 #endif
+
+int roundToFour(int value) {
+    return std::clamp((std::max(value, 4) + 3) / 4 * 4, 4, 8192);
+}
+
+void resampleRgba(const std::uint8_t* source, int sourceWidth, int sourceHeight, int sourceStride, std::uint8_t* target, int targetWidth, int targetHeight, int targetStride, int fit) {
+    if (source == nullptr || target == nullptr || sourceWidth <= 0 || sourceHeight <= 0 || targetWidth <= 0 || targetHeight <= 0) {
+        return;
+    }
+    double scaleX = static_cast<double>(sourceWidth) / static_cast<double>(targetWidth);
+    double scaleY = static_cast<double>(sourceHeight) / static_cast<double>(targetHeight);
+    double offsetX = 0.0;
+    double offsetY = 0.0;
+    if (fit == 1 || fit == 2) {
+        const double sx = static_cast<double>(targetWidth) / static_cast<double>(sourceWidth);
+        const double sy = static_cast<double>(targetHeight) / static_cast<double>(sourceHeight);
+        const double s = fit == 1 ? std::min(sx, sy) : std::max(sx, sy);
+        scaleX = 1.0 / s;
+        scaleY = 1.0 / s;
+        offsetX = (static_cast<double>(sourceWidth) - static_cast<double>(targetWidth) * scaleX) * 0.5;
+        offsetY = (static_cast<double>(sourceHeight) - static_cast<double>(targetHeight) * scaleY) * 0.5;
+    }
+    for (int y = 0; y < targetHeight; ++y) {
+        std::uint8_t* row = target + static_cast<size_t>(y) * static_cast<size_t>(targetStride);
+        const double fy = offsetY + (static_cast<double>(y) + 0.5) * scaleY - 0.5;
+        for (int x = 0; x < targetWidth; ++x) {
+            const double fx = offsetX + (static_cast<double>(x) + 0.5) * scaleX - 0.5;
+            std::uint8_t* pixel = row + static_cast<size_t>(x) * 4u;
+            if (fx < -0.5 || fy < -0.5 || fx > static_cast<double>(sourceWidth) - 0.5 || fy > static_cast<double>(sourceHeight) - 0.5) {
+                pixel[0] = 0;
+                pixel[1] = 0;
+                pixel[2] = 0;
+                pixel[3] = 0;
+                continue;
+            }
+            const int x0 = std::clamp(static_cast<int>(std::floor(fx)), 0, sourceWidth - 1);
+            const int y0 = std::clamp(static_cast<int>(std::floor(fy)), 0, sourceHeight - 1);
+            const int x1 = std::min(x0 + 1, sourceWidth - 1);
+            const int y1 = std::min(y0 + 1, sourceHeight - 1);
+            const double tx = std::clamp(fx - std::floor(fx), 0.0, 1.0);
+            const double ty = std::clamp(fy - std::floor(fy), 0.0, 1.0);
+            const std::uint8_t* a = source + static_cast<size_t>(y0) * static_cast<size_t>(sourceStride) + static_cast<size_t>(x0) * 4u;
+            const std::uint8_t* b = source + static_cast<size_t>(y0) * static_cast<size_t>(sourceStride) + static_cast<size_t>(x1) * 4u;
+            const std::uint8_t* c = source + static_cast<size_t>(y1) * static_cast<size_t>(sourceStride) + static_cast<size_t>(x0) * 4u;
+            const std::uint8_t* d = source + static_cast<size_t>(y1) * static_cast<size_t>(sourceStride) + static_cast<size_t>(x1) * 4u;
+            for (int k = 0; k < 4; ++k) {
+                const double top = a[k] + (b[k] - a[k]) * tx;
+                const double bottom = c[k] + (d[k] - c[k]) * tx;
+                pixel[k] = static_cast<std::uint8_t>(std::clamp(top + (bottom - top) * ty + 0.5, 0.0, 255.0));
+            }
+        }
+    }
+}
 
 }

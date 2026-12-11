@@ -1189,6 +1189,12 @@ json nodesToJson(const GraphDocument& graph) {
         if (!node.ref.empty()) {
             item["ref"] = node.ref;
         }
+        if (node.color != 0) {
+            item["color"] = node.color;
+        }
+        if (!node.code.empty()) {
+            item["code"] = node.code;
+        }
         nodes.push_back(item);
     }
     return nodes;
@@ -1301,6 +1307,14 @@ bool parseNodes(const json& nodes, GraphDocument& result, std::string& error, co
         const auto label = item.find("label");
         if (label != item.end() && label->is_string()) {
             node.label = cleanLabel(label->get<std::string>());
+        }
+        const auto code = item.find("code");
+        if (code != item.end() && code->is_string() && code->get<std::string>().size() <= kMaxNodeCode) {
+            node.code = code->get<std::string>();
+        }
+        const auto tint = item.find("color");
+        if (tint != item.end() && tint->is_number_unsigned()) {
+            node.color = static_cast<std::uint8_t>(std::min<unsigned>(tint->get<unsigned>(), 8u));
         }
         if (node.type == "group") {
             const auto ref = item.find("ref");
@@ -1800,6 +1814,53 @@ const std::vector<ExampleGraph>& exampleGraphs() {
         {"Trails", buildTrails},
     };
     return examples;
+}
+
+int nodeCost(const NodeSpec& spec, const GraphNode& node) {
+    int reads = spec.reads;
+    if (spec.readsConst >= 0) {
+        const size_t at = spec.inputs.size() + static_cast<size_t>(spec.readsConst);
+        reads += at < node.values.size() ? static_cast<int>(std::lround(node.values[at])) : 0;
+    }
+    int loops = 0;
+    for (const char* text : {spec.code, spec.helpers}) {
+        const std::string body = text != nullptr ? text : "";
+        for (size_t at = body.find("for ("); at != std::string::npos; at = body.find("for (", at + 5)) {
+            ++loops;
+        }
+    }
+    return 1 + reads * 2 + loops * 6;
+}
+
+bool monitorGraph(const GraphDocument& graph, int nodeId, GraphDocument& out) {
+    const GraphNode* node = graph.find(nodeId);
+    const NodeSpec* spec = node != nullptr ? findNodeSpec(node->type) : nullptr;
+    if (spec == nullptr || spec->outputs.empty() || spec->isOutput) {
+        return false;
+    }
+    int port = -1;
+    for (size_t o = 0; o < spec->outputs.size() && port < 0; ++o) {
+        if (spec->outputs[o].type == PortType::Vec4 || spec->outputs[o].type == PortType::Vec3) {
+            port = static_cast<int>(o);
+        }
+    }
+    if (port < 0) {
+        port = 0;
+    }
+    out = graph;
+    int output = -1;
+    for (const GraphNode& candidate : out.nodes) {
+        const NodeSpec* candidateSpec = findNodeSpec(candidate.type);
+        if (candidateSpec != nullptr && candidateSpec->isOutput) {
+            output = candidate.id;
+            break;
+        }
+    }
+    if (output < 0) {
+        return false;
+    }
+    out.disconnect(output, 0);
+    return out.connect(nodeId, port, output, 0).empty();
 }
 
 }

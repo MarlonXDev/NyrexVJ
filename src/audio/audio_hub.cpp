@@ -55,10 +55,19 @@ void AudioHub::setRecorder(AudioSink* sink) {
 }
 
 void AudioHub::applyRoutes() {
+    AudioSink* sink = recorderDetached_ ? nullptr : recorder_;
     for (int i = 0; i < kAudioInputMax; ++i) {
-        inputs_[static_cast<size_t>(i)]->setSink(recorderRoute_ == i ? recorder_ : nullptr);
+        inputs_[static_cast<size_t>(i)]->setSink(recorderRoute_ == i ? sink : nullptr);
     }
-    mixer_.setSink(recorderRoute_ == kAudioRouteMix ? recorder_ : nullptr);
+    mixer_.setSink(recorderRoute_ == kAudioRouteMix ? sink : nullptr);
+}
+
+void AudioHub::detachRecorder(bool detached) {
+    if (recorderLocked_ || detached == recorderDetached_) {
+        return;
+    }
+    recorderDetached_ = detached;
+    applyRoutes();
 }
 
 void AudioHub::setInputGain(int index, float gain) {

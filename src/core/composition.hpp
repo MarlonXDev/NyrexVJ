@@ -23,6 +23,7 @@ namespace nvj {
 constexpr int kLayerCount = 16;
 constexpr int kDefaultLayerCount = 4;
 constexpr int kColumnCount = 32;
+static_assert(kPilotColumns == kColumnCount);
 constexpr int kDefaultColumnCount = 8;
 constexpr int kEffectSlots = 4;
 constexpr int kMaxEffectSlots = 32;
@@ -130,6 +131,7 @@ constexpr int kPluginBandCount = 8;
 
 constexpr int kLfoCount = 4;
 constexpr int kMacroCount = kKnobCount;
+constexpr int kShaderMacroCount = 64;
 constexpr int kLfoRateCount = 8;
 constexpr float kLfoRateBeats[kLfoRateCount] = {0.25f, 0.5f, 1.0f, 2.0f, 4.0f, 8.0f, 16.0f, 32.0f};
 constexpr int kMinBeatsPerBar = 2;
@@ -261,6 +263,10 @@ struct EffectSlot {
     Transform transform;
     int sliceOutput = 0;
     std::uint32_t sliceId = 0;
+    int sliceTarget = 0;
+    std::uint32_t sliceSkip = 0;
+    int sliceMirror = 0;
+    int sliceMode = 0;
     std::string resource;
     SparseArray<ParamAnimation, kParamCount> animations{};
     std::string label;
@@ -510,6 +516,11 @@ struct Layer {
     std::array<AudioMod, kModSlots> mods;
     EffectChain fx;
     bool faderStart = false;
+    bool faderStop = false;
+    bool ignoreColumn = false;
+    int resolution = 0;
+    int customWidth = 1920;
+    int customHeight = 1080;
     bool locked = false;
     std::string name;
     std::uint8_t color = 0;
@@ -518,6 +529,11 @@ struct Layer {
     bool triggerFirst = false;
     std::array<std::uint8_t, kColumnCount> cellColors{};
     std::array<int, kColumnCount> guestOf{};
+    std::array<int, kColumnCount> cellAudio = [] {
+        std::array<int, kColumnCount> none{};
+        none.fill(-1);
+        return none;
+    }();
 
     Layer() { cells.fill(-1); }
     void setCell(size_t column, int clip) {
@@ -528,6 +544,7 @@ struct Layer {
             clipFx[column] = ClipChain{};
             clipOpacity[column] = 1.0f;
             cellColors[column] = 0;
+            cellAudio[column] = -1;
             labels.clear(column);
         }
         guestOf[column] = 0;
@@ -547,6 +564,8 @@ struct Master {
     ColorGrade grade;
     std::array<AudioMod, kModSlots> mods;
     EffectChain fx;
+    std::array<std::string, kColumnCount> columnNames;
+    std::array<std::uint8_t, kColumnCount> columnColors{};
     bool operator==(const Master&) const = default;
 };
 
@@ -560,6 +579,7 @@ struct LayerGroup {
     ColumnPilot pilot;
     bool solo = false;
     float speed = 1.0f;
+    bool ignoreColumn = false;
     bool operator==(const LayerGroup&) const = default;
 };
 
@@ -623,6 +643,7 @@ struct Composition {
     std::array<bool, kDeckCount> deckUsed{true};
     std::array<std::string, kDeckCount> deckNames;
     std::array<std::uint8_t, kDeckCount> deckColors{};
+    std::array<bool, kDeckCount> deckClosed{};
     HeapArray<DeckData, kDeckCount> decks;
     DeckSettings deckSettings;
     std::string notes;

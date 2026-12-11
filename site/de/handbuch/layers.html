@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Layer und Mischmodi - NyrexVJ-Handbuch</title>
-<meta name="description" content="Ein Deck hat vier bis acht Layer, die übereinander gezeichnet werden. In diesem Kapitel geht es darum, was ein Layer kann: Deckkraft und Mischmodus, Bypass und Solo, die...">
+<meta name="description" content="Ein Deck hat vier bis sechzehn Layer, die übereinander gezeichnet werden. In diesem Kapitel geht es darum, was ein Layer kann: Deckkraft und Mischmodus, Bypass und Solo...">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#111214">
@@ -42,6 +42,8 @@
 <li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
 </li>
 <li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
+</li>
+<li><a href="new-127.html">Neu in 0.127</a>
 </li>
 </ul>
 <h4>Visuals spielen</h4><ul>
@@ -141,6 +143,8 @@
 </li>
 <li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
 </li>
+<li><a href="new-127.html">Neu in 0.127</a>
+</li>
 </ul>
 <h4>Visuals spielen</h4><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
@@ -227,9 +231,9 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Handbuch</a> / Visuals spielen</p>
 <h1>Layer und Mischmodi</h1>
-<p class="meta">Kapitel 8 von 40 &middot; 16 Min. Lesezeit</p>
+<p class="meta">Kapitel 9 von 41 &middot; 16 Min. Lesezeit</p>
 <nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#stack">Der Layer-Stapel</a><a href="#layer-window">Das Layer-Fenster</a><a href="#opacity-blend">Deckkraft und Mischmodus</a><a href="#layer-mask">Die Layer darunter maskieren</a><a href="#bypass-solo">Bypass, Solo und Stopp</a><a href="#crossfader-mixer">Busse, Gruppen und der Crossfader</a><a href="#crossfader-buttons">Die Tasten A, - und B</a><a href="#layer-transition">Der Layer-Übergang</a><a href="#layer-effects">Das Effekt-Rack eines Layers</a><a href="#effects-to-layers">Effekte auf andere Layer</a><a href="#transform">Bilder verschieben, skalieren und drehen</a><a href="#layer-mods">Auf Musik reagieren</a><a href="#layer-limits">Grenzen und Kosten</a></nav>
-<p>Ein Deck hat vier bis acht Layer, die übereinander gezeichnet werden. In diesem Kapitel geht es darum, was ein Layer kann: Deckkraft und Mischmodus, Bypass und Solo, die Busse und Gruppen mit dem Crossfader, den Layer-Übergang, das Verschieben und Drehen des Bildes und das Reagieren auf die Musik.</p>
+<p>Ein Deck hat vier bis sechzehn Layer, die übereinander gezeichnet werden. In diesem Kapitel geht es darum, was ein Layer kann: Deckkraft und Mischmodus, Bypass und Solo, die Busse und Gruppen mit dem Crossfader, den Layer-Übergang, das Verschieben und Drehen des Bildes und das Reagieren auf die Musik.</p>
 <h2 id="stack"><a class="anchor" href="#stack" aria-label="Link">#</a>Der Layer-Stapel</h2>
 <p>Ein Deck hat anfangs vier Layer und bis zu acht. NyrexVJ zeichnet Layer 1 zuerst und jeden höheren Layer darüber. Jeder Layer hat seinen eigenen Clip, Deckkraft, Mischmodus, Geschwindigkeit, Skalierung, Farben, Farbkorrektur, Audio-Reaktionen und vier Effekt-Slots. Die Effekte eines Layers verändern nur diesen Layer, die Master-Effekte verändern alles.</p>
 <p>Klick auf das Kürzel L1 bis L4 in der Layer-Leiste oder auf eine der Zahlen oben im Layer-Fenster, um einen Layer zu wählen. Die Fenster Layer und Clip zeigen dann seine Einstellungen. Das Master-Fenster ändert sich nicht mit dem Layer, es geht immer um das ganze Bild. In der deutschen Oberfläche heißt ein Layer Ebene, das Layer-Fenster also Ebene.</p>
@@ -278,7 +282,7 @@
 <p>Das Layer-Fenster hat unter Audio-Reaktivität zwei Modulations-Slots. Ein Slot nimmt eine Quelle (ein Frequenzband der Musik, ein Makro, einen LFO, den Beat), ein Ziel (Deckkraft, Skalierung, Geschwindigkeit, Farbton, Helligkeit oder Sättigung) und eine Stärke. <a href="audio.html">Audio und Musik</a> und <a href="modulation.html">Makros, LFOs und das Beat-Raster</a> erklären die Quellen.</p>
 <p>Die Quelle steht anfangs auf Aus, dann tut der Slot nichts. Die Stärke geht von 0 bis 1 und startet bei 0,5. Die beiden Slots wirken auf den Layer, zu dem sie gehören, jeder Layer kann also auf seine eigene Weise reagieren. Der Master hat zwei Slots derselben Art mit den Zielen Pegel, Farbton, Helligkeit und Sättigung, siehe <a href="master.html#master-react">Reaktionen, Makros und LFOs</a>. Auch jeder Effekt in einem Slot hat seine eigene Reaktion auf die Musik, siehe <a href="effects.html#effect-react">Auf die Musik reagieren</a>.</p>
 <h2 id="layer-limits"><a class="anchor" href="#layer-limits" aria-label="Link">#</a>Grenzen und Kosten</h2>
-<ul><li>Es gibt vier Gruppen, und eine Gruppe kann keine andere Gruppe enthalten. Ein Layer ist höchstens in einer Gruppe. Jede Gruppe hat Solo, Auswerfen, Tempo und Spalte spielen, siehe <a href="clip-grid.html#groups-four">Layer-Gruppen</a>.</li><li>Der Crossfader ist global, und die Gruppen gehören zum Deck. Decks haben kein eigenes A und B, der Deck-Übergang und der Crossfader sind getrennte Dinge.</li><li>Der Netzwerk-Sync sendet die Position des Crossfaders, aber nicht den Bus oder die Gruppe eines Layers. Ein Follower muss dieselbe Show laden, um dieselben Busse zu haben, siehe <a href="sync.html">Show-Sync und Timecode</a>.</li><li>Ein Bus, eine Gruppe und ein Layer-Übergang brauchen je zusätzliche Bilder in der Größe der Komposition. Sie werden angelegt, wenn du sie zum ersten Mal benutzt, und nach 300 Bildern ohne Benutzung wieder freigegeben. Der Monitor fügt nur kleine Bilder hinzu, solange er an ist.</li><li>Gemessen unter Linux mit Software-OpenGL (ein Prozessor, der jedes Pixel zeichnet, 960 x 540, vier Layer, 95. Perzentil der Bildzeit): 23,4 ms ohne Busse, 29,7 ms mit zwei Layern auf A und zwei auf B, 37,9 ms mit zwei Gruppen aus je zwei Layern und 32,6 ms mit offenem Monitor auf den Bussen. Diese Zahlen zeigen, wie viele Durchläufe über das ganze Bild es gibt, nicht wie lange eine Grafikkarte braucht. Eine Grafikkarte wurde nicht gemessen.</li><li>Ein transparenter Offline-Render mit Bussen und Gruppen nutzt dieselbe Mischung auf einem durchsichtigen Hintergrund. Er wurde in keinem Test ausprobiert.</li></ul>
+<ul><li>Es gibt acht Gruppen, und eine Gruppe kann keine andere Gruppe enthalten. Ein Layer ist höchstens in einer Gruppe. Jede Gruppe hat Solo, Auswerfen, Tempo und Spalte spielen, siehe <a href="clip-grid.html#groups-four">Layer-Gruppen</a>.</li><li>Der Crossfader ist global, und die Gruppen gehören zum Deck. Decks haben kein eigenes A und B, der Deck-Übergang und der Crossfader sind getrennte Dinge.</li><li>Der Netzwerk-Sync sendet die Position des Crossfaders, aber nicht den Bus oder die Gruppe eines Layers. Ein Follower muss dieselbe Show laden, um dieselben Busse zu haben, siehe <a href="sync.html">Show-Sync und Timecode</a>.</li><li>Ein Bus, eine Gruppe und ein Layer-Übergang brauchen je zusätzliche Bilder in der Größe der Komposition. Sie werden angelegt, wenn du sie zum ersten Mal benutzt, und nach 300 Bildern ohne Benutzung wieder freigegeben. Der Monitor fügt nur kleine Bilder hinzu, solange er an ist.</li><li>Gemessen unter Linux mit Software-OpenGL (ein Prozessor, der jedes Pixel zeichnet, 960 x 540, vier Layer, 95. Perzentil der Bildzeit): 23,4 ms ohne Busse, 29,7 ms mit zwei Layern auf A und zwei auf B, 37,9 ms mit zwei Gruppen aus je zwei Layern und 32,6 ms mit offenem Monitor auf den Bussen. Diese Zahlen zeigen, wie viele Durchläufe über das ganze Bild es gibt, nicht wie lange eine Grafikkarte braucht. Eine Grafikkarte wurde nicht gemessen.</li><li>Ein transparenter Offline-Render mit Bussen und Gruppen nutzt dieselbe Mischung auf einem durchsichtigen Hintergrund. Er wurde in keinem Test ausprobiert.</li></ul>
 <nav class="pager" aria-label="Pager"><a class="prev" href="decks.html"><small>Zurück</small><span>Decks und Übergänge</span></a><a class="next" href="clip-window.html"><small>Weiter</small><span>Das Clip-Fenster</span></a></nav>
 <p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
 </main>

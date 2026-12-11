@@ -83,9 +83,32 @@ const char* animationLabel(text::Animation animation) {
         case text::Animation::Pulse: return "Pulse";
         case text::Animation::Audio: return "Follow the audio level";
         case text::Animation::Bounce: return "Bounce";
+        case text::Animation::Spin: return "Spin in";
+        case text::Animation::Zoom: return "Zoom in";
+        case text::Animation::Drop: return "Drop in";
         case text::Animation::None: break;
     }
     return "No animation";
+}
+
+const char* animUnitLabel(text::AnimUnit unit) {
+    switch (unit) {
+        case text::AnimUnit::Word: return "Per word";
+        case text::AnimUnit::Line: return "Per line";
+        case text::AnimUnit::All: return "Whole text";
+        case text::AnimUnit::Character: break;
+    }
+    return "Per character";
+}
+
+const char* animOrderLabel(text::AnimOrder order) {
+    switch (order) {
+        case text::AnimOrder::Backward: return "From the end";
+        case text::AnimOrder::Random: return "Random";
+        case text::AnimOrder::Centre: return "From the middle";
+        case text::AnimOrder::Forward: break;
+    }
+    return "From the start";
 }
 
 const char* hAlignLabel(text::HAlign align) {
@@ -312,7 +335,12 @@ void App::drawGeneratorTextTab() {
         ImGui::BeginDisabled(d.textDoc.animation == text::Animation::None);
         ui::sliderFloat(tr("Animation speed"), &d.textDoc.animSpeed, 0.1f, 4.0f, "%.2f");
         ui::sliderFloat(tr("Animation strength"), &d.textDoc.animAmount, 0.0f, 1.0f, "%.2f");
+        enumCombo(tr("Animate"), d.textDoc.animUnit, text::kAnimUnitCount, animUnitLabel);
+        enumCombo(tr("Order"), d.textDoc.animOrder, text::kAnimOrderCount, animOrderLabel);
+        ui::sliderFloat(tr("Delay between parts"), &d.textDoc.animDelay, 0.0f, 2.0f, "%.2f s");
+        ImGui::SetItemTooltip("%s", tr("Time between two characters, words or lines. 0 uses the built-in timing of the animation."));
         ImGui::EndDisabled();
+        ui::sliderFloat(tr("Rotation"), &d.textDoc.rotation, -180.0f, 180.0f, "%.0f deg");
 
         if (ui::section(tr("Save"))) {
             ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 180.0f);
@@ -853,6 +881,8 @@ void App::drawChainLibrary() {
         if (ui::section(tr("Import a chain file"))) {
             ImGui::SetNextItemWidth(ui::px(-130.0f));
             ImGui::InputTextWithHint("##chainImport", tr("Path of a .nyxchain file"), d.importPath, sizeof(d.importPath));
+            ImGui::SameLine();
+            browseButton("chainImportBrowse", d.importPath, sizeof(d.importPath), platform::PickKind::OpenFile, "Effect chain", "*.nyxchain");
             ImGui::SameLine();
             ImGui::BeginDisabled(d.importPath[0] == '\0');
             if (ImGui::Button(tr("Import"))) {

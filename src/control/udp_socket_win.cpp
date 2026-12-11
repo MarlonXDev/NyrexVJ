@@ -182,6 +182,14 @@ bool UdpSocket::sendTo(std::uint32_t address, std::uint16_t port, const unsigned
     return ::sendto(impl_->handle, reinterpret_cast<const char*>(data), size, 0, reinterpret_cast<const sockaddr*>(&target), sizeof(target)) == size;
 }
 
+bool UdpSocket::allowBroadcast() {
+    if (impl_->handle == INVALID_SOCKET) {
+        return false;
+    }
+    BOOL on = TRUE;
+    return ::setsockopt(impl_->handle, SOL_SOCKET, SO_BROADCAST, reinterpret_cast<const char*>(&on), sizeof(on)) == 0;
+}
+
 bool UdpSocket::parseIpv4(const std::string& host, std::uint32_t& address) {
     const std::string literal = host == "localhost" ? std::string("127.0.0.1") : host;
     in_addr parsed{};

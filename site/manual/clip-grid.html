@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The clip grid - NyrexVJ Manual</title>
-<meta name="description" content="The clip grid is where you play: four layers by eight columns of cells at first, up to eight layers by sixteen columns, each cell holding a clip, with a strip of...">
+<meta name="description" content="The clip grid is where you play: four layers by eight columns of cells at first, up to sixteen layers by thirty-two columns, each cell holding a clip, with a strip of...">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#111214">
@@ -42,6 +42,8 @@
 <li><a href="first-show.html">Your first show in five minutes</a>
 </li>
 <li><a href="recipes.html">Step by step: common jobs</a>
+</li>
+<li><a href="new-127.html">New in 0.127</a>
 </li>
 </ul>
 <h4>Playing visuals</h4><ul>
@@ -141,6 +143,8 @@
 </li>
 <li><a href="recipes.html">Step by step: common jobs</a>
 </li>
+<li><a href="new-127.html">New in 0.127</a>
+</li>
 </ul>
 <h4>Playing visuals</h4><ul>
 <li><a href="clip-grid.html" aria-current="page">The clip grid</a>
@@ -227,11 +231,11 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Manual</a> / Playing visuals</p>
 <h1>The clip grid</h1>
-<p class="meta">Chapter 6 of 40 &middot; 16 min read</p>
+<p class="meta">Chapter 7 of 41 &middot; 16 min read</p>
 <nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#cells">Cells, rows and columns</a><a href="#filling">Filling the grid</a><a href="#cell-look">What a cell shows</a><a href="#playing">Playing and previewing</a><a href="#cell-selection">Selecting and changing many cells</a><a href="#cell-colors">Colours for cells</a><a href="#layer-row">The layer strip next to the grid</a><a href="#layer-lock">Lock, fader start and the first clip</a><a href="#grid-size">Bigger grids</a><a href="#groups-four">Layer groups</a><a href="#quantize">Starting on the beat</a></nav>
-<p>The clip grid is where you play: four layers by eight columns of cells at first, up to eight layers by sixteen columns, each cell holding a clip, with a strip of controls for every layer at the left and the transport bar below. This chapter covers the cells, how to fill and select them, the layer strip, and starting on the beat.</p>
+<p>The clip grid is where you play: four layers by eight columns of cells at first, up to sixteen layers by thirty-two columns, each cell holding a clip, with a strip of controls for every layer at the left and the transport bar below. This chapter covers the cells, how to fill and select them, the layer strip, and starting on the beat.</p>
 <h2 id="cells"><a class="anchor" href="#cells" aria-label="Link">#</a>Cells, rows and columns</h2>
-<p>Every deck has a grid of 4 layers by 8 columns at first; a show can grow to 8 layers by 16 columns. A cell holds one clip. A click on a cell plays its clip on its layer, and the layer keeps playing it until you play another cell of the same layer or stop the layer. Layer 1 is the bottom layer and Layer 4 the top one, so higher layers are drawn over lower ones.</p>
+<p>Every deck has a grid of 4 layers by 8 columns at first; a show can grow to 16 layers by 32 columns. A cell holds one clip. A click on a cell plays its clip on its layer, and the layer keeps playing it until you play another cell of the same layer or stop the layer. Layer 1 is the bottom layer and Layer 4 the top one, so higher layers are drawn over lower ones.</p>
 <p>A column is a set of cells, one per layer. A click on the column header, or the key <code>1</code> to <code>8</code>, plays every cell of that column at once. That is how you switch a whole look with one key: build looks as columns. A cell with Ignore column trigger set in the Clip window stays out of this, see <a href="clip-window.html#clip-transport">Follow actions and transport</a>. The top row of the grid, with the column headers, and the strip at the left stay in view when you scroll a grid that is larger than its window.</p>
 <p>The cell you click is the selected cell. A small triangle in its top left corner shows it, and the Clip window works on it. The grid shows the layers from the top layer (4) down to the bottom layer (1), like a stack.</p>
 <figure class="shot"><a href="../assets/manual/en/clip-grid.webp"><img src="../assets/manual/en/clip-grid.webp" width="1290" height="392" loading="lazy" alt="The clip grid with four layers and eight columns"></a><figcaption>The clip grid with four layers and eight columns</figcaption></figure>
@@ -271,17 +275,17 @@
 <ul><li><strong>Lock content.</strong> While it is on, the layer keeps the clip that plays: no other clip starts on it, not from a click, a column, a key, MIDI, OSC, the web interface or a follow action, and the clip cannot be stopped. Clear cell is greyed out for the cell that plays. Opacity, effects and everything else still work. Use it for a logo or a background that must stay during the whole show.</li><li><strong>Fader start.</strong> Each time the fader of the layer comes up from zero, the clip starts again from the beginning. Pull the fader down, pick the moment, push it up, and the clip runs from its first frame.</li><li><strong>Start the first clip on load.</strong> When a composition or a deck is loaded, the layer starts the clip in its first filled cell by itself. Without it, a loaded composition starts with every layer empty, as before.</li></ul>
 <p>All three are saved with the composition and are off at first. A composition with none of them on is saved as before.</p>
 <h2 id="grid-size"><a class="anchor" href="#grid-size" aria-label="Link">#</a>Bigger grids</h2>
-<p>A show starts with 4 layers and 8 columns and can grow to 8 layers and 16 columns. The + after the last column button adds a column, + Layer above the top layer adds a layer. The right-click menu of a column button inserts a column before or after it, duplicates it, moves it left or right or removes it; the menu of a layer name does the same with layers (insert above or below, duplicate, move, remove). Every deck of the show changes with it, and so do the sound strips, the knobs and the animations that point at a layer, so Layer 2 is always the second layer from the bottom. Only the layers and columns that are used are written into the file, so a show with 4 by 8 stays as small as before and opens in older versions. A Resolume composition with up to 8 layers and 16 columns comes in whole.</p>
+<p>A show starts with 4 layers and 8 columns and can grow to 16 layers and 32 columns. The + after the last column button adds a column, + Layer above the top layer adds a layer. The right-click menu of a column button inserts a column before or after it, duplicates it, moves it left or right or removes it; the menu of a layer name does the same with layers (insert above or below, duplicate, move, remove). Every deck of the show changes with it, and so do the sound strips, the knobs and the animations that point at a layer, so Layer 2 is always the second layer from the bottom. Only the layers and columns that are used are written into the file, so a show with 4 by 8 stays as small as before and opens in older versions. A Resolume composition with up to 16 layers and 32 columns comes in whole.</p>
 <p>The deck tabs have a menu too: Colour gives the tab a colour stripe, Insert an empty deck here makes room, Move left and Move right change the order, and Take a deck from a saved show copies one deck out of another show file into this one.</p>
 <h2 id="groups-four"><a class="anchor" href="#groups-four" aria-label="Link">#</a>Layer groups</h2>
-<p>There are four layer groups. Each group in the Layer window has Bypass, Solo (only soloed groups are shown), Eject (stops the clips of every layer in the group), Speed (multiplies the speed of every layer in the group, 0.1 to 4 times) and a row Play column that starts one column only on the layers of this group. A group can also run its own column autopilot, see <a href="show-tools.html#column-pilot">The column autopilot</a>.</p>
+<p>There are eight layer groups. Each group in the Layer window has Bypass, Solo (only soloed groups are shown), Eject (stops the clips of every layer in the group), Speed (multiplies the speed of every layer in the group, 0.1 to 4 times) and a row Play column that starts one column only on the layers of this group. A group can also run its own column autopilot, see <a href="show-tools.html#column-pilot">The column autopilot</a>.</p>
 <h2 id="quantize"><a class="anchor" href="#quantize" aria-label="Link">#</a>Starting on the beat</h2>
 <p>The Quantize menu in the Trigger window (section Clip start) decides when a launch happens. Off starts everything at once, as before. Beat, Bar, 2 bars and 4 bars hold a launch back until the next beat, bar, two bars or four bars of the beat clock, so a clip or a whole column comes in exactly on the grid, even if you press a little early or late.</p>
 <p>It applies to every way of starting something: a click on a cell or a column header, the keys <code>1</code> to <code>8</code>, a deck button, MIDI, OSC, the web interface, cues and the timeline. Play now in the Preview window, putting a clip into a cell from the Library, and starting from the command line stay immediate, because there you asked for the clip right now. A small counter next to the menu shows how many launches are waiting. If you start the same layer, the same column or a deck twice before the beat, only the last one counts. A follow action or the layer autopilot that starts the next clip waits for the grid as well, and starting a layer by hand or clearing it cancels a start that is waiting.</p>
 <p>The grid of the Trigger window is the grid for columns and decks. A single clip can have a grid of its own: the setting Quantize in the Clip window offers Deck setting, Off, Beat, Bar, 2 bars and 4 bars. Deck setting uses the grid of the Trigger window. With another choice that clip waits for its own grid, so one clip can start on the beat while the rest starts at once, or the other way round.</p>
 <p>If the beat clock is lost, or the show is paused, nothing waits for a beat that will not come: launches start at once, and the clock locks again by itself when the beat returns. At most 32 launches can wait, and a 33rd starts at once. A launch never waits longer than 30 seconds. The setting is saved with your other settings.</p>
 <aside class="note tip"><strong class="note-label">Tip</strong><p>Use Bar while you play with a controller and Off while you rehearse. Switch it with the mouse at any time, no restart is needed.</p></aside>
-<nav class="pager" aria-label="Pager"><a class="prev" href="recipes.html"><small>Previous</small><span>Step by step: common jobs</span></a><a class="next" href="decks.html"><small>Next</small><span>Decks and transitions</span></a></nav>
+<nav class="pager" aria-label="Pager"><a class="prev" href="new-127.html"><small>Previous</small><span>New in 0.127</span></a><a class="next" href="decks.html"><small>Next</small><span>Decks and transitions</span></a></nav>
 <p class="small help">Found a mistake or something missing? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Tell us on GitHub</a>. The same manual is built into the program, so you have it without internet. Open it with F1 or from the Help menu, then User manual.</p>
 </main>
 </div>

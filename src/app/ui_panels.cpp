@@ -525,6 +525,9 @@ void App::drawEffectRack(EffectChain& slots) {
             }
             for (int i = 0; i < static_cast<int>(library.size()); ++i) {
                 const EffectDef& def = library[static_cast<size_t>(i)];
+                if (def.hidden) {
+                    continue;
+                }
                 if (!needle.empty()) {
                     std::string lowered = def.name;
                     std::transform(lowered.begin(), lowered.end(), lowered.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
@@ -773,8 +776,13 @@ void App::drawEffectRack(EffectChain& slots) {
             }
             if (def.name == "Mask Blend" || def.name == "Strokes") {
                 const bool brush = def.name == "Strokes";
+                static std::vector<std::string> cachedImages;
+                static double imagesAt = -10.0;
                 std::vector<std::string> images;
-                {
+                if (ImGui::GetTime() - imagesAt < 2.0) {
+                    images = cachedImages;
+                } else {
+                    imagesAt = ImGui::GetTime();
                     std::error_code listError;
                     const std::filesystem::path folder = MaskImages::instance().folder();
                     for (std::filesystem::directory_iterator it(folder, listError), end; !listError && it != end; it.increment(listError)) {
@@ -791,6 +799,7 @@ void App::drawEffectRack(EffectChain& slots) {
                         }
                     }
                     std::sort(images.begin(), images.end());
+                    cachedImages = images;
                 }
                 ImGui::SetNextItemWidth(ui::px(200.0f));
                 if (ui::beginCombo("##maskBlendImage", slot.resource.empty() ? (brush ? tr("Built-in brush") : tr("Choose a mask image")) : slot.resource.c_str())) {
@@ -1048,7 +1057,7 @@ void App::drawEffectRack(EffectChain& slots) {
             ui::fieldLabel(tr("Blend"));
             ImGui::SetNextItemWidth(-FLT_MIN);
             if (ui::beginCombo("##fxBlendMode", tr(blendName(slot.blend)))) {
-                for (int b = 0; b < kEffectBlendModeCount; ++b) {
+                for (int b = 0; b < BlendModeCount; ++b) {
                     if (ImGui::Selectable(tr(blendName(b)), slot.blend == b)) {
                         slot.blend = b;
                     }
@@ -1843,6 +1852,8 @@ void App::drawGroups() {
             ImGui::SetItemTooltip("%s", tr("Stops the clips of every layer in this group."));
             ui::sliderFloat(trId("Speed", "groupSpeed"), &group.speed, 0.1f, 4.0f, "%.2fx");
             ImGui::SetItemTooltip("%s", tr("Multiplies the speed of every layer in this group."));
+            ImGui::Checkbox(trId("Ignore column triggers", "groupIgnoreColumn"), &group.ignoreColumn);
+            ImGui::SetItemTooltip("%s", tr("A column button of the deck does not start clips in this group. The Play column buttons here still do."));
             ImGui::TextUnformatted(tr("Play column"));
             for (int c = 0; c < std::clamp(comp.columnCount, 1, kColumnCount); ++c) {
                 ImGui::SameLine();

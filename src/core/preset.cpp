@@ -137,6 +137,26 @@ json masterToJson(const Master& master) {
     node["grade"] = gradeToJson(master.grade);
     node["mods"] = modsToJson(master.mods);
     node["fx"] = effectsToJson(master.fx);
+    json columns = json::array();
+    size_t used = 0;
+    for (size_t c = 0; c < static_cast<size_t>(kColumnCount); ++c) {
+        if (!master.columnNames[c].empty() || master.columnColors[c] != 0) {
+            used = c + 1;
+        }
+    }
+    for (size_t c = 0; c < used; ++c) {
+        json column;
+        if (!master.columnNames[c].empty()) {
+            column["name"] = master.columnNames[c];
+        }
+        if (master.columnColors[c] != 0) {
+            column["color"] = master.columnColors[c];
+        }
+        columns.push_back(column);
+    }
+    if (!columns.empty()) {
+        node["columns"] = columns;
+    }
     return node;
 }
 
@@ -325,6 +345,27 @@ json pilotToJson(const ColumnPilot& pilot) {
     node["seconds"] = pilot.seconds;
     node["beats"] = pilot.beats;
     node["loop"] = pilot.loop;
+    if (pilot.timing == PilotTiming::ClipLayer) {
+        node["masterLayer"] = pilot.masterLayer;
+    }
+    if (pilotHasColumnRules(pilot)) {
+        json rules = json::array();
+        for (int c = 0; c < kPilotColumns; ++c) {
+            const auto at = static_cast<size_t>(c);
+            if (pilot.actions[at] == 0 && pilot.beatsAt[at] <= 0.0f) {
+                continue;
+            }
+            json rule{{"column", c}, {"action", pilotActionName(static_cast<PilotAction>(pilot.actions[at]))}};
+            if (static_cast<PilotAction>(pilot.actions[at]) == PilotAction::Goto) {
+                rule["target"] = pilot.targets[at];
+            }
+            if (pilot.beatsAt[at] > 0.0f) {
+                rule["length"] = pilot.beatsAt[at];
+            }
+            rules.push_back(std::move(rule));
+        }
+        node["columns"] = std::move(rules);
+    }
     return node;
 }
 
@@ -339,6 +380,22 @@ ColumnPilot pilotFromJson(const json& node) {
     pilot.seconds = readNumber(node, "seconds", 8.0f, kMinPilotSeconds, kMaxPilotSeconds);
     pilot.beats = readNumber(node, "beats", 16.0f, kMinPilotBeats, kMaxPilotBeats);
     pilot.loop = readBool(node, "loop", true);
+    pilot.masterLayer = static_cast<int>(readNumber(node, "masterLayer", 0.0f, 0.0f, static_cast<float>(kLayerCount - 1)));
+    const auto rules = node.find("columns");
+    if (rules != node.end() && rules->is_array()) {
+        for (const json& rule : *rules) {
+            if (!rule.is_object()) {
+                continue;
+            }
+            const int c = static_cast<int>(readNumber(rule, "column", -1.0f, -1.0f, static_cast<float>(kPilotColumns - 1)));
+            if (c < 0) {
+                continue;
+            }
+            pilot.actions[static_cast<size_t>(c)] = static_cast<std::uint8_t>(pilotActionFromName(readString(rule, "action")));
+            pilot.targets[static_cast<size_t>(c)] = static_cast<std::uint8_t>(readNumber(rule, "target", 0.0f, 0.0f, static_cast<float>(kPilotColumns - 1)));
+            pilot.beatsAt[static_cast<size_t>(c)] = readNumber(rule, "length", 0.0f, 0.0f, kMaxPilotBeats);
+        }
+    }
     return clampedPilot(pilot);
 }
 
@@ -359,6 +416,9 @@ json groupsToJson(const std::array<LayerGroup, kGroupCount>& source) {
         }
         if (group.solo) {
             entry["solo"] = true;
+        }
+        if (group.ignoreColumn) {
+            entry["ignoreColumn"] = true;
         }
         if (group.speed != 1.0f) {
             entry["speed"] = group.speed;
@@ -396,6 +456,7 @@ void groupsFromJson(const json& node, std::array<LayerGroup, kGroupCount>& resul
             group.pilot = pilotFromJson(entry["pilot"]);
         }
         group.solo = readBool(entry, "solo", false);
+        group.ignoreColumn = readBool(entry, "ignoreColumn", false);
         group.speed = readNumber(entry, "speed", 1.0f, 0.1f, 4.0f);
         group = clampedGroup(group);
     }
@@ -793,6 +854,18 @@ json layersToJsonFull(const std::array<Layer, kLayerCount>& source) {
         entry["blend"] = blendName(layer.blend);
         entry["bypass"] = layer.bypass;
         entry["solo"] = layer.solo;
+        if (layer.resolution != 0) {
+            entry["resolution"] = layer.resolution;
+            if (layer.resolution == 5) {
+                entry["size"] = {layer.customWidth, layer.customHeight};
+            }
+        }
+        if (layer.faderStop) {
+            entry["faderStop"] = true;
+        }
+        if (layer.ignoreColumn) {
+            entry["ignoreColumn"] = true;
+        }
         if (layer.faderStart) {
             entry["faderStart"] = true;
         }
@@ -873,6 +946,16 @@ json layersToJsonFull(const std::array<Layer, kLayerCount>& source) {
             if (!clipOpacity.empty()) {
                 entry["clipOpacity"] = clipOpacity;
             }
+            json cellAudio = json::object();
+            for (size_t c = 0; c < static_cast<size_t>(kColumnCount); ++c) {
+                const int sound = layer.cellAudio[c];
+                if (sound >= 0 && sound < static_cast<int>(clipLibrary().size()) && layer.cells[c] >= 0) {
+                    cellAudio[std::to_string(c)] = clipLibrary()[static_cast<size_t>(sound)].name;
+                }
+            }
+            if (!cellAudio.empty()) {
+                entry["cellAudio"] = cellAudio;
+            }
         }
         if (layer.cameraOrbit != 0.0f) {
             entry["cameraOrbit"] = layer.cameraOrbit;
@@ -927,6 +1010,27 @@ void masterFromJson(const json& node, Master& master, std::vector<std::string>* 
     }
     if (node.contains("fx")) {
         effectsFromJson(node["fx"], master.fx, warnings);
+    }
+    const auto columns = node.find("columns");
+    if (columns != node.end() && columns->is_array()) {
+        for (size_t c = 0; c < columns->size() && c < static_cast<size_t>(kColumnCount); ++c) {
+            const json& column = (*columns)[c];
+            if (!column.is_object()) {
+                continue;
+            }
+            std::string name = readString(column, "name");
+            if (name.size() > 40) {
+                name.resize(40);
+                while (!name.empty() && (static_cast<unsigned char>(name.back()) & 0xC0u) == 0x80u) {
+                    name.pop_back();
+                }
+                if (!name.empty() && static_cast<unsigned char>(name.back()) >= 0xC0u) {
+                    name.pop_back();
+                }
+            }
+            master.columnNames[c] = name;
+            master.columnColors[c] = static_cast<std::uint8_t>(readNumber(column, "color", 0.0f, 0.0f, static_cast<float>(kCellColorCount - 1)));
+        }
     }
 }
 
@@ -1000,6 +1104,14 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
         layer.bypass = readBool(entry, "bypass", false);
         layer.solo = readBool(entry, "solo", false);
         layer.faderStart = readBool(entry, "faderStart", false);
+        layer.faderStop = readBool(entry, "faderStop", false);
+        layer.resolution = static_cast<int>(readNumber(entry, "resolution", 0.0f, 0.0f, 5.0f));
+        auto layerSize = entry.find("size");
+        if (layerSize != entry.end() && layerSize->is_array() && layerSize->size() == 2 && (*layerSize)[0].is_number_integer() && (*layerSize)[1].is_number_integer()) {
+            layer.customWidth = std::clamp((*layerSize)[0].get<int>(), 16, 8192);
+            layer.customHeight = std::clamp((*layerSize)[1].get<int>(), 16, 8192);
+        }
+        layer.ignoreColumn = readBool(entry, "ignoreColumn", false);
         layer.locked = readBool(entry, "locked", false);
         layer.name = readString(entry, "name");
         if (layer.name.size() > kMaxLayerName || layer.name.find('\0') != std::string::npos) {
@@ -1064,6 +1176,15 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
                 }
             }
         }
+        auto cellAudio = entry.find("cellAudio");
+        if (cellAudio != entry.end() && cellAudio->is_object()) {
+            for (size_t c = 0; c < static_cast<size_t>(kColumnCount); ++c) {
+                auto item = cellAudio->find(std::to_string(c));
+                if (item != cellAudio->end() && item->is_string() && layer.cells[c] >= 0) {
+                    layer.cellAudio[c] = clipIndexOrMissing(item->get<std::string>());
+                }
+            }
+        }
         layer.cameraOrbit = readNumber(entry, "cameraOrbit", 0.0f, -180.0f, 180.0f);
         layer.cameraTilt = readNumber(entry, "cameraTilt", 0.0f, -60.0f, 60.0f);
         layer.cameraFov = readNumber(entry, "cameraFov", 0.0f, -30.0f, 30.0f);
@@ -1118,6 +1239,9 @@ json knobToJson(const Knob& knob) {
             if (binding.invert) {
                 entry["invert"] = true;
             }
+            if (binding.dialLow != 0.0f || binding.dialHigh != 1.0f) {
+                entry["dial"] = {binding.dialLow, binding.dialHigh};
+            }
             if (!binding.curve.empty()) {
                 json keys = json::array();
                 for (const Keyframe& key : binding.curve) {
@@ -1139,7 +1263,7 @@ Knob knobFromJson(const json& node) {
     }
     knob.name = readString(node, "name");
     knob.scope = knobScopeFromName(readString(node, "scope"));
-    knob.scopeIndex = static_cast<int>(readNumber(node, "scopeIndex", 0.0f, 0.0f, 63.0f));
+    knob.scopeIndex = static_cast<int>(readNumber(node, "scopeIndex", 0.0f, 0.0f, static_cast<float>(kLayerCount * kColumnCount - 1)));
     const std::string source = readString(node, "source");
     knob.source = source.empty() ? BandOff : audioBandFromName(source);
     knob.inLow = readNumber(node, "inLow", 0.0f, 0.0f, 1.0f);
@@ -1155,6 +1279,11 @@ Knob knobFromJson(const json& node) {
             binding.outLow = readNumber(entry, "outLow", 0.0f, 0.0f, 1.0f);
             binding.outHigh = readNumber(entry, "outHigh", 1.0f, 0.0f, 1.0f);
             binding.invert = readBool(entry, "invert", false);
+            const auto dial = entry.find("dial");
+            if (dial != entry.end() && dial->is_array() && dial->size() == 2 && (*dial)[0].is_number() && (*dial)[1].is_number()) {
+                binding.dialLow = std::clamp((*dial)[0].get<float>(), 0.0f, 1.0f);
+                binding.dialHigh = std::clamp((*dial)[1].get<float>(), 0.0f, 1.0f);
+            }
             const auto curve = entry.find("curve");
             if (curve != entry.end() && curve->is_array()) {
                 for (const json& item : *curve) {
@@ -1180,9 +1309,15 @@ json modulatorsToJson(const Modulators& modulators) {
     for (const Lfo& lfo : modulators.lfos) {
         lfos.push_back({{"shape", lfoShapeName(lfo.shape)}, {"rate", lfo.rate}, {"phase", lfo.phase}});
     }
+    size_t macroCount = static_cast<size_t>(kKnobPage);
+    for (size_t i = macroCount; i < modulators.macros.size(); ++i) {
+        if (modulators.macros[i] != 0.0f) {
+            macroCount = i + 1;
+        }
+    }
     json macros = json::array();
-    for (const float value : modulators.macros) {
-        macros.push_back(value);
+    for (size_t i = 0; i < macroCount && i < modulators.macros.size(); ++i) {
+        macros.push_back(modulators.macros[i]);
     }
     json node{{"lfos", lfos}, {"macros", macros}};
     if (!knobsAreDefault(modulators.knobs)) {
@@ -1416,6 +1551,9 @@ nlohmann::json compositionToJsonValue(const Composition& comp) {
         if (comp.deckColors[index] != 0) {
             slot["color"] = comp.deckColors[index];
         }
+        if (comp.deckClosed[index] && i != comp.activeDeck) {
+            slot["closed"] = true;
+        }
         if (i != comp.activeDeck) {
             slot["master"] = masterToJson(comp.decks[index].master);
             slot["layers"] = layersToJson(comp.decks[index].layers, comp.layerCount, comp.columnCount);
@@ -1572,6 +1710,7 @@ bool compositionFromJsonValue(const nlohmann::json& doc, Composition& comp, std:
                 result.deckUsed[i] = true;
                 result.deckNames[i] = readString(slot, "name").substr(0, 40);
                 result.deckColors[i] = static_cast<std::uint8_t>(readNumber(slot, "color", 0.0f, 0.0f, 255.0f));
+                result.deckClosed[i] = index != result.activeDeck && readBool(slot, "closed", false);
                 if (index != result.activeDeck && slot.contains("layers")) {
                     auto dataStore = std::make_unique<DeckData>();
                     DeckData& data = *dataStore;

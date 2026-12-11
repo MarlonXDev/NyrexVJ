@@ -1,4 +1,9 @@
 #include "app/app.hpp"
+#include "core/log.hpp"
+#include <filesystem>
+#include <fstream>
+#include "nyrexvj_build_info.h"
+#include "control/mcp_bundle.hpp"
 
 #include "app/ui_common.hpp"
 #include "app/ui_targets.hpp"
@@ -623,6 +628,35 @@ void App::drawApiSection() {
     }
     ImGui::SetItemTooltip("%s", tr("A new token signs out every open web page."));
     ImGui::TextDisabled("%s", tr("The token is saved in a separate file. Do not share it or show it on a stream."));
+    {
+        const std::string mcpUrl = "http://127.0.0.1:" + std::to_string(settings_.apiPort) + "/api/v1/mcp";
+        if (ImGui::Button(trId("Save package for Claude Desktop", "mcpBundle"))) {
+            const std::vector<unsigned char> bundle = mcpbundle::buildBundle(mcpUrl, api_.token(), NYREXVJ_VERSION);
+            const std::filesystem::path file = std::filesystem::u8path(userDataDir()) / "NyrexVJ.mcpb";
+            std::ofstream out(file, std::ios::binary | std::ios::trunc);
+            out.write(reinterpret_cast<const char*>(bundle.data()), static_cast<std::streamsize>(bundle.size()));
+            out.close();
+            if (out) {
+                toast(std::string(tr("Created: ")) + userDataDir() + "/NyrexVJ.mcpb");
+                platform::openFolder(userDataDir());
+            } else {
+                toast(tr("The file could not be written"));
+            }
+        }
+        ImGui::SetItemTooltip("%s", tr("Writes NyrexVJ.mcpb into the data folder. Open it with Claude Desktop to connect it to NyrexVJ. The file contains your token, so do not pass it on."));
+        ImGui::SameLine();
+        if (ImGui::Button(trId("Copy command for Codex", "mcpCodex"))) {
+            ImGui::SetClipboardText(mcpbundle::codexCommand(mcpUrl, api_.token()).c_str());
+            toast(tr("Copied"));
+        }
+        ImGui::SetItemTooltip("%s", tr("Copies a codex mcp add command. It uses npx and mcp-remote, so Node.js has to be installed."));
+        ImGui::SameLine();
+        if (ImGui::Button(trId("Copy settings for other apps", "mcpJson"))) {
+            ImGui::SetClipboardText(mcpbundle::desktopConfig(mcpUrl, api_.token()).c_str());
+            toast(tr("Copied"));
+        }
+        ImGui::SetItemTooltip("%s", tr("Copies an mcpServers block for apps that read MCP settings from a JSON file."));
+    }
     const api::ServerStats server = api_.serverStats();
     const api::Stats* stats = api_.routerStats();
     if (stats != nullptr) {
@@ -673,6 +707,14 @@ void App::drawOscOutSection() {
         persist();
     }
     ImGui::SetItemTooltip("%s", tr("Off sends every message as its own packet, for receivers that do not read OSC bundles."));
+    if (ImGui::Checkbox(trId("Send clip starts and play position", "oscOutClips"), &settings_.oscOutClips)) {
+        persist();
+    }
+    ImGui::SetItemTooltip("%s", tr("Sends /nyrex/out/layer/N/clip with the column number (0 when the layer stops) whenever a clip starts, and /nyrex/out/layer/N/position from 0 to 1 for videos."));
+    if (ImGui::Checkbox(trId("Send every change of a control", "oscOutAll"), &settings_.oscOutAllChanges)) {
+        persist();
+    }
+    ImGui::SetItemTooltip("%s", tr("Sends /nyrex/out/ followed by the control name, for example /nyrex/out/layer/1/opacity, whenever a value changes. Controllers with motor faders or lit buttons can follow the show this way. Checks a few hundred controls per frame, so a change can take a moment to go out."));
     ImGui::EndDisabled();
     if (settings_.oscOutEnabled && settings_.oscOutHost != "127.0.0.1" && settings_.oscOutHost != "localhost") {
         ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "%s", tr("Data is sent to another address. Only use addresses in a network you trust."));
@@ -795,6 +837,18 @@ void App::drawOscSection() {
     }
     if (ImGui::Checkbox(trId("Accept messages from other computers", "oscRemote"), &settings_.oscAllowRemote)) {
         persist();
+    }
+    ImGui::BeginDisabled(!settings_.oscAllowRemote);
+    if (ImGui::Checkbox(trId("Announce in the network (Zeroconf/Bonjour)", "oscZeroconf"), &settings_.oscZeroconf)) {
+        persist();
+    }
+    ImGui::SetItemTooltip("%s", tr("Lets apps like TouchOSC or Lemur find NyrexVJ in their list of OSC hosts. Uses mDNS on port 5353 and only works while messages from other computers are accepted."));
+    ImGui::EndDisabled();
+    if (oscAnnounce_.running()) {
+        ImGui::SameLine();
+        ImGui::TextColored(kGood, "%s %s", tr("Announced as"), oscAnnounce_.service().instance.c_str());
+    } else if (settings_.oscZeroconf && !oscAnnounceError_.empty()) {
+        ImGui::TextColored(kBad, "%s", trMessage(oscAnnounceError_).c_str());
     }
     ImGui::EndDisabled();
     if (settings_.oscEnabled && settings_.oscAllowRemote) {
@@ -982,7 +1036,12 @@ void App::drawProfilesSection() {
         ImGui::PopID();
     }
     ImGui::TextDisabled("%s", tr("Your profiles"));
-    const std::vector<std::string> profiles = control_.listProfiles();
+    static std::vector<std::string> profiles;
+    static double profilesAt = -10.0;
+    if (ImGui::GetTime() - profilesAt > 2.0 || profileMessageGood_) {
+        profiles = control_.listProfiles();
+        profilesAt = ImGui::GetTime();
+    }
     for (size_t i = 0; i < profiles.size(); ++i) {
         ImGui::PushID(static_cast<int>(i));
         ImGui::AlignTextToFramePadding();

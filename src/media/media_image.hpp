@@ -15,5 +15,16 @@ bool isImageFileName(const std::string& name);
 bool isVideoFileName(const std::string& name);
 void premultiplyAlpha(std::vector<uint8_t>& rgba);
 bool loadMediaImage(const std::filesystem::path& file, SceneImage& out, std::string& error);
+bool loadMediaFrames(const std::filesystem::path& file, std::vector<SceneImage>& frames, std::vector<int>& delaysMs, std::string& error);
+
+struct ImageSequence {
+    std::string pattern;
+    int first = 0;
+    int count = 0;
+};
+
+bool findImageSequence(const std::filesystem::path& folder, ImageSequence& out);
+bool isSequencePattern(const std::string& path);
+int sequenceStartFor(const std::string& pattern);
 
 }

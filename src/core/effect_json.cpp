@@ -86,6 +86,18 @@ nlohmann::json effectsToJson(const EffectChain& slots) {
             entry["transform"] = transformToJson(slot.transform);
             if (library[static_cast<size_t>(slot.effect)].transformKind == kSliceTransformEffect) {
                 entry["slice"] = nlohmann::json{{"output", slot.sliceOutput}, {"id", slot.sliceId}};
+                if (slot.sliceTarget != 0) {
+                    entry["slice"]["target"] = slot.sliceTarget == 1 ? "all" : "output";
+                }
+                if (slot.sliceSkip != 0) {
+                    entry["slice"]["skip"] = slot.sliceSkip;
+                }
+                if (slot.sliceMirror != 0) {
+                    entry["slice"]["mirror"] = slot.sliceMirror;
+                }
+                if (slot.sliceMode != 0) {
+                    entry["slice"]["mode"] = slot.sliceMode == 1 ? "mask" : "inverted";
+                }
             }
         }
         if (!slot.resource.empty()) {
@@ -159,7 +171,7 @@ void effectsFromJson(const nlohmann::json& node, EffectChain& slots, std::vector
         slot.enabled = readBool(entry, "enabled", true);
         slot.opacity = readNumber(entry, "opacity", 1.0f, 0.0f, 1.0f);
         slot.blend = blendFromName(readString(entry, "blend"));
-        if (slot.blend >= kEffectBlendModeCount) {
+        if (slot.blend >= BlendModeCount) {
             slot.blend = BlendNormal;
         }
         auto params = entry.find("params");
@@ -218,6 +230,13 @@ void effectsFromJson(const nlohmann::json& node, EffectChain& slots, std::vector
             if (slice != entry.end() && slice->is_object()) {
                 slot.sliceOutput = static_cast<int>(readNumber(*slice, "output", 0.0f, 0.0f, 3.0f));
                 slot.sliceId = static_cast<std::uint32_t>(readNumber(*slice, "id", 0.0f, 0.0f, 1000000.0f));
+                const std::string target = readString(*slice, "target");
+                slot.sliceTarget = target == "all" ? 1 : (target == "output" ? 2 : 0);
+                auto skip = slice->find("skip");
+                slot.sliceSkip = skip != slice->end() && skip->is_number_unsigned() ? skip->get<std::uint32_t>() & 0xFFu : 0u;
+                slot.sliceMirror = static_cast<int>(readNumber(*slice, "mirror", 0.0f, 0.0f, 3.0f));
+                const std::string mode = readString(*slice, "mode");
+                slot.sliceMode = mode == "mask" ? 1 : (mode == "inverted" ? 2 : 0);
             }
         }
     }

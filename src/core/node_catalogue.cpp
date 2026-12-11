@@ -102,7 +102,7 @@ std::vector<NodeSpec> buildCatalogue() {
     n.push_back(make("waveform", "Waveform", "Input", {fin("Position", 0.5f, 0.0f, 1.0f)}, {out("Value", F)}, {}, "{o0} = wave({i0});"));
     n.push_back(make("control", "Control", "Input", {}, {out("Value", F)}, {cst("Control", 1.0f, 1.0f, 16.0f, true)}, "{o0} = paramAt({c0i} - 1);"));
     {
-        NodeSpec s = make("macro", "Macro", "Input", {}, {out("Value", F)}, {cst("Macro", 1.0f, 1.0f, 8.0f, true)}, "{o0} = uMacros[{c0i} - 1];");
+        NodeSpec s = make("macro", "Macro", "Input", {}, {out("Value", F)}, {cst("Macro", 1.0f, 1.0f, 64.0f, true)}, "{o0} = uMacros[{c0i} - 1];");
         s.usesMacros = true;
         n.push_back(s);
     }
@@ -141,6 +141,11 @@ std::vector<NodeSpec> buildCatalogue() {
 
     n.push_back(make("makevec2", "Make Vector 2", "Vector", {fin("X", 0.0f), fin("Y", 0.0f)}, {out("Vector", V2)}, {}, "{o0} = vec2({i0}, {i1});"));
     n.push_back(make("makecolour", "Make Colour", "Vector", {fin("Red", 0.0f, 0.0f, 1.0f), fin("Green", 0.0f, 0.0f, 1.0f), fin("Blue", 0.0f, 0.0f, 1.0f)}, {out("Colour", V3)}, {}, "{o0} = vec3({i0}, {i1}, {i2});"));
+    {
+        NodeSpec s = make("code", "Shader Code", "Utility", {vin("UV", V2, kUv), vin("Colour", V4, "p"), fin("A", 0.5f, -16.0f, 16.0f), fin("B", 0.5f, -16.0f, 16.0f)}, {out("Colour", V4)}, {}, "{o0} = nodeCode{id}({i0}, {i1}, {i2}, {i3});");
+        s.reads = 2;
+        n.push_back(s);
+    }
     n.push_back(make("makecoloura", "Add Alpha", "Vector", {vin("Colour", V3, "vec3(0.0)"), fin("Alpha", 1.0f, 0.0f, 1.0f)}, {out("Colour", V4)}, {}, "{o0} = vec4({i0}, {i1});"));
     n.push_back(make("split", "Split Colour", "Vector", {vin("Colour", V4, "vec4(0.0, 0.0, 0.0, 1.0)")}, {out("Red", F), out("Green", F), out("Blue", F), out("Alpha", F)}, {},
                      "{o0} = {i0}.r;\n{o1} = {i0}.g;\n{o2} = {i0}.b;\n{o3} = {i0}.a;"));
@@ -511,6 +516,7 @@ const char* nodeDescription(const std::string& id) {
         {"makevec2", "Builds a vector out of an X and a Y."},
         {"makecolour", "Builds a colour out of red, green and blue."},
         {"makecoloura", "Adds transparency to a colour."},
+        {"code", "Your own GLSL code. It gets uv, colour, a and b and returns a vec4. uTex is the picture, uTime the time in seconds. Double click the node to edit the code."},
         {"split", "Takes a colour apart into red, green, blue and alpha."},
         {"splitvec2", "Takes a vector apart into X and Y."},
         {"hue", "Turns the colours around the colour wheel."},

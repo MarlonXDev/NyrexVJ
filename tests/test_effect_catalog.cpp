@@ -152,7 +152,7 @@ std::vector<const EffectDef*> builtinEffects() {
 
 void testLimits() {
     const std::vector<const EffectDef*> effects = builtinEffects();
-    CHECK(effects.size() == 114);
+    CHECK(effects.size() == 124);
     std::set<std::string> names;
     int transforms = 0;
     for (const EffectDef* def : effects) {
@@ -202,12 +202,12 @@ void testSourceCounts() {
         routes += clip.kind == ClipKind::RouteSource ? 1 : 0;
         live += (clip.isLive() || clip.kind == ClipKind::SpoutSource) ? 1 : 0;
     }
-    CHECK(generators == 43);
+    CHECK(generators == 59);
     CHECK(meshes == 7);
     CHECK(particles == 9);
     CHECK(live == 20);
-    CHECK(routes == 34);
-    CHECK(names.size() == 113);
+    CHECK(routes == 70);
+    CHECK(names.size() == 165);
 }
 
 void testCatalogPage() {
@@ -241,8 +241,8 @@ void testCatalogPage() {
         CHECK(sourceRows[i] == expectedSources[i]);
     }
 
-    CHECK(text.find("114 effects") != std::string::npos);
-    CHECK(text.find("113 built-in source entries") != std::string::npos);
+    CHECK(text.find("124 effects") != std::string::npos);
+    CHECK(text.find("165 built-in source entries") != std::string::npos);
 }
 
 

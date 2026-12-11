@@ -192,7 +192,7 @@ void App::drawColorSettings() {
         if (ImGui::Checkbox(trId("16 bit per channel composition", "optDeepCompose"), &settings_.deepCompose)) {
             persist();
         }
-        ImGui::SetItemTooltip("%s", tr("Layers, groups, buses and fades are blended in 16 bit float pictures instead of 8 bit. Soft fades and dark gradients show less banding. The finished picture for the outputs stays 8 bit. It needs twice the graphics memory for these pictures."));
+        ImGui::SetItemTooltip("%s", tr("Layers, groups, buses, fades and the finished picture for the outputs are kept in 16 bit float instead of 8 bit. Soft fades and dark gradients show less banding, and an output with 10 bit turned on gets the deeper picture. It needs twice the graphics memory for these pictures."));
         if (ImGui::Checkbox(trId("Linear light composition (experimental)", "optLinearCompose"), &settings_.linearCompose)) {
             persist();
         }

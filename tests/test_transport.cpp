@@ -801,6 +801,37 @@ void testClipTarget() {
     CHECK(clampedTransport(odd, kColumnCount).target == ClipTarget::Own);
 }
 
+void testColumnPilotRules() {
+    const bool filled[6] = {true, false, true, true, false, false};
+    ColumnPilot pilot;
+    pilot.actions[0] = static_cast<std::uint8_t>(PilotAction::Goto);
+    pilot.targets[0] = 3;
+    CHECK(pilotNextColumn(pilot, 0, filled, 6, 0, nullptr) == 3);
+    pilot.targets[0] = 4;
+    CHECK(pilotNextColumn(pilot, 0, filled, 6, 0, nullptr) == 2);
+    pilot.actions[2] = static_cast<std::uint8_t>(PilotAction::Stay);
+    CHECK(pilotNextColumn(pilot, 2, filled, 6, 0, nullptr) == 2);
+    pilot.actions[3] = static_cast<std::uint8_t>(PilotAction::First);
+    CHECK(pilotNextColumn(pilot, 3, filled, 6, 0, nullptr) == 0);
+    pilot.actions[2] = static_cast<std::uint8_t>(PilotAction::Last);
+    CHECK(pilotNextColumn(pilot, 2, filled, 6, 0, nullptr) == 3);
+    pilot.beatsAt[2] = 4.0f;
+    CHECK(std::fabs(pilotDuration(pilot, 120.0, nullptr, 0, 2) - 2.0) < 1e-6);
+    CHECK(std::fabs(pilotDuration(pilot, 120.0, nullptr, 0, 3) - 8.0) < 1e-6);
+    pilot.timing = PilotTiming::ClipLayer;
+    pilot.masterLayer = 1;
+    const double seconds[3] = {5.0, 7.5, 2.0};
+    CHECK(std::fabs(pilotDuration(pilot, 120.0, seconds, 3, 3) - 7.5) < 1e-6);
+    CHECK(pilotHasColumnRules(pilot));
+    Composition comp;
+    comp.columnPilot = pilot;
+    comp.columnPilot.on = true;
+    Composition back;
+    std::string error;
+    CHECK(compositionFromJson(compositionToJson(comp), back, error));
+    CHECK(back.columnPilot.actions[0] == static_cast<std::uint8_t>(PilotAction::Goto) && back.columnPilot.targets[0] == 4 && back.columnPilot.beatsAt[2] == 4.0f && back.columnPilot.masterLayer == 1 && back.columnPilot.timing == PilotTiming::ClipLayer);
+}
+
 void testColumnPilot() {
     const bool filled[6] = {true, false, true, true, false, false};
     ColumnPilot pilot;
@@ -955,6 +986,7 @@ int main() {
     testRelease();
     testClipTarget();
     testColumnPilot();
+    testColumnPilotRules();
     testShape();
     return testing::finish();
 }

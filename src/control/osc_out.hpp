@@ -7,6 +7,7 @@
 #include "control/udp_socket.hpp"
 #include "core/settings.hpp"
 
+#include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -25,6 +26,8 @@ struct OscOutConfig {
     int rate = 60;
     bool spectrum = true;
     bool bundles = true;
+    bool clips = false;
+    bool allChanges = false;
     int inputPort = 0;
     std::string version;
     std::vector<OscOutParam> params;
@@ -34,6 +37,16 @@ struct OscOutFrame {
     AudioFeatures audio;
     float bpm = 120.0f;
     double beat = 0.0;
+    std::array<int, kLayerCount> clips = [] {
+        std::array<int, kLayerCount> none{};
+        none.fill(-1);
+        return none;
+    }();
+    std::array<float, kLayerCount> positions = [] {
+        std::array<float, kLayerCount> none{};
+        none.fill(-1.0f);
+        return none;
+    }();
 };
 
 bool validOscParamName(const std::string& name);
@@ -78,6 +91,13 @@ private:
     bool haveOnset_ = false;
     std::uint32_t lastOnset_ = 0;
     std::vector<std::int32_t> pongs_;
+    std::array<int, kLayerCount> sentClips_ = [] {
+        std::array<int, kLayerCount> none{};
+        none.fill(-2);
+        return none;
+    }();
+    std::vector<float> sentValues_;
+    size_t sweep_ = 0;
     ControlMonitor* monitor_ = nullptr;
 };
 

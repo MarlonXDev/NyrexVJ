@@ -110,6 +110,10 @@ void clampDoc(TextDoc& doc) {
     doc.shadow = std::clamp(doc.shadow, 0.0f, 1.0f);
     doc.animSpeed = std::clamp(doc.animSpeed, 0.1f, 4.0f);
     doc.animAmount = std::clamp(doc.animAmount, 0.0f, 1.0f);
+    doc.animUnit = static_cast<AnimUnit>(std::clamp(static_cast<int>(doc.animUnit), 0, kAnimUnitCount - 1));
+    doc.animOrder = static_cast<AnimOrder>(std::clamp(static_cast<int>(doc.animOrder), 0, kAnimOrderCount - 1));
+    doc.animDelay = std::isfinite(doc.animDelay) ? std::clamp(doc.animDelay, 0.0f, 2.0f) : 0.0f;
+    doc.rotation = std::isfinite(doc.rotation) ? std::clamp(doc.rotation, -180.0f, 180.0f) : 0.0f;
 }
 
 std::string textDocToJson(const TextDoc& source) {
@@ -134,6 +138,20 @@ std::string textDocToJson(const TextDoc& source) {
     node["animation"] = animationName(doc.animation);
     node["animationSpeed"] = doc.animSpeed;
     node["animationAmount"] = doc.animAmount;
+    static const char* const units[kAnimUnitCount] = {"character", "word", "line", "all"};
+    static const char* const orders[kAnimOrderCount] = {"forward", "backward", "random", "centre"};
+    if (doc.animUnit != AnimUnit::Character) {
+        node["animationUnit"] = units[static_cast<int>(doc.animUnit)];
+    }
+    if (doc.animOrder != AnimOrder::Forward) {
+        node["animationOrder"] = orders[static_cast<int>(doc.animOrder)];
+    }
+    if (doc.animDelay > 0.0f) {
+        node["animationDelay"] = doc.animDelay;
+    }
+    if (doc.rotation != 0.0f) {
+        node["rotation"] = doc.rotation;
+    }
     return node.dump(2);
 }
 
@@ -198,6 +216,14 @@ bool textDocFromJson(const std::string& text, TextDoc& doc, std::string& error, 
     result.animation = animationFromName(stringValue(node, "animation"));
     result.animSpeed = number(node, "animationSpeed", result.animSpeed, 0.1f, 4.0f);
     result.animAmount = number(node, "animationAmount", result.animAmount, 0.0f, 1.0f);
+    {
+        const std::string unit = stringValue(node, "animationUnit");
+        result.animUnit = unit == "word" ? AnimUnit::Word : unit == "line" ? AnimUnit::Line : unit == "all" ? AnimUnit::All : AnimUnit::Character;
+        const std::string order = stringValue(node, "animationOrder");
+        result.animOrder = order == "backward" ? AnimOrder::Backward : order == "random" ? AnimOrder::Random : order == "centre" ? AnimOrder::Centre : AnimOrder::Forward;
+        result.animDelay = number(node, "animationDelay", 0.0f, 0.0f, 2.0f);
+        result.rotation = number(node, "rotation", 0.0f, -180.0f, 180.0f);
+    }
     clampDoc(result);
     doc = result;
     return true;

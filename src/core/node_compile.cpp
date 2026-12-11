@@ -253,6 +253,7 @@ CompiledGraph compileFlat(const GraphDocument& graph, size_t nodeLimit) {
 
     std::map<int, std::vector<std::string>> expressions;
     std::string body;
+    std::string codeFunctions;
     std::vector<std::string> helpers;
     int reads = 0;
 
@@ -317,6 +318,18 @@ CompiledGraph compileFlat(const GraphDocument& graph, size_t nodeLimit) {
             names.push_back(varName(id, static_cast<int>(k)));
             declarations += "    " + std::string(portTypeGlsl(item.outputTypes[k])) + " " + names.back() + ";\n";
         }
+        if (std::string(spec.id) == "code") {
+            std::string own = item.node->code.empty() ? std::string("return colour;") : item.node->code.substr(0, kMaxNodeCode);
+            if (own.find('#') != std::string::npos) {
+                fail(id, "Shader Code: lines starting with # are not allowed here");
+                return result;
+            }
+            if (own.find("return") == std::string::npos) {
+                fail(id, "Shader Code: the code needs a return with a vec4");
+                return result;
+            }
+            codeFunctions += "vec4 nodeCode" + std::to_string(id) + "(vec2 uv, vec4 colour, float a, float b) {\n" + own + "\n}\n\n";
+        }
         std::string code = substitute(spec.code, inputs, names, values, spec.inputs.size(), generic, id);
         std::string indented = "    ";
         for (char c : code) {
@@ -357,7 +370,7 @@ CompiledGraph compileFlat(const GraphDocument& graph, size_t nodeLimit) {
 
     std::string glsl;
     if (result.usesMacros) {
-        glsl += "uniform float uMacros[8];\n\n";
+        glsl += "uniform float uMacros[64];\n\n";
     }
     for (const std::string& name : nodeHelperOrder()) {
         if (std::find(helpers.begin(), helpers.end(), name) != helpers.end()) {
@@ -365,6 +378,7 @@ CompiledGraph compileFlat(const GraphDocument& graph, size_t nodeLimit) {
             glsl += "\n";
         }
     }
+    glsl += codeFunctions;
     glsl += "vec4 effect(vec2 uv, vec4 p) {\n" + body + "}\n";
     result.glsl = glsl;
     result.hash = hashText(glsl);

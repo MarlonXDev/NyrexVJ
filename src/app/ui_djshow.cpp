@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "platform/platform.hpp"
 
 #include "app/ui_common.hpp"
 #include "app/ui_targets.hpp"
@@ -958,6 +959,8 @@ void App::drawDjShowSets() {
                 }
                 ImGui::SetNextItemWidth(ui::px(-250.0f));
                 ImGui::InputTextWithHint("##djPath", tr("File path"), view.path, sizeof(view.path));
+                ImGui::SameLine();
+                browseButton("djPathBrowse", view.path, sizeof(view.path), platform::PickKind::OpenFile, "Files", "*.*");
                 ImGui::SameLine();
                 if (ImGui::Button(tr("Export selected"))) {
                     std::string error;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Layers and blending - NyrexVJ Manual</title>
-<meta name="description" content="A deck has four to eight layers that are drawn one over the other. This chapter is about what a layer can do: opacity and blend mode, bypass and solo, the buses and...">
+<meta name="description" content="A deck has four to sixteen layers that are drawn one over the other. This chapter is about what a layer can do: opacity and blend mode, bypass and solo, the buses and...">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#111214">
@@ -42,6 +42,8 @@
 <li><a href="first-show.html">Your first show in five minutes</a>
 </li>
 <li><a href="recipes.html">Step by step: common jobs</a>
+</li>
+<li><a href="new-127.html">New in 0.127</a>
 </li>
 </ul>
 <h4>Playing visuals</h4><ul>
@@ -141,6 +143,8 @@
 </li>
 <li><a href="recipes.html">Step by step: common jobs</a>
 </li>
+<li><a href="new-127.html">New in 0.127</a>
+</li>
 </ul>
 <h4>Playing visuals</h4><ul>
 <li><a href="clip-grid.html">The clip grid</a>
@@ -227,9 +231,9 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Manual</a> / Playing visuals</p>
 <h1>Layers and blending</h1>
-<p class="meta">Chapter 8 of 40 &middot; 17 min read</p>
+<p class="meta">Chapter 9 of 41 &middot; 17 min read</p>
 <nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#stack">The layer stack</a><a href="#layer-window">The Layer window</a><a href="#opacity-blend">Opacity and blend mode</a><a href="#layer-mask">Masking the layers below</a><a href="#bypass-solo">Bypass, solo and stop</a><a href="#crossfader-mixer">Buses, groups and the crossfader</a><a href="#crossfader-buttons">The A, - and B buttons</a><a href="#layer-transition">The layer transition</a><a href="#layer-effects">The effect rack of a layer</a><a href="#effects-to-layers">Effects to other layers</a><a href="#transform">Moving, scaling and turning pictures</a><a href="#layer-mods">Reacting to music</a><a href="#layer-limits">Limits and cost</a></nav>
-<p>A deck has four to eight layers that are drawn one over the other. This chapter is about what a layer can do: opacity and blend mode, bypass and solo, the buses and groups with the crossfader, the layer transition, moving and turning the picture, and reacting to the music.</p>
+<p>A deck has four to sixteen layers that are drawn one over the other. This chapter is about what a layer can do: opacity and blend mode, bypass and solo, the buses and groups with the crossfader, the layer transition, moving and turning the picture, and reacting to the music.</p>
 <h2 id="stack"><a class="anchor" href="#stack" aria-label="Link">#</a>The layer stack</h2>
 <p>A deck has four layers at first and up to eight. NyrexVJ draws Layer 1 first and every higher layer over it. Each layer has its own clip, opacity, blend mode, speed, scale, colours, colour grade, audio reactions and four effect slots. The effects of a layer only change that layer, the master effects change everything.</p>
 <p>Click the tag L1 to L4 in the layer strip, or one of the numbers at the top of the Layer window, to select a layer. The Layer and Clip windows then show its settings. The Master window does not change with the layer, it is always about the whole picture.</p>
@@ -278,7 +282,7 @@
 <p>The Layer window has two modulation slots under Audio reactivity. A slot takes a source (a band of the music, a macro, an LFO, the beat), a target (opacity, scale, speed, hue, brightness or saturation) and an amount. <a href="audio.html">Audio and music</a> and <a href="modulation.html">Macros, LFOs and the beat grid</a> explain the sources.</p>
 <p>The source starts at Off, and then the slot does nothing. The amount goes from 0 to 1 and starts at 0.5. The two slots work on the layer they belong to, so every layer can react in its own way. The master has two slots of the same kind with the targets Level, Hue, Brightness and Saturation, see <a href="master.html#master-react">Reactions, macros and LFOs</a>. Each effect in a slot has its own music reaction too, see <a href="effects.html#effect-react">Reacting to the music</a>.</p>
 <h2 id="layer-limits"><a class="anchor" href="#layer-limits" aria-label="Link">#</a>Limits and cost</h2>
-<ul><li>There are four groups, and a group cannot hold another group. A layer is in one group at most. Each group has Solo, Eject, Speed and Play column, see <a href="clip-grid.html#groups-four">Layer groups</a>.</li><li>The crossfader is global and the groups belong to the deck. Decks have no A and B of their own, the deck transition and the crossfader are separate.</li><li>The network sync sends the position of the crossfader, but not the bus or group of a layer. A follower needs to load the same show to have the same buses, see <a href="sync.html">Show sync and timecode</a>.</li><li>A bus, a group and a layer transition each need extra pictures of the size of the composition. They are created when you first use them and released after 300 frames without use. The monitor adds three small pictures only while it is on.</li><li>Measured on Linux with software OpenGL (a processor that draws every pixel, 960 x 540, four layers, 95th percentile of the frame time): 23.4 ms plain, 29.7 ms with two layers on A and two on B, 37.9 ms with two groups of two layers and 32.6 ms with the monitor open on the buses. These numbers show how many full-picture passes there are, not how long a graphics card takes. No graphics card was measured.</li><li>A transparent offline render with buses and groups uses the same mix on a transparent background. It was not tried in a test.</li></ul>
+<ul><li>There are eight groups, and a group cannot hold another group. A layer is in one group at most. Each group has Solo, Eject, Speed and Play column, see <a href="clip-grid.html#groups-four">Layer groups</a>.</li><li>The crossfader is global and the groups belong to the deck. Decks have no A and B of their own, the deck transition and the crossfader are separate.</li><li>The network sync sends the position of the crossfader, but not the bus or group of a layer. A follower needs to load the same show to have the same buses, see <a href="sync.html">Show sync and timecode</a>.</li><li>A bus, a group and a layer transition each need extra pictures of the size of the composition. They are created when you first use them and released after 300 frames without use. The monitor adds three small pictures only while it is on.</li><li>Measured on Linux with software OpenGL (a processor that draws every pixel, 960 x 540, four layers, 95th percentile of the frame time): 23.4 ms plain, 29.7 ms with two layers on A and two on B, 37.9 ms with two groups of two layers and 32.6 ms with the monitor open on the buses. These numbers show how many full-picture passes there are, not how long a graphics card takes. No graphics card was measured.</li><li>A transparent offline render with buses and groups uses the same mix on a transparent background. It was not tried in a test.</li></ul>
 <nav class="pager" aria-label="Pager"><a class="prev" href="decks.html"><small>Previous</small><span>Decks and transitions</span></a><a class="next" href="clip-window.html"><small>Next</small><span>The Clip window</span></a></nav>
 <p class="small help">Found a mistake or something missing? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Tell us on GitHub</a>. The same manual is built into the program, so you have it without internet. Open it with F1 or from the Help menu, then User manual.</p>
 </main>

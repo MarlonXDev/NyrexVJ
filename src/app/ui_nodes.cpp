@@ -47,6 +47,14 @@ ImU32 typeColour(PortType type) {
     return IM_COL32(255, 255, 255, 255);
 }
 
+ImU32 nodeTint(int index) {
+    static const unsigned char kTints[9][3] = {{0, 0, 0}, {196, 60, 60}, {210, 120, 40}, {200, 180, 50}, {70, 170, 80}, {40, 170, 185}, {60, 105, 210}, {130, 80, 200}, {200, 80, 160}};
+    const int c = std::clamp(index, 0, 8);
+    return IM_COL32(kTints[c][0], kTints[c][1], kTints[c][2], 255);
+}
+
+const char* const kNodeTintNames[9] = {"Category colour", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Violet", "Pink"};
+
 ImU32 categoryColour(const char* category) {
     struct Entry {
         const char* name;
@@ -468,8 +476,17 @@ void drawNode(ImDrawList* list, const View& view, const NodeEditorState& s, cons
     ImFont* font = ImGui::GetFont();
     const float fontSize = ImGui::GetFontSize() * view.zoom;
     list->AddRectFilled(a, b, withAlpha(IM_COL32(32, 32, 36, 245), alpha), rounding);
-    list->AddRectFilled(a, ImVec2(b.x, a.y + kNodeTitleHeight * k), withAlpha(categoryColour(spec.category), alpha), rounding, ImDrawFlags_RoundCornersTop);
+    list->AddRectFilled(a, ImVec2(b.x, a.y + kNodeTitleHeight * k), withAlpha(node.color != 0 ? nodeTint(node.color) : categoryColour(spec.category), alpha), rounding, ImDrawFlags_RoundCornersTop);
     list->AddText(font, fontSize, ImVec2(a.x + 8.0f * k, a.y + (kNodeTitleHeight * k - fontSize) * 0.5f), withAlpha(IM_COL32(245, 245, 245, 255), alpha), spec.title);
+    {
+        const int cost = nodeCost(spec, node);
+        const ImU32 costColour = cost <= 2 ? IM_COL32(90, 200, 110, 255) : (cost <= 12 ? IM_COL32(230, 190, 60, 255) : IM_COL32(235, 80, 70, 255));
+        const float dot = 3.5f * k;
+        list->AddCircleFilled(ImVec2(b.x - (error.empty() ? 10.0f : 24.0f) * k, a.y + kNodeTitleHeight * k * 0.5f), dot, withAlpha(costColour, alpha));
+    }
+    if (s.monitorNode == node.id) {
+        list->AddRect(ImVec2(a.x - 3.0f * k, a.y - 3.0f * k), ImVec2(b.x + 3.0f * k, b.y + 3.0f * k), IM_COL32(80, 200, 255, 220), rounding + 3.0f * k, 0, 1.5f);
+    }
     const bool selected = isPicked(s, node.id);
     if (!error.empty()) {
         list->AddRect(a, b, IM_COL32(235, 70, 70, 255), rounding, 0, 2.0f);
@@ -1187,6 +1204,72 @@ void drawNodeMenu(NodeEditorState& s) {
         }
         ImGui::Separator();
     }
+    if (ImGui::BeginMenu(tr("Colour"))) {
+        for (int c = 0; c < 9; ++c) {
+            ImGui::PushID(c);
+            ImGui::ColorButton("##tint", ImGui::ColorConvertU32ToFloat4(c == 0 ? categoryColour(spec->category) : nodeTint(c)), ImGuiColorEditFlags_NoTooltip, ImVec2(ImGui::GetFontSize(), ImGui::GetFontSize()));
+            ImGui::SameLine();
+            if (ImGui::MenuItem(tr(kNodeTintNames[c]), nullptr, node->color == c)) {
+                for (const int id : s.picked.empty() ? std::vector<int>{s.menuNode} : s.picked) {
+                    if (GraphNode* target = s.graph.find(id)) {
+                        target->color = static_cast<std::uint8_t>(c);
+                    }
+                }
+            }
+            ImGui::PopID();
+        }
+        ImGui::EndMenu();
+    }
+    if (!spec->isOutput && ImGui::MenuItem(tr("Show in the monitor"), nullptr, s.monitorNode == s.menuNode)) {
+        s.monitorNode = s.monitorNode == s.menuNode ? -1 : s.menuNode;
+        s.monitorOpen = true;
+    }
+    ImGui::SetItemTooltip("%s", tr("The monitor shows the picture as it is at this node, on the clip of the selected layer."));
+    {
+        bool anyFree = false;
+        for (size_t i = 0; i < spec->inputs.size(); ++i) {
+            anyFree = anyFree || (s.graph.linkInto(s.menuNode, static_cast<int>(i)) == nullptr && spec->inputs[i].type == PortType::Float && !spec->inputs[i].generic);
+        }
+        if (ImGui::BeginMenu(tr("Make an input a slider"), anyFree)) {
+            for (size_t i = 0; i < spec->inputs.size(); ++i) {
+                const PortSpec& port = spec->inputs[i];
+                if (s.graph.linkInto(s.menuNode, static_cast<int>(i)) != nullptr || port.type != PortType::Float || port.generic) {
+                    continue;
+                }
+                if (ImGui::MenuItem(tr(port.name))) {
+                    std::array<bool, kGraphControls + 1> used{};
+                    for (const GraphNode& other : s.graph.nodes) {
+                        if (other.type == "control" && !other.values.empty()) {
+                            const int number = static_cast<int>(std::lround(other.values[0]));
+                            if (number >= 1 && number <= kGraphControls) {
+                                used[static_cast<size_t>(number)] = true;
+                            }
+                        }
+                    }
+                    int number = 1;
+                    while (number <= kGraphControls && used[static_cast<size_t>(number)]) {
+                        ++number;
+                    }
+                    if (number > kGraphControls) {
+                        setStatus(s, tr("All 16 sliders are in use"));
+                    } else {
+                        const GraphNode copy = *node;
+                        const float current = i < copy.values.size() ? copy.values[i] : 0.5f;
+                        const int made = s.graph.addNode("control", copy.x - 190.0f, copy.y + static_cast<float>(i) * 24.0f);
+                        if (made > 0) {
+                            s.graph.setValue(made, 0, static_cast<float>(number));
+                            s.graph.connect(made, 0, copy.id, static_cast<int>(i));
+                            GraphControl& control = s.graph.controls[static_cast<size_t>(number - 1)];
+                            control.label = std::string(port.name).substr(0, 24);
+                            control.value = std::clamp(current, 0.0f, 1.0f);
+                        }
+                    }
+                }
+            }
+            ImGui::EndMenu();
+        }
+        ImGui::SetItemTooltip("%s", tr("Adds a Control node for this input, so it shows as a slider in the effect rack and can be moved by MIDI, OSC and the timeline."));
+    }
     if (ImGui::MenuItem(tr("Disconnect inputs"))) {
         for (size_t i = 0; i < spec->inputs.size(); ++i) {
             s.graph.disconnect(s.menuNode, static_cast<int>(i));
@@ -1470,6 +1553,11 @@ void handleCanvasInput(NodeEditorState& s, const View& view, bool hovered, bool 
                 if (!additive && opened && !opened->ref.empty() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
                     const std::string name = opened->ref;
                     enterGroup(s, name);
+                    return;
+                }
+                if (!additive && opened && opened->type == "code" && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+                    s.codeNode = nodeId;
+                    s.codeBuffer = opened->code.empty() ? std::string("vec4 seen = texture(uTex, uv);\nreturn mix(colour, seen, a);") : opened->code;
                     return;
                 }
                 const ValueHit value = additive ? ValueHit{} : findValue(s, view, mouse, nodeId);
@@ -2003,6 +2091,109 @@ void App::drawNodeEditor() {
         s.helpOpen = !s.helpOpen;
     }
     ImGui::SameLine();
+    if (ui::accentButton(tr("Monitor"), s.monitorOpen)) {
+        s.monitorOpen = !s.monitorOpen;
+    }
+    ImGui::SetItemTooltip("%s", tr("Shows the picture at the selected node. Right click a node and choose Show in the monitor to pin it."));
+    ImGui::SameLine();
+    if (s.codeNode >= 0 && s.hasGraph) {
+        GraphNode* coded = s.graph.find(s.codeNode);
+        bool open = coded != nullptr && coded->type == "code";
+        if (open) {
+            ui::setNextWindowSize(ImVec2(560.0f, 420.0f), ImGuiCond_FirstUseEver);
+            const std::string codeTitle = std::string(tr("Shader code")) + "###nodeCode";
+            if (ui::beginTool(codeTitle.c_str(), &open)) {
+                ImGui::TextWrapped("%s", tr("vec4 nodeCode(vec2 uv, vec4 colour, float a, float b) {   ...your code...   }   uTex is the picture, uTime the time, uBeat the beat. Return a vec4."));
+                std::vector<char> edit(kMaxNodeCode + 1, '\0');
+                std::snprintf(edit.data(), edit.size(), "%s", s.codeBuffer.c_str());
+                const float height = std::max(ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() * 2.0f, ui::px(120.0f));
+                if (ImGui::InputTextMultiline("##nodeCodeText", edit.data(), edit.size(), ImVec2(-FLT_MIN, height), ImGuiInputTextFlags_AllowTabInput)) {
+                    s.codeBuffer = edit.data();
+                }
+                if (ImGui::Button(tr("Apply"))) {
+                    coded->code = s.codeBuffer;
+                }
+                ImGui::SameLine();
+                const std::string problem = s.compiled.errorFor(s.codeNode);
+                if (!problem.empty()) {
+                    ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.4f, 1.0f), "%s", problem.c_str());
+                } else {
+                    ImGui::TextDisabled("%s", tr("Errors of the graphics driver show on the effect in the rack."));
+                }
+            }
+            ImGui::End();
+        }
+        if (!open) {
+            s.codeNode = -1;
+        }
+    }
+    if (s.monitorOpen && s.hasGraph) {
+        ui::setNextWindowSize(ImVec2(400.0f, 290.0f), ImGuiCond_FirstUseEver);
+        const std::string monitorTitle = std::string(tr("Node monitor")) + "###nodeMonitor";
+        if (ui::beginTool(monitorTitle.c_str(), &s.monitorOpen)) {
+            const int watched = s.monitorNode >= 0 && s.graph.find(s.monitorNode) != nullptr ? s.monitorNode : s.selected;
+            if (watched != s.monitorFrom || !(s.graph == s.monitorFor)) {
+                s.monitorFrom = watched;
+                s.monitorFor = s.graph;
+                s.monitorOk = false;
+                s.monitorNote.clear();
+                GraphDocument variant;
+                if (watched < 0) {
+                    s.monitorNote = "Select a node to see its picture.";
+                } else if (!monitorGraph(s.graph, watched, variant)) {
+                    s.monitorNote = "This node has no output that can be shown as a picture.";
+                } else {
+                    const CompiledGraph compiled = compileGraph(variant);
+                    if (!compiled.ok) {
+                        s.monitorNote = compiled.firstError();
+                    } else {
+                        if (compiled.hash != s.monitorHash || s.monitorEffect < 0) {
+                            s.monitorEffect = setMonitorEffect(compiled.glsl, compiled.usesPrevious, compiled.usesMacros, compiled.hash);
+                            engine_.reloadNodeEffects({static_cast<size_t>(s.monitorEffect)});
+                            s.monitorHash = compiled.hash;
+                        }
+                        s.monitorOk = true;
+                    }
+                }
+            }
+            const bool ok = s.monitorOk && s.monitorEffect >= 0;
+            const std::string& note = s.monitorNote;
+            {
+                if (ok) {
+                    EffectChain chain;
+                    setEffect(chain[0], s.monitorEffect);
+                    for (int c = 0; c < kGraphControls && c < kParamCount; ++c) {
+                        chain[0].params[static_cast<size_t>(c)] = s.graph.controls[static_cast<size_t>(c)].value;
+                    }
+                    engine_.requestChainPreview(chain, engine_.time());
+                }
+            }
+            const GraphNode* shown = watched >= 0 ? s.graph.find(watched) : nullptr;
+            const NodeSpec* shownSpec = shown != nullptr ? findNodeSpec(shown->type) : nullptr;
+            ImGui::TextDisabled("%s%s", shownSpec != nullptr ? tr(shownSpec->title) : "", s.monitorNode >= 0 ? (std::string("  (") + tr("pinned") + ")").c_str() : "");
+            if (s.monitorNode >= 0) {
+                ImGui::SameLine();
+                if (ImGui::SmallButton(tr("Unpin"))) {
+                    s.monitorNode = -1;
+                }
+            }
+            const GLuint texture = engine_.chainPreviewTexture();
+            if (ok && texture != 0) {
+                const float width = ImGui::GetContentRegionAvail().x;
+                ImGui::Image(ui::texId(texture), ImVec2(width, width * 9.0f / 16.0f), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
+            } else {
+                ImGui::PushTextWrapPos(0.0f);
+                ImGui::TextDisabled("%s", note.empty() ? tr("The picture appears in a moment.") : trMessage(note).c_str());
+                ImGui::PopTextWrapPos();
+            }
+            if (shown != nullptr && shownSpec != nullptr) {
+                const int cost = nodeCost(*shownSpec, *shown);
+                ImGui::TextDisabled("%s: %s", tr("Cost of this node"), cost <= 2 ? tr("low") : (cost <= 12 ? tr("medium") : tr("high")));
+                ImGui::SetItemTooltip("%s", tr("An estimate from the number of picture reads and loops in the node. The dot in the title of every node shows the same: green low, yellow medium, red high. The whole graph runs as one shader, so the real time per node cannot be measured."));
+            }
+        }
+        ImGui::End();
+    }
     if (s.helpOpen) {
         ui::setNextWindowSize(ImVec2(460.0f, 520.0f), ImGuiCond_FirstUseEver);
         const std::string helpTitle = std::string(tr("How nodes work")) + "###nodeHelp";
@@ -2154,6 +2345,8 @@ void App::drawNodeEditor() {
 
     ImGui::SetNextItemWidth(ui::px(360.0f));
     ImGui::InputTextWithHint("##nodepath", tr("File path"), s.pathBuffer, sizeof(s.pathBuffer));
+    ImGui::SameLine();
+    browseButton("nodepathBrowse", s.pathBuffer, sizeof(s.pathBuffer), platform::PickKind::OpenFile, "Node graph", "*.*");
     ImGui::SameLine();
     ImGui::BeginDisabled(!s.hasGraph || s.pathBuffer[0] == '\0');
     if (ImGui::Button(tr("Export"))) {

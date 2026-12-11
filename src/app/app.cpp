@@ -2,6 +2,10 @@
 #include "core/color_lut.hpp"
 #include "app/color_tools.hpp"
 #include "nyrexvj_build_info.h"
+
+#include <cstdarg>
+
+extern bool (*GImNyrexHelpHook)(const char* fmt, va_list args);
 #include "render/ffgl_host.hpp"
 #include "app/audio_plugin_sync.hpp"
 #include "media/depth_model.hpp"
@@ -116,6 +120,14 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     });
     applyCellDefaults();
     controlHost_.watchSelectedLayer(&selectedLayer_);
+    controlHost_.watchSelectedColumn(&selectedColumn_);
+    OutputWindow::setSliceResolver([this](const std::string& name) -> GLuint {
+        routing::Source source;
+        if (!routing::parseSourceName(name, source)) {
+            return engine_.outputTexture();
+        }
+        return engine_.sliceSourceTexture(source);
+    });
     installBuiltinLuts(lutDirectory());
     if (freshSettings) {
         applyNewInstallDefaults(settings_);
@@ -702,6 +714,20 @@ void App::queueDroppedFiles(const std::vector<std::string>& paths) {
         } else if (extension == ".nyxlayout") {
             importWorkspaceFile(path);
         } else {
+            Composition& comp = engine_.comp;
+            const size_t active = static_cast<size_t>(std::clamp(comp.activeDeck, 0, kDeckCount - 1));
+            bool emptyDeck = comp.deckNames[active].empty();
+            for (const Layer& layer : comp.layers) {
+                for (const int cell : layer.cells) {
+                    emptyDeck = emptyDeck && cell < 0;
+                }
+            }
+            if (emptyDeck && pendingImports_.empty()) {
+                const std::string folder = pathToUtf8(pathFromUtf8(path).parent_path().filename());
+                if (!folder.empty()) {
+                    comp.deckNames[active] = folder.substr(0, 40);
+                }
+            }
             pendingImports_.push_back(path);
         }
     }
@@ -927,11 +953,47 @@ void App::updateAudio(double dt) {
     audioHub_.setCrossovers(settings_.audioCrossLow, settings_.audioCrossHigh);
     audioHub_.setLatency(static_cast<double>(settings_.audioLatencyMs) * 0.001);
     audioHub_.setChannel(audioChannelFromName(settings_.audioChannel.c_str()));
-    audioHub_.setMainRoute(audioRouteFromName(settings_.audioMain));
+    const bool clipsDrive = settings_.audioMain == "clips";
+    audioHub_.setMainRoute(audioRouteFromName(clipsDrive ? std::string("1") : settings_.audioMain));
     audioHub_.lockRecorderRoute(recorder_.active());
-    audioHub_.setRecorderRoute(audioRouteFromName(settings_.audioRecorder));
+    const bool clipsRecord = settings_.audioRecorder == "clips";
+    audioHub_.setRecorderRoute(audioRouteFromName(clipsRecord ? std::string("1") : settings_.audioRecorder));
+    audioHub_.detachRecorder(clipsRecord);
     audioHub_.update(dt, engine_.comp.bpm);
-    const AudioFeatures& features = audioHub_.mainFeatures();
+    const bool tapRecorder = clipsRecord && audioHub_.recorderDetached();
+    clipAudio_.driver().mixer().setTap(clipsDrive || tapRecorder);
+    if (clipsDrive || tapRecorder) {
+        const int rate = clipAudio_.driver().mixer().rate();
+        if (rate != clipAnalyzerRate_) {
+            clipAnalyzer_.configure(rate);
+            clipAnalyzerRate_ = rate;
+        }
+        clipAnalyzer_.setSmoothing(settings_.audioSmoothing);
+        clipAnalyzer_.setBeatSensitivity(settings_.audioBeatSensitivity);
+        clipAnalyzer_.setImproved(settings_.audioTracking == "improved");
+        clipAnalyzer_.setCrossovers(settings_.audioCrossLow, settings_.audioCrossHigh);
+        clipTap_.resize(16384);
+        size_t total = 0;
+        for (int round = 0; round < 4; ++round) {
+            const size_t got = clipAudio_.driver().mixer().readTap(clipTap_.data(), clipTap_.size());
+            if (got == 0) {
+                break;
+            }
+            if (clipsDrive) {
+                clipAnalyzer_.push(clipTap_.data(), got);
+            }
+            if (tapRecorder) {
+                recordSplit_.pushSamples(clipTap_.data(), got, clipAudio_.driver().mixer().rate());
+            }
+            total += got;
+        }
+        clipTapQuiet_ = total > 0 ? 0.0 : clipTapQuiet_ + dt;
+        if (clipsDrive) {
+            clipAnalyzer_.setActive(clipAudio_.outputOpen() && clipTapQuiet_ < 0.5);
+            clipAnalyzer_.advance(dt);
+        }
+    }
+    const AudioFeatures& features = clipsDrive ? clipAnalyzer_.features() : audioHub_.mainFeatures();
     engine_.setAudio(features);
     engine_.setAudioInputs(audioHub_.bands());
     const SyncMode syncMode = netSync_.effectiveSyncMode(syncModeFromName(settings_.syncMode.c_str()));
@@ -1095,6 +1157,7 @@ void App::frame(double dt, bool drawUi) {
         control_.setSelectedLayer(selectedLayer_);
         control_.update(dt);
     }
+    updateOscAnnounce(dt);
     ApiConfig api;
     api.enabled = settings_.apiEnabled;
     api.port = settings_.apiPort;
@@ -1218,6 +1281,8 @@ void App::frame(double dt, bool drawUi) {
         oscOut.rate = settings_.oscOutRate;
         oscOut.spectrum = settings_.oscOutSpectrum;
         oscOut.bundles = settings_.oscOutBundles;
+        oscOut.clips = settings_.oscOutClips;
+        oscOut.allChanges = settings_.oscOutAllChanges;
         oscOut.inputPort = control.oscEnabled ? control.oscPort : 0;
         oscOut.version = NYREXVJ_VERSION;
         oscOut.params = settings_.oscOutParams;
@@ -1226,6 +1291,19 @@ void App::frame(double dt, bool drawUi) {
         oscFrame.audio = engine_.audio();
         oscFrame.bpm = engine_.comp.bpm;
         oscFrame.beat = engine_.beat();
+        if (settings_.oscOutClips) {
+            for (int l = 0; l < kLayerCount; ++l) {
+                const Layer& oscLayer = engine_.comp.layers[static_cast<size_t>(l)];
+                const int column = oscLayer.activeColumn;
+                oscFrame.clips[static_cast<size_t>(l)] = column >= 0 && column < kColumnCount && oscLayer.cells[static_cast<size_t>(column)] >= 0 ? column : -1;
+                if (oscFrame.clips[static_cast<size_t>(l)] >= 0) {
+                    MediaPlayer* player = engine_.mediaPlayer(oscLayer.cells[static_cast<size_t>(column)]);
+                    if (player != nullptr && player->controllable() && player->videoInfo().duration > 0.0) {
+                        oscFrame.positions[static_cast<size_t>(l)] = static_cast<float>(std::clamp(player->position() / player->videoInfo().duration, 0.0, 1.0));
+                    }
+                }
+            }
+        }
         std::vector<std::int32_t> pings;
         control_.takePings(pings);
         for (const std::int32_t id : pings) {
@@ -1360,6 +1438,8 @@ void App::frame(double dt, bool drawUi) {
     drawCreator();
     drawQuitConfirm();
     drawControlMonitor();
+    drawHoverHelp();
+    drawBatchConverter();
     drawNodeEditor();
     drawTimeline();
     drawManual();
@@ -1606,7 +1686,7 @@ void App::handleShortcuts() {
         }
     }
     using shortcuts::Action;
-    if (shortcutAvailable(Action::Undo)) {
+    if (shortcutAvailable(Action::Undo) && !(outputEditorFocused_ && outputFocusFrame_ >= ImGui::GetFrameCount() - 1)) {
         if (shortcutPressed(Action::Undo)) {
             undoEdit();
         } else if (shortcutPressed(Action::Redo)) {
@@ -2202,6 +2282,9 @@ void App::drawMenuBar() {
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu(trId("Help", "menuHelp"))) {
+        if (ImGui::MenuItem(tr("Help under the mouse"), nullptr, hoverHelpOpen_)) {
+            hoverHelpOpen_ = !hoverHelpOpen_;
+        }
         if (ImGui::MenuItem(tr("User manual"), shortcuts::format(shortcuts_.get(shortcuts::Action::Manual)).c_str(), manualOpen_)) {
             if (manualOpen_) {
                 manualOpen_ = false;
@@ -2516,6 +2599,70 @@ void App::drawControlMonitor() {
     }
     ImGui::EndChild();
     ImGui::End();
+}
+
+namespace {
+
+char gHoverHelp[1024] = {};
+int gHoverHelpFrame = -1;
+bool gHoverHelpOnly = false;
+
+bool captureHoverHelp(const char* fmt, va_list args) {
+    std::vsnprintf(gHoverHelp, sizeof(gHoverHelp), fmt, args);
+    gHoverHelpFrame = ImGui::GetFrameCount();
+    return !gHoverHelpOnly;
+}
+
+}
+
+void App::drawHoverHelp() {
+    if (!hoverHelpOpen_) {
+        GImNyrexHelpHook = nullptr;
+        return;
+    }
+    GImNyrexHelpHook = captureHoverHelp;
+    gHoverHelpOnly = hoverHelpOnly_;
+    ui::setNextWindowSize(ImVec2(360.0f, 160.0f), ImGuiCond_FirstUseEver);
+    const std::string title = std::string(tr("Help under the mouse")) + "###hoverHelp";
+    if (!ui::beginTool(title.c_str(), &hoverHelpOpen_)) {
+        ImGui::End();
+        return;
+    }
+    const bool fresh = gHoverHelpFrame >= ImGui::GetFrameCount() - 1;
+    ImGui::PushTextWrapPos(0.0f);
+    if (gHoverHelp[0] == '\0') {
+        ImGui::TextDisabled("%s", tr("Move the mouse over a button, slider or list entry. Its help shows here at once."));
+    } else if (fresh) {
+        ImGui::TextUnformatted(gHoverHelp);
+    } else {
+        ImGui::TextDisabled("%s", gHoverHelp);
+    }
+    ImGui::PopTextWrapPos();
+    ImGui::Separator();
+    ImGui::Checkbox(tr("No pop-up help while this window is open"), &hoverHelpOnly_);
+    ImGui::End();
+}
+
+void App::updateOscAnnounce(double dt) {
+    const bool wanted = settings_.oscZeroconf && settings_.oscAllowRemote && control_.oscListening();
+    const int port = wanted ? control_.oscPort() : 0;
+    if (port != oscAnnouncedPort_) {
+        oscAnnounce_.stop();
+        oscAnnounceError_.clear();
+        oscAnnouncedPort_ = port;
+        if (port > 0) {
+            mdns::Service service;
+            service.instance = "NyrexVJ on " + mdns::safeLabel(mdns::localHostName());
+            service.host = "nyrexvj-" + mdns::safeLabel(mdns::localHostName());
+            service.port = static_cast<std::uint16_t>(port);
+            service.txt = {"app=NyrexVJ", std::string("version=") + NYREXVJ_VERSION};
+            std::string error;
+            if (!oscAnnounce_.start(service, error)) {
+                oscAnnounceError_ = error;
+            }
+        }
+    }
+    oscAnnounce_.update(dt);
 }
 
 }

@@ -1,5 +1,8 @@
 #include "scene3d/image_decode.hpp"
 
+#include <algorithm>
+#include <cstring>
+
 #include "media/tiff_decode.hpp"
 
 #define STB_IMAGE_IMPLEMENTATION
@@ -88,6 +91,52 @@ bool decodeSceneImage(const uint8_t* data, size_t size, int maxDimension, size_t
 
 bool decodeMediaImage(const uint8_t* data, size_t size, int maxDimension, size_t maxBytes, SceneImage& out, std::string& error) {
     return decode(data, size, maxDimension, maxBytes, true, out, error);
+}
+
+bool decodeGifFrames(const uint8_t* data, size_t size, int maxDimension, size_t maxBytes, std::vector<SceneImage>& frames, std::vector<int>& delaysMs, std::string& error) {
+    frames.clear();
+    delaysMs.clear();
+    if (data == nullptr || size < 6 || size > static_cast<size_t>(0x7fffffff) || std::memcmp(data, "GIF8", 4) != 0) {
+        error = "not a GIF file";
+        return false;
+    }
+    int width = 0;
+    int height = 0;
+    int channels = 0;
+    if (!stbi_info_from_memory(data, static_cast<int>(size), &width, &height, &channels) || width <= 0 || height <= 0 || width > maxDimension || height > maxDimension) {
+        error = "image dimensions exceed the limit";
+        return false;
+    }
+    int* delays = nullptr;
+    int count = 0;
+    int composition = 0;
+    unsigned char* pixels = stbi_load_gif_from_memory(data, static_cast<int>(size), &delays, &width, &height, &count, &composition, 4);
+    if (pixels == nullptr || count <= 0) {
+        if (pixels != nullptr) {
+            stbi_image_free(pixels);
+        }
+        if (delays != nullptr) {
+            stbi_image_free(delays);
+        }
+        error = "image could not be decoded";
+        return false;
+    }
+    const size_t frameBytes = static_cast<size_t>(width) * static_cast<size_t>(height) * 4;
+    const size_t usable = std::max<size_t>(1, std::min<size_t>(static_cast<size_t>(count), maxBytes / std::max<size_t>(frameBytes, 1)));
+    for (size_t i = 0; i < usable; ++i) {
+        SceneImage frame;
+        frame.width = width;
+        frame.height = height;
+        frame.rgba.assign(pixels + i * frameBytes, pixels + (i + 1) * frameBytes);
+        frames.push_back(std::move(frame));
+        const int delay = delays != nullptr ? delays[i] : 100;
+        delaysMs.push_back(delay >= 20 ? delay : 100);
+    }
+    stbi_image_free(pixels);
+    if (delays != nullptr) {
+        stbi_image_free(delays);
+    }
+    return true;
 }
 
 }

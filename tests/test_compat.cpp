@@ -29,7 +29,7 @@ namespace fs = std::filesystem;
 namespace {
 
 const char* const kNewest = "0.50.0";
-const char* const kSettingsNewest = "0.126.0";
+const char* const kSettingsNewest = "0.127.0";
 
 fs::path compatDirectory() {
     return fs::path(NYREXVJ_TEST_DATA) / "compat";
@@ -86,6 +86,11 @@ nvj::Settings makeSettings() {
     nvj::Settings settings;
     settings.monitors = {3, -1, 7, -1};
     settings.ltcDevice2 = "fixture-ltc-two";
+    settings.oscZeroconf = true;
+    settings.oscOutClips = true;
+    settings.confirmQuit = false;
+    settings.defaultTrigger = "piano";
+    settings.clipStartDelayMs = 40;
     {
         nvj::KeyBinding key;
         key.key = "J";
@@ -293,6 +298,18 @@ void testSettings() {
 
     CHECK(!loaded.videoZeroCopy && !loaded.hardwareSwapGroup && !loaded.swapGroupBarrier);
     CHECK(loaded.collabTls && loaded.collabTlsCert.empty() && loaded.collabTlsKey.empty() && !loaded.collabJoinTls);
+    CHECK(loaded.oscZeroconf && loaded.oscOutClips && !loaded.oscOutAllChanges && !loaded.confirmQuit);
+    CHECK(loaded.defaultTrigger == "piano" && loaded.defaultTarget == "own" && loaded.clipStartDelayMs == 40);
+
+    useDataDir(scratch);
+    const std::string fromHundredTwentySix = readText(compatDirectory() / "settings_v0.126.0.json");
+    CHECK(!fromHundredTwentySix.empty());
+    CHECK(writeText(scratch / "settings.json", fromHundredTwentySix));
+    nvj::Settings hundredTwentySix;
+    CHECK(nvj::loadSettings(hundredTwentySix));
+    CHECK(!hundredTwentySix.oscZeroconf && !hundredTwentySix.oscOutClips && !hundredTwentySix.oscOutAllChanges);
+    CHECK(hundredTwentySix.confirmQuit && hundredTwentySix.defaultTrigger == "normal" && hundredTwentySix.defaultTarget == "own" && hundredTwentySix.clipStartDelayMs == 0);
+    CHECK(hundredTwentySix.monitors[0] == 3 && hundredTwentySix.ltcDevice2 == "fixture-ltc-two");
 
     useDataDir(scratch);
     const std::string fromHundredTwenty = readText(compatDirectory() / "settings_v0.120.0.json");

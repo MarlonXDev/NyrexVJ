@@ -423,6 +423,7 @@ bool loadSettings(Settings& settings) {
     }
     result.oscEnabled = boolean("oscEnabled", false);
     result.oscAllowRemote = boolean("oscAllowRemote", false);
+    result.oscZeroconf = boolean("oscZeroconf", false);
     auto oscPort = doc.find("oscPort");
     if (oscPort != doc.end() && oscPort->is_number_integer()) {
         result.oscPort = std::clamp(oscPort->get<int>(), 1, 65535);
@@ -452,6 +453,8 @@ bool loadSettings(Settings& settings) {
     result.oscOutEnabled = boolean("oscOutEnabled", false);
     result.oscOutSpectrum = boolean("oscOutSpectrum", true);
     result.oscOutBundles = boolean("oscOutBundles", true);
+    result.oscOutClips = boolean("oscOutClips", false);
+    result.oscOutAllChanges = boolean("oscOutAllChanges", false);
     result.outputShowFps = boolean("outputShowFps", false);
     const auto text = [&doc](const char* key, const std::string& fallback) {
         auto it = doc.find(key);
@@ -663,8 +666,8 @@ bool loadSettings(Settings& settings) {
         return std::string(fallback);
     };
     result.launchQuantize = choice("launchQuantize", {"off", "beat", "bar", "2bars", "4bars"}, "off");
-    result.audioMain = choice("audioMain", {"1", "2", "3", "4", "mix"}, "1");
-    result.audioRecorder = choice("audioRecorder", {"1", "2", "3", "4", "mix"}, "1");
+    result.audioMain = choice("audioMain", {"1", "2", "3", "4", "mix", "clips"}, "1");
+    result.audioRecorder = choice("audioRecorder", {"1", "2", "3", "4", "mix", "clips"}, "1");
     result.audioInput1Mix = boolean("audioInput1Mix", true);
     result.audioReconnect = boolean("audioReconnect", true);
     {
@@ -1116,6 +1119,7 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["oscEnabled"] = settings.oscEnabled;
     doc["oscPort"] = settings.oscPort;
     doc["oscAllowRemote"] = settings.oscAllowRemote;
+    doc["oscZeroconf"] = settings.oscZeroconf;
     if (settings.dmxInEnabled) {
         doc["dmxInEnabled"] = true;
     }
@@ -1298,6 +1302,8 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["oscOutRate"] = settings.oscOutRate;
     doc["oscOutSpectrum"] = settings.oscOutSpectrum;
     doc["oscOutBundles"] = settings.oscOutBundles;
+    doc["oscOutClips"] = settings.oscOutClips;
+    doc["oscOutAllChanges"] = settings.oscOutAllChanges;
     doc["outputShowFps"] = settings.outputShowFps;
     doc["defaultLoop"] = settings.defaultLoop;
     doc["defaultStart"] = settings.defaultStart;

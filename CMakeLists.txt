@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.126.1 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.127.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -117,6 +117,19 @@ if(NYREXVJ_TAB_DONE EQUAL -1)
     endif()
     string(REPLACE "${NYREXVJ_TAB_ORIGINAL}" "${NYREXVJ_TAB_CENTRED}" NYREXVJ_IMGUI_WIDGETS "${NYREXVJ_IMGUI_WIDGETS}")
     file(WRITE "${imgui_SOURCE_DIR}/imgui_widgets.cpp" "${NYREXVJ_IMGUI_WIDGETS}")
+endif()
+
+file(READ "${imgui_SOURCE_DIR}/imgui.cpp" NYREXVJ_IMGUI_CORE)
+set(NYREXVJ_TIP_ORIGINAL "void ImGui::SetItemTooltip(const char* fmt, ...)\n{\n    va_list args;\n    va_start(args, fmt);\n    if (IsItemHovered(ImGuiHoveredFlags_ForTooltip))\n        SetTooltipV(fmt, args);")
+set(NYREXVJ_TIP_HOOKED "bool (*GImNyrexHelpHook)(const char* fmt, va_list args) = nullptr;\nvoid ImGui::SetItemTooltip(const char* fmt, ...)\n{\n    va_list args;\n    va_start(args, fmt);\n    bool nyrexKeep = true;\n    if (GImNyrexHelpHook && IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))\n    {\n        va_list nyrexCopy;\n        va_copy(nyrexCopy, args);\n        nyrexKeep = GImNyrexHelpHook(fmt, nyrexCopy);\n        va_end(nyrexCopy);\n    }\n    if (nyrexKeep && IsItemHovered(ImGuiHoveredFlags_ForTooltip))\n        SetTooltipV(fmt, args);")
+string(FIND "${NYREXVJ_IMGUI_CORE}" "GImNyrexHelpHook" NYREXVJ_TIP_DONE)
+if(NYREXVJ_TIP_DONE EQUAL -1)
+    string(FIND "${NYREXVJ_IMGUI_CORE}" "${NYREXVJ_TIP_ORIGINAL}" NYREXVJ_TIP_FOUND)
+    if(NYREXVJ_TIP_FOUND EQUAL -1)
+        message(FATAL_ERROR "SetItemTooltip of Dear ImGui was not found. The help window under the mouse needs it.")
+    endif()
+    string(REPLACE "${NYREXVJ_TIP_ORIGINAL}" "${NYREXVJ_TIP_HOOKED}" NYREXVJ_IMGUI_CORE "${NYREXVJ_IMGUI_CORE}")
+    file(WRITE "${imgui_SOURCE_DIR}/imgui.cpp" "${NYREXVJ_IMGUI_CORE}")
 endif()
 
 add_library(glad STATIC third_party/glad/src/gl.c)
@@ -477,6 +490,8 @@ set(NYREXVJ_CORE_SOURCES
     src/core/resoport_pack.cpp
     src/control/control_system.cpp
     src/control/control_monitor.cpp
+    src/control/mcp_bundle.cpp
+    src/control/mdns.cpp
     src/control/djlink_input.cpp
     src/control/stagelinq_input.cpp
     src/control/link_session.cpp
@@ -578,7 +593,7 @@ target_include_directories(nvj_core SYSTEM PRIVATE third_party/stb ${imgui_SOURC
 target_include_directories(nvj_core PUBLIC ${CMAKE_BINARY_DIR}/generated)
 
 if(WIN32)
-    target_link_libraries(nvj_core PUBLIC winhttp shell32 ole32 ws2_32 winmm psapi bcrypt advapi32)
+    target_link_libraries(nvj_core PUBLIC winhttp shell32 ole32 ws2_32 winmm psapi bcrypt advapi32 comdlg32)
 else()
     find_package(Threads REQUIRED)
     target_link_libraries(nvj_core PUBLIC Threads::Threads)
@@ -704,6 +719,7 @@ set(NYREXVJ_APP_SOURCES
     src/render/recorder.cpp
     src/render/dmx_strip.cpp
     src/app/ui_outputs.cpp
+    src/app/ui_files.cpp
     src/app/ui_spatial.cpp
     src/app/ui_stage.cpp
     src/app/ui_pixelmap.cpp
@@ -1058,6 +1074,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_mcp_tests PRIVATE nvj_core)
     target_include_directories(nvj_mcp_tests PRIVATE tests)
     add_test(NAME nvj_mcp_tests COMMAND nvj_mcp_tests)
+    add_executable(nvj_mdns_tests tests/test_mdns.cpp)
+    target_link_libraries(nvj_mdns_tests PRIVATE nvj_core)
+    target_include_directories(nvj_mdns_tests PRIVATE tests)
+    add_test(NAME nvj_mdns_tests COMMAND nvj_mdns_tests)
     add_executable(nvj_sacn_tests tests/test_sacn.cpp)
     target_link_libraries(nvj_sacn_tests PRIVATE nvj_core)
     target_include_directories(nvj_sacn_tests PRIVATE tests)

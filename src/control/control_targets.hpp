@@ -66,10 +66,20 @@ enum class ControlItem {
     AudioFx,
     CuePoint,
     ClipSelect,
-    ColumnSelect
+    ColumnSelect,
+    BlendSelect,
+    BlendNext,
+    BlendPrevious,
+    BlendRandom,
+    LoopSelect,
+    LoopNext,
+    Reverse,
+    ClipOpacity,
+    ClipSpeed
 };
 
 constexpr int kSelectedLayerTarget = -2;
+constexpr int kSelectedColumnTarget = -2;
 
 constexpr int kSoundStrips = kClipAudioLayers + kClipAudioGroups + 1;
 constexpr int kSoundMasterStrip = kSoundStrips - 1;
@@ -88,6 +98,9 @@ struct ControlTarget {
 
 inline bool deepEffectTarget(const ControlTarget& target) {
     if (target.item == ControlItem::ClipSelect || target.item == ControlItem::ColumnSelect) {
+        return true;
+    }
+    if (target.item >= ControlItem::BlendSelect && target.item <= ControlItem::ClipSpeed) {
         return true;
     }
     const bool effectItem = target.item == ControlItem::EffectEnable || target.item == ControlItem::EffectOpacity || target.item == ControlItem::EffectParam;
@@ -115,6 +128,7 @@ public:
     virtual void resetFeedback() {}
     virtual void setExactLaunch(bool) {}
     virtual int selectedLayer() const { return 0; }
+    virtual int selectedColumn() const { return 0; }
     virtual void jumpToCue(int, int) {}
 };
 
@@ -161,6 +175,7 @@ private:
         return memory;
     }();
     int columnMemory_ = -1;
+    std::uint32_t listSeed_ = 0x9E3779B9u;
     ControlObserver* observer_ = nullptr;
 };
 

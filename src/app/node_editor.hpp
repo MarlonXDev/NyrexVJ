@@ -16,6 +16,16 @@ constexpr float kNodeZoomMax = 3.0f;
 constexpr float kNodeSnap = 16.0f;
 
 struct NodeEditorState {
+    int monitorNode = -1;
+    int codeNode = -1;
+    std::string codeBuffer;
+    bool monitorOpen = false;
+    unsigned long long monitorHash = 0;
+    int monitorEffect = -1;
+    GraphDocument monitorFor;
+    int monitorFrom = -2;
+    bool monitorOk = false;
+    std::string monitorNote;
     bool hasGraph = false;
     std::string stem;
     GraphDocument graph;

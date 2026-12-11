@@ -11,6 +11,7 @@
 #include "render/clip_library.hpp"
 
 #include <algorithm>
+#include <cstring>
 #include <memory>
 #include <cfloat>
 #include <cmath>
@@ -82,6 +83,7 @@ void App::loadFactoryBank() {
 
 void App::drawDeckBar() {
     Composition& comp = engine_.comp;
+    comp.deckClosed[static_cast<size_t>(std::clamp(comp.activeDeck, 0, kDeckCount - 1))] = false;
     const float buttonWidth = 34.0f;
 
     const bool namedTabs = ui::kFlatLook;
@@ -92,6 +94,9 @@ void App::drawDeckBar() {
         const bool used = comp.deckUsed[static_cast<size_t>(d)];
         if (!used && d != comp.activeDeck) {
             firstFree = firstFree < 0 ? d : firstFree;
+            continue;
+        }
+        if (comp.deckClosed[static_cast<size_t>(d)] && d != comp.activeDeck) {
             continue;
         }
         tabsWidth += std::max(ui::px(112.0f), ImGui::CalcTextSize(deckDisplayName(comp, d).c_str()).x + ui::px(26.0f)) + 4.0f;
@@ -149,6 +154,22 @@ void App::drawDeckBar() {
             }
         }
         ImGui::PopStyleColor(colors);
+        if (!inPicker && !engine_.transitioning() && ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID)) {
+            ImGui::SetDragDropPayload("NVJ_DECK_MOVE", &d, sizeof(int));
+            ImGui::TextUnformatted(deckDisplayName(comp, d).c_str());
+            ImGui::EndDragDropSource();
+        }
+        if (!inPicker && ImGui::BeginDragDropTarget()) {
+            if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("NVJ_DECK_MOVE")) {
+                int from = 0;
+                std::memcpy(&from, payload->Data, sizeof(int));
+                if (from != d && !engine_.transitioning()) {
+                    history_.checkpoint(comp);
+                    moveDeck(comp, from, d);
+                }
+            }
+            ImGui::EndDragDropTarget();
+        }
         if (comp.deckColors[static_cast<size_t>(d)] > 0) {
             const ImVec2 a = ImGui::GetItemRectMin();
             const ImVec2 b = ImGui::GetItemRectMax();
@@ -179,7 +200,12 @@ void App::drawDeckBar() {
                 ImGui::EndMenu();
             }
             if (ImGui::BeginMenu(tr("Take a deck from a saved show"))) {
-                const std::vector<std::string> names = listUserPresets();
+                static std::vector<std::string> names;
+                static double namesAt = -10.0;
+                if (ImGui::GetTime() - namesAt > 2.0) {
+                    names = listUserPresets();
+                    namesAt = ImGui::GetTime();
+                }
                 if (names.empty()) {
                     ImGui::TextDisabled("%s", tr("No saved shows yet"));
                 }
@@ -251,7 +277,12 @@ void App::drawDeckBar() {
             if (ImGui::MenuItem(tr("Clear deck"))) {
                 engine_.clearDeck(d);
             }
+            if (ImGui::MenuItem(tr("Close deck"), nullptr, false, used && d != comp.activeDeck)) {
+                comp.deckClosed[static_cast<size_t>(d)] = true;
+            }
+            ImGui::SetItemTooltip("%s", tr("Hides the deck but keeps everything in it. Open it again from the Decks menu."));
             if (ImGui::MenuItem(tr("Remove deck"), nullptr, false, used && usedDeckCount(comp) > 1)) {
+                comp.deckClosed[static_cast<size_t>(d)] = false;
                 engine_.removeDeck(d);
             }
             ImGui::EndPopup();
@@ -261,6 +292,9 @@ void App::drawDeckBar() {
     if (!compact) {
         for (int d = 0; d < kDeckCount; ++d) {
             if (namedTabs && !comp.deckUsed[static_cast<size_t>(d)] && d != comp.activeDeck) {
+                continue;
+            }
+            if (comp.deckClosed[static_cast<size_t>(d)] && d != comp.activeDeck) {
                 continue;
             }
             if (!(namedTabs && firstTab)) {
@@ -276,6 +310,31 @@ void App::drawDeckBar() {
                 switchDeckTo(firstFree);
             }
             ImGui::SetItemTooltip("%s", tr("Empty. Click to start a new deck here"));
+        }
+        int closedCount = 0;
+        for (int d = 0; d < kDeckCount; ++d) {
+            closedCount += comp.deckClosed[static_cast<size_t>(d)] && comp.deckUsed[static_cast<size_t>(d)] && d != comp.activeDeck ? 1 : 0;
+        }
+        if (closedCount > 0) {
+            ImGui::SameLine(0.0f, 4.0f);
+            const std::string closedLabel = std::string(tr("Closed")) + " (" + std::to_string(closedCount) + ")##closedDecks";
+            if (ImGui::Button(closedLabel.c_str())) {
+                ImGui::OpenPopup("##closedDeckMenu");
+            }
+            ImGui::SetItemTooltip("%s", tr("Decks you closed. They keep their clips and can be opened again."));
+            if (ImGui::BeginPopup("##closedDeckMenu")) {
+                for (int d = 0; d < kDeckCount; ++d) {
+                    if (!comp.deckClosed[static_cast<size_t>(d)] || !comp.deckUsed[static_cast<size_t>(d)] || d == comp.activeDeck) {
+                        continue;
+                    }
+                    ImGui::PushID(d);
+                    if (ImGui::MenuItem(deckDisplayName(comp, d).c_str(), tr("open"))) {
+                        comp.deckClosed[static_cast<size_t>(d)] = false;
+                    }
+                    ImGui::PopID();
+                }
+                ImGui::EndPopup();
+            }
         }
     } else {
         if (!namedTabs) {
@@ -400,7 +459,10 @@ void App::drawDeck() {
         for (int c = 0; c < shownColumns; ++c) {
             ImGui::TableSetColumnIndex(c + 1);
             ImGui::PushID(c);
-            std::string label = std::string(tr("Column ")) + std::to_string(c + 1);
+            const std::string& columnName = comp.master.columnNames[static_cast<size_t>(c)];
+            std::string label = columnName.empty() ? std::string(tr("Column ")) + std::to_string(c + 1) : columnName;
+            label += "###" + std::string(tr("Column ")) + std::to_string(c + 1);
+            const int columnColor = comp.master.columnColors[static_cast<size_t>(c)];
             bool playing = false;
             for (const Layer& other : comp.layers) {
                 playing = playing || other.activeColumn == c;
@@ -421,6 +483,11 @@ void App::drawDeck() {
                     ++headerColors;
                 }
             }
+            if (columnColor > 0 && !(playing && flat)) {
+                ImGui::PushStyleColor(ImGuiCol_Button, cellPaletteColor(columnColor, playing ? 255 : 150));
+                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, cellPaletteColor(columnColor, 220));
+                headerColors += 2;
+            }
             if (ImGui::Button(label.c_str(), ImVec2(cellW, headerH))) {
                 engine_.requestTriggerColumn(c);
                 selectedColumn_ = c;
@@ -440,6 +507,28 @@ void App::drawDeck() {
                         toast(text);
                     }
                 };
+                if (ImGui::IsWindowAppearing()) {
+                    std::snprintf(columnName_, sizeof(columnName_), "%s", columnName.c_str());
+                }
+                ImGui::SetNextItemWidth(ui::px(180.0f));
+                if (ImGui::InputTextWithHint("##columnName", tr("Name of the column"), columnName_, sizeof(columnName_), ImGuiInputTextFlags_EnterReturnsTrue) || ImGui::IsItemDeactivatedAfterEdit()) {
+                    EditHistory::Transaction batch(history_, engine_.comp);
+                    comp.master.columnNames[static_cast<size_t>(c)] = columnName_;
+                }
+                for (int k = 0; k < kCellColorCount; ++k) {
+                    ImGui::PushID(k);
+                    if (k > 0) {
+                        ImGui::SameLine(0.0f, 3.0f);
+                    }
+                    const ImVec4 swatch = k == 0 ? ImVec4(0.2f, 0.2f, 0.22f, 1.0f) : ImGui::ColorConvertU32ToFloat4(cellPaletteColor(k, 255));
+                    if (ImGui::ColorButton("##columnColor", swatch, ImGuiColorEditFlags_NoTooltip, ImVec2(16.0f, 16.0f))) {
+                        EditHistory::Transaction batch(history_, engine_.comp);
+                        comp.master.columnColors[static_cast<size_t>(c)] = static_cast<std::uint8_t>(k);
+                    }
+                    ImGui::SetItemTooltip("%s", tr(cellColorName(k)));
+                    ImGui::PopID();
+                }
+                ImGui::Separator();
                 if (ImGui::MenuItem(tr("Insert a column before"), nullptr, false, comp.columnCount < kColumnCount)) {
                     EditHistory::Transaction batch(history_, engine_.comp);
                     shape(insertColumn(comp, c), tr("Column inserted"));
@@ -638,7 +727,37 @@ void App::drawDeck() {
                     ImGui::EndDragDropSource();
                 }
                 if (ImGui::BeginDragDropTarget()) {
-                    if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("NVJ_CLIP")) {
+                    const bool insertZone = layer.cells[static_cast<size_t>(c)] >= 0 && ImGui::GetMousePos().x < pos.x + (max.x - pos.x) * 0.2f;
+                    if (insertZone && ImGui::GetDragDropPayload() != nullptr && ImGui::GetDragDropPayload()->IsDataType("NVJ_CLIP")) {
+                        draw->AddRectFilled(ImVec2(pos.x - 2.0f * unit, pos.y), ImVec2(pos.x + 2.0f * unit, max.y), ImGui::GetColorU32(ui::kAccent));
+                    }
+                    if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("NVJ_CLIP", insertZone ? ImGuiDragDropFlags_AcceptNoDrawDefaultRect : 0)) {
+                        if (insertZone) {
+                            int lastUsed = -1;
+                            for (int k = 0; k < kColumnCount; ++k) {
+                                if (layer.cells[static_cast<size_t>(k)] >= 0) {
+                                    lastUsed = k;
+                                }
+                            }
+                            if (lastUsed + 1 < kColumnCount) {
+                                EditHistory::Transaction batch(history_, comp);
+                                media::CellSelection shifted;
+                                int first = -1;
+                                for (int k = c; k <= lastUsed; ++k) {
+                                    if (layer.cells[static_cast<size_t>(k)] >= 0) {
+                                        shifted.set(row, k);
+                                        first = first < 0 ? k : first;
+                                    }
+                                }
+                                if (first >= 0 && media::applyCellMove(comp.layers, shifted, row, first + 1, false, nullptr) > 0) {
+                                    if (dragCell_.layer == row && dragCell_.column >= c) {
+                                        ++dragCell_.column;
+                                    }
+                                }
+                            } else {
+                                toast(tr("The layer is full, there is no room to push the clips aside"));
+                            }
+                        }
                         const bool fromCell = dragCell_.layer >= 0 && !(dragCell_.layer == row && dragCell_.column == c);
                         if (fromCell && ImGui::GetIO().KeyShift) {
                             EditHistory::Transaction batch(history_, comp);
@@ -649,7 +768,15 @@ void App::drawDeck() {
                                 cellSelection_ = placed;
                             }
                         } else {
-                            layer.setCell(static_cast<size_t>(c), *static_cast<const int*>(payload->Data));
+                            const int dropped = *static_cast<const int*>(payload->Data);
+                            const int present = layer.cells[static_cast<size_t>(c)];
+                            const bool soundOnPicture = !insertZone && dropped >= 0 && dropped < static_cast<int>(library.size()) && present >= 0 && present < static_cast<int>(library.size()) && library[static_cast<size_t>(dropped)].kind == ClipKind::AudioFile && library[static_cast<size_t>(present)].kind == ClipKind::VideoFile;
+                            if (soundOnPicture) {
+                                layer.cellAudio[static_cast<size_t>(c)] = dropped;
+                                toast(std::string(tr("Sound attached: ")) + library[static_cast<size_t>(dropped)].name);
+                            } else {
+                                layer.setCell(static_cast<size_t>(c), dropped);
+                            }
                         }
                         selectedLayer_ = row;
                         selectedColumn_ = c;
@@ -719,6 +846,18 @@ void App::drawDeck() {
                             ImGui::TextDisabled("%s", tr("Applies to all selected cells"));
                         }
                         ImGui::EndMenu();
+                    }
+                    {
+                        const int sound = layer.cellAudio[static_cast<size_t>(c)];
+                        if (sound >= 0 && sound < static_cast<int>(library.size())) {
+                            const std::string soundLabel = std::string(tr("Remove attached sound")) + " (" + library[static_cast<size_t>(sound)].name + ")###removeCellAudio";
+                            if (ImGui::MenuItem(soundLabel.c_str())) {
+                                layer.cellAudio[static_cast<size_t>(c)] = -1;
+                            }
+                            ImGui::SetItemTooltip("%s", tr("The video plays its own sound and its own length again."));
+                        } else if (clip >= 0 && clip < static_cast<int>(library.size()) && library[static_cast<size_t>(clip)].kind == ClipKind::VideoFile) {
+                            ImGui::TextDisabled("%s", tr("Drag a sound file onto this cell to play it with the video"));
+                        }
                     }
                     if (ImGui::BeginMenu(tr("Fit"), clip >= 0)) {
                         const bool manyFit = cellSelection_.size() >= 2 && cellSelection_.contains(row, c);

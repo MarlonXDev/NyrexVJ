@@ -1,6 +1,8 @@
 #include "platform/platform.hpp"
 
 #include <cerrno>
+#include <cstdio>
+#include <cstdlib>
 #include <fcntl.h>
 #include <chrono>
 #include <csignal>
@@ -92,6 +94,51 @@ bool readClipboardImage(ClipboardImage&) {
     return false;
 }
 #endif
+
+std::string pickPath(PickKind kind, const std::string& title, const std::string&, const std::string& patterns, const std::string&) {
+    if (std::system("command -v zenity > /dev/null 2>&1") != 0) {
+        return std::string();
+    }
+    std::string command = "zenity --file-selection";
+    if (kind == PickKind::Folder) {
+        command += " --directory";
+    } else if (kind == PickKind::SaveFile) {
+        command += " --save --confirm-overwrite";
+    }
+    std::string safeTitle;
+    for (const char c : title) {
+        if (c != '\'' && c != '\\') {
+            safeTitle += c;
+        }
+    }
+    command += " --title='" + safeTitle + "'";
+    if (!patterns.empty() && kind != PickKind::Folder) {
+        std::string safePatterns;
+        for (const char c : patterns) {
+            if (c == ';') {
+                safePatterns += ' ';
+            } else if (c != '\'' && c != '\\') {
+                safePatterns += c;
+            }
+        }
+        command += " --file-filter='" + safePatterns + "'";
+    }
+    command += " 2>/dev/null";
+    FILE* pipe = popen(command.c_str(), "r");
+    if (pipe == nullptr) {
+        return std::string();
+    }
+    std::string chosen;
+    char buffer[4096];
+    while (std::fgets(buffer, sizeof(buffer), pipe) != nullptr) {
+        chosen += buffer;
+    }
+    pclose(pipe);
+    while (!chosen.empty() && (chosen.back() == '\n' || chosen.back() == '\r')) {
+        chosen.pop_back();
+    }
+    return chosen;
+}
 
 size_t processMemoryBytes() {
     std::ifstream in("/proc/self/statm");

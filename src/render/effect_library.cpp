@@ -195,7 +195,9 @@ void main() {
         float a = clamp(e.a, 0.0, 1.0);
         o = vec4(clamp(e.rgb, 0.0, 1.0) * a, a);
     }
-    if (uFxBlend != 0) {
+    if (uFxBlend == 20) {
+        o.rgb = texture(uTex, clamp(vUv + vec2((luma(o.rgb) - 0.5) * 0.2, 0.0), vec2(0.0), vec2(1.0))).rgb;
+    } else if (uFxBlend != 0) {
         o.rgb = clamp(nyrexFxBlend(s.rgb, o.rgb, uFxBlend), 0.0, 1.0);
         if (uAlphaMode != 0) {
             o.rgb = min(o.rgb, vec3(o.a));
@@ -210,7 +212,9 @@ vec4 effect(vec2 uv, vec4 p);
 void main() {
     vec4 o = clamp(effect(vUv, uParams), 0.0, 1.0);
     vec4 s = texture(uTex, vUv);
-    if (uFxBlend != 0) {
+    if (uFxBlend == 20) {
+        o.rgb = texture(uTex, clamp(vUv + vec2((luma(o.rgb) - 0.5) * 0.2, 0.0), vec2(0.0), vec2(1.0))).rgb;
+    } else if (uFxBlend != 0) {
         o.rgb = clamp(nyrexFxBlend(s.rgb, o.rgb, uFxBlend), 0.0, 1.0);
     }
     fragColor = uMix >= 0.999 ? o : mix(s, o, clamp(uMix, 0.0, 1.0));
@@ -1176,6 +1180,10 @@ void setEffect(EffectSlot& slot, int effectIndex) {
     slot.transform = Transform{};
     slot.sliceOutput = 0;
     slot.sliceId = 0;
+    slot.sliceTarget = 0;
+    slot.sliceSkip = 0;
+    slot.sliceMirror = 0;
+    slot.sliceMode = 0;
 }
 
 int registerEffect(const std::string& name, const std::string& body, bool usesPrevious, const std::array<float, kParamCount>& defaults, bool usesMacros) {
@@ -1189,6 +1197,24 @@ int registerEffect(const std::string& name, const std::string& body, bool usesPr
     def.usesMacros = usesMacros;
     library.push_back(std::move(def));
     return static_cast<int>(library.size()) - 1;
+}
+
+int setMonitorEffect(const std::string& body, bool usesPrevious, bool usesMacros, unsigned long long hash) {
+    std::vector<EffectDef>& library = mutableLibrary();
+    for (size_t i = 0; i < library.size(); ++i) {
+        if (library[i].hidden && library[i].name == "Node monitor") {
+            library[i].body = body;
+            library[i].usesPrevious = usesPrevious;
+            library[i].usesMacros = usesMacros;
+            library[i].hash = hash;
+            return static_cast<int>(i);
+        }
+    }
+    const int index = registerEffect("Node monitor", body, usesPrevious, {0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f}, usesMacros);
+    library[static_cast<size_t>(index)].hidden = true;
+    library[static_cast<size_t>(index)].isGraph = true;
+    library[static_cast<size_t>(index)].hash = hash;
+    return index;
 }
 
 std::string assembleEffectSource(const std::string& body, bool writesAlpha) {

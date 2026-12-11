@@ -1,5 +1,10 @@
 #pragma once
 
+#include <functional>
+#include <memory>
+
+#include "render/spout_output.hpp"
+
 #include "core/display_path.hpp"
 #include "render/swap_group_link.hpp"
 #include "core/monitor_id.hpp"
@@ -69,6 +74,7 @@ public:
     void reconcileDisplay(bool wantFullscreen, int resolvedIndex);
     void render(GLuint texture, int textureWidth, int textureHeight, const OutputSpec& spec, bool testPattern, OutputCapture* capture = nullptr);
     bool draw(GLuint texture, int textureWidth, int textureHeight, const OutputSpec& spec, bool testPattern, int syncValue, OutputCapture* capture = nullptr);
+    static void setSliceResolver(std::function<GLuint(const std::string&)> resolver);
     void swap(bool restoreContext);
     size_t gpuBytes() const;
     size_t ndiBytes() const;
@@ -85,6 +91,7 @@ public:
     const OutputNdiStatus& ndiStatus() const { return ndiStatus_; }
 
     static std::vector<MonitorInfo> monitors();
+    static std::vector<MonitorDetails> monitorDetails();
     static int monitorCount();
 
 private:
@@ -99,6 +106,7 @@ private:
         GLint rect = -1;
         GLint blend = -1;
         GLint shape = -1;
+        GLint blendTone = -1;
         GLint brightness = -1;
         GLint pattern = -1;
         GLint sync = -1;
@@ -124,6 +132,8 @@ private:
         int maskWidth = 0;
         int maskHeight = 0;
         SliceMask mask;
+        std::vector<SliceMask> extraMasks;
+        float aspect = 0.0f;
         std::shared_ptr<const MaskBitmap> maskBitmap;
         bool maskValid = false;
     };
@@ -154,8 +164,9 @@ private:
     void uploadMesh(SliceGpu& slice, const OutputMapping& map);
     void uploadSpatialMesh(SliceGpu& slice, const OutputMapping& map);
     void drawMarkers(const OutputSpec& spec, int frameWidth, int frameHeight);
-    void uploadMask(SliceGpu& slice, const SliceMask& mask);
+    void uploadMask(SliceGpu& slice, const SliceMask& mask, const std::vector<SliceMask>& extras = {});
     void updateNdi(const OutputSpec& spec, int width, int height);
+    void updateSpout(const OutputSpec& spec, int width, int height);
     void releaseNdiBuffers();
 
     GLFWwindow* window_ = nullptr;
@@ -170,6 +181,11 @@ private:
     int markerSelected_ = -1;
     int index_ = 0;
     NdiSender ndi_;
+    std::unique_ptr<SpoutOutput> spout_;
+    GLuint spoutTexture_ = 0;
+    int spoutWidth_ = 0;
+    float sourceAspect_ = 16.0f / 9.0f;
+    int spoutHeight_ = 0;
     std::string ndiName_;
     GLuint ndiBuffers_[2] = {0, 0};
     int ndiWidth_ = 0;

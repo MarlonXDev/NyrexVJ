@@ -43,6 +43,8 @@
 </li>
 <li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
 </li>
+<li><a href="new-127.html">Neu in 0.127</a>
+</li>
 </ul>
 <h4>Visuals spielen</h4><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
@@ -141,6 +143,8 @@
 </li>
 <li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
 </li>
+<li><a href="new-127.html">Neu in 0.127</a>
+</li>
 </ul>
 <h4>Visuals spielen</h4><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
@@ -227,13 +231,13 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Handbuch</a> / Visuals spielen</p>
 <h1>Decks und Übergänge</h1>
-<p class="meta">Kapitel 7 von 40 &middot; 9 Min. Lesezeit</p>
+<p class="meta">Kapitel 8 von 41 &middot; 9 Min. Lesezeit</p>
 <nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#sixteen">Sechzehn Decks</a><a href="#deck-switch">Decks wechseln</a><a href="#transitions">Übergänge</a><a href="#custom-transitions">Eigene Übergänge</a><a href="#auto-cycle">Auto-Wechsel</a><a href="#deck-menu">Mit Decks arbeiten</a><a href="#transport-bar">Die Transportleiste</a><a href="#trigger-window">Das Trigger-Fenster</a></nav>
 <p>Ein Deck ist ein vollständiger Satz aus Clips, Layern und Effekten, und du hast 16 davon. Dieses Kapitel zeigt, wie du zwischen ihnen wechselst, wie der Übergang zwischen zwei Decks funktioniert und wo die Transportleiste und das Trigger-Fenster ihn einrichten.</p>
 <h2 id="sixteen"><a class="anchor" href="#sixteen" aria-label="Link">#</a>Sechzehn Decks</h2>
 <p>Die Deck-Leiste wechselt die Decks. Sie ist die erste Zeile der Transportleiste, die direkt unter dem Clip-Raster sitzt. Jedes Deck ist ein vollständiger Satz: alle Layer und Spalten der Show, Effekte, Farben. Ein neues Deck übernimmt mit einem Übergang statt mit einem harten Schnitt.</p>
 <ul><li><strong>Reiter.</strong> In der Standard-Optik ist jedes benutzte Deck ein Reiter mit seinem Namen. Das Deck, auf dem du bist, leuchtet in der Akzentfarbe, und ein Deck, das gerade ausblendet, bleibt in einer abgedunkelten Akzentfarbe, bis der Übergang endet. Leere Decks haben keinen Reiter. Der Knopf <strong>+</strong> am Ende der Reiter startet das nächste freie Deck.</li><li><strong>Auswahl.</strong> Passen die Reiter nicht in die Breite, klappen sie zu einem Knopf zusammen, Deck und die Nummer. Er öffnet eine Auswahl mit allen 16 Decks in zwei Reihen zu acht. Leere Decks sind dort abgedunkelt und starten leer, wenn du sie anklickst.</li><li><strong>Hoher Kontrast.</strong> Mit der Optik Hoher Kontrast zeigt die Leiste statt der Reiter 16 nummerierte Knöpfe und die Beschriftung Decks und klappt zur Auswahl zusammen, wenn das Fenster schmal ist.</li><li><strong>Vorheriges und nächstes.</strong> Die Knöpfe <strong>&lt;</strong> und <strong>&gt;</strong> gehen zum vorherigen und nächsten benutzten Deck. Hältst du den Zeiger über ein Deck, siehst du seinen Namen und den Hinweis, dass ein Klick weich dorthin wechselt.</li></ul>
-<p>Ein Deck enthält die Layer mit ihren Spalten voller Clips und allen Einstellungen der Layer, die vier Layer-Gruppen und den Master (Pegel, Farbkorrektur, Audio-Reaktionen, Effekte und Transformation). Das Tempo und das Beat-Raster, die Übergangs-Einstellungen, der Crossfader, die Makros und LFOs, die Auflösung und der Ton-Mixer gehören nicht zu einem Deck, sie sind in jedem Deck dieselben.</p>
+<p>Ein Deck enthält die Layer mit ihren Spalten voller Clips und allen Einstellungen der Layer, die acht Layer-Gruppen und den Master (Pegel, Farbkorrektur, Audio-Reaktionen, Effekte und Transformation). Das Tempo und das Beat-Raster, die Übergangs-Einstellungen, der Crossfader, die Makros und LFOs, die Auflösung und der Ton-Mixer gehören nicht zu einem Deck, sie sind in jedem Deck dieselben.</p>
 <h2 id="deck-switch"><a class="anchor" href="#deck-switch" aria-label="Link">#</a>Decks wechseln</h2>
 <p>Ein Deck-Wechsel ist ein Start wie jeder andere. Ist im Trigger-Fenster ein Quantisierungs-Raster an, wartet ein Klick auf ein Deck bis zum nächsten Beat oder Takt, und ein kleiner Zähler zeigt, dass ein Start wartet. Decks und Spalten benutzen immer dieses eine Raster, eine Einstellung pro Deck gibt es nicht. Siehe <a href="clip-grid.html#quantize">Auf den Takt starten</a>.</p>
 <p>Wenn der Wechsel passiert, spielt das alte Deck während des Übergangs weiter, und das neue Deck blendet darüber ein. Die Layer des neuen Decks starten ihre Uhren wieder bei null, der Layer-Autopilot beginnt von vorn, und Rückkopplungs-Effekte des neuen Decks starten mit einem sauberen Bild. Ein Übergang unter 0,05 Sekunden ist ein Schnitt.</p>

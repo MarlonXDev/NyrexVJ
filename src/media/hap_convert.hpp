@@ -28,7 +28,15 @@ struct Options {
     int threads = 2;
     bool allowAnyCodec = false;
     bool verify = true;
+    int targetWidth = 0;
+    int targetHeight = 0;
+    int fit = 0;
+    double trimIn = 0.0;
+    double trimOut = 0.0;
 };
+
+void resampleRgba(const std::uint8_t* source, int sourceWidth, int sourceHeight, int sourceStride, std::uint8_t* target, int targetWidth, int targetHeight, int targetStride, int fit);
+int roundToFour(int value);
 
 struct Result {
     bool ok = false;

@@ -129,8 +129,29 @@ uniform vec2 uAnchor;
 uniform vec2 uOrigin;
 uniform vec4 uRect;
 uniform vec2 uExtent;
+uniform int uMirror;
+uniform int uSliceMode;
 void main() {
     vec2 p = vUv * uCanvas;
+    vec2 r = p - uRect.xy;
+    vec2 inner = min(r, uRect.zw - r);
+    float area = clamp(min(inner.x, inner.y) + 0.5, 0.0, 1.0);
+    if (uMaskOn != 0) {
+        vec2 q = r / uRect.zw;
+        area *= texture(uMask, vec2(q.x, 1.0 - q.y)).r;
+    }
+    if (uSliceMode == 1) {
+        fragColor = texture(uTex, vUv) * area;
+        return;
+    }
+    if (uSliceMode == 2) {
+        fragColor = texture(uTex, vUv) * (1.0 - area);
+        return;
+    }
+    if (uSliceMode == 3) {
+        fragColor = vec4(area);
+        return;
+    }
     vec2 d = p - uOrigin;
     vec3 h = uInverse * vec3(d, 1.0);
     if (h.z <= 1.0e-5) {
@@ -139,13 +160,12 @@ void main() {
     }
     vec2 u = uAnchor + h.xy / h.z;
     vec2 edge = min(u, 1.0 - u) * uExtent;
-    float cover = clamp(min(edge.x, edge.y) + 0.5, 0.0, 1.0);
-    vec2 r = p - uRect.xy;
-    vec2 inner = min(r, uRect.zw - r);
-    cover *= clamp(min(inner.x, inner.y) + 0.5, 0.0, 1.0);
-    if (uMaskOn != 0) {
-        vec2 q = r / uRect.zw;
-        cover *= texture(uMask, vec2(q.x, 1.0 - q.y)).r;
+    float cover = clamp(min(edge.x, edge.y) + 0.5, 0.0, 1.0) * area;
+    if ((uMirror & 1) != 0) {
+        u.x = 1.0 - u.x;
+    }
+    if ((uMirror & 2) != 0) {
+        u.y = 1.0 - u.y;
     }
     fragColor = texture(uTex, clamp(u, vec2(0.0), vec2(1.0))) * cover;
 }
@@ -1088,6 +1108,8 @@ bool Engine::buildPrograms() {
     transform_.origin = glGetUniformLocation(transform_.id, "uOrigin");
     transform_.rect = glGetUniformLocation(transform_.id, "uRect");
     transform_.extent = glGetUniformLocation(transform_.id, "uExtent");
+    transform_.mirror = glGetUniformLocation(transform_.id, "uMirror");
+    transform_.sliceMode = glGetUniformLocation(transform_.id, "uSliceMode");
 
     error.clear();
     final_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + grade + kFinalBody, &error);
@@ -2950,6 +2972,40 @@ void Engine::shutdown() {
     triangle_.destroy();
 }
 
+std::pair<RenderTarget*, RenderTarget*> Engine::layerTargetsFor(const Layer& layer, RenderTarget* source, RenderTarget* scratch) {
+    if (layer.resolution <= 0 || layer.resolution > 5 || out_.width <= 0 || out_.height <= 0) {
+        return {source, scratch};
+    }
+    static const float kScales[] = {1.0f, 1.0f, 0.75f, 0.5f, 0.25f};
+    int width = out_.width;
+    int height = out_.height;
+    if (layer.resolution == 5) {
+        width = std::clamp(layer.customWidth, 16, 8192);
+        height = std::clamp(layer.customHeight, 16, 8192);
+    } else {
+        width = scaledDimension(out_.width, kScales[layer.resolution]);
+        height = scaledDimension(out_.height, kScales[layer.resolution]);
+    }
+    if (source != nullptr && width == source->width && height == source->height) {
+        return {source, scratch};
+    }
+    if (ownLayerTargets_.size() > 8 && ownLayerTargets_.find({width, height}) == ownLayerTargets_.end()) {
+        for (auto& entry : ownLayerTargets_) {
+            entry.second.first.destroy();
+            entry.second.second.destroy();
+        }
+        ownLayerTargets_.clear();
+    }
+    std::pair<RenderTarget, RenderTarget>& pair = ownLayerTargets_[{width, height}];
+    const bool ready = pair.first.fbo && pair.second.fbo && pair.first.width == width && pair.first.height == height;
+    if (!ready && !(makeTarget(pair.first, width, height) && makeTarget(pair.second, width, height))) {
+        pair.first.destroy();
+        pair.second.destroy();
+        return {source, scratch};
+    }
+    return {&pair.first, &pair.second};
+}
+
 bool Engine::makeTarget(RenderTarget& target, int width, int height) {
     if (deepCompose_ && target.createFloat(width, height)) {
         return true;
@@ -2986,7 +3042,7 @@ bool Engine::createTargets(int width, int height) {
     linB_.destroy();
     destroyMixTargets();
     releaseRouting();
-    return makeTarget(layerA_, width, height) && makeTarget(layerB_, width, height) && makeTarget(compA_, width, height) && makeTarget(compB_, width, height) && out_.create(width, height);
+    return makeTarget(layerA_, width, height) && makeTarget(layerB_, width, height) && makeTarget(compA_, width, height) && makeTarget(compB_, width, height) && makeTarget(out_, width, height);
 }
 
 void Engine::destroyTransitionTargets() {
@@ -4529,7 +4585,9 @@ void Engine::update(double dt) {
             restartShaderLayer(l);
             armAutopilot(l, false);
         }
-        layerClock_[i] += step * static_cast<double>(effective_[i].speed) * globalRate;
+        if (!(faderLayer.faderStop && faderLayer.opacity <= 0.001f)) {
+            layerClock_[i] += step * static_cast<double>(effective_[i].speed) * globalRate;
+        }
         if (transition_.active && !transition_.frozen) {
             outClocks_[i] += step * static_cast<double>(outEffective_[i].speed);
         }
@@ -4962,7 +5020,8 @@ void Engine::triggerColumn(int column) {
     columnIndex_ = column;
     for (int l = 0; l < kLayerCount; ++l) {
         const Layer& layer = comp.layers[static_cast<size_t>(l)];
-        if (layer.cells[static_cast<size_t>(column)] >= 0 && !layer.transport[static_cast<size_t>(column)].ignoreColumn) {
+        const bool groupIgnores = layer.group > 0 && layer.group <= kGroupCount && comp.groups[static_cast<size_t>(layer.group - 1)].ignoreColumn;
+        if (layer.cells[static_cast<size_t>(column)] >= 0 && !layer.transport[static_cast<size_t>(column)].ignoreColumn && !layer.ignoreColumn && !groupIgnores) {
             trigger(l, column);
         }
     }
@@ -4989,7 +5048,7 @@ double Engine::columnClipSeconds(int column, int group) {
         }
     }
     const ColumnPilot& pilot = group >= 0 ? comp.groups[static_cast<size_t>(group)].pilot : comp.columnPilot;
-    return pilotDuration(pilot, beatClock_.bpm(), seconds.data(), kLayerCount);
+    return pilotDuration(pilot, beatClock_.bpm(), seconds.data(), kLayerCount, column);
 }
 
 void Engine::triggerGroupColumn(int group, int column) {
@@ -6015,9 +6074,11 @@ void Engine::drawLayerSource(int clipIndex, int instance, const Layer& layer, co
         sceneRenderer_.draw(*scenes_[static_cast<size_t>(clipIndex)], frame, target);
     } else if (media_[static_cast<size_t>(clipIndex)]) {
         const float rate = globalClipRate(comp);
-        if (rate < 0.0f || rate == 0.0f) {
+        const std::ptrdiff_t layerIndex = &layer - comp.layers.data();
+        const float stretch = layerIndex >= 0 && layerIndex < kLayerCount ? mediaStretch_[static_cast<size_t>(layerIndex)] : 1.0f;
+        if (rate < 0.0f || rate == 0.0f || stretch != 1.0f) {
             ClipPlayback adjusted = playback;
-            adjusted.speed = rate == 0.0f ? 0.0f : -adjusted.speed;
+            adjusted.speed = rate == 0.0f ? 0.0f : (rate < 0.0f ? -adjusted.speed : adjusted.speed) * stretch;
             drawMedia(*media_[static_cast<size_t>(clipIndex)], scale, false, clock, &adjusted, fit);
         } else {
             drawMedia(*media_[static_cast<size_t>(clipIndex)], scale, false, clock, &playback, fit);
@@ -6239,7 +6300,7 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
             const FeedbackTarget* base = feedback_.data();
             const bool inMain = !std::less<const FeedbackTarget*>{}(slotAddress, base) && std::less<const FeedbackTarget*>{}(slotAddress, base + feedback_.size());
             const int key = kEffectKeyBase + (inMain ? static_cast<int>(slotAddress - base) : static_cast<int>(feedback_.size()) + s);
-            fxBlend_ = std::clamp(slot.blend, 0, kEffectBlendModeCount - 1);
+            fxBlend_ = std::clamp(slot.blend, 0, BlendModeCount - 1);
             RenderTarget* planned = runPlanEffect(static_cast<size_t>(slot.effect), key, slot, params, mixAmount, in, out);
             fxBlend_ = 0;
             if (planned == out) {
@@ -6313,7 +6374,7 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
             bindEffectDepth(effect.id);
         }
         if (effect.fxBlend >= 0) {
-            glUniform1i(effect.fxBlend, std::clamp(slot.blend, 0, kEffectBlendModeCount - 1));
+            glUniform1i(effect.fxBlend, std::clamp(slot.blend, 0, BlendModeCount - 1));
         }
         const bool exactFade = effect.fadeExact >= 0 && feedbackExactFade_;
         if (effect.delta >= 0) {
@@ -6331,7 +6392,7 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
             glUniform4fv(effect.paramsX, 3, params.data() + kBaseParamCount);
         }
         if (effect.macros >= 0) {
-            glUniform1fv(effect.macros, kMacroCount, comp.modulators.macros.data());
+            glUniform1fv(effect.macros, kShaderMacroCount, comp.modulators.macros.data());
         }
         setAudioUniforms(effect.audio, effect.kick, effect.audioTex);
         glUniform1f(effect.time, static_cast<float>(time_));
@@ -6518,6 +6579,9 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         if (updatePreviews) {
             live_[li] = true;
         }
+        const std::pair<RenderTarget*, RenderTarget*> ownTargets = layerTargetsFor(layer, chainSource, chainScratch);
+        RenderTarget* const layerSource = ownTargets.first;
+        RenderTarget* const layerScratch = ownTargets.second;
 
         const bool hidden = !layerVisible(effective[li].opacity) && !chainHasFeedback(layer.fx);
         if (hidden && !plan.forceRender[li] && (!updatePreviews || frameId_ - hiddenPreviewFrame_[li] < kHiddenPreviewInterval)) {
@@ -6540,9 +6604,9 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
             }
         }
         const size_t activeColumn = static_cast<size_t>(layer.activeColumn);
-        drawLayerSource(clipIndex, deck * kLayerCount + l, layer, layer.playback[activeColumn], effective[li].scale, clocks[li], *chainSource, worldOwner, inWorld, layer.clipTransform[activeColumn].fit);
-        RenderTarget* scopeIn = chainSource;
-        RenderTarget* scopeOut = chainScratch;
+        drawLayerSource(clipIndex, deck * kLayerCount + l, layer, layer.playback[activeColumn], effective[li].scale, clocks[li], *layerSource, worldOwner, inWorld, layer.clipTransform[activeColumn].fit);
+        RenderTarget* scopeIn = layerSource;
+        RenderTarget* scopeOut = layerScratch;
         applyTransform(layer.clipTransform[activeColumn], scopeIn, scopeOut);
 
         chainAlphaAware_ = layerSourceHasAlpha(clipIndex);
@@ -6581,7 +6645,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         chainStartBeat_ = -1.0;
         chainClipPosition_ = -1.0f;
         if (updatePreviews && !hidden) {
-            result = applyLayerFade(l, clipIndex, layer, result, result == chainSource ? chainScratch : chainSource);
+            result = applyLayerFade(l, clipIndex, layer, result, result == layerSource ? layerScratch : layerSource);
         }
         routeCapture(deck, l, *result, plan);
         if (updatePreviews) {
@@ -6898,12 +6962,20 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
     return masterResult;
 }
 
-void Engine::transformPass(const RenderTarget& source, const RenderTarget& destination, const Transform& transform, const TransformFrame& frame, GLuint maskTexture) {
+void Engine::transformPass(const RenderTarget& source, const RenderTarget& destination, const Transform& transform, const TransformFrame& frame, GLuint maskTexture, int mirror, int sliceMode, int blendStep) {
     profiler_.mark(PassKind::Effect, 0, 0, 0, "transform");
     ++transformPassCount_;
     const TransformMap map = buildTransformMap(transform, frame);
     destination.bind();
-    glDisable(GL_BLEND);
+    if (blendStep == 1) {
+        glEnable(GL_BLEND);
+        glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+    } else if (blendStep == 2) {
+        glEnable(GL_BLEND);
+        glBlendFuncSeparate(GL_ZERO, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE_MINUS_SRC_ALPHA);
+    } else {
+        glDisable(GL_BLEND);
+    }
     glUseProgram(transform_.id);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, source.texture);
@@ -6918,7 +6990,12 @@ void Engine::transformPass(const RenderTarget& source, const RenderTarget& desti
     glUniform2f(transform_.origin, map.origin[0], map.origin[1]);
     glUniform4f(transform_.rect, map.rect[0], map.rect[1], map.rect[2], map.rect[3]);
     glUniform2f(transform_.extent, map.extent[0], map.extent[1]);
+    glUniform1i(transform_.mirror, mirror);
+    glUniform1i(transform_.sliceMode, sliceMode);
     triangle_.draw();
+    if (blendStep != 0) {
+        glDisable(GL_BLEND);
+    }
     glBindTexture(GL_TEXTURE_2D, 0);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, 0);
@@ -6941,28 +7018,72 @@ void Engine::applySliceTransform(const EffectSlot& slot, RenderTarget*& in, Rend
     if (!transform_.id || in == nullptr || out == nullptr) {
         return;
     }
-    const SliceInfo* found = nullptr;
-    for (const SliceInfo& info : slices_) {
-        if (info.output == slot.sliceOutput && info.id == slot.sliceId) {
-            found = &info;
-            break;
+    std::vector<const SliceInfo*> chosen;
+    if (slot.sliceTarget == 0) {
+        for (const SliceInfo& info : slices_) {
+            if (info.output == slot.sliceOutput && info.id == slot.sliceId) {
+                chosen.push_back(&info);
+                break;
+            }
+        }
+    } else {
+        int index = 0;
+        for (const SliceInfo& info : slices_) {
+            if (info.output != slot.sliceOutput) {
+                continue;
+            }
+            const bool skipped = index < 32 && (slot.sliceSkip & (1u << static_cast<unsigned>(index))) != 0;
+            ++index;
+            if (info.enabled && !skipped) {
+                chosen.push_back(&info);
+            }
         }
     }
-    if (found == nullptr) {
+    if (chosen.empty()) {
         return;
     }
     const float width = static_cast<float>(out->width);
     const float height = static_cast<float>(out->height);
-    TransformFrame frame;
-    frame.sourceWidth = static_cast<float>(in->width);
-    frame.sourceHeight = static_cast<float>(in->height);
-    frame.targetWidth = width;
-    frame.targetHeight = height;
-    frame.rectX = found->rect[0] * width;
-    frame.rectWidth = found->rect[2] * width;
-    frame.rectHeight = found->rect[3] * height;
-    frame.rectY = (1.0f - found->rect[1] - found->rect[3]) * height;
-    transformPass(*in, *out, slot.transform, frame, sliceMaskTexture(*found));
+    const auto frameFor = [&](const std::array<float, 4>& rect) {
+        TransformFrame frame;
+        frame.sourceWidth = static_cast<float>(in->width);
+        frame.sourceHeight = static_cast<float>(in->height);
+        frame.targetWidth = width;
+        frame.targetHeight = height;
+        frame.rectX = rect[0] * width;
+        frame.rectWidth = rect[2] * width;
+        frame.rectHeight = rect[3] * height;
+        frame.rectY = (1.0f - rect[1] - rect[3]) * height;
+        return frame;
+    };
+    const int mirror = std::clamp(slot.sliceMirror, 0, 3);
+    const int mode = std::clamp(slot.sliceMode, 0, 2);
+    if (slot.sliceTarget == 2 && mode == 0) {
+        std::array<float, 4> box{1.0f, 1.0f, 0.0f, 0.0f};
+        float right = 0.0f;
+        float bottom = 0.0f;
+        for (const SliceInfo* info : chosen) {
+            box[0] = std::min(box[0], info->rect[0]);
+            box[1] = std::min(box[1], info->rect[1]);
+            right = std::max(right, info->rect[0] + info->rect[2]);
+            bottom = std::max(bottom, info->rect[1] + info->rect[3]);
+        }
+        box[2] = std::max(right - box[0], 1e-4f);
+        box[3] = std::max(bottom - box[1], 1e-4f);
+        transformPass(*in, *out, slot.transform, frameFor(box), 0, mirror, 0, 0);
+        std::swap(in, out);
+        return;
+    }
+    for (size_t i = 0; i < chosen.size(); ++i) {
+        const SliceInfo& info = *chosen[i];
+        int passMode = mode;
+        int blendStep = i == 0 ? 0 : 1;
+        if (mode == 2 && i > 0) {
+            passMode = 3;
+            blendStep = 2;
+        }
+        transformPass(*in, *out, slot.transform, frameFor(info.rect), sliceMaskTexture(info), mirror, passMode, blendStep);
+    }
     std::swap(in, out);
 }
 

@@ -5,6 +5,7 @@
 #include "core/video_color.hpp"
 #include "media/copy_ledger.hpp"
 #include "media/ffmpeg_api.hpp"
+#include "media/media_image.hpp"
 
 #include <filesystem>
 
@@ -1155,8 +1156,17 @@ bool VideoDecoder::open(const std::string& path, std::string& error, const Video
     }
     platform::setCurrentThreadBackground(true);
     const FfmpegApi& api = *d.api;
-    if (api.avformat_open_input(&d.format, path.c_str(), nullptr, nullptr) < 0) {
-        error = "the video file cannot be opened";
+    AVDictionary* openOptions = nullptr;
+    if (isSequencePattern(path)) {
+        api.av_dict_set(&openOptions, "start_number", std::to_string(sequenceStartFor(path)).c_str(), 0);
+        api.av_dict_set(&openOptions, "framerate", "30", 0);
+    }
+    const int openResult = api.avformat_open_input(&d.format, path.c_str(), nullptr, openOptions != nullptr ? &openOptions : nullptr);
+    if (openOptions != nullptr) {
+        api.av_dict_free(&openOptions);
+    }
+    if (openResult < 0) {
+        error = isSequencePattern(path) ? "the image sequence cannot be opened" : "the video file cannot be opened";
         return false;
     }
     if (api.avformat_find_stream_info(d.format, nullptr) < 0) {

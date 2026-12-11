@@ -41,6 +41,7 @@ struct NetProbeResult {
     bool sharedPort = false;
     std::vector<ArtNodeInfo> nodes;
     bool targetReplied = false;
+    bool discovery = false;
     unsigned long long packets = 0;
     unsigned long long messages = 0;
     unsigned long long ignored = 0;
@@ -51,6 +52,7 @@ struct NetProbeResult {
 class StageProbe {
 public:
     bool startArtPoll(const std::string& host, int port, std::string& error);
+    bool startArtDiscovery(const std::string& broadcast, int port, std::string& error);
     bool startVrchatListen(int port, bool allowRemote, double seconds, std::string& error);
     bool sendOscTest(const std::string& host, int port, const std::string& name, float value, std::string& error);
     void cancel();

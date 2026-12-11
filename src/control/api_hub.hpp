@@ -96,7 +96,7 @@ struct Result {
     std::string data;
 };
 
-enum class CommandType { Control, LoadFactoryPreset, LoadUserPreset, SetCell, SetEffect, SetBlend, ClipThumbnail, ImportFiles };
+enum class CommandType { Control, LoadFactoryPreset, LoadUserPreset, SetCell, SetEffect, SetBlend, ClipThumbnail, ImportFiles, Structure, SetOwnedEffect };
 
 struct Command {
     CommandType type = CommandType::Control;

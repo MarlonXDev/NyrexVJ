@@ -1117,6 +1117,8 @@ void testProbeArtPoll() {
     CHECK(!probe.startArtPoll("not.an.address", 6454, error));
     CHECK(!probe.startArtPoll("127.0.0.1", 0, error));
     CHECK(!probe.startArtPoll("127.0.0.1", 70000, error));
+    CHECK(!probe.startArtDiscovery("127.0.0.1", 6454, error) && !error.empty());
+    CHECK(!probe.startArtDiscovery("192.168.1.255", 0, error));
     CHECK(probe.pollsSent() == 0);
     CHECK(!probe.socketOpen());
 

@@ -84,6 +84,8 @@ public:
 private:
     struct ImageLoad {
         SceneImage image;
+        std::vector<SceneImage> frames;
+        std::vector<int> delays;
         bool ok = false;
         std::string error;
     };
@@ -116,6 +118,10 @@ private:
     int height_ = 0;
     bool mipmaps_ = false;
     bool hasPicture_ = false;
+    std::vector<SceneImage> gifFrames_;
+    std::vector<int> gifDelays_;
+    int gifTotalMs_ = 0;
+    int gifShown_ = -1;
     bool safeUpload_ = false;
     bool exactFrames_ = false;
     bool hardwareRetired_ = false;

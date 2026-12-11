@@ -9,7 +9,9 @@
 
 namespace nvj {
 
-constexpr int kKnobCount = 8;
+constexpr int kKnobCount = 64;
+constexpr int kKnobPage = 8;
+constexpr int kKnobsPerOwner = 8;
 constexpr size_t kMaxKnobBindings = 16;
 constexpr size_t kMaxKnobName = 24;
 constexpr size_t kMaxCurveKeys = 8;
@@ -27,6 +29,8 @@ struct KnobBinding {
     float outLow = 0.0f;
     float outHigh = 1.0f;
     bool invert = false;
+    float dialLow = 0.0f;
+    float dialHigh = 1.0f;
     std::vector<Keyframe> curve;
     bool operator==(const KnobBinding&) const = default;
 };
@@ -58,6 +62,8 @@ bool knobIsDefault(const Knob& knob);
 bool knobsAreDefault(const KnobSet& knobs);
 bool knobInUse(const Knob& knob);
 bool knobsInUse(const KnobSet& knobs);
+int knobsOwnedBy(const KnobSet& knobs, KnobScope scope, int scopeIndex);
+int freeKnob(const KnobSet& knobs);
 
 int macroIndexOfTarget(const std::string& target);
 bool scopeAllowsTarget(KnobScope scope, int scopeIndex, const std::string& target);

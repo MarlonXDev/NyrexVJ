@@ -3,6 +3,7 @@
 
 #include "app/ui_common.hpp"
 #include "app/ui_targets.hpp"
+#include "render/media_player.hpp"
 #include "audio/clip_audio_types.hpp"
 #include "control/control_targets.hpp"
 #include "core/clip_transport.hpp"
@@ -294,6 +295,24 @@ void App::drawLayerStrip(int row, float height) {
             draw->AddTriangleFilled(ImVec2(tagMin.x + 3.0f * u, tagMax.y - 3.0f * u), ImVec2(tagMin.x + 9.0f * u, tagMax.y - 3.0f * u), ImVec2(tagMin.x + 6.0f * u, tagMax.y - 8.0f * u), IM_COL32(120, 220, 120, 230));
         }
     }
+    if (ImGui::BeginDragDropSource()) {
+        ImGui::SetDragDropPayload("NVJ_LAYER_MOVE", &row, sizeof(int));
+        ImGui::TextUnformatted(fullName.c_str());
+        ImGui::EndDragDropSource();
+    }
+    if (ImGui::BeginDragDropTarget()) {
+        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("NVJ_LAYER_MOVE")) {
+            int from = 0;
+            std::memcpy(&from, payload->Data, sizeof(int));
+            if (from != row) {
+                EditHistory::Transaction batch(history_, engine_.comp);
+                if (moveLayer(comp, from, row)) {
+                    selectedLayer_ = row;
+                }
+            }
+        }
+        ImGui::EndDragDropTarget();
+    }
     if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
         openMenu = true;
     }
@@ -432,6 +451,29 @@ void App::drawLayerStrip(int row, float height) {
         ImGui::SetItemTooltip("%s", tr("Crossfader bus B. Click again for Neutral. Neutral layers ignore the crossfader."));
     }
 
+    if (layer.activeColumn >= 0 && layer.activeColumn < kColumnCount) {
+        const int clip = layer.cells[static_cast<size_t>(layer.activeColumn)];
+        MediaPlayer* player = clip >= 0 ? engine_.mediaPlayer(clip) : nullptr;
+        if (player != nullptr && player->controllable()) {
+            const double duration = player->videoInfo().duration;
+            const float barHeight = 3.0f * style.unit;
+            const ImVec2 barMin(origin.x + indent, origin.y + height - barHeight - 1.0f);
+            const float barWidth = std::max(10.0f, layout.leftWidth - indent - style.gap);
+            ImGui::SetCursorScreenPos(ImVec2(barMin.x, barMin.y - 1.0f * style.unit));
+            ImGui::InvisibleButton("##stripScrub", ImVec2(barWidth, barHeight + 2.0f * style.unit));
+            if (ImGui::IsItemActive()) {
+                const float t = std::clamp((ImGui::GetIO().MousePos.x - barMin.x) / barWidth, 0.0f, 1.0f);
+                player->scrubTo(static_cast<double>(t) * duration);
+            }
+            if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+                openMenu = true;
+            }
+            ImGui::SetItemTooltip("%s", tr("Where the clip is. Drag to scratch through it."));
+            const float progress = static_cast<float>(std::clamp(player->position() / duration, 0.0, 1.0));
+            draw->AddRectFilled(barMin, ImVec2(barMin.x + barWidth, barMin.y + barHeight), IM_COL32(25, 25, 30, 230), 1.0f);
+            draw->AddRectFilled(barMin, ImVec2(barMin.x + barWidth * progress, barMin.y + barHeight), ImGui::GetColorU32(ui::kAccent), 1.0f);
+        }
+    }
     if (openMenu) {
         ImGui::OpenPopup("stripMenu");
     }
@@ -462,6 +504,28 @@ void App::drawLayerStripMenu(int row) {
         history_.checkpoint(engine_.comp);
     }
     ImGui::SetItemTooltip("%s", tr("A # in the name becomes the number of the layer. Leave it empty for L and the number."));
+    if (layer.activeColumn >= 0 && layer.activeColumn < kColumnCount && layer.cells[static_cast<size_t>(layer.activeColumn)] >= 0) {
+        ClipPlayback& playback = layer.playback[static_cast<size_t>(layer.activeColumn)];
+        ImGui::SeparatorText(tr("Playing clip"));
+        ImGui::SetNextItemWidth(ui::px(200.0f));
+        ui::speedSlider(tr("Clip speed"), &playback.speed, kMinPlaySpeed, kMaxPlaySpeed);
+        if (ImGui::IsItemDeactivatedAfterEdit()) {
+            history_.checkpoint(engine_.comp);
+        }
+        bool backwards = playback.speed < 0.0f;
+        if (ImGui::Checkbox(tr("Play backwards"), &backwards)) {
+            playback.speed = backwards ? -std::fabs(playback.speed) : std::fabs(playback.speed);
+            history_.checkpoint(engine_.comp);
+        }
+        const char* loops[kLoopModeCount] = {tr("Loop"), tr("Ping-pong"), tr("Once, hold last frame"), tr("Once, then disappear"), tr("Random jumps")};
+        int loop = static_cast<int>(playback.loop);
+        ImGui::SetNextItemWidth(ui::px(200.0f));
+        if (ImGui::Combo(tr("Loop mode"), &loop, loops, kLoopModeCount)) {
+            playback.loop = static_cast<LoopMode>(loop);
+            history_.checkpoint(engine_.comp);
+        }
+        ImGui::Separator();
+    }
     if (ImGui::BeginMenu(tr("Colour"))) {
         static const char* const kColorNames[kCellColorCount] = {"No color", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink"};
         for (int k = 0; k < kCellColorCount; ++k) {
@@ -534,6 +598,29 @@ void App::drawLayerStripMenu(int row) {
     ImGui::SetItemTooltip("%s", tr("While locked, this layer keeps its clip: no other clip starts here and the clip cannot be stopped."));
     ImGui::MenuItem(tr("Fader start"), nullptr, &layer.faderStart);
     ImGui::SetItemTooltip("%s", tr("Starts the clip from the beginning each time the layer fader comes up from zero."));
+    ImGui::MenuItem(tr("Fader stop"), nullptr, &layer.faderStop);
+    ImGui::SetItemTooltip("%s", tr("The clip pauses while the layer fader is at zero and plays on from the same spot when it comes up."));
+    if (ImGui::BeginMenu(tr("Resolution"))) {
+        const char* sizes[] = {tr("Like the project"), "100 %", "75 %", "50 %", "25 %", tr("Own size")};
+        for (int r = 0; r < 6; ++r) {
+            if (ImGui::MenuItem(sizes[r], nullptr, layer.resolution == r)) {
+                layer.resolution = r;
+            }
+        }
+        if (layer.resolution == 5) {
+            int size[2] = {layer.customWidth, layer.customHeight};
+            ImGui::SetNextItemWidth(ui::px(160.0f));
+            if (ImGui::InputInt2("##layerOwnSize", size)) {
+                layer.customWidth = std::clamp(size[0], 16, 8192);
+                layer.customHeight = std::clamp(size[1], 16, 8192);
+            }
+            ImGui::TextDisabled("%s", tr("The picture of the layer is stretched over the composition."));
+        }
+        ImGui::EndMenu();
+    }
+    ImGui::SetItemTooltip("%s", tr("A smaller size saves graphics power, for example for soft backgrounds. The effects of the layer run at this size too."));
+    ImGui::MenuItem(tr("Ignore column triggers"), nullptr, &layer.ignoreColumn);
+    ImGui::SetItemTooltip("%s", tr("Clicking a column button does not start clips on this layer. A click on a cell still does."));
     {
         bool mask = layer.maskMode == MaskAllBelow;
         if (ImGui::MenuItem(tr("Mask the layers below"), nullptr, &mask)) {

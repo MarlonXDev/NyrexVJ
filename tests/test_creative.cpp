@@ -250,6 +250,50 @@ void testLayout() {
     CHECK(layoutText(empty, U"A", LayoutParams()).glyphs.empty());
 }
 
+void testAnimator() {
+    using namespace text;
+    PlacedGlyph a;
+    a.index = 0;
+    a.word = 0;
+    PlacedGlyph b;
+    b.index = 6;
+    b.word = 1;
+    AnimationInput in;
+    in.animation = Animation::Typewriter;
+    in.unit = AnimUnit::Word;
+    in.words = 2;
+    in.delay = 1.0f;
+    in.time = 0.5;
+    CHECK(poseGlyph(a, 10, in).alpha == 1.0f);
+    CHECK(poseGlyph(b, 10, in).alpha == 0.0f);
+    in.order = AnimOrder::Backward;
+    CHECK(poseGlyph(a, 10, in).alpha == 0.0f);
+    CHECK(poseGlyph(b, 10, in).alpha == 1.0f);
+    in.unit = AnimUnit::All;
+    in.order = AnimOrder::Forward;
+    CHECK(poseGlyph(b, 10, in).alpha == 1.0f);
+    in.animation = Animation::Spin;
+    in.unit = AnimUnit::Character;
+    in.delay = 0.0f;
+    in.time = 0.0;
+    CHECK(poseGlyph(a, 10, in).rotation > 1.0f);
+    in.time = 5.0;
+    CHECK(std::fabs(poseGlyph(a, 10, in).rotation) < 1e-4f);
+    in.animation = Animation::Zoom;
+    in.time = 0.0;
+    CHECK(poseGlyph(a, 10, in).scale > 1.5f);
+    CHECK(animationFromName(animationName(Animation::Drop)) == Animation::Drop);
+    TextDoc doc;
+    doc.animUnit = AnimUnit::Line;
+    doc.animOrder = AnimOrder::Centre;
+    doc.animDelay = 0.3f;
+    doc.rotation = 45.0f;
+    TextDoc back;
+    std::string error;
+    CHECK(textDocFromJson(textDocToJson(doc), back, error, nullptr));
+    CHECK(back.animUnit == AnimUnit::Line && back.animOrder == AnimOrder::Centre && std::fabs(back.animDelay - 0.3f) < 1e-5f && back.rotation == 45.0f);
+}
+
 void testAnimation() {
     using namespace text;
     PlacedGlyph first;
@@ -1167,6 +1211,7 @@ int main() {
     testUtf8();
     testLayout();
     testAnimation();
+    testAnimator();
     testFont();
     testTextBitmap();
     testNames();

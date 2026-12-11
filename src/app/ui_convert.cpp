@@ -3,6 +3,7 @@
 #include "app/ui_common.hpp"
 #include "core/log.hpp"
 #include "media/hap_convert.hpp"
+#include "media/media_image.hpp"
 #include "media/video_decoder.hpp"
 #include "media/video_redirect.hpp"
 #include "platform/platform.hpp"
@@ -446,6 +447,10 @@ void App::drawConversionSettings() {
         saveSettings(settings_);
         applyConvertSettings();
     };
+    if (ImGui::Button(tr("Batch converter..."))) {
+        batchOpen_ = true;
+    }
+    ImGui::SetItemTooltip("%s", tr("Converts many videos to HAP at once, with size, fit, start and end."));
     if (ui::section(tr("Convert DXV videos to HAP"))) {
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("%s", tr("DXV videos need much more processor time than HAP videos. NyrexVJ can make a HAP copy in the background and play that copy instead. Your original files are never changed."));
@@ -593,6 +598,192 @@ void App::drawConversionSettings() {
 
         drawFfmpegSection();
     }
+}
+
+void App::drawBatchConverter() {
+    if (batchRunning_ >= 0 && batchFuture_.valid() && batchFuture_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        const hapconv::Result result = batchFuture_.get();
+        BatchJob& job = batchJobs_[static_cast<size_t>(batchRunning_)];
+        job.state = result.ok ? 2 : 3;
+        job.message = result.ok ? std::to_string(result.width) + " x " + std::to_string(result.height) + ", " + sizeText(result.bytes) : (result.cancelled ? std::string(tr("Stopped")) : trMessage(result.error));
+        batchRunning_ = -1;
+    }
+    if (batchRunning_ < 0 && !batchStop_->load()) {
+        for (size_t i = 0; i < batchJobs_.size(); ++i) {
+            if (batchJobs_[i].state != 1) {
+                continue;
+            }
+            namespace fs = std::filesystem;
+            const fs::path source = fs::u8path(batchJobs_[i].source);
+            const fs::path folder = batchFolder_[0] != '\0' ? fs::u8path(batchFolder_) : source.parent_path();
+            const fs::path target = folder / (source.stem().u8string() + u8"_hap.mov");
+            std::error_code ec;
+            fs::create_directories(folder, ec);
+            hapconv::Options options;
+            options.allowAnyCodec = true;
+            options.threads = 2;
+            options.preference = static_cast<hapconv::TargetFormat>(std::clamp(batchFormat_, 0, 3));
+            if (batchPreset_ != 0) {
+                options.targetWidth = batchWidth_;
+                options.targetHeight = batchHeight_;
+                options.fit = batchFit_;
+            }
+            options.trimIn = batchTrimIn_;
+            options.trimOut = batchTrimOut_;
+            const std::string sourceText = batchJobs_[i].source;
+            const std::u8string targetText = target.u8string();
+            const std::string targetUtf8(targetText.begin(), targetText.end());
+            std::shared_ptr<std::atomic<int>> done = batchDone_;
+            std::shared_ptr<std::atomic<int>> total = batchTotal_;
+            std::shared_ptr<std::atomic<bool>> stop = batchStop_;
+            done->store(0);
+            total->store(0);
+            batchFuture_ = std::async(std::launch::async, [sourceText, targetUtf8, options, done, total, stop]() {
+                return hapconv::convertFile(sourceText, targetUtf8, options, [done, total, stop](int framesDone, int framesTotal) {
+                    done->store(framesDone);
+                    total->store(framesTotal);
+                    return !stop->load();
+                });
+            });
+            batchJobs_[i].message = targetUtf8;
+            batchRunning_ = static_cast<int>(i);
+            break;
+        }
+    }
+    if (!batchOpen_) {
+        return;
+    }
+    ui::setNextWindowSize(ImVec2(620.0f, 520.0f), ImGuiCond_FirstUseEver);
+    const std::string title = std::string(tr("Batch converter")) + "###batchConverter";
+    if (!ui::beginTool(title.c_str(), &batchOpen_)) {
+        ImGui::End();
+        return;
+    }
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", tr("Turns many videos into HAP at once, with one size for all. The originals are never changed. Needs FFmpeg with the HAP encoder."));
+    ImGui::PopTextWrapPos();
+    ImGui::SetNextItemWidth(ui::px(-150.0f));
+    ImGui::InputTextWithHint("##batchAdd", tr("Video file or folder"), batchAdd_, sizeof(batchAdd_));
+    ImGui::SameLine();
+    browseButton("batchAddBrowse", batchAdd_, sizeof(batchAdd_), platform::PickKind::OpenFile, "Videos", "*.mp4;*.mov;*.m4v;*.mkv;*.avi;*.webm");
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Add"))) {
+        namespace fs = std::filesystem;
+        const fs::path path = fs::u8path(batchAdd_);
+        std::error_code ec;
+        int added = 0;
+        if (fs::is_directory(path, ec)) {
+            for (fs::directory_iterator it(path, ec), end; !ec && it != end && batchJobs_.size() < 500; it.increment(ec)) {
+                const std::u8string name = it->path().filename().u8string();
+                if (isVideoFileName(std::string(name.begin(), name.end()))) {
+                    const std::u8string full = it->path().u8string();
+                    batchJobs_.push_back({std::string(full.begin(), full.end()), 0, std::string()});
+                    ++added;
+                }
+            }
+        } else if (fs::is_regular_file(path, ec)) {
+            batchJobs_.push_back({batchAdd_, 0, std::string()});
+            added = 1;
+        }
+        toast(added > 0 ? std::to_string(added) + " " + tr("videos added") : std::string(tr("No video found there")));
+        batchAdd_[0] = '\0';
+    }
+    ImGui::SetNextItemWidth(ui::px(-100.0f));
+    ImGui::InputTextWithHint("##batchFolder", tr("Target folder (empty: next to each video)"), batchFolder_, sizeof(batchFolder_));
+    ImGui::SameLine();
+    browseButton("batchFolderBrowse", batchFolder_, sizeof(batchFolder_), platform::PickKind::Folder, nullptr, nullptr);
+    const char* presets[] = {tr("Keep the size"), "3840 x 2160", "1920 x 1080", "1280 x 720", tr("Own size")};
+    const int presetSizes[][2] = {{0, 0}, {3840, 2160}, {1920, 1080}, {1280, 720}};
+    ImGui::SetNextItemWidth(ui::px(160.0f));
+    if (ImGui::Combo(tr("Size"), &batchPreset_, presets, 5) && batchPreset_ >= 1 && batchPreset_ <= 3) {
+        batchWidth_ = presetSizes[batchPreset_][0];
+        batchHeight_ = presetSizes[batchPreset_][1];
+    }
+    if (batchPreset_ == 4) {
+        ImGui::SameLine();
+        int size[2] = {batchWidth_, batchHeight_};
+        ImGui::SetNextItemWidth(ui::px(150.0f));
+        if (ImGui::InputInt2("##batchSize", size)) {
+            batchWidth_ = std::clamp(size[0], 16, 8192);
+            batchHeight_ = std::clamp(size[1], 16, 8192);
+        }
+    }
+    if (batchPreset_ != 0) {
+        ImGui::SameLine();
+        const char* fits[] = {tr("Stretch"), tr("Fit"), tr("Fill")};
+        ImGui::SetNextItemWidth(ui::px(110.0f));
+        ImGui::Combo("##batchFit", &batchFit_, fits, 3);
+        ImGui::SetItemTooltip("%s", tr("Fit keeps the whole picture and adds transparent bars. Fill covers the whole size and cuts the edges. Sizes are rounded to a multiple of 4."));
+    }
+    const char* formats[] = {tr("Automatic"), "HAP", "HAP Alpha", "HAP Q"};
+    ImGui::SetNextItemWidth(ui::px(160.0f));
+    ImGui::Combo(tr("Format"), &batchFormat_, formats, 4);
+    ImGui::SetNextItemWidth(ui::px(160.0f));
+    ImGui::DragFloat(tr("Start at"), &batchTrimIn_, 0.1f, 0.0f, 36000.0f, "%.1f s", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(ui::px(160.0f));
+    ImGui::DragFloat(tr("End at"), &batchTrimOut_, 0.1f, 0.0f, 36000.0f, batchTrimOut_ <= 0.0f ? tr("end") : "%.1f s", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::TextDisabled("%s", tr("The sound of the videos is not copied. HAP files carry only the picture."));
+    ImGui::Separator();
+    const bool running = batchRunning_ >= 0;
+    bool anyQueued = false;
+    for (const BatchJob& job : batchJobs_) {
+        anyQueued = anyQueued || job.state == 0;
+    }
+    ImGui::BeginDisabled(running || !anyQueued);
+    if (ImGui::Button(tr("Start"))) {
+        batchStop_->store(false);
+        for (BatchJob& job : batchJobs_) {
+            if (job.state == 0) {
+                job.state = 1;
+            }
+        }
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!running);
+    if (ImGui::Button(tr("Stop"))) {
+        batchStop_->store(true);
+        for (BatchJob& job : batchJobs_) {
+            if (job.state == 1 && &job != &batchJobs_[static_cast<size_t>(batchRunning_)]) {
+                job.state = 0;
+            }
+        }
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(running);
+    if (ImGui::Button(tr("Clear the list"))) {
+        batchJobs_.clear();
+    }
+    ImGui::EndDisabled();
+    if (ImGui::BeginTable("##batchJobs", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp, ImVec2(0.0f, 0.0f))) {
+        ImGui::TableSetupColumn(tr("Video"));
+        ImGui::TableSetupColumn(tr("State"), ImGuiTableColumnFlags_WidthFixed, ui::px(130.0f));
+        ImGui::TableSetupColumn(tr("Result"));
+        ImGui::TableHeadersRow();
+        for (size_t i = 0; i < batchJobs_.size(); ++i) {
+            const BatchJob& job = batchJobs_[i];
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            const size_t slash = job.source.find_last_of("/\\");
+            ImGui::TextUnformatted(slash == std::string::npos ? job.source.c_str() : job.source.c_str() + slash + 1);
+            ImGui::SetItemTooltip("%s", job.source.c_str());
+            ImGui::TableNextColumn();
+            if (static_cast<int>(i) == batchRunning_) {
+                const int total = batchTotal_->load();
+                const float part = total > 0 ? static_cast<float>(batchDone_->load()) / static_cast<float>(total) : 0.0f;
+                ImGui::ProgressBar(part, ImVec2(-FLT_MIN, 0.0f));
+            } else {
+                const char* states[] = {tr("Waiting"), tr("Queued"), tr("Done"), tr("Failed")};
+                ImGui::TextUnformatted(states[std::clamp(job.state, 0, 3)]);
+            }
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted(job.message.c_str());
+        }
+        ImGui::EndTable();
+    }
+    ImGui::End();
 }
 
 }

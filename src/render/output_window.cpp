@@ -65,6 +65,7 @@ uniform sampler2D uMask;
 uniform int uMaskOn;
 uniform vec4 uBlend;
 uniform vec2 uShape;
+uniform vec4 uBlendTone;
 uniform float uBrightness;
 uniform int uPattern;
 uniform int uSync;
@@ -74,10 +75,11 @@ uniform vec4 uSliceGain;
 uniform vec4 uSliceTone;
 uniform vec2 uBlack;
 
-float ramp(float t) {
+vec3 ramp(float t) {
     t = clamp(t, 0.0, 1.0);
-    float s = t < 0.5 ? 0.5 * pow(2.0 * t, uShape.x) : 1.0 - 0.5 * pow(2.0 * (1.0 - t), uShape.x);
-    return pow(s, 1.0 / uShape.y);
+    float a = uBlendTone.w;
+    float s = t < 0.5 ? a * pow(2.0 * t, uShape.x) : 1.0 - (1.0 - a) * pow(2.0 * (1.0 - t), uShape.x);
+    return pow(vec3(s), 1.0 / (uShape.y * uBlendTone.rgb));
 }
 
 float gridLine(float v, float n, float w) {
@@ -147,7 +149,7 @@ void main() {
     vec3 c = uPattern == 2 ? syncBars(vUv) : (uPattern == 1 ? pattern(vUv) : texture(uTex, vUv).rgb);
     if (uPattern == 0 && uSliceTone.w > 0.5) c = correct(c, uSliceGain, uSliceTone);
     if (uPattern == 0 && uTone.w > 0.5) c = correct(c, uGain, uTone);
-    float f = 1.0;
+    vec3 f = vec3(1.0);
     if (uBlend.x > 0.0) f *= ramp(vOut.x / uBlend.x);
     if (uBlend.y > 0.0) f *= ramp((1.0 - vOut.x) / uBlend.y);
     if (uBlend.z > 0.0) f *= ramp(vOut.y / uBlend.z);
@@ -209,7 +211,7 @@ std::string flatFragmentSource() {
     std::string source = kMeshFragment;
     bool ok = replaceOnce(source, "#version 330 core\n", "#version 330 core\n" + colorGlslCommon());
     ok = replaceOnce(source, "uniform vec2 uBlack;\n", "uniform vec2 uBlack;\nuniform int uDisplayOn;\nuniform mat3 uDisplayMatrix;\nuniform int uDisplayTransfer;\n") && ok;
-    ok = replaceOnce(source, "    float f = 1.0;\n", "    if (uPattern == 0 && uDisplayOn == 1) c = cmLinearToDisplay(uDisplayMatrix * cmSrgbToLinear(c), uDisplayTransfer);\n    float f = 1.0;\n") && ok;
+    ok = replaceOnce(source, "    vec3 f = vec3(1.0);\n", "    if (uPattern == 0 && uDisplayOn == 1) c = cmLinearToDisplay(uDisplayMatrix * cmSrgbToLinear(c), uDisplayTransfer);\n    vec3 f = vec3(1.0);\n") && ok;
     return ok ? source : std::string();
 }
 
@@ -289,6 +291,39 @@ std::vector<MonitorInfo> OutputWindow::monitors() {
             info.height = mode->height;
         }
         glfwGetMonitorPos(handles[i], &info.x, &info.y);
+        list.push_back(info);
+    }
+    return list;
+}
+
+std::vector<MonitorDetails> OutputWindow::monitorDetails() {
+    std::vector<MonitorDetails> list;
+    int count = 0;
+    GLFWmonitor** handles = glfwGetMonitors(&count);
+    GLFWmonitor* primary = glfwGetPrimaryMonitor();
+    for (int i = 0; handles && i < count; ++i) {
+        MonitorDetails info;
+        const char* name = glfwGetMonitorName(handles[i]);
+        info.name = name ? name : "Display";
+        const GLFWvidmode* mode = glfwGetVideoMode(handles[i]);
+        if (mode) {
+            info.width = mode->width;
+            info.height = mode->height;
+            info.refreshHz = mode->refreshRate;
+            info.redBits = mode->redBits;
+            info.greenBits = mode->greenBits;
+            info.blueBits = mode->blueBits;
+        }
+        glfwGetMonitorPhysicalSize(handles[i], &info.widthMm, &info.heightMm);
+        glfwGetMonitorContentScale(handles[i], &info.scaleX, &info.scaleY);
+        glfwGetMonitorPos(handles[i], &info.x, &info.y);
+        info.primary = handles[i] == primary;
+        int modeCount = 0;
+        const GLFWvidmode* modes = glfwGetVideoModes(handles[i], &modeCount);
+        info.modeCount = modeCount;
+        for (int m = 0; modes && m < modeCount; ++m) {
+            info.maxRefreshHz = std::max(info.maxRefreshHz, modes[m].refreshRate);
+        }
         list.push_back(info);
     }
     return list;
@@ -431,6 +466,7 @@ bool OutputWindow::buildMeshProgram(MeshProgram& out, const std::string& vertex,
     out.rect = glGetUniformLocation(out.program, "uRect");
     out.blend = glGetUniformLocation(out.program, "uBlend");
     out.shape = glGetUniformLocation(out.program, "uShape");
+    out.blendTone = glGetUniformLocation(out.program, "uBlendTone");
     out.brightness = glGetUniformLocation(out.program, "uBrightness");
     out.pattern = glGetUniformLocation(out.program, "uPattern");
     out.sync = glGetUniformLocation(out.program, "uSync");
@@ -538,6 +574,15 @@ void OutputWindow::releaseSlice(SliceGpu& slice) {
 }
 
 void OutputWindow::destroyResources() {
+    if (spout_ && spout_->active()) {
+        spout_->stop();
+    }
+    if (spoutTexture_ != 0) {
+        glDeleteTextures(1, &spoutTexture_);
+        spoutTexture_ = 0;
+        spoutWidth_ = 0;
+        spoutHeight_ = 0;
+    }
     if (ndi_.active()) {
         ndi_.stop();
     }
@@ -606,10 +651,11 @@ void OutputWindow::uploadMesh(SliceGpu& slice, const OutputMapping& map) {
     } else {
         glBindVertexArray(slice.vao);
     }
-    if (slice.meshValid && slice.mapping == map) {
+    if (slice.meshValid && slice.mapping == map && slice.aspect == sourceAspect_) {
         return;
     }
-    const std::vector<MeshVertex> mesh = buildMesh(map, divisions);
+    const std::vector<MeshVertex> mesh = buildMesh(map, divisions, sourceAspect_);
+    slice.aspect = sourceAspect_;
     glBindBuffer(GL_ARRAY_BUFFER, slice.vbo);
     slice.vboBytes = mesh.size() * sizeof(MeshVertex);
     glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(slice.vboBytes), mesh.data(), GL_DYNAMIC_DRAW);
@@ -617,8 +663,8 @@ void OutputWindow::uploadMesh(SliceGpu& slice, const OutputMapping& map) {
     slice.meshValid = true;
 }
 
-void OutputWindow::uploadMask(SliceGpu& slice, const SliceMask& mask) {
-    if (!maskUsable(mask)) {
+void OutputWindow::uploadMask(SliceGpu& slice, const SliceMask& mask, const std::vector<SliceMask>& extras) {
+    if (!maskStackUsable(mask, extras)) {
         releaseMask(slice);
         return;
     }
@@ -626,13 +672,26 @@ void OutputWindow::uploadMask(SliceGpu& slice, const SliceMask& mask) {
     if (maskIsImage(mask)) {
         bitmap = MaskImages::instance().get(mask.image);
     }
-    if (slice.maskTexture && slice.maskValid && slice.mask == mask && slice.maskBitmap == bitmap) {
+    if (slice.maskTexture && slice.maskValid && slice.mask == mask && slice.extraMasks == extras && slice.maskBitmap == bitmap) {
         return;
     }
-    const bool soft = mask.feather > 0.0f;
+    bool soft = mask.feather > 0.0f;
+    for (const SliceMask& extra : extras) {
+        soft = soft || extra.feather > 0.0f;
+    }
     const int width = soft ? kMaskWidth / 2 : kMaskWidth;
     const int height = soft ? kMaskHeight / 2 : kMaskHeight;
-    const std::vector<uint8_t> image = buildMaskImage(mask, width, height, bitmap.get());
+    std::vector<std::vector<uint8_t>> layers;
+    if (maskUsable(mask)) {
+        layers.push_back(buildMaskImage(mask, width, height, bitmap.get()));
+    }
+    for (const SliceMask& extra : extras) {
+        if (maskUsable(extra)) {
+            std::shared_ptr<const MaskBitmap> extraBitmap = maskIsImage(extra) ? MaskImages::instance().get(extra.image) : nullptr;
+            layers.push_back(buildMaskImage(extra, width, height, extraBitmap.get()));
+        }
+    }
+    const std::vector<uint8_t> image = combineMaskImages(layers);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
     if (!slice.maskTexture || slice.maskWidth != width || slice.maskHeight != height) {
         if (!slice.maskTexture) {
@@ -652,6 +711,7 @@ void OutputWindow::uploadMask(SliceGpu& slice, const SliceMask& mask) {
     }
     glBindTexture(GL_TEXTURE_2D, 0);
     slice.mask = mask;
+    slice.extraMasks = extras;
     slice.maskBitmap = bitmap;
     slice.maskValid = true;
 }
@@ -681,6 +741,44 @@ void OutputWindow::releaseNdiBuffers() {
     ndiHeight_ = 0;
     ndiIndex_ = 0;
     ndiPrimed_ = false;
+}
+
+void OutputWindow::updateSpout(const OutputSpec& spec, int width, int height) {
+    if (!spec.spout || !SpoutOutput::supported() || width <= 0 || height <= 0) {
+        if (spout_ && spout_->active()) {
+            spout_->stop();
+        }
+        if (spoutTexture_ != 0) {
+            glDeleteTextures(1, &spoutTexture_);
+            spoutTexture_ = 0;
+        }
+        return;
+    }
+    if (!spout_) {
+        spout_ = std::make_unique<SpoutOutput>();
+    }
+    const std::string name = spec.spoutName.empty() ? std::string("NyrexVJ Output ") + std::to_string(index_ + 1) : spec.spoutName;
+    if (spout_->active() && spout_->name() != name) {
+        spout_->stop();
+    }
+    if (!spout_->active() && !spout_->start(name)) {
+        return;
+    }
+    if (spoutTexture_ == 0 || spoutWidth_ != width || spoutHeight_ != height) {
+        if (spoutTexture_ == 0) {
+            glGenTextures(1, &spoutTexture_);
+        }
+        glBindTexture(GL_TEXTURE_2D, spoutTexture_);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        spoutWidth_ = width;
+        spoutHeight_ = height;
+    }
+    glBindTexture(GL_TEXTURE_2D, spoutTexture_);
+    glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, width, height);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    spout_->send(spoutTexture_, width, height);
 }
 
 void OutputWindow::updateNdi(const OutputSpec& spec, int width, int height) {
@@ -765,7 +863,7 @@ void OutputWindow::updateNdi(const OutputSpec& spec, int width, int height) {
         glBindBuffer(GL_PIXEL_PACK_BUFFER, ndiBuffers_[1 - ndiIndex_]);
         const void* mapped = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(bytes), GL_MAP_READ_BIT);
         if (mapped) {
-            ndi_.sendRgbaBottomUp(static_cast<const uint8_t*>(mapped), width, height);
+            ndi_.sendRgbaBottomUp(static_cast<const uint8_t*>(mapped), width, height, spec.ndiAlpha);
             glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
         }
     }
@@ -1136,6 +1234,19 @@ void OutputWindow::drawOverlay(int frameWidth, int frameHeight) {
     glUseProgram(0);
 }
 
+namespace {
+
+std::function<GLuint(const std::string&)>& sliceResolver() {
+    static std::function<GLuint(const std::string&)> resolver;
+    return resolver;
+}
+
+}
+
+void OutputWindow::setSliceResolver(std::function<GLuint(const std::string&)> resolver) {
+    sliceResolver() = std::move(resolver);
+}
+
 bool OutputWindow::draw(GLuint texture, int textureWidth, int textureHeight, const OutputSpec& spec, bool testPattern, int syncValue, OutputCapture* capture) {
     if (!window_) {
         return false;
@@ -1163,6 +1274,7 @@ bool OutputWindow::draw(GLuint texture, int textureWidth, int textureHeight, con
     glfwGetFramebufferSize(window_, &frameWidth, &frameHeight);
     if (frameWidth > 0 && frameHeight > 0) {
         const OutputMapping& primary = spec.map;
+        sourceAspect_ = static_cast<float>(textureWidth) / static_cast<float>(std::max(textureHeight, 1));
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         glViewport(0, 0, frameWidth, frameHeight);
         glDisable(GL_BLEND);
@@ -1232,7 +1344,7 @@ bool OutputWindow::draw(GLuint texture, int textureWidth, int textureHeight, con
             } else {
                 uploadMesh(gpu, map);
             }
-            uploadMask(gpu, map.mask);
+            uploadMask(gpu, map.mask, map.extraMasks);
             const bool masked = gpu.maskTexture != 0;
             if (map.isKey && i > 0) {
                 glEnable(GL_BLEND);
@@ -1246,10 +1358,11 @@ bool OutputWindow::draw(GLuint texture, int textureWidth, int textureHeight, con
             glActiveTexture(GL_TEXTURE1);
             glBindTexture(GL_TEXTURE_2D, masked ? gpu.maskTexture : 0);
             glActiveTexture(GL_TEXTURE0);
-            glBindTexture(GL_TEXTURE_2D, texture);
+            glBindTexture(GL_TEXTURE_2D, !map.source.empty() && !patternOn && sliceResolver() ? sliceResolver()(map.source) : texture);
             glUniform1i(program.maskOn, masked ? 1 : 0);
             glUniform4f(program.blend, map.blend.left, map.blend.right, map.blend.top, map.blend.bottom);
             glUniform2f(program.shape, map.blend.power, map.blend.gamma);
+            glUniform4f(program.blendTone, map.blend.gammaRed, map.blend.gammaGreen, map.blend.gammaBlue, map.blend.luminance);
             glUniform1f(program.brightness, map.brightness);
             OutputColor sliceColor = map.sliceColor;
             normalizeColor(sliceColor);
@@ -1288,6 +1401,7 @@ bool OutputWindow::draw(GLuint texture, int textureWidth, int textureHeight, con
         glUseProgram(0);
 
         updateNdi(spec, frameWidth, frameHeight);
+        updateSpout(spec, frameWidth, frameHeight);
 
         if (markersOn_) {
             drawMarkers(spec, frameWidth, frameHeight);

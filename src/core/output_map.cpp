@@ -315,11 +315,141 @@ bool duplicateSlice(OutputSpec& spec, int index) {
     return true;
 }
 
+namespace {
+
+void cornerBounds(const OutputMapping& map, float& minX, float& minY, float& maxX, float& maxY) {
+    minX = minY = 1e9f;
+    maxX = maxY = -1e9f;
+    for (const Vec2f& corner : map.corners) {
+        minX = std::min(minX, corner.x);
+        minY = std::min(minY, corner.y);
+        maxX = std::max(maxX, corner.x);
+        maxY = std::max(maxY, corner.y);
+    }
+}
+
+}
+
+bool repeatSlice(OutputSpec& spec, int index) {
+    if (!duplicateSlice(spec, index)) {
+        return false;
+    }
+    OutputMapping& map = spec.slices.back().map;
+    float minX = 0.0f;
+    float minY = 0.0f;
+    float maxX = 0.0f;
+    float maxY = 0.0f;
+    cornerBounds(map, minX, minY, maxX, maxY);
+    float dx = maxX - minX;
+    float dy = 0.0f;
+    if (maxX + dx > 1.0001f) {
+        dx = -minX;
+        dy = maxY - minY;
+    }
+    for (Vec2f& corner : map.corners) {
+        corner.x += dx;
+        corner.y += dy;
+    }
+    float sx = map.slice[2];
+    float sy = 0.0f;
+    if (map.slice[0] + 2.0f * map.slice[2] > 1.0001f) {
+        sx = -map.slice[0];
+        sy = map.slice[3];
+    }
+    map.slice[0] = clampf(map.slice[0] + sx, 0.0f, 1.0f - map.slice[2]);
+    map.slice[1] = clampf(map.slice[1] + sy, 0.0f, 1.0f - map.slice[3]);
+    spec.slices.back().name = sliceName(spec, index).substr(0, 36) + " " + std::to_string(sliceCount(spec));
+    return true;
+}
+
+bool splitIntoSliceGrid(OutputSpec& spec, int columns, int rows) {
+    if (columns < 1 || rows < 1 || columns * rows > kMaxSlices) {
+        return false;
+    }
+    const OutputMapping base = spec.map;
+    spec.slices.clear();
+    for (int r = 0; r < rows; ++r) {
+        for (int c = 0; c < columns; ++c) {
+            OutputMapping cell = base;
+            cell.fill = false;
+            cell.slice = {static_cast<float>(c) / static_cast<float>(columns), static_cast<float>(r) / static_cast<float>(rows), 1.0f / static_cast<float>(columns), 1.0f / static_cast<float>(rows)};
+            cell.warpColumns = 2;
+            cell.warpRows = 2;
+            cell.warp.assign(4, Vec2f{});
+            fitSliceToInput(cell);
+            if (r == 0 && c == 0) {
+                spec.map = cell;
+                continue;
+            }
+            OutputSlice slice;
+            slice.map = cell;
+            slice.name = std::string("Cell ") + std::to_string(r + 1) + "-" + std::to_string(c + 1);
+            slice.id = spec.nextSliceId++;
+            spec.slices.push_back(slice);
+        }
+    }
+    return true;
+}
+
+bool moveSlice(OutputSpec& spec, int index, int delta) {
+    const int target = index + delta;
+    if (index < 1 || target < 1 || index >= sliceCount(spec) || target >= sliceCount(spec)) {
+        return false;
+    }
+    std::swap(spec.slices[static_cast<size_t>(index - 1)], spec.slices[static_cast<size_t>(target - 1)]);
+    return true;
+}
+
+void centerSlice(OutputMapping& map) {
+    float minX = 0.0f;
+    float minY = 0.0f;
+    float maxX = 0.0f;
+    float maxY = 0.0f;
+    cornerBounds(map, minX, minY, maxX, maxY);
+    const float dx = 0.5f - (minX + maxX) * 0.5f;
+    const float dy = 0.5f - (minY + maxY) * 0.5f;
+    for (Vec2f& corner : map.corners) {
+        corner.x += dx;
+        corner.y += dy;
+    }
+}
+
+void mirrorSlicePosition(OutputMapping& map, bool horizontal) {
+    for (Vec2f& corner : map.corners) {
+        if (horizontal) {
+            corner.x = 1.0f - corner.x;
+        } else {
+            corner.y = 1.0f - corner.y;
+        }
+    }
+    if (horizontal) {
+        std::swap(map.corners[0], map.corners[1]);
+        std::swap(map.corners[2], map.corners[3]);
+    } else {
+        std::swap(map.corners[0], map.corners[3]);
+        std::swap(map.corners[1], map.corners[2]);
+    }
+}
+
+void fitSliceToInput(OutputMapping& map) {
+    const float x0 = map.slice[0];
+    const float y0 = map.slice[1];
+    const float x1 = map.slice[0] + map.slice[2];
+    const float y1 = map.slice[1] + map.slice[3];
+    map.corners = {{{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}}};
+}
+
 void normalizeSpec(OutputSpec& spec) {
     spec.delayFrames = clampDelay(spec.delayFrames);
     if (spec.ndiName.size() > 60) {
         spec.ndiName.resize(60);
     }
+    if (spec.guideImage.size() > 1024) {
+        spec.guideImage.clear();
+    }
+    spec.guideOpacity = clampf(spec.guideOpacity, 0.0f, 1.0f);
+    spec.ledColumns = std::clamp(spec.ledColumns, 0, 64);
+    spec.ledRows = std::clamp(spec.ledRows, 0, 64);
     normalizeMapping(spec.map);
     normalizeColor(spec.color);
     spec.display = sanitized(spec.display);
@@ -392,8 +522,19 @@ void normalizeMapping(OutputMapping& map) {
     map.blend.power = clampf(map.blend.power, 1.0f, 4.0f);
     map.blend.gamma = clampf(map.blend.gamma, 1.0f, 3.0f);
     map.blend.blackLevel = clampf(map.blend.blackLevel, 0.0f, 0.3f);
+    map.blend.luminance = clampf(map.blend.luminance, 0.05f, 0.95f);
+    map.blend.gammaRed = clampf(map.blend.gammaRed, 0.5f, 2.0f);
+    map.blend.gammaGreen = clampf(map.blend.gammaGreen, 0.5f, 2.0f);
+    map.blend.gammaBlue = clampf(map.blend.gammaBlue, 0.5f, 2.0f);
     map.brightness = clampf(map.brightness, 0.0f, 1.0f);
     normalizeMask(map.mask);
+    map.inputRotation = std::isfinite(map.inputRotation) ? std::clamp(map.inputRotation, -180.0f, 180.0f) : 0.0f;
+    if (map.extraMasks.size() > kMaxExtraMasks) {
+        map.extraMasks.resize(kMaxExtraMasks);
+    }
+    for (SliceMask& extra : map.extraMasks) {
+        normalizeMask(extra);
+    }
     normalizeColor(map.sliceColor);
     normalizeSpatial(map.spatial);
 }
@@ -446,7 +587,7 @@ Vec2f mapPoint(const OutputMapping& map, float s, float t) {
     return {base.x + offset.x, base.y + offset.y};
 }
 
-std::vector<MeshVertex> buildMesh(const OutputMapping& map, int divisions) {
+std::vector<MeshVertex> buildMesh(const OutputMapping& map, int divisions, float sourceAspect) {
     divisions = std::clamp(divisions, 1, 128);
     const Homography h = squareToQuad(map.corners);
     std::vector<MeshVertex> vertices;
@@ -462,8 +603,20 @@ std::vector<MeshVertex> buildMesh(const OutputMapping& map, int divisions) {
             MeshVertex vertex;
             vertex.x = base.x + offset.x;
             vertex.y = base.y + offset.y;
-            vertex.u = map.slice[0] + map.slice[2] * sourceS;
-            vertex.v = 1.0f - (map.slice[1] + map.slice[3] * sourceT);
+            float u = map.slice[0] + map.slice[2] * sourceS;
+            float v = map.slice[1] + map.slice[3] * sourceT;
+            if (map.inputRotation != 0.0f) {
+                const float aspect = std::isfinite(sourceAspect) && sourceAspect > 0.01f ? sourceAspect : 16.0f / 9.0f;
+                const float cx = map.slice[0] + map.slice[2] * 0.5f;
+                const float cy = map.slice[1] + map.slice[3] * 0.5f;
+                const float angle = map.inputRotation * 0.0174532925f;
+                const float dx = (u - cx) * aspect;
+                const float dy = v - cy;
+                u = cx + (dx * std::cos(angle) - dy * std::sin(angle)) / aspect;
+                v = cy + dx * std::sin(angle) + dy * std::cos(angle);
+            }
+            vertex.u = u;
+            vertex.v = 1.0f - v;
             vertices.push_back(vertex);
         }
     }
@@ -495,19 +648,28 @@ float edgeRamp(float t, float power, float gamma) {
     return std::pow(shaped, 1.0f / gamma);
 }
 
+float edgeRampLum(float t, float power, float gamma, float luminance) {
+    t = clampf(t, 0.0f, 1.0f);
+    power = clampf(power, 1.0f, 4.0f);
+    gamma = clampf(gamma, 0.5f, 4.0f);
+    luminance = clampf(luminance, 0.05f, 0.95f);
+    const float shaped = t < 0.5f ? luminance * std::pow(2.0f * t, power) : 1.0f - (1.0f - luminance) * std::pow(2.0f * (1.0f - t), power);
+    return std::pow(shaped, 1.0f / gamma);
+}
+
 float edgeFactor(const EdgeBlend& blend, float x, float y) {
     float factor = 1.0f;
     if (blend.left > 0.0f) {
-        factor *= edgeRamp(x / blend.left, blend.power, blend.gamma);
+        factor *= edgeRampLum(x / blend.left, blend.power, blend.gamma, blend.luminance);
     }
     if (blend.right > 0.0f) {
-        factor *= edgeRamp((1.0f - x) / blend.right, blend.power, blend.gamma);
+        factor *= edgeRampLum((1.0f - x) / blend.right, blend.power, blend.gamma, blend.luminance);
     }
     if (blend.top > 0.0f) {
-        factor *= edgeRamp(y / blend.top, blend.power, blend.gamma);
+        factor *= edgeRampLum(y / blend.top, blend.power, blend.gamma, blend.luminance);
     }
     if (blend.bottom > 0.0f) {
-        factor *= edgeRamp((1.0f - y) / blend.bottom, blend.power, blend.gamma);
+        factor *= edgeRampLum((1.0f - y) / blend.bottom, blend.power, blend.gamma, blend.luminance);
     }
     return factor;
 }
@@ -530,6 +692,32 @@ float blackLift(const EdgeBlend& blend, float x, float y) {
     return clampf(blend.blackLevel, 0.0f, 0.3f) * (1.0f - blendZone(blend, x, y));
 }
 
+bool maskStackUsable(const SliceMask& main, const std::vector<SliceMask>& extras) {
+    if (maskUsable(main)) {
+        return true;
+    }
+    for (const SliceMask& extra : extras) {
+        if (maskUsable(extra)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+std::vector<uint8_t> combineMaskImages(const std::vector<std::vector<uint8_t>>& images) {
+    if (images.empty()) {
+        return {};
+    }
+    std::vector<uint8_t> out = images.front();
+    for (size_t k = 1; k < images.size(); ++k) {
+        const std::vector<uint8_t>& next = images[k];
+        for (size_t i = 0; i < out.size() && i < next.size(); ++i) {
+            out[i] = static_cast<uint8_t>((static_cast<unsigned>(out[i]) * static_cast<unsigned>(next[i]) + 127u) / 255u);
+        }
+    }
+    return out;
+}
+
 bool maskUsable(const SliceMask& mask) {
     return mask.enabled && (!mask.image.empty() || mask.points.size() >= static_cast<size_t>(kMinMaskPoints));
 }
@@ -546,6 +734,18 @@ SliceMask maskRectangle(float left, float top, float right, float bottom) {
     SliceMask mask;
     mask.enabled = true;
     mask.points = {{left, top}, {right, top}, {right, bottom}, {left, bottom}};
+    normalizeMask(mask);
+    return mask;
+}
+
+SliceMask maskPolygon(float centerX, float centerY, float radiusX, float radiusY, int sides) {
+    sides = std::clamp(sides, 3, kMaxMaskPoints);
+    SliceMask mask;
+    mask.enabled = true;
+    for (int i = 0; i < sides; ++i) {
+        const float angle = -1.57079632679f + 6.28318530718f * static_cast<float>(i) / static_cast<float>(sides);
+        mask.points.push_back({centerX + radiusX * std::cos(angle), centerY + radiusY * std::sin(angle)});
+    }
     normalizeMask(mask);
     return mask;
 }
@@ -1115,6 +1315,12 @@ nlohmann::json maskToJson(const SliceMask& mask) {
 nlohmann::json mappingToJson(const OutputMapping& map) {
     nlohmann::json doc;
     doc["slice"] = {map.slice[0], map.slice[1], map.slice[2], map.slice[3]};
+    if (!map.source.empty()) {
+        doc["source"] = map.source;
+    }
+    if (map.inputRotation != 0.0f) {
+        doc["inputRotation"] = map.inputRotation;
+    }
     nlohmann::json corners = nlohmann::json::array();
     for (const Vec2f& corner : map.corners) {
         corners.push_back({corner.x, corner.y});
@@ -1128,6 +1334,12 @@ nlohmann::json mappingToJson(const OutputMapping& map) {
     }
     doc["warp"] = warp;
     doc["blend"] = {{"left", map.blend.left}, {"right", map.blend.right}, {"top", map.blend.top}, {"bottom", map.blend.bottom}, {"power", map.blend.power}, {"gamma", map.blend.gamma}, {"blackLevel", map.blend.blackLevel}};
+    if (map.blend.luminance != 0.5f) {
+        doc["blend"]["luminance"] = map.blend.luminance;
+    }
+    if (map.blend.gammaRed != 1.0f || map.blend.gammaGreen != 1.0f || map.blend.gammaBlue != 1.0f) {
+        doc["blend"]["gammaRgb"] = {map.blend.gammaRed, map.blend.gammaGreen, map.blend.gammaBlue};
+    }
     doc["brightness"] = map.brightness;
     doc["flipX"] = map.flipX;
     doc["flipY"] = map.flipY;
@@ -1139,6 +1351,13 @@ nlohmann::json mappingToJson(const OutputMapping& map) {
     }
     doc["fill"] = map.fill;
     doc["mask"] = maskToJson(map.mask);
+    if (!map.extraMasks.empty()) {
+        nlohmann::json extras = nlohmann::json::array();
+        for (const SliceMask& extra : map.extraMasks) {
+            extras.push_back(maskToJson(extra));
+        }
+        doc["extraMasks"] = extras;
+    }
     if (!isDefaultColor(map.sliceColor)) {
         doc["sliceColor"] = colorToJson(map.sliceColor);
     }
@@ -1212,6 +1431,18 @@ nlohmann::json outputToJson(const OutputSpec& spec) {
     }
     if (spec.ndi || !spec.ndiName.empty()) {
         doc["ndi"] = {{"enabled", spec.ndi}, {"name", spec.ndiName}};
+        if (spec.ndiAlpha) {
+            doc["ndi"]["alpha"] = true;
+        }
+    }
+    if (spec.spout || !spec.spoutName.empty()) {
+        doc["spout"] = {{"enabled", spec.spout}, {"name", spec.spoutName}};
+    }
+    if (!spec.guideImage.empty()) {
+        doc["guide"] = {{"image", spec.guideImage}, {"opacity", spec.guideOpacity}};
+    }
+    if (spec.ledColumns > 0 || spec.ledRows > 0) {
+        doc["ledGrid"] = {spec.ledColumns, spec.ledRows};
     }
     nlohmann::json slices = nlohmann::json::array();
     for (const OutputSlice& slice : spec.slices) {
@@ -1309,6 +1540,11 @@ bool mappingFromJson(const nlohmann::json& doc, OutputMapping& out) {
         return false;
     }
     OutputMapping map;
+    {
+        auto source = doc.find("source");
+        map.source = source != doc.end() && source->is_string() && source->get<std::string>().size() <= 64 ? source->get<std::string>() : std::string();
+        map.inputRotation = std::clamp(readFloat(doc, "inputRotation", 0.0f), -180.0f, 180.0f);
+    }
     auto slice = doc.find("slice");
     if (slice != doc.end() && slice->is_array() && slice->size() == 4) {
         for (size_t i = 0; i < 4; ++i) {
@@ -1345,6 +1581,13 @@ bool mappingFromJson(const nlohmann::json& doc, OutputMapping& out) {
         map.blend.power = readFloat(*blend, "power", 2.0f);
         map.blend.gamma = readFloat(*blend, "gamma", 2.2f);
         map.blend.blackLevel = readFloat(*blend, "blackLevel", 0.0f);
+        map.blend.luminance = readFloat(*blend, "luminance", 0.5f);
+        auto rgb = blend->find("gammaRgb");
+        if (rgb != blend->end() && rgb->is_array() && rgb->size() == 3 && (*rgb)[0].is_number() && (*rgb)[1].is_number() && (*rgb)[2].is_number()) {
+            map.blend.gammaRed = (*rgb)[0].get<float>();
+            map.blend.gammaGreen = (*rgb)[1].get<float>();
+            map.blend.gammaBlue = (*rgb)[2].get<float>();
+        }
     }
     map.brightness = readFloat(doc, "brightness", 1.0f);
     map.flipX = readBool(doc, "flipX", false);
@@ -1355,6 +1598,19 @@ bool mappingFromJson(const nlohmann::json& doc, OutputMapping& out) {
     auto mask = doc.find("mask");
     if (mask != doc.end()) {
         maskFromJson(*mask, map.mask);
+    }
+    map.extraMasks.clear();
+    auto extras = doc.find("extraMasks");
+    if (extras != doc.end() && extras->is_array()) {
+        for (const nlohmann::json& item : *extras) {
+            if (map.extraMasks.size() >= kMaxExtraMasks) {
+                break;
+            }
+            SliceMask extra;
+            if (maskFromJson(item, extra)) {
+                map.extraMasks.push_back(extra);
+            }
+        }
     }
     auto sliceColor = doc.find("sliceColor");
     if (sliceColor != doc.end()) {
@@ -1439,6 +1695,34 @@ bool outputFromJson(const nlohmann::json& doc, OutputSpec& spec) {
         if (ndiName != ndi->end() && ndiName->is_string()) {
             result.ndiName = ndiName->get<std::string>().substr(0, 60);
         }
+        result.ndiAlpha = readBool(*ndi, "alpha", false);
+    }
+    result.spout = false;
+    result.spoutName.clear();
+    auto spout = doc.find("spout");
+    if (spout != doc.end() && spout->is_object()) {
+        result.spout = readBool(*spout, "enabled", false);
+        auto spoutName = spout->find("name");
+        if (spoutName != spout->end() && spoutName->is_string()) {
+            result.spoutName = spoutName->get<std::string>().substr(0, 60);
+        }
+    }
+    result.guideImage.clear();
+    result.guideOpacity = 0.5f;
+    auto guide = doc.find("guide");
+    if (guide != doc.end() && guide->is_object()) {
+        auto image = guide->find("image");
+        if (image != guide->end() && image->is_string() && image->get<std::string>().size() <= 1024) {
+            result.guideImage = image->get<std::string>();
+        }
+        result.guideOpacity = std::clamp(readFloat(*guide, "opacity", 0.5f), 0.0f, 1.0f);
+    }
+    result.ledColumns = 0;
+    result.ledRows = 0;
+    auto led = doc.find("ledGrid");
+    if (led != doc.end() && led->is_array() && led->size() == 2 && (*led)[0].is_number_integer() && (*led)[1].is_number_integer()) {
+        result.ledColumns = std::clamp((*led)[0].get<int>(), 0, 64);
+        result.ledRows = std::clamp((*led)[1].get<int>(), 0, 64);
     }
     result.sliceId = readSliceId(doc, "sliceId");
     if (result.sliceId == 0) {

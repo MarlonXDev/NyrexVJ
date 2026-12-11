@@ -9,6 +9,7 @@
 
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -136,6 +137,9 @@ void testEdgeBlend() {
     CHECK(near(nvj::edgeRamp(0.0f, 2.0f, 2.2f), 0.0f));
     CHECK(near(nvj::edgeRamp(1.0f, 2.0f, 2.2f), 1.0f));
     CHECK(near(nvj::edgeRamp(0.5f, 2.0f, 1.0f), 0.5f));
+    CHECK(near(nvj::edgeRampLum(0.5f, 2.0f, 1.0f, 0.3f), 0.3f));
+    CHECK(near(nvj::edgeRampLum(0.5f, 2.0f, 1.0f, 0.7f), 0.7f));
+    CHECK(near(nvj::edgeRampLum(0.3f, 2.0f, 2.2f, 0.5f), nvj::edgeRamp(0.3f, 2.0f, 2.2f)));
     float last = -1.0f;
     for (int i = 0; i <= 20; ++i) {
         const float value = nvj::edgeRamp(static_cast<float>(i) / 20.0f, 2.0f, 2.2f);
@@ -208,6 +212,68 @@ void testJson() {
     CHECK(broken.map.warp.size() == 9);
     CHECK(nvj::isDefaultMapping(broken.map) || broken.map.warpColumns == 3);
     CHECK(!nvj::outputFromJson(nlohmann::json::array(), broken));
+}
+
+void testSliceActions() {
+    nvj::OutputSpec spec = nvj::defaultOutputSpec(0);
+    CHECK(nvj::addSlice(spec));
+    nvj::OutputMapping& first = spec.slices[0].map;
+    first.slice = {0.0f, 0.0f, 0.25f, 0.5f};
+    nvj::fitSliceToInput(first);
+    CHECK(near(first.corners[1].x, 0.25f) && near(first.corners[2].y, 0.5f));
+    CHECK(nvj::repeatSlice(spec, 1));
+    CHECK(nvj::sliceCount(spec) == 3);
+    const nvj::OutputMapping& second = spec.slices[1].map;
+    CHECK(near(second.slice[0], 0.25f) && near(second.corners[0].x, 0.25f) && near(second.corners[1].x, 0.5f));
+    CHECK(nvj::repeatSlice(spec, 2) && nvj::repeatSlice(spec, 3));
+    CHECK(nvj::repeatSlice(spec, 4));
+    const nvj::OutputMapping& wrapped = spec.slices[4].map;
+    CHECK(near(wrapped.corners[0].x, 0.0f) && near(wrapped.corners[0].y, 0.5f) && near(wrapped.slice[0], 0.0f) && near(wrapped.slice[1], 0.5f));
+    const std::string name = spec.slices[0].name;
+    CHECK(nvj::moveSlice(spec, 1, 1) && spec.slices[1].name == name);
+    CHECK(!nvj::moveSlice(spec, 0, 1) && !nvj::moveSlice(spec, 1, -1));
+    nvj::OutputMapping map;
+    map.corners = {{{0.0f, 0.0f}, {0.2f, 0.0f}, {0.2f, 0.2f}, {0.0f, 0.2f}}};
+    nvj::centerSlice(map);
+    CHECK(near(map.corners[0].x, 0.4f) && near(map.corners[2].y, 0.6f));
+    map.corners = {{{0.0f, 0.0f}, {0.2f, 0.0f}, {0.2f, 0.2f}, {0.0f, 0.2f}}};
+    nvj::mirrorSlicePosition(map, true);
+    CHECK(near(map.corners[0].x, 0.8f) && near(map.corners[1].x, 1.0f) && near(map.corners[0].y, 0.0f));
+    nvj::mirrorSlicePosition(map, false);
+    CHECK(near(map.corners[0].y, 0.8f) && near(map.corners[3].y, 1.0f));
+    nvj::OutputSpec grid = nvj::defaultOutputSpec(0);
+    CHECK(!nvj::splitIntoSliceGrid(grid, 3, 3));
+    CHECK(nvj::splitIntoSliceGrid(grid, 4, 2));
+    CHECK(nvj::sliceCount(grid) == 8);
+    CHECK(near(grid.map.slice[2], 0.25f) && near(grid.map.corners[1].x, 0.25f));
+    CHECK(near(grid.slices[6].map.slice[0], 0.75f) && near(grid.slices[6].map.slice[1], 0.5f) && near(grid.slices[6].map.corners[2].x, 1.0f));
+    grid.guideImage = "C:/plans/stage.png";
+    grid.guideOpacity = 0.3f;
+    grid.ledColumns = 8;
+    grid.ledRows = 4;
+    nvj::OutputSpec back = nvj::defaultOutputSpec(0);
+    CHECK(nvj::outputFromJson(nvj::outputToJson(grid), back));
+    CHECK(back.guideImage == grid.guideImage && near(back.guideOpacity, 0.3f) && back.ledColumns == 8 && back.ledRows == 4);
+    const std::vector<std::vector<std::uint8_t>> parts = {{255, 128, 0, 255}, {255, 255, 255, 0}};
+    const std::vector<std::uint8_t> combined = nvj::combineMaskImages(parts);
+    CHECK(combined.size() == 4 && combined[0] == 255 && combined[1] == 128 && combined[2] == 0 && combined[3] == 0);
+    nvj::OutputSpec masked = nvj::defaultOutputSpec(0);
+    masked.map.mask = nvj::maskRectangle(0.1f, 0.1f, 0.9f, 0.9f);
+    masked.map.extraMasks.push_back(nvj::maskEllipse(0.5f, 0.5f, 0.2f, 0.2f, 16));
+    masked.map.extraMasks.back().invert = true;
+    CHECK(nvj::maskStackUsable(nvj::SliceMask{}, masked.map.extraMasks));
+    nvj::OutputSpec maskedBack = nvj::defaultOutputSpec(0);
+    CHECK(nvj::outputFromJson(nvj::outputToJson(masked), maskedBack));
+    CHECK(maskedBack.map.extraMasks.size() == 1 && maskedBack.map.extraMasks[0].invert);
+    masked.map.source = "layer/2";
+    CHECK(nvj::outputFromJson(nvj::outputToJson(masked), maskedBack) && maskedBack.map.source == "layer/2");
+    masked.ndi = true;
+    masked.ndiAlpha = true;
+    masked.spout = true;
+    masked.spoutName = "Side screens";
+    CHECK(nvj::outputFromJson(nvj::outputToJson(masked), maskedBack) && maskedBack.ndiAlpha && maskedBack.spout && maskedBack.spoutName == "Side screens");
+    const nvj::SliceMask triangle = nvj::maskPolygon(0.5f, 0.5f, 0.4f, 0.4f, 3);
+    CHECK(triangle.points.size() == 3 && near(triangle.points[0].x, 0.5f) && near(triangle.points[0].y, 0.1f));
 }
 
 void testSlices() {
@@ -475,6 +541,9 @@ void testJsonSlicesMaskColor() {
     spec.map.mask.feather = 0.05f;
     spec.map.blend.left = 0.1f;
     spec.map.blend.blackLevel = 0.04f;
+    spec.map.blend.luminance = 0.25f;
+    spec.map.blend.gammaRed = 1.25f;
+    spec.map.blend.gammaBlue = 0.75f;
     CHECK(nvj::addSlice(spec));
     spec.slices[0].name = "Wall";
     spec.slices[0].enabled = false;
@@ -1349,6 +1418,7 @@ int main() {
     testLayout();
     testJson();
     testSlices();
+    testSliceActions();
     testMask();
     testMaskImage();
     testColor();

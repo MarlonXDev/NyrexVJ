@@ -18,17 +18,17 @@ python3 scripts/check_test_matrix.py --write  rewrites TESTING.md, COMPATIBILITY
 ## The table
 
 <!-- ki-matrix:start -->
-57 known issues, the numbers are read from `docs/KNOWN_ISSUES.md` when this table is made.
+58 known issues, the numbers are read from `docs/KNOWN_ISSUES.md` when this table is made.
 
 | Status | Entries |
 | --- | ---: |
-| open | 39 |
+| open | 40 |
 | partly fixed | 13 |
 | fixed, unconfirmed | 5 |
 | confirmed | 0 |
 | unclear | 0 |
 
-Without any test: 4. Without an owner: 57. With a hardware or software environment named as never tried: 49. Warnings: 4.
+Without any test: 4. Without an owner: 58. With a hardware or software environment named as never tried: 49. Warnings: 4.
 
 Numbers not in use: 47, 50-52, 54-56, 59, 62, 64-65, 68-71.
 
@@ -91,6 +91,7 @@ Numbers not in use: 47, 50-52, 54-56, 59, 62, 64-65, 68-71.
 | KI-66 | A frame longer than 0.1 seconds leaves a feedback trail brighter than the clock says, the fade by time of ... | open | ctest nvj_fade_independence_tests; script measure_perf_matrix.py; option --perf-selftest, --shader-selftest; manual M-KEY-2, M-PERF-1, M-PERF-2 | graphics-card |  | 0.112.0, 2026-12-05; ADR 0128, ADR 0143, docs/TESTING.md; automated 3 of 3 tests have a result |
 | KI-67 | On a transparent 3D layer 17 of 92 effects still put light or copies of the object into the empty area (48 ... | open | ctest nvj_alpha3d_tests, nvj_translucent_order_tests; option --scene-selftest; manual M-ALPHA-1, M-ALPHA-2, M-ALPHA-3, M-ALPHA-4, M-TRANS-1, M-TRANS-2 (+1) | graphics-card |  | 0.113.0, 2026-12-05; ADR 0129, ADR 0153, docs/SCENE3D.md (+1); automated 2 of 2 tests have a result |
 | KI-72 | A Link or plugin sync peer outside 40 to 240 BPM is not followed, and the built-in Link source can say locked ... | open | ctest nvj_dj_sync_tests; script link_real_peer.py | none found |  | 0.111.0, 2026-12-04; ADR 0138, docs/LINK_BRIDGE.md, docs/SYNC.md; automated 3 of 3 tests have a result |
+| KI-73 | With 16 layers a full comparison of a filled sixteen deck show in a shared session takes 60 to 75 ms, the ... | open | option --collab-selftest | none found |  | 0.127.0, 2026-12-11; ADR 0168 |
 
 ### Warnings
 

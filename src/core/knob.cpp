@@ -142,6 +142,10 @@ float knobInput(const Knob& knob, float value) {
 }
 
 float bindingValue(const KnobBinding& binding, float x) {
+    if (binding.dialLow != 0.0f || binding.dialHigh != 1.0f) {
+        const float span = binding.dialHigh - binding.dialLow;
+        x = span > 1e-4f ? std::clamp((x - binding.dialLow) / span, 0.0f, 1.0f) : (x >= binding.dialLow ? 1.0f : 0.0f);
+    }
     float y = curveValue(binding.curve, x);
     if (binding.invert) {
         y = 1.0f - y;
@@ -183,6 +187,8 @@ void normalizeKnob(Knob& knob) {
         }
         binding.outLow = cleanUnit(binding.outLow, 0.0f);
         binding.outHigh = cleanUnit(binding.outHigh, 1.0f);
+        binding.dialLow = std::clamp(cleanUnit(binding.dialLow, 0.0f), 0.0f, 1.0f - kMinKnobRange);
+        binding.dialHigh = std::clamp(cleanUnit(binding.dialHigh, 1.0f), binding.dialLow + kMinKnobRange, 1.0f);
         normalizeCurve(binding.curve);
         kept.push_back(std::move(binding));
     }
@@ -366,6 +372,25 @@ bool addBinding(KnobSet& knobs, int knob, const std::string& target, BindingRefu
     binding.target = target;
     knobs[static_cast<size_t>(knob)].bindings.push_back(std::move(binding));
     return true;
+}
+
+int knobsOwnedBy(const KnobSet& knobs, KnobScope scope, int scopeIndex) {
+    int count = 0;
+    for (const Knob& knob : knobs) {
+        if (knob.scope == scope && knob.scopeIndex == scopeIndex && !knobIsDefault(knob)) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+int freeKnob(const KnobSet& knobs) {
+    for (int i = 0; i < kKnobCount; ++i) {
+        if (knobIsDefault(knobs[static_cast<size_t>(i)])) {
+            return i;
+        }
+    }
+    return -1;
 }
 
 }

@@ -38,6 +38,7 @@ struct StageToolUi {
     std::string oscNote;
     bool oscNoteGood = false;
     std::string artnetNote;
+    char discoveryAddress[32] = "255.255.255.255";
     int selected = -1;
     char profileName[64] = {};
     char profileNote[168] = {};

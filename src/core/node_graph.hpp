@@ -3,6 +3,7 @@
 #include "core/graph_workspace.hpp"
 
 #include <array>
+#include <cstdint>
 #include <cstddef>
 #include <map>
 #include <string>
@@ -20,6 +21,7 @@ enum class PortType : int {
 constexpr size_t kMaxGraphNodes = 96;
 constexpr size_t kMaxGraphLinks = 256;
 constexpr int kGraphControls = 16;
+constexpr size_t kMaxNodeCode = 8192;
 constexpr int kMaxTextureReads = 64;
 constexpr unsigned long long kMaxGraphFileBytes = 256ull * 1024ull;
 constexpr size_t kMaxNodeEffects = 64;
@@ -93,6 +95,8 @@ struct GraphNode {
     std::vector<float> values;
     std::string label;
     std::string ref;
+    std::uint8_t color = 0;
+    std::string code;
     bool operator==(const GraphNode&) const = default;
 };
 
@@ -143,6 +147,8 @@ float clampNodeValue(const NodeSpec& spec, size_t index, float value);
 void fillNodeValues(const NodeSpec& spec, std::vector<float>& values);
 
 GraphDocument newGraph(const std::string& name);
+int nodeCost(const NodeSpec& spec, const GraphNode& node);
+bool monitorGraph(const GraphDocument& graph, int nodeId, GraphDocument& out);
 GraphDocument newTransitionGraph(const std::string& name);
 int nodeRowCount(const NodeSpec& spec);
 float nodeHeight(const NodeSpec& spec);

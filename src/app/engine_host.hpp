@@ -26,10 +26,13 @@ public:
     int selectedLayer() const override { return selected_ ? *selected_ : 0; }
     void jumpToCue(int layer, int cue) override { engine_.jumpToCue(layer, cue); }
     void watchSelectedLayer(const int* layer) { selected_ = layer; }
+    int selectedColumn() const override { return column_ ? *column_ : 0; }
+    void watchSelectedColumn(const int* column) { column_ = column; }
 
 private:
     Engine& engine_;
     const int* selected_ = nullptr;
+    const int* column_ = nullptr;
 };
 
 }

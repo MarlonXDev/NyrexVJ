@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <cctype>
 #include <fstream>
+#include <map>
+#include <tuple>
 
 namespace nvj {
 
@@ -73,6 +75,124 @@ bool loadMediaImage(const std::filesystem::path& file, SceneImage& out, std::str
     premultiplyAlpha(image.rgba);
     out = std::move(image);
     return true;
+}
+
+bool loadMediaFrames(const std::filesystem::path& file, std::vector<SceneImage>& frames, std::vector<int>& delaysMs, std::string& error) {
+    frames.clear();
+    delaysMs.clear();
+    const std::u8string nameText = file.filename().u8string();
+    if (extensionOf(std::string(nameText.begin(), nameText.end())) != ".gif") {
+        SceneImage single;
+        if (!loadMediaImage(file, single, error)) {
+            return false;
+        }
+        frames.push_back(std::move(single));
+        delaysMs.push_back(0);
+        return true;
+    }
+    std::error_code ec;
+    const std::uintmax_t size = std::filesystem::file_size(file, ec);
+    if (ec || size == 0 || size > kMaxMediaFileBytes) {
+        error = ec ? "the file cannot be read" : (size == 0 ? "the file is empty" : "the file is larger than 256 MiB");
+        return false;
+    }
+    std::ifstream stream(file, std::ios::binary);
+    std::vector<uint8_t> bytes(static_cast<size_t>(size));
+    stream.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    if (!stream || stream.gcount() != static_cast<std::streamsize>(bytes.size())) {
+        error = "the file could not be read completely";
+        return false;
+    }
+    if (!decodeGifFrames(bytes.data(), bytes.size(), kMaxMediaImageDimension, kMaxMediaImageBytes, frames, delaysMs, error)) {
+        return false;
+    }
+    for (SceneImage& frame : frames) {
+        premultiplyAlpha(frame.rgba);
+    }
+    return true;
+}
+
+bool findImageSequence(const std::filesystem::path& folder, ImageSequence& out) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    struct Group {
+        int count = 0;
+        int first = 0;
+    };
+    std::map<std::tuple<std::string, size_t, std::string>, Group> groups;
+    int scanned = 0;
+    for (fs::directory_iterator it(folder, ec), end; !ec && it != end && scanned < 20000; it.increment(ec)) {
+        ++scanned;
+        std::error_code entryEc;
+        if (!it->is_regular_file(entryEc) || entryEc) {
+            continue;
+        }
+        const std::u8string nameText = it->path().filename().u8string();
+        const std::string name(nameText.begin(), nameText.end());
+        if (!isImageFileName(name) || extensionOf(name) == ".gif") {
+            continue;
+        }
+        const size_t dot = name.find_last_of('.');
+        const std::string stem = name.substr(0, dot);
+        size_t digits = 0;
+        while (digits < stem.size() && digits < 9 && std::isdigit(static_cast<unsigned char>(stem[stem.size() - 1 - digits]))) {
+            ++digits;
+        }
+        if (digits == 0) {
+            continue;
+        }
+        const std::string prefix = stem.substr(0, stem.size() - digits);
+        const int number = std::stoi(stem.substr(stem.size() - digits));
+        Group& group = groups[{prefix, digits, name.substr(dot)}];
+        group.first = group.count == 0 ? number : std::min(group.first, number);
+        ++group.count;
+    }
+    const decltype(groups)::value_type* best = nullptr;
+    for (const auto& entry : groups) {
+        if (entry.second.count >= 2 && (best == nullptr || entry.second.count > best->second.count)) {
+            best = &entry;
+        }
+    }
+    if (best == nullptr) {
+        return false;
+    }
+    std::string prefix;
+    for (const char c : std::get<0>(best->first)) {
+        prefix += c;
+        if (c == '%') {
+            prefix += '%';
+        }
+    }
+    const std::string file = prefix + "%0" + std::to_string(std::get<1>(best->first)) + "d" + std::get<2>(best->first);
+    const std::u8string folderText = folder.u8string();
+    std::string base(folderText.begin(), folderText.end());
+    if (!base.empty() && base.back() != '/' && base.back() != '\\') {
+        base += '/';
+    }
+    out.pattern = base + file;
+    out.first = best->second.first;
+    out.count = best->second.count;
+    return true;
+}
+
+bool isSequencePattern(const std::string& path) {
+    const size_t slash = path.find_last_of("/\\");
+    const std::string name = slash == std::string::npos ? path : path.substr(slash + 1);
+    const size_t mark = name.find("%0");
+    return mark != std::string::npos && mark + 3 < name.size() && std::isdigit(static_cast<unsigned char>(name[mark + 2])) && name[mark + 3] == 'd' && isImageFileName(name);
+}
+
+int sequenceStartFor(const std::string& pattern) {
+    if (!isSequencePattern(pattern)) {
+        return 0;
+    }
+    const size_t slash = pattern.find_last_of("/\\");
+    const std::string folder = slash == std::string::npos ? std::string(".") : pattern.substr(0, slash);
+    ImageSequence found;
+    if (!findImageSequence(std::filesystem::path(std::u8string(folder.begin(), folder.end())), found)) {
+        return 0;
+    }
+    return found.first;
 }
 
 }

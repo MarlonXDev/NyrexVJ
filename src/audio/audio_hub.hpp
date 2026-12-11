@@ -28,6 +28,8 @@ public:
     void setMainRoute(int route);
     void setRecorderRoute(int route);
     void setRecorder(AudioSink* sink);
+    void detachRecorder(bool detached);
+    bool recorderDetached() const { return recorderDetached_; }
     void lockRecorderRoute(bool locked) { recorderLocked_ = locked; }
     void setInputGain(int index, float gain);
     void setInMix(int index, bool inMix);
@@ -65,6 +67,7 @@ private:
     AudioMixer mixer_;
     AudioSink* recorder_ = nullptr;
     int mainRoute_ = 0;
+    bool recorderDetached_ = false;
     int recorderRoute_ = 0;
     bool recorderLocked_ = false;
 };

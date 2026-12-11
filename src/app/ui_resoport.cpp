@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "platform/platform.hpp"
 
 #include "app/ui_common.hpp"
 #include "core/log.hpp"
@@ -799,6 +800,8 @@ void App::drawResoPort() {
     const float checkWidth = ImGui::CalcTextSize(checkLabel).x + ImGui::GetStyle().FramePadding.x * 2.0f;
     ImGui::SetNextItemWidth(-(checkWidth + ImGui::GetStyle().ItemSpacing.x));
     ImGui::InputTextWithHint("##resoPortFile", tr("Path of the .avc file"), d.file, sizeof(d.file));
+    ImGui::SameLine();
+    browseButton("resoPortFileBrowse", d.file, sizeof(d.file), platform::PickKind::OpenFile, "Resolume composition", "*.avc");
     ImGui::SameLine();
     if (ImGui::Button(checkLabel)) {
         startResoPortCheck();

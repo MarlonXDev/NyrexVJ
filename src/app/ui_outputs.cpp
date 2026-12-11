@@ -12,12 +12,18 @@
 #include "platform/platform.hpp"
 #include "render/output_window.hpp"
 #include "scene3d/scene_pack.hpp"
+#include "scene3d/image_decode.hpp"
+
+#include <glad/gl.h>
 
 #include <algorithm>
 #include <cfloat>
 #include <chrono>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 #include <future>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -208,6 +214,24 @@ void App::drawMappingCanvas(OutputSpec& spec, int index) {
         }
     }
 
+    if (!spec.guideImage.empty() && spec.guideOpacity > 0.0f) {
+        const unsigned int guide = guideTextureFor(spec.guideImage);
+        if (guide != 0) {
+            draw->AddImage(ui::texId(guide), origin, end, ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f), IM_COL32(255, 255, 255, static_cast<int>(spec.guideOpacity * 255.0f)));
+        }
+    }
+    if (spec.ledColumns > 0 && spec.ledRows > 0) {
+        const ImU32 ledColor = IM_COL32(255, 200, 60, 120);
+        for (int c = 1; c < spec.ledColumns; ++c) {
+            const float x = origin.x + size.x * static_cast<float>(c) / static_cast<float>(spec.ledColumns);
+            draw->AddLine(ImVec2(x, origin.y), ImVec2(x, end.y), ledColor);
+        }
+        for (int r = 1; r < spec.ledRows; ++r) {
+            const float y = origin.y + size.y * static_cast<float>(r) / static_cast<float>(spec.ledRows);
+            draw->AddLine(ImVec2(origin.x, y), ImVec2(end.x, y), ledColor);
+        }
+    }
+
     for (int k = 0; k < sliceCount(spec); ++k) {
         if (k == selectedSlice_ || !sliceActive(spec, k)) {
             continue;
@@ -219,6 +243,17 @@ void App::drawMappingCanvas(OutputSpec& spec, int index) {
         draw->AddText(ImVec2(outline[0].x + 4.0f, outline[0].y + 2.0f), IM_COL32(150, 185, 255, 220), otherName.c_str());
     }
 
+    for (const SliceMask& extra : map.extraMasks) {
+        if (!maskIsImage(extra) && extra.points.size() >= 3) {
+            const std::vector<Vec2f> curve = maskOutline(extra);
+            std::vector<ImVec2> outline;
+            outline.reserve(curve.size());
+            for (const Vec2f& point : curve) {
+                outline.push_back(screen(point));
+            }
+            draw->AddPolyline(outline.data(), static_cast<int>(outline.size()), extra.enabled ? IM_COL32(90, 200, 130, 140) : IM_COL32(120, 120, 120, 120), ImDrawFlags_Closed, 1.0f);
+        }
+    }
     const SliceMask& shown = map.mask;
     if (maskIsImage(shown)) {
         const MaskImages& images = MaskImages::instance();
@@ -728,6 +763,48 @@ void App::drawOutputSlices(OutputSpec& spec) {
             selectedSlice_ = std::clamp(selectedSlice_, 0, sliceCount(spec) - 1);
         }
         ImGui::EndDisabled();
+        const bool repeatKey = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && !ImGui::GetIO().WantTextInput && ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_D, false);
+        ImGui::BeginDisabled(count >= kMaxSlices);
+        if ((ImGui::SmallButton(tr("Repeat")) || (repeatKey && count < kMaxSlices)) && repeatSlice(spec, selectedSlice_)) {
+            selectedSlice_ = sliceCount(spec) - 1;
+        }
+        ImGui::SetItemTooltip("%s", tr("Ctrl+D. Makes a copy next to this slice, moved by its own width in the picture and on the output, for rows of equal screens."));
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(selectedSlice_ < 2);
+        if (ImGui::ArrowButton("##sliceUp", ImGuiDir_Left) && moveSlice(spec, selectedSlice_, -1)) {
+            --selectedSlice_;
+        }
+        ImGui::EndDisabled();
+        ImGui::SetItemTooltip("%s", tr("Draw this slice earlier, so later slices cover it"));
+        ImGui::SameLine();
+        ImGui::BeginDisabled(selectedSlice_ < 1 || selectedSlice_ >= count - 1);
+        if (ImGui::ArrowButton("##sliceDown", ImGuiDir_Right) && moveSlice(spec, selectedSlice_, 1)) {
+            ++selectedSlice_;
+        }
+        ImGui::EndDisabled();
+        ImGui::SetItemTooltip("%s", tr("Draw this slice later, on top of the others"));
+        {
+            OutputMapping& active = sliceMapping(spec, selectedSlice_);
+            if (ImGui::SmallButton(tr("Center"))) {
+                centerSlice(active);
+            }
+            ImGui::SetItemTooltip("%s", tr("Moves the slice to the middle of the output without changing its size or shape"));
+            ImGui::SameLine();
+            if (ImGui::SmallButton(trId("Mirror left/right", "sliceMirrorX"))) {
+                mirrorSlicePosition(active, true);
+            }
+            ImGui::SetItemTooltip("%s", tr("Moves the slice to the mirrored place on the output. The picture itself is not flipped."));
+            ImGui::SameLine();
+            if (ImGui::SmallButton(trId("Mirror up/down", "sliceMirrorY"))) {
+                mirrorSlicePosition(active, false);
+            }
+            ImGui::SameLine();
+            if (ImGui::SmallButton(tr("Match input"))) {
+                fitSliceToInput(active);
+            }
+            ImGui::SetItemTooltip("%s", tr("Puts the output corners exactly where the input area is, so the slice shows the picture one to one"));
+        }
         if (selectedSlice_ > 0) {
             OutputSlice& slice = spec.slices[static_cast<size_t>(selectedSlice_ - 1)];
             char buffer[48];
@@ -739,8 +816,137 @@ void App::drawOutputSlices(OutputSpec& spec) {
             ImGui::SameLine();
             ImGui::Checkbox(tr("Show this slice"), &slice.enabled);
         }
+        {
+            OutputMapping& sourced = sliceMapping(spec, selectedSlice_);
+            routing::Source current;
+            const bool own = !sourced.source.empty() && routing::parseSourceName(sourced.source, current);
+            ui::fieldLabel(tr("Picture from"));
+            ImGui::SetNextItemWidth(ui::px(220.0f));
+            if (ui::beginCombo("##sliceSource", own ? routing::senderLabel(current).c_str() : tr("Composition"))) {
+                if (ImGui::Selectable(tr("Composition"), !own)) {
+                    sourced.source.clear();
+                }
+                for (const routing::Source& choice : routing::senderChoices()) {
+                    if (choice.kind == routing::SourceKind::Master) {
+                        continue;
+                    }
+                    if (ImGui::Selectable(routing::senderLabel(choice).c_str(), own && current == choice)) {
+                        sourced.source = routing::sourceName(choice);
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::SetItemTooltip("%s", tr("A slice can show one layer or one group instead of the whole composition, for example the drums on the side screens. The picture is taken before the master effects."));
+        }
+        if (ImGui::TreeNode(tr("Slice grid"))) {
+            ImGui::SetNextItemWidth(ui::px(70.0f));
+            ImGui::InputInt(trId("Columns", "sliceGridC"), &sliceGridColumns_);
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(ui::px(70.0f));
+            ImGui::InputInt(trId("Rows", "sliceGridR"), &sliceGridRows_);
+            sliceGridColumns_ = std::clamp(sliceGridColumns_, 1, kMaxSlices);
+            sliceGridRows_ = std::clamp(sliceGridRows_, 1, kMaxSlices);
+            const bool fits = sliceGridColumns_ * sliceGridRows_ <= kMaxSlices;
+            ImGui::BeginDisabled(!fits);
+            if (ImGui::Button(tr("Make slice grid")) && splitIntoSliceGrid(spec, sliceGridColumns_, sliceGridRows_)) {
+                selectedSlice_ = 0;
+            }
+            ImGui::EndDisabled();
+            ImGui::SetItemTooltip("%s", tr("Replaces all slices of this output with a grid of equal slices, each showing its own part of the picture."));
+            if (!fits) {
+                ImGui::TextDisabled("%s %d", tr("At most slices per output:"), kMaxSlices);
+            }
+            ImGui::TreePop();
+        }
+        if (ImGui::TreeNode(tr("Guide image and LED grid"))) {
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextDisabled("%s", tr("Only shown here in the editor, never on the output. Use a photo or plan of the stage to place the slices."));
+            ImGui::PopTextWrapPos();
+            if (guideInput_[0] == '\0' && !spec.guideImage.empty()) {
+                std::snprintf(guideInput_, sizeof(guideInput_), "%s", spec.guideImage.c_str());
+            }
+            ImGui::SetNextItemWidth(ui::px(-90.0f));
+            ImGui::InputTextWithHint("##guidePath", tr("Image file path"), guideInput_, sizeof(guideInput_));
+            ImGui::SameLine();
+            browseButton("guidePathBrowse", guideInput_, sizeof(guideInput_), platform::PickKind::OpenFile, "Images", "*.png;*.jpg;*.jpeg;*.bmp;*.tga");
+            ImGui::SameLine();
+            if (ImGui::Button(trId("Use", "guideUse"))) {
+                spec.guideImage = guideInput_;
+            }
+            if (!spec.guideImage.empty()) {
+                ImGui::SetNextItemWidth(ui::px(160.0f));
+                float opacity = spec.guideOpacity;
+                if (ImGui::SliderFloat(tr("Guide opacity"), &opacity, 0.0f, 1.0f, "%.2f")) {
+                    spec.guideOpacity = opacity;
+                }
+                ImGui::SameLine();
+                if (ImGui::SmallButton(trId("Remove", "guideRemove"))) {
+                    spec.guideImage.clear();
+                    guideInput_[0] = '\0';
+                }
+                if (!guideError_.empty() && guideLoaded_ == spec.guideImage) {
+                    ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.3f, 1.0f), "%s", trMessage(guideError_).c_str());
+                }
+            }
+            ImGui::TextUnformatted(tr("LED panels"));
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(ui::px(70.0f));
+            ImGui::InputInt(trId("Across", "ledC"), &spec.ledColumns);
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(ui::px(70.0f));
+            ImGui::InputInt(trId("Down", "ledR"), &spec.ledRows);
+            spec.ledColumns = std::clamp(spec.ledColumns, 0, 64);
+            spec.ledRows = std::clamp(spec.ledRows, 0, 64);
+            ImGui::SetItemTooltip("%s", tr("Draws the borders of the LED panels over the canvas, for example 8 across and 4 down. 0 turns it off."));
+            ImGui::TreePop();
+        }
         drawSliceLayouts(spec);
     }
+}
+
+unsigned int App::guideTextureFor(const std::string& path) {
+    if (guideJob_.valid() && guideJob_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        std::pair<SceneImage, std::string> result = guideJob_.get();
+        guideLoaded_ = guidePending_;
+        guideError_ = result.second;
+        if (guideTexture_ != 0) {
+            glDeleteTextures(1, &guideTexture_);
+            guideTexture_ = 0;
+        }
+        if (result.second.empty() && result.first.width > 0) {
+            glGenTextures(1, &guideTexture_);
+            glBindTexture(GL_TEXTURE_2D, guideTexture_);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+            glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, result.first.width, result.first.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, result.first.rgba.data());
+            glBindTexture(GL_TEXTURE_2D, 0);
+        }
+    }
+    if (path != guideLoaded_ && !guideJob_.valid()) {
+        guidePending_ = path;
+        guideJob_ = std::async(std::launch::async, [path]() {
+            std::pair<SceneImage, std::string> result;
+            std::ifstream in(std::filesystem::u8path(path), std::ios::binary);
+            if (!in) {
+                result.second = "The guide image could not be opened";
+                return result;
+            }
+            std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            if (bytes.empty() || bytes.size() > 64u * 1024u * 1024u) {
+                result.second = "The guide image is empty or larger than 64 MiB";
+                return result;
+            }
+            std::string error;
+            if (!decodeMediaImage(bytes.data(), bytes.size(), 4096, 64u * 1024u * 1024u, result.first, error)) {
+                result.second = error.empty() ? std::string("The guide image could not be read") : error;
+            }
+            return result;
+        });
+    }
+    return path == guideLoaded_ ? guideTexture_ : 0;
 }
 
 void App::drawMaskImage(SliceMask& mask) {
@@ -772,6 +978,8 @@ void App::drawMaskImage(SliceMask& mask) {
     ImGui::InputTextWithHint("##maskImagePath", tr("Image file path"), maskImagePath_, sizeof(maskImagePath_));
     ImGui::SetItemTooltip("%s", tr("Full path of a picture on this computer. It is copied into the mask folder of NyrexVJ, so the original can be moved afterwards."));
     ImGui::SameLine();
+    browseButton("maskImagePathBrowse", maskImagePath_, sizeof(maskImagePath_), platform::PickKind::OpenFile, "Images", "*.png;*.jpg;*.jpeg;*.bmp;*.tga");
+    ImGui::SameLine();
     ImGui::BeginDisabled(maskImagePath_[0] == '\0');
     if (ImGui::Button(tr("Use image"))) {
         std::string name;
@@ -794,6 +1002,41 @@ void App::drawSliceMask(OutputMapping& map) {
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextDisabled("%s", tr("Cuts the slice to a shape, for example around a screen or a pillar. Choose Mask above the canvas, then drag the green points, double-click to add a point and right-click a point to remove it. Choose Freehand to draw the shape with the mouse."));
     ImGui::PopTextWrapPos();
+    {
+        const int total = 1 + static_cast<int>(map.extraMasks.size());
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(tr("Masks"));
+        ImGui::SameLine();
+        ImGui::TextDisabled("1/%d", total);
+        ImGui::SetItemTooltip("%s", tr("The mask you edit is always number 1. Next swaps it with the next mask. All masks cut the slice together, so an inverted mask makes a hole."));
+        ImGui::SameLine();
+        ImGui::BeginDisabled(total < 2);
+        if (ImGui::SmallButton(trId("Next", "maskNext"))) {
+            std::rotate(map.extraMasks.begin(), map.extraMasks.begin() + 1, map.extraMasks.end());
+            std::swap(map.mask, map.extraMasks.back());
+            draggedMask_ = -1;
+            draggedHandle_ = -1;
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(map.extraMasks.size() >= kMaxExtraMasks);
+        if (ImGui::SmallButton(trId("Add mask", "maskAdd"))) {
+            map.extraMasks.push_back(map.mask);
+            map.mask = maskRectangle(0.3f, 0.3f, 0.7f, 0.7f);
+            map.mask.invert = true;
+            canvasMode_ = 1;
+            draggedMask_ = -1;
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(total < 2);
+        if (ImGui::SmallButton(trId("Remove this mask", "maskRemove"))) {
+            map.mask = map.extraMasks.back();
+            map.extraMasks.pop_back();
+            draggedMask_ = -1;
+        }
+        ImGui::EndDisabled();
+    }
     SliceMask& mask = map.mask;
     const auto preset = [&](const SliceMask& shape) {
         const float feather = mask.feather;
@@ -823,6 +1066,14 @@ void App::drawSliceMask(OutputMapping& map) {
     ImGui::SameLine();
     if (ImGui::SmallButton(tr("Ellipse"))) {
         preset(maskEllipse(0.5f, 0.5f, 0.45f, 0.45f, 32));
+    }
+    ImGui::SameLine();
+    if (ImGui::SmallButton(tr("Triangle"))) {
+        preset(maskPolygon(0.5f, 0.55f, 0.45f, 0.45f, 3));
+    }
+    ImGui::SameLine();
+    if (ImGui::SmallButton(tr("Hexagon"))) {
+        preset(maskPolygon(0.5f, 0.5f, 0.45f, 0.45f, 6));
     }
     ImGui::SameLine();
     ImGui::PushID("maskFreehand");
@@ -1001,6 +1252,8 @@ void App::drawOutputNdi(OutputSpec& spec, int index) {
             spec.ndiName = ndiOutputName_;
         }
         ImGui::SetItemTooltip("%s", tr("Name of the NDI source. Empty uses the default name. A changed name restarts the sender."));
+        ImGui::Checkbox(tr("Send with transparency"), &spec.ndiAlpha);
+        ImGui::SetItemTooltip("%s", tr("Sends RGBA instead of RGBX. Areas outside the slices and masked parts arrive transparent when the graphics driver gives the window an alpha channel."));
         ImGui::EndDisabled();
         if (spec.ndi) {
             const OutputNdiStatus& status = outputs_.ndiStatus(index);
@@ -1019,6 +1272,30 @@ void App::drawOutputNdi(OutputSpec& spec, int index) {
             } else {
                 ImGui::TextDisabled("%s", tr("Starting NDI..."));
             }
+        }
+    }
+}
+
+void App::drawOutputSpout(OutputSpec& spec, int index) {
+    if (!SpoutOutput::supported()) {
+        return;
+    }
+    if (ui::section(tr("Spout output"))) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("Sends this output with all slices, warp and masks as its own Spout sender, for example to a media server or OBS on this computer."));
+        ImGui::PopTextWrapPos();
+        ImGui::Checkbox(tr("Send this output with Spout"), &spec.spout);
+        char name[64];
+        std::snprintf(name, sizeof(name), "%s", spec.spoutName.c_str());
+        ImGui::BeginDisabled(!spec.spout);
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        const std::string hint = std::string("NyrexVJ Output ") + std::to_string(index + 1);
+        if (ImGui::InputTextWithHint("##spoutOutputName", hint.c_str(), name, sizeof(name))) {
+            spec.spoutName = name;
+        }
+        ImGui::EndDisabled();
+        if (spec.spout && !outputs_.isOpen(index)) {
+            ImGui::TextDisabled("%s", tr("Open this output to start sending."));
         }
     }
 }
@@ -1076,6 +1353,11 @@ void App::drawOutputMapping(int index) {
         ImGui::TextUnformatted(tr("Height"));
         ImGui::SameLine(90.0f);
         percentSlider("##sh", map.slice[3], 0.02f, 1.0f);
+        ImGui::TextUnformatted(tr("Rotation"));
+        ImGui::SameLine(90.0f);
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        ui::sliderFloat("##sr", &map.inputRotation, -180.0f, 180.0f, "%.1f deg");
+        ImGui::SetItemTooltip("%s", tr("Turns the input area around its middle, for screens that hang at an angle in the stage design. You can type calculations like 90/4 in every field here."));
         ImGui::PopID();
         if (selectedSlice_ == 0) {
             ImGui::Checkbox(tr("Fill the whole window"), &map.fill);
@@ -1212,6 +1494,25 @@ void App::drawOutputMapping(int index) {
         ImGui::SameLine(90.0f);
         ImGui::SetNextItemWidth(-FLT_MIN);
         ui::sliderFloat("##bg", &map.blend.gamma, 1.0f, 3.0f, "%.2f");
+        ImGui::TextUnformatted(tr("Luminance"));
+        ImGui::SameLine(90.0f);
+        percentSlider("##blum", map.blend.luminance, 0.05f, 0.95f);
+        ImGui::SetItemTooltip("%s", tr("Brightness in the middle of the overlap. Neutral at 50%. Raise it if the middle of the overlap looks too dark."));
+        ImGui::TextUnformatted(tr("Gamma R/G/B"));
+        ImGui::SameLine(90.0f);
+        {
+            float rgb[3] = {map.blend.gammaRed, map.blend.gammaGreen, map.blend.gammaBlue};
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            if (ImGui::DragFloat3("##bgrgb", rgb, 0.005f, 0.5f, 2.0f, "%.3f")) {
+                map.blend.gammaRed = std::clamp(rgb[0], 0.5f, 2.0f);
+                map.blend.gammaGreen = std::clamp(rgb[1], 0.5f, 2.0f);
+                map.blend.gammaBlue = std::clamp(rgb[2], 0.5f, 2.0f);
+            }
+            if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+                map.blend.gammaRed = map.blend.gammaGreen = map.blend.gammaBlue = 1.0f;
+            }
+            ImGui::SetItemTooltip("%s", tr("Fine gamma for red, green and blue in the overlap, multiplied with Gamma. Use it when the overlap shows a colour tint. Right click sets all three to 1."));
+        }
         ImGui::TextUnformatted(tr("Black level"));
         ImGui::SameLine(90.0f);
         percentSlider("##bk", map.blend.blackLevel, 0.0f, 0.3f);
@@ -1238,6 +1539,49 @@ void App::drawOutputMapping(int index) {
             maskStroke_.clear();
         }
     }
+}
+
+void App::trackOutputUndo(bool focused) {
+    outputEditorFocused_ = focused;
+    outputFocusFrame_ = ImGui::GetFrameCount();
+    const std::array<OutputSpec, kMaxOutputs>& specs = outputs_.specs();
+    if (!outputStableSet_) {
+        outputStable_ = specs;
+        outputStableSet_ = true;
+    }
+    const bool settled = !ImGui::IsAnyItemActive() && !ImGui::IsMouseDown(ImGuiMouseButton_Left);
+    if (settled && !(specs == outputStable_)) {
+        outputUndo_.push_back(outputStable_);
+        if (outputUndo_.size() > 64) {
+            outputUndo_.erase(outputUndo_.begin());
+        }
+        outputRedo_.clear();
+        outputStable_ = specs;
+    }
+    const bool typing = ImGui::GetIO().WantTextInput;
+    const bool undoKey = focused && !typing && ImGui::GetIO().KeyCtrl && !ImGui::GetIO().KeyShift && ImGui::IsKeyPressed(ImGuiKey_Z, false);
+    const bool redoKey = focused && !typing && ImGui::GetIO().KeyCtrl && (ImGui::IsKeyPressed(ImGuiKey_Y, false) || (ImGui::GetIO().KeyShift && ImGui::IsKeyPressed(ImGuiKey_Z, false)));
+    ImGui::BeginDisabled(outputUndo_.empty());
+    if ((ImGui::SmallButton(trId("Undo", "outputUndo")) || (undoKey && !outputUndo_.empty())) && settled && !outputUndo_.empty()) {
+        outputRedo_.push_back(specs);
+        const std::array<OutputSpec, kMaxOutputs> back = outputUndo_.back();
+        outputUndo_.pop_back();
+        applyVenue(back);
+        outputStable_ = outputs_.specs();
+    }
+    ImGui::EndDisabled();
+    ImGui::SetItemTooltip("%s", tr("Ctrl+Z while this window is in front. The output editor keeps its own list of 64 steps, separate from the show."));
+    ImGui::SameLine();
+    ImGui::BeginDisabled(outputRedo_.empty());
+    if ((ImGui::SmallButton(trId("Redo", "outputRedo")) || (redoKey && !outputRedo_.empty())) && settled && !outputRedo_.empty()) {
+        outputUndo_.push_back(specs);
+        const std::array<OutputSpec, kMaxOutputs> forward = outputRedo_.back();
+        outputRedo_.pop_back();
+        applyVenue(forward);
+        outputStable_ = outputs_.specs();
+    }
+    ImGui::EndDisabled();
+    ImGui::SetItemTooltip("%s", tr("Ctrl+Y while this window is in front"));
 }
 
 void App::applyVenue(const std::array<OutputSpec, kMaxOutputs>& set) {
@@ -1382,6 +1726,8 @@ void App::drawVenueControls() {
         ImGui::InputTextWithHint("##venuePath", tr("File path"), venuePath_, sizeof(venuePath_));
         ImGui::SetItemTooltip("%s", tr("Where to export the selected venue setup to, or which venue file to import"));
         ImGui::SameLine();
+        browseButton("venuePathBrowse", venuePath_, sizeof(venuePath_), platform::PickKind::OpenFile, "NyrexVJ files", "*.*");
+        ImGui::SameLine();
         ImGui::BeginDisabled(selectedVenue_ < 0 || venuePath_[0] == '\0');
         if (ImGui::Button(tr("Export"))) {
             std::string error;
@@ -1432,6 +1778,7 @@ void App::drawOutputControls() {
         ImGui::SameLine();
         ImGui::TextDisabled("%s", tr("F11 fullscreen, Esc leaves it"));
 
+        trackOutputUndo(ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows));
         std::array<OutputSpec, kMaxOutputs>& specs = outputs_.specs();
         selectedOutput_ = std::clamp(selectedOutput_, 0, kMaxOutputs - 1);
         if (ImGui::BeginTabBar("outputTabs")) {
@@ -1511,6 +1858,14 @@ void App::drawOutputControls() {
                 }
                 ImGui::EndCombo();
             }
+            if (ImGui::SmallButton(trId("Display info", "displayInfo"))) {
+                ImGui::OpenPopup("##displayInfoPopup");
+            }
+            ImGui::SetItemTooltip("%s", tr("Shows what the system reports about every display and the graphics card."));
+            if (ImGui::BeginPopup("##displayInfoPopup")) {
+                drawDisplayInfo();
+                ImGui::EndPopup();
+            }
             if (!shown.found()) {
                 ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s: %s", tr("Display missing"), missingName.c_str());
                 ImGui::SetItemTooltip("%s", tr("This output remembers its display by name and size and never moves to another display on its own. Connect the display again or choose another one from the list."));
@@ -1541,6 +1896,7 @@ void App::drawOutputControls() {
         }
 
         drawOutputNdi(spec, index);
+        drawOutputSpout(spec, index);
         drawOutputBudget();
 
         drawOutputMapping(index);
@@ -1666,6 +2022,10 @@ void App::drawOutputControls() {
                 OutputMapping keep = specs[i].map;
                 maps[i].mask = keep.mask;
                 maps[i].blend.blackLevel = keep.blend.blackLevel;
+                maps[i].blend.luminance = keep.blend.luminance;
+                maps[i].blend.gammaRed = keep.blend.gammaRed;
+                maps[i].blend.gammaGreen = keep.blend.gammaGreen;
+                maps[i].blend.gammaBlue = keep.blend.gammaBlue;
                 maps[i].corners = keep.corners;
                 maps[i].warpColumns = keep.warpColumns;
                 maps[i].warpRows = keep.warpRows;
@@ -1720,6 +2080,53 @@ void App::syncSlices() {
         }
     }
     engine_.setSlices(std::move(list));
+    std::vector<routing::Source> sources;
+    for (const OutputSpec& spec : specs) {
+        for (int i = 0; i < sliceCount(spec); ++i) {
+            routing::Source source;
+            const std::string& name = sliceMapping(spec, i).source;
+            if (!name.empty() && routing::parseSourceName(name, source) && std::find(sources.begin(), sources.end(), source) == sources.end()) {
+                sources.push_back(source);
+            }
+        }
+    }
+    engine_.setSliceSources(sources);
+}
+
+void App::drawDisplayInfo() {
+    const auto glText = [](GLenum name) {
+        const GLubyte* text = glGetString(name);
+        return text != nullptr ? std::string(reinterpret_cast<const char*>(text)) : std::string("?");
+    };
+    GLint maxTexture = 0;
+    glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxTexture);
+    ImGui::TextUnformatted(tr("Graphics card"));
+    ImGui::Separator();
+    ImGui::Text("%s: %s", tr("Maker"), glText(GL_VENDOR).c_str());
+    ImGui::Text("%s: %s", tr("Model"), glText(GL_RENDERER).c_str());
+    ImGui::Text("%s: %s", tr("OpenGL"), glText(GL_VERSION).c_str());
+    ImGui::Text("%s: %d x %d", tr("Largest texture"), maxTexture, maxTexture);
+    ImGui::Spacing();
+    const std::vector<MonitorDetails> details = OutputWindow::monitorDetails();
+    for (size_t i = 0; i < details.size(); ++i) {
+        const MonitorDetails& d = details[i];
+        ImGui::PushID(static_cast<int>(i));
+        ImGui::Text("%s %d: %s%s", tr("Display"), static_cast<int>(i) + 1, d.name.c_str(), d.primary ? (std::string("  (") + tr("main display") + ")").c_str() : "");
+        ImGui::Separator();
+        ImGui::Text("%s: %d x %d, %d Hz (%s %d Hz)", tr("Mode"), d.width, d.height, d.refreshHz, tr("up to"), d.maxRefreshHz);
+        ImGui::Text("%s: %d/%d/%d %s", tr("Colour depth"), d.redBits, d.greenBits, d.blueBits, tr("bits"));
+        if (d.widthMm > 0 && d.heightMm > 0) {
+            const double inches = std::sqrt(static_cast<double>(d.widthMm) * d.widthMm + static_cast<double>(d.heightMm) * d.heightMm) / 25.4;
+            const double ppi = d.width > 0 ? d.width / (d.widthMm / 25.4) : 0.0;
+            ImGui::Text("%s: %d x %d mm, %.1f\", %.0f ppi", tr("Size"), d.widthMm, d.heightMm, inches, ppi);
+        } else {
+            ImGui::Text("%s: %s", tr("Size"), tr("not reported"));
+        }
+        ImGui::Text("%s: %.0f%%   %s: %d, %d   %s: %d", tr("Scaling"), d.scaleX * 100.0f, tr("Position"), d.x, d.y, tr("Modes"), d.modeCount);
+        ImGui::Spacing();
+        ImGui::PopID();
+    }
+    ImGui::TextDisabled("%s", tr("Name, size and modes come from the display's EDID as the system passes it on. NyrexVJ does not read the raw EDID block."));
 }
 
 }

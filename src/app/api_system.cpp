@@ -1,4 +1,5 @@
 #include "app/api_system.hpp"
+#include "core/composition_shape.hpp"
 #include <memory>
 #include <filesystem>
 #include "nyrexvj_build_info.h"
@@ -466,6 +467,88 @@ api::Result ApiSystem::execute(const api::Command& command) {
             return result;
         }
         engine_.comp.layers[static_cast<size_t>(command.layer)].blend = blend;
+        result.ok = true;
+        result.status = 200;
+        return result;
+    }
+    case api::CommandType::Structure: {
+        Composition& comp = engine_.comp;
+        bool done = false;
+        int at = command.layer;
+        if (command.name == "add-layer") {
+            at = at < 0 ? comp.layerCount : std::clamp(at, 0, comp.layerCount);
+            done = insertLayer(comp, at);
+        } else if (command.name == "remove-layer") {
+            done = removeLayer(comp, at);
+        } else if (command.name == "add-column") {
+            at = at < 0 ? comp.columnCount : std::clamp(at, 0, comp.columnCount);
+            done = insertColumn(comp, at);
+        } else if (command.name == "remove-column") {
+            done = removeColumn(comp, at);
+        }
+        if (!done) {
+            result.status = 409;
+            result.code = "not_possible";
+            result.message = command.name.rfind("add", 0) == 0 ? "There is no room for another one" : "This one cannot be removed, the last layer or column always stays";
+            return result;
+        }
+        result.ok = true;
+        result.status = 200;
+        result.value = static_cast<float>(at);
+        return result;
+    }
+    case api::CommandType::SetOwnedEffect: {
+        if (command.column < 0 || command.column >= kMaxEffectSlots || command.control >= static_cast<int>(effectLibrary().size())) {
+            result.status = 404;
+            result.code = "not_found";
+            result.message = "This slot or effect does not exist";
+            return result;
+        }
+        Composition& comp = engine_.comp;
+        EffectChain* chain = nullptr;
+        ClipChain* clipChain = nullptr;
+        if (command.name == "master") {
+            chain = &comp.master.fx;
+        } else if (command.name == "group" && command.layer >= 0 && command.layer < kGroupCount) {
+            chain = &comp.groups[static_cast<size_t>(command.layer)].fx;
+        } else if (command.name == "clip" && command.layer >= 0 && command.layer < kLayerCount) {
+            const int column = static_cast<int>(command.value);
+            Layer& layer = comp.layers[static_cast<size_t>(command.layer)];
+            if (column < 0 || column >= kColumnCount || layer.cells[static_cast<size_t>(column)] < 0) {
+                result.status = 404;
+                result.code = "not_found";
+                result.message = "This cell is empty";
+                return result;
+            }
+            clipChain = &layer.clipFx[static_cast<size_t>(column)];
+        }
+        if (chain == nullptr && clipChain == nullptr) {
+            result.status = 404;
+            result.code = "not_found";
+            result.message = "This owner does not exist";
+            return result;
+        }
+        if (clipChain != nullptr) {
+            if (static_cast<size_t>(command.column) >= clipChain->size()) {
+                clipChain->resize(static_cast<size_t>(command.column) + 1);
+            }
+            EffectSlot& slot = (*clipChain)[static_cast<size_t>(command.column)];
+            if (command.control < 0) {
+                slot = EffectSlot{};
+            } else {
+                setEffect(slot, command.control);
+            }
+        } else {
+            if (static_cast<size_t>(command.column) >= chain->size()) {
+                chain->resize(static_cast<size_t>(command.column) + 1);
+            }
+            EffectSlot& slot = (*chain)[static_cast<size_t>(command.column)];
+            if (command.control < 0) {
+                slot = EffectSlot{};
+            } else {
+                setEffect(slot, command.control);
+            }
+        }
         result.ok = true;
         result.status = 200;
         return result;

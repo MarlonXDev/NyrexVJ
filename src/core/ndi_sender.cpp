@@ -96,7 +96,7 @@ int NdiSender::connections() const {
     return count > 0 ? count : 0;
 }
 
-bool NdiSender::sendRgbaBottomUp(const uint8_t* rgba, int width, int height) {
+bool NdiSender::sendRgbaBottomUp(const uint8_t* rgba, int width, int height, bool alpha) {
     if (!impl_->sender || !rgba || width <= 0 || height <= 0) {
         return false;
     }
@@ -108,7 +108,7 @@ bool NdiSender::sendRgbaBottomUp(const uint8_t* rgba, int width, int height) {
     ndi::VideoFrame frame{};
     frame.xres = width;
     frame.yres = height;
-    frame.fourCC = ndi::kFourCCRgbx;
+    frame.fourCC = alpha ? ndi::kFourCCRgba : ndi::kFourCCRgbx;
     frame.rateN = 60;
     frame.rateD = 1;
     frame.aspect = static_cast<float>(width) / static_cast<float>(height);

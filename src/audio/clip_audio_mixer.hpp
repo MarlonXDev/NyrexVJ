@@ -86,6 +86,8 @@ public:
     const AudioVoice& voice(int layer) const { return voices_[static_cast<size_t>(layer)]; }
 
     void render(float* stereo, size_t frames);
+    void setTap(bool on) { tapOn_.store(on, std::memory_order_relaxed); }
+    size_t readTap(float* mono, size_t capacity);
     MixerStats stats() const;
     void clearStats();
 
@@ -116,6 +118,11 @@ private:
     void applyFxEventsOnly(int bus);
 
     int rate_ = kClipAudioRate;
+    static constexpr size_t kTapSize = 1u << 15;
+    std::array<float, kTapSize> tap_{};
+    std::atomic<size_t> tapWrite_{0};
+    size_t tapRead_ = 0;
+    std::atomic<bool> tapOn_{false};
     std::array<std::atomic<audioplug::Instance*>, kAudioFxBuses> pluginSlots_{};
     std::array<std::shared_ptr<audioplug::Instance>, kAudioFxBuses> pluginOwned_;
     std::vector<RetiredPlugin> retiredPlugins_;

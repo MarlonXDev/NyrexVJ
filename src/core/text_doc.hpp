@@ -32,6 +32,10 @@ struct TextDoc {
     Animation animation = Animation::None;
     float animSpeed = 1.0f;
     float animAmount = 0.5f;
+    AnimUnit animUnit = AnimUnit::Character;
+    AnimOrder animOrder = AnimOrder::Forward;
+    float animDelay = 0.0f;
+    float rotation = 0.0f;
 };
 
 const char* colorModeName(ColorMode mode);

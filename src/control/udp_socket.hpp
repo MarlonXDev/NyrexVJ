@@ -26,6 +26,7 @@ public:
     bool connectTo(const std::string& host, int port, std::string& error);
     bool send(const unsigned char* data, int size);
     static bool sendLoopback(int port, const unsigned char* data, int size);
+    bool allowBroadcast();
 
 private:
     struct Impl;

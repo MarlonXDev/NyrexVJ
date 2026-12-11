@@ -77,6 +77,7 @@ void applyColumnOrder(Composition& comp, const std::vector<int>& from, int count
             permute(layer.clipTransform, from);
             permute(layer.clipFx, from);
             permute(layer.clipOpacity, from);
+            permute(layer.cellAudio, from);
             permute(layer.cellColors, from);
             permute(layer.guestOf, from);
             CellLabels labels;
@@ -92,12 +93,42 @@ void applyColumnOrder(Composition& comp, const std::vector<int>& from, int count
             for (size_t c = 0; c < from.size(); ++c) {
                 if (from[c] < 0) {
                     layer.cells[c] = -1;
+                    layer.clipOpacity[c] = 1.0f;
+                    layer.cellAudio[c] = -1;
                 }
             }
             if (layer.activeColumn >= 0 && layer.activeColumn < kColumnCount) {
                 layer.activeColumn = map[static_cast<size_t>(layer.activeColumn)];
             }
         }
+    }
+    const auto permuteMaster = [&from](Master& master) {
+        permute(master.columnNames, from);
+        permute(master.columnColors, from);
+    };
+    permuteMaster(comp.master);
+    for (int d = 0; d < kDeckCount; ++d) {
+        if (d != comp.activeDeck) {
+            permuteMaster(comp.decks[static_cast<size_t>(d)].master);
+        }
+    }
+    const auto permutePilot = [&from, &map](ColumnPilot& pilot) {
+        permute(pilot.actions, from);
+        permute(pilot.targets, from);
+        permute(pilot.beatsAt, from);
+        for (size_t c = 0; c < from.size() && c < pilot.actions.size(); ++c) {
+            if (from[c] < 0) {
+                pilot.actions[c] = 0;
+                pilot.beatsAt[c] = 0.0f;
+            }
+            const int target = pilot.targets[c];
+            const int moved = target < kColumnCount ? map[static_cast<size_t>(target)] : -1;
+            pilot.targets[c] = static_cast<std::uint8_t>(moved >= 0 ? moved : 0);
+        }
+    };
+    permutePilot(comp.columnPilot);
+    for (LayerGroup& group : comp.groups) {
+        permutePilot(group.pilot);
     }
     for (Knob& knob : comp.modulators.knobs) {
         if (knob.scope == KnobScope::Clip) {
@@ -313,6 +344,7 @@ bool moveDeck(Composition& comp, int from, int to) {
     permute(comp.deckUsed, order);
     permute(comp.deckNames, order);
     permute(comp.deckColors, order);
+    permute(comp.deckClosed, order);
     const std::vector<int> map = inverse(order);
     comp.activeDeck = map[static_cast<size_t>(comp.activeDeck)];
     return true;

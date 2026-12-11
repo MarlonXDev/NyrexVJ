@@ -58,6 +58,9 @@ private:
 
     std::array<Runtime, kKnobCount> runtime_;
     KnobSet lastKnobs_;
+    KnobReach reach_{};
+    std::vector<int> order_;
+    bool cached_ = false;
     int lastDeck_ = -1;
     unsigned long long writes_ = 0;
     unsigned long long overrides_ = 0;

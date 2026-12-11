@@ -43,6 +43,8 @@
 </li>
 <li><a href="recipes.html">Step by step: common jobs</a>
 </li>
+<li><a href="new-127.html">New in 0.127</a>
+</li>
 </ul>
 <h4>Playing visuals</h4><ul>
 <li><a href="clip-grid.html">The clip grid</a>
@@ -141,6 +143,8 @@
 </li>
 <li><a href="recipes.html">Step by step: common jobs</a>
 </li>
+<li><a href="new-127.html">New in 0.127</a>
+</li>
 </ul>
 <h4>Playing visuals</h4><ul>
 <li><a href="clip-grid.html">The clip grid</a>
@@ -227,13 +231,13 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Manual</a> / Playing visuals</p>
 <h1>Decks and transitions</h1>
-<p class="meta">Chapter 7 of 40 &middot; 9 min read</p>
+<p class="meta">Chapter 8 of 41 &middot; 9 min read</p>
 <nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#sixteen">Sixteen decks</a><a href="#deck-switch">Switching decks</a><a href="#transitions">Transitions</a><a href="#custom-transitions">Your own transitions</a><a href="#auto-cycle">Auto cycle</a><a href="#deck-menu">Working with decks</a><a href="#transport-bar">The transport bar</a><a href="#trigger-window">The Trigger window</a></nav>
 <p>A deck is a complete set of clips, layers and effects, and you have 16 of them. This chapter shows how to switch between them, how the transition between two decks works, and the transport bar and the Trigger window where you set it up.</p>
 <h2 id="sixteen"><a class="anchor" href="#sixteen" aria-label="Link">#</a>Sixteen decks</h2>
 <p>The deck bar switches decks. It is the first row of the transport bar, which sits right below the clip grid. Each deck is a complete set: all layers and columns of the show, effects, colours. A new deck takes over with a transition instead of a cut.</p>
 <ul><li><strong>Tabs.</strong> In the standard look every deck that is in use is a tab with its name. The deck you are on is lit in the accent colour, and a deck that is fading out stays in a dim accent colour until the transition ends. Empty decks have no tab. The button <strong>+</strong> at the end of the tabs starts the next free deck.</li><li><strong>Picker.</strong> When the tabs do not fit the width, they fold into one button, Deck and the number. It opens a picker with all 16 decks in two rows of eight. Empty decks are dim there and start blank when you click them.</li><li><strong>High contrast.</strong> With the high contrast look the bar shows 16 numbered buttons and the label Decks instead of the tabs, and folds into the picker when the window is narrow.</li><li><strong>Previous and next.</strong> The buttons <strong>&lt;</strong> and <strong>&gt;</strong> go to the previous and next used deck. A hover over a deck shows its name and tells you that a click switches with a smooth transition.</li></ul>
-<p>A deck holds the layers with their columns of clips and all the settings of the layers, the four layer groups and the master (level, grade, audio reactions, effects and transform). The tempo and the beat grid, the transition settings, the crossfader, the macros and LFOs, the resolution and the sound mixer are not part of a deck, they are the same in every deck.</p>
+<p>A deck holds the layers with their columns of clips and all the settings of the layers, the eight layer groups and the master (level, grade, audio reactions, effects and transform). The tempo and the beat grid, the transition settings, the crossfader, the macros and LFOs, the resolution and the sound mixer are not part of a deck, they are the same in every deck.</p>
 <h2 id="deck-switch"><a class="anchor" href="#deck-switch" aria-label="Link">#</a>Switching decks</h2>
 <p>A deck switch is a launch like any other. With a Quantize grid on in the Trigger window, a click on a deck waits for the next beat or bar, and a small counter shows that a launch is waiting. Decks and columns always use that one grid, there is no setting per deck. See <a href="clip-grid.html#quantize">Starting on the beat</a>.</p>
 <p>When the switch happens, the old deck goes on playing during the transition and the new deck fades in over it. The layers of the new deck start their clocks again at zero, the layer autopilot starts over, and feedback effects of the new deck start with a clean picture. A transition shorter than 0.05 seconds is a cut.</p>

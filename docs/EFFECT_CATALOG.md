@@ -4,7 +4,7 @@ This page lists every effect and every built-in source of NyrexVJ and compares t
 
 It is a comparison of functions, not of pictures. NyrexVJ has its own shaders. No shader, preset or file of Resolume is used, and nothing here claims that a NyrexVJ effect looks like the effect of the same or a similar name somewhere else.
 
-Counts at version 0.126.0: **114 effects** and **113 built-in source entries** (43 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 34 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
+Counts at version 0.127.0: **124 effects** and **165 built-in source entries** (59 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 70 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
 
 ## Controls every effect has
 
@@ -247,6 +247,16 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Bit Crush | Resolution 0.40, Colors 0.40, Jitter 0.20, Beat 0.30 | - |
 | Meltdown | Chaos 0.50, Blocks 0.50, Color Burn 0.50, Beat 0.50 | - |
 | Block Blur | Block Size 0.40, Blur 0.60, Edges 0.20, Beat 0.00 | - |
+| Neon Contour | Threshold 0.35, Thickness 0.35, Glow 0.60, Hue 0.85, Hue Speed 0.30, Beat Flash 0.50, Keep Image 0.00, Saturation 1.00 | - |
+| Glitch Riot | Amount 0.50, Block Size 0.50, Rate 0.50, RGB Split 0.50, Colour Flip 0.30, Scan Lines 0.30, Beat Burst 0.60, Noise 0.20 | - |
+| Reactor Glow | Threshold 0.55, Intensity 0.60, Radius 0.50, Warmth 0.70, Kick Pulse 0.50, Flicker 0.20 | - |
+| Voxelize | Size 0.40, Depth 0.50, Light Angle 0.30, Edges 0.50, Beat Push 0.40, Colour Steps 0.00 | - |
+| Hologram | Hue 0.52, Scan Lines 0.60, Flicker 0.30, Jitter 0.30, Edge Glow 0.60, See-through 0.40, Noise 0.20 | - |
+| Square Tunnel Map | Depth 0.50, Speed 0.50, Rotation 0.50, Sides 0.00, Fog 0.50, Beat Jump 0.30 | - |
+| Laser Grid | Density 0.50, Speed 0.50, Hue 0.85, Width 0.30, Horizon 0.45, Glow 0.60, Beat Flash 0.50 | - |
+| Light Sweep | Angle 0.15, Speed 0.50, Width 0.30, Intensity 0.60, Hue 0.08, Beat Sync 0.00 | - |
+| Sci-Fi HUD | Size 0.50, Hue 0.52, Rings 0.70, Ticks 0.50, Data Bars 0.60, Crosshair 0.50, Spin 0.40, Opacity 0.80 | - |
+| Prism Shards | Shards 0.40, Offset 0.40, Rotation 0.30, Rainbow 0.50, Beat Shuffle 0.50, Mix 1.00 | - |
 <!-- effects:end -->
 
 ## Sources
@@ -297,6 +307,22 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Laser Web | generator |
 | Mandelbox Fly | generator, 3D |
 | Prism Bloom | generator |
+| Reactor Core 3D | generator, 3D |
+| Reactor Monitors | generator |
+| Riot Glitch | generator |
+| Brick Voxel Wall 3D | generator, 3D |
+| Brick Light Scan | generator |
+| Neon Square Tunnel 3D | generator, 3D |
+| Neon Glyphs | generator |
+| Primal Cave 3D | generator, 3D |
+| Primal Skies | generator |
+| Sci-Fi Hangar 3D | generator, 3D |
+| Hologram Globe 3D | generator, 3D |
+| Hex Columns 3D | generator, 3D |
+| Circuit Pulse | generator |
+| Warp Gate 3D | generator, 3D |
+| Orbit Rings 3D | generator, 3D |
+| Data Monolith 3D | generator, 3D |
 | Spout Input 1 | Spout input |
 | Spout Input 2 | Spout input |
 | Spout Input 3 | Spout input |
@@ -324,12 +350,28 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Route: Layer 5 | route or feedback source |
 | Route: Layer 6 | route or feedback source |
 | Route: Layer 7 | route or feedback source |
+| Route: Layer 8 | route or feedback source |
+| Route: Layer 9 | route or feedback source |
+| Route: Layer 10 | route or feedback source |
+| Route: Layer 11 | route or feedback source |
+| Route: Layer 12 | route or feedback source |
+| Route: Layer 13 | route or feedback source |
+| Route: Layer 14 | route or feedback source |
+| Route: Layer 15 | route or feedback source |
 | Route: Group 1-2 | route or feedback source |
 | Route: Group 1-3 | route or feedback source |
 | Route: Group 1-4 | route or feedback source |
 | Route: Group 1-5 | route or feedback source |
 | Route: Group 1-6 | route or feedback source |
 | Route: Group 1-7 | route or feedback source |
+| Route: Group 1-8 | route or feedback source |
+| Route: Group 1-9 | route or feedback source |
+| Route: Group 1-10 | route or feedback source |
+| Route: Group 1-11 | route or feedback source |
+| Route: Group 1-12 | route or feedback source |
+| Route: Group 1-13 | route or feedback source |
+| Route: Group 1-14 | route or feedback source |
+| Route: Group 1-15 | route or feedback source |
 | Feedback: Layer 1 | route or feedback source |
 | Feedback: Layer 2 | route or feedback source |
 | Feedback: Layer 3 | route or feedback source |
@@ -338,6 +380,14 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Feedback: Layer 6 | route or feedback source |
 | Feedback: Layer 7 | route or feedback source |
 | Feedback: Layer 8 | route or feedback source |
+| Feedback: Layer 9 | route or feedback source |
+| Feedback: Layer 10 | route or feedback source |
+| Feedback: Layer 11 | route or feedback source |
+| Feedback: Layer 12 | route or feedback source |
+| Feedback: Layer 13 | route or feedback source |
+| Feedback: Layer 14 | route or feedback source |
+| Feedback: Layer 15 | route or feedback source |
+| Feedback: Layer 16 | route or feedback source |
 | Feedback: Group 1-2 | route or feedback source |
 | Feedback: Group 1-3 | route or feedback source |
 | Feedback: Group 1-4 | route or feedback source |
@@ -345,11 +395,23 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Feedback: Group 1-6 | route or feedback source |
 | Feedback: Group 1-7 | route or feedback source |
 | Feedback: Group 1-8 | route or feedback source |
+| Feedback: Group 1-9 | route or feedback source |
+| Feedback: Group 1-10 | route or feedback source |
+| Feedback: Group 1-11 | route or feedback source |
+| Feedback: Group 1-12 | route or feedback source |
+| Feedback: Group 1-13 | route or feedback source |
+| Feedback: Group 1-14 | route or feedback source |
+| Feedback: Group 1-15 | route or feedback source |
+| Feedback: Group 1-16 | route or feedback source |
 | Feedback: Master | route or feedback source |
 | Feedback: Layer group 1 | route or feedback source |
 | Feedback: Layer group 2 | route or feedback source |
 | Feedback: Layer group 3 | route or feedback source |
 | Feedback: Layer group 4 | route or feedback source |
+| Feedback: Layer group 5 | route or feedback source |
+| Feedback: Layer group 6 | route or feedback source |
+| Feedback: Layer group 7 | route or feedback source |
+| Feedback: Layer group 8 | route or feedback source |
 | Effect clip: Layers below | route or feedback source |
 | Torus Knot Mesh | 3D mesh scene |
 | Crystal Cluster Mesh | 3D mesh scene |

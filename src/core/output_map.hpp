@@ -44,6 +44,10 @@ struct EdgeBlend {
     float power = 2.0f;
     float gamma = 2.2f;
     float blackLevel = 0.0f;
+    float luminance = 0.5f;
+    float gammaRed = 1.0f;
+    float gammaGreen = 1.0f;
+    float gammaBlue = 1.0f;
     bool operator==(const EdgeBlend&) const = default;
 };
 
@@ -94,8 +98,11 @@ struct OutputMapping {
     bool blackBackground = false;
     bool isKey = false;
     SliceMask mask;
+    std::vector<SliceMask> extraMasks;
+    float inputRotation = 0.0f;
     OutputColor sliceColor;
     SpatialMapping spatial;
+    std::string source;
     bool operator==(const OutputMapping&) const = default;
 };
 
@@ -125,6 +132,13 @@ struct OutputSpec {
     std::vector<OutputSlice> slices;
     bool ndi = false;
     std::string ndiName;
+    bool ndiAlpha = false;
+    bool spout = false;
+    std::string spoutName;
+    std::string guideImage;
+    float guideOpacity = 0.5f;
+    int ledColumns = 0;
+    int ledRows = 0;
     bool operator==(const OutputSpec&) const = default;
 };
 
@@ -151,6 +165,12 @@ int findSliceById(const OutputSpec& spec, std::uint32_t id);
 bool addSlice(OutputSpec& spec);
 bool removeSlice(OutputSpec& spec, int index);
 bool duplicateSlice(OutputSpec& spec, int index);
+bool repeatSlice(OutputSpec& spec, int index);
+bool splitIntoSliceGrid(OutputSpec& spec, int columns, int rows);
+bool moveSlice(OutputSpec& spec, int index, int delta);
+void centerSlice(OutputMapping& map);
+void mirrorSlicePosition(OutputMapping& map, bool horizontal);
+void fitSliceToInput(OutputMapping& map);
 void resizeWarp(OutputMapping& map, int columns, int rows);
 bool isDefaultMapping(const OutputMapping& map);
 void resetCorners(OutputMapping& map);
@@ -158,10 +178,11 @@ void resetWarp(OutputMapping& map);
 
 Vec2f warpOffsetAt(const OutputMapping& map, float s, float t);
 Vec2f mapPoint(const OutputMapping& map, float s, float t);
-std::vector<MeshVertex> buildMesh(const OutputMapping& map, int divisions = kMeshDivisions);
+std::vector<MeshVertex> buildMesh(const OutputMapping& map, int divisions = kMeshDivisions, float sourceAspect = 16.0f / 9.0f);
 std::vector<uint32_t> buildMeshIndices(int divisions = kMeshDivisions);
 
 float edgeRamp(float t, float power, float gamma);
+float edgeRampLum(float t, float power, float gamma, float luminance);
 float edgeFactor(const EdgeBlend& blend, float x, float y);
 bool hasEdgeBlend(const EdgeBlend& blend);
 float blendZone(const EdgeBlend& blend, float x, float y);
@@ -178,11 +199,15 @@ std::vector<Vec2f> simplifyStroke(const std::vector<Vec2f>& stroke, int maxPoint
 bool maskFromStroke(SliceMask& mask, const std::vector<Vec2f>& stroke);
 bool decodeMaskBitmap(const uint8_t* data, size_t size, MaskBitmap& out, std::string& error);
 SliceMask maskRectangle(float left, float top, float right, float bottom);
+SliceMask maskPolygon(float centerX, float centerY, float radiusX, float radiusY, int sides);
 SliceMask maskEllipse(float centerX, float centerY, float radiusX, float radiusY, int segments = 32);
 bool maskContains(const SliceMask& mask, float x, float y);
 int maskInsertPoint(SliceMask& mask);
 bool maskRemovePoint(SliceMask& mask, int index);
 std::vector<uint8_t> buildMaskImage(const SliceMask& mask, int width = kMaskWidth, int height = kMaskHeight, const MaskBitmap* bitmap = nullptr);
+constexpr size_t kMaxExtraMasks = 7;
+bool maskStackUsable(const SliceMask& main, const std::vector<SliceMask>& extras);
+std::vector<uint8_t> combineMaskImages(const std::vector<std::vector<uint8_t>>& images);
 
 void layoutGrid(int columns, int rows, float overlap, std::vector<OutputMapping>& maps);
 

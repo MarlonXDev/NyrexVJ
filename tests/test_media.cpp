@@ -10,6 +10,7 @@
 #include "media/video_hardware_internal.hpp"
 #include "render/asset_import.hpp"
 #include "render/clip_library.hpp"
+#include "scene3d/image_decode.hpp"
 
 #include <algorithm>
 #include <array>
@@ -2002,7 +2003,44 @@ void testConverter(const fs::path& scratch) {
 
 }
 
+void testGifAndSequence() {
+    const std::vector<std::uint8_t> gif = {0x47,0x49,0x46,0x38,0x39,0x61,0x02,0x00,0x02,0x00,0x81,0x00,0x00,0xff,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x21,0xff,0x0b,0x4e,0x45,0x54,0x53,0x43,0x41,0x50,0x45,0x32,0x2e,0x30,0x03,0x01,0x00,0x00,0x00,0x21,0xf9,0x04,0x00,0x05,0x00,0x00,0x00,0x2c,0x00,0x00,0x00,0x00,0x02,0x00,0x02,0x00,0x00,0x08,0x06,0x00,0x01,0x08,0x04,0x10,0x10,0x00,0x21,0xf9,0x04,0x01,0x0f,0x00,0x01,0x00,0x2c,0x00,0x00,0x00,0x00,0x02,0x00,0x02,0x00,0x81,0x00,0x00,0xff,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x08,0x06,0x00,0x01,0x08,0x04,0x10,0x10,0x00,0x3b};
+    std::vector<nvj::SceneImage> frames;
+    std::vector<int> delays;
+    std::string error;
+    CHECK(nvj::decodeGifFrames(gif.data(), gif.size(), 64, 1u << 20, frames, delays, error));
+    CHECK(frames.size() == 2 && delays.size() == 2);
+    if (frames.size() == 2 && delays.size() == 2) {
+        CHECK(frames[0].width == 2 && frames[0].rgba[0] > 200 && frames[0].rgba[2] < 50);
+        CHECK(frames[1].rgba[2] > 200 && frames[1].rgba[0] < 50);
+        CHECK(delays[0] == 50 && delays[1] == 150);
+    }
+    const unsigned char png[] = {0x89, 'P', 'N', 'G'};
+    CHECK(!nvj::decodeGifFrames(png, sizeof(png), 64, 1u << 20, frames, delays, error));
+    namespace fs = std::filesystem;
+    const fs::path folder = fs::temp_directory_path() / "nvj_sequence_test";
+    fs::remove_all(folder);
+    fs::create_directories(folder);
+    for (int i = 3; i <= 7; ++i) {
+        char name[32];
+        std::snprintf(name, sizeof(name), "shot_%04d.png", i);
+        std::ofstream(folder / name) << "x";
+    }
+    std::ofstream(folder / "notes.txt") << "x";
+    std::ofstream(folder / "cover.png") << "x";
+    nvj::ImageSequence sequence;
+    CHECK(nvj::findImageSequence(folder, sequence));
+    CHECK(sequence.first == 3 && sequence.count == 5);
+    CHECK(sequence.pattern.size() > 13 && sequence.pattern.substr(sequence.pattern.size() - 13) == "shot_%04d.png");
+    CHECK(nvj::isSequencePattern(sequence.pattern));
+    CHECK(!nvj::isSequencePattern((folder / "shot_0003.png").string()));
+    CHECK(nvj::sequenceStartFor(sequence.pattern) == 3);
+    fs::remove_all(folder);
+    CHECK(!nvj::findImageSequence(folder, sequence));
+}
+
 int main() {
+    testGifAndSequence();
     const fs::path scratch = fs::temp_directory_path() / "nyrexvj_media_test";
     std::error_code ec;
     fs::remove_all(scratch, ec);

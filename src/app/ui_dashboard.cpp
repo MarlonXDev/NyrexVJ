@@ -317,7 +317,7 @@ void App::drawScopedKnobs(KnobScope scope, int index) {
     bool any = false;
     for (int i = 0; i < kKnobCount; ++i) {
         const Knob& knob = knobs[static_cast<size_t>(i)];
-        if (knob.scope != scope || knob.scopeIndex != index || knob.bindings.empty()) {
+        if (knob.scope != scope || knob.scopeIndex != index || knobIsDefault(knob)) {
             continue;
         }
         const int target = controlTargetIndex("macro/" + std::to_string(i + 1));
@@ -340,6 +340,30 @@ void App::drawScopedKnobs(KnobScope scope, int index) {
         ImGui::SetItemTooltip("%s  %.2f", name.c_str(), value);
         ImGui::PopID();
     }
+    if (scope == KnobScope::Project || scope == KnobScope::Master) {
+        return;
+    }
+    const int owned = knobsOwnedBy(knobs, scope, index);
+    const int free = freeKnob(knobs);
+    if (owned < kKnobsPerOwner && free >= 0) {
+        if (any) {
+            ImGui::SameLine();
+        }
+        ImGui::PushID(static_cast<int>(scope) * 1000 + index);
+        if (ImGui::SmallButton(trId("+ Knob", "addScopedKnob"))) {
+            Knob& made = engine_.comp.modulators.knobs[static_cast<size_t>(free)];
+            made = Knob{};
+            made.scope = scope;
+            made.scopeIndex = index;
+            made.name = std::string(tr("Knob")) + " " + std::to_string(owned + 1);
+            normalizeKnob(made);
+            dashboardOpen_ = true;
+            dashboardUsedOnly_ = false;
+            dashboardPage_ = free / kKnobPage;
+        }
+        ImGui::SetItemTooltip("%s", tr("Adds a knob that belongs to this place and opens it in the dashboard. Up to eight per layer, group or clip."));
+        ImGui::PopID();
+    }
 }
 
 void App::drawDashboardWindow() {
@@ -353,7 +377,26 @@ void App::drawDashboardWindow() {
         return;
     }
     KnobSet& knobs = engine_.comp.modulators.knobs;
-    ImGui::TextWrapped("%s", tr("Eight named knobs. One knob moves any number of controls, each with its own range, direction and curve. The knob follows what you move by hand, MIDI, OSC or the timeline, or an audio band or an LFO. What you move by hand always wins, then the timeline, then the knobs."));
+    ImGui::TextWrapped("%s", tr("64 named knobs in pages of eight. A knob belongs to the whole project, a deck, a layer, a group or a clip, and each of them can have eight of its own. One knob moves any number of controls, each with its own range, direction and curve. What you move by hand always wins, then the timeline, then the knobs."));
+    for (int page = 0; page < kKnobCount / kKnobPage; ++page) {
+        if (page > 0) {
+            ImGui::SameLine();
+        }
+        int used = 0;
+        for (int k = page * kKnobPage; k < (page + 1) * kKnobPage; ++k) {
+            used += knobIsDefault(knobs[static_cast<size_t>(k)]) ? 0 : 1;
+        }
+        const std::string label = std::to_string(page * kKnobPage + 1) + "-" + std::to_string((page + 1) * kKnobPage) + (used > 0 ? "*" : "") + "###knobPage" + std::to_string(page);
+        if (ImGui::RadioButton(label.c_str(), dashboardPage_ == page && !dashboardUsedOnly_)) {
+            dashboardPage_ = page;
+            dashboardUsedOnly_ = false;
+        }
+    }
+    ImGui::SameLine();
+    if (ImGui::RadioButton(trId("In use", "knobUsedOnly"), dashboardUsedOnly_)) {
+        dashboardUsedOnly_ = true;
+    }
+    ImGui::SetItemTooltip("%s", tr("Shows every knob that has a name, a scope, a source or a control. A star marks a page with knobs in use."));
     if (knobs_.overriddenCount() > 0) {
         ImGui::PushStyleColor(ImGuiCol_Text, kKnobWarn);
         ImGui::TextWrapped("%s", tr("Controls you moved by hand stay with you until you give them back."));
@@ -366,6 +409,9 @@ void App::drawDashboardWindow() {
 
     for (int i = 0; i < kKnobCount; ++i) {
         Knob& knob = knobs[static_cast<size_t>(i)];
+        if (dashboardUsedOnly_ ? knobIsDefault(knob) : i / kKnobPage != dashboardPage_) {
+            continue;
+        }
         ImGui::PushID(i);
         const std::string header = knobTitle(knob, i) + "###knob" + std::to_string(i);
         if (dashboardExpandAll_) {
@@ -487,6 +533,19 @@ void App::drawDashboardWindow() {
                 }
                 ui::sliderFloat(tr("Output from"), &binding.outLow, 0.0f, 1.0f, "%.2f");
                 ui::sliderFloat(tr("Output to"), &binding.outHigh, 0.0f, 1.0f, "%.2f");
+                {
+                    float dial[2] = {binding.dialLow, binding.dialHigh};
+                    ImGui::SetNextItemWidth(ui::px(220.0f));
+                    if (ImGui::DragFloat2(tr("Dial range"), dial, 0.005f, 0.0f, 1.0f, "%.2f")) {
+                        binding.dialLow = std::clamp(dial[0], 0.0f, 1.0f - kMinKnobRange);
+                        binding.dialHigh = std::clamp(dial[1], binding.dialLow + kMinKnobRange, 1.0f);
+                    }
+                    if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+                        binding.dialLow = 0.0f;
+                        binding.dialHigh = 1.0f;
+                    }
+                    ImGui::SetItemTooltip("%s", tr("Which part of the knob moves this control. 0 to 0.5 moves it in the first half and keeps it at the end in the second half, so one knob can move several controls one after another. Right click sets 0 to 1."));
+                }
                 ImGui::Checkbox(tr("Invert"), &binding.invert);
                 ImGui::SameLine();
                 const bool open = knobCurveKnob_ == i && knobCurveBinding_ == static_cast<int>(b);

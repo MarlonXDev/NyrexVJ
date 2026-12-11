@@ -12,7 +12,7 @@ If you know Resolume Arena or similar programs, the layout will feel familiar. T
 
 ## What you can do with it {#what-you-can-do}
 
-- Play clips from a grid of up to 16 columns and 8 layers (8 by 4 at first), keep up to 16 decks and glide between them with 17 transitions. See [The clip grid](#clip-grid), [Decks and transitions](#decks) and [Layers and blending](#layers).
+- Play clips from a grid of up to 32 columns and 16 layers (8 by 4 at first), keep up to 16 decks and glide between them with 17 transitions. See [The clip grid](#clip-grid), [Decks and transitions](#decks) and [Layers and blending](#layers).
 - Choose from 92 built-in effects and 92 built-in clips: 43 generators, 7 3D scenes, 9 particle clips, 20 live inputs and 13 routing and feedback clips. See [Effects](#effects) and [The Library](#library).
 - Play your own images and videos, your own shaders (GLSL, Shadertoy and ISF), glTF models and text clips. See [Video and image clips](#video), [Your own shaders](#shaders), [3D models](#models) and [Text, particles and effect chains](#generators).
 - Build 3D scenes in the Clip Creator and let several layers share one 3D world, so that their objects hide each other. See [The Clip Creator](#creator) and [Shared 3D worlds](#creator/shared-worlds).
@@ -209,7 +209,7 @@ The second row has the BPM field, which goes from 40 to 240. The buttons - and +
 
 ## The deck window {#deck-window}
 
-The big window across the top is the Deck window. It has no tab strip of its own, so the grid starts right under the menu bar. It holds the clip grid with 8 columns and 4 layers at first (up to 16 columns and 8 layers, see [Bigger grids](#clip-grid/grid-size)), and right below the grid the deck tabs and the transport bar. The top row holds the buttons Column 1 to Column 8, and a click on one plays that whole column. Layer 4 is the top row of the grid and layer 1 the bottom row. In front of each layer row is the layer strip: a narrow block with the layer tag (it turns mint when the layer is selected) and the blend mode in one row, below them the buttons X (stops the clip), B (bypass) and S (solo), the buttons for the previous and the next clip and three vertical faders M, A and V with a coloured letter chip on top (grey, pink, green). Under the faders the two buttons A and B set the crossfader bus; a click on the lit one sets Neutral again. Above the top layer sits the Composition row with the buttons and faders for the whole picture. The strip shows no picture of the layer, so the grid keeps the room. See [The layer strip next to the grid](#clip-grid/layer-row).
+The big window across the top is the Deck window. It has no tab strip of its own, so the grid starts right under the menu bar. It holds the clip grid with 8 columns and 4 layers at first (up to 32 columns and 16 layers, see [Bigger grids](#clip-grid/grid-size)), and right below the grid the deck tabs and the transport bar. The top row holds the buttons Column 1 to Column 8, and a click on one plays that whole column. Layer 4 is the top row of the grid and layer 1 the bottom row. In front of each layer row is the layer strip: a narrow block with the layer tag (it turns mint when the layer is selected) and the blend mode in one row, below them the buttons X (stops the clip), B (bypass) and S (solo), the buttons for the previous and the next clip and three vertical faders M, A and V with a coloured letter chip on top (grey, pink, green). Under the faders the two buttons A and B set the crossfader bus; a click on the lit one sets Neutral again. Above the top layer sits the Composition row with the buttons and faders for the whole picture. The strip shows no picture of the layer, so the grid keeps the room. See [The layer strip next to the grid](#clip-grid/layer-row).
 
 The grey bands in the windows (Audio reactivity, Effects, Grade and the others) fold up and down with a click, and the tabs of every window are at least 72 points wide with the name in the middle. Everything you play live starts here. See [The clip grid](#clip-grid) and [Decks and transitions](#decks).
 
@@ -541,13 +541,79 @@ Goal: open a composition made in Resolume as a NyrexVJ show.
 6. If you do not like the result, press Restore the composition from before the import, or use Edit, Undo.
 
 If it does not work: files of the kinds .pack and .avc2 are not supported. Open the composition in Resolume, save it as an .avc file and import that. ResoPort was only checked with two real Resolume files. More in [Importing from Resolume (ResoPort)](#presets/resoport).
+# New in 0.127 {#new-127}
+
+This chapter lists what came with 0.127 and where to find it. The other chapters describe the older parts in detail.
+
+## Grid, clips and decks {#new-127-grid}
+
+- A show can grow to 16 layers, 32 columns and 8 layer groups.
+- Every clip has its own effect chain and opacity in the Clip window. The chain moves with the clip.
+- Drop an effect from the Library on an empty cell to make an effect clip. It works on all layers below while it plays. Hold Alt to add it with opacity 0.
+- Drag a layer or a deck tab by its name to move it. Drop a clip on the left edge of a filled cell to push the other clips of the row one cell to the right.
+- Right click a column button to give the column a name and a colour. Close deck in the deck menu hides a deck, the Closed menu brings it back.
+- The layer menu has Fader stop, Ignore column triggers and Resolution (100, 75, 50, 25 percent or an own size).
+- Drop a sound file on a video cell to play the two together. The video is stretched to the length of the sound. The cell menu removes the sound again.
+- A folder with numbered pictures (for example shot_0001.png, shot_0002.png) inside the media folder appears as one video clip. Animated GIFs play.
+
+## Effects, text and dashboard {#new-127-effects}
+
+- Effect chains hold up to 32 effects, and an effect can have up to 16 values. All 23 blend modes work for effects.
+- The Library marks favourite effects with a star and shows the presets of an effect below it, ready to drag.
+- The Text effect animates per character, word or line, from the start, the end, the middle or in random order, with a delay between the parts, and has Spin in, Zoom in, Drop in and Rotation.
+- The Dashboard has 64 knobs in pages of eight. + Knob in the Layer, Group and Clip window adds a knob that belongs there. Dial range lets one knob move several controls one after another.
+- Slice Transform works on one slice, on several slices of an output (with B and S per slice) or on the whole output, and has four mirror modes and the modes Mask and Inverted mask.
+
+## Outputs {#new-127-outputs}
+
+- Undo and Redo at the top of the output settings, or Ctrl+Z and Ctrl+Y while the window is in front.
+- Picture from in the Slices section lets a slice show one layer or one group instead of the composition.
+- Repeat (Ctrl+D) copies a slice next to itself. Center, Mirror left/right, Mirror up/down and Match input place it. The arrows change the drawing order. Slice grid fills an output with equal slices.
+- Rotation turns the input area of a slice. Every number field takes calculations like 1920/3.
+- Masks: Add mask adds another mask, Next swaps to it, and Triangle and Hexagon are new shapes.
+- Guide image and LED grid shows a plan of the stage and the borders of LED panels in the editor only.
+- Edge blending has Luminance and Gamma R/G/B.
+- Each output can be sent as Spout (Windows) and as NDI with transparency. Display info shows what the system reports about the displays.
+
+## Control {#new-127-control}
+
+- Help, Help under the mouse opens a window that shows the help of the control under the mouse at once.
+- Windows, MIDI, OSC and DMX monitor shows what comes in and goes out.
+- New control targets: layer/N/blend-select, blend-next, blend-previous, blend-random, loop-select, loop-next, reverse, clip-select, column-select, and selected-clip/trigger, opacity and speed.
+- Controller profiles for Akai APC mini, APC40 mk2 and Korg nanoKONTROL2 are in Settings, Control.
+- OSC output can send clip starts, the play position and every change of a control. Announce in the network makes NyrexVJ show up in apps like TouchOSC.
+- The column autopilot has Rules per column and can follow the clip on a lead layer.
+- Settings, Control, Web interface saves a package for Claude Desktop, copies a command for Codex and a settings block for other MCP apps. The API and MCP can add and remove layers and columns and set effects on the master, a group or a clip.
+- Stage, Find all nodes lists every Art-Net node in the network.
+
+## Creator, shaders, nodes and timeline {#new-127-creator}
+
+- The Clip Creator works like Blender: Ctrl and Shift select several objects, Ctrl+C, Ctrl+V and Ctrl+D copy, paste and duplicate, A selects all, H hides, Ctrl+P parents, and objects can be dragged onto each other in the outliner.
+- The shader editor starts every new shader from a template with an info header. See [Writing a shader step by step](#shaders/shader-writing).
+- Nodes: Shift+A adds, a node dropped on a wire is put into it, the Monitor shows the picture at a node, right click gives Colour and Make an input a slider, the dot in the title shows the cost, and the node Shader Code runs your own GLSL. The Macro node reads all 64 knobs.
+- The Show timeline has track badges, label colours, a track height and a settings window.
+
+## Media, audio and recording {#new-127-media}
+
+- Settings, Video, Batch converter turns many videos into HAP with one size, Fit, Fill or Stretch, start and end and a target folder.
+- The Audio settings offer Sound of the clips for Drives the show and for the recorder.
+- Path fields have a ... button that opens the file window of the system. The picture keeps running while it is open.
+- With Settings, Colour, 16 bit per channel composition the picture for the outputs is 16 bit as well.
+
+## What is not in 0.127 {#new-127-limits}
+
+- Capture cards through the Blackmagic, AJA and Datapath SDKs, DJ players with titles and clip coupling, virtual screens, a second node graph type for sources and mixers, Spout and NDI picture nodes and 16 bit NDI are not built. Without the hardware they cannot be tried.
+- The node Shader Code does not read ISF headers. An own layer size is stretched over the composition, there is no Fit or Fill for it.
+- Recording takes the composition, layers and groups, not an output with its mapping or the crossfader buses. Converted HAP files have no sound.
+- NDI with transparency carries the alpha only when the graphics driver gives the output window an alpha channel.
+
 # The clip grid {#clip-grid}
 
-The clip grid is where you play: four layers by eight columns of cells at first, up to eight layers by sixteen columns, each cell holding a clip, with a strip of controls for every layer at the left and the transport bar below. This chapter covers the cells, how to fill and select them, the layer strip, and starting on the beat.
+The clip grid is where you play: four layers by eight columns of cells at first, up to sixteen layers by thirty-two columns, each cell holding a clip, with a strip of controls for every layer at the left and the transport bar below. This chapter covers the cells, how to fill and select them, the layer strip, and starting on the beat.
 
 ## Cells, rows and columns {#cells}
 
-Every deck has a grid of 4 layers by 8 columns at first; a show can grow to 8 layers by 16 columns. A cell holds one clip. A click on a cell plays its clip on its layer, and the layer keeps playing it until you play another cell of the same layer or stop the layer. Layer 1 is the bottom layer and Layer 4 the top one, so higher layers are drawn over lower ones.
+Every deck has a grid of 4 layers by 8 columns at first; a show can grow to 16 layers by 32 columns. A cell holds one clip. A click on a cell plays its clip on its layer, and the layer keeps playing it until you play another cell of the same layer or stop the layer. Layer 1 is the bottom layer and Layer 4 the top one, so higher layers are drawn over lower ones.
 
 A column is a set of cells, one per layer. A click on the column header, or the key `1` to `8`, plays every cell of that column at once. That is how you switch a whole look with one key: build looks as columns. A cell with Ignore column trigger set in the Clip window stays out of this, see [Follow actions and transport](#clip-window/clip-transport). The top row of the grid, with the column headers, and the strip at the left stay in view when you scroll a grid that is larger than its window.
 
@@ -649,13 +715,13 @@ All three are saved with the composition and are off at first. A composition wit
 
 ## Bigger grids {#grid-size}
 
-A show starts with 4 layers and 8 columns and can grow to 8 layers and 16 columns. The + after the last column button adds a column, + Layer above the top layer adds a layer. The right-click menu of a column button inserts a column before or after it, duplicates it, moves it left or right or removes it; the menu of a layer name does the same with layers (insert above or below, duplicate, move, remove). Every deck of the show changes with it, and so do the sound strips, the knobs and the animations that point at a layer, so Layer 2 is always the second layer from the bottom. Only the layers and columns that are used are written into the file, so a show with 4 by 8 stays as small as before and opens in older versions. A Resolume composition with up to 8 layers and 16 columns comes in whole.
+A show starts with 4 layers and 8 columns and can grow to 16 layers and 32 columns. The + after the last column button adds a column, + Layer above the top layer adds a layer. The right-click menu of a column button inserts a column before or after it, duplicates it, moves it left or right or removes it; the menu of a layer name does the same with layers (insert above or below, duplicate, move, remove). Every deck of the show changes with it, and so do the sound strips, the knobs and the animations that point at a layer, so Layer 2 is always the second layer from the bottom. Only the layers and columns that are used are written into the file, so a show with 4 by 8 stays as small as before and opens in older versions. A Resolume composition with up to 16 layers and 32 columns comes in whole.
 
 The deck tabs have a menu too: Colour gives the tab a colour stripe, Insert an empty deck here makes room, Move left and Move right change the order, and Take a deck from a saved show copies one deck out of another show file into this one.
 
 ## Layer groups {#groups-four}
 
-There are four layer groups. Each group in the Layer window has Bypass, Solo (only soloed groups are shown), Eject (stops the clips of every layer in the group), Speed (multiplies the speed of every layer in the group, 0.1 to 4 times) and a row Play column that starts one column only on the layers of this group. A group can also run its own column autopilot, see [The column autopilot](#show-tools/column-pilot).
+There are eight layer groups. Each group in the Layer window has Bypass, Solo (only soloed groups are shown), Eject (stops the clips of every layer in the group), Speed (multiplies the speed of every layer in the group, 0.1 to 4 times) and a row Play column that starts one column only on the layers of this group. A group can also run its own column autopilot, see [The column autopilot](#show-tools/column-pilot).
 
 ## Starting on the beat {#quantize}
 
@@ -682,7 +748,7 @@ The deck bar switches decks. It is the first row of the transport bar, which sit
 - **High contrast.** With the high contrast look the bar shows 16 numbered buttons and the label Decks instead of the tabs, and folds into the picker when the window is narrow.
 - **Previous and next.** The buttons **<** and **>** go to the previous and next used deck. A hover over a deck shows its name and tells you that a click switches with a smooth transition.
 
-A deck holds the layers with their columns of clips and all the settings of the layers, the four layer groups and the master (level, grade, audio reactions, effects and transform). The tempo and the beat grid, the transition settings, the crossfader, the macros and LFOs, the resolution and the sound mixer are not part of a deck, they are the same in every deck.
+A deck holds the layers with their columns of clips and all the settings of the layers, the eight layer groups and the master (level, grade, audio reactions, effects and transform). The tempo and the beat grid, the transition settings, the crossfader, the macros and LFOs, the resolution and the sound mixer are not part of a deck, they are the same in every deck.
 
 ## Switching decks {#deck-switch}
 
@@ -775,7 +841,7 @@ The Trigger window holds the settings of how things start and change. From top t
 
 # Layers and blending {#layers}
 
-A deck has four to eight layers that are drawn one over the other. This chapter is about what a layer can do: opacity and blend mode, bypass and solo, the buses and groups with the crossfader, the layer transition, moving and turning the picture, and reacting to the music.
+A deck has four to sixteen layers that are drawn one over the other. This chapter is about what a layer can do: opacity and blend mode, bypass and solo, the buses and groups with the crossfader, the layer transition, moving and turning the picture, and reacting to the music.
 
 ## The layer stack {#stack}
 
@@ -925,7 +991,7 @@ The source starts at Off, and then the slot does nothing. The amount goes from 0
 
 ## Limits and cost {#layer-limits}
 
-- There are four groups, and a group cannot hold another group. A layer is in one group at most. Each group has Solo, Eject, Speed and Play column, see [Layer groups](#clip-grid/groups-four).
+- There are eight groups, and a group cannot hold another group. A layer is in one group at most. Each group has Solo, Eject, Speed and Play column, see [Layer groups](#clip-grid/groups-four).
 - The crossfader is global and the groups belong to the deck. Decks have no A and B of their own, the deck transition and the crossfader are separate.
 - The network sync sends the position of the crossfader, but not the bus or group of a layer. A follower needs to load the same show to have the same buses, see [Show sync and timecode](#sync).
 - A bus, a group and a layer transition each need extra pictures of the size of the composition. They are created when you first use them and released after 300 frames without use. The monitor adds three small pictures only while it is on.
@@ -2403,6 +2469,54 @@ Any fragment shader can become a clip. Put a `.glsl`, `.frag` or `.fs` file into
 
 NyrexVJ looks at the folder once a second. A saved change reloads the shader while it plays, so you can edit the file in any text editor. If the shader does not compile, the clip stays dark and the Clip window shows the message in red, with the line number counted from the first line of your file. Only the shader editor keeps a last working picture, see below. Library, Create example shader writes a small shader to start from.
 
+## Writing a shader step by step {#shader-writing}
+
+This section walks you through a first shader of your own. You need no programming experience, only a little patience with brackets and semicolons.
+
+1. Open Creator, Shader editor and press New. Choose the template Starter with controls. Every new shader starts with a header like this:
+
+   ```glsl
+   #pragma nyrexvj name "My first shader"
+   #pragma nyrexvj author "NyrexFur"
+   #pragma nyrexvj info "Rings that pulse with the beat"
+   #pragma nyrexvj category "Abstract"
+   ```
+
+   The author and the info line are shown in the Clip window of the clip, and the shader editor shows all four above the text. All four lines are optional. Add info header in the editor puts them on top of an older file.
+
+2. Below the header comes the program. A NyrexVJ style shader has a function `void main()` that runs once for every pixel and has to set `fragColor`, the colour of that pixel, as red, green, blue and alpha from 0 to 1:
+
+   ```glsl
+   void main() {
+       vec2 p = centered();
+       float ring = ss(0.02, 0.0, abs(length(p) - 0.5));
+       fragColor = vec4(vec3(ring), 1.0);
+   }
+   ```
+
+   `centered()` gives the position of the pixel with 0 in the middle, `length(p)` its distance from the middle, and `ss` a soft edge. The result is a white ring.
+
+3. Let it move with the music. `uBeat` counts the beats, `fract(uBeat)` goes from 0 to 1 within one beat, and `uAudio.x` is the bass:
+
+   ```glsl
+       float radius = 0.3 + 0.2 * fract(uBeat) + 0.2 * uAudio.x;
+       float ring = ss(0.02, 0.0, abs(length(p) - radius));
+   ```
+
+4. Give it colour. `pal(t)` gives a colour of the palette of the layer, so the clip follows Colour A, Colour B and Rainbow of the layer:
+
+   ```glsl
+       fragColor = vec4(pal(length(p) + uTime * 0.1) * ring, 1.0);
+   ```
+
+5. Add sliders. A line `#pragma nyrexvj param width float "Width" 0.005 0.1 0.02` makes a slider named Width from 0.005 to 0.1 that starts at 0.02; in the code you simply write `width`. The sliders show in the Clip window and can be moved by MIDI, OSC, the timeline and the dashboard. See [Controls for your shader](#shaders/shader-controls).
+
+6. Save. The file goes into the shaders folder and the clip appears in the Library under its name. Drag it onto a cell and play it.
+
+The editor marks every mistake on its line. The most common ones are a missing semicolon at the end of a line, `1` where a decimal number is needed (write `1.0`), and mixing a `vec2` with a `vec3`. The menu Reference lists every name you can use, with a short note, and a click puts the name into your code.
+
+The templates are a good second step: Neon tunnel (3D) and Raymarched shapes (3D) show 3D with ray marching, Transparent background shows how to write alpha, Two passes with a buffer shows a buffer that keeps the last frame, and Shadertoy style shows how to paste a shader from Shadertoy.
+
 ## The shaders folder {#shader-folder}
 
 - Library, Open shaders folder opens it. It is the folder `shaders` inside the NyrexVJ data folder, see [Files and the data folder](#files/data-where). Files ending in `.glsl`, `.frag` or `.fs` are used, up to 128 of them and up to 256 KiB each. An ISF file is recognised by its header and works from the same folder.
@@ -2577,7 +2691,7 @@ A new deck switch while a transition runs freezes the picture you see and fades 
 
 ## The shader editor {#shader-editor}
 
-Creator, Shader editor opens a window with a text editor on the left, a live preview on the right and a list of problems below the text. In the Clip window of a shader file, Edit in shader editor opens that file. New starts from one of four templates, Open lists the files of the shaders folder, and the buttons Save, Save as, Reload from disk, Undo, Redo and Compile now do what they say. Live preview switches the preview and the compiling off. The four templates are a NyrexVJ style shader, a Shadertoy style shader, a transparent shader and a shader with two passes and a buffer. The start option `--shader-editor [FILE]` opens the editor when NyrexVJ starts, see [The command line](#cli).
+Creator, Shader editor opens a window with a text editor on the left, a live preview on the right and a list of problems below the text. In the Clip window of a shader file, Edit in shader editor opens that file. New starts from one of seven templates, each with an info header, Open lists the files of the shaders folder, and the buttons Save, Save as, Reload from disk, Undo, Redo and Compile now do what they say. Live preview switches the preview and the compiling off. The templates are Starter with controls, NyrexVJ style, Neon tunnel (3D), Shadertoy style, Raymarched shapes (3D), Transparent background and Two passes with a buffer. Reference lists every name a shader can use, and Add info header puts the four header lines on top of a file that has none. The start option `--shader-editor [FILE]` opens the editor when NyrexVJ starts, see [The command line](#cli).
 
 - The text has line numbers and colours for keywords, types, built-in functions, the NyrexVJ names, `#pragma nyrexvj` lines, numbers and comments. Ctrl+Z and Ctrl+Y undo and redo, Tab and Shift+Tab indent, Ctrl+/ comments a line, Ctrl+S saves and F5 compiles at once. The keys for saving and compiling can be changed, see [Your own shortcuts](#interface/own-shortcuts).
 - A mistake is marked on its line in red, with the message as a tooltip on the mark in the margin, and listed below the text.
@@ -6882,7 +6996,7 @@ This glossary explains the technical words of the manual in a sentence or two, i
 | [Crossfader](#layers/crossfader-mixer) | The fader in the Master window that blends Bus A and Bus B. It has four curves. |
 | [Cue](#sync/cues) | An action that fires at a time of the timecode. |
 | [Dashboard](#modulation/dashboard) | Turns the eight macros into named knobs. One knob moves up to 16 controls, each with its own range and curve. |
-| [Deck](#decks/sixteen) | A complete grid of up to 8 layers by 16 columns. There are 16. |
+| [Deck](#decks/sixteen) | A complete grid of up to 16 layers by 32 columns. There are 16. |
 | [DMX](#stage/stage-what) | A lighting control signal made of channels with values from 0 to 255. |
 | [DMX strip](#stage/strip) | 120 by 13 grey blocks at the edge of the output picture. Each block shows one channel, from black (0) to white (255). |
 | [DXV](#video/dxv) | A Resolume video format. The processor decodes it at a high cost, so NyrexVJ can make HAP copies. |

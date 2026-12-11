@@ -47,6 +47,11 @@ routing::Plan Engine::planRouting(const std::array<int, kLayerCount>& clipOf, in
         }
     }
     if (deck == 0) {
+        for (size_t k = 0; k < sliceSources_.size() && k < 32; ++k) {
+            if (sliceSources_[k].kind != routing::SourceKind::Master && routing::validSource(sliceSources_[k]) && !sliceSources_[k].previousFrame) {
+                consumers.push_back(routing::Consumer{routing::ConsumerKind::Sender, 100 + static_cast<int>(k), sliceSources_[k]});
+            }
+        }
         for (int k = 0; k < routing::kSenderCount; ++k) {
             const routing::Source& source = senderSources_[static_cast<size_t>(k)];
             if (source.kind != routing::SourceKind::Master) {
@@ -245,6 +250,19 @@ void Engine::setSenderSource(routing::SenderKind kind, const routing::Source& so
         chosen = routing::Source{};
     }
     senderSources_[index] = chosen;
+}
+
+GLuint Engine::sliceSourceTexture(const routing::Source& source) const {
+    if (source.kind == routing::SourceKind::Master || !routing::validSource(source)) {
+        return out_.texture;
+    }
+    const int slot = routing::slotOf(source);
+    if (slot < 0 || slot >= routing::kSlotCount) {
+        return 0;
+    }
+    const RouteCapture& capture = routeCaptures_[0][static_cast<size_t>(slot)];
+    const RenderTarget& current = capture.target[static_cast<size_t>(capture.current)];
+    return current.fbo && capture.frame[static_cast<size_t>(capture.current)] + 2 >= frameId_ ? current.texture : 0;
 }
 
 routing::Source Engine::senderSource(routing::SenderKind kind) const {

@@ -71,9 +71,14 @@ json toolList() {
     tools.push_back(tool("set_cell", "Puts a clip from the library into a cell, by its number from list_clips or by its name. Layers and columns count from 1.", json{{"layer", integerProperty("Layer, from 1", 1, 64)}, {"column", integerProperty("Column, from 1", 1, 64)}, {"clip", integerProperty("Clip number from list_clips, from 1", 1, 100000)}, {"clip_name", json{{"type", "string"}, {"description", "Clip name, used when no number is given"}}}}, json::array({"layer", "column"})));
     tools.push_back(tool("clear_cell", "Empties a cell. A clip that plays there stops.", json{{"layer", integerProperty("Layer, from 1", 1, 64)}, {"column", integerProperty("Column, from 1", 1, 64)}}, json::array({"layer", "column"})));
     tools.push_back(tool("set_effect", "Puts an effect into one of the four effect slots of a layer, with its default settings. Use a name from list_effects.", json{{"layer", integerProperty("Layer, from 1", 1, 64)}, {"slot", integerProperty("Effect slot, from 1", 1, 4)}, {"effect", json{{"type", "string"}, {"description", "Effect name from list_effects"}}}}, json::array({"layer", "slot", "effect"})));
-    tools.push_back(tool("clear_effect", "Removes the effect from a slot of a layer.", json{{"layer", integerProperty("Layer, from 1", 1, 64)}, {"slot", integerProperty("Effect slot, from 1", 1, 4)}}, json::array({"layer", "slot"})));
+    tools.push_back(tool("clear_effect", "Removes the effect from a slot of a layer.", json{{"layer", integerProperty("Layer, from 1", 1, 64)}, {"slot", integerProperty("Effect slot, from 1", 1, 32)}}, json::array({"layer", "slot"})));
     tools.push_back(tool("set_blend_mode", "Sets how a layer mixes with the layers below, for example Normal, Add, Screen, Multiply or Luma Key.", json{{"layer", integerProperty("Layer, from 1", 1, 64)}, {"blend", json{{"type", "string"}, {"description", "Name of the blend mode"}}}}, json::array({"layer", "blend"})));
     tools.push_back(tool("import_files", "Adds picture, video, sound, shader or 3D model files from this computer to the library. Give absolute paths.", json{{"paths", json{{"type", "array"}, {"items", json{{"type", "string"}}}, {"description", "Absolute file paths, 1 to 64"}}}}, json::array({"paths"})));
+    tools.push_back(tool("add_layer", "Adds an empty layer. Without a position it goes on top.", json{{"at", integerProperty("Position of the new layer, from 1", 1, 16)}}, json::array()));
+    tools.push_back(tool("remove_layer", "Removes a layer with its clips and effects.", json{{"layer", integerProperty("Layer, from 1", 1, 16)}}, json::array({"layer"})));
+    tools.push_back(tool("add_column", "Adds an empty column. Without a position it goes at the end.", json{{"at", integerProperty("Position of the new column, from 1", 1, 32)}}, json::array()));
+    tools.push_back(tool("remove_column", "Removes a column with the clips in it.", json{{"column", integerProperty("Column, from 1", 1, 32)}}, json::array({"column"})));
+    tools.push_back(tool("set_owner_effect", "Puts an effect into a slot of the master, a group or one clip. Leave effect empty to clear the slot.", json{{"owner", json{{"type", "string"}, {"enum", json::array({"master", "group", "clip"})}}}, {"group", integerProperty("Group, from 1, for owner group", 1, 8)}, {"layer", integerProperty("Layer of the clip, from 1", 1, 16)}, {"column", integerProperty("Column of the clip, from 1", 1, 32)}, {"slot", integerProperty("Effect slot, from 1", 1, 32)}, {"effect", json{{"type", "string"}, {"description", "Name of the effect, empty clears the slot"}}}}, json::array({"owner", "slot"})));
     tools.push_back(tool("list_presets", "Lists the factory presets and your own presets.", json::object(), json::array()));
     tools.push_back(tool("load_preset", "Loads a preset into the current deck.", json{{"source", json{{"type", "string"}, {"enum", json::array({"factory", "user"})}}}, {"name", json{{"type", "string"}}}}, json::array({"source", "name"})));
     return tools;
@@ -193,7 +198,7 @@ bool toolCall(const std::string& name, const json& arguments, Call& call, std::s
     if (name == "set_effect" || name == "clear_effect") {
         int layer = 0;
         int slot = 0;
-        if (!readInteger(args, "layer", 1, 64, layer, error) || !readInteger(args, "slot", 1, 4, slot, error)) {
+        if (!readInteger(args, "layer", 1, 64, layer, error) || !readInteger(args, "slot", 1, 32, slot, error)) {
             return false;
         }
         call.path = "layers/" + std::to_string(layer) + "/effects/" + std::to_string(slot);
@@ -203,6 +208,70 @@ bool toolCall(const std::string& name, const json& arguments, Call& call, std::s
         }
         auto effect = args.find("effect");
         if (effect == args.end() || !effect->is_string() || effect->get<std::string>().empty() || effect->get<std::string>().size() > 256) {
+            error = "Send the name of the effect";
+            return false;
+        }
+        call.method = "PUT";
+        call.body = json{{"effect", *effect}}.dump();
+        return true;
+    }
+    if (name == "add_layer" || name == "add_column") {
+        call.method = "POST";
+        call.path = name == "add_layer" ? "layers" : "columns";
+        if (args.contains("at")) {
+            int at = 0;
+            if (!readInteger(args, "at", 1, name == "add_layer" ? 16 : 32, at, error)) {
+                return false;
+            }
+            call.body = json{{"at", at}}.dump();
+        }
+        return true;
+    }
+    if (name == "remove_layer" || name == "remove_column") {
+        int index = 0;
+        const bool layer = name == "remove_layer";
+        if (!readInteger(args, layer ? "layer" : "column", 1, layer ? 16 : 32, index, error)) {
+            return false;
+        }
+        call.method = "DELETE";
+        call.path = std::string(layer ? "layers/" : "columns/") + std::to_string(index);
+        return true;
+    }
+    if (name == "set_owner_effect") {
+        auto owner = args.find("owner");
+        int slot = 0;
+        if (owner == args.end() || !owner->is_string() || !readInteger(args, "slot", 1, 32, slot, error)) {
+            if (error.empty()) {
+                error = "Send the owner: master, group or clip";
+            }
+            return false;
+        }
+        const std::string kind = owner->get<std::string>();
+        if (kind == "master") {
+            call.path = "master/effects/" + std::to_string(slot);
+        } else if (kind == "group") {
+            int group = 0;
+            if (!readInteger(args, "group", 1, 8, group, error)) {
+                return false;
+            }
+            call.path = "groups/" + std::to_string(group) + "/effects/" + std::to_string(slot);
+        } else if (kind == "clip") {
+            int layer = 0;
+            int column = 0;
+            if (!readInteger(args, "layer", 1, 16, layer, error) || !readInteger(args, "column", 1, 32, column, error)) {
+                return false;
+            }
+            call.path = "layers/" + std::to_string(layer) + "/clips/" + std::to_string(column) + "/effects/" + std::to_string(slot);
+        } else {
+            error = "Send the owner: master, group or clip";
+            return false;
+        }
+        auto effect = args.find("effect");
+        if (effect == args.end() || !effect->is_string() || effect->get<std::string>().empty()) {
+            call.method = "DELETE";
+            return true;
+        }
+        if (effect->get<std::string>().size() > 256) {
             error = "Send the name of the effect";
             return false;
         }

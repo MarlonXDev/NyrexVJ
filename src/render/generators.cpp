@@ -408,6 +408,14 @@ bool TextPlayer::draw(GeneratorGl& gl, const GeneratorFrame& frame, int) {
     animation.level = frame.level;
     animation.speed = doc_.animSpeed;
     animation.amount = doc_.animAmount;
+    animation.unit = doc_.animUnit;
+    animation.order = doc_.animOrder;
+    animation.delay = doc_.animDelay;
+    animation.words = std::max(layout_.words, 1);
+    animation.lines = std::max(layout_.lines, 1);
+    const float textTurn = doc_.rotation * 0.0174532925f;
+    const float textCos = std::cos(textTurn);
+    const float textSin = std::sin(textTurn);
 
     vertices_.clear();
     vertices_.reserve(layout_.glyphs.size() * 12 * 8);
@@ -434,12 +442,32 @@ bool TextPlayer::draw(GeneratorGl& gl, const GeneratorFrame& frame, int) {
             } else if (doc_.color == text::ColorMode::Rainbow || frame.rainbow) {
                 color = hueColor(static_cast<float>(g.index) / static_cast<float>(std::max(layout_.visibleCount, 1)) + static_cast<float>(frame.clock) * 0.1f);
             }
-            pushVertex(vertices_, x0, y0, g.u0, g.v0, color, alpha);
-            pushVertex(vertices_, x1, y0, g.u1, g.v0, color, alpha);
-            pushVertex(vertices_, x0, y1, g.u0, g.v1, color, alpha);
-            pushVertex(vertices_, x1, y0, g.u1, g.v0, color, alpha);
-            pushVertex(vertices_, x1, y1, g.u1, g.v1, color, alpha);
-            pushVertex(vertices_, x0, y1, g.u0, g.v1, color, alpha);
+            if (pose.rotation == 0.0f && textTurn == 0.0f) {
+                pushVertex(vertices_, x0, y0, g.u0, g.v0, color, alpha);
+                pushVertex(vertices_, x1, y0, g.u1, g.v0, color, alpha);
+                pushVertex(vertices_, x0, y1, g.u0, g.v1, color, alpha);
+                pushVertex(vertices_, x1, y0, g.u1, g.v0, color, alpha);
+                pushVertex(vertices_, x1, y1, g.u1, g.v1, color, alpha);
+                pushVertex(vertices_, x0, y1, g.u0, g.v1, color, alpha);
+            } else {
+                const float midX = (x0 + x1) * 0.5f;
+                const float midY = (y0 + y1) * 0.5f;
+                const float glyphCos = std::cos(pose.rotation);
+                const float glyphSin = std::sin(pose.rotation);
+                const auto place = [&](float px, float py, float u, float v) {
+                    const float gx = midX + (px - midX) * glyphCos - (py - midY) * glyphSin;
+                    const float gy = midY + (px - midX) * glyphSin + (py - midY) * glyphCos;
+                    const float tx = anchorX + (gx - anchorX) * textCos - (gy - anchorY) * textSin;
+                    const float ty = anchorY + (gx - anchorX) * textSin + (gy - anchorY) * textCos;
+                    pushVertex(vertices_, tx, ty, u, v, color, alpha);
+                };
+                place(x0, y0, g.u0, g.v0);
+                place(x1, y0, g.u1, g.v0);
+                place(x0, y1, g.u0, g.v1);
+                place(x1, y0, g.u1, g.v0);
+                place(x1, y1, g.u1, g.v1);
+                place(x0, y1, g.u0, g.v1);
+            }
         }
     }
     if (vertices_.empty()) {

@@ -133,6 +133,76 @@ bool StageProbe::startArtPoll(const std::string& host, int port, std::string& er
     return true;
 }
 
+bool StageProbe::startArtDiscovery(const std::string& host, int port, std::string& error) {
+    if (running()) {
+        error = "Another test is running";
+        return false;
+    }
+    if (!isBroadcastHost(host)) {
+        error = "A search needs a broadcast address that ends in .255";
+        return false;
+    }
+    if (port < 1 || port > 65535) {
+        error = "The port must be between 1 and 65535";
+        return false;
+    }
+    if (clock_ - lastPoll_ < kProbeMinGap) {
+        error = "Please wait a moment before the next poll";
+        return false;
+    }
+    std::uint32_t address = 0;
+    if (!UdpSocket::parseIpv4(host, address)) {
+        error = "The address must be an IPv4 address or localhost";
+        return false;
+    }
+    result_ = NetProbeResult{};
+    result_.kind = NetProbeKind::ArtPoll;
+    result_.discovery = true;
+    result_.target = host + ":" + std::to_string(port);
+    socket_.close();
+    std::string openError;
+    if (socket_.openShared(kArtNetPort, openError)) {
+        result_.sharedPort = true;
+        result_.listenPort = kArtNetPort;
+    } else {
+        bool opened = false;
+        for (int candidate = kProbeFallbackFirst; candidate < kProbeFallbackFirst + kProbeFallbackCount && !opened; ++candidate) {
+            std::string fallbackError;
+            opened = socket_.open(candidate, true, fallbackError);
+            result_.listenPort = candidate;
+        }
+        if (!opened) {
+            result_.listenPort = 0;
+            result_.state = NetProbeState::Failed;
+            result_.message = "No port to listen for replies could be opened";
+            error = result_.message;
+            return false;
+        }
+    }
+    if (!socket_.allowBroadcast()) {
+        socket_.close();
+        result_.state = NetProbeState::Failed;
+        result_.message = "This network does not allow broadcast packets";
+        error = result_.message;
+        return false;
+    }
+    const std::vector<std::uint8_t> packet = artPollPacket();
+    lastPoll_ = clock_;
+    if (!socket_.sendTo(address, static_cast<std::uint16_t>(port), packet.data(), static_cast<int>(packet.size()))) {
+        socket_.close();
+        result_.state = NetProbeState::Failed;
+        result_.message = "The poll could not be sent";
+        error = result_.message;
+        return false;
+    }
+    ++pollsSent_;
+    pollTarget_ = 0;
+    result_.state = NetProbeState::Running;
+    result_.limit = kArtPollWait;
+    result_.message = result_.sharedPort ? "Waiting for replies" : "Port 6454 is in use by another program. Waiting for replies on another port, nodes answer to 6454 and may not be seen";
+    return true;
+}
+
 bool StageProbe::startVrchatListen(int port, bool allowRemote, double seconds, std::string& error) {
     if (running()) {
         error = "Another test is running";

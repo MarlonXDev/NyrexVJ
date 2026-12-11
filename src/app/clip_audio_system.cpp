@@ -185,10 +185,13 @@ void ClipAudioSystem::update(Engine& engine, const Composition& comp, const Clip
         }
         const ClipDef& def = clips[static_cast<size_t>(clip)];
         info.name = def.name;
+        float stretch = 1.0f;
         request.group = std::clamp(layer.group, 0, kClipAudioGroups);
         const ClipPlayback& playback = layer.playback[static_cast<size_t>(column)];
         const bool visible = !layer.bypass && !layer.transport[static_cast<size_t>(column)].muteAudio;
-        if (def.kind == ClipKind::VideoFile && !def.path.empty()) {
+        const int attached = layer.cellAudio[static_cast<size_t>(column)];
+        const ClipDef* companion = attached >= 0 && static_cast<size_t>(attached) < clips.size() && clips[static_cast<size_t>(attached)].kind == ClipKind::AudioFile && !clips[static_cast<size_t>(attached)].path.empty() ? &clips[static_cast<size_t>(attached)] : nullptr;
+        if (def.kind == ClipKind::VideoFile && !def.path.empty() && companion == nullptr) {
             info.video = true;
             request.path = def.path;
             audio = AudioHead{};
@@ -206,14 +209,23 @@ void ClipAudioSystem::update(Engine& engine, const Composition& comp, const Clip
                 request.passes = head.passes();
                 request.nominalSpeed = std::fabs(static_cast<double>(head.playback().speed) * static_cast<double>(std::max(layer.speed, 0.01f)));
             }
-        } else if (def.kind == ClipKind::AudioFile && !def.path.empty()) {
+        } else if (companion != nullptr || (def.kind == ClipKind::AudioFile && !def.path.empty())) {
             info.audio = true;
-            request.path = def.path;
+            info.video = companion != nullptr;
+            request.path = companion != nullptr ? companion->path : def.path;
+            const int soundKey = companion != nullptr ? attached : clip;
             const FeedStatus feed = driver_.feeder().status(l);
-            if (audio.clip != clip || audio.column != column) {
+            if (audio.clip != soundKey || audio.column != column) {
                 audio = AudioHead{};
-                audio.clip = clip;
+                audio.clip = soundKey;
                 audio.column = column;
+            }
+            if (companion != nullptr && feed.open && feed.duration > 0.0) {
+                const MediaPlayer* picture = engine.mediaPlayer(clip);
+                const double pictureSeconds = picture != nullptr && picture->state() == MediaState::Ready ? picture->videoInfo().duration : 0.0;
+                if (pictureSeconds > 0.0) {
+                    stretch = static_cast<float>(std::clamp(pictureSeconds / feed.duration, 0.1, 10.0));
+                }
             }
             if (feed.open && feed.duration > 0.0) {
                 const double layerClock = engine.layerClock(l);
@@ -247,6 +259,7 @@ void ClipAudioSystem::update(Engine& engine, const Composition& comp, const Clip
         } else {
             audio = AudioHead{};
         }
+        engine.setMediaStretch(l, stretch);
         const FeedStatus feed = driver_.feeder().status(l);
         if (feed.failed) {
             info.note = feed.error;

@@ -220,7 +220,14 @@ void MediaPlayer::start() {
     } else {
         imageLoad_ = std::async(std::launch::async, [path] {
             ImageLoad load;
-            load.ok = loadMediaImage(std::filesystem::path(std::u8string(path.begin(), path.end())), load.image, load.error);
+            load.ok = loadMediaFrames(std::filesystem::path(std::u8string(path.begin(), path.end())), load.frames, load.delays, load.error);
+            if (load.ok && !load.frames.empty()) {
+                load.image = load.frames.size() == 1 ? std::move(load.frames.front()) : load.frames.front();
+                if (load.frames.size() == 1) {
+                    load.frames.clear();
+                    load.delays.clear();
+                }
+            }
             return load;
         });
     }
@@ -266,7 +273,14 @@ MediaState MediaPlayer::poll() {
         logLine("Image clip '" + label_ + "' failed: " + error_);
         return state_;
     }
-    createTexture(load.image.width, load.image.height, load.image.rgba.data(), true);
+    gifFrames_ = std::move(load.frames);
+    gifDelays_ = std::move(load.delays);
+    gifTotalMs_ = 0;
+    for (const int delay : gifDelays_) {
+        gifTotalMs_ += delay;
+    }
+    gifShown_ = gifFrames_.empty() ? -1 : 0;
+    createTexture(load.image.width, load.image.height, load.image.rgba.data(), gifFrames_.empty());
     hasPicture_ = true;
     state_ = MediaState::Ready;
     return state_;
@@ -345,6 +359,26 @@ bool MediaPlayer::update(double clock, double beat) {
         return false;
     }
     if (!video_) {
+        if (gifFrames_.size() > 1 && gifTotalMs_ > 0 && texture_ != 0) {
+            const double wrapped = std::fmod(std::max(clock, 0.0) * 1000.0, static_cast<double>(gifTotalMs_));
+            int at = 0;
+            double edge = 0.0;
+            for (size_t i = 0; i < gifDelays_.size(); ++i) {
+                edge += gifDelays_[i];
+                if (wrapped < edge) {
+                    at = static_cast<int>(i);
+                    break;
+                }
+            }
+            if (at != gifShown_ && at < static_cast<int>(gifFrames_.size())) {
+                const SceneImage& frame = gifFrames_[static_cast<size_t>(at)];
+                glBindTexture(GL_TEXTURE_2D, texture_);
+                glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, frame.width, frame.height, GL_RGBA, GL_UNSIGNED_BYTE, frame.rgba.data());
+                glBindTexture(GL_TEXTURE_2D, 0);
+                gifShown_ = at;
+            }
+        }
         return true;
     }
     if (decoder_->failed()) {

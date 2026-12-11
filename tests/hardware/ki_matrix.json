@@ -4,16 +4,16 @@
   "source": "docs/KNOWN_ISSUES.md",
   "pageCheckedAtVersion": "0.50.0",
   "counts": {
-    "total": 57,
+    "total": 58,
     "byStatus": {
-      "open": 39,
+      "open": 40,
       "partly-fixed": 13,
       "fixed-unconfirmed": 5,
       "confirmed": 0,
       "unclear": 0
     },
     "withoutTest": 4,
-    "withoutOwner": 57,
+    "withoutOwner": 58,
     "needHardware": 49,
     "warnings": 4
   },
@@ -4294,6 +4294,59 @@
           "withFailed": 0,
           "latestDate": "2026-12-04",
           "latestBuild": "0.110.0-dev (working tree of prompt 09 of block 7, ADR 0138, release build)"
+        },
+        "hardwareResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 73,
+      "id": "KI-73",
+      "title": "With 16 layers a full comparison of a filled sixteen deck show in a shared session takes 60 to 75 ms, the selftest limit was raised from 50 to 100 ms",
+      "section": "Open",
+      "area": "shared editing (`src/core/collab_bridge.cpp`), the composition writer and reader (`src/core/preset.cpp`)",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.127.0",
+      "changedAt": [],
+      "tests": {
+        "ctest": [],
+        "scripts": [],
+        "options": [
+          "--collab-selftest"
+        ],
+        "automated": [],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.127.0",
+        "versionSource": "history",
+        "date": "2026-12-11",
+        "references": [
+          "ADR 0168"
+        ],
+        "automatedResults": {
+          "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null,
+          "latestBuild": null
         },
         "hardwareResults": {
           "tests": 0,

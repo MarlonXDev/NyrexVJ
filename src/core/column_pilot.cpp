@@ -8,7 +8,8 @@ namespace nvj {
 namespace {
 
 const char* const kOrderNames[kPilotOrderCount] = {"next", "previous", "random", "random-other", "bag"};
-const char* const kTimingNames[kPilotTimingCount] = {"seconds", "beats", "clip-longest", "clip-shortest", "clip-top", "clip-bottom"};
+const char* const kTimingNames[kPilotTimingCount] = {"seconds", "beats", "clip-longest", "clip-shortest", "clip-top", "clip-bottom", "clip-layer"};
+const char* const kActionNames[kPilotActionCount] = {"default", "next", "previous", "first", "last", "random", "goto", "stay"};
 
 float finiteClamp(float value, float low, float high, float fallback) {
     return std::isfinite(value) ? std::clamp(value, low, high) : fallback;
@@ -50,7 +51,37 @@ ColumnPilot clampedPilot(const ColumnPilot& pilot) {
     result.timing = static_cast<PilotTiming>(std::clamp(static_cast<int>(result.timing), 0, kPilotTimingCount - 1));
     result.seconds = finiteClamp(result.seconds, kMinPilotSeconds, kMaxPilotSeconds, 8.0f);
     result.beats = finiteClamp(result.beats, kMinPilotBeats, kMaxPilotBeats, 16.0f);
+    result.masterLayer = std::clamp(result.masterLayer, 0, 63);
+    for (int c = 0; c < kPilotColumns; ++c) {
+        result.actions[static_cast<size_t>(c)] = static_cast<std::uint8_t>(std::min<int>(result.actions[static_cast<size_t>(c)], kPilotActionCount - 1));
+        result.targets[static_cast<size_t>(c)] = static_cast<std::uint8_t>(std::min<int>(result.targets[static_cast<size_t>(c)], kPilotColumns - 1));
+        const float beats = result.beatsAt[static_cast<size_t>(c)];
+        result.beatsAt[static_cast<size_t>(c)] = std::isfinite(beats) && beats > 0.0f ? std::clamp(beats, kMinPilotBeats, kMaxPilotBeats) : 0.0f;
+    }
     return result;
+}
+
+const char* pilotActionName(PilotAction action) {
+    const int index = static_cast<int>(action);
+    return index >= 0 && index < kPilotActionCount ? kActionNames[index] : kActionNames[0];
+}
+
+PilotAction pilotActionFromName(const std::string& name) {
+    for (int i = 0; i < kPilotActionCount; ++i) {
+        if (name == kActionNames[i]) {
+            return static_cast<PilotAction>(i);
+        }
+    }
+    return PilotAction::Default;
+}
+
+bool pilotHasColumnRules(const ColumnPilot& pilot) {
+    for (int c = 0; c < kPilotColumns; ++c) {
+        if (pilot.actions[static_cast<size_t>(c)] != 0 || pilot.beatsAt[static_cast<size_t>(c)] > 0.0f) {
+            return true;
+        }
+    }
+    return false;
 }
 
 int pilotNextColumn(const ColumnPilot& pilot, int current, const bool* filled, int columns, std::uint64_t random, std::uint32_t* bag) {
@@ -79,6 +110,46 @@ int pilotNextColumn(const ColumnPilot& pilot, int current, const bool* filled, i
         }
         return -1;
     };
+    if (current >= 0 && current < columns && current < kPilotColumns) {
+        const PilotAction action = static_cast<PilotAction>(pilot.actions[static_cast<size_t>(current)]);
+        switch (action) {
+        case PilotAction::Next:
+            return walk(1);
+        case PilotAction::Previous:
+            return walk(-1);
+        case PilotAction::First:
+            for (int c = 0; c < columns; ++c) {
+                if (filled[c]) {
+                    return c;
+                }
+            }
+            return -1;
+        case PilotAction::Last:
+            for (int c = columns - 1; c >= 0; --c) {
+                if (filled[c]) {
+                    return c;
+                }
+            }
+            return -1;
+        case PilotAction::Random: {
+            int pick = static_cast<int>(random % static_cast<std::uint64_t>(count));
+            for (int c = 0; c < columns; ++c) {
+                if (filled[c] && pick-- == 0) {
+                    return c;
+                }
+            }
+            return -1;
+        }
+        case PilotAction::Goto: {
+            const int target = pilot.targets[static_cast<size_t>(current)];
+            return target < columns && filled[target] ? target : walk(1);
+        }
+        case PilotAction::Stay:
+            return current;
+        case PilotAction::Default:
+            break;
+        }
+    }
     switch (pilot.order) {
     case PilotOrder::Next:
         return walk(1);
@@ -135,8 +206,17 @@ int pilotNextColumn(const ColumnPilot& pilot, int current, const bool* filled, i
     return -1;
 }
 
-double pilotDuration(const ColumnPilot& pilot, double bpm, const double* clipSeconds, int layers) {
+double pilotDuration(const ColumnPilot& pilot, double bpm, const double* clipSeconds, int layers, int current) {
     const double beatSeconds = 60.0 / std::clamp(std::isfinite(bpm) ? bpm : 120.0, 1.0, 999.0);
+    if (current >= 0 && current < kPilotColumns && pilot.beatsAt[static_cast<size_t>(current)] > 0.0f) {
+        const double own = pilot.beatsAt[static_cast<size_t>(current)];
+        return pilot.timing == PilotTiming::Seconds ? own : own * beatSeconds;
+    }
+    if (pilot.timing == PilotTiming::ClipLayer) {
+        const int l = std::clamp(pilot.masterLayer, 0, std::max(layers - 1, 0));
+        const double value = clipSeconds != nullptr && layers > 0 ? clipSeconds[l] : -1.0;
+        return value > 0.0 && std::isfinite(value) ? value : pilot.beats * beatSeconds;
+    }
     switch (pilot.timing) {
     case PilotTiming::Seconds:
         return pilot.seconds;
@@ -145,6 +225,7 @@ double pilotDuration(const ColumnPilot& pilot, double bpm, const double* clipSec
     case PilotTiming::ClipLongest:
     case PilotTiming::ClipShortest:
     case PilotTiming::ClipTop:
+    case PilotTiming::ClipLayer:
     case PilotTiming::ClipBottom: {
         double best = -1.0;
         for (int i = 0; clipSeconds != nullptr && i < layers; ++i) {

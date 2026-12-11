@@ -92,6 +92,35 @@ void testDefaults() {
     CHECK(knobInUse(source));
 }
 
+void testDialRange() {
+    KnobBinding binding;
+    binding.dialLow = 0.0f;
+    binding.dialHigh = 0.5f;
+    CHECK(close(bindingValue(binding, 0.25f), 0.5f));
+    CHECK(close(bindingValue(binding, 0.75f), 1.0f));
+    binding.dialLow = 0.5f;
+    binding.dialHigh = 1.0f;
+    CHECK(close(bindingValue(binding, 0.25f), 0.0f));
+    CHECK(close(bindingValue(binding, 0.75f), 0.5f));
+    Knob knob;
+    knob.bindings.push_back(binding);
+    knob.bindings[0].target = "layer/1/opacity";
+    knob.bindings[0].dialLow = 0.9f;
+    knob.bindings[0].dialHigh = 0.2f;
+    normalizeKnob(knob);
+    CHECK(knob.bindings[0].dialHigh > knob.bindings[0].dialLow);
+    KnobSet set{};
+    CHECK(freeKnob(set) == 0);
+    set[0].scope = KnobScope::Layer;
+    set[0].scopeIndex = 2;
+    set[5].scope = KnobScope::Layer;
+    set[5].scopeIndex = 2;
+    CHECK(knobsOwnedBy(set, KnobScope::Layer, 2) == 2);
+    CHECK(knobsOwnedBy(set, KnobScope::Layer, 3) == 0);
+    CHECK(freeKnob(set) == 1);
+    CHECK(kKnobCount == 64 && kKnobCount % kKnobPage == 0);
+}
+
 void testCurveEndpoints() {
     KnobBinding binding;
     CHECK(close(bindingValue(binding, 0.0f), 0.0f));
@@ -712,6 +741,7 @@ void testCost() {
 int main() {
     testDefaults();
     testCurveEndpoints();
+    testDialRange();
     testCurveNormalize();
     testRanges();
     testMultipleBindings();

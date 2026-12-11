@@ -2,6 +2,79 @@
 
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
+## 0.127.0 - 2026-12-11
+- New: every clip has its own effect chain and its own opacity, and the chain moves with the clip when cells are moved or copied.
+- New: effect chains hold up to 32 effects on every layer, group and the master, with Add slot in the rack.
+- New: effects can have up to 16 values. Ten new effects use eight of them.
+- New: a show can grow to 16 layers, 32 columns and 8 layer groups.
+- New: dropping an effect on an empty cell makes an effect clip that works on all layers below, with trigger, fade and autopilot length. Alt adds it with opacity 0.
+- New: 16 clips in the style of 3D, neon and sci-fi footage packs: Reactor Core 3D, Reactor Monitors, Riot Glitch, Brick Voxel Wall 3D, Brick Light Scan, Neon Square Tunnel 3D, Neon Glyphs, Primal Cave 3D, Primal Skies, Sci-Fi Hangar 3D, Hologram Globe 3D, Hex Columns 3D, Circuit Pulse, Warp Gate 3D, Orbit Rings 3D and Data Monolith 3D.
+- New: 10 effects: Neon Contour, Glitch Riot, Reactor Glow, Voxelize, Hologram, Square Tunnel Map, Laser Grid, Light Sweep, Sci-Fi HUD and Prism Shards.
+- New: 6 factory looks: Reactor Room, Riot Glitch, Brick Voxel, Neon Signal, Primal Worlds and Hangar Flight.
+- New: effects can use all 23 blend modes, Cut, Luma Key, Luma Is Alpha, Displace, Mask and RGB included.
+- New: the Clip Creator selects several objects with Ctrl and Shift, copies, pastes and duplicates them with Ctrl+C, Ctrl+V and Ctrl+D, and has Edit, Add, Select and Object menus like Blender.
+- New: objects in the Clip Creator outliner can be dragged onto each other to parent them, folded, renamed with a double click and hidden with H.
+- New: Shift+A opens the Add menu in the Clip Creator and the node editor.
+- New: the Show timeline looks like a video editor, with track badges, 16 label colours for blocks and tracks, a track height setting and snapping that Alt switches off.
+- New: the timeline settings have their own window.
+- New: a new shader starts from a template with a header of #pragma name, author, info and category, and there are seven templates, 3D and Shadertoy style included.
+- New: the shader editor has a Reference menu with all uniforms and helpers, shows the information of the header and can add a header to an old shader.
+- New: the library shows clear cards for Spout, NDI, stream, route, feedback and effect clip sources instead of grey pictures.
+- New: effect favourites with a star, Favourites only, and the presets of an effect in the list, ready to drag onto a layer.
+- New: Fit for several selected cells at once.
+- New: the play range of a clip can be dragged, and the clip window shows the time left.
+- New: clip speed goes up to 10 times with a fine range around normal speed.
+- New: a phrase indicator with four boxes for 16 beats.
+- New: the crossfader can mix with a blend mode, and a second click on A or B jumps back.
+- New: Ask before quitting, a start delay for clips and defaults for the trigger mode and target of new clips.
+- New: OSC can set colours, the text of the Text effect, blend modes by name and the selected layer.
+- New: a monitor for incoming and outgoing MIDI, OSC and DMX.
+- New: a clip can be chosen by the value of a MIDI controller, on a layer or for the whole column.
+- New: controller profiles for Akai APC mini, Akai APC40 mk2 and Korg nanoKONTROL2.
+- New: layers can stop with their fader at zero and ignore column triggers, and layer groups can ignore column triggers.
+- New: columns have names and colours.
+- New: decks can be closed and opened again from the Closed menu.
+- New: every layer strip has a scrub bar and a menu for the speed, direction and loop mode of the playing clip.
+- New: dropping media on an empty deck names the deck after the folder.
+- New: Settings, Control saves a package for Claude Desktop (.mcpb) and copies the command for Codex and a settings block for other MCP apps.
+- New: Display info in the output settings shows mode, refresh rate, colour depth, size and scaling of every display and the graphics card.
+- New: edge blending has Luminance and a gamma for red, green and blue.
+- New: slices can be repeated with Ctrl+D, moved up and down in the drawing order, centred, mirrored, matched to the input area and turned.
+- New: triangle and hexagon masks.
+- New: Make slice grid fills an output with a grid of equal slices.
+- New: a guide image and an LED panel grid in the output editor.
+- New: Find all nodes lists every Art-Net node in the network and sends DMX to one of them with one click.
+- New: OSC can be announced in the network with Zeroconf/Bonjour.
+- New: 64 dashboard knobs, eight of their own on any layer, group or clip, with Dial range for each control.
+- New: Slice Transform works on several slices of an output or the whole output, with Bypass and Solo per slice, four mirror modes, Mask and Inverted mask.
+- New: Help under the mouse shows the help of any control at once in its own window.
+- New: layers and deck tabs can be dragged by their name, and a clip dropped on the left edge of a cell pushes the other clips aside.
+- New: the output editor has its own Undo and Redo with 64 steps.
+- New: MIDI, OSC and DMX can choose the blend mode and loop mode or step through them, and turn the direction of the playing clip.
+- New: controls for the selected clip: trigger, opacity and speed.
+- New: OSC feedback can send clip starts, the play position and every change of a control.
+- New: the column autopilot has rules per column (next, previous, first, last, random, go to, stay), an own length per column and can follow the clip on a lead layer.
+- New: a folder of numbered pictures in the media folder plays as a video, and animated GIFs play.
+- New: a sound file dropped on a video cell plays with the video, and the video is stretched to the length of the sound.
+- New: the sound of the clips can drive the audio analysis and can be recorded.
+- New: the Text effect animates per character, word or line, in four orders, with a delay between parts, three new animations (Spin in, Zoom in, Drop in) and a rotation of the whole text.
+- New: the REST API and MCP can add and remove layers and columns and set effects on the master, a group or a clip.
+- New: path fields have a button that opens the normal file window of the system.
+- New: every layer can render at its own resolution, 100, 75, 50 or 25 percent or an own size.
+- New: nodes have colours, a cost dot, a monitor for the picture at a node and Make an input a slider.
+- New: the node Shader Code runs your own GLSL code inside a node graph.
+- New: the Macro node reads all 64 dashboard knobs, so node graphs can be moved by MIDI, OSC and DMX.
+- New: a slice can show one layer or one group instead of the composition.
+- New: every output can send itself as a Spout sender, and NDI outputs can send with transparency.
+- New: several masks per slice.
+- New: the input area of a slice can be turned.
+- New: the batch converter turns many videos into HAP at once, with size, Fit, Fill or Stretch, start and end and a target folder.
+- New: nodes explain themselves in the add menu and on hover, a help window explains how nodes work, and a node dragged onto a wire is put into it.
+- Change: with 16 bit composition the finished picture for the outputs is also 16 bit.
+- Change: the edit history checks decks that are not shown less often, which saves time in every frame.
+- Change: the Resolume import puts clip effects into the new clip chains and reads up to 32 effects.
+- Fix: the control profile list, the mask image list, the saved shows menu and the media check of the offline render no longer read the disk in every frame.
+
 ## 0.126.1 - 2026-12-10
 - Fix: the Library in the Browser and the clip grid no longer slow the whole program down. Thumbnails looked on the disk for their own picture in every frame, and plugin clips read their plugin file each time. The result is now kept and checked again every few seconds.
 

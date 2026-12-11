@@ -220,12 +220,34 @@ void ClipAudioMixer::renderClick(float* buffer, size_t frames, std::uint64_t blo
 }
 
 void ClipAudioMixer::render(float* stereo, size_t frames) {
+    const bool tap = tapOn_.load(std::memory_order_relaxed);
     while (frames > 0) {
         const size_t block = std::min(frames, kMaxBlock);
         renderBlock(stereo, block);
+        if (tap) {
+            size_t write = tapWrite_.load(std::memory_order_relaxed);
+            for (size_t i = 0; i < block; ++i) {
+                tap_[write & (kTapSize - 1)] = 0.5f * (stereo[i * 2] + stereo[i * 2 + 1]);
+                ++write;
+            }
+            tapWrite_.store(write, std::memory_order_release);
+        }
         stereo += block * 2;
         frames -= block;
     }
+}
+
+size_t ClipAudioMixer::readTap(float* mono, size_t capacity) {
+    const size_t write = tapWrite_.load(std::memory_order_acquire);
+    if (write - tapRead_ > kTapSize) {
+        tapRead_ = write - kTapSize / 2;
+    }
+    size_t count = 0;
+    while (tapRead_ < write && count < capacity) {
+        mono[count++] = tap_[tapRead_ & (kTapSize - 1)];
+        ++tapRead_;
+    }
+    return count;
 }
 
 void ClipAudioMixer::renderBlock(float* stereo, size_t frames) {

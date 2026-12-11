@@ -1,4 +1,5 @@
 #include "control/netsync_show.hpp"
+#include "core/knob.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -15,6 +16,9 @@ ShowLayout buildLayout() {
     for (size_t i = 0; i < targets.size(); ++i) {
         const ControlTarget& target = targets[i];
         if (deepEffectTarget(target)) {
+            continue;
+        }
+        if (target.item == ControlItem::Macro && target.index >= kKnobPage) {
             continue;
         }
         if (target.kind == ControlKind::Trigger || target.item == ControlItem::Bpm || target.item == ControlItem::AudioFx || target.layer == kSelectedLayerTarget || target.layer >= netsync::kLayers || ((target.item == ControlItem::SoundLevel || target.item == ControlItem::SoundMute || target.item == ControlItem::SoundSolo) && target.index >= netsync::kLayers && target.index < kClipAudioLayers)) {

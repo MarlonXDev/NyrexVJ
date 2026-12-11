@@ -195,6 +195,36 @@ void testOscOutCompose() {
     std::vector<OscMessage> goodbye = sender.bye();
     CHECK(goodbye.size() == 1 && goodbye[0].address == "/nyrex/out/bye");
 
+    OscOutConfig fullConfig = config;
+    fullConfig.clips = true;
+    fullConfig.allChanges = true;
+    OscSender everything;
+    everything.configure(fullConfig);
+    OscOutFrame playing = frame;
+    playing.clips[2] = 4;
+    playing.positions[2] = 0.25f;
+    bool sawOpacity = false;
+    std::vector<OscMessage> sweep;
+    for (int pass = 0; pass < 40; ++pass) {
+        std::vector<OscMessage> part = everything.compose(playing, router, true);
+        sawOpacity = sawOpacity || find(part, "/nyrex/out/layer/1/opacity") != nullptr;
+        if (pass == 0) {
+            sweep = part;
+        }
+    }
+    const OscMessage* started = find(sweep, "/nyrex/out/layer/3/clip");
+    CHECK(started != nullptr && started->arguments.size() == 1 && static_cast<int>(started->arguments[0].number) == 5);
+    const OscMessage* stopped = find(sweep, "/nyrex/out/layer/1/clip");
+    CHECK(stopped != nullptr && static_cast<int>(stopped->arguments[0].number) == 0);
+    const OscMessage* where = find(sweep, "/nyrex/out/layer/3/position");
+    CHECK(where != nullptr && std::fabs(where->arguments[0].number - 0.25f) < 0.001f);
+    CHECK(sawOpacity);
+    CHECK(find(everything.compose(playing, router, false), "/nyrex/out/layer/3/clip") == nullptr);
+    playing.clips[2] = -1;
+    const std::vector<OscMessage> after = everything.compose(playing, router, false);
+    const OscMessage* ended = find(after, "/nyrex/out/layer/3/clip");
+    CHECK(ended != nullptr && static_cast<int>(ended->arguments[0].number) == 0);
+
     std::vector<OscMessage> decoded;
     std::vector<unsigned char> packet = encodeOscBundle(first);
     CHECK(parseOscPacket(packet.data(), packet.size(), decoded));
@@ -394,8 +424,8 @@ void testTargets() {
     }
     CHECK(ids.size() == targets.size());
     CHECK(index("master/level") >= 0);
-    CHECK(index("macro/1") >= 0 && index("macro/8") >= 0);
-    CHECK(index("macro/0") < 0 && index("macro/9") < 0);
+    CHECK(index("macro/1") >= 0 && index("macro/64") >= 0);
+    CHECK(index("macro/0") < 0 && index("macro/65") < 0);
     CHECK(index("layer/4/fx/4/param/4") >= 0);
     CHECK(index("master/fx/1/enable") >= 0);
     CHECK(index("master/fx/1/opacity") >= 0 && index("layer/4/fx/4/opacity") >= 0);

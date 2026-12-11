@@ -254,6 +254,7 @@ Layout layoutText(const Atlas& atlas, const std::u32string& text, const LayoutPa
             offset = -visibleEnd;
         }
         const float baseline = top + atlas.ascent + static_cast<float>(row) * lineStep;
+        bool inWord = false;
         int inLine = 0;
         int drawableInLine = 0;
         for (const Item& item : line) {
@@ -263,9 +264,14 @@ Layout layoutText(const Atlas& atlas, const std::u32string& text, const LayoutPa
         }
         for (size_t k = 0; k < line.size(); ++k) {
             const Item& item = line[k];
-            if (!item.drawable) {
+            if (!item.drawable || item.space) {
+                if (inWord) {
+                    ++layout.words;
+                    inWord = false;
+                }
                 continue;
             }
+            inWord = true;
             PlacedGlyph placed;
             placed.codepoint = item.cp;
             placed.x0 = offset + starts[k] + item.glyph->x0;
@@ -281,8 +287,12 @@ Layout layoutText(const Atlas& atlas, const std::u32string& text, const LayoutPa
             placed.line = static_cast<int>(row);
             placed.index = ordinal++;
             placed.indexInLine = inLine++;
+            placed.word = layout.words;
             placed.lineLength = drawableInLine;
             layout.glyphs.push_back(placed);
+        }
+        if (inWord) {
+            ++layout.words;
         }
     }
     layout.width = maxWidth;
@@ -300,6 +310,9 @@ const char* animationName(Animation animation) {
         case Animation::Pulse: return "pulse";
         case Animation::Audio: return "audio";
         case Animation::Bounce: return "bounce";
+        case Animation::Spin: return "spin";
+        case Animation::Zoom: return "zoom";
+        case Animation::Drop: return "drop";
         case Animation::None: break;
     }
     return "none";
@@ -317,8 +330,42 @@ Animation animationFromName(const std::string& name) {
 
 GlyphPose poseGlyph(const PlacedGlyph& glyph, int glyphCount, const AnimationInput& input) {
     GlyphPose pose;
-    const int count = std::max(glyphCount, 1);
-    const float index = static_cast<float>(glyph.index);
+    int count = std::max(glyphCount, 1);
+    int unitIndex = glyph.index;
+    switch (input.unit) {
+        case AnimUnit::Word:
+            count = std::max(input.words, 1);
+            unitIndex = glyph.word;
+            break;
+        case AnimUnit::Line:
+            count = std::max(input.lines, 1);
+            unitIndex = glyph.line;
+            break;
+        case AnimUnit::All:
+            count = 1;
+            unitIndex = 0;
+            break;
+        case AnimUnit::Character:
+            break;
+    }
+    unitIndex = std::clamp(unitIndex, 0, count - 1);
+    float ordered = static_cast<float>(unitIndex);
+    switch (input.order) {
+        case AnimOrder::Backward:
+            ordered = static_cast<float>(count - 1 - unitIndex);
+            break;
+        case AnimOrder::Random: {
+            const float hash = std::sin(static_cast<float>(unitIndex) * 12.9898f + 78.233f) * 43758.5453f;
+            ordered = std::floor((hash - std::floor(hash)) * static_cast<float>(count));
+            break;
+        }
+        case AnimOrder::Centre:
+            ordered = std::fabs(static_cast<float>(unitIndex) - static_cast<float>(count - 1) * 0.5f);
+            break;
+        case AnimOrder::Forward:
+            break;
+    }
+    const float index = ordered;
     const float speed = std::isfinite(input.speed) ? std::clamp(input.speed, 0.1f, 4.0f) : 1.0f;
     const float amount = std::isfinite(input.amount) ? std::clamp(input.amount, 0.0f, 1.0f) : 0.0f;
     const double time = std::isfinite(input.time) ? std::max(input.time, 0.0) : 0.0;
@@ -328,15 +375,34 @@ GlyphPose poseGlyph(const PlacedGlyph& glyph, int glyphCount, const AnimationInp
         case Animation::None:
             break;
         case Animation::Typewriter: {
-            const double perSecond = 12.0 * speed;
+            const double perSecond = (input.delay > 0.0f ? 1.0 / static_cast<double>(input.delay) : 12.0) * speed;
             const double period = static_cast<double>(count) / perSecond + 1.5;
             const double t = std::fmod(time, period);
             pose.alpha = index < t * perSecond ? 1.0f : 0.0f;
             break;
         }
+        case Animation::Spin:
+        case Animation::Zoom:
+        case Animation::Drop: {
+            const double stagger = (input.delay > 0.0f ? static_cast<double>(input.delay) : 0.08) / speed;
+            const double duration = 0.6 / speed;
+            const double period = static_cast<double>(count) * stagger + duration + 1.5;
+            const double t = std::fmod(time, period);
+            const float progress = smooth(static_cast<float>((t - static_cast<double>(index) * stagger) / duration));
+            pose.alpha = progress;
+            if (input.animation == Animation::Spin) {
+                pose.rotation = (1.0f - progress) * static_cast<float>(kPi) * (1.0f + 2.0f * amount);
+            } else if (input.animation == Animation::Zoom) {
+                pose.scale = 1.0f + (1.0f - progress) * (1.0f + 3.0f * amount);
+            } else {
+                const float fall = 1.0f - progress;
+                pose.offsetY = fall * fall * (0.6f + amount);
+            }
+            break;
+        }
         case Animation::Fade:
         case Animation::SlideUp: {
-            const double stagger = 0.08 / speed;
+            const double stagger = (input.delay > 0.0f ? static_cast<double>(input.delay) : 0.08) / speed;
             const double duration = 0.5 / speed;
             const double period = static_cast<double>(count) * stagger + duration + 1.5;
             const double t = std::fmod(time, period);

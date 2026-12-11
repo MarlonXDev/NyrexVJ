@@ -2,6 +2,79 @@
 
 Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht, und innerhalb einer Version stehen die Zeilen in dieser Reihenfolge: Neu, Änderung, Fix, Entfernt, Hinweis. NyrexVJ zeigt dieses Wort auf dem Willkommensbildschirm und in den Update-Hinweisen farbig: **Neu** in Grün, **Änderung** in Gelb, **Fix** in Blau, **Entfernt** in Hellrot und **Hinweis** in Grau (Grenzen, Tests, Dokumente und anderer Hintergrund).
 
+## 0.127.0 - 2026-12-11
+- Neu: Jeder Clip hat eine eigene Effektkette und eine eigene Deckkraft, und die Kette wandert mit, wenn Zellen verschoben oder kopiert werden.
+- Neu: Effektketten fassen bis zu 32 Effekte auf jeder Ebene, jeder Gruppe und dem Master, mit Platz hinzufügen im Rack.
+- Neu: Effekte können bis zu 16 Werte haben. Zehn neue Effekte nutzen acht davon.
+- Neu: Eine Show kann auf 16 Ebenen, 32 Spalten und 8 Ebenengruppen wachsen.
+- Neu: Ein Effekt auf einer leeren Zelle wird ein Effekt-Clip, der auf alle Ebenen darunter wirkt, mit Auslösen, Überblenden und Autopilot-Länge. Mit Alt kommt er mit Deckkraft 0.
+- Neu: 16 Clips im Stil von 3D-, Neon- und Sci-Fi-Footage-Paketen: Reactor Core 3D, Reactor Monitors, Riot Glitch, Brick Voxel Wall 3D, Brick Light Scan, Neon Square Tunnel 3D, Neon Glyphs, Primal Cave 3D, Primal Skies, Sci-Fi Hangar 3D, Hologram Globe 3D, Hex Columns 3D, Circuit Pulse, Warp Gate 3D, Orbit Rings 3D und Data Monolith 3D.
+- Neu: 10 Effekte: Neon Contour, Glitch Riot, Reactor Glow, Voxelize, Hologram, Square Tunnel Map, Laser Grid, Light Sweep, Sci-Fi HUD und Prism Shards.
+- Neu: 6 Werks-Looks: Reactor Room, Riot Glitch, Brick Voxel, Neon Signal, Primal Worlds und Hangar Flight.
+- Neu: Effekte können alle 23 Blendmodi nutzen, auch Cut, Luma Key, Luma Is Alpha, Displace, Mask und RGB.
+- Neu: Der Clip Creator wählt mehrere Objekte mit Strg und Umschalt, kopiert, fügt ein und dupliziert mit Strg+C, Strg+V und Strg+D und hat die Menüs Bearbeiten, Hinzufügen, Auswahl und Objekt wie Blender.
+- Neu: Objekte in der Gliederung des Clip Creators lassen sich aufeinander ziehen, um sie zu verknüpfen, einklappen, mit Doppelklick umbenennen und mit H ausblenden.
+- Neu: Umschalt+A öffnet das Hinzufügen-Menü im Clip Creator und im Node-Editor.
+- Neu: Die Show-Zeitleiste sieht aus wie ein Videoschnittprogramm, mit Spur-Kennungen, 16 Farbetiketten für Blöcke und Spuren, einstellbarer Spurhöhe und Einrasten, das Alt ausschaltet.
+- Neu: Die Einstellungen der Zeitleiste haben ein eigenes Fenster.
+- Neu: Ein neuer Shader beginnt mit einer Vorlage mit Kopf aus #pragma name, author, info und category, und es gibt sieben Vorlagen, auch 3D und im Shadertoy-Stil.
+- Neu: Der Shader-Editor hat ein Referenz-Menü mit allen Uniforms und Hilfsfunktionen, zeigt die Angaben aus dem Kopf und kann einem alten Shader einen Kopf geben.
+- Neu: Die Bibliothek zeigt klare Karten für Spout, NDI, Stream, Route, Feedback und Effekt-Clips statt grauer Bilder.
+- Neu: Effekt-Favoriten mit Stern, Nur Favoriten und die Presets eines Effekts in der Liste, direkt auf eine Ebene ziehbar.
+- Neu: Fit für mehrere gewählte Zellen auf einmal.
+- Neu: Der Abspielbereich eines Clips lässt sich ziehen, und das Clip-Fenster zeigt die Restzeit.
+- Neu: Das Clip-Tempo geht bis zum 10-Fachen, mit feinem Bereich um das normale Tempo.
+- Neu: Eine Phrasen-Anzeige mit vier Kästchen für 16 Schläge.
+- Neu: Der Crossfader kann mit einem Blendmodus mischen, und ein zweiter Klick auf A oder B springt zurück.
+- Neu: Nachfrage beim Beenden, Startverzögerung für Clips und Standards für Auslösemodus und Ziel neuer Clips.
+- Neu: OSC kann Farben setzen, den Text des Text-Effekts, Blendmodi per Name und die gewählte Ebene.
+- Neu: Ein Monitor für ein- und ausgehendes MIDI, OSC und DMX.
+- Neu: Ein Clip kann über den Wert eines MIDI-Reglers gewählt werden, auf einer Ebene oder für die ganze Spalte.
+- Neu: Controller-Profile für Akai APC mini, Akai APC40 mk2 und Korg nanoKONTROL2.
+- Neu: Ebenen können bei Fader auf null anhalten und Spalten-Auslöser ignorieren, Ebenengruppen können Spalten-Auslöser ignorieren.
+- Neu: Spalten haben Namen und Farben.
+- Neu: Decks lassen sich schließen und im Menü Geschlossen wieder öffnen.
+- Neu: Jede Ebenenleiste hat eine Scrub-Leiste und ein Menü für Tempo, Richtung und Loop-Modus des laufenden Clips.
+- Neu: Medien auf einem leeren Deck geben dem Deck den Namen des Ordners.
+- Neu: Einstellungen, Steuerung speichert ein Paket für Claude Desktop (.mcpb) und kopiert den Befehl für Codex und einen Einstellungsblock für andere MCP-Programme.
+- Neu: Bildschirm-Infos in den Ausgabe-Einstellungen zeigen Modus, Bildrate, Farbtiefe, Größe und Skalierung jedes Bildschirms und die Grafikkarte.
+- Neu: Die Kantenüberblendung hat Luminanz und ein Gamma für Rot, Grün und Blau.
+- Neu: Slices lassen sich mit Strg+D wiederholen, in der Zeichenreihenfolge verschieben, zentrieren, spiegeln, an den Eingangsbereich anpassen und drehen.
+- Neu: Masken als Dreieck und Sechseck.
+- Neu: Slice-Raster füllt einen Ausgang mit gleich großen Slices.
+- Neu: Ein Hilfsbild und ein LED-Panel-Raster im Ausgabe-Editor.
+- Neu: Alle Geräte finden listet jedes Art-Net-Gerät im Netz und schickt DMX mit einem Klick an eines davon.
+- Neu: OSC kann sich per Zeroconf/Bonjour im Netz ankündigen.
+- Neu: 64 Dashboard-Regler, acht eigene auf jeder Ebene, Gruppe oder jedem Clip, mit Dial Range pro Ziel.
+- Neu: Slice Transform wirkt auf mehrere Slices eines Ausgangs oder den ganzen Ausgang, mit Bypass und Solo pro Slice, vier Spiegelungen, Maske und umgekehrter Maske.
+- Neu: Hilfe unter der Maus zeigt die Hilfe zu jedem Regler sofort in einem eigenen Fenster.
+- Neu: Ebenen und Deck-Tabs lassen sich am Namen ziehen, und ein Clip am linken Rand einer Zelle schiebt die anderen Clips weiter.
+- Neu: Der Ausgabe-Editor hat ein eigenes Rückgängig und Wiederholen mit 64 Schritten.
+- Neu: MIDI, OSC und DMX können Blendmodus und Loop-Modus wählen oder durchschalten und die Richtung des laufenden Clips umdrehen.
+- Neu: Steuerziele für den gewählten Clip: Auslösen, Deckkraft und Tempo.
+- Neu: Die OSC-Rückmeldung kann Clip-Starts, die Abspielposition und jede Änderung eines Reglers senden.
+- Neu: Der Spalten-Autopilot hat Regeln pro Spalte (nächste, vorige, erste, letzte, zufällig, gehe zu, bleiben), eine eigene Länge pro Spalte und kann dem Clip einer Leit-Ebene folgen.
+- Neu: Ein Ordner mit nummerierten Bildern im Medienordner läuft als Video, und animierte GIFs laufen.
+- Neu: Eine Tondatei auf einer Video-Zelle spielt mit dem Video, und das Video wird auf die Länge des Tons gedehnt.
+- Neu: Der Ton der Clips kann die Audio-Analyse steuern und aufgenommen werden.
+- Neu: Der Text-Effekt animiert pro Zeichen, Wort oder Zeile, in vier Reihenfolgen, mit Abstand zwischen den Teilen, drei neuen Animationen (Hineindrehen, Hineinzoomen, Hineinfallen) und Drehung des ganzen Textes.
+- Neu: REST-API und MCP können Ebenen und Spalten anlegen und entfernen und Effekte auf Master, Gruppe oder Clip setzen.
+- Neu: Pfadfelder haben einen Knopf, der das normale Dateifenster des Systems öffnet.
+- Neu: Jede Ebene kann in eigener Auflösung rechnen, 100, 75, 50 oder 25 Prozent oder eine eigene Größe.
+- Neu: Knoten haben Farben, einen Kostenpunkt, einen Monitor für das Bild an einem Knoten und Eingang als Regler freigeben.
+- Neu: Der Knoten Shader-Code führt eigenen GLSL-Code in einem Node-Graphen aus.
+- Neu: Der Makro-Knoten liest alle 64 Dashboard-Regler, so lassen sich Node-Graphen per MIDI, OSC und DMX bewegen.
+- Neu: Eine Slice kann eine Ebene oder eine Gruppe statt der Komposition zeigen.
+- Neu: Jeder Ausgang kann sich als eigener Spout-Sender senden, und NDI-Ausgänge können mit Transparenz senden.
+- Neu: Mehrere Masken pro Slice.
+- Neu: Der Eingangsbereich einer Slice lässt sich drehen.
+- Neu: Der Stapel-Konverter macht viele Videos auf einmal zu HAP, mit Größe, Einpassen, Füllen oder Strecken, Anfang und Ende und Zielordner.
+- Neu: Knoten erklären sich im Hinzufügen-Menü und beim Darüberfahren, ein Hilfefenster erklärt die Bedienung, und ein auf eine Verbindung gezogener Knoten wird hineingesetzt.
+- Änderung: Mit 16-Bit-Komposition ist auch das fertige Bild für die Ausgänge 16 Bit.
+- Änderung: Der Bearbeitungsverlauf prüft nicht sichtbare Decks seltener, das spart Zeit in jedem Frame.
+- Änderung: Der Resolume-Import legt Clip-Effekte in die neuen Clip-Ketten und liest bis zu 32 Effekte.
+- Fix: Die Liste der Controller-Profile, die Liste der Maskenbilder, das Menü der gespeicherten Shows und die Medienprüfung beim Offline-Rendern lesen nicht mehr in jedem Frame von der Festplatte.
+
 ## 0.126.1 - 2026-12-10
 - Fix: Die Bibliothek im Browser und das Clip-Grid bremsen nicht mehr das ganze Programm aus. Die Vorschaubilder haben in jedem Frame auf der Festplatte nach einem eigenen Bild gesucht, und Plugin-Clips haben jedes Mal ihre Plugin-Datei gelesen. Das Ergebnis wird jetzt gemerkt und alle paar Sekunden neu geprüft.
 

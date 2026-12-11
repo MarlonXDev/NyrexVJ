@@ -438,6 +438,8 @@ public:
     LiveInputInfo liveInfo(LiveKind kind, int slot) const;
     void resetLiveLatency();
     void setSenderSource(routing::SenderKind kind, const routing::Source& source);
+    void setSliceSources(const std::vector<routing::Source>& sources) { sliceSources_ = sources; }
+    GLuint sliceSourceTexture(const routing::Source& source) const;
     routing::Source senderSource(routing::SenderKind kind) const;
     GLuint routedTexture(routing::SenderKind kind) const;
     bool senderSourceLive(routing::SenderKind kind) const;
@@ -456,6 +458,12 @@ public:
         std::string name;
     };
     void setSlices(std::vector<SliceInfo> slices);
+    void setMediaStretch(int layer, float factor) {
+        if (layer >= 0 && layer < kLayerCount) {
+            mediaStretch_[static_cast<size_t>(layer)] = factor;
+        }
+    }
+    float mediaStretch(int layer) const { return layer >= 0 && layer < kLayerCount ? mediaStretch_[static_cast<size_t>(layer)] : 1.0f; }
     bool sliceKnown(int output, std::uint32_t id) const;
     unsigned long long transformPassCount() const { return transformPassCount_; }
     size_t sliceMaskTextureCount() const { return sliceMasks_.size(); }
@@ -633,6 +641,8 @@ private:
         GLint origin = -1;
         GLint rect = -1;
         GLint extent = -1;
+        GLint mirror = -1;
+        GLint sliceMode = -1;
     };
 
     struct SliceMaskTexture {
@@ -708,6 +718,7 @@ private:
 
     bool buildPrograms();
     bool makeTarget(RenderTarget& target, int width, int height);
+    std::pair<RenderTarget*, RenderTarget*> layerTargetsFor(const Layer& layer, RenderTarget* source, RenderTarget* scratch);
     bool deepCompose_ = false;
     bool createTargets(int width, int height);
     void destroyTargets();
@@ -771,7 +782,7 @@ private:
     void applySliceTransform(const EffectSlot& slot, RenderTarget*& in, RenderTarget*& out);
     int chainSlotKey(const FeedbackTarget* feedback, int slot) const;
     Transform smoothedTransform(const FeedbackTarget* feedback, int slot, const EffectSlot& effect);
-    void transformPass(const RenderTarget& source, const RenderTarget& destination, const Transform& transform, const TransformFrame& frame, GLuint maskTexture);
+    void transformPass(const RenderTarget& source, const RenderTarget& destination, const Transform& transform, const TransformFrame& frame, GLuint maskTexture, int mirror = 0, int sliceMode = 0, int blendStep = 0);
     GLuint sliceMaskTexture(const SliceInfo& info);
     void releaseSliceMasks(bool all);
     void mixPass(const RenderTarget* neutral, const RenderTarget* a, const RenderTarget* b, const CrossGains& gains, bool neutralBelow, float backgroundAlpha, const RenderTarget& destination);
@@ -1025,6 +1036,8 @@ private:
     double qualityBudgetMs_ = 1000.0 / 60.0;
     QualityController qualityController_;
     float layerScale_ = 1.0f;
+    std::map<std::pair<int, int>, std::pair<RenderTarget, RenderTarget>> ownLayerTargets_;
+    unsigned long long ownLayerTargetsFrame_ = 0;
     RenderTarget layerLoA_;
     RenderTarget layerLoB_;
     std::array<unsigned long long, kLayerCount> hiddenPreviewFrame_{};
@@ -1036,6 +1049,11 @@ private:
     std::string previewCustom_;
     int previewBuiltin_ = 0;
     float previewProgress_ = 0.0f;
+    std::array<float, kLayerCount> mediaStretch_ = [] {
+        std::array<float, kLayerCount> one{};
+        one.fill(1.0f);
+        return one;
+    }();
     ShaderValues previewValues_{};
     std::array<Layer, kLayerCount> outLayers_;
     std::array<LayerGroup, kGroupCount> outGroups_;
@@ -1087,6 +1105,7 @@ private:
     routing::CacheTracker routeCache_;
     routing::Plan routePlan_;
     std::array<routing::Source, routing::kSenderCount> senderSources_{};
+    std::vector<routing::Source> sliceSources_;
     std::array<RenderTarget, routing::kSenderCount> senderTargets_;
     std::array<bool, routing::kSenderCount> senderLive_{};
     static constexpr int kMixPreviewWidth = 160;

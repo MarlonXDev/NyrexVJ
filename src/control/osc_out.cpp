@@ -32,7 +32,7 @@ bool sameParams(const std::vector<OscOutParam>& a, const std::vector<OscOutParam
 }
 
 bool sameConfig(const OscOutConfig& a, const OscOutConfig& b) {
-    return a.enabled == b.enabled && a.host == b.host && a.port == b.port && a.rate == b.rate && a.spectrum == b.spectrum && a.bundles == b.bundles && a.inputPort == b.inputPort && a.version == b.version && sameParams(a.params, b.params);
+    return a.enabled == b.enabled && a.host == b.host && a.port == b.port && a.rate == b.rate && a.spectrum == b.spectrum && a.bundles == b.bundles && a.clips == b.clips && a.allChanges == b.allChanges && a.inputPort == b.inputPort && a.version == b.version && sameParams(a.params, b.params);
 }
 
 }
@@ -173,6 +173,49 @@ std::vector<OscMessage> OscSender::compose(const OscOutFrame& frame, const Contr
             OscMessage item = message(param.address);
             item.arguments.push_back(OscArgument::fromFloat(unit(router.value(param.target))));
             out.push_back(std::move(item));
+        }
+    }
+
+    if (config_.clips) {
+        for (int layer = 0; layer < kLayerCount; ++layer) {
+            const int clip = frame.clips[static_cast<size_t>(layer)];
+            if (clip != sentClips_[static_cast<size_t>(layer)]) {
+                sentClips_[static_cast<size_t>(layer)] = clip;
+                OscMessage started = message("/nyrex/out/layer/" + std::to_string(layer + 1) + "/clip");
+                started.arguments.push_back(OscArgument::fromInt(clip + 1));
+                out.push_back(std::move(started));
+            }
+            if (tick && clip >= 0 && frame.positions[static_cast<size_t>(layer)] >= 0.0f) {
+                OscMessage position = message("/nyrex/out/layer/" + std::to_string(layer + 1) + "/position");
+                position.arguments.push_back(OscArgument::fromFloat(unit(frame.positions[static_cast<size_t>(layer)])));
+                out.push_back(std::move(position));
+            }
+        }
+    }
+    if (config_.allChanges && tick) {
+        const std::vector<ControlTarget>& targets = controlTargets();
+        if (sentValues_.size() != targets.size()) {
+            sentValues_.assign(targets.size(), -1.0f);
+            sweep_ = 0;
+        }
+        const size_t chunk = std::min<size_t>(targets.size(), 384);
+        size_t sent = 0;
+        for (size_t n = 0; n < chunk && sent < 96; ++n) {
+            const size_t i = sweep_;
+            sweep_ = (sweep_ + 1) % targets.size();
+            const ControlTarget& target = targets[i];
+            if (target.kind == ControlKind::Trigger || deepEffectTarget(target) || target.layer == kSelectedLayerTarget) {
+                continue;
+            }
+            const float value = unit(router.value(static_cast<int>(i)));
+            if (std::fabs(value - sentValues_[i]) < 0.0005f) {
+                continue;
+            }
+            sentValues_[i] = value;
+            OscMessage change = message("/nyrex/out/" + target.id);
+            change.arguments.push_back(OscArgument::fromFloat(value));
+            out.push_back(std::move(change));
+            ++sent;
         }
     }
 

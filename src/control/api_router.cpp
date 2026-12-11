@@ -475,6 +475,91 @@ Reply Router::route(const std::string& method, const std::vector<std::string>& s
     if (head == "controls") {
         return controlRoute(method, rest, request);
     }
+    const auto structure = [&](const std::string& op, int at) {
+        Command command;
+        command.type = CommandType::Structure;
+        command.name = op;
+        command.layer = at;
+        return submit(command, [](const Result& result, HttpResponse& response) {
+            response = result.ok ? jsonResponse(200, json{{"index", static_cast<int>(result.value) + 1}}.dump()) : errorResponse(result.status, result.code, result.message);
+        });
+    };
+    const auto atFromBody = [&](int fallback) {
+        const json body = json::parse(request.body.empty() ? std::string("{}") : request.body, nullptr, false);
+        if (body.is_object() && body.contains("at") && body["at"].is_number_integer()) {
+            return body["at"].get<int>() - 1;
+        }
+        return fallback;
+    };
+    if ((head == "layers" || head == "columns") && rest.empty() && method == "POST") {
+        return structure(head == "layers" ? "add-layer" : "add-column", atFromBody(-1));
+    }
+    if ((head == "layers" || head == "columns") && rest.size() == 1 && method == "DELETE") {
+        int index = 0;
+        if (!parseIndex(rest[0], 1, head == "layers" ? activeLayers() : activeColumns(), index)) {
+            return notFound();
+        }
+        return structure(head == "layers" ? "remove-layer" : "remove-column", index - 1);
+    }
+    const auto ownedEffect = [&](const std::string& owner, int index, int clipColumn, int slot) {
+        if (method != "PUT" && method != "DELETE") {
+            return methodNotAllowed("PUT, DELETE");
+        }
+        Command command;
+        command.type = CommandType::SetOwnedEffect;
+        command.name = owner;
+        command.layer = index;
+        command.column = slot;
+        command.value = static_cast<float>(clipColumn);
+        command.control = -1;
+        if (method == "PUT") {
+            const std::shared_ptr<const Snapshot> snapshot = hub_.snapshot();
+            if (!snapshot || !snapshot->library) {
+                return unavailable();
+            }
+            const json body = json::parse(request.body, nullptr, false);
+            if (!body.is_object() || !body.contains("effect") || !body["effect"].is_string()) {
+                return ready(errorResponse(400, "bad_request", "Send the name of the effect"));
+            }
+            const std::string wanted = body["effect"].get<std::string>();
+            for (size_t i = 0; i < snapshot->library->effects.size(); ++i) {
+                if (snapshot->library->effects[i].name == wanted) {
+                    command.control = static_cast<int>(i);
+                    break;
+                }
+            }
+            if (command.control < 0) {
+                return ready(errorResponse(404, "not_found", "No effect has this name"));
+            }
+        }
+        return submit(command, [](const Result& result, HttpResponse& response) {
+            response = result.ok ? jsonResponse(200, "{}") : errorResponse(result.status, result.code, result.message);
+        });
+    };
+    if (head == "master" && rest.size() == 2 && rest[0] == "effects") {
+        int slot = 0;
+        if (!parseIndex(rest[1], 1, kSlots, slot)) {
+            return notFound();
+        }
+        return ownedEffect("master", 0, -1, slot - 1);
+    }
+    if (head == "groups" && rest.size() == 3 && rest[1] == "effects") {
+        int group = 0;
+        int slot = 0;
+        if (!parseIndex(rest[0], 1, kGroupCount, group) || !parseIndex(rest[2], 1, kSlots, slot)) {
+            return notFound();
+        }
+        return ownedEffect("group", group - 1, -1, slot - 1);
+    }
+    if (head == "layers" && rest.size() == 5 && rest[1] == "clips" && rest[3] == "effects") {
+        int layer = 0;
+        int column = 0;
+        int slot = 0;
+        if (!parseIndex(rest[0], 1, activeLayers(), layer) || !parseIndex(rest[2], 1, activeColumns(), column) || !parseIndex(rest[4], 1, kSlots, slot)) {
+            return notFound();
+        }
+        return ownedEffect("clip", layer - 1, column - 1, slot - 1);
+    }
     if (head == "layers") {
         return layerRoute(method, rest, request);
     }

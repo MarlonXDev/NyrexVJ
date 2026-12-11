@@ -626,6 +626,8 @@ void App::drawStageSimWindow() {
         ImGui::SetNextItemWidth(ui::px(300.0f));
         ImGui::InputTextWithHint("##stagePicture", tr("PNG file path"), stagePicturePath_, sizeof(stagePicturePath_));
         ImGui::SameLine();
+        browseButton("stagePictureBrowse", stagePicturePath_, sizeof(stagePicturePath_), platform::PickKind::OpenFile, "PNG", "*.png");
+        ImGui::SameLine();
         ImGui::BeginDisabled(stagePicturePath_[0] == '\0');
         if (ImGui::Button(tr("Save picture"))) {
             saveStagePicture(stagePicturePath_);
@@ -751,6 +753,8 @@ void App::drawStageSimWindow() {
         ImGui::PopTextWrapPos();
         ImGui::SetNextItemWidth(ui::px(-210.0f));
         ImGui::InputTextWithHint("##stagePlan", tr("File path"), stagePlanPath_, sizeof(stagePlanPath_));
+        ImGui::SameLine();
+        browseButton("stagePlanBrowse", stagePlanPath_, sizeof(stagePlanPath_), platform::PickKind::OpenFile, "Stage plan", "*.*");
         ImGui::SameLine();
         ImGui::BeginDisabled(stagePlanPath_[0] == '\0');
         if (ImGui::Button(tr("Export plan"))) {

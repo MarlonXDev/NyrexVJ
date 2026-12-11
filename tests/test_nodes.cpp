@@ -195,7 +195,7 @@ void testUnusedNodesAndFlags() {
     compiled = compileGraph(graph);
     CHECK(compiled.ok);
     CHECK(compiled.usesMacros);
-    CHECK(contains(compiled.glsl, "uniform float uMacros[8];"));
+    CHECK(contains(compiled.glsl, "uniform float uMacros[64];"));
     CHECK(contains(compiled.glsl, "uMacros[1 - 1]"));
 }
 
@@ -667,7 +667,51 @@ void testFiles() {
 
 }
 
+void testCodeNodeAndMonitor() {
+    GraphDocument graph = newGraph("code test");
+    int out = -1;
+    int picture = -1;
+    for (const GraphNode& node : graph.nodes) {
+        if (node.type == "output") {
+            out = node.id;
+        }
+        if (node.type == "picture") {
+            picture = node.id;
+        }
+    }
+    const int code = graph.addNode("code", 100.0f, 0.0f);
+    CHECK(code > 0 && out > 0);
+    graph.disconnect(out, 0);
+    CHECK(graph.connect(code, 0, out, 0).empty());
+    CompiledGraph compiled = compileGraph(graph);
+    CHECK(compiled.ok);
+    CHECK(contains(compiled.glsl, "vec4 nodeCode" + std::to_string(code) + "(vec2 uv, vec4 colour, float a, float b)"));
+    CHECK(contains(compiled.glsl, "return colour;"));
+    graph.find(code)->code = "return colour * a;";
+    compiled = compileGraph(graph);
+    CHECK(compiled.ok && contains(compiled.glsl, "return colour * a;"));
+    graph.find(code)->code = "#define X 1\nreturn colour;";
+    CHECK(!compileGraph(graph).ok);
+    graph.find(code)->code = "colour.r = 1.0;";
+    CHECK(!compileGraph(graph).ok);
+    graph.find(code)->code = "return colour * b;";
+    graph.find(code)->color = 3;
+    GraphDocument back;
+    std::string error;
+    CHECK(graphFromJson(graphToJson(graph), back, error));
+    CHECK(back.find(code) != nullptr && back.find(code)->code == "return colour * b;" && back.find(code)->color == 3);
+    if (picture > 0) {
+        GraphDocument watched;
+        CHECK(monitorGraph(graph, picture, watched));
+        const GraphLink* into = watched.linkInto(out, 0);
+        CHECK(into != nullptr && into->fromNode == picture);
+        CHECK(!monitorGraph(graph, out, watched));
+        CHECK(nodeCost(*findNodeSpec("picture"), *graph.find(picture)) >= 1);
+    }
+}
+
 int main() {
+    testCodeNodeAndMonitor();
     testCatalogue();
     testPortNames();
     testBasicCompile();

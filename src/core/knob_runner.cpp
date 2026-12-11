@@ -83,9 +83,20 @@ void KnobRunner::update(const KnobSet& knobs, int activeDeck, bool allowed, Knob
         releaseAll();
         lastKnobs_ = knobs;
         lastDeck_ = activeDeck;
+        cached_ = false;
     }
-    const KnobReach reach = knobReach(knobs);
-    const std::vector<int> order = knobOrder(knobs, reach);
+    if (!cached_) {
+        reach_ = knobReach(knobs);
+        order_.clear();
+        for (const int i : knobOrder(knobs, reach_)) {
+            if (!knobIsDefault(knobs[static_cast<size_t>(i)])) {
+                order_.push_back(i);
+            }
+        }
+        cached_ = true;
+    }
+    const KnobReach& reach = reach_;
+    const std::vector<int>& order = order_;
 
     std::unordered_map<std::string, int> claimed;
     std::array<std::vector<KnobStatus>, kKnobCount> blocked;

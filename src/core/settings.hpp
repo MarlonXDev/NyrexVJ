@@ -150,6 +150,7 @@ struct Settings {
     bool oscEnabled = false;
     int oscPort = 9010;
     bool oscAllowRemote = false;
+    bool oscZeroconf = false;
     bool dmxInEnabled = false;
     int dmxInPort = 6454;
     bool dmxInAllowRemote = false;
@@ -169,6 +170,8 @@ struct Settings {
     int oscOutRate = 60;
     bool oscOutSpectrum = true;
     bool oscOutBundles = true;
+    bool oscOutClips = false;
+    bool oscOutAllChanges = false;
     bool outputShowFps = false;
     std::string defaultLoop = "loop";
     std::string defaultStart = "restart";

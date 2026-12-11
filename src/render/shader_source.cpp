@@ -962,6 +962,25 @@ vec3 nyrexFxBlend(vec3 b, vec3 s, int mode) {
     if (mode == 15) {
         return 1.0 - abs(b - s);
     }
+    float l = dot(s, vec3(0.2126, 0.7152, 0.0722));
+    if (mode == 17) {
+        return mix(b, s, smoothstep(0.48, 0.52, l));
+    }
+    if (mode == 18) {
+        return mix(b, s, 1.0 - smoothstep(0.48, 0.52, l));
+    }
+    if (mode == 19) {
+        return mix(b, s, l);
+    }
+    if (mode == 20) {
+        return b;
+    }
+    if (mode == 21) {
+        return b * l;
+    }
+    if (mode == 22) {
+        return vec3(s.r, mix(b.g, s.g, 0.5), b.b);
+    }
     return s;
 }
 )glsl";

@@ -112,6 +112,13 @@ std::vector<ControlTarget> buildTargets() {
         list.push_back(make(prefix + "autopilot-random", ControlKind::Toggle, ControlItem::AutopilotRandom, layer));
         list.push_back(make(prefix + "transition-time", ControlKind::Continuous, ControlItem::LayerTransitionTime, layer));
         list.push_back(make(prefix + "clip-select", ControlKind::Continuous, ControlItem::ClipSelect, layer));
+        list.push_back(make(prefix + "blend-select", ControlKind::Continuous, ControlItem::BlendSelect, layer));
+        list.push_back(make(prefix + "blend-next", ControlKind::Trigger, ControlItem::BlendNext, layer));
+        list.push_back(make(prefix + "blend-previous", ControlKind::Trigger, ControlItem::BlendPrevious, layer));
+        list.push_back(make(prefix + "blend-random", ControlKind::Trigger, ControlItem::BlendRandom, layer));
+        list.push_back(make(prefix + "loop-select", ControlKind::Continuous, ControlItem::LoopSelect, layer));
+        list.push_back(make(prefix + "loop-next", ControlKind::Trigger, ControlItem::LoopNext, layer));
+        list.push_back(make(prefix + "reverse", ControlKind::Toggle, ControlItem::Reverse, layer));
     }
     list.push_back(make("column-select", ControlKind::Continuous, ControlItem::ColumnSelect));
     list.push_back(make("selected/clip-select", ControlKind::Continuous, ControlItem::ClipSelect, kSelectedLayerTarget));
@@ -151,6 +158,13 @@ std::vector<ControlTarget> buildTargets() {
     for (int cue = 0; cue < kCuePoints; ++cue) {
         list.push_back(make("selected/cue/" + number(cue + 1), ControlKind::Trigger, ControlItem::CuePoint, kSelectedLayerTarget, cue));
     }
+    list.push_back(make("selected/blend-select", ControlKind::Continuous, ControlItem::BlendSelect, kSelectedLayerTarget));
+    list.push_back(make("selected/blend-next", ControlKind::Trigger, ControlItem::BlendNext, kSelectedLayerTarget));
+    list.push_back(make("selected/loop-next", ControlKind::Trigger, ControlItem::LoopNext, kSelectedLayerTarget));
+    list.push_back(make("selected/reverse", ControlKind::Toggle, ControlItem::Reverse, kSelectedLayerTarget));
+    list.push_back(make("selected-clip/trigger", ControlKind::Trigger, ControlItem::ClipTrigger, kSelectedLayerTarget, kSelectedColumnTarget));
+    list.push_back(make("selected-clip/opacity", ControlKind::Continuous, ControlItem::ClipOpacity, kSelectedLayerTarget, kSelectedColumnTarget));
+    list.push_back(make("selected-clip/speed", ControlKind::Continuous, ControlItem::ClipSpeed, kSelectedLayerTarget, kSelectedColumnTarget));
     return list;
 }
 
@@ -252,6 +266,9 @@ ControlTarget ControlRouter::resolve(const ControlTarget& target) const {
     if (resolved.layer == kSelectedLayerTarget) {
         resolved.layer = std::clamp(host_.selectedLayer(), 0, kLayerCount - 1);
     }
+    if (resolved.index == kSelectedColumnTarget && (resolved.item == ControlItem::ClipTrigger || resolved.item == ControlItem::ClipOpacity || resolved.item == ControlItem::ClipSpeed)) {
+        resolved.index = std::clamp(host_.selectedColumn(), 0, kColumnCount - 1);
+    }
     return resolved;
 }
 
@@ -325,6 +342,10 @@ bool ControlRouter::state(int index) const {
         return comp_.layers[static_cast<size_t>(target.layer)].bus == MixBus::A;
     case ControlItem::BusB:
         return comp_.layers[static_cast<size_t>(target.layer)].bus == MixBus::B;
+    case ControlItem::Reverse: {
+        const Layer& layer = comp_.layers[static_cast<size_t>(target.layer)];
+        return layer.activeColumn >= 0 && layer.playback[static_cast<size_t>(layer.activeColumn)].speed < 0.0f;
+    }
     case ControlItem::AutopilotNext:
         return comp_.layers[static_cast<size_t>(target.layer)].autopilot.kind == FollowKind::Next;
     case ControlItem::AutopilotPrevious:
@@ -396,6 +417,17 @@ float ControlRouter::value(int index) const {
         return std::clamp(static_cast<float>(std::max(comp_.layers[static_cast<size_t>(target.layer)].activeColumn, 0)) / 127.0f, 0.0f, 1.0f);
     case ControlItem::ColumnSelect:
         return std::clamp(static_cast<float>(std::max(columnMemory_, 0)) / 127.0f, 0.0f, 1.0f);
+    case ControlItem::ClipOpacity:
+        return std::clamp(comp_.layers[static_cast<size_t>(target.layer)].clipOpacity[static_cast<size_t>(std::clamp(target.index, 0, kColumnCount - 1))], 0.0f, 1.0f);
+    case ControlItem::ClipSpeed:
+        return unlog(0.1f, 4.0f, std::max(0.1f, std::fabs(comp_.layers[static_cast<size_t>(target.layer)].playback[static_cast<size_t>(std::clamp(target.index, 0, kColumnCount - 1))].speed)));
+    case ControlItem::BlendSelect:
+        return static_cast<float>(std::clamp(comp_.layers[static_cast<size_t>(target.layer)].blend, 0, BlendModeCount - 1)) / static_cast<float>(BlendModeCount - 1);
+    case ControlItem::LoopSelect: {
+        const Layer& layer = comp_.layers[static_cast<size_t>(target.layer)];
+        const int loop = layer.activeColumn >= 0 ? static_cast<int>(layer.playback[static_cast<size_t>(layer.activeColumn)].loop) : 0;
+        return static_cast<float>(loop) / static_cast<float>(kLoopModeCount - 1);
+    }
     case ControlItem::LayerTransitionTime:
         return unlerp(0.0f, kMaxLayerTransitionSeconds, comp_.layers[static_cast<size_t>(target.layer)].transitionSeconds);
     case ControlItem::Crossfader:
@@ -455,6 +487,15 @@ bool ControlRouter::toggle(int index) {
 
 void ControlRouter::setToggle(const ControlTarget& target, bool on) {
     switch (target.item) {
+    case ControlItem::Reverse: {
+        Layer& layer = comp_.layers[static_cast<size_t>(target.layer)];
+        if (layer.activeColumn >= 0) {
+            float& speed = layer.playback[static_cast<size_t>(layer.activeColumn)].speed;
+            const float size = std::max(std::fabs(speed), 0.01f);
+            speed = on ? -size : size;
+        }
+        break;
+    }
     case ControlItem::Blackout:
         host_.setBlackout(on);
         break;
@@ -529,6 +570,25 @@ void ControlRouter::setContinuous(const ControlTarget& target, float value) {
         if (column != selectMemory_[key] && column < std::clamp(comp_.columnCount, 1, kColumnCount)) {
             selectMemory_[key] = column;
             host_.triggerClip(target.layer, column);
+        }
+        break;
+    }
+    case ControlItem::ClipOpacity:
+        comp_.layers[static_cast<size_t>(target.layer)].clipOpacity[static_cast<size_t>(std::clamp(target.index, 0, kColumnCount - 1))] = std::clamp(value, 0.0f, 1.0f);
+        break;
+    case ControlItem::ClipSpeed:
+    {
+        float& speed = comp_.layers[static_cast<size_t>(target.layer)].playback[static_cast<size_t>(std::clamp(target.index, 0, kColumnCount - 1))].speed;
+        speed = std::copysign(logRange(0.1f, 4.0f, value), speed < 0.0f ? -1.0f : 1.0f);
+    }
+        break;
+    case ControlItem::BlendSelect:
+        comp_.layers[static_cast<size_t>(target.layer)].blend = std::clamp(static_cast<int>(std::lround(value * static_cast<float>(BlendModeCount - 1))), 0, BlendModeCount - 1);
+        break;
+    case ControlItem::LoopSelect: {
+        Layer& layer = comp_.layers[static_cast<size_t>(target.layer)];
+        if (layer.activeColumn >= 0) {
+            layer.playback[static_cast<size_t>(layer.activeColumn)].loop = static_cast<LoopMode>(std::clamp(static_cast<int>(std::lround(value * static_cast<float>(kLoopModeCount - 1))), 0, kLoopModeCount - 1));
         }
         break;
     }
@@ -651,6 +711,28 @@ void ControlRouter::fire(const ControlTarget& target) {
     case ControlItem::CuePoint:
         host_.jumpToCue(target.layer, target.index);
         break;
+    case ControlItem::BlendNext:
+    case ControlItem::BlendPrevious:
+    case ControlItem::BlendRandom: {
+        int& blend = comp_.layers[static_cast<size_t>(target.layer)].blend;
+        if (target.item == ControlItem::BlendRandom) {
+            listSeed_ = listSeed_ * 1664525u + 1013904223u;
+            const int pick = static_cast<int>((listSeed_ >> 8) % static_cast<std::uint32_t>(BlendModeCount - 1));
+            blend = pick >= blend ? pick + 1 : pick;
+        } else {
+            const int step = target.item == ControlItem::BlendNext ? 1 : -1;
+            blend = (std::clamp(blend, 0, BlendModeCount - 1) + step + BlendModeCount) % BlendModeCount;
+        }
+        break;
+    }
+    case ControlItem::LoopNext: {
+        Layer& layer = comp_.layers[static_cast<size_t>(target.layer)];
+        if (layer.activeColumn >= 0) {
+            ClipPlayback& playback = layer.playback[static_cast<size_t>(layer.activeColumn)];
+            playback.loop = static_cast<LoopMode>((static_cast<int>(playback.loop) + 1) % kLoopModeCount);
+        }
+        break;
+    }
     case ControlItem::DeckSelect:
         host_.switchDeck(target.index);
         break;

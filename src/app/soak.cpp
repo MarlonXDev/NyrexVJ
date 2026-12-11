@@ -103,6 +103,7 @@ void noteUsage(const Composition& comp, std::set<std::string>& clips, std::set<s
 }
 
 constexpr int kScenarioWarmupFrames = 60;
+constexpr int kScenarioLayers = 4;
 
 int findScenarioClip(const char* name) {
     const int index = clipIndexByName(name);
@@ -113,15 +114,15 @@ bool buildScenario(SoakScenario scenario, int resolution, Composition& comp, std
     comp = Composition{};
     comp.name = std::string("Performance ") + soakScenarioName(scenario);
     comp.resolution = resolution;
-    const char* const firstClips[kLayerCount] = {"Plasma", "Noise Flow", "Tunnel", "Kaleido"};
-    const char* const secondClips[kLayerCount] = {"Bars", "Grid Pulse", "Pulse", "Synthwave"};
-    const int blendModes[kLayerCount] = {BlendSoftLight, BlendOverlay, BlendColorDodge, BlendAdd};
+    const char* const firstClips[kScenarioLayers] = {"Plasma", "Noise Flow", "Tunnel", "Kaleido"};
+    const char* const secondClips[kScenarioLayers] = {"Bars", "Grid Pulse", "Pulse", "Synthwave"};
+    const int blendModes[kScenarioLayers] = {BlendSoftLight, BlendOverlay, BlendColorDodge, BlendAdd};
     const bool transitions = scenario == SoakScenario::LayerTransition;
     const bool effects = scenario == SoakScenario::Effects || scenario == SoakScenario::EffectBlend;
     const bool blends = scenario == SoakScenario::EffectBlend;
     const bool feedback = scenario == SoakScenario::Feedback || scenario == SoakScenario::FeedbackByTime;
-    const char* const feedbackEffects[kLayerCount] = {"Trails", "Hue Feedback", "Time Echo", "Trails"};
-    for (int l = 0; l < kLayerCount; ++l) {
+    const char* const feedbackEffects[kScenarioLayers] = {"Trails", "Hue Feedback", "Time Echo", "Trails"};
+    for (int l = 0; l < kScenarioLayers; ++l) {
         Layer& layer = comp.layers[static_cast<size_t>(l)];
         layer.setCell(0, findScenarioClip(firstClips[l]));
         layer.setCell(1, findScenarioClip(secondClips[l]));
@@ -143,7 +144,7 @@ bool buildScenario(SoakScenario scenario, int resolution, Composition& comp, std
             if (blends) {
                 layer.fx[0].blend = blendModes[l];
                 layer.fx[0].opacity = 0.7f;
-                layer.fx[1].blend = blendModes[(l + 1) % kLayerCount];
+                layer.fx[1].blend = blendModes[(l + 1) % kScenarioLayers];
                 layer.fx[1].opacity = 0.6f;
             }
         }
@@ -343,7 +344,7 @@ int runSoakTest(Engine& engine, const std::string& spec, const std::string& outp
             engine.applyComposition(cell);
             engine.setResolutionIndex(soakResolution);
             engine.setFeedbackRateIndependent(plan.scenario == SoakScenario::FeedbackByTime);
-            for (int l = 0; l < kLayerCount; ++l) {
+            for (int l = 0; l < kScenarioLayers; ++l) {
                 engine.trigger(l, 0);
             }
             noteUsage(engine.comp, usedClips, usedEffects);

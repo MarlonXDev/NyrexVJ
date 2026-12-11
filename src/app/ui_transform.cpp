@@ -182,11 +182,60 @@ void App::drawSliceTarget(EffectSlot& slot) {
         ImGui::EndCombo();
     }
     ImGui::SetItemTooltip("%s", tr("The slice of an output this effect works on. The picture is placed inside the slice and cut by its mask. The link stays when the slice is moved or renamed."));
-    if (!known) {
+    if (!known && slot.sliceTarget == 0) {
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f), "%s", tr("This slice no longer exists. The picture passes through unchanged."));
         ImGui::PopTextWrapPos();
     }
+    const char* targets[] = {tr("This slice"), tr("Several slices of the output"), tr("Whole output")};
+    ui::fieldLabel(tr("Works on"));
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    int target = std::clamp(slot.sliceTarget, 0, 2);
+    if (ImGui::Combo("##sliceTargetMode", &target, targets, 3)) {
+        slot.sliceTarget = target;
+    }
+    ImGui::SetItemTooltip("%s", tr("This slice: only the slice above. Several slices: every slice of the same output, each gets the picture; B turns one off, S keeps only that one. Whole output: the picture is placed over the area of all slices of the output together."));
+    if (slot.sliceTarget == 1) {
+        const OutputSpec& spec = specs[static_cast<size_t>(slot.sliceOutput)];
+        const int count = std::min(sliceCount(spec), 8);
+        for (int i = 0; i < count; ++i) {
+            ImGui::PushID(i);
+            const std::uint32_t bit = 1u << static_cast<unsigned>(i);
+            const bool skipped = (slot.sliceSkip & bit) != 0;
+            ImGui::PushStyleColor(ImGuiCol_Button, skipped ? ImVec4(0.55f, 0.2f, 0.2f, 1.0f) : ImGui::GetStyleColorVec4(ImGuiCol_Button));
+            if (ImGui::SmallButton("B")) {
+                slot.sliceSkip ^= bit;
+            }
+            ImGui::PopStyleColor();
+            ImGui::SetItemTooltip("%s", tr("Bypass: this slice does not get the picture"));
+            ImGui::SameLine();
+            const bool solo = slot.sliceSkip == (0xFFu & ~bit);
+            ImGui::PushStyleColor(ImGuiCol_Button, solo ? ImVec4(0.2f, 0.45f, 0.25f, 1.0f) : ImGui::GetStyleColorVec4(ImGuiCol_Button));
+            if (ImGui::SmallButton("S")) {
+                slot.sliceSkip = solo ? 0u : (0xFFu & ~bit);
+            }
+            ImGui::PopStyleColor();
+            ImGui::SetItemTooltip("%s", tr("Solo: only this slice gets the picture. Press again to give it back to all."));
+            ImGui::SameLine();
+            ImGui::TextUnformatted(sliceName(spec, i).c_str());
+            ImGui::PopID();
+        }
+    }
+    const char* mirrors[] = {tr("No mirror"), tr("Mirror left/right"), tr("Mirror up/down"), tr("Mirror both")};
+    ui::fieldLabel(tr("Mirror"));
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    int mirror = std::clamp(slot.sliceMirror, 0, 3);
+    if (ImGui::Combo("##sliceMirror", &mirror, mirrors, 4)) {
+        slot.sliceMirror = mirror;
+    }
+    const char* modes[] = {tr("Place in slice"), tr("Mask"), tr("Inverted mask")};
+    ui::fieldLabel(tr("Mode"));
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    int mode = std::clamp(slot.sliceMode, 0, 2);
+    if (ImGui::Combo("##sliceMode", &mode, modes, 3)) {
+        slot.sliceMode = mode;
+    }
+    ImGui::SetItemTooltip("%s", tr("Place in slice moves and scales the picture into the slice. Mask keeps the picture where it is and shows it only inside the slices. Inverted mask shows it only outside."));
 }
 
 void App::drawTransformGizmo(const ImVec2& imageMin, const ImVec2& imageSize) {

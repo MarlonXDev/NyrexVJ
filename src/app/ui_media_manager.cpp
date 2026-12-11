@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "platform/platform.hpp"
 
 #include "app/ui_common.hpp"
 #include "core/launch_quantizer.hpp"
@@ -254,6 +255,8 @@ void App::drawMediaMissing() {
     ImGui::SetNextItemWidth(-ui::px(120.0f));
     ImGui::InputTextWithHint("##relinkFile", tr("Path of the file"), ui.relinkFile, sizeof(ui.relinkFile));
     ImGui::SameLine();
+    browseButton("relinkFileBrowse", ui.relinkFile, sizeof(ui.relinkFile), platform::PickKind::OpenFile, "Media", "*.*");
+    ImGui::SameLine();
     ImGui::BeginDisabled(chosen == nullptr || ui.relinkFile[0] == '\0' || !mediaManager_.idle());
     if (ImGui::Button(tr("Link"))) {
         mediaManager_.startRelink({{chosen->name, cleanedPath(ui.relinkFile)}}, mediaDirectory());
@@ -265,6 +268,8 @@ void App::drawMediaMissing() {
     ImGui::TextWrapped("%s", tr("Looks in the folder and its subfolders for files with the same names as the missing clips. Nothing is changed until you press the link button."));
     ImGui::SetNextItemWidth(-ui::px(120.0f));
     ImGui::InputTextWithHint("##searchFolder", tr("Path of the folder"), ui.searchFolder, sizeof(ui.searchFolder));
+    ImGui::SameLine();
+    browseButton("searchFolderBrowse", ui.searchFolder, sizeof(ui.searchFolder), platform::PickKind::Folder, nullptr, nullptr);
     ImGui::SameLine();
     ImGui::BeginDisabled(ui.searchFolder[0] == '\0' || !mediaManager_.idle());
     if (ImGui::Button(tr("Search"))) {
@@ -503,6 +508,8 @@ void App::drawMediaFolders() {
     }
     ImGui::SetNextItemWidth(-ui::px(120.0f));
     ImGui::InputTextWithHint("##externalFolder", tr("Path of the folder"), ui.externalFolder, sizeof(ui.externalFolder));
+    ImGui::SameLine();
+    browseButton("externalFolderBrowse", ui.externalFolder, sizeof(ui.externalFolder), platform::PickKind::Folder, nullptr, nullptr);
     ImGui::SameLine();
     const std::string path = cleanedPath(ui.externalFolder);
     std::error_code ec;

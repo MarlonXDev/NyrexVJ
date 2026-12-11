@@ -29,13 +29,18 @@ Everything is under `/api/v1/`. Every address needs the header `Authorization: B
 | `GET /api/v1/controls[?prefix=layer/1]` | All control ids with kind and value (0 to 1) |
 | `GET /api/v1/controls/{id}` | One control, for example `master/level` or `layer/2/fx/1/param/3` |
 | `PUT` or `POST /api/v1/controls/{id}` | Set a control: `{"value": 0.5}` or `{"value": true}`. A trigger needs no body. The value must be 0 to 1 |
-| `GET /api/v1/layers`, `GET /api/v1/layers/{n}` | The layers of the show (4 at first, up to 8): opacity, bypass, solo, speed, scale, running column, the clips of the shown columns (8 at first, up to 16) and the 4 effect slots. A layer or column beyond the size of the show answers 404 |
+| `GET /api/v1/layers`, `GET /api/v1/layers/{n}` | The layers of the show (4 at first, up to 16): opacity, bypass, solo, speed, scale, running column, the clips of the shown columns (8 at first, up to 32) and the effect slots. A layer or column beyond the size of the show answers 404 |
 | `POST /api/v1/layers/{n}/clips/{column}/trigger` | Start the clip in that cell (409 `cell_empty` if there is none) |
 | `POST /api/v1/layers/{n}/clear` | Stop the layer |
 | `PUT /api/v1/layers/{n}/clips/{column}` | Put a clip from the library into the cell: `{"clip": 3}` (the number in `/clips`, from 1) or `{"name": "Plasma"}`. 404 if the clip does not exist, 409 `locked` on a locked layer |
 | `DELETE /api/v1/layers/{n}/clips/{column}` | Empty the cell; a clip that plays there stops |
-| `PUT /api/v1/layers/{n}/effects/{1..4}` | Put an effect into the slot with its default values: `{"effect": "Kaleido"}` (a name from `/effects`) |
-| `DELETE /api/v1/layers/{n}/effects/{1..4}` | Empty the slot |
+| `PUT /api/v1/layers/{n}/effects/{1..32}` | Put an effect into the slot with its default values: `{"effect": "Kaleido"}` (a name from `/effects`) |
+| `DELETE /api/v1/layers/{n}/effects/{1..32}` | Empty the slot |
+| `PUT` or `DELETE /api/v1/master/effects/{1..32}` | The same for the effect chain of the master (since 0.127.0) |
+| `PUT` or `DELETE /api/v1/groups/{1..8}/effects/{1..32}` | The same for a layer group (since 0.127.0) |
+| `PUT` or `DELETE /api/v1/layers/{n}/clips/{column}/effects/{1..32}` | The same for the own effect chain of the clip in that cell; 404 for an empty cell (since 0.127.0) |
+| `POST /api/v1/layers`, `POST /api/v1/columns` | Add an empty layer or column, at the end or at `{"at": 2}`. The reply gives the new number as `{"index": 3}`; 409 `not_possible` when the show is full (since 0.127.0) |
+| `DELETE /api/v1/layers/{n}`, `DELETE /api/v1/columns/{column}` | Remove a layer or column with everything in it; the last one always stays (since 0.127.0) |
 | `PUT /api/v1/layers/{n}/blend` | Set the blend mode: `{"blend": "Screen"}` (any name of the blend mode list, case does not matter) |
 | `POST /api/v1/columns/{column}/trigger` | Trigger a column |
 | `GET /api/v1/decks` | The 16 decks with name, `used` and `active` |
@@ -61,7 +66,7 @@ Status codes: 200 done, 400 a request that cannot be read or a value out of rang
 
 ### What the API does not do
 
-By design (see the ADR) these are not in version 1 and wait for a maintainer decision: saving or deleting presets, changing the structure of a composition (assigning clips to cells, effects to slots), recording, uploading files, several users with different rights, encryption (TLS), and any form of discovery. The WebSocket stream below covers the live state and the control ids; it adds none of these. Show sync over several computers (Prompt 20) and shared editing (Prompt 33) are separate topics and not part of this interface.
+By design (see the ADR) these are not in version 1 and wait for a maintainer decision: saving or deleting presets, recording, listing videos with their codec, uploading files, several users with different rights, encryption (TLS), and any form of discovery. The WebSocket stream below covers the live state and the control ids; it adds none of these. Show sync over several computers (Prompt 20) and shared editing (Prompt 33) are separate topics and not part of this interface.
 
 ## Your own page
 
@@ -69,7 +74,9 @@ Since 0.126.0 the web interface serves files from the folder `web` in the data f
 
 ## MCP
 
-`POST /api/v1/mcp` speaks the Model Context Protocol as JSON-RPC 2.0, with the same token as the rest of the API. It answers `initialize`, `ping`, `tools/list` and `tools/call` with plain JSON replies and sends no server-sent events. The tools map onto the routes above, so they follow the same checks: `get_status`, `list_clips`, `list_effects`, `list_controls`, `get_control`, `set_control`, `trigger_clip`, `clear_layer`, `trigger_column`, `activate_deck`, `list_presets`, `load_preset`, and since 0.125.0 `set_cell`, `clear_cell`, `set_effect`, `clear_effect` and `set_blend_mode`, which build a composition through the routes above, and since 0.126.0 `import_files`, which imports files into the library like `POST /api/v1/clips/import`. A tool that fails returns a result with `isError` and the message of the route. The code is in `src/control/mcp.cpp`, the tests in `tests/test_mcp.cpp`. It was not tried with a real AI assistant.
+`POST /api/v1/mcp` speaks the Model Context Protocol as JSON-RPC 2.0, with the same token as the rest of the API. It answers `initialize`, `ping`, `tools/list` and `tools/call` with plain JSON replies and sends no server-sent events. The tools map onto the routes above, so they follow the same checks: `get_status`, `list_clips`, `list_effects`, `list_controls`, `get_control`, `set_control`, `trigger_clip`, `clear_layer`, `trigger_column`, `activate_deck`, `list_presets`, `load_preset`, and since 0.125.0 `set_cell`, `clear_cell`, `set_effect`, `clear_effect` and `set_blend_mode`, which build a composition through the routes above, and since 0.126.0 `import_files`, which imports files into the library like `POST /api/v1/clips/import`. Since 0.127.0 `add_layer`, `remove_layer`, `add_column`, `remove_column` and `set_owner_effect` change the structure of the show and the effects of the master, a group or a clip, and the effect slots go from 1 to 32. A tool that fails returns a result with `isError` and the message of the route. The code is in `src/control/mcp.cpp`, the tests in `tests/test_mcp.cpp`. It was not tried with a real AI assistant.
+
+Since 0.127.0 the web interface section in Settings, Control has three buttons. Save package for Claude Desktop writes `NyrexVJ.mcpb` into the data folder: a zip with `manifest.json` and a small Node.js script that passes the messages of Claude Desktop on to `/api/v1/mcp` with the token. Copy command for Codex copies `codex mcp add nyrexvj -- npx -y mcp-remote <address> --header "Authorization: Bearer <token>"`, and Copy settings for other apps copies an `mcpServers` block for apps that read their MCP servers from a JSON file. The package and both texts contain the token. The package is built by `src/control/mcp_bundle.cpp`; it was not opened in Claude Desktop here.
 
 ## WebSocket stream
 

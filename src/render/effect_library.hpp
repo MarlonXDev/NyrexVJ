@@ -46,6 +46,7 @@ struct EffectDef {
     bool isFfgl = false;
     std::string ffglKey{};
     std::string rateBody{};
+    bool hidden = false;
 
     int paramCount() const;
 };
@@ -80,6 +81,7 @@ IsfScan refreshIsfEffects();
 std::string isfEffectName(const std::string& stem);
 std::string assembleEffectSource(const std::string& body, bool writesAlpha = false);
 int registerEffect(const std::string& name, const std::string& body, bool usesPrevious, const std::array<float, kParamCount>& defaults, bool usesMacros = false);
+int setMonitorEffect(const std::string& body, bool usesPrevious, bool usesMacros, unsigned long long hash);
 
 const std::vector<EffectDef>& effectLibrary();
 int effectIndexByName(const std::string& name);

@@ -120,8 +120,9 @@ def table_keys():
 
 def parameter_keys():
     keys = set()
-    for path in ("src/render/effect_library.cpp", "src/render/effects_extra.cpp", "src/render/effects_feedback.cpp", "src/render/effects_transform.cpp", "src/render/effects_gaps.cpp"):
-        for match in re.finditer(r'fx\.push_back\(\{"[^"]+", \{([^}]*)\}', read(path)):
+    paths = ["src/render/effect_library.cpp"] + sorted(os.path.relpath(path, ROOT) for path in glob.glob(os.path.join(ROOT, "src", "render", "effects_*.cpp")))
+    for path in paths:
+        for match in re.finditer(r'fx\.push_back\((?:\{|wide\()"[^"]+", \{([^}]*)\}', read(path)):
             keys.update(re.findall(r'"([^"]+)"', match.group(1)))
     return keys
 

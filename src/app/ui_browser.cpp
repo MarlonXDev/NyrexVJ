@@ -938,13 +938,21 @@ void App::drawColumnPilot(ColumnPilot& pilot, bool group) {
     if (ImGui::Combo(tr("Order"), &order, orders, kPilotOrderCount)) {
         pilot.order = static_cast<PilotOrder>(std::clamp(order, 0, kPilotOrderCount - 1));
     }
-    const char* timings[kPilotTimingCount] = {tr("Seconds"), tr("Beats"), tr("Longest clip"), tr("Shortest clip"), tr("Top clip"), tr("Bottom clip")};
+    const char* timings[kPilotTimingCount] = {tr("Seconds"), tr("Beats"), tr("Longest clip"), tr("Shortest clip"), tr("Top clip"), tr("Bottom clip"), tr("Clip of one layer")};
     int timing = static_cast<int>(pilot.timing);
     ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
     if (ImGui::Combo(tr("Change after"), &timing, timings, kPilotTimingCount)) {
         pilot.timing = static_cast<PilotTiming>(std::clamp(timing, 0, kPilotTimingCount - 1));
     }
     ImGui::SetItemTooltip("%s", tr("Longest, Shortest, Top and Bottom clip wait until that video has played once from In to Out. A column without a video uses the beats."));
+    if (pilot.timing == PilotTiming::ClipLayer) {
+        int master = pilot.masterLayer + 1;
+        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+        if (ImGui::SliderInt(tr("Lead layer"), &master, 1, kLayerCount)) {
+            pilot.masterLayer = std::clamp(master - 1, 0, kLayerCount - 1);
+        }
+        ImGui::SetItemTooltip("%s", tr("The columns change when the video on this layer has played once. The other layers follow it."));
+    }
     ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
     if (pilot.timing == PilotTiming::Seconds) {
         ImGui::DragFloat(tr("Seconds"), &pilot.seconds, 0.1f, kMinPilotSeconds, kMaxPilotSeconds, "%.1f s", ImGuiSliderFlags_AlwaysClamp);
@@ -952,6 +960,48 @@ void App::drawColumnPilot(ColumnPilot& pilot, bool group) {
         ImGui::DragFloat(tr("Beats"), &pilot.beats, 0.25f, kMinPilotBeats, kMaxPilotBeats, "%.2f", ImGuiSliderFlags_AlwaysClamp);
     }
     ImGui::Checkbox(tr("Start again after the last column"), &pilot.loop);
+    if (ImGui::TreeNode(tr("Rules per column"))) {
+        ImGui::TextWrapped("%s", tr("What happens after a column and how long it stays. Default follows the order above. Length 0 uses the time above."));
+        const char* actions[kPilotActionCount] = {tr("Default"), tr("Next"), tr("Previous"), tr("First"), tr("Last"), tr("Random"), tr("Go to column"), tr("Stay")};
+        const int columns = std::clamp(engine_.comp.columnCount, 1, kPilotColumns);
+        if (ImGui::BeginTable("##pilotRules", 4, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY, ImVec2(0.0f, ui::px(220.0f)))) {
+            ImGui::TableSetupColumn(tr("Column"), ImGuiTableColumnFlags_WidthFixed, ui::px(60.0f));
+            ImGui::TableSetupColumn(tr("Then"));
+            ImGui::TableSetupColumn(tr("Target"), ImGuiTableColumnFlags_WidthFixed, ui::px(70.0f));
+            ImGui::TableSetupColumn(tr("Length"), ImGuiTableColumnFlags_WidthFixed, ui::px(90.0f));
+            ImGui::TableHeadersRow();
+            for (int c = 0; c < columns; ++c) {
+                const auto at = static_cast<size_t>(c);
+                ImGui::PushID(c);
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::Text("%d", c + 1);
+                ImGui::TableNextColumn();
+                int action = pilot.actions[at];
+                ImGui::SetNextItemWidth(-FLT_MIN);
+                if (ImGui::Combo("##action", &action, actions, kPilotActionCount)) {
+                    pilot.actions[at] = static_cast<std::uint8_t>(std::clamp(action, 0, kPilotActionCount - 1));
+                }
+                ImGui::TableNextColumn();
+                if (static_cast<PilotAction>(pilot.actions[at]) == PilotAction::Goto) {
+                    int target = pilot.targets[at] + 1;
+                    ImGui::SetNextItemWidth(-FLT_MIN);
+                    if (ImGui::InputInt("##target", &target, 0, 0)) {
+                        pilot.targets[at] = static_cast<std::uint8_t>(std::clamp(target, 1, columns) - 1);
+                    }
+                }
+                ImGui::TableNextColumn();
+                ImGui::SetNextItemWidth(-FLT_MIN);
+                float length = pilot.beatsAt[at];
+                if (ImGui::DragFloat("##length", &length, 0.25f, 0.0f, kMaxPilotBeats, pilot.timing == PilotTiming::Seconds ? "%.1f s" : "%.2f b", ImGuiSliderFlags_AlwaysClamp)) {
+                    pilot.beatsAt[at] = length;
+                }
+                ImGui::PopID();
+            }
+            ImGui::EndTable();
+        }
+        ImGui::TreePop();
+    }
     ImGui::EndDisabled();
 }
 
@@ -1691,7 +1741,7 @@ void App::drawLibraryEffects() {
     int shown = 0;
     for (int i = 0; i < static_cast<int>(effects.size()); ++i) {
         const EffectDef& effect = effects[static_cast<size_t>(i)];
-        if (!matchesFilter(effect.name, libraryFilter_)) {
+        if (effect.hidden || !matchesFilter(effect.name, libraryFilter_)) {
             continue;
         }
         const std::string favKey = "Effect: " + effect.name;
@@ -1991,15 +2041,20 @@ void App::drawAudioInputs() {
     ImGui::Separator();
     const auto routeCombo = [&](const char* id, const char* label, std::string& route, bool locked) {
         ui::fieldLabel(label);
-        const int current = audioRouteFromName(route);
+        const bool clips = route == "clips";
+        const int current = audioRouteFromName(clips ? std::string("1") : route);
         ImGui::BeginDisabled(locked);
         ImGui::SetNextItemWidth(-FLT_MIN);
-        if (ui::beginCombo(id, routeNames[current])) {
+        if (ui::beginCombo(id, clips ? tr("Sound of the clips") : routeNames[current])) {
             for (int r = 0; r <= kAudioRouteMix; ++r) {
-                if (ImGui::Selectable(routeNames[r], current == r)) {
+                if (ImGui::Selectable(routeNames[r], !clips && current == r)) {
                     route = audioRouteName(r);
                     saveSettings(settings_);
                 }
+            }
+            if (!locked && ImGui::Selectable(tr("Sound of the clips"), clips)) {
+                route = "clips";
+                saveSettings(settings_);
             }
             ImGui::EndCombo();
         }

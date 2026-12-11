@@ -35,8 +35,8 @@ constexpr int kMixBusCount = 3;
 
 enum class CrossfaderCurve { Linear = 0, ConstantPower, BothInMiddle, Cut };
 constexpr int kCrossfaderCurveCount = 4;
-enum class CrossfaderBehavior { Jump = 0, JumpReturn, Fade };
-constexpr int kCrossfaderBehaviorCount = 3;
+enum class CrossfaderBehavior { Jump = 0, JumpReturn, Fade, JumpBack };
+constexpr int kCrossfaderBehaviorCount = 4;
 constexpr int kCellColorCount = 9;
 enum LayerMaskMode { MaskOff = 0, MaskAllBelow, MaskOneBelow, LayerMaskModeCount };
 constexpr size_t kMaxEffectResource = 260;
@@ -569,6 +569,7 @@ struct Crossfader {
     bool neutralBelow = false;
     CrossfaderBehavior behavior = CrossfaderBehavior::Jump;
     float fadeSeconds = 1.0f;
+    int blend = -1;
     bool operator==(const Crossfader&) const = default;
 };
 

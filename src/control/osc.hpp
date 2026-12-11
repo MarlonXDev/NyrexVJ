@@ -7,16 +7,18 @@
 namespace nvj {
 
 struct OscArgument {
-    enum class Type { Float, Int, True, False, Nil, Text };
+    enum class Type { Float, Int, True, False, Nil, Text, Color };
 
     Type type = Type::Nil;
     float number = 0.0f;
     std::string text;
+    float rgba[4] = {0.0f, 0.0f, 0.0f, 1.0f};
 
     static OscArgument fromFloat(float value);
     static OscArgument fromInt(int value);
     static OscArgument fromBool(bool value);
     static OscArgument fromText(const std::string& value);
+    static OscArgument fromColor(float r, float g, float b, float a);
 };
 
 struct OscMessage {

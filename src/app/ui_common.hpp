@@ -119,6 +119,32 @@ inline float labelColumn(const char* text, const char* end) {
     return std::max(column, std::min(textWidth + px(10.0f), avail * 0.5f));
 }
 
+inline bool speedSlider(const char* label, float* speed, float low, float high) {
+    const auto toSlider = [](float v) {
+        const float a = std::fabs(v);
+        const float s = a <= 2.0f ? a / 2.0f * 0.6f : 0.6f + (a - 2.0f) / 8.0f * 0.4f;
+        return v < 0.0f ? -s : s;
+    };
+    const auto fromSlider = [](float s) {
+        const float a = std::fabs(s);
+        const float v = a <= 0.6f ? a / 0.6f * 2.0f : 2.0f + (a - 0.6f) / 0.4f * 8.0f;
+        return s < 0.0f ? -v : v;
+    };
+    float position = toSlider(*speed);
+    char text[32];
+    std::snprintf(text, sizeof(text), "%.2fx", *speed);
+    const bool changed = ImGui::SliderFloat(label, &position, toSlider(low), toSlider(high), text, ImGuiSliderFlags_NoInput);
+    if (changed) {
+        const float value = fromSlider(position);
+        *speed = std::clamp(std::fabs(value - 1.0f) < 0.03f ? 1.0f : value, low, high);
+    }
+    if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+        *speed = 1.0f;
+        return true;
+    }
+    return changed;
+}
+
 inline bool beginTool(const char* title, bool* open, ImGuiWindowFlags flags = 0) {
     const bool shown = ImGui::Begin(title, open, flags);
     if (open != nullptr && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::IsKeyPressed(ImGuiKey_Escape, false) &&

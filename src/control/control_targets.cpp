@@ -111,7 +111,10 @@ std::vector<ControlTarget> buildTargets() {
         list.push_back(make(prefix + "autopilot-previous", ControlKind::Toggle, ControlItem::AutopilotPrevious, layer));
         list.push_back(make(prefix + "autopilot-random", ControlKind::Toggle, ControlItem::AutopilotRandom, layer));
         list.push_back(make(prefix + "transition-time", ControlKind::Continuous, ControlItem::LayerTransitionTime, layer));
+        list.push_back(make(prefix + "clip-select", ControlKind::Continuous, ControlItem::ClipSelect, layer));
     }
+    list.push_back(make("column-select", ControlKind::Continuous, ControlItem::ColumnSelect));
+    list.push_back(make("selected/clip-select", ControlKind::Continuous, ControlItem::ClipSelect, kSelectedLayerTarget));
     list.push_back(make("master/mix", ControlKind::Continuous, ControlItem::MasterMix));
     list.push_back(make("master/stop", ControlKind::Trigger, ControlItem::StopAll));
     for (int bus = 0; bus < kAudioFxBuses; ++bus) {
@@ -389,6 +392,10 @@ float ControlRouter::value(int index) const {
         return std::clamp(comp_.master.mix, 0.0f, 1.0f);
     case ControlItem::LayerMix:
         return std::clamp(comp_.layers[static_cast<size_t>(target.layer)].mix, 0.0f, 1.0f);
+    case ControlItem::ClipSelect:
+        return std::clamp(static_cast<float>(std::max(comp_.layers[static_cast<size_t>(target.layer)].activeColumn, 0)) / 127.0f, 0.0f, 1.0f);
+    case ControlItem::ColumnSelect:
+        return std::clamp(static_cast<float>(std::max(columnMemory_, 0)) / 127.0f, 0.0f, 1.0f);
     case ControlItem::LayerTransitionTime:
         return unlerp(0.0f, kMaxLayerTransitionSeconds, comp_.layers[static_cast<size_t>(target.layer)].transitionSeconds);
     case ControlItem::Crossfader:
@@ -516,6 +523,23 @@ void ControlRouter::setContinuous(const ControlTarget& target, float value) {
     case ControlItem::LayerMix:
         comp_.layers[static_cast<size_t>(target.layer)].mix = value;
         break;
+    case ControlItem::ClipSelect: {
+        const int column = std::clamp(static_cast<int>(std::lround(value * 127.0f)), 0, 127);
+        const size_t key = static_cast<size_t>(std::clamp(target.layer, 0, kLayerCount - 1));
+        if (column != selectMemory_[key] && column < std::clamp(comp_.columnCount, 1, kColumnCount)) {
+            selectMemory_[key] = column;
+            host_.triggerClip(target.layer, column);
+        }
+        break;
+    }
+    case ControlItem::ColumnSelect: {
+        const int column = std::clamp(static_cast<int>(std::lround(value * 127.0f)), 0, 127);
+        if (column != columnMemory_ && column < std::clamp(comp_.columnCount, 1, kColumnCount)) {
+            columnMemory_ = column;
+            host_.triggerColumn(column);
+        }
+        break;
+    }
     case ControlItem::LayerTransitionTime:
         comp_.layers[static_cast<size_t>(target.layer)].transitionSeconds = lerp(0.0f, kMaxLayerTransitionSeconds, value);
         break;

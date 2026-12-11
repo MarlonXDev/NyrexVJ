@@ -152,6 +152,7 @@ void ControlSystem::configure(const ControlConfig& config) {
 bool ControlSystem::handleOsc(const OscMessage& message, std::uint32_t replyAddress, std::uint16_t replyPort) {
     ++oscCount_;
     lastOsc_ = describeOsc(message);
+    monitor_.add(MonitorKind::Osc, false, lastOsc_);
     if (tap_ != nullptr) {
         tap_->osc(message);
     }
@@ -170,9 +171,16 @@ bool ControlSystem::handleOsc(const OscMessage& message, std::uint32_t replyAddr
         }
         return false;
     }
-    const int target = controlTargetIndex(message.address.substr(prefix.size()));
+    std::string path = message.address.substr(prefix.size());
+    const std::string selected = "selectedlayer/";
+    if (path.compare(0, selected.size(), selected) == 0) {
+        path = "layer/" + std::to_string(std::max(selectedLayer_, 0) + 1) + "/" + path.substr(selected.size());
+    } else if (path == "selectedlayer") {
+        path = "layer/" + std::to_string(std::max(selectedLayer_, 0) + 1);
+    }
+    const int target = controlTargetIndex(path);
     if (target < 0) {
-        return false;
+        return oscNamed_ && oscNamed_(path, message.arguments);
     }
     const ControlTarget& info = controlTargets()[static_cast<size_t>(target)];
     const OscArgument* value = nullptr;
@@ -194,6 +202,7 @@ bool ControlSystem::handleOsc(const OscMessage& message, std::uint32_t replyAddr
             reply.address = message.address;
             const float current = info.kind == ControlKind::Toggle ? (router_.state(target) ? 1.0f : 0.0f) : router_.value(target);
             reply.arguments.push_back(OscArgument::fromFloat(current));
+            monitor_.add(MonitorKind::Osc, true, describeOsc(reply));
             const std::vector<unsigned char> bytes = encodeOscMessage(reply);
             socket_.sendTo(replyAddress, replyPort, bytes.data(), static_cast<int>(bytes.size()));
         }
@@ -215,7 +224,7 @@ bool ControlSystem::handleOsc(const OscMessage& message, std::uint32_t replyAddr
         return router_.set(target, std::clamp(next, 0.0f, 1.0f), false);
     }
     if (!op.empty() && op != "+" && op != "-" && op != "*") {
-        return false;
+        return oscNamed_ && oscNamed_(path, message.arguments);
     }
     if (value == nullptr) {
         if (info.kind == ControlKind::Trigger) {
@@ -298,6 +307,7 @@ void ControlSystem::handleMidi(const MidiMessage& message) {
     }
     ++midiCount_;
     lastMidi_ = describeMidi(message);
+    monitor_.add(MonitorKind::Midi, false, lastMidi_);
     if (learning_) {
         if (event.kind == MidiKind::ControlChange || event.value > 0.0f) {
             finishLearn(event);
@@ -348,6 +358,9 @@ void ControlSystem::update(double dt) {
         for (const MidiMessage& message : feedback) {
             if (output_->send(message)) {
                 ++feedbackSent_;
+                if (monitor_.enabled()) {
+                    monitor_.add(MonitorKind::Midi, true, describeMidi(message));
+                }
             } else {
                 midiOutError_ = "The MIDI output stopped answering";
                 output_->close();
@@ -422,6 +435,7 @@ void ControlSystem::injectDmx(const ArtDmxFrame& frame) {
 }
 
 void ControlSystem::handleDmx(const ArtDmxFrame& frame) {
+    monitor_.addDmx(frame.universe, frame.data, frame.length, false);
     if (dmxLearning_) {
         const int channel = dmxFirstMovement(dmxBank_.find(frame.universe), frame, kDmxInLearnStep);
         dmxBank_.store(frame);

@@ -222,6 +222,10 @@ struct Settings {
     int failoverLeaderPort = 0;
     bool cuesEnabled = true;
     bool timelineEnabled = false;
+    bool confirmQuit = true;
+    std::string defaultTrigger = "normal";
+    std::string defaultTarget = "own";
+    int clipStartDelayMs = 0;
     std::string timelineSource = "auto";
     std::string timelineLost = "hold";
     std::string timelineOverride = "segment";

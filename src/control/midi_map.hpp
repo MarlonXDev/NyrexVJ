@@ -66,6 +66,8 @@ int relativeSteps(int raw);
 
 MidiEvent decodeMidi(const MidiMessage& message);
 std::string describeMidi(const MidiMessage& message);
+const std::vector<std::string>& builtinControllerProfiles();
+bool builtinControllerProfile(const std::string& name, std::vector<MidiBinding>& out);
 
 bool applyMidi(const std::vector<MidiBinding>& bindings, const MidiEvent& event, ControlRouter& router, MidiState* state = nullptr);
 

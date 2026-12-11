@@ -203,6 +203,11 @@ std::vector<OscMessage> OscSender::compose(const OscOutFrame& frame, const Contr
 }
 
 void OscSender::transmit(const std::vector<OscMessage>& messages) {
+    if (monitor_ != nullptr && monitor_->enabled()) {
+        for (const OscMessage& item : messages) {
+            monitor_->add(MonitorKind::Osc, true, describeOsc(item));
+        }
+    }
     if (!config_.bundles) {
         for (const OscMessage& item : messages) {
             const std::vector<unsigned char> packet = encodeOscMessage(item);

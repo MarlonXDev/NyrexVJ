@@ -18,8 +18,8 @@ constexpr std::array<float, kClipValueCount> unsetClipValues() {
 
 enum class LoopMode { Loop = 0, PingPong = 1, OnceHold = 2, OnceStop = 3, Random = 4 };
 
-constexpr float kMinPlaySpeed = -4.0f;
-constexpr float kMaxPlaySpeed = 4.0f;
+constexpr float kMinPlaySpeed = -10.0f;
+constexpr float kMaxPlaySpeed = 10.0f;
 constexpr int kLoopModeCount = 5;
 constexpr float kMinRandomBeats = 0.25f;
 constexpr float kMaxRandomBeats = 64.0f;

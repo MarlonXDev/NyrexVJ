@@ -1,5 +1,6 @@
 #pragma once
 
+#include <map>
 #include <set>
 
 #include "app/creator.hpp"
@@ -93,6 +94,11 @@
 struct GLFWwindow;
 
 namespace nvj {
+
+struct EffectPresetDrag {
+    int effect = -1;
+    char name[48] = {};
+};
 
 enum SettingsPage {
     SettingsGeneral = 0,
@@ -406,6 +412,10 @@ private:
     void drawPassProfiler();
     void redoEdit();
     void drawCreator();
+    void drawQuitConfirm();
+    void drawControlMonitor();
+    bool holdQuit();
+    bool handleOscNamed(const std::string& path, const std::vector<OscArgument>& arguments);
     void drawNodeEditor();
     void openNodeEditor(const std::string& stem);
     void syncNodeEffects(const std::string& forceName = std::string());
@@ -564,7 +574,9 @@ private:
     void drawModulators(Modulators& modulators);
     void drawEffectRack(EffectChain& slots);
     int nodeControlsShown_ = 4;
-    void dropEffectOnCell(int layer, int column, int effect);
+    void dropEffectOnCell(int layer, int column, int effect, const char* preset = nullptr);
+    bool loadEffectPreset(EffectSlot& slot, int effect, const std::string& preset);
+    const std::vector<std::string>& cachedEffectPresets(const std::string& effectName);
     void drawColumnPilot(ColumnPilot& pilot, bool group);
     void drawScopedKnobs(KnobScope scope, int index);
     bool drawTransformFields(Transform& transform, bool withFit);
@@ -930,6 +942,7 @@ private:
     char animPresetName_[48] = {};
     std::string effectPresetMessage_;
     float crossfaderReturn_ = -1.0f;
+    float crossfaderBack_ = -1.0f;
     int keyboardMods_ = 0;
     std::string shortcutMessage_;
     std::string shortcutPresetFolder_;
@@ -1019,6 +1032,12 @@ private:
     bool hasHardwareReport_ = false;
     double perfRefresh_ = 0.0;
     bool restart_ = false;
+    bool quitAsk_ = false;
+    bool monitorOpen_ = false;
+    bool monitorPaused_ = false;
+    int monitorTab_ = 0;
+    char monitorFilter_[64] = {};
+    bool quitConfirmed_ = false;
     int selectedLayer_ = 0;
     LayerStripState layerStrip_;
     float transitionPreviewProgress_ = 0.5f;
@@ -1027,6 +1046,13 @@ private:
     int pianoLayer_ = -1;
     int pianoColumn_ = -1;
     int libraryMode_ = 0;
+    bool effectFavOnly_ = false;
+    bool clipTimeRemaining_ = false;
+    int rangeDrag_ = 0;
+    double rangeGrab_ = 0.0;
+    std::set<std::string> effectPresetsOpen_;
+    std::map<std::string, std::vector<std::string>> effectPresetCache_;
+    double effectPresetCacheAt_ = -100.0;
     int libraryKind_ = 0;
     int selectedLibraryClip_ = -1;
     int selectedLibraryEffect_ = -1;

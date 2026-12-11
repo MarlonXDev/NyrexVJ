@@ -1,5 +1,8 @@
 #pragma once
 
+#include <functional>
+
+#include "control/control_monitor.hpp"
 #include "control/control_targets.hpp"
 #include "control/dmx_map.hpp"
 #include "control/midi_feedback.hpp"
@@ -53,6 +56,9 @@ public:
     void setWriteListener(ControlWriteListener* listener) { listener_ = listener; }
     void setHistory(EditHistory* history) { history_ = history; }
     void setTap(ControlTap* tap) { tap_ = tap; }
+    void setSelectedLayer(int layer) { selectedLayer_ = layer; }
+    ControlMonitor& monitor() { return monitor_; }
+    void setOscNamedHandler(std::function<bool(const std::string&, const std::vector<OscArgument>&)> handler) { oscNamed_ = std::move(handler); }
     void setExactLaunch(bool on) { host_.setExactLaunch(on); }
     WriteSource writeSource() const { return source_; }
     void setWriteSource(WriteSource source) { source_ = source; }
@@ -136,6 +142,9 @@ public:
     void injectDmx(const ArtDmxFrame& frame);
 
 private:
+    int selectedLayer_ = 0;
+    ControlMonitor monitor_;
+    std::function<bool(const std::string&, const std::vector<OscArgument>&)> oscNamed_;
     void controlWritten(int target, float value) override;
     void handleMidi(const MidiMessage& message);
     void finishLearn(const MidiEvent& event);

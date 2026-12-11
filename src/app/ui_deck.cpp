@@ -657,6 +657,10 @@ void App::drawDeck() {
                     if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("NVJ_EFFECT")) {
                         dropEffectOnCell(row, c, *static_cast<const int*>(payload->Data));
                     }
+                    if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("NVJ_EFFECT_PRESET")) {
+                        const EffectPresetDrag drag = *static_cast<const EffectPresetDrag*>(payload->Data);
+                        dropEffectOnCell(row, c, drag.effect, drag.name);
+                    }
                     ImGui::EndDragDropTarget();
                 }
 
@@ -712,6 +716,28 @@ void App::drawDeck() {
                             }
                         }
                         if (many) {
+                            ImGui::TextDisabled("%s", tr("Applies to all selected cells"));
+                        }
+                        ImGui::EndMenu();
+                    }
+                    if (ImGui::BeginMenu(tr("Fit"), clip >= 0)) {
+                        const bool manyFit = cellSelection_.size() >= 2 && cellSelection_.contains(row, c);
+                        for (int f = 0; f < kFitModeCount; ++f) {
+                            if (ImGui::MenuItem(tr(fitModeLabel(f)), nullptr, static_cast<int>(layer.clipTransform[static_cast<size_t>(c)].fit) == f)) {
+                                EditHistory::Transaction batch(history_, comp);
+                                if (manyFit) {
+                                    for (const media::Cell& cell : cellSelection_.cells()) {
+                                        Layer& target = comp.layers[static_cast<size_t>(cell.layer)];
+                                        if (target.cells[static_cast<size_t>(cell.column)] >= 0) {
+                                            target.clipTransform[static_cast<size_t>(cell.column)].fit = static_cast<FitMode>(f);
+                                        }
+                                    }
+                                } else {
+                                    layer.clipTransform[static_cast<size_t>(c)].fit = static_cast<FitMode>(f);
+                                }
+                            }
+                        }
+                        if (manyFit) {
                             ImGui::TextDisabled("%s", tr("Applies to all selected cells"));
                         }
                         ImGui::EndMenu();
@@ -944,7 +970,7 @@ void App::drawPreview() {
 
 namespace nvj {
 
-void App::dropEffectOnCell(int layerIndex, int column, int effect) {
+void App::dropEffectOnCell(int layerIndex, int column, int effect, const char* preset) {
     if (layerIndex < 0 || layerIndex >= kLayerCount || column < 0 || column >= kColumnCount || effect < 0 || effect >= static_cast<int>(effectLibrary().size())) {
         return;
     }
@@ -977,7 +1003,12 @@ void App::dropEffectOnCell(int layerIndex, int column, int effect) {
     if (free >= chain.size()) {
         free = chain.size() - 1;
     }
-    setEffect(chain[free], effect);
+    if (preset == nullptr || !loadEffectPreset(chain[free], effect, preset)) {
+        setEffect(chain[free], effect);
+    }
+    if (ImGui::GetIO().KeyAlt) {
+        chain[free].opacity = 0.0f;
+    }
     selectedLayer_ = layerIndex;
     selectedColumn_ = column;
     toast(std::string(tr("Clip effect added: ")) + effectLibrary()[static_cast<size_t>(effect)].name);

@@ -648,6 +648,23 @@ void App::drawCellBatchBar() {
         ImGui::OpenPopup("##cellShared");
     }
     ImGui::SameLine();
+    ImGui::SetNextItemWidth(ui::px(110.0f));
+    if (ui::beginCombo("##batchFit", tr("Fit..."))) {
+        for (int f = 0; f < kFitModeCount; ++f) {
+            if (ImGui::Selectable(tr(fitModeLabel(f)))) {
+                EditHistory::Transaction batch(history_, engine_.comp);
+                for (const media::Cell& cell : cellSelection_.cells()) {
+                    Layer& target = engine_.comp.layers[static_cast<size_t>(cell.layer)];
+                    if (target.cells[static_cast<size_t>(cell.column)] >= 0) {
+                        target.clipTransform[static_cast<size_t>(cell.column)].fit = static_cast<FitMode>(f);
+                    }
+                }
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("%s", tr("Sets how the picture of every selected clip fills the layer"));
+    ImGui::SameLine();
     if (ImGui::SmallButton(tr("Clear selection"))) {
         cellSelection_.set(selectedLayer_, selectedColumn_);
     }
@@ -728,7 +745,7 @@ void App::drawCellBatchBar() {
         ImGui::EndDisabled();
         changeBox("speed", patch.setSpeed, shared.speedMixed);
         ImGui::SetNextItemWidth(ui::px(220.0f));
-        ui::sliderFloat(tr("Clip speed"), &patch.speed, kMinPlaySpeed, kMaxPlaySpeed, "%.2fx");
+        ui::speedSlider(tr("Clip speed"), &patch.speed, kMinPlaySpeed, kMaxPlaySpeed);
         ImGui::EndDisabled();
         changeBox("beats", patch.setSync, shared.syncMixed);
         const int beatIndex = syncBeatsIndex(patch.syncBeats);

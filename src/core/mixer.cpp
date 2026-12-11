@@ -174,6 +174,9 @@ Crossfader clampedCrossfader(const Crossfader& fader) {
         result.behavior = CrossfaderBehavior::Jump;
     }
     result.fadeSeconds = std::clamp(finiteOr(result.fadeSeconds, 1.0f), 0.05f, 30.0f);
+    if (result.blend < -1 || result.blend >= kEffectBlendModeCount || result.blend == BlendNormal) {
+        result.blend = -1;
+    }
     return result;
 }
 
@@ -183,6 +186,8 @@ const char* crossfaderBehaviorName(CrossfaderBehavior behavior) {
         return "jumpReturn";
     case CrossfaderBehavior::Fade:
         return "fade";
+    case CrossfaderBehavior::JumpBack:
+        return "jumpBack";
     default:
         return "jump";
     }
@@ -194,6 +199,9 @@ CrossfaderBehavior crossfaderBehaviorFromName(const std::string& name) {
     }
     if (name == "fade") {
         return CrossfaderBehavior::Fade;
+    }
+    if (name == "jumpBack") {
+        return CrossfaderBehavior::JumpBack;
     }
     return CrossfaderBehavior::Jump;
 }

@@ -139,7 +139,7 @@ void App::drawTransportBar() {
     const float segment = ui::px(16.0f);
     const float gap = ui::px(3.0f);
     const float ticks = static_cast<float>(bar) * (segment + gap);
-    if (ImGui::GetContentRegionAvail().x > ticks + ui::px(90.0f)) {
+    if (ImGui::GetContentRegionAvail().x > ticks + ui::px(140.0f)) {
         ImGui::SameLine(0.0f, ui::px(12.0f));
         const ImVec2 origin = ImGui::GetCursorScreenPos();
         const float frame = ImGui::GetFrameHeight();
@@ -155,6 +155,25 @@ void App::drawTransportBar() {
                 const ImVec4 color = i == 0 ? ui::kAccentHover : ui::kAccent;
                 draw->AddRectFilled(ImVec2(x0, top), ImVec2(x0 + segment * fill, bottom), ImGui::GetColorU32(color), 2.0f);
             }
+        }
+        ImGui::SameLine(0.0f, ui::px(12.0f));
+        const ImVec2 phraseAt = ImGui::GetCursorScreenPos();
+        const float cell = ui::px(9.0f);
+        ImGui::Dummy(ImVec2(cell * 4.0f + gap * 3.0f, frame));
+        const int phraseBeat = static_cast<int>(std::floor(beat)) % 16;
+        const int phraseBar = phraseBeat / 4;
+        const float phraseTop = phraseAt.y + (frame - cell) * 0.5f;
+        const float flash = phraseBeat == 0 ? 1.0f - phase : 0.0f;
+        for (int b = 0; b < 4; ++b) {
+            const float x0 = phraseAt.x + static_cast<float>(b) * (cell + gap);
+            const ImU32 colour = b < phraseBar ? ImGui::GetColorU32(ui::kAccentDim) : (b == phraseBar ? ImGui::GetColorU32(ui::kAccent) : IM_COL32(40, 40, 46, 255));
+            draw->AddRectFilled(ImVec2(x0, phraseTop), ImVec2(x0 + cell, phraseTop + cell), colour, 2.0f);
+        }
+        if (flash > 0.0f) {
+            draw->AddRect(ImVec2(phraseAt.x - 2.0f, phraseTop - 2.0f), ImVec2(phraseAt.x + cell * 4.0f + gap * 3.0f + 2.0f, phraseTop + cell + 2.0f), IM_COL32(255, 255, 255, static_cast<int>(255.0f * flash)), 3.0f, 0, 2.0f);
+        }
+        if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip(tr("Phrase of 16 beats: bar %d of 4. The frame flashes on the first beat of each phrase."), phraseBar + 1);
         }
         ImGui::SameLine(0.0f, ui::px(12.0f));
         ImGui::AlignTextToFramePadding();

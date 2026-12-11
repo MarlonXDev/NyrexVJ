@@ -64,6 +64,8 @@ void App::applyCellDefaults() {
     defaults.playback.loop = loopModeFromName(settings_.defaultLoop);
     defaults.transport = ClipTransport{};
     defaults.transport.start = startModeFromName(settings_.defaultStart);
+    defaults.transport.mode = triggerModeFromName(settings_.defaultTrigger);
+    defaults.transport.target = clipTargetFromName(settings_.defaultTarget);
 }
 
 bool App::init(GLFWwindow* window, const StartOptions& options) {
@@ -81,6 +83,11 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
             }
         }
         dropTarget->queueDroppedFiles(list);
+    });
+    glfwSetWindowCloseCallback(window, [](GLFWwindow* closing) {
+        if (dropTarget != nullptr && dropTarget->holdQuit()) {
+            glfwSetWindowShouldClose(closing, GLFW_FALSE);
+        }
     });
     ImGuiIO& io = ImGui::GetIO();
     iniPath_ = (std::filesystem::path(userDataDir()) / workspace::kLayoutFile).string();
@@ -163,6 +170,8 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     appliedVsync_ = settings_.vsync ? 1 : 0;
     oscOverridePort_ = options.oscPort;
     control_.setHistory(&history_);
+    oscOut_.setMonitor(&control_.monitor());
+    control_.setOscNamedHandler([this](const std::string& path, const std::vector<OscArgument>& arguments) { return handleOscNamed(path, arguments); });
     control_.loadBindings();
     control_.loadDmxBindings();
     loadLibraryMeta();
@@ -1083,6 +1092,7 @@ void App::frame(double dt, bool drawUi) {
     control.dmxSenders.push_back({"LED pixel mapping", pixelModeFromName(settings_.pixelMapMode) == PixelMode::Live, pixels_.config().host, pixels_.config().port});
     control_.configure(control);
     if (!offlineBusy) {
+        control_.setSelectedLayer(selectedLayer_);
         control_.update(dt);
     }
     ApiConfig api;
@@ -1174,6 +1184,7 @@ void App::frame(double dt, bool drawUi) {
         if (engine_.feedbackBudget() != feedbackBudget) {
             engine_.setFeedbackBudget(feedbackBudget);
         }
+        engine_.setClipStartDelay(static_cast<double>(settings_.clipStartDelayMs) / 1000.0);
         engine_.setFeedbackReuse(settings_.feedbackReuse);
         engine_.setFeedbackRateIndependent(settings_.feedbackRateIndependent);
         engine_.setFeedbackExactFade(settings_.feedbackExactFade);
@@ -1347,6 +1358,8 @@ void App::frame(double dt, bool drawUi) {
     }
     creatorHasFocus_ = false;
     drawCreator();
+    drawQuitConfirm();
+    drawControlMonitor();
     drawNodeEditor();
     drawTimeline();
     drawManual();
@@ -1932,7 +1945,7 @@ void App::drawMenuBar() {
             platform::openFolder(userDataDir());
         }
         ImGui::Separator();
-        if (ImGui::MenuItem(tr("Quit"))) {
+        if (ImGui::MenuItem(tr("Quit")) && !holdQuit()) {
             glfwSetWindowShouldClose(window_, GLFW_TRUE);
         }
         ImGui::EndMenu();
@@ -1980,6 +1993,9 @@ void App::drawMenuBar() {
         }
         if (ImGui::MenuItem(tr("Video routing..."), nullptr, routingOpen_)) {
             routingOpen_ = !routingOpen_;
+        }
+        if (ImGui::MenuItem(tr("MIDI, OSC and DMX monitor..."), nullptr, monitorOpen_)) {
+            monitorOpen_ = !monitorOpen_;
         }
         if (ImGui::MenuItem(tr("Hot standby..."), nullptr, failoverOpen_)) {
             failoverOpen_ = !failoverOpen_;
@@ -2225,6 +2241,281 @@ void App::drawMenuBar() {
     }
     drawWatchStatus();
     ImGui::EndMainMenuBar();
+}
+
+}
+
+namespace nvj {
+
+bool App::holdQuit() {
+    if (!settings_.confirmQuit || quitConfirmed_ || restart_) {
+        return false;
+    }
+    quitAsk_ = true;
+    return true;
+}
+
+void App::drawQuitConfirm() {
+    if (quitAsk_) {
+        ImGui::OpenPopup("##quitConfirm");
+        quitAsk_ = false;
+    }
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    if (!ImGui::BeginPopupModal("##quitConfirm", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar)) {
+        return;
+    }
+    ImGui::TextColored(ui::kAccent, "%s", tr("Quit NyrexVJ?"));
+    ImGui::Spacing();
+    if (creatorUnsaved()) {
+        ImGui::TextUnformatted(tr("The Clip Creator has a scene that is not saved."));
+    }
+    if (shaderEditor_.open && shaderEditor_.model.dirty()) {
+        ImGui::TextUnformatted(tr("The shader editor has changes that are not saved."));
+    }
+    ImGui::TextDisabled("%s", tr("The show is kept for the next start."));
+    ImGui::Spacing();
+    bool dontAsk = !settings_.confirmQuit;
+    if (ImGui::Checkbox(tr("Do not ask again"), &dontAsk)) {
+        settings_.confirmQuit = !dontAsk;
+        saveSettings(settings_);
+    }
+    ImGui::Spacing();
+    if (ui::accentButton(tr("Quit"), true) || ImGui::IsKeyPressed(ImGuiKey_Enter, false)) {
+        quitConfirmed_ = true;
+        glfwSetWindowShouldClose(window_, GLFW_TRUE);
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Cancel")) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndPopup();
+}
+
+}
+
+namespace nvj {
+
+bool App::handleOscNamed(const std::string& path, const std::vector<OscArgument>& arguments) {
+    const std::string layerPrefix = "layer/";
+    if (path.compare(0, layerPrefix.size(), layerPrefix) != 0) {
+        return false;
+    }
+    const size_t slash = path.find('/', layerPrefix.size());
+    if (slash == std::string::npos) {
+        return false;
+    }
+    int number = 0;
+    for (size_t i = layerPrefix.size(); i < slash; ++i) {
+        if (path[i] < '0' || path[i] > '9' || number > 1000) {
+            return false;
+        }
+        number = number * 10 + (path[i] - '0');
+    }
+    if (number < 1 || number > kLayerCount) {
+        return false;
+    }
+    Layer& layer = engine_.comp.layers[static_cast<size_t>(number - 1)];
+    std::string what = path.substr(slash + 1);
+    std::transform(what.begin(), what.end(), what.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    const OscArgument* text = nullptr;
+    const OscArgument* colour = nullptr;
+    std::vector<float> numbers;
+    for (const OscArgument& argument : arguments) {
+        if (argument.type == OscArgument::Type::Text && text == nullptr) {
+            text = &argument;
+        } else if (argument.type == OscArgument::Type::Color && colour == nullptr) {
+            colour = &argument;
+        } else if (argument.type == OscArgument::Type::Float || argument.type == OscArgument::Type::Int) {
+            numbers.push_back(argument.number);
+        }
+    }
+    if ((what == "blend" || what == "blendmode" || what == "mixer") && text != nullptr) {
+        std::string name = text->text;
+        if (name == "Alpha" || name == "alpha") {
+            name = "Normal";
+        }
+        const int mode = blendFromName(name);
+        if (mode == BlendNormal && name != "Normal" && name != "normal") {
+            return false;
+        }
+        EditHistory::Transaction batch(history_, engine_.comp);
+        layer.blend = mode;
+        return true;
+    }
+    if (what == "color" || what == "colora" || what == "colorb" || what == "colour" || what == "coloura" || what == "colourb") {
+        std::array<float, 3> rgb{};
+        if (colour != nullptr) {
+            rgb = {colour->rgba[0], colour->rgba[1], colour->rgba[2]};
+        } else if (numbers.size() >= 3) {
+            for (int c = 0; c < 3; ++c) {
+                const float v = numbers[static_cast<size_t>(c)];
+                if (!std::isfinite(v)) {
+                    return false;
+                }
+                rgb[static_cast<size_t>(c)] = std::clamp(v > 1.0f ? v / 255.0f : v, 0.0f, 1.0f);
+            }
+        } else {
+            return false;
+        }
+        EditHistory::Transaction batch(history_, engine_.comp);
+        if (what.back() == 'b') {
+            layer.colorB = rgb;
+        } else {
+            layer.colorA = rgb;
+        }
+        return true;
+    }
+    if (what == "text" && text != nullptr) {
+        const int textEffect = effectIndexByName("Text");
+        if (textEffect < 0) {
+            return false;
+        }
+        std::string value = text->text.substr(0, 240);
+        while (!value.empty() && (static_cast<unsigned char>(value.back()) & 0xC0u) == 0x80u) {
+            value.pop_back();
+        }
+        if (!value.empty() && static_cast<unsigned char>(value.back()) >= 0xC0u) {
+            value.pop_back();
+        }
+        EditHistory::Transaction batch(history_, engine_.comp);
+        if (layer.activeColumn >= 0) {
+            for (EffectSlot& slot : layer.clipFx[static_cast<size_t>(layer.activeColumn)]) {
+                if (slot.effect == textEffect) {
+                    slot.resource = value;
+                    return true;
+                }
+            }
+        }
+        for (EffectSlot& slot : layer.fx) {
+            if (slot.effect == textEffect) {
+                slot.resource = value;
+                return true;
+            }
+        }
+        return false;
+    }
+    return false;
+}
+
+}
+
+namespace nvj {
+
+void App::drawControlMonitor() {
+    ControlMonitor& monitor = control_.monitor();
+    monitor.setEnabled(monitorOpen_ && !monitorPaused_);
+    monitor.setClock(ImGui::GetTime());
+    if (!monitorOpen_) {
+        return;
+    }
+    ui::setNextWindowSize(ImVec2(620.0f, 520.0f), ImGuiCond_FirstUseEver);
+    const std::string title = std::string(tr("MIDI, OSC and DMX monitor")) + "###controlMonitor";
+    if (!ui::beginTool(title.c_str(), &monitorOpen_)) {
+        ImGui::End();
+        return;
+    }
+    const char* tabs[] = {"MIDI", "OSC", "DMX"};
+    for (int t = 0; t < kMonitorKinds; ++t) {
+        if (t > 0) {
+            ImGui::SameLine();
+        }
+        char label[48];
+        std::snprintf(label, sizeof(label), "%s (%llu)###monitorTab%d", tabs[t], monitor.total(static_cast<MonitorKind>(t)), t);
+        if (ui::accentButton(label, monitorTab_ == t)) {
+            monitorTab_ = t;
+        }
+    }
+    ImGui::SameLine(0.0f, ui::px(20.0f));
+    if (ImGui::Button(monitorPaused_ ? tr("Resume") : tr("Pause"))) {
+        monitorPaused_ = !monitorPaused_;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Clear"))) {
+        monitor.clear();
+    }
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(ui::px(160.0f));
+    ImGui::InputTextWithHint("##monitorFilter", tr("Filter"), monitorFilter_, sizeof(monitorFilter_));
+    ImGui::TextDisabled("%s", tr("The last 200 messages, in and out. Nothing is recorded while this window is closed."));
+    const MonitorKind kind = static_cast<MonitorKind>(monitorTab_);
+    if (kind == MonitorKind::Dmx && !monitor.universes().empty()) {
+        if (ImGui::BeginTable("##universes", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_ScrollY, ImVec2(0.0f, ui::px(110.0f)))) {
+            ImGui::TableSetupColumn(tr("Universe"));
+            ImGui::TableSetupColumn(tr("Channels"));
+            ImGui::TableSetupColumn(tr("Frames"));
+            ImGui::TableSetupColumn(tr("Last frame"));
+            ImGui::TableHeadersRow();
+            for (const auto& [universe, data] : monitor.universes()) {
+                ImGui::TableNextRow();
+                ImGui::TableSetColumnIndex(0);
+                char name[24];
+                std::snprintf(name, sizeof(name), "%d", universe);
+                if (ImGui::Selectable(name, monitor.watchedUniverse() == universe, ImGuiSelectableFlags_SpanAllColumns)) {
+                    monitor.watch(universe, monitor.watchedChannel());
+                }
+                ImGui::TableSetColumnIndex(1);
+                ImGui::Text("%d", data.length);
+                ImGui::TableSetColumnIndex(2);
+                ImGui::Text("%llu", data.frames);
+                ImGui::TableSetColumnIndex(3);
+                ImGui::Text("%.1f s", ImGui::GetTime() - data.last);
+            }
+            ImGui::EndTable();
+        }
+        const auto found = monitor.universes().find(monitor.watchedUniverse());
+        if (found != monitor.universes().end()) {
+            const MonitorUniverse& data = found->second;
+            const float cell = ui::px(15.0f);
+            const ImVec2 at = ImGui::GetCursorScreenPos();
+            ImDrawList* draw = ImGui::GetWindowDrawList();
+            for (int c = 0; c < 512; ++c) {
+                const int row = c / 32;
+                const int col = c % 32;
+                const ImVec2 p0(at.x + static_cast<float>(col) * cell, at.y + static_cast<float>(row) * cell);
+                const int v = c < data.length ? data.values[static_cast<size_t>(c)] : 0;
+                draw->AddRectFilled(p0, ImVec2(p0.x + cell - 1.0f, p0.y + cell - 1.0f), IM_COL32(v / 3, v, v / 2 + 40, 255));
+                if (c + 1 == monitor.watchedChannel()) {
+                    draw->AddRect(p0, ImVec2(p0.x + cell - 1.0f, p0.y + cell - 1.0f), IM_COL32(255, 255, 255, 255));
+                }
+            }
+            ImGui::InvisibleButton("##dmxGrid", ImVec2(cell * 32.0f, cell * 16.0f));
+            if (ImGui::IsItemHovered()) {
+                const ImVec2 m = ImGui::GetIO().MousePos;
+                const int c = static_cast<int>((m.y - at.y) / cell) * 32 + static_cast<int>((m.x - at.x) / cell);
+                if (c >= 0 && c < 512) {
+                    ImGui::SetTooltip(tr("Channel %d: %d"), c + 1, c < data.length ? data.values[static_cast<size_t>(c)] : 0);
+                    if (ImGui::IsItemClicked()) {
+                        monitor.watch(monitor.watchedUniverse(), c + 1);
+                    }
+                }
+            }
+            std::vector<float> plot(monitor.history().begin(), monitor.history().end());
+            char overlay[48];
+            std::snprintf(overlay, sizeof(overlay), "%s %d", tr("Channel"), monitor.watchedChannel());
+            ImGui::PlotLines("##dmxHistory", plot.empty() ? nullptr : plot.data(), static_cast<int>(plot.size()), 0, overlay, 0.0f, 255.0f, ImVec2(cell * 32.0f, ui::px(60.0f)));
+        } else {
+            ImGui::TextDisabled("%s", tr("Click a universe to see its channels."));
+        }
+    }
+    const std::string filter = monitorFilter_;
+    const std::deque<MonitorLine>& lines = monitor.lines(kind);
+    ImGui::BeginChild("##monitorLines", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
+    for (auto it = lines.rbegin(); it != lines.rend(); ++it) {
+        if (!filter.empty() && it->text.find(filter) == std::string::npos) {
+            continue;
+        }
+        ImGui::TextColored(it->out ? ImVec4(0.55f, 0.8f, 1.0f, 1.0f) : ImVec4(0.6f, 1.0f, 0.6f, 1.0f), "%s", it->out ? tr("out") : tr("in"));
+        ImGui::SameLine();
+        ImGui::TextDisabled("%8.2f", it->time);
+        ImGui::SameLine();
+        ImGui::TextUnformatted(it->text.c_str());
+    }
+    if (lines.empty()) {
+        ImGui::TextDisabled("%s", tr("Nothing yet"));
+    }
+    ImGui::EndChild();
+    ImGui::End();
 }
 
 }

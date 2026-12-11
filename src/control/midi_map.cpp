@@ -384,4 +384,101 @@ bool profileFromJson(const std::string& text, std::vector<MidiBinding>& bindings
     return true;
 }
 
+
+namespace {
+
+MidiBinding bindingFor(MidiKind kind, int channel, int number, const std::string& target, MidiMode mode = MidiMode::Auto) {
+    MidiBinding binding;
+    binding.kind = kind;
+    binding.channel = channel;
+    binding.number = number;
+    binding.target = target;
+    binding.mode = mode;
+    return binding;
+}
+
+std::string num(int value) {
+    return std::to_string(value);
+}
+
+}
+
+const std::vector<std::string>& builtinControllerProfiles() {
+    static const std::vector<std::string> names = {"Akai APC mini", "Akai APC40 mk2", "Korg nanoKONTROL2"};
+    return names;
+}
+
+bool builtinControllerProfile(const std::string& name, std::vector<MidiBinding>& out) {
+    out.clear();
+    if (name == "Akai APC mini") {
+        for (int row = 0; row < 8; ++row) {
+            for (int column = 0; column < 8; ++column) {
+                MidiBinding clip = bindingFor(MidiKind::Note, 1, row * 8 + column, "layer/" + num(row + 1) + "/clip/" + num(column + 1));
+                clip.colorOff = 1;
+                clip.colorOn = 5;
+                clip.colorEmpty = 0;
+                out.push_back(clip);
+            }
+        }
+        for (int fader = 0; fader < 8; ++fader) {
+            out.push_back(bindingFor(MidiKind::ControlChange, 1, 48 + fader, "layer/" + num(fader + 1) + "/opacity"));
+            out.push_back(bindingFor(MidiKind::Note, 1, 64 + fader, "layer/" + num(fader + 1) + "/clear"));
+            out.push_back(bindingFor(MidiKind::Note, 1, 82 + fader, "column/" + num(fader + 1)));
+        }
+        out.push_back(bindingFor(MidiKind::ControlChange, 1, 56, "master/level"));
+        return true;
+    }
+    if (name == "Akai APC40 mk2") {
+        for (int row = 0; row < 5; ++row) {
+            for (int column = 0; column < 8; ++column) {
+                MidiBinding clip = bindingFor(MidiKind::Note, 1, row * 8 + column, "layer/" + num(row + 1) + "/clip/" + num(column + 1));
+                clip.colorOff = 1;
+                clip.colorOn = 21;
+                clip.colorEmpty = 0;
+                out.push_back(clip);
+            }
+        }
+        for (int track = 0; track < 8; ++track) {
+            const std::string layer = "layer/" + num(track + 1) + "/";
+            out.push_back(bindingFor(MidiKind::ControlChange, track + 1, 7, layer + "opacity"));
+            out.push_back(bindingFor(MidiKind::Note, track + 1, 50, layer + "bypass", MidiMode::Toggle));
+            out.push_back(bindingFor(MidiKind::Note, track + 1, 49, layer + "solo", MidiMode::Toggle));
+            out.push_back(bindingFor(MidiKind::Note, track + 1, 52, layer + "clear"));
+            out.push_back(bindingFor(MidiKind::ControlChange, 1, 48 + track, layer + "speed"));
+            out.push_back(bindingFor(MidiKind::ControlChange, 1, 16 + track, "macro/" + num(track + 1)));
+        }
+        for (int scene = 0; scene < 5; ++scene) {
+            out.push_back(bindingFor(MidiKind::Note, 1, 82 + scene, "column/" + num(scene + 1)));
+        }
+        out.push_back(bindingFor(MidiKind::ControlChange, 1, 14, "master/level"));
+        out.push_back(bindingFor(MidiKind::ControlChange, 1, 15, "mixer/crossfader"));
+        out.push_back(bindingFor(MidiKind::Note, 1, 81, "master/stop"));
+        out.push_back(bindingFor(MidiKind::Note, 1, 99, "master/tap"));
+        out.push_back(bindingFor(MidiKind::Note, 1, 97, "deck/previous"));
+        out.push_back(bindingFor(MidiKind::Note, 1, 96, "deck/next"));
+        return true;
+    }
+    if (name == "Korg nanoKONTROL2") {
+        for (int strip = 0; strip < 8; ++strip) {
+            const std::string layer = "layer/" + num(strip + 1) + "/";
+            out.push_back(bindingFor(MidiKind::ControlChange, 1, strip, layer + "opacity"));
+            out.push_back(bindingFor(MidiKind::ControlChange, 1, 16 + strip, layer + "speed"));
+            out.push_back(bindingFor(MidiKind::ControlChange, 1, 32 + strip, layer + "solo", MidiMode::Toggle));
+            out.push_back(bindingFor(MidiKind::ControlChange, 1, 48 + strip, layer + "bypass", MidiMode::Toggle));
+            out.push_back(bindingFor(MidiKind::ControlChange, 1, 64 + strip, layer + "clear"));
+        }
+        out.push_back(bindingFor(MidiKind::ControlChange, 1, 41, "master/tap"));
+        out.push_back(bindingFor(MidiKind::ControlChange, 1, 42, "master/stop"));
+        out.push_back(bindingFor(MidiKind::ControlChange, 1, 46, "master/resync"));
+        out.push_back(bindingFor(MidiKind::ControlChange, 1, 58, "deck/previous"));
+        out.push_back(bindingFor(MidiKind::ControlChange, 1, 59, "deck/next"));
+        out.push_back(bindingFor(MidiKind::ControlChange, 1, 61, "selected/previous"));
+        out.push_back(bindingFor(MidiKind::ControlChange, 1, 62, "selected/next"));
+        out.push_back(bindingFor(MidiKind::ControlChange, 1, 43, "mixer/to-a"));
+        out.push_back(bindingFor(MidiKind::ControlChange, 1, 44, "mixer/to-b"));
+        return true;
+    }
+    return false;
+}
+
 }

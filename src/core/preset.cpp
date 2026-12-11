@@ -416,6 +416,9 @@ json crossfaderToJson(const Crossfader& fader) {
     if (fader.fadeSeconds != 1.0f) {
         node["fadeSeconds"] = fader.fadeSeconds;
     }
+    if (fader.blend >= 0) {
+        node["blend"] = blendName(fader.blend);
+    }
     return node;
 }
 
@@ -429,6 +432,8 @@ Crossfader crossfaderFromJson(const json& node) {
     fader.neutralBelow = readBool(node, "neutralBelow", false);
     fader.behavior = crossfaderBehaviorFromName(readString(node, "behavior"));
     fader.fadeSeconds = readNumber(node, "fadeSeconds", 1.0f, 0.05f, 30.0f);
+    const std::string blend = readString(node, "blend");
+    fader.blend = blend.empty() ? -1 : blendFromName(blend);
     return clampedCrossfader(fader);
 }
 

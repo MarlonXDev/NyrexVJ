@@ -1,6 +1,7 @@
 #pragma once
 
 #include "audio/audio_features.hpp"
+#include "control/control_monitor.hpp"
 #include "control/control_targets.hpp"
 #include "control/osc.hpp"
 #include "control/udp_socket.hpp"
@@ -47,6 +48,7 @@ public:
     std::vector<OscMessage> bye() const;
     std::vector<OscMessage> pong(std::int32_t id) const;
     void queuePong(std::int32_t id);
+    void setMonitor(ControlMonitor* monitor) { monitor_ = monitor; }
 
     bool sending() const { return socket_.isOpen(); }
     const std::string& error() const { return error_; }
@@ -76,6 +78,7 @@ private:
     bool haveOnset_ = false;
     std::uint32_t lastOnset_ = 0;
     std::vector<std::int32_t> pongs_;
+    ControlMonitor* monitor_ = nullptr;
 };
 
 }

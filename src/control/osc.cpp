@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 
 namespace nvj {
@@ -137,8 +138,14 @@ bool parseMessage(const unsigned char* data, size_t size, OscMessage& message) {
                 return false;
             }
             break;
+        case 'r': {
+            if (!reader.readWord(word)) {
+                return false;
+            }
+            message.arguments.push_back(OscArgument::fromColor(static_cast<float>((word >> 24) & 0xFFu) / 255.0f, static_cast<float>((word >> 16) & 0xFFu) / 255.0f, static_cast<float>((word >> 8) & 0xFFu) / 255.0f, static_cast<float>(word & 0xFFu) / 255.0f));
+            break;
+        }
         case 'c':
-        case 'r':
         case 'm':
             if (!reader.skip(4)) {
                 return false;
@@ -222,6 +229,17 @@ OscArgument OscArgument::fromText(const std::string& value) {
     return argument;
 }
 
+OscArgument OscArgument::fromColor(float r, float g, float b, float a) {
+    OscArgument argument;
+    argument.type = Type::Color;
+    argument.rgba[0] = r;
+    argument.rgba[1] = g;
+    argument.rgba[2] = b;
+    argument.rgba[3] = a;
+    argument.number = (r + g + b) / 3.0f;
+    return argument;
+}
+
 bool parseOscPacket(const unsigned char* data, size_t size, std::vector<OscMessage>& messages) {
     if (data == nullptr || size == 0) {
         return false;
@@ -253,6 +271,9 @@ std::vector<unsigned char> encodeOscMessage(const OscMessage& message) {
         case OscArgument::Type::Text:
             tags += 's';
             break;
+        case OscArgument::Type::Color:
+            tags += 'r';
+            break;
         }
     }
     appendString(out, tags);
@@ -265,6 +286,13 @@ std::vector<unsigned char> encodeOscMessage(const OscMessage& message) {
             appendWord(out, static_cast<uint32_t>(static_cast<int32_t>(argument.number)));
         } else if (argument.type == OscArgument::Type::Text) {
             appendString(out, argument.text);
+        } else if (argument.type == OscArgument::Type::Color) {
+            uint32_t word = 0;
+            for (int c = 0; c < 4; ++c) {
+                const float v = std::clamp(argument.rgba[c], 0.0f, 1.0f);
+                word = (word << 8) | static_cast<uint32_t>(v * 255.0f + 0.5f);
+            }
+            appendWord(out, word);
         }
     }
     return out;
@@ -310,6 +338,12 @@ std::string describeOsc(const OscMessage& message) {
         case OscArgument::Type::Text:
             text += "\"" + argument.text + "\"";
             break;
+        case OscArgument::Type::Color: {
+            char colour[48];
+            std::snprintf(colour, sizeof(colour), "rgba(%.2f %.2f %.2f %.2f)", argument.rgba[0], argument.rgba[1], argument.rgba[2], argument.rgba[3]);
+            text += colour;
+            break;
+        }
         }
     }
     return text;

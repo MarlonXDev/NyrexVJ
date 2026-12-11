@@ -8,6 +8,8 @@
 #include "core/node_graph.hpp"
 #include "core/library_kind.hpp"
 #include "core/log.hpp"
+#include "core/edit_clipboard.hpp"
+#include "core/effect_presets.hpp"
 #include "core/novelty.hpp"
 #include "core/preset.hpp"
 #include "core/routing.hpp"
@@ -397,7 +399,15 @@ void App::drawPlaybackControls(MediaPlayer& player, ClipPlayback& playback) {
     const double period = player.framePeriod();
     const double position = player.position();
     if (ui::section(tr("Playback"))) {
-        ImGui::Text("%s / %s", timecodeText(position).c_str(), timecodeText(duration).c_str());
+        if (clipTimeRemaining_) {
+            ImGui::Text("-%s / %s", timecodeText(std::max(duration - position, 0.0)).c_str(), timecodeText(duration).c_str());
+        } else {
+            ImGui::Text("%s / %s", timecodeText(position).c_str(), timecodeText(duration).c_str());
+        }
+        if (ImGui::IsItemClicked()) {
+            clipTimeRemaining_ = !clipTimeRemaining_;
+        }
+        ImGui::SetItemTooltip("%s", tr("Click to switch between the time played and the time left"));
         ImGui::SameLine();
         ImGui::TextDisabled(tr("Frame %d"), static_cast<int>(std::lround(position / period)));
 
@@ -420,6 +430,61 @@ void App::drawPlaybackControls(MediaPlayer& player, ClipPlayback& playback) {
             playback.speed = playback.speed == 0.0f ? 1.0f : 0.0f;
         }
 
+        if (duration > 0.0) {
+            const float width = ImGui::GetContentRegionAvail().x;
+            const float height = ImGui::GetFrameHeight() * 0.8f;
+            const ImVec2 at = ImGui::GetCursorScreenPos();
+            ImGui::InvisibleButton("##playRange", ImVec2(std::max(width, 20.0f), height));
+            const bool hovered = ImGui::IsItemHovered();
+            const double outNow = playback.out > 0.0 ? std::min(playback.out, duration) : duration;
+            const auto toX = [&](double t) { return at.x + static_cast<float>(t / duration) * width; };
+            const auto toT = [&](float x) { return std::clamp(static_cast<double>((x - at.x) / width) * duration, 0.0, duration); };
+            const float mx = ImGui::GetIO().MousePos.x;
+            const float reach = ui::px(6.0f);
+            if (ImGui::IsItemActivated()) {
+                if (std::fabs(mx - toX(playback.in)) < reach) {
+                    rangeDrag_ = 1;
+                } else if (std::fabs(mx - toX(outNow)) < reach) {
+                    rangeDrag_ = 2;
+                } else if (mx > toX(playback.in) && mx < toX(outNow)) {
+                    rangeDrag_ = 3;
+                } else {
+                    rangeDrag_ = 0;
+                }
+                rangeGrab_ = toT(mx) - playback.in;
+            }
+            if (ImGui::IsItemActive() && rangeDrag_ != 0) {
+                const double t = toT(mx);
+                const double length = outNow - playback.in;
+                const bool together = rangeDrag_ == 3 || ImGui::GetIO().KeyShift;
+                if (together) {
+                    const double start = std::clamp(rangeDrag_ == 2 ? t - length : (rangeDrag_ == 1 ? t : t - rangeGrab_), 0.0, std::max(duration - length, 0.0));
+                    playback.in = start;
+                    const double end = start + length;
+                    playback.out = end >= duration - period * 0.01 ? 0.0 : end;
+                } else if (rangeDrag_ == 1) {
+                    playback.in = std::clamp(t, 0.0, std::max(outNow - period, 0.0));
+                } else {
+                    const double end = std::clamp(t, playback.in + period, duration);
+                    playback.out = end >= duration - period * 0.01 ? 0.0 : end;
+                }
+            }
+            if (!ImGui::IsItemActive()) {
+                rangeDrag_ = 0;
+            }
+            ImDrawList* draw = ImGui::GetWindowDrawList();
+            const float x0 = toX(playback.in);
+            const float x1 = toX(playback.out > 0.0 ? std::min(playback.out, duration) : duration);
+            draw->AddRectFilled(at, ImVec2(at.x + width, at.y + height), IM_COL32(30, 30, 34, 255), 3.0f);
+            draw->AddRectFilled(ImVec2(x0, at.y), ImVec2(x1, at.y + height), ImGui::GetColorU32(ui::kAccentDim), 3.0f);
+            draw->AddRectFilled(ImVec2(x0 - 2.0f, at.y), ImVec2(x0 + 2.0f, at.y + height), ImGui::GetColorU32(ui::kAccent));
+            draw->AddRectFilled(ImVec2(x1 - 2.0f, at.y), ImVec2(x1 + 2.0f, at.y + height), ImGui::GetColorU32(ui::kAccent));
+            const float px = toX(position);
+            draw->AddLine(ImVec2(px, at.y - 1.0f), ImVec2(px, at.y + height + 1.0f), IM_COL32(255, 255, 255, 230), 2.0f);
+            if (hovered && rangeDrag_ == 0) {
+                ImGui::SetTooltip("%s", tr("Drag the edges to set In and Out. Drag the middle, or hold Shift, to move both together."));
+            }
+        }
         const double zero = 0.0;
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
         ImGui::DragScalar(trId("In point", "playIn"), ImGuiDataType_Double, &playback.in, 0.01f, &zero, &duration, "%.2f s");
@@ -525,7 +590,8 @@ void App::drawPlaybackControls(MediaPlayer& player, ClipPlayback& playback) {
         }
 
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
-        ui::sliderFloat(trId("Clip speed", "playSpeed"), &playback.speed, kMinPlaySpeed, kMaxPlaySpeed, "%.2fx");
+        ui::speedSlider(trId("Clip speed", "playSpeed"), &playback.speed, kMinPlaySpeed, kMaxPlaySpeed);
+        ImGui::SetItemTooltip("%s", tr("Fine between 0 and 2, faster above that, up to 10 times. Double click sets 1."));
         ImGui::SetItemTooltip("%s", tr("Negative values play the clip backwards. Backwards playback decodes short pieces in advance, videos with long keyframe intervals need more processor time and memory for it. A clip that runs in several layers shares one decoder."));
         ImGui::SameLine();
         if (ImGui::SmallButton(trId("Reverse", "playReverse"))) {
@@ -1617,6 +1683,10 @@ void App::drawLibraryEffects() {
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextDisabled("%s", tr("Click: add to the first free slot of the selected layer"));
     ImGui::PopTextWrapPos();
+    if (ui::accentButton(tr("Favourites only"), effectFavOnly_)) {
+        effectFavOnly_ = !effectFavOnly_;
+    }
+    ImGui::SetItemTooltip("%s", tr("Shows only the effects you marked with the star"));
     ImGui::BeginChild("effectRows", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
     int shown = 0;
     for (int i = 0; i < static_cast<int>(effects.size()); ++i) {
@@ -1624,7 +1694,48 @@ void App::drawLibraryEffects() {
         if (!matchesFilter(effect.name, libraryFilter_)) {
             continue;
         }
+        const std::string favKey = "Effect: " + effect.name;
+        const bool favourite = libraryMeta_.favorite(favKey);
+        if (effectFavOnly_ && !favourite) {
+            continue;
+        }
         ImGui::PushID(i);
+        {
+            const float star = ImGui::GetTextLineHeight();
+            const ImVec2 at = ImGui::GetCursorScreenPos();
+            if (ImGui::InvisibleButton("##fav", ImVec2(star, star))) {
+                libraryMeta_.setFavorite(favKey, !favourite);
+            }
+            ImGui::SetItemTooltip("%s", favourite ? tr("Remove from favourites") : tr("Add to favourites"));
+            const ImVec2 c(at.x + star * 0.5f, at.y + star * 0.5f);
+            const float r = star * 0.42f;
+            ImVec2 points[10];
+            for (int k = 0; k < 10; ++k) {
+                const float a = -1.5707963f + static_cast<float>(k) * 0.6283185f;
+                const float radius = k % 2 == 0 ? r : r * 0.45f;
+                points[k] = ImVec2(c.x + std::cos(a) * radius, c.y + std::sin(a) * radius);
+            }
+            ImDrawList* draw = ImGui::GetWindowDrawList();
+            if (favourite) {
+                draw->AddConcavePolyFilled(points, 10, ImGui::GetColorU32(ui::kAccent));
+            } else {
+                draw->AddPolyline(points, 10, ImGui::IsItemHovered() ? IM_COL32(220, 220, 225, 255) : IM_COL32(110, 110, 118, 255), ImDrawFlags_Closed, 1.2f);
+            }
+            ImGui::SameLine(0.0f, 4.0f);
+        }
+        const std::vector<std::string>& presets = cachedEffectPresets(effect.name);
+        if (!presets.empty()) {
+            const bool open = effectPresetsOpen_.count(effect.name) != 0;
+            if (ImGui::ArrowButton("##presets", open ? ImGuiDir_Down : ImGuiDir_Right)) {
+                if (open) {
+                    effectPresetsOpen_.erase(effect.name);
+                } else {
+                    effectPresetsOpen_.insert(effect.name);
+                }
+            }
+            ImGui::SetItemTooltip("%s", tr("Show the saved presets of this effect"));
+            ImGui::SameLine(0.0f, 4.0f);
+        }
         const ImVec2 rowStart = ImGui::GetCursorScreenPos();
         const bool broken = !effect.error.empty();
         if (broken) {
@@ -1658,6 +1769,41 @@ void App::drawLibraryEffects() {
             ImGui::TextUnformatted(effect.name.c_str());
             ImGui::TextDisabled("%s", tr("Hold Alt while dropping to add it with opacity 0"));
             ImGui::EndDragDropSource();
+        }
+        if (!presets.empty() && effectPresetsOpen_.count(effect.name) != 0) {
+            ImGui::Indent(ImGui::GetTextLineHeight() * 2.2f);
+            for (const std::string& name : presets) {
+                ImGui::PushID(name.c_str());
+                const std::string label = "  " + name;
+                if (ImGui::Selectable(label.c_str(), false)) {
+                    Layer& layer = engine_.comp.layers[static_cast<size_t>(std::clamp(selectedLayer_, 0, kLayerCount - 1))];
+                    EditHistory::Transaction batch(history_, engine_.comp);
+                    size_t free = layer.fx.size();
+                    for (size_t s = 0; s < layer.fx.size(); ++s) {
+                        if (layer.fx[s].effect < 0) {
+                            free = s;
+                            break;
+                        }
+                    }
+                    if (free >= layer.fx.size() && layer.fx.grow()) {
+                        free = layer.fx.size() - 1;
+                    }
+                    if (free < layer.fx.size() && loadEffectPreset(layer.fx[free], i, name)) {
+                        toast(std::string(tr("Preset loaded: ")) + name);
+                    }
+                }
+                ImGui::SetItemTooltip("%s", tr("Click adds the effect with these values to the selected layer. Drag it onto a slot, a clip or the + Effect slot button."));
+                if (ImGui::BeginDragDropSource()) {
+                    EffectPresetDrag drag;
+                    drag.effect = i;
+                    std::snprintf(drag.name, sizeof(drag.name), "%s", name.c_str());
+                    ImGui::SetDragDropPayload("NVJ_EFFECT_PRESET", &drag, sizeof(drag));
+                    ImGui::Text("%s: %s", effect.name.c_str(), name.c_str());
+                    ImGui::EndDragDropSource();
+                }
+                ImGui::PopID();
+            }
+            ImGui::Unindent(ImGui::GetTextLineHeight() * 2.2f);
         }
         if (ImGui::BeginPopupContextItem("effectmenu")) {
             ImGui::TextDisabled("%s", effect.name.c_str());
@@ -2008,6 +2154,45 @@ void App::drawBrowser() {
         ImGui::EndTabBar();
     }
     ImGui::End();
+}
+
+}
+
+namespace nvj {
+
+const std::vector<std::string>& App::cachedEffectPresets(const std::string& effectName) {
+    const double now = ImGui::GetTime();
+    if (now - effectPresetCacheAt_ > 3.0) {
+        effectPresetCache_.clear();
+        effectPresetCacheAt_ = now;
+    }
+    const auto found = effectPresetCache_.find(effectName);
+    if (found != effectPresetCache_.end()) {
+        return found->second;
+    }
+    const std::filesystem::path root = std::filesystem::path(userDataDir()) / "effect_presets";
+    return effectPresetCache_[effectName] = effectpresets::list(root, effectName);
+}
+
+bool App::loadEffectPreset(EffectSlot& slot, int effect, const std::string& preset) {
+    const std::vector<EffectDef>& library = effectLibrary();
+    if (effect < 0 || effect >= static_cast<int>(library.size())) {
+        return false;
+    }
+    std::string text;
+    const std::filesystem::path root = std::filesystem::path(userDataDir()) / "effect_presets";
+    if (!effectpresets::load(root, library[static_cast<size_t>(effect)].name, preset, text)) {
+        toast(tr("This preset could not be read"));
+        return false;
+    }
+    const editclip::Pasted pasted = editclip::parse(text);
+    if (!pasted.ok() || pasted.kind != editclip::Kind::Effect || pasted.effect.effect != effect) {
+        toast(tr("This preset could not be read"));
+        return false;
+    }
+    setEffect(slot, effect);
+    editclip::pasteEffect(slot, pasted);
+    return true;
 }
 
 }

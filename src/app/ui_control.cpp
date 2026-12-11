@@ -223,6 +223,10 @@ std::string itemName(const ControlTarget& target) {
         return audioFxItemName(target);
     case ControlItem::CuePoint:
         return std::string(tr("Cue point")) + " " + std::to_string(target.index + 1);
+    case ControlItem::ClipSelect:
+        return tr("Clip by value (0 to 127)");
+    case ControlItem::ColumnSelect:
+        return tr("Column by value (0 to 127)");
     }
     return "";
 }
@@ -959,6 +963,25 @@ void App::drawProfilesSection() {
             profileMessageGood_ = false;
         }
     }
+    ImGui::TextDisabled("%s", tr("Ready-made profiles"));
+    for (const std::string& name : builtinControllerProfiles()) {
+        ImGui::PushID(name.c_str());
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(name.c_str());
+        ImGui::SameLine(ui::px(260.0f));
+        if (ImGui::SmallButton(trId("Load", "builtinProfileLoad"))) {
+            std::vector<MidiBinding> made;
+            if (builtinControllerProfile(name, made)) {
+                control_.bindings() = made;
+                control_.markDirty();
+                profileMessage_ = std::string(tr("Profile loaded")) + ": " + name;
+                profileMessageGood_ = true;
+            }
+        }
+        ImGui::SetItemTooltip("%s", tr("Replaces your MIDI mappings with this layout. Clip pads, faders and scene buttons are set up for 8 layers. Save it as your own profile to change it."));
+        ImGui::PopID();
+    }
+    ImGui::TextDisabled("%s", tr("Your profiles"));
     const std::vector<std::string> profiles = control_.listProfiles();
     for (size_t i = 0; i < profiles.size(); ++i) {
         ImGui::PushID(static_cast<int>(i));

@@ -1264,6 +1264,63 @@ void testArtPollReply() {
     CHECK(node.inputs.size() == 1 && node.inputs[0] == 0x123 && node.outputs.empty());
 }
 
+void testControllerProfilesAndSelect() {
+    for (const std::string& name : builtinControllerProfiles()) {
+        std::vector<MidiBinding> made;
+        CHECK(builtinControllerProfile(name, made));
+        CHECK(!made.empty());
+        std::set<std::string> keys;
+        for (const MidiBinding& binding : made) {
+            CHECK(index(binding.target) >= 0);
+            CHECK(binding.channel >= 1 && binding.channel <= 16 && binding.number >= 0 && binding.number <= 127);
+            const std::string key = std::to_string(static_cast<int>(binding.kind)) + "/" + std::to_string(binding.channel) + "/" + std::to_string(binding.number);
+            CHECK(keys.insert(key).second);
+        }
+        const std::string json = profileToJson("Test", made);
+        std::vector<MidiBinding> back;
+        std::string error;
+        CHECK(profileFromJson(json, back, error));
+        CHECK(back.size() == made.size());
+    }
+    std::vector<MidiBinding> none;
+    CHECK(!builtinControllerProfile("Unknown", none));
+
+    Composition comp;
+    comp.columnCount = 8;
+    FakeHost host;
+    ControlRouter router(comp, host);
+    const int select = index("layer/2/clip-select");
+    CHECK(select >= 0);
+    CHECK(router.set(select, 3.0f / 127.0f, false));
+    CHECK(host.clips.size() == 1 && host.clips[0] == std::make_pair(1, 3));
+    CHECK(router.set(select, 3.2f / 127.0f, false));
+    CHECK(host.clips.size() == 1);
+    CHECK(router.set(select, 100.0f / 127.0f, false));
+    CHECK(host.clips.size() == 1);
+    CHECK(router.set(select, 0.0f, false));
+    CHECK(host.clips.size() == 2 && host.clips[1] == std::make_pair(1, 0));
+    const int columns = index("column-select");
+    CHECK(columns >= 0);
+    CHECK(router.set(columns, 5.0f / 127.0f, false));
+    CHECK(host.columns.size() == 1 && host.columns[0] == 5);
+    host.selected = 3;
+    CHECK(router.set(index("selected/clip-select"), 2.0f / 127.0f, false));
+    CHECK(host.clips.size() == 3 && host.clips[2] == std::make_pair(3, 2));
+}
+
+void testOscColour() {
+    OscMessage message;
+    message.address = "/nyrex/layer/1/colorA";
+    message.arguments.push_back(OscArgument::fromColor(1.0f, 0.5f, 0.0f, 1.0f));
+    const std::vector<unsigned char> data = encodeOscMessage(message);
+    std::vector<OscMessage> parsed;
+    CHECK(parseOscPacket(data.data(), data.size(), parsed));
+    CHECK(parsed.size() == 1 && parsed[0].arguments.size() == 1);
+    CHECK(parsed[0].arguments[0].type == OscArgument::Type::Color);
+    CHECK(near(parsed[0].arguments[0].rgba[0], 1.0f) && std::fabs(parsed[0].arguments[0].rgba[1] - 0.5f) < 0.01f && near(parsed[0].arguments[0].rgba[2], 0.0f));
+    CHECK(describeOsc(parsed[0]).find("rgba(") != std::string::npos);
+}
+
 int main() {
     testOscParser();
     testTargets();
@@ -1274,6 +1331,8 @@ int main() {
     testMidiModes();
     testKeyMap();
     testArtPollReply();
+    testControllerProfilesAndSelect();
+    testOscColour();
     testRouterValues();
     testOscOutCompose();
     testOscOutSettings();

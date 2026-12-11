@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+
 #include "core/composition.hpp"
 
 #include <string>
@@ -62,7 +64,9 @@ enum class ControlItem {
     LayerTransitionTime,
     StopAll,
     AudioFx,
-    CuePoint
+    CuePoint,
+    ClipSelect,
+    ColumnSelect
 };
 
 constexpr int kSelectedLayerTarget = -2;
@@ -83,6 +87,9 @@ struct ControlTarget {
 };
 
 inline bool deepEffectTarget(const ControlTarget& target) {
+    if (target.item == ControlItem::ClipSelect || target.item == ControlItem::ColumnSelect) {
+        return true;
+    }
     const bool effectItem = target.item == ControlItem::EffectEnable || target.item == ControlItem::EffectOpacity || target.item == ControlItem::EffectParam;
     return effectItem && (target.slot >= kEffectSlots || (target.item == ControlItem::EffectParam && target.param >= kBaseParamCount));
 }
@@ -148,6 +155,12 @@ private:
     Composition& comp_;
     ControlHost& host_;
     std::unordered_map<int, float> previous_;
+    std::array<int, kLayerCount> selectMemory_ = [] {
+        std::array<int, kLayerCount> memory{};
+        memory.fill(-1);
+        return memory;
+    }();
+    int columnMemory_ = -1;
     ControlObserver* observer_ = nullptr;
 };
 

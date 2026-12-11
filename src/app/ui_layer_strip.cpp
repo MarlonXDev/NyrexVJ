@@ -682,6 +682,21 @@ void App::drawCompositionStripMenu() {
             crossfaderJump(1.0f);
         }
         ImGui::Separator();
+        ImGui::TextDisabled("%s", tr("How A and B are mixed"));
+        if (ImGui::MenuItem(tr("Crossfade"), nullptr, fader.blend < 0)) {
+            fader.blend = -1;
+        }
+        ImGui::SetItemTooltip("%s", tr("A fades out while B fades in, with the curve above."));
+        if (ImGui::BeginMenu(tr("Blend mode"))) {
+            for (int b = 1; b < kEffectBlendModeCount; ++b) {
+                if (ImGui::MenuItem(blendName(b), nullptr, fader.blend == b)) {
+                    fader.blend = b;
+                }
+            }
+            ImGui::EndMenu();
+        }
+        ImGui::SetItemTooltip("%s", tr("B is laid over A with this blend mode, the crossfader sets how strong."));
+        ImGui::Separator();
         ImGui::TextDisabled("%s", tr("The A, - and B buttons"));
         if (ImGui::MenuItem(tr("Jump"), nullptr, fader.behavior == CrossfaderBehavior::Jump)) {
             fader.behavior = CrossfaderBehavior::Jump;
@@ -691,6 +706,10 @@ void App::drawCompositionStripMenu() {
             fader.behavior = CrossfaderBehavior::JumpReturn;
         }
         ImGui::SetItemTooltip("%s", tr("The crossfader stays at the button while you hold it and goes back when you let go."));
+        if (ImGui::MenuItem(tr("Jump, second click goes back"), nullptr, fader.behavior == CrossfaderBehavior::JumpBack)) {
+            fader.behavior = CrossfaderBehavior::JumpBack;
+        }
+        ImGui::SetItemTooltip("%s", tr("The first click jumps to the button, a second click on the same button goes back to where the crossfader was."));
         if (ImGui::MenuItem(tr("Fade"), nullptr, fader.behavior == CrossfaderBehavior::Fade)) {
             fader.behavior = CrossfaderBehavior::Fade;
         }
@@ -915,6 +934,19 @@ void App::crossfaderButton(float target, bool clicked) {
         if (ImGui::IsItemDeactivated() && crossfaderReturn_ >= 0.0f) {
             fader.position = crossfaderReturn_;
             crossfaderReturn_ = -1.0f;
+        }
+        return;
+    }
+    if (fader.behavior == CrossfaderBehavior::JumpBack) {
+        if (clicked) {
+            engine_.cancelCrossfade();
+            if (std::fabs(fader.position - target) < 0.001f && crossfaderBack_ >= 0.0f) {
+                fader.position = crossfaderBack_;
+                crossfaderBack_ = -1.0f;
+            } else {
+                crossfaderBack_ = fader.position;
+                fader.position = target;
+            }
         }
         return;
     }

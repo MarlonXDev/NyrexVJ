@@ -246,6 +246,8 @@ public:
     void setQuantizeGrid(QuantizeGrid grid);
     LaunchQuantizer& quantizer() { return quantizer_; }
     void setExactLaunch(bool on) { exactLaunch_ = on; }
+    void setClipStartDelay(double seconds) { clipStartDelay_ = std::clamp(seconds, 0.0, 1.0); }
+    double clipStartDelay() const { return clipStartDelay_; }
     bool exactLaunch() const { return exactLaunch_; }
     const LaunchQuantizer& quantizer() const { return quantizer_; }
     QuantizeClock quantizeClock() const;
@@ -616,6 +618,8 @@ private:
         GLint neutralOn = -1;
         GLint neutralBelow = -1;
         GLint background = -1;
+        GLint crossMode = -1;
+        GLint crossPos = -1;
     };
 
     struct TransformProgram {
@@ -1168,6 +1172,9 @@ private:
     LaunchQuantizer quantizer_;
     bool exactLaunch_ = false;
     bool launchAutomatic_ = false;
+    double clipStartDelay_ = 0.0;
+    int crossMode_ = -1;
+    float crossPos_ = 0.5f;
     struct OfflineSaved {
         Composition comp;
         int resolution = -1;

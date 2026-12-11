@@ -476,6 +476,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/archive.cpp
     src/core/resoport_pack.cpp
     src/control/control_system.cpp
+    src/control/control_monitor.cpp
     src/control/djlink_input.cpp
     src/control/stagelinq_input.cpp
     src/control/link_session.cpp

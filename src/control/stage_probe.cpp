@@ -43,6 +43,9 @@ std::string argumentText(const OscMessage& message) {
         return "nil";
     case OscArgument::Type::Text:
         return safeLine(argument.text, 64);
+    case OscArgument::Type::Color:
+        std::snprintf(text, sizeof(text), "rgba %.2f %.2f %.2f %.2f", static_cast<double>(argument.rgba[0]), static_cast<double>(argument.rgba[1]), static_cast<double>(argument.rgba[2]), static_cast<double>(argument.rgba[3]));
+        return text;
     }
     return std::string();
 }

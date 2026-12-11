@@ -459,6 +459,8 @@ bool loadSettings(Settings& settings) {
     };
     result.defaultLoop = loopModeName(loopModeFromName(text("defaultLoop", "loop")));
     result.defaultStart = startModeName(startModeFromName(text("defaultStart", "restart")));
+    result.defaultTrigger = triggerModeName(triggerModeFromName(text("defaultTrigger", "normal")));
+    result.defaultTarget = clipTargetName(clipTargetFromName(text("defaultTarget", "own")));
     result.defaultLayerBlend = blendName(blendFromName(text("defaultLayerBlend", "Normal")));
     result.nudgePercent = number("nudgePercent", 8.0f, 1.0f, 25.0f);
     {
@@ -637,6 +639,11 @@ bool loadSettings(Settings& settings) {
     }
     result.cuesEnabled = boolean("cuesEnabled", true);
     result.timelineEnabled = boolean("timelineEnabled", false);
+    result.confirmQuit = boolean("confirmQuit", true);
+    const auto startDelay = doc.find("clipStartDelayMs");
+    if (startDelay != doc.end() && startDelay->is_number_integer()) {
+        result.clipStartDelayMs = std::clamp(startDelay->get<int>(), 0, 1000);
+    }
     result.midiFeedback = boolean("midiFeedback", false);
     auto midiOut = doc.find("midiOutDevice");
     if (midiOut != doc.end() && midiOut->is_string()) {
@@ -1193,6 +1200,8 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["failoverLeaderPort"] = settings.failoverLeaderPort;
     doc["cuesEnabled"] = settings.cuesEnabled;
     doc["timelineEnabled"] = settings.timelineEnabled;
+    doc["confirmQuit"] = settings.confirmQuit;
+    doc["clipStartDelayMs"] = settings.clipStartDelayMs;
     doc["timelineSource"] = settings.timelineSource;
     doc["timelineLost"] = settings.timelineLost;
     doc["timelineOverride"] = settings.timelineOverride;
@@ -1292,6 +1301,8 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["outputShowFps"] = settings.outputShowFps;
     doc["defaultLoop"] = settings.defaultLoop;
     doc["defaultStart"] = settings.defaultStart;
+    doc["defaultTrigger"] = settings.defaultTrigger;
+    doc["defaultTarget"] = settings.defaultTarget;
     doc["defaultLayerBlend"] = settings.defaultLayerBlend;
     doc["nudgePercent"] = settings.nudgePercent;
     doc["monitors"] = settings.monitors;

@@ -82,8 +82,32 @@ uniform vec2 uGains;
 uniform int uNeutralOn;
 uniform int uNeutralBelow;
 uniform float uBackground;
+uniform int uCrossMode;
+uniform float uCrossPos;
+vec3 crossBlend(vec3 b, vec3 s, int mode) {
+    if (mode == 1) {
+        return b + s;
+    }
+    if (mode == 2) {
+        return 1.0 - (1.0 - b) * (1.0 - s);
+    }
+    if (mode == 3) {
+        return b * s;
+    }
+    return blendColors(b, s, mode);
+}
 void main() {
     vec4 m = texture(uA, vUv) * uGains.x + texture(uB, vUv) * uGains.y;
+    if (uCrossMode > 0) {
+        vec4 a = texture(uA, vUv);
+        vec4 b = texture(uB, vUv);
+        vec3 ac = a.a > 0.001 ? a.rgb / a.a : vec3(0.0);
+        vec3 bc = b.a > 0.001 ? b.rgb / b.a : vec3(0.0);
+        vec3 blended = clamp(crossBlend(ac, bc, uCrossMode), 0.0, 1.0);
+        vec3 top = mix(bc, blended, a.a);
+        float w = b.a * uCrossPos;
+        m = vec4(a.rgb * (1.0 - w) + top * w, a.a + w * (1.0 - a.a));
+    }
     vec4 r = m;
     if (uNeutralOn != 0) {
         vec4 n = texture(uNeutral, vUv);
@@ -1034,7 +1058,7 @@ bool Engine::buildPrograms() {
     blend_.grade = glGetUniformLocation(blend_.id, "uGrade");
 
     error.clear();
-    mix_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + kMixBody, &error);
+    mix_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + grade + kChannelsGlsl + blendModeDefines() + kBlendFunctions + kMixBody, &error);
     if (!mix_.id) {
         logLine("Mix shader failed: " + error);
         return false;
@@ -1045,6 +1069,8 @@ bool Engine::buildPrograms() {
     mix_.gains = glGetUniformLocation(mix_.id, "uGains");
     mix_.neutralOn = glGetUniformLocation(mix_.id, "uNeutralOn");
     mix_.neutralBelow = glGetUniformLocation(mix_.id, "uNeutralBelow");
+    mix_.crossMode = glGetUniformLocation(mix_.id, "uCrossMode");
+    mix_.crossPos = glGetUniformLocation(mix_.id, "uCrossPos");
     mix_.background = glGetUniformLocation(mix_.id, "uBackground");
 
     error.clear();
@@ -4790,6 +4816,9 @@ void Engine::trigger(int layer, int column) {
             clock += std::max(clock_ - awayAt_[li][ci], 0.0) * static_cast<double>(std::max(effective_[li].speed, 0.0f)) * std::fabs(static_cast<double>(globalClipRate(comp)));
         }
     }
+    if (clock == 0.0 && clipStartDelay_ > 0.0) {
+        clock = clipStartDelay_ * static_cast<double>(std::max(effective_[li].speed, 0.0f)) * std::fabs(static_cast<double>(globalClipRate(comp)));
+    }
     layerClock_[li] = clock;
     layerStartBeat_[li] = beat_;
     restartShaderLayer(layer);
@@ -6704,6 +6733,8 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
             glClear(GL_COLOR_BUFFER_BIT);
         }
         const CrossGains gains = crossfaderGains(fader.position, fader.curve);
+        crossMode_ = fader.blend;
+        crossPos_ = fader.position;
         auto currentMix = [&](const RenderTarget& destination) {
             mixPass(bus[0], bus[1], bus[2], gains, fader.neutralBelow, backgroundAlpha, destination);
         };
@@ -7044,6 +7075,8 @@ void Engine::mixPass(const RenderTarget* neutral, const RenderTarget* a, const R
     glUniform1i(mix_.neutralOn, neutral ? 1 : 0);
     glUniform1i(mix_.neutralBelow, neutralBelow ? 1 : 0);
     glUniform1f(mix_.background, backgroundAlpha);
+    glUniform1i(mix_.crossMode, crossMode_);
+    glUniform1f(mix_.crossPos, crossPos_);
     triangle_.draw();
     glActiveTexture(GL_TEXTURE2);
     glBindTexture(GL_TEXTURE_2D, 0);

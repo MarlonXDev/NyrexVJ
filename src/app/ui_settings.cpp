@@ -270,6 +270,35 @@ void App::drawSettingsPage(int page) {
                 applyCellDefaults();
                 saveSettings(settings_);
             }
+            const char* triggers[kTriggerModeCount] = {tr("Normal"), tr("Toggle"), tr("Piano")};
+            int trigger = static_cast<int>(triggerModeFromName(settings_.defaultTrigger));
+            ImGui::SetNextItemWidth(ui::px(220.0f));
+            if (ImGui::Combo(tr("Trigger style for new clips"), &trigger, triggers, kTriggerModeCount)) {
+                settings_.defaultTrigger = triggerModeName(static_cast<TriggerMode>(trigger));
+                applyCellDefaults();
+                saveSettings(settings_);
+            }
+            ImGui::SetItemTooltip("%s", tr("Normal plays on a click. Toggle stops on the second click. Piano plays only while the key or the mouse is held."));
+            const char* targets[kClipTargetCount] = {tr("Its own layer"), tr("The selected layer"), tr("The first free layer")};
+            int target = static_cast<int>(clipTargetFromName(settings_.defaultTarget));
+            ImGui::SetNextItemWidth(ui::px(220.0f));
+            if (ImGui::Combo(tr("New clips play on"), &target, targets, kClipTargetCount)) {
+                settings_.defaultTarget = clipTargetName(static_cast<ClipTarget>(target));
+                applyCellDefaults();
+                saveSettings(settings_);
+            }
+            ImGui::SetNextItemWidth(ui::px(220.0f));
+            if (ImGui::SliderInt(tr("Clip start delay"), &settings_.clipStartDelayMs, 0, 500, "%d ms")) {
+                settings_.clipStartDelayMs = std::clamp(settings_.clipStartDelayMs, 0, 1000);
+            }
+            if (ImGui::IsItemDeactivatedAfterEdit()) {
+                saveSettings(settings_);
+            }
+            ImGui::SetItemTooltip("%s", tr("Every clip starts this far into its own timeline. Makes up for a slow MIDI controller or long cables, so picture and beat stay together."));
+            if (ImGui::Checkbox(tr("Ask before quitting"), &settings_.confirmQuit)) {
+                saveSettings(settings_);
+            }
+            ImGui::SetItemTooltip("%s", tr("Off: the program closes at once, for fixed installations."));
             int blend = blendFromName(settings_.defaultLayerBlend);
             ImGui::SetNextItemWidth(ui::px(220.0f));
             if (ui::beginCombo(tr("Blend mode for new layers"), blendName(blend))) {

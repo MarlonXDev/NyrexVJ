@@ -547,6 +547,13 @@ void App::drawEffectRack(EffectChain& slots) {
                     slot.opacity = 0.0f;
                 }
             }
+            if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("NVJ_EFFECT_PRESET")) {
+                const EffectPresetDrag drag = *static_cast<const EffectPresetDrag*>(payload->Data);
+                EditHistory::Transaction batch(history_, engine_.comp);
+                if (loadEffectPreset(slot, drag.effect, drag.name) && ImGui::GetIO().KeyAlt) {
+                    slot.opacity = 0.0f;
+                }
+            }
             if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("NVJ_FXSLOT")) {
                 const SlotDrag drag = *static_cast<const SlotDrag*>(payload->Data);
                 if (drag.rack == slots.data() && drag.index != s) {
@@ -1107,6 +1114,16 @@ void App::drawEffectRack(EffectChain& slots) {
                 EditHistory::Transaction batch(history_, engine_.comp);
                 if (slots.grow()) {
                     setEffect(slots[slots.size() - 1], effect);
+                    if (ImGui::GetIO().KeyAlt) {
+                        slots[slots.size() - 1].opacity = 0.0f;
+                    }
+                }
+            }
+            if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("NVJ_EFFECT_PRESET")) {
+                const EffectPresetDrag drag = *static_cast<const EffectPresetDrag*>(payload->Data);
+                EditHistory::Transaction batch(history_, engine_.comp);
+                if (slots.grow() && loadEffectPreset(slots[slots.size() - 1], drag.effect, drag.name) && ImGui::GetIO().KeyAlt) {
+                    slots[slots.size() - 1].opacity = 0.0f;
                 }
             }
             ImGui::EndDragDropTarget();

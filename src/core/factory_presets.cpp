@@ -696,9 +696,178 @@ Composition hangarFlight() {
     return comp;
 }
 
+
+Composition fractalOverdrive() {
+    Composition comp = customDeck("Fractal Overdrive", 132.0f,
+        {"Mandelbulb Pulse 3D", "Menger Flight 3D", "Apollonian Dream 3D", "Crystal Kaleido Tunnel 3D", "Gyroid Cathedral 3D", "Mandelbulb Pulse 3D", "Crystal Cave 3D", "Menger Flight 3D"},
+        {"Hyper Lines 3D", "Into The Glow", "Hyper Lines 3D", "Sacred Geometry Bloom", "Into The Glow", "Hyper Lines 3D", "Moire Pulse", "Into The Glow"},
+        {"Ultra Bursts", "Pulse", "Ultra Bursts", "Rings Burst", "Ultra Bursts", "Strobe", "Pulse", "Ultra Bursts"},
+        {"Strobe", "Pulse", "Strobe", "Pulse", "Strobe", "Pulse", "Strobe", "Pulse"});
+    setColors(comp.layers[0], {1.0f, 0.2f, 0.75f}, {0.1f, 0.75f, 1.0f});
+    setColors(comp.layers[1], {0.6f, 0.2f, 1.0f}, {0.1f, 1.0f, 0.8f});
+    comp.layers[1].opacity = 0.4f;
+    setActive(comp.layers[0], 0);
+    setActive(comp.layers[1], 0);
+    setMod(comp.layers[0].mods[0], BandBass, TargetScale, 0.12f);
+    setFx(comp.master.fx[0], "Neon Bloom", {0.45f, 0.55f, 0.55f, 0.0f, 0.7f, 0.15f, 0.5f});
+    setFx(comp.master.fx[1], "Echo Zoom Burst", {0.4f, 0.25f, 0.45f, 0.0f, 0.2f, 0.6f});
+    setGate(comp.master.fx[1], BandKick, 0.6f);
+    setFx(comp.master.fx[2], "Vignette", {0.55f, 0.6f, 0.25f});
+    return comp;
+}
+
+Composition reactorControl() {
+    Composition comp = customDeck("Reactor Control", 128.0f,
+        {"Control Room Reactor 3D", "Reactor Core 3D", "Control Room Reactor 3D", "Orbital Mechanics 3D", "Control Room Reactor 3D", "Plasma Orb Storm", "Reactor Core 3D", "Control Room Reactor 3D"},
+        {"Tesla Arcs", "Plasma Orb Storm", "Tesla Arcs", "Electric Grid Storm", "Tesla Arcs", "Ultra Bursts", "Tesla Arcs", "Electric Grid Storm"},
+        {"Ultra Bursts", "Strobe", "Pulse", "Ultra Bursts", "Strobe", "Pulse", "Ultra Bursts", "Strobe"},
+        {"Pulse", "Strobe", "Pulse", "Strobe", "Pulse", "Strobe", "Pulse", "Strobe"});
+    setColors(comp.layers[0], {1.0f, 0.42f, 0.08f}, {0.12f, 0.5f, 1.0f});
+    setColors(comp.layers[1], {0.6f, 0.8f, 1.0f}, {1.0f, 0.5f, 0.15f});
+    comp.layers[1].blend = BlendScreen;
+    comp.layers[1].opacity = 0.5f;
+    setActive(comp.layers[0], 0);
+    setActive(comp.layers[1], 0);
+    setMod(comp.layers[0].mods[0], BandKick, TargetBrightness, 0.2f);
+    setFx(comp.master.fx[0], "Neon Bloom", {0.5f, 0.5f, 0.6f, 0.08f, 0.8f, 0.3f, 0.6f});
+    setFx(comp.master.fx[1], "Kick Shockwave", {0.5f, 0.35f, 0.5f, 0.5f, 0.5f, 0.5f});
+    setFx(comp.master.fx[2], "Vignette", {0.55f, 0.6f, 0.3f});
+    return comp;
+}
+
+Composition neonUnderground() {
+    Composition comp = customDeck("Neon Underground", 124.0f,
+        {"Neon Garage 3D", "Neon Rain City 3D", "Neon Structures 3D", "Neon Garage 3D", "Sci-Fi Neon Frames 3D", "Neon Rain City 3D", "Neon Gate Run 3D", "Neon Garage 3D"},
+        {"Sci-Fi Neon Frames 3D", "Neon Tube Flow 3D", "Hyper Lines 3D", "Sci-Fi Neon Frames 3D", "Neon Tube Flow 3D", "Flicker Strobe Bars 3D", "Hyper Lines 3D", "Neon Tube Flow 3D"},
+        {"Flicker Strobe Bars 3D", "Pulse", "Strobe", "Flicker Strobe Bars 3D", "Rings Burst", "Pulse", "Strobe", "Flicker Strobe Bars 3D"},
+        {"Strobe", "Pulse", "Strobe", "Pulse", "Strobe", "Pulse", "Strobe", "Pulse"});
+    setColors(comp.layers[0], {1.0f, 0.15f, 0.6f}, {0.1f, 0.85f, 1.0f});
+    setColors(comp.layers[1], {0.2f, 1.0f, 0.9f}, {1.0f, 0.3f, 0.8f});
+    comp.layers[1].opacity = 0.3f;
+    setActive(comp.layers[0], 0);
+    setActive(comp.layers[1], 0);
+    setFx(comp.master.fx[0], "Neon Bloom", {0.4f, 0.5f, 0.55f, 0.0f, 0.75f, 0.35f, 0.4f});
+    setFx(comp.master.fx[1], "Rain Glass", {0.45f, 0.4f, 0.35f, 0.5f, 0.15f, 0.4f});
+    setFx(comp.master.fx[2], "Vignette", {0.6f, 0.6f, 0.25f});
+    return comp;
+}
+
+Composition orbitStation() {
+    Composition comp = customDeck("Orbit Station", 116.0f,
+        {"Orbital Mechanics 3D", "Black Hole Lens", "Nebula Flight", "Lava Planet", "Spiral Galaxy", "Orbital Mechanics 3D", "Warp Drive", "Black Hole Lens"},
+        {"Warp Drive", "Hologram Interface 3D", "Subatomic Fields", "Warp Drive", "Hologram Interface 3D", "Nebula Flight", "Subatomic Fields", "Warp Drive"},
+        {"Starfield", "Pulse", "Rings Burst", "Starfield", "Ultra Bursts", "Pulse", "Starfield", "Rings Burst"},
+        {"Pulse", "Strobe", "Pulse", "Pulse", "Strobe", "Pulse", "Pulse", "Strobe"});
+    setColors(comp.layers[0], {1.0f, 0.6f, 0.25f}, {0.25f, 0.55f, 1.0f});
+    setColors(comp.layers[1], {0.3f, 0.85f, 1.0f}, {0.9f, 0.4f, 1.0f});
+    comp.layers[1].opacity = 0.3f;
+    setActive(comp.layers[0], 0);
+    setActive(comp.layers[1], 0);
+    setFx(comp.master.fx[0], "Neon Bloom", {0.55f, 0.6f, 0.45f, 0.0f, 0.6f, 0.1f, 0.3f});
+    setFx(comp.master.fx[1], "Vignette", {0.55f, 0.6f, 0.3f});
+    return comp;
+}
+
+Composition glitchRiotClub() {
+    Composition comp = customDeck("Glitch Riot Club", 140.0f,
+        {"Riot Glitch Storm", "Techno Trip Grid", "Fiber Glitch", "Riot Glitch Storm", "Square Pulse Tunnel", "Techno Trip Grid", "Riot Glitch Storm", "Fiber Glitch"},
+        {"Fiber Glitch", "Riot Glitch Storm", "Square Pulse Tunnel", "Fiber Glitch", "Techno Trip Grid", "Flicker Strobe Bars 3D", "Fiber Glitch", "Square Pulse Tunnel"},
+        {"Strobe", "Pulse", "Ultra Bursts", "Strobe", "Pulse", "Ultra Bursts", "Strobe", "Pulse"},
+        {"Pulse", "Strobe", "Pulse", "Strobe", "Pulse", "Strobe", "Pulse", "Strobe"});
+    setColors(comp.layers[0], {1.0f, 0.1f, 0.35f}, {0.1f, 1.0f, 0.85f});
+    comp.layers[1].opacity = 0.45f;
+    setActive(comp.layers[0], 0);
+    setActive(comp.layers[1], 0);
+    setFx(comp.master.fx[0], "Slice Depth 3D", {0.35f, 0.4f, 0.5f, 0.4f, 0.6f, 0.5f});
+    setGate(comp.master.fx[0], BandKick, 0.5f);
+    setFx(comp.master.fx[1], "Shard Burst 3D", {0.35f, 0.2f, 0.5f, 0.5f, 0.8f, 0.5f});
+    setGate(comp.master.fx[1], BandKick, 0.7f);
+    setFx(comp.master.fx[2], "Neon Bloom", {0.5f, 0.4f, 0.45f, 0.0f, 0.8f, 0.0f, 0.5f});
+    return comp;
+}
+
+Composition mirrorBallParty() {
+    Composition comp = customDeck("Mirror Ball Party", 124.0f,
+        {"Volumetric Stage Beams", "Particle Party 3D", "Lights Up Rig 3D", "Volumetric Stage Beams", "Laser Cathedral", "Particle Party 3D", "Shockwave Floor 3D", "Volumetric Stage Beams"},
+        {"Particle Party 3D", "Laser Cathedral", "Particle Party 3D", "Ultra Bursts", "Particle Party 3D", "Lights Up Rig 3D", "Laser Cathedral", "Particle Party 3D"},
+        {"Lights Up Rig 3D", "Strobe", "Pulse", "Lights Up Rig 3D", "Strobe", "Pulse", "Lights Up Rig 3D", "Strobe"},
+        {"Pulse", "Strobe", "Pulse", "Strobe", "Pulse", "Strobe", "Pulse", "Strobe"});
+    setColors(comp.layers[0], {1.0f, 0.3f, 0.8f}, {0.2f, 0.7f, 1.0f});
+    setColors(comp.layers[1], {1.0f, 0.85f, 0.4f}, {0.6f, 0.3f, 1.0f});
+    comp.layers[1].opacity = 0.5f;
+    setActive(comp.layers[0], 0);
+    setActive(comp.layers[1], 0);
+    setFx(comp.master.fx[0], "Mirror Ball 3D", {0.4f, 0.5f, 0.35f, 0.7f, 0.6f, 0.5f});
+    setFx(comp.master.fx[1], "Neon Bloom", {0.5f, 0.45f, 0.5f, 0.0f, 0.7f, 0.2f, 0.5f});
+    return comp;
+}
+
+Composition hologramLab() {
+    Composition comp = customDeck("Hologram Lab", 120.0f,
+        {"Hologram Interface 3D", "Neon Polyhedra 3D", "Subatomic Fields", "DNA Helix Flight 3D", "Hologram Interface 3D", "Neon Polyhedra 3D", "Torus Knot Flow 3D", "Hyperbolic Neon Tiling"},
+        {"Neon Polyhedra 3D", "Subatomic Fields", "Hologram Interface 3D", "Sacred Geometry Bloom", "Neon Polyhedra 3D", "Hyperbolic Neon Tiling", "Subatomic Fields", "Hologram Interface 3D"},
+        {"Pulse", "Rings Burst", "Strobe", "Pulse", "Rings Burst", "Strobe", "Pulse", "Rings Burst"},
+        {"Strobe", "Pulse", "Strobe", "Pulse", "Strobe", "Pulse", "Strobe", "Pulse"});
+    setColors(comp.layers[0], {0.1f, 0.85f, 1.0f}, {0.6f, 0.3f, 1.0f});
+    setColors(comp.layers[1], {0.2f, 1.0f, 0.8f}, {0.1f, 0.5f, 1.0f});
+    comp.layers[1].opacity = 0.35f;
+    setActive(comp.layers[0], 0);
+    setActive(comp.layers[1], 0);
+    setFx(comp.master.fx[0], "Hologram Stage 3D", {0.52f, 0.6f, 0.25f, 0.45f, 0.6f, 0.3f});
+    setFx(comp.master.fx[1], "Neon Bloom", {0.45f, 0.5f, 0.5f, 0.52f, 0.7f, 0.1f, 0.3f});
+    return comp;
+}
+
+Composition voxelDreams() {
+    Composition comp = customDeck("Voxel Dreams", 126.0f,
+        {"Domino Cube Wave 3D", "Hex Pillar Field 3D", "Spectrum Skyline 3D", "Domino Cube Wave 3D", "Neon Keys 3D", "Hex Pillar Field 3D", "Liquid Grid 3D", "Spectrum Skyline 3D"},
+        {"Liquid Grid 3D", "Splines And Cubes 3D", "Floating Polygons 3D", "Liquid Grid 3D", "Splines And Cubes 3D", "Floating Polygons 3D", "Shockwave Floor 3D", "Splines And Cubes 3D"},
+        {"Pulse", "Strobe", "Rings Burst", "Pulse", "Strobe", "Rings Burst", "Pulse", "Strobe"},
+        {"Strobe", "Pulse", "Strobe", "Pulse", "Strobe", "Pulse", "Strobe", "Pulse"});
+    setColors(comp.layers[0], {1.0f, 0.25f, 0.7f}, {0.15f, 0.7f, 1.0f});
+    comp.layers[1].opacity = 0.35f;
+    setActive(comp.layers[0], 0);
+    setActive(comp.layers[1], 0);
+    setFx(comp.master.fx[0], "Video Wall 3D", {0.3f, 0.55f, 0.2f, 0.2f, 0.3f, 0.5f});
+    setFx(comp.master.fx[1], "Neon Bloom", {0.5f, 0.45f, 0.45f, 0.0f, 0.7f, 0.1f, 0.4f});
+    return comp;
+}
+
+Composition infiniteMirrors() {
+    Composition comp = customDeck("Infinite Mirrors", 122.0f,
+        {"Infinite Mirror Room 3D", "Tunnelled Frames 3D", "Neon Tube Flow 3D", "Infinite Mirror Room 3D", "Chrome Tunnel Rush 3D", "Wormhole Flight 3D", "Tunnelled Frames 3D", "Chrome Blob Club 3D"},
+        {"Neon Tube Flow 3D", "Into The Glow", "Kaleido Mandala Machine", "Neon Tube Flow 3D", "Into The Glow", "Kaleido Mandala Machine", "Neon Tube Flow 3D", "Into The Glow"},
+        {"Pulse", "Rings Burst", "Strobe", "Pulse", "Rings Burst", "Strobe", "Pulse", "Rings Burst"},
+        {"Strobe", "Pulse", "Strobe", "Pulse", "Strobe", "Pulse", "Strobe", "Pulse"});
+    setColors(comp.layers[0], {0.9f, 0.2f, 1.0f}, {0.1f, 0.9f, 1.0f});
+    comp.layers[1].opacity = 0.3f;
+    setActive(comp.layers[0], 0);
+    setActive(comp.layers[1], 0);
+    setFx(comp.master.fx[0], "Fractal Kaleido", {0.25f, 0.45f, 0.2f, 0.15f, 0.5f, 0.3f});
+    setFx(comp.master.fx[1], "Neon Bloom", {0.45f, 0.5f, 0.55f, 0.0f, 0.8f, 0.2f, 0.4f});
+    setFx(comp.master.fx[2], "Vignette", {0.55f, 0.6f, 0.25f});
+    return comp;
+}
+
+Composition stormChaser() {
+    Composition comp = customDeck("Storm Chaser", 118.0f,
+        {"Storm Light", "Electric Grid Storm", "Aurora Peaks", "Lava Planet", "Fire Vortex", "Storm Light", "Solar Surface", "Liquid Metal Ocean 3D"},
+        {"Electric Grid Storm", "Tesla Arcs", "Storm Light", "Electric Grid Storm", "Tesla Arcs", "Ultra Bursts", "Storm Light", "Tesla Arcs"},
+        {"Ultra Bursts", "Pulse", "Strobe", "Ultra Bursts", "Pulse", "Strobe", "Ultra Bursts", "Pulse"},
+        {"Strobe", "Pulse", "Strobe", "Pulse", "Strobe", "Pulse", "Strobe", "Pulse"});
+    setColors(comp.layers[0], {0.5f, 0.6f, 1.0f}, {1.0f, 0.4f, 0.8f});
+    comp.layers[1].blend = BlendScreen;
+    comp.layers[1].opacity = 0.45f;
+    setActive(comp.layers[0], 0);
+    setActive(comp.layers[1], 0);
+    setFx(comp.master.fx[0], "Water Mirror 3D", {0.42f, 0.4f, 0.4f, 0.7f, 0.6f});
+    setFx(comp.master.fx[1], "Neon Bloom", {0.5f, 0.55f, 0.5f, 0.0f, 0.6f, 0.15f, 0.5f});
+    return comp;
+}
+
 std::vector<Composition> buildFactory() {
     using Builder = Composition (*)();
-    static constexpr Builder builders[] = {neonClub, reactorRoom, riotShow, brickVoxel, neonSignal, primalWorlds, hangarFlight, hyperdrive, neonCathedral, chromeMeltdown, shatterStorm, mandalaMachine, terrainFlight, tesseractClub, feedbackGalaxy, milkyRed, crystalCavern, crystalLines, acidRainbow, deepSpace, synthwaveNight, laserShow, minimalMono, showcase3d, warpTunnel, audioReactor, fractalDream, cyberRain, inferno, worlds3d, crystalCube, popArt};
+    static constexpr Builder builders[] = {neonClub, reactorRoom, riotShow, brickVoxel, neonSignal, primalWorlds, hangarFlight, hyperdrive, neonCathedral, chromeMeltdown, shatterStorm, mandalaMachine, terrainFlight, tesseractClub, feedbackGalaxy, milkyRed, crystalCavern, crystalLines, acidRainbow, deepSpace, synthwaveNight, laserShow, minimalMono, showcase3d, warpTunnel, audioReactor, fractalDream, cyberRain, inferno, worlds3d, crystalCube, popArt, fractalOverdrive, reactorControl, neonUnderground, orbitStation, glitchRiotClub, mirrorBallParty, hologramLab, voxelDreams, infiniteMirrors, stormChaser};
     std::vector<Composition> presets;
     presets.reserve(sizeof(builders) / sizeof(builders[0]));
     for (const Builder build : builders) {

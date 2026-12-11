@@ -6273,6 +6273,10 @@ extern const Translation kIcelandic[] = {
     {"Category colour", "Flokkalitur"},
     {"Violet", "Fjólublár"},
     {"Shader Code", "Skyggingarkóði"},
+    {"Bevel", "Skáskurður"},
+    {"Reflection", "Spegilmynd"},
+    {"Shift", "Hliðrun"},
+    {"Spots", "Ljósblettir"},
 };
 
 extern const int kIcelandicSize = static_cast<int>(sizeof(kIcelandic) / sizeof(kIcelandic[0]));

@@ -6273,6 +6273,10 @@ extern const Translation kIndonesian[] = {
     {"Category colour", "Warna kategori"},
     {"Violet", "Ungu"},
     {"Shader Code", "Kode shader"},
+    {"Bevel", "Bevel"},
+    {"Reflection", "Pantulan"},
+    {"Shift", "Pergeseran"},
+    {"Spots", "Sorotan"},
 };
 
 extern const int kIndonesianSize = static_cast<int>(sizeof(kIndonesian) / sizeof(kIndonesian[0]));

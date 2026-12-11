@@ -6273,6 +6273,10 @@ extern const Translation kMalay[] = {
     {"Category colour", "Warna kategori"},
     {"Violet", "Ungu"},
     {"Shader Code", "Kod shader"},
+    {"Bevel", "Serong"},
+    {"Reflection", "Pantulan"},
+    {"Shift", "Anjakan"},
+    {"Spots", "Lampu sorot"},
 };
 
 extern const int kMalaySize = static_cast<int>(sizeof(kMalay) / sizeof(kMalay[0]));

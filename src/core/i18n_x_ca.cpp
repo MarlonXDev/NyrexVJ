@@ -6273,6 +6273,10 @@ extern const Translation kCatalan[] = {
     {"Category colour", "Color de categoria"},
     {"Violet", "Violeta"},
     {"Shader Code", "Codi del shader"},
+    {"Bevel", "Bisell"},
+    {"Reflection", "Reflex"},
+    {"Shift", "Desplaçament"},
+    {"Spots", "Focus"},
 };
 
 extern const int kCatalanSize = static_cast<int>(sizeof(kCatalan) / sizeof(kCatalan[0]));

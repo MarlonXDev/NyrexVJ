@@ -15,5 +15,9 @@ void appendPersonCutoutEffect(std::vector<EffectDef>& fx);
 void appendKeyEffects(std::vector<EffectDef>& fx);
 void appendLateEffects(std::vector<EffectDef>& fx);
 void appendFootageEffects(std::vector<EffectDef>& fx);
+void appendCrazyEffectsA(std::vector<EffectDef>& fx);
+void appendCrazyEffectsB(std::vector<EffectDef>& fx);
+void appendCrazyEffectsC(std::vector<EffectDef>& fx);
+void appendCrazyEffectsD(std::vector<EffectDef>& fx);
 
 }

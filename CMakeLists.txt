@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.127.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.128.0 LANGUAGES C CXX)
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -275,6 +275,14 @@ set(NYREXVJ_CORE_SOURCES
     src/render/transition_library.cpp
     src/render/clips_extra.cpp
     src/render/clips_footage.cpp
+    src/render/clips_crazy_a.cpp
+    src/render/clips_crazy_b.cpp
+    src/render/clips_crazy_c.cpp
+    src/render/clips_crazy_d.cpp
+    src/render/clips_crazy_e.cpp
+    src/render/clips_crazy_f.cpp
+    src/render/clips_crazy_g.cpp
+    src/render/clips_crazy_h.cpp
     src/core/clip_pack.cpp
     src/core/show_package.cpp
     src/core/text_font.cpp
@@ -462,6 +470,10 @@ set(NYREXVJ_CORE_SOURCES
     src/render/effect_library.cpp
     src/render/effects_extra.cpp
     src/render/effects_footage.cpp
+    src/render/effects_crazy_a.cpp
+    src/render/effects_crazy_b.cpp
+    src/render/effects_crazy_c.cpp
+    src/render/effects_crazy_d.cpp
     src/render/effects_feedback.cpp
     src/render/effects_transform.cpp
     src/render/effects_gaps.cpp

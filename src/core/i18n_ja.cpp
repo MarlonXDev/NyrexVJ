@@ -6275,6 +6275,10 @@ const Translation kJapanese[] = {
     {"Category colour", "カテゴリの色"},
     {"Violet", "バイオレット"},
     {"Shader Code", "シェーダーコード"},
+    {"Bevel", "ベベル"},
+    {"Reflection", "反射"},
+    {"Shift", "シフト"},
+    {"Spots", "スポット"},
 };
 
 }

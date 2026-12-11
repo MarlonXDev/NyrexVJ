@@ -6273,6 +6273,10 @@ extern const Translation kChineseTraditional[] = {
     {"Category colour", "類別顏色"},
     {"Violet", "紫羅蘭"},
     {"Shader Code", "著色器程式碼"},
+    {"Bevel", "斜面"},
+    {"Reflection", "反射"},
+    {"Shift", "偏移"},
+    {"Spots", "光斑"},
 };
 
 extern const int kChineseTraditionalSize = static_cast<int>(sizeof(kChineseTraditional) / sizeof(kChineseTraditional[0]));

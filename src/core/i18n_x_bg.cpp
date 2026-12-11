@@ -6273,6 +6273,10 @@ extern const Translation kBulgarian[] = {
     {"Category colour", "Цвят на категорията"},
     {"Violet", "Виолетово"},
     {"Shader Code", "Код на шейдъра"},
+    {"Bevel", "Скосяване"},
+    {"Reflection", "Отражение"},
+    {"Shift", "Изместване"},
+    {"Spots", "Светлинни петна"},
 };
 
 extern const int kBulgarianSize = static_cast<int>(sizeof(kBulgarian) / sizeof(kBulgarian[0]));

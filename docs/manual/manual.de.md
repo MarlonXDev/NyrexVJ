@@ -600,6 +600,14 @@ Dieses Kapitel listet, was mit 0.127 gekommen ist und wo es zu finden ist. Die a
 - Pfadfelder haben einen Knopf ..., der das Dateifenster des Systems öffnet. Das Bild läuft weiter, solange es offen ist.
 - Mit Einstellungen, Farbe, 16 Bit pro Kanal ist auch das Bild für die Ausgänge 16 Bit.
 
+## Clips, Effekte und Looks von 0.128 {#new-128-content}
+
+0.128 bringt 73 Clips und 35 Effekte. Die meisten Clips sind 3D-Szenen, die per Ray Marching gezeichnet werden, mit Neonlicht: Fraktal-Flüge (Mandelbulb Pulse 3D, Menger Flight 3D, Apollonian Dream 3D), Räume und Städte (Neon Garage 3D, Neon Rain City 3D, Control Room Reactor 3D, Monumental Arches 3D), Bühnenlicht (Volumetric Stage Beams, Laser Cathedral, Lights Up Rig 3D) und Weltraum (Black Hole Lens, Orbital Mechanics 3D, Nebula Flight). Die meisten Effekte legen das Bild der Ebene auf einen 3D-Körper oder in einen Raum: Cube Screen 3D, Sphere Screen 3D, Torus Screen 3D, Voxel City 3D, Mirror Ball 3D, Hologram Stage 3D, Screen Tunnel 3D und Video Wall 3D. Andere zerlegen es (Shard Burst 3D, Pixel Explode 3D) oder biegen es (Vortex Funnel 3D, Tiny Planet, Droste Spiral).
+
+**Neon Bloom** gibt das weiche, weite Leuchten von Neon-Footage. Schwellwert legt fest, welche Teile leuchten, Radius wie weit, Intensität wie stark, Tönung färbt das Leuchten (0 behält die Farben des Bildes) und Streifen fügt einen waagrechten Lichtstreif hinzu. Leg ihn als letzten Effekt in die Master-Kette oder auf eine einzelne Ebene.
+
+Zehn neue Looks nutzen das neue Material: Fractal Overdrive, Reactor Control, Neon Underground, Orbit Station, Glitch Riot Club, Mirror Ball Party, Hologram Lab, Voxel Dreams, Infinite Mirrors und Storm Chaser. Alles Neue dieser Version trägt in der Bibliothek und der Look-Liste die kleine Markierung **neu**.
+
 ## Was nicht in 0.127 ist {#new-127-limits}
 
 - Capture-Karten über die SDKs von Blackmagic, AJA und Datapath, DJ-Player mit Titeln und Clip-Kopplung, virtuelle Screens, ein zweiter Node-Graph-Typ für Quellen und Mixer, Spout- und NDI-Bild-Knoten und NDI in 16 Bit sind nicht gebaut. Ohne die Hardware lassen sie sich nicht ausprobieren.

@@ -6275,6 +6275,10 @@ const Translation kKorean[] = {
     {"Category colour", "카테고리 색상"},
     {"Violet", "보라"},
     {"Shader Code", "셰이더 코드"},
+    {"Bevel", "베벨"},
+    {"Reflection", "반사"},
+    {"Shift", "이동"},
+    {"Spots", "스팟"},
 };
 
 }

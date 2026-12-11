@@ -6275,6 +6275,10 @@ const Translation kFrench[] = {
     {"Category colour", "Couleur de catégorie"},
     {"Violet", "Violet"},
     {"Shader Code", "Code du shader"},
+    {"Bevel", "Biseau"},
+    {"Reflection", "Réflexion"},
+    {"Shift", "Décalage"},
+    {"Spots", "Spots"},
 };
 
 }

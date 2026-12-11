@@ -6273,6 +6273,10 @@ extern const Translation kLatvian[] = {
     {"Category colour", "Kategorijas krāsa"},
     {"Violet", "Violets"},
     {"Shader Code", "Ēnotāja kods"},
+    {"Bevel", "Nošķēlums"},
+    {"Reflection", "Atspulgs"},
+    {"Shift", "Nobīde"},
+    {"Spots", "Gaismas punkti"},
 };
 
 extern const int kLatvianSize = static_cast<int>(sizeof(kLatvian) / sizeof(kLatvian[0]));

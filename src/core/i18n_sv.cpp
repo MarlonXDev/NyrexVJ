@@ -6275,6 +6275,10 @@ const Translation kSwedish[] = {
     {"Category colour", "Kategorifärg"},
     {"Violet", "Violett"},
     {"Shader Code", "Shaderkod"},
+    {"Bevel", "Fasning"},
+    {"Reflection", "Reflektion"},
+    {"Shift", "Förskjutning"},
+    {"Spots", "Spotar"},
 };
 
 }

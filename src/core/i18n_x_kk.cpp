@@ -6273,6 +6273,10 @@ extern const Translation kKazakh[] = {
     {"Category colour", "Санат түсі"},
     {"Violet", "Күлгін"},
     {"Shader Code", "Шейдер коды"},
+    {"Bevel", "Фаска"},
+    {"Reflection", "Шағылысу"},
+    {"Shift", "Ығысу"},
+    {"Spots", "Жарық дақтары"},
 };
 
 extern const int kKazakhSize = static_cast<int>(sizeof(kKazakh) / sizeof(kKazakh[0]));

@@ -600,6 +600,14 @@ This chapter lists what came with 0.127 and where to find it. The other chapters
 - Path fields have a ... button that opens the file window of the system. The picture keeps running while it is open.
 - With Settings, Colour, 16 bit per channel composition the picture for the outputs is 16 bit as well.
 
+## Clips, effects and looks of 0.128 {#new-128-content}
+
+0.128 adds 73 clips and 35 effects. Most clips are 3D scenes drawn by ray marching, with neon light: fractal flights (Mandelbulb Pulse 3D, Menger Flight 3D, Apollonian Dream 3D), rooms and cities (Neon Garage 3D, Neon Rain City 3D, Control Room Reactor 3D, Monumental Arches 3D), stage light (Volumetric Stage Beams, Laser Cathedral, Lights Up Rig 3D) and space (Black Hole Lens, Orbital Mechanics 3D, Nebula Flight). Most effects put the picture of the layer on a 3D shape or into a room: Cube Screen 3D, Sphere Screen 3D, Torus Screen 3D, Voxel City 3D, Mirror Ball 3D, Hologram Stage 3D, Screen Tunnel 3D and Video Wall 3D. Others break it into pieces (Shard Burst 3D, Pixel Explode 3D) or bend it (Vortex Funnel 3D, Tiny Planet, Droste Spiral).
+
+**Neon Bloom** gives the soft, wide glow of neon footage. Threshold sets which parts glow, Radius how far, Intensity how strong, Tint colours the glow (0 keeps the colours of the picture) and Streaks adds a horizontal flare. Put it last in the master chain or on a single layer.
+
+Ten new looks use the new material: Fractal Overdrive, Reactor Control, Neon Underground, Orbit Station, Glitch Riot Club, Mirror Ball Party, Hologram Lab, Voxel Dreams, Infinite Mirrors and Storm Chaser. Everything new in this version carries the small **new** tag in the library and the look list.
+
 ## What is not in 0.127 {#new-127-limits}
 
 - Capture cards through the Blackmagic, AJA and Datapath SDKs, DJ players with titles and clip coupling, virtual screens, a second node graph type for sources and mixers, Spout and NDI picture nodes and 16 bit NDI are not built. Without the hardware they cannot be tried.

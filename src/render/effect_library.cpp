@@ -574,6 +574,10 @@ vec4 effect(vec2 uv, vec4 p) {
     appendKeyEffects(fx);
     appendLateEffects(fx);
     appendFootageEffects(fx);
+    appendCrazyEffectsA(fx);
+    appendCrazyEffectsB(fx);
+    appendCrazyEffectsC(fx);
+    appendCrazyEffectsD(fx);
     assignAlphaKinds(fx);
     return fx;
 }

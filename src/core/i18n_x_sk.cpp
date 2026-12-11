@@ -6273,6 +6273,10 @@ extern const Translation kSlovak[] = {
     {"Category colour", "Farba kategórie"},
     {"Violet", "Fialová"},
     {"Shader Code", "Kód shadera"},
+    {"Bevel", "Skosenie"},
+    {"Reflection", "Odraz"},
+    {"Shift", "Posun"},
+    {"Spots", "Svetelné body"},
 };
 
 extern const int kSlovakSize = static_cast<int>(sizeof(kSlovak) / sizeof(kSlovak[0]));

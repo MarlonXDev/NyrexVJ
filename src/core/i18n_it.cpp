@@ -6275,6 +6275,10 @@ const Translation kItalian[] = {
     {"Category colour", "Colore categoria"},
     {"Violet", "Viola"},
     {"Shader Code", "Codice shader"},
+    {"Bevel", "Smusso"},
+    {"Reflection", "Riflesso"},
+    {"Shift", "Spostamento"},
+    {"Spots", "Faretti"},
 };
 
 }

@@ -6273,6 +6273,10 @@ extern const Translation kCroatian[] = {
     {"Category colour", "Boja kategorije"},
     {"Violet", "Ljubičasta"},
     {"Shader Code", "Shader kod"},
+    {"Bevel", "Skošenje"},
+    {"Reflection", "Odraz"},
+    {"Shift", "Pomak"},
+    {"Spots", "Svjetlosne točke"},
 };
 
 extern const int kCroatianSize = static_cast<int>(sizeof(kCroatian) / sizeof(kCroatian[0]));

@@ -6275,6 +6275,10 @@ const Translation kRussian[] = {
     {"Category colour", "Цвет категории"},
     {"Violet", "Фиолетовый"},
     {"Shader Code", "Код шейдера"},
+    {"Bevel", "Фаска"},
+    {"Reflection", "Отражение"},
+    {"Shift", "Сдвиг"},
+    {"Spots", "Световые пятна"},
 };
 
 }

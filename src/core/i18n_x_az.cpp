@@ -6273,6 +6273,10 @@ extern const Translation kAzerbaijani[] = {
     {"Category colour", "Kateqoriya rəngi"},
     {"Violet", "Bənövşəyi"},
     {"Shader Code", "Shader Kodu"},
+    {"Bevel", "Faska"},
+    {"Reflection", "Əks"},
+    {"Shift", "Sürüşmə"},
+    {"Spots", "İşıq ləkələri"},
 };
 
 extern const int kAzerbaijaniSize = static_cast<int>(sizeof(kAzerbaijani) / sizeof(kAzerbaijani[0]));

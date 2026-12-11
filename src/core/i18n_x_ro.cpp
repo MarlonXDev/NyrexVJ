@@ -6273,6 +6273,10 @@ extern const Translation kRomanian[] = {
     {"Category colour", "Culoarea categoriei"},
     {"Violet", "Violet"},
     {"Shader Code", "Cod shader"},
+    {"Bevel", "Teșitură"},
+    {"Reflection", "Reflexie"},
+    {"Shift", "Deplasare"},
+    {"Spots", "Spoturi"},
 };
 
 extern const int kRomanianSize = static_cast<int>(sizeof(kRomanian) / sizeof(kRomanian[0]));

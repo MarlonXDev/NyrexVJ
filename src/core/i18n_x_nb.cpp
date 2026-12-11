@@ -6273,6 +6273,10 @@ extern const Translation kNorwegian[] = {
     {"Category colour", "Kategorifarge"},
     {"Violet", "Fiolett"},
     {"Shader Code", "Shaderkode"},
+    {"Bevel", "Fas"},
+    {"Reflection", "Refleksjon"},
+    {"Shift", "Forskyvning"},
+    {"Spots", "Spotter"},
 };
 
 extern const int kNorwegianSize = static_cast<int>(sizeof(kNorwegian) / sizeof(kNorwegian[0]));

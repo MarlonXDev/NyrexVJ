@@ -6273,6 +6273,10 @@ extern const Translation kSerbian[] = {
     {"Category colour", "Боја категорије"},
     {"Violet", "Љубичаста"},
     {"Shader Code", "Шејдер код"},
+    {"Bevel", "Косина"},
+    {"Reflection", "Одраз"},
+    {"Shift", "Помак"},
+    {"Spots", "Светлосне тачке"},
 };
 
 extern const int kSerbianSize = static_cast<int>(sizeof(kSerbian) / sizeof(kSerbian[0]));

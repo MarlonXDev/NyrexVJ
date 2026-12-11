@@ -6273,6 +6273,10 @@ extern const Translation kUkrainian[] = {
     {"Category colour", "Колір категорії"},
     {"Violet", "Фіолетовий"},
     {"Shader Code", "Код шейдера"},
+    {"Bevel", "Фаска"},
+    {"Reflection", "Відображення"},
+    {"Shift", "Зсув"},
+    {"Spots", "Світлові плями"},
 };
 
 extern const int kUkrainianSize = static_cast<int>(sizeof(kUkrainian) / sizeof(kUkrainian[0]));

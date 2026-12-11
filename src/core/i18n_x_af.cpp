@@ -6273,6 +6273,10 @@ extern const Translation kAfrikaans[] = {
     {"Category colour", "Kategoriekleur"},
     {"Violet", "Violet"},
     {"Shader Code", "Shader-kode"},
+    {"Bevel", "Afskuinsing"},
+    {"Reflection", "Weerkaatsing"},
+    {"Shift", "Verskuiwing"},
+    {"Spots", "Kolligte"},
 };
 
 extern const int kAfrikaansSize = static_cast<int>(sizeof(kAfrikaans) / sizeof(kAfrikaans[0]));

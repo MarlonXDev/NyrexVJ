@@ -6273,6 +6273,10 @@ extern const Translation kAlbanian[] = {
     {"Category colour", "Ngjyra e kategorisë"},
     {"Violet", "Violetë"},
     {"Shader Code", "Kodi i shader-it"},
+    {"Bevel", "Pjerrësi"},
+    {"Reflection", "Reflektim"},
+    {"Shift", "Zhvendosje"},
+    {"Spots", "Pika drite"},
 };
 
 extern const int kAlbanianSize = static_cast<int>(sizeof(kAlbanian) / sizeof(kAlbanian[0]));

@@ -6273,6 +6273,10 @@ extern const Translation kArmenian[] = {
     {"Category colour", "Կատեգորիայի գույն"},
     {"Violet", "Մանուշակագույն"},
     {"Shader Code", "Շեյդերի կոդ"},
+    {"Bevel", "Թեքություն"},
+    {"Reflection", "Արտացոլում"},
+    {"Shift", "Տեղաշարժ"},
+    {"Spots", "Լույսի կետեր"},
 };
 
 extern const int kArmenianSize = static_cast<int>(sizeof(kArmenian) / sizeof(kArmenian[0]));

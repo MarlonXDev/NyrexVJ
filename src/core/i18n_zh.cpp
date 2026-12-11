@@ -6275,6 +6275,10 @@ const Translation kChinese[] = {
     {"Category colour", "类别颜色"},
     {"Violet", "紫罗兰"},
     {"Shader Code", "着色器代码"},
+    {"Bevel", "斜面"},
+    {"Reflection", "反射"},
+    {"Shift", "偏移"},
+    {"Spots", "光斑"},
 };
 
 }

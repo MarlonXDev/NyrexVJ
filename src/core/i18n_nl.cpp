@@ -6275,6 +6275,10 @@ const Translation kDutch[] = {
     {"Category colour", "Categoriekleur"},
     {"Violet", "Violet"},
     {"Shader Code", "Shadercode"},
+    {"Bevel", "Afschuining"},
+    {"Reflection", "Reflectie"},
+    {"Shift", "Verschuiving"},
+    {"Spots", "Spots"},
 };
 
 }

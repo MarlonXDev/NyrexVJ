@@ -6273,6 +6273,10 @@ extern const Translation kSwahili[] = {
     {"Category colour", "Rangi ya kategoria"},
     {"Violet", "Violet"},
     {"Shader Code", "Msimbo wa Shader"},
+    {"Bevel", "Mteremko"},
+    {"Reflection", "Kuakisi"},
+    {"Shift", "Kuhamisha"},
+    {"Spots", "Madoa ya mwanga"},
 };
 
 extern const int kSwahiliSize = static_cast<int>(sizeof(kSwahili) / sizeof(kSwahili[0]));

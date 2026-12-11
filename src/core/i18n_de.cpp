@@ -6275,6 +6275,10 @@ const Translation kGerman[] = {
     {"Category colour", "Kategoriefarbe"},
     {"Violet", "Violett"},
     {"Shader Code", "Shader-Code"},
+    {"Bevel", "Fase"},
+    {"Reflection", "Spiegelung"},
+    {"Shift", "Verschiebung"},
+    {"Spots", "Lichtpunkte"},
 };
 
 }

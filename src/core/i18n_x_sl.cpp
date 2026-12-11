@@ -6273,6 +6273,10 @@ extern const Translation kSlovenian[] = {
     {"Category colour", "Barva kategorije"},
     {"Violet", "Vijolična"},
     {"Shader Code", "Koda shaderja"},
+    {"Bevel", "Posnetje"},
+    {"Reflection", "Odsev"},
+    {"Shift", "Zamik"},
+    {"Spots", "Svetlobne točke"},
 };
 
 extern const int kSlovenianSize = static_cast<int>(sizeof(kSlovenian) / sizeof(kSlovenian[0]));

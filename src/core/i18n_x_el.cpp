@@ -6273,6 +6273,10 @@ extern const Translation kGreek[] = {
     {"Category colour", "Χρώμα κατηγορίας"},
     {"Violet", "Βιολετί"},
     {"Shader Code", "Κώδικας shader"},
+    {"Bevel", "Λοξοτομή"},
+    {"Reflection", "Αντανάκλαση"},
+    {"Shift", "Μετατόπιση"},
+    {"Spots", "Φωτεινά σημεία"},
 };
 
 extern const int kGreekSize = static_cast<int>(sizeof(kGreek) / sizeof(kGreek[0]));

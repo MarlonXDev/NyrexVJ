@@ -6275,6 +6275,10 @@ const Translation kPolish[] = {
     {"Category colour", "Kolor kategorii"},
     {"Violet", "Fiolet"},
     {"Shader Code", "Kod shadera"},
+    {"Bevel", "Fazowanie"},
+    {"Reflection", "Odbicie"},
+    {"Shift", "Przesunięcie"},
+    {"Spots", "Punkty światła"},
 };
 
 }

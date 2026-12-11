@@ -6273,6 +6273,10 @@ extern const Translation kVietnamese[] = {
     {"Category colour", "Màu theo danh mục"},
     {"Violet", "Tím"},
     {"Shader Code", "Mã shader"},
+    {"Bevel", "Vát cạnh"},
+    {"Reflection", "Phản chiếu"},
+    {"Shift", "Dịch chuyển"},
+    {"Spots", "Đốm sáng"},
 };
 
 extern const int kVietnameseSize = static_cast<int>(sizeof(kVietnamese) / sizeof(kVietnamese[0]));

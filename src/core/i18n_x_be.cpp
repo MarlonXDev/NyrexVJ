@@ -6273,6 +6273,10 @@ extern const Translation kBelarusian[] = {
     {"Category colour", "Колер катэгорыі"},
     {"Violet", "Фіялетавы"},
     {"Shader Code", "Код шэйдара"},
+    {"Bevel", "Фаска"},
+    {"Reflection", "Адлюстраванне"},
+    {"Shift", "Зрух"},
+    {"Spots", "Светлавыя плямы"},
 };
 
 extern const int kBelarusianSize = static_cast<int>(sizeof(kBelarusian) / sizeof(kBelarusian[0]));

@@ -971,6 +971,21 @@ void testNovelty() {
         CHECK(nvj::isNewPresetIn(name, "0.8.2"));
         CHECK(!nvj::isNewPresetIn(name, "0.9.0"));
     }
+    const char* latestPresets[] = {"Fractal Overdrive", "Reactor Control", "Neon Underground", "Orbit Station", "Glitch Riot Club", "Mirror Ball Party", "Hologram Lab", "Voxel Dreams", "Infinite Mirrors", "Storm Chaser"};
+    for (const char* name : latestPresets) {
+        CHECK(nvj::factoryPresetIndex(name) >= 0);
+        CHECK(nvj::isNewPresetIn(name, "0.128.0"));
+        CHECK(!nvj::isNewPresetIn(name, "0.127.0"));
+    }
+    for (const char* name : {"Reactor Room", "Riot Glitch", "Brick Voxel", "Neon Signal", "Primal Worlds", "Hangar Flight"}) {
+        CHECK(nvj::factoryPresetIndex(name) >= 0);
+        CHECK(nvj::isNewPresetIn(name, "0.127.0"));
+        CHECK(!nvj::isNewPresetIn(name, "0.128.0"));
+    }
+    CHECK(nvj::isNewClipIn("Mandelbulb Pulse 3D", "0.128.0") && nvj::clipIndexByName("Mandelbulb Pulse 3D") >= 0);
+    CHECK(nvj::isNewClipIn("Reactor Core 3D", "0.127.0") && !nvj::isNewClipIn("Reactor Core 3D", "0.128.0"));
+    CHECK(nvj::isNewEffectIn("Neon Bloom", "0.128.0") && nvj::effectIndexByName("Neon Bloom") >= 0);
+    CHECK(nvj::isNewEffectIn("Neon Contour", "0.127.0") && !nvj::isNewEffectIn("Neon Contour", "0.128.0"));
     const char* sceneClips[] = {"Chrome Orbs Mesh", "Neon Cubes Mesh", "Gold Knot Mesh", "Pulse Columns Mesh"};
     for (const char* name : sceneClips) {
         CHECK(nvj::clipIndexByName(name) >= 0);

@@ -6275,6 +6275,10 @@ const Translation kDanish[] = {
     {"Category colour", "Kategorifarve"},
     {"Violet", "Violet"},
     {"Shader Code", "Shaderkode"},
+    {"Bevel", "Affasning"},
+    {"Reflection", "Refleksion"},
+    {"Shift", "Forskydning"},
+    {"Spots", "Spots"},
 };
 
 }

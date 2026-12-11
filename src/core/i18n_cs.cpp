@@ -6275,6 +6275,10 @@ const Translation kCzech[] = {
     {"Category colour", "Barva kategorie"},
     {"Violet", "Fialová"},
     {"Shader Code", "Kód shaderu"},
+    {"Bevel", "Zkosení"},
+    {"Reflection", "Odraz"},
+    {"Shift", "Posun"},
+    {"Spots", "Světelné body"},
 };
 
 }

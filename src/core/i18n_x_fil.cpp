@@ -6273,6 +6273,10 @@ extern const Translation kFilipino[] = {
     {"Category colour", "Kulay ng kategorya"},
     {"Violet", "Violet"},
     {"Shader Code", "Shader Code"},
+    {"Bevel", "Bevel"},
+    {"Reflection", "Repleksyon"},
+    {"Shift", "Paglipat"},
+    {"Spots", "Mga ilaw"},
 };
 
 extern const int kFilipinoSize = static_cast<int>(sizeof(kFilipino) / sizeof(kFilipino[0]));

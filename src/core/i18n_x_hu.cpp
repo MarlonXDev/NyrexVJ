@@ -6273,6 +6273,10 @@ extern const Translation kHungarian[] = {
     {"Category colour", "Kategóriaszín"},
     {"Violet", "Ibolya"},
     {"Shader Code", "Shader-kód"},
+    {"Bevel", "Élletörés"},
+    {"Reflection", "Tükröződés"},
+    {"Shift", "Eltolás"},
+    {"Spots", "Fényfoltok"},
 };
 
 extern const int kHungarianSize = static_cast<int>(sizeof(kHungarian) / sizeof(kHungarian[0]));

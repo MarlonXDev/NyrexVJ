@@ -6275,6 +6275,10 @@ const Translation kTurkish[] = {
     {"Category colour", "Kategori rengi"},
     {"Violet", "Mor"},
     {"Shader Code", "Shader Kodu"},
+    {"Bevel", "Pah"},
+    {"Reflection", "Yansıma"},
+    {"Shift", "Kaydırma"},
+    {"Spots", "Spotlar"},
 };
 
 }

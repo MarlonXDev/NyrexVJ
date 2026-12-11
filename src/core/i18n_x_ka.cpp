@@ -6273,6 +6273,10 @@ extern const Translation kGeorgian[] = {
     {"Category colour", "კატეგორიის ფერი"},
     {"Violet", "იისფერი"},
     {"Shader Code", "შეიდერის კოდი"},
+    {"Bevel", "ფასკა"},
+    {"Reflection", "არეკვლა"},
+    {"Shift", "წანაცვლება"},
+    {"Spots", "სინათლის ლაქები"},
 };
 
 extern const int kGeorgianSize = static_cast<int>(sizeof(kGeorgian) / sizeof(kGeorgian[0]));

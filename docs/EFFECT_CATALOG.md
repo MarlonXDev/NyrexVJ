@@ -4,7 +4,7 @@ This page lists every effect and every built-in source of NyrexVJ and compares t
 
 It is a comparison of functions, not of pictures. NyrexVJ has its own shaders. No shader, preset or file of Resolume is used, and nothing here claims that a NyrexVJ effect looks like the effect of the same or a similar name somewhere else.
 
-Counts at version 0.127.0: **124 effects** and **165 built-in source entries** (59 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 70 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
+Counts at version 0.128.0: **159 effects** and **238 built-in source entries** (132 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 70 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
 
 ## Controls every effect has
 
@@ -257,6 +257,41 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Light Sweep | Angle 0.15, Speed 0.50, Width 0.30, Intensity 0.60, Hue 0.08, Beat Sync 0.00 | - |
 | Sci-Fi HUD | Size 0.50, Hue 0.52, Rings 0.70, Ticks 0.50, Data Bars 0.60, Crosshair 0.50, Spin 0.40, Opacity 0.80 | - |
 | Prism Shards | Shards 0.40, Offset 0.40, Rotation 0.30, Rainbow 0.50, Beat Shuffle 0.50, Mix 1.00 | - |
+| Neon Bloom | Threshold 0.45, Radius 0.50, Intensity 0.60, Tint 0.00, Saturation 0.60, Streaks 0.20, Beat Pulse 0.40 | - |
+| Cube Screen 3D | Size 0.50, Speed 0.40, Tilt 0.40, Distance 0.50, Glow 0.50, Beat Kick 0.40, Backdrop 0.25 | 3D |
+| Sphere Screen 3D | Size 0.50, Speed 0.35, Tilt 0.40, Glow 0.50, Backdrop 0.20, Beat Push 0.40 | 3D |
+| Voxel City 3D | Height 0.50, Size 0.40, Tilt 0.55, Rotation 0.30, Glow 0.50, Beat Push 0.40 | 3D |
+| Flip Tiles 3D | Cells 0.40, Rotation 1.00, Speed 0.40, Spread 0.50, Beat Flash 0.40, Depth 0.50 | 3D |
+| Cloth Wave 3D | Amount 0.50, Frequency 0.40, Speed 0.40, Light 0.60, Tilt 0.40, Beat Push 0.30 | 3D |
+| Screen Tunnel 3D | Speed 0.40, Size 0.50, Gap 0.30, Glow 0.50, Fog 0.50, Twist 0.20 | 3D |
+| Hologram Stage 3D | Hue 0.52, Scan Lines 0.60, Flicker 0.30, Tilt 0.45, Glow 0.60, Jitter 0.30 | 3D |
+| Point Cloud 3D | Density 0.50, Depth 0.50, Spin 0.35, Tilt 0.45, Size 0.40, Beat Push 0.40, Glow 0.50 | 3D |
+| Mirror Ball 3D | Size 0.45, Facets 0.50, Spin 0.40, Spots 0.60, Shine 0.50, Beat Flash 0.40 | 3D |
+| Crystal Prism 3D | Size 0.50, Refraction 0.50, Dispersion 0.50, Spin 0.40, Shine 0.50, Beat Push 0.30 | 3D |
+| Shard Burst 3D | Shards 0.40, Explode 0.40, Spin 0.50, Depth 0.50, Beat Kick 0.60, Edge Glow 0.40 | 3D |
+| Ribbon Twist 3D | Twist 0.50, Speed 0.40, Width 0.70, Shine 0.50, Backdrop 0.15, Beat Push 0.30 | 3D |
+| Glass Orbs 3D | Count 0.40, Size 0.50, Refraction 0.50, Speed 0.40, Shine 0.60, Beat Push 0.30 | 3D |
+| Pixel Explode 3D | Blocks 0.40, Explode 0.30, Depth 0.50, Spin 0.30, Beat Kick 0.60, Gap 0.20 | 3D |
+| Accordion Fold 3D | Folds 0.40, Angle 0.50, Speed 0.30, Shadows 0.60, Beat Push 0.40 | 3D |
+| Mirror Floor 3D | Size 0.55, Tilt 0.40, Reflection 0.50, Horizon 0.45, Glow 0.50, Spin 0.20 | 3D |
+| Fractal Kaleido | Folds 0.50, Zoom 0.40, Rotation 0.30, Speed 0.30, Offset 0.50, Beat Push 0.30 | - |
+| Slice Depth 3D | Slices 0.40, Depth 0.50, Speed 0.40, Tilt 0.40, Beat Kick 0.50, Colour Split 0.30 | 3D |
+| Vortex Funnel 3D | Twist 0.50, Speed 0.40, Depth 0.50, Repeat 0.30, Glow 0.40, Beat Push 0.30 | 3D |
+| Luma Mesh 3D | Height 0.50, Density 0.50, Tilt 0.55, Spin 0.30, Glow 0.60, Keep Image 0.00 | 3D |
+| Tiny Planet | Zoom 0.50, Spin 0.30, Center 0.50, Twist 0.00, Beat Push 0.30 | - |
+| Droste Spiral | Zoom 0.50, Speed 0.40, Twist 0.50, Repeat 0.30, Rotation 0.30 | - |
+| Rain Glass | Drops 0.50, Size 0.40, Speed 0.40, Refraction 0.50, Fog 0.30, Shine 0.40 | - |
+| Anaglyph Depth 3D | Depth 0.50, Offset 0.50, Mono 0.00, Beat Push 0.30, Contrast 0.50 | 3D |
+| Hex Bevel Pixels | Size 0.65, Bevel 0.50, Light Angle 0.30, Gap 0.20, Beat Flash 0.30 | - |
+| Video Wall 3D | Cells 0.40, Tilt 0.50, Gap 0.30, Flicker 0.30, Hue Shift 0.30, Beat Flash 0.40 | 3D |
+| Torus Screen 3D | Size 0.50, Speed 0.40, Tilt 0.50, Repeat 0.30, Glow 0.40, Backdrop 0.15 | 3D |
+| Twisted Pillar 3D | Twist 0.50, Speed 0.40, Width 0.50, Glow 0.40, Backdrop 0.20 | 3D |
+| Shattered Pane | Cells 0.40, Offset 0.40, Edge Glow 0.50, Shift 0.30, Beat Kick 0.50 | - |
+| Layer Dive 3D | Layers 0.50, Speed 0.40, Spread 0.50, Fade 0.50, Spin 0.20, Beat Push 0.30 | 3D |
+| Kick Shockwave | Strength 0.50, Width 0.40, Speed 0.50, Colour Split 0.40, Center X 0.50, Center Y 0.50 | - |
+| Echo Zoom Burst | Echoes 0.50, Zoom 0.40, Decay 0.50, Spin 0.20, Hue Shift 0.30, Beat Kick 0.60 | - |
+| Sphere Dots 3D | Size 0.68, Light Angle 0.30, Shine 0.50, Gap 0.20, Beat Pulse 0.30 | 3D |
+| Water Mirror 3D | Horizon 0.45, Ripple 0.40, Speed 0.40, Reflection 0.70, Tint 0.55 | 3D |
 <!-- effects:end -->
 
 ## Sources
@@ -323,6 +358,79 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Warp Gate 3D | generator, 3D |
 | Orbit Rings 3D | generator, 3D |
 | Data Monolith 3D | generator, 3D |
+| Mandelbulb Pulse 3D | generator, 3D |
+| Menger Flight 3D | generator, 3D |
+| Gyroid Cathedral 3D | generator, 3D |
+| Volumetric Stage Beams | generator, 3D |
+| Chrome Blob Club 3D | generator, 3D |
+| Black Hole Lens | generator, 3D |
+| Crystal Kaleido Tunnel 3D | generator, 3D |
+| Laser Cathedral | generator |
+| Synth Canyon Flight 3D | generator, 3D |
+| Apollonian Dream 3D | generator, 3D |
+| Neon Rain City 3D | generator, 3D |
+| Plasma Orb Storm | generator |
+| Infinite Mirror Room 3D | generator, 3D |
+| DNA Helix Flight 3D | generator, 3D |
+| Hex Pillar Field 3D | generator, 3D |
+| Aurora Peaks | generator |
+| Fire Vortex | generator |
+| Torus Swarm 3D | generator, 3D |
+| Wormhole Flight 3D | generator, 3D |
+| Liquid Metal Ocean 3D | generator, 3D |
+| Sacred Geometry Bloom | generator |
+| Neon Polyhedra 3D | generator, 3D |
+| Code Rain Tunnel 3D | generator, 3D |
+| Spectrum Skyline 3D | generator, 3D |
+| Truchet Tube Maze 3D | generator, 3D |
+| Spiral Galaxy | generator |
+| Electric Grid Storm | generator |
+| Crystal Cave 3D | generator, 3D |
+| Speaker Wall 3D | generator, 3D |
+| Domino Cube Wave 3D | generator, 3D |
+| Neon Gate Run 3D | generator, 3D |
+| Chrome Tunnel Rush 3D | generator, 3D |
+| Lava Planet | generator |
+| Kaleido Mandala Machine | generator |
+| Moire Pulse | generator |
+| Torus Knot Flow 3D | generator, 3D |
+| Pyramid Laser Temple 3D | generator, 3D |
+| Nebula Flight | generator, 3D |
+| Solar Surface | generator |
+| Hyperbolic Neon Tiling | generator |
+| Shockwave Floor 3D | generator, 3D |
+| Glow Mushroom Forest 3D | generator, 3D |
+| Quantum Foam 3D | generator, 3D |
+| Warp Drive | generator |
+| Control Room Reactor 3D | generator, 3D |
+| Orbital Mechanics 3D | generator, 3D |
+| Riot Glitch Storm | generator |
+| Neon Keys 3D | generator, 3D |
+| Neon Garage 3D | generator, 3D |
+| Anti Gravity Race 3D | generator, 3D |
+| Hyper Lines 3D | generator, 3D |
+| Into The Glow | generator |
+| Particle Party 3D | generator, 3D |
+| Neon Tube Flow 3D | generator, 3D |
+| Square Pulse Tunnel | generator |
+| Sci-Fi Neon Frames 3D | generator, 3D |
+| Flicker Strobe Bars 3D | generator, 3D |
+| Storm Light | generator |
+| Lights Up Rig 3D | generator |
+| Splines And Cubes 3D | generator, 3D |
+| Floating Polygons 3D | generator, 3D |
+| Creature Feature 3D | generator, 3D |
+| Ultra Bursts | generator |
+| Hidden Sun | generator |
+| Neon Structures 3D | generator, 3D |
+| Tesla Arcs | generator |
+| Hologram Interface 3D | generator, 3D |
+| Subatomic Fields | generator |
+| Monumental Arches 3D | generator, 3D |
+| Techno Trip Grid | generator |
+| Tunnelled Frames 3D | generator, 3D |
+| Liquid Grid 3D | generator, 3D |
+| Fiber Glitch | generator |
 | Spout Input 1 | Spout input |
 | Spout Input 2 | Spout input |
 | Spout Input 3 | Spout input |

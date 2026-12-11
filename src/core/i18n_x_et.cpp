@@ -6273,6 +6273,10 @@ extern const Translation kEstonian[] = {
     {"Category colour", "Kategooria värv"},
     {"Violet", "Violetne"},
     {"Shader Code", "Varjuti kood"},
+    {"Bevel", "Faas"},
+    {"Reflection", "Peegeldus"},
+    {"Shift", "Nihe"},
+    {"Spots", "Valguslaigud"},
 };
 
 extern const int kEstonianSize = static_cast<int>(sizeof(kEstonian) / sizeof(kEstonian[0]));

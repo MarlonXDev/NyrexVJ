@@ -6273,6 +6273,10 @@ extern const Translation kFinnish[] = {
     {"Category colour", "Luokan väri"},
     {"Violet", "Violetti"},
     {"Shader Code", "Shader-koodi"},
+    {"Bevel", "Viiste"},
+    {"Reflection", "Heijastus"},
+    {"Shift", "Siirto"},
+    {"Spots", "Valopisteet"},
 };
 
 extern const int kFinnishSize = static_cast<int>(sizeof(kFinnish) / sizeof(kFinnish[0]));

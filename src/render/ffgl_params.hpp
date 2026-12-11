@@ -8,7 +8,13 @@
 namespace nvj::ffgl {
 
 constexpr int kMaxPlugins = 64;
-constexpr int kMaxMappedParams = 4;
+constexpr int kMaxMappedParams = 16;
+
+inline std::array<int, kMaxMappedParams> unmappedParams() {
+    std::array<int, kMaxMappedParams> map{};
+    map.fill(-1);
+    return map;
+}
 constexpr std::uint32_t kTypeBoolean = 0;
 constexpr std::uint32_t kTypeEvent = 1;
 constexpr std::uint32_t kTypeStandard = 10;
@@ -36,7 +42,7 @@ struct PluginInfo {
     std::uint32_t apiMinor = 0;
     bool effect = false;
     std::vector<ParamInfo> params;
-    std::array<int, kMaxMappedParams> mapped{-1, -1, -1, -1};
+    std::array<int, kMaxMappedParams> mapped = unmappedParams();
     std::string error;
 };
 

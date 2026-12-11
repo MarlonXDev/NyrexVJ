@@ -1770,7 +1770,7 @@ void App::drawLayerMenu(int layer) {
         };
         if (ImGui::MenuItem(tr("Copy these effects to all layers"))) {
             EditHistory::Transaction batch(history_, engine_.comp);
-            const std::array<EffectSlot, kEffectSlots> chain = engine_.comp.layers[static_cast<size_t>(layer)].fx;
+            const EffectChain chain = engine_.comp.layers[static_cast<size_t>(layer)].fx;
             for (Layer& other : engine_.comp.layers) {
                 other.fx = chain;
             }

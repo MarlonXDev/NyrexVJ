@@ -393,6 +393,7 @@ std::shared_ptr<const Snapshot> makeSnap(std::uint64_t revision, float level = 0
         info.cells[1] = 1;
         info.activeColumn = layer == 0 ? 1 : -1;
         info.opacity = 0.5f;
+        info.fx.resize(4);
         info.fx[0].effect = 1;
         info.fx[0].params = {0.1f, 0.2f, 0.3f, 0.4f};
     }
@@ -589,7 +590,7 @@ void testSessionSubscribe() {
     CHECK(controls != nullptr && (*controls)["topic"] == "controls:layer/1");
     size_t expected = 0;
     for (const ControlTarget& target : controlTargets()) {
-        if (target.id.compare(0, 7, "layer/1") == 0) {
+        if (target.id.compare(0, 7, "layer/1") == 0 && !deepEffectTarget(target)) {
             ++expected;
         }
     }
@@ -722,7 +723,7 @@ void testSessionDeltas() {
             big = &message;
         }
     }
-    CHECK(big != nullptr && (*big)["type"] == "state" && (*big)["data"].size() == controlTargets().size());
+    CHECK(big != nullptr && (*big)["type"] == "state" && (*big)["data"].size() == static_cast<size_t>(std::count_if(controlTargets().begin(), controlTargets().end(), [](const ControlTarget& target) { return !deepEffectTarget(target); })));
     CHECK(rig.session->counters().states >= 3 && rig.session->counters().deltas >= 4);
 
     rig.sendJson({{"type", "unsubscribe"}, {"topics", {"status", "controls", "controls:master/"}}});
@@ -2054,6 +2055,9 @@ void runLoadClient(int port, const std::string& bearer, float finalLevel, int fi
             if (controlsDone) {
                 const std::vector<float> expected = makeSnap(1, finalLevel, finalPattern)->controlValues;
                 for (size_t i = 0; i < controlTargets().size() && controlsDone; ++i) {
+                    if (deepEffectTarget(controlTargets()[i])) {
+                        continue;
+                    }
                     const auto entry = result.values.find(controlTargets()[i].id);
                     controlsDone = entry != result.values.end() && std::abs(entry->second - expected[i]) < 1e-3;
                 }

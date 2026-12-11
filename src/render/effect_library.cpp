@@ -54,6 +54,7 @@ out vec4 fragColor;
 uniform sampler2D uTex;
 uniform sampler2D uPrev;
 uniform vec4 uParams;
+uniform vec4 uParamsX[3];
 uniform float uTime;
 uniform float uBeat;
 uniform float uAspect;
@@ -67,6 +68,13 @@ uniform sampler2D uPerson;
 uniform float uPersonOn;
 uniform vec2 uPersonFit;
 const float PI = 3.14159265;
+float paramAt(int i) {
+    if (i < 4) {
+        return uParams[i];
+    }
+    int j = clamp(i - 4, 0, 11);
+    return uParamsX[j / 4][j - (j / 4) * 4];
+}
 
 float personMask(vec2 uv) {
     vec2 q = (uv - 0.5) * uPersonFit + 0.5;

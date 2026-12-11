@@ -286,7 +286,7 @@ struct Counters {
     std::map<std::tuple<unsigned, int, int>, int> used;
 };
 
-std::array<EffectSlot, kEffectSlots>* chainOf(DeckData& deck, const ChainEffect& effect) {
+EffectChain* chainOf(DeckData& deck, const ChainEffect& effect) {
     if (effect.scope == kScopeComposition) {
         return &deck.master.fx;
     }
@@ -439,7 +439,7 @@ EffectResult evaluate(const ChainEffect& effect, const std::vector<EffectRow>& r
     std::array<float, kParamCount> values = effectLibrary()[static_cast<size_t>(index)].defaults;
     convertParameters(effect, *row, values, result, counts, !insertedTransform);
     for (DeckData& deck : decks) {
-        std::array<EffectSlot, kEffectSlots>* chain = chainOf(deck, effect);
+        EffectChain* chain = chainOf(deck, effect);
         if (chain == nullptr) {
             continue;
         }

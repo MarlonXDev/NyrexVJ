@@ -19,7 +19,7 @@ enum class PortType : int {
 
 constexpr size_t kMaxGraphNodes = 96;
 constexpr size_t kMaxGraphLinks = 256;
-constexpr int kGraphControls = 4;
+constexpr int kGraphControls = 16;
 constexpr int kMaxTextureReads = 64;
 constexpr unsigned long long kMaxGraphFileBytes = 256ull * 1024ull;
 constexpr size_t kMaxNodeEffects = 64;

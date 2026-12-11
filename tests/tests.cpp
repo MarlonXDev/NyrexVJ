@@ -1011,7 +1011,7 @@ void testEffectOpacityBlend() {
     nvj::setEffect(comp.master.fx[0], 3);
     CHECK(comp.master.fx[0].opacity == 1.0f && comp.master.fx[0].blend == nvj::BlendNormal);
 
-    std::array<nvj::EffectSlot, nvj::kEffectSlots> slots;
+    nvj::EffectChain slots;
     nvj::setEffect(slots[0], 1);
     const nlohmann::json untouched = nvj::effectsToJson(slots);
     CHECK(!untouched[0].contains("opacity") && !untouched[0].contains("blend"));
@@ -1024,7 +1024,7 @@ void testEffectOpacityBlend() {
     nlohmann::json broken = written;
     broken[0]["opacity"] = 7.5;
     broken[0]["blend"] = "No such mode";
-    std::array<nvj::EffectSlot, nvj::kEffectSlots> readBack;
+    nvj::EffectChain readBack;
     std::vector<std::string> warnings;
     nvj::effectsFromJson(broken, readBack, &warnings);
     CHECK(readBack[0].opacity == 1.0f && readBack[0].blend == nvj::BlendNormal);
@@ -1049,7 +1049,7 @@ void testEffectOpacityBlend() {
     CHECK(readBack[0].label.empty() && readBack[0].color == nvj::kCellColorCount - 1);
     nvj::setEffect(slots[0], 2);
     CHECK(slots[0].label.empty());
-    CHECK(!nvj::effectsToJson(std::array<nvj::EffectSlot, nvj::kEffectSlots>{})[0].contains("label"));
+    CHECK(!nvj::effectsToJson(nvj::EffectChain{})[0].contains("label"));
 }
 
 void testCellDefaults() {

@@ -110,12 +110,12 @@ void testNeutral() {
 }
 
 void testChains() {
-    std::array<EffectSlot, kEffectSlots> slots{};
+    EffectChain slots{};
     CHECK(chainIsEmpty(slots, 100));
     CHECK(chainIsEmpty(slots, 0));
 
     for (int s = 0; s < kEffectSlots; ++s) {
-        std::array<EffectSlot, kEffectSlots> one{};
+        EffectChain one{};
         one[static_cast<size_t>(s)].effect = 3;
         one[static_cast<size_t>(s)].enabled = true;
         CHECK(!chainIsEmpty(one, 100));
@@ -134,7 +134,7 @@ void testChains() {
         CHECK(chainIsEmpty(one, 99));
     }
 
-    std::array<EffectSlot, kEffectSlots> mixed{};
+    EffectChain mixed{};
     mixed[0].effect = 5;
     mixed[0].enabled = false;
     mixed[1].effect = -1;

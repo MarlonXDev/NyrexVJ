@@ -31,7 +31,7 @@ void addGrade(std::vector<ControlTarget>& list, const std::string& prefix, int l
 }
 
 void addEffects(std::vector<ControlTarget>& list, const std::string& prefix, int layer) {
-    for (int slot = 0; slot < kEffectSlots; ++slot) {
+    for (int slot = 0; slot < kMaxEffectSlots; ++slot) {
         const std::string base = prefix + "fx/" + number(slot + 1) + "/";
         list.push_back(make(base + "enable", ControlKind::Toggle, ControlItem::EffectEnable, layer, 0, slot));
         list.push_back(make(base + "opacity", ControlKind::Continuous, ControlItem::EffectOpacity, layer, 0, slot));
@@ -230,12 +230,18 @@ ColorGrade& ControlRouter::gradeFor(const ControlTarget& target) {
 
 EffectSlot& ControlRouter::slotFor(const ControlTarget& target) {
     auto& slots = target.layer >= 0 ? comp_.layers[static_cast<size_t>(target.layer)].fx : comp_.master.fx;
-    return slots[static_cast<size_t>(target.slot)];
+    const size_t slot = static_cast<size_t>(std::clamp(target.slot, 0, kMaxEffectSlots - 1));
+    if (slot >= slots.size()) {
+        slots.resize(slot + 1);
+    }
+    return slots[slot];
 }
 
 const EffectSlot& ControlRouter::slotFor(const ControlTarget& target) const {
+    static const EffectSlot none{};
     const auto& slots = target.layer >= 0 ? comp_.layers[static_cast<size_t>(target.layer)].fx : comp_.master.fx;
-    return slots[static_cast<size_t>(target.slot)];
+    const size_t slot = static_cast<size_t>(std::max(target.slot, 0));
+    return slot < slots.size() ? slots[slot] : none;
 }
 
 ControlTarget ControlRouter::resolve(const ControlTarget& target) const {

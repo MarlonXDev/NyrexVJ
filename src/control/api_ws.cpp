@@ -402,7 +402,11 @@ bool WsSession::buildSubscription(const std::string& name, Subscription& out, st
         }
         const auto& targets = controlTargets();
         for (size_t i = 0; i < targets.size(); ++i) {
-            if (out.prefix.empty() || targets[i].id.compare(0, out.prefix.size(), out.prefix) == 0) {
+            const ControlTarget& target = targets[i];
+            if (deepEffectTarget(target) && out.prefix.find("/fx/") == std::string::npos) {
+                continue;
+            }
+            if (out.prefix.empty() || target.id.compare(0, out.prefix.size(), out.prefix) == 0) {
                 out.indexes.push_back(static_cast<int>(i));
             }
         }

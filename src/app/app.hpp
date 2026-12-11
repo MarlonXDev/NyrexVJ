@@ -486,7 +486,7 @@ private:
     void drawGeneratorClipInfo(const ClipDef& def, int clip);
     void openChainLibrary(int target);
     void drawChainLibrary();
-    void drawChainButtons(std::array<EffectSlot, kEffectSlots>& slots);
+    void drawChainButtons(EffectChain& slots);
     void drawPackInstall();
     void drawPackInstalled();
     void drawPackCreate();
@@ -562,7 +562,9 @@ private:
     void drawGrade(ColorGrade& grade);
     void drawMods(std::array<AudioMod, kModSlots>& mods, bool master);
     void drawModulators(Modulators& modulators);
-    void drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots);
+    void drawEffectRack(EffectChain& slots);
+    int nodeControlsShown_ = 4;
+    void dropEffectOnCell(int layer, int column, int effect);
     void drawColumnPilot(ColumnPilot& pilot, bool group);
     void drawScopedKnobs(KnobScope scope, int index);
     bool drawTransformFields(Transform& transform, bool withFit);

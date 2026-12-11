@@ -10,7 +10,7 @@
 
 namespace nvj {
 
-nlohmann::json effectsToJson(const std::array<EffectSlot, kEffectSlots>& slots);
-void effectsFromJson(const nlohmann::json& node, std::array<EffectSlot, kEffectSlots>& slots, std::vector<std::string>* warnings);
+nlohmann::json effectsToJson(const EffectChain& slots);
+void effectsFromJson(const nlohmann::json& node, EffectChain& slots, std::vector<std::string>* warnings);
 
 }

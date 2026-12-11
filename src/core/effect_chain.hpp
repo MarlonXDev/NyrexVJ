@@ -15,7 +15,7 @@ constexpr const char* kExtension = ".nyxchain";
 constexpr const char* kFolder = "chains";
 constexpr size_t kMaxDescriptionBytes = 200;
 
-using Slots = std::array<EffectSlot, kEffectSlots>;
+using Slots = EffectChain;
 
 struct ChainDoc {
     std::string description;

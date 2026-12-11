@@ -25,7 +25,7 @@ void EditHistory::capture(const Composition& comp, State& state) {
     state.shape = comp.layerCount * 100 + comp.columnCount;
     const size_t active = static_cast<size_t>(std::clamp(comp.activeDeck, 0, kDeckCount - 1));
     state.decks[active] = captureDeck(comp);
-    const auto tidySlots = [](std::array<EffectSlot, kEffectSlots>& slots) {
+    const auto tidySlots = [](EffectChain& slots) {
         for (EffectSlot& slot : slots) {
             if (slot.loose) {
                 slot = EffectSlot{};

@@ -96,8 +96,8 @@ json layerJson(const Snapshot& snapshot, int index) {
         node["clips"].push_back(cell);
     }
     node["effects"] = json::array();
-    for (int slot = 0; slot < kSlots; ++slot) {
-        node["effects"].push_back(slotJson(snapshot, layer.fx[static_cast<size_t>(slot)], slot + 1));
+    for (size_t slot = 0; slot < layer.fx.size(); ++slot) {
+        node["effects"].push_back(slotJson(snapshot, layer.fx[slot], static_cast<int>(slot) + 1));
     }
     return node;
 }

@@ -45,10 +45,17 @@ std::string readString(const json& node, const char* key) {
 
 }
 
-nlohmann::json effectsToJson(const std::array<EffectSlot, kEffectSlots>& slots) {
+nlohmann::json effectsToJson(const EffectChain& slots) {
     nlohmann::json list = json::array();
     const std::vector<EffectDef>& library = effectLibrary();
-    for (const EffectSlot& stored : slots) {
+    size_t count = slots.minimum();
+    for (size_t i = 0; i < slots.size(); ++i) {
+        if (slots[i].effect >= 0 && !slots[i].loose) {
+            count = std::max(count, i + 1);
+        }
+    }
+    for (size_t index = 0; index < count && index < slots.size(); ++index) {
+        const EffectSlot& stored = slots[index];
         const EffectSlot slot = stored.loose ? EffectSlot{} : stored;
         nlohmann::json entry;
         if (slot.effect >= 0 && slot.effect < static_cast<int>(library.size())) {
@@ -63,7 +70,17 @@ nlohmann::json effectsToJson(const std::array<EffectSlot, kEffectSlots>& slots) 
         if (slot.blend != BlendNormal) {
             entry["blend"] = blendName(slot.blend);
         }
-        entry["params"] = json::array({slot.params[0], slot.params[1], slot.params[2], slot.params[3]});
+        {
+            size_t paramCount = static_cast<size_t>(kBaseParamCount);
+            if (slot.effect >= 0 && slot.effect < static_cast<int>(library.size())) {
+                paramCount = std::max(paramCount, static_cast<size_t>(library[static_cast<size_t>(slot.effect)].paramCount()));
+            }
+            json params = json::array();
+            for (size_t p = 0; p < paramCount && p < slot.params.size(); ++p) {
+                params.push_back(slot.params[p]);
+            }
+            entry["params"] = params;
+        }
         entry["react"] = nlohmann::json{{"band", audioBandName(slot.reactBand)}, {"param", slot.reactParam}, {"amount", slot.reactAmount}, {"mode", reactModeName(slot.reactMode)}};
         if (slot.effect >= 0 && slot.effect < static_cast<int>(library.size()) && library[static_cast<size_t>(slot.effect)].transformKind != 0) {
             entry["transform"] = transformToJson(slot.transform);
@@ -102,14 +119,24 @@ nlohmann::json effectsToJson(const std::array<EffectSlot, kEffectSlots>& slots) 
     return list;
 }
 
-void effectsFromJson(const nlohmann::json& node, std::array<EffectSlot, kEffectSlots>& slots, std::vector<std::string>* warnings) {
-    slots = std::array<EffectSlot, kEffectSlots>{};
+void effectsFromJson(const nlohmann::json& node, EffectChain& slots, std::vector<std::string>* warnings) {
+    slots = EffectChain(slots.minimum());
     if (!node.is_array()) {
         return;
     }
     const std::vector<EffectDef>& library = effectLibrary();
-    for (size_t i = 0; i < node.size() && i < static_cast<size_t>(kEffectSlots); ++i) {
+    if (node.size() > static_cast<size_t>(kMaxEffectSlots) && warnings) {
+        warnings->push_back("Only the first " + std::to_string(kMaxEffectSlots) + " effects of a chain were loaded");
+    }
+    for (size_t i = 0; i < node.size() && i < static_cast<size_t>(kMaxEffectSlots); ++i) {
         const json& entry = node[i];
+        std::string effectName = readString(entry, "effect");
+        if (effectName.empty()) {
+            continue;
+        }
+        if (i >= slots.size()) {
+            slots.resize(i + 1);
+        }
         EffectSlot& slot = slots[i];
         std::string name = readString(entry, "effect");
         if (name.empty()) {

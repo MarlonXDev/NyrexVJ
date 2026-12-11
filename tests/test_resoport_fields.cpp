@@ -537,7 +537,7 @@ void testRealFileOld() {
     CHECK(on.report.fieldCounts.notApplied > off.report.fieldCounts.notApplied - 1);
     const auto withoutEffects = [](const nvj::Composition& source) {
         auto copy = std::make_unique<nvj::Composition>(source);
-        const auto clear = [](std::array<nvj::EffectSlot, nvj::kEffectSlots>& fx) { fx = {}; };
+        const auto clear = [](nvj::EffectChain& fx) { fx = {}; };
         clear(copy->master.fx);
         for (nvj::LayerGroup& group : copy->groups) {
             clear(group.fx);

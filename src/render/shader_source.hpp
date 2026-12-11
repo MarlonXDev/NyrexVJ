@@ -20,7 +20,7 @@ constexpr unsigned long long kShaderBufferBudgetBytes = 512ull * 1024ull * 1024u
 constexpr int kMaxShaderParams = 8;
 constexpr int kShaderValueCount = kClipValueCount;
 constexpr int kMaxShaderListItems = 16;
-constexpr int kShaderFilterControls = 4;
+constexpr int kShaderFilterControls = 16;
 constexpr float kShaderValueUnset = kClipValueUnset;
 
 enum class ShaderInputKind {

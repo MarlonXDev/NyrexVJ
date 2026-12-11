@@ -310,7 +310,7 @@ public:
     GeneratorPlayer* generatorPlayer(int clip);
     void requestTextPreview(const text::TextDoc& doc, double clock);
     void requestParticlePreview(const particles::Params& params, double clock);
-    void requestChainPreview(const std::array<EffectSlot, kEffectSlots>& slots, double clock);
+    void requestChainPreview(const EffectChain& slots, double clock);
     GLuint generatorPreviewTexture() const { return generatorPreviewReady_ ? generatorPreview_.texture : 0; }
     GLuint chainPreviewTexture() const { return chainPreviewResult_ ? chainPreviewResult_->texture : 0; }
     GeneratorGl& generatorGl() { return generatorGl_; }
@@ -544,6 +544,7 @@ private:
         GLint tex = -1;
         GLint prev = -1;
         GLint params = -1;
+        GLint paramsX = -1;
         GLint time = -1;
         GLint beat = -1;
         GLint aspect = -1;
@@ -779,9 +780,9 @@ private:
     void destroyFadeTargets();
     void setAudioUniforms(GLint audio, GLint kick, GLint audioTex);
     void drawClip(const ClipProgram& clip, float time, float beat, float bpm, float width, float height, const std::array<float, 3>& colorA, const std::array<float, 3>& colorB, bool rainbow, float scale);
-    RenderTarget* runChain(const std::array<EffectSlot, kEffectSlots>& slots, FeedbackTarget* feedback, bool* feedbackUsed, RenderTarget* source, RenderTarget* scratch, int deck, int owner);
-    FeedbackTarget* chainFeedback(int chain) { return &feedback_[static_cast<size_t>(chain * kEffectSlots)]; }
-    bool* chainUsed(int chain) { return &feedbackUsed_[static_cast<size_t>(chain * kEffectSlots)]; }
+    RenderTarget* runChain(const EffectChain& slots, FeedbackTarget* feedback, bool* feedbackUsed, RenderTarget* source, RenderTarget* scratch, int deck, int owner);
+    FeedbackTarget* chainFeedback(int chain) { return &feedback_[static_cast<size_t>(chain * kMaxEffectSlots)]; }
+    bool* chainUsed(int chain) { return &feedbackUsed_[static_cast<size_t>(chain * kMaxEffectSlots)]; }
     void drawLayerSource(int clipIndex, int instance, const Layer& layer, const ClipPlayback& playback, float scale, double clock, const RenderTarget& target, bool worldOwner = false, bool inWorld = false, FitMode fit = FitMode::Fit);
     void releaseClipProgram(ClipProgram& clip);
     bool buildAdvancedClip(size_t index, const ClipDef& def, ClipProgram& clip);
@@ -941,7 +942,7 @@ private:
     RenderTarget generatorPreview_;
     bool generatorPreviewReady_ = false;
     bool chainPreviewRequested_ = false;
-    std::array<EffectSlot, kEffectSlots> chainPreviewSlots_{};
+    EffectChain chainPreviewSlots_{};
     double chainPreviewClock_ = 0.0;
     int chainPreviewClip_ = -2;
     RenderTarget chainPreviewA_;
@@ -968,8 +969,8 @@ private:
     std::unordered_map<const ParamAnimation*, float> musicFall_;
     float chainClipPosition_ = -1.0f;
     RenderTarget chainPreviewB_;
-    std::array<FeedbackTarget, kEffectSlots> chainPreviewFeedback_;
-    std::array<bool, kEffectSlots> chainPreviewFeedbackUsed_{};
+    std::array<FeedbackTarget, kMaxEffectSlots> chainPreviewFeedback_;
+    std::array<bool, kMaxEffectSlots> chainPreviewFeedbackUsed_{};
     RenderTarget* chainPreviewResult_ = nullptr;
     void renderEditorPreviews();
     bool drawTextPreview(const text::TextDoc& doc, RenderTarget& target, double clock);
@@ -1058,12 +1059,15 @@ private:
     double gpuMs_ = 0.0;
     RenderTarget previewA_;
     RenderTarget previewB_;
-    std::array<FeedbackTarget, kEffectSlots> previewFeedback_;
-    std::array<bool, kEffectSlots> previewFeedbackUsed_{};
+    std::array<FeedbackTarget, kMaxEffectSlots> previewFeedback_;
+    std::array<FeedbackTarget, kMaxEffectSlots> previewClipFeedback_;
+    std::array<bool, kMaxEffectSlots> previewClipFeedbackUsed_{};
+    std::array<int, kLayerCount> clipChainClip_{};
+    std::array<bool, kMaxEffectSlots> previewFeedbackUsed_{};
     RenderTarget* previewResult_ = nullptr;
     bool previewRequested_ = false;
     int previewEffect_ = -1;
-    std::array<EffectSlot, kEffectSlots> previewEffectSlots_{};
+    EffectChain previewEffectSlots_{};
     int previewLayer_ = 0;
     int previewColumn_ = 0;
     int previewClip_ = -1;
@@ -1112,9 +1116,10 @@ private:
     void blitFiltered(const RenderTarget& source, const RenderTarget& target, bool linear);
     static constexpr int kEffectStateBase = 100000;
     static constexpr int kEffectKeyBase = 1000;
-    static constexpr int kChainsPerSet = kLayerCount + 1 + kGroupCount;
+    static constexpr int kChainsPerSet = kLayerCount + 1 + kGroupCount + kLayerCount;
+    static constexpr int kClipChainBase = kLayerCount + 1 + kGroupCount;
     static constexpr int kFeedbackSets = 2;
-    std::array<FeedbackTarget, kFeedbackSets * kChainsPerSet * kEffectSlots> feedback_;
+    std::array<FeedbackTarget, kFeedbackSets * kChainsPerSet * kMaxEffectSlots> feedback_;
     std::vector<FeedbackTarget> feedbackPool_;
     unsigned long long feedbackBudget_ = kDefaultFeedbackBudgetBytes;
     bool feedbackReuse_ = true;
@@ -1130,7 +1135,7 @@ private:
     unsigned long long feedbackDenied_ = 0;
     bool feedbackReduceLogged_ = false;
     bool feedbackDenyLogged_ = false;
-    std::array<bool, kFeedbackSets * kChainsPerSet * kEffectSlots> feedbackUsed_{};
+    std::array<bool, kFeedbackSets * kChainsPerSet * kMaxEffectSlots> feedbackUsed_{};
     std::array<double, kLayerCount> layerClock_{};
     struct BeatLoop {
         bool active = false;

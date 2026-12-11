@@ -171,7 +171,7 @@ offline::ShowInventory offlineInventory(const Composition& comp, const OfflineCo
             break;
         }
     }
-    const auto scanFx = [&](const std::array<EffectSlot, kEffectSlots>& slots) {
+    const auto scanFx = [&](const EffectChain& slots) {
         const std::vector<EffectDef>& effects = effectLibrary();
         for (const EffectSlot& slot : slots) {
             if (slot.effect >= 0 && static_cast<size_t>(slot.effect) < effects.size() && slot.enabled && effects[static_cast<size_t>(slot.effect)].usesPrevious) {

@@ -82,6 +82,11 @@ struct ControlTarget {
     int param = 0;
 };
 
+inline bool deepEffectTarget(const ControlTarget& target) {
+    const bool effectItem = target.item == ControlItem::EffectEnable || target.item == ControlItem::EffectOpacity || target.item == ControlItem::EffectParam;
+    return effectItem && (target.slot >= kEffectSlots || (target.item == ControlItem::EffectParam && target.param >= kBaseParamCount));
+}
+
 const std::vector<ControlTarget>& controlTargets();
 int controlTargetIndex(const std::string& id);
 

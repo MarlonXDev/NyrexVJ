@@ -11,7 +11,7 @@ bool isMappableType(std::uint32_t type) {
 }
 
 std::array<int, kMaxMappedParams> mapParams(const std::vector<ParamInfo>& params) {
-    std::array<int, kMaxMappedParams> map{-1, -1, -1, -1};
+    std::array<int, kMaxMappedParams> map = unmappedParams();
     size_t next = 0;
     for (size_t i = 0; i < params.size() && next < map.size(); ++i) {
         if (isMappableType(params[i].type)) {

@@ -653,6 +653,9 @@ void App::drawDeck() {
                         selectedLayer_ = row;
                         selectedColumn_ = c;
                     }
+                    if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("NVJ_EFFECT")) {
+                        dropEffectOnCell(row, c, *static_cast<const int*>(payload->Data));
+                    }
                     ImGui::EndDragDropTarget();
                 }
 
@@ -934,6 +937,41 @@ void App::drawPreview() {
     }
     ImGui::TextDisabled("%s", label.c_str());
     ImGui::End();
+}
+
+}
+
+namespace nvj {
+
+void App::dropEffectOnCell(int layerIndex, int column, int effect) {
+    if (layerIndex < 0 || layerIndex >= kLayerCount || column < 0 || column >= kColumnCount || effect < 0 || effect >= static_cast<int>(effectLibrary().size())) {
+        return;
+    }
+    Layer& layer = engine_.comp.layers[static_cast<size_t>(layerIndex)];
+    if (layer.cells[static_cast<size_t>(column)] < 0) {
+        toast(tr("Put a clip into the cell first, then drop the effect on it"));
+        return;
+    }
+    EditHistory::Transaction batch(history_, engine_.comp);
+    ClipChain& chain = layer.clipFx[static_cast<size_t>(column)];
+    size_t free = chain.size();
+    for (size_t i = 0; i < chain.size(); ++i) {
+        if (chain[i].effect < 0) {
+            free = i;
+            break;
+        }
+    }
+    if (free >= chain.size() && !chain.grow()) {
+        toast(tr("All effect slots are in use"));
+        return;
+    }
+    if (free >= chain.size()) {
+        free = chain.size() - 1;
+    }
+    setEffect(chain[free], effect);
+    selectedLayer_ = layerIndex;
+    selectedColumn_ = column;
+    toast(std::string(tr("Clip effect added: ")) + effectLibrary()[static_cast<size_t>(effect)].name);
 }
 
 }

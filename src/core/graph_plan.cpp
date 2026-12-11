@@ -6,7 +6,7 @@ bool finalIsNeutral(const ColorGrade& grade, float level, bool blackout, bool ho
     return !blackout && !hold && level == 1.0f && grade == ColorGrade{};
 }
 
-bool chainIsEmpty(const std::array<EffectSlot, kEffectSlots>& slots, int effectCount) {
+bool chainIsEmpty(const EffectChain& slots, int effectCount) {
     for (const EffectSlot& slot : slots) {
         if (slot.enabled && slot.effect >= 0 && slot.effect < effectCount) {
             return false;

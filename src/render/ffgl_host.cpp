@@ -157,6 +157,16 @@ struct Host::Module {
     bool broken = false;
 };
 
+namespace {
+
+std::array<float, kMaxMappedParams> unsentParams() {
+    std::array<float, kMaxMappedParams> values{};
+    values.fill(-1.0f);
+    return values;
+}
+
+}
+
 struct Host::Instance {
     Module* module = nullptr;
     const void* owner = nullptr;
@@ -164,7 +174,7 @@ struct Host::Instance {
     int width = 0;
     int height = 0;
     RenderTarget target;
-    std::array<float, kMaxMappedParams> sent{-1.0f, -1.0f, -1.0f, -1.0f};
+    std::array<float, kMaxMappedParams> sent = unsentParams();
     std::uint64_t lastFrame = 0;
 };
 

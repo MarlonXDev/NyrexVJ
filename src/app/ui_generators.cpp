@@ -637,7 +637,7 @@ void App::openChainLibrary(int target) {
     d.warnings.clear();
 }
 
-void App::drawChainButtons(std::array<EffectSlot, kEffectSlots>& slots) {
+void App::drawChainButtons(EffectChain& slots) {
     int target = -1;
     for (int l = 0; l < kLayerCount; ++l) {
         if (&slots == &engine_.comp.layers[static_cast<size_t>(l)].fx) {
@@ -682,7 +682,7 @@ void App::drawChainLibrary() {
         d.dirty = false;
     }
 
-    std::array<EffectSlot, kEffectSlots>& slots = d.target >= kLayerCount ? engine_.comp.master.fx : engine_.comp.layers[static_cast<size_t>(d.target)].fx;
+    EffectChain& slots = d.target >= kLayerCount ? engine_.comp.master.fx : engine_.comp.layers[static_cast<size_t>(d.target)].fx;
 
     char targetLabel[64];
     if (d.target >= kLayerCount) {

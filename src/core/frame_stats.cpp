@@ -166,7 +166,7 @@ RenderCost estimateRenderCost(const Composition& comp) {
     for (const Layer& layer : comp.layers) {
         anySolo = anySolo || layer.solo;
     }
-    const auto countEffects = [](const std::array<EffectSlot, kEffectSlots>& slots) {
+    const auto countEffects = [](const EffectChain& slots) {
         int count = 0;
         for (const EffectSlot& slot : slots) {
             if (slot.enabled && slot.effect >= 0) {

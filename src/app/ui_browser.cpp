@@ -926,6 +926,13 @@ void App::addEffectToLayer(int effect, int layer) {
         return;
     }
     Layer& target = engine_.comp.layers[static_cast<size_t>(layer)];
+    bool free = false;
+    for (const EffectSlot& slot : target.fx) {
+        free = free || slot.effect < 0;
+    }
+    if (!free) {
+        target.fx.grow();
+    }
     for (EffectSlot& slot : target.fx) {
         if (slot.effect < 0) {
             setEffect(slot, effect);
@@ -941,6 +948,13 @@ void App::addEffectToMaster(int effect) {
     const std::vector<EffectDef>& library = effectLibrary();
     if (effect < 0 || effect >= static_cast<int>(library.size())) {
         return;
+    }
+    bool free = false;
+    for (const EffectSlot& slot : engine_.comp.master.fx) {
+        free = free || slot.effect < 0;
+    }
+    if (!free) {
+        engine_.comp.master.fx.grow();
     }
     for (EffectSlot& slot : engine_.comp.master.fx) {
         if (slot.effect < 0) {

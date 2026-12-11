@@ -446,6 +446,7 @@ std::shared_ptr<const Snapshot> makeSnapshot() {
         info.cells[1] = 1;
         info.activeColumn = layer == 0 ? 1 : -1;
         info.opacity = 0.5f;
+        info.fx.resize(4);
         info.fx[0].effect = 1;
         info.fx[0].params = {0.1f, 0.2f, 0.3f, 0.4f};
     }
@@ -729,7 +730,7 @@ void testRouterBuild() {
     CHECK(f.send(post("/api/v1/layers/2/clips/3", "{\"name\":\"Nope\"}", auth, "PUT")).response.status == 404);
     CHECK(f.send(post("/api/v1/layers/2/clips/3", "{}", auth, "PUT")).response.status == 400);
     CHECK(f.send(post("/api/v1/layers/2/clips/9", "{\"clip\":1}", auth, "PUT")).response.status == 404);
-    CHECK(f.send(post("/api/v1/layers/2/effects/5", "{\"effect\":\"Blur\"}", auth, "PUT")).response.status == 404);
+    CHECK(f.send(post("/api/v1/layers/2/effects/33", "{\"effect\":\"Blur\"}", auth, "PUT")).response.status == 404);
     CHECK(f.send(post("/api/v1/layers/2/effects/1", "{\"effect\":\"Nope\"}", auth, "PUT")).response.status == 404);
     CHECK(f.send(post("/api/v1/layers/2/blend", "{\"blend\":3}", auth, "PUT")).response.status == 400);
     CHECK(f.send(post("/api/v1/layers/2/clips/3", "{\"clip\":1}", auth, "POST")).response.status == 405);

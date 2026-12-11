@@ -531,6 +531,10 @@ inline bool section(const char* label) {
     return collapsingHeader(label, ImGuiTreeNodeFlags_DefaultOpen);
 }
 
+inline bool section(const char* label, bool open) {
+    return collapsingHeader(label, open ? ImGuiTreeNodeFlags_DefaultOpen : 0);
+}
+
 inline bool beginCombo(const char* label, const char* preview, ImGuiComboFlags flags = 0) {
     ImGui::SetNextWindowViewport(ImGui::GetWindowViewport()->ID);
     if (!kFlatLook || (flags & (ImGuiComboFlags_NoArrowButton | ImGuiComboFlags_NoPreview)) != 0) {

@@ -2074,9 +2074,16 @@ void App::drawNodeEditor() {
     ImGui::BeginChild("##nodeside", ImVec2(0.0f, canvasSize.y), ImGuiChildFlags_Borders);
     if (ui::section(tr("Effect controls"))) {
         ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("%s", tr("Control 1 to 4 nodes read these values. A control without a label is not shown in the effect."));
+        ImGui::TextDisabled("%s", tr("Control 1 to 16 nodes read these values. A control without a label is not shown in the effect."));
         ImGui::PopTextWrapPos();
+        int shownControls = 4;
         for (int i = 0; i < kGraphControls; ++i) {
+            if (!s.graph.controls[static_cast<size_t>(i)].label.empty()) {
+                shownControls = std::max(shownControls, i + 1);
+            }
+        }
+        shownControls = std::clamp(std::max(shownControls, nodeControlsShown_), 4, kGraphControls);
+        for (int i = 0; i < shownControls; ++i) {
             ImGui::PushID(i);
             GraphControl& control = s.graph.controls[static_cast<size_t>(i)];
             ImGui::Text("%s %d", tr("Control"), i + 1);
@@ -2086,6 +2093,9 @@ void App::drawNodeEditor() {
             ui::sliderFloat("##default", &control.value, 0.0f, 1.0f, "%.2f");
             ImGui::SetItemTooltip("%s", tr("Default value of the control"));
             ImGui::PopID();
+        }
+        if (shownControls < kGraphControls && ImGui::SmallButton(tr("+ Control"))) {
+            nodeControlsShown_ = shownControls + 1;
         }
         const GraphNode* picked = s.graph.find(s.selected);
         const NodeSpec* pickedSpec = picked ? findNodeSpec(picked->type) : nullptr;

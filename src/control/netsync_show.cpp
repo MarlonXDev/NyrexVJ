@@ -14,6 +14,9 @@ ShowLayout buildLayout() {
     result.ids.push_back("nyrexvj-show-state/1");
     for (size_t i = 0; i < targets.size(); ++i) {
         const ControlTarget& target = targets[i];
+        if (deepEffectTarget(target)) {
+            continue;
+        }
         if (target.kind == ControlKind::Trigger || target.item == ControlItem::Bpm || target.item == ControlItem::AudioFx || target.layer == kSelectedLayerTarget || target.layer >= netsync::kLayers || ((target.item == ControlItem::SoundLevel || target.item == ControlItem::SoundMute || target.item == ControlItem::SoundSolo) && target.index >= netsync::kLayers && target.index < kClipAudioLayers)) {
             continue;
         }

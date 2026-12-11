@@ -75,6 +75,8 @@ void applyColumnOrder(Composition& comp, const std::vector<int>& from, int count
             permute(layer.playback, from);
             permute(layer.transport, from);
             permute(layer.clipTransform, from);
+            permute(layer.clipFx, from);
+            permute(layer.clipOpacity, from);
             permute(layer.cellColors, from);
             permute(layer.guestOf, from);
             CellLabels labels;

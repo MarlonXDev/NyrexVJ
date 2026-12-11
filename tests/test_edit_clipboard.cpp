@@ -213,7 +213,7 @@ void testCopyChangesNothing() {
 }
 
 void testChainRoundTripKeepsAnimations() {
-    std::array<nvj::EffectSlot, nvj::kEffectSlots> chain{};
+    nvj::EffectChain chain{};
     const int effect = nvj::effectLibrary().size() > 3 ? 3 : 0;
     nvj::setEffect(chain[0], effect);
     nvj::setEffect(chain[2], 0);
@@ -229,7 +229,7 @@ void testChainRoundTripKeepsAnimations() {
     CHECK(nvj::editclip::kindOf(text) == Kind::Chain);
     const nvj::editclip::Pasted pasted = nvj::editclip::parse(text);
     CHECK(pasted.ok());
-    std::array<nvj::EffectSlot, nvj::kEffectSlots> target{};
+    nvj::EffectChain target{};
     CHECK(nvj::editclip::pasteChain(target, pasted));
     CHECK(target[0].effect == effect && target[2].effect == 0 && target[1].effect < 0);
     CHECK(std::fabs(target[0].params[2] - 0.7f) < 1e-5f);
@@ -238,21 +238,29 @@ void testChainRoundTripKeepsAnimations() {
     CHECK(std::fabs(target[0].animations[1].high - 0.9f) < 1e-5f);
     CHECK(target[0].animations[1].beats == 8.0f && target[0].animations[1].phaseLock);
 
-    std::array<nvj::EffectSlot, nvj::kEffectSlots> partly{};
+    nvj::EffectChain partly{};
     nvj::setEffect(partly[0], 1);
     nvj::setEffect(partly[1], 1);
     CHECK(nvj::editclip::appendChain(partly, pasted) == 2);
     CHECK(partly[0].effect == 1 && partly[2].effect == effect && partly[3].effect == 0);
-    CHECK(nvj::editclip::appendChain(partly, pasted) == 0);
+    CHECK(nvj::editclip::appendChain(partly, pasted) == 2 && partly.size() == 6);
 
     nvj::Layer layer;
     layer.fx = chain;
     const nvj::editclip::Pasted fromLayer = nvj::editclip::parse(nvj::editclip::copyLayer(layer));
-    std::array<nvj::EffectSlot, nvj::kEffectSlots> master{};
+    nvj::EffectChain master{};
     CHECK(nvj::editclip::pasteChain(master, fromLayer) && master[0].animations[1].source == nvj::AnimBeats);
     const nvj::editclip::Pasted cell = nvj::editclip::parse(nvj::editclip::copyCell(layer, 0));
     CHECK(!nvj::editclip::pasteChain(master, cell));
-    CHECK(!nvj::editclip::parse("{\"nyrexvj-clipboard\":1,\"kind\":\"chain\",\"chain\":[{},{},{},{},{}]}").ok());
+    {
+        std::string many = "{\"nyrexvj-clipboard\":1,\"kind\":\"chain\",\"chain\":[";
+        for (int i = 0; i < 33; ++i) {
+            many += i == 0 ? "{}" : ",{}";
+        }
+        many += "]}";
+        CHECK(!nvj::editclip::parse(many).ok());
+        CHECK(nvj::editclip::parse("{\"nyrexvj-clipboard\":1,\"kind\":\"chain\",\"chain\":[{},{},{},{},{}]}").ok());
+    }
 }
 
 int main() {

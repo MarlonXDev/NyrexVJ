@@ -147,18 +147,18 @@ void testFilters() {
     CHECK(notAClip.ok && notAClip.plan && notAClip.plan->filter);
 
     std::string many = "\"INPUTS\": [{\"NAME\": \"inputImage\", \"TYPE\": \"image\"}";
-    for (int i = 0; i < 6; ++i) {
+    for (int i = 0; i < 18; ++i) {
         many += ",{\"NAME\": \"v" + std::to_string(i) + "\", \"TYPE\": \"float\", \"DEFAULT\": 0.5}";
     }
     many += "]";
-    const nvj::ShaderSource limited = nvj::prepareShaderSource(wrap(many, "void main() { gl_FragColor = IMG_THIS_NORM_PIXEL(inputImage) * v0 * v5; }\n"));
+    const nvj::ShaderSource limited = nvj::prepareShaderSource(wrap(many, "void main() { gl_FragColor = IMG_THIS_NORM_PIXEL(inputImage) * v0 * v17; }\n"));
     CHECK(limited.ok && limited.plan);
     if (limited.plan) {
-        CHECK(limited.plan->params.size() == 6);
-        CHECK(nvj::shaderFilterParams(*limited.plan).size() == 4);
+        CHECK(limited.plan->params.size() == 8);
+        CHECK(nvj::shaderFilterParams(*limited.plan).size() == 8);
         bool noted = false;
         for (const std::string& note : limited.plan->info.notes) {
-            noted = noted || (contains(note, "4 controls") && contains(note, "v4") && contains(note, "v5"));
+            noted = noted || (contains(note, "8 controls") && contains(note, "v16") && contains(note, "v17"));
         }
         CHECK(noted);
     }
@@ -496,12 +496,12 @@ void testValues() {
     flag.max = {1.0f, 0.0f, 0.0f, 0.0f};
     CHECK(nvj::shaderParamFromControl(flag, 0.49f) == 0.0f && nvj::shaderParamFromControl(flag, 0.5f) == 1.0f);
     nvj::ShaderPlan manyPlan;
-    for (int i = 0; i < 6; ++i) {
+    for (int i = 0; i < 18; ++i) {
         nvj::ShaderParam item = i == 2 ? tint : amount;
         item.name = "p" + std::to_string(i);
         manyPlan.params.push_back(item);
     }
-    CHECK(nvj::shaderFilterParams(manyPlan).size() == 4);
+    CHECK(nvj::shaderFilterParams(manyPlan).size() == 16);
     CHECK(nvj::shaderFilterParams(manyPlan)[2] == 3);
 }
 

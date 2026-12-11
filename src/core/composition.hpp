@@ -7,11 +7,14 @@
 #include "core/column_pilot.hpp"
 #include "core/playhead.hpp"
 #include "core/transform.hpp"
+#include "core/sparse_array.hpp"
 #include "scene3d/scene_world.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace nvj {
@@ -21,7 +24,9 @@ constexpr int kDefaultLayerCount = 4;
 constexpr int kColumnCount = 16;
 constexpr int kDefaultColumnCount = 8;
 constexpr int kEffectSlots = 4;
-constexpr int kParamCount = 4;
+constexpr int kMaxEffectSlots = 32;
+constexpr int kParamCount = 16;
+constexpr int kBaseParamCount = 4;
 constexpr int kGroupCount = 4;
 
 enum class MixBus { Neutral = 0, A, B };
@@ -247,7 +252,7 @@ struct EffectSlot {
     bool enabled = true;
     float opacity = 1.0f;
     int blend = BlendNormal;
-    std::array<float, kParamCount> params{0.5f, 0.5f, 0.5f, 0.5f};
+    std::array<float, kParamCount> params{0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f};
     int reactBand = BandOff;
     int reactParam = 0;
     float reactAmount = 0.5f;
@@ -256,11 +261,128 @@ struct EffectSlot {
     int sliceOutput = 0;
     std::uint32_t sliceId = 0;
     std::string resource;
-    std::array<ParamAnimation, kParamCount> animations{};
+    SparseArray<ParamAnimation, kParamCount> animations{};
     std::string label;
     std::uint8_t color = 0;
     bool loose = false;
     bool operator==(const EffectSlot&) const = default;
+};
+
+class EffectChain {
+public:
+    EffectChain() : slots_(static_cast<size_t>(kEffectSlots)) {}
+    explicit EffectChain(size_t minimum) : slots_(minimum), minimum_(minimum) {}
+    EffectChain(const EffectChain&) = default;
+    EffectChain(EffectChain&&) = default;
+    EffectChain& operator=(const EffectChain& other) {
+        if (this != &other) {
+            slots_ = other.slots_;
+            settle();
+        }
+        return *this;
+    }
+    EffectChain& operator=(EffectChain&& other) noexcept {
+        if (this != &other) {
+            slots_ = std::move(other.slots_);
+            settle();
+        }
+        return *this;
+    }
+    size_t minimum() const { return minimum_; }
+    size_t size() const { return slots_.size(); }
+    EffectSlot* data() { return slots_.data(); }
+    const EffectSlot* data() const { return slots_.data(); }
+    EffectSlot& operator[](size_t index) { return slots_[index]; }
+    const EffectSlot& operator[](size_t index) const { return slots_[index]; }
+    std::vector<EffectSlot>::iterator begin() { return slots_.begin(); }
+    std::vector<EffectSlot>::iterator end() { return slots_.end(); }
+    std::vector<EffectSlot>::const_iterator begin() const { return slots_.begin(); }
+    std::vector<EffectSlot>::const_iterator end() const { return slots_.end(); }
+    bool canGrow() const { return slots_.size() < static_cast<size_t>(kMaxEffectSlots); }
+    bool grow() {
+        if (!canGrow()) {
+            return false;
+        }
+        slots_.emplace_back();
+        return true;
+    }
+    void resize(size_t count) {
+        if (count < minimum_) {
+            count = minimum_;
+        }
+        if (count > static_cast<size_t>(kMaxEffectSlots)) {
+            count = static_cast<size_t>(kMaxEffectSlots);
+        }
+        slots_.resize(count);
+    }
+    void insert(size_t index) {
+        if (!canGrow() || index > slots_.size()) {
+            return;
+        }
+        slots_.insert(slots_.begin() + static_cast<std::ptrdiff_t>(index), EffectSlot{});
+    }
+    void erase(size_t index) {
+        if (index >= slots_.size()) {
+            return;
+        }
+        slots_.erase(slots_.begin() + static_cast<std::ptrdiff_t>(index));
+        if (slots_.size() < minimum_) {
+            slots_.resize(minimum_);
+        }
+    }
+    void tidy() {
+        while (slots_.size() > minimum_ && slots_.back().effect < 0) {
+            slots_.pop_back();
+        }
+    }
+    bool empty() const {
+        for (const EffectSlot& slot : slots_) {
+            if (slot.effect >= 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+    bool operator==(const EffectChain& other) const {
+        const size_t count = std::max(slots_.size(), other.slots_.size());
+        static const EffectSlot none{};
+        for (size_t i = 0; i < count; ++i) {
+            const EffectSlot& a = i < slots_.size() ? slots_[i] : none;
+            const EffectSlot& b = i < other.slots_.size() ? other.slots_[i] : none;
+            if (!(a == b)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+private:
+    void settle() {
+        while (slots_.size() > minimum_ && slots_.back().effect < 0) {
+            slots_.pop_back();
+        }
+        if (slots_.size() < minimum_) {
+            slots_.resize(minimum_);
+        }
+    }
+
+    std::vector<EffectSlot> slots_;
+    size_t minimum_ = static_cast<size_t>(kEffectSlots);
+};
+
+class ClipChain : public EffectChain {
+public:
+    ClipChain() : EffectChain(0) {}
+    ClipChain(const ClipChain&) = default;
+    ClipChain& operator=(const ClipChain& other) {
+        EffectChain::operator=(other);
+        return *this;
+    }
+    ClipChain& operator=(const EffectChain& other) {
+        EffectChain::operator=(other);
+        return *this;
+    }
+    bool operator==(const ClipChain& other) const { return EffectChain::operator==(other); }
 };
 
 constexpr size_t kMaxAudioPluginKey = 1024;
@@ -342,6 +464,12 @@ inline CellDefaults& cellDefaults() {
     return defaults;
 }
 
+inline std::array<float, kColumnCount> filledOpacity() {
+    std::array<float, kColumnCount> values{};
+    values.fill(1.0f);
+    return values;
+}
+
 struct Layer {
     std::array<int, kColumnCount> cells;
     CellLabels labels;
@@ -366,6 +494,8 @@ struct Layer {
     float scale = 1.0f;
     Transform transform;
     std::array<Transform, kColumnCount> clipTransform;
+    std::array<ClipChain, kColumnCount> clipFx;
+    std::array<float, kColumnCount> clipOpacity = filledOpacity();
     float cameraOrbit = 0.0f;
     float cameraTilt = 0.0f;
     float cameraFov = 0.0f;
@@ -377,7 +507,7 @@ struct Layer {
     float worldScale = 1.0f;
     ColorGrade grade;
     std::array<AudioMod, kModSlots> mods;
-    std::array<EffectSlot, kEffectSlots> fx;
+    EffectChain fx;
     bool faderStart = false;
     bool locked = false;
     std::string name;
@@ -394,6 +524,8 @@ struct Layer {
             playback[column] = cellDefaults().playback;
             transport[column] = cellDefaults().transport;
             clipTransform[column] = Transform{};
+            clipFx[column] = ClipChain{};
+            clipOpacity[column] = 1.0f;
             cellColors[column] = 0;
             labels.clear(column);
         }
@@ -413,7 +545,7 @@ struct Master {
     Transform transform;
     ColorGrade grade;
     std::array<AudioMod, kModSlots> mods;
-    std::array<EffectSlot, kEffectSlots> fx;
+    EffectChain fx;
     bool operator==(const Master&) const = default;
 };
 
@@ -423,7 +555,7 @@ struct LayerGroup {
     int blend = BlendNormal;
     bool bypass = false;
     Transform transform;
-    std::array<EffectSlot, kEffectSlots> fx;
+    EffectChain fx;
     ColumnPilot pilot;
     bool solo = false;
     float speed = 1.0f;

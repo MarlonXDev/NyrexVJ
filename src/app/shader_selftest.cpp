@@ -4259,7 +4259,7 @@ GapFrame keyScene(Runner& run, int blue, int clip, int effect, const std::array<
     run.place(1, clip);
     run.useEffect(1, effect);
     EffectSlot& slot = run.engine().comp.layers[1].fx[0];
-    slot.params = params;
+    std::copy(params.begin(), params.end(), slot.params.begin());
     slot.enabled = enabled;
     run.step(3);
     return gapGrab(run);
@@ -4357,7 +4357,7 @@ void testKeyEffects(Runner& run) {
         run.place(1, clip);
         run.useEffect(1, effect);
         EffectSlot& slot = run.engine().comp.layers[1].fx[0];
-        slot.params = params;
+        std::copy(params.begin(), params.end(), slot.params.begin());
         run.step(3);
         return slot;
     };
@@ -4461,7 +4461,7 @@ FadeRunResult fadeRun(Runner& run, const FeedbackClips& clips, const FadeKind& k
     run.engine().setFeedbackExactFade(exact);
     EffectSlot& slot = feedbackEffect(run, 0, kind.name, kind.charge[0], kind.charge[1], kind.charge[2], kind.charge[3]);
     charge(run, clips, 6);
-    slot.params = kind.fade;
+    std::copy(kind.fade.begin(), kind.fade.end(), slot.params.begin());
     run.place(0, clips.black);
     const double dt = 1.0 / static_cast<double>(fps);
     std::vector<double> frames;

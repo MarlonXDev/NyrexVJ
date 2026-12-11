@@ -989,7 +989,7 @@ void applyBlend(int mode) {
 
 constexpr unsigned long long kHiddenPreviewInterval = 8;
 
-bool chainHasFeedback(const std::array<EffectSlot, kEffectSlots>& slots) {
+bool chainHasFeedback(const EffectChain& slots) {
     const std::vector<EffectDef>& library = effectLibrary();
     for (const EffectSlot& slot : slots) {
         if (slot.enabled && slot.effect >= 0 && slot.effect < static_cast<int>(library.size()) && library[static_cast<size_t>(slot.effect)].usesPrevious) {
@@ -1970,7 +1970,7 @@ void Engine::requestParticlePreview(const particles::Params& params, double cloc
     generatorPreviewClock_ = clock;
 }
 
-void Engine::requestChainPreview(const std::array<EffectSlot, kEffectSlots>& slots, double clock) {
+void Engine::requestChainPreview(const EffectChain& slots, double clock) {
     chainPreviewRequested_ = true;
     chainPreviewSlots_ = slots;
     chainPreviewClock_ = clock;
@@ -2731,6 +2731,7 @@ bool Engine::ensureEffect(size_t index) {
     effect.tex = glGetUniformLocation(program, "uTex");
     effect.prev = glGetUniformLocation(program, "uPrev");
     effect.params = glGetUniformLocation(program, "uParams");
+    effect.paramsX = glGetUniformLocation(program, "uParamsX");
     effect.time = glGetUniformLocation(program, "uTime");
     effect.beat = glGetUniformLocation(program, "uBeat");
     effect.aspect = glGetUniformLocation(program, "uAspect");
@@ -3780,7 +3781,9 @@ bool Engine::stepPluginEffect(size_t effectIndex, const void* slotKey, const Ren
     glGetIntegerv(GL_PACK_ALIGNMENT, &previousPackAlignment);
     glGetIntegerv(GL_UNPACK_ALIGNMENT, &previousUnpackAlignment);
 
-    fx.effect->setParameters(params);
+    std::array<float, kPluginParameters> pluginParams{};
+    std::copy(params.begin(), params.begin() + kPluginParameters, pluginParams.begin());
+    fx.effect->setParameters(pluginParams);
 
     while (fx.busy > 0) {
         const size_t slot = fx.oldest;
@@ -4148,6 +4151,9 @@ void Engine::computeEffectiveFor(const std::array<Layer, kLayerCount>& layers, c
             }
         }
         eff.opacity = std::clamp(eff.opacity, 0.0f, 1.0f) * std::clamp(layer.mix, 0.0f, 1.0f);
+        if (layer.activeColumn >= 0 && layer.activeColumn < kColumnCount) {
+            eff.opacity *= std::clamp(layer.clipOpacity[static_cast<size_t>(layer.activeColumn)], 0.0f, 1.0f);
+        }
         eff.scale = std::clamp(eff.scale, 0.25f, 4.0f);
         if (layer.group >= 1 && layer.group <= kGroupCount) {
             eff.speed *= std::clamp(comp.groups[static_cast<size_t>(layer.group - 1)].speed, 0.1f, 4.0f);
@@ -4538,8 +4544,8 @@ bool Engine::switchDeck(int index) {
         }
     }
     feedbackSet_ ^= 1;
-    for (int c = 0; c < kChainsPerSet * kEffectSlots; ++c) {
-        releaseFeedback(feedback_[static_cast<size_t>(feedbackSet_ * kChainsPerSet * kEffectSlots + c)]);
+    for (int c = 0; c < kChainsPerSet * kMaxEffectSlots; ++c) {
+        releaseFeedback(feedback_[static_cast<size_t>(feedbackSet_ * kChainsPerSet * kMaxEffectSlots + c)]);
     }
     struct Carry {
         bool on = false;
@@ -4548,6 +4554,8 @@ bool Engine::switchDeck(int index) {
         ClipPlayback playback;
         ClipTransport transport;
         Transform transform;
+        ClipChain fx;
+        float opacity = 1.0f;
         std::uint8_t color = 0;
         double clock = 0.0;
     };
@@ -4566,6 +4574,8 @@ bool Engine::switchDeck(int index) {
         item.playback = layer.playback[c];
         item.transport = layer.transport[c];
         item.transform = layer.clipTransform[c];
+        item.fx = layer.clipFx[c];
+        item.opacity = layer.clipOpacity[c];
         item.color = layer.cellColors[c];
         item.clock = layerClock_[static_cast<size_t>(l)];
     }
@@ -4600,6 +4610,8 @@ bool Engine::switchDeck(int index) {
             layer.transport[c] = item.transport;
             layer.transport[c].target = ClipTarget::Own;
             layer.clipTransform[c] = item.transform;
+            layer.clipFx[c] = item.fx;
+            layer.clipOpacity[c] = item.opacity;
             layer.cellColors[c] = item.color;
             layer.guestOf[c] = -1;
             guestPlaced_[static_cast<size_t>(l)][c] = clock_;
@@ -4660,8 +4672,8 @@ void Engine::clearDeck(int index) {
         loadBeat_ = beat_;
         restartShaders(false);
         transition_ = Transition{};
-        for (int c = 0; c < kChainsPerSet * kEffectSlots; ++c) {
-            releaseFeedback(feedback_[static_cast<size_t>(feedbackSet_ * kChainsPerSet * kEffectSlots + c)]);
+        for (int c = 0; c < kChainsPerSet * kMaxEffectSlots; ++c) {
+            releaseFeedback(feedback_[static_cast<size_t>(feedbackSet_ * kChainsPerSet * kMaxEffectSlots + c)]);
         }
         return;
     }
@@ -4703,8 +4715,8 @@ void Engine::loadLook(const Composition& look) {
     loadTime_ = time_;
     loadBeat_ = beat_;
     restartShaders(false);
-    for (int c = 0; c < kChainsPerSet * kEffectSlots; ++c) {
-        releaseFeedback(feedback_[static_cast<size_t>(feedbackSet_ * kChainsPerSet * kEffectSlots + c)]);
+    for (int c = 0; c < kChainsPerSet * kMaxEffectSlots; ++c) {
+        releaseFeedback(feedback_[static_cast<size_t>(feedbackSet_ * kChainsPerSet * kMaxEffectSlots + c)]);
     }
     if (look.bpm > 0.0f && look.bpm != comp.bpm) {
         comp.bpm = std::clamp(look.bpm, 40.0f, 240.0f);
@@ -5180,6 +5192,8 @@ bool Engine::routeClipTarget(int& layer, int& column) {
         target.transport[dc] = source.transport[sc];
         target.transport[dc].target = ClipTarget::Own;
         target.clipTransform[dc] = source.clipTransform[sc];
+        target.clipFx[dc] = source.clipFx[sc];
+        target.clipOpacity[dc] = source.clipOpacity[sc];
         target.cellColors[dc] = source.cellColors[sc];
         target.guestOf[dc] = code;
     }
@@ -6075,8 +6089,20 @@ void Engine::renderPreview() {
     RenderTarget* previewIn = &previewA_;
     RenderTarget* previewOut = &previewB_;
     applyTransform(layer.clipTransform[previewCell], previewIn, previewOut);
-    applyTransform(layer.transform, previewIn, previewOut);
     chainAlphaAware_ = layerSourceHasAlpha(clipIndex);
+    previewClipFeedbackUsed_.fill(false);
+    if (!layer.clipFx[previewCell].empty()) {
+        RenderTarget* clipped = runChain(layer.clipFx[previewCell], previewClipFeedback_.data(), previewClipFeedbackUsed_.data(), previewIn, previewOut, 0, -1);
+        if (clipped == previewOut) {
+            std::swap(previewIn, previewOut);
+        }
+    }
+    for (size_t k = 0; k < previewClipFeedback_.size(); ++k) {
+        if (previewClipFeedback_[k].fbo && !previewClipFeedbackUsed_[k]) {
+            releaseFeedback(previewClipFeedback_[k]);
+        }
+    }
+    applyTransform(layer.transform, previewIn, previewOut);
     previewResult_ = runChain(layer.fx, previewFeedback_.data(), previewFeedbackUsed_.data(), previewIn, previewOut, 0, -1);
     chainAlphaAware_ = false;
     for (size_t k = 0; k < previewFeedback_.size(); ++k) {
@@ -6086,13 +6112,13 @@ void Engine::renderPreview() {
     }
 }
 
-RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots, FeedbackTarget* feedback, bool* feedbackUsed, RenderTarget* source, RenderTarget* scratch, int deck, int owner) {
+RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedback, bool* feedbackUsed, RenderTarget* source, RenderTarget* scratch, int deck, int owner) {
     RenderTarget* in = source;
     RenderTarget* out = scratch;
     const float width = static_cast<float>(source->width);
     const float height = static_cast<float>(source->height);
 
-    for (int s = 0; s < kEffectSlots; ++s) {
+    for (int s = 0; s < static_cast<int>(std::min(slots.size(), static_cast<size_t>(kMaxEffectSlots))); ++s) {
         const EffectSlot& slot = slots[static_cast<size_t>(s)];
         if (!slot.enabled || slot.effect < 0 || slot.effect >= static_cast<int>(effects_.size())) {
             continue;
@@ -6272,6 +6298,9 @@ RenderTarget* Engine::runChain(const std::array<EffectSlot, kEffectSlots>& slots
             glUniform1f(effect.clock, static_cast<float>(std::fmod(time_, kEffectClockPeriod)));
         }
         glUniform4f(effect.params, params[0], params[1], params[2], params[3]);
+        if (effect.paramsX >= 0) {
+            glUniform4fv(effect.paramsX, 3, params.data() + kBaseParamCount);
+        }
         if (effect.macros >= 0) {
             glUniform1fv(effect.macros, kMacroCount, comp.modulators.macros.data());
         }
@@ -6486,7 +6515,6 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         RenderTarget* scopeIn = chainSource;
         RenderTarget* scopeOut = chainScratch;
         applyTransform(layer.clipTransform[activeColumn], scopeIn, scopeOut);
-        applyTransform(layer.transform, scopeIn, scopeOut);
 
         chainAlphaAware_ = layerSourceHasAlpha(clipIndex);
         chainSeconds_ = clocks[li];
@@ -6501,6 +6529,23 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
                 }
             }
         }
+        const ClipChain& clipChain = layer.clipFx[activeColumn];
+        if (!clipChain.empty()) {
+            if (clipChainClip_[li] != activeColumn * 100000 + clipIndex) {
+                clipChainClip_[li] = static_cast<int>(activeColumn) * 100000 + clipIndex;
+                FeedbackTarget* stale = chainFeedback(chainBase + kClipChainBase + l);
+                for (int k = 0; k < kMaxEffectSlots; ++k) {
+                    if (stale[k].fbo) {
+                        releaseFeedback(stale[k]);
+                    }
+                }
+            }
+            RenderTarget* clipped = runChain(clipChain, chainFeedback(chainBase + kClipChainBase + l), chainUsed(chainBase + kClipChainBase + l), scopeIn, scopeOut, deck, l + 1);
+            if (clipped == scopeOut) {
+                std::swap(scopeIn, scopeOut);
+            }
+        }
+        applyTransform(layer.transform, scopeIn, scopeOut);
         RenderTarget* result = runChain(layer.fx, chainFeedback(chainBase + l), chainUsed(chainBase + l), scopeIn, scopeOut, deck, l + 1);
         chainAlphaAware_ = false;
         chainSeconds_ = -1.0;

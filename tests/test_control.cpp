@@ -399,7 +399,7 @@ void testTargets() {
     CHECK(index("layer/4/fx/4/param/4") >= 0);
     CHECK(index("master/fx/1/enable") >= 0);
     CHECK(index("master/fx/1/opacity") >= 0 && index("layer/4/fx/4/opacity") >= 0);
-    CHECK(index("master/fx/5/opacity") < 0 && index("layer/1/fx/0/opacity") < 0);
+    CHECK(index("master/fx/33/opacity") < 0 && index("layer/1/fx/0/opacity") < 0);
     CHECK(targets[static_cast<size_t>(index("layer/2/fx/3/opacity"))].kind == ControlKind::Continuous);
     CHECK(index("deck/16") >= 0);
     CHECK(index("deck/17") < 0);

@@ -153,7 +153,14 @@ json playbackToJson(const ClipPlayback& playback) {
     }
     if (std::any_of(playback.values.begin(), playback.values.end(), [](float value) { return value != kClipValueUnset; })) {
         json values = json::array();
-        for (const float value : playback.values) {
+        size_t count = 16;
+        for (size_t i = 0; i < playback.values.size(); ++i) {
+            if (playback.values[i] != kClipValueUnset) {
+                count = std::max(count, i + 1);
+            }
+        }
+        for (size_t i = 0; i < count && i < playback.values.size(); ++i) {
+            const float value = playback.values[i];
             values.push_back(value == kClipValueUnset ? json(nullptr) : json(value));
         }
         node["values"] = values;
@@ -845,6 +852,22 @@ json layersToJsonFull(const std::array<Layer, kLayerCount>& source) {
             if (!clipTransforms.empty()) {
                 entry["clipTransforms"] = clipTransforms;
             }
+            json clipEffects = json::object();
+            json clipOpacity = json::object();
+            for (size_t c = 0; c < static_cast<size_t>(kColumnCount); ++c) {
+                if (!layer.clipFx[c].empty()) {
+                    clipEffects[std::to_string(c)] = effectsToJson(layer.clipFx[c]);
+                }
+                if (layer.clipOpacity[c] != 1.0f) {
+                    clipOpacity[std::to_string(c)] = layer.clipOpacity[c];
+                }
+            }
+            if (!clipEffects.empty()) {
+                entry["clipEffects"] = clipEffects;
+            }
+            if (!clipOpacity.empty()) {
+                entry["clipOpacity"] = clipOpacity;
+            }
         }
         if (layer.cameraOrbit != 0.0f) {
             entry["cameraOrbit"] = layer.cameraOrbit;
@@ -1014,6 +1037,25 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
                 auto item = clipTransforms->find(std::to_string(c));
                 if (item != clipTransforms->end()) {
                     layer.clipTransform[c] = transformFromJson(*item);
+                }
+            }
+        }
+        auto clipEffects = entry.find("clipEffects");
+        if (clipEffects != entry.end() && clipEffects->is_object()) {
+            for (size_t c = 0; c < static_cast<size_t>(kColumnCount); ++c) {
+                auto item = clipEffects->find(std::to_string(c));
+                if (item != clipEffects->end()) {
+                    effectsFromJson(*item, layer.clipFx[c], warnings);
+                }
+            }
+        }
+        auto clipOpacity = entry.find("clipOpacity");
+        if (clipOpacity != entry.end() && clipOpacity->is_object()) {
+            for (size_t c = 0; c < static_cast<size_t>(kColumnCount); ++c) {
+                auto item = clipOpacity->find(std::to_string(c));
+                if (item != clipOpacity->end() && item->is_number()) {
+                    const float value = item->get<float>();
+                    layer.clipOpacity[c] = std::isfinite(value) ? std::clamp(value, 0.0f, 1.0f) : 1.0f;
                 }
             }
         }
@@ -1187,7 +1229,14 @@ json deckSettingsToJson(const DeckSettings& settings) {
         node["customTransition"] = settings.customTransition;
         if (std::any_of(settings.transitionValues.begin(), settings.transitionValues.end(), [](float value) { return value != kClipValueUnset; })) {
             json values = json::array();
-            for (const float value : settings.transitionValues) {
+            size_t count = 16;
+            for (size_t i = 0; i < settings.transitionValues.size(); ++i) {
+                if (settings.transitionValues[i] != kClipValueUnset) {
+                    count = std::max(count, i + 1);
+                }
+            }
+            for (size_t i = 0; i < count && i < settings.transitionValues.size(); ++i) {
+                const float value = settings.transitionValues[i];
                 values.push_back(value == kClipValueUnset ? json(nullptr) : json(value));
             }
             node["transitionValues"] = values;

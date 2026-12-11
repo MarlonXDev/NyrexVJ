@@ -1045,11 +1045,12 @@ void testChains() {
     CHECK(mixed.slots[1].effect < 0 && !warnings.empty());
     CHECK(mixed.slots[3].params[0] == 1.0f && mixed.slots[3].params[1] == 0.0f && mixed.slots[3].reactParam <= kParamCount - 1 && mixed.slots[3].reactAmount == 1.0f);
 
-    node["slots"].push_back({{"effect", "Mirror"}});
-    node["slots"].push_back({{"effect", "Mirror"}});
+    while (node["slots"].size() < 33) {
+        node["slots"].push_back({{"effect", "Mirror"}});
+    }
     warnings.clear();
     CHECK(chainFromJson(node.dump(), mixed, error, &warnings));
-    CHECK(std::any_of(warnings.begin(), warnings.end(), [](const std::string& w) { return w.find("more than four") != std::string::npos; }));
+    CHECK(std::any_of(warnings.begin(), warnings.end(), [](const std::string& w) { return w.find("more than 32") != std::string::npos; }));
 
     CHECK(!chainFromJson("", mixed, error));
     CHECK(!chainFromJson("{}", mixed, error));

@@ -260,7 +260,8 @@ const char* const kFirstEightyFive[] = {
 
 std::string parameterNames(const EffectDef& def) {
     std::string text;
-    for (const char* name : def.paramNames) {
+    for (size_t i = 0; i < 4; ++i) {
+        const char* name = def.paramNames[i];
         text += name ? std::string(name) + "|" : "-|";
     }
     return text;
@@ -409,7 +410,7 @@ void testFilesWithNewEffects() {
 
     nlohmann::json chain = effectsToJson(comp->layers[2].fx);
     chain[1]["effect"] = "Channel Masks";
-    std::array<EffectSlot, kEffectSlots> slots{};
+    EffectChain slots{};
     std::vector<std::string> unknown;
     effectsFromJson(chain, slots, &unknown);
     CHECK(unknown.size() == 1 && contains(unknown[0], "Unknown effect"));
@@ -439,7 +440,7 @@ void testFilesWithKeyEffects() {
 
     nlohmann::json chain = effectsToJson(comp->layers[1].fx);
     chain[0]["effect"] = "Chroma Keys";
-    std::array<EffectSlot, kEffectSlots> slots{};
+    EffectChain slots{};
     std::vector<std::string> unknown;
     effectsFromJson(chain, slots, &unknown);
     CHECK(unknown.size() == 1 && contains(unknown[0], "Unknown effect"));

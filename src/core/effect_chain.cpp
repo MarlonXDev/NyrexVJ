@@ -48,7 +48,7 @@ std::vector<std::string> effectNames(const json& slots) {
     if (!slots.is_array()) {
         return names;
     }
-    for (size_t i = 0; i < slots.size() && i < static_cast<size_t>(kEffectSlots); ++i) {
+    for (size_t i = 0; i < slots.size() && i < static_cast<size_t>(kMaxEffectSlots); ++i) {
         auto it = slots[i].find("effect");
         if (slots[i].is_object() && it != slots[i].end() && it->is_string() && !it->get<std::string>().empty()) {
             names.push_back(it->get<std::string>());
@@ -107,8 +107,8 @@ bool chainFromJson(const std::string& textIn, ChainDoc& doc, std::string& error,
         error = "The chain file has no effects";
         return false;
     }
-    if (slots->size() > static_cast<size_t>(kEffectSlots) && warnings) {
-        warnings->push_back("The chain has more than four effects and the rest was left out");
+    if (slots->size() > static_cast<size_t>(kMaxEffectSlots) && warnings) {
+        warnings->push_back("The chain has more than 32 effects and the rest was left out");
     }
     ChainDoc result;
     for (const json& entry : *slots) {

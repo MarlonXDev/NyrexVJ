@@ -216,7 +216,7 @@ const nvj::EffectSlot& layerSlot(const nvj::Composition& comp, int deck, int lay
     return comp.decks[static_cast<size_t>(deck)].layers[static_cast<size_t>(layer)].fx[static_cast<size_t>(slot)];
 }
 
-bool slotsEmpty(const std::array<nvj::EffectSlot, nvj::kEffectSlots>& slots) {
+bool slotsEmpty(const nvj::EffectChain& slots) {
     const nvj::EffectSlot none;
     for (const nvj::EffectSlot& slot : slots) {
         if (!(slot == none)) {

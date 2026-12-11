@@ -132,14 +132,25 @@ CompiledTransition compileTransitionGraph(const GraphDocument& graph, const std:
         if (controlUsed[static_cast<size_t>(i)]) {
             const GraphControl& control = graph.controls[static_cast<size_t>(i)];
             text += "#pragma nyrexvj param ctl" + std::to_string(i + 1) + " float \"" + paramLabel(control.label, i) + "\" 0 1 " + number(std::clamp(control.value, 0.0f, 1.0f)) + "\n";
-            packed += "ctl" + std::to_string(i + 1);
+            if (i < 4) {
+                packed += "ctl" + std::to_string(i + 1);
+            }
             ++used;
-        } else {
+        } else if (i < 4) {
             packed += "0.0";
         }
-        packed += i + 1 < kGraphControls ? ", " : ")";
+        if (i < 4) {
+            packed += i + 1 < 4 ? ", " : ")";
+        }
     }
     text += kPrelude;
+    text += "float paramAt(int i) {\n";
+    for (int i = 0; i < kGraphControls; ++i) {
+        if (controlUsed[static_cast<size_t>(i)]) {
+            text += "    if (i == " + std::to_string(i) + ") {\n        return ctl" + std::to_string(i + 1) + ";\n    }\n";
+        }
+    }
+    text += "    return 0.0;\n}\n";
     text += compiled.glsl;
     text += "\nvoid main() {\n    vec4 p = " + packed + ";\n    fragColor = effect(vUv, p);\n}\n";
     result.ok = true;

@@ -24,7 +24,7 @@ constexpr int kCommandsPerFrame = 16;
 
 static_assert(api::kLayers == kLayerCount);
 static_assert(api::kColumns == kColumnCount);
-static_assert(api::kSlots == kEffectSlots);
+static_assert(api::kSlots == kMaxEffectSlots);
 static_assert(api::kParams == kParamCount);
 static_assert(api::kDecks == kDeckCount);
 
@@ -79,7 +79,11 @@ api::SlotInfo slotInfo(const EffectSlot& slot) {
     api::SlotInfo info;
     info.effect = slot.effect;
     info.enabled = slot.enabled;
-    info.params = slot.params;
+    int count = kBaseParamCount;
+    if (slot.effect >= 0 && slot.effect < static_cast<int>(effectLibrary().size())) {
+        count = std::max(count, effectLibrary()[static_cast<size_t>(slot.effect)].paramCount());
+    }
+    info.params.assign(slot.params.begin(), slot.params.begin() + std::min(count, kParamCount));
     return info;
 }
 
@@ -275,12 +279,14 @@ std::shared_ptr<const api::Snapshot> ApiSystem::buildSnapshot(float fps) {
         info.solo = source.solo;
         info.speed = source.speed;
         info.scale = source.scale;
-        for (int slot = 0; slot < api::kSlots; ++slot) {
-            info.fx[static_cast<size_t>(slot)] = slotInfo(source.fx[static_cast<size_t>(slot)]);
+        info.fx.clear();
+        for (const EffectSlot& slot : source.fx) {
+            info.fx.push_back(slotInfo(slot));
         }
     }
-    for (int slot = 0; slot < api::kSlots; ++slot) {
-        snapshot->masterFx[static_cast<size_t>(slot)] = slotInfo(comp.master.fx[static_cast<size_t>(slot)]);
+    snapshot->masterFx.clear();
+    for (const EffectSlot& slot : comp.master.fx) {
+        snapshot->masterFx.push_back(slotInfo(slot));
     }
     const size_t targets = controlTargets().size();
     snapshot->controlValues.resize(targets);
@@ -421,13 +427,17 @@ api::Result ApiSystem::execute(const api::Command& command) {
         return result;
     }
     case api::CommandType::SetEffect: {
-        if (command.layer < 0 || command.layer >= kLayerCount || command.column < 0 || command.column >= kEffectSlots || command.control >= static_cast<int>(effectLibrary().size())) {
+        if (command.layer < 0 || command.layer >= kLayerCount || command.column < 0 || command.column >= kMaxEffectSlots || command.control >= static_cast<int>(effectLibrary().size())) {
             result.status = 404;
             result.code = "not_found";
             result.message = "This slot or effect does not exist";
             return result;
         }
-        EffectSlot& slot = engine_.comp.layers[static_cast<size_t>(command.layer)].fx[static_cast<size_t>(command.column)];
+        EffectChain& chain = engine_.comp.layers[static_cast<size_t>(command.layer)].fx;
+        if (static_cast<size_t>(command.column) >= chain.size()) {
+            chain.resize(static_cast<size_t>(command.column) + 1);
+        }
+        EffectSlot& slot = chain[static_cast<size_t>(command.column)];
         if (command.control < 0) {
             slot = EffectSlot{};
         } else {

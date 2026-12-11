@@ -370,7 +370,7 @@ struct SlotDrag {
 
 }
 
-void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
+void App::drawEffectRack(EffectChain& slots) {
     const std::vector<EffectDef>& library = effectLibrary();
     {
         const editclip::Kind kind = clipboardKind();
@@ -428,7 +428,9 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
             ImGui::EndDragDropSource();
         }
     };
-    for (int s = 0; s < kEffectSlots; ++s) {
+    int insertAt = -1;
+    int removeAt = -1;
+    for (int s = 0; s < static_cast<int>(slots.size()); ++s) {
         EffectSlot& slot = slots[static_cast<size_t>(s)];
         ImGui::PushID(s);
         const bool flatRow = ui::kFlatLook;
@@ -633,9 +635,15 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
                 moveFrom = s;
                 moveTo = s - 1;
             }
-            if (ImGui::MenuItem(tr("Move down"), nullptr, false, s + 1 < kEffectSlots)) {
+            if (ImGui::MenuItem(tr("Move down"), nullptr, false, s + 1 < static_cast<int>(slots.size()))) {
                 moveFrom = s;
                 moveTo = s + 1;
+            }
+            if (ImGui::MenuItem(tr("Insert an empty slot above"), nullptr, false, slots.canGrow())) {
+                insertAt = s;
+            }
+            if (ImGui::MenuItem(tr("Remove this slot"), nullptr, false, slots.size() > slots.minimum())) {
+                removeAt = s;
             }
             ImGui::Separator();
             if (ImGui::MenuItem(tr("Remove this effect"), nullptr, false, slot.effect >= 0)) {
@@ -838,7 +846,7 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
                 drawTransformFields(slot.transform, def.transformKind == kSliceTransformEffect);
                 ImGui::EndDisabled();
                 ImGui::PopID();
-                if (s + 1 < kEffectSlots) {
+                if (s + 1 < static_cast<int>(slots.size())) {
                     ImGui::Separator();
                 }
                 continue;
@@ -1083,11 +1091,36 @@ void App::drawEffectRack(std::array<EffectSlot, kEffectSlots>& slots) {
             ImGui::EndDisabled();
         }
         ImGui::PopID();
-        if (s + 1 < kEffectSlots) {
+        if (s + 1 < static_cast<int>(slots.size())) {
             ImGui::Separator();
         }
     }
-    if (moveFrom >= 0 && moveTo >= 0 && moveFrom != moveTo && moveFrom < kEffectSlots && moveTo < kEffectSlots) {
+    if (slots.canGrow()) {
+        if (ImGui::SmallButton(tr("+ Effect slot"))) {
+            EditHistory::Transaction batch(history_, engine_.comp);
+            slots.grow();
+        }
+        ImGui::SetItemTooltip("%s", tr("Adds one more empty slot to this chain. A chain can hold up to 32 effects."));
+        if (ImGui::BeginDragDropTarget()) {
+            if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("NVJ_EFFECT")) {
+                const int effect = *static_cast<const int*>(payload->Data);
+                EditHistory::Transaction batch(history_, engine_.comp);
+                if (slots.grow()) {
+                    setEffect(slots[slots.size() - 1], effect);
+                }
+            }
+            ImGui::EndDragDropTarget();
+        }
+    }
+    if (insertAt >= 0) {
+        EditHistory::Transaction batch(history_, engine_.comp);
+        slots.insert(static_cast<size_t>(insertAt));
+    }
+    if (removeAt >= 0) {
+        EditHistory::Transaction batch(history_, engine_.comp);
+        slots.erase(static_cast<size_t>(removeAt));
+    }
+    if (moveFrom >= 0 && moveTo >= 0 && moveFrom != moveTo && moveFrom < static_cast<int>(slots.size()) && moveTo < static_cast<int>(slots.size())) {
         EditHistory::Transaction batch(history_, engine_.comp);
         const auto first = slots.begin();
         if (moveFrom < moveTo) {
@@ -1382,6 +1415,31 @@ void App::drawClipPanel() {
     }
 
     drawTransformSection(layer.clipTransform[static_cast<size_t>(clipColumn)], trId("Clip transform", "hdrClipTransform"), "clipTransform", true);
+
+    {
+        ClipChain& clipChain = layer.clipFx[static_cast<size_t>(clipColumn)];
+        int used = 0;
+        for (const EffectSlot& slot : clipChain) {
+            used += slot.effect >= 0 ? 1 : 0;
+        }
+        const std::string header = std::string(tr("Clip effects")) + (used > 0 ? " (" + std::to_string(used) + ")" : std::string()) + "###hdrClipEffects";
+        if (ui::section(header.c_str(), used > 0)) {
+            ImGui::PushID("clipfx");
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextDisabled("%s", tr("These effects belong to this clip and travel with it. They run before the transform and the effects of the layer. Drop an effect from the Library here or on the cell."));
+            ImGui::PopTextWrapPos();
+            float opacity = layer.clipOpacity[static_cast<size_t>(clipColumn)];
+            if (ui::sliderFloat(trId("Clip opacity", "clipOpacity"), &opacity, 0.0f, 1.0f, "%.2f")) {
+                layer.clipOpacity[static_cast<size_t>(clipColumn)] = opacity;
+            }
+            if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+                layer.clipOpacity[static_cast<size_t>(clipColumn)] = 1.0f;
+            }
+            ImGui::SetItemTooltip("%s", tr("Fades this clip on its layer, on top of the opacity of the layer. Right click resets."));
+            drawEffectRack(clipChain);
+            ImGui::PopID();
+        }
+    }
 
     drawTransportControls(layer, clipColumn);
 

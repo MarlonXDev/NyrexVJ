@@ -922,7 +922,7 @@ IsfResult translateIsf(const std::string& text) {
                 }
             }
             if (!names.empty()) {
-                info.notes.push_back("An effect has 4 controls. These inputs keep their default value: " + names + ".");
+                info.notes.push_back("An effect has 16 controls. These inputs keep their default value: " + names + ".");
             }
         }
 

@@ -13,8 +13,8 @@ namespace nvj::api {
 constexpr int kApiVersion = 1;
 constexpr int kLayers = 8;
 constexpr int kColumns = 16;
-constexpr int kSlots = 4;
-constexpr int kParams = 4;
+constexpr int kSlots = 32;
+constexpr int kParams = 16;
 constexpr int kDecks = 16;
 constexpr size_t kMaxQueuedCommands = 64;
 
@@ -39,7 +39,7 @@ struct Library {
 struct SlotInfo {
     int effect = -1;
     bool enabled = true;
-    std::array<float, kParams> params{};
+    std::vector<float> params;
 };
 
 struct LayerInfo {
@@ -50,7 +50,7 @@ struct LayerInfo {
     bool solo = false;
     float speed = 1.0f;
     float scale = 1.0f;
-    std::array<SlotInfo, kSlots> fx{};
+    std::vector<SlotInfo> fx;
 };
 
 struct OutputInfo {
@@ -81,7 +81,7 @@ struct Snapshot {
     std::array<LayerInfo, kLayers> layers{};
     int layerCount = 4;
     int columnCount = 8;
-    std::array<SlotInfo, kSlots> masterFx{};
+    std::vector<SlotInfo> masterFx;
     std::vector<float> controlValues;
     std::vector<OutputInfo> outputs;
     std::shared_ptr<const Library> library;

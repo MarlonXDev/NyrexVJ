@@ -254,7 +254,7 @@ void App::updateTimeline(double dt) {
 
 namespace {
 
-std::array<EffectSlot, kEffectSlots>* fxChainOf(Composition& comp, int target) {
+EffectChain* fxChainOf(Composition& comp, int target) {
     if (target == 0) {
         return &comp.master.fx;
     }
@@ -274,8 +274,8 @@ void App::endTimelineBlock(size_t track) {
     if (run.layer >= 0 && run.column >= 0) {
         engine_.stopLooseClip(run.layer, run.column);
     }
-    if (std::array<EffectSlot, kEffectSlots>* chain = fxChainOf(engine_.comp, run.fxTarget)) {
-        if (run.fxSlot >= 0 && run.fxSlot < kEffectSlots && (*chain)[static_cast<size_t>(run.fxSlot)].loose) {
+    if (EffectChain* chain = fxChainOf(engine_.comp, run.fxTarget)) {
+        if (run.fxSlot >= 0 && run.fxSlot < static_cast<int>(chain->size()) && (*chain)[static_cast<size_t>(run.fxSlot)].loose) {
             (*chain)[static_cast<size_t>(run.fxSlot)] = EffectSlot{};
         }
     }
@@ -321,9 +321,16 @@ void App::updateTimelineBlocks() {
                 }
             } else if (track.kind == TrackKind::Effect) {
                 const int effect = effectIndexByName(block->source);
-                std::array<EffectSlot, kEffectSlots>* chain = fxChainOf(engine_.comp, track.target);
+                EffectChain* chain = fxChainOf(engine_.comp, track.target);
                 if (effect >= 0 && chain) {
-                    for (int s = 0; s < kEffectSlots; ++s) {
+                    bool freeSlot = false;
+                    for (const EffectSlot& existing : *chain) {
+                        freeSlot = freeSlot || existing.effect < 0;
+                    }
+                    if (!freeSlot) {
+                        chain->grow();
+                    }
+                    for (int s = 0; s < static_cast<int>(chain->size()); ++s) {
                         if ((*chain)[static_cast<size_t>(s)].effect < 0) {
                             EffectSlot& slot = (*chain)[static_cast<size_t>(s)];
                             setEffect(slot, effect);
@@ -337,8 +344,8 @@ void App::updateTimelineBlocks() {
                 }
             }
         }
-        if (std::array<EffectSlot, kEffectSlots>* chain = fxChainOf(engine_.comp, run.fxTarget)) {
-            if (run.fxSlot >= 0 && run.fxSlot < kEffectSlots && (*chain)[static_cast<size_t>(run.fxSlot)].loose) {
+        if (EffectChain* chain = fxChainOf(engine_.comp, run.fxTarget)) {
+            if (run.fxSlot >= 0 && run.fxSlot < static_cast<int>(chain->size()) && (*chain)[static_cast<size_t>(run.fxSlot)].loose) {
                 (*chain)[static_cast<size_t>(run.fxSlot)].opacity = blockFade(*block, position);
             }
         }

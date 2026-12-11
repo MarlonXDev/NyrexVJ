@@ -371,8 +371,8 @@ void testLimits() {
 void testValues() {
     GraphDocument graph;
     const int c = graph.addNode("control", 0, 0);
-    graph.setValue(c, 0, 9.0f);
-    CHECK(graph.value(c, 0) == 4.0f);
+    graph.setValue(c, 0, 20.0f);
+    CHECK(graph.value(c, 0) == 16.0f);
     graph.setValue(c, 0, 2.4f);
     CHECK(graph.value(c, 0) == 2.0f);
     graph.setValue(c, 0, -3.0f);
@@ -479,7 +479,7 @@ void testJsonValues() {
     CHECK(wave.values[2] == 0.0f);
     CHECK(wave.values[3] == 0.0f);
     CHECK(graph.nodes[1].values.size() == 1);
-    CHECK(graph.nodes[1].values[0] == 4.0f);
+    CHECK(graph.nodes[1].values[0] == 7.0f);
     CHECK(graph.nextId == 10);
     const int added = graph.addNode("number", 0, 0);
     CHECK(added == 10);

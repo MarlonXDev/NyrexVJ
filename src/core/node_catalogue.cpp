@@ -98,7 +98,7 @@ std::vector<NodeSpec> buildCatalogue() {
                      "{o0} = uAudio.x;\n{o1} = uAudio.y;\n{o2} = uAudio.z;\n{o3} = uAudio.w;\n{o4} = uKick;"));
     n.push_back(make("spectrum", "Spectrum", "Input", {fin("Position", 0.5f, 0.0f, 1.0f)}, {out("Value", F)}, {}, "{o0} = spec({i0});"));
     n.push_back(make("waveform", "Waveform", "Input", {fin("Position", 0.5f, 0.0f, 1.0f)}, {out("Value", F)}, {}, "{o0} = wave({i0});"));
-    n.push_back(make("control", "Control", "Input", {}, {out("Value", F)}, {cst("Control", 1.0f, 1.0f, 4.0f, true)}, "{o0} = p[{c0i} - 1];"));
+    n.push_back(make("control", "Control", "Input", {}, {out("Value", F)}, {cst("Control", 1.0f, 1.0f, 16.0f, true)}, "{o0} = paramAt({c0i} - 1);"));
     {
         NodeSpec s = make("macro", "Macro", "Input", {}, {out("Value", F)}, {cst("Macro", 1.0f, 1.0f, 8.0f, true)}, "{o0} = uMacros[{c0i} - 1];");
         s.usesMacros = true;

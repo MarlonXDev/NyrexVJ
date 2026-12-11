@@ -111,6 +111,10 @@ struct NodeEditorState {
     bool hadFocus = false;
     bool snap = true;
     bool minimap = true;
+    bool helpOpen = false;
+    int hoverNode = -1;
+    int insertLink = -1;
+    double hoverSince = 0.0;
     bool minimapDrag = false;
 };
 

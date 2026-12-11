@@ -984,6 +984,109 @@ unsigned int App::clipThumbnailTexture(int clip, std::string* officialName) {
     return engine_.clipThumbnail(clip);
 }
 
+namespace {
+
+struct SourceCard {
+    const char* kind = nullptr;
+    std::string target;
+    const char* hint = nullptr;
+    ImU32 color = 0;
+    int icon = 0;
+};
+
+std::string translatedTarget(const std::string& name) {
+    std::string rest = name;
+    for (const char* prefix : {"Route: ", "Feedback: "}) {
+        if (rest.rfind(prefix, 0) == 0) {
+            rest = rest.substr(std::char_traits<char>::length(prefix));
+        }
+    }
+    const std::pair<const char*, const char*> words[] = {{"Layer group ", tr("Layer group")}, {"Layer ", tr("Layer")}, {"Group ", tr("Group")}};
+    for (const auto& [word, label] : words) {
+        if (rest.rfind(word, 0) == 0) {
+            return std::string(label) + " " + rest.substr(std::char_traits<char>::length(word));
+        }
+    }
+    if (rest == "Master") {
+        return tr("Master");
+    }
+    return rest;
+}
+
+bool sourceCard(const ClipDef& clip, SourceCard& card) {
+    const auto number = [&clip]() {
+        const size_t space = clip.name.find_last_of(' ');
+        return space == std::string::npos ? std::string() : clip.name.substr(space + 1);
+    };
+    if (clip.kind == ClipKind::SpoutSource) {
+        card = SourceCard{tr("SPOUT IN"), std::string(tr("Input")) + " " + number(), tr("Picture another program sends over Spout"), IM_COL32(70, 205, 125, 255), 0};
+        return true;
+    }
+    if (clip.kind == ClipKind::NdiSource) {
+        card = SourceCard{tr("NDI IN"), std::string(tr("Input")) + " " + number(), tr("Picture from the network over NDI"), IM_COL32(60, 200, 210, 255), 0};
+        return true;
+    }
+    if (clip.kind == ClipKind::StreamSource) {
+        card = SourceCard{tr("STREAM IN"), std::string(tr("Input")) + " " + number(), tr("Live stream from a URL"), IM_COL32(120, 160, 255, 255), 0};
+        return true;
+    }
+    if (clip.kind != ClipKind::RouteSource) {
+        return false;
+    }
+    const size_t at = static_cast<size_t>(clip.sceneIndex);
+    if (at >= routing::clipSources().size()) {
+        return false;
+    }
+    const routing::Source& source = routing::clipSources()[at];
+    if (source.kind == routing::SourceKind::Below) {
+        card = SourceCard{tr("EFFECT CLIP"), tr("Layers below"), tr("Effects on this cell change everything under it"), IM_COL32(185, 115, 255, 255), 3};
+    } else if (source.previousFrame) {
+        card = SourceCard{tr("FEEDBACK"), translatedTarget(clip.name), tr("Last frame of it, for trails and echoes"), IM_COL32(255, 150, 60, 255), 2};
+    } else {
+        card = SourceCard{tr("ROUTE"), translatedTarget(clip.name), tr("Live picture of it, this frame"), IM_COL32(80, 170, 255, 255), 1};
+    }
+    return true;
+}
+
+void drawSourceCard(ImDrawList* draw, const ImVec2& min, const ImVec2& max, const SourceCard& card) {
+    const float width = max.x - min.x;
+    const float height = max.y - min.y;
+    draw->AddRectFilled(min, max, IM_COL32(14, 15, 20, 235), 3.0f);
+    const ImU32 soft = (card.color & 0x00FFFFFFu) | 0x30000000u;
+    draw->AddRectFilledMultiColor(min, max, soft, IM_COL32(0, 0, 0, 0), IM_COL32(0, 0, 0, 0), soft);
+    draw->AddRectFilled(min, ImVec2(min.x + 4.0f, max.y), card.color);
+    ImFont* font = ImGui::GetFont();
+    const float small = ImGui::GetFontSize() * 0.78f;
+    const float big = std::min(ImGui::GetFontSize() * 1.55f, height * 0.32f);
+    const float left = min.x + 10.0f;
+    draw->AddText(font, small, ImVec2(left, min.y + 5.0f), card.color, card.kind);
+    draw->PushClipRect(min, max, true);
+    draw->AddText(font, big, ImVec2(left, min.y + 5.0f + small + 2.0f), IM_COL32(245, 245, 250, 255), card.target.c_str());
+    draw->AddText(font, small, ImVec2(left, max.y - small - 5.0f), IM_COL32(190, 190, 200, 255), card.hint, nullptr, width - 14.0f);
+    draw->PopClipRect();
+    const float r = std::min(width, height) * 0.13f;
+    const ImVec2 c(max.x - r - 8.0f, min.y + r + 8.0f);
+    if (card.icon == 1) {
+        draw->AddLine(ImVec2(c.x - r, c.y), ImVec2(c.x + r * 0.6f, c.y), card.color, 2.5f);
+        draw->AddTriangleFilled(ImVec2(c.x + r, c.y), ImVec2(c.x + r * 0.35f, c.y - r * 0.55f), ImVec2(c.x + r * 0.35f, c.y + r * 0.55f), card.color);
+    } else if (card.icon == 2) {
+        draw->PathArcTo(c, r * 0.8f, 0.6f, 5.6f, 20);
+        draw->PathStroke(card.color, 0, 2.5f);
+        const ImVec2 tip(c.x + r * 0.8f * std::cos(0.6f), c.y + r * 0.8f * std::sin(0.6f));
+        draw->AddTriangleFilled(ImVec2(tip.x + r * 0.45f, tip.y - r * 0.1f), ImVec2(tip.x - r * 0.35f, tip.y - r * 0.25f), ImVec2(tip.x + r * 0.05f, tip.y + r * 0.5f), card.color);
+    } else if (card.icon == 3) {
+        for (int i = 0; i < 3; ++i) {
+            const float y = c.y - r * 0.6f + static_cast<float>(i) * r * 0.6f;
+            draw->AddRectFilled(ImVec2(c.x - r, y - r * 0.18f), ImVec2(c.x + r, y + r * 0.18f), i == 0 ? card.color : IM_COL32(150, 150, 165, 255), 2.0f);
+        }
+    } else {
+        draw->AddCircle(c, r * 0.8f, card.color, 20, 2.5f);
+        draw->AddCircleFilled(c, r * 0.3f, card.color, 12);
+    }
+}
+
+}
+
 void App::drawClipTile(int index, const ImVec2& size) {
     const std::vector<ClipDef>& library = clipLibrary();
     const ClipDef& clip = library[static_cast<size_t>(index)];
@@ -999,7 +1102,13 @@ void App::drawClipTile(int index, const ImVec2& size) {
     const ImVec2 max(pos.x + size.x, pos.y + size.y);
     draw->AddRectFilled(pos, max, ImGui::GetColorU32(hovered ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg), 3.0f);
     std::string officialName;
-    draw->AddImage(ui::texId(clipThumbnailTexture(index, &officialName)), pos, imageMax, ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f), IM_COL32_WHITE);
+    SourceCard card;
+    const bool hasCard = sourceCard(clip, card);
+    if (hasCard) {
+        drawSourceCard(draw, pos, imageMax, card);
+    } else {
+        draw->AddImage(ui::texId(clipThumbnailTexture(index, &officialName)), pos, imageMax, ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f), IM_COL32_WHITE);
+    }
     draw->PushClipRect(ImVec2(pos.x, imageMax.y), max, true);
     draw->AddText(ImVec2(pos.x + 6.0f, imageMax.y + 3.0f), IM_COL32(230, 230, 235, 255), officialName.empty() ? clip.name.c_str() : officialName.c_str());
     draw->PopClipRect();
@@ -1042,6 +1151,9 @@ void App::drawClipTile(int index, const ImVec2& size) {
         const size_t at = static_cast<size_t>(clip.sceneIndex);
         const bool feedback = at < routing::clipSources().size() && routing::clipSources()[at].previousFrame;
         badge = feedback ? tr("Feedback") : tr("Route");
+    }
+    if (hasCard) {
+        badge = nullptr;
     }
     if (badge != nullptr) {
         const char* label = badge;
@@ -1321,19 +1433,32 @@ void App::drawLibraryClips() {
             ++total;
         }
     }
-    ImGui::BeginChild("clipTiles", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
     for (int i = 0; i < static_cast<int>(library.size()); ++i) {
         const ClipDef& clip = library[static_cast<size_t>(i)];
-        if (!inKind(clip) || !libraryMeta_.matches(clip.name, query)) {
-            continue;
+        if (inKind(clip) && libraryMeta_.matches(clip.name, query)) {
+            libraryShown_.push_back(i);
         }
-        if (shown % columns != 0) {
-            ImGui::SameLine();
-        }
-        libraryShown_.push_back(i);
-        drawClipTile(i, tileSize);
-        ++shown;
     }
+    shown = static_cast<int>(libraryShown_.size());
+    ImGui::BeginChild("clipTiles", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
+    const int rows = (shown + columns - 1) / columns;
+    ImGuiListClipper clipper;
+    clipper.Begin(rows, tileSize.y + style.ItemSpacing.y);
+    while (clipper.Step()) {
+        for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row) {
+            for (int c = 0; c < columns; ++c) {
+                const int at = row * columns + c;
+                if (at >= shown) {
+                    break;
+                }
+                if (c > 0) {
+                    ImGui::SameLine();
+                }
+                drawClipTile(libraryShown_[static_cast<size_t>(at)], tileSize);
+            }
+        }
+    }
+    clipper.End();
     if (shown == 0) {
         ImGui::TextDisabled("%s", tr("Nothing found"));
     }

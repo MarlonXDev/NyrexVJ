@@ -5665,7 +5665,7 @@ const Translation kDutch[] = {
     {"The VST3 plugin could not be set up at this sample rate", "De VST3-plug-in kon niet worden ingesteld op deze samplefrequentie"},
     {"The VST3 plugin could not be switched on", "De VST3-plug-in kon niet worden aangezet"},
     {"Eyedropper", "Pipet"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d clips liggen buiten de 8 lagen en 16 kolommen"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d clips liggen buiten de 16 lagen en 32 kolommen"},
     {"+ Layer", "+ Laag"},
     {"16 bars", "16 maten"},
     {"16 bit per channel composition", "Compositie met 16 bit per kanaal"},

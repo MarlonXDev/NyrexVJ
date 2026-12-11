@@ -5663,7 +5663,7 @@ extern const Translation kAfrikaans[] = {
     {"The VST3 plugin could not be set up at this sample rate", "Die VST3-inprop kon nie teen hierdie monstertempo opgestel word nie"},
     {"The VST3 plugin could not be switched on", "Die VST3-inprop kon nie aangeskakel word nie"},
     {"Eyedropper", "Druppelaar"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d snitte lê buite die 8 lae en 16 kolomme"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d snitte lê buite die 16 lae en 32 kolomme"},
     {"+ Layer", "+ Laag"},
     {"16 bars", "16 mate"},
     {"16 bit per channel composition", "Komposisie met 16 bis per kanaal"},

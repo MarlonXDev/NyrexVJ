@@ -5663,7 +5663,7 @@ extern const Translation kMalay[] = {
     {"The VST3 plugin could not be set up at this sample rate", "Pemalam VST3 tidak dapat disediakan pada kadar sampel ini"},
     {"The VST3 plugin could not be switched on", "Pemalam VST3 tidak dapat dihidupkan"},
     {"Eyedropper", "Penitis"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d klip berada di luar 8 lapisan dan 16 lajur"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d klip berada di luar 16 lapisan dan 32 lajur"},
     {"+ Layer", "+ Lapisan"},
     {"16 bars", "16 bar"},
     {"16 bit per channel composition", "Komposisi 16 bit setiap saluran"},

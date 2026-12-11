@@ -7,7 +7,9 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdio>
 #include <functional>
+#include <map>
 #include <set>
 
 namespace nvj {
@@ -743,6 +745,166 @@ void docRemoveObject(SceneDoc& doc, int index) {
         }
     }
     doc.objects.erase(doc.objects.begin() + index);
+}
+
+std::string docCopyName(const SceneDoc& doc, const std::string& name) {
+    std::string base = name.empty() ? std::string("Object") : name;
+    const size_t dot = base.find_last_of('.');
+    if (dot != std::string::npos && dot + 4 == base.size() && std::all_of(base.begin() + static_cast<std::ptrdiff_t>(dot) + 1, base.end(), [](char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; })) {
+        base.resize(dot);
+    }
+    if (base.size() > kDocMaxNameBytes - 4) {
+        base.resize(kDocMaxNameBytes - 4);
+        while (!base.empty() && (static_cast<unsigned char>(base.back()) & 0xC0) == 0x80) {
+            base.pop_back();
+        }
+        if (!base.empty() && (static_cast<unsigned char>(base.back()) & 0x80) != 0) {
+            base.pop_back();
+        }
+    }
+    std::set<std::string> used;
+    for (const DocObject& o : doc.objects) {
+        used.insert(o.name);
+    }
+    for (int n = 1; n < 1000; ++n) {
+        char suffix[8];
+        std::snprintf(suffix, sizeof(suffix), ".%03d", n);
+        const std::string candidate = base + suffix;
+        if (used.count(candidate) == 0) {
+            return candidate;
+        }
+    }
+    return base;
+}
+
+std::vector<int> docWithDescendants(const SceneDoc& doc, const std::vector<int>& indexes) {
+    const int count = static_cast<int>(doc.objects.size());
+    std::vector<bool> chosen(doc.objects.size(), false);
+    for (const int i : indexes) {
+        if (i >= 0 && i < count) {
+            chosen[static_cast<size_t>(i)] = true;
+        }
+    }
+    bool grew = true;
+    while (grew) {
+        grew = false;
+        for (int i = 0; i < count; ++i) {
+            if (chosen[static_cast<size_t>(i)]) {
+                continue;
+            }
+            const int parent = docObjectById(doc, doc.objects[static_cast<size_t>(i)].parent);
+            if (parent >= 0 && chosen[static_cast<size_t>(parent)]) {
+                chosen[static_cast<size_t>(i)] = true;
+                grew = true;
+            }
+        }
+    }
+    std::vector<int> out;
+    for (const int i : docObjectOrder(doc)) {
+        if (chosen[static_cast<size_t>(i)]) {
+            out.push_back(i);
+        }
+    }
+    return out;
+}
+
+std::vector<GeometryGraph> docGraphsFor(const SceneDoc& doc, const std::vector<DocObject>& objects) {
+    std::vector<GeometryGraph> out;
+    std::set<std::string> taken;
+    for (const DocObject& o : objects) {
+        if (o.kind != PrimitiveKind::Graph || o.graph.empty() || taken.count(o.graph) != 0) {
+            continue;
+        }
+        const int at = docGraphIndex(doc, o.graph);
+        if (at >= 0) {
+            out.push_back(doc.graphs[static_cast<size_t>(at)]);
+            taken.insert(o.graph);
+        }
+    }
+    return out;
+}
+
+std::vector<int> docPasteObjects(SceneDoc& doc, const std::vector<DocObject>& objects, const std::vector<GeometryGraph>& graphs) {
+    std::vector<int> added;
+    const size_t room = doc.objects.size() < kDocMaxObjects ? kDocMaxObjects - doc.objects.size() : 0;
+    const size_t take = std::min(room, objects.size());
+    if (take == 0) {
+        return added;
+    }
+    std::map<std::string, std::string> graphNames;
+    for (const GeometryGraph& graph : graphs) {
+        if (docGraphIndex(doc, graph.name) >= 0) {
+            graphNames[graph.name] = graph.name;
+            continue;
+        }
+        const int at = docAddGraph(doc, graph);
+        if (at >= 0) {
+            graphNames[graph.name] = doc.graphs[static_cast<size_t>(at)].name;
+        }
+    }
+    std::map<std::string, std::string> ids;
+    std::set<std::string> used;
+    for (const DocObject& o : doc.objects) {
+        used.insert(o.id);
+    }
+    size_t counter = doc.objects.size() + 1;
+    for (size_t i = 0; i < take; ++i) {
+        std::string id = idFor(counter);
+        while (used.count(id) != 0) {
+            id = idFor(++counter);
+        }
+        used.insert(id);
+        if (!objects[i].id.empty()) {
+            ids[objects[i].id] = id;
+        }
+        ids["#" + std::to_string(i)] = id;
+    }
+    const size_t first = doc.objects.size();
+    for (size_t i = 0; i < take; ++i) {
+        DocObject copy = objects[i];
+        const std::string oldParent = copy.parent;
+        copy.id = ids["#" + std::to_string(i)];
+        copy.name = docCopyName(doc, copy.name);
+        const auto mapped = ids.find(oldParent);
+        if (!oldParent.empty() && mapped != ids.end()) {
+            copy.parent = mapped->second;
+        } else if (oldParent.empty() || docObjectById(doc, oldParent) < 0) {
+            copy.parent.clear();
+        }
+        if (copy.kind == PrimitiveKind::Graph) {
+            const auto graph = graphNames.find(copy.graph);
+            if (graph != graphNames.end()) {
+                copy.graph = graph->second;
+            } else if (docGraphIndex(doc, copy.graph) < 0) {
+                copy.graph.clear();
+            }
+        }
+        doc.objects.push_back(std::move(copy));
+    }
+    for (size_t i = first; i < doc.objects.size(); ++i) {
+        DocObject& o = doc.objects[i];
+        if (!o.parent.empty() && docObjectDepth(doc, static_cast<int>(i)) >= kDocMaxDepth) {
+            o.parent.clear();
+        }
+        added.push_back(static_cast<int>(i));
+    }
+    return added;
+}
+
+std::vector<int> docDuplicateObjects(SceneDoc& doc, const std::vector<int>& indexes) {
+    std::vector<DocObject> objects;
+    for (const int i : docWithDescendants(doc, indexes)) {
+        objects.push_back(doc.objects[static_cast<size_t>(i)]);
+    }
+    return docPasteObjects(doc, objects, {});
+}
+
+void docRemoveObjects(SceneDoc& doc, std::vector<int> indexes) {
+    std::sort(indexes.begin(), indexes.end());
+    indexes.erase(std::unique(indexes.begin(), indexes.end()), indexes.end());
+    for (auto it = indexes.rbegin(); it != indexes.rend(); ++it) {
+        docRemoveObject(doc, *it);
+    }
 }
 
 std::vector<int> docObjectOrder(const SceneDoc& doc) {

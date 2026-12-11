@@ -5663,7 +5663,7 @@ extern const Translation kAzerbaijani[] = {
     {"The VST3 plugin could not be set up at this sample rate", "VST3 plagini bu nümunə tezliyində qurula bilmədi"},
     {"The VST3 plugin could not be switched on", "VST3 plagini açıla bilmədi"},
     {"Eyedropper", "Damcıölçən"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d klip 8 qat və 16 sütundan kənardadır"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d klip 16 qat və 32 sütundan kənardadır"},
     {"+ Layer", "+ Qat"},
     {"16 bars", "16 xana"},
     {"16 bit per channel composition", "Hər kanala 16 bitlik kompozisiya"},

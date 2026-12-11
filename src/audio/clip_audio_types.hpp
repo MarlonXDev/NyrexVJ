@@ -11,8 +11,8 @@ namespace nvj {
 
 constexpr int kClipAudioRate = 48000;
 constexpr int kClipAudioChannels = 2;
-constexpr int kClipAudioLayers = 8;
-constexpr int kClipAudioGroups = 4;
+constexpr int kClipAudioLayers = 16;
+constexpr int kClipAudioGroups = 8;
 
 static_assert(kAudioFxGroupBuses == kClipAudioGroups);
 static_assert(kAudioFxLayerBuses == kClipAudioLayers);

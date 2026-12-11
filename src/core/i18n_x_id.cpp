@@ -5663,7 +5663,7 @@ extern const Translation kIndonesian[] = {
     {"The VST3 plugin could not be set up at this sample rate", "Plugin VST3 tidak bisa disiapkan pada sample rate ini"},
     {"The VST3 plugin could not be switched on", "Plugin VST3 tidak bisa dinyalakan"},
     {"Eyedropper", "Pipet"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d klip berada di luar 8 layer dan 16 kolom"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d klip berada di luar 16 layer dan 32 kolom"},
     {"+ Layer", "+ Layer"},
     {"16 bars", "16 bar"},
     {"16 bit per channel composition", "Komposisi 16 bit per kanal"},

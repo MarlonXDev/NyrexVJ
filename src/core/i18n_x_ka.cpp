@@ -5663,7 +5663,7 @@ extern const Translation kGeorgian[] = {
     {"The VST3 plugin could not be set up at this sample rate", "VST3 პლაგინის დაყენება ამ დისკრეტიზაციის სიხშირეზე ვერ მოხერხდა"},
     {"The VST3 plugin could not be switched on", "VST3 პლაგინის ჩართვა ვერ მოხერხდა"},
     {"Eyedropper", "პიპეტი"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d კლიპი 8 ფენისა და 16 სვეტის გარეთაა"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d კლიპი 16 ფენისა და 32 სვეტის გარეთაა"},
     {"+ Layer", "+ ფენა"},
     {"16 bars", "16 ტაქტი"},
     {"16 bit per channel composition", "კომპოზიცია 16 ბიტით არხზე"},

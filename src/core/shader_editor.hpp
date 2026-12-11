@@ -309,6 +309,25 @@ struct Template {
 
 const std::vector<Template>& templates();
 
+struct ShaderHeader {
+    std::string name;
+    std::string author;
+    std::string info;
+    std::string category;
+    bool present = false;
+};
+
+ShaderHeader readHeader(std::string_view text);
+std::string headerBlock(const std::string& name, const std::string& author, const std::string& info);
+
+struct Reference {
+    const char* group;
+    const char* name;
+    const char* help;
+};
+
+const std::vector<Reference>& references();
+
 constexpr size_t kMaxFindResults = 5000;
 constexpr size_t kNoMatch = static_cast<size_t>(-1);
 

@@ -9,6 +9,7 @@
 #include <deque>
 #include <filesystem>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -71,6 +72,11 @@ struct CreatorState {
     float pressX = 0.0f;
     float pressY = 0.0f;
     bool openAddMenu = false;
+    std::vector<std::string> selectedIds;
+    std::set<std::string> collapsed;
+    int renameIndex = -1;
+    bool renameFocus = false;
+    char renameBuffer[64] = {};
 };
 
 void openGeometryCanvas(bool open);

@@ -5663,7 +5663,7 @@ extern const Translation kNorwegian[] = {
     {"The VST3 plugin could not be set up at this sample rate", "VST3-programtillegget kunne ikke settes opp med denne samplingsfrekvensen"},
     {"The VST3 plugin could not be switched on", "VST3-programtillegget kunne ikke slås på"},
     {"Eyedropper", "Pipette"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d klipp ligger utenfor de 8 lagene og 16 kolonnene"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d klipp ligger utenfor de 16 lagene og 32 kolonnene"},
     {"+ Layer", "+ Lag"},
     {"16 bars", "16 takter"},
     {"16 bit per channel composition", "Komposisjon med 16 bit per kanal"},

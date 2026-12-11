@@ -5663,7 +5663,7 @@ extern const Translation kSwahili[] = {
     {"The VST3 plugin could not be set up at this sample rate", "Programu-jalizi ya VST3 haikuweza kuwekwa kwa kiwango hiki cha sampuli"},
     {"The VST3 plugin could not be switched on", "Programu-jalizi ya VST3 haikuweza kuwashwa"},
     {"Eyedropper", "Kidondoshi"},
-    {"%d clips lie outside the 8 layers and 16 columns", "Klipu %d ziko nje ya tabaka 8 na safu 16"},
+    {"%d clips lie outside the 16 layers and 32 columns", "Klipu %d ziko nje ya tabaka 16 na safu 32"},
     {"+ Layer", "+ Tabaka"},
     {"16 bars", "Bar 16"},
     {"16 bit per channel composition", "Utunzi wa biti 16 kwa kila chaneli"},

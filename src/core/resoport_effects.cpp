@@ -244,7 +244,7 @@ Place placeOf(const ChainEffect& effect, const FieldBuild& build) {
     Place place;
     if (effect.scope == kScopeLayer && (effect.layer < 0 || effect.layer >= kLayerCount)) {
         place.placed = false;
-        place.why = "NyrexVJ has 8 layers, this layer is not in the composition";
+        place.why = "NyrexVJ has 16 layers, this layer is not in the composition";
     } else if (effect.scope == kScopeGroup && (effect.group < 0 || effect.group >= kGroupCount || !build.groupTaken[static_cast<size_t>(effect.group)])) {
         place.placed = false;
         place.why = "this layer group is not one of the groups NyrexVJ took over";
@@ -283,7 +283,7 @@ double convert(const EffectParamRule& rule, double value, bool& clamped) {
 }
 
 struct Counters {
-    std::map<std::tuple<unsigned, int, int>, int> used;
+    std::map<std::tuple<unsigned, int, int, int, int>, int> used;
 };
 
 EffectChain* chainOf(DeckData& deck, const ChainEffect& effect) {
@@ -421,33 +421,43 @@ EffectResult evaluate(const ChainEffect& effect, const std::vector<EffectRow>& r
         count(counts.mixersNotPlain);
         return result;
     }
-    if (effect.scope == kScopeClip) {
-        result.outcome = EffectOutcome::NoSlot;
-        result.reason = "a clip has no effect slots in NyrexVJ, and moving its effects to the layer would change the picture of the other clips";
-        count(counts.noSlot);
+    const bool clipScope = effect.scope == kScopeClip;
+    if (clipScope && (effect.clipOrdinal < 0 || effect.deck < 0 || effect.deck >= static_cast<int>(decks.size()) || effect.layer < 0 || effect.layer >= kLayerCount || effect.column < 0 || effect.column >= kColumnCount)) {
+        result.outcome = EffectOutcome::Discarded;
+        result.reason = "the clip is not in the composition";
+        count(counts.discarded);
         return result;
     }
-    const std::tuple<unsigned, int, int> key(effect.scope, effect.layer, effect.group);
+    const std::tuple<unsigned, int, int, int, int> key(effect.scope, effect.layer, effect.group, clipScope ? effect.deck : -1, clipScope ? effect.column : -1);
     int& next = counters.used[key];
-    if (next >= kEffectSlots) {
+    if (next >= kMaxEffectSlots) {
         result.outcome = EffectOutcome::NoSlot;
-        result.reason = "the 4 effect slots of this owner are taken by earlier effects";
+        result.reason = "the 32 effect slots of this owner are taken by earlier effects";
         count(counts.noSlot);
         return result;
     }
     const int slot = next++;
     std::array<float, kParamCount> values = effectLibrary()[static_cast<size_t>(index)].defaults;
     convertParameters(effect, *row, values, result, counts, !insertedTransform);
-    for (DeckData& deck : decks) {
-        EffectChain* chain = chainOf(deck, effect);
-        if (chain == nullptr) {
-            continue;
+    const auto fill = [&](EffectChain& chain) {
+        if (static_cast<int>(chain.size()) <= slot) {
+            chain.resize(static_cast<size_t>(slot) + 1);
         }
-        EffectSlot& item = (*chain)[static_cast<size_t>(slot)];
+        EffectSlot& item = chain[static_cast<size_t>(slot)];
         setEffect(item, index);
         item.params = values;
         if (target == "Text") {
             item.resource = effectTextOf(effect);
+        }
+    };
+    if (clipScope) {
+        fill(decks[static_cast<size_t>(effect.deck)].layers[static_cast<size_t>(effect.layer)].clipFx[static_cast<size_t>(effect.column)]);
+    } else {
+        for (DeckData& deck : decks) {
+            EffectChain* chain = chainOf(deck, effect);
+            if (chain != nullptr) {
+                fill(*chain);
+            }
         }
     }
     result.outcome = EffectOutcome::Applied;
@@ -529,7 +539,7 @@ void appendEffectClasses(const Document& doc, const Report& report, std::vector<
     add("effects", Fidelity::NotSupported, c.unsupported, "no verified counterpart: no real file holds a built-in Resolume effect, and text is a clip source in NyrexVJ; the type, the parameters and the values are in the report");
     add("effects that need an FFGL plugin", Fidelity::NotSupported, c.pluginMissing, "the plugin comes from another program and the import does not connect it to the FFGL plugins of NyrexVJ; it is named in the report and nothing runs in its place");
     add("effects not taken over", Fidelity::NotSupported, c.notApplied, "approximate values are switched off, or the mixer of the effect is not the plain Alpha mixer; the values are in the report");
-    add("effects without an effect slot", Fidelity::NotSupported, c.noSlot, "a clip has no effect slots, and a layer, a group and the composition have 4");
+    add("effects without an effect slot", Fidelity::NotSupported, c.noSlot, "every clip, layer, group and the composition has up to 32 effect slots");
     add("effects of cells, layers and groups that are not in the composition", Fidelity::NotSupported, c.discarded, "they were left out together with their owner");
     add("effect parameters left at the default", Fidelity::NotSupported, c.parametersLeft, "no counterpart, animated or not a number; the values are in the report");
     if (doc.chainDropped > 0) {

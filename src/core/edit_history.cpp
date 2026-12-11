@@ -13,41 +13,69 @@ EditHistory::Project EditHistory::projectOf(const Composition& comp) {
     return project;
 }
 
-void EditHistory::capture(const Composition& comp, State& state) {
+namespace {
+
+void tidySlots(EffectChain& slots) {
+    for (EffectSlot& slot : slots) {
+        if (slot.loose) {
+            slot = EffectSlot{};
+        }
+    }
+}
+
+void tidyDeck(DeckData& deck) {
+    for (Layer& layer : deck.layers) {
+        layer.activeColumn = -1;
+        for (size_t c = 0; c < layer.cells.size(); ++c) {
+            if (layer.guestOf[c] != 0) {
+                layer.cells[c] = -1;
+                layer.guestOf[c] = 0;
+            }
+        }
+        tidySlots(layer.fx);
+    }
+    for (LayerGroup& group : deck.groups) {
+        tidySlots(group.fx);
+    }
+    tidySlots(deck.master.fx);
+}
+
+size_t activeIndex(const Composition& comp) {
+    return static_cast<size_t>(std::clamp(comp.activeDeck, 0, kDeckCount - 1));
+}
+
+}
+
+void EditHistory::captureShared(const Composition& comp, State& state) {
     state.deckSettings = comp.deckSettings;
     state.lfos = comp.modulators.lfos;
     state.beatsPerBar = comp.beatsPerBar;
     state.deckUsed = comp.deckUsed;
     state.deckNames = comp.deckNames;
-    state.decks = comp.decks;
     state.project = projectOf(comp);
     state.audioFx = comp.audioMix.fx;
     state.shape = comp.layerCount * 100 + comp.columnCount;
-    const size_t active = static_cast<size_t>(std::clamp(comp.activeDeck, 0, kDeckCount - 1));
+}
+
+void EditHistory::captureActive(const Composition& comp, State& state) {
+    captureShared(comp, state);
+    DeckData& deck = state.decks[activeIndex(comp)];
+    deck = captureDeck(comp);
+    tidyDeck(deck);
+}
+
+void EditHistory::capture(const Composition& comp, State& state) {
+    captureShared(comp, state);
+    state.decks = comp.decks;
+    const size_t active = activeIndex(comp);
     state.decks[active] = captureDeck(comp);
-    const auto tidySlots = [](EffectChain& slots) {
-        for (EffectSlot& slot : slots) {
-            if (slot.loose) {
-                slot = EffectSlot{};
-            }
-        }
-    };
     for (DeckData& deck : state.decks) {
-        for (Layer& layer : deck.layers) {
-            layer.activeColumn = -1;
-            for (size_t c = 0; c < layer.cells.size(); ++c) {
-                if (layer.guestOf[c] != 0) {
-                    layer.cells[c] = -1;
-                    layer.guestOf[c] = 0;
-                }
-            }
-            tidySlots(layer.fx);
-        }
-        for (LayerGroup& group : deck.groups) {
-            tidySlots(group.fx);
-        }
-        tidySlots(deck.master.fx);
+        tidyDeck(deck);
     }
+}
+
+bool EditHistory::sameActive(const State& a, const State& b, size_t active) {
+    return a.deckSettings == b.deckSettings && a.lfos == b.lfos && a.beatsPerBar == b.beatsPerBar && a.deckUsed == b.deckUsed && a.deckNames == b.deckNames && a.audioFx == b.audioFx && a.shape == b.shape && a.decks[active] == b.decks[active];
 }
 
 std::vector<EditHistory::Change> EditHistory::difference(const State& from, const State& to) {
@@ -301,6 +329,7 @@ void EditHistory::reset(const Composition& comp) {
     redo_.clear();
     capture(comp, *baseline_);
     *last_ = *baseline_;
+    scratchSynced_ = false;
     ready_ = true;
     dirty_ = false;
     settle_ = 0.0;
@@ -324,6 +353,7 @@ void EditHistory::commit(const State& current, std::vector<Change> extra) {
     }
     if (&current != last_.get()) {
         *last_ = current;
+        scratchSynced_ = false;
     }
     dirty_ = false;
     settle_ = 0.0;
@@ -334,8 +364,20 @@ void EditHistory::observe(const Composition& comp, double dt, bool interacting) 
         reset(comp);
         return;
     }
-    capture(comp, *scratch_);
-    if (!(*scratch_ == *last_)) {
+    const int active = static_cast<int>(activeIndex(comp));
+    sinceFull_ += dt;
+    bool same = false;
+    if (sinceFull_ >= kFullScanSeconds || active != scanDeck_ || !scratchSynced_) {
+        sinceFull_ = 0.0;
+        capture(comp, *scratch_);
+        same = *scratch_ == *last_;
+    } else {
+        captureActive(comp, *scratch_);
+        same = sameActive(*scratch_, *last_, static_cast<size_t>(active));
+    }
+    scanDeck_ = active;
+    scratchSynced_ = same;
+    if (!same) {
         std::swap(last_, scratch_);
         settle_ = 0.0;
         dirty_ = !(*last_ == *baseline_);
@@ -353,6 +395,7 @@ void EditHistory::checkpoint(const Composition& comp) {
         return;
     }
     capture(comp, *scratch_);
+    scratchSynced_ = false;
     commit(*scratch_);
 }
 
@@ -362,6 +405,7 @@ void EditHistory::checkpointProject(const Composition& comp, const Project& befo
         return;
     }
     capture(comp, *scratch_);
+    scratchSynced_ = false;
     const Project& after = scratch_->project;
     std::vector<Change> extra;
     if (before.name != after.name) {
@@ -382,6 +426,7 @@ void EditHistory::adopt(const Composition& comp) {
         return;
     }
     capture(comp, *baseline_);
+    scratchSynced_ = false;
     *last_ = *baseline_;
     dirty_ = false;
     settle_ = 0.0;
@@ -393,6 +438,7 @@ void EditHistory::followAudioFx(const Composition& comp, int bus, AudioFxParam p
     }
     const float value = audioFxParamValue(comp.audioMix.fx.bus(bus), param);
     setAudioFxParam(baseline_->audioFx.bus(bus), param, value);
+    scratchSynced_ = false;
     setAudioFxParam(last_->audioFx.bus(bus), param, value);
     dirty_ = !(*last_ == *baseline_);
 }
@@ -431,6 +477,7 @@ bool EditHistory::step(Composition& comp, int clipCount, bool undoing) {
     Step taken = std::move(from.back());
     from.pop_back();
     capture(comp, *scratch_);
+    scratchSynced_ = false;
     Step applied;
     for (const Change& change : taken.changes) {
         const PartValue& expected = undoing ? change.after : change.before;
@@ -460,6 +507,7 @@ bool EditHistory::step(Composition& comp, int clipCount, bool undoing) {
     }
     capture(comp, *baseline_);
     *last_ = *baseline_;
+    scratchSynced_ = false;
     dirty_ = false;
     settle_ = 0.0;
     last_result_.done = consumed;

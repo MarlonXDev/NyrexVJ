@@ -15,6 +15,7 @@
 #include <fstream>
 #include <limits>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -793,6 +794,85 @@ void testSkinnedModels() {
     CHECK(again.ok && again.scene.skins.size() == 2);
 }
 
+void testCopyPaste() {
+    SceneDoc doc = makeDefaultDoc();
+    doc.objects.clear();
+    const auto add = [&doc](const std::string& name) {
+        DocObject o = makeDefaultObject(PrimitiveKind::Cube);
+        o.id = docNewObjectId(doc);
+        o.name = name;
+        doc.objects.push_back(o);
+        return static_cast<int>(doc.objects.size()) - 1;
+    };
+    const int folder = add("Folder");
+    const int child = add("Child");
+    const int grand = add("Grand");
+    const int other = add("Other");
+    CHECK(docSetParent(doc, child, folder));
+    CHECK(docSetParent(doc, grand, child));
+    CHECK(docCopyName(doc, "Cube") == "Cube.001");
+    CHECK(docCopyName(doc, "Folder") == "Folder.001");
+    CHECK(docCopyName(doc, "Folder.001") == "Folder.001");
+    CHECK(docCopyName(doc, std::string(200, 'x')).size() <= kDocMaxNameBytes);
+    const std::vector<int> tree = docWithDescendants(doc, {folder});
+    CHECK(tree.size() == 3);
+    CHECK(docWithDescendants(doc, {other}).size() == 1);
+    CHECK(docWithDescendants(doc, {-3, 99}).empty());
+    const std::vector<int> copies = docDuplicateObjects(doc, {folder});
+    CHECK(copies.size() == 3);
+    CHECK(doc.objects.size() == 7);
+    const DocObject& newFolder = doc.objects[static_cast<size_t>(copies[0])];
+    CHECK(newFolder.name == "Folder.001");
+    CHECK(newFolder.parent.empty());
+    CHECK(newFolder.id != doc.objects[static_cast<size_t>(folder)].id);
+    const DocObject& newChild = doc.objects[static_cast<size_t>(copies[1])];
+    CHECK(newChild.parent == newFolder.id);
+    CHECK(doc.objects[static_cast<size_t>(copies[2])].parent == newChild.id);
+    std::set<std::string> ids;
+    for (const DocObject& o : doc.objects) {
+        ids.insert(o.id);
+    }
+    CHECK(ids.size() == doc.objects.size());
+    const std::vector<int> single = docDuplicateObjects(doc, {child});
+    CHECK(single.size() == 2);
+    CHECK(doc.objects[static_cast<size_t>(single[0])].parent == doc.objects[static_cast<size_t>(folder)].id);
+    SceneDoc target = makeDefaultDoc();
+    target.objects.clear();
+    std::vector<DocObject> clip;
+    for (const int i : docWithDescendants(doc, {child})) {
+        clip.push_back(doc.objects[static_cast<size_t>(i)]);
+    }
+    const std::vector<int> pasted = docPasteObjects(target, clip, docGraphsFor(doc, clip));
+    CHECK(pasted.size() == 2);
+    CHECK(target.objects[static_cast<size_t>(pasted[0])].parent.empty());
+    CHECK(target.objects[static_cast<size_t>(pasted[1])].parent == target.objects[static_cast<size_t>(pasted[0])].id);
+    SceneDoc graphDoc = makeDefaultDoc();
+    graphDoc.objects.clear();
+    CHECK(docAddGraph(graphDoc, makeDefaultGeometryGraph()) == 0);
+    DocObject graphObject = makeDefaultObject(PrimitiveKind::Graph);
+    graphObject.id = docNewObjectId(graphDoc);
+    graphObject.graph = graphDoc.graphs[0].name;
+    graphDoc.objects.push_back(graphObject);
+    SceneDoc empty = makeDefaultDoc();
+    empty.objects.clear();
+    empty.graphs.clear();
+    const std::vector<int> withGraph = docPasteObjects(empty, graphDoc.objects, docGraphsFor(graphDoc, graphDoc.objects));
+    CHECK(withGraph.size() == 1);
+    CHECK(empty.graphs.size() == 1);
+    CHECK(docGraphIndex(empty, empty.objects[0].graph) == 0);
+    SceneDoc full = makeDefaultDoc();
+    full.objects.assign(kDocMaxObjects - 1, makeDefaultObject(PrimitiveKind::Cube));
+    for (size_t i = 0; i < full.objects.size(); ++i) {
+        full.objects[i].id = "f" + std::to_string(i);
+    }
+    CHECK(docPasteObjects(full, clip, {}).size() == 1);
+    CHECK(full.objects.size() == kDocMaxObjects);
+    CHECK(docPasteObjects(full, clip, {}).empty());
+    const size_t before = doc.objects.size();
+    docRemoveObjects(doc, {copies[0], copies[0], copies[1], copies[2]});
+    CHECK(doc.objects.size() == before - 3);
+}
+
 int main() {
     testSkinnedModels();
     testContainerRoundTrip();
@@ -808,5 +888,6 @@ int main() {
     testFraming();
     testChannelLoop();
     testScenePack();
+    testCopyPaste();
     return testing::finish();
 }

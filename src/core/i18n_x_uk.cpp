@@ -5663,7 +5663,7 @@ extern const Translation kUkrainian[] = {
     {"The VST3 plugin could not be set up at this sample rate", "Не вдалося налаштувати плагін VST3 на цю частоту дискретизації"},
     {"The VST3 plugin could not be switched on", "Не вдалося увімкнути плагін VST3"},
     {"Eyedropper", "Піпетка"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d кліпів лежать поза 8 шарами й 16 колонками"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d кліпів лежать поза 16 шарами й 32 колонками"},
     {"+ Layer", "+ Шар"},
     {"16 bars", "16 тактів"},
     {"16 bit per channel composition", "Композиція з 16 бітами на канал"},

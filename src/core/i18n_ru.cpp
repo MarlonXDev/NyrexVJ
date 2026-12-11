@@ -5665,7 +5665,7 @@ const Translation kRussian[] = {
     {"The VST3 plugin could not be set up at this sample rate", "Не удалось настроить плагин VST3 на эту частоту дискретизации"},
     {"The VST3 plugin could not be switched on", "Не удалось включить плагин VST3"},
     {"Eyedropper", "Пипетка"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d клипов лежат за пределами 8 слоёв и 16 колонок"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d клипов лежат за пределами 16 слоёв и 32 колонок"},
     {"+ Layer", "+ Слой"},
     {"16 bars", "16 тактов"},
     {"16 bit per channel composition", "Композиция с 16 битами на канал"},

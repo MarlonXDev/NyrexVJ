@@ -5665,7 +5665,7 @@ const Translation kFrench[] = {
     {"The VST3 plugin could not be set up at this sample rate", "Impossible de configurer le plugin VST3 à cette fréquence d'échantillonnage"},
     {"The VST3 plugin could not be switched on", "Impossible d'activer le plugin VST3"},
     {"Eyedropper", "Pipette"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d clips sont en dehors des 8 calques et 16 colonnes"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d clips sont en dehors des 16 calques et 32 colonnes"},
     {"+ Layer", "+ Calque"},
     {"16 bars", "16 mesures"},
     {"16 bit per channel composition", "Composition en 16 bits par canal"},

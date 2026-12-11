@@ -5665,7 +5665,7 @@ const Translation kCzech[] = {
     {"The VST3 plugin could not be set up at this sample rate", "Plugin VST3 se nepodařilo nastavit na tuto vzorkovací frekvenci"},
     {"The VST3 plugin could not be switched on", "Plugin VST3 se nepodařilo zapnout"},
     {"Eyedropper", "Kapátko"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d klipů leží mimo 8 vrstev a 16 sloupců"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d klipů leží mimo 16 vrstev a 32 sloupců"},
     {"+ Layer", "+ Vrstva"},
     {"16 bars", "16 taktů"},
     {"16 bit per channel composition", "Kompozice s 16 bity na kanál"},

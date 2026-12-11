@@ -41,6 +41,12 @@ struct TimelineView {
     bool openBlockRename = false;
     char blockFilter[64] = {};
     char blockName[68] = {};
+    int trackSize = 1;
+    bool snapping = true;
+    bool showFades = true;
+    bool showLengths = false;
+    bool showStripes = true;
+    bool settingsOpen = false;
 };
 
 }

@@ -83,6 +83,7 @@ const NodeSpec* findNodeSpec(const std::string& id);
 const char* nodeHelperSource(const std::string& name);
 const std::vector<std::string>& nodeHelperOrder();
 std::vector<std::string> nodeCategories();
+const char* nodeDescription(const std::string& id);
 
 struct GraphNode {
     int id = 0;

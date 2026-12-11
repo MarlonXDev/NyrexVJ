@@ -698,7 +698,7 @@ void testControls() {
     CHECK(near(comp.layers[0].worldX, 4.0f) && near(comp.layers[0].worldY, -4.0f) && near(comp.layers[0].worldYaw, 180.0f));
     CHECK(!router.set(controlTargetIndex("layer/1/world-x"), std::numeric_limits<float>::quiet_NaN(), false));
     CHECK(near(comp.layers[0].worldX, 4.0f));
-    CHECK(controlTargetIndex("layer/9/world-x") < 0);
+    CHECK(controlTargetIndex("layer/16/world-x") >= 0 && controlTargetIndex("layer/17/world-x") < 0);
     CHECK(controlTargetIndex("layer/1/world") < 0);
     const int reset = controlTargetIndex("master/feedback-reset");
     CHECK(reset >= 0 && controlTargetIndex("mixer/crossfader") == reset + 1);

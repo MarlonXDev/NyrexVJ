@@ -58,6 +58,7 @@ struct ShaderParam {
 };
 
 struct ShaderInfo {
+    std::string title;
     std::string format;
     std::string description;
     std::string credit;

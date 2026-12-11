@@ -17,6 +17,7 @@ public:
     static constexpr size_t kLimit = 64;
     static constexpr size_t kMaxBytes = 16u * 1024u * 1024u;
     static constexpr double kSettleSeconds = 0.35;
+    static constexpr double kFullScanSeconds = 0.1;
 
     struct Result {
         bool done = false;
@@ -116,6 +117,9 @@ private:
     };
 
     static void capture(const Composition& comp, State& out);
+    static void captureShared(const Composition& comp, State& out);
+    static void captureActive(const Composition& comp, State& out);
+    static bool sameActive(const State& a, const State& b, size_t active);
     static std::vector<Change> difference(const State& from, const State& to);
     static PartValue read(const State& state, const PartId& id);
     static void write(Composition& comp, const PartId& id, const PartValue& value);
@@ -135,6 +139,9 @@ private:
     bool ready_ = false;
     bool dirty_ = false;
     double settle_ = 0.0;
+    double sinceFull_ = 0.0;
+    int scanDeck_ = -1;
+    bool scratchSynced_ = false;
     int depth_ = 0;
     Result last_result_;
 };

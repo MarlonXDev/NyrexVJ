@@ -5663,7 +5663,7 @@ extern const Translation kEstonian[] = {
     {"The VST3 plugin could not be set up at this sample rate", "VST3 pistikprogrammi ei saanud selle diskreetimissagedusega seadistada"},
     {"The VST3 plugin could not be switched on", "VST3 pistikprogrammi ei saanud sisse lülitada"},
     {"Eyedropper", "Pipett"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d klippi on väljaspool 8 kihti ja 16 veergu"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d klippi on väljaspool 16 kihti ja 32 veergu"},
     {"+ Layer", "+ Kiht"},
     {"16 bars", "16 takti"},
     {"16 bit per channel composition", "16-bitine kompositsioon kanali kohta"},

@@ -5663,7 +5663,7 @@ extern const Translation kVietnamese[] = {
     {"The VST3 plugin could not be set up at this sample rate", "Không thể thiết lập plugin VST3 ở tần số lấy mẫu này"},
     {"The VST3 plugin could not be switched on", "Không thể bật plugin VST3"},
     {"Eyedropper", "Hút màu"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d clip nằm ngoài 8 lớp và 16 cột"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d clip nằm ngoài 16 lớp và 32 cột"},
     {"+ Layer", "+ Lớp"},
     {"16 bars", "16 ô nhịp"},
     {"16 bit per channel composition", "Tổng hợp 16 bit mỗi kênh"},

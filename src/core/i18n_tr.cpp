@@ -5665,7 +5665,7 @@ const Translation kTurkish[] = {
     {"The VST3 plugin could not be set up at this sample rate", "VST3 eklentisi bu örnekleme hızında kurulamadı"},
     {"The VST3 plugin could not be switched on", "VST3 eklentisi açılamadı"},
     {"Eyedropper", "Damlalık"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d klip 8 katman ve 16 sütunun dışında kalıyor"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d klip 16 katman ve 32 sütunun dışında kalıyor"},
     {"+ Layer", "+ Katman"},
     {"16 bars", "16 ölçü"},
     {"16 bit per channel composition", "Kanal başına 16 bit kompozisyon"},

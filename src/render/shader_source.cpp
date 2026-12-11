@@ -611,11 +611,30 @@ bool buildPlan(const std::string& cleaned, const std::string& code, ShaderSource
                 return true;
             }
             current.inputs[static_cast<size_t>(channel)] = input;
+        } else if (d.name == "name" || d.name == "author" || d.name == "info" || d.name == "category") {
+            if (d.tokens.size() != 2 || !isQuoted(d.tokens[1])) {
+                result.error = lineError(line, d.name + " takes one text in quotes, for example: #pragma nyrexvj " + d.name + " \"Text\"");
+                return true;
+            }
+            const std::string text = unquoted(d.tokens[1]);
+            if (text.size() > 200) {
+                result.error = lineError(line, d.name + " can have at most 200 characters");
+                return true;
+            }
+            if (d.name == "name") {
+                plan->info.title = text;
+            } else if (d.name == "author") {
+                plan->info.credit = text;
+            } else if (d.name == "info") {
+                plan->info.description = plan->info.description.empty() ? text : plan->info.description + "\n" + text;
+            } else if (!text.empty()) {
+                plan->info.categories.push_back(text);
+            }
         } else if (d.name.empty()) {
-            result.error = lineError(line, "#pragma nyrexvj needs a directive: alpha, plain, filter, transition, param, common, buffer, image or channel");
+            result.error = lineError(line, "#pragma nyrexvj needs a directive: alpha, plain, filter, transition, param, common, buffer, image, channel, name, author, info or category");
             return true;
         } else {
-            result.error = lineError(line, "unknown directive '" + d.tokens[0] + "', use alpha, plain, filter, transition, param, common, buffer, image or channel");
+            result.error = lineError(line, "unknown directive '" + d.tokens[0] + "', use alpha, plain, filter, transition, param, common, buffer, image, channel, name, author, info or category");
             return true;
         }
     }

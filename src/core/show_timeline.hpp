@@ -65,10 +65,21 @@ struct TimelineBlock {
     double end() const { return start + length; }
 };
 
+constexpr int kTimelineLayers = 16;
+
+struct TimelineLabel {
+    const char* name;
+    std::array<float, 3> color;
+};
+
+const std::vector<TimelineLabel>& timelineLabels();
+std::array<float, 3> trackDefaultColor(TrackKind kind);
+
 struct TimelineTrack {
     std::string name;
     TrackKind kind = TrackKind::Clip;
     int target = 1;
+    std::array<float, 3> color{0.62f, 0.50f, 0.88f};
     bool muted = false;
     bool locked = false;
     std::vector<TimelineBlock> blocks;

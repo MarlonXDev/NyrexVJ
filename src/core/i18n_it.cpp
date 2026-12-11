@@ -5665,7 +5665,7 @@ const Translation kItalian[] = {
     {"The VST3 plugin could not be set up at this sample rate", "Impossibile configurare il plugin VST3 con questa frequenza di campionamento"},
     {"The VST3 plugin could not be switched on", "Impossibile attivare il plugin VST3"},
     {"Eyedropper", "Contagocce"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d clip si trovano fuori dagli 8 layer e dalle 16 colonne"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d clip si trovano fuori dagli 16 layer e dalle 32 colonne"},
     {"+ Layer", "+ Layer"},
     {"16 bars", "16 battute"},
     {"16 bit per channel composition", "Composizione a 16 bit per canale"},

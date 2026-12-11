@@ -5663,7 +5663,7 @@ extern const Translation kGreek[] = {
     {"The VST3 plugin could not be set up at this sample rate", "Δεν ήταν δυνατή η ρύθμιση του πρόσθετου VST3 σε αυτόν τον ρυθμό δειγματοληψίας"},
     {"The VST3 plugin could not be switched on", "Δεν ήταν δυνατή η ενεργοποίηση του πρόσθετου VST3"},
     {"Eyedropper", "Σταγονόμετρο"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d κλιπ βρίσκονται έξω από τα 8 επίπεδα και τις 16 στήλες"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d κλιπ βρίσκονται έξω από τα 16 επίπεδα και τις 32 στήλες"},
     {"+ Layer", "+ Επίπεδο"},
     {"16 bars", "16 μέτρα"},
     {"16 bit per channel composition", "Σύνθεση με 16 bit ανά κανάλι"},

@@ -5663,7 +5663,7 @@ extern const Translation kHungarian[] = {
     {"The VST3 plugin could not be set up at this sample rate", "A VST3 bővítményt nem sikerült beállítani ezen a mintavételi frekvencián"},
     {"The VST3 plugin could not be switched on", "A VST3 bővítményt nem sikerült bekapcsolni"},
     {"Eyedropper", "Pipetta"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d klip a 8 rétegen és 16 oszlopon kívül esik"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d klip a 16 rétegen és 32 oszlopon kívül esik"},
     {"+ Layer", "+ Réteg"},
     {"16 bars", "16 taktus"},
     {"16 bit per channel composition", "16 bites kompozíció csatornánként"},

@@ -239,8 +239,8 @@ std::string conflictXml(const std::string& tempo, const std::string& secondDeckN
            "<Deck><Params name=\"Params\"><Param name=\"Name\" value=\"First\" /></Params>"
            "<Clip name=\"Clip\" layerIndex=\"0\" columnIndex=\"0\"><Params name=\"Params\"><Param name=\"Name\" value=\"One\" /></Params><VideoTrack><PrimarySource><VideoSource type=\"VideoFormatReaderSource\" fileName=\"C:\\x\\one.mp4\" /></PrimarySource></VideoTrack></Clip>"
            "<Clip name=\"Clip\" layerIndex=\"0\" columnIndex=\"0\"><Params name=\"Params\"><Param name=\"Name\" value=\"Twin\" /></Params><VideoTrack><PrimarySource><VideoSource type=\"VideoFormatReaderSource\" fileName=\"C:\\x\\twin.mp4\" /></PrimarySource></VideoTrack></Clip>"
-           "<Clip name=\"Clip\" layerIndex=\"9\" columnIndex=\"0\"><Params name=\"Params\"><Param name=\"Name\" value=\"Low\" /></Params><VideoTrack><PrimarySource><VideoSource type=\"VideoFormatReaderSource\" fileName=\"C:\\x\\low.mp4\" /></PrimarySource></VideoTrack></Clip>"
-           "<Clip name=\"Clip\" layerIndex=\"1\" columnIndex=\"17\"><VideoTrack><PrimarySource><VideoSource type=\"VideoFormatReaderSource\" fileName=\"C:\\x\\wide.mp4\" /></PrimarySource></VideoTrack></Clip>"
+           "<Clip name=\"Clip\" layerIndex=\"17\" columnIndex=\"0\"><Params name=\"Params\"><Param name=\"Name\" value=\"Low\" /></Params><VideoTrack><PrimarySource><VideoSource type=\"VideoFormatReaderSource\" fileName=\"C:\\x\\low.mp4\" /></PrimarySource></VideoTrack></Clip>"
+           "<Clip name=\"Clip\" layerIndex=\"1\" columnIndex=\"33\"><VideoTrack><PrimarySource><VideoSource type=\"VideoFormatReaderSource\" fileName=\"C:\\x\\wide.mp4\" /></PrimarySource></VideoTrack></Clip>"
            "</Deck><Deck><Params name=\"Params\"><Param name=\"Name\" value=\"" + secondDeckName + "\" /></Params></Deck></Composition>";
 }
 
@@ -268,8 +268,8 @@ void testConflictList() {
     CHECK(anyLine(lines, "Layer 1: the blend mode Overlay is taken over by its name as Overlay"));
     CHECK(anyLine(lines, "Layer group 1: the blend mode Screen is taken over by its name as Screen"));
     CHECK(anyLine(lines, "Deck 1, layer 1, column 1: the clip 'Twin' shares its cell with an earlier clip and is not placed"));
-    CHECK(anyLine(lines, "Deck 1, layer 10, column 1: the clip 'Low' lies outside the 8 layers and 16 columns of NyrexVJ and is not placed"));
-    CHECK(anyLine(lines, "Deck 1, layer 2, column 18: a clip lies outside the 8 layers and 16 columns of NyrexVJ and is not placed"));
+    CHECK(anyLine(lines, "Deck 1, layer 18, column 1: the clip 'Low' lies outside the 16 layers and 32 columns of NyrexVJ and is not placed"));
+    CHECK(anyLine(lines, "Deck 1, layer 2, column 34: a clip lies outside the 16 layers and 32 columns of NyrexVJ and is not placed"));
     CHECK(anyLine(lines, "The tempo of the file, 300.00 BPM, is outside 40 to 240 BPM"));
     CHECK(anyLine(lines, "1 deck names are longer than 40 bytes and are cut"));
     CHECK(report.deckNamesCut == 1 && report.clipsSkippedPosition == 2 && report.cellsCollided == 1);
@@ -304,7 +304,7 @@ void testConflictList() {
 
     std::string many = "<?xml version='1.0'?><Composition name=\"Many\" numDecks=\"1\" numLayers=\"1\" numColumns=\"1\"><Deck><Params name=\"Params\"><Param name=\"Name\" value=\"D\" /></Params>";
     for (int i = 0; i < 100; ++i) {
-        many += "<Clip name=\"Clip\" layerIndex=\"0\" columnIndex=\"" + std::to_string(20 + i) + "\"><VideoTrack><PrimarySource><VideoSource type=\"VideoFormatReaderSource\" fileName=\"C:\\x\\c" + std::to_string(i) + ".mp4\" /></PrimarySource></VideoTrack></Clip>";
+        many += "<Clip name=\"Clip\" layerIndex=\"0\" columnIndex=\"" + std::to_string(40 + i) + "\"><VideoTrack><PrimarySource><VideoSource type=\"VideoFormatReaderSource\" fileName=\"C:\\x\\c" + std::to_string(i) + ".mp4\" /></PrimarySource></VideoTrack></Clip>";
     }
     many += "</Deck></Composition>";
     rp::Document crowd;

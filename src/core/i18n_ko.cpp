@@ -5665,7 +5665,7 @@ const Translation kKorean[] = {
     {"The VST3 plugin could not be set up at this sample rate", "이 샘플 레이트에서는 VST3 플러그인을 설정할 수 없었습니다"},
     {"The VST3 plugin could not be switched on", "VST3 플러그인을 켤 수 없었습니다"},
     {"Eyedropper", "스포이드"},
-    {"%d clips lie outside the 8 layers and 16 columns", "클립 %d개가 레이어 8개와 열 16개 범위 밖에 있습니다"},
+    {"%d clips lie outside the 16 layers and 32 columns", "클립 %d개가 레이어 16개와 열 32개 범위 밖에 있습니다"},
     {"+ Layer", "+ 레이어"},
     {"16 bars", "16마디"},
     {"16 bit per channel composition", "채널당 16비트 컴포지션"},

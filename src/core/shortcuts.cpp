@@ -53,6 +53,7 @@ const ActionInfo kActions[] = {
     {Action::NodeZoomIn, "node.zoomin", "Zoom in", Scope::Node},
     {Action::NodeZoomOut, "node.zoomout", "Zoom out", Scope::Node},
     {Action::NodeZoomReset, "node.zoomreset", "Reset zoom", Scope::Node},
+    {Action::NodeAddMenu, "node.add", "Open the Add menu", Scope::Node},
     {Action::GraphUndo, "graph.undo", "Undo", Scope::Graph},
     {Action::GraphRedo, "graph.redo", "Redo", Scope::Graph},
     {Action::GraphCopy, "graph.copy", "Copy", Scope::Graph},
@@ -77,6 +78,16 @@ const ActionInfo kActions[] = {
     {Action::CreatorDuplicate, "creator.duplicate", "Duplicate the selected object", Scope::Creator},
     {Action::CreatorAddMenu, "creator.add", "Open the Add menu", Scope::Creator},
     {Action::CreatorResetView, "creator.view.reset", "Reset the view", Scope::Creator},
+    {Action::CreatorCopy, "creator.copy", "Copy the selected objects", Scope::Creator},
+    {Action::CreatorPaste, "creator.paste", "Paste objects", Scope::Creator},
+    {Action::CreatorDuplicateLinked, "creator.duplicate2", "Duplicate (second key)", Scope::Creator},
+    {Action::CreatorSelectAll, "creator.select.all", "Select all objects", Scope::Creator},
+    {Action::CreatorSelectNone, "creator.select.none", "Select nothing", Scope::Creator},
+    {Action::CreatorHide, "creator.hide", "Hide the selected objects", Scope::Creator},
+    {Action::CreatorUnhide, "creator.unhide", "Show all hidden objects", Scope::Creator},
+    {Action::CreatorParent, "creator.parent", "Put the selected objects into the active one", Scope::Creator},
+    {Action::CreatorClearParent, "creator.parent.clear", "Take the selected objects out of their parent", Scope::Creator},
+    {Action::CreatorRename, "creator.rename", "Rename the active object", Scope::Creator},
     {Action::ShaderSave, "shader.save", "Save", Scope::Shader},
     {Action::ShaderCompile, "shader.compile", "Compile now", Scope::Shader},
     {Action::ShaderCompileAlt, "shader.compile2", "Compile now (second key)", Scope::Shader},
@@ -387,6 +398,10 @@ Binding defaultBinding(Action action) {
     case Action::GraphDeleteAlt:
         binding.key = "Backspace";
         break;
+    case Action::NodeAddMenu:
+        binding.key = "A";
+        binding.shift = true;
+        break;
     case Action::NodeCopy:
     case Action::GraphCopy:
         binding.key = "C";
@@ -524,6 +539,44 @@ Binding defaultBinding(Action action) {
     case Action::CreatorResetView:
         binding.key = "Home";
         break;
+    case Action::CreatorCopy:
+        binding.key = "C";
+        binding.ctrl = true;
+        break;
+    case Action::CreatorPaste:
+        binding.key = "V";
+        binding.ctrl = true;
+        break;
+    case Action::CreatorDuplicateLinked:
+        binding.key = "D";
+        binding.ctrl = true;
+        break;
+    case Action::CreatorSelectAll:
+        binding.key = "A";
+        break;
+    case Action::CreatorSelectNone:
+        binding.key = "A";
+        binding.alt = true;
+        break;
+    case Action::CreatorHide:
+        binding.key = "H";
+        break;
+    case Action::CreatorUnhide:
+        binding.key = "H";
+        binding.alt = true;
+        break;
+    case Action::CreatorParent:
+        binding.key = "P";
+        binding.ctrl = true;
+        break;
+    case Action::CreatorClearParent:
+        binding.key = "P";
+        binding.alt = true;
+        break;
+    case Action::CreatorRename:
+        binding.key = "R";
+        binding.ctrl = true;
+        break;
     case Action::ShaderCompileAlt:
         binding.key = "Enter";
         binding.ctrl = true;
@@ -636,7 +689,7 @@ bool conflictsWith(Action first, Action second) {
     }
     if ((a == Scope::Creator && b == Scope::Graph) || (a == Scope::Graph && b == Scope::Creator)) {
         const Action graph = a == Scope::Graph ? first : second;
-        return graph != Action::GraphUndo && graph != Action::GraphRedo;
+        return graph != Action::GraphUndo && graph != Action::GraphRedo && graph != Action::GraphCopy && graph != Action::GraphPaste && graph != Action::GraphDuplicate && graph != Action::GraphSelectAll;
     }
     return false;
 }
@@ -870,6 +923,8 @@ bool builtinPreset(const std::string& id, Table& table) {
             Binding binding;
         };
         const Change changes[] = {
+            {Action::CreatorSelectAll, Binding{"A", true, false, false}},
+            {Action::CreatorRename, Binding{"T", false, false, false}},
             {Action::CreatorToolSelect, Binding{"Z", false, false, false}},
             {Action::CreatorToolMove, Binding{"A", false, false, false}},
             {Action::GraphFit, Binding{"G", false, false, false}},

@@ -5663,7 +5663,7 @@ extern const Translation kLatvian[] = {
     {"The VST3 plugin could not be set up at this sample rate", "Neizdevās iestatīt VST3 spraudni šai iztveršanas frekvencei"},
     {"The VST3 plugin could not be switched on", "Neizdevās ieslēgt VST3 spraudni"},
     {"Eyedropper", "Pipete"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d klipi atrodas ārpus 8 slāņiem un 16 kolonnām"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d klipi atrodas ārpus 16 slāņiem un 32 kolonnām"},
     {"+ Layer", "+ Slānis"},
     {"16 bars", "16 takti"},
     {"16 bit per channel composition", "Kompozīcija ar 16 bitiem uz kanālu"},

@@ -25,7 +25,8 @@ constexpr float kLabelWidth = 214.0f;
 constexpr float kRulerHeight = 28.0f;
 constexpr float kCueHeight = 36.0f;
 constexpr float kLaneHeight = 62.0f;
-constexpr float kTrackHeight = 42.0f;
+constexpr float kTrackHeightSizes[3] = {30.0f, 42.0f, 64.0f};
+static_assert(kTimelineLayers == kLayerCount, "timeline layer limit follows the composition");
 constexpr float kEdgeGrab = 6.0f;
 constexpr float kLanePad = 8.0f;
 constexpr float kHitRadius = 9.0f;
@@ -475,9 +476,10 @@ void App::drawTimelineToolbar() {
     }
     ImGui::SetItemTooltip("%s", tr("Repeats the region marked on the ruler. Hold Shift and drag on the ruler to mark it. It only applies to the timeline's own transport, never to a timecode."));
     ImGui::SameLine();
-    if (ImGui::Button(trId("Settings", "timelineSettings"))) {
-        ImGui::OpenPopup("##tlSettings");
+    if (ui::accentButton(trId("Settings", "timelineSettings"), view.settingsOpen)) {
+        view.settingsOpen = !view.settingsOpen;
     }
+    ImGui::SetItemTooltip("%s", tr("Opens the timeline settings in their own window"));
     ImGui::SameLine();
     ImGui::Checkbox(trId("Follow", "timelineFollow"), &view.followPlayhead);
     ImGui::SetItemTooltip("%s", tr("Scrolls the view along with the playhead."));
@@ -498,9 +500,62 @@ void App::drawTimelineToolbar() {
     }
     ImGui::SetItemTooltip("%s", tr("Zooms so that all keyframes and cues are visible."));
 
-    if (ImGui::BeginPopup("##tlSettings")) {
-        ImGui::TextColored(ui::kAccent, "%s", tr("Timeline settings"));
-        ImGui::Spacing();
+    if (view.settingsOpen) {
+        ui::setNextWindowSize(ImVec2(440.0f, 560.0f), ImGuiCond_FirstUseEver);
+        const std::string settingsTitle = std::string(tr("Timeline settings")) + "###timelineSettings";
+        const bool settingsShown = ui::beginTool(settingsTitle.c_str(), &view.settingsOpen);
+        if (settingsShown) {
+        ui::sectionHeader(tr("Look"));
+        const char* sizes[] = {tr("Small"), tr("Medium"), tr("Large")};
+        ImGui::SetNextItemWidth(ui::px(200.0f));
+        ImGui::Combo(tr("Track height"), &view.trackSize, sizes, 3);
+        ImGui::Checkbox(tr("Show fades on the blocks"), &view.showFades);
+        ImGui::Checkbox(tr("Show the length on the blocks"), &view.showLengths);
+        ImGui::Checkbox(tr("Stripes inside the blocks"), &view.showStripes);
+        ImGui::Checkbox(tr("Show counters"), &view.showCounters);
+        ui::sectionHeader(tr("Editing"));
+        ImGui::Checkbox(tr("Snap blocks to the grid, the playhead and other blocks"), &view.snapping);
+        ImGui::SetItemTooltip("%s", tr("Hold Alt while dragging to do the opposite"));
+        ImGui::Checkbox(tr("Scroll along with the playhead"), &view.followPlayhead);
+        if (!tl.tracks.empty()) {
+            ui::sectionHeader(tr("Track colours"));
+            const std::vector<TimelineLabel>& labels = timelineLabels();
+            for (size_t ti = 0; ti < tl.tracks.size(); ++ti) {
+                TimelineTrack& track = tl.tracks[ti];
+                ImGui::PushID(static_cast<int>(ti));
+                float rgb[3] = {track.color[0], track.color[1], track.color[2]};
+                if (ImGui::ColorEdit3("##trackcolour", rgb, ImGuiColorEditFlags_NoInputs)) {
+                    timelineBeginEdit();
+                    track.color = {rgb[0], rgb[1], rgb[2]};
+                }
+                if (ImGui::IsItemDeactivatedAfterEdit()) {
+                    timelineEndEdit();
+                }
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(ui::px(130.0f));
+                int picked = -1;
+                for (size_t c = 0; c < labels.size(); ++c) {
+                    if (labels[c].color == track.color) {
+                        picked = static_cast<int>(c);
+                    }
+                }
+                if (ui::beginCombo("##tracklabel", picked >= 0 ? tr(labels[static_cast<size_t>(picked)].name) : tr("Own colour"))) {
+                    for (size_t c = 0; c < labels.size(); ++c) {
+                        if (ImGui::Selectable(tr(labels[c].name), static_cast<int>(c) == picked)) {
+                            timelineBeginEdit();
+                            track.color = labels[c].color;
+                            timelineEndEdit();
+                        }
+                    }
+                    ImGui::EndCombo();
+                }
+                ImGui::SameLine();
+                const std::string trackName = track.name.empty() ? std::string(track.kind == TrackKind::Clip ? tr("Clip track") : (track.kind == TrackKind::Effect ? tr("Effect track") : tr("Column track"))) + " " + std::to_string(ti + 1) : track.name;
+                ImGui::TextUnformatted(trackName.c_str());
+                ImGui::PopID();
+            }
+        }
+        ui::sectionHeader(tr("Playback"));
         const TimelineSourceChoice source = timelineSourceFromName(settings_.timelineSource);
         ImGui::SetNextItemWidth(ui::px(300.0f));
         if (ui::beginCombo(tr("Position source"), sourceLabel(source))) {
@@ -550,15 +605,14 @@ void App::drawTimelineToolbar() {
             setLoop(tl, tl.loop.enabled, loopStart, loopEnd);
             timelineEndEdit();
         }
-        ImGui::Spacing();
-        ImGui::Checkbox(tr("Show counters"), &view.showCounters);
         if (!settings_.cuesEnabled) {
             ImGui::Spacing();
             ImGui::PushStyleColor(ImGuiCol_Text, kWarn);
             ImGui::TextWrapped("%s", tr("Cues are switched off in Settings, Sync. The timeline will not fire them."));
             ImGui::PopStyleColor();
         }
-        ImGui::EndPopup();
+        }
+        ImGui::End();
     }
 }
 
@@ -632,6 +686,7 @@ void App::drawTimelineTargetPicker() {
 }
 
 void App::drawTimelineCanvas() {
+    const float kTrackHeight = kTrackHeightSizes[std::clamp(timelineView_.trackSize, 0, 2)];
     TimelineView& view = timelineView_;
     TimelineRunner& runner = timeline_.runner();
     ShowTimeline& tl = timeline_.timeline();
@@ -805,22 +860,37 @@ void App::drawTimelineCanvas() {
             const bool playing = on && position >= block.start && position < block.end() && !track.muted;
             const ImVec4 base(block.color[0], block.color[1], block.color[2], 1.0f);
             const float dim = track.muted ? 0.35f : 1.0f;
-            const ImVec2 b0(bx0, top + 3.0f);
-            const ImVec2 b1(std::max(bx0 + 2.0f, bx1 - 1.0f), top + kTrackHeight - 3.0f);
-            draw->AddRectFilled(b0, b1, ImGui::GetColorU32(ImVec4(base.x * 0.55f * dim, base.y * 0.55f * dim, base.z * 0.55f * dim, 1.0f)), 4.0f);
-            draw->AddRectFilled(b0, ImVec2(b1.x, b0.y + 5.0f), ImGui::GetColorU32(ImVec4(base.x * dim, base.y * dim, base.z * dim, 1.0f)), 4.0f, ImDrawFlags_RoundCornersTop);
+            const ImVec2 b0(bx0, top + 2.0f);
+            const ImVec2 b1(std::max(bx0 + 2.0f, bx1 - 1.0f), top + kTrackHeight - 2.0f);
+            const float title = std::min(ImGui::GetFontSize() + 4.0f, (b1.y - b0.y) * 0.6f);
+            draw->AddRectFilled(b0, b1, ImGui::GetColorU32(ImVec4(base.x * 0.78f * dim, base.y * 0.78f * dim, base.z * 0.78f * dim, 1.0f)), 3.0f);
+            draw->AddRectFilled(b0, ImVec2(b1.x, b0.y + title), ImGui::GetColorU32(ImVec4(base.x * dim, base.y * dim, base.z * dim, 1.0f)), 3.0f, ImDrawFlags_RoundCornersTop);
+            if (view.showStripes && b1.y - b0.y > title + 6.0f) {
+                for (float x = b0.x + 6.0f; x < b1.x - 2.0f; x += 9.0f) {
+                    draw->AddLine(ImVec2(x, b0.y + title + 3.0f), ImVec2(x, b1.y - 3.0f), IM_COL32(0, 0, 0, 28));
+                }
+            }
             const float fx0 = geo.toX(block.start + block.fadeIn);
             const float fx1 = geo.toX(block.end() - block.fadeOut);
-            if (block.fadeIn > 0.0) {
-                draw->AddTriangleFilled(ImVec2(bx0, b1.y), ImVec2(fx0, b0.y + 6.0f), ImVec2(bx0, b0.y + 6.0f), IM_COL32(0, 0, 0, 90));
+            if (view.showFades && block.fadeIn > 0.0) {
+                draw->AddTriangleFilled(ImVec2(bx0, b1.y), ImVec2(fx0, b0.y + title), ImVec2(bx0, b0.y + title), IM_COL32(0, 0, 0, 90));
+                draw->AddLine(ImVec2(bx0, b1.y), ImVec2(fx0, b0.y + title), IM_COL32(255, 255, 255, 120));
             }
-            if (block.fadeOut > 0.0) {
-                draw->AddTriangleFilled(ImVec2(bx1, b1.y), ImVec2(fx1, b0.y + 6.0f), ImVec2(bx1, b0.y + 6.0f), IM_COL32(0, 0, 0, 90));
+            if (view.showFades && block.fadeOut > 0.0) {
+                draw->AddTriangleFilled(ImVec2(bx1, b1.y), ImVec2(fx1, b0.y + title), ImVec2(bx1, b0.y + title), IM_COL32(0, 0, 0, 90));
+                draw->AddLine(ImVec2(bx1, b1.y), ImVec2(fx1, b0.y + title), IM_COL32(255, 255, 255, 120));
             }
-            draw->AddRect(b0, b1, selected ? IM_COL32(255, 255, 255, 255) : (playing ? IM_COL32(255, 255, 255, 140) : IM_COL32(0, 0, 0, 160)), 4.0f, 0, selected ? 2.0f : 1.0f);
+            draw->AddRect(b0, b1, selected ? IM_COL32(255, 255, 255, 255) : (playing ? IM_COL32(255, 255, 255, 150) : IM_COL32(0, 0, 0, 150)), 3.0f, 0, selected ? 2.0f : 1.0f);
+            const float luminance = (0.299f * base.x + 0.587f * base.y + 0.114f * base.z) * dim;
+            const ImU32 ink = luminance > 0.62f ? IM_COL32(20, 20, 24, 255) : IM_COL32(248, 248, 250, static_cast<int>(255 * std::max(dim, 0.6f)));
             const std::string name = block.label.empty() ? (track.kind == TrackKind::Column ? std::string(tr("Column")) + " " + block.source : block.source) : block.label;
             draw->PushClipRect(ImVec2(std::max(b0.x, geo.x0) + 4.0f, b0.y), ImVec2(std::min(b1.x, geo.x1) - 3.0f, b1.y), true);
-            draw->AddText(ImVec2(std::max(b0.x, geo.x0) + 6.0f, b0.y + 8.0f), IM_COL32(245, 245, 248, static_cast<int>(255 * dim)), name.c_str());
+            draw->AddText(ImVec2(std::max(b0.x, geo.x0) + 6.0f, b0.y + (title - ImGui::GetFontSize()) * 0.5f), ink, name.c_str());
+            if (view.showLengths && b1.y - b0.y > title + ImGui::GetFontSize()) {
+                char length[32];
+                std::snprintf(length, sizeof(length), "%.2f s", block.length);
+                draw->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 0.85f, ImVec2(std::max(b0.x, geo.x0) + 6.0f, b0.y + title + 2.0f), IM_COL32(255, 255, 255, 170), length);
+            }
             draw->PopClipRect();
         }
     }
@@ -840,7 +910,21 @@ void App::drawTimelineCanvas() {
         ImGui::PushID(static_cast<int>(ti) + 5000);
         const float icon = 20.0f;
         draw->AddRectFilled(ImVec2(origin.x, top), ImVec2(origin.x + kLabelWidth - 4.0f, top + kTrackHeight), IM_COL32(255, 255, 255, 8));
-        ImGui::SetCursorScreenPos(ImVec2(origin.x + 4.0f, top + (kTrackHeight - icon) * 0.5f));
+        draw->AddRectFilled(ImVec2(origin.x, top + 1.0f), ImVec2(origin.x + 4.0f, top + kTrackHeight - 1.0f), ImGui::GetColorU32(ImVec4(track.color[0], track.color[1], track.color[2], 1.0f)));
+        {
+            int number = 1;
+            for (size_t other = 0; other < ti; ++other) {
+                number += tl.tracks[other].kind == track.kind ? 1 : 0;
+            }
+            const std::string badge = std::string(track.kind == TrackKind::Clip ? "V" : (track.kind == TrackKind::Effect ? "FX" : "C")) + std::to_string(number);
+            const ImVec2 badgeSize = ImGui::CalcTextSize(badge.c_str());
+            const ImVec2 badgeMin(origin.x + 8.0f, top + (kTrackHeight - badgeSize.y) * 0.5f - 2.0f);
+            const ImVec2 badgeMax(badgeMin.x + std::max(26.0f, badgeSize.x + 8.0f), badgeMin.y + badgeSize.y + 4.0f);
+            draw->AddRectFilled(badgeMin, badgeMax, ImGui::GetColorU32(ImVec4(track.color[0] * 0.45f, track.color[1] * 0.45f, track.color[2] * 0.45f, 1.0f)), 3.0f);
+            draw->AddRect(badgeMin, badgeMax, ImGui::GetColorU32(ImVec4(track.color[0], track.color[1], track.color[2], 1.0f)), 3.0f);
+            draw->AddText(ImVec2(badgeMin.x + (badgeMax.x - badgeMin.x - badgeSize.x) * 0.5f, badgeMin.y + 2.0f), IM_COL32(240, 240, 245, 255), badge.c_str());
+        }
+        ImGui::SetCursorScreenPos(ImVec2(origin.x + 40.0f, top + (kTrackHeight - icon) * 0.5f));
         bool visible = !track.muted;
         if (ui::iconToggle("##eye", ui::Icon::Eye, ui::Icon::EyeClosed, visible, icon, tr("Turn this track on or off"))) {
             timelineBeginEdit();
@@ -887,6 +971,30 @@ void App::drawTimelineCanvas() {
                     timelineEndEdit();
                 }
             }
+            ImGui::TextDisabled("%s", tr("Track colour"));
+            const std::vector<TimelineLabel>& labels = timelineLabels();
+            for (size_t c = 0; c < labels.size(); ++c) {
+                ImGui::PushID(static_cast<int>(c));
+                if (c % 8 != 0) {
+                    ImGui::SameLine(0.0f, 3.0f);
+                }
+                const std::array<float, 3>& rgb = labels[c].color;
+                if (ImGui::ColorButton("##trackswatch", ImVec4(rgb[0], rgb[1], rgb[2], 1.0f), ImGuiColorEditFlags_NoTooltip, ImVec2(18.0f, 18.0f))) {
+                    timelineBeginEdit();
+                    track.color = rgb;
+                    timelineEndEdit();
+                }
+                ImGui::SetItemTooltip("%s", tr(labels[c].name));
+                ImGui::PopID();
+            }
+            if (ImGui::MenuItem(tr("Give all blocks the track colour"), nullptr, false, !track.blocks.empty())) {
+                timelineBeginEdit();
+                for (TimelineBlock& block : track.blocks) {
+                    block.color = track.color;
+                }
+                timelineEndEdit();
+            }
+            ImGui::Separator();
             if (ImGui::MenuItem(tr("Add a block at the playhead"))) {
                 view.pickTrack = static_cast<int>(ti);
                 view.pickSeconds = roundMillis(on ? runner.position() : 0.0);
@@ -1206,7 +1314,7 @@ void App::drawTimelineCanvas() {
                 const double gridStep = rulerStep(geo.pps) / 5.0;
                 const double reach = 8.0 / geo.pps;
                 const auto snap = [&](double t) {
-                    if (io.KeyAlt) {
+                    if (io.KeyAlt == view.snapping) {
                         return t;
                     }
                     double best = std::round(t / gridStep) * gridStep;
@@ -1308,18 +1416,26 @@ void App::drawTimelineCanvas() {
                 block.label = view.blockName;
                 timelineEndEdit();
             }
-            static const float kSwatches[10][3] = {{0.26f, 0.48f, 0.86f}, {0.20f, 0.68f, 0.64f}, {0.36f, 0.70f, 0.32f}, {0.86f, 0.74f, 0.22f}, {0.92f, 0.52f, 0.18f}, {0.86f, 0.28f, 0.28f}, {0.86f, 0.34f, 0.64f}, {0.56f, 0.38f, 0.86f}, {0.55f, 0.55f, 0.58f}, {0.30f, 0.30f, 0.33f}};
-            for (int c = 0; c < 10; ++c) {
-                ImGui::PushID(c);
-                if (c > 0) {
+            ImGui::TextDisabled("%s", tr("Label"));
+            const std::vector<TimelineLabel>& labels = timelineLabels();
+            for (size_t c = 0; c < labels.size(); ++c) {
+                ImGui::PushID(static_cast<int>(c));
+                if (c % 8 != 0) {
                     ImGui::SameLine(0.0f, 3.0f);
                 }
-                if (ImGui::ColorButton("##swatch", ImVec4(kSwatches[c][0], kSwatches[c][1], kSwatches[c][2], 1.0f), ImGuiColorEditFlags_NoTooltip, ImVec2(18.0f, 18.0f))) {
+                const std::array<float, 3>& rgb = labels[c].color;
+                if (ImGui::ColorButton("##swatch", ImVec4(rgb[0], rgb[1], rgb[2], 1.0f), ImGuiColorEditFlags_NoTooltip, ImVec2(18.0f, 18.0f))) {
                     timelineBeginEdit();
-                    block.color = {kSwatches[c][0], kSwatches[c][1], kSwatches[c][2]};
+                    block.color = rgb;
                     timelineEndEdit();
                 }
+                ImGui::SetItemTooltip("%s", tr(labels[c].name));
                 ImGui::PopID();
+            }
+            if (ImGui::MenuItem(tr("Use the track colour"))) {
+                timelineBeginEdit();
+                block.color = tl.tracks[ti].color;
+                timelineEndEdit();
             }
             float colour[3] = {block.color[0], block.color[1], block.color[2]};
             if (ImGui::ColorEdit3(tr("Colour"), colour, ImGuiColorEditFlags_NoInputs)) {
@@ -1411,11 +1527,7 @@ void App::drawTimelineCanvas() {
                     block.start = view.pickSeconds;
                     block.length = std::max(kMinBlockLength, rulerStep(geo.pps) * (kind == TrackKind::Column ? 1.0 : 2.0));
                     block.source = name;
-                    if (kind == TrackKind::Effect) {
-                        block.color = {0.56f, 0.38f, 0.86f};
-                    } else if (kind == TrackKind::Column) {
-                        block.color = {0.20f, 0.68f, 0.64f};
-                    }
+                    block.color = tl.tracks[ti].color;
                     timelineBeginEdit();
                     view.selectTrack = static_cast<int>(ti);
                     view.selectBlock = placeBlock(tl, ti, block);

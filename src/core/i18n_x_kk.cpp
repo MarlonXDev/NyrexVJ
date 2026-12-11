@@ -5663,7 +5663,7 @@ extern const Translation kKazakh[] = {
     {"The VST3 plugin could not be set up at this sample rate", "VST3 плагинін бұл дискреттеу жиілігінде баптау мүмкін болмады"},
     {"The VST3 plugin could not be switched on", "VST3 плагинін қосу мүмкін болмады"},
     {"Eyedropper", "Тамшуыр"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d клип 8 қабат пен 16 бағаннан тыс жатыр"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d клип 16 қабат пен 32 бағаннан тыс жатыр"},
     {"+ Layer", "+ Қабат"},
     {"16 bars", "16 такт"},
     {"16 bit per channel composition", "Әр арнаға 16 биттік композиция"},

@@ -5665,7 +5665,7 @@ const Translation kChinese[] = {
     {"The VST3 plugin could not be set up at this sample rate", "无法以此采样率设置 VST3 插件"},
     {"The VST3 plugin could not be switched on", "无法开启 VST3 插件"},
     {"Eyedropper", "吸管"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d 个剪辑位于 8 个图层和 16 列之外"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d 个剪辑位于 16 个图层和 32 列之外"},
     {"+ Layer", "+ 图层"},
     {"16 bars", "16 小节"},
     {"16 bit per channel composition", "每通道 16 位合成"},

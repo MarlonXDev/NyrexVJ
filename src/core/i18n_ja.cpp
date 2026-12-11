@@ -5665,7 +5665,7 @@ const Translation kJapanese[] = {
     {"The VST3 plugin could not be set up at this sample rate", "このサンプルレートでは VST3 プラグインを準備できませんでした"},
     {"The VST3 plugin could not be switched on", "VST3 プラグインをオンにできませんでした"},
     {"Eyedropper", "スポイト"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d 個のクリップが 8 レイヤー・16 列の範囲外にあります"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d 個のクリップが 16 レイヤー・32 列の範囲外にあります"},
     {"+ Layer", "+ レイヤー"},
     {"16 bars", "16 小節"},
     {"16 bit per channel composition", "チャンネルあたり 16 ビットのコンポジション"},

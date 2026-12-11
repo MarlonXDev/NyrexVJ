@@ -5665,7 +5665,7 @@ const Translation kPolish[] = {
     {"The VST3 plugin could not be set up at this sample rate", "Nie udało się skonfigurować wtyczki VST3 dla tej częstotliwości próbkowania"},
     {"The VST3 plugin could not be switched on", "Nie udało się włączyć wtyczki VST3"},
     {"Eyedropper", "Pipeta"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d klipów leży poza 8 warstwami i 16 kolumnami"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d klipów leży poza 16 warstwami i 32 kolumnami"},
     {"+ Layer", "+ Warstwa"},
     {"16 bars", "16 taktów"},
     {"16 bit per channel composition", "Kompozycja z 16 bitami na kanał"},

@@ -954,7 +954,7 @@ void App::drawResoPort() {
             ImGui::TextColored(kWarn, "%s", formatted(tr("%d clips from other sources are not imported"), r.clipsRouter + r.clipsOther).c_str());
         }
         if (r.clipsSkippedPosition > 0) {
-            ImGui::TextColored(kWarn, "%s", formatted(tr("%d clips lie outside the 8 layers and 16 columns"), r.clipsSkippedPosition).c_str());
+            ImGui::TextColored(kWarn, "%s", formatted(tr("%d clips lie outside the 16 layers and 32 columns"), r.clipsSkippedPosition).c_str());
         }
         if (r.cellsCollided > 0) {
             ImGui::TextColored(kWarn, "%s", formatted(tr("%d clips share a cell with an earlier clip and are not placed"), r.cellsCollided).c_str());

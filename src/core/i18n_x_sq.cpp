@@ -5663,7 +5663,7 @@ extern const Translation kAlbanian[] = {
     {"The VST3 plugin could not be set up at this sample rate", "Shtojca VST3 nuk u konfigurua dot me këtë shpejtësi mostrimi"},
     {"The VST3 plugin could not be switched on", "Shtojca VST3 nuk u ndez dot"},
     {"Eyedropper", "Pikatorja"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d klipe ndodhen jashtë 8 shtresave dhe 16 kolonave"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d klipe ndodhen jashtë 16 shtresave dhe 32 kolonave"},
     {"+ Layer", "+ Shtresë"},
     {"16 bars", "16 takte"},
     {"16 bit per channel composition", "Kompozim 16 bit për kanal"},

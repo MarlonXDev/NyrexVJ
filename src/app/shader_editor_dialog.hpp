@@ -87,6 +87,8 @@ struct ShaderEditorDialog {
     char replaceBuffer[128] = {};
     std::vector<size_t> findHits;
     std::uint64_t findRevision = ~0ull;
+    std::uint64_t headerRevision = ~0ull;
+    shaderedit::ShaderHeader header;
     std::string findQuery;
     bool findCaseUsed = false;
     bool findWordUsed = false;

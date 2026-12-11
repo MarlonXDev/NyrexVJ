@@ -11,8 +11,8 @@
 namespace nvj::api {
 
 constexpr int kApiVersion = 1;
-constexpr int kLayers = 8;
-constexpr int kColumns = 16;
+constexpr int kLayers = 16;
+constexpr int kColumns = 32;
 constexpr int kSlots = 32;
 constexpr int kParams = 16;
 constexpr int kDecks = 16;

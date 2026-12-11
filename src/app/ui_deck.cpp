@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "core/routing.hpp"
 #include "render/effect_library.hpp"
 
 #include "app/deck_bar_probe.hpp"
@@ -948,11 +949,19 @@ void App::dropEffectOnCell(int layerIndex, int column, int effect) {
         return;
     }
     Layer& layer = engine_.comp.layers[static_cast<size_t>(layerIndex)];
-    if (layer.cells[static_cast<size_t>(column)] < 0) {
-        toast(tr("Put a clip into the cell first, then drop the effect on it"));
-        return;
-    }
     EditHistory::Transaction batch(history_, engine_.comp);
+    if (layer.cells[static_cast<size_t>(column)] < 0) {
+        if (layer.locked) {
+            toast(tr("This layer is locked"));
+            return;
+        }
+        const int effectClip = clipIndexByName(routing::sourceName(routing::Source{routing::SourceKind::Below, 0, false}));
+        if (effectClip < 0) {
+            return;
+        }
+        layer.setCell(static_cast<size_t>(column), effectClip);
+        layer.transport[static_cast<size_t>(column)].blend = BlendNormal;
+    }
     ClipChain& chain = layer.clipFx[static_cast<size_t>(column)];
     size_t free = chain.size();
     for (size_t i = 0; i < chain.size(); ++i) {

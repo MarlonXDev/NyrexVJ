@@ -185,7 +185,9 @@ void testAudioMix() {
     CHECK(close(mixed.master.gainDb, -6.0206f));
     CHECK(mixed.groups[0].gainDb == -4.0f);
     CHECK(base.layers[1].gainDb == -2.0f && base.master.gainDb == 0.0f);
-    const ClipAudioMix unchanged = withMixFaders(base, std::array<float, kClipAudioLayers>{1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f}, 1.0f);
+    std::array<float, kClipAudioLayers> ones{};
+    ones.fill(1.0f);
+    const ClipAudioMix unchanged = withMixFaders(base, ones, 1.0f);
     CHECK(unchanged == base);
 }
 

@@ -5663,7 +5663,7 @@ extern const Translation kArmenian[] = {
     {"The VST3 plugin could not be set up at this sample rate", "VST3 պլագինը չհաջողվեց կարգավորել այս դիսկրետացման հաճախականությամբ"},
     {"The VST3 plugin could not be switched on", "VST3 պլագինը չհաջողվեց միացնել"},
     {"Eyedropper", "Պիպետ"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d կլիպ գտնվում է 8 շերտից և 16 սյունակից դուրս"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d կլիպ գտնվում է 16 շերտից և 32 սյունակից դուրս"},
     {"+ Layer", "+ Շերտ"},
     {"16 bars", "16 տակտ"},
     {"16 bit per channel composition", "16 բիթ մեկ ալիքի համար կոմպոզիցիա"},

@@ -1521,7 +1521,7 @@ void testTracks() {
     CHECK(addTrack(tl, TrackKind::Clip, "Intro", 3) == 0);
     CHECK(addTrack(tl, TrackKind::Effect, "", 0) == 1);
     CHECK(addTrack(tl, TrackKind::Column, "", 99) == 2);
-    CHECK(tl.tracks[0].target == 3 && tl.tracks[1].target == 0 && tl.tracks[2].target == 8);
+    CHECK(tl.tracks[0].target == 3 && tl.tracks[1].target == 0 && tl.tracks[2].target == 16);
     for (size_t i = tl.tracks.size(); i < kMaxTimelineTracks; ++i) {
         addTrack(tl, TrackKind::Clip, "", 1);
     }

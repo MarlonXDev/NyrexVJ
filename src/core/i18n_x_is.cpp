@@ -5663,7 +5663,7 @@ extern const Translation kIcelandic[] = {
     {"The VST3 plugin could not be set up at this sample rate", "Ekki tókst að setja VST3-viðbótina upp á þessari söfnunartíðni"},
     {"The VST3 plugin could not be switched on", "Ekki tókst að kveikja á VST3-viðbótinni"},
     {"Eyedropper", "Litadropi"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d myndskeið eru utan 8 laga og 16 dálka"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d myndskeið eru utan 16 laga og 32 dálka"},
     {"+ Layer", "+ Lag"},
     {"16 bars", "16 taktar"},
     {"16 bit per channel composition", "Samsetning með 16 bitum á rás"},

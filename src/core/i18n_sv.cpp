@@ -5665,7 +5665,7 @@ const Translation kSwedish[] = {
     {"The VST3 plugin could not be set up at this sample rate", "VST3-pluginet kunde inte ställas in för den här samplingsfrekvensen"},
     {"The VST3 plugin could not be switched on", "VST3-pluginet kunde inte slås på"},
     {"Eyedropper", "Pipett"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d klipp ligger utanför de 8 lagren och 16 kolumnerna"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d klipp ligger utanför de 16 lagren och 32 kolumnerna"},
     {"+ Layer", "+ Lager"},
     {"16 bars", "16 takter"},
     {"16 bit per channel composition", "Komposition med 16 bitar per kanal"},

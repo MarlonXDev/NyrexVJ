@@ -5663,7 +5663,7 @@ extern const Translation kLithuanian[] = {
     {"The VST3 plugin could not be set up at this sample rate", "Nepavyko nustatyti VST3 papildinio šiam diskretizavimo dažniui"},
     {"The VST3 plugin could not be switched on", "Nepavyko įjungti VST3 papildinio"},
     {"Eyedropper", "Pipetė"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d klipai yra už 8 sluoksnių ir 16 stulpelių ribų"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d klipai yra už 16 sluoksnių ir 32 stulpelių ribų"},
     {"+ Layer", "+ Sluoksnis"},
     {"16 bars", "16 taktų"},
     {"16 bit per channel composition", "16 bitų kanalui kompozicija"},

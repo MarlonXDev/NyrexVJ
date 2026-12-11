@@ -20,6 +20,8 @@
 #include <cstdio>
 #include <cmath>
 #include <cstring>
+#include <map>
+#include <functional>
 
 namespace nvj {
 
@@ -142,6 +144,9 @@ void markChanged(CreatorState& cs) {
 }
 
 void clampSelection(CreatorState& cs) {
+    if (cs.selectKind != CreatorSelect::Object) {
+        cs.selectedIds.clear();
+    }
     if (cs.selectKind == CreatorSelect::Object) {
         if (cs.doc.objects.empty()) {
             cs.selectKind = CreatorSelect::Scene;
@@ -156,6 +161,85 @@ void clampSelection(CreatorState& cs) {
         } else {
             cs.selectIndex = std::clamp(cs.selectIndex, 0, static_cast<int>(cs.doc.lights.size()) - 1);
         }
+    }
+}
+
+struct CreatorClipboard {
+    std::vector<DocObject> objects;
+    std::vector<GeometryGraph> graphs;
+    std::vector<DocLight> lights;
+};
+
+CreatorClipboard& creatorClipboard() {
+    static CreatorClipboard clipboard;
+    return clipboard;
+}
+
+bool objectSelected(const CreatorState& cs, int index) {
+    if (index < 0 || index >= static_cast<int>(cs.doc.objects.size()) || cs.selectKind != CreatorSelect::Object) {
+        return false;
+    }
+    if (cs.selectIndex == index) {
+        return true;
+    }
+    const std::string& id = cs.doc.objects[static_cast<size_t>(index)].id;
+    return !id.empty() && std::find(cs.selectedIds.begin(), cs.selectedIds.end(), id) != cs.selectedIds.end();
+}
+
+std::vector<int> selectedObjects(const CreatorState& cs) {
+    std::vector<int> out;
+    if (cs.selectKind != CreatorSelect::Object) {
+        return out;
+    }
+    for (const int i : docObjectOrder(cs.doc)) {
+        if (objectSelected(cs, i)) {
+            out.push_back(i);
+        }
+    }
+    return out;
+}
+
+void selectObjects(CreatorState& cs, const std::vector<int>& indexes, int active) {
+    cs.selectedIds.clear();
+    const int count = static_cast<int>(cs.doc.objects.size());
+    for (const int i : indexes) {
+        if (i < 0 || i >= count) {
+            continue;
+        }
+        DocObject& o = cs.doc.objects[static_cast<size_t>(i)];
+        if (o.id.empty()) {
+            o.id = docNewObjectId(cs.doc);
+        }
+        cs.selectedIds.push_back(o.id);
+    }
+    if (active < 0 || active >= count) {
+        active = -1;
+        for (const int i : indexes) {
+            if (i >= 0 && i < count) {
+                active = i;
+                break;
+            }
+        }
+    }
+    if (active >= 0) {
+        cs.selectKind = CreatorSelect::Object;
+        cs.selectIndex = active;
+    } else {
+        cs.selectKind = CreatorSelect::Scene;
+        cs.selectIndex = 0;
+    }
+}
+
+void toggleObject(CreatorState& cs, int index) {
+    std::vector<int> current = selectedObjects(cs);
+    const auto found = std::find(current.begin(), current.end(), index);
+    if (found != current.end()) {
+        current.erase(found);
+        const int active = cs.selectIndex == index ? (current.empty() ? -1 : current.back()) : cs.selectIndex;
+        selectObjects(cs, current, active);
+    } else {
+        current.push_back(index);
+        selectObjects(cs, current, index);
     }
 }
 
@@ -175,6 +259,9 @@ void loadInto(CreatorState& cs, const SceneDoc& doc, std::shared_ptr<ScenePack> 
     cs.editing = false;
     cs.selectKind = CreatorSelect::Object;
     cs.selectIndex = 0;
+    cs.selectedIds.clear();
+    cs.collapsed.clear();
+    cs.renameIndex = -1;
     cs.rebuild = true;
 }
 
@@ -1936,13 +2023,16 @@ void App::drawCreator() {
         markChanged(cs);
     };
     const auto duplicateSelection = [&]() {
-        if (cs.selectKind == CreatorSelect::Object && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.objects.size()) && cs.doc.objects.size() < kDocMaxObjects) {
+        const std::vector<int> objects = selectedObjects(cs);
+        if (!objects.empty()) {
+            if (cs.doc.objects.size() >= kDocMaxObjects) {
+                setStatus(cs, tr("The scene is full, 256 objects at most"));
+                return;
+            }
             snapshot();
-            DocObject copy = cs.doc.objects[static_cast<size_t>(cs.selectIndex)];
-            copy.id = docNewObjectId(cs.doc);
-            copy.name += " 2";
-            cs.doc.objects.insert(cs.doc.objects.begin() + cs.selectIndex + 1, copy);
-            ++cs.selectIndex;
+            const std::vector<int> copies = docDuplicateObjects(cs.doc, objects);
+            selectObjects(cs, copies, copies.empty() ? -1 : copies.front());
+            setStatus(cs, std::string(tr("Duplicated")) + ": " + std::to_string(copies.size()));
             markChanged(cs);
         } else if (cs.selectKind == CreatorSelect::Light && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.lights.size()) && cs.doc.lights.size() < kDocMaxLights) {
             snapshot();
@@ -1954,9 +2044,11 @@ void App::drawCreator() {
         }
     };
     const auto deleteSelection = [&]() {
-        if (cs.selectKind == CreatorSelect::Object && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.objects.size())) {
+        const std::vector<int> objects = selectedObjects(cs);
+        if (!objects.empty()) {
             snapshot();
-            docRemoveObject(cs.doc, cs.selectIndex);
+            docRemoveObjects(cs.doc, objects);
+            selectObjects(cs, {}, -1);
             markChanged(cs);
         } else if (cs.selectKind == CreatorSelect::Light && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.lights.size())) {
             snapshot();
@@ -1964,9 +2056,160 @@ void App::drawCreator() {
             markChanged(cs);
         }
     };
+    const auto deleteHierarchy = [&]() {
+        const std::vector<int> objects = docWithDescendants(cs.doc, selectedObjects(cs));
+        if (!objects.empty()) {
+            snapshot();
+            docRemoveObjects(cs.doc, objects);
+            selectObjects(cs, {}, -1);
+            markChanged(cs);
+        }
+    };
+    const auto copySelection = [&]() {
+        CreatorClipboard& clipboard = creatorClipboard();
+        const std::vector<int> objects = docWithDescendants(cs.doc, selectedObjects(cs));
+        if (!objects.empty()) {
+            clipboard = CreatorClipboard{};
+            for (const int i : objects) {
+                clipboard.objects.push_back(cs.doc.objects[static_cast<size_t>(i)]);
+            }
+            clipboard.graphs = docGraphsFor(cs.doc, clipboard.objects);
+            setStatus(cs, std::string(tr("Copied")) + ": " + std::to_string(objects.size()));
+        } else if (cs.selectKind == CreatorSelect::Light && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.lights.size())) {
+            clipboard = CreatorClipboard{};
+            clipboard.lights.push_back(cs.doc.lights[static_cast<size_t>(cs.selectIndex)]);
+            setStatus(cs, std::string(tr("Copied")) + ": 1");
+        }
+    };
+    const auto pasteClipboard = [&]() {
+        const CreatorClipboard& clipboard = creatorClipboard();
+        if (!clipboard.objects.empty()) {
+            snapshot();
+            const std::vector<int> added = docPasteObjects(cs.doc, clipboard.objects, clipboard.graphs);
+            if (added.empty()) {
+                cs.undo.pop_back();
+                setStatus(cs, tr("The scene is full, 256 objects at most"));
+                return;
+            }
+            selectObjects(cs, added, added.front());
+            setStatus(cs, std::string(tr("Pasted")) + ": " + std::to_string(added.size()));
+            markChanged(cs);
+        } else if (!clipboard.lights.empty()) {
+            if (cs.doc.lights.size() >= kDocMaxLights) {
+                setStatus(cs, tr("At most 4 lights"));
+                return;
+            }
+            snapshot();
+            cs.doc.lights.push_back(clipboard.lights.front());
+            cs.selectedIds.clear();
+            cs.selectKind = CreatorSelect::Light;
+            cs.selectIndex = static_cast<int>(cs.doc.lights.size()) - 1;
+            markChanged(cs);
+        }
+    };
+    const auto selectAll = [&]() {
+        std::vector<int> all = docObjectOrder(cs.doc);
+        const int active = cs.selectKind == CreatorSelect::Object ? cs.selectIndex : -1;
+        selectObjects(cs, all, active);
+    };
+    const auto selectNone = [&]() {
+        selectObjects(cs, {}, -1);
+    };
+    const auto selectChildren = [&]() {
+        const std::vector<int> tree = docWithDescendants(cs.doc, selectedObjects(cs));
+        if (!tree.empty()) {
+            selectObjects(cs, tree, cs.selectIndex);
+        }
+    };
+    const auto invertSelection = [&]() {
+        std::vector<int> others;
+        for (const int i : docObjectOrder(cs.doc)) {
+            if (!objectSelected(cs, i)) {
+                others.push_back(i);
+            }
+        }
+        selectObjects(cs, others, -1);
+    };
+    const auto setHidden = [&](bool hidden, bool all) {
+        const std::vector<int> objects = all ? docObjectOrder(cs.doc) : selectedObjects(cs);
+        bool any = false;
+        for (const int i : objects) {
+            any |= cs.doc.objects[static_cast<size_t>(i)].visible == hidden;
+        }
+        if (!any) {
+            return;
+        }
+        snapshot();
+        for (const int i : objects) {
+            cs.doc.objects[static_cast<size_t>(i)].visible = !hidden;
+        }
+        markChanged(cs);
+    };
+    const auto parentToActive = [&]() {
+        const std::vector<int> objects = selectedObjects(cs);
+        if (objects.size() < 2 || cs.selectKind != CreatorSelect::Object) {
+            setStatus(cs, tr("Select the children first and the new parent last (Ctrl + click)"));
+            return;
+        }
+        snapshot();
+        int moved = 0;
+        for (const int i : objects) {
+            if (i != cs.selectIndex && docSetParent(cs.doc, i, cs.selectIndex)) {
+                ++moved;
+            }
+        }
+        if (moved == 0) {
+            cs.undo.pop_back();
+            setStatus(cs, tr("That would put an object into itself or go deeper than 8 levels"));
+            return;
+        }
+        cs.collapsed.erase(cs.doc.objects[static_cast<size_t>(cs.selectIndex)].id);
+        markChanged(cs);
+    };
+    const auto clearParent = [&]() {
+        const std::vector<int> objects = selectedObjects(cs);
+        bool any = false;
+        for (const int i : objects) {
+            any |= !cs.doc.objects[static_cast<size_t>(i)].parent.empty();
+        }
+        if (!any) {
+            return;
+        }
+        snapshot();
+        for (const int i : objects) {
+            docSetParent(cs.doc, i, -1);
+        }
+        markChanged(cs);
+    };
+    const auto startRename = [&]() {
+        if (cs.selectKind == CreatorSelect::Object && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.objects.size())) {
+            cs.renameIndex = cs.selectIndex;
+            cs.renameFocus = true;
+            std::snprintf(cs.renameBuffer, sizeof(cs.renameBuffer), "%s", cs.doc.objects[static_cast<size_t>(cs.selectIndex)].name.c_str());
+        }
+    };
+    const auto reparentDropped = [&](int dragged, int parent) {
+        std::vector<int> moving = objectSelected(cs, dragged) ? selectedObjects(cs) : std::vector<int>{dragged};
+        snapshot();
+        int moved = 0;
+        for (const int i : moving) {
+            if (i != parent && docSetParent(cs.doc, i, parent)) {
+                ++moved;
+            }
+        }
+        if (moved == 0) {
+            cs.undo.pop_back();
+            setStatus(cs, tr("That would put an object into itself or go deeper than 8 levels"));
+            return;
+        }
+        if (parent >= 0) {
+            cs.collapsed.erase(cs.doc.objects[static_cast<size_t>(parent)].id);
+        }
+        markChanged(cs);
+    };
     const auto selectNewObject = [&]() {
-        cs.selectKind = CreatorSelect::Object;
-        cs.selectIndex = static_cast<int>(cs.doc.objects.size()) - 1;
+        const int last = static_cast<int>(cs.doc.objects.size()) - 1;
+        selectObjects(cs, {last}, last);
         markChanged(cs);
     };
     const char* primitiveLabels[] = {tr("Sphere"), tr("Cube"), tr("Cylinder"), tr("Cone"), tr("Plane"), tr("Torus"), tr("Torus Knot")};
@@ -2105,6 +2348,13 @@ void App::drawCreator() {
             ImGui::SetItemTooltip("%s", tr("Saves the scene and puts it into the selected cell of the deck"));
             ImGui::EndMenu();
         }
+        const auto keyOf = [&](shortcuts::Action action) { return shortcuts::format(shortcuts_.get(action)); };
+        const auto item = [&](const char* label, shortcuts::Action action, bool enabled) {
+            const std::string key = keyOf(action);
+            return ImGui::MenuItem(label, key.empty() ? nullptr : key.c_str(), false, enabled);
+        };
+        const bool haveObjects = !selectedObjects(cs).empty();
+        const CreatorClipboard& clipboard = creatorClipboard();
         if (ImGui::BeginMenu(tr("Edit"))) {
             if (ImGui::MenuItem(tr("Undo"), undoKey.empty() ? nullptr : undoKey.c_str(), false, !cs.undo.empty())) {
                 doUndo();
@@ -2113,19 +2363,90 @@ void App::drawCreator() {
                 doRedo();
             }
             ImGui::Separator();
+            if (item(tr("Copy"), shortcuts::Action::CreatorCopy, haveSelection)) {
+                copySelection();
+            }
+            if (item(tr("Paste"), shortcuts::Action::CreatorPaste, !clipboard.objects.empty() || !clipboard.lights.empty())) {
+                pasteClipboard();
+            }
             if (ImGui::MenuItem(tr("Duplicate"), duplicateKey.empty() ? nullptr : duplicateKey.c_str(), false, haveSelection)) {
                 duplicateSelection();
+            }
+            ImGui::Separator();
+            if (item(tr("Rename"), shortcuts::Action::CreatorRename, cs.selectKind == CreatorSelect::Object)) {
+                startRename();
             }
             if (ImGui::MenuItem(tr("Delete"), deleteKey.empty() ? nullptr : deleteKey.c_str(), false, haveSelection)) {
                 deleteSelection();
             }
+            if (ImGui::MenuItem(tr("Delete with everything inside"), nullptr, false, haveObjects)) {
+                deleteHierarchy();
+            }
             ImGui::EndMenu();
         }
-        if (ImGui::BeginMenu(tr("Add to scene"))) {
+        if (ImGui::BeginMenu(tr("Add"))) {
             if (!addKey.empty()) {
                 ImGui::TextDisabled("%s", addKey.c_str());
             }
             addMenuItems();
+            ImGui::EndMenu();
+        }
+        if (ImGui::BeginMenu(tr("Select"))) {
+            if (item(tr("All"), shortcuts::Action::CreatorSelectAll, !cs.doc.objects.empty())) {
+                selectAll();
+            }
+            if (item(tr("None"), shortcuts::Action::CreatorSelectNone, true)) {
+                selectNone();
+            }
+            if (ImGui::MenuItem(tr("Invert"), nullptr, false, !cs.doc.objects.empty())) {
+                invertSelection();
+            }
+            ImGui::Separator();
+            if (ImGui::MenuItem(tr("Children"), nullptr, false, haveObjects)) {
+                selectChildren();
+            }
+            if (ImGui::MenuItem(tr("Parent"), nullptr, false, cs.selectKind == CreatorSelect::Object && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.objects.size()) && !cs.doc.objects[static_cast<size_t>(cs.selectIndex)].parent.empty())) {
+                const int parent = docObjectById(cs.doc, cs.doc.objects[static_cast<size_t>(cs.selectIndex)].parent);
+                selectObjects(cs, {parent}, parent);
+            }
+            ImGui::EndMenu();
+        }
+        if (ImGui::BeginMenu(tr("Object"))) {
+            if (item(tr("Put the selection into the active object"), shortcuts::Action::CreatorParent, selectedObjects(cs).size() > 1)) {
+                parentToActive();
+            }
+            if (item(tr("Take out of the parent"), shortcuts::Action::CreatorClearParent, haveObjects)) {
+                clearParent();
+            }
+            ImGui::Separator();
+            if (item(tr("Hide selected"), shortcuts::Action::CreatorHide, haveObjects)) {
+                setHidden(true, false);
+            }
+            if (item(tr("Show all"), shortcuts::Action::CreatorUnhide, !cs.doc.objects.empty())) {
+                setHidden(false, true);
+            }
+            ImGui::Separator();
+            if (ImGui::MenuItem(tr("Reset position"), nullptr, false, haveObjects)) {
+                snapshot();
+                for (const int i : selectedObjects(cs)) {
+                    cs.doc.objects[static_cast<size_t>(i)].position = Vec3{};
+                }
+                markChanged(cs);
+            }
+            if (ImGui::MenuItem(tr("Reset rotation"), nullptr, false, haveObjects)) {
+                snapshot();
+                for (const int i : selectedObjects(cs)) {
+                    cs.doc.objects[static_cast<size_t>(i)].rotation = Vec3{};
+                }
+                markChanged(cs);
+            }
+            if (ImGui::MenuItem(tr("Reset scale"), nullptr, false, haveObjects)) {
+                snapshot();
+                for (const int i : selectedObjects(cs)) {
+                    cs.doc.objects[static_cast<size_t>(i)].scale = Vec3{1.0f, 1.0f, 1.0f};
+                }
+                markChanged(cs);
+            }
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu(tr("View"))) {
@@ -2235,7 +2556,74 @@ void App::drawCreator() {
         ImGui::BeginChild("creatorList", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
         const float rowHeight = ImGui::GetFrameHeight();
         int row = 0;
-        const auto outlinerRow = [&](const char* id, ui::Icon icon, ImU32 iconColour, const std::string& name, int depth, bool selected, bool* visible) {
+        int dropParent = -2;
+        int dropped = -1;
+        std::function<void()> pending;
+        enum RowResult { RowNone = 0, RowClick = 1, RowDouble = 2 };
+        const auto acceptDrop = [&](int parent) {
+            if (parent >= -1 && ImGui::BeginDragDropTarget()) {
+                if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("NVJ_CREATOR_OBJECT")) {
+                    dropParent = parent;
+                    dropped = *static_cast<const int*>(payload->Data);
+                }
+                ImGui::EndDragDropTarget();
+            }
+        };
+        const auto rowMenu = [&](int object) {
+            if (!ImGui::BeginPopupContextItem("##rowMenu")) {
+                return;
+            }
+            if (object >= 0 && !objectSelected(cs, object)) {
+                selectObjects(cs, {object}, object);
+            }
+            const std::string copyKey = shortcuts::format(shortcuts_.get(shortcuts::Action::CreatorCopy));
+            const std::string pasteKey = shortcuts::format(shortcuts_.get(shortcuts::Action::CreatorPaste));
+            const std::string dupKey = shortcuts::format(shortcuts_.get(shortcuts::Action::CreatorDuplicateLinked));
+            const std::string delKey = shortcuts::format(shortcuts_.get(shortcuts::Action::CreatorDelete));
+            const std::string renameKey = shortcuts::format(shortcuts_.get(shortcuts::Action::CreatorRename));
+            const std::string parentKey = shortcuts::format(shortcuts_.get(shortcuts::Action::CreatorParent));
+            const std::string clearKey = shortcuts::format(shortcuts_.get(shortcuts::Action::CreatorClearParent));
+            const std::string hideKey = shortcuts::format(shortcuts_.get(shortcuts::Action::CreatorHide));
+            const bool isObject = object >= 0;
+            if (ImGui::MenuItem(tr("Copy"), copyKey.c_str())) {
+                pending = copySelection;
+            }
+            const CreatorClipboard& clipboard = creatorClipboard();
+            if (ImGui::MenuItem(tr("Paste"), pasteKey.c_str(), false, !clipboard.objects.empty() || !clipboard.lights.empty())) {
+                pending = pasteClipboard;
+            }
+            if (ImGui::MenuItem(tr("Duplicate"), dupKey.c_str())) {
+                pending = duplicateSelection;
+            }
+            ImGui::Separator();
+            if (ImGui::MenuItem(tr("Rename"), renameKey.c_str(), false, isObject)) {
+                pending = startRename;
+            }
+            if (isObject) {
+                if (ImGui::MenuItem(tr("Select children"))) {
+                    pending = selectChildren;
+                }
+                if (ImGui::MenuItem(tr("Put the selection into the active object"), parentKey.c_str(), false, selectedObjects(cs).size() > 1)) {
+                    pending = parentToActive;
+                }
+                if (ImGui::MenuItem(tr("Take out of the parent"), clearKey.c_str(), false, !cs.doc.objects[static_cast<size_t>(object)].parent.empty())) {
+                    pending = clearParent;
+                }
+                if (ImGui::MenuItem(cs.doc.objects[static_cast<size_t>(object)].visible ? tr("Hide") : tr("Show"), hideKey.c_str())) {
+                    const bool hide = cs.doc.objects[static_cast<size_t>(object)].visible;
+                    pending = [&setHidden, hide]() { setHidden(hide, false); };
+                }
+            }
+            ImGui::Separator();
+            if (ImGui::MenuItem(tr("Delete"), delKey.c_str())) {
+                pending = deleteSelection;
+            }
+            if (isObject && ImGui::MenuItem(tr("Delete with everything inside"))) {
+                pending = deleteHierarchy;
+            }
+            ImGui::EndPopup();
+        };
+        const auto outlinerRow = [&](const char* id, ui::Icon icon, ImU32 iconColour, const std::string& name, int depth, bool selected, bool* visible, int object, int children) {
             const ImVec2 pos = ImGui::GetCursorScreenPos();
             const float width = ImGui::GetContentRegionAvail().x;
             ImDrawList* list = ImGui::GetWindowDrawList();
@@ -2243,18 +2631,85 @@ void App::drawCreator() {
                 list->AddRectFilled(pos, ImVec2(pos.x + width, pos.y + rowHeight), IM_COL32(255, 255, 255, 6));
             }
             ++row;
-            bool clicked = false;
+            int result = RowNone;
             ImGui::PushID(id);
             const float eye = visible ? rowHeight : 0.0f;
-            if (ImGui::Selectable("##row", selected, ImGuiSelectableFlags_AllowOverlap, ImVec2(width - eye, rowHeight))) {
-                clicked = true;
+            if (ImGui::Selectable("##row", selected, ImGuiSelectableFlags_AllowOverlap | ImGuiSelectableFlags_AllowDoubleClick, ImVec2(width - eye, rowHeight))) {
+                result = ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) ? RowDouble : RowClick;
             }
+            rowMenu(object);
+            if (object >= 0 && ImGui::BeginDragDropSource(ImGuiDragDropFlags_None)) {
+                ImGui::SetDragDropPayload("NVJ_CREATOR_OBJECT", &object, sizeof(object));
+                const size_t count = objectSelected(cs, object) ? selectedObjects(cs).size() : 1;
+                ImGui::TextUnformatted(name.c_str());
+                if (count > 1) {
+                    ImGui::TextDisabled("+%zu", count - 1);
+                }
+                ImGui::TextDisabled("%s", tr("Drop on another object to put it inside, on the scene row to take it out"));
+                ImGui::EndDragDropSource();
+            }
+            acceptDrop(object);
             const float indent = ui::px(6.0f) + ui::px(14.0f) * static_cast<float>(depth);
+            if (children > 0 && object >= 0) {
+                const std::string& key = cs.doc.objects[static_cast<size_t>(object)].id;
+                const bool open = cs.collapsed.count(key) == 0;
+                const ImVec2 arrow(pos.x + indent - ui::px(8.0f), pos.y + rowHeight * 0.5f);
+                const float a = rowHeight * 0.18f;
+                if (open) {
+                    list->AddTriangleFilled(ImVec2(arrow.x - a, arrow.y - a * 0.5f), ImVec2(arrow.x + a, arrow.y - a * 0.5f), ImVec2(arrow.x, arrow.y + a * 0.7f), IM_COL32(190, 190, 196, 255));
+                } else {
+                    list->AddTriangleFilled(ImVec2(arrow.x - a * 0.5f, arrow.y - a), ImVec2(arrow.x - a * 0.5f, arrow.y + a), ImVec2(arrow.x + a * 0.7f, arrow.y), IM_COL32(190, 190, 196, 255));
+                }
+                const ImVec2 after = ImGui::GetCursorScreenPos();
+                ImGui::SetCursorScreenPos(ImVec2(arrow.x - rowHeight * 0.4f, pos.y));
+                if (ImGui::InvisibleButton("##fold", ImVec2(rowHeight * 0.8f, rowHeight))) {
+                    if (open) {
+                        cs.collapsed.insert(key);
+                    } else {
+                        cs.collapsed.erase(key);
+                    }
+                }
+                ImGui::SetItemTooltip("%s", open ? tr("Fold in") : tr("Fold out"));
+                ImGui::SetCursorScreenPos(after);
+            }
             ui::drawIcon(list, icon, ImVec2(pos.x + indent + rowHeight * 0.4f, pos.y + rowHeight * 0.5f), rowHeight * 0.55f, iconColour);
             const bool hidden = visible && !*visible;
-            list->AddText(ImVec2(pos.x + indent + rowHeight * 0.95f, pos.y + (rowHeight - ImGui::GetFontSize()) * 0.5f), hidden ? IM_COL32(130, 130, 136, 255) : IM_COL32(225, 225, 230, 255), name.c_str());
+            const float textX = pos.x + indent + rowHeight * 0.95f;
+            if (object >= 0 && cs.renameIndex == object) {
+                const ImVec2 after = ImGui::GetCursorScreenPos();
+                ImGui::SetCursorScreenPos(ImVec2(textX - ImGui::GetStyle().FramePadding.x, pos.y));
+                ImGui::SetNextItemWidth(std::max(ui::px(60.0f), pos.x + width - eye - textX));
+                if (cs.renameFocus) {
+                    ImGui::SetKeyboardFocusHere();
+                    cs.renameFocus = false;
+                }
+                const bool enter = ImGui::InputText("##rename", cs.renameBuffer, sizeof(cs.renameBuffer), ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
+                const bool cancel = ImGui::IsItemActive() && ImGui::IsKeyPressed(ImGuiKey_Escape, false);
+                if (cancel) {
+                    cs.renameIndex = -1;
+                } else if (enter || ImGui::IsItemDeactivated()) {
+                    const std::string fresh = cs.renameBuffer;
+                    const int target = cs.renameIndex;
+                    cs.renameIndex = -1;
+                    if (!fresh.empty() && target < static_cast<int>(cs.doc.objects.size()) && fresh != cs.doc.objects[static_cast<size_t>(target)].name) {
+                        pending = [&cs, &snapshot, target, fresh]() {
+                            snapshot();
+                            cs.doc.objects[static_cast<size_t>(target)].name = fresh.substr(0, kDocMaxNameBytes);
+                            markChanged(cs);
+                        };
+                    }
+                }
+                ImGui::SetCursorScreenPos(after);
+            } else {
+                list->AddText(ImVec2(textX, pos.y + (rowHeight - ImGui::GetFontSize()) * 0.5f), hidden ? IM_COL32(130, 130, 136, 255) : IM_COL32(225, 225, 230, 255), name.c_str());
+                if (children > 0) {
+                    char count[16];
+                    std::snprintf(count, sizeof(count), "%d", children);
+                    const float nameWidth = ImGui::CalcTextSize(name.c_str()).x;
+                    list->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 0.8f, ImVec2(textX + nameWidth + ui::px(6.0f), pos.y + (rowHeight - ImGui::GetFontSize() * 0.8f) * 0.5f), IM_COL32(140, 140, 150, 255), count);
+                }
+            }
             if (visible) {
-                ImGui::SameLine(width - eye + ImGui::GetStyle().WindowPadding.x * 0.0f);
                 ImGui::SetCursorScreenPos(ImVec2(pos.x + width - eye, pos.y));
                 if (ImGui::InvisibleButton("##eye", ImVec2(eye, rowHeight))) {
                     snapshot();
@@ -2265,24 +2720,56 @@ void App::drawCreator() {
                 ui::drawIcon(list, *visible ? ui::Icon::Eye : ui::Icon::EyeClosed, ImVec2(pos.x + width - eye * 0.5f, pos.y + rowHeight * 0.5f), rowHeight * 0.55f, ImGui::IsItemHovered() ? IM_COL32(255, 255, 255, 255) : IM_COL32(170, 170, 176, 255));
             }
             ImGui::PopID();
-            return clicked;
+            return result;
         };
-        if (outlinerRow("scene", ui::Icon::Scene, IM_COL32(150, 180, 220, 255), tr("Scene, camera and sky"), 0, cs.selectKind == CreatorSelect::Scene, nullptr)) {
+        if (outlinerRow("scene", ui::Icon::Scene, IM_COL32(150, 180, 220, 255), tr("Scene, camera and sky"), 0, cs.selectKind == CreatorSelect::Scene, nullptr, -1, 0) != RowNone) {
             cs.selectKind = CreatorSelect::Scene;
         }
         const std::vector<int> listOrder = docObjectOrder(cs.doc);
+        std::map<std::string, int> childCount;
+        for (const DocObject& o : cs.doc.objects) {
+            if (!o.parent.empty()) {
+                ++childCount[o.parent];
+            }
+        }
+        const auto folded = [&](int index) {
+            int at = docObjectById(cs.doc, cs.doc.objects[static_cast<size_t>(index)].parent);
+            int steps = 0;
+            while (at >= 0 && steps <= kDocMaxDepth + 1) {
+                if (cs.collapsed.count(cs.doc.objects[static_cast<size_t>(at)].id) != 0) {
+                    return true;
+                }
+                at = docObjectById(cs.doc, cs.doc.objects[static_cast<size_t>(at)].parent);
+                ++steps;
+            }
+            return false;
+        };
+        const ImGuiIO& io = ImGui::GetIO();
         for (const int i : listOrder) {
+            if (folded(i)) {
+                continue;
+            }
             DocObject& o = cs.doc.objects[static_cast<size_t>(i)];
             const ui::Icon icon = o.kind == PrimitiveKind::Model ? ui::Icon::Model : (o.kind == PrimitiveKind::Graph ? ui::Icon::Graph : ui::Icon::Mesh);
             const std::string id = "o" + std::to_string(i);
-            if (outlinerRow(id.c_str(), icon, IM_COL32(230, 160, 90, 255), o.name, docObjectDepth(cs.doc, i) + 1, cs.selectKind == CreatorSelect::Object && cs.selectIndex == i, &o.visible)) {
-                cs.selectKind = CreatorSelect::Object;
-                cs.selectIndex = i;
+            const auto children = childCount.find(o.id);
+            const int count = o.id.empty() || children == childCount.end() ? 0 : children->second;
+            const bool active = cs.selectKind == CreatorSelect::Object && cs.selectIndex == i;
+            const int result = outlinerRow(id.c_str(), icon, active ? IM_COL32(255, 190, 110, 255) : IM_COL32(230, 160, 90, 255), o.name, docObjectDepth(cs.doc, i) + 1, objectSelected(cs, i), &o.visible, i, count);
+            if (result == RowDouble) {
+                selectObjects(cs, {i}, i);
+                startRename();
+            } else if (result == RowClick) {
+                if (io.KeyCtrl || io.KeyShift) {
+                    toggleObject(cs, i);
+                } else {
+                    selectObjects(cs, {i}, i);
+                }
             }
         }
         for (int i = 0; i < static_cast<int>(cs.doc.lights.size()); ++i) {
             const std::string id = "l" + std::to_string(i);
-            if (outlinerRow(id.c_str(), ui::Icon::Light, IM_COL32(240, 220, 120, 255), cs.doc.lights[static_cast<size_t>(i)].name, 1, cs.selectKind == CreatorSelect::Light && cs.selectIndex == i, nullptr)) {
+            if (outlinerRow(id.c_str(), ui::Icon::Light, IM_COL32(240, 220, 120, 255), cs.doc.lights[static_cast<size_t>(i)].name, 1, cs.selectKind == CreatorSelect::Light && cs.selectIndex == i, nullptr, -2, 0) != RowNone) {
                 cs.selectKind = CreatorSelect::Light;
                 cs.selectIndex = i;
             }
@@ -2290,7 +2777,21 @@ void App::drawCreator() {
         if (cs.doc.objects.empty() && cs.doc.lights.empty()) {
             ImGui::TextDisabled("%s", tr("Empty scene. Add something with +."));
         }
+        const ImVec2 rest = ImGui::GetContentRegionAvail();
+        if (rest.y > 4.0f) {
+            ImGui::InvisibleButton("##outlinerEmpty", ImVec2(std::max(1.0f, rest.x), rest.y));
+            if (ImGui::IsItemClicked() && !io.KeyCtrl && !io.KeyShift) {
+                selectNone();
+            }
+            acceptDrop(-1);
+        }
         ImGui::EndChild();
+        if (dropParent >= -1 && dropped >= 0 && dropped < static_cast<int>(cs.doc.objects.size())) {
+            reparentDropped(dropped, dropParent);
+        }
+        if (pending) {
+            pending();
+        }
     };
     const auto drawViewport = [&](float height) {
         ImGui::BeginChild("creatorView", ImVec2(0.0f, height), ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
@@ -2367,12 +2868,16 @@ void App::drawCreator() {
                 const Mat4& viewProj = engine_.sceneRenderer().lastEditorViewProj();
                 const int light = pickLight(cs.doc, viewProj, view, mouse.x, mouse.y, ui::px(14.0f));
                 const int picked = gizmo::pickObject(cs.doc, viewProj, view, mouse.x, mouse.y, ui::px(28.0f));
+                const ImGuiIO& io = ImGui::GetIO();
                 if (light >= 0) {
                     cs.selectKind = CreatorSelect::Light;
                     cs.selectIndex = light;
+                } else if (picked >= 0 && (io.KeyShift || io.KeyCtrl)) {
+                    toggleObject(cs, picked);
                 } else if (picked >= 0) {
-                    cs.selectKind = CreatorSelect::Object;
-                    cs.selectIndex = picked;
+                    selectObjects(cs, {picked}, picked);
+                } else if (!io.KeyShift && !io.KeyCtrl) {
+                    selectNone();
                 }
             }
         }
@@ -2540,6 +3045,12 @@ void App::drawCreator() {
     };
     const auto drawInspector = [&]() {
         ImGui::BeginChild("creatorInspector", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
+        const size_t many = selectedObjects(cs).size();
+        if (many > 1) {
+            ImGui::TextColored(ui::kAccent, "%zu %s", many, tr("objects selected"));
+            ImGui::TextDisabled("%s", tr("The settings below belong to the active object (lighter in the list)."));
+            ImGui::Separator();
+        }
         if (cs.selectKind == CreatorSelect::Object && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.objects.size())) {
             ImGui::PushID(cs.selectIndex);
             changed |= objectInspector(cs, cs.doc.objects[static_cast<size_t>(cs.selectIndex)]);
@@ -2667,8 +3178,26 @@ void App::drawCreator() {
             cs.tool = gizmo::Tool::Scale;
         } else if (shortcutPressed(shortcuts::Action::CreatorDelete)) {
             deleteSelection();
-        } else if (shortcutPressed(shortcuts::Action::CreatorDuplicate)) {
+        } else if (shortcutPressed(shortcuts::Action::CreatorDuplicate) || shortcutPressed(shortcuts::Action::CreatorDuplicateLinked)) {
             duplicateSelection();
+        } else if (shortcutPressed(shortcuts::Action::CreatorCopy)) {
+            copySelection();
+        } else if (shortcutPressed(shortcuts::Action::CreatorPaste)) {
+            pasteClipboard();
+        } else if (shortcutPressed(shortcuts::Action::CreatorSelectAll)) {
+            selectAll();
+        } else if (shortcutPressed(shortcuts::Action::CreatorSelectNone)) {
+            selectNone();
+        } else if (shortcutPressed(shortcuts::Action::CreatorHide)) {
+            setHidden(true, false);
+        } else if (shortcutPressed(shortcuts::Action::CreatorUnhide)) {
+            setHidden(false, true);
+        } else if (shortcutPressed(shortcuts::Action::CreatorParent)) {
+            parentToActive();
+        } else if (shortcutPressed(shortcuts::Action::CreatorClearParent)) {
+            clearParent();
+        } else if (shortcutPressed(shortcuts::Action::CreatorRename)) {
+            startRename();
         } else if (shortcutPressed(shortcuts::Action::CreatorAddMenu)) {
             cs.openAddMenu = true;
         } else if (shortcutPressed(shortcuts::Action::CreatorResetView)) {

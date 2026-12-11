@@ -5663,7 +5663,7 @@ extern const Translation kFilipino[] = {
     {"The VST3 plugin could not be set up at this sample rate", "Hindi ma-set up ang VST3 plugin sa sample rate na ito"},
     {"The VST3 plugin could not be switched on", "Hindi ma-on ang VST3 plugin"},
     {"Eyedropper", "Kuha ng kulay"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d clip ang nasa labas ng 8 layer at 16 column"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d clip ang nasa labas ng 16 layer at 32 column"},
     {"+ Layer", "+ Layer"},
     {"16 bars", "16 bar"},
     {"16 bit per channel composition", "Composition na 16 bit bawat channel"},

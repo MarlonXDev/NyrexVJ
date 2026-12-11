@@ -5663,7 +5663,7 @@ extern const Translation kCatalan[] = {
     {"The VST3 plugin could not be set up at this sample rate", "No s'ha pogut configurar el connector VST3 amb aquesta freqüència de mostreig"},
     {"The VST3 plugin could not be switched on", "No s'ha pogut activar el connector VST3"},
     {"Eyedropper", "Comptagotes"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d clips queden fora de les 8 capes i 16 columnes"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d clips queden fora de les 16 capes i 32 columnes"},
     {"+ Layer", "+ Capa"},
     {"16 bars", "16 compassos"},
     {"16 bit per channel composition", "Composició amb 16 bits per canal"},

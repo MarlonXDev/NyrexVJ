@@ -1555,7 +1555,29 @@ std::vector<std::string> listShaderFiles(const fs::path& folder, size_t limit) {
 
 const std::vector<Template>& templates() {
     static const std::vector<Template> list = {
-        {"NyrexVJ style", "my_shader.glsl",
+        {"Starter with controls", "my_shader.glsl",
+         "#pragma nyrexvj name \"My shader\"\n"
+         "#pragma nyrexvj author \"Your name\"\n"
+         "#pragma nyrexvj info \"Neon rings that pulse with the kick\"\n"
+         "#pragma nyrexvj category \"Neon\"\n"
+         "#pragma nyrexvj param speed float \"Speed\" 0 4 1\n"
+         "#pragma nyrexvj param rings float \"Rings\" 2 40 18\n"
+         "#pragma nyrexvj param tint color \"Tint\" 0.2 0.8 1 1\n"
+         "\n"
+         "void main() {\n"
+         "    vec2 p = centered();\n"
+         "    float d = length(p);\n"
+         "    float wave = 0.5 + 0.5 * sin(d * rings - uTime * 3.0 * speed - uBeat * 0.5);\n"
+         "    float pulse = 0.4 + uKick * 0.6 + uAudio.x * 0.5;\n"
+         "    vec3 col = mix(duo(wave), tint.rgb, 0.5) * wave * pulse;\n"
+         "    col += pal(uTime * 0.05 + d) * smoothstep(0.6, 0.0, d) * 0.4;\n"
+         "    fragColor = vec4(col, 1.0);\n"
+         "}\n"},
+        {"NyrexVJ style", "nyrexvj_style.glsl",
+         "#pragma nyrexvj name \"Rings\"\n"
+         "#pragma nyrexvj author \"Your name\"\n"
+         "#pragma nyrexvj info \"The smallest NyrexVJ style shader\"\n"
+         "\n"
          "void main() {\n"
          "    vec2 p = centered();\n"
          "    float d = length(p);\n"
@@ -1565,7 +1587,30 @@ const std::vector<Template>& templates() {
          "    col += pal(uTime * 0.05 + d) * smoothstep(0.6, 0.0, d) * 0.4;\n"
          "    fragColor = vec4(col, 1.0);\n"
          "}\n"},
+        {"Neon tunnel (3D)", "neon_tunnel.glsl",
+         "#pragma nyrexvj name \"Neon tunnel\"\n"
+         "#pragma nyrexvj author \"Your name\"\n"
+         "#pragma nyrexvj info \"Flight through a glowing sci-fi tunnel, faster with the kick\"\n"
+         "#pragma nyrexvj category \"Sci-fi\"\n"
+         "#pragma nyrexvj param speed float \"Speed\" 0 6 2\n"
+         "#pragma nyrexvj param glow float \"Glow\" 0 3 1\n"
+         "\n"
+         "void main() {\n"
+         "    vec2 p = centered();\n"
+         "    float r = max(length(p), 0.001);\n"
+         "    float a = atan(p.y, p.x);\n"
+         "    float z = 0.35 / r + uTime * speed + uKick * 0.3;\n"
+         "    float seg = abs(fract(a * 6.0 / 6.2831853) - 0.5);\n"
+         "    float lines = smoothstep(0.06, 0.0, seg) + smoothstep(0.05, 0.0, abs(fract(z) - 0.5));\n"
+         "    vec3 col = pal(z * 0.1 + uTime * 0.03) * lines * glow;\n"
+         "    col *= smoothstep(0.0, 0.25, r) * (0.6 + uAudio.x * 0.8);\n"
+         "    fragColor = vec4(col, 1.0);\n"
+         "}\n"},
         {"Shadertoy style", "shadertoy_style.glsl",
+         "#pragma nyrexvj name \"Spiral\"\n"
+         "#pragma nyrexvj author \"Your name\"\n"
+         "#pragma nyrexvj info \"Shadertoy code works as it is: mainImage, iTime, iResolution\"\n"
+         "\n"
          "void mainImage(out vec4 fragColor, in vec2 fragCoord) {\n"
          "    vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n"
          "    float a = atan(uv.y, uv.x);\n"
@@ -1574,8 +1619,62 @@ const std::vector<Template>& templates() {
          "    vec3 col = 0.5 + 0.5 * cos(iTime + vec3(0.0, 2.0, 4.0) + r * 6.0);\n"
          "    fragColor = vec4(col * v * smoothstep(0.9, 0.2, r), 1.0);\n"
          "}\n"},
+        {"Raymarched shapes (3D)", "raymarch_shapes.glsl",
+         "#pragma nyrexvj name \"Raymarched shapes\"\n"
+         "#pragma nyrexvj author \"Your name\"\n"
+         "#pragma nyrexvj info \"A rotating 3D shape drawn with ray marching, lit with neon rim light\"\n"
+         "#pragma nyrexvj category \"3D\"\n"
+         "#pragma nyrexvj param spin float \"Spin\" 0 3 0.6\n"
+         "#pragma nyrexvj param tint color \"Rim colour\" 1 0.3 0.9 1\n"
+         "\n"
+         "mat2 rot(float a) {\n"
+         "    float c = cos(a);\n"
+         "    float s = sin(a);\n"
+         "    return mat2(c, -s, s, c);\n"
+         "}\n"
+         "\n"
+         "float shape(vec3 q) {\n"
+         "    q.xz *= rot(uTime * spin);\n"
+         "    q.xy *= rot(uTime * spin * 0.7);\n"
+         "    vec3 b = abs(q) - vec3(0.45 + uKick * 0.08);\n"
+         "    float box = length(max(b, 0.0)) + min(max(b.x, max(b.y, b.z)), 0.0);\n"
+         "    return mix(box, length(q) - 0.62, 0.5 + 0.5 * sin(uTime * 0.5));\n"
+         "}\n"
+         "\n"
+         "void main() {\n"
+         "    vec2 p = centered();\n"
+         "    vec3 ro = vec3(0.0, 0.0, -2.4);\n"
+         "    vec3 rd = normalize(vec3(p, 1.4));\n"
+         "    float t = 0.0;\n"
+         "    float hit = 0.0;\n"
+         "    for (int i = 0; i < 64; ++i) {\n"
+         "        float d = shape(ro + rd * t);\n"
+         "        if (d < 0.001) {\n"
+         "            hit = 1.0;\n"
+         "            break;\n"
+         "        }\n"
+         "        t += d;\n"
+         "        if (t > 6.0) {\n"
+         "            break;\n"
+         "        }\n"
+         "    }\n"
+         "    vec3 col = vec3(0.02, 0.02, 0.05) + duo(p.y * 0.5 + 0.5) * 0.08;\n"
+         "    if (hit > 0.5) {\n"
+         "        vec3 q = ro + rd * t;\n"
+         "        vec2 e = vec2(0.001, 0.0);\n"
+         "        vec3 n = normalize(vec3(shape(q + e.xyy) - shape(q - e.xyy), shape(q + e.yxy) - shape(q - e.yxy), shape(q + e.yyx) - shape(q - e.yyx)));\n"
+         "        float rim = pow(1.0 - max(dot(n, -rd), 0.0), 3.0);\n"
+         "        float light = max(dot(n, normalize(vec3(0.5, 0.8, -0.6))), 0.0);\n"
+         "        col = pal(uTime * 0.04 + q.y) * light * 0.6 + tint.rgb * rim * (1.2 + uAudio.x);\n"
+         "    }\n"
+         "    fragColor = vec4(col, 1.0);\n"
+         "}\n"},
         {"Transparent background", "transparent_ring.glsl",
+         "#pragma nyrexvj name \"Transparent ring\"\n"
+         "#pragma nyrexvj author \"Your name\"\n"
+         "#pragma nyrexvj info \"Only the ring is visible, the layers below show through\"\n"
          "#pragma nyrexvj alpha\n"
+         "\n"
          "void mainImage(out vec4 fragColor, in vec2 fragCoord) {\n"
          "    vec2 uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;\n"
          "    float r = length(uv);\n"
@@ -1583,6 +1682,9 @@ const std::vector<Template>& templates() {
          "    fragColor = vec4(1.0, 0.45, 0.1, ring);\n"
          "}\n"},
         {"Two passes with a buffer", "trails.glsl",
+         "#pragma nyrexvj name \"Trails\"\n"
+         "#pragma nyrexvj author \"Your name\"\n"
+         "#pragma nyrexvj info \"Buffer a keeps the last picture, so the spot leaves a trail\"\n"
          "#pragma nyrexvj buffer a\n"
          "#pragma nyrexvj channel 0 buffer a\n"
          "void mainImage(out vec4 fragColor, in vec2 fragCoord) {\n"
@@ -1597,6 +1699,107 @@ const std::vector<Template>& templates() {
          "void mainImage(out vec4 fragColor, in vec2 fragCoord) {\n"
          "    fragColor = vec4(texture(iChannel0, fragCoord / iResolution.xy).rgb, 1.0);\n"
          "}\n"}};
+    return list;
+}
+
+
+ShaderHeader readHeader(std::string_view text) {
+    ShaderHeader header;
+    size_t start = 0;
+    int lines = 0;
+    while (start < text.size() && lines < 200) {
+        size_t end = text.find('\n', start);
+        if (end == std::string_view::npos) {
+            end = text.size();
+        }
+        std::string_view line = text.substr(start, end - start);
+        start = end + 1;
+        ++lines;
+        size_t i = line.find_first_not_of(" \t\r");
+        if (i == std::string_view::npos) {
+            continue;
+        }
+        line = line.substr(i);
+        if (line.rfind("//", 0) == 0) {
+            continue;
+        }
+        if (line.rfind("#pragma", 0) != 0) {
+            if (line[0] == '#') {
+                continue;
+            }
+            break;
+        }
+        std::string_view rest = line.substr(7);
+        rest.remove_prefix(std::min(rest.find_first_not_of(" \t"), rest.size()));
+        if (rest.rfind("nyrexvj", 0) != 0) {
+            continue;
+        }
+        rest.remove_prefix(7);
+        rest.remove_prefix(std::min(rest.find_first_not_of(" \t"), rest.size()));
+        const size_t space = rest.find_first_of(" \t");
+        const std::string_view word = rest.substr(0, space);
+        const size_t open = rest.find('"');
+        if (open == std::string_view::npos) {
+            continue;
+        }
+        const size_t close = rest.find('"', open + 1);
+        const std::string value(rest.substr(open + 1, close == std::string_view::npos ? std::string_view::npos : close - open - 1));
+        std::string* target = word == "name" ? &header.name : word == "author" ? &header.author : word == "info" ? &header.info : word == "category" ? &header.category : nullptr;
+        if (target != nullptr) {
+            if (target == &header.info && !target->empty()) {
+                *target += " ";
+            }
+            *target += value;
+            header.present = true;
+        }
+    }
+    return header;
+}
+
+std::string headerBlock(const std::string& name, const std::string& author, const std::string& info) {
+    const auto clean = [](const std::string& text) {
+        std::string out;
+        for (const char c : text) {
+            if (c != '"' && c != '\n' && c != '\r') {
+                out.push_back(c);
+            }
+        }
+        return out.substr(0, 200);
+    };
+    return "#pragma nyrexvj name \"" + clean(name) + "\"\n#pragma nyrexvj author \"" + clean(author) + "\"\n#pragma nyrexvj info \"" + clean(info) + "\"\n\n";
+}
+
+const std::vector<Reference>& references() {
+    static const std::vector<Reference> list = {
+        {"Position", "vUv", "Position in the picture, 0 to 1"},
+        {"Position", "centered()", "Position from about -1 to 1 with the right aspect ratio"},
+        {"Position", "uRes", "Size of the picture in pixels"},
+        {"Time", "uTime", "Time in seconds, follows Speed and Pause"},
+        {"Time", "uBeat", "Beat counter, counts up on every beat"},
+        {"Time", "uBpm", "Tempo in beats per minute"},
+        {"Audio", "uKick", "The kick drum, 0 to 1"},
+        {"Audio", "uAudio.x", "Bass, 0 to 1"},
+        {"Audio", "uAudio.y", "Mids, 0 to 1"},
+        {"Audio", "uAudio.z", "Highs, 0 to 1"},
+        {"Audio", "uAudio.w", "Overall level, 0 to 1"},
+        {"Audio", "spec(0.1)", "Spectrum at a point from 0 to 1"},
+        {"Audio", "wave(0.5)", "Waveform at a point, -1 to 1"},
+        {"Colour", "duo(0.5)", "Mix of the two layer colours"},
+        {"Colour", "pal(0.5)", "Palette colour, or the rainbow when it is on"},
+        {"Colour", "rainbow(0.5)", "Rainbow colour"},
+        {"Colour", "uColorA", "First layer colour"},
+        {"Colour", "uColorB", "Second layer colour"},
+        {"Helpers", "PI", "3.14159..."},
+        {"Helpers", "ss(0.0, 1.0, x)", "Smooth step that is safe for equal edges"},
+        {"Helpers", "rot(angle)", "2D rotation matrix"},
+        {"Helpers", "hash21(p)", "Random number from a 2D point"},
+        {"Helpers", "vnoise(p)", "Smooth value noise"},
+        {"Helpers", "fbm(p)", "Layered noise, clouds and smoke"},
+        {"Helpers", "sdBox(p, size)", "Distance to a box, for shapes and ray marching"},
+        {"Shadertoy", "iTime", "Time in seconds"},
+        {"Shadertoy", "iResolution", "Size of the picture"},
+        {"Shadertoy", "iChannel0", "Audio: spectrum at y 0.25, waveform at y 0.75"},
+        {"Shadertoy", "iFrame", "Frame counter"}};
     return list;
 }
 

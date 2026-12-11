@@ -679,12 +679,12 @@ void testSyntheticApplied() {
     }
     const std::string compositionChain = builtinTransform() + wrapped("SyntheticFrost", "11", {{"ParamRange", "Amount", "9", "5", true}, {"ParamRange", "Grain", "-1", "0"}}) + wrapped("FFGLEffect", "KZ", {});
     const std::string body = compositionPass(compositionChain) +
-        groupXml(chain(groupZero)) + groupXml("") + groupXml("") + groupXml("") + groupXml(chain(wrapped("SyntheticFrost", "11", {}))) +
+        groupXml(chain(groupZero)) + groupXml("") + groupXml("") + groupXml("") + groupXml("") + groupXml("") + groupXml("") + groupXml("") + groupXml(chain(wrapped("SyntheticFrost", "11", {}))) +
         "<Layer name=\"Layer\" layerIndex=\"0\" layerGroup=\"0\"><VideoTrack name=\"VideoTrack\">" + layerZero + "<ChoosableMixer name=\"Blend\"><RenderPass name=\"Alpha\" type=\"Alpha\" baseType=\"Mixer\" /></ChoosableMixer></VideoTrack></Layer>" +
         layerXml(1, -1, chain(wrapped("SyntheticFrost", "11", {{"ParamRange", "Amount", "1", "5"}}, mixerXml("Add")) +
                               wrapped("SyntheticFrost", "11", {{"ParamRange", "Amount", "1", "5"}}, mixerXml("Alpha", "<Params name=\"Params\"><ParamRange name=\"Opacity\" T=\"DOUBLE\" default=\"1\" value=\"0.5\" /></Params>")))) +
         layerXml(2, -1, chain(wrapped("SyntheticGone", "13", {{"ParamRange", "Amount", "1", "5"}}))) +
-        layerXml(9, -1, chain(wrapped("SyntheticFrost", "11", {}))) +
+        layerXml(16, -1, chain(wrapped("SyntheticFrost", "11", {}))) +
         deckXml("One", clipXml(0, 0, "placed", chain(builtinTransform() + wrapped("SyntheticFrost", "11", {{"ParamRange", "Amount", "1", "5"}}))) +
                        clipXml(1, 1, "gen", chain(wrapped("SyntheticFrost", "11", {})), true));
     const Built built = buildXml(compositionXml(body), false, &rows);
@@ -692,9 +692,9 @@ void testSyntheticApplied() {
     CHECK(doc.chain.size() == 2 + 5 + 1 + 3 + 2 + 1 + 1 + 1 + 1 && doc.chainTotal == doc.chain.size());
     const ChainCounts& c = built.report.chainCounts;
     CHECK(built.report.chainResults.size() == doc.chain.size());
-    CHECK(c.applied == 1 + 4 + 2 && c.appliedApproximate == 0);
+    CHECK(c.applied == 1 + 5 + 2 + 1 && c.appliedApproximate == 0);
     CHECK(c.unsupported == 2 && c.pluginMissing == 1 && c.notApplied == 2 && c.mixersNotPlain == 2);
-    CHECK(c.noSlot == 1 + 1 && c.discarded == 1 + 1 + 1);
+    CHECK(c.noSlot == 0 && c.discarded == 1 + 1 + 1);
 
     const nvj::Composition& comp = *built.comp;
     const int frost = nvj::effectIndexByName("Halftone");
@@ -714,6 +714,7 @@ void testSyntheticApplied() {
             CHECK(data.groups[0].fx[static_cast<size_t>(slot)].effect == frost);
             CHECK(nearF(data.groups[0].fx[static_cast<size_t>(slot)].params[0], static_cast<float>(slot * 2) / 10.0f));
         }
+        CHECK(data.groups[0].fx[4].effect == frost);
         CHECK(data.groups[1].fx[0].effect == -1);
         CHECK(data.master.fx[0].effect == frost && data.master.fx[1].effect == -1);
         CHECK(nearF(data.master.fx[0].params[0], frostDefaults[0]) && nearF(data.master.fx[0].params[1], 0.0f));
@@ -758,25 +759,27 @@ void testSyntheticApplied() {
             CHECK(item.outcome == EffectOutcome::Unsupported && item.reason.find("no effect named No Such NyrexVJ Effect") != std::string::npos);
             sawGone = true;
         }
-        if (list[i].scope == kScopeLayer && list[i].layer == 9) {
-            CHECK(item.outcome == EffectOutcome::Discarded && item.reason.find("8 layers") != std::string::npos);
+        if (list[i].scope == kScopeLayer && list[i].layer == 16) {
+            CHECK(item.outcome == EffectOutcome::Discarded && item.reason.find("16 layers") != std::string::npos);
         }
         if (list[i].scope == kScopeGroup && list[i].group == 0 && list[i].chainIndex == 4) {
-            CHECK(item.outcome == EffectOutcome::NoSlot && item.reason.find("4 effect slots") != std::string::npos);
+            CHECK(item.outcome == EffectOutcome::Applied && item.slot == 4);
             sawNoSlot = true;
         }
-        if (list[i].scope == kScopeGroup && list[i].group == 4) {
+        if (list[i].scope == kScopeGroup && list[i].group == 8) {
             CHECK(item.outcome == EffectOutcome::Discarded && item.reason.find("not one of the groups") != std::string::npos);
         }
         if (list[i].scope == kScopeClip && list[i].column == 0) {
-            CHECK(item.outcome == EffectOutcome::NoSlot && item.reason.find("no effect slots") != std::string::npos);
+            CHECK(item.outcome == EffectOutcome::Applied && item.slot == 0);
         }
         if (list[i].scope == kScopeClip && list[i].column == 1) {
             CHECK(item.outcome == EffectOutcome::Discarded && item.reason.find("not in the composition") != std::string::npos);
         }
     }
     CHECK(sawClamp && sawInvalid && sawGone && sawNoSlot && mixerHeld == 2);
-    CHECK(c.parametersTaken == 7 && c.parametersClamped == 1 && c.parametersInvalid == 1 && c.parametersAnimated == 1 && c.parametersLeft == 2);
+    CHECK(comp.decks[0].layers[0].clipFx[0].size() == 1 && comp.decks[0].layers[0].clipFx[0][0].effect == frost);
+    CHECK(comp.decks[1].layers[0].clipFx[0].empty());
+    CHECK(c.parametersTaken == 9 && c.parametersClamped == 1 && c.parametersInvalid == 1 && c.parametersAnimated == 1 && c.parametersLeft == 2);
 
     const json parsed = json::parse(reportJson(doc, built.report, ReportContext{}));
     const json& map = parsed["effectMapping"];

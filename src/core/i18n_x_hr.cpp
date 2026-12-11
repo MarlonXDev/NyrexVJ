@@ -5663,7 +5663,7 @@ extern const Translation kCroatian[] = {
     {"The VST3 plugin could not be set up at this sample rate", "VST3 dodatak nije moguće postaviti na ovu frekvenciju uzorkovanja"},
     {"The VST3 plugin could not be switched on", "VST3 dodatak nije moguće uključiti"},
     {"Eyedropper", "Kapaljka"},
-    {"%d clips lie outside the 8 layers and 16 columns", "Broj klipova izvan 8 slojeva i 16 stupaca: %d"},
+    {"%d clips lie outside the 16 layers and 32 columns", "Broj klipova izvan 16 slojeva i 32 stupaca: %d"},
     {"+ Layer", "+ Sloj"},
     {"16 bars", "16 taktova"},
     {"16 bit per channel composition", "Kompozicija sa 16 bita po kanalu"},

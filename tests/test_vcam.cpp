@@ -729,7 +729,7 @@ void testLayerControls() {
     router.set(controlTargetIndex("layer/1/camera-orbit"), 9.0f, false);
     CHECK(comp.layers[0].cameraOrbit <= 180.0f + 0.01f);
     CHECK(!router.set(controlTargetIndex("layer/1/camera-orbit"), std::numeric_limits<float>::quiet_NaN(), false));
-    CHECK(controlTargetIndex("layer/9/camera-orbit") < 0);
+    CHECK(controlTargetIndex("layer/16/camera-orbit") >= 0 && controlTargetIndex("layer/17/camera-orbit") < 0);
     const int reset = controlTargetIndex("master/feedback-reset");
     CHECK(reset >= 1 && controlTargets()[static_cast<size_t>(reset - 1)].id == "master/feedback-freeze");
     CHECK(controlTargetIndex("mixer/crossfader") == reset + 1);

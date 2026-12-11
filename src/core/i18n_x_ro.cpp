@@ -5663,7 +5663,7 @@ extern const Translation kRomanian[] = {
     {"The VST3 plugin could not be set up at this sample rate", "Pluginul VST3 nu a putut fi configurat la această rată de eșantionare"},
     {"The VST3 plugin could not be switched on", "Pluginul VST3 nu a putut fi activat"},
     {"Eyedropper", "Pipetă"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d clipuri sunt în afara celor 8 straturi și 16 coloane"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d clipuri sunt în afara celor 16 straturi și 32 coloane"},
     {"+ Layer", "+ Strat"},
     {"16 bars", "16 măsuri"},
     {"16 bit per channel composition", "Compoziție pe 16 biți pe canal"},

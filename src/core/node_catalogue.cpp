@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace nvj {
 
@@ -467,6 +469,132 @@ std::vector<std::string> nodeCategories() {
         }
     }
     return categories;
+}
+
+
+const char* nodeDescription(const std::string& id) {
+    static const std::vector<std::pair<std::string, const char*>> descriptions = {
+        {"picture", "The picture of the layer, before this effect. Start here for an effect."},
+        {"previous", "The picture this effect made in the last frame. For trails and echoes."},
+        {"uv", "Where the pixel is, from 0 to 1 in both directions. Feed it into shapes and distortions."},
+        {"centered", "Where the pixel is, measured from the middle, with the right aspect ratio."},
+        {"time", "Seconds since the clip started. Makes things move."},
+        {"beat", "Counts the beats of the tempo. Use it to move things in time with the music."},
+        {"audio", "How loud the bass, mids and highs are right now, plus the level and the kick."},
+        {"spectrum", "The loudness at one point of the audio spectrum, 0 is deep bass, 1 is the highest treble."},
+        {"waveform", "The sound wave at one point, from -1 to 1."},
+        {"control", "One of the effect controls that shows as a slider in the effect rack."},
+        {"macro", "One of the eight macro knobs of the program."},
+        {"lfo", "A value that swings up and down in time with the beat."},
+        {"number", "A fixed number you set yourself."},
+        {"colour", "A fixed colour you pick yourself."},
+        {"vector2", "Two fixed numbers, for example a position or a direction."},
+        {"add", "A plus B."},
+        {"subtract", "A minus B."},
+        {"multiply", "A times B. Multiply by a number between 0 and 1 to make something darker or smaller."},
+        {"divide", "A divided by B, safe when B is zero."},
+        {"min", "The smaller of A and B."},
+        {"max", "The larger of A and B."},
+        {"mix", "Blends from A to B, Amount 0 gives A, 1 gives B."},
+        {"clamp", "Keeps a value between a lowest and a highest value."},
+        {"abs", "Makes a negative value positive."},
+        {"negate", "Turns the sign around, 2 becomes -2."},
+        {"fract", "Keeps only the part after the decimal point, so a value repeats from 0 to 1."},
+        {"floor", "Rounds down to a whole number. Good for steps and blocks."},
+        {"sine", "A smooth wave from -1 to 1. Feed it Time for a pulse."},
+        {"cosine", "Like Sine, a quarter of a wave later."},
+        {"power", "A to the power of B. Makes curves steeper or softer."},
+        {"smoothstep", "Goes softly from 0 to 1 between two edges. For soft shapes and fades."},
+        {"step", "0 below the edge, 1 above it. A hard cut."},
+        {"length", "How far a vector is from zero. With Centered UV it gives the distance to the middle."},
+        {"remap", "Takes a value from one range to another, for example 0..1 to -1..1."},
+        {"makevec2", "Builds a vector out of an X and a Y."},
+        {"makecolour", "Builds a colour out of red, green and blue."},
+        {"makecoloura", "Adds transparency to a colour."},
+        {"split", "Takes a colour apart into red, green, blue and alpha."},
+        {"splitvec2", "Takes a vector apart into X and Y."},
+        {"hue", "Turns the colours around the colour wheel."},
+        {"saturation", "More or less colour, 0 is grey."},
+        {"contrast", "Changes brightness and contrast."},
+        {"invert", "Turns the colours into their opposites, like a negative."},
+        {"luma", "How bright a colour is, as one number."},
+        {"palette", "Turns a number into a rainbow colour."},
+        {"blend", "Puts one picture over another with a blend mode, like the layers do."},
+        {"rotate", "Turns the picture around the middle."},
+        {"zoom", "Makes the picture bigger or smaller."},
+        {"move", "Shifts the picture sideways or up and down."},
+        {"mirror", "Mirrors one half of the picture onto the other."},
+        {"kaleidoscope", "Repeats a slice of the picture around the middle, like a kaleidoscope."},
+        {"swirl", "Twists the picture around the middle."},
+        {"wave", "Makes the picture wavy."},
+        {"pixelate", "Big pixels."},
+        {"polar", "Wraps the picture around the middle, straight lines become circles."},
+        {"tile", "Repeats the picture in a grid."},
+        {"lens", "Bulges or pinches the picture like a lens."},
+        {"sample", "Reads the picture at another position. Connect a changed UV to distort it."},
+        {"noise", "Smooth random clouds."},
+        {"fbm", "Noise in several layers, for clouds, smoke and terrain."},
+        {"cells", "Cell pattern like stone, scales or bubbles."},
+        {"circle", "A circle, white inside and black outside."},
+        {"box", "A rectangle."},
+        {"rings", "Rings around the middle."},
+        {"gradient", "A soft change from black to white across the picture."},
+        {"blur", "Makes the picture soft."},
+        {"edges", "Finds the edges in the picture."},
+        {"modulo", "The rest of a division. Makes values repeat."},
+        {"sign", "-1 for negative values, 1 for positive ones, 0 for zero."},
+        {"sqrt", "The square root."},
+        {"round", "Rounds to the nearest whole number."},
+        {"ceil", "Rounds up to a whole number."},
+        {"tan", "The tangent, shoots off at the edges."},
+        {"exp", "Grows faster and faster."},
+        {"log", "Grows slower and slower."},
+        {"pingpong", "Goes up and down again between 0 and a length."},
+        {"atan2", "The angle of a vector, from -PI to PI. With Centered UV it goes around the middle."},
+        {"compare", "1 if the comparison is true, otherwise 0."},
+        {"switch", "Picks A or B depending on a condition."},
+        {"random", "A random value that stays the same for each position."},
+        {"polygon", "A shape with a number of straight sides."},
+        {"star", "A star with a number of points."},
+        {"ring", "A single ring."},
+        {"line", "A line between two points."},
+        {"checker", "A chessboard pattern."},
+        {"stripes", "Stripes."},
+        {"static", "TV snow that changes every frame."},
+        {"ridged", "Noise with sharp ridges, like mountains or lightning."},
+        {"posterize", "Fewer colour steps, a poster look."},
+        {"threshold", "Black or white, nothing in between."},
+        {"gamma", "Brightens or darkens the middle tones."},
+        {"tint", "Colours the picture with one colour."},
+        {"ramp", "Maps dark to bright onto a row of colours."},
+        {"hsv", "Changes hue, saturation and brightness together."},
+        {"shear", "Slants the picture."},
+        {"ripple", "Rings of waves running outward, like a stone in water."},
+        {"displace", "Pushes pixels by the brightness of another picture."},
+        {"scroll", "Moves the picture continuously."},
+        {"flip", "Flips the picture horizontally or vertically."},
+        {"sharpen", "Makes details crisper."},
+        {"chroma", "Splits red, green and blue apart, a glitch look."},
+        {"glow", "Bright parts shine into their surroundings."},
+        {"transition_from", "The picture you leave."},
+        {"transition_to", "The picture you go to."},
+        {"transition_progress", "How far the transition is, from 0 to 1."},
+        {"sub_in_float", "A number that comes into this group from outside."},
+        {"sub_in_vec2", "A vector that comes into this group from outside."},
+        {"sub_in_vec3", "A colour that comes into this group from outside."},
+        {"sub_in_vec4", "A colour with alpha that comes into this group from outside."},
+        {"sub_out_float", "A number this group gives back."},
+        {"sub_out_vec2", "A vector this group gives back."},
+        {"sub_out_vec3", "A colour this group gives back."},
+        {"sub_out_vec4", "A colour with alpha this group gives back."},
+        {"output", "What arrives here is what you see. Every graph needs exactly one Output."},
+    };
+    for (const auto& [key, text] : descriptions) {
+        if (key == id) {
+            return text;
+        }
+    }
+    return "";
 }
 
 }

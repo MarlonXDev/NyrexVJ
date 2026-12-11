@@ -5663,7 +5663,7 @@ extern const Translation kBelarusian[] = {
     {"The VST3 plugin could not be set up at this sample rate", "Не ўдалося наладзіць плагін VST3 пры гэтай частаце дыскрэтызацыі"},
     {"The VST3 plugin could not be switched on", "Не ўдалося ўключыць плагін VST3"},
     {"Eyedropper", "Піпетка"},
-    {"%d clips lie outside the 8 layers and 16 columns", "Кліпаў па-за 8 слаямі і 16 слупкамі: %d"},
+    {"%d clips lie outside the 16 layers and 32 columns", "Кліпаў па-за 16 слаямі і 32 слупкамі: %d"},
     {"+ Layer", "+ Слой"},
     {"16 bars", "16 тактаў"},
     {"16 bit per channel composition", "Кампазіцыя 16 біт на канал"},

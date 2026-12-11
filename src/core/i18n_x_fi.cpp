@@ -5663,7 +5663,7 @@ extern const Translation kFinnish[] = {
     {"The VST3 plugin could not be set up at this sample rate", "VST3-liitännäistä ei voitu määrittää tälle näytteenottotaajuudelle"},
     {"The VST3 plugin could not be switched on", "VST3-liitännäistä ei voitu kytkeä päälle"},
     {"Eyedropper", "Pipetti"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d klippiä on 8 kerroksen ja 16 sarakkeen ulkopuolella"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d klippiä on 16 kerroksen ja 32 sarakkeen ulkopuolella"},
     {"+ Layer", "+ Kerros"},
     {"16 bars", "16 tahtia"},
     {"16 bit per channel composition", "Koostaminen 16 bitillä kanavaa kohden"},

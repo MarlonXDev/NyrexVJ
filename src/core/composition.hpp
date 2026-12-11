@@ -7,6 +7,7 @@
 #include "core/column_pilot.hpp"
 #include "core/playhead.hpp"
 #include "core/transform.hpp"
+#include "core/heap_array.hpp"
 #include "core/sparse_array.hpp"
 #include "scene3d/scene_world.hpp"
 
@@ -19,15 +20,15 @@
 
 namespace nvj {
 
-constexpr int kLayerCount = 8;
+constexpr int kLayerCount = 16;
 constexpr int kDefaultLayerCount = 4;
-constexpr int kColumnCount = 16;
+constexpr int kColumnCount = 32;
 constexpr int kDefaultColumnCount = 8;
 constexpr int kEffectSlots = 4;
 constexpr int kMaxEffectSlots = 32;
 constexpr int kParamCount = 16;
 constexpr int kBaseParamCount = 4;
-constexpr int kGroupCount = 4;
+constexpr int kGroupCount = 8;
 
 enum class MixBus { Neutral = 0, A, B };
 constexpr int kMixBusCount = 3;
@@ -621,7 +622,7 @@ struct Composition {
     std::array<bool, kDeckCount> deckUsed{true};
     std::array<std::string, kDeckCount> deckNames;
     std::array<std::uint8_t, kDeckCount> deckColors{};
-    std::array<DeckData, kDeckCount> decks;
+    HeapArray<DeckData, kDeckCount> decks;
     DeckSettings deckSettings;
     std::string notes;
     float clipSpeed = 1.0f;

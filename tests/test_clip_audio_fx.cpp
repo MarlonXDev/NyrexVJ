@@ -163,7 +163,7 @@ void testSettings() {
     CHECK(AudioFxSettings{}.isDefault());
     CHECK(!defaults.bypass);
     CHECK(!defaults.compressor.enabled && !defaults.delay.enabled && !defaults.reverb.enabled);
-    CHECK(kAudioFxBuses == 13 && kAudioFxMasterBus == 4 && kAudioFxGroupBuses == kClipAudioGroups && kAudioFxLayerBusBase == 5 && kAudioFxLayerBuses == kClipAudioLayers);
+    CHECK(kAudioFxBuses == 25 && kAudioFxMasterBus == 8 && kAudioFxGroupBuses == kClipAudioGroups && kAudioFxLayerBusBase == 9 && kAudioFxLayerBuses == kClipAudioLayers);
 
     for (int i = 0; i < kAudioFxParamCount; ++i) {
         const AudioFxParam param = static_cast<AudioFxParam>(i);
@@ -213,10 +213,10 @@ void testSettings() {
     AudioFxSettings fx;
     fx.bus(0).delay.enabled = true;
     fx.bus(1).reverb.enabled = true;
-    fx.bus(4).compressor.enabled = true;
+    fx.bus(8).compressor.enabled = true;
     CHECK(fx.groups[0].delay.enabled && fx.groups[1].reverb.enabled && fx.master.compressor.enabled);
-    CHECK(&fx.bus(4) == &fx.master && &fx.bus(3) == &fx.groups[3]);
-    CHECK(&fx.bus(5) == &fx.layers[0] && &fx.bus(12) == &fx.layers[7] && &fx.bus(20) == &fx.layers[7]);
+    CHECK(&fx.bus(8) == &fx.master && &fx.bus(7) == &fx.groups[7]);
+    CHECK(&fx.bus(9) == &fx.layers[0] && &fx.bus(24) == &fx.layers[15] && &fx.bus(40) == &fx.layers[15]);
     CHECK(&fx.bus(-3) == &fx.groups[0]);
 
     ClipAudioMix mix;
@@ -225,7 +225,9 @@ void testSettings() {
     CHECK(!mix.isDefault());
     mix.fx.master.delay.feedback = 7.0f;
     CHECK(sanitisedMix(mix).fx.master.delay.feedback == kFxFeedbackMax);
-    const std::array<float, kClipAudioLayers> faders{0.5f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
+    std::array<float, kClipAudioLayers> faders{};
+    faders.fill(1.0f);
+    faders[0] = 0.5f;
     const ClipAudioMix faded = withMixFaders(mix, faders, 0.5f);
     CHECK(faded.fx == mix.fx);
 
@@ -233,9 +235,9 @@ void testSettings() {
     CHECK(std::fabs(reverbDecaySeconds(1.0f) - 6.0f) < 1.0e-4f);
     CHECK(reverbDecaySeconds(std::numeric_limits<float>::quiet_NaN()) == reverbDecaySeconds(0.5f));
 
-    CHECK(isValidAudioFxEvent(AudioFxEvent{10, 4, AudioFxParam::DelayMix, 0.5f}));
-    CHECK(isValidAudioFxEvent(AudioFxEvent{10, 12, AudioFxParam::DelayMix, 0.5f}));
-    CHECK(!isValidAudioFxEvent(AudioFxEvent{10, 13, AudioFxParam::DelayMix, 0.5f}));
+    CHECK(isValidAudioFxEvent(AudioFxEvent{10, 8, AudioFxParam::DelayMix, 0.5f}));
+    CHECK(isValidAudioFxEvent(AudioFxEvent{10, 24, AudioFxParam::DelayMix, 0.5f}));
+    CHECK(!isValidAudioFxEvent(AudioFxEvent{10, 25, AudioFxParam::DelayMix, 0.5f}));
     CHECK(!isValidAudioFxEvent(AudioFxEvent{10, 0, AudioFxParam::Count, 0.5f}));
     CHECK(!isValidAudioFxEvent(AudioFxEvent{10, 0, AudioFxParam::DelayMix, std::numeric_limits<float>::quiet_NaN()}));
 }
@@ -1397,7 +1399,7 @@ void testMixerEvents() {
 
     {
         std::unique_ptr<ClipAudioMixer> mixer = build(false, {});
-        CHECK(!mixer->scheduleFx(AudioFxEvent{10, 13, AudioFxParam::DelayMix, 1.0f}));
+        CHECK(!mixer->scheduleFx(AudioFxEvent{10, 25, AudioFxParam::DelayMix, 1.0f}));
         CHECK(!mixer->scheduleFx(AudioFxEvent{10, 0, AudioFxParam::Count, 1.0f}));
         CHECK(!mixer->scheduleFx(AudioFxEvent{10, 0, AudioFxParam::DelayMix, std::numeric_limits<float>::infinity()}));
         CHECK(mixer->stats().fxEventsDropped == 3);
@@ -1465,8 +1467,8 @@ void testMixerEvents() {
         mixer->publish(comp);
         renderAll(*mixer, 4800, 480);
         CHECK(mixer->stats().fxReductionDb[kAudioFxMasterBus] > 10.0f);
-        CHECK(mixer->fxMemoryBytes() > 9000000 && mixer->fxMemoryBytes() < 14000000);
-        std::printf("memory of the thirteen effect chains at 48 kHz: %zu bytes\n", mixer->fxMemoryBytes());
+        CHECK(mixer->fxMemoryBytes() > 17000000 && mixer->fxMemoryBytes() < 27000000);
+        std::printf("memory of the 25 effect chains at 48 kHz: %zu bytes\n", mixer->fxMemoryBytes());
     }
 }
 

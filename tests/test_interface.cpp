@@ -794,7 +794,7 @@ std::string oldProgramFile(const std::string& blackout = "B") {
 void testScopes() {
     CHECK(sc::kGlobalActionCount == 15);
     CHECK(sc::kScopeCount == 7);
-    CHECK(sc::kActionCount == 81);
+    CHECK(sc::kActionCount == 92);
     const char* legacy[] = {"tap", "blackout", "fullscreen", "undo", "redo", "copy", "paste", "settings", "record", "manual", "deck.next", "deck.previous", "interface.larger", "interface.smaller", "interface.reset"};
     for (int i = 0; i < sc::kGlobalActionCount; ++i) {
         CHECK(std::string(sc::info(static_cast<sc::Action>(i)).id) == legacy[i]);
@@ -835,9 +835,9 @@ void testScopes() {
     CHECK(total == static_cast<size_t>(sc::kActionCount));
     CHECK(sc::actionsIn(sc::Scope::Global).size() == 29);
     CHECK(sc::actionsIn(sc::Scope::Timeline).size() == 6);
-    CHECK(sc::actionsIn(sc::Scope::Node).size() == 13);
+    CHECK(sc::actionsIn(sc::Scope::Node).size() == 14);
     CHECK(sc::actionsIn(sc::Scope::Graph).size() == 13);
-    CHECK(sc::actionsIn(sc::Scope::Creator).size() == 11);
+    CHECK(sc::actionsIn(sc::Scope::Creator).size() == 21);
     CHECK(sc::actionsIn(sc::Scope::Shader).size() == 3);
     CHECK(sc::actionsIn(sc::Scope::Pixelmap).size() == 6);
 }
@@ -850,12 +850,13 @@ void testEditorDefaults() {
     const Expect expected[] = {
         {"timeline.undo", "Ctrl+Z"}, {"timeline.redo", "Ctrl+Y"}, {"timeline.play", "Space"}, {"timeline.stop", "Home"}, {"timeline.delete", "Delete"}, {"timeline.delete2", "Backspace"},
         {"node.undo", "Ctrl+Z"}, {"node.redo", "Ctrl+Y"}, {"node.copy", "Ctrl+C"}, {"node.cut", "Ctrl+X"}, {"node.paste", "Ctrl+V"}, {"node.duplicate", "Ctrl+D"}, {"node.group", "Ctrl+G"},
-        {"node.selectall", "Ctrl+A"}, {"node.delete", "Delete"}, {"node.delete2", "Backspace"}, {"node.zoomin", "="}, {"node.zoomout", "-"}, {"node.zoomreset", "0"},
+        {"node.selectall", "Ctrl+A"}, {"node.delete", "Delete"}, {"node.delete2", "Backspace"}, {"node.zoomin", "="}, {"node.zoomout", "-"}, {"node.zoomreset", "0"}, {"node.add", "Shift+A"},
         {"graph.undo", "Ctrl+Z"}, {"graph.redo", "Ctrl+Y"}, {"graph.copy", "Ctrl+C"}, {"graph.cut", "Ctrl+X"}, {"graph.paste", "Ctrl+V"}, {"graph.duplicate", "Ctrl+D"},
         {"graph.selectall", "Ctrl+A"}, {"graph.delete", "Delete"}, {"graph.delete2", "Backspace"}, {"graph.zoomin", "="}, {"graph.zoomout", "-"}, {"graph.zoomreset", "0"}, {"graph.fit", "F"},
         {"creator.undo", "Ctrl+Z"}, {"creator.redo", "Ctrl+Y"}, {"creator.save", "Ctrl+S"},
         {"creator.tool.select", "Q"}, {"creator.tool.move", "G"}, {"creator.tool.rotate", "R"}, {"creator.tool.scale", "S"}, {"creator.delete", "X"}, {"creator.duplicate", "Shift+D"},
-        {"creator.add", "Shift+A"}, {"creator.view.reset", "Home"},
+        {"creator.add", "Shift+A"}, {"creator.view.reset", "Home"}, {"creator.copy", "Ctrl+C"}, {"creator.paste", "Ctrl+V"}, {"creator.duplicate2", "Ctrl+D"},
+        {"creator.select.all", "A"}, {"creator.select.none", "Alt+A"}, {"creator.hide", "H"}, {"creator.unhide", "Alt+H"}, {"creator.parent", "Ctrl+P"}, {"creator.parent.clear", "Alt+P"}, {"creator.rename", "Ctrl+R"},
         {"column.next", "Ctrl+Right"}, {"column.previous", "Ctrl+Left"}, {"layer.clear", "Ctrl+Delete"}, {"layers.clear", "Ctrl+Shift+Delete"}, {"crossfader.a", "Ctrl+Shift+Left"}, {"crossfader.b", "Ctrl+Shift+Right"}, {"crossfader.center", "Ctrl+Shift+Down"}, {"beat.resync", "Ctrl+B"}, {"open.creator", "F2"}, {"open.shader", "F3"}, {"window.timeline", "F4"}, {"open.media", "F6"}, {"outputs.close", "Ctrl+Shift+D"}, {"outputs.identify", "Ctrl+Shift+I"},
         {"shader.save", "Ctrl+S"}, {"shader.compile", "F5"}, {"shader.compile2", "Ctrl+Enter"},
         {"pixelmap.left", "Left"}, {"pixelmap.right", "Right"}, {"pixelmap.up", "Up"}, {"pixelmap.down", "Down"}, {"pixelmap.delete", "Delete"}, {"pixelmap.selectall", "Ctrl+A"},
@@ -903,7 +904,10 @@ void testConflictRules() {
     CHECK(r.conflict == static_cast<int>(sc::Action::Copy));
     r = table.set(sc::Action::CreatorSave, sc::Binding{"D", true, false, false});
     CHECK(!r.ok);
-    CHECK(r.conflict == static_cast<int>(sc::Action::GraphDuplicate));
+    CHECK(r.conflict == static_cast<int>(sc::Action::CreatorDuplicateLinked));
+    r = table.set(sc::Action::CreatorSave, sc::Binding{"F", false, false, false});
+    CHECK(!r.ok);
+    CHECK(r.conflict == static_cast<int>(sc::Action::GraphFit));
     CHECK(table.set(sc::Action::GraphUndo, sc::Binding{"S", true, false, false}).ok);
     CHECK(table.set(sc::Action::CreatorSave, sc::Binding{"S", true, false, false}).ok);
     CHECK(table.set(sc::Action::ShaderSave, sc::Binding{"S", true, false, false}).ok);
@@ -958,7 +962,8 @@ void testConflictRules() {
     CHECK(sc::conflictsWith(sc::Action::Fullscreen, sc::Action::GraphFit));
     CHECK(!sc::conflictsWith(sc::Action::CreatorUndo, sc::Action::GraphUndo));
     CHECK(!sc::conflictsWith(sc::Action::CreatorRedo, sc::Action::GraphRedo));
-    CHECK(sc::conflictsWith(sc::Action::CreatorSave, sc::Action::GraphCopy));
+    CHECK(!sc::conflictsWith(sc::Action::CreatorCopy, sc::Action::GraphCopy));
+    CHECK(sc::conflictsWith(sc::Action::CreatorSave, sc::Action::GraphFit));
 }
 
 void testEditorReserved() {
@@ -1125,7 +1130,8 @@ void testEditorFiles() {
     CHECK(sc::format(takenGlobal.get(sc::Action::Blackout)) == "Ctrl+D");
     CHECK(takenGlobal.get(sc::Action::NodeDuplicate).empty());
     CHECK(takenGlobal.get(sc::Action::GraphDuplicate).empty());
-    CHECK(result.notes.size() == 2);
+    CHECK(takenGlobal.get(sc::Action::CreatorDuplicateLinked).empty());
+    CHECK(result.notes.size() == 3);
     checkInvariant(takenGlobal);
 
     sc::Table both;

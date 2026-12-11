@@ -50,6 +50,27 @@ void testNames() {
     CHECK(nvj::shaderClipName("tunnel") == "Shader: tunnel");
 }
 
+void testInfoPragmas() {
+    const nvj::ShaderSource ok = nvj::prepareShaderSource("#pragma nyrexvj name \"Tunnel\"\n#pragma nyrexvj author \"Nyrex\"\n#pragma nyrexvj info \"One\"\n#pragma nyrexvj info \"Two\"\n#pragma nyrexvj category \"3D\"\nvoid main() {\n    fragColor = vec4(1.0);\n}\n");
+    CHECK(ok.ok);
+    CHECK(ok.error.empty());
+    CHECK(ok.plan != nullptr);
+    if (ok.plan) {
+        CHECK(ok.plan->info.title == "Tunnel");
+        CHECK(ok.plan->info.credit == "Nyrex");
+        CHECK(ok.plan->info.description == "One\nTwo");
+        CHECK(ok.plan->info.categories.size() == 1);
+    }
+    const nvj::ShaderSource bare = nvj::prepareShaderSource("#pragma nyrexvj name Tunnel\nvoid main() {\n    fragColor = vec4(1.0);\n}\n");
+    CHECK(!bare.ok);
+    CHECK(bare.error.find("in quotes") != std::string::npos);
+    const nvj::ShaderSource longText = nvj::prepareShaderSource("#pragma nyrexvj info \"" + std::string(201, 'x') + "\"\nvoid main() {\n    fragColor = vec4(1.0);\n}\n");
+    CHECK(!longText.ok);
+    CHECK(longText.error.find("200") != std::string::npos);
+    const nvj::ShaderSource unknown = nvj::prepareShaderSource("#pragma nyrexvj banana\nvoid main() {\n    fragColor = vec4(1.0);\n}\n");
+    CHECK(unknown.error.find("author") != std::string::npos);
+}
+
 void testPrepare() {
     const nvj::ShaderSource native = nvj::prepareShaderSource("void main() {\n    fragColor = vec4(1.0);\n}\n");
     CHECK(native.ok);
@@ -524,6 +545,7 @@ void testImport() {
 int main() {
     testNames();
     testPrepare();
+    testInfoPragmas();
     testAdvancedParse();
     testPassSource();
     testLegacySourceUnchanged();

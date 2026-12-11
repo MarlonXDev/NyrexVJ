@@ -60,7 +60,7 @@ void cellLines(const Report& report, std::vector<std::string>& out) {
         const std::string clip = cell.name.empty() ? std::string("a clip") : "the clip '" + cell.name + "'";
         std::string reason = " shares its cell with an earlier clip and is not placed";
         if (cell.state == CellState::Outside) {
-            reason = cell.deck < 0 || cell.deck >= kDeckCount ? " belongs to a deck beyond the 16 decks of NyrexVJ and is not placed" : " lies outside the 8 layers and 16 columns of NyrexVJ and is not placed";
+            reason = cell.deck < 0 || cell.deck >= kDeckCount ? " belongs to a deck beyond the 16 decks of NyrexVJ and is not placed" : " lies outside the 16 layers and 32 columns of NyrexVJ and is not placed";
         }
         out.push_back(where + ": " + clip + reason);
     }

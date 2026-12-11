@@ -1092,7 +1092,74 @@ void App::drawShaderEditor() {
         d.gotoLine = static_cast<int>(d.model.positionOf(d.model.cursor()).line) + 1;
     }
     ImGui::SetItemTooltip("%s", "Ctrl + G");
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Reference"))) {
+        ImGui::OpenPopup("##shaderReference");
+    }
+    ImGui::SetItemTooltip("%s", tr("Everything a shader can use without declaring it. Click a name to put it at the cursor."));
+    if (ImGui::BeginPopup("##shaderReference")) {
+        const std::vector<se::Reference>& list = se::references();
+        std::string group;
+        bool groupOpen = false;
+        for (const se::Reference& entry : list) {
+            if (group != entry.group) {
+                if (groupOpen) {
+                    ImGui::EndMenu();
+                }
+                group = entry.group;
+                groupOpen = ImGui::BeginMenu(tr(entry.group));
+            }
+            if (groupOpen && ImGui::MenuItem(entry.name, nullptr, false)) {
+                if (d.model.insertText(entry.name)) {
+                    d.scheduler.edited(now);
+                    d.editorActive = true;
+                }
+            }
+            if (groupOpen && ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("%s", tr(entry.help));
+            }
+        }
+        if (groupOpen) {
+            ImGui::EndMenu();
+        }
+        ImGui::EndPopup();
+    }
     ImGui::EndDisabled();
+
+    if (d.headerRevision != d.model.revision()) {
+        d.header = se::readHeader(d.model.text());
+        d.headerRevision = d.model.revision();
+    }
+    if (d.header.present) {
+        const std::string title = d.header.name.empty() ? std::string(tr("Untitled")) : d.header.name;
+        ImGui::TextColored(ui::kAccent, "%s", title.c_str());
+        if (!d.header.author.empty()) {
+            ImGui::SameLine();
+            ImGui::TextDisabled("%s %s", tr("by"), d.header.author.c_str());
+        }
+        if (!d.header.category.empty()) {
+            ImGui::SameLine();
+            ImGui::TextDisabled("[%s]", d.header.category.c_str());
+        }
+        if (!d.header.info.empty()) {
+            ImGui::SameLine();
+            ImGui::TextDisabled("- %s", d.header.info.c_str());
+        }
+    } else {
+        ImGui::TextDisabled("%s", tr("This shader has no info header yet."));
+        ImGui::SameLine();
+        ImGui::BeginDisabled(disabledByModal);
+        if (ImGui::SmallButton(tr("Add info header"))) {
+            const std::string block = se::headerBlock(d.fileName.empty() ? std::string("My shader") : d.fileName.substr(0, d.fileName.find_last_of('.')), "Your name", "What this shader shows");
+            d.model.select(0, 0);
+            if (d.model.insertText(block)) {
+                d.scheduler.edited(now);
+                d.jumpLine = 0;
+            }
+        }
+        ImGui::EndDisabled();
+        ImGui::SetItemTooltip("%s", tr("Puts name, author and a short description at the top of the file as #pragma nyrexvj lines"));
+    }
 
     if (d.findOpen && !modalOpen) {
         refreshFind(d);

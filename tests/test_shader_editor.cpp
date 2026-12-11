@@ -921,6 +921,35 @@ void testTemplates() {
     }
 }
 
+void testHeader() {
+    const ShaderHeader none = readHeader("void main() {\n    fragColor = vec4(1.0);\n}\n");
+    CHECK(!none.present);
+    const ShaderHeader full = readHeader("#version 330\n// note\n#pragma nyrexvj name \"Tunnel\"\n#pragma nyrexvj author \"Nyrex\"\n#pragma nyrexvj info \"First\"\n#pragma nyrexvj info \"Second\"\n#pragma nyrexvj category \"Sci-fi\"\nvoid main() {}\n#pragma nyrexvj name \"Late\"\n");
+    CHECK(full.present);
+    CHECK(full.name == "Tunnel");
+    CHECK(full.author == "Nyrex");
+    CHECK(full.info == "First Second");
+    CHECK(full.category == "Sci-fi");
+    const std::string block = headerBlock("A \"quoted\" name", "Me\nYou", "Info");
+    const ShaderHeader back = readHeader(block + "void main() {}\n");
+    CHECK(back.name == "A quoted name");
+    CHECK(back.author == "MeYou");
+    CHECK(back.info == "Info");
+    CHECK(sanitizeText(block) == block);
+    for (const Template& t : templates()) {
+        CHECK(readHeader(t.text).present);
+        CHECK(!readHeader(t.text).name.empty());
+    }
+    CHECK(!references().empty());
+    for (const Reference& r : references()) {
+        CHECK(std::string(r.name).size() > 0);
+        CHECK(std::string(r.help).size() > 0);
+    }
+    const ShaderHeader broken = readHeader("#pragma nyrexvj name \"open\n#pragma nyrexvj author\nvoid main() {}");
+    CHECK(broken.name == "open");
+    CHECK(broken.author.empty());
+}
+
 void testRandomEditing() {
     Random random;
     for (int run = 0; run < 25; ++run) {
@@ -1141,6 +1170,7 @@ int main() {
     testNames();
     testFiles();
     testTemplates();
+    testHeader();
     testRandomEditing();
     testPerformance();
     return testing::finish();

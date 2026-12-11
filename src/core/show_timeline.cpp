@@ -305,6 +305,32 @@ TrackKind trackKindFromName(const std::string& name, bool& known) {
     return TrackKind::Clip;
 }
 
+const std::vector<TimelineLabel>& timelineLabels() {
+    static const std::vector<TimelineLabel> labels = {
+        {"Violet", {0.62f, 0.50f, 0.88f}},
+        {"Iris", {0.43f, 0.55f, 0.94f}},
+        {"Caribbean", {0.11f, 0.78f, 0.65f}},
+        {"Lavender", {0.89f, 0.52f, 0.91f}},
+        {"Cerulean", {0.10f, 0.66f, 0.87f}},
+        {"Forest", {0.37f, 0.65f, 0.21f}},
+        {"Rose", {0.90f, 0.39f, 0.50f}},
+        {"Mango", {0.94f, 0.60f, 0.18f}},
+        {"Purple", {0.56f, 0.22f, 0.78f}},
+        {"Blue", {0.23f, 0.33f, 0.91f}},
+        {"Teal", {0.18f, 0.64f, 0.65f}},
+        {"Magenta", {0.91f, 0.18f, 0.64f}},
+        {"Tan", {0.81f, 0.65f, 0.49f}},
+        {"Green", {0.23f, 0.64f, 0.23f}},
+        {"Brown", {0.58f, 0.35f, 0.17f}},
+        {"Yellow", {0.89f, 0.83f, 0.21f}}};
+    return labels;
+}
+
+std::array<float, 3> trackDefaultColor(TrackKind kind) {
+    const std::vector<TimelineLabel>& labels = timelineLabels();
+    return kind == TrackKind::Effect ? labels[7].color : (kind == TrackKind::Column ? labels[2].color : labels[0].color);
+}
+
 int addTrack(ShowTimeline& timeline, TrackKind kind, const std::string& name, int target) {
     if (timeline.tracks.size() >= kMaxTimelineTracks) {
         return -1;
@@ -312,7 +338,8 @@ int addTrack(ShowTimeline& timeline, TrackKind kind, const std::string& name, in
     TimelineTrack track;
     track.kind = kind;
     track.name = clampText(name);
-    track.target = std::clamp(target, kind == TrackKind::Effect ? 0 : 1, 8);
+    track.color = trackDefaultColor(kind);
+    track.target = std::clamp(target, kind == TrackKind::Effect ? 0 : 1, kTimelineLayers);
     timeline.tracks.push_back(std::move(track));
     return static_cast<int>(timeline.tracks.size()) - 1;
 }
@@ -554,6 +581,7 @@ std::string timelineToJson(const ShowTimeline& timeline) {
             if (track.locked) {
                 item["locked"] = true;
             }
+            item["color"] = {roundSix(track.color[0]), roundSix(track.color[1]), roundSix(track.color[2])};
             nlohmann::json blocks = nlohmann::json::array();
             for (const TimelineBlock& block : track.blocks) {
                 nlohmann::json entry;
@@ -682,6 +710,15 @@ bool timelineFromJson(const std::string& text, ShowTimeline& timeline) {
             track.muted = mutedIt != item.end() && mutedIt->is_boolean() && mutedIt->get<bool>();
             const auto lockedIt = item.find("locked");
             track.locked = lockedIt != item.end() && lockedIt->is_boolean() && lockedIt->get<bool>();
+            const auto trackColor = item.find("color");
+            if (trackColor != item.end() && trackColor->is_array() && trackColor->size() == 3) {
+                for (size_t c = 0; c < 3; ++c) {
+                    if ((*trackColor)[c].is_number()) {
+                        const double value = (*trackColor)[c].get<double>();
+                        track.color[c] = std::isfinite(value) ? static_cast<float>(std::clamp(value, 0.0, 1.0)) : track.color[c];
+                    }
+                }
+            }
             const auto blocks = item.find("blocks");
             if (blocks == item.end() || !blocks->is_array()) {
                 continue;

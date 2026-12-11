@@ -648,9 +648,9 @@ void testRouterReads() {
         CHECK(body(single.response)["id"] == target.id);
     }
     CHECK(f.send(get("/api/v1/controls/master/nothing", "127.0.0.1:9020", auth)).response.status == 404);
-    CHECK(f.send(get("/api/v1/controls/layer/9/opacity", "127.0.0.1:9020", auth)).response.status == 404);
+    CHECK(f.send(get("/api/v1/controls/layer/17/opacity", "127.0.0.1:9020", auth)).response.status == 404);
     const json filtered = body(f.send(get("/api/v1/controls?prefix=layer/2/clip/", "127.0.0.1:9020", auth)).response);
-    CHECK(filtered["controls"].size() == 16);
+    CHECK(filtered["controls"].size() == 32);
     CHECK(f.send(get("/api/v1/controls?prefix=%00", "127.0.0.1:9020", auth)).response.status == 400);
     CHECK(f.send(get("/api/v1/controls?other=1", "127.0.0.1:9020", auth)).response.status == 400);
 

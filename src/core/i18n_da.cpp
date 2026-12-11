@@ -5665,7 +5665,7 @@ const Translation kDanish[] = {
     {"The VST3 plugin could not be set up at this sample rate", "VST3-pluginet kunne ikke sættes op med denne samplerate"},
     {"The VST3 plugin could not be switched on", "VST3-pluginet kunne ikke slås til"},
     {"Eyedropper", "Pipette"},
-    {"%d clips lie outside the 8 layers and 16 columns", "%d klip ligger uden for de 8 lag og 16 kolonner"},
+    {"%d clips lie outside the 16 layers and 32 columns", "%d klip ligger uden for de 16 lag og 32 kolonner"},
     {"+ Layer", "+ Lag"},
     {"16 bars", "16 takter"},
     {"16 bit per channel composition", "Komposition med 16 bit pr. kanal"},

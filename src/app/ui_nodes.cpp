@@ -347,6 +347,76 @@ void drawLink(ImDrawList* list, const ImVec2& from, const ImVec2& to, ImU32 colo
     list->AddBezierCubic(from, ImVec2(from.x + reach, from.y), ImVec2(to.x - reach, to.y), to, colour, thickness);
 }
 
+int linkNear(const NodeEditorState& s, const View& view, const ImVec2& point, float reach, int skipNode) {
+    int best = -1;
+    float bestDistance = reach;
+    for (size_t i = 0; i < s.graph.links.size(); ++i) {
+        const GraphLink& link = s.graph.links[i];
+        if (link.fromNode == skipNode || link.toNode == skipNode) {
+            continue;
+        }
+        const GraphNode* from = s.graph.find(link.fromNode);
+        const GraphNode* to = s.graph.find(link.toNode);
+        const NodeSpec* fromSpec = from ? findNodeSpec(from->type) : nullptr;
+        if (!from || !to || !fromSpec || link.fromPort < 0 || static_cast<size_t>(link.fromPort) >= fromSpec->outputs.size()) {
+            continue;
+        }
+        const ImVec2 a = view.outputPos(*from, *fromSpec, link.fromPort);
+        const ImVec2 d = view.inputPos(*to, link.toPort);
+        const float bend = std::max(40.0f * view.k, std::fabs(d.x - a.x) * 0.5f);
+        const ImVec2 b(a.x + bend, a.y);
+        const ImVec2 c(d.x - bend, d.y);
+        for (int step = 0; step <= 32; ++step) {
+            const float t = static_cast<float>(step) / 32.0f;
+            const float u = 1.0f - t;
+            const ImVec2 p(u * u * u * a.x + 3.0f * u * u * t * b.x + 3.0f * u * t * t * c.x + t * t * t * d.x, u * u * u * a.y + 3.0f * u * u * t * b.y + 3.0f * u * t * t * c.y + t * t * t * d.y);
+            const float dist = std::hypot(p.x - point.x, p.y - point.y);
+            if (dist < bestDistance) {
+                bestDistance = dist;
+                best = static_cast<int>(i);
+            }
+        }
+    }
+    return best;
+}
+
+bool nodeIsLoose(const NodeEditorState& s, int id) {
+    for (const GraphLink& link : s.graph.links) {
+        if (link.fromNode == id || link.toNode == id) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool insertOnLink(NodeEditorState& s, int node, int linkIndex) {
+    if (linkIndex < 0 || static_cast<size_t>(linkIndex) >= s.graph.links.size()) {
+        return false;
+    }
+    const GraphNode* inserted = s.graph.find(node);
+    const NodeSpec* spec = inserted ? findNodeSpec(inserted->type) : nullptr;
+    if (!spec || spec->inputs.empty() || spec->outputs.empty()) {
+        return false;
+    }
+    const GraphLink old = s.graph.links[static_cast<size_t>(linkIndex)];
+    s.graph.disconnect(old.toNode, old.toPort);
+    int input = -1;
+    for (size_t p = 0; p < spec->inputs.size(); ++p) {
+        if (s.graph.connect(old.fromNode, old.fromPort, node, static_cast<int>(p)).empty()) {
+            input = static_cast<int>(p);
+            break;
+        }
+    }
+    if (input >= 0 && s.graph.connect(node, 0, old.toNode, old.toPort).empty()) {
+        return true;
+    }
+    if (input >= 0) {
+        s.graph.disconnect(node, input);
+    }
+    s.graph.connect(old.fromNode, old.fromPort, old.toNode, old.toPort);
+    return false;
+}
+
 std::string valueText(const ValueMeta& meta, float value) {
     char buffer[48];
     if (meta.choices) {
@@ -889,6 +959,9 @@ void drawAddMenu(NodeEditorState& s) {
                 if (ImGui::Selectable(spec.title) || (entered && shown == 0 && !blocked)) {
                     picked = spec.id;
                 }
+                if (nodeDescription(spec.id)[0] != '\0') {
+                    ImGui::SetItemTooltip("%s", tr(nodeDescription(spec.id)));
+                }
                 ImGui::SameLine();
                 ImGui::TextDisabled("%s", spec.category);
                 ImGui::EndDisabled();
@@ -921,6 +994,9 @@ void drawAddMenu(NodeEditorState& s) {
                 const bool blocked = spec.isOutput && hasOutput;
                 if (ImGui::MenuItem(spec.title, nullptr, false, !blocked)) {
                     picked = spec.id;
+                }
+                if (nodeDescription(spec.id)[0] != '\0') {
+                    ImGui::SetItemTooltip("%s", tr(nodeDescription(spec.id)));
                 }
             }
             ImGui::EndMenu();
@@ -1482,6 +1558,14 @@ void handleCanvasInput(NodeEditorState& s, const View& view, bool hovered, bool 
     }
     if (s.dragNode >= 0) {
         if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+            if (s.insertLink >= 0 && s.dragOrigins.size() == 1) {
+                if (insertOnLink(s, s.dragOrigins.front().first, s.insertLink)) {
+                    setStatus(s, tr("Inserted into the wire"));
+                } else {
+                    setStatus(s, tr("This node does not fit into that wire"));
+                }
+            }
+            s.insertLink = -1;
             s.dragNode = -1;
             s.dragOrigins.clear();
             s.dragCommentOrigins.clear();
@@ -1510,6 +1594,14 @@ void handleCanvasInput(NodeEditorState& s, const View& view, bool hovered, bool 
                     if (comment) {
                         comment->x = std::clamp(origin.second.x + dx, -kCanvasLimit, kCanvasLimit);
                         comment->y = std::clamp(origin.second.y + dy, -kCanvasLimit, kCanvasLimit);
+                    }
+                }
+                s.insertLink = -1;
+                if (s.dragOrigins.size() == 1 && s.dragCommentOrigins.empty() && nodeIsLoose(s, s.dragOrigins.front().first)) {
+                    const GraphNode* moving = s.graph.find(s.dragOrigins.front().first);
+                    const NodeSpec* spec = moving ? findNodeSpec(moving->type) : nullptr;
+                    if (spec && !spec->inputs.empty() && !spec->outputs.empty()) {
+                        s.insertLink = linkNear(s, view, mouse, 14.0f, moving->id);
                     }
                 }
             }
@@ -1607,6 +1699,13 @@ void handleCanvasInput(NodeEditorState& s, const View& view, bool hovered, bool 
         if (editorShortcutPressed(Action::NodeGroup)) {
             groupPicked(s);
         }
+        if (editorShortcutPressed(Action::NodeAddMenu)) {
+            s.menuLinkNode = -1;
+            s.menuLinkPort = -1;
+            const ImVec2 at = hovered ? mouse : ImVec2(view.origin.x + s.canvasSize.x * 0.5f, view.origin.y + s.canvasSize.y * 0.5f);
+            s.menuCanvas = ImVec2((at.x - view.origin.x - view.pan.x) / view.k, (at.y - view.origin.y - view.pan.y) / view.k);
+            s.openAddMenu = true;
+        }
         if (editorShortcutPressed(Action::NodeSelectAll)) {
             s.picked.clear();
             for (const GraphNode& node : s.graph.nodes) {
@@ -1685,7 +1784,8 @@ void drawCanvas(NodeEditorState& s, const ImVec2& size, bool windowFocused) {
         }
         const PortSpec& port = fromSpec->outputs[static_cast<size_t>(link.fromPort)];
         const ImU32 colour = port.generic ? typeColour(PortType::Float) : typeColour(port.type);
-        drawLink(list, view.outputPos(*from, *fromSpec, link.fromPort), view.inputPos(*to, link.toPort), withAlpha(colour, 0.85f), 2.0f * view.k, view.k);
+        const bool target = s.insertLink >= 0 && static_cast<size_t>(s.insertLink) < s.graph.links.size() && &link == &s.graph.links[static_cast<size_t>(s.insertLink)];
+        drawLink(list, view.outputPos(*from, *fromSpec, link.fromPort), view.inputPos(*to, link.toPort), target ? IM_COL32(255, 255, 255, 255) : withAlpha(colour, 0.85f), (target ? 4.0f : 2.0f) * view.k, view.k);
     }
 
     for (int id : s.order) {
@@ -1739,6 +1839,29 @@ void drawCanvas(NodeEditorState& s, const ImVec2& size, bool windowFocused) {
             const std::string error = nodeId >= 0 ? s.compiled.errorFor(nodeId) : std::string();
             if (!error.empty()) {
                 ImGui::SetTooltip("%s", error.c_str());
+            } else if (nodeId >= 0 && ImGui::GetIO().MouseDelta.x == 0.0f && ImGui::GetIO().MouseDelta.y == 0.0f) {
+                const GraphNode* node = s.graph.find(nodeId);
+                const char* text = node ? nodeDescription(node->type) : "";
+                if (text[0] != '\0') {
+                    if (s.hoverNode != nodeId) {
+                        s.hoverNode = nodeId;
+                        s.hoverSince = ImGui::GetTime();
+                    } else if (ImGui::GetTime() - s.hoverSince > 0.6) {
+                        ImGui::SetNextWindowSize(ImVec2(ui::px(300.0f), 0.0f));
+                        ImGui::BeginTooltip();
+                        const NodeSpec* spec = findNodeSpec(node->type);
+                        ImGui::TextColored(ui::kAccent, "%s", spec ? spec->title : node->type.c_str());
+                        ImGui::PushTextWrapPos(0.0f);
+                        ImGui::TextUnformatted(tr(text));
+                        if (std::find(s.compiled.usedNodes.begin(), s.compiled.usedNodes.end(), nodeId) == s.compiled.usedNodes.end() && s.compiled.ok) {
+                            ImGui::TextDisabled("%s", tr("Not connected to the Output, so it does nothing yet."));
+                        }
+                        ImGui::PopTextWrapPos();
+                        ImGui::EndTooltip();
+                    }
+                }
+            } else if (nodeId < 0) {
+                s.hoverNode = -1;
             }
         }
     }
@@ -1876,6 +1999,44 @@ void App::drawNodeEditor() {
     refreshFiles(s);
     const std::string folder = graphsFolder().string();
 
+    if (ui::accentButton(tr("How nodes work"), s.helpOpen)) {
+        s.helpOpen = !s.helpOpen;
+    }
+    ImGui::SameLine();
+    if (s.helpOpen) {
+        ui::setNextWindowSize(ImVec2(460.0f, 520.0f), ImGuiCond_FirstUseEver);
+        const std::string helpTitle = std::string(tr("How nodes work")) + "###nodeHelp";
+        if (ui::beginTool(helpTitle.c_str(), &s.helpOpen)) {
+            ImGui::PushTextWrapPos(0.0f);
+            const char* steps[] = {
+                "1. Every node does one small job. Data flows from left to right along the wires.",
+                "2. The Picture node gives you the picture of the layer. The Output node is what you see. Everything in between changes the picture.",
+                "3. Drag from a dot on the right side of a node (an output) to a dot on the left side of another node (an input) to connect them.",
+                "4. Let go of a wire on empty space and the Add menu opens with nodes that fit. Right click or press Shift + A to add a node anywhere.",
+                "5. Grey dots carry one number, green two numbers (a position), orange a colour and pink a colour with transparency. Grey inputs also take any of the others.",
+                "6. A faded node is not connected to the Output and does nothing yet. Select unused finds them.",
+                "7. Click a value on a node to type a number, drag it to change it. A Control node turns a value into a slider in the effect rack.",
+                "8. Select several nodes and press Group to fold them into one node. Double click a group to open it."};
+            for (const char* step : steps) {
+                ImGui::TextUnformatted(tr(step));
+                ImGui::Spacing();
+            }
+            ui::sectionHeader(tr("Colours of the dots"));
+            const std::pair<PortType, const char*> legend[] = {{PortType::Float, "Number"}, {PortType::Vec2, "Position (two numbers)"}, {PortType::Vec3, "Colour"}, {PortType::Vec4, "Colour with transparency"}};
+            for (const auto& [type, label] : legend) {
+                const ImVec2 at = ImGui::GetCursorScreenPos();
+                const float r = ImGui::GetFontSize() * 0.35f;
+                ImGui::GetWindowDrawList()->AddCircleFilled(ImVec2(at.x + r + 2.0f, at.y + ImGui::GetFontSize() * 0.5f), r, typeColour(type));
+                ImGui::Dummy(ImVec2(r * 2.0f + 6.0f, ImGui::GetFontSize()));
+                ImGui::SameLine();
+                ImGui::TextUnformatted(tr(label));
+            }
+            ui::sectionHeader(tr("A first effect in one minute"));
+            ImGui::TextUnformatted(tr("New, New effect. Add Distort, Kaleidoscope and Distort, Sample Picture. Connect the UV output of Kaleidoscope to the UV input of Sample Picture and Sample Picture to Output. Add Input, Beat and connect it to Rotation: the kaleidoscope now turns with the music."));
+            ImGui::PopTextWrapPos();
+        }
+        ImGui::End();
+    }
     if (ImGui::Button(tr("New"))) {
         ImGui::OpenPopup("##newgraph");
     }
@@ -1942,6 +2103,18 @@ void App::drawNodeEditor() {
         ImGui::SameLine();
         ImGui::Checkbox(trId("Snap", "nodeSnap"), &s.snap);
         ImGui::SetItemTooltip("%s", tr("Nodes snap to the grid while you move them. Hold Alt to move freely."));
+        ImGui::SameLine();
+        if (ImGui::Button(tr("Select unused"))) {
+            s.picked.clear();
+            for (const GraphNode& node : s.graph.nodes) {
+                const NodeSpec* spec = findNodeSpec(node.type);
+                if (spec && !spec->isOutput && std::find(s.compiled.usedNodes.begin(), s.compiled.usedNodes.end(), node.id) == s.compiled.usedNodes.end()) {
+                    s.picked.push_back(node.id);
+                }
+            }
+            setStatus(s, std::to_string(s.picked.size()) + " " + tr("nodes do not reach the Output"));
+        }
+        ImGui::SetItemTooltip("%s", tr("Selects every node that is not connected to the Output. Delete removes them."));
         ImGui::SameLine();
         ImGui::Checkbox(trId("Overview", "nodeMinimap"), &s.minimap);
         ImGui::SetItemTooltip("%s", tr("Shows a small map of the whole graph in the corner. Click or drag in it to move the view."));

@@ -20,6 +20,9 @@ struct AutopilotLayer {
     bool hasEnd = false;
     double framePeriod = kDefaultFramePeriod;
     FollowAction action;
+    double lead = 0.0;
+    double secondsLeft = -1.0;
+    double leadBeats = 0.0;
     const int* cells = nullptr;
     int columns = kColumnCount;
 };

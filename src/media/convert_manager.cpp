@@ -854,6 +854,9 @@ void Manager::process(const std::shared_ptr<Job>& job) {
     entry.frames = result.frames;
     entry.format = hapconv::targetName(result.format);
     entry.alphaKept = result.alphaKept;
+    if (!result.audioNote.empty()) {
+        logLine("'" + nameOf(source) + "': " + result.audioNote);
+    }
     entry.bytes = result.bytes;
     entry.convertSeconds = result.seconds;
     entry.created = hapcache::nowSeconds();

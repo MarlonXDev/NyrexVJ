@@ -3,6 +3,7 @@
 #include "app/shortcut_keys.hpp"
 #include "app/ui_common.hpp"
 
+#include "core/color_lut.hpp"
 #include "core/graph_clipboard.hpp"
 #include "core/log.hpp"
 #include "core/node_files.hpp"
@@ -13,6 +14,9 @@
 #include "render/transition_library.hpp"
 
 #include <algorithm>
+#include <chrono>
+#include <filesystem>
+#include <fstream>
 #include <cctype>
 #include <cfloat>
 #include <cmath>
@@ -226,13 +230,7 @@ void cleanPicks(NodeEditorState& s) {
 }
 
 bool scopeAllowed(const NodeSpec& spec, GraphMode mode) {
-    if (spec.scope == 2) {
-        return mode == GraphMode::Transition;
-    }
-    if (spec.scope == 1) {
-        return mode == GraphMode::Effect;
-    }
-    return true;
+    return nodeScopeAllowed(spec, mode);
 }
 
 PortHit findPort(const NodeEditorState& s, const View& view, const ImVec2& mouse) {
@@ -614,8 +612,18 @@ bool writeCurrent(NodeEditorState& s) {
             s.syncTransitions = true;
         }
     }
+    if (copy.mode == GraphMode::Source) {
+        const CompiledGraph made = compileGraph(copy);
+        if (!made.ok) {
+            setStatus(s, made.firstError());
+        } else if (!saveSourceShader(pathFromUtf8(shaderDirectory()), s.stem, made.shaderFile, error)) {
+            setStatus(s, error);
+        } else {
+            s.syncTransitions = true;
+        }
+    }
     s.saved = s.graph;
-    s.syncName = graphEffectName(s.stem);
+    s.syncName = copy.mode == GraphMode::Effect ? graphEffectName(s.stem) : std::string();
     s.saveTimer = 0.0;
     s.filesAt = -1.0e9;
     return true;
@@ -677,7 +685,7 @@ void refreshFiles(NodeEditorState& s) {
     s.fileKinds.clear();
     for (const GraphFileInfo& file : scanGraphFiles(graphsFolder(), true)) {
         s.files.push_back(file.stem);
-        s.fileKinds.push_back(file.transition ? 1 : 0);
+        s.fileKinds.push_back(static_cast<char>(file.mode));
     }
 }
 
@@ -696,12 +704,12 @@ bool openStem(NodeEditorState& s, const std::string& stem) {
     return true;
 }
 
-bool createGraph(NodeEditorState& s, const std::string& wanted, const GraphDocument* source, bool transition = false) {
+bool createGraph(NodeEditorState& s, const std::string& wanted, const GraphDocument* source, GraphMode kind = GraphMode::Effect) {
     if (!writeCurrent(s)) {
         return false;
     }
     const std::string stem = uniqueGraphName(graphsFolder(), wanted);
-    GraphDocument graph = source ? *source : (transition ? newTransitionGraph(stem) : newGraph(stem));
+    GraphDocument graph = source ? *source : (kind == GraphMode::Transition ? newTransitionGraph(stem) : kind == GraphMode::Source ? newSourceGraph(stem) : kind == GraphMode::Mixer ? newMixerGraph(stem) : newGraph(stem));
     if (!source) {
         arrangeGraph(graph);
     }
@@ -712,9 +720,9 @@ bool createGraph(NodeEditorState& s, const std::string& wanted, const GraphDocum
         return false;
     }
     loadDocument(s, graph, stem);
-    s.syncName = graph.mode == GraphMode::Transition ? std::string() : graphEffectName(stem);
+    s.syncName = graph.mode != GraphMode::Effect ? std::string() : graphEffectName(stem);
     s.filesAt = -1.0e9;
-    if (graph.mode == GraphMode::Transition) {
+    if (graph.mode == GraphMode::Transition || graph.mode == GraphMode::Source) {
         writeCurrent(s);
     }
     return true;
@@ -740,6 +748,10 @@ bool renameCurrent(NodeEditorState& s, const std::string& wanted) {
         removeTransitionShader(pathFromUtf8(shaderDirectory()), previous);
         s.syncTransitions = true;
     }
+    if (copy.mode == GraphMode::Source) {
+        removeSourceShader(pathFromUtf8(shaderDirectory()), previous);
+        s.syncTransitions = true;
+    }
     s.stem = target;
     s.graph.name = target;
     s.committed.name = target;
@@ -751,9 +763,9 @@ bool renameCurrent(NodeEditorState& s, const std::string& wanted) {
         entry.name = target;
     }
     std::snprintf(s.nameBuffer, sizeof(s.nameBuffer), "%s", target.c_str());
-    s.syncName = copy.mode == GraphMode::Transition ? std::string() : graphEffectName(target);
+    s.syncName = copy.mode != GraphMode::Effect ? std::string() : graphEffectName(target);
     s.filesAt = -1.0e9;
-    if (copy.mode == GraphMode::Transition) {
+    if (copy.mode == GraphMode::Transition || copy.mode == GraphMode::Source) {
         writeCurrent(s);
     }
     return true;
@@ -1220,6 +1232,43 @@ void drawNodeMenu(NodeEditorState& s) {
         }
         ImGui::EndMenu();
     }
+    if (isGroupType(node->type) || node->type == "collection") {
+        const GraphDocument* body = s.graph.findSubgraph(node->ref);
+        bool fits = body != nullptr;
+        int outs = 0;
+        if (body != nullptr) {
+            for (const GraphNode& member : body->nodes) {
+                fits = fits && !isBoundaryInType(member.type);
+                outs += member.type == "sub_out_vec4" ? 1 : 0;
+                fits = fits && (!isBoundaryOutType(member.type) || member.type == "sub_out_vec4");
+            }
+        }
+        fits = fits && outs == 1;
+        if (isGroupType(node->type)) {
+            if (ImGui::MenuItem(tr("Turn into a collection"), nullptr, false, fits)) {
+                if (GraphNode* target = s.graph.find(s.menuNode)) {
+                    target->type = "collection";
+                    target->values.clear();
+                    if (const NodeSpec* made = findNodeSpec("collection")) {
+                        fillNodeValues(*made, target->values);
+                    }
+                }
+            }
+            ImGui::SetItemTooltip("%s", fits ? tr("Runs the group many times. Copy Number tells each copy which one it is.") : tr("Needs a group without inputs and with one colour output."));
+        } else if (body != nullptr && ImGui::MenuItem(tr("Turn back into a group"))) {
+            const std::string type = groupTypeFor(*body);
+            if (!type.empty()) {
+                s.graph.disconnect(s.menuNode, 0);
+                if (GraphNode* target = s.graph.find(s.menuNode)) {
+                    target->type = type;
+                    target->values.clear();
+                    if (const NodeSpec* made = findNodeSpec(type)) {
+                        fillNodeValues(*made, target->values);
+                    }
+                }
+            }
+        }
+    }
     if (!spec->isOutput && ImGui::MenuItem(tr("Show in the monitor"), nullptr, s.monitorNode == s.menuNode)) {
         s.monitorNode = s.monitorNode == s.menuNode ? -1 : s.menuNode;
         s.monitorOpen = true;
@@ -1553,6 +1602,11 @@ void handleCanvasInput(NodeEditorState& s, const View& view, bool hovered, bool 
                 if (!additive && opened && !opened->ref.empty() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
                     const std::string name = opened->ref;
                     enterGroup(s, name);
+                    return;
+                }
+                if (!additive && opened && (opened->type == "image" || opened->type == "lut") && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+                    s.codeNode = nodeId;
+                    s.codeBuffer = opened->code;
                     return;
                 }
                 if (!additive && opened && opened->type == "code" && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
@@ -2029,7 +2083,15 @@ bool App::importNodeGraph(const std::string& path) {
     GraphDocument imported;
     const std::filesystem::path importedFile = findGraphPath(graphsFolder(), name);
     std::string readError;
-    if (!importedFile.empty() && readGraphFile(importedFile, imported, readError) && imported.mode == GraphMode::Transition) {
+    if (!importedFile.empty() && readGraphFile(importedFile, imported, readError) && imported.mode == GraphMode::Source) {
+        const CompiledGraph made = compileGraph(imported);
+        if (made.ok) {
+            saveSourceShader(pathFromUtf8(shaderDirectory()), name, made.shaderFile, readError);
+        } else {
+            toast(made.firstError());
+        }
+        syncNodeEffects(std::string());
+    } else if (!importedFile.empty() && readGraphFile(importedFile, imported, readError) && imported.mode == GraphMode::Transition) {
         const CompiledTransition made = compileTransitionGraph(imported, name);
         if (made.ok) {
             saveTransitionShader(pathFromUtf8(shaderDirectory()), name, made.source, readError);
@@ -2098,12 +2160,72 @@ void App::drawNodeEditor() {
     ImGui::SameLine();
     if (s.codeNode >= 0 && s.hasGraph) {
         GraphNode* coded = s.graph.find(s.codeNode);
-        bool open = coded != nullptr && coded->type == "code";
-        if (open) {
+        bool open = coded != nullptr && (coded->type == "code" || coded->type == "image" || coded->type == "lut");
+        if (open && coded->type != "code") {
+            ui::setNextWindowSize(ImVec2(460.0f, 200.0f), ImGuiCond_FirstUseEver);
+            const std::string fileTitle = std::string(coded->type == "lut" ? tr("LUT of the node") : tr("Picture of the node")) + "###nodeFile";
+            if (ui::beginTool(fileTitle.c_str(), &open)) {
+                if (coded->type == "lut") {
+                    const std::vector<std::string> cubes = listCubeFiles(lutDirectory());
+                    ImGui::SetNextItemWidth(ui::px(260.0f));
+                    if (ui::beginCombo("##nodeLut", coded->code.empty() ? tr("Choose a .cube file") : coded->code.c_str())) {
+                        if (cubes.empty()) {
+                            ImGui::TextDisabled("%s", tr("No .cube files in the LUT folder yet"));
+                        }
+                        for (const std::string& cube : cubes) {
+                            if (ImGui::Selectable(cube.c_str(), cube == coded->code)) {
+                                coded->code = cube;
+                            }
+                        }
+                        ImGui::EndCombo();
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton(tr("LUT folder"))) {
+                        std::error_code lutError;
+                        std::filesystem::create_directories(lutDirectory(), lutError);
+                        platform::openFolder(lutDirectory().string());
+                    }
+                } else {
+                    char path[1024];
+                    std::snprintf(path, sizeof(path), "%s", coded->code.c_str());
+                    ImGui::SetNextItemWidth(ui::px(300.0f));
+                    if (ImGui::InputTextWithHint("##nodeImagePath", tr("File path"), path, sizeof(path), ImGuiInputTextFlags_EnterReturnsTrue)) {
+                        coded->code = path;
+                    }
+                    ImGui::SameLine();
+                    if (browseButton("nodeImageBrowse", path, sizeof(path), platform::PickKind::OpenFile, "Image", "*.png;*.jpg;*.jpeg;*.bmp;*.tga;*.gif")) {
+                        coded->code = path;
+                    }
+                    if (ImGui::Button(tr("Snapshot of the output"))) {
+                        const std::string picture = monitorImage(false, false);
+                        if (!picture.empty()) {
+                            std::error_code snapError;
+                            const std::filesystem::path folder = graphsFolder().parent_path() / "snapshots";
+                            std::filesystem::create_directories(folder, snapError);
+                            const auto stamp = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+                            const std::filesystem::path target = folder / ("snapshot-" + std::to_string(stamp) + ".png");
+                            std::ofstream out(target, std::ios::binary);
+                            out.write(picture.data(), static_cast<std::streamsize>(picture.size()));
+                            if (out) {
+                                const std::u8string text = target.u8string();
+                                coded->code = std::string(text.begin(), text.end());
+                            } else {
+                                setStatus(s, tr("Could not write the snapshot"));
+                            }
+                        }
+                    }
+                    ImGui::SetItemTooltip("%s", tr("Saves the output as a PNG file and uses it in this node."));
+                }
+                ImGui::TextDisabled("%s", tr("An effect can use one picture file and one LUT."));
+            }
+            ImGui::End();
+            open = open && s.graph.find(s.codeNode) != nullptr;
+        } else if (open) {
             ui::setNextWindowSize(ImVec2(560.0f, 420.0f), ImGuiCond_FirstUseEver);
             const std::string codeTitle = std::string(tr("Shader code")) + "###nodeCode";
             if (ui::beginTool(codeTitle.c_str(), &open)) {
                 ImGui::TextWrapped("%s", tr("vec4 nodeCode(vec2 uv, vec4 colour, float a, float b) {   ...your code...   }   uTex is the picture, uTime the time, uBeat the beat. Return a vec4."));
+                ImGui::TextWrapped("%s", tr("An ISF header with INPUTS at the top makes up to four sliders, Value 1 to 4 of the node, and the code can use their names."));
                 std::vector<char> edit(kMaxNodeCode + 1, '\0');
                 std::snprintf(edit.data(), edit.size(), "%s", s.codeBuffer.c_str());
                 const float height = std::max(ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() * 2.0f, ui::px(120.0f));
@@ -2112,6 +2234,18 @@ void App::drawNodeEditor() {
                 }
                 if (ImGui::Button(tr("Apply"))) {
                     coded->code = s.codeBuffer;
+                    std::string headerError;
+                    const std::vector<CodeInput> header = codeHeaderInputs(coded->code, headerError);
+                    const NodeSpec* codeSpec = findNodeSpec(coded->type);
+                    if (codeSpec != nullptr && headerError.empty()) {
+                        fillNodeValues(*codeSpec, coded->values);
+                        for (size_t k = 0; k < header.size(); ++k) {
+                            const size_t at = codeSpec->inputs.size() + k;
+                            if (at < coded->values.size()) {
+                                coded->values[at] = header[k].value;
+                            }
+                        }
+                    }
                 }
                 ImGui::SameLine();
                 const std::string problem = s.compiled.errorFor(s.codeNode);
@@ -2236,9 +2370,17 @@ void App::drawNodeEditor() {
             createGraph(s, "New effect", nullptr);
         }
         if (ImGui::MenuItem(tr("New transition"))) {
-            createGraph(s, "New transition", nullptr, true);
+            createGraph(s, "New transition", nullptr, GraphMode::Transition);
         }
         ImGui::SetItemTooltip("%s", tr("A transition blends the picture it comes from into the one it goes to. It is saved as a shader and appears in the transition list."));
+        if (ImGui::MenuItem(tr("New source"))) {
+            createGraph(s, "New source", nullptr, GraphMode::Source);
+        }
+        ImGui::SetItemTooltip("%s", tr("Makes a picture of its own and appears in the Library like a clip."));
+        if (ImGui::MenuItem(tr("New mixer"))) {
+            createGraph(s, "New mixer", nullptr, GraphMode::Mixer);
+        }
+        ImGui::SetItemTooltip("%s", tr("A blend mode of your own. It appears in the Blend list of every layer."));
         ImGui::EndPopup();
     }
     ImGui::SameLine();
@@ -2246,7 +2388,8 @@ void App::drawNodeEditor() {
     if (ui::beginCombo("##nodeopen", s.hasGraph ? s.stem.c_str() : tr("Open an effect..."))) {
         for (size_t i = 0; i < s.files.size(); ++i) {
             const std::string& stem = s.files[i];
-            const std::string label = i < s.fileKinds.size() && s.fileKinds[i] ? stem + "  (" + tr("transition") + ")" : stem;
+            const int kind = i < s.fileKinds.size() ? s.fileKinds[i] : 0;
+            const std::string label = kind == 1 ? stem + "  (" + tr("transition") + ")" : kind == 2 ? stem + "  (" + tr("source") + ")" : kind == 3 ? stem + "  (" + tr("mixer") + ")" : stem;
             if (ImGui::Selectable(label.c_str(), s.hasGraph && stem == s.stem)) {
                 openStem(s, stem);
             }
@@ -2330,7 +2473,7 @@ void App::drawNodeEditor() {
         ImGui::EndDisabled();
         ImGui::SameLine();
         const std::string addLabel = std::string(tr("Add to layer ")) + std::to_string(selectedLayer_ + 1);
-        ImGui::BeginDisabled(s.graph.mode == GraphMode::Transition || !s.stack.empty());
+        ImGui::BeginDisabled(s.graph.mode != GraphMode::Effect || !s.stack.empty());
         if (ui::accentButton(addLabel.c_str(), false)) {
             writeCurrent(s);
             syncNodeEffects(graphEffectName(s.stem));
@@ -2388,12 +2531,17 @@ void App::drawNodeEditor() {
         if (ImGui::Button(tr("Delete"))) {
             std::string error;
             const bool wasTransition = s.graph.mode == GraphMode::Transition;
+            const bool wasSource = s.graph.mode == GraphMode::Source;
             if (deleteGraph(graphsFolder(), s.stem, error)) {
                 if (wasTransition) {
                     removeTransitionShader(pathFromUtf8(shaderDirectory()), s.stem);
                     s.syncTransitions = true;
                 }
-                s.syncName = wasTransition ? std::string() : graphEffectName(s.stem);
+                if (wasSource) {
+                    removeSourceShader(pathFromUtf8(shaderDirectory()), s.stem);
+                    s.syncTransitions = true;
+                }
+                s.syncName = s.graph.mode != GraphMode::Effect ? std::string() : graphEffectName(s.stem);
                 s.stack.clear();
                 s.picked.clear();
                 s.pickedComments.clear();
@@ -2521,7 +2669,12 @@ void App::drawNodeEditor() {
         }
         ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.45f, 1.0f), "%s", message.c_str());
     } else {
-        ImGui::TextColored(ImVec4(0.45f, 0.9f, 0.55f, 1.0f), "%s", s.graph.mode == GraphMode::Transition ? tr("The transition compiles") : tr("The effect compiles"));
+        const char* compiles = s.graph.mode == GraphMode::Transition ? tr("The transition compiles") : s.graph.mode == GraphMode::Source ? tr("The source compiles") : s.graph.mode == GraphMode::Mixer ? tr("The mixer compiles") : tr("The effect compiles");
+        ImGui::TextColored(ImVec4(0.45f, 0.9f, 0.55f, 1.0f), "%s", compiles);
+        if (s.compiled.passCount > 1) {
+            ImGui::SameLine();
+            ImGui::TextDisabled("%d %s", s.compiled.passCount, tr("passes"));
+        }
         ImGui::SameLine();
         ImGui::TextDisabled("%d %s", s.compiled.textureReads, tr("texture reads"));
         if (s.compiled.usesPrevious) {
@@ -2531,6 +2684,14 @@ void App::drawNodeEditor() {
         if (s.graph.mode == GraphMode::Transition) {
             ImGui::SameLine();
             ImGui::TextDisabled("%s %s", tr("Name in the transition list:"), transitionClipName(s.stem).c_str());
+        }
+        if (s.graph.mode == GraphMode::Source) {
+            ImGui::SameLine();
+            ImGui::TextDisabled("%s Shader: %s", tr("Name in the Library:"), s.stem.c_str());
+        }
+        if (s.graph.mode == GraphMode::Mixer) {
+            ImGui::SameLine();
+            ImGui::TextDisabled("%s", tr("Choose it in the Blend list of a layer."));
         }
     }
     if (!s.status.empty()) {

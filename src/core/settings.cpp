@@ -197,6 +197,8 @@ bool loadSettings(Settings& settings) {
     result.openOutputOnStart = boolean("openOutputOnStart", false);
     result.showStatusBar = boolean("showStatusBar", true);
     result.showTimings = boolean("showTimings", true);
+    result.showHardware = boolean("showHardware", false);
+    result.ndiReceive16 = boolean("ndiReceive16", false);
     auto perfBudget = doc.find("perfBudgetFps");
     if (perfBudget != doc.end() && perfBudget->is_number_integer()) {
         result.perfBudgetFps = std::clamp(perfBudget->get<int>(), 24, 360);
@@ -695,6 +697,7 @@ bool loadSettings(Settings& settings) {
         }
     }
     result.audioTracking = choice("audioTracking", {"classic", "improved"}, "classic");
+    result.audioSpectrum = choice("audioSpectrum", {"log", "linear", "mel"}, "log");
     result.audioChannel = choice("audioChannel", {"mix", "left", "right"}, "mix");
     result.audioLatencyMs = number("audioLatencyMs", 0.0f, -250.0f, 250.0f);
     result.clipAudio = boolean("clipAudio", false);
@@ -704,6 +707,13 @@ bool loadSettings(Settings& settings) {
             result.clipAudioDevice = clipDevice->get<std::string>();
         }
     }
+    {
+        const auto cueDevice = doc.find("cueAudioDevice");
+        if (cueDevice != doc.end() && cueDevice->is_string() && cueDevice->get<std::string>().size() <= 512) {
+            result.cueAudioDevice = cueDevice->get<std::string>();
+        }
+    }
+    result.clipAudioBufferMs = static_cast<int>(number("clipAudioBufferMs", 0.0f, 0.0f, 200.0f));
     result.clipAudioOffsetMs = number("clipAudioOffsetMs", 0.0f, -500.0f, 500.0f);
     result.metronome = boolean("metronome", false);
     result.metronomeVolume = number("metronomeVolume", 0.5f, 0.0f, 1.0f);
@@ -744,6 +754,56 @@ bool loadSettings(Settings& settings) {
                     continue;
                 }
                 result.mediaFolders.push_back(folder);
+            }
+        }
+    }
+    const auto folderList = [&](const char* key, std::vector<std::string>& out) {
+        const auto folders = doc.find(key);
+        if (folders == doc.end() || !folders->is_array()) {
+            return;
+        }
+        for (const nlohmann::json& entry : *folders) {
+            if (out.size() >= 8) {
+                break;
+            }
+            if (!entry.is_string()) {
+                continue;
+            }
+            const std::string folder = entry.get<std::string>();
+            bool control = false;
+            for (unsigned char c : folder) {
+                control = control || c < 0x20 || c == 0x7f;
+            }
+            if (!folder.empty() && folder.size() <= 1024 && !control && std::find(out.begin(), out.end(), folder) == out.end()) {
+                out.push_back(folder);
+            }
+        }
+    };
+    folderList("pluginFolders", result.pluginFolders);
+    folderList("favoriteFolders", result.favoriteFolders);
+    {
+        const auto monitors = doc.find("monitorWindows");
+        if (monitors != doc.end() && monitors->is_array()) {
+            for (const nlohmann::json& entry : *monitors) {
+                if (result.monitorWindows.size() >= 4) {
+                    break;
+                }
+                if (entry.is_string() && entry.get<std::string>().size() <= 64) {
+                    result.monitorWindows.push_back(entry.get<std::string>());
+                }
+            }
+        }
+    }
+    {
+        const auto sets = doc.find("paletteSets");
+        if (sets != doc.end() && sets->is_array()) {
+            for (const nlohmann::json& entry : *sets) {
+                if (result.paletteSets.size() >= 16) {
+                    break;
+                }
+                if (entry.is_string() && entry.get<std::string>().size() <= 400 && entry.get<std::string>().find('=') != std::string::npos) {
+                    result.paletteSets.push_back(entry.get<std::string>());
+                }
             }
         }
     }
@@ -837,8 +897,17 @@ bool loadSettings(Settings& settings) {
     result.recordQuality = recordInt("recordQuality", 70, 0, 100);
     result.recordAudio = boolean("recordAudio", true);
     result.recordCrashSafe = boolean("recordCrashSafe", true);
-    result.recordStartAt = static_cast<int>(number("recordStartAt", 0.0f, 0.0f, 2.0f));
-    result.recordLengthKind = static_cast<int>(number("recordLengthKind", 0.0f, 0.0f, 2.0f));
+    result.recordStartAt = static_cast<int>(number("recordStartAt", 0.0f, 0.0f, 3.0f));
+    {
+        auto from = doc.find("recordFrom");
+        if (from != doc.end() && from->is_string()) {
+            const std::string value = from->get<std::string>();
+            if (value == "bus:a" || value == "bus:b" || (value.rfind("output:", 0) == 0 && value.size() == 8 && value[7] >= '1' && value[7] <= '4')) {
+                result.recordFrom = value;
+            }
+        }
+    }
+    result.recordLengthKind = static_cast<int>(number("recordLengthKind", 0.0f, 0.0f, 3.0f));
     result.recordLength = number("recordLength", 8.0f, 0.25f, 36000.0f);
     result.recordIntoCell = boolean("recordIntoCell", false);
     auto recordFolder = doc.find("recordFolder");
@@ -938,6 +1007,12 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["openOutputOnStart"] = settings.openOutputOnStart;
     doc["showStatusBar"] = settings.showStatusBar;
     doc["showTimings"] = settings.showTimings;
+    if (settings.showHardware) {
+        doc["showHardware"] = true;
+    }
+    if (settings.ndiReceive16) {
+        doc["ndiReceive16"] = true;
+    }
     doc["perfBudgetFps"] = settings.perfBudgetFps;
     doc["gpuMemoryBudgetMb"] = settings.gpuMemoryBudgetMb <= 0 ? 0 : std::clamp(settings.gpuMemoryBudgetMb, 256, 65536);
     doc["gpuMemoryTrim"] = settings.gpuMemoryTrim;
@@ -1144,6 +1219,9 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["midiDevice"] = settings.midiDevice;
     doc["launchQuantize"] = settings.launchQuantize;
     doc["audioTracking"] = settings.audioTracking;
+    if (settings.audioSpectrum != "log") {
+        doc["audioSpectrum"] = settings.audioSpectrum;
+    }
     doc["audioMain"] = settings.audioMain;
     doc["audioRecorder"] = settings.audioRecorder;
     doc["audioInput1Mix"] = settings.audioInput1Mix;
@@ -1159,6 +1237,12 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["audioLatencyMs"] = settings.audioLatencyMs;
     doc["clipAudio"] = settings.clipAudio;
     doc["clipAudioDevice"] = settings.clipAudioDevice;
+    if (!settings.cueAudioDevice.empty()) {
+        doc["cueAudioDevice"] = settings.cueAudioDevice;
+    }
+    if (settings.clipAudioBufferMs != 0) {
+        doc["clipAudioBufferMs"] = settings.clipAudioBufferMs;
+    }
     doc["clipAudioOffsetMs"] = settings.clipAudioOffsetMs;
     doc["metronome"] = settings.metronome;
     doc["metronomeVolume"] = settings.metronomeVolume;
@@ -1167,6 +1251,18 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     }
     if (!settings.mediaFolders.empty()) {
         doc["mediaFolders"] = settings.mediaFolders;
+    }
+    if (!settings.pluginFolders.empty()) {
+        doc["pluginFolders"] = settings.pluginFolders;
+    }
+    if (!settings.favoriteFolders.empty()) {
+        doc["favoriteFolders"] = settings.favoriteFolders;
+    }
+    if (!settings.monitorWindows.empty()) {
+        doc["monitorWindows"] = settings.monitorWindows;
+    }
+    if (!settings.paletteSets.empty()) {
+        doc["paletteSets"] = settings.paletteSets;
     }
     doc["audioCrossLow"] = settings.audioCrossLow;
     doc["audioCrossHigh"] = settings.audioCrossHigh;
@@ -1289,6 +1385,9 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["recordAudio"] = settings.recordAudio;
     doc["recordCrashSafe"] = settings.recordCrashSafe;
     doc["recordStartAt"] = settings.recordStartAt;
+    if (!settings.recordFrom.empty()) {
+        doc["recordFrom"] = settings.recordFrom;
+    }
     doc["recordLengthKind"] = settings.recordLengthKind;
     doc["recordLength"] = settings.recordLength;
     doc["recordIntoCell"] = settings.recordIntoCell;

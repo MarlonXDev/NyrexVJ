@@ -14,6 +14,7 @@
 #include "core/preset.hpp"
 #include "core/routing.hpp"
 #include "media/media_image.hpp"
+#include "audio/clip_audio_source.hpp"
 #include "media/video_decoder.hpp"
 #include "platform/platform.hpp"
 #include "render/clip_library.hpp"
@@ -807,8 +808,8 @@ void App::drawTransportControls(Layer& layer, int column) {
                 ImGui::SetItemTooltip("%s", tr("Off: the routed picture shows even when its layer or group is at opacity 0 or bypassed. On: it fades and switches off with it."));
             }
         }
-        ImGui::Checkbox(tr("Keep playing on deck change"), &transport.persistent);
-        ImGui::SetItemTooltip("%s", tr("When the deck changes while this clip plays, it goes on at the same spot on the same layer of the new deck. It takes an empty cell there and leaves again when it stops."));
+        ImGui::Checkbox(tr("Persistent on every deck"), &transport.persistent);
+        ImGui::SetItemTooltip("%s", tr("The clip stays in its cell on every deck where that cell is empty and plays on when the deck changes."));
     }
     if (ui::section(tr("Clip mixing"))) {
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
@@ -870,6 +871,18 @@ void App::drawTransportControls(Layer& layer, int column) {
             }
             ImGui::SetItemTooltip("%s", channel.tip);
         }
+        int alphaType = transport.straightAlpha ? 1 : 0;
+        const char* alphaLabels[2] = {tr("Premultiplied"), tr("Straight")};
+        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+        if (ui::beginCombo(tr("Alpha type"), alphaLabels[alphaType])) {
+            for (int a = 0; a < 2; ++a) {
+                if (ImGui::Selectable(alphaLabels[a], alphaType == a)) {
+                    transport.straightAlpha = a == 1;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("%s", tr("Try Straight when soft edges show a seam."));
     }
     const int layerIndex = static_cast<int>(&layer - engine_.comp.layers.data());
     if (layerIndex >= 0 && layerIndex < kLayerCount && layer.activeColumn == column && ui::section(tr("Beat loop"))) {
@@ -1661,6 +1674,57 @@ void App::drawLibraryAssets() {
         openCreator();
     }
     ImGui::BeginChild("assetRows", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
+    if (ui::section(tr("Favourite folders"))) {
+        if (drawFolderList("favoriteFolders", settings_.favoriteFolders, favoriteFolderInput_, sizeof(favoriteFolderInput_))) {
+            saveSettings(settings_);
+            favoriteOpen_.clear();
+        }
+        for (const std::string& folder : settings_.favoriteFolders) {
+            const bool open = favoriteOpen_ == folder;
+            if (ImGui::Selectable((std::string(open ? "v " : "> ") + pathToUtf8(pathFromUtf8(folder).filename()) + "##fav" + folder).c_str(), open)) {
+                favoriteOpen_ = open ? std::string() : folder;
+                favoriteFiles_.clear();
+                if (!open) {
+                    std::error_code ec;
+                    for (std::filesystem::directory_iterator it(pathFromUtf8(folder), ec), end; !ec && it != end && favoriteFiles_.size() < 500; it.increment(ec)) {
+                        std::error_code entryError;
+                        const std::string name = pathToUtf8(it->path().filename());
+                        if (it->is_regular_file(entryError) && (isVideoFileName(name) || isImageFileName(name) || isAudioFileName(pathToUtf8(it->path())))) {
+                            favoriteFiles_.push_back(pathToUtf8(it->path()));
+                        }
+                    }
+                    std::sort(favoriteFiles_.begin(), favoriteFiles_.end());
+                }
+            }
+            ImGui::SetItemTooltip("%s", folder.c_str());
+            if (open) {
+                ImGui::Indent(ui::px(12.0f));
+                if (favoriteFiles_.empty()) {
+                    ImGui::TextDisabled("%s", tr("No pictures, videos or sounds in this folder"));
+                }
+                for (const std::string& file : favoriteFiles_) {
+                    if (ImGui::Selectable((pathToUtf8(pathFromUtf8(file).filename()) + "##" + file).c_str())) {
+                        const std::vector<ClipDef>& library = clipLibrary();
+                        int known = -1;
+                        for (size_t k = 0; k < library.size() && known < 0; ++k) {
+                            std::error_code same;
+                            if (!library[k].path.empty() && std::filesystem::equivalent(pathFromUtf8(library[k].path), pathFromUtf8(file), same)) {
+                                known = static_cast<int>(k);
+                            }
+                        }
+                        if (known >= 0) {
+                            assignClipToSelectedCell(known);
+                        } else {
+                            queueDroppedFiles({file});
+                            toast(tr("Added to the library. Click it again to put it into the selected cell."));
+                        }
+                    }
+                    ImGui::SetItemTooltip("%s", tr("Click puts the file into the selected cell."));
+                }
+                ImGui::Unindent(ui::px(12.0f));
+            }
+        }
+    }
     const auto section = [&](const char* title, const std::vector<AssetFile>& files, bool models) {
         if (ui::section(title)) {
             if (files.empty()) {

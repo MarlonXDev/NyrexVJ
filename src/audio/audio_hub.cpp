@@ -116,6 +116,13 @@ void AudioHub::setImprovedTracking(bool improved) {
     mixer_.analyzer().setImproved(improved);
 }
 
+void AudioHub::setSpectrumScale(int scale) {
+    for (auto& input : inputs_) {
+        input->setSpectrumScale(scale);
+    }
+    mixer_.analyzer().setScale(scale);
+}
+
 void AudioHub::setCrossovers(float low, float high) {
     for (auto& input : inputs_) {
         input->setCrossovers(low, high);

@@ -924,6 +924,25 @@ void App::drawPluginsPage() {
         drawOfficialPlugins(host);
     }
 
+    if (ui::section(tr("Extra plugin folders"))) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("More folders that are searched for FFGL, CLAP and VST3 plugins."));
+        ImGui::PopTextWrapPos();
+        if (drawFolderList("pluginFolders", settings_.pluginFolders, pluginFolderInput_, sizeof(pluginFolderInput_))) {
+            saveSettings(settings_);
+            audioplug::Host::instance().setExtraFolders(settings_.pluginFolders);
+            ffgl::Host::instance().setExtraFolders(settings_.pluginFolders);
+            if (ffgl::Host::instance().enabled()) {
+                ffgl::refreshFfglEffects(ffgl::ffglMessage());
+                engine_.syncEffects();
+                assetsDirty_ = true;
+            }
+            if (audioplug::Host::instance().enabled()) {
+                audioplug::Host::instance().scan(audioPluginMessage());
+            }
+        }
+    }
+
     if (ui::section(tr("Installed plugins"))) {
         if (ImGui::Button(tr("Open plugins folder"))) {
             const std::filesystem::path folder = pluginsFolder(userDataDir());

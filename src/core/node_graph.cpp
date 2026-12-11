@@ -6,6 +6,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <deque>
 #include <filesystem>
@@ -263,6 +264,32 @@ GraphDocument newTransitionGraph(const std::string& name) {
     graph.connect(from, 0, mix, 0);
     graph.connect(to, 0, mix, 1);
     graph.connect(progress, 0, mix, 2);
+    graph.connect(mix, 0, output, 0);
+    return graph;
+}
+
+GraphDocument newSourceGraph(const std::string& name) {
+    GraphDocument graph;
+    graph.name = name;
+    graph.mode = GraphMode::Source;
+    const int rings = graph.addNode("rings", 0.0f, 0.0f);
+    const int palette = graph.addNode("palette", 260.0f, 0.0f);
+    const int output = graph.addNode("output", 520.0f, 0.0f);
+    graph.connect(rings, 0, palette, 0);
+    graph.connect(palette, 0, output, 0);
+    return graph;
+}
+
+GraphDocument newMixerGraph(const std::string& name) {
+    GraphDocument graph;
+    graph.name = name;
+    graph.mode = GraphMode::Mixer;
+    const int below = graph.addNode("mixer_base", 0.0f, 0.0f);
+    const int layer = graph.addNode("mixer_layer", 0.0f, 120.0f);
+    const int mix = graph.addNode("mix", 260.0f, 60.0f);
+    const int output = graph.addNode("output", 520.0f, 60.0f);
+    graph.connect(below, 0, mix, 0);
+    graph.connect(layer, 0, mix, 1);
     graph.connect(mix, 0, output, 0);
     return graph;
 }
@@ -595,7 +622,7 @@ GraphDocument* GraphDocument::findSubgraph(const std::string& wanted) {
 int refreshGroupNodes(GraphDocument& graph) {
     int removed = 0;
     for (GraphNode& node : graph.nodes) {
-        if (node.ref.empty()) {
+        if (node.ref.empty() || !isGroupType(node.type)) {
             continue;
         }
         const GraphDocument* body = graph.findSubgraph(node.ref);
@@ -1175,7 +1202,7 @@ json nodesToJson(const GraphDocument& graph) {
     for (const GraphNode& node : graph.nodes) {
         json item;
         item["id"] = node.id;
-        item["type"] = node.ref.empty() ? node.type : std::string("group");
+        item["type"] = isGroupType(node.type) ? std::string("group") : node.type;
         item["x"] = node.x;
         item["y"] = node.y;
         json values = json::array();
@@ -1220,8 +1247,8 @@ std::string graphToJson(const GraphDocument& graph) {
     doc["format"] = "nyrexvj-effect";
     doc["version"] = graphFileVersion(graph);
     doc["name"] = graph.name;
-    if (graph.mode == GraphMode::Transition) {
-        doc["mode"] = "transition";
+    if (graph.mode != GraphMode::Effect) {
+        doc["mode"] = graphModeName(graph.mode);
     }
     json controls = json::array();
     for (const GraphControl& control : graph.controls) {
@@ -1345,6 +1372,22 @@ bool parseNodes(const json& nodes, GraphDocument& result, std::string& error, co
                 return false;
             }
         }
+        if (node.type == "collection") {
+            const auto ref = item.find("ref");
+            if (ref == item.end() || !ref->is_string() || !table) {
+                error = "A collection node has no group";
+                return false;
+            }
+            node.ref = cleanLabel(ref->get<std::string>());
+            bool known = false;
+            for (size_t i = 0; i < table->subgraphs.size(); ++i) {
+                known = known || (table->subgraphs[i].name == node.ref && (!body || i < allowedSubgraphs));
+            }
+            if (!known) {
+                error = "The group of a collection does not exist";
+                return false;
+            }
+        }
         const NodeSpec* spec = findNodeSpec(node.type);
         if (!spec) {
             error = "Unknown node type '" + node.type.substr(0, 40) + "'";
@@ -1450,6 +1493,10 @@ bool graphFromJson(const std::string& text, GraphDocument& graph, std::string& e
         const std::string mode = doc["mode"].get<std::string>();
         if (mode == "transition") {
             result.mode = GraphMode::Transition;
+        } else if (mode == "source") {
+            result.mode = GraphMode::Source;
+        } else if (mode == "mixer") {
+            result.mode = GraphMode::Mixer;
         } else if (mode != "effect") {
             error = "The effect file has an unknown mode";
             return false;
@@ -1551,6 +1598,36 @@ bool isTransitionGraphFileName(const std::string& name) {
     std::string tail = name.substr(name.size() - 6);
     std::transform(tail.begin(), tail.end(), tail.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return tail == ".nyxtr";
+}
+
+const char* graphFileExtension(GraphMode mode) {
+    switch (mode) {
+    case GraphMode::Transition:
+        return ".nyxtr";
+    case GraphMode::Source:
+        return ".nyxsrc";
+    case GraphMode::Mixer:
+        return ".nyxmix";
+    default:
+        return ".nyxfx";
+    }
+}
+
+std::string graphFileNameFor(const std::string& stem, GraphMode mode) {
+    return stem + graphFileExtension(mode);
+}
+
+bool graphFileModeOf(const std::string& name, GraphMode& mode) {
+    std::string low = name;
+    std::transform(low.begin(), low.end(), low.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    for (GraphMode candidate : {GraphMode::Effect, GraphMode::Transition, GraphMode::Source, GraphMode::Mixer}) {
+        const std::string tail = graphFileExtension(candidate);
+        if (low.size() > tail.size() && low.compare(low.size() - tail.size(), tail.size(), tail) == 0) {
+            mode = candidate;
+            return true;
+        }
+    }
+    return false;
 }
 
 std::string graphEffectName(const std::string& stem) {
@@ -1775,6 +1852,79 @@ std::vector<GraphDocument> catalogueGraphs(const NodeSpec& spec) {
         graphs.push_back(std::move(g));
         return graphs;
     }
+    if (spec.scope == 5) {
+        GraphDocument g = newMixerGraph(specId.substr(0, kMaxGraphLabel));
+        if (specId == "mixer_opacity") {
+            const int node = g.addNode(spec.id, 0.0f, 240.0f);
+            const int mix = g.nodes[2].id;
+            g.connect(node, 0, mix, 2);
+        }
+        graphs.push_back(std::move(g));
+        return graphs;
+    }
+    if (specId == "collection" || specId == "copy_index") {
+        GraphDocument body;
+        body.name = "Copies";
+        const int index = body.addNode("copy_index", 0.0f, 0.0f);
+        const int centred = body.addNode("centered", 0.0f, 120.0f);
+        const int circle = body.addNode("ring", 220.0f, 60.0f);
+        const int palette = body.addNode("palette", 220.0f, 200.0f);
+        const int alpha = body.addNode("makecoloura", 440.0f, 120.0f);
+        const int out = body.addNode("sub_out_vec4", 660.0f, 120.0f);
+        body.connect(centred, 0, circle, 0);
+        body.connect(index, 2, palette, 0);
+        body.connect(palette, 0, alpha, 0);
+        body.connect(circle, 0, alpha, 1);
+        body.connect(alpha, 0, out, 0);
+        for (GraphMode mode : {GraphMode::Effect, GraphMode::Source}) {
+            GraphDocument g;
+            g.name = mode == GraphMode::Source ? "collection source" : "collection";
+            g.mode = mode;
+            std::string stored;
+            addSubgraph(g, body, stored);
+            const int node = g.addNode("collection", 240.0f, 0.0f);
+            if (GraphNode* made = g.find(node)) {
+                made->ref = stored;
+            }
+            const int output = g.addNode("output", 640.0f, 0.0f);
+            g.connect(node, 0, output, 0);
+            graphs.push_back(std::move(g));
+        }
+        return graphs;
+    }
+    if (spec.scope == 3) {
+        for (GraphMode mode : {GraphMode::Effect, GraphMode::Source}) {
+            GraphDocument g;
+            g.name = (specId + (mode == GraphMode::Source ? " source" : "")).substr(0, kMaxGraphLabel);
+            g.mode = mode;
+            const int output = g.addNode("output", 640.0f, 0.0f);
+            const int colour = g.addNode(mode == GraphMode::Source ? "rings" : "picture", 0.0f, 0.0f);
+            int fed = colour;
+            if (mode == GraphMode::Source) {
+                fed = g.addNode("palette", 120.0f, 0.0f);
+                g.connect(colour, 0, fed, 0);
+            }
+            if (specId == "delay") {
+                const int level = g.addNode("audio", 0.0f, 120.0f);
+                const int delay = g.addNode("delay", 240.0f, 120.0f);
+                const int scale = g.addNode("multiply", 440.0f, 0.0f);
+                g.connect(level, 3, delay, 0);
+                g.connect(fed, 0, scale, 0);
+                g.connect(delay, 0, scale, 1);
+                g.connect(scale, 0, output, 0);
+            } else {
+                const int pass = g.addNode("pass", 240.0f, 0.0f);
+                const int back = g.addNode("pass_read", 240.0f, 120.0f);
+                const int blend = g.addNode("mix", 440.0f, 0.0f);
+                g.connect(fed, 0, blend, 0);
+                g.connect(back, 0, blend, 1);
+                g.connect(blend, 0, pass, 0);
+                g.connect(pass, 0, output, 0);
+            }
+            graphs.push_back(std::move(g));
+        }
+        return graphs;
+    }
     bool hasGeneric = false;
     for (const PortSpec& port : spec.inputs) {
         hasGeneric = hasGeneric || port.generic;
@@ -1861,6 +2011,187 @@ bool monitorGraph(const GraphDocument& graph, int nodeId, GraphDocument& out) {
     }
     out.disconnect(output, 0);
     return out.connect(nodeId, port, output, 0).empty();
+}
+
+}
+
+namespace nvj {
+
+namespace {
+
+bool codeIdentifier(const std::string& name) {
+    if (name.empty() || name.size() > 32 || !(std::isalpha(static_cast<unsigned char>(name[0])) || name[0] == '_')) {
+        return false;
+    }
+    for (char c : name) {
+        if (!(std::isalnum(static_cast<unsigned char>(c)) || c == '_')) {
+            return false;
+        }
+    }
+    static const char* reserved[] = {"uv", "colour", "a", "b", "p", "TIME", "RENDERSIZE", "isf_FragNormCoord", "float", "int", "vec2", "vec3", "vec4", "return", "if", "else", "for", "while", "texture", "uTex", "uTime", "uRes"};
+    for (const char* word : reserved) {
+        if (name == word) {
+            return false;
+        }
+    }
+    return name.rfind("gl_", 0) != 0;
+}
+
+size_t codeHeaderEnd(const std::string& code) {
+    size_t start = 0;
+    while (start < code.size() && std::isspace(static_cast<unsigned char>(code[start]))) {
+        ++start;
+    }
+    if (code.compare(start, 3, "/*{") != 0) {
+        return std::string::npos;
+    }
+    const size_t end = code.find("}*/", start);
+    return end == std::string::npos ? std::string::npos : end + 3;
+}
+
+}
+
+std::vector<CodeInput> codeHeaderInputs(const std::string& code, std::string& error) {
+    std::vector<CodeInput> inputs;
+    error.clear();
+    size_t start = 0;
+    while (start < code.size() && std::isspace(static_cast<unsigned char>(code[start]))) {
+        ++start;
+    }
+    if (code.compare(start, 3, "/*{") != 0) {
+        return inputs;
+    }
+    const size_t end = codeHeaderEnd(code);
+    if (end == std::string::npos) {
+        error = "the ISF header is not closed with }*/";
+        return inputs;
+    }
+    const std::string text = code.substr(start + 2, end - start - 4);
+    json doc = json::parse(text, nullptr, false);
+    if (doc.is_discarded() || !doc.is_object()) {
+        error = "the ISF header is not valid JSON";
+        return inputs;
+    }
+    const auto list = doc.find("INPUTS");
+    if (list == doc.end()) {
+        return inputs;
+    }
+    if (!list->is_array()) {
+        error = "INPUTS in the header must be a list";
+        return inputs;
+    }
+    for (const json& item : *list) {
+        if (!item.is_object()) {
+            error = "an entry of INPUTS is not an object";
+            return {};
+        }
+        const std::string type = item.contains("TYPE") && item["TYPE"].is_string() ? item["TYPE"].get<std::string>() : std::string();
+        if (type != "float" && type != "bool") {
+            error = "only float and bool inputs work in a node, not '" + type.substr(0, 20) + "'";
+            return {};
+        }
+        CodeInput input;
+        input.name = item.contains("NAME") && item["NAME"].is_string() ? item["NAME"].get<std::string>() : std::string();
+        if (!codeIdentifier(input.name)) {
+            error = "the input name '" + input.name.substr(0, 32) + "' cannot be used";
+            return {};
+        }
+        for (const CodeInput& other : inputs) {
+            if (other.name == input.name) {
+                error = "the input name '" + input.name + "' is used twice";
+                return {};
+            }
+        }
+        input.label = item.contains("LABEL") && item["LABEL"].is_string() ? item["LABEL"].get<std::string>().substr(0, 24) : input.name;
+        const auto number = [&item](const char* key, float fallback) {
+            const auto it = item.find(key);
+            if (it != item.end() && it->is_number()) {
+                const double v = it->get<double>();
+                return std::isfinite(v) ? static_cast<float>(std::clamp(v, -1000000.0, 1000000.0)) : fallback;
+            }
+            if (it != item.end() && it->is_boolean()) {
+                return it->get<bool>() ? 1.0f : 0.0f;
+            }
+            return fallback;
+        };
+        if (type == "bool") {
+            input.minimum = 0.0f;
+            input.maximum = 1.0f;
+        } else {
+            input.minimum = number("MIN", 0.0f);
+            input.maximum = number("MAX", 1.0f);
+        }
+        if (input.maximum <= input.minimum) {
+            input.maximum = input.minimum + 1.0f;
+        }
+        const float def = std::clamp(number("DEFAULT", input.minimum), input.minimum, input.maximum);
+        input.value = (def - input.minimum) / (input.maximum - input.minimum);
+        inputs.push_back(input);
+        if (inputs.size() > kMaxCodeInputs) {
+            error = "a node takes up to 4 inputs from the header";
+            return {};
+        }
+    }
+    return inputs;
+}
+
+std::string stripCodeHeader(const std::string& code) {
+    const size_t end = codeHeaderEnd(code);
+    if (end == std::string::npos) {
+        return code;
+    }
+    std::string blank;
+    for (size_t i = 0; i < end; ++i) {
+        if (code[i] == '\n') {
+            blank.push_back('\n');
+        }
+    }
+    return blank + code.substr(end);
+}
+
+bool codeUsesIsfNames(const std::string& code) {
+    return code.find("IMG_NORM_PIXEL") != std::string::npos || code.find("IMG_THIS_NORM_PIXEL") != std::string::npos || code.find("isf_FragNormCoord") != std::string::npos || code.find("RENDERSIZE") != std::string::npos || code.find("TIME") != std::string::npos;
+}
+
+std::string isfCodeText(const std::string& code) {
+    std::string text = code;
+    const std::pair<const char*, const char*> swaps[] = {{"IMG_THIS_NORM_PIXEL(inputImage)", "texture(uTex, uv)"}, {"IMG_NORM_PIXEL(inputImage,", "texture(uTex,"}, {"IMG_NORM_PIXEL(inputImage ,", "texture(uTex,"}};
+    for (const auto& swap : swaps) {
+        const std::string from = swap.first;
+        for (size_t at = text.find(from); at != std::string::npos; at = text.find(from, at)) {
+            text.replace(at, from.size(), swap.second);
+            at += std::string(swap.second).size();
+        }
+    }
+    return text;
+}
+
+bool nodeScopeAllowed(const NodeSpec& spec, GraphMode mode) {
+    switch (spec.scope) {
+    case 1:
+        return mode == GraphMode::Effect;
+    case 2:
+        return mode == GraphMode::Transition;
+    case 3:
+        return mode == GraphMode::Effect || mode == GraphMode::Source;
+    case 5:
+        return mode == GraphMode::Mixer;
+    default:
+        return true;
+    }
+}
+
+const char* graphModeName(GraphMode mode) {
+    switch (mode) {
+    case GraphMode::Transition:
+        return "transition";
+    case GraphMode::Source:
+        return "source";
+    case GraphMode::Mixer:
+        return "mixer";
+    default:
+        return "effect";
+    }
 }
 
 }

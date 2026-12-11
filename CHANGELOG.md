@@ -2,6 +2,43 @@
 
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
+## 0.129.0 - 2026-12-11
+- New: 31 effects: Add Subtract, Bendoscope, Blow, Circles, Colorize, Colour Pass, Cube Tiles, Delay RGB, Drop Shadow, Fragment, Freeze, Goo, Heat, Iterate, Snow, Static, Stop Motion, Suckr, Pixel High Pass, Kuwahara, Dilate, Grid Cloner, SearchLight, Warp Stars, UV Offset, Slice Delay, Depth Field, Recolour, Point Grid, Luma Waves and Pixels In Space.
+- New: 6 clips: Shape Circle, Shape Rectangle, Shape Polygon, Shape Star, Spectral Shape and Test Card.
+- New: the blend mode Video Bumper and the transitions Cube, Twitch and MultiTask.
+- New: node graphs can be sources, which appear in the Library like clips, and mixers, which are blend modes of your own in the Blend list of every layer.
+- New: the nodes Pass, Read Pass and Delay Value render parts of a graph into buffers of their own, for blurs, feedback and delayed values in the middle of a graph.
+- New: a group can run as a collection of up to 64 copies, and the number of copies can change every frame.
+- New: the nodes Spectrum Range, Read Spectrum Bin, Spectral Centroid, Spectral Flatness, Spectral Flux, Path, Stroke, Person, Depth, Image File with a snapshot of the output, LUT, NDI Picture and Spout Picture.
+- New: the Shader Code node reads an ISF header with up to four sliders and knows TIME, RENDERSIZE and IMG_NORM_PIXEL.
+- New: virtual screens, outputs without a window, and every output can be the picture of a slice in another output.
+- New: recording can take an output with its mapping or crossfader bus A or B, start when a clip starts and stop when the clips have played once.
+- New: polygon slices with up to 32 points and presets for triangle, pentagon, hexagon, star and circle.
+- New: slices can move to another output, and Preview can be the picture of a slice.
+- New: up to four preview monitors for the output, the preview, the selected layer or a route.
+- New: the Video Router can use the selected layer as a source.
+- New: column stop buttons, a quantize setting per column, Shift+click picks several columns to duplicate, move or remove, and cells can be inserted.
+- New: Next column, Previous column and a stop for every column as control targets.
+- New: playing cells show the time left as a ring, and persistent clips show a dot.
+- New: clips with transparency can be marked as straight or premultiplied alpha.
+- New: animations can follow Music sets the speed, Mouse X and Mouse Y.
+- New: the spectrum can be cut logarithmic, linear or mel, and the sound of each layer group is an audio source.
+- New: Art-Net can leave from a chosen network card.
+- New: a layer with its own size can stretch, fit or fill.
+- New: the Auto Pilot can start the next clip one transition early.
+- New: the REST API has animations of controls, monitor pictures, audio effects, a file check, the media list and moving and swapping of layers, columns and cells.
+- New: CPU and memory in the status bar, and a setting that asks Windows to use the strong graphics card on laptops.
+- New: extra plugin folders and favourite folders in the Library.
+- New: saved colour sets, and layers can run through your colours in time with the beat.
+- New: Person Cutout has Mask, Shrink and Smooth.
+- New: a right click on Stop stops and ejects all clips.
+- New: the control monitor can copy its messages, and pixel mapping has Undo and Redo.
+- New: converted HAP files keep the sound of the source when a MOV file can hold its format.
+- New: NDI outputs can send 16 bit P216, and NDI inputs can take 16 bit pictures.
+- New: a cue output for headphones that plays the layers with Cue on, and a setting for the size of the sound buffer.
+- New: the speed sliders can be hidden.
+- Change: a persistent clip now stays in its cell on every deck where that cell is empty.
+
 ## 0.128.0 - 2026-12-11
 - New: 73 clips, most of them raymarched 3D scenes with neon light: Mandelbulb Pulse 3D, Menger Flight 3D, Gyroid Cathedral 3D, Volumetric Stage Beams, Chrome Blob Club 3D, Black Hole Lens, Crystal Kaleido Tunnel 3D, Laser Cathedral, Synth Canyon Flight 3D, Apollonian Dream 3D, Neon Rain City 3D, Plasma Orb Storm, Infinite Mirror Room 3D, DNA Helix Flight 3D, Hex Pillar Field 3D, Aurora Peaks, Fire Vortex, Torus Swarm 3D, Wormhole Flight 3D, Liquid Metal Ocean 3D, Sacred Geometry Bloom, Neon Polyhedra 3D, Code Rain Tunnel 3D, Spectrum Skyline 3D, Truchet Tube Maze 3D, Spiral Galaxy, Electric Grid Storm, Crystal Cave 3D, Speaker Wall 3D, Domino Cube Wave 3D, Neon Gate Run 3D, Chrome Tunnel Rush 3D, Lava Planet, Kaleido Mandala Machine, Moire Pulse, Torus Knot Flow 3D, Pyramid Laser Temple 3D, Nebula Flight, Solar Surface, Hyperbolic Neon Tiling, Shockwave Floor 3D, Glow Mushroom Forest 3D, Quantum Foam 3D, Warp Drive, Control Room Reactor 3D, Orbital Mechanics 3D, Riot Glitch Storm, Neon Keys 3D, Neon Garage 3D, Anti Gravity Race 3D, Hyper Lines 3D, Into The Glow, Particle Party 3D, Neon Tube Flow 3D, Square Pulse Tunnel, Sci-Fi Neon Frames 3D, Flicker Strobe Bars 3D, Storm Light, Lights Up Rig 3D, Splines And Cubes 3D, Floating Polygons 3D, Creature Feature 3D, Ultra Bursts, Hidden Sun, Neon Structures 3D, Tesla Arcs, Hologram Interface 3D, Subatomic Fields, Monumental Arches 3D, Techno Trip Grid, Tunnelled Frames 3D, Liquid Grid 3D and Fiber Glitch.
 - New: 35 effects, most of them put the picture on 3D shapes, into rooms or into pieces: Neon Bloom, Cube Screen 3D, Sphere Screen 3D, Voxel City 3D, Flip Tiles 3D, Cloth Wave 3D, Screen Tunnel 3D, Hologram Stage 3D, Point Cloud 3D, Mirror Ball 3D, Crystal Prism 3D, Shard Burst 3D, Ribbon Twist 3D, Glass Orbs 3D, Pixel Explode 3D, Accordion Fold 3D, Mirror Floor 3D, Fractal Kaleido, Slice Depth 3D, Vortex Funnel 3D, Luma Mesh 3D, Tiny Planet, Droste Spiral, Rain Glass, Anaglyph Depth 3D, Hex Bevel Pixels, Video Wall 3D, Torus Screen 3D, Twisted Pillar 3D, Shattered Pane, Layer Dive 3D, Kick Shockwave, Echo Zoom Burst, Sphere Dots 3D and Water Mirror 3D.

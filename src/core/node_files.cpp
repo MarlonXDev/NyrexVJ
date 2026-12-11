@@ -43,12 +43,12 @@ std::string sanitizeGraphName(const std::string& name) {
 
 fs::path graphPath(const fs::path& folder, const std::string& name, GraphMode mode) {
     const std::string clean = sanitizeGraphName(name);
-    return folder / utf8Path(mode == GraphMode::Transition ? transitionGraphFileName(clean) : graphFileName(clean));
+    return folder / utf8Path(graphFileNameFor(clean, mode));
 }
 
 fs::path findGraphPath(const fs::path& folder, const std::string& name) {
     std::error_code ec;
-    for (GraphMode mode : {GraphMode::Effect, GraphMode::Transition}) {
+    for (GraphMode mode : {GraphMode::Effect, GraphMode::Transition, GraphMode::Source, GraphMode::Mixer}) {
         const fs::path path = graphPath(folder, name, mode);
         if (fs::is_regular_file(path, ec)) {
             return path;
@@ -66,12 +66,13 @@ std::vector<GraphFileInfo> scanGraphFiles(const fs::path& folder, bool includeTr
             continue;
         }
         const std::string name = utf8String(it->path().filename());
-        const bool transition = includeTransitions && isTransitionGraphFileName(name);
-        if (!isGraphFileName(name) && !transition) {
+        GraphMode mode = GraphMode::Effect;
+        if (!graphFileModeOf(name, mode) || (mode != GraphMode::Effect && !includeTransitions)) {
             continue;
         }
         GraphFileInfo info;
-        info.transition = transition;
+        info.transition = mode != GraphMode::Effect;
+        info.mode = mode;
         info.stem = utf8String(it->path().stem());
         info.path = it->path();
         info.bytes = static_cast<unsigned long long>(it->file_size(entryEc));
@@ -189,10 +190,10 @@ bool exportGraph(const fs::path& folder, const std::string& name, const fs::path
     fs::path target = destination;
     std::error_code ec;
     if (fs::is_directory(target, ec)) {
-        target /= utf8Path(graph.mode == GraphMode::Transition ? transitionGraphFileName(sanitizeGraphName(name)) : graphFileName(sanitizeGraphName(name)));
+        target /= utf8Path(graphFileNameFor(sanitizeGraphName(name), graph.mode));
     }
     if (target.extension().empty()) {
-        target += graph.mode == GraphMode::Transition ? ".nyxtr" : ".nyxfx";
+        target += graphFileExtension(graph.mode);
     }
     if (!target.parent_path().empty()) {
         fs::create_directories(target.parent_path(), ec);

@@ -3,6 +3,7 @@
 #include "core/node_compile.hpp"
 #include "core/node_files.hpp"
 #include "core/node_graph.hpp"
+#include "render/shader_source.hpp"
 
 #include <algorithm>
 #include <filesystem>
@@ -97,7 +98,15 @@ void testEveryCatalogueNodeCompiles() {
                 std::fprintf(stderr, "catalogue graph %s: %s\n", graph.name.c_str(), compiled.firstError().c_str());
             }
             CHECK(compiled.ok);
-            CHECK(contains(compiled.glsl, "vec4 effect(vec2 uv, vec4 p)"));
+            if (compiled.shaderFile.empty()) {
+                CHECK(contains(compiled.glsl, "vec4 effect(vec2 uv, vec4 p)"));
+            } else {
+                const ShaderSource prepared = prepareShaderSource(compiled.shaderFile);
+                if (!prepared.ok) {
+                    std::fprintf(stderr, "catalogue file %s: %s\n", graph.name.c_str(), prepared.error.c_str());
+                }
+                CHECK(prepared.ok && prepared.plan != nullptr);
+            }
             CHECK(!compiled.usedNodes.empty());
             std::string error;
             GraphDocument again;
@@ -710,7 +719,197 @@ void testCodeNodeAndMonitor() {
     }
 }
 
+int addAt(GraphDocument& graph, const char* type, float x = 0.0f) {
+    return graph.addNode(type, x, 0.0f);
+}
+
+void setConst(GraphDocument& graph, int node, size_t index, float value) {
+    const NodeSpec* spec = findNodeSpec(graph.find(node)->type);
+    graph.setValue(node, spec->inputs.size() + index, value);
+}
+
+void testPassesAndSources() {
+    GraphDocument effect;
+    effect.name = "Passes";
+    const int picture = addAt(effect, "picture");
+    const int pass = addAt(effect, "pass", 200.0f);
+    const int back = addAt(effect, "pass_read", 200.0f);
+    const int mix = addAt(effect, "mix", 400.0f);
+    const int out = addAt(effect, "output", 600.0f);
+    CHECK(effect.connect(picture, 0, mix, 0).empty());
+    CHECK(effect.connect(back, 0, mix, 1).empty());
+    CHECK(effect.connect(mix, 0, pass, 0).empty());
+    CHECK(effect.connect(pass, 0, out, 0).empty());
+    setConst(effect, pass, 1, 0.5f);
+    CHECK(graphUsesPasses(effect));
+    const CompiledGraph made = compileGraph(effect);
+    CHECK(made.ok);
+    CHECK(made.passCount == 2);
+    CHECK(contains(made.shaderFile, "#pragma nyrexvj filter"));
+    CHECK(contains(made.shaderFile, "#pragma nyrexvj buffer a scale 0.5"));
+    CHECK(contains(made.shaderFile, "#pragma nyrexvj channel 0 picture"));
+    CHECK(contains(made.shaderFile, "#pragma nyrexvj channel 1 buffer a"));
+    const ShaderSource prepared = prepareShaderSource(made.shaderFile);
+    CHECK(prepared.ok && prepared.plan && prepared.plan->filter && prepared.plan->passes.size() == 2);
+
+    GraphDocument twice = effect;
+    const int second = addAt(twice, "pass", 300.0f);
+    CHECK(twice.find(second) != nullptr);
+    CHECK(!compileGraph(twice).ok);
+    CHECK(contains(compileGraph(twice).firstError(), "buffer A"));
+
+    GraphDocument lonely = effect;
+    setConst(lonely, back, 0, 2.0f);
+    CHECK(!compileGraph(lonely).ok);
+    CHECK(contains(compileGraph(lonely).firstError(), "buffer C"));
+
+    GraphDocument feedback = effect;
+    const int previous = addAt(feedback, "previous", 100.0f);
+    feedback.disconnect(mix, 0);
+    CHECK(feedback.connect(previous, 0, mix, 0).empty());
+    CHECK(!compileGraph(feedback).ok);
+
+    GraphDocument source = newSourceGraph("Rings");
+    CHECK(source.mode == GraphMode::Source);
+    const CompiledGraph sourced = compileGraph(source);
+    CHECK(sourced.ok);
+    CHECK(contains(sourced.shaderFile, "#pragma nyrexvj alpha"));
+    CHECK(!contains(sourced.shaderFile, "filter"));
+    const ShaderSource plain = prepareShaderSource(sourced.shaderFile);
+    CHECK(plain.ok && plain.plan && !plain.plan->filter && plain.plan->passes.size() == 1);
+    GraphDocument withPicture = source;
+    const int needsPicture = addAt(withPicture, "picture");
+    CHECK(withPicture.find(needsPicture) != nullptr);
+    withPicture.disconnect(withPicture.nodes.back().id, 0);
+    const int sink = withPicture.nodes[2].id;
+    withPicture.disconnect(sink, 0);
+    CHECK(withPicture.connect(needsPicture, 0, sink, 0).empty());
+    CHECK(!compileGraph(withPicture).ok);
+
+    GraphDocument delayed = newSourceGraph("Delay");
+    const int level = addAt(delayed, "audio");
+    const int delay = addAt(delayed, "delay", 100.0f);
+    const int gain = addAt(delayed, "multiply", 300.0f);
+    const int sinkNode = delayed.nodes[2].id;
+    const int palette = delayed.nodes[1].id;
+    CHECK(delayed.connect(level, 3, delay, 0).empty());
+    delayed.disconnect(sinkNode, 0);
+    CHECK(delayed.connect(palette, 0, gain, 0).empty());
+    CHECK(delayed.connect(delay, 0, gain, 1).empty());
+    CHECK(delayed.connect(gain, 0, sinkNode, 0).empty());
+    const CompiledGraph slow = compileGraph(delayed);
+    CHECK(slow.ok);
+    CHECK(contains(slow.shaderFile, "#pragma nyrexvj buffer d scale 0.25"));
+    CHECK(contains(slow.shaderFile, "texelFetch(nvjSelf"));
+    CHECK(prepareShaderSource(slow.shaderFile).ok);
+
+    GraphDocument back2;
+    std::string error;
+    CHECK(graphFromJson(graphToJson(source), back2, error));
+    CHECK(back2.mode == GraphMode::Source);
+    GraphMode mode = GraphMode::Effect;
+    CHECK(graphFileModeOf(graphFileNameFor("x", GraphMode::Mixer), mode) && mode == GraphMode::Mixer);
+    CHECK(graphFileModeOf("Rings.NYXSRC", mode) && mode == GraphMode::Source);
+    CHECK(!graphFileModeOf("Rings.glsl", mode));
+}
+
+void testCollections() {
+    GraphDocument graph;
+    for (const NodeSpec& spec : nodeCatalogue()) {
+        if (std::string(spec.id) == "collection") {
+            graph = catalogueGraphs(spec).front();
+        }
+    }
+    CHECK(!graph.nodes.empty());
+    const CompiledGraph made = compileGraph(graph);
+    CHECK(made.ok);
+    CHECK(contains(made.glsl, "vec4 nvjCollect"));
+    CHECK(contains(made.glsl, "const float nvjIndex = 0.0;"));
+    GraphDocument again;
+    std::string error;
+    CHECK(graphFromJson(graphToJson(graph), again, error));
+    CHECK(again == graph);
+    int collection = -1;
+    for (const GraphNode& node : again.nodes) {
+        if (node.type == "collection") {
+            collection = node.id;
+        }
+    }
+    CHECK(collection > 0 && !again.find(collection)->ref.empty());
+    CHECK(refreshGroupNodes(again) == 0 && again.find(collection)->type == "collection");
+    CHECK(pruneSubgraphs(again) == 0);
+
+    GraphDocument broken = graph;
+    broken.subgraphs.front().addNode("sub_in_float", 0.0f, 300.0f);
+    CHECK(!compileGraph(broken).ok);
+    CHECK(contains(compileGraph(broken).firstError(), "Group Inputs"));
+    GraphDocument missing = graph;
+    missing.find(collection)->ref = "Nothing";
+    CHECK(!compileGraph(missing).ok);
+}
+
+void testMixerAndCodeHeader() {
+    GraphDocument mixer = newMixerGraph("Half");
+    const CompiledGraph made = compileGraph(mixer);
+    CHECK(made.ok && made.shaderFile.empty());
+    CHECK(contains(made.glsl, "nvjMixLayer") && contains(made.glsl, "nvjMixBase"));
+    GraphDocument wrong = mixer;
+    wrong.mode = GraphMode::Effect;
+    CHECK(!compileGraph(wrong).ok);
+
+    std::string error;
+    const std::vector<CodeInput> inputs = codeHeaderInputs("/*{ \"INPUTS\": [ {\"NAME\": \"amount\", \"TYPE\": \"float\", \"MIN\": 0, \"MAX\": 2, \"DEFAULT\": 1}, {\"NAME\": \"flip\", \"TYPE\": \"bool\", \"DEFAULT\": true} ] }*/\nreturn colour * amount;", error);
+    CHECK(error.empty() && inputs.size() == 2);
+    CHECK(inputs.size() == 2 && inputs[0].name == "amount" && inputs[0].maximum == 2.0f && inputs[0].value == 0.5f && inputs[1].value == 1.0f);
+    codeHeaderInputs("/*{ \"INPUTS\": [ {\"NAME\": \"uv\", \"TYPE\": \"float\"} ] }*/", error);
+    CHECK(!error.empty());
+    codeHeaderInputs("/*{ not json }*/", error);
+    CHECK(!error.empty());
+    codeHeaderInputs("/*{ \"INPUTS\": [ {\"NAME\": \"a1\", \"TYPE\": \"image\"} ] }*/", error);
+    CHECK(!error.empty());
+    CHECK(stripCodeHeader("/*{ }*/\nreturn colour;") == "\nreturn colour;");
+
+    GraphDocument graph = newGraph("Code");
+    int out = -1;
+    for (const GraphNode& node : graph.nodes) {
+        if (node.type == "output") {
+            out = node.id;
+        }
+    }
+    const int code = graph.addNode("code", 0.0f, 0.0f);
+    graph.disconnect(out, 0);
+    CHECK(graph.connect(code, 0, out, 0).empty());
+    graph.find(code)->code = "/*{ \"INPUTS\": [ {\"NAME\": \"amount\", \"TYPE\": \"float\", \"MIN\": 0, \"MAX\": 2} ] }*/\nreturn IMG_NORM_PIXEL(inputImage, isf_FragNormCoord) * amount;";
+    const CompiledGraph coded = compileGraph(graph);
+    CHECK(coded.ok);
+    CHECK(contains(coded.glsl, "float amount = 1.0;"));
+    CHECK(contains(coded.glsl, "texture(uTex, isf_FragNormCoord)"));
+    graph.find(code)->code = "/*{ \"INPUTS\": 3 }*/ return colour;";
+    CHECK(!compileGraph(graph).ok);
+
+    GraphDocument path = newGraph("Path");
+    int pathOut = -1;
+    for (const GraphNode& node : path.nodes) {
+        if (node.type == "output") {
+            pathOut = node.id;
+        }
+    }
+    const int line = path.addNode("path", 0.0f, 0.0f);
+    const int stroke = path.addNode("stroke", 200.0f, 0.0f);
+    path.disconnect(pathOut, 0);
+    CHECK(path.connect(line, 0, stroke, 0).empty());
+    CHECK(path.connect(stroke, 0, pathOut, 0).empty());
+    setConst(path, line, 13, 0.75f);
+    const CompiledGraph drawn = compileGraph(path);
+    CHECK(drawn.ok);
+    CHECK(contains(drawn.glsl, "0.75"));
+    CHECK(!contains(drawn.glsl, "{c1"));
+}
+
 int main() {
+    testPassesAndSources();
+    testCollections();
+    testMixerAndCodeHeader();
     testCodeNodeAndMonitor();
     testCatalogue();
     testPortNames();

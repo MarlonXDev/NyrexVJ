@@ -71,6 +71,7 @@ struct Settings {
     int diagMemoryPercent = 85;
     int renderQuality = 0;
     bool showTimings = true;
+    bool showHardware = false;
     float uiScale = 1.0f;
     bool uiAutoScale = true;
     std::string uiContrast = "standard";
@@ -132,15 +133,22 @@ struct Settings {
     float audioBeatSensitivity = 0.5f;
     bool audioSyncBpm = false;
     std::string audioTracking = "classic";
+    std::string audioSpectrum = "log";
     std::string audioChannel = "mix";
     float audioLatencyMs = 0.0f;
     bool clipAudio = false;
     std::string clipAudioDevice;
+    std::string cueAudioDevice;
+    int clipAudioBufferMs = 0;
     float clipAudioOffsetMs = 0.0f;
     bool metronome = false;
     std::vector<std::string> colorPalette;
     float metronomeVolume = 0.5f;
     std::vector<std::string> mediaFolders;
+    std::vector<std::string> pluginFolders;
+    std::vector<std::string> favoriteFolders;
+    std::vector<std::string> paletteSets;
+    std::vector<std::string> monitorWindows;
     float audioCrossLow = 150.0f;
     float audioCrossHigh = 2000.0f;
     bool spoutEnabled = false;
@@ -185,6 +193,7 @@ struct Settings {
     std::array<std::string, kSpoutInputSlots> spoutInputs;
     bool spoutInputFlip = false;
     std::array<std::string, kLiveInputSlots> ndiInputs;
+    bool ndiReceive16 = false;
     std::array<std::string, kLiveInputSlots> cameraInputs;
     bool streamInputEnabled = false;
     std::array<std::string, kLiveInputSlots> streamInputs;
@@ -266,6 +275,7 @@ struct Settings {
     bool recordAudio = true;
     bool recordCrashSafe = true;
     int recordStartAt = 0;
+    std::string recordFrom;
     int recordLengthKind = 0;
     float recordLength = 8.0f;
     bool recordIntoCell = false;

@@ -14,9 +14,9 @@
   <img src="docs/screenshot-main-de.png" alt="Das Hauptfenster von NyrexVJ mit Clip-Raster, Ausgabe und Effekten" width="100%">
 </p>
 
-NyrexVJ spielt visuelle Clips auf Ebenen ab, legt Effekte darüber, folgt deiner Musik und schickt das Bild an OBS, einen Beamer oder einen zweiten Bildschirm. Wenn du Resolume Arena kennst, kommt dir die Aufteilung vertraut vor. Das Programm startet in einer Sekunde und bringt 132 generierte Clips, 159 Effekte und 42 fertige Looks mit, damit du sofort loslegen kannst.
+NyrexVJ spielt visuelle Clips auf Ebenen ab, legt Effekte darüber, folgt deiner Musik und schickt das Bild an OBS, einen Beamer oder einen zweiten Bildschirm. Wenn du Resolume Arena kennst, kommt dir die Aufteilung vertraut vor. Das Programm startet in einer Sekunde und bringt 138 generierte Clips, 190 Effekte und 42 fertige Looks mit, damit du sofort loslegen kannst.
 
-> Stand: v0.128.0. Das [Änderungsprotokoll](CHANGELOG.de.md) listet alles auf, was sich in jeder Version geändert hat.
+> Stand: v0.129.0. Das [Änderungsprotokoll](CHANGELOG.de.md) listet alles auf, was sich in jeder Version geändert hat.
 
 ## Download
 
@@ -40,8 +40,8 @@ Auf der Release-Seite liegt auch `SHA256SUMS.txt`, mit der du deinen Download pr
 
 ## Was es kann
 
-- **Clips und Effekte.** 132 generierte Clips (Fraktale, geraymarchte 3D-Welten, Neon-Szenen, Laser-Netze, Partikel, Text), 159 Effekte, 42 Werks-Looks. Deine eigenen Videos und Bilder laufen auch, mit Abspielkopf, Ein- und Ausstiegspunkten, Schleifen und Geschwindigkeit.
-- **16 Decks.** Jedes Deck ist ein vollständiger Satz aus Ebenen und Spalten. Gewechselt wird mit einem von 17 Übergängen, in Sekunden oder Beats.
+- **Clips und Effekte.** 138 generierte Clips (Fraktale, geraymarchte 3D-Welten, Neon-Szenen, Laser-Netze, Partikel, Text), 190 Effekte, 42 Werks-Looks. Deine eigenen Videos und Bilder laufen auch, mit Abspielkopf, Ein- und Ausstiegspunkten, Schleifen und Geschwindigkeit.
+- **16 Decks.** Jedes Deck ist ein vollständiger Satz aus Ebenen und Spalten. Gewechselt wird mit einem von 20 Übergängen, in Sekunden oder Beats.
 - **Musik und Tempo.** Tempo antippen, dem Audio folgen lassen oder von DJ-Programmen und anderen Werkzeugen übernehmen (Einstellungen, Sync). Acht Makro-Regler und vier tempogebundene LFOs bewegen Werte im Takt.
 - **Ausgänge.** Ein Vollbild-Ausgabefenster, bis zu vier Ausgänge mit Slices, Verzerrung und Edge-Blending für Beamer, Spout an OBS (Windows), NDI und Netzwerk-Streams (SRT, RTSP).
 - **Live-Quellen.** Zeig das Bild eines anderen Programms (Spout), eines anderen Computers (NDI), einer Webcam oder einer Capture-Karte.

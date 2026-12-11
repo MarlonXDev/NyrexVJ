@@ -106,12 +106,15 @@ void AutopilotScheduler::update(double beat, bool beatUsable, double now, const 
         switch (action.time) {
         case FollowTime::End:
             reached = view.hasEnd && view.passes - state.startPasses >= action.repeats;
+            if (!reached && view.hasEnd && view.lead > 0.0 && view.secondsLeft >= 0.0 && view.passes - state.startPasses >= action.repeats - 1) {
+                reached = view.secondsLeft <= view.lead;
+            }
             break;
         case FollowTime::Beats:
-            reached = beatUsable && std::isfinite(beat) && beat - state.startBeat >= static_cast<double>(action.amount) * static_cast<double>(action.repeats);
+            reached = beatUsable && std::isfinite(beat) && beat - state.startBeat >= static_cast<double>(action.amount) * static_cast<double>(action.repeats) - std::max(view.leadBeats, 0.0);
             break;
         case FollowTime::Frames:
-            reached = view.clock - state.startClock >= static_cast<double>(action.amount) * static_cast<double>(action.repeats) * (view.framePeriod > 0.0 ? view.framePeriod : kDefaultFramePeriod);
+            reached = view.clock - state.startClock >= static_cast<double>(action.amount) * static_cast<double>(action.repeats) * (view.framePeriod > 0.0 ? view.framePeriod : kDefaultFramePeriod) - std::max(view.lead, 0.0);
             break;
         }
         if (!reached) {

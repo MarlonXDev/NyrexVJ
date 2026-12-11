@@ -64,6 +64,10 @@ bool applyLayerStripSetting(LayerStripState& state, const std::string& key, cons
         state.collapsed = flag;
     } else if (key == "Composition" && parseBool(value, flag)) {
         state.showComposition = flag;
+    } else if (key == "Speed" && parseBool(value, flag)) {
+        state.showSpeed = flag;
+    } else if (key == "Countdown" && parseBool(value, flag)) {
+        state.cellCountdown = flag;
     } else {
         return false;
     }
@@ -73,8 +77,8 @@ bool applyLayerStripSetting(LayerStripState& state, const std::string& key, cons
 
 std::string formatLayerStrip(const LayerStripState& state) {
     const LayerStripState clean = sanitizeLayerStrip(state);
-    char buffer[160];
-    std::snprintf(buffer, sizeof(buffer), "Width=%.0f\nScale=%.2f\nCollapsed=%d\nComposition=%d\n", static_cast<double>(clean.width), static_cast<double>(clean.scale), clean.collapsed ? 1 : 0, clean.showComposition ? 1 : 0);
+    char buffer[200];
+    std::snprintf(buffer, sizeof(buffer), "Width=%.0f\nScale=%.2f\nCollapsed=%d\nComposition=%d\nSpeed=%d\nCountdown=%d\n", static_cast<double>(clean.width), static_cast<double>(clean.scale), clean.collapsed ? 1 : 0, clean.showComposition ? 1 : 0, clean.showSpeed ? 1 : 0, clean.cellCountdown ? 1 : 0);
     return buffer;
 }
 

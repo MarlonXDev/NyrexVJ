@@ -439,6 +439,7 @@ public:
     void resetLiveLatency();
     void setSenderSource(routing::SenderKind kind, const routing::Source& source);
     void setSliceSources(const std::vector<routing::Source>& sources) { sliceSources_ = sources; }
+    void setMonitorSources(const std::vector<routing::Source>& sources) { monitorSources_ = sources; }
     GLuint sliceSourceTexture(const routing::Source& source) const;
     routing::Source senderSource(routing::SenderKind kind) const;
     GLuint routedTexture(routing::SenderKind kind) const;
@@ -478,6 +479,17 @@ public:
 
     Composition comp;
     bool blackout = false;
+    void setPaletteColors(const std::vector<std::array<float, 3>>& colors) { paletteColors_ = colors; }
+    int selectedRouteLayer = 0;
+    void setGroupSound(const std::array<float, 8>& levels) { groupSound_ = levels; }
+    void setMixer(const std::string& name, const std::string& body, const std::array<float, 4>& controls, const std::string& error);
+    void removeMixer(const std::string& name);
+    std::vector<std::string> mixerNames() const;
+    std::string mixerError(const std::string& name) const;
+    void wantBusCapture(bool wanted) { busCaptureWanted_ = wanted; }
+    GLuint busTexture(int which) const;
+    float mouseX = 0.5f;
+    float mouseY = 0.5f;
     bool holdOutput = false;
     bool paused = false;
     bool prewarmNext = true;
@@ -748,6 +760,24 @@ private:
     void prewarmMedia();
     bool ensureEffect(size_t index);
     void uploadAudio();
+    struct MixerProgram {
+        std::string body;
+        std::array<float, 4> controls{0.5f, 0.5f, 0.5f, 0.5f};
+        GLuint id = 0;
+        bool failed = false;
+        std::string error;
+    };
+    std::map<std::string, MixerProgram> mixers_;
+    const MixerProgram* readyMixer(const std::string& name);
+    void prepareNodeLive(int live);
+    void bindNodeResources(GLuint program, const struct EffectDef& def);
+    RenderTarget nodeLive_;
+    unsigned long long nodeLiveFrame_ = ~0ull;
+    int nodeLiveId_ = -1;
+    bool nodeLiveOk_ = false;
+    std::map<std::string, GLuint> nodeImages_;
+    float flux_ = 0.0f;
+    std::vector<float> lastSpectrum_;
     void computeEffective();
     void pushCompTempo();
     void pullClockTempo();
@@ -982,6 +1012,19 @@ private:
     std::array<double, kClipTimecodeInputs> clipTimecodeSeconds_{};
     std::array<double, kClipTimecodeInputs> clipTimecodeFps_{25.0, 25.0};
     std::unordered_map<const ParamAnimation*, float> musicFall_;
+    struct MusicClock {
+        double seconds = 0.0;
+        double stamp = -1.0;
+    };
+    std::unordered_map<const ParamAnimation*, MusicClock> musicTime_;
+    std::vector<std::array<float, 3>> paletteColors_;
+    std::array<float, 8> groupSound_{};
+    bool busCaptureWanted_ = false;
+    std::array<RenderTarget, 2> busCapture_;
+    std::array<unsigned long long, 2> busCaptureFrame_{};
+    Layer coloured(const Layer& layer) const;
+    Layer paletteLayer_;
+    void addAnimExtras(const ParamAnimation& anim, AnimInput& input);
     float chainClipPosition_ = -1.0f;
     RenderTarget chainPreviewB_;
     std::array<FeedbackTarget, kMaxEffectSlots> chainPreviewFeedback_;
@@ -1106,6 +1149,7 @@ private:
     routing::Plan routePlan_;
     std::array<routing::Source, routing::kSenderCount> senderSources_{};
     std::vector<routing::Source> sliceSources_;
+    std::vector<routing::Source> monitorSources_;
     std::array<RenderTarget, routing::kSenderCount> senderTargets_;
     std::array<bool, routing::kSenderCount> senderLive_{};
     static constexpr int kMixPreviewWidth = 160;

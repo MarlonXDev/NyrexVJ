@@ -33,6 +33,7 @@ std::vector<Source> buildClipSources() {
         list.push_back(Source{SourceKind::LayerGroup, group, true});
     }
     list.push_back(Source{SourceKind::Below, 0, false});
+    list.push_back(Source{SourceKind::Selected, 0, false});
     return list;
 }
 
@@ -71,6 +72,7 @@ bool sourceRendered(const Source& source, const RenderedLayers& rendered) {
     case SourceKind::LayerGroup:
         return anyRendered(rendered, kLayerCount);
     case SourceKind::Below:
+    case SourceKind::Selected:
         return false;
     }
     return false;
@@ -101,9 +103,20 @@ bool validSource(const Source& source) {
     case SourceKind::LayerGroup:
         return source.index >= 0 && source.index < kGroupCount;
     case SourceKind::Below:
+    case SourceKind::Selected:
         return source.index == 0 && !source.previousFrame;
     }
     return false;
+}
+
+Source resolveSelected(const Source& source, int layer, int selected) {
+    if (source.kind != SourceKind::Selected) {
+        return source;
+    }
+    if (selected < 0 || selected >= kLayerCount || selected == layer) {
+        return Source{SourceKind::Layer, -1, false};
+    }
+    return Source{SourceKind::Layer, selected, selected > layer};
 }
 
 Source resolveBelow(const Source& source, int layer) {
@@ -133,6 +146,7 @@ int slotOf(const Source& source) {
     case SourceKind::LayerGroup:
         return kLayerGroupSlotBase + source.index;
     case SourceKind::Below:
+    case SourceKind::Selected:
         return -1;
     }
     return -1;
@@ -170,6 +184,7 @@ bool includesLayer(const Source& source, int layer) {
     case SourceKind::LayerGroup:
         return layer >= 0 && layer < kLayerCount;
     case SourceKind::Below:
+    case SourceKind::Selected:
         return false;
     }
     return false;
@@ -191,6 +206,8 @@ std::string sourceName(const Source& source) {
         return prefix + "Layer group " + std::to_string(source.index + 1);
     case SourceKind::Below:
         return "Effect clip: Layers below";
+    case SourceKind::Selected:
+        return "Route: Selected layer";
     }
     return "";
 }
@@ -234,6 +251,7 @@ std::string senderKey(const Source& source) {
     case SourceKind::LayerGroup:
         return "layergroup" + std::to_string(source.index + 1);
     case SourceKind::Below:
+    case SourceKind::Selected:
         return "master";
     }
     return "master";
@@ -261,6 +279,8 @@ std::string senderLabel(const Source& source) {
         return "Layer group " + std::to_string(source.index + 1);
     case SourceKind::Below:
         return "Layers below";
+    case SourceKind::Selected:
+        return "Selected layer";
     }
     return "Master";
 }
@@ -327,6 +347,7 @@ Status classify(const Consumer& consumer, const RenderedLayers& rendered) {
     case SourceKind::LayerGroup:
         return Status::Cycle;
     case SourceKind::Below:
+    case SourceKind::Selected:
         return Status::Invalid;
     }
     return sourceRendered(source, rendered) ? Status::Ok : Status::Inactive;

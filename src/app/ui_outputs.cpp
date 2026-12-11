@@ -14,6 +14,7 @@
 #include "scene3d/scene_pack.hpp"
 #include "scene3d/image_decode.hpp"
 
+#include <cstring>
 #include <glad/gl.h>
 
 #include <algorithm>
@@ -762,7 +763,27 @@ void App::drawOutputSlices(OutputSpec& spec) {
         if (ImGui::SmallButton(tr("Remove")) && removeSlice(spec, selectedSlice_)) {
             selectedSlice_ = std::clamp(selectedSlice_, 0, sliceCount(spec) - 1);
         }
+        ImGui::SameLine();
+        if (ImGui::SmallButton(tr("Move to output..."))) {
+            ImGui::OpenPopup("##sliceToOutput");
+        }
         ImGui::EndDisabled();
+        ImGui::SetItemTooltip("%s", tr("Moves this slice to another output."));
+        if (ImGui::BeginPopup("##sliceToOutput")) {
+            auto& all = outputs_.specs();
+            for (int o = 0; o < kMaxOutputs; ++o) {
+                OutputSpec& other = all[static_cast<size_t>(o)];
+                if (&other == &spec) {
+                    continue;
+                }
+                const std::string label = outputLabel(o) + (other.enabled || o == 0 ? std::string() : std::string(" (") + tr("off") + ")");
+                if (ImGui::MenuItem(label.c_str(), nullptr, false, sliceCount(other) < kMaxSlices) && moveSliceToOutput(spec, selectedSlice_, other)) {
+                    selectedSlice_ = std::clamp(selectedSlice_, 0, sliceCount(spec) - 1);
+                    toast(std::string(tr("Slice moved to ")) + outputLabel(o));
+                }
+            }
+            ImGui::EndPopup();
+        }
         const bool repeatKey = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && !ImGui::GetIO().WantTextInput && ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_D, false);
         ImGui::BeginDisabled(count >= kMaxSlices);
         if ((ImGui::SmallButton(tr("Repeat")) || (repeatKey && count < kMaxSlices)) && repeatSlice(spec, selectedSlice_)) {
@@ -820,11 +841,27 @@ void App::drawOutputSlices(OutputSpec& spec) {
             OutputMapping& sourced = sliceMapping(spec, selectedSlice_);
             routing::Source current;
             const bool own = !sourced.source.empty() && routing::parseSourceName(sourced.source, current);
+            const bool fromPreview = sourced.source == kPreviewSliceSource;
+            const bool fromOutput = sourced.source.rfind(kOutputSliceSourcePrefix, 0) == 0;
+            const std::string outputLabel = fromOutput ? std::string(tr("Output")) + " " + sourced.source.substr(std::strlen(kOutputSliceSourcePrefix)) : std::string();
             ui::fieldLabel(tr("Picture from"));
             ImGui::SetNextItemWidth(ui::px(220.0f));
-            if (ui::beginCombo("##sliceSource", own ? routing::senderLabel(current).c_str() : tr("Composition"))) {
-                if (ImGui::Selectable(tr("Composition"), !own)) {
+            if (ui::beginCombo("##sliceSource", fromOutput ? outputLabel.c_str() : (fromPreview ? tr("Preview") : (own ? routing::senderLabel(current).c_str() : tr("Composition"))))) {
+                if (ImGui::Selectable(tr("Composition"), !own && !fromPreview)) {
                     sourced.source.clear();
+                }
+                if (ImGui::Selectable(tr("Preview"), fromPreview)) {
+                    sourced.source = kPreviewSliceSource;
+                }
+                for (int o = 0; o < kMaxOutputs; ++o) {
+                    if (o == selectedOutput_) {
+                        continue;
+                    }
+                    const std::string name = std::string(kOutputSliceSourcePrefix) + std::to_string(o + 1);
+                    const std::string label = std::string(tr("Output")) + " " + std::to_string(o + 1);
+                    if (ImGui::Selectable(label.c_str(), sourced.source == name)) {
+                        sourced.source = name;
+                    }
                 }
                 for (const routing::Source& choice : routing::senderChoices()) {
                     if (choice.kind == routing::SourceKind::Master) {
@@ -837,6 +874,78 @@ void App::drawOutputSlices(OutputSpec& spec) {
                 ImGui::EndCombo();
             }
             ImGui::SetItemTooltip("%s", tr("A slice can show one layer or one group instead of the whole composition, for example the drums on the side screens. The picture is taken before the master effects."));
+        }
+        if (ImGui::TreeNode(tr("Polygon slice"))) {
+            OutputMapping& poly = sliceMapping(spec, selectedSlice_);
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextDisabled("%s", tr("Each point takes the picture at its input point and puts it at its output point."));
+            ImGui::PopTextWrapPos();
+            struct Shape {
+                const char* label;
+                int corners;
+                bool star;
+            };
+            const Shape shapes[] = {{tr("Triangle"), 3, false}, {tr("Pentagon"), 5, false}, {tr("Hexagon"), 6, false}, {tr("Star"), 5, true}, {tr("Circle"), 24, false}};
+            for (size_t k = 0; k < sizeof(shapes) / sizeof(shapes[0]); ++k) {
+                if (k > 0) {
+                    ImGui::SameLine();
+                }
+                if (ImGui::SmallButton(shapes[k].label)) {
+                    makePolySlice(poly, shapes[k].corners, shapes[k].star);
+                }
+            }
+            if (isPolySlice(poly)) {
+                if (ImGui::SmallButton(tr("Back to a rectangle"))) {
+                    poly.polyIn.clear();
+                    poly.polyOut.clear();
+                }
+                ImGui::SameLine();
+                if (ImGui::SmallButton(tr("Output like input"))) {
+                    poly.polyOut = poly.polyIn;
+                }
+                ImGui::SameLine();
+                ImGui::BeginDisabled(poly.polyOut.size() >= static_cast<size_t>(kMaxPolyPoints));
+                if (ImGui::SmallButton(tr("Add a point"))) {
+                    const Vec2f a = poly.polyIn.back();
+                    const Vec2f b = poly.polyIn.front();
+                    const Vec2f c = poly.polyOut.back();
+                    const Vec2f d = poly.polyOut.front();
+                    poly.polyIn.push_back({(a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f});
+                    poly.polyOut.push_back({(c.x + d.x) * 0.5f, (c.y + d.y) * 0.5f});
+                }
+                ImGui::EndDisabled();
+                int removePoint = -1;
+                if (ImGui::BeginTable("##polyPoints", 3, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) {
+                    ImGui::TableSetupColumn("#", ImGuiTableColumnFlags_WidthFixed);
+                    ImGui::TableSetupColumn(tr("Input (picture)"));
+                    ImGui::TableSetupColumn(tr("Output"));
+                    ImGui::TableHeadersRow();
+                    for (size_t k = 0; k < poly.polyOut.size(); ++k) {
+                        ImGui::PushID(static_cast<int>(k));
+                        ImGui::TableNextRow();
+                        ImGui::TableSetColumnIndex(0);
+                        ImGui::BeginDisabled(poly.polyOut.size() <= 3);
+                        if (ImGui::SmallButton("x")) {
+                            removePoint = static_cast<int>(k);
+                        }
+                        ImGui::EndDisabled();
+                        ImGui::TableSetColumnIndex(1);
+                        ImGui::SetNextItemWidth(-FLT_MIN);
+                        ImGui::DragFloat2("##in", &poly.polyIn[k].x, 0.001f, -0.5f, 1.5f, "%.3f");
+                        ImGui::TableSetColumnIndex(2);
+                        ImGui::SetNextItemWidth(-FLT_MIN);
+                        ImGui::DragFloat2("##out", &poly.polyOut[k].x, 0.001f, -0.5f, 1.5f, "%.3f");
+                        ImGui::PopID();
+                    }
+                    ImGui::EndTable();
+                }
+                if (removePoint >= 0) {
+                    poly.polyIn.erase(poly.polyIn.begin() + removePoint);
+                    poly.polyOut.erase(poly.polyOut.begin() + removePoint);
+                }
+                ImGui::TextDisabled("%s", tr("0,0 is the top left. Warp and edge blending do not apply to a polygon slice."));
+            }
+            ImGui::TreePop();
         }
         if (ImGui::TreeNode(tr("Slice grid"))) {
             ImGui::SetNextItemWidth(ui::px(70.0f));
@@ -1254,6 +1363,8 @@ void App::drawOutputNdi(OutputSpec& spec, int index) {
         ImGui::SetItemTooltip("%s", tr("Name of the NDI source. Empty uses the default name. A changed name restarts the sender."));
         ImGui::Checkbox(tr("Send with transparency"), &spec.ndiAlpha);
         ImGui::SetItemTooltip("%s", tr("Sends RGBA instead of RGBX. Areas outside the slices and masked parts arrive transparent when the graphics driver gives the window an alpha channel."));
+        ImGui::Checkbox(tr("Send in 16 bit"), &spec.ndi16);
+        ImGui::SetItemTooltip("%s", tr("Sends P216 instead of 8 bit RGB. The detail is as deep as the output window, 10 bit with 10 bit output on."));
         ImGui::EndDisabled();
         if (spec.ndi) {
             const OutputNdiStatus& status = outputs_.ndiStatus(index);
@@ -1813,6 +1924,22 @@ void App::drawOutputControls() {
             }
         } else {
             spec.enabled = true;
+        }
+        if (index > 0) {
+            if (ImGui::Checkbox(tr("Virtual screen"), &spec.virtualScreen)) {
+                outputs_.close(index);
+            }
+            ImGui::SetItemTooltip("%s", tr("A virtual screen has no window. Other outputs can take its picture with Picture from."));
+            if (spec.virtualScreen) {
+                ImGui::SameLine();
+                int size[2] = {spec.virtualWidth, spec.virtualHeight};
+                ImGui::SetNextItemWidth(ui::px(150.0f));
+                if (ImGui::InputInt2("##virtualSize", size, ImGuiInputTextFlags_EnterReturnsTrue)) {
+                    spec.virtualWidth = std::clamp(size[0], 16, 8192);
+                    spec.virtualHeight = std::clamp(size[1], 16, 8192);
+                    outputs_.close(index);
+                }
+            }
         }
         const bool used = spec.enabled || index == 0;
         ImGui::BeginDisabled(!used);

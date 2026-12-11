@@ -231,7 +231,9 @@ public:
         mixer_ = &mixer;
         const SampleSpec spec{kSampleFloat32, static_cast<uint32_t>(kClipAudioRate), 2};
         const uint32_t block = static_cast<uint32_t>(kBlockFrames * 2 * sizeof(float));
-        const BufferAttr attr{UINT32_MAX, block * 6, UINT32_MAX, block, UINT32_MAX};
+        const int wantedMs = clipAudioBufferMs();
+        const uint32_t length = wantedMs > 0 ? std::max<uint32_t>(block * 2, static_cast<uint32_t>(kClipAudioRate) * static_cast<uint32_t>(wantedMs) / 1000u * 2u * static_cast<uint32_t>(sizeof(float))) : block * 6;
+        const BufferAttr attr{UINT32_MAX, length, UINT32_MAX, block, UINT32_MAX};
         const char* device = (deviceId.empty() || deviceId == kDefaultSink) ? nullptr : deviceId.c_str();
         int code = 0;
         stream_ = api_.simpleNew(nullptr, "NyrexVJ", kStreamPlayback, device, "Clip sound", &spec, nullptr, &attr, &code);

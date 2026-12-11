@@ -26,7 +26,7 @@ void testNames() {
     CHECK(animSourceFromName("nonsense") == AnimOff);
     CHECK(animPlayFromName("") == AnimLoop);
     CHECK(easeFromName("x") == EaseLinear);
-    CHECK(std::string(animSourceName(99)) == "crossfader");
+    CHECK(std::string(animSourceName(99)) == "mouse-y");
 }
 
 void testEase() {

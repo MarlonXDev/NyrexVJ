@@ -1,5 +1,6 @@
 #include "control/udp_socket.hpp"
 
+#include <algorithm>
 #include <winsock2.h>
 #include <ws2tcpip.h>
 
@@ -207,6 +208,52 @@ void UdpSocket::close() {
         releaseWinsock();
     }
     impl_->hasTarget = false;
+}
+
+bool UdpSocket::connectFrom(const std::string& host, int port, const std::string& localIp, std::string& error) {
+    if (!connectTo(host, port, error)) {
+        return false;
+    }
+    if (localIp.empty()) {
+        return true;
+    }
+    sockaddr_in local{};
+    local.sin_family = AF_INET;
+    local.sin_port = 0;
+    if (::inet_pton(AF_INET, localIp.c_str(), &local.sin_addr) != 1 || ::bind(impl_->handle, reinterpret_cast<const sockaddr*>(&local), sizeof(local)) != 0) {
+        close();
+        error = "The network card " + localIp + " cannot be used";
+        return false;
+    }
+    return true;
+}
+
+std::vector<std::string> UdpSocket::localIpv4Addresses() {
+    std::vector<std::string> result;
+    if (!acquireWinsock()) {
+        return result;
+    }
+    char name[256] = {};
+    if (::gethostname(name, sizeof(name)) == 0) {
+        addrinfo hints{};
+        hints.ai_family = AF_INET;
+        addrinfo* list = nullptr;
+        if (::getaddrinfo(name, nullptr, &hints, &list) == 0) {
+            for (addrinfo* it = list; it != nullptr; it = it->ai_next) {
+                char text[INET_ADDRSTRLEN] = {};
+                const sockaddr_in* in = reinterpret_cast<const sockaddr_in*>(it->ai_addr);
+                if (::inet_ntop(AF_INET, &in->sin_addr, text, sizeof(text)) != nullptr && std::find(result.begin(), result.end(), text) == result.end()) {
+                    result.push_back(text);
+                }
+            }
+            ::freeaddrinfo(list);
+        }
+    }
+    if (std::find(result.begin(), result.end(), "127.0.0.1") == result.end()) {
+        result.push_back("127.0.0.1");
+    }
+    releaseWinsock();
+    return result;
 }
 
 bool UdpSocket::connectTo(const std::string& host, int port, std::string& error) {

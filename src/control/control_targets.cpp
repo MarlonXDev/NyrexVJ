@@ -1,4 +1,5 @@
 #include "control/control_targets.hpp"
+#include "core/composition_shape.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -60,6 +61,11 @@ std::vector<ControlTarget> buildTargets() {
     for (int column = 0; column < kColumnCount; ++column) {
         list.push_back(make("column/" + number(column + 1), ControlKind::Trigger, ControlItem::ColumnTrigger, -1, column));
     }
+    for (int column = 0; column < kColumnCount; ++column) {
+        list.push_back(make("column/" + number(column + 1) + "/stop", ControlKind::Trigger, ControlItem::ColumnStop, -1, column));
+    }
+    list.push_back(make("column/next", ControlKind::Trigger, ControlItem::ColumnNext));
+    list.push_back(make("column/previous", ControlKind::Trigger, ControlItem::ColumnPrevious));
     for (int layer = 0; layer < kLayerCount; ++layer) {
         const std::string prefix = "layer/" + number(layer + 1) + "/";
         list.push_back(make(prefix + "opacity", ControlKind::Continuous, ControlItem::Opacity, layer));
@@ -207,6 +213,23 @@ int controlTargetIndex(const std::string& id) {
     }();
     auto it = lookup.find(id);
     return it == lookup.end() ? -1 : it->second;
+}
+
+int ControlRouter::currentColumn() const {
+    if (lastColumn_ >= 0) {
+        for (const Layer& layer : comp_.layers) {
+            if (layer.activeColumn == lastColumn_) {
+                return lastColumn_;
+            }
+        }
+    }
+    int lowest = -1;
+    for (const Layer& layer : comp_.layers) {
+        if (layer.activeColumn >= 0 && (lowest < 0 || layer.activeColumn < lowest)) {
+            lowest = layer.activeColumn;
+        }
+    }
+    return lowest >= 0 ? lowest : lastColumn_;
 }
 
 ControlRouter::ControlRouter(Composition& comp, ControlHost& host) : comp_(comp), host_(host) {}
@@ -693,7 +716,24 @@ void ControlRouter::fire(const ControlTarget& target) {
         break;
     case ControlItem::ColumnTrigger:
         host_.triggerColumn(target.index);
+        lastColumn_ = target.index;
         break;
+    case ControlItem::ColumnStop:
+        for (int l = 0; l < kLayerCount; ++l) {
+            if (comp_.layers[static_cast<size_t>(l)].activeColumn == target.index) {
+                host_.clearLayer(l);
+            }
+        }
+        break;
+    case ControlItem::ColumnNext:
+    case ControlItem::ColumnPrevious: {
+        const int next = stepFilledColumn(comp_, currentColumn(), target.item == ControlItem::ColumnNext ? 1 : -1);
+        if (next >= 0) {
+            host_.triggerColumn(next);
+            lastColumn_ = next;
+        }
+        break;
+    }
     case ControlItem::ClearLayer:
         host_.clearLayer(target.layer);
         break;

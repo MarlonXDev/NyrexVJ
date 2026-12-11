@@ -12,7 +12,7 @@ Wenn du Resolume Arena oder ähnliche Programme kennst, kommt dir die Aufteilung
 
 ## Was du damit machen kannst {#what-you-can-do}
 
-- Clips aus einem Raster mit bis zu 32 Spalten und 16 Layern abspielen (anfangs 8 mal 4), bis zu 16 Decks anlegen und mit 17 Übergängen zwischen ihnen gleiten. Siehe [Das Clip-Raster](#clip-grid), [Decks und Übergänge](#decks) und [Layer und Mischmodi](#layers).
+- Clips aus einem Raster mit bis zu 32 Spalten und 16 Layern abspielen (anfangs 8 mal 4), bis zu 16 Decks anlegen und mit 20 Übergängen zwischen ihnen gleiten. Siehe [Das Clip-Raster](#clip-grid), [Decks und Übergänge](#decks) und [Layer und Mischmodi](#layers).
 - Aus 92 eingebauten Effekten und 92 eingebauten Clips wählen: 43 Generatoren, 7 3D-Szenen, 9 Partikel-Clips, 20 Live-Eingänge und 13 Routing- und Feedback-Clips. Siehe [Effekte](#effects) und [Die Bibliothek](#library).
 - Eigene Bilder und Videos, eigene Shader (GLSL, Shadertoy und ISF), glTF-Modelle und Text-Clips abspielen. Siehe [Video- und Bild-Clips](#video), [Deine eigenen Shader](#shaders), [3D-Modelle](#models) und [Text, Partikel und Effektketten](#generators).
 - Im Clip Creator 3D-Szenen bauen und mehrere Layer in eine gemeinsame 3D-Welt legen, damit sich ihre Objekte gegenseitig verdecken. Siehe [Der Clip Creator](#creator) und [Gemeinsame 3D-Welten](#creator/shared-worlds).
@@ -614,6 +614,69 @@ Zehn neue Looks nutzen das neue Material: Fractal Overdrive, Reactor Control, Ne
 - Der Knoten Shader-Code liest keine ISF-Köpfe. Eine eigene Layer-Größe wird über die Komposition gestreckt, Einpassen oder Füllen gibt es dafür nicht.
 - Die Aufnahme nimmt Komposition, Layer und Gruppen, nicht einen Ausgang mit Mapping oder die Crossfader-Busse. Umgewandelte HAP-Dateien haben keinen Ton.
 - NDI mit Transparenz trägt Alpha nur, wenn der Grafiktreiber dem Ausgabefenster einen Alpha-Kanal gibt.
+
+# Neu in 0.129 {#new-129}
+
+Dieses Kapitel listet, was mit 0.129 dazukam und wo du es findest.
+
+## Clips, Effekte, Übergänge und Mischmodi {#new-129-content}
+
+- 31 Effekte: Add Subtract, Bendoscope, Blow, Circles, Colorize, Colour Pass, Cube Tiles, Delay RGB, Drop Shadow, Fragment, Freeze, Goo, Heat, Iterate, Snow, Static, Stop Motion, Suckr, Pixel High Pass, Kuwahara, Dilate (Mode trägt ab), Grid Cloner, SearchLight, Warp Stars, UV Offset, Slice Delay, Depth Field (Ghost und Xray), Recolour (acht Paletten, durch die er läuft), Point Grid, Luma Waves und Pixels In Space.
+- 6 Clips: Shape Circle, Shape Rectangle, Shape Polygon, Shape Star, Spectral Shape und Test Card.
+- Der Mischmodus Video Bumper schattiert das Bild darunter mit der Helligkeit der Ebene wie ein Relief. Die Übergänge Cube, Twitch und MultiTask stehen in den Übergangslisten.
+
+## Raster und Ebenen {#new-129-grid}
+
+- Jeder Spaltenkopf hat einen Stopp-Knopf. Umschalt+Klick wählt mehrere Spalten; das Rechtsklick-Menü einer Spalte verdoppelt, verschiebt oder entfernt die gewählten Spalten, stoppt die Spalte und setzt ihr eigenes Quantize.
+- Das Menü einer Zelle hat Hier eine leere Zelle einfügen.
+- Laufende Videos zeigen die Restzeit als Ring auf ihrer Zelle, Clips, die auf jedem Deck bleiben, einen Punkt. Optionen im Ebenenstreifen schalten den Ring und die Tempo-Regler ein und aus.
+- Bleibt auf jedem Deck hält einen Clip auf jedem Deck in seiner Zelle, wo diese leer ist, und er spielt beim Deckwechsel weiter.
+- Eine Ebene mit eigener Größe kann Strecken, Einpassen oder Füllen.
+- Clip, Alpha-Art: Gerade oder Vormultipliziert für Clips mit Transparenz.
+- Übergang, Autopilot startet den nächsten Clip früher: Der nächste Clip startet eine Übergangslänge vor dem Ende.
+- Farbe, Durch deine Farben laufen: Farbe A und B laufen im Takt durch deine gespeicherten Farben. Palette, Deine Farben speichern hält bis zu 16 Sets.
+- Der Stopp-Knopf stoppt und wirft mit Rechtsklick alle Clips aus.
+- Der Cue-Knopf einer Ebene schickt ihren Ton auf den Cue-Ausgang.
+
+## Ausgänge {#new-129-outputs}
+
+- Virtueller Screen (Ausgänge, ab Ausgang 2): ein Ausgang ohne Fenster mit eigener Größe. Andere Ausgänge nehmen sein fertiges Bild mit Bild von, Ausgang N. Jeder offene Ausgang kann das Bild eines Slices in einem anderen Ausgang sein; es kommt ein Bild später an, wenn er nach dem Slice gezeichnet wird, das ihn nutzt.
+- Polygon-Slice: bis zu 32 Punkte mit den Vorlagen Dreieck, Fünfeck, Sechseck, Stern und Kreis, in Dreiecke zerlegt. Jeder Punkt hat eine Eingangs- und eine Ausgangsposition. Verzerrung und Kantenblende gelten nicht für Polygon-Slices.
+- Auf Ausgang verschieben... verschiebt ein Slice mit seinem Mapping auf einen anderen Ausgang. Vorschau kann das Bild eines Slices sein.
+- Ansicht, Neuer Vorschau-Monitor öffnet bis zu vier Monitore für die Ausgabe, die Vorschau, die gewählte Ebene oder eine Route.
+- Der Video-Router hat Gewählte Ebene als Quelle.
+- NDI kann in 16 Bit (P216) senden, und NDI-Eingänge können 16-Bit-Bilder nehmen. Die Feinheit entspricht dem Ausgabefenster: 8 Bit, oder 10 Bit mit 10-Bit-Ausgabe.
+- Art-Net kann aus einer gewählten Netzwerkkarte gehen.
+
+## Aufnahme, Ton und Steuerung {#new-129-media}
+
+- Aufnahme, Bild von: ein Ausgang mit seinem Mapping (er muss offen sein) oder Crossfader-Bus A oder B. Die Aufnahme kann starten, wenn ein Clip startet, und enden, wenn die Clips einmal gelaufen sind.
+- Umgewandelte HAP-Dateien behalten den Ton, wenn die MOV-Datei sein Format aufnehmen kann; sonst steht im Log, warum die Datei stumm ist.
+- Einstellungen, Clip-Ton: Cue-Ausgang spielt die Ebenen mit Cue in voller Lautstärke auf einem zweiten Tongerät. Tonpuffer legt fest, wie viel Ton der Ausgang bereithält.
+- Einstellungen, Audio, Spektrum-Skala: Logarithmisch, Linear oder Mel. Gruppe 1 bis 8 Ton sind Audioquellen.
+- Animationen können Music sets the speed, Mouse X und Mouse Y folgen.
+- Steuerziele Nächste Spalte, Vorige Spalte und ein Stopp für jede Spalte.
+- Die REST-API hat Animationen von Reglern, Monitorbilder, Audio-Effekte, eine Dateiprüfung, die Medienliste und das Verschieben und Tauschen von Ebenen, Spalten und Zellen (docs/API.md).
+- Der Steuer-Monitor kopiert seine Meldungen, und das Pixel-Mapping hat ein eigenes Rückgängig und Wiederholen.
+- Weitere Plugin-Ordner, Lieblingsordner in der Bibliothek, CPU und Speicher in der Statusleiste und unter Windows Starke Grafikkarte auf Laptops nutzen.
+
+## Node-Editor {#new-129-nodes}
+
+- Neu, Neue Quelle legt einen Graph an, der ein eigenes Bild zeichnet. Er wird als Shader gespeichert und steht in der Bibliothek als Shader: Name.
+- Neu, Neuer Mixer legt einen eigenen Mischmodus aus Layer Picture, Picture Below und Layer Opacity an. Er steht in der Mischliste jeder Ebene unter Deine Mixer. Der Mixer wendet die Deckkraft der Ebene auf das an, was er zurückgibt.
+- Pass zeichnet, was ankommt, in einen eigenen Puffer (A bis D, mit Größe), Read Pass liest ihn überall, und wer den eigenen Pass liest, bekommt das letzte Bild. Delay Value gibt einen Wert von einigen Bildern vorher. Ein Effekt mit Passes läuft in seinem Slot als Shader-Filter.
+- Rechtsklick auf eine Gruppe, In eine Sammlung verwandeln: Die Gruppe läuft bis zu 64 Mal. Copy Number sagt jeder Kopie, welche sie ist, und Copies darf sich jedes Bild ändern. Combine addiert, behält das Hellste, legt die Kopien übereinander oder mittelt sie.
+- Spectrum Range, Read Spectrum Bin, Spectral Centroid, Spectral Flatness und Spectral Flux; Path und Stroke; Person und Depth; Image File (mit Schnappschuss der Ausgabe) und LUT, die ihr Fenster mit Doppelklick öffnen; NDI Picture und Spout Picture.
+- Shader Code liest einen ISF-Kopf mit INPUTS oben: bis zu vier float- oder bool-Eingänge werden Wert 1 bis 4 des Knotens und sind mit Namen nutzbar. TIME, RENDERSIZE, isf_FragNormCoord und IMG_NORM_PIXEL(inputImage, uv) funktionieren.
+
+## Was in 0.129 nicht drin ist {#new-129-limits}
+
+- ASIO ist nicht gebaut: Das ASIO-SDK darf nicht mit einem MIT-Programm ausgeliefert werden, und es gab kein Gerät zum Testen. Die Abtastrate bleibt 48 kHz.
+- Die Kopplung an DJ-Player, Capture-Karten über die SDKs von Blackmagic, AJA und Datapath und eine macOS-Version sind nicht gebaut. Ohne die Geräte oder einen Mac lassen sie sich nicht ausprobieren.
+- Ein Depth-Mischmodus, Bezier-Griffe an Warp-Punkten und das Zurückspulen von Animationen beim Stopp sind nicht gebaut.
+- Mixer beachten Einpassen und Füllen einer eigenen Ebenengröße und die Kanal-Schalter eines Clips nicht und werden im linearen Licht-Modus nicht genutzt. Quellen und Effekte mit Passes können Previous Picture, Macro, Person, Depth, Image File, LUT, NDI, Spout und Spectral Flux nicht nutzen; für Rückkopplung gibt es Read Pass.
+- Ein Effekt kann eine Bilddatei, eine LUT und ein Live-Bild zeigen.
+- Der Cue-Ausgang dekodiert den Ton ein zweites Mal und läuft mit eigener Uhr, er kann über lange Zeit leicht gegen den Hauptausgang wandern.
 
 # Das Clip-Raster {#clip-grid}
 

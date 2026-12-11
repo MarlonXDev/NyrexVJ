@@ -75,7 +75,10 @@ enum class ControlItem {
     LoopNext,
     Reverse,
     ClipOpacity,
-    ClipSpeed
+    ClipSpeed,
+    ColumnStop,
+    ColumnNext,
+    ColumnPrevious
 };
 
 constexpr int kSelectedLayerTarget = -2;
@@ -175,6 +178,8 @@ private:
         return memory;
     }();
     int columnMemory_ = -1;
+    int lastColumn_ = -1;
+    int currentColumn() const;
     std::uint32_t listSeed_ = 0x9E3779B9u;
     ControlObserver* observer_ = nullptr;
 };

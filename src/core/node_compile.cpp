@@ -96,7 +96,7 @@ std::string substitute(const std::string& templ, const std::vector<std::string>&
             continue;
         }
         const size_t close = templ.find('}', i);
-        if (close == std::string::npos || close - i > 6) {
+        if (close == std::string::npos || close - i > 7) {
             result.push_back(templ[i]);
             continue;
         }
@@ -109,17 +109,24 @@ std::string substitute(const std::string& templ, const std::vector<std::string>&
         } else if (token == "id") {
             replacement = std::to_string(id);
             known = true;
-        } else if (token.size() >= 2 && std::isdigit(static_cast<unsigned char>(token[1]))) {
-            const size_t index = static_cast<size_t>(token[1] - '0');
-            if (token[0] == 'i' && token.size() == 2 && index < inputs.size()) {
+        } else if (token.size() >= 2 && (token[0] == 'i' || token[0] == 'o' || token[0] == 'c') && std::isdigit(static_cast<unsigned char>(token[1]))) {
+            size_t end = 1;
+            size_t index = 0;
+            while (end < token.size() && std::isdigit(static_cast<unsigned char>(token[end]))) {
+                index = index * 10 + static_cast<size_t>(token[end] - '0');
+                ++end;
+            }
+            const bool asInt = end + 1 == token.size() && token[end] == 'i';
+            const bool plain = end == token.size();
+            if (token[0] == 'i' && plain && index < inputs.size()) {
                 replacement = inputs[index];
                 known = true;
-            } else if (token[0] == 'o' && token.size() == 2 && index < outputs.size()) {
+            } else if (token[0] == 'o' && plain && index < outputs.size()) {
                 replacement = outputs[index];
                 known = true;
-            } else if (token[0] == 'c' && (token.size() == 2 || (token.size() == 3 && token[2] == 'i')) && inputCount + index < values.size()) {
+            } else if (token[0] == 'c' && (plain || asInt) && inputCount + index < values.size()) {
                 const float v = values[inputCount + index];
-                replacement = token.size() == 3 ? std::to_string(static_cast<int>(std::lround(v))) : formatShaderFloat(v);
+                replacement = asInt ? std::to_string(static_cast<int>(std::lround(v))) : formatShaderFloat(v);
                 known = true;
             }
         }
@@ -137,7 +144,8 @@ std::string substitute(const std::string& templ, const std::vector<std::string>&
 
 namespace {
 
-CompiledGraph compileFlat(const GraphDocument& graph, size_t nodeLimit) {
+CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& options) {
+    const size_t nodeLimit = options.limit;
     CompiledGraph result;
     const auto fail = [&result](int node, const std::string& message) {
         result.errors.push_back({node, message});
@@ -171,6 +179,22 @@ CompiledGraph compileFlat(const GraphDocument& graph, size_t nodeLimit) {
         }
         if (spec->scope == 1 && graph.mode == GraphMode::Transition) {
             fail(node.id, std::string(spec->title) + " needs the picture of an effect and cannot be used in a transition");
+            continue;
+        }
+        if (spec->scope == 1 && graph.mode != GraphMode::Effect) {
+            fail(node.id, std::string(spec->title) + " needs the picture of an effect and works in an effect only");
+            continue;
+        }
+        if (spec->scope == 5 && graph.mode != GraphMode::Mixer) {
+            fail(node.id, std::string(spec->title) + " works in a mixer only");
+            continue;
+        }
+        if (spec->scope == 3 && (graph.mode == GraphMode::Transition || graph.mode == GraphMode::Mixer)) {
+            fail(node.id, std::string(spec->title) + " works in an effect or a source only");
+            continue;
+        }
+        if (spec->scope == 3 && !options.passes) {
+            fail(node.id, std::string(spec->title) + " cannot be used inside a collection");
             continue;
         }
         if (isBoundaryInType(node.type) || isBoundaryOutType(node.type)) {
@@ -254,6 +278,8 @@ CompiledGraph compileFlat(const GraphDocument& graph, size_t nodeLimit) {
     std::map<int, std::vector<std::string>> expressions;
     std::string body;
     std::string codeFunctions;
+    std::string collectionFunctions;
+    bool copyGlobals = false;
     std::vector<std::string> helpers;
     int reads = 0;
 
@@ -328,7 +354,102 @@ CompiledGraph compileFlat(const GraphDocument& graph, size_t nodeLimit) {
                 fail(id, "Shader Code: the code needs a return with a vec4");
                 return result;
             }
-            codeFunctions += "vec4 nodeCode" + std::to_string(id) + "(vec2 uv, vec4 colour, float a, float b) {\n" + own + "\n}\n\n";
+            std::string headerError;
+            const std::vector<CodeInput> header = codeHeaderInputs(own, headerError);
+            if (!headerError.empty()) {
+                fail(id, "Shader Code: " + headerError);
+                return result;
+            }
+            std::string locals;
+            for (size_t k = 0; k < header.size(); ++k) {
+                const CodeInput& input = header[k];
+                const float v = spec.inputs.size() + k < values.size() ? values[spec.inputs.size() + k] : 0.5f;
+                locals += "    float " + input.name + " = " + formatShaderFloat(input.minimum + (input.maximum - input.minimum) * v) + ";\n";
+            }
+            if (!header.empty() || codeUsesIsfNames(own)) {
+                locals += "    float TIME = uTime;\n    vec2 RENDERSIZE = uRes;\n    vec2 isf_FragNormCoord = uv;\n";
+                own = isfCodeText(stripCodeHeader(own));
+            }
+            codeFunctions += "vec4 nodeCode" + std::to_string(id) + "(vec2 uv, vec4 colour, float a, float b) {\n" + locals + own + "\n}\n\n";
+        }
+        if (std::string(spec.id) == "copy_index") {
+            copyGlobals = true;
+        }
+        if (std::string(spec.id) == "collection") {
+            const GraphDocument* table = options.table ? options.table : &graph;
+            const GraphDocument* found = table->findSubgraph(item.node->ref);
+            if (found == nullptr) {
+                fail(id, "The collection has no group");
+                return result;
+            }
+            if (options.depth >= 2) {
+                fail(id, "Collections can be inside one other collection, not deeper");
+                return result;
+            }
+            GraphDocument inner = *found;
+            inner.mode = graph.mode;
+            inner.subgraphs = table->subgraphs;
+            int outs = 0;
+            for (GraphNode& member : inner.nodes) {
+                if (isBoundaryInType(member.type)) {
+                    fail(id, "The group of a collection cannot have Group Inputs. Use Copy Number inside it");
+                    return result;
+                }
+                if (isBoundaryOutType(member.type)) {
+                    if (member.type != "sub_out_vec4") {
+                        fail(id, "The group of a collection needs one Group Output (Colour with alpha)");
+                        return result;
+                    }
+                    member.type = "output";
+                    ++outs;
+                }
+            }
+            if (outs != 1) {
+                fail(id, "The group of a collection needs exactly one Group Output (Colour with alpha)");
+                return result;
+            }
+            CompileOptions nested = options;
+            nested.table = table;
+            nested.depth = options.depth + 1;
+            nested.passes = false;
+            nested.limit = kMaxFlatNodes;
+            CompiledGraph made;
+            if (hasGroupNodes(inner)) {
+                const FlatGraph flat = flattenGraph(inner);
+                if (!flat.error.empty()) {
+                    fail(id, "Collection: " + flat.error);
+                    return result;
+                }
+                made = compileFlat(flat.graph, nested);
+            } else {
+                made = compileFlat(inner, nested);
+            }
+            if (!made.ok) {
+                fail(id, "Collection: " + made.firstError());
+                return result;
+            }
+            std::string text = made.functions + made.effectBody;
+            const std::string tag = "nodeCode";
+            for (size_t at = text.find(tag); at != std::string::npos; at = text.find(tag, at + tag.size() + 8)) {
+                text.insert(at + tag.size(), "C" + std::to_string(id) + "x");
+            }
+            const std::string head = "vec4 effect(vec2 uv, vec4 p) {";
+            const size_t headAt = text.rfind(head);
+            if (headAt == std::string::npos) {
+                fail(id, "Collection: the group did not compile");
+                return result;
+            }
+            text.replace(headAt, head.size(), "vec4 nvjCollect" + std::to_string(id) + "(vec2 uv, vec4 p, float nvjIndex, float nvjCount) {");
+            collectionFunctions += text + "\n";
+            for (const std::string& name : made.helperNames) {
+                if (std::find(helpers.begin(), helpers.end(), name) == helpers.end()) {
+                    helpers.push_back(name);
+                }
+            }
+            copyGlobals = true;
+            reads += made.textureReads * 2;
+            result.usesPrevious = result.usesPrevious || made.usesPrevious;
+            result.usesMacros = result.usesMacros || made.usesMacros;
         }
         std::string code = substitute(spec.code, inputs, names, values, spec.inputs.size(), generic, id);
         std::string indented = "    ";
@@ -376,10 +497,16 @@ CompiledGraph compileFlat(const GraphDocument& graph, size_t nodeLimit) {
         if (std::find(helpers.begin(), helpers.end(), name) != helpers.end()) {
             glsl += nodeHelperSource(name);
             glsl += "\n";
+            result.helperNames.push_back(name);
         }
     }
-    glsl += codeFunctions;
-    glsl += "vec4 effect(vec2 uv, vec4 p) {\n" + body + "}\n";
+    if (copyGlobals && options.depth == 0) {
+        glsl += "const float nvjIndex = 0.0;\nconst float nvjCount = 1.0;\n\n";
+    }
+    result.functions = collectionFunctions + codeFunctions;
+    result.effectBody = "vec4 effect(vec2 uv, vec4 p) {\n" + body + "}\n";
+    glsl += result.functions;
+    glsl += result.effectBody;
     result.glsl = glsl;
     result.hash = hashText(glsl);
     result.ok = true;
@@ -388,9 +515,13 @@ CompiledGraph compileFlat(const GraphDocument& graph, size_t nodeLimit) {
 
 }
 
-CompiledGraph compileGraph(const GraphDocument& graph) {
+CompiledGraph compileGraphWith(const GraphDocument& graph, const CompileOptions& wanted) {
+    CompileOptions options = wanted;
+    if (options.table == nullptr) {
+        options.table = &graph;
+    }
     if (!hasGroupNodes(graph)) {
-        return compileFlat(graph, kMaxGraphNodes);
+        return compileFlat(graph, options);
     }
     const FlatGraph flat = flattenGraph(graph);
     CompiledGraph result;
@@ -398,7 +529,8 @@ CompiledGraph compileGraph(const GraphDocument& graph) {
         result.errors.push_back({flat.errorNode, flat.error});
         return result;
     }
-    result = compileFlat(flat.graph, kMaxFlatNodes);
+    options.limit = std::max(options.limit, kMaxFlatNodes);
+    result = compileFlat(flat.graph, options);
     const auto shown = [&flat](int id) {
         const auto it = flat.origin.find(id);
         return it == flat.origin.end() ? id : it->second;
@@ -415,6 +547,13 @@ CompiledGraph compileGraph(const GraphDocument& graph) {
     }
     result.usedNodes = std::move(mapped);
     return result;
+}
+
+CompiledGraph compileGraph(const GraphDocument& graph) {
+    if (graph.mode == GraphMode::Source || graphUsesPasses(graph)) {
+        return compileGraphFile(graph);
+    }
+    return compileGraphWith(graph, CompileOptions{});
 }
 
 }

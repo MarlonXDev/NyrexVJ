@@ -78,6 +78,7 @@ public:
 
     std::filesystem::path folder() const;
     std::filesystem::path vst3Folder() const;
+    void setExtraFolders(const std::vector<std::string>& folders) { extraFolders_ = folders; }
     void setEnabled(bool enabled);
     bool enabled() const { return enabled_; }
     int scan(std::string& message);
@@ -85,6 +86,7 @@ public:
     std::shared_ptr<Instance> create(const std::string& key, int sampleRate, std::string& error);
 
 private:
+    std::vector<std::string> extraFolders_;
     struct Library;
     Host();
     int scanVst3(std::string& message);

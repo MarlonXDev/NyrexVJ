@@ -75,6 +75,9 @@ nlohmann::json dmxToJson(const DmxConfig& config) {
     nlohmann::json doc;
     doc["artnetEnabled"] = config.artnetEnabled;
     doc["artnetHost"] = config.artnetHost;
+    if (!config.artnetBind.empty()) {
+        doc["artnetBind"] = config.artnetBind;
+    }
     doc["artnetPort"] = config.artnetPort;
     doc["artnetNet"] = config.artnetNet;
     doc["artnetFirstUniverse"] = config.artnetFirstUniverse;
@@ -120,6 +123,7 @@ void dmxFromJson(const nlohmann::json& doc, DmxConfig& config) {
     }
     boolean(doc, "artnetEnabled", config.artnetEnabled);
     text(doc, "artnetHost", config.artnetHost, 64);
+    text(doc, "artnetBind", config.artnetBind, 64);
     integer(doc, "artnetPort", config.artnetPort);
     integer(doc, "artnetNet", config.artnetNet);
     integer(doc, "artnetFirstUniverse", config.artnetFirstUniverse);

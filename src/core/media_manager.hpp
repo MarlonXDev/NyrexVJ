@@ -81,6 +81,7 @@ struct MovePlan {
 
 MovePlan planCellMove(const std::array<Layer, kLayerCount>& layers, const CellSelection& selection, int toLayer, int toColumn, bool duplicate);
 size_t applyCellMove(std::array<Layer, kLayerCount>& layers, const CellSelection& selection, int toLayer, int toColumn, bool duplicate, CellSelection* moved);
+bool swapCells(std::array<Layer, kLayerCount>& layers, int layerA, int columnA, int layerB, int columnB);
 
 struct CellPatch {
     bool setLoop = false;

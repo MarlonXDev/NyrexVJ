@@ -14,6 +14,8 @@ public:
     AudioAnalyzer();
 
     void configure(int sampleRate);
+    void setScale(int scale);
+    int scale() const { return scale_; }
     void reset();
     void push(const float* mono, size_t count);
     void advance(double dt);
@@ -39,6 +41,7 @@ private:
     void detectOnsets(double dt, bool active);
 
     int sampleRate_ = 48000;
+    int scale_ = 0;
     float gain_ = 1.0f;
     float smoothing_ = 0.5f;
     float sensitivity_ = 0.5f;

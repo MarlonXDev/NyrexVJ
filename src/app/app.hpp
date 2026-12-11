@@ -254,6 +254,7 @@ private:
     void takeSnapshot();
     void renderClipToFile(int layer, int column);
     void placeSnapshot();
+    std::string monitorImage(bool preview, bool jpeg);
     void copyOutputPicture();
     void pastePictureIntoCell(int layer, int column);
     void crossfaderJump(float target);
@@ -424,6 +425,9 @@ private:
     void drawNodeEditor();
     void openNodeEditor(const std::string& stem);
     void syncNodeEffects(const std::string& forceName = std::string());
+    void syncMixers(bool force = false);
+    bool drawLayerBlendCombo(const char* id, Layer& layer);
+    std::map<std::string, std::pair<long long, unsigned long long>> mixerStamps_;
     bool importNodeGraph(const std::string& path);
     void shutdownCreator();
     void restoreCreatorDoc(const SceneDoc& doc);
@@ -565,6 +569,14 @@ private:
     void openSettings(int page);
     std::string audioSourceLabel() const;
     void loadFactoryBank();
+    void drawMonitorWindows();
+    void applyPaletteCycles();
+    void stopColumn(int column);
+    bool insertEmptyCell(int row, int column);
+    void drawCellCountdown(ImDrawList* draw, const Layer& layer, int column, int clip, ImVec2 centre, float radius);
+    bool duplicatePickedColumns();
+    bool movePickedColumns(int direction);
+    bool removePickedColumns();
     void switchDeckTo(int index);
     void fillDeckFromLook(int index, const Composition& look);
     void drawWelcome();
@@ -719,6 +731,16 @@ private:
     char quickSearchText_[96] = {};
     bool placeIsRecording_ = false;
     bool recordArmed_ = false;
+    std::uint64_t recordTriggerSum_ = 0;
+    struct RecordWatch {
+        int column = -2;
+        double position = 0.0;
+        bool done = false;
+    };
+    std::array<RecordWatch, kLayerCount> recordWatch_{};
+    std::uint64_t triggerSum() const;
+    bool recordClipsDone();
+    bool layerNothingPlays() const;
     double recordArmBeat_ = 0.0;
     double recordStopBeat_ = -1.0;
     bool clipAudioOpen_ = false;
@@ -1055,6 +1077,15 @@ private:
     float transitionPreviewProgress_ = 0.5f;
     bool transitionPreviewPlay_ = true;
     int selectedColumn_ = 0;
+    std::array<bool, kColumnCount> columnPicked_{};
+    std::vector<std::string> networkCards_;
+    double hardwareWall_ = -1.0;
+    std::array<float, 8> groupSoundLevels_{};
+    bool gpuPreferenceRead_ = false;
+    bool gpuPreferenceHigh_ = false;
+    double hardwareCpuSeconds_ = 0.0;
+    float hardwareCpu_ = 0.0f;
+    double hardwareRam_ = 0.0;
     int pianoLayer_ = -1;
     int pianoColumn_ = -1;
     int libraryMode_ = 0;
@@ -1134,6 +1165,11 @@ private:
     void drawBatchConverter();
     std::map<std::string, std::future<std::string>> picks_;
     bool browseButton(const char* id, char* buffer, size_t size, platform::PickKind kind, const char* filterName, const char* patterns);
+    bool drawFolderList(const char* id, std::vector<std::string>& folders, char* buffer, size_t size);
+    char pluginFolderInput_[1024] = {};
+    char favoriteFolderInput_[1024] = {};
+    std::string favoriteOpen_;
+    std::vector<std::string> favoriteFiles_;
     AudioAnalyzer clipAnalyzer_;
     int clipAnalyzerRate_ = 0;
     std::vector<float> clipTap_;
@@ -1148,6 +1184,8 @@ private:
     std::string guidePending_;
     std::future<std::pair<SceneImage, std::string>> guideJob_;
     char guideInput_[512] = {};
+    std::vector<PixelMapConfig> pixelUndo_;
+    std::vector<PixelMapConfig> pixelRedo_;
     std::vector<std::array<OutputSpec, kMaxOutputs>> outputUndo_;
     std::vector<std::array<OutputSpec, kMaxOutputs>> outputRedo_;
     std::array<OutputSpec, kMaxOutputs> outputStable_{};

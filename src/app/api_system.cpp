@@ -9,8 +9,18 @@
 #include "core/log.hpp"
 #include "core/preset.hpp"
 #include "core/redact.hpp"
+#include "scene3d/scene_pack.hpp"
+#include "render/media_player.hpp"
+#include "core/param_animation.hpp"
+#include "render/shader_source.hpp"
+#include "scene3d/scene_doc.hpp"
+#include "audio/clip_audio_source.hpp"
+#include "media/media_image.hpp"
+#include "core/media_manager.hpp"
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
+
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cctype>
@@ -485,11 +495,26 @@ api::Result ApiSystem::execute(const api::Command& command) {
             done = insertColumn(comp, at);
         } else if (command.name == "remove-column") {
             done = removeColumn(comp, at);
+        } else if (command.name == "move-layer") {
+            done = moveLayer(comp, at, command.column);
+        } else if (command.name == "move-column") {
+            done = moveColumn(comp, at, command.column);
+        } else if (command.name == "swap-layer" || command.name == "swap-column") {
+            const bool layers = command.name == "swap-layer";
+            const int low = std::min(at, command.column);
+            const int high = std::max(at, command.column);
+            done = low != high && (layers ? moveLayer(comp, low, high) : moveColumn(comp, low, high));
+            if (done && high - 1 != low) {
+                done = layers ? moveLayer(comp, high - 1, low) : moveColumn(comp, high - 1, low);
+            }
+        } else if (command.name == "swap-cells") {
+            const int otherColumn = static_cast<int>(command.value);
+            done = command.control < comp.layerCount && otherColumn < comp.columnCount && media::swapCells(comp.layers, at, command.column, command.control, otherColumn);
         }
         if (!done) {
             result.status = 409;
             result.code = "not_possible";
-            result.message = command.name.rfind("add", 0) == 0 ? "There is no room for another one" : "This one cannot be removed, the last layer or column always stays";
+            result.message = command.name.rfind("add", 0) == 0 ? "There is no room for another one" : (command.name.rfind("remove", 0) == 0 ? "This one cannot be removed, the last layer or column always stays" : "This move is not possible, check the numbers");
             return result;
         }
         result.ok = true;
@@ -577,6 +602,138 @@ api::Result ApiSystem::execute(const api::Command& command) {
         result.ok = true;
         result.status = 200;
         result.value = static_cast<float>(imported);
+        return result;
+    }
+    case api::CommandType::Monitor: {
+        result.data = monitor_ ? monitor_(command.name == "preview", command.value > 0.5f) : std::string();
+        if (result.data.empty()) {
+            result.status = 503;
+            result.code = "unavailable";
+            result.message = "There is no picture yet";
+            return result;
+        }
+        result.ok = true;
+        result.status = 200;
+        return result;
+    }
+    case api::CommandType::Animation: {
+        if (controlTargetIndex(command.name) < 0) {
+            result.status = 404;
+            result.code = "not_found";
+            result.message = "This control does not exist";
+            return result;
+        }
+        std::vector<TargetAnimation>& list = engine_.comp.animations;
+        auto found = std::find_if(list.begin(), list.end(), [&](const TargetAnimation& item) { return item.target == command.name; });
+        if (command.value > 1.5f) {
+            if (found == list.end()) {
+                result.status = 404;
+                result.code = "not_found";
+                result.message = "This control has no animation";
+                return result;
+            }
+            result.data = animationToJson(found->anim);
+        } else if (command.value > 0.5f) {
+            ParamAnimation anim;
+            if (!animationFromJson(command.text, anim)) {
+                result.status = 400;
+                result.code = "bad_request";
+                result.message = "The body is not an animation, see GET of an animated control for the fields";
+                return result;
+            }
+            anim = clampedAnimation(anim);
+            if (found != list.end()) {
+                found->anim = anim;
+            } else if (list.size() >= kMaxTargetAnimations) {
+                result.status = 409;
+                result.code = "full";
+                result.message = "There are already 128 animations";
+                return result;
+            } else {
+                list.push_back({command.name, anim});
+            }
+            result.data = animationToJson(anim);
+        } else {
+            if (found != list.end()) {
+                list.erase(found);
+            }
+            result.data = "{\"removed\":true}";
+        }
+        result.ok = true;
+        result.status = 200;
+        return result;
+    }
+    case api::CommandType::AudioEffects: {
+        if (command.value > 0.5f) {
+            AudioFxSettings fx;
+            if (!audioFxSettingsFromText(command.text, fx)) {
+                result.status = 400;
+                result.code = "bad_request";
+                result.message = "The body must be the JSON object that GET returns";
+                return result;
+            }
+            engine_.comp.audioMix.fx = fx;
+        }
+        result.data = audioFxSettingsText(engine_.comp.audioMix.fx);
+        result.ok = true;
+        result.status = 200;
+        return result;
+    }
+    case api::CommandType::CheckFiles: {
+        nlohmann::json list = nlohmann::json::array();
+        size_t start = 0;
+        while (start < command.text.size()) {
+            const size_t end = command.text.find('\n', start);
+            const std::string path = command.text.substr(start, end == std::string::npos ? std::string::npos : end - start);
+            start = end == std::string::npos ? command.text.size() : end + 1;
+            if (path.empty()) {
+                continue;
+            }
+            std::error_code ec;
+            const std::filesystem::path file = pathFromUtf8(path);
+            const bool exists = file.is_absolute() && std::filesystem::is_regular_file(file, ec);
+            const std::string name = pathToUtf8(file.filename());
+            const char* kind = isVideoFileName(name) ? "video" : (isImageFileName(name) ? "picture" : (isAudioFileName(path) ? "sound" : (isModelAssetName(name) ? "model" : (isShaderFileName(name) ? "shader" : "unknown"))));
+            nlohmann::json entry;
+            entry["path"] = path;
+            entry["exists"] = exists;
+            entry["kind"] = kind;
+            entry["canOpen"] = exists && std::string(kind) != "unknown";
+            list.push_back(entry);
+        }
+        result.data = nlohmann::json{{"files", list}}.dump();
+        result.ok = true;
+        result.status = 200;
+        return result;
+    }
+    case api::CommandType::MediaList: {
+        nlohmann::json list = nlohmann::json::array();
+        const std::vector<ClipDef>& clips = clipLibrary();
+        for (size_t i = 0; i < clips.size() && list.size() < 2048; ++i) {
+            const ClipDef& clip = clips[i];
+            if (clip.kind != ClipKind::VideoFile) {
+                continue;
+            }
+            nlohmann::json entry;
+            entry["clip"] = static_cast<int>(i) + 1;
+            entry["name"] = clip.name;
+            entry["missing"] = clip.missing;
+            if (MediaPlayer* player = engine_.mediaPlayer(static_cast<int>(i))) {
+                const VideoInfo& info = player->videoInfo();
+                if (info.width > 0) {
+                    entry["codec"] = info.codec;
+                    entry["width"] = info.width;
+                    entry["height"] = info.height;
+                    entry["fps"] = info.fps;
+                    entry["seconds"] = info.duration;
+                    entry["alpha"] = info.hasAlpha;
+                }
+            }
+            list.push_back(entry);
+        }
+        result.data = nlohmann::json{{"videos", list}}.dump();
+        result.ok = true;
+        result.status = 200;
         return result;
     }
     case api::CommandType::ClipThumbnail: {

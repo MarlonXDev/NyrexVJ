@@ -71,6 +71,7 @@ enum BlendMode {
     BlendDisplace,
     BlendMask50,
     BlendRgb,
+    BlendVideoBumper,
     BlendModeCount
 };
 
@@ -124,6 +125,8 @@ enum AudioBand {
     BandMixxxCrossfader,
     BandMixxxPlaying,
     BandMixxxCue,
+    BandGroupSound1,
+    BandGroupSound8 = BandGroupSound1 + 7,
     AudioBandCount
 };
 
@@ -179,6 +182,9 @@ enum TransitionType {
     TransitionFrost,
     TransitionShiftRgb,
     TransitionToWhite,
+    TransitionCube,
+    TransitionTwitch,
+    TransitionMultiTask,
     TransitionTypeCount
 };
 
@@ -486,17 +492,22 @@ struct Layer {
     int activeColumn = -1;
     float opacity = 1.0f;
     int blend = BlendNormal;
+    std::string mixer;
+    bool cue = false;
     bool bypass = false;
     bool solo = false;
     float mix = 1.0f;
     int transitionType = TransitionFade;
     float transitionSeconds = 0.0f;
     bool transitionRandom = false;
+    bool pilotEarly = false;
     MixBus bus = MixBus::Neutral;
     int group = 0;
     std::array<float, 3> colorA{1.0f, 0.45f, 0.0f};
     std::array<float, 3> colorB{0.0f, 0.8f, 1.0f};
     bool rainbow = false;
+    float paletteBeats = 0.0f;
+    bool paletteBlend = true;
     float speed = 1.0f;
     float scale = 1.0f;
     Transform transform;
@@ -521,6 +532,7 @@ struct Layer {
     int resolution = 0;
     int customWidth = 1920;
     int customHeight = 1080;
+    int sizeFit = 0;
     bool locked = false;
     std::string name;
     std::uint8_t color = 0;
@@ -566,6 +578,7 @@ struct Master {
     EffectChain fx;
     std::array<std::string, kColumnCount> columnNames;
     std::array<std::uint8_t, kColumnCount> columnColors{};
+    std::array<std::uint8_t, kColumnCount> columnQuantize{};
     bool operator==(const Master&) const = default;
 };
 

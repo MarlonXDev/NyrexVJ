@@ -8,6 +8,8 @@
 namespace nvj {
 
 std::string audioBusName(int bus);
+std::string audioFxSettingsText(const AudioFxSettings& fx);
+bool audioFxSettingsFromText(const std::string& text, AudioFxSettings& fx);
 int audioBusFromName(const std::string& name);
 int legacyAudioBus(int bus);
 std::string compositionToJson(const Composition& comp);

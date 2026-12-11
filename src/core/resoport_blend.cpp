@@ -46,6 +46,7 @@ const std::vector<BlendRow>& table() {
         {"blend.displace", "Displace", "", BlendDisplace, "Displace", MapAccuracy::Approximate, "none", kManualName},
         {"blend.50mask", "50Mask", "", BlendMask50, "50 Mask", MapAccuracy::Approximate, "none", kManualName},
         {"blend.rgb", "RGB", "", BlendRgb, "RGB", MapAccuracy::Approximate, "none", kManualName},
+        {"blend.video_bumper", "Video Bumper", "", BlendVideoBumper, "Video Bumper", MapAccuracy::Approximate, "none", kManualName},
     };
     return rows;
 }

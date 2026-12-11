@@ -21,6 +21,14 @@ struct DisplayChanges {
 
 class OutputManager {
 public:
+    void setKeepFrame(int index, bool keep) {
+        if (index >= 0 && index < kMaxOutputs) {
+            keepFrames_[static_cast<size_t>(index)] = keep;
+        }
+    }
+    GLuint frameTexture(int index) const { return index >= 0 && index < kMaxOutputs ? windows_[static_cast<size_t>(index)].frameTexture() : 0; }
+    int frameWidth(int index) const { return index >= 0 && index < kMaxOutputs ? windows_[static_cast<size_t>(index)].frameWidth() : 0; }
+    int frameHeight(int index) const { return index >= 0 && index < kMaxOutputs ? windows_[static_cast<size_t>(index)].frameHeight() : 0; }
     static void watchDisplays();
     static void stopWatchingDisplays();
     OutputManager() { markerSelected_.fill(-1); }
@@ -78,6 +86,7 @@ public:
     size_t historyBytes() const { return history_.gpuBytes(); }
 
 private:
+    std::array<bool, kMaxOutputs> keepFrames_{};
     bool swapWanted_ = false;
     static bool valid(int index) { return index >= 0 && index < kMaxOutputs; }
     void reconcileDisplays();

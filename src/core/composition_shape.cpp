@@ -105,6 +105,7 @@ void applyColumnOrder(Composition& comp, const std::vector<int>& from, int count
     const auto permuteMaster = [&from](Master& master) {
         permute(master.columnNames, from);
         permute(master.columnColors, from);
+        permute(master.columnQuantize, from);
     };
     permuteMaster(comp.master);
     for (int d = 0; d < kDeckCount; ++d) {
@@ -367,6 +368,21 @@ bool importDeck(Composition& comp, const Composition& other, int fromDeck, int t
     comp.columnCount = std::max(comp.columnCount, other.columnCount);
     clampShape(comp);
     return true;
+}
+
+int stepFilledColumn(const Composition& comp, int from, int direction) {
+    const int count = std::clamp(comp.columnCount, 1, kColumnCount);
+    const int step = direction < 0 ? -1 : 1;
+    int c = from < 0 ? (step > 0 ? -1 : count) : from;
+    for (int i = 0; i < count; ++i) {
+        c = (c + step + count) % count;
+        for (const Layer& layer : comp.layers) {
+            if (layer.cells[static_cast<size_t>(c)] >= 0) {
+                return c;
+            }
+        }
+    }
+    return -1;
 }
 
 }

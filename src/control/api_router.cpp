@@ -467,13 +467,149 @@ Reply Router::route(const std::string& method, const std::vector<std::string>& s
         json node;
         node["name"] = "NyrexVJ";
         node["apiVersion"] = kApiVersion;
-        node["endpoints"] = json::array({"status", "controls", "decks", "columns", "layers", "clips", "effects", "presets", "outputs", "mcp"});
+        node["endpoints"] = json::array({"status", "controls", "decks", "columns", "layers", "clips", "effects", "presets", "outputs", "monitors", "audio-effects", "files", "media", "mcp"});
         return ready(jsonResponse(200, node.dump()));
     }
     const std::string& head = segments[0];
     const std::vector<std::string> rest(segments.begin() + 1, segments.end());
+    const auto jsonData = [](const Result& result, HttpResponse& response) {
+        response = result.ok ? jsonResponse(200, result.data) : errorResponse(result.status, result.code, result.message);
+    };
+    if (head == "controls" && rest.size() >= 2 && rest.back() == "animation") {
+        std::string id;
+        for (size_t i = 0; i + 1 < rest.size(); ++i) {
+            id += (i > 0 ? "/" : "") + rest[i];
+        }
+        if (method != "GET" && method != "PUT" && method != "DELETE") {
+            return methodNotAllowed("GET, PUT, DELETE");
+        }
+        Command command;
+        command.type = CommandType::Animation;
+        command.name = id;
+        command.text = method == "PUT" ? request.body : std::string();
+        command.value = method == "PUT" ? 1.0f : (method == "DELETE" ? 0.0f : 2.0f);
+        return submit(command, jsonData);
+    }
     if (head == "controls") {
         return controlRoute(method, rest, request);
+    }
+    if (head == "monitors" && rest.size() == 1) {
+        if (method != "GET") {
+            return methodNotAllowed("GET");
+        }
+        const std::string& file = rest[0];
+        const bool preview = file.rfind("preview.", 0) == 0;
+        const bool output = file.rfind("output.", 0) == 0;
+        const bool jpeg = file.size() > 4 && (file.substr(file.size() - 4) == ".jpg" || (file.size() > 5 && file.substr(file.size() - 5) == ".jpeg"));
+        const bool png = file.size() > 4 && file.substr(file.size() - 4) == ".png";
+        if ((!preview && !output) || (!jpeg && !png)) {
+            return notFound();
+        }
+        Command command;
+        command.type = CommandType::Monitor;
+        command.name = preview ? "preview" : "output";
+        command.value = jpeg ? 1.0f : 0.0f;
+        return submit(command, [jpeg](const Result& result, HttpResponse& response) {
+            if (!result.ok) {
+                response = errorResponse(result.status, result.code, result.message);
+                return;
+            }
+            response.status = 200;
+            response.headers.clear();
+            response.setHeader("Content-Type", jpeg ? "image/jpeg" : "image/png");
+            response.setHeader("Cache-Control", "no-store");
+            response.body = result.data;
+            applySecurityHeaders(response);
+        });
+    }
+    if (head == "audio-effects" && rest.empty()) {
+        if (method != "GET" && method != "PUT") {
+            return methodNotAllowed("GET, PUT");
+        }
+        Command command;
+        command.type = CommandType::AudioEffects;
+        command.text = method == "PUT" ? request.body : std::string();
+        command.value = method == "PUT" ? 1.0f : 0.0f;
+        return submit(command, jsonData);
+    }
+    if (head == "files" && rest.size() == 1 && rest[0] == "check") {
+        if (method != "POST") {
+            return methodNotAllowed("POST");
+        }
+        const json body = json::parse(request.body.empty() ? std::string("{}") : request.body, nullptr, false);
+        if (!body.is_object() || !body.contains("paths") || !body["paths"].is_array() || body["paths"].size() > 256) {
+            return ready(errorResponse(400, "bad_request", "Send {\"paths\": [\"...\"]} with up to 256 paths"));
+        }
+        Command command;
+        command.type = CommandType::CheckFiles;
+        for (const json& item : body["paths"]) {
+            if (!item.is_string() || item.get<std::string>().find('\n') != std::string::npos) {
+                return ready(errorResponse(400, "bad_request", "Every path must be a string"));
+            }
+            command.text += item.get<std::string>() + "\n";
+        }
+        return submit(command, jsonData);
+    }
+    if (head == "media" && rest.empty()) {
+        if (method != "GET") {
+            return methodNotAllowed("GET");
+        }
+        Command command;
+        command.type = CommandType::MediaList;
+        return submit(command, jsonData);
+    }
+    const auto toFromBody = [&](const char* key) {
+        const json body = json::parse(request.body.empty() ? std::string("{}") : request.body, nullptr, false);
+        if (body.is_object() && body.contains(key) && body[key].is_number_integer()) {
+            return body[key].get<int>() - 1;
+        }
+        return -1;
+    };
+    if ((head == "layers" || head == "columns") && rest.size() == 2 && (rest[1] == "move" || rest[1] == "swap")) {
+        if (method != "POST") {
+            return methodNotAllowed("POST");
+        }
+        int index = 0;
+        if (!parseIndex(rest[0], 1, head == "layers" ? activeLayers() : activeColumns(), index)) {
+            return notFound();
+        }
+        const int other = toFromBody(rest[1] == "move" ? "to" : "with");
+        if (other < 0) {
+            return ready(errorResponse(400, "bad_request", rest[1] == "move" ? "Send {\"to\": number}" : "Send {\"with\": number}"));
+        }
+        Command command;
+        command.type = CommandType::Structure;
+        command.name = std::string(rest[1]) + (head == "layers" ? "-layer" : "-column");
+        command.layer = index - 1;
+        command.column = other;
+        return submit(command, [](const Result& result, HttpResponse& response) {
+            response = result.ok ? jsonResponse(200, json{{"done", true}}.dump()) : errorResponse(result.status, result.code, result.message);
+        });
+    }
+    if (head == "layers" && rest.size() == 4 && rest[1] == "clips" && rest[3] == "swap") {
+        if (method != "POST") {
+            return methodNotAllowed("POST");
+        }
+        int layerIndex = 0;
+        int columnIndex = 0;
+        if (!parseIndex(rest[0], 1, activeLayers(), layerIndex) || !parseIndex(rest[2], 1, activeColumns(), columnIndex)) {
+            return notFound();
+        }
+        const int otherLayer = toFromBody("layer");
+        const int otherColumn = toFromBody("column");
+        if (otherLayer < 0 || otherColumn < 0) {
+            return ready(errorResponse(400, "bad_request", "Send {\"layer\": number, \"column\": number}"));
+        }
+        Command command;
+        command.type = CommandType::Structure;
+        command.name = "swap-cells";
+        command.layer = layerIndex - 1;
+        command.column = columnIndex - 1;
+        command.control = otherLayer;
+        command.value = static_cast<float>(otherColumn);
+        return submit(command, [](const Result& result, HttpResponse& response) {
+            response = result.ok ? jsonResponse(200, json{{"done", true}}.dump()) : errorResponse(result.status, result.code, result.message);
+        });
     }
     const auto structure = [&](const std::string& op, int at) {
         Command command;

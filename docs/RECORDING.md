@@ -63,6 +63,10 @@ The sound comes from the audio source in Settings, Audio, as the mono signal tha
 
 Sound and picture follow the wall clock. The encoder thread compares the number of samples it wrote with the time that has passed, inserts silence when the sound is more than 40 ms behind and drops samples when it is more than 40 ms ahead, so a stalled or restarted audio device does not make the file drift. The numbers Sound recorded and Sound corrected show how much was added or dropped. The audio buffer holds about 11 seconds; if the encoder falls behind further, samples are lost and counted.
 
+## Picture from (0.129.0)
+
+Record, Picture from chooses what is recorded: As set in Video routing (as before), Crossfader bus A or B (the bus before the crossfader mixes it), or Output 1 to 4 with mapping (as the window shows it, with slices and warp, at the size of the window; the output must be open). Start: When a clip starts waits for the next clip start. Length: Until the clips have played once stops when every video that played at the start has run through once or was stopped.
+
 ## When something goes wrong
 
 | Situation | What happens |

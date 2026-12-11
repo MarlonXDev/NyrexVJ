@@ -15,7 +15,8 @@ enum class SourceKind {
     Group,
     Master,
     LayerGroup,
-    Below
+    Below,
+    Selected
 };
 
 struct Source {
@@ -47,6 +48,7 @@ Source sourceOfSlot(int slot);
 int groupLastLayer(const Source& source);
 bool includesLayer(const Source& source, int layer);
 Source resolveBelow(const Source& source, int layer);
+Source resolveSelected(const Source& source, int layer, int selected);
 
 std::string sourceName(const Source& source);
 bool parseSourceName(const std::string& name, Source& out);

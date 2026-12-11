@@ -52,6 +52,7 @@ struct VrchatParam {
 struct DmxConfig {
     bool artnetEnabled = false;
     std::string artnetHost = "127.0.0.1";
+    std::string artnetBind;
     int artnetPort = 6454;
     int artnetNet = 0;
     int artnetFirstUniverse = 0;

@@ -63,7 +63,7 @@ bool bandCombo(const char* id, int& band, float width, const PluginHost* plugins
             if (!pluginBandVisible(plugins, b, band, personOn) || !inputBandVisible(inputMask, b, band) || !mixxxBandVisible(mixxxOn, b, band)) {
                 continue;
             }
-            if (b == BandAudio1Bass || b == BandAudio2Bass || b == BandAudio3Bass || b == BandAudio4Bass || b == BandLfo1 || b == BandMacro1 || b == BandBeat || b == BandTimecodeSecond || b == BandPlugin1 || b == BandPersonPresent || b == BandMixxxCrossfader) {
+            if (b == BandAudio1Bass || b == BandAudio2Bass || b == BandAudio3Bass || b == BandAudio4Bass || b == BandLfo1 || b == BandMacro1 || b == BandBeat || b == BandTimecodeSecond || b == BandPlugin1 || b == BandPersonPresent || b == BandMixxxCrossfader || b == BandGroupSound1) {
                 ImGui::Separator();
             }
             if (ImGui::Selectable(tr(audioBandName(b)), band == b)) {
@@ -973,11 +973,15 @@ void App::drawEffectRack(EffectChain& slots) {
                             ImGui::Indent(ui::px(10.0f));
                             ImGui::DragFloatRange2(trId("Range", "animRange"), &anim.low, &anim.high, 0.005f, 0.0f, 1.0f, "%.2f", "%.2f", ImGuiSliderFlags_AlwaysClamp);
                             ImGui::SetItemTooltip("%s", tr("The value moves between these two numbers. Reverse runs the animation the other way."));
-                            if (anim.source == AnimTime) {
+                            if (anim.source == AnimTime || anim.source == AnimMusicSpeed) {
                                 ui::sliderFloat(tr("Seconds per cycle"), &anim.seconds, kMinAnimSeconds, 60.0f, "%.2f s");
+                                if (anim.source == AnimMusicSpeed) {
+                                    ImGui::SetItemTooltip("%s", tr("One cycle at full level. Quiet music slows it down."));
+                                }
                             } else if (anim.source == AnimBeats) {
                                 ui::sliderFloat(tr("Beats per cycle"), &anim.beats, kMinAnimBeats, 64.0f, "%.2f");
-                            } else if (anim.source == AnimMusic) {
+                            }
+                            if (anim.source == AnimMusic || anim.source == AnimMusicSpeed) {
                                 if (!anim.useRange) {
                                     bandCombo("##animBand", anim.band, 120.0f, plugins_.get(), person::modeFromName(settings_.personMode, person::Mode::Off) != person::Mode::Off, audioInputMask(), settings_.mixxxEnabled);
                                     if (anim.band <= BandOff) {
@@ -1002,10 +1006,12 @@ void App::drawEffectRack(EffectChain& slots) {
                                     ImGui::SetItemTooltip("%s", tr("Left is the lowest sound, right the highest."));
                                 }
                                 ui::sliderFloat(tr("Gain"), &anim.gain, 0.0f, kMaxAnimGain, "%.2f");
-                                ui::sliderFloat(tr("Fall"), &anim.fall, 0.0f, kMaxAnimFall, anim.fall > 0.0f ? "%.2f s" : tr("off"));
-                                ImGui::SetItemTooltip("%s", tr("How slowly the value sinks after a peak. Off follows the music at once."));
+                                if (anim.source == AnimMusic) {
+                                    ui::sliderFloat(tr("Fall"), &anim.fall, 0.0f, kMaxAnimFall, anim.fall > 0.0f ? "%.2f s" : tr("off"));
+                                    ImGui::SetItemTooltip("%s", tr("How slowly the value sinks after a peak. Off follows the music at once."));
+                                }
                             }
-                            if (anim.source == AnimTime || anim.source == AnimBeats) {
+                            if (anim.source == AnimTime || anim.source == AnimBeats || anim.source == AnimMusicSpeed) {
                                 ImGui::SetNextItemWidth(ui::px(130.0f));
                                 if (ui::beginCombo("##animPlay", tr(animPlayLabel(anim.play)))) {
                                     for (int m = 0; m < AnimPlayCount; ++m) {
@@ -1202,14 +1208,7 @@ void App::drawLayer() {
         ui::sliderFloat(trId("Opacity", "layerOpacity"), &layer.opacity, 0.0f, 1.0f, "%.2f");
         ui::fieldLabel(tr("Blend"));
         ImGui::SetNextItemWidth(-FLT_MIN);
-        if (ui::beginCombo("##layerBlendMode", tr(blendName(layer.blend)))) {
-            for (int b = 0; b < BlendModeCount; ++b) {
-                if (ImGui::Selectable(tr(blendName(b)), layer.blend == b)) {
-                    layer.blend = b;
-                }
-            }
-            ImGui::EndCombo();
-        }
+        drawLayerBlendCombo("##layerBlendMode", layer);
         ui::fieldLabel(tr("Group"));
         ImGui::SetNextItemWidth(-FLT_MIN);
         if (ui::beginCombo("##layerGroup", layer.group == 0 ? tr("No group") : (std::string(tr("Group")) + " " + std::to_string(layer.group)).c_str())) {
@@ -1244,6 +1243,9 @@ void App::drawLayer() {
         ImGui::SameLine();
         ui::toggleButton("S", layer.solo);
         ImGui::SetItemTooltip("%s", tr("Solo: show only this layer"));
+        ImGui::SameLine();
+        ui::toggleButton(trId("Cue", "layerCue"), layer.cue);
+        ImGui::SetItemTooltip("%s", tr("Cue: plays the sound of this layer on the cue output."));
 
         if (ui::collapsingHeader(trId("Audio reactivity", "hdrMods"), ImGuiTreeNodeFlags_DefaultOpen)) {
             drawMods(layer.mods, false);
@@ -1586,7 +1588,9 @@ void App::drawClipPanel() {
     }
 
     if (ui::section(tr("Look"))) {
-        ui::sliderFloat(trId("Speed", "layerSpeed"), &layer.speed, 0.1f, 4.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
+        if (layerStrip_.showSpeed) {
+            ui::sliderFloat(trId("Speed", "layerSpeed"), &layer.speed, 0.1f, 4.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
+        }
         ui::sliderFloat(trId("Scale", "layerScale"), &layer.scale, 0.25f, 4.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
     }
 
@@ -1610,6 +1614,17 @@ void App::drawClipPanel() {
                 }
             }
             ImGui::EndCombo();
+        }
+        bool cycling = layer.paletteBeats > 0.0f;
+        if (ImGui::Checkbox(trId("Run through your colours", "paletteCycle"), &cycling)) {
+            layer.paletteBeats = cycling ? 4.0f : 0.0f;
+        }
+        ImGui::SetItemTooltip("%s", tr("Colour A and B step through your saved colours with the beat."));
+        if (cycling) {
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(ui::px(110.0f));
+            ui::sliderFloat(trId("Beats per colour", "paletteBeats"), &layer.paletteBeats, 0.25f, 64.0f, "%.2f");
+            ImGui::Checkbox(trId("Blend between colours", "paletteBlend"), &layer.paletteBlend);
         }
 
         if (ui::collapsingHeader(trId("Grade", "hdrGrade"), ImGuiTreeNodeFlags_DefaultOpen)) {
@@ -1850,8 +1865,10 @@ void App::drawGroups() {
                 }
             }
             ImGui::SetItemTooltip("%s", tr("Stops the clips of every layer in this group."));
-            ui::sliderFloat(trId("Speed", "groupSpeed"), &group.speed, 0.1f, 4.0f, "%.2fx");
-            ImGui::SetItemTooltip("%s", tr("Multiplies the speed of every layer in this group."));
+            if (layerStrip_.showSpeed) {
+                ui::sliderFloat(trId("Speed", "groupSpeed"), &group.speed, 0.1f, 4.0f, "%.2fx");
+                ImGui::SetItemTooltip("%s", tr("Multiplies the speed of every layer in this group."));
+            }
             ImGui::Checkbox(trId("Ignore column triggers", "groupIgnoreColumn"), &group.ignoreColumn);
             ImGui::SetItemTooltip("%s", tr("A column button of the deck does not start clips in this group. The Play column buttons here still do."));
             ImGui::TextUnformatted(tr("Play column"));

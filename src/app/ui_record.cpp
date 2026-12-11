@@ -150,6 +150,7 @@ RecordSettings App::recordSettingsFromConfig() const {
 }
 
 bool App::startRecording() {
+    recordWatch_.fill(RecordWatch{});
     if (recorder_.active()) {
         return false;
     }
@@ -207,6 +208,13 @@ void App::requestRecording() {
         return;
     }
     const double beat = engine_.beat();
+    if (settings_.recordStartAt == 3) {
+        recordTriggerSum_ = triggerSum();
+        recordArmBeat_ = -1.0;
+        recordArmed_ = true;
+        toast(tr("The recording starts when a clip starts"));
+        return;
+    }
     if (settings_.recordStartAt == 0) {
         if (startRecording() && settings_.recordLengthKind == 2) {
             recordStopBeat_ = beat + static_cast<double>(settings_.recordLength);
@@ -217,6 +225,57 @@ void App::requestRecording() {
     recordArmBeat_ = settings_.recordStartAt == 1 ? std::floor(beat) + 1.0 : (std::floor(beat / bar) + 1.0) * bar;
     recordArmed_ = true;
     toast(settings_.recordStartAt == 1 ? tr("The recording starts on the next beat") : tr("The recording starts on the next bar"));
+}
+
+std::uint64_t App::triggerSum() const {
+    std::uint64_t sum = 0;
+    for (int l = 0; l < kLayerCount; ++l) {
+        sum += engine_.triggerCount(l);
+    }
+    return sum;
+}
+
+bool App::recordClipsDone() {
+    bool anyWatched = false;
+    bool allDone = true;
+    for (int l = 0; l < kLayerCount; ++l) {
+        const Layer& layer = engine_.comp.layers[static_cast<size_t>(l)];
+        RecordWatch& watch = recordWatch_[static_cast<size_t>(l)];
+        const int clip = layer.activeColumn >= 0 && layer.activeColumn < kColumnCount ? layer.cells[static_cast<size_t>(layer.activeColumn)] : -1;
+        MediaPlayer* player = clip >= 0 ? engine_.mediaPlayer(clip) : nullptr;
+        const bool video = player != nullptr && player->controllable();
+        if (watch.column == -2) {
+            watch.column = video ? layer.activeColumn : -1;
+            watch.position = video ? player->position() : 0.0;
+            watch.done = !video;
+        }
+        if (watch.column < 0) {
+            continue;
+        }
+        anyWatched = true;
+        if (!watch.done) {
+            if (!video || layer.activeColumn != watch.column) {
+                watch.done = true;
+            } else {
+                const double now = player->position();
+                const ClipPlayback& playback = layer.playback[static_cast<size_t>(watch.column)];
+                const bool wrapped = playback.speed >= 0.0f ? now + 0.05 < watch.position : now > watch.position + 0.05;
+                watch.done = wrapped;
+                watch.position = now;
+            }
+        }
+        allDone = allDone && watch.done;
+    }
+    return anyWatched ? allDone : layerNothingPlays();
+}
+
+bool App::layerNothingPlays() const {
+    for (const Layer& layer : engine_.comp.layers) {
+        if (layer.activeColumn >= 0) {
+            return false;
+        }
+    }
+    return true;
 }
 
 void App::stopRecording() {
@@ -240,7 +299,14 @@ void App::serviceRecording() {
         recordCapsKnown_ = true;
     }
     const double beatNow = engine_.beat();
-    if (recordArmed_ && !recorder_.active() && beatNow >= recordArmBeat_) {
+    if (recordArmed_ && !recorder_.active() && settings_.recordStartAt == 3) {
+        if (triggerSum() != recordTriggerSum_) {
+            recordArmed_ = false;
+            if (startRecording() && settings_.recordLengthKind == 2) {
+                recordStopBeat_ = beatNow + static_cast<double>(settings_.recordLength);
+            }
+        }
+    } else if (recordArmed_ && !recorder_.active() && beatNow >= recordArmBeat_) {
         recordArmed_ = false;
         if (startRecording() && settings_.recordLengthKind == 2) {
             recordStopBeat_ = recordArmBeat_ + static_cast<double>(settings_.recordLength);
@@ -250,7 +316,8 @@ void App::serviceRecording() {
         const RecordStatus running = recorder_.status();
         const bool timeUp = settings_.recordLengthKind == 1 && running.seconds >= static_cast<double>(settings_.recordLength);
         const bool beatsUp = settings_.recordLengthKind == 2 && recordStopBeat_ >= 0.0 && beatNow >= recordStopBeat_;
-        if (timeUp || beatsUp) {
+        const bool clipsDone = settings_.recordLengthKind == 3 && running.seconds > 0.5 && recordClipsDone();
+        if (timeUp || beatsUp || clipsDone) {
             recordStopBeat_ = -1.0;
             stopRecording();
         }
@@ -613,13 +680,35 @@ void App::drawRecordingPage() {
     const RecordCheck check = checkRecordSettings(recordSettingsFromConfig(), engine_.width(), engine_.height());
     if (ui::section(tr("Recording"))) {
         ImGui::BeginDisabled(running || recordArmed_);
-        const char* starts[] = {tr("Right away"), tr("On the next beat"), tr("On the next bar")};
+        {
+            std::vector<std::pair<std::string, std::string>> froms = {{"", tr("As set in Video routing")}, {"bus:a", tr("Crossfader bus A")}, {"bus:b", tr("Crossfader bus B")}};
+            for (int o = 0; o < kMaxOutputs; ++o) {
+                froms.push_back({"output:" + std::to_string(o + 1), std::string(tr("Output")) + " " + std::to_string(o + 1) + " " + tr("with mapping")});
+            }
+            std::string current = froms.front().second;
+            for (const auto& item : froms) {
+                if (item.first == settings_.recordFrom) {
+                    current = item.second;
+                }
+            }
+            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.5f);
+            if (ui::beginCombo(trId("Picture from", "recFrom"), current.c_str())) {
+                for (const auto& item : froms) {
+                    if (ImGui::Selectable(item.second.c_str(), item.first == settings_.recordFrom)) {
+                        settings_.recordFrom = item.first;
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::SetItemTooltip("%s", tr("An output is recorded as its window shows it, with slices and warp. The output must be open."));
+        }
+        const char* starts[] = {tr("Right away"), tr("On the next beat"), tr("On the next bar"), tr("When a clip starts")};
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.5f);
-        ImGui::Combo(trId("Start", "recStartAt"), &settings_.recordStartAt, starts, 3);
-        const char* lengths[] = {tr("Until you stop it"), tr("Seconds"), tr("Beats")};
+        ImGui::Combo(trId("Start", "recStartAt"), &settings_.recordStartAt, starts, 4);
+        const char* lengths[] = {tr("Until you stop it"), tr("Seconds"), tr("Beats"), tr("Until the clips have played once")};
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.5f);
-        ImGui::Combo(trId("Length", "recLengthKind"), &settings_.recordLengthKind, lengths, 3);
-        if (settings_.recordLengthKind != 0) {
+        ImGui::Combo(trId("Length", "recLengthKind"), &settings_.recordLengthKind, lengths, 4);
+        if (settings_.recordLengthKind == 1 || settings_.recordLengthKind == 2) {
             ImGui::SameLine();
             ImGui::SetNextItemWidth(ui::px(90.0f));
             ImGui::DragFloat("##recLength", &settings_.recordLength, settings_.recordLengthKind == 2 ? 0.25f : 0.5f, 0.25f, 36000.0f, settings_.recordLengthKind == 2 ? "%.2f" : "%.1f s");
@@ -628,13 +717,13 @@ void App::drawRecordingPage() {
         ImGui::SetItemTooltip("%s", tr("With a length the recording stops by itself. Beats follow the beat clock, so a tempo change makes the file longer or shorter."));
         ImGui::Checkbox(trId("Put the recording into an empty cell of the selected layer", "recIntoCell"), &settings_.recordIntoCell);
         ImGui::SetItemTooltip("%s", tr("When the file is saved it is added to the library and put into the first empty cell of the layer that is selected then."));
-        settings_.recordStartAt = std::clamp(settings_.recordStartAt, 0, 2);
-        settings_.recordLengthKind = std::clamp(settings_.recordLengthKind, 0, 2);
+        settings_.recordStartAt = std::clamp(settings_.recordStartAt, 0, 3);
+        settings_.recordLengthKind = std::clamp(settings_.recordLengthKind, 0, 3);
         settings_.recordLength = std::clamp(settings_.recordLength, 0.25f, 36000.0f);
         if (!running) {
             ImGui::BeginDisabled(!check.valid);
             if (recordArmed_) {
-                if (ImGui::Button(trId("Waiting for the beat, cancel", "recDisarm"))) {
+                if (ImGui::Button(settings_.recordStartAt == 3 ? trId("Waiting for a clip, cancel", "recDisarmClip") : trId("Waiting for the beat, cancel", "recDisarm"))) {
                     recordArmed_ = false;
                 }
             } else if (ui::accentButton(trId("Start recording", "recStart"), true)) {

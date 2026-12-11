@@ -329,11 +329,17 @@ std::vector<MonitorDetails> OutputWindow::monitorDetails() {
     return list;
 }
 
-bool OutputWindow::open(GLFWwindow* share, int index, int monitorIndex, bool fullscreen, bool tenBit) {
+bool OutputWindow::open(GLFWwindow* share, int index, int monitorIndex, bool fullscreen, bool tenBit, bool hidden, int hiddenWidth, int hiddenHeight) {
     if (window_) {
         return true;
     }
     index_ = index;
+    hidden_ = hidden;
+    if (hidden) {
+        fullscreen = false;
+        windowedWidth_ = std::clamp(hiddenWidth, 16, 8192);
+        windowedHeight_ = std::clamp(hiddenHeight, 16, 8192);
+    }
     const std::string title = "NyrexVJ Output " + std::to_string(index + 1);
     applySharedContextHints();
     glfwWindowHint(GLFW_MAXIMIZED, GLFW_FALSE);
@@ -341,8 +347,8 @@ bool OutputWindow::open(GLFWwindow* share, int index, int monitorIndex, bool ful
     glfwWindowHint(GLFW_POSITION_Y, GLFW_ANY_POSITION);
     glfwWindowHint(GLFW_DECORATED, GLFW_TRUE);
     glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
-    glfwWindowHint(GLFW_VISIBLE, GLFW_TRUE);
-    glfwWindowHint(GLFW_FOCUSED, GLFW_TRUE);
+    glfwWindowHint(GLFW_VISIBLE, hidden ? GLFW_FALSE : GLFW_TRUE);
+    glfwWindowHint(GLFW_FOCUSED, hidden ? GLFW_FALSE : GLFW_TRUE);
     tenBitRequested_ = tenBit;
     tenBitRefused_ = false;
     if (tenBit) {
@@ -574,6 +580,16 @@ void OutputWindow::releaseSlice(SliceGpu& slice) {
 }
 
 void OutputWindow::destroyResources() {
+    if (hiddenFbo_ != 0) {
+        glDeleteFramebuffers(1, &hiddenFbo_);
+        hiddenFbo_ = 0;
+    }
+    if (frameTexture_ != 0) {
+        glDeleteTextures(1, &frameTexture_);
+        frameTexture_ = 0;
+        frameTextureWidth_ = 0;
+        frameTextureHeight_ = 0;
+    }
     if (spout_ && spout_->active()) {
         spout_->stop();
     }
@@ -637,6 +653,25 @@ void OutputWindow::uploadSpatialMesh(SliceGpu& slice, const OutputMapping& map) 
 void OutputWindow::uploadMesh(SliceGpu& slice, const OutputMapping& map) {
     if (slice.spatial) {
         configureAttributes(slice, false);
+    }
+    if (isPolySlice(map)) {
+        glBindVertexArray(slice.vao);
+        if (slice.meshValid && slice.divisions == -1 && slice.mapping == map) {
+            return;
+        }
+        const std::vector<uint32_t> indices = triangulatePolygon(map.polyOut);
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, slice.ebo);
+        slice.eboBytes = indices.size() * sizeof(uint32_t);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(slice.eboBytes), indices.data(), GL_STATIC_DRAW);
+        slice.indexCount = static_cast<GLsizei>(indices.size());
+        const std::vector<MeshVertex> mesh = buildPolyMesh(map);
+        glBindBuffer(GL_ARRAY_BUFFER, slice.vbo);
+        slice.vboBytes = mesh.size() * sizeof(MeshVertex);
+        glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(slice.vboBytes), mesh.data(), GL_DYNAMIC_DRAW);
+        slice.divisions = -1;
+        slice.mapping = map;
+        slice.meshValid = true;
+        return;
     }
     const int divisions = meshDivisionsFor(map);
     if (slice.divisions != divisions) {
@@ -826,13 +861,13 @@ void OutputWindow::updateNdi(const OutputSpec& spec, int width, int height) {
         releaseNdiBuffers();
         return;
     }
-    const size_t needed = ndiReadbackBytes(width, height);
+    const size_t needed = ndiReadbackBytes(width, height) * (spec.ndi16 ? 2u : 1u);
     if (needed == 0) {
         ndiStatus_.tooLarge = true;
         releaseNdiBuffers();
         return;
     }
-    const bool allocated = ndiBuffers_[0] != 0 && ndiWidth_ == width && ndiHeight_ == height;
+    const bool allocated = ndiBuffers_[0] != 0 && ndiWidth_ == width && ndiHeight_ == height && ndi16_ == spec.ndi16;
     if (needed > ndiBudget_) {
         ndiStatus_.overBudget = true;
         releaseNdiBuffers();
@@ -852,17 +887,21 @@ void OutputWindow::updateNdi(const OutputSpec& spec, int width, int height) {
         }
         ndiWidth_ = width;
         ndiHeight_ = height;
+        ndi16_ = spec.ndi16;
         ndiIndex_ = 0;
         ndiPrimed_ = false;
     }
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    glReadBuffer(GL_BACK);
+    glReadBuffer(hidden_ ? GL_COLOR_ATTACHMENT0 : GL_BACK);
     glBindBuffer(GL_PIXEL_PACK_BUFFER, ndiBuffers_[ndiIndex_]);
-    glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glReadPixels(0, 0, width, height, GL_RGBA, spec.ndi16 ? GL_UNSIGNED_SHORT : GL_UNSIGNED_BYTE, nullptr);
     if (ndiPrimed_) {
         glBindBuffer(GL_PIXEL_PACK_BUFFER, ndiBuffers_[1 - ndiIndex_]);
         const void* mapped = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(bytes), GL_MAP_READ_BIT);
-        if (mapped) {
+        if (mapped && spec.ndi16) {
+            ndi_.sendRgba16BottomUp(static_cast<const uint16_t*>(mapped), width, height, spec.ndiAlpha);
+            glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
+        } else if (mapped) {
             ndi_.sendRgbaBottomUp(static_cast<const uint8_t*>(mapped), width, height, spec.ndiAlpha);
             glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
         }
@@ -1044,6 +1083,34 @@ void OutputWindow::serviceSwapGroup() {
             swapLastCount_ = count;
         }
     }
+}
+
+void OutputWindow::keepFrame(int width, int height, bool copy) {
+    if (width <= 0 || height <= 0) {
+        return;
+    }
+    if (frameTexture_ == 0) {
+        glGenTextures(1, &frameTexture_);
+    }
+    glBindTexture(GL_TEXTURE_2D, frameTexture_);
+    if (frameTextureWidth_ != width || frameTextureHeight_ != height) {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        frameTextureWidth_ = width;
+        frameTextureHeight_ = height;
+        if (hiddenFbo_ != 0) {
+            glDeleteFramebuffers(1, &hiddenFbo_);
+            hiddenFbo_ = 0;
+        }
+    }
+    if (copy) {
+        glReadBuffer(hidden_ ? GL_COLOR_ATTACHMENT0 : GL_BACK);
+        glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, width, height);
+    }
+    glBindTexture(GL_TEXTURE_2D, 0);
 }
 
 void OutputWindow::swap(bool restoreContext) {
@@ -1272,10 +1339,20 @@ bool OutputWindow::draw(GLuint texture, int textureWidth, int textureHeight, con
     int frameWidth = 0;
     int frameHeight = 0;
     glfwGetFramebufferSize(window_, &frameWidth, &frameHeight);
+    if (hidden_) {
+        frameWidth = windowedWidth_;
+        frameHeight = windowedHeight_;
+        keepFrame(frameWidth, frameHeight, false);
+        if (hiddenFbo_ == 0) {
+            glGenFramebuffers(1, &hiddenFbo_);
+            glBindFramebuffer(GL_FRAMEBUFFER, hiddenFbo_);
+            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, frameTexture_, 0);
+        }
+    }
     if (frameWidth > 0 && frameHeight > 0) {
         const OutputMapping& primary = spec.map;
         sourceAspect_ = static_cast<float>(textureWidth) / static_cast<float>(std::max(textureHeight, 1));
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glBindFramebuffer(GL_FRAMEBUFFER, hidden_ ? hiddenFbo_ : 0);
         glViewport(0, 0, frameWidth, frameHeight);
         glDisable(GL_BLEND);
         glDisable(GL_DEPTH_TEST);
@@ -1402,6 +1479,9 @@ bool OutputWindow::draw(GLuint texture, int textureWidth, int textureHeight, con
 
         updateNdi(spec, frameWidth, frameHeight);
         updateSpout(spec, frameWidth, frameHeight);
+        if (keepFrame_ && !hidden_) {
+            keepFrame(frameWidth, frameHeight, true);
+        }
 
         if (markersOn_) {
             drawMarkers(spec, frameWidth, frameHeight);
@@ -1415,13 +1495,16 @@ bool OutputWindow::draw(GLuint texture, int textureWidth, int textureHeight, con
             capture->height = frameHeight;
             capture->rgb.assign(static_cast<size_t>(frameWidth) * static_cast<size_t>(frameHeight) * 3u, 0);
             glPixelStorei(GL_PACK_ALIGNMENT, 1);
-            glReadBuffer(GL_BACK);
+            glReadBuffer(hidden_ ? GL_COLOR_ATTACHMENT0 : GL_BACK);
             glReadPixels(0, 0, frameWidth, frameHeight, GL_RGB, GL_UNSIGNED_BYTE, capture->rgb.data());
         }
     }
+    if (hidden_) {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    }
     glFlush();
     glfwMakeContextCurrent(previous);
-    pendingSwap_ = true;
+    pendingSwap_ = !hidden_;
     return true;
 }
 

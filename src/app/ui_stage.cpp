@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "control/udp_socket.hpp"
 
 #include "app/ui_common.hpp"
 #include "core/stage.hpp"
@@ -96,6 +97,24 @@ void App::drawStagePage() {
         if (ImGui::InputInt(trId("Port", "dmxPort"), &dmx.artnetPort, 0, 0)) {
             persist();
         }
+        ImGui::SetNextItemWidth(ui::px(180.0f));
+        if (ui::beginCombo(trId("Network card", "dmxBind"), dmx.artnetBind.empty() ? tr("Automatic") : dmx.artnetBind.c_str())) {
+            if (ImGui::IsWindowAppearing()) {
+                networkCards_ = UdpSocket::localIpv4Addresses();
+            }
+            if (ImGui::Selectable(tr("Automatic"), dmx.artnetBind.empty())) {
+                dmx.artnetBind.clear();
+                persist();
+            }
+            for (const std::string& card : networkCards_) {
+                if (ImGui::Selectable(card.c_str(), dmx.artnetBind == card)) {
+                    dmx.artnetBind = card;
+                    persist();
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("%s", tr("The network card the Art-Net packets leave from. Automatic lets the system choose."));
         ImGui::SetNextItemWidth(ui::px(110.0f));
         if (ImGui::InputInt(trId("Net", "dmxNet"), &dmx.artnetNet, 0, 0)) {
             persist();

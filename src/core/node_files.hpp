@@ -14,6 +14,7 @@ struct GraphFileInfo {
     unsigned long long bytes = 0;
     long long stamp = 0;
     bool transition = false;
+    GraphMode mode = GraphMode::Effect;
 };
 
 std::filesystem::path graphsFolder();

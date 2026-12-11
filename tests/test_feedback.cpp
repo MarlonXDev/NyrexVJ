@@ -300,7 +300,7 @@ void testEffects() {
     for (const EffectDef& def : library) {
         feedbackEffects += def.usesPrevious ? 1 : 0;
     }
-    CHECK(feedbackEffects == 7);
+    CHECK(feedbackEffects == 11);
     CHECK(effectIndexByName("Slit Scan") >= 0 && library[static_cast<size_t>(effectIndexByName("Slit Scan"))].usesPrevious);
 }
 

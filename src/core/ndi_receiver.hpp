@@ -44,6 +44,7 @@ public:
     NdiReceiver(const NdiReceiver&) = delete;
     NdiReceiver& operator=(const NdiReceiver&) = delete;
 
+    static void setHighBitDepth(bool wanted);
     bool start(const std::string& wanted, const std::string& excluded, const ReconnectPolicy& policy = ReconnectPolicy());
     void stop() override;
     bool running() const override;

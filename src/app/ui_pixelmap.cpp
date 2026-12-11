@@ -1088,6 +1088,30 @@ void App::drawPixelMapWindow() {
     };
 
     ImGui::TextWrapped("%s", tr("Sends the finished picture to LED matrices and strips over Art-Net. Every fixture reads its own part of the picture and gets its place in the Art-Net universes. Off by default."));
+    {
+        const bool focused = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && !ImGui::GetIO().WantTextInput;
+        const bool undoKey = focused && ImGui::GetIO().KeyCtrl && !ImGui::GetIO().KeyShift && ImGui::IsKeyPressed(ImGuiKey_Z, false);
+        const bool redoKey = focused && ImGui::GetIO().KeyCtrl && (ImGui::IsKeyPressed(ImGuiKey_Y, false) || (ImGui::GetIO().KeyShift && ImGui::IsKeyPressed(ImGuiKey_Z, false)));
+        ImGui::BeginDisabled(pixelUndo_.empty());
+        if ((ImGui::SmallButton(trId("Undo", "pixelUndo")) || undoKey) && !pixelUndo_.empty()) {
+            pixelRedo_.push_back(output.config());
+            pixelEdit_ = pixelUndo_.back();
+            pixelUndo_.pop_back();
+            pixels_.setConfig(pixelEdit_);
+        }
+        ImGui::EndDisabled();
+        ImGui::SetItemTooltip("%s", tr("Pixel mapping has its own list of 64 steps."));
+        ImGui::SameLine();
+        ImGui::BeginDisabled(pixelRedo_.empty());
+        if ((ImGui::SmallButton(trId("Redo", "pixelRedo")) || redoKey) && !pixelRedo_.empty()) {
+            pixelUndo_.push_back(output.config());
+            pixelEdit_ = pixelRedo_.back();
+            pixelRedo_.pop_back();
+            pixels_.setConfig(pixelEdit_);
+        }
+        ImGui::EndDisabled();
+        ImGui::SetItemTooltip("%s", tr("Ctrl+Y while this window is in front"));
+    }
 
     const PixelMode mode = pixelModeFromName(settings_.pixelMapMode);
     const PixelPlan& plan = output.plan();
@@ -1374,6 +1398,13 @@ void App::drawPixelMapWindow() {
     }
 
     if (changed) {
+        if (!(pixelEdit_ == output.config())) {
+            pixelUndo_.push_back(output.config());
+            if (pixelUndo_.size() > 64) {
+                pixelUndo_.erase(pixelUndo_.begin());
+            }
+            pixelRedo_.clear();
+        }
         pixels_.setConfig(pixelEdit_);
     }
     ImGui::End();

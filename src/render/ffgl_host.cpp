@@ -216,13 +216,22 @@ int Host::scan(std::string& message) {
     std::error_code ec;
     fs::create_directories(folder(), ec);
     std::vector<fs::path> files;
-    for (fs::directory_iterator it(folder(), ec), end; !ec && it != end; it.increment(ec)) {
-        std::error_code entryError;
-        if (it->is_regular_file(entryError) && isPluginFileName(pathToUtf8(it->path().filename()))) {
-            files.push_back(it->path());
-        }
+    std::vector<fs::path> roots{folder()};
+    for (const std::string& extra : extraFolders_) {
+        roots.push_back(pathFromUtf8(extra));
     }
-    std::sort(files.begin(), files.end());
+    for (const fs::path& root : roots) {
+        std::vector<fs::path> found;
+        std::error_code listError;
+        for (fs::directory_iterator it(root, listError), end; !listError && it != end; it.increment(listError)) {
+            std::error_code entryError;
+            if (it->is_regular_file(entryError) && isPluginFileName(pathToUtf8(it->path().filename()))) {
+                found.push_back(it->path());
+            }
+        }
+        std::sort(found.begin(), found.end());
+        files.insert(files.end(), found.begin(), found.end());
+    }
     int added = 0;
     for (const fs::path& file : files) {
         const std::string fileName = pathToUtf8(file.filename());

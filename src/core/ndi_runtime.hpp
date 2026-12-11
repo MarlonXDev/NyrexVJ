@@ -75,6 +75,9 @@ constexpr uint32_t kFourCCBgrx = fourCC('B', 'G', 'R', 'X');
 constexpr uint32_t kFourCCBgra = fourCC('B', 'G', 'R', 'A');
 constexpr uint32_t kFourCCUyvy = fourCC('U', 'Y', 'V', 'Y');
 constexpr uint32_t kFourCCUyva = fourCC('U', 'Y', 'V', 'A');
+constexpr uint32_t kFourCCP216 = fourCC('P', '2', '1', '6');
+constexpr uint32_t kFourCCPa16 = fourCC('P', 'A', '1', '6');
+constexpr int kColorBest = 101;
 
 constexpr int kFormatProgressive = 1;
 constexpr int64_t kTimecodeSynthesize = INT64_MAX;

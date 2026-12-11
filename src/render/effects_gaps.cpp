@@ -74,18 +74,30 @@ vec4 effect(vec2 uv, vec4 p) {
 }
 
 void appendPersonCutoutEffect(std::vector<EffectDef>& fx) {
-    fx.push_back({"Person Cutout", {"Softness", "Invert", nullptr, nullptr}, {0.4f, 0.0f, 0.5f, 0.5f}, R"glsl(
+    fx.push_back({"Person Cutout", {"Softness", "Invert", "Mask", "Shrink"}, {0.4f, 0.0f, 0.0f, 0.5f}, R"glsl(
 vec4 effect(vec2 uv, vec4 p) {
     vec4 s = texture(uTex, uv);
     if (uPersonOn < 0.5) {
         return s;
     }
     float w = mix(0.04, 0.45, p.x);
-    float k = ss(0.5 - w, 0.5 + w, personMask(uv));
+    float m = personMask(uv);
+    float smoothing = paramAt(4);
+    if (smoothing > 0.001) {
+        vec2 o = smoothing * 6.0 / uRes;
+        m = (m * 4.0 + personMask(uv + vec2(o.x, 0.0)) + personMask(uv - vec2(o.x, 0.0)) + personMask(uv + vec2(0.0, o.y)) + personMask(uv - vec2(0.0, o.y))) / 8.0;
+    }
+    float centre = 0.5 + (p.w - 0.5) * 0.6;
+    float k = ss(centre - w, centre + w, m);
     k = p.y > 0.5 ? 1.0 - k : k;
+    if (p.z > 0.5) {
+        return vec4(vec3(k), 1.0);
+    }
     return s * k;
 }
 )glsl", false, false});
+    fx.back().paramNames[4] = "Smooth";
+    fx.back().defaults[4] = 0.0f;
     fx.back().writesAlpha = true;
 }
 

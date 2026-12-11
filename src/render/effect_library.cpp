@@ -578,6 +578,8 @@ vec4 effect(vec2 uv, vec4 p) {
     appendCrazyEffectsB(fx);
     appendCrazyEffectsC(fx);
     appendCrazyEffectsD(fx);
+    appendRound3EffectsA(fx);
+    appendRound3EffectsB(fx);
     assignAlphaKinds(fx);
     return fx;
 }
@@ -625,6 +627,44 @@ void clearGraphControls(EffectDef& def) {
     }
 }
 
+void applyIsfControls(EffectDef& def, const ShaderPlan* plan);
+
+void collectNodeResources(const GraphDocument& graph, EffectDef& def, std::string& problem) {
+    std::vector<const GraphDocument*> docs = {&graph};
+    for (const GraphDocument& body : graph.subgraphs) {
+        docs.push_back(&body);
+    }
+    for (const GraphDocument* doc : docs) {
+        for (const GraphNode& node : doc->nodes) {
+            if (node.type == "image") {
+                if (!def.nodeImage.empty() && def.nodeImage != node.code) {
+                    problem = "Image File: an effect can show one picture file, two nodes name different files";
+                    return;
+                }
+                def.nodeImage = node.code;
+            } else if (node.type == "lut") {
+                if (!def.nodeLut.empty() && def.nodeLut != node.code) {
+                    problem = "LUT: an effect can use one LUT, two nodes name different LUTs";
+                    return;
+                }
+                def.nodeLut = node.code;
+            } else if (node.type == "ndi_picture" || node.type == "spout_picture") {
+                const int slot = std::clamp(node.values.empty() ? 0 : static_cast<int>(std::lround(node.values.back())) - 1, 0, 3);
+                const int live = (node.type == "spout_picture" ? 16 : 0) + slot;
+                if (def.nodeLive >= 0 && def.nodeLive != live) {
+                    problem = "NDI Picture and Spout Picture: an effect can show one live picture";
+                    return;
+                }
+                def.nodeLive = live;
+            } else if (node.type == "depth") {
+                def.nodeDepth = true;
+            } else if (node.type == "spectrum_flux") {
+                def.nodeFlux = true;
+            }
+        }
+    }
+}
+
 bool fillGraphDef(EffectDef& def, const GraphFileInfo& file) {
     const unsigned long long oldHash = def.hash;
     const std::string oldError = def.error;
@@ -643,7 +683,41 @@ bool fillGraphDef(EffectDef& def, const GraphFileInfo& file) {
         return oldHash != 0 || oldError != def.error;
     }
     applyGraphControls(def, graph);
+    def.plan.reset();
+    def.nodeImage.clear();
+    def.nodeLut.clear();
+    def.nodeLive = -1;
+    def.nodeDepth = false;
+    def.nodeFlux = false;
     const CompiledGraph compiled = compileGraph(graph);
+    if (compiled.ok && !compiled.shaderFile.empty()) {
+        const ShaderSource prepared = prepareShaderSource(compiled.shaderFile);
+        if (!prepared.ok || !prepared.plan || !prepared.plan->filter) {
+            def.error = prepared.ok ? std::string("The passes did not make a filter") : prepared.error;
+            def.body.clear();
+            def.hash = 0;
+            return true;
+        }
+        def.error.clear();
+        def.body.clear();
+        def.plan = prepared.plan;
+        def.hash = compiled.hash;
+        def.usesPrevious = false;
+        def.usesMacros = false;
+        def.textureReads = compiled.textureReads;
+        applyIsfControls(def, prepared.plan.get());
+        return true;
+    }
+    if (compiled.ok) {
+        std::string problem;
+        collectNodeResources(graph, def, problem);
+        if (!problem.empty()) {
+            def.error = problem;
+            def.body.clear();
+            def.hash = 0;
+            return oldHash != 0 || oldError != def.error;
+        }
+    }
     if (!compiled.ok) {
         def.error = compiled.firstError();
         for (const GraphError& item : compiled.errors) {
@@ -1219,6 +1293,30 @@ int setMonitorEffect(const std::string& body, bool usesPrevious, bool usesMacros
     library[static_cast<size_t>(index)].isGraph = true;
     library[static_cast<size_t>(index)].hash = hash;
     return index;
+}
+
+std::string assembleMixerSource(const std::string& body) {
+    static const char* footer = R"glsl(
+uniform sampler2D uBack;
+uniform float uOpacity;
+uniform vec4 uGrade;
+#define nvjMixOpacity uOpacity
+vec4 nvjMixLayer(vec2 uv) {
+    vec4 t = texture(uTex, uv);
+    vec3 c = t.a > 0.001 ? t.rgb / t.a : t.rgb;
+    return vec4(clamp(applyGrade(c, uGrade), 0.0, 1.0), t.a);
+}
+vec4 nvjMixBase(vec2 uv) {
+    return vec4(texture(uBack, uv).rgb, 1.0);
+}
+vec4 effect(vec2 uv, vec4 p);
+void main() {
+    vec4 e = effect(vUv, uParams);
+    vec3 b = texture(uBack, vUv).rgb;
+    fragColor = vec4(mix(b, clamp(e.rgb, 0.0, 1.0), clamp(e.a, 0.0, 1.0) * clamp(uOpacity, 0.0, 1.0)), 1.0);
+}
+)glsl";
+    return std::string(kEffectHeader) + kGrade + footer + body;
 }
 
 std::string assembleEffectSource(const std::string& body, bool writesAlpha) {

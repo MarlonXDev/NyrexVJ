@@ -114,7 +114,7 @@ struct GraphControl {
     bool operator==(const GraphControl&) const = default;
 };
 
-enum class GraphMode { Effect = 0, Transition = 1 };
+enum class GraphMode { Effect = 0, Transition = 1, Source = 2, Mixer = 3 };
 
 struct GraphDocument {
     std::string name;
@@ -143,6 +143,23 @@ struct GraphDocument {
     void setValue(int nodeId, size_t index, float value);
 };
 
+struct CodeInput {
+    std::string name;
+    std::string label;
+    float minimum = 0.0f;
+    float maximum = 1.0f;
+    float value = 0.5f;
+};
+
+constexpr size_t kMaxCodeInputs = 4;
+
+std::vector<CodeInput> codeHeaderInputs(const std::string& code, std::string& error);
+std::string stripCodeHeader(const std::string& code);
+bool codeUsesIsfNames(const std::string& code);
+std::string isfCodeText(const std::string& code);
+bool nodeScopeAllowed(const NodeSpec& spec, GraphMode mode);
+const char* graphModeName(GraphMode mode);
+
 float clampNodeValue(const NodeSpec& spec, size_t index, float value);
 void fillNodeValues(const NodeSpec& spec, std::vector<float>& values);
 
@@ -150,6 +167,8 @@ GraphDocument newGraph(const std::string& name);
 int nodeCost(const NodeSpec& spec, const GraphNode& node);
 bool monitorGraph(const GraphDocument& graph, int nodeId, GraphDocument& out);
 GraphDocument newTransitionGraph(const std::string& name);
+GraphDocument newSourceGraph(const std::string& name);
+GraphDocument newMixerGraph(const std::string& name);
 int nodeRowCount(const NodeSpec& spec);
 float nodeHeight(const NodeSpec& spec);
 void arrangeGraph(GraphDocument& graph);
@@ -202,6 +221,9 @@ std::string graphFileName(const std::string& stem);
 std::string transitionGraphFileName(const std::string& stem);
 bool isGraphFileName(const std::string& name);
 bool isTransitionGraphFileName(const std::string& name);
+std::string graphFileNameFor(const std::string& stem, GraphMode mode);
+bool graphFileModeOf(const std::string& name, GraphMode& mode);
+const char* graphFileExtension(GraphMode mode);
 std::string graphEffectName(const std::string& stem);
 bool graphStemFromEffectName(const std::string& name, std::string& stem);
 std::string graphDirectory();

@@ -8,6 +8,7 @@
 namespace nvj::colortools {
 
 void setPaletteStorage(std::vector<std::string>* storage);
+void setPaletteSetStorage(std::vector<std::string>* storage);
 bool edit3(const char* label, float* rgb, ImGuiColorEditFlags flags = ImGuiColorEditFlags_NoInputs);
 bool edit4(const char* label, float* rgba, ImGuiColorEditFlags flags = 0);
 void drawOverlay();

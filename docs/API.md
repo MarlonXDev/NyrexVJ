@@ -51,6 +51,14 @@ Everything is under `/api/v1/`. Every address needs the header `Authorization: B
 | `GET /api/v1/presets` | `factory` and `user` preset names |
 | `POST /api/v1/presets/load` | `{"source":"factory"\|"user","name":"..."}` |
 | `GET /api/v1/outputs` | The four outputs: name, enabled, open, fullscreen, monitor, NDI |
+| `GET`, `PUT` or `DELETE /api/v1/controls/{id}/animation` | The animation of a control as JSON (404 when it has none), set it with the same fields, or remove it. At most 128 animations (409 `full`) (since 0.129.0) |
+| `GET /api/v1/monitors/output.png`, `.../output.jpg`, `.../preview.png`, `.../preview.jpg` | The picture of the output or the Preview window (since 0.129.0) |
+| `GET` or `PUT /api/v1/audio-effects` | The settings of the clip sound effects as JSON, or set them (since 0.129.0) |
+| `POST /api/v1/files/check` | `{"paths": [...]}` with up to 256 paths; for each: `exists`, `kind` and `canOpen` (since 0.129.0) |
+| `GET /api/v1/media` | The media clips of the library with name, `missing`, and for videos codec, size, frame rate, length and alpha (since 0.129.0) |
+| `POST /api/v1/layers/{n}/move`, `POST /api/v1/columns/{column}/move` | Move a layer or column: `{"to": 3}` (since 0.129.0) |
+| `POST /api/v1/layers/{n}/swap`, `POST /api/v1/columns/{column}/swap` | Swap two layers or columns: `{"with": 2}` (since 0.129.0) |
+| `POST /api/v1/layers/{n}/clips/{column}/swap` | Swap two cells: `{"layer": 2, "column": 5}` (since 0.129.0) |
 
 The control ids are the ones of OSC and MIDI mapping (Settings, Control lists them), and a write takes the same way as an OSC message or a cue: it goes through the control system on the main thread. There is no second control logic. `HEAD`, `OPTIONS`, `DELETE` and other methods answer 405.
 

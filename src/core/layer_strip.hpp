@@ -14,6 +14,8 @@ constexpr float kLayerStripMaxScale = 1.25f;
 struct LayerStripState {
     bool collapsed = false;
     bool showComposition = true;
+    bool showSpeed = true;
+    bool cellCountdown = true;
     float width = kLayerStripDefaultWidth;
     float scale = 1.0f;
     bool operator==(const LayerStripState&) const = default;

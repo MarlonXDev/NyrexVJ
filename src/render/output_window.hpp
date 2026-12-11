@@ -51,7 +51,12 @@ public:
     OutputWindow& operator=(const OutputWindow&) = delete;
     ~OutputWindow();
 
-    bool open(GLFWwindow* share, int index, int monitorIndex, bool fullscreen, bool tenBit = false);
+    bool open(GLFWwindow* share, int index, int monitorIndex, bool fullscreen, bool tenBit = false, bool hidden = false, int hiddenWidth = 1920, int hiddenHeight = 1080);
+    bool hidden() const { return hidden_; }
+    void setKeepFrame(bool keep) { keepFrame_ = keep; }
+    GLuint frameTexture() const { return keepFrame_ || hidden_ ? frameTexture_ : 0; }
+    int frameWidth() const { return frameTextureWidth_; }
+    int frameHeight() const { return frameTextureHeight_; }
     bool tenBitRequested() const { return tenBitRequested_; }
     void setSwapGroup(bool wanted, bool barrier) {
         swapWanted_ = wanted;
@@ -95,6 +100,14 @@ public:
     static int monitorCount();
 
 private:
+    void keepFrame(int width, int height, bool copy);
+    GLuint hiddenFbo_ = 0;
+    bool ndi16_ = false;
+    bool hidden_ = false;
+    bool keepFrame_ = false;
+    GLuint frameTexture_ = 0;
+    int frameTextureWidth_ = 0;
+    int frameTextureHeight_ = 0;
     struct MeshProgram {
         GLuint program = 0;
         GLint texture = -1;

@@ -58,6 +58,23 @@ private:
 
 }
 
+namespace {
+
+std::atomic<int>& bufferMs() {
+    static std::atomic<int> value{0};
+    return value;
+}
+
+}
+
+void setClipAudioBufferMs(int milliseconds) {
+    bufferMs().store(std::clamp(milliseconds, 0, 200));
+}
+
+int clipAudioBufferMs() {
+    return bufferMs().load();
+}
+
 std::unique_ptr<AudioOutput> createSimulatedOutput(double clockSkew, double latencySeconds) {
     return std::make_unique<SimulatedOutput>(clockSkew, latencySeconds);
 }

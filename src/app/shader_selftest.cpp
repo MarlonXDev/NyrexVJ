@@ -1036,7 +1036,7 @@ void testEveryNode(Runner& run) {
     std::string broken;
     for (const NodeSpec& spec : nodeCatalogue()) {
         const std::string category = spec.category;
-        if (spec.isOutput || spec.scope == 2 || category == "Group" || spec.outputs.empty()) {
+        if (spec.isOutput || spec.scope == 2 || spec.scope == 3 || spec.scope == 5 || category == "Group" || category == "Collection" || spec.outputs.empty()) {
             continue;
         }
         GraphDocument graph = newGraph(std::string("node_check_") + spec.id);

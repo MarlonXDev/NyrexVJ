@@ -4,7 +4,7 @@ This page lists every effect and every built-in source of NyrexVJ and compares t
 
 It is a comparison of functions, not of pictures. NyrexVJ has its own shaders. No shader, preset or file of Resolume is used, and nothing here claims that a NyrexVJ effect looks like the effect of the same or a similar name somewhere else.
 
-Counts at version 0.128.0: **159 effects** and **238 built-in source entries** (132 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 70 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
+Counts at version 0.129.0: **190 effects** and **245 built-in source entries** (138 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 71 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
 
 ## Controls every effect has
 
@@ -23,7 +23,7 @@ The test enforces these for the 100 built-in effects:
 - every parameter has a non-empty name, unique within the effect, and a default between 0 and 1,
 - an effect marked as feedback holds one picture per slot, which is released when it is not needed (see [PERFORMANCE.md](PERFORMANCE.md)),
 - the three transform effects are the only ones with a transform kind,
-- Channel Mask, Slit Scan, Person Cutout, Chroma Key and Edge Mask (the last two new in 0.112.0) are the only ones that write their own alpha (the `alpha` flag in the effect table), and every other effect keeps the standard end of the shader unchanged.
+- the effects with the `alpha` flag in the effect table (Channel Mask, Slit Scan, Person Cutout, Chroma Key and Edge Mask among them, Drop Shadow since 0.129.0) are the only ones that write their own alpha, and every other effect keeps the standard end of the shader unchanged.
 
 User-made ISF filters and node graph effects follow their own limits (see [SHADERS.md](SHADERS.md) and [NODES.md](NODES.md)).
 
@@ -222,7 +222,7 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Channel Mask | Channel 0.00, Threshold 0.50, Softness 0.15, Invert 0.00 | alpha |
 | Slit Scan | Slit 0.50, Speed 0.50, Direction 0.00 | feedback, alpha |
 | Smooth Transform | Glide 0.50 | smooth transform |
-| Person Cutout | Softness 0.40, Invert 0.00 | alpha |
+| Person Cutout | Softness 0.40, Invert 0.00, Mask 0.00, Shrink 0.50, Smooth 0.00 | alpha |
 | Chroma Key | Hue 0.33, Tolerance 0.40, Softness 0.20, Invert 0.00 | alpha |
 | Edge Mask | Threshold 0.25, Softness 0.30, Width 0.30, Invert 0.00 | alpha |
 | LUT | Amount 1.00 | - |
@@ -292,6 +292,37 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Echo Zoom Burst | Echoes 0.50, Zoom 0.40, Decay 0.50, Spin 0.20, Hue Shift 0.30, Beat Kick 0.60 | - |
 | Sphere Dots 3D | Size 0.68, Light Angle 0.30, Shine 0.50, Gap 0.20, Beat Pulse 0.30 | 3D |
 | Water Mirror 3D | Horizon 0.45, Ripple 0.40, Speed 0.40, Reflection 0.70, Tint 0.55 | 3D |
+| Add Subtract | Red 0.50, Green 0.50, Blue 0.50, Mix 1.00 | - |
+| Bendoscope | Segments 0.35, Twist 0.60, Rotation 0.50, Zoom 0.50, Spin 0.20 | - |
+| Blow | Amount 0.30, Direction 0.00, Beat Push 0.00 | - |
+| Circles | Rings 0.35, Gap 0.25, Center X 0.50, Center Y 0.50, Spin 0.00 | - |
+| Colorize | Hue 0.60, Saturation 0.80, Mix 1.00 | - |
+| Colour Pass | Hue 0.00, Tolerance 0.12, Softness 0.08, Invert 0.00 | - |
+| Cube Tiles | Count 0.25, Zoom 0.50, Tilt X 0.55, Tilt Y 0.60, Spin 0.25, Beat Shuffle 0.00 | 3D |
+| Delay RGB | Red 0.00, Green 0.30, Blue 0.60, Mix 1.00 | feedback |
+| Drop Shadow | Distance 0.30, Angle 0.62, Softness 0.40, Darkness 0.75 | alpha |
+| Fragment | Copies 0.40, Radius 0.50, Size 0.40, Tilt 0.60, Spin 0.30 | 3D |
+| Freeze | Amount 1.00, Block Size 0.00, Rate 0.25 | feedback |
+| Goo | Strength 0.35, Speed 0.35, Size 0.40, Detail 0.50 | - |
+| Heat | Contrast 0.60, Offset 0.60, Mix 1.00 | - |
+| Iterate | Copies 0.40, Zoom 0.40, Rotate 0.55, Position X 0.50, Position Y 0.50, Fade 0.40 | 3D |
+| Snow | Density 0.50, Size 0.40, Speed 0.35, Keep Image 0.15, Sway 0.40 | - |
+| Static | Amount 0.60, Size 0.10, Roll 0.30, Mono 1.00 | - |
+| Stop Motion | Rate 0.30, Beat Sync 0.00, Jitter 0.00 | feedback |
+| Suckr | Strength 0.50, Radius 0.60, Center X 0.50, Center Y 0.50, Twist 0.30, Beat Pulse 0.00 | - |
+| Pixel High Pass | Red 0.20, Green 0.40, Blue 0.60, Gain 0.40, Mix 1.00 | - |
+| Kuwahara | Size 0.20, Mix 1.00 | - |
+| Dilate | Size 0.30, Mode 0.00, Mix 1.00 | - |
+| Grid Cloner | Count 0.25, Gap 0.10, Zoom 0.50, Rotation 0.50, Offset 0.00, Beat Shuffle 0.00 | - |
+| SearchLight | Count 0.30, Size 0.35, Speed 0.35, Darkness 0.80, Softness 0.40, Tint 0.00 | - |
+| Warp Stars | Speed 0.50, Density 0.50, Zoom 0.40, Mix 1.00, Kick Pulse 0.30 | - |
+| UV Offset | Position X 0.50, Position Y 0.50, Channel 0.00, Amount 1.00 | - |
+| Slice Delay | Slices 0.30, Decay 0.50, Direction 0.00 | feedback |
+| Depth Field | Mode 0.00, Distance 0.50, Thickness 0.15, Darkness 0.70, Glow 0.60, Hue 0.55, Invert 0.00 | - |
+| Recolour | Palette 0.00, Cycle 0.00, Speed 0.20, Contrast 0.50, Mix 1.00 | - |
+| Point Grid | Density 0.45, Size 0.60, Depth 0.50, Tilt 0.55, Spin 0.15, Keep Image 0.00 | 3D |
+| Luma Waves | Height 0.75, Lines 0.35, Tilt 0.60, Thickness 0.45, Keep Image 0.00, Speed 0.00 | 3D |
+| Pixels In Space | Size 0.35, Height 0.50, Tilt 0.60, Spin 0.20, Light Angle 0.30, Gap 0.15 | 3D |
 <!-- effects:end -->
 
 ## Sources
@@ -431,6 +462,12 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Tunnelled Frames 3D | generator, 3D |
 | Liquid Grid 3D | generator, 3D |
 | Fiber Glitch | generator |
+| Shape Circle | generator |
+| Shape Rectangle | generator |
+| Shape Polygon | generator |
+| Shape Star | generator |
+| Spectral Shape | generator |
+| Test Card | generator |
 | Spout Input 1 | Spout input |
 | Spout Input 2 | Spout input |
 | Spout Input 3 | Spout input |
@@ -521,6 +558,7 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Feedback: Layer group 7 | route or feedback source |
 | Feedback: Layer group 8 | route or feedback source |
 | Effect clip: Layers below | route or feedback source |
+| Route: Selected layer | route or feedback source |
 | Torus Knot Mesh | 3D mesh scene |
 | Crystal Cluster Mesh | 3D mesh scene |
 | Orbit Rings Mesh | 3D mesh scene |

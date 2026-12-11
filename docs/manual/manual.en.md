@@ -12,7 +12,7 @@ If you know Resolume Arena or similar programs, the layout will feel familiar. T
 
 ## What you can do with it {#what-you-can-do}
 
-- Play clips from a grid of up to 32 columns and 16 layers (8 by 4 at first), keep up to 16 decks and glide between them with 17 transitions. See [The clip grid](#clip-grid), [Decks and transitions](#decks) and [Layers and blending](#layers).
+- Play clips from a grid of up to 32 columns and 16 layers (8 by 4 at first), keep up to 16 decks and glide between them with 20 transitions. See [The clip grid](#clip-grid), [Decks and transitions](#decks) and [Layers and blending](#layers).
 - Choose from 92 built-in effects and 92 built-in clips: 43 generators, 7 3D scenes, 9 particle clips, 20 live inputs and 13 routing and feedback clips. See [Effects](#effects) and [The Library](#library).
 - Play your own images and videos, your own shaders (GLSL, Shadertoy and ISF), glTF models and text clips. See [Video and image clips](#video), [Your own shaders](#shaders), [3D models](#models) and [Text, particles and effect chains](#generators).
 - Build 3D scenes in the Clip Creator and let several layers share one 3D world, so that their objects hide each other. See [The Clip Creator](#creator) and [Shared 3D worlds](#creator/shared-worlds).
@@ -614,6 +614,69 @@ Ten new looks use the new material: Fractal Overdrive, Reactor Control, Neon Und
 - The node Shader Code does not read ISF headers. An own layer size is stretched over the composition, there is no Fit or Fill for it.
 - Recording takes the composition, layers and groups, not an output with its mapping or the crossfader buses. Converted HAP files have no sound.
 - NDI with transparency carries the alpha only when the graphics driver gives the output window an alpha channel.
+
+# New in 0.129 {#new-129}
+
+This chapter lists what came with 0.129 and where to find it.
+
+## Clips, effects, transitions and blend modes {#new-129-content}
+
+- 31 effects: Add Subtract, Bendoscope, Blow, Circles, Colorize, Colour Pass, Cube Tiles, Delay RGB, Drop Shadow, Fragment, Freeze, Goo, Heat, Iterate, Snow, Static, Stop Motion, Suckr, Pixel High Pass, Kuwahara, Dilate (Mode erodes), Grid Cloner, SearchLight, Warp Stars, UV Offset, Slice Delay, Depth Field (Ghost and Xray), Recolour (eight palettes it runs through), Point Grid, Luma Waves and Pixels In Space.
+- 6 clips: Shape Circle, Shape Rectangle, Shape Polygon, Shape Star, Spectral Shape and Test Card.
+- The blend mode Video Bumper shades the picture below with the brightness of the layer as if it were a relief. The transitions Cube, Twitch and MultiTask are in the transition lists.
+
+## Grid and layers {#new-129-grid}
+
+- Every column header has a stop button. Shift+click picks several columns; the right click menu of a column duplicates, moves or removes the picked columns, stops the column and sets its own Quantize.
+- The menu of a cell has Insert an empty cell here.
+- Playing videos show the time left as a ring on their cell, and persistent clips show a dot. Layer strip options switch the ring and the speed sliders on and off.
+- Persistent on every deck keeps a clip in its cell on every deck where that cell is empty, and it plays on when the deck changes.
+- A layer with its own size can Stretch, Fit or Fill.
+- Clip, Alpha type: Straight or Premultiplied for clips with transparency.
+- Transition, Auto Pilot starts the next clip early: the next clip starts one transition length before the end.
+- Colour, Run through your colours: Colour A and B step through your saved colours with the beat. Palette, Save your colours keeps up to 16 sets.
+- The Stop button stops and ejects all clips with a right click.
+- The Cue button of a layer sends its sound to the cue output.
+
+## Outputs {#new-129-outputs}
+
+- Virtual screen (Outputs, an output from 2 on): an output without a window, with a size of its own. Other outputs take its finished picture with Picture from, Output N. Any open output can be the picture of a slice in another output; it arrives one frame later when it is drawn after the slice that uses it.
+- Polygon slice: up to 32 points with presets Triangle, Pentagon, Hexagon, Star and Circle, cut into triangles. Each point has an input and an output position. Warp and edge blending do not apply to polygon slices.
+- Move to output... moves a slice with its mapping to another output. Preview can be the picture of a slice.
+- View, New preview monitor opens up to four monitors for the output, the preview, the selected layer or a route.
+- The Video Router has Selected layer as a source.
+- NDI can send 16 bit (P216) and NDI inputs can take 16 bit pictures. The detail is as deep as the output window: 8 bit, or 10 bit with 10 bit output.
+- Art-Net can leave from a chosen network card.
+
+## Recording, sound and control {#new-129-media}
+
+- Record, Picture from: an output with its mapping (it must be open) or crossfader bus A or B. Recording can start when a clip starts and stop when the clips have played once.
+- Converted HAP files keep the sound when the MOV file can hold its format; otherwise the log says why the file is silent.
+- Settings, Clip sound: Cue output plays the layers with Cue on, at full level, on a second sound device. Sound buffer sets how much sound the output keeps ready.
+- Settings, Audio, Spectrum scale: Logarithmic, Linear or Mel. Group 1 to 8 sound are audio sources.
+- Animations can follow Music sets the speed, Mouse X and Mouse Y.
+- Control targets Next column, Previous column and a stop for every column.
+- The REST API has animations of controls, monitor pictures, audio effects, a file check, the media list, and moving and swapping layers, columns and cells (docs/API.md).
+- The control monitor copies its messages, and pixel mapping has its own Undo and Redo.
+- Extra plugin folders, favourite folders in the Library, CPU and memory in the status bar, and on Windows Use the strong graphics card on laptops.
+
+## Node editor {#new-129-nodes}
+
+- New, New source makes a graph that draws a picture of its own. It is saved as a shader and appears in the Library as Shader: name.
+- New, New mixer makes a blend mode of your own from Layer Picture, Picture Below and Layer Opacity. It is in the Blend list of every layer under Your mixers. The mixer applies the opacity of the layer on top of what it returns.
+- Pass renders what arrives into a buffer of its own (A to D, with a size), Read Pass reads it anywhere, and reading the pass you are in gives the last frame. Delay Value gives a value some frames ago. An effect with passes runs as a shader filter in its slot.
+- Right click a group, Turn into a collection: the group runs up to 64 times. Copy Number tells each copy which one it is, and Copies can change every frame. Combine adds, keeps the lightest, lays the copies over each other or averages them.
+- Spectrum Range, Read Spectrum Bin, Spectral Centroid, Spectral Flatness and Spectral Flux; Path and Stroke; Person and Depth; Image File (with Snapshot of the output) and LUT, which open their panel with a double click; NDI Picture and Spout Picture.
+- Shader Code reads an ISF header with INPUTS at the top: up to four float or bool inputs become Value 1 to 4 of the node and can be used by name. TIME, RENDERSIZE, isf_FragNormCoord and IMG_NORM_PIXEL(inputImage, uv) work.
+
+## What is not in 0.129 {#new-129-limits}
+
+- ASIO is not built: the ASIO SDK cannot be shipped with an MIT program, and there was no device to test with. The sample rate stays 48 kHz.
+- DJ player coupling, capture cards through the Blackmagic, AJA and Datapath SDKs and a macOS version are not built. Without the hardware or a Mac they cannot be tried.
+- A Depth blend mode, Bezier handles on warp points and rewinding animations when the transport stops are not built.
+- Mixers ignore Fit and Fill of an own layer size and the channel switches of a clip, and they are not used in the linear light mode. Sources and effects with passes cannot use Previous Picture, Macro, Person, Depth, Image File, LUT, NDI, Spout and Spectral Flux; use Read Pass for feedback.
+- An effect can show one picture file, one LUT and one live picture.
+- The cue output decodes the sound a second time and runs on its own clock, so it can drift a little against the main output over a long time.
 
 # The clip grid {#clip-grid}
 

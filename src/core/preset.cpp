@@ -6,6 +6,7 @@
 #include "core/effect_json.hpp"
 #include "core/log.hpp"
 #include "core/mixer.hpp"
+#include "core/launch_quantizer.hpp"
 #include "core/recovery.hpp"
 
 #include <nlohmann/json.hpp>
@@ -140,7 +141,7 @@ json masterToJson(const Master& master) {
     json columns = json::array();
     size_t used = 0;
     for (size_t c = 0; c < static_cast<size_t>(kColumnCount); ++c) {
-        if (!master.columnNames[c].empty() || master.columnColors[c] != 0) {
+        if (!master.columnNames[c].empty() || master.columnColors[c] != 0 || master.columnQuantize[c] != 0) {
             used = c + 1;
         }
     }
@@ -151,6 +152,9 @@ json masterToJson(const Master& master) {
         }
         if (master.columnColors[c] != 0) {
             column["color"] = master.columnColors[c];
+        }
+        if (master.columnQuantize[c] != 0) {
+            column["quantize"] = quantizeGridName(static_cast<QuantizeGrid>(master.columnQuantize[c] - 1));
         }
         columns.push_back(column);
     }
@@ -291,6 +295,9 @@ json transportToJson(const ClipTransport& transport) {
     if (transport.blueOff) {
         node["blueOff"] = true;
     }
+    if (transport.straightAlpha) {
+        node["straightAlpha"] = true;
+    }
     if (transport.alphaOff) {
         node["alphaOff"] = true;
     }
@@ -331,6 +338,7 @@ ClipTransport transportFromJson(const json& node) {
     transport.greenOff = readBool(node, "greenOff", false);
     transport.blueOff = readBool(node, "blueOff", false);
     transport.alphaOff = readBool(node, "alphaOff", false);
+    transport.straightAlpha = readBool(node, "straightAlpha", false);
     transport.target = clipTargetFromName(readString(node, "target"));
     transport.persistent = readBool(node, "persistent", false);
     transport.routeFollow = readBool(node, "routeFollow", false);
@@ -852,12 +860,21 @@ json layersToJsonFull(const std::array<Layer, kLayerCount>& source) {
         entry["active"] = layer.activeColumn;
         entry["opacity"] = layer.opacity;
         entry["blend"] = blendName(layer.blend);
+        if (!layer.mixer.empty()) {
+            entry["mixer"] = layer.mixer;
+        }
+        if (layer.cue) {
+            entry["cue"] = true;
+        }
         entry["bypass"] = layer.bypass;
         entry["solo"] = layer.solo;
         if (layer.resolution != 0) {
             entry["resolution"] = layer.resolution;
             if (layer.resolution == 5) {
                 entry["size"] = {layer.customWidth, layer.customHeight};
+                if (layer.sizeFit != 0) {
+                    entry["sizeFit"] = layer.sizeFit == 1 ? "fit" : "fill";
+                }
             }
         }
         if (layer.faderStop) {
@@ -905,6 +922,9 @@ json layersToJsonFull(const std::array<Layer, kLayerCount>& source) {
             if (layer.transitionRandom) {
                 entry["transitionRandom"] = true;
             }
+            if (layer.pilotEarly) {
+                entry["pilotEarly"] = true;
+            }
         }
         if (layer.bus != MixBus::Neutral) {
             entry["bus"] = mixBusName(layer.bus);
@@ -915,6 +935,10 @@ json layersToJsonFull(const std::array<Layer, kLayerCount>& source) {
         entry["colorA"] = json::array({layer.colorA[0], layer.colorA[1], layer.colorA[2]});
         entry["colorB"] = json::array({layer.colorB[0], layer.colorB[1], layer.colorB[2]});
         entry["rainbow"] = layer.rainbow;
+        if (layer.paletteBeats > 0.0f) {
+            entry["paletteBeats"] = layer.paletteBeats;
+            entry["paletteBlend"] = layer.paletteBlend;
+        }
         entry["speed"] = layer.speed;
         entry["scale"] = layer.scale;
         if (!transformIsDefault(layer.transform)) {
@@ -1030,6 +1054,8 @@ void masterFromJson(const json& node, Master& master, std::vector<std::string>* 
             }
             master.columnNames[c] = name;
             master.columnColors[c] = static_cast<std::uint8_t>(readNumber(column, "color", 0.0f, 0.0f, static_cast<float>(kCellColorCount - 1)));
+            const std::string grid = readString(column, "quantize");
+            master.columnQuantize[c] = grid.empty() ? 0 : static_cast<std::uint8_t>(static_cast<int>(quantizeGridFromName(grid.c_str())) + 1);
         }
     }
 }
@@ -1101,6 +1127,8 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
         layer.activeColumn = (active >= 0 && active < kColumnCount && layer.cells[static_cast<size_t>(active)] >= 0) ? active : -1;
         layer.opacity = readNumber(entry, "opacity", 1.0f, 0.0f, 1.0f);
         layer.blend = blendFromName(readString(entry, "blend"));
+        layer.mixer = readString(entry, "mixer").substr(0, 64);
+        layer.cue = readBool(entry, "cue", false);
         layer.bypass = readBool(entry, "bypass", false);
         layer.solo = readBool(entry, "solo", false);
         layer.faderStart = readBool(entry, "faderStart", false);
@@ -1111,6 +1139,8 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
             layer.customWidth = std::clamp((*layerSize)[0].get<int>(), 16, 8192);
             layer.customHeight = std::clamp((*layerSize)[1].get<int>(), 16, 8192);
         }
+        const std::string sizeFit = readString(entry, "sizeFit");
+        layer.sizeFit = sizeFit == "fit" ? 1 : (sizeFit == "fill" ? 2 : 0);
         layer.ignoreColumn = readBool(entry, "ignoreColumn", false);
         layer.locked = readBool(entry, "locked", false);
         layer.name = readString(entry, "name");
@@ -1138,11 +1168,14 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
         layer.transitionSeconds = readNumber(entry, "transitionSeconds", 0.0f, 0.0f, kMaxLayerTransitionSeconds);
         layer.transitionType = layer.transitionSeconds > 0.0f ? transitionFromName(readString(entry, "transition")) : static_cast<int>(TransitionFade);
         layer.transitionRandom = layer.transitionSeconds > 0.0f && readBool(entry, "transitionRandom", false);
+        layer.pilotEarly = layer.transitionSeconds > 0.0f && readBool(entry, "pilotEarly", false);
         layer.bus = mixBusFromName(readString(entry, "bus").c_str(), MixBus::Neutral);
         layer.group = static_cast<int>(readNumber(entry, "group", 0.0f, 0.0f, static_cast<float>(kGroupCount)));
         layer.colorA = colorFromJson(entry, "colorA", layer.colorA);
         layer.colorB = colorFromJson(entry, "colorB", layer.colorB);
         layer.rainbow = readBool(entry, "rainbow", false);
+        layer.paletteBeats = readNumber(entry, "paletteBeats", 0.0f, 0.0f, 64.0f);
+        layer.paletteBlend = readBool(entry, "paletteBlend", true);
         layer.speed = readNumber(entry, "speed", 1.0f, 0.1f, 4.0f);
         layer.scale = readNumber(entry, "scale", 1.0f, 0.25f, 4.0f);
         if (entry.contains("transform")) {
@@ -1409,6 +1442,19 @@ DeckSettings deckSettingsFromJson(const json& node) {
     return settings;
 }
 
+}
+
+std::string audioFxSettingsText(const AudioFxSettings& fx) {
+    return audioFxToJson(fx).dump();
+}
+
+bool audioFxSettingsFromText(const std::string& text, AudioFxSettings& fx) {
+    const json node = json::parse(text, nullptr, false);
+    if (!node.is_object()) {
+        return false;
+    }
+    fx = audioFxFromJson(node, nullptr);
+    return true;
 }
 
 std::string audioBusName(int bus) {

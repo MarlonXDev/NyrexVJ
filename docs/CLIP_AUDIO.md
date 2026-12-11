@@ -144,6 +144,11 @@ They work like every other control: MIDI, OSC, the Show timeline, event automati
 
 The mixer is saved in the composition under `audio`, only when something differs from the defaults, so older files load unchanged and older programs ignore the key. The effects are saved inside it under `audio.fx` with a version of their own (`"version": 1`), and only the values that differ from the defaults are written. A file with a higher version, a damaged entry or a missing version loads with the effects switched off and a message in the list of warnings; the rest of the mixer is kept. Opening a preset from the browser shows the message as a notice ("N things in it could not be loaded") and the log names each one, and loading the autosave of the last session writes them to the log. The controls added with the effect controls save nothing new: the file format and its version are unchanged: the same keys are written as in 0.109.0, and a project of 0.109.0 loads as it was. An older program loads such a file without the effects and loses them when it saves. The switch, the output and the delay are saved in the settings and not in the project, because they belong to the computer.
 
+## Cue output and sound buffer (0.129.0)
+
+- **Cue output** (Settings, Clip sound) opens a second sound device that plays only the layers with the Cue button on, at full level, without the faders, groups, master and effects. It reads the sound files a second time and runs on its own clock, so over a long time it can drift a little against the main output. It is off with the simulated output and when it is the same device as the main output.
+- **Sound buffer**: Automatic (as before) or 1 to 200 ms. It applies when the output starts again. The sample rate stays 48 kHz. ASIO is not supported.
+
 ## What it does not do
 
 - No backwards sound, no pitch correction and no sound for a layer that is not drawn.

@@ -6,7 +6,7 @@
 
 namespace nvj {
 
-enum AnimSource { AnimOff = 0, AnimTime, AnimBeats, AnimClip, AnimMusic, AnimCrossfader, AnimSourceCount };
+enum AnimSource { AnimOff = 0, AnimTime, AnimBeats, AnimClip, AnimMusic, AnimCrossfader, AnimMusicSpeed, AnimMouseX, AnimMouseY, AnimSourceCount };
 enum AnimPlay { AnimLoop = 0, AnimPingPong, AnimOnce, AnimRandom, AnimPlayCount };
 enum AnimStart { AnimStartFree = 0, AnimStartClip, AnimStartLoad, AnimStartColumn, AnimStartCount };
 enum EaseKind { EaseLinear = 0, EaseSmooth, EaseSine, EaseElastic, EaseBounce, EaseHold, EaseSineIn, EaseSineOut, EaseQuadIn, EaseQuadOut, EaseQuadInOut, EaseCircIn, EaseCircOut, EaseCircInOut, EaseExpoIn, EaseExpoOut, EaseExpoInOut, EaseBackIn, EaseBackOut, EaseBackInOut, EaseElasticIn, EaseElasticInOut, EaseBounceIn, EaseBounceInOut, EaseCount };
@@ -63,6 +63,9 @@ struct AnimInput {
     double columnSeconds = -1.0;
     double columnBeats = -1.0;
     double beatPhase = 0.0;
+    double musicTime = 0.0;
+    float mouseX = 0.5f;
+    float mouseY = 0.5f;
 };
 
 float spectrumRangeLevel(const float* spectrum, int bins, float low, float high);

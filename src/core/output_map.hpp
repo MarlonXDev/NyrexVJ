@@ -103,10 +103,15 @@ struct OutputMapping {
     OutputColor sliceColor;
     SpatialMapping spatial;
     std::string source;
+    std::vector<Vec2f> polyIn;
+    std::vector<Vec2f> polyOut;
     bool operator==(const OutputMapping&) const = default;
 };
 
 Vec2f snapMapPoint(Vec2f point, float grid, const std::vector<Vec2f>& anchors, float radius);
+
+constexpr const char* kPreviewSliceSource = "preview";
+constexpr const char* kOutputSliceSourcePrefix = "output:";
 
 struct OutputSlice {
     std::string name;
@@ -133,6 +138,10 @@ struct OutputSpec {
     bool ndi = false;
     std::string ndiName;
     bool ndiAlpha = false;
+    bool ndi16 = false;
+    bool virtualScreen = false;
+    int virtualWidth = 1920;
+    int virtualHeight = 1080;
     bool spout = false;
     std::string spoutName;
     std::string guideImage;
@@ -165,6 +174,7 @@ int findSliceById(const OutputSpec& spec, std::uint32_t id);
 bool addSlice(OutputSpec& spec);
 bool removeSlice(OutputSpec& spec, int index);
 bool duplicateSlice(OutputSpec& spec, int index);
+bool moveSliceToOutput(OutputSpec& from, int index, OutputSpec& to);
 bool repeatSlice(OutputSpec& spec, int index);
 bool splitIntoSliceGrid(OutputSpec& spec, int columns, int rows);
 bool moveSlice(OutputSpec& spec, int index, int delta);
@@ -180,6 +190,11 @@ Vec2f warpOffsetAt(const OutputMapping& map, float s, float t);
 Vec2f mapPoint(const OutputMapping& map, float s, float t);
 std::vector<MeshVertex> buildMesh(const OutputMapping& map, int divisions = kMeshDivisions, float sourceAspect = 16.0f / 9.0f);
 std::vector<uint32_t> buildMeshIndices(int divisions = kMeshDivisions);
+constexpr int kMaxPolyPoints = 32;
+bool isPolySlice(const OutputMapping& map);
+std::vector<MeshVertex> buildPolyMesh(const OutputMapping& map);
+std::vector<uint32_t> triangulatePolygon(const std::vector<Vec2f>& points);
+void makePolySlice(OutputMapping& map, int corners, bool star);
 
 float edgeRamp(float t, float power, float gamma);
 float edgeRampLum(float t, float power, float gamma, float luminance);

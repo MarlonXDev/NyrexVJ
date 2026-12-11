@@ -20,6 +20,7 @@ struct NdiSender::Impl {
     std::string name;
     std::string error;
     std::vector<uint8_t> frame;
+    std::vector<uint16_t> frame16;
 };
 
 NdiSender::NdiSender() : impl_(std::make_unique<Impl>()) {}
@@ -116,6 +117,61 @@ bool NdiSender::sendRgbaBottomUp(const uint8_t* rgba, int width, int height, boo
     frame.timecode = ndi::kTimecodeSynthesize;
     frame.data = impl_->frame.data();
     frame.stride = static_cast<int>(stride);
+    frame.metadata = nullptr;
+    frame.timestamp = ndi::kTimestampUndefined;
+    std::lock_guard<std::mutex> lock(sendMutex);
+    impl_->api.sendVideo(impl_->sender, &frame);
+    return true;
+}
+
+bool NdiSender::sendRgba16BottomUp(const uint16_t* rgba, int width, int height, bool alpha) {
+    if (!impl_->sender || !rgba || width <= 1 || height <= 0) {
+        return false;
+    }
+    const int even = width & ~1;
+    const size_t plane = static_cast<size_t>(even) * static_cast<size_t>(height);
+    impl_->frame16.resize(plane * (alpha ? 3u : 2u));
+    uint16_t* luma = impl_->frame16.data();
+    uint16_t* chroma = luma + plane;
+    uint16_t* alphaPlane = chroma + plane;
+    const auto clamp16 = [](double v) {
+        return static_cast<uint16_t>(std::clamp(v, 0.0, 65535.0) + 0.5);
+    };
+    for (int y = 0; y < height; ++y) {
+        const uint16_t* row = rgba + static_cast<size_t>(height - 1 - y) * static_cast<size_t>(width) * 4u;
+        uint16_t* yRow = luma + static_cast<size_t>(y) * static_cast<size_t>(even);
+        uint16_t* cRow = chroma + static_cast<size_t>(y) * static_cast<size_t>(even);
+        for (int x = 0; x < even; x += 2) {
+            double cb = 0.0;
+            double cr = 0.0;
+            for (int k = 0; k < 2; ++k) {
+                const uint16_t* px = row + static_cast<size_t>(x + k) * 4u;
+                const double r = px[0] / 65535.0;
+                const double g = px[1] / 65535.0;
+                const double b = px[2] / 65535.0;
+                const double yv = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                yRow[x + k] = clamp16(4096.0 + yv * 56064.0);
+                cb += (b - yv) / 1.8556;
+                cr += (r - yv) / 1.5748;
+                if (alpha) {
+                    alphaPlane[static_cast<size_t>(y) * static_cast<size_t>(even) + static_cast<size_t>(x + k)] = px[3];
+                }
+            }
+            cRow[x] = clamp16(32768.0 + cb * 0.5 * 57344.0);
+            cRow[x + 1] = clamp16(32768.0 + cr * 0.5 * 57344.0);
+        }
+    }
+    ndi::VideoFrame frame{};
+    frame.xres = even;
+    frame.yres = height;
+    frame.fourCC = alpha ? ndi::kFourCCPa16 : ndi::kFourCCP216;
+    frame.rateN = 60;
+    frame.rateD = 1;
+    frame.aspect = static_cast<float>(even) / static_cast<float>(height);
+    frame.formatType = ndi::kFormatProgressive;
+    frame.timecode = ndi::kTimecodeSynthesize;
+    frame.data = reinterpret_cast<uint8_t*>(impl_->frame16.data());
+    frame.stride = even * 2;
     frame.metadata = nullptr;
     frame.timestamp = ndi::kTimestampUndefined;
     std::lock_guard<std::mutex> lock(sendMutex);

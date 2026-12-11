@@ -338,6 +338,8 @@ void testLayerStrip() {
     custom.scale = 1.25f;
     custom.collapsed = true;
     custom.showComposition = false;
+    custom.showSpeed = false;
+    custom.cellCountdown = false;
     const std::string text = formatLayerStrip(custom);
     LayerStripState loaded;
     size_t at = 0;
@@ -351,8 +353,8 @@ void testLayerStrip() {
         }
         at = end == std::string::npos ? text.size() : end + 1;
     }
-    CHECK(applied == 4);
-    CHECK(loaded.width == 170.0f && loaded.collapsed && !loaded.showComposition);
+    CHECK(applied == 6);
+    CHECK(loaded.width == 170.0f && loaded.collapsed && !loaded.showComposition && !loaded.showSpeed && !loaded.cellCountdown);
     CHECK(std::fabs(loaded.scale - 1.25f) < 1.0e-4f);
 
     LayerStripState untouched;

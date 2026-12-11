@@ -95,10 +95,10 @@ bool OutputManager::open(int index, GLFWwindow* share) {
     const std::vector<MonitorInfo> monitors = OutputWindow::monitors();
     const DisplayClaims claims = claimsNow(monitors);
     const MonitorResolution resolution = claims.resolved[static_cast<size_t>(index)];
-    if (!windows_[static_cast<size_t>(index)].open(share, index, resolution.index, spec.fullscreen, spec.tenBit)) {
+    if (!windows_[static_cast<size_t>(index)].open(share, index, resolution.index, spec.fullscreen && !spec.virtualScreen, spec.tenBit, spec.virtualScreen, spec.virtualWidth, spec.virtualHeight)) {
         return false;
     }
-    if (resolution.found()) {
+    if (resolution.found() && !spec.virtualScreen) {
         adoptDisplay(index, spec, resolution, monitors, claims.shared[static_cast<size_t>(index)]);
     }
     if (spec.fullscreen && windows_[static_cast<size_t>(index)].displayLost()) {
@@ -309,7 +309,7 @@ void OutputManager::reconcileDisplays() {
     sharedReported_ = claims.sharedPairs;
     for (int i = 0; i < kMaxOutputs; ++i) {
         OutputWindow& window = windows_[static_cast<size_t>(i)];
-        if (!window.isOpen()) {
+        if (!window.isOpen() || window.hidden()) {
             continue;
         }
         OutputSpec& spec = (*specs_)[static_cast<size_t>(i)];
@@ -337,7 +337,7 @@ void OutputManager::toggleFullscreen(GLFWwindow* share) {
     }
     const bool target = !anyFullscreen();
     for (int i = 0; i < kMaxOutputs; ++i) {
-        if (isOpen(i)) {
+        if (isOpen(i) && !windows_[static_cast<size_t>(i)].hidden()) {
             setFullscreen(i, target);
         }
     }
@@ -444,7 +444,16 @@ void OutputManager::render(GLuint texture, int width, int height) {
         swapSeconds[static_cast<size_t>(output)] = std::chrono::duration<double>(now - epoch_).count();
         swapMask |= 1u << output;
     };
-    for (int i = 0; i < kMaxOutputs; ++i) {
+    std::array<int, kMaxOutputs> order{};
+    int ordered = 0;
+    for (int pass = 0; pass < 2; ++pass) {
+        for (int k = 0; k < kMaxOutputs; ++k) {
+            if (windows_[static_cast<size_t>(k)].hidden() == (pass == 0)) {
+                order[static_cast<size_t>(ordered++)] = k;
+            }
+        }
+    }
+    for (int i : order) {
         OutputWindow& window = windows_[static_cast<size_t>(i)];
         if (!window.isOpen()) {
             timing_.clear(i);
@@ -463,6 +472,7 @@ void OutputManager::render(GLuint texture, int width, int height) {
         }
         timing_.setNominalHz(i, window.refreshRate());
         OutputSpec& spec = (*specs_)[static_cast<size_t>(i)];
+        window.setKeepFrame(keepFrames_[static_cast<size_t>(i)] || spec.virtualScreen);
         const size_t others = gpuBytes() - window.ndiBytes();
         window.setNdiBudget(others >= budget_ ? 0 : budget_ - others);
         window.setMarkers(markers_[static_cast<size_t>(i)], markerSelected_[static_cast<size_t>(i)]);

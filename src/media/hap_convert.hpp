@@ -33,6 +33,7 @@ struct Options {
     int fit = 0;
     double trimIn = 0.0;
     double trimOut = 0.0;
+    bool keepAudio = true;
 };
 
 void resampleRgba(const std::uint8_t* source, int sourceWidth, int sourceHeight, int sourceStride, std::uint8_t* target, int targetWidth, int targetHeight, int targetStride, int fit);
@@ -55,6 +56,8 @@ struct Result {
     double decodeSeconds = 0.0;
     double encodeSeconds = 0.0;
     bool snappy = false;
+    bool audioKept = false;
+    std::string audioNote;
 };
 
 using ProgressFn = std::function<bool(int framesDone, int framesTotal)>;

@@ -109,14 +109,35 @@ void AudioAnalyzer::configure(int sampleRate) {
     const float nyquist = static_cast<float>(sampleRate_) * 0.5f;
     const float top = std::min(kHighFrequency, nyquist * 0.95f);
     const float ratio = top / kLowFrequency;
+    const auto mel = [](float f) { return 2595.0f * std::log10(1.0f + f / 700.0f); };
+    const float melLow = mel(kLowFrequency);
+    const float melTop = mel(top);
+    const auto frequencyAt = [&](float t) {
+        if (scale_ == 1) {
+            return kLowFrequency + (top - kLowFrequency) * t;
+        }
+        if (scale_ == 2) {
+            return 700.0f * (std::pow(10.0f, (melLow + (melTop - melLow) * t) / 2595.0f) - 1.0f);
+        }
+        return kLowFrequency * std::pow(ratio, t);
+    };
     for (int i = 0; i <= kSpectrumBins; ++i) {
-        float frequency = kLowFrequency * std::pow(ratio, static_cast<float>(i) / static_cast<float>(kSpectrumBins));
+        float frequency = frequencyAt(static_cast<float>(i) / static_cast<float>(kSpectrumBins));
         float position = frequency * static_cast<float>(kFftSize) / static_cast<float>(sampleRate_);
         binEdges_[static_cast<size_t>(i)] = std::clamp(static_cast<int>(std::floor(position)), 1, kFftSize / 2 - 1);
     }
     for (int i = 0; i < kSpectrumBins; ++i) {
-        binFrequency_[static_cast<size_t>(i)] = kLowFrequency * std::pow(ratio, (static_cast<float>(i) + 0.5f) / static_cast<float>(kSpectrumBins));
+        binFrequency_[static_cast<size_t>(i)] = frequencyAt((static_cast<float>(i) + 0.5f) / static_cast<float>(kSpectrumBins));
     }
+}
+
+void AudioAnalyzer::setScale(int scale) {
+    const int clean = std::clamp(scale, 0, 2);
+    if (clean == scale_) {
+        return;
+    }
+    scale_ = clean;
+    configure(sampleRate_);
 }
 
 void AudioAnalyzer::reset() {

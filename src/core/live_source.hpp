@@ -58,7 +58,7 @@ private:
     double lostSince_ = 0.0;
 };
 
-enum class LiveFormat { None, Uyvy, Rgba };
+enum class LiveFormat { None, Uyvy, Rgba, P216 };
 
 struct LiveFrame {
     LiveFormat format = LiveFormat::None;

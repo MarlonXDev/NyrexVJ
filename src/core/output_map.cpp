@@ -302,6 +302,20 @@ bool removeSlice(OutputSpec& spec, int index) {
     return true;
 }
 
+bool moveSliceToOutput(OutputSpec& from, int index, OutputSpec& to) {
+    if (&from == &to || sliceCount(from) <= 1 || index < 0 || index >= sliceCount(from) || sliceCount(to) >= kMaxSlices) {
+        return false;
+    }
+    OutputSlice moved;
+    moved.map = sliceMapping(from, index);
+    moved.map.fill = false;
+    moved.name = sliceName(from, index).substr(0, 40);
+    moved.enabled = index == 0 || from.slices[static_cast<size_t>(index - 1)].enabled;
+    moved.id = to.nextSliceId++;
+    to.slices.push_back(moved);
+    return removeSlice(from, index);
+}
+
 bool duplicateSlice(OutputSpec& spec, int index) {
     if (sliceCount(spec) >= kMaxSlices || index < 0 || index >= sliceCount(spec)) {
         return false;
@@ -621,6 +635,122 @@ std::vector<MeshVertex> buildMesh(const OutputMapping& map, int divisions, float
         }
     }
     return vertices;
+}
+
+bool isPolySlice(const OutputMapping& map) {
+    return map.polyOut.size() >= 3 && map.polyOut.size() == map.polyIn.size() && map.polyOut.size() <= static_cast<size_t>(kMaxPolyPoints);
+}
+
+std::vector<MeshVertex> buildPolyMesh(const OutputMapping& map) {
+    std::vector<MeshVertex> vertices;
+    if (!isPolySlice(map)) {
+        return vertices;
+    }
+    for (size_t i = 0; i < map.polyOut.size(); ++i) {
+        MeshVertex vertex;
+        vertex.x = map.polyOut[i].x;
+        vertex.y = map.polyOut[i].y;
+        const float u = map.flipX ? 2.0f * (map.slice[0] + map.slice[2] * 0.5f) - map.polyIn[i].x : map.polyIn[i].x;
+        const float v = map.flipY ? 2.0f * (map.slice[1] + map.slice[3] * 0.5f) - map.polyIn[i].y : map.polyIn[i].y;
+        vertex.u = u;
+        vertex.v = 1.0f - v;
+        vertices.push_back(vertex);
+    }
+    return vertices;
+}
+
+std::vector<uint32_t> triangulatePolygon(const std::vector<Vec2f>& points) {
+    std::vector<uint32_t> result;
+    const size_t n = points.size();
+    if (n < 3) {
+        return result;
+    }
+    float area = 0.0f;
+    for (size_t i = 0; i < n; ++i) {
+        const Vec2f& a = points[i];
+        const Vec2f& b = points[(i + 1) % n];
+        area += a.x * b.y - b.x * a.y;
+    }
+    const float orientation = area >= 0.0f ? 1.0f : -1.0f;
+    std::vector<uint32_t> left(n);
+    for (size_t i = 0; i < n; ++i) {
+        left[i] = static_cast<uint32_t>(i);
+    }
+    const auto cross = [](const Vec2f& o, const Vec2f& a, const Vec2f& b) {
+        return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+    };
+    const auto inside = [&](const Vec2f& p, const Vec2f& a, const Vec2f& b, const Vec2f& c) {
+        const float d1 = cross(a, b, p) * orientation;
+        const float d2 = cross(b, c, p) * orientation;
+        const float d3 = cross(c, a, p) * orientation;
+        return d1 > 0.0f && d2 > 0.0f && d3 > 0.0f;
+    };
+    size_t guard = 0;
+    while (left.size() > 3 && guard < n * n + 8) {
+        ++guard;
+        bool clipped = false;
+        for (size_t k = 0; k < left.size(); ++k) {
+            const uint32_t ia = left[(k + left.size() - 1) % left.size()];
+            const uint32_t ib = left[k];
+            const uint32_t ic = left[(k + 1) % left.size()];
+            const Vec2f& a = points[ia];
+            const Vec2f& b = points[ib];
+            const Vec2f& c = points[ic];
+            if (cross(a, b, c) * orientation <= 0.0f) {
+                continue;
+            }
+            bool ear = true;
+            for (uint32_t other : left) {
+                if (other != ia && other != ib && other != ic && inside(points[other], a, b, c)) {
+                    ear = false;
+                    break;
+                }
+            }
+            if (!ear) {
+                continue;
+            }
+            result.insert(result.end(), {ia, ib, ic});
+            left.erase(left.begin() + static_cast<std::ptrdiff_t>(k));
+            clipped = true;
+            break;
+        }
+        if (!clipped) {
+            break;
+        }
+    }
+    if (left.size() == 3) {
+        result.insert(result.end(), {left[0], left[1], left[2]});
+    } else if (left.size() > 3) {
+        for (size_t k = 1; k + 1 < left.size(); ++k) {
+            result.insert(result.end(), {left[0], left[k], left[k + 1]});
+        }
+    }
+    return result;
+}
+
+void makePolySlice(OutputMapping& map, int corners, bool star) {
+    map.polyIn.clear();
+    map.polyOut.clear();
+    corners = std::clamp(corners, 3, star ? kMaxPolyPoints / 2 : kMaxPolyPoints);
+    const int count = star ? corners * 2 : corners;
+    float minX = 1e9f;
+    float minY = 1e9f;
+    float maxX = -1e9f;
+    float maxY = -1e9f;
+    for (const Vec2f& corner : map.corners) {
+        minX = std::min(minX, corner.x);
+        minY = std::min(minY, corner.y);
+        maxX = std::max(maxX, corner.x);
+        maxY = std::max(maxY, corner.y);
+    }
+    for (int i = 0; i < count; ++i) {
+        const float angle = -1.5707963f + 6.2831853f * static_cast<float>(i) / static_cast<float>(count);
+        const float radius = star && (i % 2 == 1) ? 0.45f : 1.0f;
+        const float s = 0.5f + 0.5f * radius * std::cos(angle);
+        const float t = 0.5f + 0.5f * radius * std::sin(angle);
+        map.polyIn.push_back({map.slice[0] + map.slice[2] * s, map.slice[1] + map.slice[3] * t});
+        map.polyOut.push_back({minX + (maxX - minX) * s, minY + (maxY - minY) * t});
+    }
 }
 
 std::vector<uint32_t> buildMeshIndices(int divisions) {
@@ -1318,6 +1448,16 @@ nlohmann::json mappingToJson(const OutputMapping& map) {
     if (!map.source.empty()) {
         doc["source"] = map.source;
     }
+    if (isPolySlice(map)) {
+        nlohmann::json in = nlohmann::json::array();
+        nlohmann::json out = nlohmann::json::array();
+        for (size_t i = 0; i < map.polyOut.size(); ++i) {
+            in.push_back({map.polyIn[i].x, map.polyIn[i].y});
+            out.push_back({map.polyOut[i].x, map.polyOut[i].y});
+        }
+        doc["polyIn"] = in;
+        doc["polyOut"] = out;
+    }
     if (map.inputRotation != 0.0f) {
         doc["inputRotation"] = map.inputRotation;
     }
@@ -1429,10 +1569,16 @@ nlohmann::json outputToJson(const OutputSpec& spec) {
     if (spec.tenBit) {
         doc["tenBit"] = true;
     }
+    if (spec.virtualScreen) {
+        doc["virtual"] = {{"width", spec.virtualWidth}, {"height", spec.virtualHeight}};
+    }
     if (spec.ndi || !spec.ndiName.empty()) {
         doc["ndi"] = {{"enabled", spec.ndi}, {"name", spec.ndiName}};
         if (spec.ndiAlpha) {
             doc["ndi"]["alpha"] = true;
+        }
+        if (spec.ndi16) {
+            doc["ndi"]["bits16"] = true;
         }
     }
     if (spec.spout || !spec.spoutName.empty()) {
@@ -1544,6 +1690,25 @@ bool mappingFromJson(const nlohmann::json& doc, OutputMapping& out) {
         auto source = doc.find("source");
         map.source = source != doc.end() && source->is_string() && source->get<std::string>().size() <= 64 ? source->get<std::string>() : std::string();
         map.inputRotation = std::clamp(readFloat(doc, "inputRotation", 0.0f), -180.0f, 180.0f);
+        const auto points = [&](const char* key, std::vector<Vec2f>& into) {
+            auto list = doc.find(key);
+            if (list == doc.end() || !list->is_array() || list->size() > static_cast<size_t>(kMaxPolyPoints)) {
+                return;
+            }
+            for (const nlohmann::json& item : *list) {
+                if (!item.is_array() || item.size() != 2 || !item[0].is_number() || !item[1].is_number()) {
+                    into.clear();
+                    return;
+                }
+                into.push_back({std::clamp(item[0].get<float>(), -0.5f, 1.5f), std::clamp(item[1].get<float>(), -0.5f, 1.5f)});
+            }
+        };
+        points("polyIn", map.polyIn);
+        points("polyOut", map.polyOut);
+        if (!isPolySlice(map)) {
+            map.polyIn.clear();
+            map.polyOut.clear();
+        }
     }
     auto slice = doc.find("slice");
     if (slice != doc.end() && slice->is_array() && slice->size() == 4) {
@@ -1686,6 +1851,13 @@ bool outputFromJson(const nlohmann::json& doc, OutputSpec& spec) {
     if (tenBit != doc.end() && tenBit->is_boolean()) {
         result.tenBit = tenBit->get<bool>();
     }
+    result.virtualScreen = false;
+    auto virtualNode = doc.find("virtual");
+    if (virtualNode != doc.end() && virtualNode->is_object()) {
+        result.virtualScreen = true;
+        result.virtualWidth = std::clamp(static_cast<int>(readFloat(*virtualNode, "width", 1920.0f)), 16, 8192);
+        result.virtualHeight = std::clamp(static_cast<int>(readFloat(*virtualNode, "height", 1080.0f)), 16, 8192);
+    }
     result.ndi = false;
     result.ndiName.clear();
     auto ndi = doc.find("ndi");
@@ -1696,6 +1868,7 @@ bool outputFromJson(const nlohmann::json& doc, OutputSpec& spec) {
             result.ndiName = ndiName->get<std::string>().substr(0, 60);
         }
         result.ndiAlpha = readBool(*ndi, "alpha", false);
+        result.ndi16 = readBool(*ndi, "bits16", false);
     }
     result.spout = false;
     result.spoutName.clear();

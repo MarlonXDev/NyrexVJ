@@ -16,10 +16,13 @@
 #include "core/node_graph.hpp"
 #include "core/plugin_host.hpp"
 #include "core/hardware_sync.hpp"
+#include "scene3d/image_decode.hpp"
 #include "scene3d/procedural.hpp"
 #include "scene3d/scene_pack.hpp"
 
 #include <algorithm>
+#include <fstream>
+#include <iterator>
 #include <atomic>
 #include <chrono>
 #include <thread>
@@ -45,8 +48,17 @@ out vec4 fragColor;
 
 const char* kChannelsGlsl = R"glsl(
 uniform vec4 uChannelsOff;
+uniform vec4 uSrcFit;
+vec2 nyrexFitUv(vec2 uv) {
+    return uSrcFit.x > 0.0 ? (uv - 0.5) * uSrcFit.xy + 0.5 : uv;
+}
+float nyrexFitInside(vec2 q) {
+    return uSrcFit.x > 0.0 ? step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0) : 1.0;
+}
 vec4 nyrexClipChannels(vec4 t) {
-    if (uChannelsOff.w > 0.5) {
+    if (uChannelsOff.w > 1.5) {
+        t.rgb *= t.a;
+    } else if (uChannelsOff.w > 0.5) {
         t = vec4(t.a > 0.001 ? t.rgb / t.a : t.rgb, 1.0);
     }
     t.rgb *= vec3(1.0) - uChannelsOff.rgb;
@@ -60,7 +72,7 @@ uniform float uOpacity;
 uniform int uMode;
 uniform vec4 uGrade;
 void main() {
-    vec4 t = nyrexClipChannels(texture(uTex, vUv));
+    vec4 t = nyrexClipChannels(texture(uTex, nyrexFitUv(vUv))) * nyrexFitInside(nyrexFitUv(vUv));
     vec3 c = applyGrade(t.a > 0.001 ? t.rgb / t.a : t.rgb, uGrade) * t.a;
     if (uMode == 2) {
         fragColor = vec4(c * uOpacity, 1.0);
@@ -541,15 +553,15 @@ std::string blendModeDefines() {
     return "const int kMaskMode = " + std::to_string(static_cast<int>(BlendModeCount)) + ";\n";
 }
 
-static_assert(TransitionShiftRgb == 15 && TransitionToWhite == 16, "the transition shader numbers the types");
-static_assert(BlendColorBurn == 14 && BlendDifferenceI == 15 && BlendCut == 16 && BlendLumaKey == 17 && BlendLumaKeyI == 18 && BlendLumaIsAlpha == 19 && BlendDisplace == 20 && BlendMask50 == 21 && BlendRgb == 22, "the blend shader numbers the modes");
+static_assert(TransitionShiftRgb == 15 && TransitionToWhite == 16 && TransitionCube == 17 && TransitionTwitch == 18 && TransitionMultiTask == 19, "the transition shader numbers the types");
+static_assert(BlendColorBurn == 14 && BlendDifferenceI == 15 && BlendCut == 16 && BlendLumaKey == 17 && BlendLumaKeyI == 18 && BlendLumaIsAlpha == 19 && BlendDisplace == 20 && BlendMask50 == 21 && BlendRgb == 22 && BlendVideoBumper == 23, "the blend shader numbers the modes");
 
 std::array<float, 4> channelsOff(const Layer& layer) {
     if (layer.activeColumn < 0 || layer.activeColumn >= kColumnCount) {
         return {0.0f, 0.0f, 0.0f, 0.0f};
     }
     const ClipTransport& t = layer.transport[static_cast<size_t>(layer.activeColumn)];
-    return {t.redOff ? 1.0f : 0.0f, t.greenOff ? 1.0f : 0.0f, t.blueOff ? 1.0f : 0.0f, t.alphaOff ? 1.0f : 0.0f};
+    return {t.redOff ? 1.0f : 0.0f, t.greenOff ? 1.0f : 0.0f, t.blueOff ? 1.0f : 0.0f, t.alphaOff ? 1.0f : (t.straightAlpha ? 2.0f : 0.0f)};
 }
 
 float videoOpacity(const Layer& layer, float opacity) {
@@ -652,6 +664,13 @@ vec3 nyrexLayerBlend(vec3 b, vec3 s, float a) {
         vec3 masked = b * mix(1.0, l * a, min(op * 2.0, 1.0));
         return mix(masked, s, a * max(op * 2.0 - 1.0, 0.0));
     }
+    if (uMode == 23) {
+        vec2 g = vec2(dFdx(l), dFdy(l)) * 6.0;
+        vec3 n = normalize(vec3(-g, 1.0));
+        float sh = dot(n, normalize(vec3(-0.5, 0.6, 0.65)));
+        vec3 bumped = clamp(b * (0.35 + 0.9 * sh) + pow(max(sh, 0.0), 24.0) * 0.5, 0.0, 1.0);
+        return mix(b, bumped, op * a);
+    }
     if (uMode == 22) {
         float k = op * 3.0;
         vec3 w = clamp(vec3(k, k - 1.0, k - 2.0), 0.0, 1.0) * a;
@@ -664,7 +683,7 @@ vec3 nyrexLayerBlend(vec3 b, vec3 s, float a) {
 )glsl";
 
 const char* kBlendMain = R"glsl(void main() {
-    vec4 t = nyrexClipChannels(texture(uTex, vUv));
+    vec4 t = nyrexClipChannels(texture(uTex, nyrexFitUv(vUv))) * nyrexFitInside(nyrexFitUv(vUv));
     vec3 s = clamp(applyGrade(t.a > 0.001 ? t.rgb / t.a : t.rgb, uGrade), 0.0, 1.0);
     vec3 b = texture(uBack, vUv).rgb;
     fragColor = vec4(nyrexLayerBlend(b, s, t.a), 1.0);
@@ -688,7 +707,7 @@ uniform float uOpacity;
 uniform int uMode;
 uniform vec4 uGrade;
 void main() {
-    vec4 t = nyrexClipChannels(texture(uTex, vUv));
+    vec4 t = nyrexClipChannels(texture(uTex, nyrexFitUv(vUv))) * nyrexFitInside(nyrexFitUv(vUv));
     vec3 c = decodeExtended(applyGrade(t.a > 0.001 ? t.rgb / t.a : t.rgb, uGrade)) * t.a;
     if (uMode == 2) {
         fragColor = vec4(min(c * uOpacity, vec3(1.0)), 1.0);
@@ -703,7 +722,7 @@ void main() {
 )glsl";
 
 const char* kLinearBlendMain = R"glsl(void main() {
-    vec4 t = nyrexClipChannels(texture(uTex, vUv));
+    vec4 t = nyrexClipChannels(texture(uTex, nyrexFitUv(vUv))) * nyrexFitInside(nyrexFitUv(vUv));
     vec3 s = clamp(decodeExtended(applyGrade(t.a > 0.001 ? t.rgb / t.a : t.rgb, uGrade)), 0.0, 1.0);
     vec3 b = clamp(texture(uBack, vUv).rgb, 0.0, 1.0);
     fragColor = vec4(nyrexLayerBlend(b, s, t.a), 1.0);
@@ -950,6 +969,45 @@ void main() {
         c = mix(a, b, m);
     } else if (uType == 16) {
         c = p < 0.5 ? mix(colA(uv), vec3(1.0), p * 2.0) : mix(vec3(1.0), colB(uv), p * 2.0 - 1.0);
+    } else if (uType == 17) {
+        float th = p * PI * 0.5;
+        float cs = cos(th);
+        float sn = sin(th);
+        float span = cs + sn;
+        float shrink = 1.0 + 0.3 * sin(2.0 * th);
+        float X = (uv.x - 0.5) * span * shrink;
+        float y = (uv.y - 0.5) * shrink + 0.5;
+        float seam = 0.5 * cs - 0.5 * sn;
+        if (abs(X) > 0.5 * span || y < 0.0 || y > 1.0) {
+            c = vec3(0.0);
+        } else if (X < seam) {
+            c = colA(vec2((X + 0.5 * sn) / max(cs, 0.0001) + 0.5, y)) * (0.45 + 0.55 * cs);
+        } else {
+            c = colB(vec2(0.5 - (0.5 * cs - X) / max(sn, 0.0001), y)) * (0.45 + 0.55 * sn);
+        }
+    } else if (uType == 18) {
+        float k = sin(p * PI);
+        float slot = floor(uTime * 24.0);
+        vec2 jit = (vec2(h21(vec2(slot, 1.3)), h21(vec2(slot, 7.1))) - 0.5) * 0.12 * k;
+        float zoom = 1.0 + (h21(vec2(slot, 4.4)) - 0.3) * 0.25 * k;
+        vec2 q = (uv - 0.5) / zoom + 0.5 + jit;
+        float useB = step(h21(vec2(slot, 9.9)), smoothstep(0.1, 0.9, p));
+        c = mix(colA(q), colB(q), useB) * (1.0 + 0.4 * k * step(0.8, h21(vec2(slot, 2.2))));
+    } else if (uType == 19) {
+        float e = p * p * (3.0 - 2.0 * p);
+        float s = 1.0 - 0.3 * sin(p * PI);
+        c = vec3(0.0);
+        for (int i = 0; i < 2; ++i) {
+            float cx = i == 0 ? 0.5 - e * 1.15 : 0.5 + (1.0 - e) * 1.15;
+            float tilt = clamp((cx - 0.5) * 1.6, -0.7, 0.7);
+            vec2 l = vec2((uv.x - cx) / s + 0.5, uv.y);
+            float ys = 1.0 + tilt * (l.x - 0.5);
+            l.y = (l.y - 0.5) * ys + 0.5;
+            if (l.x >= 0.0 && l.x <= 1.0 && l.y >= 0.0 && l.y <= 1.0) {
+                vec3 card = i == 0 ? colA(l) : colB(l);
+                c = card * (1.0 - abs(tilt) * 0.5);
+            }
+        }
     } else {
         c = mix(colA(uv), colB(uv), p);
     }
@@ -1407,8 +1465,27 @@ int Engine::checkNodeCatalogue(std::string& report) {
             report += "node graph " + label + ": " + compiled.firstError() + "\n";
             return;
         }
+        if (!compiled.shaderFile.empty()) {
+            const ShaderSource prepared = prepareShaderSource(compiled.shaderFile);
+            if (!prepared.ok || !prepared.plan) {
+                ++failed;
+                report += "node graph " + label + ": " + prepared.error + "\n";
+                return;
+            }
+            std::vector<PassProgram> passes;
+            std::string errors;
+            if (!buildPlanPasses(*prepared.plan, false, label, passes, errors)) {
+                ++failed;
+                report += "node graph " + label + ": " + errors + "\n";
+                return;
+            }
+            for (const PassProgram& pass : passes) {
+                glDeleteProgram(pass.id);
+            }
+            return;
+        }
         std::string error;
-        const GLuint program = buildProgram(clipVertexSource(), assembleEffectSource(compiled.glsl), &error);
+        const GLuint program = buildProgram(clipVertexSource(), graph.mode == GraphMode::Mixer ? assembleMixerSource(compiled.glsl) : assembleEffectSource(compiled.glsl), &error);
         if (!program) {
             ++failed;
             report += "node graph " + label + ": " + error + "\n";
@@ -1857,7 +1934,28 @@ void Engine::reloadGeneratorClips(const std::vector<size_t>& indices) {
     }
 }
 
-GeneratorFrame Engine::generatorFrame(const Layer& layer, float scale, double clock, int width, int height) const {
+Layer Engine::coloured(const Layer& layer) const {
+    Layer copy = layer;
+    if (layer.paletteBeats <= 0.0f || paletteColors_.size() < 2) {
+        return copy;
+    }
+    const size_t count = paletteColors_.size();
+    const double steps = std::max(beat_, 0.0) / static_cast<double>(std::max(layer.paletteBeats, 0.25f));
+    const size_t index = static_cast<size_t>(std::floor(steps)) % count;
+    const float t = layer.paletteBlend ? static_cast<float>(steps - std::floor(steps)) : 0.0f;
+    const auto pick = [&](size_t at) {
+        const std::array<float, 3>& from = paletteColors_[at % count];
+        const std::array<float, 3>& to = paletteColors_[(at + 1) % count];
+        return std::array<float, 3>{from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t};
+    };
+    copy.colorA = pick(index);
+    copy.colorB = pick(index + 1);
+    copy.rainbow = false;
+    return copy;
+}
+
+GeneratorFrame Engine::generatorFrame(const Layer& source, float scale, double clock, int width, int height) const {
+    const Layer layer = coloured(source);
     GeneratorFrame frame;
     frame.clock = clock;
     frame.beat = beat_;
@@ -2754,7 +2852,7 @@ bool Engine::ensureEffect(size_t index) {
         effect.error = def.error;
         return false;
     }
-    if (def.isIsf) {
+    if (def.isIsf || (def.isGraph && def.plan)) {
         if (!def.error.empty() || !def.plan || def.plan->passes.empty()) {
             effect.error = def.error;
             return false;
@@ -4142,6 +4240,9 @@ void Engine::setAudio(const AudioFeatures& features) {
 }
 
 float Engine::sourceValue(int source) const {
+    if (source >= BandGroupSound1 && source <= BandGroupSound8) {
+        return std::clamp(groupSound_[static_cast<size_t>(source - BandGroupSound1)], 0.0f, 1.0f);
+    }
     if (source >= BandMixxxCrossfader && source <= BandMixxxCue) {
         if (!mixxx_.valid) {
             return 0.0f;
@@ -4663,7 +4764,42 @@ bool Engine::switchDeck(int index) {
         item.color = layer.cellColors[c];
         item.clock = layerClock_[static_cast<size_t>(l)];
     }
+    struct Pinned {
+        int layer = 0;
+        int column = 0;
+        int clip = -1;
+        ClipPlayback playback;
+        ClipTransport transport;
+        Transform transform;
+        ClipChain fx;
+        float opacity = 1.0f;
+        std::uint8_t color = 0;
+    };
+    std::vector<Pinned> pinned;
+    for (int l = 0; l < kLayerCount; ++l) {
+        const Layer& layer = comp.layers[static_cast<size_t>(l)];
+        for (int c = 0; c < kColumnCount; ++c) {
+            const size_t ci = static_cast<size_t>(c);
+            if (c != layer.activeColumn && layer.cells[ci] >= 0 && layer.transport[ci].persistent) {
+                pinned.push_back({l, c, layer.cells[ci], layer.playback[ci], layer.transport[ci], layer.clipTransform[ci], layer.clipFx[ci], layer.clipOpacity[ci], layer.cellColors[ci]});
+            }
+        }
+    }
     selectDeck(comp, index);
+    for (const Pinned& item : pinned) {
+        Layer& layer = comp.layers[static_cast<size_t>(item.layer)];
+        const size_t c = static_cast<size_t>(item.column);
+        if (layer.cells[c] >= 0 || layer.locked) {
+            continue;
+        }
+        layer.setCell(c, item.clip);
+        layer.playback[c] = item.playback;
+        layer.transport[c] = item.transport;
+        layer.clipTransform[c] = item.transform;
+        layer.clipFx[c] = item.fx;
+        layer.clipOpacity[c] = item.opacity;
+        layer.cellColors[c] = item.color;
+    }
     autopilot_.reset();
     layerClock_.fill(0.0);
     beatLoop_.fill(BeatLoop{});
@@ -4813,6 +4949,162 @@ void Engine::nudgeBeat(float amount) {
     pushCompTempo();
     beatClock_.nudge(static_cast<double>(amount));
     beat_ = beatClock_.beat();
+}
+
+void Engine::setMixer(const std::string& name, const std::string& body, const std::array<float, 4>& controls, const std::string& error) {
+    MixerProgram& mixer = mixers_[name];
+    if (mixer.body == body && mixer.error == error && mixer.controls == controls) {
+        return;
+    }
+    if (mixer.id) {
+        glDeleteProgram(mixer.id);
+    }
+    mixer = MixerProgram{};
+    mixer.body = body;
+    mixer.controls = controls;
+    mixer.error = error;
+    mixer.failed = !error.empty();
+}
+
+void Engine::removeMixer(const std::string& name) {
+    auto found = mixers_.find(name);
+    if (found == mixers_.end()) {
+        return;
+    }
+    if (found->second.id) {
+        glDeleteProgram(found->second.id);
+    }
+    mixers_.erase(found);
+}
+
+std::vector<std::string> Engine::mixerNames() const {
+    std::vector<std::string> names;
+    for (const auto& entry : mixers_) {
+        names.push_back(entry.first);
+    }
+    return names;
+}
+
+std::string Engine::mixerError(const std::string& name) const {
+    const auto found = mixers_.find(name);
+    if (found == mixers_.end()) {
+        return "The mixer file is gone";
+    }
+    return found->second.error;
+}
+
+const Engine::MixerProgram* Engine::readyMixer(const std::string& name) {
+    auto found = mixers_.find(name);
+    if (found == mixers_.end()) {
+        return nullptr;
+    }
+    MixerProgram& mixer = found->second;
+    if (mixer.failed) {
+        return nullptr;
+    }
+    if (!mixer.id) {
+        std::string error;
+        mixer.id = buildProgram(clipVertexSource(), assembleMixerSource(mixer.body), &error);
+        if (!mixer.id) {
+            mixer.failed = true;
+            mixer.error = error.size() > 2000 ? error.substr(0, 2000) : error;
+            logLine("Mixer '" + name + "' failed: " + mixer.error);
+            return nullptr;
+        }
+    }
+    return &mixer;
+}
+
+void Engine::prepareNodeLive(int live) {
+    if (nodeLiveFrame_ == frameId_ && nodeLiveId_ == live) {
+        return;
+    }
+    nodeLiveFrame_ = frameId_;
+    nodeLiveId_ = live;
+    nodeLiveOk_ = false;
+    if ((!nodeLive_.fbo || nodeLive_.width != out_.width || nodeLive_.height != out_.height) && !makeTarget(nodeLive_, out_.width, out_.height)) {
+        return;
+    }
+    const int slot = live & 15;
+    nodeLive_.bind();
+    if (live >= 16) {
+        prepareSpout(slot);
+        nodeLiveOk_ = drawSpout(slot, 1.0f, FitMode::Fill);
+    } else {
+        prepareLiveSlot(LiveKind::Ndi, slot);
+        ClipDef def;
+        def.kind = ClipKind::NdiSource;
+        def.sceneIndex = slot;
+        nodeLiveOk_ = drawLive(def, 1.0f, FitMode::Fill);
+    }
+    if (!nodeLiveOk_) {
+        glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+        glClear(GL_COLOR_BUFFER_BIT);
+    }
+}
+
+void Engine::bindNodeResources(GLuint program, const EffectDef& def) {
+    if (def.nodeDepth) {
+        bindEffectDepth(program);
+    }
+    if (glGetUniformLocation(program, "uLut") >= 0) {
+        bindEffectLut(program, def.nodeLut);
+    }
+    const GLint flux = glGetUniformLocation(program, "uFlux");
+    if (flux >= 0) {
+        glUniform1f(flux, flux_);
+    }
+    const GLint image = glGetUniformLocation(program, "uNodeImage");
+    if (image >= 0) {
+        GLuint texture = 0;
+        if (!def.nodeImage.empty()) {
+            auto found = nodeImages_.find(def.nodeImage);
+            if (found == nodeImages_.end()) {
+                GLuint made = 0;
+                std::ifstream file(pathFromUtf8(def.nodeImage), std::ios::binary);
+                const std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+                SceneImage picture;
+                std::string error;
+                if (!bytes.empty() && bytes.size() < 64u * 1024u * 1024u && decodeMediaImage(bytes.data(), bytes.size(), 4096, 256u * 1024u * 1024u, picture, error) && picture.width > 0 && picture.height > 0) {
+                    glGenTextures(1, &made);
+                    glBindTexture(GL_TEXTURE_2D, made);
+                    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+                    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, picture.width, picture.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, picture.rgba.data());
+                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+                    glBindTexture(GL_TEXTURE_2D, 0);
+                } else {
+                    logLine("Image File node: could not read '" + def.nodeImage + "'" + (error.empty() ? std::string() : ": " + error));
+                }
+                if (nodeImages_.size() > 32) {
+                    for (auto& entry : nodeImages_) {
+                        if (entry.second) {
+                            glDeleteTextures(1, &entry.second);
+                        }
+                    }
+                    nodeImages_.clear();
+                }
+                found = nodeImages_.emplace(def.nodeImage, made).first;
+            }
+            texture = found->second;
+        }
+        glActiveTexture(GL_TEXTURE8);
+        glBindTexture(GL_TEXTURE_2D, texture);
+        glActiveTexture(GL_TEXTURE0);
+        glUniform1i(image, 8);
+        glUniform1f(glGetUniformLocation(program, "uNodeImageOn"), texture != 0 ? 1.0f : 0.0f);
+    }
+    const GLint live = glGetUniformLocation(program, "uNodeLive");
+    if (live >= 0) {
+        const bool ready = nodeLiveOk_ && nodeLiveId_ == def.nodeLive && nodeLive_.texture != 0;
+        glActiveTexture(GL_TEXTURE9);
+        glBindTexture(GL_TEXTURE_2D, ready ? nodeLive_.texture : 0);
+        glActiveTexture(GL_TEXTURE0);
+        glUniform1i(live, 9);
+        glUniform1f(glGetUniformLocation(program, "uNodeLiveOn"), ready ? 1.0f : 0.0f);
+    }
 }
 
 void Engine::uploadAudio() {
@@ -5144,11 +5436,22 @@ void Engine::serviceAutopilot() {
             continue;
         }
         view.action = resolveFollow(layer, column);
+        if (layer.pilotEarly && layer.transitionSeconds > 0.0f) {
+            view.lead = static_cast<double>(layer.transitionSeconds);
+            view.leadBeats = view.lead * std::max(beatClock_.bpm(), 1.0) / 60.0;
+        }
         if (const MediaPlayer* player = mediaPlayer(layer.cells[static_cast<size_t>(column)])) {
             if (player->controllable()) {
                 view.hasEnd = true;
                 view.passes = player->playhead().passes();
                 view.framePeriod = player->framePeriod();
+                if (view.lead > 0.0) {
+                    const Playhead& head = player->playhead();
+                    const ClipPlayback& playback = layer.playback[static_cast<size_t>(column)];
+                    const double rate = std::fabs(static_cast<double>(playback.speed) * static_cast<double>(std::max(effective_[i].speed, 0.0f)) * static_cast<double>(globalClipRate(comp)));
+                    const double distance = playback.speed >= 0.0f ? head.out() - head.position() : head.position() - head.in();
+                    view.secondsLeft = rate > 0.01 ? std::max(distance, 0.0) / rate : -1.0;
+                }
             }
         }
     }
@@ -5292,6 +5595,27 @@ bool Engine::routeClipTarget(int& layer, int& column) {
     return true;
 }
 
+void Engine::addAnimExtras(const ParamAnimation& anim, AnimInput& input) {
+    input.mouseX = mouseX;
+    input.mouseY = mouseY;
+    if (anim.source != AnimMusicSpeed) {
+        return;
+    }
+    if (musicTime_.size() > 4096) {
+        musicTime_.clear();
+    }
+    MusicClock& clock = musicTime_[&anim];
+    if (clock.stamp != time_) {
+        const float level = anim.useRange ? spectrumRangeLevel(audio_.spectrum.data(), kSpectrumBins, anim.rangeLow, anim.rangeHigh) : sourceValue(anim.band);
+        const double rate = std::clamp(static_cast<double>(level) * static_cast<double>(std::clamp(anim.gain, 0.0f, kMaxAnimGain)), 0.0, 8.0);
+        if (clock.stamp >= 0.0) {
+            clock.seconds += std::clamp(time_ - clock.stamp, 0.0, 0.25) * rate;
+        }
+        clock.stamp = time_;
+    }
+    input.musicTime = clock.seconds;
+}
+
 AnimInput Engine::targetAnimInput(const ParamAnimation& anim, int layer) {
     AnimInput input;
     input.seconds = time_;
@@ -5331,6 +5655,7 @@ AnimInput Engine::targetAnimInput(const ParamAnimation& anim, int layer) {
             input.music = raw;
         }
     }
+    addAnimExtras(anim, input);
     return input;
 }
 
@@ -5491,7 +5816,8 @@ void Engine::requestTriggerColumn(int column) {
         return;
     }
     std::vector<LaunchRequest> now;
-    quantizer_.request({LaunchKind::Column, column, 0}, quantizeClock(), clock_, now);
+    const int own = column >= 0 && column < kColumnCount ? static_cast<int>(comp.master.columnQuantize[static_cast<size_t>(column)]) - 1 : kTransportGridInherit;
+    quantizer_.request({LaunchKind::Column, column, 0}, quantizeClock(), clock_, now, own);
     for (const LaunchRequest& request : now) {
         runLaunch(request);
     }
@@ -6038,7 +6364,8 @@ void Engine::blit(const RenderTarget& source, const RenderTarget& target) {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-void Engine::drawLayerSource(int clipIndex, int instance, const Layer& layer, const ClipPlayback& playback, float scale, double clock, const RenderTarget& target, bool worldOwner, bool inWorld, FitMode fit) {
+void Engine::drawLayerSource(int clipIndex, int instance, const Layer& source, const ClipPlayback& playback, float scale, double clock, const RenderTarget& target, bool worldOwner, bool inWorld, FitMode fit) {
+    const Layer& layer = source.paletteBeats > 0.0f ? paletteLayer_ = coloured(source) : source;
     const ClipDef& clipDef = clipLibrary()[static_cast<size_t>(clipIndex)];
     if (clipDef.isRoute()) {
         drawRouted(clipDef.sceneIndex, instance, target);
@@ -6074,7 +6401,7 @@ void Engine::drawLayerSource(int clipIndex, int instance, const Layer& layer, co
         sceneRenderer_.draw(*scenes_[static_cast<size_t>(clipIndex)], frame, target);
     } else if (media_[static_cast<size_t>(clipIndex)]) {
         const float rate = globalClipRate(comp);
-        const std::ptrdiff_t layerIndex = &layer - comp.layers.data();
+        const std::ptrdiff_t layerIndex = &source - comp.layers.data();
         const float stretch = layerIndex >= 0 && layerIndex < kLayerCount ? mediaStretch_[static_cast<size_t>(layerIndex)] : 1.0f;
         if (rate < 0.0f || rate == 0.0f || stretch != 1.0f) {
             ClipPlayback adjusted = playback;
@@ -6282,6 +6609,7 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
                     input.music = raw;
                 }
             }
+            addAnimExtras(anim, input);
             params[p] = evaluateAnimation(anim, input);
         }
         mixAmount *= std::clamp(slot.opacity, 0.0f, 1.0f);
@@ -6318,8 +6646,11 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
             }
         }
 
-        if (isDepthEffect(effectLibrary()[static_cast<size_t>(slot.effect)].name)) {
+        if (isDepthEffect(effectLibrary()[static_cast<size_t>(slot.effect)].name) || effectLibrary()[static_cast<size_t>(slot.effect)].nodeDepth) {
             captureDepthInput(*in, frameId_);
+        }
+        if (effectLibrary()[static_cast<size_t>(slot.effect)].nodeLive >= 0) {
+            prepareNodeLive(effectLibrary()[static_cast<size_t>(slot.effect)].nodeLive);
         }
         GLuint pluginTexture = 0;
         bool pluginReady = false;
@@ -6372,6 +6703,8 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
             bindEffectMaskImage(effect.id, slot.resource);
         } else if (isDepthEffect(effectLibrary()[static_cast<size_t>(slot.effect)].name)) {
             bindEffectDepth(effect.id);
+        } else if (effectLibrary()[static_cast<size_t>(slot.effect)].isGraph) {
+            bindNodeResources(effect.id, effectLibrary()[static_cast<size_t>(slot.effect)]);
         }
         if (effect.fxBlend >= 0) {
             glUniform1i(effect.fxBlend, std::clamp(slot.blend, 0, BlendModeCount - 1));
@@ -6700,7 +7033,56 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         triangle_.draw();
         return &pass.outTarget;
     };
+    int sourceFit = 0;
+    const auto setSourceFit = [&](GLuint program, const RenderTarget& source, const RenderTarget& target) {
+        float sx = 0.0f;
+        float sy = 0.0f;
+        if (sourceFit > 0 && source.width > 0 && source.height > 0 && target.width > 0 && target.height > 0) {
+            const float la = static_cast<float>(source.width) / static_cast<float>(source.height);
+            const float ta = static_cast<float>(target.width) / static_cast<float>(target.height);
+            if (std::fabs(la - ta) > 0.001f) {
+                const bool wider = la > ta;
+                if (sourceFit == 1) {
+                    sx = wider ? 1.0f : ta / la;
+                    sy = wider ? la / ta : 1.0f;
+                } else {
+                    sx = wider ? ta / la : 1.0f;
+                    sy = wider ? 1.0f : la / ta;
+                }
+            }
+        }
+        glUniform4f(glGetUniformLocation(program, "uSrcFit"), sx, sy, 0.0f, 0.0f);
+    };
+    const std::string* mixerName = nullptr;
     auto compositeLayer = [&](RenderTarget*& into, RenderTarget*& other, const RenderTarget& result, float opacity, int blendMode, const ColorGrade& layerGrade, const std::array<float, 4>& off = {0.0f, 0.0f, 0.0f, 0.0f}) {
+        const MixerProgram* mixer = mixerName != nullptr && !mixerName->empty() ? readyMixer(*mixerName) : nullptr;
+        mixerName = nullptr;
+        if (mixer != nullptr) {
+            other->bind();
+            glDisable(GL_BLEND);
+            glUseProgram(mixer->id);
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, result.texture);
+            glUniform1i(glGetUniformLocation(mixer->id, "uTex"), 0);
+            glActiveTexture(GL_TEXTURE1);
+            glBindTexture(GL_TEXTURE_2D, into->texture);
+            glUniform1i(glGetUniformLocation(mixer->id, "uBack"), 1);
+            glActiveTexture(GL_TEXTURE0);
+            glUniform1f(glGetUniformLocation(mixer->id, "uOpacity"), opacity);
+            glUniform4f(glGetUniformLocation(mixer->id, "uGrade"), layerGrade.hue, layerGrade.saturation, layerGrade.brightness, layerGrade.contrast);
+            glUniform4f(glGetUniformLocation(mixer->id, "uParams"), mixer->controls[0], mixer->controls[1], mixer->controls[2], mixer->controls[3]);
+            glUniform1f(glGetUniformLocation(mixer->id, "uTime"), static_cast<float>(time_));
+            glUniform1f(glGetUniformLocation(mixer->id, "uBeat"), static_cast<float>(beat_));
+            glUniform1f(glGetUniformLocation(mixer->id, "uAspect"), static_cast<float>(into->width) / static_cast<float>(std::max(into->height, 1)));
+            glUniform2f(glGetUniformLocation(mixer->id, "uRes"), static_cast<float>(into->width), static_cast<float>(into->height));
+            setAudioUniforms(glGetUniformLocation(mixer->id, "uAudio"), glGetUniformLocation(mixer->id, "uKick"), glGetUniformLocation(mixer->id, "uAudioTex"));
+            triangle_.draw();
+            glActiveTexture(GL_TEXTURE1);
+            glBindTexture(GL_TEXTURE_2D, 0);
+            glActiveTexture(GL_TEXTURE0);
+            std::swap(into, other);
+            return;
+        }
         if (blendMode >= BlendSubtract) {
             other->bind();
             glDisable(GL_BLEND);
@@ -6715,6 +7097,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
             glUniform1i(blend_.mode, blendMode);
             glUniform4f(blend_.grade, layerGrade.hue, layerGrade.saturation, layerGrade.brightness, layerGrade.contrast);
             glUniform4f(glGetUniformLocation(blend_.id, "uChannelsOff"), off[0], off[1], off[2], off[3]);
+            setSourceFit(blend_.id, result, *into);
             triangle_.draw();
             glActiveTexture(GL_TEXTURE1);
             glBindTexture(GL_TEXTURE_2D, 0);
@@ -6733,6 +7116,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         glUniform1i(composite_.mode, blendMode);
         glUniform4f(composite_.grade, layerGrade.hue, layerGrade.saturation, layerGrade.brightness, layerGrade.contrast);
             glUniform4f(glGetUniformLocation(composite_.id, "uChannelsOff"), off[0], off[1], off[2], off[3]);
+            setSourceFit(composite_.id, result, *into);
         triangle_.draw();
     };
 
@@ -6751,6 +7135,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
             glUniform1i(blendLin_.mode, blendMode);
             glUniform4f(blendLin_.grade, layerGrade.hue, layerGrade.saturation, layerGrade.brightness, layerGrade.contrast);
             glUniform4f(glGetUniformLocation(blendLin_.id, "uChannelsOff"), off[0], off[1], off[2], off[3]);
+            setSourceFit(blendLin_.id, result, *into);
             triangle_.draw();
             glActiveTexture(GL_TEXTURE1);
             glBindTexture(GL_TEXTURE_2D, 0);
@@ -6769,6 +7154,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         glUniform1i(compositeLin_.mode, blendMode);
         glUniform4f(compositeLin_.grade, layerGrade.hue, layerGrade.saturation, layerGrade.brightness, layerGrade.contrast);
             glUniform4f(glGetUniformLocation(compositeLin_.id, "uChannelsOff"), off[0], off[1], off[2], off[3]);
+            setSourceFit(compositeLin_.id, result, *into);
         triangle_.draw();
     };
 
@@ -6824,6 +7210,8 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
                     continue;
                 }
                 profiler_.mark(PassKind::Composite, deck, first + 1, 0, "");
+                sourceFit = layer.resolution == 5 ? layer.sizeFit : 0;
+                mixerName = &layer.mixer;
                 compositeLayer(bus[static_cast<size_t>(layer.bus)], scratch, *result, videoOpacity(layer, effective[static_cast<size_t>(first)].opacity) * routeSourceFactor(layer), effectiveBlend(layer), effective[static_cast<size_t>(first)].grade, channelsOff(layer));
                 continue;
             }
@@ -6844,6 +7232,8 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
                     continue;
                 }
                 profiler_.mark(PassKind::Composite, deck, l + 1, 0, "");
+                sourceFit = layer.resolution == 5 ? layer.sizeFit : 0;
+                mixerName = &layer.mixer;
                 compositeLayer(inside, other, *result, videoOpacity(layer, effective[static_cast<size_t>(l)].opacity) * routeSourceFactor(layer), effectiveBlend(layer), effective[static_cast<size_t>(l)].grade, channelsOff(layer));
                 any = true;
             }
@@ -6860,6 +7250,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
                 }
             }
             profiler_.mark(PassKind::Composite, deck, kLayerCount + 1 + static_cast<int>(g), 0, "");
+            sourceFit = 0;
             compositeLayer(bus[static_cast<size_t>(group.bus)], scratch, *grouped, group.opacity, group.blend, ColorGrade{});
         }
 
@@ -6929,7 +7320,8 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
                 continue;
             }
             profiler_.mark(PassKind::Composite, deck, l + 1, 0, "");
-            compositeLayerLinear(linAccum, linSpare, *result, videoOpacity(layer, effective[li].opacity) * routeSourceFactor(layer), effectiveBlend(layer), effective[li].grade, channelsOff(layer));
+            sourceFit = layer.resolution == 5 ? layer.sizeFit : 0;
+                compositeLayerLinear(linAccum, linSpare, *result, videoOpacity(layer, effective[li].opacity) * routeSourceFactor(layer), effectiveBlend(layer), effective[li].grade, channelsOff(layer));
         }
         glDisable(GL_BLEND);
         linearEncodePass(*linAccum, *accum);
@@ -6950,7 +7342,9 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
                 continue;
             }
             profiler_.mark(PassKind::Composite, deck, l + 1, 0, "");
-            compositeLayer(accum, spare, *result, videoOpacity(layer, effective[li].opacity) * routeSourceFactor(layer), effectiveBlend(layer), effective[li].grade, channelsOff(layer));
+            sourceFit = layer.resolution == 5 ? layer.sizeFit : 0;
+            mixerName = &layer.mixer;
+                compositeLayer(accum, spare, *result, videoOpacity(layer, effective[li].opacity) * routeSourceFactor(layer), effectiveBlend(layer), effective[li].grade, channelsOff(layer));
         }
     }
 
@@ -7177,7 +7571,30 @@ void Engine::releaseSliceMasks(bool all) {
     }
 }
 
+GLuint Engine::busTexture(int which) const {
+    if (which < 0 || which > 1) {
+        return 0;
+    }
+    const RenderTarget& target = busCapture_[static_cast<size_t>(which)];
+    return target.fbo && busCaptureFrame_[static_cast<size_t>(which)] + 2 >= frameId_ ? target.texture : 0;
+}
+
 void Engine::mixPass(const RenderTarget* neutral, const RenderTarget* a, const RenderTarget* b, const CrossGains& gains, bool neutralBelow, float backgroundAlpha, const RenderTarget& destination) {
+    if (busCaptureWanted_) {
+        const RenderTarget* sides[2] = {a, b};
+        for (size_t k = 0; k < 2; ++k) {
+            const RenderTarget* side = sides[k];
+            if (side == nullptr || !side->fbo) {
+                continue;
+            }
+            RenderTarget& keep = busCapture_[k];
+            if ((!keep.fbo || keep.width != side->width || keep.height != side->height) && !makeTarget(keep, side->width, side->height)) {
+                continue;
+            }
+            blit(*side, keep);
+            busCaptureFrame_[k] = frameId_;
+        }
+    }
     profiler_.mark(PassKind::Composite, 0, 0, 0, "mix");
     ++mixPassCount_;
     destination.bind();
@@ -7441,6 +7858,18 @@ void Engine::render() {
     releasePluginEffects(false);
 
     feedbackUsed_.fill(false);
+    {
+        if (lastSpectrum_.size() != static_cast<size_t>(kSpectrumBins)) {
+            lastSpectrum_.assign(static_cast<size_t>(kSpectrumBins), 0.0f);
+        }
+        float rise = 0.0f;
+        for (int i = 0; i < kSpectrumBins; ++i) {
+            const float now = audio_.spectrum[static_cast<size_t>(i)];
+            rise += std::max(now - lastSpectrum_[static_cast<size_t>(i)], 0.0f);
+            lastSpectrum_[static_cast<size_t>(i)] = now;
+        }
+        flux_ = std::clamp(rise / static_cast<float>(kSpectrumBins) * 8.0f, 0.0f, 1.0f);
+    }
     uploadAudio();
 
     if (transitionTargetsReady_ && transitionIdle_.update(transition_.active)) {

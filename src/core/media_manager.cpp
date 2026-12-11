@@ -484,6 +484,42 @@ size_t applyCellMove(std::array<Layer, kLayerCount>& layers, const CellSelection
     return held.size();
 }
 
+bool swapCells(std::array<Layer, kLayerCount>& layers, int layerA, int columnA, int layerB, int columnB) {
+    if (layerA < 0 || layerA >= kLayerCount || layerB < 0 || layerB >= kLayerCount || columnA < 0 || columnA >= kColumnCount || columnB < 0 || columnB >= kColumnCount) {
+        return false;
+    }
+    if (layerA == layerB && columnA == columnB) {
+        return false;
+    }
+    Layer& a = layers[static_cast<size_t>(layerA)];
+    Layer& b = layers[static_cast<size_t>(layerB)];
+    const size_t ca = static_cast<size_t>(columnA);
+    const size_t cb = static_cast<size_t>(columnB);
+    std::swap(a.cells[ca], b.cells[cb]);
+    std::swap(a.playback[ca], b.playback[cb]);
+    std::swap(a.transport[ca], b.transport[cb]);
+    std::swap(a.clipTransform[ca], b.clipTransform[cb]);
+    std::swap(a.clipFx[ca], b.clipFx[cb]);
+    std::swap(a.clipOpacity[ca], b.clipOpacity[cb]);
+    std::swap(a.cellAudio[ca], b.cellAudio[cb]);
+    std::swap(a.cellColors[ca], b.cellColors[cb]);
+    if (layerA == layerB) {
+        if (a.activeColumn == columnA) {
+            a.activeColumn = columnB;
+        } else if (a.activeColumn == columnB) {
+            a.activeColumn = columnA;
+        }
+    } else {
+        if (a.activeColumn == columnA) {
+            a.activeColumn = -1;
+        }
+        if (b.activeColumn == columnB) {
+            b.activeColumn = -1;
+        }
+    }
+    return true;
+}
+
 bool CellPatch::empty() const {
     return !(setLoop || setSpeed || setSync || setTrigger || setStart || setQuantize || setIgnoreColumn);
 }

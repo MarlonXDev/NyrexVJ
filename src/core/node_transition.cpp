@@ -67,6 +67,10 @@ fs::path utf8Path(const std::string& text) {
 
 }
 
+const char* nodeFilePrelude() {
+    return kPrelude;
+}
+
 std::string CompiledTransition::firstError() const {
     return errors.empty() ? std::string() : errors.front().message;
 }
@@ -197,6 +201,67 @@ bool removeTransitionShader(const fs::path& folder, const std::string& stem) {
         return false;
     }
     return fs::remove(target, ec) && !ec;
+}
+
+}
+
+namespace nvj {
+
+namespace {
+
+const char* kSourceMarker = "// nyrexvj node source: ";
+
+}
+
+std::string sourceMarkerLine(const std::string& stem) {
+    return std::string(kSourceMarker) + stem;
+}
+
+bool isGeneratedSource(const std::string& text, const std::string& stem) {
+    const std::string marker = sourceMarkerLine(stem);
+    if (text.compare(0, marker.size(), marker) != 0) {
+        return false;
+    }
+    return text.size() == marker.size() || text[marker.size()] == '\n' || text[marker.size()] == '\r';
+}
+
+bool saveSourceShader(const std::filesystem::path& folder, const std::string& stem, const std::string& shaderFile, std::string& error) {
+    if (stem.empty()) {
+        error = "Please enter a name";
+        return false;
+    }
+    std::error_code ec;
+    std::filesystem::create_directories(folder, ec);
+    const std::string source = sourceMarkerLine(stem) + "\n" + shaderFile;
+    const std::filesystem::path target = folder / std::filesystem::path(std::u8string(stem.begin(), stem.end()) + u8".glsl");
+    if (std::filesystem::exists(target, ec)) {
+        std::string existing;
+        if (!readWholeFile(target, existing) || !isGeneratedSource(existing, stem)) {
+            error = "A shader file with this name already exists and was not made from this source";
+            return false;
+        }
+        if (existing == source) {
+            return true;
+        }
+    }
+    if (!writeFileAtomic(target, source)) {
+        error = "Could not write the source shader";
+        return false;
+    }
+    return true;
+}
+
+bool removeSourceShader(const std::filesystem::path& folder, const std::string& stem) {
+    const std::filesystem::path target = folder / std::filesystem::path(std::u8string(stem.begin(), stem.end()) + u8".glsl");
+    std::error_code ec;
+    if (!std::filesystem::is_regular_file(target, ec)) {
+        return false;
+    }
+    std::string existing;
+    if (!readWholeFile(target, existing) || !isGeneratedSource(existing, stem)) {
+        return false;
+    }
+    return std::filesystem::remove(target, ec) && !ec;
 }
 
 }

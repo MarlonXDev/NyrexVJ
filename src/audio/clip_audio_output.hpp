@@ -25,6 +25,8 @@ public:
 };
 
 std::vector<OutputDevice> listAudioOutputs();
+void setClipAudioBufferMs(int milliseconds);
+int clipAudioBufferMs();
 std::unique_ptr<AudioOutput> createAudioOutput();
 std::unique_ptr<AudioOutput> createSimulatedOutput(double clockSkew = 0.0, double latencySeconds = 0.04);
 

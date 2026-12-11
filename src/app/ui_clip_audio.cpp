@@ -232,6 +232,43 @@ void App::drawClipAudioWindow() {
     if (ImGui::SmallButton(tr("Refresh"))) {
         clipAudioDevices_.clear();
     }
+    {
+        std::string cuePreview = tr("Off");
+        for (const OutputDevice& device : clipAudioDevices_) {
+            if (!settings_.cueAudioDevice.empty() && device.id == settings_.cueAudioDevice) {
+                cuePreview = device.name;
+            }
+        }
+        ImGui::SetNextItemWidth(ui::px(300.0f));
+        if (ui::beginCombo(tr("Cue output"), cuePreview.c_str())) {
+            if (ImGui::Selectable(tr("Off"), settings_.cueAudioDevice.empty())) {
+                settings_.cueAudioDevice.clear();
+            }
+            for (const OutputDevice& device : clipAudioDevices_) {
+                if (device.id == ClipAudioSystem::simulatedId()) {
+                    continue;
+                }
+                if (ImGui::Selectable((device.name + "##cue" + device.id).c_str(), device.id == settings_.cueAudioDevice)) {
+                    settings_.cueAudioDevice = device.id;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("%s", tr("A second sound output for headphones. It plays only the layers with Cue on, at full level, so you can listen before the crowd hears it."));
+        if (!clipAudio_.cueMessage().empty()) {
+            ImGui::PushStyleColor(ImGuiCol_Text, kSoundBad);
+            ImGui::TextWrapped("%s", clipAudio_.cueMessage().c_str());
+            ImGui::PopStyleColor();
+        } else if (clipAudio_.cueRunning()) {
+            ImGui::TextDisabled("%s: %s", tr("Cue"), clipAudio_.cueDescription().c_str());
+        }
+        int buffer = settings_.clipAudioBufferMs;
+        ImGui::SetNextItemWidth(ui::px(200.0f));
+        if (ui::sliderInt(tr("Sound buffer"), &buffer, 0, 200, buffer == 0 ? tr("Automatic") : "%d ms")) {
+            settings_.clipAudioBufferMs = std::clamp(buffer, 0, 200);
+        }
+        ImGui::SetItemTooltip("%s", tr("Smaller is quicker, larger is safer against dropouts. Applies when the output starts again."));
+    }
     ui::sliderFloat(tr("Output delay to make up"), &settings_.clipAudioOffsetMs, -500.0f, 500.0f, "%.0f ms");
     ImGui::SetItemTooltip("%s", tr("The delay that your speakers or headphones add on top of what NyrexVJ measures, for example Bluetooth. The sound is sent this much earlier. Raise it if the sound comes too late, lower it if it comes too early."));
     ImGui::Checkbox(tr("Metronome"), &settings_.metronome);

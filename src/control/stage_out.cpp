@@ -17,7 +17,7 @@ void StageOutput::configure(const DmxConfig& dmxIn, const VrchatConfig& vrchatIn
         return;
     }
     const bool sacnChanged = !configured_ || !sacnSockets_[0].isOpen() || dmx.sacnEnabled != dmx_.sacnEnabled || dmx.sacnMulticast != dmx_.sacnMulticast || dmx.sacnHost != dmx_.sacnHost || dmx.sacnFirstUniverse != dmx_.sacnFirstUniverse;
-    const bool artnetTargetChanged = !configured_ || !artnetSocket_.isOpen() || dmx.artnetHost != dmx_.artnetHost || dmx.artnetPort != dmx_.artnetPort || dmx.artnetEnabled != dmx_.artnetEnabled;
+    const bool artnetTargetChanged = !configured_ || !artnetSocket_.isOpen() || dmx.artnetHost != dmx_.artnetHost || dmx.artnetPort != dmx_.artnetPort || dmx.artnetEnabled != dmx_.artnetEnabled || dmx.artnetBind != dmx_.artnetBind;
     const bool vrchatTargetChanged = !configured_ || !vrchatSocket_.isOpen() || vrchat.host != vrchat_.host || vrchat.port != vrchat_.port || vrchat.enabled != vrchat_.enabled;
     const bool paramsChanged = !configured_ || vrchat.params != vrchat_.params;
     dmx_ = dmx;
@@ -34,7 +34,7 @@ void StageOutput::configure(const DmxConfig& dmxIn, const VrchatConfig& vrchatIn
             artnetError_ = "The Art-Net address must be an IPv4 address or localhost";
         } else {
             std::string error;
-            if (!artnetSocket_.connectTo(dmx_.artnetHost, dmx_.artnetPort, error)) {
+            if (!artnetSocket_.connectFrom(dmx_.artnetHost, dmx_.artnetPort, dmx_.artnetBind, error)) {
                 artnetError_ = error;
             }
         }

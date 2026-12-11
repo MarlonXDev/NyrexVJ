@@ -35,6 +35,9 @@ std::string sourceText(const routing::Source& source) {
     case routing::SourceKind::Below:
         std::snprintf(text, sizeof(text), "%s", tr("Layers below"));
         break;
+    case routing::SourceKind::Selected:
+        std::snprintf(text, sizeof(text), "%s", tr("Selected layer"));
+        break;
     }
     std::string result = text;
     if (source.previousFrame) {

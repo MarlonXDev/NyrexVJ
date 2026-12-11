@@ -80,7 +80,7 @@ void testGroups() {
 
 void testNames() {
     const std::vector<Source>& list = clipSources();
-    CHECK(list.size() == 70);
+    CHECK(list.size() == 71);
     std::set<std::string> names;
     std::set<int> slots;
     for (size_t i = 0; i < list.size(); ++i) {
@@ -116,7 +116,7 @@ void testNames() {
     for (const Source& source : list) {
         (source.previousFrame ? feedback : same)++;
     }
-    CHECK(same == 30);
+    CHECK(same == 31);
     CHECK(feedback == 40);
     CHECK(resolveBelow(Source{SourceKind::Below, 0, false}, 3) == (Source{SourceKind::Group, 3, false}));
     CHECK(resolveBelow(Source{SourceKind::Below, 0, false}, 1) == (Source{SourceKind::Layer, 0, false}));

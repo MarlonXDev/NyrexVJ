@@ -346,14 +346,7 @@ void App::drawLayerStrip(int row, float height) {
     if (layout.faders) {
         ImGui::SameLine(0.0f, style.gap);
         ImGui::SetNextItemWidth(std::max(20.0f, inner - tagWidth - style.gap));
-        if (ui::beginCombo("##blend", tr(blendName(layer.blend)))) {
-            for (int b = 0; b < BlendModeCount; ++b) {
-                if (ImGui::Selectable(tr(blendName(b)), layer.blend == b)) {
-                    layer.blend = b;
-                }
-            }
-            ImGui::EndCombo();
-        }
+        drawLayerBlendCombo("##blend", layer);
         ImGui::SetItemTooltip("%s", tr("Blend mode of this layer"));
     }
 
@@ -614,7 +607,16 @@ void App::drawLayerStripMenu(int row) {
                 layer.customWidth = std::clamp(size[0], 16, 8192);
                 layer.customHeight = std::clamp(size[1], 16, 8192);
             }
-            ImGui::TextDisabled("%s", tr("The picture of the layer is stretched over the composition."));
+            const char* fits[3] = {tr("Stretch"), tr("Fit"), tr("Fill")};
+            for (int f = 0; f < 3; ++f) {
+                if (f > 0) {
+                    ImGui::SameLine();
+                }
+                if (ImGui::RadioButton(fits[f], layer.sizeFit == f)) {
+                    layer.sizeFit = f;
+                }
+            }
+            ImGui::TextDisabled("%s", tr("Stretch may distort, Fit shows all of it with bars, Fill cuts off the edges."));
         }
         ImGui::EndMenu();
     }
@@ -682,6 +684,8 @@ void App::drawLayerStripMenu(int row) {
         ImGui::SetNextItemWidth(ui::px(150.0f));
         ImGui::SliderFloat("##transitionSeconds", &layer.transitionSeconds, 0.0f, kMaxLayerTransitionSeconds, "%.1f s");
         ImGui::SetItemTooltip("%s", tr("Length of the change between two clips of this layer. 0 switches at once."));
+        ImGui::MenuItem(tr("Auto Pilot starts the next clip early"), nullptr, &layer.pilotEarly, !off);
+        ImGui::SetItemTooltip("%s", tr("Starts the next clip one transition length before the end."));
         ImGui::EndMenu();
     }
     ImGui::Separator();
@@ -811,7 +815,7 @@ void App::drawCompositionStripMenu() {
         drawCompositionTransitionMenu();
         ImGui::EndMenu();
     }
-    if (ImGui::BeginMenu(tr("Speed of all clips"))) {
+    if (layerStrip_.showSpeed && ImGui::BeginMenu(tr("Speed of all clips"))) {
         Composition& comp = engine_.comp;
         const auto directionButton = [&](const char* label, int direction, const char* tip) {
             const bool on = comp.clipDirection == direction;
@@ -1049,6 +1053,10 @@ void App::drawLayerStripOptions() {
     ImGui::Checkbox(trId("Narrow strip", "stripCollapsed"), &next.collapsed);
     ImGui::SetItemTooltip("%s", tr("Shows only the layer name, X, B, S and a thin opacity bar."));
     ImGui::Checkbox(trId("Show composition row", "stripComposition"), &next.showComposition);
+    ImGui::Checkbox(trId("Show speed sliders", "stripSpeed"), &next.showSpeed);
+    ImGui::SetItemTooltip("%s", tr("Off hides the speed sliders so they are not moved by accident."));
+    ImGui::Checkbox(trId("Time left on playing cells", "stripCountdown"), &next.cellCountdown);
+    ImGui::SetItemTooltip("%s", tr("A ring on a playing video shrinks until its end."));
     ImGui::SetNextItemWidth(ui::px(160.0f));
     ImGui::SliderFloat(trId("Width", "stripWidth"), &next.width, kLayerStripMinWidth, kLayerStripMaxWidth, "%.0f px");
     ImGui::SetNextItemWidth(ui::px(160.0f));

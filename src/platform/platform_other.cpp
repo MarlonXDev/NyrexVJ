@@ -140,6 +140,18 @@ std::string pickPath(PickKind kind, const std::string& title, const std::string&
     return chosen;
 }
 
+bool gpuPreferenceSupported() {
+    return false;
+}
+
+bool gpuPreferenceHigh() {
+    return false;
+}
+
+bool setGpuPreferenceHigh(bool) {
+    return false;
+}
+
 size_t processMemoryBytes() {
     std::ifstream in("/proc/self/statm");
     unsigned long long total = 0;

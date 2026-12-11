@@ -5,6 +5,7 @@
 #include "app/deck_bar_probe.hpp"
 #include "app/ui_common.hpp"
 #include "core/composition_shape.hpp"
+#include "core/launch_quantizer.hpp"
 #include "core/modulation.hpp"
 #include "core/novelty.hpp"
 #include "core/preset.hpp"
@@ -28,11 +29,119 @@ ImU32 cellPaletteColor(int index, int alpha) {
     return IM_COL32(kColors[i][0], kColors[i][1], kColors[i][2], alpha);
 }
 
+const char* columnGridLabel(int grid) {
+    static const char* const kLabels[kQuantizeGridCount] = {"Off", "Beat", "Bar", "2 bars", "4 bars", "8 bars", "16 bars", "32 bars"};
+    return grid >= 0 && grid < kQuantizeGridCount ? tr(kLabels[grid]) : tr("Deck setting");
+}
+
 const char* cellColorName(int index) {
     static const char* const kNames[kCellColorCount] = {"No color", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink"};
     return kNames[std::clamp(index, 0, kCellColorCount - 1)];
 }
 
+}
+
+void App::stopColumn(int column) {
+    for (int l = 0; l < kLayerCount; ++l) {
+        if (engine_.comp.layers[static_cast<size_t>(l)].activeColumn == column) {
+            engine_.clearLayer(l);
+        }
+    }
+}
+
+bool App::duplicatePickedColumns() {
+    Composition& comp = engine_.comp;
+    bool done = false;
+    for (int c = comp.columnCount - 1; c >= 0; --c) {
+        if (columnPicked_[static_cast<size_t>(c)] && comp.columnCount < kColumnCount) {
+            done = duplicateColumn(comp, c) || done;
+        }
+    }
+    columnPicked_.fill(false);
+    return done;
+}
+
+bool App::movePickedColumns(int direction) {
+    Composition& comp = engine_.comp;
+    std::array<bool, kColumnCount> moved{};
+    bool done = false;
+    if (direction < 0) {
+        for (int c = 1; c < comp.columnCount; ++c) {
+            if (columnPicked_[static_cast<size_t>(c)] && !moved[static_cast<size_t>(c - 1)] && moveColumn(comp, c, c - 1)) {
+                std::swap(columnPicked_[static_cast<size_t>(c)], columnPicked_[static_cast<size_t>(c - 1)]);
+                moved[static_cast<size_t>(c - 1)] = true;
+                done = true;
+            }
+        }
+    } else {
+        for (int c = comp.columnCount - 2; c >= 0; --c) {
+            if (columnPicked_[static_cast<size_t>(c)] && !moved[static_cast<size_t>(c + 1)] && moveColumn(comp, c, c + 1)) {
+                std::swap(columnPicked_[static_cast<size_t>(c)], columnPicked_[static_cast<size_t>(c + 1)]);
+                moved[static_cast<size_t>(c + 1)] = true;
+                done = true;
+            }
+        }
+    }
+    return done;
+}
+
+bool App::removePickedColumns() {
+    Composition& comp = engine_.comp;
+    bool done = false;
+    for (int c = comp.columnCount - 1; c >= 0; --c) {
+        if (columnPicked_[static_cast<size_t>(c)] && comp.columnCount > 1) {
+            done = removeColumn(comp, c) || done;
+        }
+    }
+    columnPicked_.fill(false);
+    return done;
+}
+
+void App::drawCellCountdown(ImDrawList* draw, const Layer& layer, int column, int clip, ImVec2 centre, float radius) {
+    MediaPlayer* player = engine_.mediaPlayer(clip);
+    if (player == nullptr || !player->controllable()) {
+        return;
+    }
+    const ClipPlayback& playback = layer.playback[static_cast<size_t>(column)];
+    const PlayRange range = resolveRange(playback, player->videoInfo().duration, player->framePeriod());
+    if (range.length() <= 0.0) {
+        return;
+    }
+    double done = (player->position() - range.in) / range.length();
+    done = std::clamp(playback.speed < 0.0f ? 1.0 - done : done, 0.0, 1.0);
+    const float left = static_cast<float>(1.0 - done);
+    draw->AddCircleFilled(centre, radius + 1.5f, IM_COL32(0, 0, 0, 170));
+    if (left > 0.001f) {
+        const float start = -1.5707963f;
+        draw->PathLineTo(centre);
+        draw->PathArcTo(centre, radius, start, start + left * 6.2831853f, 24);
+        draw->PathFillConvex(left < 0.15f ? IM_COL32(236, 80, 64, 235) : IM_COL32(240, 240, 240, 220));
+    }
+}
+
+bool App::insertEmptyCell(int row, int column) {
+    Layer& layer = engine_.comp.layers[static_cast<size_t>(row)];
+    int lastUsed = -1;
+    for (int k = 0; k < kColumnCount; ++k) {
+        if (layer.cells[static_cast<size_t>(k)] >= 0) {
+            lastUsed = k;
+        }
+    }
+    if (lastUsed + 1 >= std::min(engine_.comp.columnCount, kColumnCount) && lastUsed >= column) {
+        return false;
+    }
+    media::CellSelection shifted;
+    int first = -1;
+    for (int k = column; k <= lastUsed; ++k) {
+        if (layer.cells[static_cast<size_t>(k)] >= 0) {
+            shifted.set(row, k);
+            first = first < 0 ? k : first;
+        }
+    }
+    if (first < 0) {
+        return true;
+    }
+    return media::applyCellMove(engine_.comp.layers, shifted, row, first + 1, false, nullptr) > 0;
 }
 
 void App::switchDeckTo(int index) {
@@ -488,11 +597,20 @@ void App::drawDeck() {
                 ImGui::PushStyleColor(ImGuiCol_ButtonHovered, cellPaletteColor(columnColor, 220));
                 headerColors += 2;
             }
-            if (ImGui::Button(label.c_str(), ImVec2(cellW, headerH))) {
-                engine_.requestTriggerColumn(c);
+            const float stopW = std::min(headerH, cellW * 0.3f);
+            if (ImGui::Button(label.c_str(), ImVec2(cellW - stopW, headerH))) {
+                if (ImGui::GetIO().KeyShift) {
+                    columnPicked_[static_cast<size_t>(c)] = !columnPicked_[static_cast<size_t>(c)];
+                } else {
+                    columnPicked_.fill(false);
+                    engine_.requestTriggerColumn(c);
+                }
                 selectedColumn_ = c;
             }
             ImGui::PopStyleColor(headerColors);
+            if (columnPicked_[static_cast<size_t>(c)]) {
+                ImGui::GetWindowDrawList()->AddRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), ImGui::GetColorU32(ui::kAccentHover), 0.0f, 0, 2.0f);
+            }
             if (ImGui::BeginDragDropTarget()) {
                 if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("NVJ_CLIP")) {
                     selectedColumn_ = c;
@@ -528,6 +646,45 @@ void App::drawDeck() {
                     ImGui::SetItemTooltip("%s", tr(cellColorName(k)));
                     ImGui::PopID();
                 }
+                ImGui::SetNextItemWidth(ui::px(180.0f));
+                const int ownGrid = static_cast<int>(comp.master.columnQuantize[static_cast<size_t>(c)]) - 1;
+                if (ui::beginCombo(tr("Quantize"), columnGridLabel(ownGrid))) {
+                    for (int g = -1; g < kQuantizeGridCount; ++g) {
+                        if (ImGui::Selectable(columnGridLabel(g), ownGrid == g)) {
+                            EditHistory::Transaction batch(history_, engine_.comp);
+                            comp.master.columnQuantize[static_cast<size_t>(c)] = static_cast<std::uint8_t>(g + 1);
+                        }
+                    }
+                    ImGui::EndCombo();
+                }
+                ImGui::SetItemTooltip("%s", tr("When this column starts after a click. Deck setting uses the one from the toolbar."));
+                if (ImGui::MenuItem(tr("Stop this column"), nullptr, false, playing)) {
+                    stopColumn(c);
+                }
+                int picked = 0;
+                for (int k = 0; k < comp.columnCount; ++k) {
+                    picked += columnPicked_[static_cast<size_t>(k)] ? 1 : 0;
+                }
+                if (picked > 1 && columnPicked_[static_cast<size_t>(c)]) {
+                    ImGui::Separator();
+                    ImGui::TextDisabled(tr("%d picked columns"), picked);
+                    if (ImGui::MenuItem(tr("Duplicate the picked columns"), nullptr, false, comp.columnCount + picked <= kColumnCount)) {
+                        EditHistory::Transaction batch(history_, engine_.comp);
+                        shape(duplicatePickedColumns(), tr("Columns duplicated"));
+                    }
+                    if (ImGui::MenuItem(tr("Move the picked columns left"), nullptr, false, !columnPicked_[0])) {
+                        EditHistory::Transaction batch(history_, engine_.comp);
+                        shape(movePickedColumns(-1), tr("Columns moved"));
+                    }
+                    if (ImGui::MenuItem(tr("Move the picked columns right"), nullptr, false, !columnPicked_[static_cast<size_t>(comp.columnCount - 1)])) {
+                        EditHistory::Transaction batch(history_, engine_.comp);
+                        shape(movePickedColumns(1), tr("Columns moved"));
+                    }
+                    if (ImGui::MenuItem(tr("Remove the picked columns"), nullptr, false, comp.columnCount - picked >= 1)) {
+                        EditHistory::Transaction batch(history_, engine_.comp);
+                        shape(removePickedColumns(), tr("Columns removed"));
+                    }
+                }
                 ImGui::Separator();
                 if (ImGui::MenuItem(tr("Insert a column before"), nullptr, false, comp.columnCount < kColumnCount)) {
                     EditHistory::Transaction batch(history_, engine_.comp);
@@ -556,6 +713,20 @@ void App::drawDeck() {
                 }
                 ImGui::EndPopup();
             }
+            ImGui::SameLine(0.0f, 0.0f);
+            ImGui::BeginDisabled(!playing);
+            if (ImGui::Button("##columnStop", ImVec2(stopW, headerH))) {
+                stopColumn(c);
+            }
+            {
+                const ImVec2 a = ImGui::GetItemRectMin();
+                const ImVec2 b = ImGui::GetItemRectMax();
+                const float s = std::min(b.x - a.x, b.y - a.y) * 0.28f;
+                const ImVec2 m((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f);
+                ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(m.x - s, m.y - s), ImVec2(m.x + s, m.y + s), ImGui::GetColorU32(ImGuiCol_Text));
+            }
+            ImGui::EndDisabled();
+            ImGui::SetItemTooltip("%s", tr("Stops the clips of this column"));
             ImGui::PopID();
         }
         ImGui::TableSetColumnIndex(shownColumns + 1);
@@ -681,6 +852,14 @@ void App::drawDeck() {
                         uvMax.x = 0.5f + visible * 0.5f;
                     }
                     draw->AddImage(ui::texId(texture), pos, thumbMax, uvMin, uvMax, tint);
+                    if (layer.transport[static_cast<size_t>(c)].persistent) {
+                        const ImVec2 pin(pos.x + 7.0f * unit, pos.y + 7.0f * unit);
+                        draw->AddCircleFilled(pin, 4.0f * unit, IM_COL32(0, 0, 0, 180));
+                        draw->AddCircleFilled(pin, 2.5f * unit, ImGui::GetColorU32(ui::kAccent));
+                    }
+                    if (active && layerStrip_.cellCountdown) {
+                        drawCellCountdown(draw, layer, c, clip, ImVec2(max.x - 9.0f * unit, pos.y + 9.0f * unit), 6.0f * unit);
+                    }
                     const int cellColor = layer.cellColors[static_cast<size_t>(c)];
                     const ImU32 barColor = cellColor > 0 ? cellPaletteColor(cellColor, 200) : (flat ? ImGui::GetColorU32(ImGuiCol_Button) : IM_COL32(0, 0, 0, 170));
                     draw->AddRectFilled(ImVec2(pos.x, barTop), max, barColor);
@@ -885,6 +1064,12 @@ void App::drawDeck() {
                         layer.setCell(static_cast<size_t>(c), -1);
                         if (active) {
                             layer.activeColumn = -1;
+                        }
+                    }
+                    if (ImGui::MenuItem(tr("Insert an empty cell here"), nullptr, false, clip >= 0)) {
+                        EditHistory::Transaction batch(history_, comp);
+                        if (!insertEmptyCell(row, c)) {
+                            toast(tr("The layer is full, there is no room to push the clips aside"));
                         }
                     }
                     ImGui::Separator();

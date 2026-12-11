@@ -124,6 +124,16 @@ void App::drawTransportBar() {
         engine_.paused = true;
         engine_.resync();
     }
+    if (ImGui::BeginPopupContextItem("##stopMenu")) {
+        if (ImGui::MenuItem(tr("Stop and eject all clips"))) {
+            engine_.paused = true;
+            engine_.resync();
+            for (int l = 0; l < kLayerCount; ++l) {
+                engine_.clearLayer(l);
+            }
+        }
+        ImGui::EndPopup();
+    }
     ImGui::SetItemTooltip("%s", tr("Pauses and restarts the beat count at 1"));
 
     const int bar = clampBeatsPerBar(comp.beatsPerBar);

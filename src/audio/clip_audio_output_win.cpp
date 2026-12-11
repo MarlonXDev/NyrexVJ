@@ -196,7 +196,8 @@ private:
             ready->set_value("Could not start the audio output");
             return;
         }
-        const UINT32 target = std::min<UINT32>(bufferFrames, static_cast<UINT32>(kClipAudioRate / 25));
+        const int wantedMs = clipAudioBufferMs();
+        const UINT32 target = std::min<UINT32>(bufferFrames, static_cast<UINT32>(wantedMs > 0 ? kClipAudioRate * wantedMs / 1000 : kClipAudioRate / 25));
         {
             BYTE* data = nullptr;
             if (SUCCEEDED(renderClient->GetBuffer(bufferFrames, &data)) && data) {

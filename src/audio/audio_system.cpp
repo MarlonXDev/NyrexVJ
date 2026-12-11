@@ -230,6 +230,10 @@ void AudioSystem::setImprovedTracking(bool improved) {
     analyzer_.setImproved(improved);
 }
 
+void AudioSystem::setSpectrumScale(int scale) {
+    analyzer_.setScale(scale);
+}
+
 void AudioSystem::setCrossovers(float low, float high) {
     analyzer_.setCrossovers(low, high);
 }

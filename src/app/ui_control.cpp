@@ -232,6 +232,14 @@ std::string itemName(const ControlTarget& target) {
         return tr("Clip by value (0 to 127)");
     case ControlItem::ColumnSelect:
         return tr("Column by value (0 to 127)");
+    case ControlItem::ColumnStop:
+        return tr("Stop the column");
+    case ControlItem::ColumnNext:
+        return tr("Next column");
+    case ControlItem::ColumnPrevious:
+        return tr("Previous column");
+    default:
+        break;
     }
     return "";
 }

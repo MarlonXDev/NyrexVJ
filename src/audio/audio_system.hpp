@@ -45,6 +45,7 @@ public:
     void setBeatSensitivity(float sensitivity);
     void setImprovedTracking(bool improved);
     void setCrossovers(float low, float high);
+    void setSpectrumScale(int scale);
     void setLatency(double seconds);
     void setChannel(AudioChannel channel);
     void setReconnect(bool enabled);

@@ -14,6 +14,8 @@ namespace {
 
 struct State {
     std::vector<std::string>* palette = nullptr;
+    std::vector<std::string>* sets = nullptr;
+    char setName[40] = {};
     bool picking = false;
     ImGuiID armed = 0;
     bool clickPending = false;
@@ -193,7 +195,62 @@ bool tools(ImGuiID id, float* rgb) {
                         }
                     }
                 }
+                if (s.sets != nullptr && !s.sets->empty()) {
+                    ImGui::Separator();
+                    for (const std::string& entry : *s.sets) {
+                        const size_t eq = entry.find('=');
+                        if (eq == std::string::npos) {
+                            continue;
+                        }
+                        if (ImGui::MenuItem((entry.substr(0, eq) + "##userset").c_str())) {
+                            size_t start = eq + 1;
+                            while (start < entry.size()) {
+                                const size_t comma = entry.find(',', start);
+                                const std::string hex = entry.substr(start, comma == std::string::npos ? std::string::npos : comma - start);
+                                float probe[3];
+                                if (parseHex(hex, probe) && s.palette->size() < 32 && std::find(s.palette->begin(), s.palette->end(), hex) == s.palette->end()) {
+                                    s.palette->push_back(hex);
+                                }
+                                start = comma == std::string::npos ? entry.size() : comma + 1;
+                            }
+                        }
+                    }
+                }
                 ImGui::EndMenu();
+            }
+            if (s.sets != nullptr) {
+                ImGui::SameLine();
+                if (ImGui::BeginMenu(tr("Your sets"))) {
+                    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10.0f);
+                    ImGui::InputTextWithHint("##setName", tr("Name of the set"), s.setName, sizeof(s.setName));
+                    ImGui::SameLine();
+                    const std::string name = s.setName;
+                    const bool usable = !name.empty() && name.find('=') == std::string::npos && name.find(',') == std::string::npos && !s.palette->empty();
+                    ImGui::BeginDisabled(!usable || s.sets->size() >= 16);
+                    if (ImGui::SmallButton(tr("Save your colours"))) {
+                        std::string entry = name + "=";
+                        for (size_t i = 0; i < s.palette->size(); ++i) {
+                            entry += (i > 0 ? "," : "") + (*s.palette)[i];
+                        }
+                        s.sets->erase(std::remove_if(s.sets->begin(), s.sets->end(), [&](const std::string& other) { return other.rfind(name + "=", 0) == 0; }), s.sets->end());
+                        s.sets->push_back(entry);
+                        s.setName[0] = '\0';
+                    }
+                    ImGui::EndDisabled();
+                    ImGui::SetItemTooltip("%s", tr("Saves the colours above as a set. Up to 16 sets."));
+                    int drop = -1;
+                    for (size_t i = 0; i < s.sets->size(); ++i) {
+                        const std::string& entry = (*s.sets)[i];
+                        const size_t eq = entry.find('=');
+                        if (ImGui::MenuItem((std::string(tr("Remove")) + " " + entry.substr(0, eq) + "##dropset" + std::to_string(i)).c_str())) {
+                            drop = static_cast<int>(i);
+                        }
+                    }
+                    if (drop >= 0) {
+                        s.sets->erase(s.sets->begin() + drop);
+                    }
+                    ImGui::EndMenu();
+                }
             }
         }
         ImGui::Separator();
@@ -223,6 +280,10 @@ bool tools(ImGuiID id, float* rgb) {
 
 void setPaletteStorage(std::vector<std::string>* storage) {
     state().palette = storage;
+}
+
+void setPaletteSetStorage(std::vector<std::string>* storage) {
+    state().sets = storage;
 }
 
 bool parseHex(const std::string& hex, float* rgb) {

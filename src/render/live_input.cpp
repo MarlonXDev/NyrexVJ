@@ -175,6 +175,23 @@ bool LiveInput::present(const LiveFrame& frame, int maxDimension) {
             video.outWidth = frame.width;
             video.outHeight = frame.height;
         }
+    } else if (frame.format == LiveFormat::P216) {
+        video.layout = VideoLayout::SemiPlanar;
+        video.bitDepth = 16;
+        video.matrix = 1;
+        video.planeCount = 2;
+        video.outWidth = frame.width;
+        video.outHeight = frame.height;
+        plane.width = frame.width;
+        plane.channels = 1;
+        plane.bytes = 2;
+        VideoPlane& chroma = video.planes[1];
+        chroma.data = frame.data.data() + static_cast<size_t>(frame.stride) * static_cast<size_t>(frame.height);
+        chroma.width = frame.width / 2;
+        chroma.height = frame.height;
+        chroma.stride = frame.stride;
+        chroma.channels = 2;
+        chroma.bytes = 2;
     } else if (frame.format == LiveFormat::Rgba) {
         video.layout = VideoLayout::Rgba;
         video.hasAlpha = true;

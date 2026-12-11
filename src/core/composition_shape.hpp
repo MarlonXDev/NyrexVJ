@@ -18,6 +18,7 @@ bool insertColumn(Composition& comp, int at);
 bool duplicateColumn(Composition& comp, int at);
 bool removeColumn(Composition& comp, int at);
 bool moveColumn(Composition& comp, int from, int to);
+int stepFilledColumn(const Composition& comp, int from, int direction);
 
 int usedLayerSpan(const Composition& comp);
 int usedColumnSpan(const Composition& comp);

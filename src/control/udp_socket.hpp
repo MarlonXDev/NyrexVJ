@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
+#include <vector>
 #include <memory>
 #include <string>
 
@@ -24,6 +26,8 @@ public:
     bool isOpen() const;
     int receive(unsigned char* buffer, int capacity);
     bool connectTo(const std::string& host, int port, std::string& error);
+    bool connectFrom(const std::string& host, int port, const std::string& localIp, std::string& error);
+    static std::vector<std::string> localIpv4Addresses();
     bool send(const unsigned char* data, int size);
     static bool sendLoopback(int port, const unsigned char* data, int size);
     bool allowBroadcast();

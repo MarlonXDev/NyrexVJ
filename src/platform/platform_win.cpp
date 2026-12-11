@@ -22,6 +22,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cwchar>
+#include <iterator>
 #include <filesystem>
 #include <fstream>
 #include <mutex>
@@ -773,6 +774,56 @@ unsigned long long availableMemoryBytes() {
         return memory.ullAvailPhys;
     }
     return 0;
+}
+
+namespace {
+
+const wchar_t* kGpuPreferenceKey = L"Software\\Microsoft\\DirectX\\UserGpuPreferences";
+
+std::wstring ownExePath() {
+    wchar_t buffer[MAX_PATH * 2] = {};
+    const DWORD length = GetModuleFileNameW(nullptr, buffer, static_cast<DWORD>(std::size(buffer)));
+    return length > 0 && length < std::size(buffer) ? std::wstring(buffer, length) : std::wstring();
+}
+
+}
+
+bool gpuPreferenceSupported() {
+    return true;
+}
+
+bool gpuPreferenceHigh() {
+    const std::wstring exe = ownExePath();
+    if (exe.empty()) {
+        return false;
+    }
+    wchar_t value[64] = {};
+    DWORD size = sizeof(value);
+    if (RegGetValueW(HKEY_CURRENT_USER, kGpuPreferenceKey, exe.c_str(), RRF_RT_REG_SZ, nullptr, value, &size) != ERROR_SUCCESS) {
+        return false;
+    }
+    return std::wstring(value).find(L"GpuPreference=2") != std::wstring::npos;
+}
+
+bool setGpuPreferenceHigh(bool on) {
+    const std::wstring exe = ownExePath();
+    if (exe.empty()) {
+        return false;
+    }
+    HKEY key = nullptr;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, kGpuPreferenceKey, 0, nullptr, 0, KEY_SET_VALUE, nullptr, &key, nullptr) != ERROR_SUCCESS) {
+        return false;
+    }
+    bool ok = false;
+    if (on) {
+        const wchar_t* data = L"GpuPreference=2;";
+        ok = RegSetValueExW(key, exe.c_str(), 0, REG_SZ, reinterpret_cast<const BYTE*>(data), static_cast<DWORD>((wcslen(data) + 1) * sizeof(wchar_t))) == ERROR_SUCCESS;
+    } else {
+        const LSTATUS status = RegDeleteValueW(key, exe.c_str());
+        ok = status == ERROR_SUCCESS || status == ERROR_FILE_NOT_FOUND;
+    }
+    RegCloseKey(key);
+    return ok;
 }
 
 size_t processMemoryBytes() {

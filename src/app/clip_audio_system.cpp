@@ -35,7 +35,67 @@ void ClipAudioSystem::start(const ClipAudioConfig& config, double now) {
     running_ = true;
 }
 
+void ClipAudioSystem::stopCue() {
+    if (cue_) {
+        std::array<LayerAudioRequest, kClipAudioLayers> none;
+        cue_->update(0.0, none);
+        cue_->stopThread();
+        cue_->feeder().pump();
+        cue_->stopOutput();
+        cue_.reset();
+    }
+    cueDevice_.clear();
+}
+
+void ClipAudioSystem::updateCue(const ClipAudioConfig& config, const Composition& comp, const std::array<LayerAudioRequest, kClipAudioLayers>& requests, double clock, double now) {
+    bool any = false;
+    for (int l = 0; l < kClipAudioLayers; ++l) {
+        any = any || comp.layers[static_cast<size_t>(l)].cue;
+    }
+    if (config.cueDevice.empty() || config.device == simulatedId() || config.cueDevice == config.device) {
+        if (cue_) {
+            stopCue();
+        }
+        cueMessage_ = !config.cueDevice.empty() && config.cueDevice == config.device ? "The cue output is the same device as the clip sound output" : std::string();
+        return;
+    }
+    if (cue_ && cueDevice_ != config.cueDevice) {
+        stopCue();
+    }
+    if (!cue_) {
+        if (now < cueRetryAt_) {
+            return;
+        }
+        cue_ = std::make_unique<ClipAudioDriver>();
+        std::string error;
+        if (!cue_->startOutput(config.cueDevice, error)) {
+            cue_.reset();
+            cueMessage_ = error;
+            cueRetryAt_ = now + 5.0;
+            logLine("Cue sound output: " + error);
+            return;
+        }
+        cue_->startThread();
+        cueDevice_ = config.cueDevice;
+        cueMessage_.clear();
+    }
+    std::array<LayerAudioRequest, kClipAudioLayers> cued = requests;
+    for (int l = 0; l < kClipAudioLayers; ++l) {
+        LayerAudioRequest& request = cued[static_cast<size_t>(l)];
+        const Layer& layer = comp.layers[static_cast<size_t>(l)];
+        request.wanted = layer.cue && request.wanted && !request.path.empty();
+        request.group = 0;
+    }
+    if (!any) {
+        cued = {};
+    }
+    cue_->setMix(ClipAudioMix{});
+    cue_->setOffsetSeconds(static_cast<double>(config.offsetMs) * 0.001);
+    cue_->update(clock, cued);
+}
+
 void ClipAudioSystem::stop() {
+    stopCue();
     std::array<LayerAudioRequest, kClipAudioLayers> none;
     driver_.update(0.0, none);
     driver_.stopThread();
@@ -275,6 +335,7 @@ void ClipAudioSystem::update(Engine& engine, const Composition& comp, const Clip
         lastClock_ = clock;
     }
     driver_.update(clock, requests);
+    updateCue(config, comp, requests, clock, now);
     const double micros = std::max(0.0, std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - begin).count() - mixMicros);
     micros_[microsCount_ % micros_.size()] = static_cast<float>(micros);
     ++microsCount_;

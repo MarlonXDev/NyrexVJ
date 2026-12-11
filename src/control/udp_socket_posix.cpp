@@ -1,6 +1,8 @@
 #include "control/udp_socket.hpp"
 
+#include <algorithm>
 #include <arpa/inet.h>
+#include <ifaddrs.h>
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
@@ -195,6 +197,44 @@ bool UdpSocket::connectTo(const std::string& host, int port, std::string& error)
     impl_->target = address;
     impl_->hasTarget = true;
     return true;
+}
+
+bool UdpSocket::connectFrom(const std::string& host, int port, const std::string& localIp, std::string& error) {
+    if (!connectTo(host, port, error)) {
+        return false;
+    }
+    if (localIp.empty()) {
+        return true;
+    }
+    sockaddr_in local{};
+    local.sin_family = AF_INET;
+    local.sin_port = 0;
+    if (::inet_pton(AF_INET, localIp.c_str(), &local.sin_addr) != 1 || ::bind(impl_->handle, reinterpret_cast<const sockaddr*>(&local), sizeof(local)) != 0) {
+        close();
+        error = "The network card " + localIp + " cannot be used";
+        return false;
+    }
+    return true;
+}
+
+std::vector<std::string> UdpSocket::localIpv4Addresses() {
+    std::vector<std::string> result;
+    ifaddrs* list = nullptr;
+    if (::getifaddrs(&list) != 0) {
+        return result;
+    }
+    for (ifaddrs* it = list; it != nullptr; it = it->ifa_next) {
+        if (it->ifa_addr == nullptr || it->ifa_addr->sa_family != AF_INET) {
+            continue;
+        }
+        char text[INET_ADDRSTRLEN] = {};
+        const sockaddr_in* in = reinterpret_cast<const sockaddr_in*>(it->ifa_addr);
+        if (::inet_ntop(AF_INET, &in->sin_addr, text, sizeof(text)) != nullptr && std::find(result.begin(), result.end(), text) == result.end()) {
+            result.push_back(text);
+        }
+    }
+    ::freeifaddrs(list);
+    return result;
 }
 
 bool UdpSocket::send(const unsigned char* data, int size) {

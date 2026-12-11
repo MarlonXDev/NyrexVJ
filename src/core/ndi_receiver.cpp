@@ -171,6 +171,11 @@ std::string NdiFinder::error() const {
     return impl_->error;
 }
 
+std::atomic<bool>& ndiHighBitDepth() {
+    static std::atomic<bool> wanted{false};
+    return wanted;
+}
+
 struct NdiReceiver::Impl {
     ndi::Api api;
     ReconnectPolicy policy;
@@ -265,6 +270,25 @@ struct NdiReceiver::Impl {
             return false;
         }
         size_t rowBytes = 0;
+        if (video.fourCC == ndi::kFourCCP216 || video.fourCC == ndi::kFourCCPa16) {
+            if ((width & 1) != 0) {
+                return false;
+            }
+            rowBytes = static_cast<size_t>(width) * 2u;
+            if (static_cast<size_t>(video.stride) < rowBytes) {
+                return false;
+            }
+            out.format = LiveFormat::P216;
+            out.width = width;
+            out.height = height;
+            out.stride = static_cast<int>(rowBytes);
+            out.capturedAt = now;
+            out.data.resize(rowBytes * static_cast<size_t>(height) * 2u);
+            for (int y = 0; y < height * 2; ++y) {
+                std::memcpy(out.data.data() + static_cast<size_t>(y) * rowBytes, video.data + static_cast<size_t>(y) * static_cast<size_t>(video.stride), rowBytes);
+            }
+            return true;
+        }
         if (video.fourCC == ndi::kFourCCUyvy || video.fourCC == ndi::kFourCCUyva) {
             if ((width & 1) != 0) {
                 return false;
@@ -327,7 +351,7 @@ struct NdiReceiver::Impl {
                         ndi::RecvCreate create{};
                         create.source.name = found.name.c_str();
                         create.source.url = found.url.empty() ? nullptr : found.url.c_str();
-                        create.colorFormat = ndi::kColorUyvyRgba;
+                        create.colorFormat = ndiHighBitDepth().load() ? ndi::kColorBest : ndi::kColorUyvyRgba;
                         create.bandwidth = ndi::kBandwidthHighest;
                         create.allowVideoFields = false;
                         create.receiverName = "NyrexVJ";
@@ -393,6 +417,10 @@ struct NdiReceiver::Impl {
 };
 
 NdiReceiver::NdiReceiver() : impl_(std::make_unique<Impl>()) {}
+
+void NdiReceiver::setHighBitDepth(bool wanted) {
+    ndiHighBitDepth().store(wanted);
+}
 
 int NdiReceiver::ptzSupport() const {
     return impl_->ptzState.load();

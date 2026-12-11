@@ -1,8 +1,11 @@
 #include "app/app.hpp"
+#include "core/ndi_receiver.hpp"
+#include "core/routing.hpp"
 #include "core/color_lut.hpp"
 #include "app/color_tools.hpp"
 #include "nyrexvj_build_info.h"
 
+#include <cstring>
 #include <cstdarg>
 
 extern bool (*GImNyrexHelpHook)(const char* fmt, va_list args);
@@ -103,7 +106,9 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
 
     loadSettings(settings_);
     colortools::setPaletteStorage(&settings_.colorPalette);
+    colortools::setPaletteSetStorage(&settings_.paletteSets);
     api_.setThumbnailSource([this](int clip) { return clipThumbnailPng(clip); });
+    api_.setMonitorSource([this](bool preview, bool jpeg) { return monitorImage(preview, jpeg); });
     api_.setImporter([this](const std::vector<std::string>& paths) {
         std::vector<std::string> accepted;
         for (const std::string& path : paths) {
@@ -122,6 +127,15 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     controlHost_.watchSelectedLayer(&selectedLayer_);
     controlHost_.watchSelectedColumn(&selectedColumn_);
     OutputWindow::setSliceResolver([this](const std::string& name) -> GLuint {
+        if (name == kPreviewSliceSource) {
+            const GLuint preview = engine_.previewTexture();
+            return preview != 0 ? preview : engine_.outputTexture();
+        }
+        if (name.rfind(kOutputSliceSourcePrefix, 0) == 0) {
+            const int index = std::atoi(name.c_str() + std::strlen(kOutputSliceSourcePrefix)) - 1;
+            const GLuint frame = outputs_.frameTexture(index);
+            return frame != 0 ? frame : engine_.outputTexture();
+        }
         routing::Source source;
         if (!routing::parseSourceName(name, source)) {
             return engine_.outputTexture();
@@ -236,6 +250,8 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     refreshNodeEffects();
     refreshIsfEffects();
     depth::Estimator::instance().setEnabled(settings_.depthMode == "model", settings_.depthRate);
+    audioplug::Host::instance().setExtraFolders(settings_.pluginFolders);
+    ffgl::Host::instance().setExtraFolders(settings_.pluginFolders);
     audioplug::Host::instance().setEnabled(settings_.audioPluginsEnabled && !options.noPlugins);
     if (audioplug::Host::instance().enabled()) {
         audioplug::Host::instance().scan(audioPluginMessage());
@@ -677,6 +693,7 @@ void App::autosaveTick(double dt) {
 }
 
 void App::syncNodeEffects(const std::string& forceName) {
+    syncMixers(!forceName.empty());
     NodeScan scan = refreshNodeEffects(forceName);
     const TransitionScan transitions = refreshCustomTransitions();
     if (!transitions.changed.empty()) {
@@ -950,6 +967,8 @@ void App::updateAudio(double dt) {
     audioHub_.setSmoothing(settings_.audioSmoothing);
     audioHub_.setBeatSensitivity(settings_.audioBeatSensitivity);
     audioHub_.setImprovedTracking(settings_.audioTracking == "improved");
+    const int spectrumScale = settings_.audioSpectrum == "linear" ? 1 : (settings_.audioSpectrum == "mel" ? 2 : 0);
+    audioHub_.setSpectrumScale(spectrumScale);
     audioHub_.setCrossovers(settings_.audioCrossLow, settings_.audioCrossHigh);
     audioHub_.setLatency(static_cast<double>(settings_.audioLatencyMs) * 0.001);
     audioHub_.setChannel(audioChannelFromName(settings_.audioChannel.c_str()));
@@ -971,6 +990,7 @@ void App::updateAudio(double dt) {
         clipAnalyzer_.setSmoothing(settings_.audioSmoothing);
         clipAnalyzer_.setBeatSensitivity(settings_.audioBeatSensitivity);
         clipAnalyzer_.setImproved(settings_.audioTracking == "improved");
+        clipAnalyzer_.setScale(spectrumScale);
         clipAnalyzer_.setCrossovers(settings_.audioCrossLow, settings_.audioCrossHigh);
         clipTap_.resize(16384);
         size_t total = 0;
@@ -1020,6 +1040,8 @@ void App::updateClipAudio() {
     ClipAudioConfig config;
     config.enabled = settings_.clipAudio;
     config.device = settings_.clipAudioDevice;
+    config.cueDevice = settings_.cueAudioDevice;
+    setClipAudioBufferMs(settings_.clipAudioBufferMs);
     config.offsetMs = settings_.clipAudioOffsetMs;
     config.metronome = settings_.metronome;
     config.metronomeVolume = settings_.metronomeVolume;
@@ -1130,6 +1152,17 @@ void App::updatePluginSync(SyncConfig& config, double now) {
     sync_.setPluginSession(std::make_unique<PluginSyncSession>(provider));
 }
 
+void App::applyPaletteCycles() {
+    std::vector<std::array<float, 3>> colors;
+    for (const std::string& hex : settings_.colorPalette) {
+        std::array<float, 3> rgb{};
+        if (colortools::parseHex(hex, rgb.data())) {
+            colors.push_back(rgb);
+        }
+    }
+    engine_.setPaletteColors(colors);
+}
+
 void App::frame(double dt, bool drawUi) {
     const auto frameStart = std::chrono::steady_clock::now();
     const int vsync = settings_.vsync ? 1 : 0;
@@ -1139,6 +1172,24 @@ void App::frame(double dt, bool drawUi) {
     }
     applyPendingWorkspace();
     updateInterfaceStyle();
+    applyPaletteCycles();
+    engine_.selectedRouteLayer = std::clamp(selectedLayer_, 0, kLayerCount - 1);
+    {
+        const MixerStats mixStats = clipAudio_.driver().mixer().stats();
+        const float keep = std::exp(-static_cast<float>(std::clamp(dt, 0.0, 0.25)) / 0.12f);
+        for (size_t g = 0; g < groupSoundLevels_.size(); ++g) {
+            const float now = std::clamp(mixStats.groupPeak[g], 0.0f, 1.0f);
+            groupSoundLevels_[g] = now > groupSoundLevels_[g] ? now : groupSoundLevels_[g] * keep;
+        }
+        engine_.setGroupSound(groupSoundLevels_);
+    }
+    {
+        const ImGuiIO& io = ImGui::GetIO();
+        if (io.DisplaySize.x > 0.0f && io.DisplaySize.y > 0.0f && ImGui::IsMousePosValid(&io.MousePos)) {
+            engine_.mouseX = std::clamp(io.MousePos.x / io.DisplaySize.x, 0.0f, 1.0f);
+            engine_.mouseY = std::clamp(1.0f - io.MousePos.y / io.DisplaySize.y, 0.0f, 1.0f);
+        }
+    }
     const bool offlineBusy = offline_.active();
     ControlConfig control;
     control.oscEnabled = settings_.oscEnabled || oscOverridePort_ > 0;
@@ -1273,6 +1324,7 @@ void App::frame(double dt, bool drawUi) {
             streams = settings_.streamInputs;
         }
         engine_.streamListenAnyAddress = settings_.streamListenAnyAddress;
+        NdiReceiver::setHighBitDepth(settings_.ndiReceive16);
         engine_.configureLive(settings_.ndiInputs, settings_.cameraInputs, settings_.ndiEnabled ? settings_.ndiName : std::string(), cameraMode, streams, stream::profileFromInt(settings_.streamProfile));
         OscOutConfig oscOut;
         oscOut.enabled = settings_.oscOutEnabled;
@@ -1319,6 +1371,17 @@ void App::frame(double dt, bool drawUi) {
         engine_.setDmxStrip(settings_.dmx.stripEnabled, settings_.dmx.stripAtTop, stage_.vrslGrid());
         applySenderSources();
         syncSlices();
+        engine_.wantBusCapture(recorder_.recording() && (settings_.recordFrom == "bus:a" || settings_.recordFrom == "bus:b"));
+        for (int o = 0; o < kMaxOutputs; ++o) {
+            const std::string name = std::string(kOutputSliceSourcePrefix) + std::to_string(o + 1);
+            bool keep = recorder_.recording() && settings_.recordFrom == name;
+            for (const OutputSpec& spec : outputs_.specs()) {
+                for (int s = 0; s < sliceCount(spec) && !keep; ++s) {
+                    keep = sliceMapping(spec, s).source == name;
+                }
+            }
+            outputs_.setKeepFrame(o, keep);
+        }
         engine_.render();
         if (spout_.active()) {
             spout_.send(engine_.routedTexture(routing::SenderKind::Spout), engine_.width(), engine_.height());
@@ -1327,7 +1390,18 @@ void App::frame(double dt, bool drawUi) {
             ndi_.send(engine_.routedTexture(routing::SenderKind::Ndi), engine_.width(), engine_.height());
         }
         if (recorder_.recording()) {
-            recorder_.capture(engine_.routedTexture(routing::SenderKind::Recording), engine_.width(), engine_.height(), steadyNowSeconds());
+            if (settings_.recordFrom.rfind("output:", 0) == 0) {
+                const int index = std::atoi(settings_.recordFrom.c_str() + 7) - 1;
+                const GLuint frame = outputs_.frameTexture(index);
+                if (frame != 0) {
+                    recorder_.capture(frame, outputs_.frameWidth(index), outputs_.frameHeight(index), steadyNowSeconds());
+                }
+            } else if (settings_.recordFrom == "bus:a" || settings_.recordFrom == "bus:b") {
+                const GLuint bus = engine_.busTexture(settings_.recordFrom == "bus:a" ? 0 : 1);
+                recorder_.capture(bus != 0 ? bus : engine_.outputTexture(), engine_.width(), engine_.height(), steadyNowSeconds());
+            } else {
+                recorder_.capture(engine_.routedTexture(routing::SenderKind::Recording), engine_.width(), engine_.height(), steadyNowSeconds());
+            }
         }
         if (streamOut_.recording()) {
             streamOut_.capture(engine_.outputTexture(), engine_.width(), engine_.height(), steadyNowSeconds());
@@ -1438,6 +1512,7 @@ void App::frame(double dt, bool drawUi) {
     drawCreator();
     drawQuitConfirm();
     drawControlMonitor();
+    drawMonitorWindows();
     drawHoverHelp();
     drawBatchConverter();
     drawNodeEditor();
@@ -2074,6 +2149,10 @@ void App::drawMenuBar() {
         if (ImGui::MenuItem(tr("Video routing..."), nullptr, routingOpen_)) {
             routingOpen_ = !routingOpen_;
         }
+        if (ImGui::MenuItem(tr("New preview monitor"), nullptr, false, settings_.monitorWindows.size() < 4)) {
+            settings_.monitorWindows.push_back("selected");
+            saveSettings(settings_);
+        }
         if (ImGui::MenuItem(tr("MIDI, OSC and DMX monitor..."), nullptr, monitorOpen_)) {
             monitorOpen_ = !monitorOpen_;
         }
@@ -2485,6 +2564,93 @@ bool App::handleOscNamed(const std::string& path, const std::vector<OscArgument>
 
 namespace nvj {
 
+void App::drawMonitorWindows() {
+    std::vector<routing::Source> wanted;
+    const auto resolve = [&](const std::string& name, routing::Source& out) {
+        if (name == "selected") {
+            out = routing::Source{routing::SourceKind::Layer, std::clamp(selectedLayer_, 0, kLayerCount - 1), false};
+            return true;
+        }
+        return routing::parseSourceName(name, out);
+    };
+    for (const std::string& name : settings_.monitorWindows) {
+        routing::Source source;
+        if (resolve(name, source)) {
+            wanted.push_back(source);
+        }
+    }
+    engine_.setMonitorSources(wanted);
+    int close = -1;
+    bool changed = false;
+    for (size_t i = 0; i < settings_.monitorWindows.size(); ++i) {
+        std::string& name = settings_.monitorWindows[i];
+        bool open = true;
+        ui::setNextWindowSize(ImVec2(360.0f, 240.0f), ImGuiCond_FirstUseEver);
+        const std::string title = std::string(tr("Monitor")) + " " + std::to_string(i + 1) + "###previewMonitor" + std::to_string(i);
+        if (ImGui::Begin(title.c_str(), &open)) {
+            routing::Source source;
+            const bool routed = resolve(name, source);
+            std::string label = name == "output" ? tr("Output") : (name == "preview" ? tr("Preview") : (name == "selected" ? tr("Selected layer") : (routed ? routing::senderLabel(source) : tr("Output"))));
+            ImGui::SetNextItemWidth(ui::px(200.0f));
+            if (ui::beginCombo("##monitorSource", label.c_str())) {
+                if (ImGui::Selectable(tr("Output"), name == "output")) {
+                    name = "output";
+                    changed = true;
+                }
+                if (ImGui::Selectable(tr("Preview"), name == "preview")) {
+                    name = "preview";
+                    changed = true;
+                }
+                if (ImGui::Selectable(tr("Selected layer"), name == "selected")) {
+                    name = "selected";
+                    changed = true;
+                }
+                for (const routing::Source& choice : routing::senderChoices()) {
+                    if (choice.kind == routing::SourceKind::Master) {
+                        continue;
+                    }
+                    const std::string choiceName = routing::sourceName(choice);
+                    if (ImGui::Selectable(routing::senderLabel(choice).c_str(), name == choiceName)) {
+                        name = choiceName;
+                        changed = true;
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            GLuint texture = 0;
+            if (name == "preview") {
+                texture = engine_.previewTexture() != 0 ? engine_.previewTexture() : engine_.outputTexture();
+            } else if (routed) {
+                texture = engine_.sliceSourceTexture(source);
+            } else {
+                texture = engine_.outputTexture();
+            }
+            const ImVec2 room = ImGui::GetContentRegionAvail();
+            const float aspect = engine_.height() > 0 ? static_cast<float>(engine_.width()) / static_cast<float>(engine_.height()) : 16.0f / 9.0f;
+            ImVec2 size(room.x, room.x / aspect);
+            if (size.y > room.y) {
+                size = ImVec2(room.y * aspect, room.y);
+            }
+            if (texture != 0 && size.x > 4.0f && size.y > 4.0f) {
+                ImGui::Image(ui::texId(texture), size, ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
+            } else {
+                ImGui::TextDisabled("%s", tr("No picture yet. A layer shows here while it plays."));
+            }
+        }
+        ImGui::End();
+        if (!open) {
+            close = static_cast<int>(i);
+        }
+    }
+    if (close >= 0) {
+        settings_.monitorWindows.erase(settings_.monitorWindows.begin() + close);
+        changed = true;
+    }
+    if (changed) {
+        saveSettings(settings_);
+    }
+}
+
 void App::drawControlMonitor() {
     ControlMonitor& monitor = control_.monitor();
     monitor.setEnabled(monitorOpen_ && !monitorPaused_);
@@ -2517,6 +2683,9 @@ void App::drawControlMonitor() {
     if (ImGui::Button(tr("Clear"))) {
         monitor.clear();
     }
+    ImGui::SameLine();
+    const bool copyAll = ImGui::Button(tr("Copy"));
+    ImGui::SetItemTooltip("%s", tr("Copies the messages below. Right click a line to copy only that one."));
     ImGui::SameLine();
     ImGui::SetNextItemWidth(ui::px(160.0f));
     ImGui::InputTextWithHint("##monitorFilter", tr("Filter"), monitorFilter_, sizeof(monitorFilter_));
@@ -2584,15 +2753,35 @@ void App::drawControlMonitor() {
     const std::string filter = monitorFilter_;
     const std::deque<MonitorLine>& lines = monitor.lines(kind);
     ImGui::BeginChild("##monitorLines", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
+    std::string copied;
+    int lineId = 0;
     for (auto it = lines.rbegin(); it != lines.rend(); ++it) {
         if (!filter.empty() && it->text.find(filter) == std::string::npos) {
             continue;
         }
+        char stamp[24];
+        std::snprintf(stamp, sizeof(stamp), "%8.2f", it->time);
+        const std::string whole = std::string(it->out ? "out " : "in ") + stamp + " " + it->text;
+        if (copyAll) {
+            copied += whole + "\n";
+        }
+        ImGui::PushID(lineId++);
         ImGui::TextColored(it->out ? ImVec4(0.55f, 0.8f, 1.0f, 1.0f) : ImVec4(0.6f, 1.0f, 0.6f, 1.0f), "%s", it->out ? tr("out") : tr("in"));
         ImGui::SameLine();
-        ImGui::TextDisabled("%8.2f", it->time);
+        ImGui::TextDisabled("%s", stamp);
         ImGui::SameLine();
         ImGui::TextUnformatted(it->text.c_str());
+        if (ImGui::BeginPopupContextItem("##monitorLine")) {
+            if (ImGui::MenuItem(tr("Copy this line"))) {
+                ImGui::SetClipboardText(it->text.c_str());
+            }
+            ImGui::EndPopup();
+        }
+        ImGui::PopID();
+    }
+    if (copyAll) {
+        ImGui::SetClipboardText(copied.c_str());
+        toast(tr("Messages copied"));
     }
     if (lines.empty()) {
         ImGui::TextDisabled("%s", tr("Nothing yet"));

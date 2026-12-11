@@ -66,6 +66,7 @@ struct MixerStats {
     double maxLoadPercent = 0.0;
     std::array<unsigned long long, kClipAudioLayers> underruns{};
     std::array<float, kClipAudioLayers> layerPeak{};
+    std::array<float, kClipAudioGroups> groupPeak{};
     std::array<float, kAudioFxBuses> fxReductionDb{};
     unsigned long long fxEventsApplied = 0;
     unsigned long long fxEventsLate = 0;
@@ -173,6 +174,7 @@ private:
     std::atomic<double> load_{0.0};
     std::atomic<double> maxLoad_{0.0};
     std::array<std::atomic<float>, kClipAudioLayers> layerPeak_{};
+    std::array<std::atomic<float>, kClipAudioGroups> groupPeak_{};
     unsigned long long clippedLocal_ = 0;
 };
 

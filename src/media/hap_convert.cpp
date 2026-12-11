@@ -490,6 +490,39 @@ Result convertFile(const std::string& sourceUtf8, const std::string& outputUtf8,
         return result;
     }
 
+    AVFormatContext* audioIn = nullptr;
+    AVStream* audioOut = nullptr;
+    AVPacket* audioPacket = nullptr;
+    int audioIndex = -1;
+    bool audioPending = false;
+    bool audioDone = true;
+    struct AudioCloser {
+        const FfmpegApi* api;
+        AVFormatContext** format;
+        AVPacket** packet;
+        ~AudioCloser() {
+            if (*packet != nullptr) {
+                api->av_packet_free(packet);
+            }
+            if (*format != nullptr) {
+                api->avformat_close_input(format);
+            }
+        }
+    } audioCloser{api, &audioIn, &audioPacket};
+    if (options.keepAudio && api->avformat_open_input(&audioIn, sourceUtf8.c_str(), nullptr, nullptr) >= 0) {
+        if (api->avformat_find_stream_info(audioIn, nullptr) >= 0) {
+            audioIndex = api->av_find_best_stream(audioIn, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
+        }
+        if (audioIndex < 0) {
+            api->avformat_close_input(&audioIn);
+        } else {
+            audioPacket = api->av_packet_alloc();
+            if (audioPacket == nullptr) {
+                audioIndex = -1;
+            }
+        }
+    }
+
     Variant tagVariant = Variant::Unknown;
     bool tagSeen = false;
     bool opened = false;
@@ -511,6 +544,66 @@ Result convertFile(const std::string& sourceUtf8, const std::string& outputUtf8,
         failed = true;
     };
 
+    auto pumpAudio = [&](double until) {
+        if (audioOut == nullptr || audioDone || failed) {
+            return;
+        }
+        const AVStream* source = audioIn->streams[audioIndex];
+        const double sourceBase = static_cast<double>(source->time_base.num) / static_cast<double>(std::max(source->time_base.den, 1));
+        const double videoBase = static_cast<double>(inStream->time_base.num) / static_cast<double>(std::max(inStream->time_base.den, 1));
+        const double start = firstPtsSet ? static_cast<double>(firstPts) * videoBase : options.trimIn;
+        for (;;) {
+            if (!audioPending) {
+                const int read = api->av_read_frame(audioIn, audioPacket);
+                if (read < 0) {
+                    audioDone = true;
+                    return;
+                }
+                if (audioPacket->stream_index != audioIndex) {
+                    api->av_packet_unref(audioPacket);
+                    continue;
+                }
+                audioPending = true;
+            }
+            const int64_t stamp = audioPacket->pts != AV_NOPTS_VALUE ? audioPacket->pts : audioPacket->dts;
+            if (stamp == AV_NOPTS_VALUE) {
+                api->av_packet_unref(audioPacket);
+                audioPending = false;
+                continue;
+            }
+            const double at = static_cast<double>(stamp) * sourceBase;
+            if (at - start > until) {
+                return;
+            }
+            audioPending = false;
+            if (at < start || (options.trimOut > options.trimIn && at >= options.trimOut)) {
+                api->av_packet_unref(audioPacket);
+                if (options.trimOut > options.trimIn && at >= options.trimOut) {
+                    audioDone = true;
+                    return;
+                }
+                continue;
+            }
+            const int64_t shift = static_cast<int64_t>(start / sourceBase + 0.5);
+            if (audioPacket->pts != AV_NOPTS_VALUE) {
+                audioPacket->pts -= shift;
+            }
+            if (audioPacket->dts != AV_NOPTS_VALUE) {
+                audioPacket->dts -= shift;
+            }
+            api->av_packet_rescale_ts(audioPacket, source->time_base, audioOut->time_base);
+            audioPacket->stream_index = audioOut->index;
+            audioPacket->pos = -1;
+            const int written = api->av_interleaved_write_frame(output.format, audioPacket);
+            api->av_packet_unref(audioPacket);
+            if (written < 0) {
+                result.audioNote = "The sound could not be written: " + describe(*api, written);
+                audioDone = true;
+                return;
+            }
+        }
+    };
+
     auto writePackets = [&]() {
         for (;;) {
             const int received = api->avcodec_receive_packet(output.codec, output.packet);
@@ -524,11 +617,13 @@ Result convertFile(const std::string& sourceUtf8, const std::string& outputUtf8,
             api->av_packet_rescale_ts(output.packet, output.codec->time_base, output.stream->time_base);
             output.packet->stream_index = output.stream->index;
             result.bytes += static_cast<unsigned long long>(output.packet->size);
+            const double packetAt = output.packet->pts != AV_NOPTS_VALUE ? static_cast<double>(output.packet->pts) * output.stream->time_base.num / std::max(output.stream->time_base.den, 1) : 0.0;
             const int written = api->av_interleaved_write_frame(output.format, output.packet);
             if (written < 0) {
                 fail("The converted file cannot be written: " + describe(*api, written));
                 return;
             }
+            pumpAudio(packetAt);
         }
     };
 
@@ -603,6 +698,23 @@ Result convertFile(const std::string& sourceUtf8, const std::string& outputUtf8,
         }
         output.stream->time_base = output.codec->time_base;
         output.stream->avg_frame_rate = frameRate;
+        if (audioIndex >= 0) {
+            const AVStream* source = audioIn->streams[audioIndex];
+            if (api->avformat_query_codec(output.format->oformat, source->codecpar->codec_id, FF_COMPLIANCE_NORMAL) == 1) {
+                audioOut = api->avformat_new_stream(output.format, nullptr);
+                if (audioOut != nullptr && api->avcodec_parameters_copy(audioOut->codecpar, source->codecpar) >= 0) {
+                    audioOut->codecpar->codec_tag = 0;
+                    audioOut->time_base = source->time_base;
+                    audioDone = false;
+                    result.audioKept = true;
+                } else {
+                    audioOut = nullptr;
+                    result.audioNote = "The sound could not be copied";
+                }
+            } else {
+                result.audioNote = std::string("The sound (") + api->avcodec_get_name(source->codecpar->codec_id) + ") cannot be stored in a MOV file, the HAP file is silent";
+            }
+        }
         const int io = api->avio_open(&output.format->pb, partPath.c_str(), AVIO_FLAG_WRITE);
         if (io < 0) {
             fail("The output file cannot be opened: " + describe(*api, io));
@@ -742,6 +854,7 @@ Result convertFile(const std::string& sourceUtf8, const std::string& outputUtf8,
     if (!failed && !cancelled && opened) {
         api->avcodec_send_frame(output.codec, nullptr);
         writePackets();
+        pumpAudio(1.0e12);
     }
     if (!failed && !cancelled && !opened) {
         fail("The video contains no pictures");

@@ -981,6 +981,11 @@ vec3 nyrexFxBlend(vec3 b, vec3 s, int mode) {
     if (mode == 22) {
         return vec3(s.r, mix(b.g, s.g, 0.5), b.b);
     }
+    if (mode == 23) {
+        vec2 g = vec2(dFdx(l), dFdy(l)) * 6.0;
+        float sh = dot(normalize(vec3(-g, 1.0)), normalize(vec3(-0.5, 0.6, 0.65)));
+        return clamp(b * (0.35 + 0.9 * sh) + pow(max(sh, 0.0), 24.0) * 0.5, 0.0, 1.0);
+    }
     return s;
 }
 )glsl";

@@ -14,6 +14,7 @@
 #include <imgui_internal.h>
 
 #include <algorithm>
+#include <thread>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
@@ -393,6 +394,22 @@ void App::drawSettingsPage(int page) {
                 persist();
             }
             drawAudioTracking();
+            {
+                const char* names[3] = {"log", "linear", "mel"};
+                const char* labels[3] = {tr("Logarithmic"), tr("Linear"), tr("Mel")};
+                int current = settings_.audioSpectrum == "linear" ? 1 : (settings_.audioSpectrum == "mel" ? 2 : 0);
+                ImGui::SetNextItemWidth(ui::px(-170.0f));
+                if (ui::beginCombo(trId("Spectrum scale", "audioSpectrum"), labels[current])) {
+                    for (int i = 0; i < 3; ++i) {
+                        if (ImGui::Selectable(labels[i], current == i)) {
+                            settings_.audioSpectrum = names[i];
+                            persist();
+                        }
+                    }
+                    ImGui::EndCombo();
+                }
+                ImGui::SetItemTooltip("%s", tr("Logarithmic gives bass and mids most room, Linear spreads evenly in hertz, Mel follows the ear."));
+            }
             drawAudioInputs();
             ImGui::Spacing();
             ImGui::TextWrapped("%s", tr("Effects can react to the music in two ways. Parameter moves one value with a band. Gate shows the effect only while that band is loud."));
@@ -864,6 +881,21 @@ void App::drawPerformancePage() {
         if (ImGui::Checkbox(trId("Sync to display refresh (VSync)", "optVsync"), &settings_.vsync)) {
             persist();
         }
+        if (platform::gpuPreferenceSupported()) {
+            if (!gpuPreferenceRead_) {
+                gpuPreferenceHigh_ = platform::gpuPreferenceHigh();
+                gpuPreferenceRead_ = true;
+            }
+            if (ImGui::Checkbox(trId("Use the strong graphics card on laptops", "optGpuHigh"), &gpuPreferenceHigh_)) {
+                if (platform::setGpuPreferenceHigh(gpuPreferenceHigh_)) {
+                    toast(tr("Takes effect after a restart of NyrexVJ"));
+                } else {
+                    gpuPreferenceHigh_ = platform::gpuPreferenceHigh();
+                    toast(tr("Windows did not accept the setting"));
+                }
+            }
+            ImGui::SetItemTooltip("%s", tr("Asks Windows to use the strong graphics card. Takes effect after a restart."));
+        }
 
         drawVideoSettings();
         drawColorSettings();
@@ -916,6 +948,10 @@ void App::drawPerformancePage() {
         if (ImGui::Checkbox(trId("Show timings in the status bar", "optTimings"), &settings_.showTimings)) {
             persist();
         }
+        if (ImGui::Checkbox(trId("Show CPU and memory in the status bar", "optHardware"), &settings_.showHardware)) {
+            persist();
+        }
+        ImGui::SetItemTooltip("%s", tr("Processor and memory use of NyrexVJ."));
     }
 
     if (ui::section(tr("Render quality"))) {
@@ -1116,6 +1152,21 @@ void App::drawStatusBar() {
             } else {
                 ImGui::TextDisabled("CPU %.1f ms", perfCpuSummary_.avg);
             }
+            ImGui::SameLine();
+        }
+        if (settings_.showHardware) {
+            const double wall = ImGui::GetTime();
+            if (hardwareWall_ < 0.0 || wall - hardwareWall_ >= 0.5) {
+                const double cpu = platform::processCpuSeconds();
+                if (hardwareWall_ >= 0.0 && wall > hardwareWall_) {
+                    const unsigned cores = std::max(1u, std::thread::hardware_concurrency());
+                    hardwareCpu_ = static_cast<float>(std::clamp((cpu - hardwareCpuSeconds_) / (wall - hardwareWall_) / static_cast<double>(cores) * 100.0, 0.0, 100.0));
+                }
+                hardwareCpuSeconds_ = cpu;
+                hardwareWall_ = wall;
+                hardwareRam_ = static_cast<double>(platform::processMemoryBytes()) / (1024.0 * 1024.0);
+            }
+            ImGui::TextDisabled("%s %.0f%%  %s %.0f MB", tr("CPU"), static_cast<double>(hardwareCpu_), tr("RAM"), hardwareRam_);
             ImGui::SameLine();
         }
         ImGui::TextDisabled("%d x %d", engine_.width(), engine_.height());

@@ -16,6 +16,7 @@ public:
     static Host& instance();
 
     std::filesystem::path folder() const;
+    void setExtraFolders(const std::vector<std::string>& folders) { extraFolders_ = folders; }
     void setEnabled(bool enabled);
     bool enabled() const { return enabled_; }
     int scan(std::string& message);
@@ -28,6 +29,7 @@ public:
     size_t instanceCount() const;
 
 private:
+    std::vector<std::string> extraFolders_;
     struct Module;
     struct Instance;
     Host();

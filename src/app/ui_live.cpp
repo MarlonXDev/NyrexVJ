@@ -294,6 +294,11 @@ void App::drawLiveInputControls(const ClipDef& def) {
                 ImGui::EndCombo();
             }
             ImGui::TextDisabled("%s %zu", tr("Sources on the network:"), sources.size());
+            if (ImGui::Checkbox(tr("Take 16 bit pictures"), &settings_.ndiReceive16)) {
+                NdiReceiver::setHighBitDepth(settings_.ndiReceive16);
+                persist();
+            }
+            ImGui::SetItemTooltip("%s", tr("Asks NDI for P216 when a source sends 16 bit. Applies when the inputs connect again."));
         } else {
             const CameraSupport support = cameraSupport();
             if (!support.compiled || !support.ffmpeg || !support.devices) {

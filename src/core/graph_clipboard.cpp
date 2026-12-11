@@ -200,7 +200,9 @@ PasteResult pasteEffectFragment(GraphDocument& graph, const std::string& text, f
                 }
                 node.ref = it->second;
                 const GraphDocument* target = work.findSubgraph(node.ref);
-                node.type = target ? groupTypeFor(*target) : std::string();
+                if (node.type != "collection") {
+                    node.type = target ? groupTypeFor(*target) : std::string();
+                }
             }
         }
         renamed[body.name] = copy.name;
@@ -240,7 +242,9 @@ PasteResult pasteEffectFragment(GraphDocument& graph, const std::string& text, f
                 continue;
             }
             copy.ref = it->second;
-            copy.type = type;
+            if (copy.type != "collection") {
+                copy.type = type;
+            }
         }
         mapped[source.id] = copy.id;
         result.nodes.push_back(copy.id);

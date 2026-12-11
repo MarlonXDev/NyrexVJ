@@ -142,7 +142,7 @@ std::vector<NodeSpec> buildCatalogue() {
     n.push_back(make("makevec2", "Make Vector 2", "Vector", {fin("X", 0.0f), fin("Y", 0.0f)}, {out("Vector", V2)}, {}, "{o0} = vec2({i0}, {i1});"));
     n.push_back(make("makecolour", "Make Colour", "Vector", {fin("Red", 0.0f, 0.0f, 1.0f), fin("Green", 0.0f, 0.0f, 1.0f), fin("Blue", 0.0f, 0.0f, 1.0f)}, {out("Colour", V3)}, {}, "{o0} = vec3({i0}, {i1}, {i2});"));
     {
-        NodeSpec s = make("code", "Shader Code", "Utility", {vin("UV", V2, kUv), vin("Colour", V4, "p"), fin("A", 0.5f, -16.0f, 16.0f), fin("B", 0.5f, -16.0f, 16.0f)}, {out("Colour", V4)}, {}, "{o0} = nodeCode{id}({i0}, {i1}, {i2}, {i3});");
+        NodeSpec s = make("code", "Shader Code", "Utility", {vin("UV", V2, kUv), vin("Colour", V4, "p"), fin("A", 0.5f, -16.0f, 16.0f), fin("B", 0.5f, -16.0f, 16.0f)}, {out("Colour", V4)}, {cst("Value 1", 0.5f, 0.0f, 1.0f), cst("Value 2", 0.5f, 0.0f, 1.0f), cst("Value 3", 0.5f, 0.0f, 1.0f), cst("Value 4", 0.5f, 0.0f, 1.0f)}, "{o0} = nodeCode{id}({i0}, {i1}, {i2}, {i3});");
         s.reads = 2;
         n.push_back(s);
     }
@@ -338,6 +338,107 @@ std::vector<NodeSpec> buildCatalogue() {
     n.push_back(make("sub_out_vec4", "Group Output (Colour with alpha)", "Group", {vin("Value", V4, "vec4(0.0)")}, {}, {}, "vec4 group{id} = {i0};"));
 
     {
+        NodeSpec s = make("spectrum_range", "Spectrum Range", "Spectrum", {fin("From", 0.0f, 0.0f, 1.0f), fin("To", 0.25f, 0.0f, 1.0f)}, {out("Level", F), out("Peak", F)}, {},
+                          "float sum{id} = 0.0;\nfloat top{id} = 0.0;\nfor (int i = 0; i < 16; ++i) {\n    float s{id} = spec(mix({i0}, {i1}, (float(i) + 0.5) / 16.0));\n    sum{id} += s{id};\n    top{id} = max(top{id}, s{id});\n}\n{o0} = sum{id} / 16.0;\n{o1} = top{id};");
+        n.push_back(s);
+    }
+    n.push_back(make("spectrum_bin", "Read Spectrum Bin", "Spectrum", {}, {out("Value", F)}, {cst("Bin", 1.0f, 1.0f, 64.0f, true)}, "{o0} = spec(({c0} - 0.5) / 64.0);"));
+    n.push_back(make("spectrum_centroid", "Spectral Centroid", "Spectrum", {}, {out("Centroid", F)}, {},
+                     "float w{id} = 0.0;\nfloat m{id} = 0.0;\nfor (int i = 0; i < 32; ++i) {\n    float x{id} = (float(i) + 0.5) / 32.0;\n    float s{id} = spec(x{id});\n    w{id} += s{id};\n    m{id} += s{id} * x{id};\n}\n{o0} = w{id} > 0.0001 ? m{id} / w{id} : 0.0;"));
+    n.push_back(make("spectrum_flatness", "Spectral Flatness", "Spectrum", {}, {out("Flatness", F)}, {},
+                     "float lg{id} = 0.0;\nfloat ar{id} = 0.0;\nfor (int i = 0; i < 32; ++i) {\n    float s{id} = max(spec((float(i) + 0.5) / 32.0), 0.00001);\n    lg{id} += log(s{id});\n    ar{id} += s{id};\n}\nar{id} /= 32.0;\n{o0} = ar{id} > 0.00001 ? clamp(exp(lg{id} / 32.0) / ar{id}, 0.0, 1.0) : 0.0;"));
+    {
+        NodeSpec s = make("spectrum_flux", "Spectral Flux", "Spectrum", {}, {out("Flux", F)}, {}, "{o0} = uFlux;");
+        s.helpers = "nfxFluxDecl";
+        n.push_back(s);
+    }
+    {
+        NodeSpec s = make("path", "Path", "Shape",
+                          {vin("UV", V2, kCentered), fin("Trim From", 0.0f, 0.0f, 1.0f), fin("Trim To", 1.0f, 0.0f, 1.0f), vin("Move 1", V2, "vec2(0.0)"), vin("Move 2", V2, "vec2(0.0)"), vin("Move 3", V2, "vec2(0.0)"), vin("Move 4", V2, "vec2(0.0)"), vin("Move 5", V2, "vec2(0.0)"), vin("Move 6", V2, "vec2(0.0)")},
+                          {out("Distance", F), out("Inside", F), out("Along", F)},
+                          {cst("Points", 4.0f, 2.0f, 6.0f, true), cst("Closed", 1.0f, 0.0f, 1.0f, true, "Open,Closed"), cst("X 1", -0.5f, -2.0f, 2.0f), cst("Y 1", -0.3f, -2.0f, 2.0f), cst("X 2", 0.5f, -2.0f, 2.0f), cst("Y 2", -0.3f, -2.0f, 2.0f), cst("X 3", 0.5f, -2.0f, 2.0f), cst("Y 3", 0.3f, -2.0f, 2.0f), cst("X 4", -0.5f, -2.0f, 2.0f), cst("Y 4", 0.3f, -2.0f, 2.0f), cst("X 5", 0.0f, -2.0f, 2.0f), cst("Y 5", 0.4f, -2.0f, 2.0f), cst("X 6", -0.3f, -2.0f, 2.0f), cst("Y 6", 0.2f, -2.0f, 2.0f)},
+                          "vec2 pts{id}[6] = vec2[6](vec2({c2}, {c3}) + {i3}, vec2({c4}, {c5}) + {i4}, vec2({c6}, {c7}) + {i5}, vec2({c8}, {c9}) + {i6}, vec2({c10}, {c11}) + {i7}, vec2({c12}, {c13}) + {i8});\nvec3 r{id} = nfxPath({i0}, pts{id}, {c0i}, {c1i} == 1, {i1}, {i2});\n{o0} = r{id}.x;\n{o1} = r{id}.y;\n{o2} = r{id}.z;");
+        s.helpers = "nfxPath";
+        n.push_back(s);
+    }
+    n.push_back(make("stroke", "Stroke", "Shape", {fin("Distance", 0.0f, -4.0f, 4.0f), fin("Width", 0.01f, 0.0f, 1.0f), fin("Softness", 0.004f, 0.0f, 0.5f), fin("Offset", 0.0f, -1.0f, 1.0f)}, {out("Mask", F)}, {},
+                     "{o0} = 1.0 - smoothstep({i1} - {i2}, {i1} + {i2} + 0.00001, abs({i0} - {i3}));"));
+    {
+        NodeSpec s = make("person", "Person", "Vision", {vin("UV", V2, kUv)}, {out("Mask", F), out("Ready", F)}, {}, "{o0} = uPersonOn > 0.5 ? personMask({i0}) : 0.0;\n{o1} = uPersonOn;");
+        n.push_back(s);
+    }
+    {
+        NodeSpec s = make("depth", "Depth", "Vision", {vin("UV", V2, kUv)}, {out("Depth", F), out("Ready", F)}, {}, "{o0} = uDepthOn > 0.5 ? texture(uDepth, {i0}).r : 0.0;\n{o1} = uDepthOn;");
+        s.helpers = "nfxDepthDecl";
+        n.push_back(s);
+    }
+    {
+        NodeSpec s = make("image", "Image File", "Input", {vin("UV", V2, kUv)}, {out("Colour", V4), out("Ready", F)}, {}, "{o0} = uNodeImageOn > 0.5 ? texture(uNodeImage, vec2({i0}.x, 1.0 - {i0}.y)) : vec4(0.0);\n{o1} = uNodeImageOn;");
+        s.helpers = "nfxImageDecl";
+        s.reads = 1;
+        n.push_back(s);
+    }
+    {
+        NodeSpec s = make("lut", "LUT", "Colour", {vin("Colour", V4, "p"), fin("Amount", 1.0f, 0.0f, 1.0f)}, {out("Colour", V4)}, {},
+                          "vec3 g{id} = texture(uLut, clamp({i0}.rgb * uLutScale + uLutOffset, 0.0, 1.0)).rgb;\n{o0} = vec4(mix({i0}.rgb, g{id}, clamp({i1}, 0.0, 1.0) * uLutOn), {i0}.a);");
+        s.helpers = "nfxLutDecl";
+        s.reads = 1;
+        n.push_back(s);
+    }
+    {
+        NodeSpec s = make("ndi_picture", "NDI Picture", "Input", {vin("UV", V2, kUv)}, {out("Colour", V4), out("Live", F)}, {cst("Input", 1.0f, 1.0f, 4.0f, true)}, "{o0} = uNodeLiveOn > 0.5 ? texture(uNodeLive, {i0}) : vec4(0.0);\n{o1} = uNodeLiveOn;");
+        s.helpers = "nfxLiveDecl";
+        s.reads = 1;
+        n.push_back(s);
+    }
+    {
+        NodeSpec s = make("spout_picture", "Spout Picture", "Input", {vin("UV", V2, kUv)}, {out("Colour", V4), out("Live", F)}, {cst("Input", 1.0f, 1.0f, 4.0f, true)}, "{o0} = uNodeLiveOn > 0.5 ? texture(uNodeLive, {i0}) : vec4(0.0);\n{o1} = uNodeLiveOn;");
+        s.helpers = "nfxLiveDecl";
+        s.reads = 1;
+        n.push_back(s);
+    }
+    {
+        NodeSpec s = make("pass", "Pass", "Passes", {vin("Colour", V4, "vec4(0.0)")}, {out("Colour", V4)}, {cst("Buffer", 0.0f, 0.0f, 3.0f, true, "A,B,C,D"), cst("Size", 1.0f, 0.25f, 1.0f)}, "{o0} = nvjReadPass({c0i}, uv);");
+        s.scope = 3;
+        s.reads = 1;
+        n.push_back(s);
+    }
+    {
+        NodeSpec s = make("pass_read", "Read Pass", "Passes", {vin("UV", V2, kUv)}, {out("Colour", V4)}, {cst("Buffer", 0.0f, 0.0f, 3.0f, true, "A,B,C,D")}, "{o0} = nvjReadPass({c0i}, {i0});");
+        s.scope = 3;
+        s.reads = 1;
+        n.push_back(s);
+    }
+    {
+        NodeSpec s = make("delay", "Delay Value", "Passes", {fin("Value", 0.0f)}, {out("Value", F)}, {cst("Buffer", 3.0f, 0.0f, 3.0f, true, "A,B,C,D"), cst("Frames", 10.0f, 1.0f, 120.0f, true)}, "{o0} = nvjReadDelay({c0i}, {c1i});");
+        s.scope = 3;
+        s.reads = 1;
+        n.push_back(s);
+    }
+    n.push_back(make("copy_index", "Copy Number", "Collection", {}, {out("Index", F), out("Count", F), out("Share", F)}, {}, "{o0} = nvjIndex;\n{o1} = nvjCount;\n{o2} = nvjCount > 1.5 ? nvjIndex / (nvjCount - 1.0) : 0.0;"));
+    {
+        NodeSpec s = make("collection", "Collection", "Collection", {fin("Copies", 8.0f, 0.0f, 64.0f)}, {out("Colour", V4)}, {cst("Combine", 2.0f, 0.0f, 3.0f, true, "Add,Lightest,Over,Average")},
+                          "int cn{id} = int(clamp(floor({i0} + 0.5), 0.0, 64.0));\nvec4 acc{id} = vec4(0.0);\nfor (int k = 0; k < 64; ++k) {\n    if (k >= cn{id}) {\n        break;\n    }\n    vec4 one{id} = nvjCollect{id}(uv, p, float(k), float(cn{id}));\n    if ({c0i} == 0) {\n        acc{id} += one{id};\n    } else if ({c0i} == 1) {\n        acc{id} = max(acc{id}, one{id});\n    } else if ({c0i} == 2) {\n        acc{id} += vec4(one{id}.rgb * one{id}.a, one{id}.a) * (1.0 - acc{id}.a);\n    } else {\n        acc{id} += one{id} / float(max(cn{id}, 1));\n    }\n}\n{o0} = acc{id};");
+        n.push_back(s);
+    }
+    {
+        NodeSpec s = make("mixer_layer", "Layer Picture", "Mixer", {vin("UV", V2, kUv)}, {out("Colour", V4)}, {}, "{o0} = nvjMixLayer({i0});");
+        s.scope = 5;
+        s.reads = 1;
+        n.push_back(s);
+    }
+    {
+        NodeSpec s = make("mixer_base", "Picture Below", "Mixer", {vin("UV", V2, kUv)}, {out("Colour", V4)}, {}, "{o0} = nvjMixBase({i0});");
+        s.scope = 5;
+        s.reads = 1;
+        n.push_back(s);
+    }
+    {
+        NodeSpec s = make("mixer_opacity", "Layer Opacity", "Mixer", {}, {out("Opacity", F)}, {}, "{o0} = nvjMixOpacity;");
+        s.scope = 5;
+        n.push_back(s);
+    }
+    {
         NodeSpec s = make("output", "Output", "Output", {vin("Colour", V4, "vec4(0.0, 0.0, 0.0, 1.0)")}, {}, {}, "return {i0};");
         s.isOutput = true;
         n.push_back(s);
@@ -347,7 +448,7 @@ std::vector<NodeSpec> buildCatalogue() {
             continue;
         }
         const std::string code = spec.code;
-        if (code.find("uTex") != std::string::npos || code.find("uPrev") != std::string::npos || code.find("uMacros") != std::string::npos || code.find("uPerson") != std::string::npos || code.find("uParams") != std::string::npos) {
+        if (code.find("uTex") != std::string::npos || code.find("uPrev") != std::string::npos || code.find("uMacros") != std::string::npos || code.find("uPerson") != std::string::npos || code.find("uParams") != std::string::npos || code.find("uDepth") != std::string::npos || code.find("uFlux") != std::string::npos || code.find("uNodeImage") != std::string::npos || code.find("uLut") != std::string::npos || code.find("uNodeLive") != std::string::npos) {
             spec.scope = 1;
         }
     }
@@ -360,6 +461,54 @@ struct Helper {
 };
 
 const Helper kHelpers[] = {
+    {"nfxFluxDecl", "uniform float uFlux;\n"},
+    {"nfxDepthDecl", "uniform sampler2D uDepth;\nuniform float uDepthOn;\n"},
+    {"nfxImageDecl", "uniform sampler2D uNodeImage;\nuniform float uNodeImageOn;\n"},
+    {"nfxLutDecl", "uniform sampler3D uLut;\nuniform float uLutOn;\nuniform vec3 uLutScale;\nuniform vec3 uLutOffset;\n"},
+    {"nfxLiveDecl", "uniform sampler2D uNodeLive;\nuniform float uNodeLiveOn;\n"},
+    {"nfxPath", R"glsl(vec3 nfxPath(vec2 q, vec2 pts[6], int count, bool closed, float from, float to) {
+    int n = clamp(count, 2, 6);
+    int segs = closed ? n : n - 1;
+    float total = 0.0;
+    for (int i = 0; i < 6; ++i) {
+        if (i >= segs) {
+            break;
+        }
+        total += length(pts[i + 1 >= n ? 0 : i + 1] - pts[i]);
+    }
+    float lo = min(from, to) * total;
+    float hi = max(from, to) * total;
+    float best = 100000.0;
+    float along = 0.0;
+    float run = 0.0;
+    bool inside = false;
+    for (int i = 0; i < 6; ++i) {
+        if (i >= segs) {
+            break;
+        }
+        vec2 a = pts[i];
+        vec2 b = pts[i + 1 >= n ? 0 : i + 1];
+        vec2 ab = b - a;
+        float len = length(ab);
+        float h = clamp(dot(q - a, ab) / max(dot(ab, ab), 0.00000001), 0.0, 1.0);
+        float t0 = clamp((lo - run) / max(len, 0.000001), 0.0, 1.0);
+        float t1 = clamp((hi - run) / max(len, 0.000001), 0.0, 1.0);
+        if (t1 > t0) {
+            float ht = clamp(h, t0, t1);
+            float d = length(q - (a + ab * ht));
+            if (d < best) {
+                best = d;
+                along = (run + ht * len) / max(total, 0.000001);
+            }
+        }
+        if ((a.y > q.y) != (b.y > q.y) && q.x < (b.x - a.x) * (q.y - a.y) / (b.y - a.y) + a.x) {
+            inside = !inside;
+        }
+        run += len;
+    }
+    return vec3(best, closed && inside ? 1.0 : 0.0, along);
+}
+)glsl"},
     {"nfxHue", R"glsl(vec3 nfxHue(vec3 c, float h) {
     const mat3 toYiq = mat3(0.299, 0.596, 0.211, 0.587, -0.274, -0.523, 0.114, -0.322, 0.312);
     const mat3 toRgb = mat3(1.0, 1.0, 1.0, 0.956, -0.272, -1.106, 0.621, -0.647, 1.703);
@@ -593,6 +742,27 @@ const char* nodeDescription(const std::string& id) {
         {"sub_out_vec2", "A vector this group gives back."},
         {"sub_out_vec3", "A colour this group gives back."},
         {"sub_out_vec4", "A colour with alpha this group gives back."},
+        {"spectrum_range", "The average and the highest level of the spectrum between From and To, 0 is the lowest and 1 the highest frequency."},
+        {"spectrum_bin", "The level of one of 64 bands of the spectrum, 1 is the lowest."},
+        {"spectrum_centroid", "Where the weight of the sound is, from 0 (dark, bass heavy) to 1 (bright)."},
+        {"spectrum_flatness", "How noisy the sound is: near 1 for noise and claps, near 0 for clear tones."},
+        {"spectrum_flux", "How fast the spectrum changes right now. Jumps up on hits and new sounds."},
+        {"path", "A line through up to six points, open or closed. Gives the distance to the line, whether you are inside it and where along it. Trim cuts a piece out of the line. Move inputs shift single points."},
+        {"stroke", "Draws a line from a distance, for example from Path. Width makes it thicker, Offset draws it beside the path."},
+        {"person", "The person mask of the camera that is set in Settings, Person. 1 where a person is."},
+        {"depth", "The depth estimate of the picture, 0 far and 1 near. Needs depth turned on in Settings."},
+        {"image", "A picture file. Choose the file in the node's panel, or take a snapshot of the output there."},
+        {"lut", "Grades the colour with a LUT file from the LUT folder. Choose the LUT in the node's panel."},
+        {"ndi_picture", "The picture of NDI input 1 to 4 as set in Settings, Live inputs."},
+        {"spout_picture", "The picture of Spout input 1 to 4 as set in Settings, Live inputs."},
+        {"pass", "Renders what arrives into a buffer of its own and gives it on. Read Pass can then read it at other places, for blurs and feedback in the middle of a graph."},
+        {"pass_read", "Reads a buffer that a Pass node writes. Reading the pass you are in gives the picture of the last frame."},
+        {"delay", "Gives the value of some frames ago. Uses one buffer."},
+        {"copy_index", "Inside a collection: the number of this copy, how many copies there are and the share from 0 to 1."},
+        {"collection", "Runs a group many times and puts the copies together. The number of copies can change every frame."},
+        {"mixer_layer", "In a mixer: the picture of the layer that is mixed in."},
+        {"mixer_base", "In a mixer: the picture of the layers below."},
+        {"mixer_opacity", "In a mixer: the opacity of the layer."},
         {"output", "What arrives here is what you see. Every graph needs exactly one Output."},
     };
     for (const auto& [key, text] : descriptions) {

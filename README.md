@@ -14,9 +14,9 @@
   <img src="docs/screenshot-main.png" alt="The NyrexVJ main window with the clip grid, the output and the effects" width="100%">
 </p>
 
-NyrexVJ plays visual clips on layers, puts effects on top, moves with your music and sends the picture to OBS, a projector or a second screen. If you know Resolume Arena, the layout will feel familiar. It starts in a second and brings 132 generated clips, 159 effects and 42 ready-made looks, so you can play right away.
+NyrexVJ plays visual clips on layers, puts effects on top, moves with your music and sends the picture to OBS, a projector or a second screen. If you know Resolume Arena, the layout will feel familiar. It starts in a second and brings 138 generated clips, 190 effects and 42 ready-made looks, so you can play right away.
 
-> Status: v0.128.0. The [changelog](CHANGELOG.md) lists everything that changed in every version.
+> Status: v0.129.0. The [changelog](CHANGELOG.md) lists everything that changed in every version.
 
 ## Download
 
@@ -40,8 +40,8 @@ The release page also has `SHA256SUMS.txt` to check your download. NyrexVJ updat
 
 ## What it can do
 
-- **Clips and effects.** 132 generated clips (fractals, raymarched 3D worlds, neon scenes, laser webs, particles, text), 159 effects, 42 factory looks. Your own videos and images play too, with a play head, in and out points, loops and speed.
-- **16 decks.** Each deck is a full set of layers and columns. Switch with one of 17 transitions, timed in seconds or beats.
+- **Clips and effects.** 138 generated clips (fractals, raymarched 3D worlds, neon scenes, laser webs, particles, text), 190 effects, 42 factory looks. Your own videos and images play too, with a play head, in and out points, loops and speed.
+- **16 decks.** Each deck is a full set of layers and columns. Switch with one of 20 transitions, timed in seconds or beats.
 - **Music and tempo.** Tap the tempo, let it follow the audio, or take it from DJ programs and other tools (Settings, Sync). Eight macro knobs and four tempo-synced LFOs move values in time.
 - **Outputs.** A fullscreen output window, up to four outputs with slices, warping and edge blending for projectors, Spout to OBS (Windows), NDI and network streams (SRT, RTSP).
 - **Live sources.** Show the picture of another program (Spout), another computer (NDI), a webcam or a capture card.

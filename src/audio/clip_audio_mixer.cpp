@@ -330,6 +330,7 @@ void ClipAudioMixer::renderBlock(float* stereo, size_t frames) {
         if (!groupUsed_[g] && !tail) {
             groupDsp_[g].reset();
             applyFxEventsOnly(static_cast<int>(g));
+            groupPeak_[g].store(0.0f, std::memory_order_relaxed);
             continue;
         }
         if (groupUsed_[g]) {
@@ -344,6 +345,11 @@ void ClipAudioMixer::renderBlock(float* stereo, size_t frames) {
         if (groupUsed_[g]) {
             runPlugin(static_cast<int>(g), groupBuffer_[g].data(), frames);
         }
+        float groupPeak = 0.0f;
+        for (size_t k = 0; k < frames * 2; ++k) {
+            groupPeak = std::max(groupPeak, std::fabs(groupBuffer_[g][k]));
+        }
+        groupPeak_[g].store(std::isfinite(groupPeak) ? groupPeak : 0.0f, std::memory_order_relaxed);
         accumulate(masterBuffer_.data(), groupBuffer_[g].data(), frames);
     }
 
@@ -425,6 +431,9 @@ MixerStats ClipAudioMixer::stats() const {
     for (size_t i = 0; i < voices_.size(); ++i) {
         s.underruns[i] = voices_[i].underruns();
         s.layerPeak[i] = layerPeak_[i].load(std::memory_order_relaxed);
+    }
+    for (size_t i = 0; i < groupPeak_.size(); ++i) {
+        s.groupPeak[i] = groupPeak_[i].load(std::memory_order_relaxed);
     }
     for (size_t i = 0; i < fxReduction_.size(); ++i) {
         s.fxReductionDb[i] = fxReduction_[i].load(std::memory_order_relaxed);

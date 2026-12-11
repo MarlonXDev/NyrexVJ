@@ -1082,7 +1082,7 @@ void testCellDefaults() {
 }
 
 void testBlendModes() {
-    CHECK(nvj::BlendModeCount == 23);
+    CHECK(nvj::BlendModeCount == 24);
     CHECK(nvj::kEffectBlendModeCount == 16);
     CHECK(std::string(nvj::blendName(nvj::BlendLumaIsAlpha)) == "Luma is Alpha");
     CHECK(nvj::blendFromName("50 mask") == nvj::BlendMask50);

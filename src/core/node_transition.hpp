@@ -26,5 +26,9 @@ CompiledTransition compileTransitionGraph(const GraphDocument& graph, const std:
 std::string transitionShaderFileName(const std::string& stem);
 bool saveTransitionShader(const std::filesystem::path& folder, const std::string& stem, const std::string& source, std::string& error);
 bool removeTransitionShader(const std::filesystem::path& folder, const std::string& stem);
+std::string sourceMarkerLine(const std::string& stem);
+bool isGeneratedSource(const std::string& text, const std::string& stem);
+bool saveSourceShader(const std::filesystem::path& folder, const std::string& stem, const std::string& shaderFile, std::string& error);
+bool removeSourceShader(const std::filesystem::path& folder, const std::string& stem);
 
 }

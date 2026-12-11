@@ -5,6 +5,7 @@
 #include "core/playhead.hpp"
 
 #include <array>
+#include <memory>
 #include <string>
 
 namespace nvj {
@@ -14,6 +15,7 @@ class Engine;
 struct ClipAudioConfig {
     bool enabled = false;
     std::string device;
+    std::string cueDevice;
     float offsetMs = 0.0f;
     bool metronome = false;
     float metronomeVolume = 0.5f;
@@ -47,6 +49,9 @@ public:
     ClipAudioDriver& driver() { return driver_; }
     const ClipAudioDriver& driver() const { return driver_; }
     bool outputOpen() const { return driver_.outputRunning(); }
+    bool cueRunning() const { return cue_ != nullptr && cue_->outputRunning(); }
+    const std::string& cueMessage() const { return cueMessage_; }
+    std::string cueDescription() const { return cue_ ? cue_->outputDescription() : std::string(); }
     ClipAudioCost cost() const;
     void clearCost();
 
@@ -64,7 +69,14 @@ private:
     void start(const ClipAudioConfig& config, double now);
     void stop();
 
+    void updateCue(const ClipAudioConfig& config, const Composition& comp, const std::array<LayerAudioRequest, kClipAudioLayers>& requests, double clock, double now);
+    void stopCue();
+
     ClipAudioDriver driver_;
+    std::unique_ptr<ClipAudioDriver> cue_;
+    std::string cueDevice_;
+    std::string cueMessage_;
+    double cueRetryAt_ = 0.0;
     std::array<AudioHead, kLayerCount> heads_;
     std::array<ClipAudioLayerInfo, kLayerCount> info_;
     bool running_ = false;

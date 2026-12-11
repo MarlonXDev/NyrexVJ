@@ -43,13 +43,18 @@ routing::Plan Engine::planRouting(const std::array<int, kLayerCount>& clipOf, in
         }
         const int index = library[static_cast<size_t>(clip)].sceneIndex;
         if (index >= 0 && index < static_cast<int>(sources.size())) {
-            consumers.push_back(routing::Consumer{routing::ConsumerKind::Layer, l, routing::resolveBelow(sources[static_cast<size_t>(index)], l)});
+            consumers.push_back(routing::Consumer{routing::ConsumerKind::Layer, l, routing::resolveSelected(routing::resolveBelow(sources[static_cast<size_t>(index)], l), l, selectedRouteLayer)});
         }
     }
     if (deck == 0) {
         for (size_t k = 0; k < sliceSources_.size() && k < 32; ++k) {
             if (sliceSources_[k].kind != routing::SourceKind::Master && routing::validSource(sliceSources_[k]) && !sliceSources_[k].previousFrame) {
                 consumers.push_back(routing::Consumer{routing::ConsumerKind::Sender, 100 + static_cast<int>(k), sliceSources_[k]});
+            }
+        }
+        for (size_t k = 0; k < monitorSources_.size() && k < 8; ++k) {
+            if (monitorSources_[k].kind != routing::SourceKind::Master && routing::validSource(monitorSources_[k]) && !monitorSources_[k].previousFrame) {
+                consumers.push_back(routing::Consumer{routing::ConsumerKind::Sender, 200 + static_cast<int>(k), monitorSources_[k]});
             }
         }
         for (int k = 0; k < routing::kSenderCount; ++k) {
@@ -134,7 +139,8 @@ void Engine::drawRouted(int sourceIndex, int instance, const RenderTarget& targe
         return;
     }
     const int deck = instance >= kLayerCount && instance < kLayerCount * 2 ? 1 : 0;
-    const routing::Source source = routing::resolveBelow(sources[static_cast<size_t>(sourceIndex)], ((instance % kLayerCount) + kLayerCount) % kLayerCount);
+    const int owner = ((instance % kLayerCount) + kLayerCount) % kLayerCount;
+    const routing::Source source = routing::resolveSelected(routing::resolveBelow(sources[static_cast<size_t>(sourceIndex)], owner), owner, selectedRouteLayer);
     if (routing::slotOf(source) < 0) {
         clearTransparent(target);
         return;

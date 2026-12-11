@@ -47,6 +47,11 @@ struct EffectDef {
     std::string ffglKey{};
     std::string rateBody{};
     bool hidden = false;
+    std::string nodeImage{};
+    std::string nodeLut{};
+    int nodeLive = -1;
+    bool nodeDepth = false;
+    bool nodeFlux = false;
 
     int paramCount() const;
 };
@@ -80,6 +85,7 @@ NodeScan refreshNodeEffects(const std::string& forceName = std::string());
 IsfScan refreshIsfEffects();
 std::string isfEffectName(const std::string& stem);
 std::string assembleEffectSource(const std::string& body, bool writesAlpha = false);
+std::string assembleMixerSource(const std::string& body);
 int registerEffect(const std::string& name, const std::string& body, bool usesPrevious, const std::array<float, kParamCount>& defaults, bool usesMacros = false);
 int setMonitorEffect(const std::string& body, bool usesPrevious, bool usesMacros, unsigned long long hash);
 

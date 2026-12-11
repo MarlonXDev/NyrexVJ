@@ -229,6 +229,42 @@ void App::copyOutputPicture() {
     }
 }
 
+std::string App::monitorImage(bool preview, bool jpeg) {
+    const GLuint texture = preview && engine_.previewTexture() != 0 ? engine_.previewTexture() : engine_.outputTexture();
+    const int width = engine_.width();
+    const int height = engine_.height();
+    if (texture == 0 || width <= 0 || height <= 0) {
+        return std::string();
+    }
+    GLint texWidth = 0;
+    GLint texHeight = 0;
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &texWidth);
+    glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &texHeight);
+    if (texWidth <= 0 || texHeight <= 0 || texWidth > 8192 || texHeight > 8192) {
+        glBindTexture(GL_TEXTURE_2D, 0);
+        return std::string();
+    }
+    std::vector<unsigned char> pixels(static_cast<size_t>(texWidth) * static_cast<size_t>(texHeight) * 4u);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    glBindTexture(GL_TEXTURE_2D, 0);
+    const size_t row = static_cast<size_t>(texWidth) * 4u;
+    std::vector<unsigned char> topDown(pixels.size());
+    for (int y = 0; y < texHeight; ++y) {
+        std::copy_n(pixels.data() + static_cast<size_t>(texHeight - 1 - y) * row, row, topDown.data() + static_cast<size_t>(y) * row);
+    }
+    for (size_t i = 3; i < topDown.size(); i += 4) {
+        topDown[i] = 255;
+    }
+    std::string out;
+    const auto sink = [](void* context, void* data, int size) {
+        static_cast<std::string*>(context)->append(static_cast<const char*>(data), static_cast<size_t>(size));
+    };
+    const int ok = jpeg ? stbi_write_jpg_to_func(sink, &out, texWidth, texHeight, 4, topDown.data(), 88) : stbi_write_png_to_func(sink, &out, texWidth, texHeight, 4, topDown.data(), texWidth * 4);
+    return ok ? out : std::string();
+}
+
 void App::pastePictureIntoCell(int layerIndex, int column) {
     platform::ClipboardImage image;
     if (!platform::readClipboardImage(image)) {

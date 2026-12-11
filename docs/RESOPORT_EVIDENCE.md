@@ -20,17 +20,17 @@ Both are in `tests/data/resoport/` with the licence text named below and the ori
 <!-- evidence-counts:begin -->
 | What | Number |
 | --- | --- |
-| entries | 91 |
+| entries | 92 |
 | cite a line of the file 7.22.4 | 44 |
 | cite a line of the file 7.29.0 | 3 |
-| cite no line (nothing in any real file) | 44 |
-| of those, taken over by their name only (the blend modes that no real file shows) | 23 |
+| cite no line (nothing in any real file) | 45 |
+| of those, taken over by their name only (the blend modes that no real file shows) | 24 |
 <!-- evidence-counts:end -->
 
 ## The rules the test enforces
 1. **A line must hold the entry.** `7.22.4:194` is line 194 of the 7.22.4 file. The line must hold the XML name (as a `name`, a `type`, an element or an attribute), the unique type id where the entry has one, and the element tag of its path.
 2. **No line, no mapping.** An entry that cites `none` is never `exact`. In every table except the blend modes it is `not supported`: nothing is read into the project, and the report names it.
-3. **The one exception is named.** The 23 blend modes that no real file shows are taken over by their name, as ResoPort always did, and are `approximate` with the reason below. The dialog lists every layer that uses one (the list **Conflicts, cells that are not placed and values taken over by name only**) and the report counts them (`layerBlendsNameOnly`, `blendsNameOnly`) and lists their names.
+3. **The one exception is named.** The 24 blend modes that no real file shows are taken over by their name, as ResoPort always did, and are `approximate` with the reason below. The dialog lists every layer that uses one (the list **Conflicts, cells that are not placed and values taken over by name only**) and the report counts them (`layerBlendsNameOnly`, `blendsNameOnly`) and lists their names.
 4. **Every real name is covered.** The test reads the blend mixers of both files and fails when one of them has no row, or a row with another unique type id. The effect types, the settings, the automation elements and the transform fields have the same check in their own tests.
 5. **Exact needs a line.** Only an entry that cites a real line can be `exact`.
 
@@ -88,6 +88,7 @@ Both are in `tests/data/resoport/` with the licence text named below and the ori
 | blend mode | `blend.displace` | `Displace` | - | approximate | none |
 | blend mode | `blend.50mask` | `50Mask` | - | approximate | none |
 | blend mode | `blend.rgb` | `RGB` | - | approximate | none |
+| blend mode | `blend.video_bumper` | `Video Bumper` | - | approximate | none |
 | effect type | `effect.transform_inserted` | `TransformEffect` | `17122039101699797593` | not supported | 7.22.4:59 |
 | effect type | `effect.text` | `TextEffect` | `742517306102898930` | approximate | 7.22.4:82 |
 | effect type | `effect.text_block` | `TextBlock` | `920556808353999712` | approximate | 7.22.4:166 |
@@ -134,7 +135,7 @@ Both are in `tests/data/resoport/` with the licence text named below and the ori
 <!-- evidence-entries:end -->
 
 ## Blend modes
-The blend mixer of a layer or a layer group is the `ChoosableMixer` named `Blend`; its `RenderPass` has the `type` that names the mode. Both real files hold two of them: `Alpha` (unique type id `A006`) and `Add` (`A005`). NyrexVJ knows 23 blend modes. Their names are the names that ResoPort has always matched, ignoring case, spaces and separators (`soft light`, `Soft_Light` and `SoftLight` are the same). A name that is not in the table is listed and Normal is used. A layer without a blend mixer uses Normal and is not listed.
+The blend mixer of a layer or a layer group is the `ChoosableMixer` named `Blend`; its `RenderPass` has the `type` that names the mode. Both real files hold two of them: `Alpha` (unique type id `A006`) and `Add` (`A005`). NyrexVJ knows 24 blend modes. Their names are the names that ResoPort has always matched, ignoring case, spaces and separators (`soft light`, `Soft_Light` and `SoftLight` are the same). A name that is not in the table is listed and Normal is used. A layer without a blend mixer uses Normal and is not listed.
 
 <!-- blend:begin -->
 | Id | Resolume name | Unique type id | NyrexVJ blend mode | Accuracy | Evidence | Note |
@@ -164,6 +165,7 @@ The blend mixer of a layer or a layer group is the `ChoosableMixer` named `Blend
 | `blend.displace` | `Displace` | (not in any file) | Displace | approximate | none | the name is the one the Resolume manual gives for this blend mode, but no real Resolume file holds a blend mixer of this name, so neither the spelling Resolume writes nor the look was seen; NyrexVJ has its own version of the mode since 0.125.0, and the dialog and the report list it as approximate |
 | `blend.50mask` | `50Mask` | (not in any file) | 50 Mask | approximate | none | the name is the one the Resolume manual gives for this blend mode, but no real Resolume file holds a blend mixer of this name, so neither the spelling Resolume writes nor the look was seen; NyrexVJ has its own version of the mode since 0.125.0, and the dialog and the report list it as approximate |
 | `blend.rgb` | `RGB` | (not in any file) | RGB | approximate | none | the name is the one the Resolume manual gives for this blend mode, but no real Resolume file holds a blend mixer of this name, so neither the spelling Resolume writes nor the look was seen; NyrexVJ has its own version of the mode since 0.125.0, and the dialog and the report list it as approximate |
+| `blend.video_bumper` | `Video Bumper` | (not in any file) | Video Bumper | approximate | none | the name is the one the Resolume manual gives for this blend mode, but no real Resolume file holds a blend mixer of this name, so neither the spelling Resolume writes nor the look was seen; NyrexVJ has its own version of the mode since 0.125.0, and the dialog and the report list it as approximate |
 <!-- blend:end -->
 
 `Alpha` and `Add` are `exact` because the name and the unique type id are in a real file and are the same mode in NyrexVJ by name; the picture was not compared with Resolume (the manual test `M-RP-2` is for that). The rows that cite none were `exact` in the classification before 0.111.0, although no file shows that Resolume writes these spellings; they are `approximate` now, and the import itself did not change.

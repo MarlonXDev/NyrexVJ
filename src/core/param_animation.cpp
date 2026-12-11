@@ -10,8 +10,8 @@ namespace nvj {
 
 namespace {
 
-const char* const kSourceNames[AnimSourceCount] = {"off", "time", "beats", "clip", "music", "crossfader"};
-const char* const kSourceLabels[AnimSourceCount] = {"Off", "Time", "Beats", "Clip position", "Music", "Crossfader"};
+const char* const kSourceNames[AnimSourceCount] = {"off", "time", "beats", "clip", "music", "crossfader", "music-speed", "mouse-x", "mouse-y"};
+const char* const kSourceLabels[AnimSourceCount] = {"Off", "Time", "Beats", "Clip position", "Music", "Crossfader", "Music sets the speed", "Mouse X", "Mouse Y"};
 const char* const kPlayNames[AnimPlayCount] = {"loop", "pingpong", "once", "random"};
 const char* const kPlayLabels[AnimPlayCount] = {"Loop", "Back and forth", "Once", "Random"};
 const char* const kStartNames[AnimStartCount] = {"free", "clip", "load", "column"};
@@ -255,17 +255,20 @@ float animationPhase(const ParamAnimation& anim, const AnimInput& input) {
     float phase = 0.0f;
     switch (anim.source) {
     case AnimTime:
-    case AnimBeats: {
-        const double length = anim.source == AnimTime ? std::max(static_cast<double>(anim.seconds), static_cast<double>(kMinAnimSeconds)) : std::max(static_cast<double>(anim.beats), static_cast<double>(kMinAnimBeats));
-        double position = anim.source == AnimTime ? input.seconds : input.beats;
-        if (anim.start == AnimStartClip) {
-            const double own = anim.source == AnimTime ? input.clipSeconds : input.clipBeats;
+    case AnimBeats:
+    case AnimMusicSpeed: {
+        const bool beats = anim.source == AnimBeats;
+        const double length = beats ? std::max(static_cast<double>(anim.beats), static_cast<double>(kMinAnimBeats)) : std::max(static_cast<double>(anim.seconds), static_cast<double>(kMinAnimSeconds));
+        double position = anim.source == AnimMusicSpeed ? input.musicTime : (beats ? input.beats : input.seconds);
+        const int start = anim.source == AnimMusicSpeed ? static_cast<int>(AnimStartFree) : anim.start;
+        if (start == AnimStartClip) {
+            const double own = !beats ? input.clipSeconds : input.clipBeats;
             position = own >= 0.0 ? own : position;
-        } else if (anim.start == AnimStartLoad) {
-            const double own = anim.source == AnimTime ? input.loadSeconds : input.loadBeats;
+        } else if (start == AnimStartLoad) {
+            const double own = !beats ? input.loadSeconds : input.loadBeats;
             position = own >= 0.0 ? own : position;
-        } else if (anim.start == AnimStartColumn) {
-            const double own = anim.source == AnimTime ? input.columnSeconds : input.columnBeats;
+        } else if (start == AnimStartColumn) {
+            const double own = !beats ? input.columnSeconds : input.columnBeats;
             position = own >= 0.0 ? own : position;
         }
         if (anim.phaseLock && anim.source == AnimBeats && anim.start != AnimStartFree && std::isfinite(position) && std::isfinite(input.beatPhase)) {
@@ -302,6 +305,12 @@ float animationPhase(const ParamAnimation& anim, const AnimInput& input) {
         break;
     case AnimCrossfader:
         phase = unit(input.crossfader);
+        break;
+    case AnimMouseX:
+        phase = unit(finiteOr(input.mouseX, 0.5f));
+        break;
+    case AnimMouseY:
+        phase = unit(finiteOr(input.mouseY, 0.5f));
         break;
     default:
         return 0.0f;

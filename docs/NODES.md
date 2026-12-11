@@ -63,6 +63,27 @@ A **comment** is a coloured box with up to 200 characters of text that you place
 - The status line says **The transition compiles** and the name in the transition list. A transition graph that has no connection from both From Picture and To Picture to the Output is refused with a message.
 - The nodes From Picture, To Picture and Progress are only in transition graphs, and nodes that read the macros, the audio, the previous picture or a person are only in effects.
 
+## Sources and mixers (0.129.0)
+
+**New**, **New source** makes a graph that draws a picture of its own. It is saved as `<name>.nyxsrc` and compiled into a shader file `<name>.glsl` in the shader folder whose first line says that it was made from a source graph, so it appears in the Library as `Shader: <name>` and plays like any shader clip. A source cannot use nodes that need the picture of an effect, and the controls 1 to 8 are its shader controls.
+
+**New**, **New mixer** makes a blend mode of your own, saved as `<name>.nyxmix`. The nodes **Layer Picture** (the colour of the layer, straight, with its grade), **Picture Below** and **Layer Opacity** exist only in mixers. The mixer is listed in the Blend list of every layer under **Your mixers**; the result is laid over the picture below with its alpha times the opacity of the layer. A mixer that does not compile is marked with `(!)`, and the layer uses its normal blend mode until it is fixed. Mixers ignore Fit and Fill of an own layer size and the channel switches of a clip, and they are not used in the linear light mode.
+
+## Passes, delays and collections (0.129.0)
+
+- **Pass** renders what arrives at its input into buffer A, B, C or D (Size from a quarter to the full picture) and gives that picture on. **Read Pass** reads a buffer at any position, so a blur or a displacement can read a pass many times. Reading the buffer of the pass you are in gives the picture of the last frame, which is how feedback works in the middle of a graph. The passes run in the order A, B, C, D and then the picture; a pass that reads a later buffer sees the last frame.
+- **Delay Value** keeps the value at its input (taken in the middle of the picture) for up to 120 frames in a small buffer of its own and gives the value of Frames ago.
+- A graph with one of these nodes is compiled into a shader file with buffers. In an effect it runs as a shader filter in its slot, with the controls 1 to 4 as the four controls of the effect. Previous Picture, Macro, Person, Depth, Image File, LUT, NDI Picture, Spout Picture and Spectral Flux cannot be used in such a graph or in a source, and two nodes cannot write the same buffer.
+- Right click a group, **Turn into a collection**: the group runs up to 64 times inside a loop. **Copies** sets how many and may change every frame, **Combine** adds the copies, keeps the lightest, lays them over each other (front to back, premultiplied) or averages them. Inside the group, **Copy Number** gives Index, Count and Share (0 to 1) of the copy. The group needs one Group Output (Colour with alpha) and no Group Inputs. **Turn back into a group** undoes it.
+
+## More inputs (0.129.0)
+
+- **Spectrum Range**, **Read Spectrum Bin** (64 bands), **Spectral Centroid**, **Spectral Flatness** and **Spectral Flux** (how fast the spectrum changes, measured once per frame).
+- **Path** (up to six points, open or closed, with Trim From and To, and a Move input per point) gives Distance, Inside and Along; **Stroke** draws a line from a distance with Width, Softness and Offset.
+- **Person** and **Depth** read the person mask and the depth estimate that the effects use.
+- **Image File** and **LUT** open their panel with a double click: a picture file (or **Snapshot of the output**, saved as a PNG in the folder `snapshots` of the data folder) and a .cube file from the LUT folder. An effect can use one picture file, one LUT and one live picture from **NDI Picture** or **Spout Picture** (the inputs 1 to 4 of Settings, Live inputs).
+- **Shader Code** reads an ISF header at the start of its code: `/*{ "INPUTS": [ {"NAME": "amount", "TYPE": "float", "MIN": 0, "MAX": 2, "DEFAULT": 1} ] }*/`. Up to four float or bool inputs become the values Value 1 to Value 4 of the node, and the code uses them by name. TIME, RENDERSIZE, isf_FragNormCoord and IMG_NORM_PIXEL(inputImage, uv) work. Apply sets the values to the defaults of the header.
+
 ## Canvas for the event graph and the geometry graph
 
 The event automation window has a **List** and a **Canvas** view of the same graph, and the geometry graph editor in the scene creator has **Open the canvas**. Both draw the nodes with their connections on the same kind of canvas, with search, comments, a box selection, copy, cut, paste, duplicate, **Arrange the nodes**, **Show everything** and the checks of the graph on the nodes (red for an error, yellow for a warning, the message as a tip). The canvas changes nothing in the logic: arranging the nodes of a running event graph does not restart it, and moving a geometry node does not rebuild the mesh. Undo and redo in the event canvas have 64 steps; the geometry graph uses the undo of the scene creator. Groups are not available in these two graphs.
@@ -268,6 +289,7 @@ Only inside a group. They are made when you group nodes and can be added by hand
 
 ## What was not tested
 
+- Sources, mixers, passes and collections (0.129.0) were compiled for every catalogue node and rendered under Mesa for a source with a feedback pass, an effect with passes and a collection. A mixer on a layer was compiled but not looked at in a running show. Image File, LUT, NDI Picture, Spout Picture, Person and Depth were compiled, not tried with a real file, camera or sender.
 - Groups, comments, copy and paste and the canvases of the event and geometry graph were tried through unit tests, a scripted run of the windows and rendered pictures of generated transitions, not with a person at a mouse. Dragging, box selection and the context menu of the new canvases were not clicked in a test.
 - No real graphics card was used: the shader compiler and the picture come from Mesa llvmpipe (a software rasteriser). A driver that is stricter or has other precision limits could refuse a graph or show small differences.
 - Windows was built (MSVC in CI) but the editor was not run there.

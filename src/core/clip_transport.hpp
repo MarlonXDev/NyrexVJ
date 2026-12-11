@@ -52,6 +52,7 @@ struct ClipTransport {
     bool greenOff = false;
     bool blueOff = false;
     bool alphaOff = false;
+    bool straightAlpha = false;
     ClipTarget target = ClipTarget::Own;
     bool persistent = false;
     bool routeFollow = false;

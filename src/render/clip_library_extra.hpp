@@ -16,5 +16,6 @@ void appendCrazyClipsE(std::vector<ClipDef>& clips);
 void appendCrazyClipsF(std::vector<ClipDef>& clips);
 void appendCrazyClipsG(std::vector<ClipDef>& clips);
 void appendCrazyClipsH(std::vector<ClipDef>& clips);
+void appendRound3Clips(std::vector<ClipDef>& clips);
 
 }

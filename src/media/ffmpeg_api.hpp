@@ -84,7 +84,9 @@ extern "C" {
     X(avio_open) \
     X(avio_open2) \
     X(avio_closep) \
-    X(avformat_free_context)
+    X(avformat_free_context) \
+    X(avcodec_parameters_copy) \
+    X(avformat_query_codec)
 
 namespace nvj {
 

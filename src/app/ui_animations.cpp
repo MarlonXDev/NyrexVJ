@@ -28,11 +28,12 @@ bool App::drawAnimationEditor(ParamAnimation& anim) {
         return changed;
     }
     changed |= ImGui::DragFloatRange2(trId("Range", "targetAnimRange"), &anim.low, &anim.high, 0.005f, 0.0f, 1.0f, "%.2f", "%.2f", ImGuiSliderFlags_AlwaysClamp);
-    if (anim.source == AnimTime) {
+    if (anim.source == AnimTime || anim.source == AnimMusicSpeed) {
         changed |= ui::sliderFloat(tr("Seconds per cycle"), &anim.seconds, kMinAnimSeconds, 60.0f, "%.2f s");
     } else if (anim.source == AnimBeats) {
         changed |= ui::sliderFloat(tr("Beats per cycle"), &anim.beats, kMinAnimBeats, 64.0f, "%.2f");
-    } else if (anim.source == AnimMusic) {
+    }
+    if (anim.source == AnimMusic || anim.source == AnimMusicSpeed) {
         changed |= ImGui::Checkbox(tr("Own range"), &anim.useRange);
         if (anim.useRange) {
             ImGui::SetNextItemWidth(ui::px(260.0f));
@@ -47,9 +48,11 @@ bool App::drawAnimationEditor(ParamAnimation& anim) {
             }
         }
         changed |= ui::sliderFloat(tr("Gain"), &anim.gain, 0.0f, kMaxAnimGain, "%.2f");
-        changed |= ui::sliderFloat(tr("Fall"), &anim.fall, 0.0f, kMaxAnimFall, anim.fall > 0.0f ? "%.2f s" : tr("off"));
+        if (anim.source == AnimMusic) {
+            changed |= ui::sliderFloat(tr("Fall"), &anim.fall, 0.0f, kMaxAnimFall, anim.fall > 0.0f ? "%.2f s" : tr("off"));
+        }
     }
-    if (anim.source == AnimTime || anim.source == AnimBeats) {
+    if (anim.source == AnimTime || anim.source == AnimBeats || anim.source == AnimMusicSpeed) {
         ImGui::SetNextItemWidth(ui::px(130.0f));
         if (ui::beginCombo("##targetAnimPlay", tr(animPlayLabel(anim.play)))) {
             for (int m = 0; m < AnimPlayCount; ++m) {

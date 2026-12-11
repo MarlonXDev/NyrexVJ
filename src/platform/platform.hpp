@@ -60,6 +60,9 @@ struct ClipboardImage {
 bool copyImageToClipboard(const std::vector<unsigned char>& rgbaTopDown, int width, int height, const std::string& pngPath);
 bool readClipboardImage(ClipboardImage& out);
 size_t processMemoryBytes();
+bool gpuPreferenceSupported();
+bool gpuPreferenceHigh();
+bool setGpuPreferenceHigh(bool on);
 unsigned long long availableMemoryBytes();
 double processCpuSeconds();
 int processThreadCount();

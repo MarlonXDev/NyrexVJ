@@ -1239,6 +1239,7 @@ void main() {
 )glsl", false});
 
     appendExtraClips(clips);
+    appendFootageClips(clips);
     appendSpoutClips(clips);
     appendLiveClips(clips);
     appendRouteClips(clips);

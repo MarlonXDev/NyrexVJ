@@ -261,6 +261,7 @@ set(NYREXVJ_CORE_SOURCES
     src/render/isf.cpp
     src/render/transition_library.cpp
     src/render/clips_extra.cpp
+    src/render/clips_footage.cpp
     src/core/clip_pack.cpp
     src/core/show_package.cpp
     src/core/text_font.cpp
@@ -447,6 +448,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/crash_handler.cpp
     src/render/effect_library.cpp
     src/render/effects_extra.cpp
+    src/render/effects_footage.cpp
     src/render/effects_feedback.cpp
     src/render/effects_transform.cpp
     src/render/effects_gaps.cpp

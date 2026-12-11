@@ -14,5 +14,6 @@ void appendSmoothTransformEffect(std::vector<EffectDef>& fx);
 void appendPersonCutoutEffect(std::vector<EffectDef>& fx);
 void appendKeyEffects(std::vector<EffectDef>& fx);
 void appendLateEffects(std::vector<EffectDef>& fx);
+void appendFootageEffects(std::vector<EffectDef>& fx);
 
 }

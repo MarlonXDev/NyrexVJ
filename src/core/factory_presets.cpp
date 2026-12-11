@@ -52,6 +52,12 @@ void setGate(EffectSlot& slot, int band, float amount) {
     slot.reactAmount = amount;
 }
 
+void setClipOpacityFor(Layer& layer, int column, float opacity) {
+    if (column >= 0 && column < kColumnCount) {
+        layer.clipOpacity[static_cast<size_t>(column)] = opacity;
+    }
+}
+
 void setColors(Layer& layer, std::array<float, 3> a, std::array<float, 3> b) {
     layer.colorA = a;
     layer.colorB = b;
@@ -561,9 +567,138 @@ Composition feedbackGalaxy() {
     return comp;
 }
 
+void setClipFx(Layer& layer, int column, const char* name, std::initializer_list<float> values = {}) {
+    if (column < 0 || column >= kColumnCount) {
+        return;
+    }
+    ClipChain& chain = layer.clipFx[static_cast<size_t>(column)];
+    chain.resize(chain.size() + 1);
+    setFx(chain[chain.size() - 1], name, values);
+}
+
+Composition reactorRoom() {
+    Composition comp = customDeck("Reactor Room", 128.0f,
+        {"Reactor Core 3D", "Sci-Fi Hangar 3D", "Data Monolith 3D", "Reactor Core 3D", "Hex Columns 3D", "Warp Gate 3D", "Orbit Rings 3D", "Hologram Globe 3D"},
+        {"Reactor Monitors", "Circuit Pulse", "Reactor Monitors", "Laser Fan", "Circuit Pulse", "Orbit Rings 3D", "Hologram Globe 3D", "Reactor Monitors"},
+        {"Pulse", "Grid Pulse", "Strobe", "Rings Burst", "Pulse", "Strobe", "Grid Pulse", "Rings Burst"},
+        {"Strobe", "Pulse", "Laser Fan", "Strobe", "Pulse", "Laser Fan", "Strobe", "Pulse"});
+    setColors(comp.layers[0], {1.0f, 0.45f, 0.1f}, {0.15f, 0.5f, 1.0f});
+    setColors(comp.layers[1], {1.0f, 0.55f, 0.15f}, {0.2f, 0.8f, 1.0f});
+    setColors(comp.layers[2], {1.0f, 0.5f, 0.1f}, {1.0f, 0.85f, 0.5f});
+    comp.layers[1].blend = BlendScreen;
+    comp.layers[1].opacity = 0.35f;
+    setActive(comp.layers[0], 0);
+    setActive(comp.layers[1], 0);
+    setClipFx(comp.layers[0], 0, "Reactor Glow", {0.5f, 0.7f, 0.55f, 0.8f, 0.6f, 0.15f});
+    setClipFx(comp.layers[1], 0, "Hologram", {0.08f, 0.5f, 0.2f, 0.2f, 0.5f, 0.3f, 0.1f});
+    setMod(comp.layers[0].mods[0], BandKick, TargetBrightness, 0.25f);
+    setFx(comp.master.fx[0], "Reactor Glow", {0.6f, 0.45f, 0.6f, 0.7f, 0.4f, 0.0f});
+    setFx(comp.master.fx[1], "Sci-Fi HUD", {0.6f, 0.08f, 0.6f, 0.4f, 0.5f, 0.3f, 0.4f, 0.35f});
+    setFx(comp.master.fx[2], "Vignette", {0.55f, 0.6f, 0.3f});
+    return comp;
+}
+
+Composition riotShow() {
+    Composition comp = customDeck("Riot Glitch", 140.0f,
+        {"Riot Glitch", "Neon Square Tunnel 3D", "Riot Glitch", "Circuit Pulse", "Brick Light Scan", "Riot Glitch", "Neon Glyphs", "Digital Rain"},
+        {"Neon Glyphs", "Riot Glitch", "Strobe", "Neon Glyphs", "Riot Glitch", "Bars", "Riot Glitch", "Strobe"},
+        {"Strobe", "Pulse", "Rings Burst", "Strobe", "Grid Pulse", "Strobe", "Pulse", "Rings Burst"},
+        {"Pulse", "Strobe", "Grid Pulse", "Pulse", "Strobe", "Laser Fan", "Strobe", "Pulse"});
+    comp.layers[1].blend = BlendAdd;
+    comp.layers[1].opacity = 0.5f;
+    setActive(comp.layers[0], 0);
+    setActive(comp.layers[1], 0);
+    setClipFx(comp.layers[0], 1, "Glitch Riot", {0.35f, 0.4f, 0.6f, 0.5f, 0.2f, 0.2f, 0.8f, 0.1f});
+    setClipFx(comp.layers[1], 0, "Neon Contour", {0.3f, 0.3f, 0.7f, 0.9f, 0.6f, 0.7f, 0.0f, 1.0f});
+    setFx(comp.master.fx[0], "Glitch Riot", {0.2f, 0.5f, 0.5f, 0.4f, 0.2f, 0.25f, 0.7f, 0.15f});
+    setReact(comp.master.fx[0], BandKick, 0, 0.4f);
+    setFx(comp.master.fx[1], "RGB Split", {0.25f, 0.0f, 0.6f});
+    setFx(comp.master.fx[2], "Glow", {0.45f, 0.5f, 0.3f});
+    return comp;
+}
+
+Composition brickVoxel() {
+    Composition comp = customDeck("Brick Voxel", 124.0f,
+        {"Brick Voxel Wall 3D", "Brick Light Scan", "Brick Voxel Wall 3D", "Hex Columns 3D", "Brick Light Scan", "Cube Field 3D", "Brick Voxel Wall 3D", "Hex Columns 3D"},
+        {"Brick Light Scan", "Grid Pulse", "Hex Grid", "Brick Light Scan", "Pulse", "Hex Grid", "Grid Pulse", "Brick Light Scan"},
+        {"Pulse", "Strobe", "Rings Burst", "Pulse", "Grid Pulse", "Strobe", "Rings Burst", "Pulse"},
+        {"Strobe", "Pulse", "Laser Fan", "Strobe", "Pulse", "Laser Fan", "Strobe", "Pulse"});
+    setColors(comp.layers[0], {1.0f, 0.4f, 0.2f}, {0.3f, 0.6f, 1.0f});
+    comp.layers[1].blend = BlendScreen;
+    comp.layers[1].opacity = 0.3f;
+    setActive(comp.layers[0], 0);
+    setActive(comp.layers[1], 0);
+    setClipFx(comp.layers[0], 3, "Voxelize", {0.35f, 0.6f, 0.3f, 0.6f, 0.5f, 0.3f});
+    setClipFx(comp.layers[1], 0, "Light Sweep", {0.15f, 0.4f, 0.3f, 0.7f, 0.08f, 1.0f});
+    setFx(comp.master.fx[0], "Light Sweep", {0.8f, 0.3f, 0.25f, 0.5f, 0.55f, 0.0f});
+    setFx(comp.master.fx[1], "Glow", {0.4f, 0.5f, 0.3f});
+    setFx(comp.master.fx[2], "Vignette", {0.5f, 0.6f, 0.2f});
+    return comp;
+}
+
+Composition neonSignal() {
+    Composition comp = customDeck("Neon Signal", 126.0f,
+        {"Neon Square Tunnel 3D", "Neon Corridor", "Neon Square Tunnel 3D", "Neon Lattice", "Orbit Rings 3D", "Neon Sigil", "Neon Square Tunnel 3D", "Synthwave"},
+        {"Neon Glyphs", "Laser Fan", "Neon Glyphs", "Orbit Rings 3D", "Neon Glyphs", "Laser Web", "Neon Glyphs", "Laser Fan"},
+        {"Pulse", "Rings Burst", "Strobe", "Pulse", "Rings Burst", "Grid Pulse", "Strobe", "Pulse"},
+        {"Strobe", "Pulse", "Grid Pulse", "Strobe", "Pulse", "Laser Fan", "Strobe", "Pulse"});
+    setColors(comp.layers[0], {1.0f, 0.1f, 0.8f}, {0.1f, 0.9f, 1.0f});
+    setColors(comp.layers[1], {0.1f, 0.9f, 1.0f}, {1.0f, 0.15f, 0.6f});
+    comp.layers[1].blend = BlendAdd;
+    comp.layers[1].opacity = 0.45f;
+    setActive(comp.layers[0], 0);
+    setActive(comp.layers[1], 0);
+    setClipFx(comp.layers[0], 0, "Neon Contour", {0.25f, 0.4f, 0.8f, 0.85f, 0.7f, 0.6f, 0.4f, 1.0f});
+    setFx(comp.master.fx[0], "Laser Grid", {0.5f, 0.6f, 0.85f, 0.3f, 0.4f, 0.6f, 0.6f});
+    setFx(comp.master.fx[1], "Glow", {0.6f, 0.5f, 0.35f});
+    setFx(comp.master.fx[2], "Chromatic Aberration", {0.3f, 0.5f, 0.5f});
+    setReact(comp.master.fx[2], BandKick, 0, 0.35f);
+    return comp;
+}
+
+Composition primalWorlds() {
+    Composition comp = customDeck("Primal Worlds", 110.0f,
+        {"Primal Cave 3D", "Primal Skies", "Terrain 3D", "Primal Cave 3D", "Crystal Cavern", "Primal Skies", "Primal Cave 3D", "Terrain 3D"},
+        {"Primal Skies", "Milky Wave", "Chaos Smoke", "Starfield", "Primal Skies", "Noise Flow", "Milky Wave", "Chaos Smoke"},
+        {"Pulse", "Rings Burst", "Sunburst", "Pulse", "Rings Burst", "Sunburst", "Pulse", "Rings Burst"},
+        {"Sunburst", "Pulse", "Starfield", "Sunburst", "Pulse", "Starfield", "Sunburst", "Pulse"});
+    setColors(comp.layers[0], {0.2f, 0.9f, 0.6f}, {1.0f, 0.6f, 0.3f});
+    comp.layers[1].blend = BlendScreen;
+    comp.layers[1].opacity = 0.3f;
+    setActive(comp.layers[0], 0);
+    setActive(comp.layers[1], 0);
+    setClipOpacityFor(comp.layers[1], 0, 0.7f);
+    setClipFx(comp.layers[1], 0, "Light Sweep", {0.1f, 0.25f, 0.5f, 0.5f, 0.07f, 0.0f});
+    setMod(comp.layers[0].mods[0], BandBass, TargetSpeed, 0.2f);
+    setFx(comp.master.fx[0], "Light Rays", {0.5f, 0.5f, 0.5f});
+    setFx(comp.master.fx[1], "Film Grain", {0.2f, 0.5f, 0.5f});
+    setFx(comp.master.fx[2], "Vignette", {0.55f, 0.6f, 0.2f});
+    return comp;
+}
+
+Composition hangarFlight() {
+    Composition comp = customDeck("Hangar Flight", 130.0f,
+        {"Sci-Fi Hangar 3D", "Warp Gate 3D", "Sci-Fi Hangar 3D", "Data Monolith 3D", "Hologram Globe 3D", "Sci-Fi Hangar 3D", "Warp Speed", "Cube Tunnel 3D"},
+        {"Circuit Pulse", "Reactor Monitors", "Digital Rain", "Circuit Pulse", "Data Monolith 3D", "Reactor Monitors", "Circuit Pulse", "Digital Rain"},
+        {"Strobe", "Pulse", "Grid Pulse", "Strobe", "Pulse", "Rings Burst", "Strobe", "Pulse"},
+        {"Pulse", "Strobe", "Laser Fan", "Pulse", "Strobe", "Laser Fan", "Pulse", "Strobe"});
+    setColors(comp.layers[0], {0.1f, 0.8f, 1.0f}, {1.0f, 0.3f, 0.6f});
+    comp.layers[1].blend = BlendScreen;
+    comp.layers[1].opacity = 0.3f;
+    setActive(comp.layers[0], 0);
+    setActive(comp.layers[1], 0);
+    setClipFx(comp.layers[0], 1, "Square Tunnel Map", {0.5f, 0.7f, 0.6f, 0.0f, 0.5f, 0.5f});
+    setClipFx(comp.layers[1], 0, "Hologram", {0.5f, 0.6f, 0.3f, 0.3f, 0.6f, 0.4f, 0.15f});
+    setFx(comp.master.fx[0], "Sci-Fi HUD", {0.5f, 0.52f, 0.7f, 0.5f, 0.6f, 0.5f, 0.4f, 0.5f});
+    setFx(comp.master.fx[1], "Glow", {0.5f, 0.5f, 0.3f});
+    setFx(comp.master.fx[2], "Prism Shards", {0.3f, 0.25f, 0.2f, 0.4f, 0.6f, 0.0f});
+    setReact(comp.master.fx[2], BandKick, 5, 0.6f);
+    return comp;
+}
+
 std::vector<Composition> buildFactory() {
     using Builder = Composition (*)();
-    static constexpr Builder builders[] = {neonClub, hyperdrive, neonCathedral, chromeMeltdown, shatterStorm, mandalaMachine, terrainFlight, tesseractClub, feedbackGalaxy, milkyRed, crystalCavern, crystalLines, acidRainbow, deepSpace, synthwaveNight, laserShow, minimalMono, showcase3d, warpTunnel, audioReactor, fractalDream, cyberRain, inferno, worlds3d, crystalCube, popArt};
+    static constexpr Builder builders[] = {neonClub, reactorRoom, riotShow, brickVoxel, neonSignal, primalWorlds, hangarFlight, hyperdrive, neonCathedral, chromeMeltdown, shatterStorm, mandalaMachine, terrainFlight, tesseractClub, feedbackGalaxy, milkyRed, crystalCavern, crystalLines, acidRainbow, deepSpace, synthwaveNight, laserShow, minimalMono, showcase3d, warpTunnel, audioReactor, fractalDream, cyberRain, inferno, worlds3d, crystalCube, popArt};
     std::vector<Composition> presets;
     presets.reserve(sizeof(builders) / sizeof(builders[0]));
     for (const Builder build : builders) {

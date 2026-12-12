@@ -21,6 +21,7 @@ ImGuiContext* makeContext() {
     io.DisplaySize = ImVec2(800.0f, 600.0f);
     io.DeltaTime = 1.0f / 60.0f;
     io.ConfigInputTrickleEventQueue = false;
+    io.ConfigMacOSXBehaviors = false;
     unsigned char* pixels = nullptr;
     int width = 0;
     int height = 0;

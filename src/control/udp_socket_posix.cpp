@@ -35,6 +35,11 @@ bool UdpSocket::open(int port, bool allowRemote, std::string& error) {
     }
     const int enable = 1;
     ::setsockopt(handle, SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(enable));
+#ifdef SO_REUSEPORT
+#ifdef __APPLE__
+    ::setsockopt(handle, SOL_SOCKET, SO_REUSEPORT, &enable, sizeof(enable));
+#endif
+#endif
     sockaddr_in address{};
     address.sin_family = AF_INET;
     address.sin_port = htons(static_cast<unsigned short>(port));
@@ -63,6 +68,11 @@ bool UdpSocket::openShared(int port, std::string& error) {
     }
     const int enable = 1;
     ::setsockopt(handle, SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(enable));
+#ifdef SO_REUSEPORT
+#ifdef __APPLE__
+    ::setsockopt(handle, SOL_SOCKET, SO_REUSEPORT, &enable, sizeof(enable));
+#endif
+#endif
     ::setsockopt(handle, SOL_SOCKET, SO_BROADCAST, &enable, sizeof(enable));
     sockaddr_in address{};
     address.sin_family = AF_INET;

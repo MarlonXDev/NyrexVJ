@@ -1297,6 +1297,10 @@ Extension classifyExtension(const fs::path& file) {
 }
 
 Signature sniffSignature(const fs::path& file) {
+    std::error_code kindError;
+    if (fs::is_directory(file, kindError)) {
+        return Signature::Unknown;
+    }
     std::ifstream in(file, std::ios::binary);
     if (!in) {
         return Signature::Unknown;

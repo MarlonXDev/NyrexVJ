@@ -79,4 +79,8 @@ bool secureRandomBytes(unsigned char* out, size_t size);
 void setCurlLibraryForTesting(const std::string& path);
 #endif
 
+#ifdef __APPLE__
+void preventAppNap();
+#endif
+
 }

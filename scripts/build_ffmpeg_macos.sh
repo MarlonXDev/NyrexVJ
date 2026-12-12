@@ -30,7 +30,6 @@ cd "$work/ffmpeg"
     --disable-programs \
     --disable-doc \
     --disable-debug \
-    --disable-avfilter \
     --disable-sdl2 \
     --disable-xlib \
     --disable-libxcb \

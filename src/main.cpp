@@ -71,6 +71,7 @@
 
 #include <cstdio>
 #include <algorithm>
+#include <csignal>
 #include <cstdlib>
 #include <chrono>
 #include <filesystem>
@@ -669,6 +670,10 @@ int main(int argc, char** argv) {
 
     Options options = parseOptions(argc, argv);
 
+#ifdef __APPLE__
+    std::signal(SIGPIPE, SIG_IGN);
+    nvj::platform::preventAppNap();
+#endif
     nvj::platform::cleanupOldBinary();
     nvj::logInit();
     nvj::logLine(std::string("NyrexVJ ") + NYREXVJ_VERSION);

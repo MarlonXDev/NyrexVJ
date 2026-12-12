@@ -32,6 +32,8 @@
 
 #ifdef _WIN32
 #define NVJ_TEST_ASSET "NyrexVJ.exe"
+#elif defined(__APPLE__)
+#define NVJ_TEST_ASSET "NyrexVJ-macos.zip"
 #else
 #define NVJ_TEST_ASSET "NyrexVJ-linux-x64"
 #endif
@@ -98,6 +100,18 @@ void testProgramDetection() {
     data[2] = 'L';
     data[3] = 'F';
     CHECK(!nvj::looksLikeProgram(data));
+#elif defined(__APPLE__)
+    data[0] = 'P';
+    data[1] = 'K';
+    data[2] = 3;
+    data[3] = 4;
+    CHECK(nvj::looksLikeProgram(data));
+    data[0] = 0x7F;
+    data[1] = 'E';
+    data[2] = 'L';
+    data[3] = 'F';
+    CHECK(!nvj::looksLikeProgram(data));
+    CHECK(!nvj::looksLikeProgram(std::vector<unsigned char>{'P', 'K', 3}));
 #else
     data[0] = 0x7F;
     data[1] = 'E';
@@ -111,6 +125,7 @@ void testProgramDetection() {
 #endif
     CHECK(std::string(nvj::kWindowsAssetName) == "NyrexVJ.exe");
     CHECK(std::string(nvj::kLinuxAssetName) == "NyrexVJ-linux-x64");
+    CHECK(std::string(nvj::kMacAssetName) == "NyrexVJ-macos.zip");
 }
 
 void testReleaseParsing() {
@@ -558,6 +573,11 @@ std::vector<unsigned char> fakeBinary(size_t size, unsigned char fill) {
 #ifdef _WIN32
     data[0] = 'M';
     data[1] = 'Z';
+#elif defined(__APPLE__)
+    data[0] = 'P';
+    data[1] = 'K';
+    data[2] = 3;
+    data[3] = 4;
 #else
     data[0] = 0x7F;
     data[1] = 'E';

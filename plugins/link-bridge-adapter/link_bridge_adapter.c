@@ -205,6 +205,9 @@ static int socket_prepare(LinkSocket socket_handle)
     fcntl(socket_handle, F_SETFD, FD_CLOEXEC);
 #endif
     setsockopt(socket_handle, IPPROTO_TCP, TCP_NODELAY, (const char*)&enable, sizeof(enable));
+#ifdef SO_NOSIGPIPE
+    setsockopt(socket_handle, SOL_SOCKET, SO_NOSIGPIPE, (const char*)&enable, sizeof(enable));
+#endif
     return 1;
 }
 

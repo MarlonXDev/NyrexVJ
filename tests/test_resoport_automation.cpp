@@ -751,7 +751,8 @@ void testSyntheticEnvelopes() {
         const Built built = buildXml(compositionWith(crowd));
         const AutomationInventory& a = built.doc.automation;
         CHECK(a.envelopesTotal == 300 && a.envelopes.size() == kMaxEnvelopes && a.envelopesDropped == 44 && a.pointsTotal == 600);
-        const Classification* envelopes = findClass(classify(built.doc, built.report), "parameter envelopes");
+        const std::vector<Classification> envelopesClasses = classify(built.doc, built.report);
+        const Classification* envelopes = findClass(envelopesClasses, "parameter envelopes");
         CHECK(envelopes != nullptr && envelopes->count == 300);
         const json parsed = json::parse(fixedContext(built));
         CHECK(parsed["automation"]["envelopes"]["total"] == 300 && parsed["automation"]["envelopes"]["listed"] == 256 && parsed["automation"]["envelopes"]["beyondLimit"] == 44);
@@ -765,7 +766,8 @@ void testSyntheticEnvelopes() {
         const Built built = buildXml(compositionWith(deckWith(crowd)));
         const AutomationInventory& a = built.doc.automation;
         CHECK(a.generatorsTotal == 600 && a.generators.size() == kMaxGeneratorEntries && a.generatorsDropped == 88 && a.ffglGenerators == 600);
-        const Classification* ffgl = findClass(classify(built.doc, built.report), "FFGL generators");
+        const std::vector<Classification> ffglClasses = classify(built.doc, built.report);
+        const Classification* ffgl = findClass(ffglClasses, "FFGL generators");
         CHECK(ffgl != nullptr && ffgl->count == 600);
         CHECK(reportText(built.doc, built.report, ReportContext{}).find("88 more generators beyond the limit of 512 are counted and not listed") != std::string::npos);
     }

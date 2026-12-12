@@ -211,4 +211,12 @@ bool readClipboardImage(ClipboardImage& out) {
     }
 }
 
+void preventAppNap() {
+    static id activity = nil;
+    if (activity != nil) {
+        return;
+    }
+    activity = [[NSProcessInfo processInfo] beginActivityWithOptions:(NSActivityUserInitiated | NSActivityLatencyCritical) reason:@"Live visuals are running"];
+}
+
 }

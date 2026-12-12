@@ -290,7 +290,7 @@ struct WsBridge::State {
                 wsEntry.wantWrite = !pair->toWs.empty();
                 entries.push_back(wsEntry);
                 TcpPollEntry targetEntry;
-                targetEntry.connection = pair->target ? pair->target.get() : pair->ws.get();
+                targetEntry.connection = pair->target ? pair->target.get() : nullptr;
                 targetEntry.wantWrite = pair->target && !pair->toTarget.empty();
                 entries.push_back(targetEntry);
             }

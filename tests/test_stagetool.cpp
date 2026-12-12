@@ -19,6 +19,7 @@
 #include <limits>
 #include <sstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -78,15 +79,21 @@ int freePort() {
 int drain(UdpSocket& socket, std::vector<std::vector<unsigned char>>& packets) {
     unsigned char buffer[2048];
     int count = 0;
+    auto last = std::chrono::steady_clock::now();
     for (;;) {
         std::uint32_t from = 0;
         std::uint16_t port = 0;
         const int size = socket.receiveFrom(buffer, static_cast<int>(sizeof(buffer)), from, port);
-        if (size <= 0) {
+        if (size > 0) {
+            packets.emplace_back(buffer, buffer + size);
+            ++count;
+            last = std::chrono::steady_clock::now();
+            continue;
+        }
+        if (std::chrono::steady_clock::now() - last > std::chrono::milliseconds(40)) {
             break;
         }
-        packets.emplace_back(buffer, buffer + size);
-        ++count;
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
     return count;
 }
@@ -1103,6 +1110,7 @@ void testArtPoll() {
 
 void runProbe(StageProbe& probe, double seconds, double step = 0.1) {
     for (double t = 0.0; t < seconds; t += step) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(3));
         probe.update(step);
     }
 }

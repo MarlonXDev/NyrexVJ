@@ -21,6 +21,9 @@
 
 #ifdef __APPLE__
 #include <mach/mach.h>
+#include <mach/mach_time.h>
+#include <pthread.h>
+#include <pthread/qos.h>
 #include <sys/sysctl.h>
 #endif
 
@@ -333,10 +336,24 @@ void sleepPrecise(double seconds) {
         return;
     }
     const auto end = std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(seconds));
+#ifdef __APPLE__
+    constexpr double kSpin = 0.001;
+    if (seconds > kSpin) {
+        static const mach_timebase_info_data_t timebase = [] {
+            mach_timebase_info_data_t info{};
+            mach_timebase_info(&info);
+            return info;
+        }();
+        const double nanos = (seconds - kSpin) * 1.0e9;
+        const uint64_t ticks = static_cast<uint64_t>(nanos * static_cast<double>(timebase.denom) / static_cast<double>(timebase.numer));
+        mach_wait_until(mach_absolute_time() + ticks);
+    }
+#else
     constexpr double kSpin = 0.0001;
     if (seconds > kSpin) {
         std::this_thread::sleep_for(std::chrono::duration<double>(seconds - kSpin));
     }
+#endif
     while (std::chrono::steady_clock::now() < end) {
         std::this_thread::yield();
     }
@@ -351,7 +368,7 @@ void setCurrentThreadBackground(bool background) {
 #ifdef __linux__
     setpriority(PRIO_PROCESS, static_cast<id_t>(syscall(SYS_gettid)), background ? 5 : 0);
 #elif defined(__APPLE__)
-    setpriority(PRIO_DARWIN_THREAD, 0, background ? PRIO_DARWIN_BG : 0);
+    pthread_set_qos_class_self_np(background ? QOS_CLASS_UTILITY : QOS_CLASS_DEFAULT, 0);
 #else
     (void)background;
 #endif

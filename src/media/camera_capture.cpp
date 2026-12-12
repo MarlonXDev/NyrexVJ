@@ -1,4 +1,7 @@
 #include "media/camera_capture.hpp"
+#ifdef __APPLE__
+#include "media/camera_list_mac.hpp"
+#endif
 
 #include "core/log.hpp"
 #include "media/ffmpeg_api.hpp"
@@ -42,6 +45,9 @@ std::string trimmed(std::string text) {
 #ifdef _WIN32
 const char* kDeviceFormat = "dshow";
 const char* kFormatOption = "vcodec";
+#elif defined(__APPLE__)
+const char* kDeviceFormat = "avfoundation";
+const char* kFormatOption = "pixel_format";
 #else
 const char* kDeviceFormat = "video4linux2";
 const char* kFormatOption = "input_format";
@@ -75,6 +81,15 @@ std::vector<CameraDevice> systemCameras(const FfmpegDeviceApi* devices, const Ff
         if (found != nullptr) {
             devices->freeList(&found);
         }
+    }
+#elif defined(__APPLE__)
+    (void)devices;
+    (void)api;
+    for (const std::string& name : macCameraNames()) {
+        CameraDevice device;
+        device.id = name + ":none";
+        device.name = name;
+        list.push_back(std::move(device));
     }
 #else
     (void)devices;
@@ -232,7 +247,13 @@ struct CameraCapture::Impl {
         }
         std::vector<std::string> preferred;
         const long long demand = static_cast<long long>(mode.width) * mode.height * mode.fps;
-        if (!pattern && demand > 640LL * 480LL * 30LL) {
+#ifdef __APPLE__
+        const bool tryMjpeg = false;
+        (void)demand;
+#else
+        const bool tryMjpeg = !pattern && demand > 640LL * 480LL * 30LL;
+#endif
+        if (tryMjpeg) {
             preferred = {"mjpeg", ""};
         } else {
             preferred = {""};

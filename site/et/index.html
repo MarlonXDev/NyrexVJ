@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NyrexVJ - live-visuaalid VRChati üritustele ja pidudele</title>
-<meta name="description" content="NyrexVJ on tasuta avatud lähtekoodiga VJ-programm live-visuaalide jaoks. Natiivne C++ ja OpenGL, üks programmifail Windowsile ja üks Linuxile, koos sisseehitatud täieliku juhendiga.">
+<meta name="description" content="NyrexVJ on tasuta avatud lähtekoodiga VJ-programm otsevisuaalide jaoks. Natiivne C++ ja OpenGL Windowsile, macOS-ile ja Linuxile, koos täieliku sisseehitatud juhendiga.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#111214">
@@ -70,9 +70,9 @@
 <main id="main">
 <section class="hero">
 <div class="wrap">
-<span class="eyebrow">Tasuta ja avatud lähtekoodiga &middot; Windows ja Linux</span>
+<span class="eyebrow">Tasuta ja avatud lähtekoodiga &middot; Windows, macOS ja Linux</span>
 <h1>Live-visuaalid <span class="grad">VRChati üritustele</span> ja pidudele</h1>
-<p class="lead">NyrexVJ on tasuta VJ-programm Resolume Arena vaimus. See esitab kihtidel generatiivseid klippe, videoid ja 3D-stseene, laob nende peale efekte, järgib sinu muusikat ja saadab pildi OBS-i, üle võrgu või täisekraani väljundaknasse. Natiivne C++ ja OpenGL, ilma mängumootorita, üks programmifail Windowsile ja üks Linuxile.</p>
+<p class="lead">NyrexVJ on tasuta VJ-programm Resolume Arena vaimus. See esitab kihtidel generatiivseid klippe, videoid ja 3D-stseene, laob nende peale efekte, järgib sinu muusikat ja saadab pildi OBS-i, üle võrgu või täisekraani väljundaknasse. Natiivne C++ ja OpenGL, ilma mängumootorita, Windowsile, macOS-ile ja Linuxile.</p>
 <div class="actions">
 <a class="btn big" href="download.html">Allalaadimine</a>
 <a class="btn big alt" href="../manual/index.html">Loe juhendit</a>
@@ -100,7 +100,7 @@
 <ol class="steps">
 <li><h3>Esita klippe</h3><p>Klõpsa klipiruudustikus lahtril või vajuta klahve 1 kuni 8, et käivitada terve veerg. Igal deckil on neli kihti ja kaheksa veergu ning sa saad 16 decki vahel libiseda.</p></li>
 <li><h3>Lisa efekte ja muusikat</h3><p>Klõpsa Teegis efektil, vali heliallikas ja lase Bassil, Keskmistel, Kõrgetel ja Kickil liigutada mis tahes liugurit. Koputa tempot tühikuklahviga.</p></li>
-<li><h3>Saada see välja</h3><p>Anna pilt Windowsis Spoutiga OBS-ile, saada see NDI kaudu, voogedasta SRT kaudu või ava projektorite jaoks täisekraani väljundaknad.</p></li>
+<li><h3>Saada see välja</h3><p>Anna pilt OBS-ile Spoutiga Windowsis või Syphoniga macOS-is, saada see NDI kaudu, voogesita SRT kaudu või ava projektorite jaoks täisekraanil väljundaknad.</p></li>
 </ol>
 <div class="actions"><a class="btn alt" href="../manual/first-show.html">Sinu esimene show viie minutiga &rarr;</a><a class="btn alt" href="../manual/recipes.html">Samm-sammult: tavalised tööd &rarr;</a></div>
 </div>
@@ -114,7 +114,7 @@
 <article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator helendava keraga"><div class="body"><h3>3D-mudelid ja stseenid</h3><p>Esita .glb- ja .gltf-mudeleid nagu iga klippi või ehita Clip Creatoris stseene kujunditest, mudelitest, valgustitest ja kaameratest ning salvesta need kaasaskantavate .nyxclip-failidena. Stseenil võib olla läbipaistev taust ja kihid võivad jagada üht 3D-maailma.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Sõlmefektide redaktor ühendatud sõlmede graafiga"><div class="body"><h3>Efektid sõlmedest</h3><p>Ehita oma efekte sõlmeredaktoris. 103 sõlmest (pilt, heli, löök, matemaatika, värv, moonutus, müra, kujundid) koosnev graaf muutub üheks varjutiks ja efektid on väikesed failid, mida saad jagada. Sõlmedest saab ehitada ka oma deckide üleminekuid.</p><a class="more" href="../manual/nodes.html">Sõlmefektide redaktor &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Heliaken spektri ja tasememõõturitega"><div class="body"><h3>Muusika ja live-juhtimine</h3><p>Kihid ja efektid järgivad süsteemi heli, mikrofoni või liinisisendit ning korraga võib töötada kuni neli sisendit. Juhi show'd MIDI-kontrollerist, OSC kaudu, telefoni veebilehelt või oma programmist REST API ja WebSocketi voo kaudu.</p><a class="more" href="../manual/audio.html">Heli ja muusika &rarr;</a></div></article>
-<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Väljundi sätted viilude ja NDI-ga"><div class="body"><h3>Väljundid ja projektorid</h3><p>Kuni neli väljundakent viilude, hulknurkmaskide, värvikorrektsiooni, projektsioonikaardistuse, moonutuse ja servade sulandamisega. Spout (Windows), NDI, SRT ja RTSP väljund ning salvestamine on sisse ehitatud. Päris projektoriga pole veel proovitud.</p><a class="more" href="../manual/outputs.html">Väljundid, kaardistus ja OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Väljundi sätted viilude ja NDI-ga"><div class="body"><h3>Väljundid ja projektorid</h3><p>Kuni neli väljundakent viilude, hulknurkmaskide, värvikorrektsiooni, projektsioonikaardistuse, moonutuse ja servade sulandamisega. Spout (Windows), Syphon (macOS), NDI, SRT ja RTSP väljund ning salvestamine on sisse ehitatud. Päris projektoriga pole veel proovitud.</p><a class="more" href="../manual/outputs.html">Väljundid, kaardistus ja OBS &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="Show ajatelg radade ja võtmekaadritega"><div class="body"><h3>Show ajatelg</h3><p>Automatiseeri liugureid ja lüliteid võtmekaadritega, järgi LTC või MTC ajakoodi ja käivita cue'sid. Reeglid saavad sündmustele reageerida ja DJ-show automatiseerimine esitab loo jooksul cue'de komplekte. Kõik see on valikuline ja väljas, kuni selle sisse lülitad.</p><a class="more" href="../manual/timeline.html">Show ajatelg &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="Sätete leht Sünkroonimine löögikella, selle allika ja faasiveaga"><div class="body"><h3>Löögikell ja mitu arvutit</h3><p>Üks löögikell järgib koputamist, heli, MIDI-kella, ajakoodi, Pro DJ Linki, Mixxxi või Ableton Linki. Mitu arvutit saab järgida üht masterit, teine arvuti võib olla valmis üle võtma ja inimesed saavad üht projekti koos muuta. Need on vaikimisi väljas ja neid testiti ühes arvutis, mitte päris võrgus.</p><a class="more" href="../manual/sync.html">Show sünk ja ajakood &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="Sätete leht Lava Art-Neti väljundi ja DMX-ribaga videos"><div class="body"><h3>Lavavalgus ja VRChat</h3><p>Saada Art-Neti, joonista VRSL-i jaoks videosse DMX-riba, saada VRChatile avatari parameetreid ja juhi LED-maatrikseid. Tööriistakomplekt kontrollib sinu seadistust ja lavasimulaator näitab, kuhu projektorid ja seinad maanduvad. Midagi sellest pole proovitud päris tulede, LED-riistvara ega päris VRChati maailmaga.</p><a class="more" href="../manual/stage.html">Lava: DMX, VRSL ja VRChat &rarr;</a></div></article>
@@ -270,10 +270,11 @@
 <h2>Küsimused</h2>
 <div class="faq">
 <details><summary>Kas NyrexVJ on tõesti tasuta?</summary><p>Jah. See on avatud lähtekoodiga MIT-litsentsi all, kontota, reklaamideta ja jälgimiseta.</p></details>
-<details><summary>Millistes süsteemides see töötab?</summary><p>Windowsis ühe .exe-failina ja Linuxis (x64) ühe faili või arhiivina. Linux vajab glibc 2.35 või uuemat, X11 või XWaylandi seanssi ja OpenGL 3.3-ga graafikadraiverit. macOS-i jaoks builde pole. Mõlemad buildid teeb pidev build iga muudatuse kohta, kuid ühtegi testi Windowsis ega päris graafikakaardil pole veel kirja pandud, vaata <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">ühilduvuse lehte</a>.</p></details>
+<details><summary>Millistes süsteemides see töötab?</summary><p>Windowsis ühe .exe-failina, macOS 11 või uuemas rakendusena Apple silicon- ja Intel-Macidele ning Linuxis (x64) ühe faili või arhiivina. Linux vajab glibc 2.35 või uuemat, X11- või XWaylandi seanssi ja OpenGL 3.3-ga graafikadraiverit. Kõik versioonid teeb pidev ehitus iga muudatuse peale, kuid ühtegi testi Windowsis, Macis ega päris graafikakaardil pole veel kirja pandud, vaata <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">ühilduvuse lehte</a>.</p></details>
 <details><summary>Kas see töötab VRChatiga?</summary><p>Jah. Saada pilt OBS-i või salvesta väljundaken ja kasuta soovi korral VRChati parameetreid ja lavatööriistu lehel Lava. Päris VRChati maailmas pole veel midagi proovitud.</p></details>
 <details><summary>Kas mul on internetti vaja?</summary><p>Ainult uuenduste kontrollimiseks ja, kui vajutad nuppu, video jaoks FFmpeg-teekide, inimeste tuvastamise väikese AI-mudeli või ametliku pistikprogrammi allalaadimiseks. Kõik muu töötab võrguühenduseta.</p></details>
 <details><summary>Windows näitab SmartScreeni hoiatust. Kas see on normaalne?</summary><p>Jah, sest programm pole koodiga allkirjastatud. Vali More info, seejärel Run anyway. Igal buildil on SHA-256 loend ja programm kontrollib seda uuendamisel ise.</p></details>
+<details><summary>macOS ütleb, et rakendust ei saa avada. Mis nüüd?</summary><p>Rakendus pole Apple'i allkirjastatud. Ava Süsteemi seaded, Privaatsus ja turvalisus ning vali NyrexVJ teate all Ava ikkagi. Seda on vaja teha ainult üks kord.</p></details>
 <details><summary>Kust ma abi saan?</summary><p>Alusta juhendi <a href="../manual/troubleshooting.html">veaotsingu peatükist</a>. Vigade ja ideede jaoks ava issue <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHubis</a>.</p></details>
 </div>
 </div>

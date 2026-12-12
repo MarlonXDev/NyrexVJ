@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>下载 - NyrexVJ</title>
-<meta name="description" content="下载适用于 Windows 和 Linux 的 NyrexVJ。单个程序文件，无需安装程序。">
+<meta name="description" content="下载适用于 Windows、macOS 和 Linux 的 NyrexVJ。无需安装程序。">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#111214">
@@ -87,6 +87,13 @@
 <p>也提供压缩包，其中包含许可证、更新日志以及所用库的清单：<a href="https://github.com/MarlonXDev/NyrexVJ/releases/download/nightly/NyrexVJ-linux-x64.tar.gz" target="_blank" rel="noopener noreferrer">NyrexVJ-linux-x64.tar.gz</a></p>
 <p class="small">用 chmod +x NyrexVJ-linux-x64 将其设为可执行。</p>
 </div>
+<div class="dl-card">
+<h2>macOS</h2>
+<p class="file">NyrexVJ-macos.zip，适用于 macOS 11 或更新版本的 Apple silicon 和 Intel Mac 的应用</p>
+<a class="btn" href="https://github.com/MarlonXDev/NyrexVJ/releases/download/nightly/NyrexVJ-macos.zip" target="_blank" rel="noopener noreferrer">下载 NyrexVJ-macos.zip</a>
+<p>解压 zip，把 NyrexVJ 拖到“应用程序”文件夹。视频剪辑所需的 FFmpeg 库已包含在内。</p>
+<p class="small">该应用没有 Apple 签名，因此 macOS 会阻止首次启动。打开系统设置中的“隐私与安全性”，选择“仍要打开”。</p>
+</div>
 </div>
 </div>
 </section>
@@ -100,6 +107,7 @@
 <p><a href="https://github.com/MarlonXDev/NyrexVJ/releases/tag/nightly" target="_blank" rel="noopener noreferrer">GitHub 上的 Nightly 发行版</a> &middot; <a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">发行版</a></p>
 <h2>视频播放</h2>
 <p>FFmpeg 库不是 NyrexVJ 的一部分。没有它们时，图片和生成式剪辑可以使用，但视频剪辑不能。在程序中，设置、性能里的“下载并配置 FFmpeg”按钮会获取现成的构建并进行检查，按下按钮之前不会下载任何内容。也可以手动复制这些库。手册讲解了 <a href="../manual/video.html#ffmpeg">FFmpeg</a>，详细信息见文档中的 <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FFMPEG.md" target="_blank" rel="noopener noreferrer">FFmpeg 设置</a>。</p>
+<p>在 macOS 上，FFmpeg 库已包含在应用中，视频剪辑可以直接使用。</p>
 <h2 id="plugins">官方插件</h2>
 <p>NyrexVJ 项目自己制作了几款插件。获取它们最简单的方法是在程序中打开“设置”→“插件”→“官方插件”，它会下载适用于此系统的版本并对照校验和进行检查。新插件默认处于关闭状态。它们可以与 NyrexVJ 一起免费使用，付费演出也可以。<a href="../manual/plugins.html#official-plugins">手册中的官方插件</a></p>
 <ul>

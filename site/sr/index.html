@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NyrexVJ - визуали уживо за VRChat догађаје и журке</title>
-<meta name="description" content="NyrexVJ је бесплатан VJ програм отвореног кода за визуале уживо. Нативни C++ и OpenGL, једна датотека програма за Windows и једна за Linux, са уграђеним комплетним упутством.">
+<meta name="description" content="NyrexVJ је бесплатан VJ програм отвореног кода за визуале уживо. Нативни C++ и OpenGL за Windows, macOS и Linux, са потпуним уграђеним приручником.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#111214">
@@ -70,9 +70,9 @@
 <main id="main">
 <section class="hero">
 <div class="wrap">
-<span class="eyebrow">Бесплатно и отвореног кода &middot; Windows и Linux</span>
+<span class="eyebrow">Бесплатно и отвореног кода &middot; Windows, macOS и Linux</span>
 <h1>Визуали уживо за <span class="grad">VRChat догађаје</span> и журке</h1>
-<p class="lead">NyrexVJ је бесплатан VJ програм у духу програма Resolume Arena. Пушта генеративне клипове, видео снимке и 3D сцене на слојевима, слаже ефекте преко њих, прати твоју музику и шаље слику у OBS, преко мреже или у излазни прозор на целом екрану. Нативни C++ и OpenGL, без game engine-а, једна датотека програма за Windows и једна за Linux.</p>
+<p class="lead">NyrexVJ је бесплатан VJ програм у духу програма Resolume Arena. Пушта генеративне клипове, видео снимке и 3D сцене на слојевима, слаже ефекте преко њих, прати твоју музику и шаље слику у OBS, преко мреже или у излазни прозор на целом екрану. Нативни C++ и OpenGL, без game engine-а, за Windows, macOS и Linux.</p>
 <div class="actions">
 <a class="btn big" href="download.html">Преузимање</a>
 <a class="btn big alt" href="../manual/index.html">Прочитај упутство</a>
@@ -100,7 +100,7 @@
 <ol class="steps">
 <li><h3>Пуштај клипове</h3><p>Кликни ћелију у мрежи клипова или притисни тастере 1 до 8 да покренеш целу колону. Сваки дек има четири слоја и осам колона, а можеш да клизиш између 16 декова.</p></li>
 <li><h3>Додај ефекте и музику</h3><p>Кликни ефекат у Библиотеци, изабери извор звука и пусти да Бас, Средњи, Високи и Кик померају било који клизач. Тапни темпо размакницом.</p></li>
-<li><h3>Пошаљи напоље</h3><p>Предај слику OBS-у преко Spout-а на Windows-у, пошаљи је преко NDI-ја, стримуј је преко SRT-а или отвори излазне прозоре на целом екрану за пројекторе.</p></li>
+<li><h3>Пошаљи напоље</h3><p>Предај слику OBS-у преко Spout-а на Windows-у или Syphon-а на macOS-у, пошаљи је преко NDI-ја, стримуј преко SRT-а или отвори излазне прозоре преко целог екрана за пројекторе.</p></li>
 </ol>
 <div class="actions"><a class="btn alt" href="../manual/first-show.html">Твој први шоу за пет минута &rarr;</a><a class="btn alt" href="../manual/recipes.html">Корак по корак: уобичајени послови &rarr;</a></div>
 </div>
@@ -114,7 +114,7 @@
 <article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator са сјајном сфером"><div class="body"><h3>3D модели и сцене</h3><p>Пуштај .glb и .gltf моделе као било који клип или прави сцене од облика, модела, светала и камера у Clip Creator-у и чувај их као преносиве .nyxclip датотеке. Сцена може да има провидну позадину, а слојеви могу да деле један 3D свет.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Уређивач ефеката са чворовима са графом повезаних чворова"><div class="body"><h3>Ефекти од чворова</h3><p>Прави сопствене ефекте у уређивачу чворова. Граф од 103 чворова (слика, звук, бит, математика, боја, изобличење, шум, облици) постаје један шејдер, а ефекти су мале датотеке које можеш да делиш. Чворови праве и сопствене прелазе декова.</p><a class="more" href="../manual/nodes.html">Уређивач ефеката са чворовима &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Прозор Звук са спектром и мерачима нивоа"><div class="body"><h3>Музика и управљање уживо</h3><p>Слојеви и ефекти прате системски звук, микрофон или линијски улаз, а до четири улаза могу да раде истовремено. Управљај шоуом са MIDI контролера, преко OSC-а, са веб странице на телефону или из сопственог програма преко REST API-ја и WebSocket стрима.</p><a class="more" href="../manual/audio.html">Звук и музика &rarr;</a></div></article>
-<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Подешавања излаза са исечцима и NDI-јем"><div class="body"><h3>Излази и пројектори</h3><p>До четири излазна прозора са исечцима, полигоналним маскама, корекцијом боја, пројекционим мапирањем, искривљењем и стапањем ивица. Spout (Windows), NDI, SRT и RTSP излаз и снимање су уграђени. Још није пробано ни са једним правим пројектором.</p><a class="more" href="../manual/outputs.html">Излази, мапирање и OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Подешавања излаза са исечцима и NDI-јем"><div class="body"><h3>Излази и пројектори</h3><p>До четири излазна прозора са исечцима, полигоналним маскама, корекцијом боја, пројекционим мапирањем, искривљењем и стапањем ивица. Spout (Windows), Syphon (macOS), NDI, SRT и RTSP излаз и снимање су уграђени. Још није пробано ни са једним правим пројектором.</p><a class="more" href="../manual/outputs.html">Излази, мапирање и OBS &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="Временска линија шоуа са тракама и кључним кадровима"><div class="body"><h3>Временска линија шоуа</h3><p>Аутоматизуј клизаче и прекидаче кључним кадровима, прати LTC или MTC тајмкод и покрећи кјуове. Правила могу да реагују на догађаје, а аутоматизација DJ шоуа пушта сетове кјуова уз песму. Све то је опционо и искључено док га не укључиш.</p><a class="more" href="../manual/timeline.html">Временска линија шоуа &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="Страница Синхронизација у подешавањима са сатом бита, његовим извором и грешком фазе"><div class="body"><h3>Сат бита и више рачунара</h3><p>Један сат бита прати тапкање, звук, MIDI сат, тајмкод, Pro DJ Link, Mixxx или Ableton Link. Више рачунара може да прати један мастер, други рачунар може да чека у резерви да преузме, а људи могу заједно да уређују један пројекат. Ово је подразумевано искључено и тестирано на једном рачунару, не на правој мрежи.</p><a class="more" href="../manual/sync.html">Синхронизација шоуа и тајмкод &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="Страница Бина у подешавањима са Art-Net излазом и DMX траком у видеу"><div class="body"><h3>Сценска светла и VRChat</h3><p>Шаљи Art-Net, цртај DMX траку у видео за VRSL, шаљи параметре аватара у VRChat и покрећи LED матрице. Алати проверавају твоје подешавање, а симулатор бине показује где падају пројектори и зидови. Ништа од тога није пробано са правим светлима, LED хардвером или правим VRChat светом.</p><a class="more" href="../manual/stage.html">Бина: DMX, VRSL и VRChat &rarr;</a></div></article>
@@ -270,10 +270,11 @@
 <h2>Питања</h2>
 <div class="faq">
 <details><summary>Да ли је NyrexVJ заиста бесплатан?</summary><p>Да. Отвореног је кода под MIT лиценцом, без налога, без реклама и без праћења.</p></details>
-<details><summary>На којим системима ради?</summary><p>На Windows-у као једна .exe датотека, а на Linux-у (x64) као једна датотека или архива. Linux-у је потребан glibc 2.35 или новији, X11 или XWayland сесија и графички драјвер са OpenGL 3.3. Нема верзија за macOS. Обе верзије прави континуирана изградња за сваку измену, али још није забележен ниједан тест на Windows-у или на правој графичкој картици, погледај <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">страницу компатибилности</a>.</p></details>
+<details><summary>На којим системима ради?</summary><p>На Windows-у као једна .exe датотека, на macOS-у 11 или новијем као апликација за Mac рачунаре са Apple silicon и Intel, а на Linux-у (x64) као једна датотека или архива. Linux захтева glibc 2.35 или новији, X11 или XWayland сесију и графички драјвер са OpenGL 3.3. Све верзије прави континуирана изградња при свакој промени, али још није забележен ниједан тест на Windows-у, на Mac-у или на правој графичкој картици, погледај <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">страницу компатибилности</a>.</p></details>
 <details><summary>Да ли ради са VRChat-ом?</summary><p>Да. Пошаљи слику у OBS или снимај излазни прозор, а ако желиш користи VRChat параметре и алате бине на страници Бина. Још ништа није пробано унутар правог VRChat света.</p></details>
 <details><summary>Да ли ми треба интернет?</summary><p>Само за проверу ажурирања и, ако притиснеш дугме, за преузимање FFmpeg библиотека за видео, малог AI модела за препознавање особа или званичног додатка. Све остало ради без интернета.</p></details>
 <details><summary>Windows приказује SmartScreen упозорење. Да ли је то нормално?</summary><p>Да, јер програм није дигитално потписан. Изабери More info, па Run anyway. Свака верзија има SHA-256 листу, а програм је сам проверава када се ажурира.</p></details>
+<details><summary>macOS каже да апликација не може да се отвори. Шта сада?</summary><p>Апликацију није потписао Apple. Отвори System Settings, Privacy & Security и изабери Open Anyway испод поруке о NyrexVJ. То радиш само једном.</p></details>
 <details><summary>Где да добијем помоћ?</summary><p>Почни од <a href="../manual/troubleshooting.html">поглавља о решавању проблема</a> у упутству. За грешке и идеје отвори issue на <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub-у</a>.</p></details>
 </div>
 </div>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ladda ner - NyrexVJ</title>
-<meta name="description" content="Ladda ner NyrexVJ för Windows och Linux. En enda programfil, inget installationsprogram.">
+<meta name="description" content="Ladda ner NyrexVJ för Windows, macOS och Linux. Inget installationsprogram behövs.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#111214">
@@ -87,6 +87,13 @@
 <p>Finns också som arkiv med licenserna, ändringsloggarna och en lista över de bibliotek som används: <a href="https://github.com/MarlonXDev/NyrexVJ/releases/download/nightly/NyrexVJ-linux-x64.tar.gz" target="_blank" rel="noopener noreferrer">NyrexVJ-linux-x64.tar.gz</a></p>
 <p class="small">Gör den körbar med chmod +x NyrexVJ-linux-x64.</p>
 </div>
+<div class="dl-card">
+<h2>macOS</h2>
+<p class="file">NyrexVJ-macos.zip, en app för Mac med Apple silicon och Intel med macOS 11 eller senare</p>
+<a class="btn" href="https://github.com/MarlonXDev/NyrexVJ/releases/download/nightly/NyrexVJ-macos.zip" target="_blank" rel="noopener noreferrer">Ladda ner NyrexVJ-macos.zip</a>
+<p>Packa upp zip-filen och dra NyrexVJ till mappen Program. FFmpeg-biblioteken för videoklipp finns redan i den.</p>
+<p class="small">Appen är inte signerad av Apple, så macOS blockerar första starten. Öppna Systeminställningar, Integritet och säkerhet, och välj Öppna ändå.</p>
+</div>
 </div>
 </div>
 </section>
@@ -100,6 +107,7 @@
 <p><a href="https://github.com/MarlonXDev/NyrexVJ/releases/tag/nightly" target="_blank" rel="noopener noreferrer">Nightly-utgåvan på GitHub</a> &middot; <a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Utgåvor</a></p>
 <h2>Videouppspelning</h2>
 <p>FFmpeg-biblioteken ingår inte i NyrexVJ. Utan dem fungerar bilder och generativa klipp, men inte videoklipp. I programmet hämtar knappen Ladda ner och konfigurera FFmpeg under Inställningar, Prestanda en färdig build och kontrollerar den, och inget laddas ner förrän du trycker på den. Du kan också kopiera in biblioteken för hand. Manualen förklarar <a href="../manual/video.html#ffmpeg">FFmpeg</a>, och dokumenten har detaljerna i <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FFMPEG.md" target="_blank" rel="noopener noreferrer">FFmpeg-konfiguration</a>.</p>
+<p>På macOS följer FFmpeg-biblioteken med i appen, så videoklipp fungerar direkt.</p>
 <h2 id="plugins">Officiella plugins</h2>
 <p>NyrexVJ-projektet gör några egna plugins. Det enklaste sättet att få dem är Inställningar, Plugins, Officiella plugins i programmet, som laddar ner dem för det här systemet och kontrollerar dem mot sina kontrollsummor. Ett nytt plugin startar avstängt. De är gratis att använda med NyrexVJ, även på betalda shower. <a href="../manual/plugins.html#official-plugins">Officiella plugins i manualen</a></p>
 <ul>

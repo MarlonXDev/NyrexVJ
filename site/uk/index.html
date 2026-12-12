@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NyrexVJ - живі візуали для івентів і вечірок у VRChat</title>
-<meta name="description" content="NyrexVJ - безкоштовна VJ-програма з відкритим кодом для живих візуалів. Нативний C++ і OpenGL, один файл програми для Windows і один для Linux, з повним вбудованим посібником.">
+<meta name="description" content="NyrexVJ — безкоштовна програма для VJ з відкритим кодом для живих візуалів. Нативний C++ і OpenGL для Windows, macOS і Linux, з повним вбудованим посібником.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#111214">
@@ -70,9 +70,9 @@
 <main id="main">
 <section class="hero">
 <div class="wrap">
-<span class="eyebrow">Безкоштовно й з відкритим кодом &middot; Windows і Linux</span>
+<span class="eyebrow">Безкоштовно й з відкритим кодом &middot; Windows, macOS і Linux</span>
 <h1>Живі візуали для <span class="grad">івентів у VRChat</span> і вечірок</h1>
-<p class="lead">NyrexVJ - безкоштовна VJ-програма в дусі Resolume Arena. Вона відтворює генеративні кліпи, відео й 3D-сцени на шарах, накладає зверху ефекти, іде за твоєю музикою й надсилає картинку в OBS, мережею або у вікно виводу на весь екран. Нативний C++ і OpenGL, без ігрового рушія, один файл програми для Windows і один для Linux.</p>
+<p class="lead">NyrexVJ - безкоштовна VJ-програма в дусі Resolume Arena. Вона відтворює генеративні кліпи, відео й 3D-сцени на шарах, накладає зверху ефекти, іде за твоєю музикою й надсилає картинку в OBS, мережею або у вікно виводу на весь екран. Нативний C++ і OpenGL, без ігрового рушія, для Windows, macOS і Linux.</p>
 <div class="actions">
 <a class="btn big" href="download.html">Завантаження</a>
 <a class="btn big alt" href="../manual/index.html">Читати посібник</a>
@@ -100,7 +100,7 @@
 <ol class="steps">
 <li><h3>Відтворюй кліпи</h3><p>Клікни комірку в сітці кліпів або натисни клавіші 1 - 8, щоб запустити цілу колонку. Кожен дек має чотири шари й вісім колонок, і ти можеш плавно перемикатися між 16 деками.</p></li>
 <li><h3>Додавай ефекти й музику</h3><p>Клікни ефект у Бібліотеці, вибери джерело звуку, і нехай Баси, Середні, Високі й Бочка рухають будь-який повзунок. Відбивай темп клавішею пробілу.</p></li>
-<li><h3>Виводь назовні</h3><p>Передавай картинку в OBS через Spout у Windows, надсилай через NDI, стрим через SRT або відкривай вікна виводу на весь екран для проєкторів.</p></li>
+<li><h3>Виводь назовні</h3><p>Передавайте картинку в OBS через Spout у Windows або Syphon у macOS, надсилайте її через NDI, стримте через SRT або відкривайте повноекранні вікна виводу для проєкторів.</p></li>
 </ol>
 <div class="actions"><a class="btn alt" href="../manual/first-show.html">Твоє перше шоу за п'ять хвилин &rarr;</a><a class="btn alt" href="../manual/recipes.html">Крок за кроком: типові завдання &rarr;</a></div>
 </div>
@@ -114,7 +114,7 @@
 <article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator зі сферою, що світиться"><div class="body"><h3>3D-моделі й сцени</h3><p>Відтворюй моделі .glb і .gltf як будь-який кліп або будуй сцени з фігур, моделей, світла й камер у Clip Creator і зберігай їх як переносні файли .nyxclip. Сцена може мати прозорий фон, а шари можуть ділити один 3D-світ.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Редактор вузлових ефектів із графом з'єднаних вузлів"><div class="body"><h3>Ефекти з вузлів</h3><p>Створюй власні ефекти у вузловому редакторі. Граф із 103 вузлів (картинка, аудіо, біт, математика, колір, спотворення, шум, фігури) стає одним шейдером, а ефекти - це невеликі файли, якими можна ділитися. Вузлами можна будувати й власні переходи між деками.</p><a class="more" href="../manual/nodes.html">Редактор вузлових ефектів &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Вікно Аудіо зі спектром і індикаторами рівня"><div class="body"><h3>Музика й живе керування</h3><p>Шари й ефекти йдуть за системним звуком, мікрофоном або лінійним входом, і одночасно можуть працювати до чотирьох входів. Керуй шоу з MIDI-контролера, через OSC, з веб-сторінки на телефоні або з власної програми через REST API і потік WebSocket.</p><a class="more" href="../manual/audio.html">Аудіо й музика &rarr;</a></div></article>
-<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Налаштування виводу зі зрізами й NDI"><div class="body"><h3>Виводи й проєктори</h3><p>До чотирьох вікон виводу зі зрізами, полігональними масками, корекцією кольору, проєкційним мапінгом, деформацією і зшиванням країв. Вивід Spout (Windows), NDI, SRT і RTSP та запис вбудовані. Зі справжнім проєктором ще не перевірялося.</p><a class="more" href="../manual/outputs.html">Виводи, мапінг і OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Налаштування виводу зі зрізами й NDI"><div class="body"><h3>Виводи й проєктори</h3><p>До чотирьох вікон виводу зі зрізами, полігональними масками, корекцією кольору, проєкційним мапінгом, деформацією і зшиванням країв. Вивід Spout (Windows), Syphon (macOS), NDI, SRT і RTSP та запис вбудовані. Зі справжнім проєктором ще не перевірялося.</p><a class="more" href="../manual/outputs.html">Виводи, мапінг і OBS &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="Таймлайн шоу з доріжками й ключовими кадрами"><div class="body"><h3>Таймлайн шоу</h3><p>Автоматизуй повзунки й перемикачі ключовими кадрами, іди за таймкодом LTC чи MTC і запускай кью. Правила можуть реагувати на події, а автоматизація DJ-шоу відтворює набори кью вздовж пісні. Усе це необов'язкове й вимкнене, доки ти його не ввімкнеш.</p><a class="more" href="../manual/timeline.html">Таймлайн шоу &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="Сторінка Синхронізація в налаштуваннях з біт-годинником, його джерелом і похибкою фази"><div class="body"><h3>Біт-годинник і кілька ПК</h3><p>Один біт-годинник іде за тапом, аудіо, MIDI clock, таймкодом, Pro DJ Link, Mixxx або Ableton Link. Кілька ПК можуть іти за одним майстром, другий ПК може стояти в резерві, щоб перехопити керування, а люди можуть разом редагувати один проєкт. Стандартно це вимкнено й перевірялося на одному комп'ютері, а не в справжній мережі.</p><a class="more" href="../manual/sync.html">Синхронізація шоу й таймкод &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="Сторінка Сцена в налаштуваннях з Art-Net-виводом і DMX-смугою у відео"><div class="body"><h3>Сценічне світло й VRChat</h3><p>Надсилай Art-Net, малюй DMX-смугу у відео для VRSL, надсилай параметри аватара у VRChat і керуй LED-матрицями. Набір інструментів перевіряє твоє налаштування, а симулятор сцени показує, куди потрапляють проєктори й стіни. Нічого з цього не перевірялося зі справжнім світлом, LED-обладнанням чи справжнім світом VRChat.</p><a class="more" href="../manual/stage.html">Сцена: DMX, VRSL і VRChat &rarr;</a></div></article>
@@ -270,10 +270,11 @@
 <h2>Питання</h2>
 <div class="faq">
 <details><summary>NyrexVJ справді безкоштовний?</summary><p>Так. Він з відкритим кодом під ліцензією MIT, без облікового запису, без реклами й без стеження.</p></details>
-<details><summary>На яких системах він працює?</summary><p>У Windows як один файл .exe, а в Linux (x64) як один файл або архів. Linux потребує glibc 2.35 або новішої, сеансу X11 чи XWayland і графічного драйвера з OpenGL 3.3. Збірок для macOS немає. Обидві збірки створюються безперервною збіркою для кожної зміни, але жодного тестового запуску у Windows чи на справжній відеокарті ще не записано, див. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">сторінку сумісності</a>.</p></details>
+<details><summary>На яких системах він працює?</summary><p>У Windows — один файл .exe, у macOS 11 і новіших — застосунок для Mac на Apple silicon та Intel, у Linux (x64) — один файл або архів. Для Linux потрібні glibc 2.35 або новіша, сеанс X11 або XWayland і графічний драйвер з OpenGL 3.3. Усі збірки створює неперервна збірка під час кожної зміни, але жодного тесту у Windows, на Mac чи на справжній відеокарті ще не записано, див. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">сторінку сумісності</a>.</p></details>
 <details><summary>Чи працює він з VRChat?</summary><p>Так. Надсилай картинку в OBS або записуй вікно виводу й за бажання використовуй параметри VRChat та інструменти сцени на сторінці Сцена. Усередині справжнього світу VRChat ще нічого не перевірялося.</p></details>
 <details><summary>Чи потрібен мені інтернет?</summary><p>Лише для перевірки оновлень і, якщо ви натиснете кнопку, для завантаження бібліотек FFmpeg для відео, невеликої ШІ-моделі для розпізнавання людей або офіційного плагіна. Усе інше працює офлайн.</p></details>
 <details><summary>Windows показує попередження SmartScreen. Це нормально?</summary><p>Так, бо програма не має цифрового підпису. Вибери Докладніше, потім Усе одно запустити. Кожна збірка має список SHA-256, і програма сама перевіряє його під час оновлення.</p></details>
+<details><summary>macOS каже, що застосунок не можна відкрити. Що робити?</summary><p>Застосунок не підписаний Apple. Відкрийте Системні параметри, Приватність і безпека та виберіть «Все одно відкрити» під повідомленням про NyrexVJ. Це потрібно зробити один раз.</p></details>
 <details><summary>Де отримати допомогу?</summary><p>Почни з <a href="../manual/troubleshooting.html">розділу з усунення проблем</a> у посібнику. Для багів та ідей відкрий issue на <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
 </div>
 </div>

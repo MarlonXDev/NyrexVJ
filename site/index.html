@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NyrexVJ - live visuals for VRChat events and parties</title>
-<meta name="description" content="NyrexVJ is a free, open source VJ program for live visuals. Native C++ and OpenGL, one program file for Windows and one for Linux, with a full manual built in.">
+<meta name="description" content="NyrexVJ is a free, open source VJ program for live visuals. Native C++ and OpenGL for Windows, macOS and Linux, with a full manual built in.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#111214">
@@ -70,9 +70,9 @@
 <main id="main">
 <section class="hero">
 <div class="wrap">
-<span class="eyebrow">Free and open source &middot; Windows and Linux</span>
+<span class="eyebrow">Free and open source &middot; Windows, macOS and Linux</span>
 <h1>Live visuals for <span class="grad">VRChat events</span> and parties</h1>
-<p class="lead">NyrexVJ is a free VJ program in the spirit of Resolume Arena. It plays generative clips, videos and 3D scenes on layers, stacks effects on top, follows your music and sends the picture to OBS, over the network or to a fullscreen output window. Native C++ and OpenGL, no game engine, one program file for Windows and one for Linux.</p>
+<p class="lead">NyrexVJ is a free VJ program in the spirit of Resolume Arena. It plays generative clips, videos and 3D scenes on layers, stacks effects on top, follows your music and sends the picture to OBS, over the network or to a fullscreen output window. Native C++ and OpenGL, no game engine, for Windows, macOS and Linux.</p>
 <div class="actions">
 <a class="btn big" href="download.html">Download</a>
 <a class="btn big alt" href="manual/index.html">Read the manual</a>
@@ -100,7 +100,7 @@
 <ol class="steps">
 <li><h3>Play clips</h3><p>Click a cell in the clip grid or press the keys 1 to 8 to start a whole column. Every deck has four layers and eight columns, and you can glide between 16 decks.</p></li>
 <li><h3>Add effects and music</h3><p>Click an effect in the Library, pick an audio source and let Bass, Mid, High and Kick move any slider. Tap the tempo with the space bar.</p></li>
-<li><h3>Send it out</h3><p>Hand the picture to OBS with Spout on Windows, send it over NDI, stream it over SRT, or open fullscreen output windows for projectors.</p></li>
+<li><h3>Send it out</h3><p>Hand the picture to OBS with Spout on Windows or Syphon on macOS, send it over NDI, stream it over SRT, or open fullscreen output windows for projectors.</p></li>
 </ol>
 <div class="actions"><a class="btn alt" href="manual/first-show.html">Your first show in five minutes &rarr;</a><a class="btn alt" href="manual/recipes.html">Step by step: common jobs &rarr;</a></div>
 </div>
@@ -114,7 +114,7 @@
 <article class="card"><img src="assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="The Clip Creator with a glowing sphere"><div class="body"><h3>3D models and scenes</h3><p>Play .glb and .gltf models like any clip, or build scenes from shapes, models, lights and cameras in the Clip Creator and save them as portable .nyxclip files. A scene can have a transparent background, and layers can share one 3D world.</p><a class="more" href="manual/creator.html">The Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="The node effect editor with a graph of connected nodes"><div class="body"><h3>Effects from nodes</h3><p>Build your own effects in a node editor. A graph of 103 nodes (picture, audio, beat, maths, colour, distortion, noise, shapes) becomes one shader, and effects are small files you can share. Nodes build your own deck transitions too.</p><a class="more" href="manual/nodes.html">The node effect editor &rarr;</a></div></article>
 <article class="card"><img src="assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="The Audio window with spectrum and level meters"><div class="body"><h3>Music and live control</h3><p>Layers and effects follow system audio, a microphone or a line-in, and up to four inputs can run at once. Control the show from a MIDI controller, over OSC, from a web page on your phone or from your own program through a REST API and a WebSocket stream.</p><a class="more" href="manual/audio.html">Audio and music &rarr;</a></div></article>
-<article class="card"><img src="assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="The output settings with slices and NDI"><div class="body"><h3>Outputs and projectors</h3><p>Up to four output windows with slices, polygon masks, colour correction, projection mapping, warping and edge blending. Spout (Windows), NDI, SRT and RTSP output and recording are built in. No real projector has been tried yet.</p><a class="more" href="manual/outputs.html">Outputs, mapping and OBS &rarr;</a></div></article>
+<article class="card"><img src="assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="The output settings with slices and NDI"><div class="body"><h3>Outputs and projectors</h3><p>Up to four output windows with slices, polygon masks, colour correction, projection mapping, warping and edge blending. Spout (Windows), Syphon (macOS), NDI, SRT and RTSP output and recording are built in. No real projector has been tried yet.</p><a class="more" href="manual/outputs.html">Outputs, mapping and OBS &rarr;</a></div></article>
 <article class="card"><img src="assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="The show timeline with lanes and keyframes"><div class="body"><h3>Show timeline</h3><p>Automate sliders and switches with keyframes, follow LTC or MTC timecode and fire cues. Rules can react to events, and DJ show automation plays cue sets along a song. All of it is optional and off until you switch it on.</p><a class="more" href="manual/timeline.html">The show timeline &rarr;</a></div></article>
 <article class="card"><img src="assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="The Sync page of the settings with the beat clock, its source and the phase error"><div class="body"><h3>Beat clock and several PCs</h3><p>One beat clock follows tapping, audio, MIDI clock, timecode, Pro DJ Link, Mixxx or Ableton Link. Several PCs can follow one master, a second PC can stand by to take over, and people can edit one project together. These are off by default and were tested on one computer, not on a real network.</p><a class="more" href="manual/sync.html">Show sync and timecode &rarr;</a></div></article>
 <article class="card"><img src="assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="The Stage page of the settings with Art-Net output and the DMX strip in the video"><div class="body"><h3>Stage lights and VRChat</h3><p>Send Art-Net, draw a DMX strip into the video for VRSL, send avatar parameters to VRChat and drive LED matrices. A toolkit checks your setup and a stage simulator shows where projectors and walls land. None of it was tried with real lights, LED hardware or a real VRChat world.</p><a class="more" href="manual/stage.html">Stage: DMX, VRSL and VRChat &rarr;</a></div></article>
@@ -270,10 +270,11 @@
 <h2>Questions</h2>
 <div class="faq">
 <details><summary>Is NyrexVJ really free?</summary><p>Yes. It is open source under the MIT licence, with no account, no ads and no tracking.</p></details>
-<details><summary>Which systems does it run on?</summary><p>On Windows as a single .exe file, and on Linux (x64) as a single file or an archive. Linux needs glibc 2.35 or newer, an X11 or XWayland session and a graphics driver with OpenGL 3.3. There are no builds for macOS. Both builds are made by the continuous build for every change, but no test run on Windows or on a real graphics card is recorded yet, see the <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">compatibility page</a>.</p></details>
+<details><summary>Which systems does it run on?</summary><p>On Windows as a single .exe file, on macOS 11 or newer as an app for Apple silicon and Intel Macs, and on Linux (x64) as a single file or an archive. Linux needs glibc 2.35 or newer, an X11 or XWayland session and a graphics driver with OpenGL 3.3. All builds are made by the continuous build for every change, but no test run on Windows, on a Mac or on a real graphics card is recorded yet, see the <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">compatibility page</a>.</p></details>
 <details><summary>Does it work with VRChat?</summary><p>Yes. Send the picture to OBS or record the output window, and use the VRChat parameters and the stage toolkit on the Stage page if you like. Nothing has been tried inside a real VRChat world yet.</p></details>
 <details><summary>Do I need the internet?</summary><p>Only to check for updates and, if you press the button, to download the FFmpeg libraries for video, the small AI model for person detection or an official plugin. Everything else works offline.</p></details>
 <details><summary>Windows shows a SmartScreen warning. Is that normal?</summary><p>Yes, because the program is not code-signed. Choose More info, then Run anyway. Every build has a SHA-256 list, and the program checks it itself when it updates.</p></details>
+<details><summary>macOS says the app cannot be opened. What now?</summary><p>The app is not signed by Apple. Open System Settings, Privacy and Security, and choose Open Anyway below the message about NyrexVJ. You only do this once.</p></details>
 <details><summary>Where do I get help?</summary><p>Start with the <a href="manual/troubleshooting.html">troubleshooting chapter</a> of the manual. For bugs and ideas open an issue on <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
 </div>
 </div>

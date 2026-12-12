@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Download - NyrexVJ</title>
-<meta name="description" content="Download NyrexVJ for Windows and Linux. A single program file, no installer.">
+<meta name="description" content="Download NyrexVJ for Windows, macOS and Linux. No installer needed.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#111214">
@@ -87,6 +87,13 @@
 <p>Also as an archive with the licences, the changelogs and a list of the libraries it uses: <a href="https://github.com/MarlonXDev/NyrexVJ/releases/download/nightly/NyrexVJ-linux-x64.tar.gz" target="_blank" rel="noopener noreferrer">NyrexVJ-linux-x64.tar.gz</a></p>
 <p class="small">Make it executable with chmod +x NyrexVJ-linux-x64.</p>
 </div>
+<div class="dl-card">
+<h2>macOS</h2>
+<p class="file">NyrexVJ-macos.zip, an app for Apple silicon and Intel Macs with macOS 11 or newer</p>
+<a class="btn" href="https://github.com/MarlonXDev/NyrexVJ/releases/download/nightly/NyrexVJ-macos.zip" target="_blank" rel="noopener noreferrer">Download NyrexVJ-macos.zip</a>
+<p>Unpack the zip and drag NyrexVJ into the Applications folder. The FFmpeg libraries for video clips are already inside.</p>
+<p class="small">The app is not signed by Apple, so macOS blocks the first start. Open System Settings, Privacy and Security, and choose Open Anyway.</p>
+</div>
 </div>
 </div>
 </section>
@@ -100,6 +107,7 @@
 <p><a href="https://github.com/MarlonXDev/NyrexVJ/releases/tag/nightly" target="_blank" rel="noopener noreferrer">Nightly release on GitHub</a> &middot; <a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></p>
 <h2>Video playback</h2>
 <p>The FFmpeg libraries are not part of NyrexVJ. Without them images and generative clips work, but video clips do not. In the program, the button Download and set up FFmpeg in Settings, Performance fetches a ready-made build and checks it, and nothing is downloaded until you press it. You can also copy the libraries in by hand. The manual explains <a href="manual/video.html#ffmpeg">FFmpeg</a>, and the docs have the details in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FFMPEG.md" target="_blank" rel="noopener noreferrer">FFmpeg setup</a>.</p>
+<p>On macOS the FFmpeg libraries come inside the app, so video clips work right away.</p>
 <h2 id="plugins">Official plugins</h2>
 <p>The NyrexVJ project makes a few plugins of its own. The easiest way to get them is Settings, Plugins, Official plugins in the program, which downloads them for this system and checks them against their checksums. A new plugin starts switched off. They are free to use with NyrexVJ, also at paid shows. <a href="manual/plugins.html#official-plugins">Official plugins in the manual</a></p>
 <ul>

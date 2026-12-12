@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NyrexVJ - live-visuals for VRChat-arrangementer og fester</title>
-<meta name="description" content="NyrexVJ er et gratis VJ-program med åpen kildekode for live-visuals. Innebygd C++ og OpenGL, én programfil for Windows og én for Linux, med en fullstendig håndbok innebygd.">
+<meta name="description" content="NyrexVJ er et gratis VJ-program med åpen kildekode for live visuals. Innebygd C++ og OpenGL for Windows, macOS og Linux, med en full innebygd håndbok.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#111214">
@@ -70,9 +70,9 @@
 <main id="main">
 <section class="hero">
 <div class="wrap">
-<span class="eyebrow">Gratis og åpen kildekode &middot; Windows og Linux</span>
+<span class="eyebrow">Gratis og åpen kildekode &middot; Windows, macOS og Linux</span>
 <h1>Live-visuals for <span class="grad">VRChat-arrangementer</span> og fester</h1>
-<p class="lead">NyrexVJ er et gratis VJ-program i ånden til Resolume Arena. Det spiller generative klipp, videoer og 3D-scener på lag, stabler effekter oppå, følger musikken din og sender bildet til OBS, over nettverket eller til et utgangsvindu i fullskjerm. Innebygd C++ og OpenGL, ingen spillmotor, én programfil for Windows og én for Linux.</p>
+<p class="lead">NyrexVJ er et gratis VJ-program i ånden til Resolume Arena. Det spiller generative klipp, videoer og 3D-scener på lag, stabler effekter oppå, følger musikken din og sender bildet til OBS, over nettverket eller til et utgangsvindu i fullskjerm. Innebygd C++ og OpenGL, ingen spillmotor, for Windows, macOS og Linux.</p>
 <div class="actions">
 <a class="btn big" href="download.html">Last ned</a>
 <a class="btn big alt" href="../manual/index.html">Les håndboken</a>
@@ -100,7 +100,7 @@
 <ol class="steps">
 <li><h3>Spill av klipp</h3><p>Klikk en celle i klipprutenettet eller trykk tastene 1 til 8 for å starte en hel kolonne. Hvert deck har fire lag og åtte kolonner, og du kan gli mellom 16 deck.</p></li>
 <li><h3>Legg til effekter og musikk</h3><p>Klikk en effekt i Biblioteket, velg en lydkilde og la Bass, Mellomtone, Diskant og Spark flytte en hvilken som helst glidebryter. Tap tempoet med mellomromstasten.</p></li>
-<li><h3>Send det ut</h3><p>Gi bildet til OBS med Spout på Windows, send det over NDI, strøm det over SRT, eller åpne utgangsvinduer i fullskjerm for projektorer.</p></li>
+<li><h3>Send det ut</h3><p>Gi bildet til OBS med Spout på Windows eller Syphon på macOS, send det over NDI, strøm det over SRT eller åpne utgangsvinduer i fullskjerm for projektorer.</p></li>
 </ol>
 <div class="actions"><a class="btn alt" href="../manual/first-show.html">Ditt første show på fem minutter &rarr;</a><a class="btn alt" href="../manual/recipes.html">Trinn for trinn: vanlige oppgaver &rarr;</a></div>
 </div>
@@ -114,7 +114,7 @@
 <article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator med en glødende kule"><div class="body"><h3>3D-modeller og scener</h3><p>Spill .glb- og .gltf-modeller som et hvilket som helst klipp, eller bygg scener av former, modeller, lys og kameraer i Clip Creator og lagre dem som flyttbare .nyxclip-filer. En scene kan ha gjennomsiktig bakgrunn, og lag kan dele én 3D-verden.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Node-effekteditoren med en graf av sammenkoblede noder"><div class="body"><h3>Effekter fra noder</h3><p>Bygg dine egne effekter i en nodeeditor. En graf av 103 noder (bilde, lyd, takt, matematikk, farge, forvrengning, støy, former) blir én shader, og effekter er små filer du kan dele. Noder bygger også dine egne deck-overganger.</p><a class="more" href="../manual/nodes.html">Node-effekteditoren &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Lydvinduet med spektrum- og nivåmålere"><div class="body"><h3>Musikk og live-styring</h3><p>Lag og effekter følger systemlyd, en mikrofon eller en linjeinngang, og opptil fire innganger kan kjøre samtidig. Styr showet fra en MIDI-kontroller, over OSC, fra en nettside på telefonen eller fra ditt eget program gjennom et REST API og en WebSocket-strøm.</p><a class="more" href="../manual/audio.html">Lyd og musikk &rarr;</a></div></article>
-<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Utgangsinnstillingene med slices og NDI"><div class="body"><h3>Utganger og projektorer</h3><p>Opptil fire utgangsvinduer med slices, polygonmasker, fargekorrigering, projeksjonsmapping, vridning og kantblending. Spout (Windows), NDI-, SRT- og RTSP-utgang og opptak er innebygd. Ingen ekte projektor er prøvd ennå.</p><a class="more" href="../manual/outputs.html">Utganger, mapping og OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Utgangsinnstillingene med slices og NDI"><div class="body"><h3>Utganger og projektorer</h3><p>Opptil fire utgangsvinduer med slices, polygonmasker, fargekorrigering, projeksjonsmapping, vridning og kantblending. Spout (Windows), Syphon (macOS), NDI-, SRT- og RTSP-utgang og opptak er innebygd. Ingen ekte projektor er prøvd ennå.</p><a class="more" href="../manual/outputs.html">Utganger, mapping og OBS &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="Showtidslinjen med spor og nøkkelbilder"><div class="body"><h3>Showtidslinje</h3><p>Automatiser glidebrytere og brytere med nøkkelbilder, følg LTC- eller MTC-tidskode og utløs cues. Regler kan reagere på hendelser, og DJ-showautomatisering spiller cue-sett langs en sang. Alt er valgfritt og av til du slår det på.</p><a class="more" href="../manual/timeline.html">Showtidslinjen &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="Synk-siden i innstillingene med taktklokken, kilden og fasefeilen"><div class="body"><h3>Taktklokke og flere PC-er</h3><p>Én taktklokke følger tapping, lyd, MIDI-klokke, tidskode, Pro DJ Link, Mixxx eller Ableton Link. Flere PC-er kan følge én master, en annen PC kan stå i reserve for å ta over, og flere personer kan redigere ett prosjekt sammen. Dette er av som standard og ble testet på én datamaskin, ikke på et ekte nettverk.</p><a class="more" href="../manual/sync.html">Showsynk og tidskode &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="Scene-siden i innstillingene med Art-Net-utgang og DMX-stripen i videoen"><div class="body"><h3>Scenelys og VRChat</h3><p>Send Art-Net, tegn en DMX-stripe i videoen for VRSL, send avatarparametere til VRChat og styr LED-matriser. Et verktøy sjekker oppsettet ditt, og en scenesimulator viser hvor projektorer og vegger lander. Ingenting av dette er prøvd med ekte lys, LED-maskinvare eller en ekte VRChat-verden.</p><a class="more" href="../manual/stage.html">Scene: DMX, VRSL og VRChat &rarr;</a></div></article>
@@ -270,10 +270,11 @@
 <h2>Spørsmål</h2>
 <div class="faq">
 <details><summary>Er NyrexVJ virkelig gratis?</summary><p>Ja. Det er åpen kildekode under MIT-lisensen, uten konto, uten reklame og uten sporing.</p></details>
-<details><summary>Hvilke systemer kjører det på?</summary><p>På Windows som én .exe-fil, og på Linux (x64) som én fil eller et arkiv. Linux trenger glibc 2.35 eller nyere, en X11- eller XWayland-økt og en grafikkdriver med OpenGL 3.3. Det finnes ingen bygg for macOS. Begge byggene lages av den kontinuerlige byggingen for hver endring, men ingen testkjøring på Windows eller på et ekte grafikkort er registrert ennå, se <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">kompatibilitetssiden</a>.</p></details>
+<details><summary>Hvilke systemer kjører det på?</summary><p>På Windows som én .exe-fil, på macOS 11 eller nyere som en app for Mac med Apple silicon og Intel, og på Linux (x64) som én fil eller et arkiv. Linux trenger glibc 2.35 eller nyere, en X11- eller XWayland-økt og en grafikkdriver med OpenGL 3.3. Alle versjoner lages av den kontinuerlige byggingen ved hver endring, men ingen test på Windows, på en Mac eller på et ekte grafikkort er registrert ennå, se <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">kompatibilitetssiden</a>.</p></details>
 <details><summary>Virker det med VRChat?</summary><p>Ja. Send bildet til OBS eller ta opp utgangsvinduet, og bruk VRChat-parameterne og sceneverktøyet på Scene-siden hvis du vil. Ingenting er prøvd inne i en ekte VRChat-verden ennå.</p></details>
 <details><summary>Trenger jeg internett?</summary><p>Bare for å se etter oppdateringer og, hvis du trykker på knappen, for å laste ned FFmpeg-bibliotekene for video, den lille AI-modellen for persongjenkjenning eller et offisielt programtillegg. Alt annet fungerer frakoblet.</p></details>
 <details><summary>Windows viser en SmartScreen-advarsel. Er det normalt?</summary><p>Ja, fordi programmet ikke er kodesignert. Velg Mer informasjon og deretter Kjør likevel. Hvert bygg har en SHA-256-liste, og programmet sjekker den selv når det oppdaterer.</p></details>
+<details><summary>macOS sier at appen ikke kan åpnes. Hva nå?</summary><p>Appen er ikke signert av Apple. Åpne Systeminnstillinger, Personvern og sikkerhet, og velg Åpne likevel under meldingen om NyrexVJ. Det trenger du bare å gjøre én gang.</p></details>
 <details><summary>Hvor får jeg hjelp?</summary><p>Begynn med <a href="../manual/troubleshooting.html">feilsøkingskapittelet</a> i håndboken. For feil og ideer, åpne en sak på <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
 </div>
 </div>

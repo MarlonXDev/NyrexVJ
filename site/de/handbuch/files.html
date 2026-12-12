@@ -47,6 +47,8 @@
 </li>
 <li><a href="new-129.html">Neu in 0.129</a>
 </li>
+<li><a href="new-130.html">Neu in 0.130</a>
+</li>
 </ul>
 <h4>Visuals spielen</h4><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
@@ -149,6 +151,8 @@
 </li>
 <li><a href="new-129.html">Neu in 0.129</a>
 </li>
+<li><a href="new-130.html">Neu in 0.130</a>
+</li>
 </ul>
 <h4>Visuals spielen</h4><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
@@ -235,11 +239,11 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Handbuch</a> / Nachschlagen und Hilfe</p>
 <h1>Dateien und der Datenordner</h1>
-<p class="meta">Kapitel 38 von 42 &middot; 9 Min. Lesezeit</p>
+<p class="meta">Kapitel 39 von 43 &middot; 9 Min. Lesezeit</p>
 <nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#data-where">Wo er liegt</a><a href="#data-contents">Was darin liegt</a><a href="#data-edit">Was du von Hand bearbeiten kannst</a><a href="#data-copies">Kopien, die das Programm anlegt</a><a href="#data-logs">Log, Absturzbericht und was du schickst</a><a href="#data-autosave">Autosave und Wiederherstellung</a><a href="#data-reset">Von einem sauberen Stand beginnen</a><a href="#data-backup">Sichern und umziehen</a></nav>
 <p>NyrexVJ speichert alles, was es sichert, in einem einzigen Ordner, dem Datenordner. Dieses Kapitel sagt, wo er liegt, was jede Datei und jeder Ordner enthält, welche Dateien du von Hand bearbeiten kannst, was du für eine Sicherung kopierst und was du löschst, um wieder bei einem sauberen Stand zu beginnen.</p>
 <h2 id="data-where"><a class="anchor" href="#data-where" aria-label="Link">#</a>Wo er liegt</h2>
-<p>NyrexVJ legt alles in seinem Datenordner ab. Unter Windows ist das <code>%APPDATA%\NyrexVJ</code>, unter Linux <code>~/.config/NyrexVJ</code>, oder <code>$XDG_CONFIG_HOME/NyrexVJ</code>, falls das gesetzt ist. Setze die Umgebungsvariable <code>NYREXVJ_DATA_DIR</code>, um einen anderen Ordner zu nutzen. Datei, Datenordner öffnen und Einstellungen, Info öffnen ihn.</p>
+<p>NyrexVJ legt alles in seinem Datenordner ab. Unter Windows ist das <code>%APPDATA%\NyrexVJ</code>, unter macOS <code>~/Library/Application Support/NyrexVJ</code>, unter Linux <code>~/.config/NyrexVJ</code>, oder <code>$XDG_CONFIG_HOME/NyrexVJ</code>, falls das gesetzt ist. Setze die Umgebungsvariable <code>NYREXVJ_DATA_DIR</code>, um einen anderen Ordner zu nutzen. Datei, Datenordner öffnen und Einstellungen, Info öffnen ihn.</p>
 <p>Das Programm legt den Ordner und die Unterordner, die es braucht, beim Start selbst an, ein Ordner, den es noch nicht gibt, ist also kein Problem. Ein zweiter Datenordner ist ein guter Weg, etwas ohne Risiko auszuprobieren: Starte NyrexVJ einmal mit <code>NYREXVJ_DATA_DIR</code> auf einen leeren Ordner, und deine eigenen Einstellungen bleiben, wie sie sind.</p>
 <p>Zwei Dinge liegen neben der Programmdatei und nicht im Datenordner. FFmpeg wird auch in einem Ordner <code>ffmpeg</code> neben dem Programm und im Programmordner selbst gesucht, siehe <a href="video.html#ffmpeg">FFmpeg</a>. Bei einem Update wird das neue Programm zuerst als <code>&lt;Programm&gt;.new</code> geschrieben und das alte als <code>&lt;Programm&gt;.old</code> beiseitegelegt, du siehst diese Namen dort also eventuell, siehe <a href="install.html#updates-intro">Updates</a>.</p>
 <h2 id="data-contents"><a class="anchor" href="#data-contents" aria-label="Link">#</a>Was darin liegt</h2>
@@ -256,7 +260,7 @@
 <p><code>nyrexvj.log</code> beginnt bei jedem Start von NyrexVJ neu. Das Log des Laufs davor wird in <code>nyrexvj.previous.log</code> umbenannt, und ein älteres wird ersetzt, kopiere nach einem Absturz also <code>nyrexvj.previous.log</code>, bevor du wieder startest. Jede Zeile beginnt mit den Sekunden seit dem Start. Das Log sagt, was geladen wurde, welche Dateien beiseitegelegt wurden, welche Geräte gefunden wurden und was scheiterte.</p>
 <p>Geheimnisse werden verborgen. Eine Funktion deckt das Log, den Absturzbericht und den Detailtext des Wiederherstellungsfensters ab. Sie ersetzt Einladungen der Zusammenarbeit, die Schlüssel, die das Programm hält, das Token der Web-Oberfläche, Stream-Passwörter, <code>Authorization</code>-Kopfzeilen und Werte wie <code>password=</code>, <code>token=</code> oder <code>passphrase=</code> in einer Adresse oder Zeile durch <code>[hidden]</code>. Datei- und Ordnernamen deines Computers werden nicht verborgen, sieh den Text also durch, bevor du ihn postest.</p>
 <p>Nach einem Absturz ist der Absturzbericht <code>recovery/crash-report.txt</code> ein kurzer Text mit der Version, dem Grund, einem Code und der Zeit. Lief in dem Moment ein Plugin, nennt er das Plugin. Das Wiederherstellungsfenster zeigt diesen Bericht zusammen mit dem Ende des vorigen Logs unter Details für Fehlerberichte, und Details kopieren kopiert ihn.</p>
-<p>NyrexVJ hat keine Funktion, die Dateien für einen Fehlerbericht packt, und schickt von sich aus nichts. Das Log hängst du selbst an, siehe <a href="troubleshooting.html#trouble-report">Fehlerbehebung und FAQ</a>.</p>
+<p>NyrexVJ schickt von sich aus nichts. Einstellungen, Fehlerbericht schreibt für einen Fehlerbericht eine Textdatei mit den Systemangaben und dem Ende der Logs, siehe <a href="troubleshooting.html#trouble-report">Fehlerbehebung und FAQ</a>.</p>
 <h2 id="data-autosave"><a class="anchor" href="#data-autosave" aria-label="Link">#</a>Autosave und Wiederherstellung</h2>
 <p>NyrexVJ sichert die Sitzung alle 30 Sekunden in <code>autosave.json</code>, wenn sie sich geändert hat. Höchstens alle 2 Minuten und nur, wenn sich etwas geändert hat, legt es außerdem eine datierte Kopie im Ordner <code>recovery</code> an und behält die letzten zehn. Eine Clip-Creator-Szene, die du nicht gespeichert hast, liegt dort auch. Wenn du das Programm normal schließt und Letzte Sitzung beim Start wiederherstellen an ist (Einstellungen, Allgemein), lädt der nächste Start die Sitzung.</p>
 <p>Wurde NyrexVJ nicht ordentlich beendet, lädt der nächste Start die alte Sitzung nicht von selbst, weil ein fehlerhafter Clip es erneut zum Absturz bringen könnte. Es zeigt das Fenster Arbeit wiederherstellen. Die erste Zeile der Liste ist <code>autosave.json</code>, markiert als neueste, die anderen Zeilen sind die datierten Kopien. Du wählst eine und drückst Auswahl wiederherstellen, oder du öffnest die ungespeicherte Creator-Szene, oder du drückst Neu beginnen. Das Fenster sagt auch, ob ein Absturzbericht gespeichert wurde oder das Programm wahrscheinlich von außen beendet wurde, zum Beispiel durch einen Stromausfall oder den Task-Manager.</p>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NyrexVJ - dzīvie vizuāļi VRChat pasākumiem un ballītēm</title>
-<meta name="description" content="NyrexVJ ir bezmaksas atvērtā koda VJ programma dzīvajiem vizuāļiem. Vietējais C++ un OpenGL, viens programmas fails Windows un viens Linux, ar iebūvētu pilnu rokasgrāmatu.">
+<meta name="description" content="NyrexVJ ir bezmaksas atvērtā koda VJ programma vizuāļiem tiešraidē. Vietējais C++ un OpenGL operētājsistēmām Windows, macOS un Linux, ar pilnu iebūvētu rokasgrāmatu.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#111214">
@@ -70,9 +70,9 @@
 <main id="main">
 <section class="hero">
 <div class="wrap">
-<span class="eyebrow">Bezmaksas un atvērtā koda &middot; Windows un Linux</span>
+<span class="eyebrow">Bezmaksas un atvērtā koda &middot; Windows, macOS un Linux</span>
 <h1>Dzīvie vizuāļi <span class="grad">VRChat pasākumiem</span> un ballītēm</h1>
-<p class="lead">NyrexVJ ir bezmaksas VJ programma Resolume Arena garā. Tā atskaņo ģeneratīvus klipus, video un 3D ainas slāņos, uzliek efektus virsū, seko tavai mūzikai un sūta attēlu uz OBS, pa tīklu vai uz pilnekrāna izvades logu. Vietējais C++ un OpenGL, bez spēļu dzinēja, viens programmas fails Windows un viens Linux.</p>
+<p class="lead">NyrexVJ ir bezmaksas VJ programma Resolume Arena garā. Tā atskaņo ģeneratīvus klipus, video un 3D ainas slāņos, uzliek efektus virsū, seko tavai mūzikai un sūta attēlu uz OBS, pa tīklu vai uz pilnekrāna izvades logu. Vietējais C++ un OpenGL, bez spēļu dzinēja, operētājsistēmām Windows, macOS un Linux.</p>
 <div class="actions">
 <a class="btn big" href="download.html">Lejupielāde</a>
 <a class="btn big alt" href="../manual/index.html">Lasīt rokasgrāmatu</a>
@@ -100,7 +100,7 @@
 <ol class="steps">
 <li><h3>Atskaņo klipus</h3><p>Klikšķini uz šūnas klipu režģī vai nospied taustiņus 1 līdz 8, lai sāktu visu kolonnu. Katram dekam ir četri slāņi un astoņas kolonnas, un vari slīdēt starp 16 dekiem.</p></li>
 <li><h3>Pievieno efektus un mūziku</h3><p>Klikšķini uz efekta Bibliotēkā, izvēlies audio avotu un ļauj Bass, Mid, High un Kick kustināt jebkuru slīdni. Uzsit tempu ar atstarpes taustiņu.</p></li>
-<li><h3>Sūti to tālāk</h3><p>Nodod attēlu OBS ar Spout Windows, sūti to ar NDI, straumē to ar SRT vai atver pilnekrāna izvades logus projektoriem.</p></li>
+<li><h3>Sūti to tālāk</h3><p>Nodod attēlu OBS ar Spout sistēmā Windows vai Syphon sistēmā macOS, sūti to pa NDI, straumē pa SRT vai atver pilnekrāna izvades logus projektoriem.</p></li>
 </ol>
 <div class="actions"><a class="btn alt" href="../manual/first-show.html">Tavs pirmais šovs piecās minūtēs &rarr;</a><a class="btn alt" href="../manual/recipes.html">Soli pa solim: biežākie uzdevumi &rarr;</a></div>
 </div>
@@ -114,7 +114,7 @@
 <article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator ar mirdzošu sfēru"><div class="body"><h3>3D modeļi un ainas</h3><p>Atskaņo .glb un .gltf modeļus kā jebkuru klipu vai veido ainas no formām, modeļiem, gaismām un kamerām Clip Creator un saglabā tās kā pārnēsājamus .nyxclip failus. Ainai var būt caurspīdīgs fons, un slāņi var dalīt vienu 3D pasauli.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Mezglu efektu redaktors ar savienotu mezglu grafu"><div class="body"><h3>Efekti no mezgliem</h3><p>Veido savus efektus mezglu redaktorā. Grafs no 103 mezgliem (attēls, audio, sitiens, matemātika, krāsa, kropļojums, troksnis, formas) kļūst par vienu ēnotāju, un efekti ir mazi faili, ar kuriem vari dalīties. Ar mezgliem var veidot arī savas deku pārejas.</p><a class="more" href="../manual/nodes.html">Mezglu efektu redaktors &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Audio logs ar spektru un līmeņa mērītājiem"><div class="body"><h3>Mūzika un tiešraides vadība</h3><p>Slāņi un efekti seko sistēmas audio, mikrofonam vai līnijas ieejai, un vienlaikus var darboties līdz četrām ievadēm. Vadi šovu no MIDI kontroliera, ar OSC, no tīmekļa lapas telefonā vai no savas programmas caur REST API un WebSocket straumi.</p><a class="more" href="../manual/audio.html">Audio un mūzika &rarr;</a></div></article>
-<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Izvades iestatījumi ar šķēlēm un NDI"><div class="body"><h3>Izvades un projektori</h3><p>Līdz četriem izvades logiem ar šķēlēm, daudzstūru maskām, krāsu korekciju, projekcijas kartēšanu, deformāciju un malu sapludināšanu. Spout (Windows), NDI, SRT un RTSP izvade un ierakstīšana ir iebūvētas. Ar īstu projektoru tas vēl nav izmēģināts.</p><a class="more" href="../manual/outputs.html">Izvades, kartēšana un OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Izvades iestatījumi ar šķēlēm un NDI"><div class="body"><h3>Izvades un projektori</h3><p>Līdz četriem izvades logiem ar šķēlēm, daudzstūru maskām, krāsu korekciju, projekcijas kartēšanu, deformāciju un malu sapludināšanu. Spout (Windows), Syphon (macOS), NDI, SRT un RTSP izvade un ierakstīšana ir iebūvētas. Ar īstu projektoru tas vēl nav izmēģināts.</p><a class="more" href="../manual/outputs.html">Izvades, kartēšana un OBS &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="Šova laika josla ar joslām un atslēgkadriem"><div class="body"><h3>Šova laika josla</h3><p>Automatizē slīdņus un slēdžus ar atslēgkadriem, seko LTC vai MTC laika kodam un palaid cue. Noteikumi var reaģēt uz notikumiem, un DJ šova automatizācija atskaņo cue komplektus līdz ar dziesmu. Tas viss nav obligāts un ir izslēgts, līdz to ieslēdz.</p><a class="more" href="../manual/timeline.html">Šova laika josla &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="Iestatījumu sinhronizācijas lapa ar sitienu pulksteni, tā avotu un fāzes kļūdu"><div class="body"><h3>Sitienu pulkstenis un vairāki datori</h3><p>Viens sitienu pulkstenis seko uzsitieniem, audio, MIDI clock, laika kodam, Pro DJ Link, Mixxx vai Ableton Link. Vairāki datori var sekot vienam master, otrs dators var būt gatavībā pārņemt vadību, un cilvēki var rediģēt vienu projektu kopā. Tas pēc noklusējuma ir izslēgts un ir pārbaudīts vienā datorā, nevis īstā tīklā.</p><a class="more" href="../manual/sync.html">Šova sinhronizācija un laika kods &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="Iestatījumu skatuves lapa ar Art-Net izvadi un DMX joslu video"><div class="body"><h3>Skatuves gaismas un VRChat</h3><p>Sūti Art-Net, zīmē DMX joslu video priekš VRSL, sūti avatara parametrus uz VRChat un vadi LED matricas. Rīku komplekts pārbauda tavus iestatījumus, un skatuves simulators parāda, kur nonāk projektori un sienas. Nekas no tā nav izmēģināts ar īstām gaismām, LED aparatūru vai īstu VRChat pasauli.</p><a class="more" href="../manual/stage.html">Skatuve: DMX, VRSL un VRChat &rarr;</a></div></article>
@@ -270,10 +270,11 @@
 <h2>Jautājumi</h2>
 <div class="faq">
 <details><summary>Vai NyrexVJ tiešām ir bezmaksas?</summary><p>Jā. Tā ir atvērtā koda programma ar MIT licenci, bez konta, bez reklāmām un bez izsekošanas.</p></details>
-<details><summary>Uz kādām sistēmām tā darbojas?</summary><p>Windows kā viens .exe fails un Linux (x64) kā viens fails vai arhīvs. Linux vajag glibc 2.35 vai jaunāku, X11 vai XWayland sesiju un grafikas draiveri ar OpenGL 3.3. macOS būvējumu nav. Abus būvējumus izveido nepārtrauktā būvēšana katrai izmaiņai, bet vēl nav reģistrēts neviens testa palaidiens Windows vai uz īstas grafiskās kartes, skaties <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">saderības lapu</a>.</p></details>
+<details><summary>Uz kādām sistēmām tā darbojas?</summary><p>Sistēmā Windows kā viens .exe fails, macOS 11 vai jaunākā kā lietotne Apple silicon un Intel Mac datoriem, bet Linux (x64) kā viens fails vai arhīvs. Linux vajag glibc 2.35 vai jaunāku, X11 vai XWayland sesiju un grafikas draiveri ar OpenGL 3.3. Visas versijas pēc katras izmaiņas izveido nepārtrauktā būvēšana, bet vēl nav reģistrēts neviens tests sistēmā Windows, uz Mac vai uz īstas videokartes, skatīt <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">saderības lapu</a>.</p></details>
 <details><summary>Vai tā darbojas ar VRChat?</summary><p>Jā. Sūti attēlu uz OBS vai ieraksti izvades logu, un, ja vēlies, izmanto VRChat parametrus un skatuves rīkus lapā Skatuve. Īstā VRChat pasaulē vēl nekas nav izmēģināts.</p></details>
 <details><summary>Vai man vajag internetu?</summary><p>Tikai lai pārbaudītu atjauninājumus un, ja nospied pogu, lejupielādētu FFmpeg bibliotēkas video, mazo AI modeli cilvēku noteikšanai vai oficiālu spraudni. Viss pārējais darbojas bezsaistē.</p></details>
 <details><summary>Windows rāda SmartScreen brīdinājumu. Vai tas ir normāli?</summary><p>Jā, jo programma nav parakstīta ar kodu. Izvēlies Vairāk informācijas, tad Tomēr palaist. Katram būvējumam ir SHA-256 saraksts, un programma to pārbauda pati, kad atjaunina.</p></details>
+<details><summary>macOS saka, ka lietotni nevar atvērt. Ko darīt?</summary><p>Lietotni nav parakstījis Apple. Atver Sistēmas iestatījumi, Privātums un drošība, un zem ziņojuma par NyrexVJ izvēlies Tomēr atvērt. Tas jādara tikai vienreiz.</p></details>
 <details><summary>Kur saņemt palīdzību?</summary><p>Sāc ar rokasgrāmatas <a href="../manual/troubleshooting.html">problēmu novēršanas nodaļu</a>. Kļūdām un idejām atver issue <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
 </div>
 </div>

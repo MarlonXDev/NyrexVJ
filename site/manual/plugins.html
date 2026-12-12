@@ -47,6 +47,8 @@
 </li>
 <li><a href="new-129.html">New in 0.129</a>
 </li>
+<li><a href="new-130.html">New in 0.130</a>
+</li>
 </ul>
 <h4>Playing visuals</h4><ul>
 <li><a href="clip-grid.html">The clip grid</a>
@@ -149,6 +151,8 @@
 </li>
 <li><a href="new-129.html">New in 0.129</a>
 </li>
+<li><a href="new-130.html">New in 0.130</a>
+</li>
 </ul>
 <h4>Playing visuals</h4><ul>
 <li><a href="clip-grid.html">The clip grid</a>
@@ -235,7 +239,7 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Manual</a> / Live control and shows</p>
 <h1>Plugins</h1>
-<p class="meta">Chapter 33 of 42 &middot; 21 min read</p>
+<p class="meta">Chapter 34 of 43 &middot; 21 min read</p>
 <nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#plugin-what">What a plugin is</a><a href="#plugin-versions">API versions and categories</a><a href="#plugin-enable">Enabling plugins</a><a href="#plugin-install">Install and remove</a><a href="#plugin-manager">The Plugins page</a><a href="#plugin-parameters">Parameters</a><a href="#plugin-sync">Sync sources</a><a href="#plugin-effects">Video effects</a><a href="#plugin-safety">Safety</a><a href="#plugin-limits">Limits</a><a href="#plugin-process">Running a plugin in its own process</a><a href="#plugin-write">Writing a plugin</a><a href="#plugin-examples">Example plugins</a><a href="#official-plugins">Official plugins</a><a href="#plugin-files">Files and start options</a><a href="#plugin-tried">What is not checked and not tried</a></nav>
 <h2 id="plugin-what"><a class="anchor" href="#plugin-what" aria-label="Link">#</a>What a plugin is</h2>
 <p>A plugin is a library with a small C interface that adds modulation sources and image sources from your own code. A modulation source is a number from 0 to 1 about 60 times a second. It appears as Plugin 1 to Plugin 8 next to the audio bands, so you can use it anywhere that accepts a band. An image source delivers a picture of 1280 x 720 about 30 times a second, and it shows up as the clips Plugin Source 1 to Plugin Source 4.</p>
@@ -280,7 +284,7 @@
 <div class="tablewrap"><table><thead><tr><th scope="col">Kind</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>Load error</td><td>The library or the entry function could not be loaded, or the table the plugin filled in is wrong.</td></tr><tr><td>Not compatible</td><td>The manifest says the plugin does not fit this program. None of its code has run.</td></tr><tr><td>Call failed</td><td>A function returned an error code, or an instance could not be created.</td></tr><tr><td>Exception</td><td>A C++ exception left a plugin function.</td></tr><tr><td>Time budget exceeded</td><td>A call took longer than allowed or never returned.</td></tr><tr><td>Invalid result</td><td>The result is not valid, for example a changed image description. A modulation value outside 0 to 1 is cut to that range and is not an error.</td></tr><tr><td>Memory guard</td><td>The program found a write behind a table or the image buffer. The plugin is switched off at once, because the memory behind it may be damaged.</td></tr><tr><td>Limit reached</td><td>One of the limits below.</td></tr><tr><td>Process stopped</td><td>The plugin process ended and could not be started again, see below.</td></tr></tbody></table></div>
 <p>The crash report names the plugin that was running (a line <code>plugin: &lt;id&gt;</code>). At the next start that plugin is listed in <code>plugins/disabled.json</code> and stays off. Safe mode does not make the crash harmless, the program still ends. It only makes sure that a plugin that crashes does not crash the program at every start.</p>
 <h2 id="plugin-limits"><a class="anchor" href="#plugin-limits" aria-label="Link">#</a>Limits</h2>
-<p>These limits protect the picture and the thread count. In the program itself nothing limits the memory, the processor use of the plugin's own threads or anything else a plugin can do with the rights of the program. A plugin in its own process has a memory limit.</p>
+<p>These limits protect the picture and the thread count. In the program itself nothing limits the memory, the processor use of the plugin's own threads or anything else a plugin can do with the rights of the program. A plugin in its own process has a memory limit. On Windows and Linux a request for more memory than the limit fails inside the plugin. On macOS the limit counts the memory the plugin really uses, and the plugin process is ended when it goes over it.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Limit</th><th scope="col">Value</th><th scope="col">What happens</th></tr></thead><tbody><tr><td>Plugin folders read</td><td>16</td><td>The rest is not read.</td></tr><tr><td>Sources per plugin</td><td>8, or 32 with API 1.2 and typed parameters</td><td>The plugin fails.</td></tr><tr><td>Parameters per source</td><td>4, or 16 with API 1.2 and typed parameters</td><td>The plugin fails.</td></tr><tr><td>Instances</td><td>12 per plugin, 24 in total</td><td>The next instance is refused. The plugin and the other slots go on.</td></tr><tr><td>Share of one thread</td><td>80 %</td><td>The source waits between calls and the page shows Slowed down. It does not fail.</td></tr><tr><td>Log lines</td><td>20 a second per plugin, 400 characters each</td><td>The rest is dropped.</td></tr><tr><td>Calls that never returned</td><td>16 in a session</td><td>No plugin is loaded any more. Restart NyrexVJ.</td></tr></tbody></table></div>
 <h2 id="plugin-process"><a class="anchor" href="#plugin-process" aria-label="Link">#</a>Running a plugin in its own process</h2>
 <p>Settings, Plugins has a box Run in its own process for every plugin. It is off by default. When it is on, the plugin runs in a second NyrexVJ process that is started for it. If the plugin crashes, hangs or asks for too much memory, only that process is stopped and NyrexVJ goes on. A process that ended by itself is started again up to 3 times within a minute, and then the plugin is switched off for the session with the reason *Process stopped*. A plugin in its own process is not put into safe mode, because the program did not crash.</p>

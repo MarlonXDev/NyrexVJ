@@ -57,7 +57,7 @@ The notes in this manual come in three kinds. A tip makes work easier, a note ad
 Clip and effect names stay in English in every language, because they are names and not sentences. The names of the German manual follow the German interface word for word.
 # Installing and first start {#install}
 
-This chapter gets NyrexVJ onto your computer and through its first start. It covers what to download for Windows and Linux, how to check the download, what to do when the program does not start, where your files go, how to set up FFmpeg for videos and how updates and their coloured notes work.
+This chapter gets NyrexVJ onto your computer and through its first start. It covers what to download for Windows, macOS and Linux, how to check the download, what to do when the program does not start, where your files go, how to set up FFmpeg for videos and how updates and their coloured notes work.
 
 ## Windows {#windows}
 
@@ -86,13 +86,36 @@ Nothing has to be installed to start the program itself. Each library below is l
 
 > Note: Spout, the way to send the picture to OBS without a window capture, exists on Windows only. On Linux use the output window or NDI. The feedback to a MIDI controller (lit pads, moving faders) is Windows only in this version too. NDI was never tried with the real NDI runtime.
 
+## macOS {#macos}
+
+Get `NyrexVJ-macos.zip`, open it and drag NyrexVJ into the Applications folder. It is one app for Macs with Apple silicon and with Intel and needs macOS 11 (Big Sur) or newer. The FFmpeg libraries for video clips, cameras and recording are inside the app, so nothing has to be set up for video.
+
+The app is not signed by Apple. On the first start macOS says that it cannot check the app. Open System Settings, Privacy & Security, scroll down to the message about NyrexVJ and choose Open Anyway, then confirm. On older macOS versions a right click on the app and Open does the same. You do this once.
+
+| Feature | On macOS |
+| --- | --- |
+| Sound from a microphone or an interface | Every Core Audio input. macOS asks once whether NyrexVJ may use the microphone |
+| Sound of other programs (system audio) | macOS gives programs no system audio by itself. Install a loopback device such as BlackHole, send the sound there and choose it as the input. Its name marks it as System audio |
+| Clip sound and the cue output | Every Core Audio output |
+| MIDI input, output, clock and MTC | Core MIDI, every port that macOS shows |
+| Picture to and from other programs | Syphon instead of Spout. Send to OBS via Spout in Settings, Output sends over Syphon, and OBS has the source Syphon Client built in. Spout input becomes Syphon input |
+| Hardware video decoding | VideoToolbox |
+| Graphics | OpenGL 3.3 or newer of the graphics chip. Without one, for example in a virtual machine, NyrexVJ uses the software renderer of macOS, which is much slower. The log says which one is in use |
+| NDI | The NDI runtime or the NDI SDK for Apple, which are not part of NyrexVJ |
+| Encrypted collaboration | OpenSSL 3 from Homebrew (`brew install openssl@3`) |
+
+Use `Cmd` where this manual says `Ctrl`. The data folder is `~/Library/Application Support/NyrexVJ`.
+
+> Note: The macOS app is built, tested with its automated tests and started on GitHub's Mac build machines, which have no real graphics card, no sound device and no MIDI device. Nobody has run it on a real Mac yet. Syphon, Core Audio, Core MIDI and the self update on macOS were never tried with real programs and devices.
+
 ## Check your download {#install-checksums}
 
-`SHA256SUMS.txt` on the release page has one line for each program, `NyrexVJ.exe` and `NyrexVJ-linux-x64`: the SHA-256 sum, two spaces and the file name. Work out the sum of your download and compare it with that line.
+`SHA256SUMS.txt` on the release page has one line for each program, `NyrexVJ.exe`, `NyrexVJ-linux-x64` and `NyrexVJ-macos.zip`: the SHA-256 sum, two spaces and the file name. Work out the sum of your download and compare it with that line.
 
 1. On Windows open PowerShell in the folder of the file and run `Get-FileHash .\NyrexVJ.exe -Algorithm SHA256`.
 2. On Linux run `sha256sum NyrexVJ-linux-x64` in the folder of the file.
-3. If the two sums are not the same, delete the file and download it again.
+3. On macOS run `shasum -a 256 NyrexVJ-macos.zip` in Terminal in the folder of the file.
+4. If the two sums are not the same, delete the file and download it again.
 
 The updater makes the same check by itself before it installs anything. The sum shows that the file is complete and unchanged compared with the list on the same release page. It does not show who published it, so take the files only from the Releases page of the project.
 
@@ -128,11 +151,11 @@ If the program was closed in an unclean way, the next start does not load the ol
 
 ## Where your files go {#install-data}
 
-NyrexVJ creates its data folder on the first start. On Windows it is `%APPDATA%\NyrexVJ`, on Linux `~/.config/NyrexVJ` or `$XDG_CONFIG_HOME/NyrexVJ`. The variable `NYREXVJ_DATA_DIR` names another folder. It holds your settings, presets, your own shaders and models, copies of the images and videos you add, recordings and the log. File, Open data folder opens it. Updates never replace files in it. [Files and the data folder](#files) lists everything in it and shows how to back it up.
+NyrexVJ creates its data folder on the first start. On Windows it is `%APPDATA%\NyrexVJ`, on macOS `~/Library/Application Support/NyrexVJ`, on Linux `~/.config/NyrexVJ` or `$XDG_CONFIG_HOME/NyrexVJ`. The variable `NYREXVJ_DATA_DIR` names another folder. It holds your settings, presets, your own shaders and models, copies of the images and videos you add, recordings and the log. File, Open data folder opens it. Updates never replace files in it. [Files and the data folder](#files) lists everything in it and shows how to back it up.
 
 ## Setting up FFmpeg for video {#install-ffmpeg}
 
-NyrexVJ does not contain FFmpeg. It loads the FFmpeg libraries while it runs, so it starts and works without them. Without them video clips, cameras, network streams, recording and the conversion of DXV videos are not available. Images, generators, shaders and 3D models do not need FFmpeg.
+On macOS the FFmpeg libraries are inside the app and this section does not apply. On Windows and Linux NyrexVJ does not contain FFmpeg. It loads the FFmpeg libraries while it runs, so it starts and works without them. Without them video clips, cameras, network streams, recording and the conversion of DXV videos are not available. Images, generators, shaders and 3D models do not need FFmpeg.
 
 Nothing is downloaded until you ask for it. Open Settings, Performance, go to the section FFmpeg and press Download and set up FFmpeg. NyrexVJ then does these steps, each with a progress bar and a Cancel button.
 
@@ -153,7 +176,7 @@ NyrexVJ checks GitHub when it starts, because Check for updates on start is on b
 
 Settings, Updates has the options. Channel offers Latest build (every commit), which is the default and follows every commit on the main branch, and Stable releases, which follows the published releases. With Download updates automatically off, the card offers Download and install. Check now and Help, Check for updates start a check at once. When an update is available, the Status part shows its notes in the coloured kinds from above, always with the English names. If the download fails, Open download page leads you to the release page of your channel, and the message says why.
 
-On Linux the updater replaces the running `NyrexVJ-linux-x64` file in place and needs `libcurl.so.4`. Without it the page says that automatic updates are not available on this system. The updater of Windows was not tried.
+On Linux the updater replaces the running `NyrexVJ-linux-x64` file in place and needs `libcurl.so.4`. Without it the page says that automatic updates are not available on this system. On macOS it downloads `NyrexVJ-macos.zip`, unpacks it next to the app and swaps the whole `NyrexVJ.app`; the app has to be in a folder you can write to, such as Applications. The updaters of Windows and macOS were not tried.
 
 You can go back to an older version and forward again: Settings, Updates, Versions. Press Load version list. The list starts with the newest build, then every finished version from the newest to the oldest, and the version that runs now is marked current. Pick one and press the button below it: Go back to version with the number, Switch to version with the number, or Install the newest build. NyrexVJ first copies `settings.json` to `settings.before-<version>.json` in the data folder, so your settings can be put back by hand. If the copy fails, nothing is switched. The program file is then replaced as in an update, and Restart now starts the chosen version. When you go back, the automatic update checks are switched off, because the older version would otherwise update itself to the newest again at once. To get the newest version again, switch the checks on under Updates, press Check now, or pick the newest build in the list of a newer version. An update does not touch your data folder, but an older version reads files written by a newer one only as far as it knows them. Every version has a release on the Releases page of GitHub with the program, the checksums and the changelog; the list reads those releases and installs a version only when its SHA-256 sum matches.
 
@@ -677,6 +700,28 @@ This chapter lists what came with 0.129 and where to find it.
 - Mixers ignore Fit and Fill of an own layer size and the channel switches of a clip, and they are not used in the linear light mode. Sources and effects with passes cannot use Previous Picture, Macro, Person, Depth, Image File, LUT, NDI, Spout and Spectral Flux; use Read Pass for feedback.
 - An effect can show one picture file, one LUT and one live picture.
 - The cue output decodes the sound a second time and runs on its own clock, so it can drift a little against the main output over a long time.
+
+# New in 0.130 {#new-130}
+
+This chapter lists what came with 0.130 and where to find it.
+
+## macOS {#new-130-macos}
+
+- NyrexVJ runs on macOS 11 or newer as one app for Apple silicon and Intel Macs, `NyrexVJ-macos.zip` on the release page. [macOS](#install/macos) in the install chapter says how to start it the first time and what works how.
+- The FFmpeg libraries are inside the app, with hardware decoding through VideoToolbox.
+- Sound in and out through Core Audio, MIDI through Core MIDI, pictures to and from other programs through Syphon instead of Spout.
+- Native file windows, pictures on the clipboard, and updates that swap the whole app.
+
+## Problem report {#new-130-report}
+
+- Settings, Problem report, below About: the system details, the errors of the log and a report file for a bug report on GitHub, see [Collecting a report](#troubleshooting/trouble-report).
+- The bug report form on GitHub takes the file and gets the version and the system filled in.
+
+## What is not in 0.130 {#new-130-limits}
+
+- Nobody has run the macOS app on a real Mac yet. It is built and tested on GitHub's Mac machines, which have no real graphics card and no audio or MIDI devices.
+- The app is not signed or notarized by Apple, so the first start needs Open Anyway.
+- System audio on macOS needs a loopback device such as BlackHole. The official plugins have no macOS builds yet.
 
 # The clip grid {#clip-grid}
 
@@ -5540,7 +5585,7 @@ The crash report names the plugin that was running (a line `plugin: <id>`). At t
 
 ## Limits {#plugin-limits}
 
-These limits protect the picture and the thread count. In the program itself nothing limits the memory, the processor use of the plugin's own threads or anything else a plugin can do with the rights of the program. A plugin in its own process has a memory limit.
+These limits protect the picture and the thread count. In the program itself nothing limits the memory, the processor use of the plugin's own threads or anything else a plugin can do with the rights of the program. A plugin in its own process has a memory limit. On Windows and Linux a request for more memory than the limit fails inside the plugin. On macOS the limit counts the memory the plugin really uses, and the plugin process is ended when it goes over it.
 
 | Limit | Value | What happens |
 | --- | --- | --- |
@@ -5653,6 +5698,7 @@ There is no Apply or Save button. A change works at once and NyrexVJ writes it t
 | Performance | Frame rate limit, frame budget, render quality, text and particles, measured frame times, memory, video and FFmpeg, DXV conversion |
 | Plugins | Installed plugins and their sources |
 | About | Version, links, the data folder |
+| Problem report | System details, errors of the log, a report file for GitHub |
 
 ![The General page of the settings](settings-general.webp)
 
@@ -5859,6 +5905,10 @@ Extra modulation sources and image sources from plugin files. A plugin is native
 ## About {#settings-about}
 
 Version and links. It shows the version and the build number, What's new, GitHub and Releases, and the Data folder with its path. The path is the folder described in [Files and the data folder](#files).
+
+## Problem report {#settings-report}
+
+The system details, the errors and warnings of the log, a crash of the last session, and Create report file, Show file, Copy text and Report on GitHub. [Collecting a report](#troubleshooting/trouble-report) explains them.
 
 # Interface, workspaces and accessibility {#interface}
 
@@ -6396,7 +6446,7 @@ NyrexVJ keeps everything it saves in one folder, the data folder. This chapter s
 
 ## Where it is {#data-where}
 
-NyrexVJ stores everything in its data folder. On Windows that is `%APPDATA%\NyrexVJ`, on Linux `~/.config/NyrexVJ`, or `$XDG_CONFIG_HOME/NyrexVJ` if that is set. Set the environment variable `NYREXVJ_DATA_DIR` to use another folder. File, Open data folder and Settings, About open it.
+NyrexVJ stores everything in its data folder. On Windows that is `%APPDATA%\NyrexVJ`, on macOS `~/Library/Application Support/NyrexVJ`, on Linux `~/.config/NyrexVJ`, or `$XDG_CONFIG_HOME/NyrexVJ` if that is set. Set the environment variable `NYREXVJ_DATA_DIR` to use another folder. File, Open data folder and Settings, About open it.
 
 The program makes the folder and the subfolders it needs when it starts, so a folder that does not exist yet is not a problem. A second data folder is a good way to try something without risk: start NyrexVJ once with `NYREXVJ_DATA_DIR` pointing to an empty folder, and your own settings stay as they are.
 
@@ -6506,7 +6556,7 @@ Secrets are hidden. One function covers the log, the crash report and the detail
 
 After a crash the crash report `recovery/crash-report.txt` is a short text with the version, the reason, a code and the time. If a plugin was running at that moment, it names the plugin. The recovery window shows this report together with the end of the previous log under Details for bug reports, and Copy details copies it.
 
-NyrexVJ has no function that packs files for a bug report and sends nothing by itself. You attach the log yourself, see [Troubleshooting and FAQ](#troubleshooting/trouble-report).
+NyrexVJ sends nothing by itself. Settings, Problem report writes one text file with the system details and the end of the logs for a bug report, see [Troubleshooting and FAQ](#troubleshooting/trouble-report).
 
 ## Autosave and recovery {#data-autosave}
 
@@ -6683,7 +6733,15 @@ NyrexVJ saves the session every 30 seconds. After a crash the next start opens t
 
 ## Collecting a report {#trouble-report}
 
-The bug report form on GitHub asks for the version of NyrexVJ (Settings, About), what happened, your Windows version and graphics card, and the end of the log.
+The bug report form on GitHub asks for the version of NyrexVJ, what happened, your system and graphics card, and the report file or the end of the log. Settings, Problem report puts it together for you.
+
+- **This computer** lists the version, the system, the processor, the memory, the graphics card with its OpenGL version, whether FFmpeg is loaded, the audio source and the data folder.
+- **Problems** counts the errors and warnings in the log of this session and shows the last of them in red and yellow. It also says when the last session ended with a crash. Open log file shows the log in the file manager.
+- **Report for GitHub** has a box for what happened. Create report file writes a text file into the `reports` folder of the data folder with all of the above, the crash report of the last session, the end of the previous log and the end of this log. Your home folder becomes `~`, your user name becomes `[user]`, and secrets become `[hidden]`. Show file shows it, Copy text copies it, and Report on GitHub opens a new bug report with the version and the system filled in and shows the file, so that you can drag it into the issue.
+
+Read the file before you upload it. Names of your files, clips and folders outside the home folder stay in it.
+
+Without the program, or if it does not start, collect the same by hand:
 
 1. Open the data folder with File, Open data folder.
 2. Take the end of `nyrexvj.log`. After a crash take `nyrexvj.previous.log` too, because the next start renames the old log to it and replaces an older one.
@@ -6691,7 +6749,7 @@ The bug report form on GitHub asks for the version of NyrexVJ (Settings, About),
 4. For a video problem press Copy video path report (Settings, Performance, Videos). For a Mixxx problem press Copy diagnostics (Settings, Sync, Mixxx).
 5. Look through the text before you post it. Secrets are replaced by `[hidden]`, but the names of your files and folders are not, see [Log, crash report and what to send](#files/data-logs).
 
-NyrexVJ sends nothing by itself and packs no files. Post the text at [GitHub](https://github.com/MarlonXDev/NyrexVJ/issues).
+NyrexVJ sends nothing by itself. Post the text or the file at [GitHub](https://github.com/MarlonXDev/NyrexVJ/issues).
 
 ## Questions that come up {#faq}
 
@@ -6699,7 +6757,7 @@ Is it free? Yes. NyrexVJ is open source under the MIT license.
 
 Does it need the internet? Only to check for updates and, when you press the button, to download FFmpeg, the AI model of person detection or the depth model. Everything else works offline, and nothing from your computer is sent.
 
-Does it run on macOS? No. There are builds for Windows and Linux. The Windows build is compiled and tested by the build service, but no test has run the program on Windows.
+Does it run on macOS? Yes, since 0.130 on macOS 11 or newer, with Apple silicon and with Intel. There are builds for Windows, Linux and macOS. The build service compiles and tests all three and starts the Linux and macOS builds. Nobody has run the Windows or the macOS build on a real computer yet. [macOS](#install/macos) says what works how.
 
 Can I use it with VRChat? Yes, send the picture to OBS or capture the output window, and use the VRChat parameters of the Stage page if you want. Spout is Windows only.
 

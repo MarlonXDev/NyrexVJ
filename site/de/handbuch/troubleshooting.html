@@ -47,6 +47,8 @@
 </li>
 <li><a href="new-129.html">Neu in 0.129</a>
 </li>
+<li><a href="new-130.html">Neu in 0.130</a>
+</li>
 </ul>
 <h4>Visuals spielen</h4><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
@@ -149,6 +151,8 @@
 </li>
 <li><a href="new-129.html">Neu in 0.129</a>
 </li>
+<li><a href="new-130.html">Neu in 0.130</a>
+</li>
 </ul>
 <h4>Visuals spielen</h4><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
@@ -235,7 +239,7 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Handbuch</a> / Nachschlagen und Hilfe</p>
 <h1>Fehlersuche und häufige Fragen</h1>
-<p class="meta">Kapitel 39 von 42 &middot; 12 Min. Lesezeit</p>
+<p class="meta">Kapitel 40 von 43 &middot; 13 Min. Lesezeit</p>
 <nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#black-picture">Das Bild ist schwarz</a><a href="#trouble-start">Start</a><a href="#trouble-picture">Bild, Ausgänge und Projektoren</a><a href="#no-reaction">Die Visuals reagieren nicht auf die Musik</a><a href="#obs-nothing">OBS zeigt nichts</a><a href="#trouble-streams">Netzwerk-Streams, NDI und Kameras</a><a href="#video-no-play">Ein Video spielt nicht</a><a href="#hdr-flat">Ein Video sieht flau und grau aus</a><a href="#shader-error">Ein Shader lässt sich nicht kompilieren</a><a href="#control-nothing">MIDI oder OSC tut nichts</a><a href="#trouble-recording">Aufnahme</a><a href="#trouble-updates">Updates</a><a href="#trouble-plugins">Plugins</a><a href="#trouble-models">3D-Modelle</a><a href="#trouble-sync">Sync und Zeitleiste</a><a href="#trouble-stage">Bühne, DMX und VRChat</a><a href="#trouble-files">Einstellungen und Dateien</a><a href="#crash">Das Programm ist abgestürzt</a><a href="#trouble-report">Einen Bericht sammeln</a><a href="#faq">Fragen, die oft kommen</a></nav>
 <p>Die meisten Probleme hinterlassen eine Zeile im Log, und die meisten haben eine kurze Lösung. Dieses Kapitel geht nach Bereichen vor. Jede Tabelle nennt, was du siehst, die wahrscheinliche Ursache und was du tun kannst, und sie zitiert Meldungen so, wie das Programm sie zeigt. Teile, die nie auf echter Hardware probiert wurden, sagen das.</p>
 <h2 id="black-picture"><a class="anchor" href="#black-picture" aria-label="Link">#</a>Das Bild ist schwarz</h2>
@@ -282,13 +286,16 @@
 <h2 id="crash"><a class="anchor" href="#crash" aria-label="Link">#</a>Das Programm ist abgestürzt</h2>
 <p>NyrexVJ speichert die Sitzung alle 30 Sekunden. Nach einem Absturz öffnet der nächste Start das Fenster Arbeit wiederherstellen, das sagt NyrexVJ ist abgestürzt. Ein Absturzbericht wurde gespeichert, oder Es wurde kein Absturzbericht geschrieben, wenn das Programm von außen beendet wurde, zum Beispiel durch einen Stromausfall. Wähl mit Auswahl wiederherstellen einen Autosave, oder wähl Neu beginnen.</p>
 <h2 id="trouble-report"><a class="anchor" href="#trouble-report" aria-label="Link">#</a>Einen Bericht sammeln</h2>
-<p>Das Fehlerbericht-Formular auf GitHub fragt nach der Version von NyrexVJ (Einstellungen, Info), was passiert ist, deiner Windows-Version und Grafikkarte und dem Ende des Logs.</p>
+<p>Das Fehlerbericht-Formular auf GitHub fragt nach der Version von NyrexVJ, was passiert ist, deinem System und deiner Grafikkarte und nach der Berichtsdatei oder dem Ende des Logs. Einstellungen, Fehlerbericht stellt das für dich zusammen.</p>
+<ul><li><strong>Dieser Computer</strong> zeigt die Version, das System, den Prozessor, den Speicher, die Grafikkarte mit ihrer OpenGL-Version, ob FFmpeg geladen ist, die Audioquelle und den Datenordner.</li><li><strong>Probleme</strong> zählt die Fehler und Warnungen im Log dieser Sitzung und zeigt die letzten davon in Rot und Gelb. Es sagt auch, wenn die letzte Sitzung mit einem Absturz endete. Logdatei öffnen zeigt das Log im Dateimanager.</li><li><strong>Bericht für GitHub</strong> hat ein Feld für das, was passiert ist. Berichtsdatei erstellen schreibt eine Textdatei in den Ordner <code>reports</code> im Datenordner, mit allem oben, dem Absturzbericht der letzten Sitzung, dem Ende des vorigen Logs und dem Ende dieses Logs. Dein Benutzerordner wird zu <code>~</code>, dein Benutzername zu <code>[user]</code>, und Geheimnisse werden zu <code>[hidden]</code>. Datei zeigen zeigt sie, Text kopieren kopiert sie, und Auf GitHub melden öffnet einen neuen Fehlerbericht mit eingetragener Version und System und zeigt die Datei, damit du sie in das Issue ziehen kannst.</li></ul>
+<p>Lies die Datei, bevor du sie hochlädst. Namen deiner Dateien, Clips und Ordner außerhalb des Benutzerordners bleiben drin.</p>
+<p>Ohne das Programm, oder wenn es nicht startet, sammelst du dasselbe von Hand:</p>
 <ol><li>Öffne den Datenordner mit Datei, Datenordner öffnen.</li><li>Nimm das Ende von <code>nyrexvj.log</code>. Nimm nach einem Absturz auch <code>nyrexvj.previous.log</code>, denn der nächste Start benennt das alte Log dorthin um und ersetzt ein älteres.</li><li>Nach einem Absturz zeigt das Fenster Arbeit wiederherstellen den Absturzbericht und das Ende des vorigen Logs unter Details für Fehlerberichte. Details kopieren kopiert sie.</li><li>Drück bei einem Videoproblem Bericht über den Videoweg kopieren (Einstellungen, Leistung, Videos). Drück bei einem Mixxx-Problem Diagnose kopieren (Einstellungen, Sync, Mixxx).</li><li>Sieh den Text durch, bevor du ihn postest. Geheimnisse werden durch <code>[hidden]</code> ersetzt, die Namen deiner Dateien und Ordner aber nicht, siehe <a href="files.html#data-logs">Log, Absturzbericht und was du schickst</a>.</li></ol>
-<p>NyrexVJ schickt von sich aus nichts und packt keine Dateien. Poste den Text auf <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
+<p>NyrexVJ schickt von sich aus nichts. Poste den Text oder die Datei auf <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
 <h2 id="faq"><a class="anchor" href="#faq" aria-label="Link">#</a>Fragen, die oft kommen</h2>
 <p>Ist es kostenlos? Ja. NyrexVJ ist Open Source unter der MIT-Lizenz.</p>
 <p>Braucht es das Internet? Nur um nach Updates zu suchen und, wenn du die Schaltfläche drückst, um FFmpeg, das KI-Modell der Personenerkennung oder das Tiefenmodell herunterzuladen. Alles andere funktioniert offline, und nichts von deinem Computer wird gesendet.</p>
-<p>Läuft es unter macOS? Nein. Es gibt Builds für Windows und Linux. Der Windows-Build wird vom Build-Dienst kompiliert und getestet, aber kein Test hat das Programm unter Windows ausgeführt.</p>
+<p>Läuft es unter macOS? Ja, seit 0.130 ab macOS 11, mit Apple Silicon und mit Intel. Es gibt Builds für Windows, Linux und macOS. Der Build-Dienst kompiliert und testet alle drei und startet den Linux- und den macOS-Build. Niemand hat den Windows- oder den macOS-Build bisher auf einem echten Rechner ausgeführt. <a href="install.html#macos">macOS</a> sagt, was wie funktioniert.</p>
 <p>Kann ich es mit VRChat nutzen? Ja, schick das Bild an OBS oder nimm das Ausgabefenster auf, und nutze die VRChat-Parameter der Seite Bühne, wenn du magst. Spout gibt es nur unter Windows.</p>
 <p>Warum bleiben die Clip-Namen englisch? Damit sie zu dem passen, wie andere VJ-Programme sie nennen.</p>
 <nav class="pager" aria-label="Pager"><a class="prev" href="files.html"><small>Zurück</small><span>Dateien und der Datenordner</span></a><a class="next" href="cli.html"><small>Weiter</small><span>Die Befehlszeile</span></a></nav>

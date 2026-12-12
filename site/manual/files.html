@@ -47,6 +47,8 @@
 </li>
 <li><a href="new-129.html">New in 0.129</a>
 </li>
+<li><a href="new-130.html">New in 0.130</a>
+</li>
 </ul>
 <h4>Playing visuals</h4><ul>
 <li><a href="clip-grid.html">The clip grid</a>
@@ -149,6 +151,8 @@
 </li>
 <li><a href="new-129.html">New in 0.129</a>
 </li>
+<li><a href="new-130.html">New in 0.130</a>
+</li>
 </ul>
 <h4>Playing visuals</h4><ul>
 <li><a href="clip-grid.html">The clip grid</a>
@@ -235,11 +239,11 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Manual</a> / Reference and help</p>
 <h1>Files and the data folder</h1>
-<p class="meta">Chapter 38 of 42 &middot; 10 min read</p>
+<p class="meta">Chapter 39 of 43 &middot; 10 min read</p>
 <nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#data-where">Where it is</a><a href="#data-contents">What is in it</a><a href="#data-edit">What you can edit by hand</a><a href="#data-copies">Copies the program makes</a><a href="#data-logs">Log, crash report and what to send</a><a href="#data-autosave">Autosave and recovery</a><a href="#data-reset">Starting from a clean state</a><a href="#data-backup">Backing up and moving</a></nav>
 <p>NyrexVJ keeps everything it saves in one folder, the data folder. This chapter says where it is, what each file and folder holds, which files you can edit by hand, what to copy for a backup, and what to delete to start again from a clean state.</p>
 <h2 id="data-where"><a class="anchor" href="#data-where" aria-label="Link">#</a>Where it is</h2>
-<p>NyrexVJ stores everything in its data folder. On Windows that is <code>%APPDATA%\NyrexVJ</code>, on Linux <code>~/.config/NyrexVJ</code>, or <code>$XDG_CONFIG_HOME/NyrexVJ</code> if that is set. Set the environment variable <code>NYREXVJ_DATA_DIR</code> to use another folder. File, Open data folder and Settings, About open it.</p>
+<p>NyrexVJ stores everything in its data folder. On Windows that is <code>%APPDATA%\NyrexVJ</code>, on macOS <code>~/Library/Application Support/NyrexVJ</code>, on Linux <code>~/.config/NyrexVJ</code>, or <code>$XDG_CONFIG_HOME/NyrexVJ</code> if that is set. Set the environment variable <code>NYREXVJ_DATA_DIR</code> to use another folder. File, Open data folder and Settings, About open it.</p>
 <p>The program makes the folder and the subfolders it needs when it starts, so a folder that does not exist yet is not a problem. A second data folder is a good way to try something without risk: start NyrexVJ once with <code>NYREXVJ_DATA_DIR</code> pointing to an empty folder, and your own settings stay as they are.</p>
 <p>Two things live next to the program file and not in the data folder. FFmpeg is also searched in a folder <code>ffmpeg</code> beside the program and in the program folder itself, see <a href="video.html#ffmpeg">FFmpeg</a>. During an update the new program is first written as <code>&lt;program&gt;.new</code> and the old one is moved aside as <code>&lt;program&gt;.old</code>, so you may see these names there, see <a href="install.html#updates-intro">Updates</a>.</p>
 <h2 id="data-contents"><a class="anchor" href="#data-contents" aria-label="Link">#</a>What is in it</h2>
@@ -256,7 +260,7 @@
 <p><code>nyrexvj.log</code> starts new every time NyrexVJ starts. The log of the run before is renamed to <code>nyrexvj.previous.log</code>, and an older one is replaced, so after a crash copy <code>nyrexvj.previous.log</code> before you start again. Every line begins with the seconds since the start. The log says what was loaded, which files were set aside, which devices were found and what failed.</p>
 <p>Secrets are hidden. One function covers the log, the crash report and the details text of the recovery window. It replaces invitations of the collaboration, the keys that the program holds, the token of the web interface, stream passwords, <code>Authorization</code> headers and values such as <code>password=</code>, <code>token=</code> or <code>passphrase=</code> in an address or a line with <code>[hidden]</code>. File and folder names of your computer are not hidden, so look through the text before you post it.</p>
 <p>After a crash the crash report <code>recovery/crash-report.txt</code> is a short text with the version, the reason, a code and the time. If a plugin was running at that moment, it names the plugin. The recovery window shows this report together with the end of the previous log under Details for bug reports, and Copy details copies it.</p>
-<p>NyrexVJ has no function that packs files for a bug report and sends nothing by itself. You attach the log yourself, see <a href="troubleshooting.html#trouble-report">Troubleshooting and FAQ</a>.</p>
+<p>NyrexVJ sends nothing by itself. Settings, Problem report writes one text file with the system details and the end of the logs for a bug report, see <a href="troubleshooting.html#trouble-report">Troubleshooting and FAQ</a>.</p>
 <h2 id="data-autosave"><a class="anchor" href="#data-autosave" aria-label="Link">#</a>Autosave and recovery</h2>
 <p>NyrexVJ saves the session to <code>autosave.json</code> every 30 seconds when it changed. Not more often than every 2 minutes, and only when something changed, it also makes a dated copy in the folder <code>recovery</code> and keeps the last ten. A Clip Creator scene that you did not save is kept there too. When you close the program normally and Restore last session on start is on (Settings, General), the next start loads the session.</p>
 <p>When NyrexVJ did not close properly, the next start does not load the old session by itself, because a faulty clip could crash it again. It shows the window Recover your work. The first line of the list is <code>autosave.json</code>, marked latest, and the other lines are the dated copies. You pick one and press Restore selected, or you open the unsaved Creator scene, or you press Start fresh. The window also says whether a crash report was saved or the program was probably ended from outside, for example by a power cut or the task manager.</p>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NyrexVJ - 面向 VRChat 活动和派对的现场视觉</title>
-<meta name="description" content="NyrexVJ 是一款免费、开源的现场视觉 VJ 程序。采用原生 C++ 和 OpenGL，Windows 和 Linux 各只有一个程序文件，并内置完整手册。">
+<meta name="description" content="NyrexVJ 是一款免费开源的 VJ 程序，用于现场视觉。采用原生 C++ 和 OpenGL，支持 Windows、macOS 和 Linux，并内置完整手册。">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#111214">
@@ -70,9 +70,9 @@
 <main id="main">
 <section class="hero">
 <div class="wrap">
-<span class="eyebrow">免费开源 &middot; Windows 和 Linux</span>
+<span class="eyebrow">免费开源 &middot; Windows、macOS 和 Linux</span>
 <h1>面向 <span class="grad">VRChat 活动</span>和派对的现场视觉</h1>
-<p class="lead">NyrexVJ 是一款免费的 VJ 程序，理念与 Resolume Arena 相近。它在图层上播放生成式剪辑、视频和 3D 场景，在其上叠加效果，跟随音乐，并把画面发送到 OBS、通过网络发送，或输出到全屏输出窗口。采用原生 C++ 和 OpenGL，不使用游戏引擎，Windows 和 Linux 各只有一个程序文件。</p>
+<p class="lead">NyrexVJ 是一款免费的 VJ 程序，理念与 Resolume Arena 相近。它在图层上播放生成式剪辑、视频和 3D 场景，在其上叠加效果，跟随音乐，并把画面发送到 OBS、通过网络发送，或输出到全屏输出窗口。采用原生 C++ 和 OpenGL，不使用游戏引擎，支持 Windows、macOS 和 Linux。</p>
 <div class="actions">
 <a class="btn big" href="download.html">下载</a>
 <a class="btn big alt" href="../manual/index.html">阅读手册</a>
@@ -100,7 +100,7 @@
 <ol class="steps">
 <li><h3>播放剪辑</h3><p>点击剪辑网格中的单元格，或按数字键 1 到 8 启动整列。每个 Deck 有四个图层和八列，还可以在 16 个 Deck 之间平滑过渡。</p></li>
 <li><h3>添加效果和音乐</h3><p>在库中点击一个效果，选择音频源，让低频、中频、高频和底鼓驱动任意滑块。按空格键手动打拍定速。</p></li>
-<li><h3>输出画面</h3><p>在 Windows 上通过 Spout 把画面交给 OBS，通过 NDI 发送，通过 SRT 推流，或打开全屏输出窗口用于投影仪。</p></li>
+<li><h3>输出画面</h3><p>在 Windows 上用 Spout、在 macOS 上用 Syphon 把画面交给 OBS，通过 NDI 发送，通过 SRT 推流，或为投影仪打开全屏输出窗口。</p></li>
 </ol>
 <div class="actions"><a class="btn alt" href="../manual/first-show.html">五分钟做出第一场演出 &rarr;</a><a class="btn alt" href="../manual/recipes.html">分步指南：常见任务 &rarr;</a></div>
 </div>
@@ -114,7 +114,7 @@
 <article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="带有发光球体的 Clip Creator"><div class="body"><h3>3D 模型和场景</h3><p>像播放普通剪辑一样播放 .glb 和 .gltf 模型，或在 Clip Creator 中用形状、模型、灯光和相机搭建场景，并保存为可移植的 .nyxclip 文件。场景可以有透明背景，图层之间还能共享同一个 3D 世界。</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="带有相连节点图的节点效果编辑器"><div class="body"><h3>用节点制作效果</h3><p>在节点编辑器中构建自己的效果。由 103 种节点（画面、音频、节拍、数学、颜色、扭曲、噪声、形状）组成的图会变成一个着色器，效果则是可以分享的小文件。节点还能用来制作自己的 Deck 过渡。</p><a class="more" href="../manual/nodes.html">节点效果编辑器 &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="带有频谱和电平表的音频窗口"><div class="body"><h3>音乐和现场控制</h3><p>图层和效果可以跟随系统音频、麦克风或线路输入，最多可同时运行四路输入。可以用 MIDI 控制器、OSC、手机上的网页来控制演出，也可以从自己的程序通过 REST API 和 WebSocket 流来控制。</p><a class="more" href="../manual/audio.html">音频和音乐 &rarr;</a></div></article>
-<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="带有 Slice 和 NDI 的输出设置"><div class="body"><h3>输出和投影仪</h3><p>最多四个输出窗口，支持 Slice、多边形蒙版、颜色校正、投影映射、变形和边缘融合。内置 Spout（Windows）、NDI、SRT 和 RTSP 输出以及录制。尚未在真实投影仪上试过。</p><a class="more" href="../manual/outputs.html">输出、映射和 OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="带有 Slice 和 NDI 的输出设置"><div class="body"><h3>输出和投影仪</h3><p>最多四个输出窗口，支持 Slice、多边形蒙版、颜色校正、投影映射、变形和边缘融合。内置 Spout（Windows）、Syphon（macOS）、NDI、SRT 和 RTSP 输出以及录制。尚未在真实投影仪上试过。</p><a class="more" href="../manual/outputs.html">输出、映射和 OBS &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="带有轨道和关键帧的演出时间轴"><div class="body"><h3>演出时间轴</h3><p>用关键帧自动控制滑块和开关，跟随 LTC 或 MTC 时间码并触发 Cue。规则可以对事件做出反应，DJ 演出自动化可以沿着一首歌播放 Cue 集。这些功能全部可选，在开启之前保持关闭。</p><a class="more" href="../manual/timeline.html">演出时间轴 &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="设置中的同步页面，显示节拍时钟、其来源和相位误差"><div class="body"><h3>节拍时钟和多台 PC</h3><p>一个节拍时钟可以跟随手动打拍、音频、MIDI 时钟、时间码、Pro DJ Link、Mixxx 或 Ableton Link。多台 PC 可以跟随同一个主控端，第二台 PC 可以待命接管，多人还能一起编辑同一个项目。这些功能默认关闭，仅在一台电脑上测试过，没有在真实网络上测试。</p><a class="more" href="../manual/sync.html">演出同步和时间码 &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="设置中的舞台页面，显示 Art-Net 输出和视频中的 DMX 条带"><div class="body"><h3>舞台灯光和 VRChat</h3><p>发送 Art-Net，在视频中绘制用于 VRSL 的 DMX 条带，向 VRChat 发送 Avatar 参数，并驱动 LED 矩阵。工具包会检查设置，舞台模拟器会显示投影仪和墙面落在哪里。以上这些都没有用真实灯光、LED 硬件或真实的 VRChat 世界试过。</p><a class="more" href="../manual/stage.html">舞台：DMX、VRSL 和 VRChat &rarr;</a></div></article>
@@ -270,10 +270,11 @@
 <h2>常见问题</h2>
 <div class="faq">
 <details><summary>NyrexVJ 真的免费吗？</summary><p>是的。它是基于 MIT 许可证的开源软件，无需账号，没有广告，也没有跟踪。</p></details>
-<details><summary>支持哪些系统？</summary><p>Windows 上是单个 .exe 文件，Linux（x64）上是单个文件或压缩包。Linux 需要 glibc 2.35 或更高版本、X11 或 XWayland 会话，以及支持 OpenGL 3.3 的显卡驱动。没有 macOS 版本。两个版本都由持续构建针对每次更改生成，但目前还没有在 Windows 或真实显卡上的测试运行记录，详见<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">兼容性页面</a>。</p></details>
+<details><summary>支持哪些系统？</summary><p>在 Windows 上是单个 .exe 文件，在 macOS 11 或更新版本上是适用于 Apple silicon 和 Intel Mac 的应用，在 Linux (x64) 上是单个文件或压缩包。Linux 需要 glibc 2.35 或更新版本、X11 或 XWayland 会话，以及支持 OpenGL 3.3 的显卡驱动。每次修改后，所有版本都由持续构建生成，但目前还没有记录在 Windows、Mac 或真实显卡上的测试，请参阅<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">兼容性页面</a>。</p></details>
 <details><summary>能与 VRChat 配合使用吗？</summary><p>可以。把画面发送到 OBS，或录制输出窗口，也可以按需使用舞台页面上的 VRChat 参数和舞台工具包。目前还没有在真实的 VRChat 世界中试过。</p></details>
 <details><summary>需要联网吗？</summary><p>仅用于检查更新，以及在你按下按钮时下载用于视频的 FFmpeg 库、用于人物检测的小型 AI 模型或官方插件。其他一切都可以离线使用。</p></details>
 <details><summary>Windows 弹出 SmartScreen 警告，这正常吗？</summary><p>正常，因为程序没有代码签名。选择“更多信息”，再点击“仍要运行”。每个版本都有 SHA-256 清单，程序更新时会自行检查。</p></details>
+<details><summary>macOS 提示无法打开该应用。怎么办？</summary><p>该应用没有 Apple 签名。打开系统设置中的“隐私与安全性”，在关于 NyrexVJ 的提示下方选择“仍要打开”。只需操作一次。</p></details>
 <details><summary>在哪里获取帮助？</summary><p>先看手册的<a href="../manual/troubleshooting.html">故障排除章节</a>。如有错误或想法，请在 <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a> 上提交 issue。</p></details>
 </div>
 </div>

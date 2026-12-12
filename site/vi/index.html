@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NyrexVJ - visual trực tiếp cho sự kiện và tiệc trong VRChat</title>
-<meta name="description" content="NyrexVJ là chương trình VJ miễn phí, mã nguồn mở cho visual trực tiếp. C++ và OpenGL gốc, một tệp chương trình cho Windows và một cho Linux, kèm hướng dẫn sử dụng đầy đủ tích hợp sẵn.">
+<meta name="description" content="NyrexVJ là chương trình VJ miễn phí, mã nguồn mở cho hình ảnh trực tiếp. C++ và OpenGL gốc cho Windows, macOS và Linux, kèm hướng dẫn đầy đủ bên trong.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#111214">
@@ -70,9 +70,9 @@
 <main id="main">
 <section class="hero">
 <div class="wrap">
-<span class="eyebrow">Miễn phí và mã nguồn mở &middot; Windows và Linux</span>
+<span class="eyebrow">Miễn phí và mã nguồn mở &middot; Windows, macOS và Linux</span>
 <h1>Visual trực tiếp cho <span class="grad">sự kiện VRChat</span> và tiệc</h1>
-<p class="lead">NyrexVJ là chương trình VJ miễn phí theo tinh thần của Resolume Arena. Nó phát clip tạo sinh, video và cảnh 3D trên các lớp, xếp chồng hiệu ứng lên trên, theo nhạc của bạn và gửi hình tới OBS, qua mạng hoặc tới cửa sổ đầu ra toàn màn hình. C++ và OpenGL gốc, không dùng game engine, một tệp chương trình cho Windows và một cho Linux.</p>
+<p class="lead">NyrexVJ là chương trình VJ miễn phí theo tinh thần của Resolume Arena. Nó phát clip tạo sinh, video và cảnh 3D trên các lớp, xếp chồng hiệu ứng lên trên, theo nhạc của bạn và gửi hình tới OBS, qua mạng hoặc tới cửa sổ đầu ra toàn màn hình. C++ và OpenGL gốc, không dùng game engine, cho Windows, macOS và Linux.</p>
 <div class="actions">
 <a class="btn big" href="download.html">Tải về</a>
 <a class="btn big alt" href="../manual/index.html">Đọc hướng dẫn sử dụng</a>
@@ -100,7 +100,7 @@
 <ol class="steps">
 <li><h3>Phát clip</h3><p>Nhấp vào một ô trong lưới clip hoặc nhấn phím 1 đến 8 để bắt đầu cả một cột. Mỗi deck có bốn lớp và tám cột, và bạn có thể lướt giữa 16 deck.</p></li>
 <li><h3>Thêm hiệu ứng và nhạc</h3><p>Nhấp vào một hiệu ứng trong Thư viện, chọn nguồn âm thanh và để Bass, Trung, Cao và Kick di chuyển bất kỳ thanh trượt nào. Tap nhịp độ bằng phím cách.</p></li>
-<li><h3>Gửi ra ngoài</h3><p>Chuyển hình tới OBS bằng Spout trên Windows, gửi qua NDI, stream qua SRT, hoặc mở cửa sổ đầu ra toàn màn hình cho máy chiếu.</p></li>
+<li><h3>Gửi ra ngoài</h3><p>Chuyển hình sang OBS bằng Spout trên Windows hoặc Syphon trên macOS, gửi qua NDI, phát qua SRT, hoặc mở các cửa sổ xuất toàn màn hình cho máy chiếu.</p></li>
 </ol>
 <div class="actions"><a class="btn alt" href="../manual/first-show.html">Show đầu tiên của bạn trong năm phút &rarr;</a><a class="btn alt" href="../manual/recipes.html">Từng bước: các công việc thường gặp &rarr;</a></div>
 </div>
@@ -114,7 +114,7 @@
 <article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator với một quả cầu phát sáng"><div class="body"><h3>Mô hình và cảnh 3D</h3><p>Phát mô hình .glb và .gltf như mọi clip, hoặc dựng cảnh từ hình khối, mô hình, đèn và camera trong Clip Creator và lưu chúng thành tệp .nyxclip mang đi được. Một cảnh có thể có nền trong suốt, và các lớp có thể dùng chung một thế giới 3D.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Trình sửa hiệu ứng nút với một đồ thị các nút đã kết nối"><div class="body"><h3>Hiệu ứng từ nút</h3><p>Tự tạo hiệu ứng trong trình sửa nút. Một đồ thị gồm 103 nút (hình, âm thanh, nhịp, toán học, màu, biến dạng, nhiễu, hình dạng) trở thành một shader, và hiệu ứng là các tệp nhỏ mà bạn có thể chia sẻ. Nút cũng dựng được chuyển cảnh deck của riêng bạn.</p><a class="more" href="../manual/nodes.html">Trình sửa hiệu ứng nút &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Cửa sổ Âm thanh với phổ và đồng hồ mức"><div class="body"><h3>Nhạc và điều khiển trực tiếp</h3><p>Lớp và hiệu ứng theo âm thanh hệ thống, micro hoặc line-in, và tối đa bốn đầu vào có thể chạy cùng lúc. Điều khiển show từ bộ điều khiển MIDI, qua OSC, từ một trang web trên điện thoại hoặc từ chương trình của riêng bạn qua REST API và luồng WebSocket.</p><a class="more" href="../manual/audio.html">Âm thanh và nhạc &rarr;</a></div></article>
-<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Cài đặt đầu ra với lát và NDI"><div class="body"><h3>Đầu ra và máy chiếu</h3><p>Tối đa bốn cửa sổ đầu ra với lát, mặt nạ đa giác, chỉnh màu, projection mapping, uốn hình và hòa trộn cạnh. Đầu ra Spout (Windows), NDI, SRT và RTSP cùng ghi hình được tích hợp sẵn. Chưa thử với máy chiếu thật nào.</p><a class="more" href="../manual/outputs.html">Đầu ra, ánh xạ và OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Cài đặt đầu ra với lát và NDI"><div class="body"><h3>Đầu ra và máy chiếu</h3><p>Tối đa bốn cửa sổ đầu ra với lát, mặt nạ đa giác, chỉnh màu, projection mapping, uốn hình và hòa trộn cạnh. Đầu ra Spout (Windows), Syphon (macOS), NDI, SRT và RTSP cùng ghi hình được tích hợp sẵn. Chưa thử với máy chiếu thật nào.</p><a class="more" href="../manual/outputs.html">Đầu ra, ánh xạ và OBS &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="Dòng thời gian show với làn và keyframe"><div class="body"><h3>Dòng thời gian show</h3><p>Tự động hóa thanh trượt và công tắc bằng keyframe, theo timecode LTC hoặc MTC và kích hoạt cue. Quy tắc có thể phản ứng với sự kiện, và tự động hóa show DJ phát các bộ cue theo một bài nhạc. Tất cả đều tùy chọn và tắt cho tới khi bạn bật.</p><a class="more" href="../manual/timeline.html">Dòng thời gian show &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="Trang Đồng bộ trong cài đặt với đồng hồ nhịp, nguồn của nó và sai lệch pha"><div class="body"><h3>Đồng hồ nhịp và nhiều PC</h3><p>Một đồng hồ nhịp theo tap, âm thanh, MIDI clock, timecode, Pro DJ Link, Mixxx hoặc Ableton Link. Nhiều PC có thể theo một master, một PC thứ hai có thể dự phòng để tiếp quản, và nhiều người có thể cùng sửa một dự án. Các tính năng này mặc định tắt và mới được thử trên một máy tính, chưa thử trên mạng thật.</p><a class="more" href="../manual/sync.html">Đồng bộ show và timecode &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="Trang Sân khấu trong cài đặt với đầu ra Art-Net và dải DMX trong video"><div class="body"><h3>Đèn sân khấu và VRChat</h3><p>Gửi Art-Net, vẽ dải DMX vào video cho VRSL, gửi tham số avatar tới VRChat và điều khiển ma trận LED. Một bộ công cụ kiểm tra thiết lập của bạn và một trình mô phỏng sân khấu cho thấy máy chiếu và tường rơi vào đâu. Chưa có phần nào được thử với đèn thật, phần cứng LED hay một world VRChat thật.</p><a class="more" href="../manual/stage.html">Sân khấu: DMX, VRSL và VRChat &rarr;</a></div></article>
@@ -270,10 +270,11 @@
 <h2>Câu hỏi</h2>
 <div class="faq">
 <details><summary>NyrexVJ có thực sự miễn phí không?</summary><p>Có. Nó là mã nguồn mở theo giấy phép MIT, không cần tài khoản, không quảng cáo và không theo dõi.</p></details>
-<details><summary>Nó chạy trên những hệ thống nào?</summary><p>Trên Windows dưới dạng một tệp .exe duy nhất, và trên Linux (x64) dưới dạng một tệp duy nhất hoặc một tệp nén. Linux cần glibc 2.35 trở lên, một phiên X11 hoặc XWayland và trình điều khiển đồ họa có OpenGL 3.3. Không có bản dựng cho macOS. Cả hai bản dựng đều được tạo bởi hệ thống dựng liên tục cho mọi thay đổi, nhưng chưa có lần chạy thử nào trên Windows hay trên card đồ họa thật được ghi lại, xem <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">trang tương thích</a>.</p></details>
+<details><summary>Nó chạy trên những hệ thống nào?</summary><p>Trên Windows là một tệp .exe duy nhất, trên macOS 11 trở lên là một ứng dụng cho máy Mac Apple silicon và Intel, còn trên Linux (x64) là một tệp duy nhất hoặc một tệp nén. Linux cần glibc 2.35 trở lên, phiên X11 hoặc XWayland và trình điều khiển đồ họa có OpenGL 3.3. Mọi bản dựng đều do quá trình dựng liên tục tạo ra sau mỗi thay đổi, nhưng chưa có lần thử nào trên Windows, trên Mac hay trên card đồ họa thật được ghi lại, xem <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">trang tương thích</a>.</p></details>
 <details><summary>Nó có hoạt động với VRChat không?</summary><p>Có. Gửi hình tới OBS hoặc ghi cửa sổ đầu ra, và dùng tham số VRChat cùng công cụ sân khấu trên trang Sân khấu nếu bạn muốn. Chưa có gì được thử bên trong một world VRChat thật.</p></details>
 <details><summary>Tôi có cần internet không?</summary><p>Chỉ để kiểm tra bản cập nhật và, nếu bạn nhấn nút, để tải thư viện FFmpeg cho video, mô hình AI nhỏ để nhận diện người hoặc một plugin chính thức. Mọi thứ khác đều hoạt động ngoại tuyến.</p></details>
 <details><summary>Windows hiện cảnh báo SmartScreen. Điều đó có bình thường không?</summary><p>Có, vì chương trình không được ký mã. Chọn More info, rồi Run anyway. Mọi bản dựng đều có danh sách SHA-256, và chương trình tự kiểm tra nó khi cập nhật.</p></details>
+<details><summary>macOS báo không thể mở ứng dụng. Phải làm sao?</summary><p>Ứng dụng không được Apple ký. Mở Cài đặt hệ thống, Quyền riêng tư & Bảo mật, rồi chọn Vẫn mở bên dưới thông báo về NyrexVJ. Chỉ cần làm một lần.</p></details>
 <details><summary>Tôi tìm trợ giúp ở đâu?</summary><p>Hãy bắt đầu với <a href="../manual/troubleshooting.html">chương khắc phục sự cố</a> của hướng dẫn sử dụng. Với lỗi và ý tưởng, hãy mở một issue trên <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></details>
 </div>
 </div>

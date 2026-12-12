@@ -2,6 +2,16 @@
 
 Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht, und innerhalb einer Version stehen die Zeilen in dieser Reihenfolge: Neu, Änderung, Fix, Entfernt, Hinweis. NyrexVJ zeigt dieses Wort auf dem Willkommensbildschirm und in den Update-Hinweisen farbig: **Neu** in Grün, **Änderung** in Gelb, **Fix** in Blau, **Entfernt** in Hellrot und **Hinweis** in Grau (Grenzen, Tests, Dokumente und anderer Hintergrund).
 
+## 0.130.0 - 2026-12-12
+- Neu: NyrexVJ läuft unter macOS 11 oder neuer: NyrexVJ-macos.zip enthält eine App für Macs mit Apple Silicon und Intel, mit den FFmpeg-Bibliotheken drin und Video-Dekodierung in Hardware über VideoToolbox.
+- Neu: unter macOS nutzen Audioeingang und Clip-Ton Core Audio, MIDI rein und raus nutzt Core MIDI, und Syphon sendet und empfängt Bilder, wo Windows Spout nutzt.
+- Neu: unter macOS sind die Dateifenster die des Systems, Bilder gehen in die Zwischenablage und kommen aus ihr, und ein Update tauscht die ganze App aus.
+- Neu: unter macOS kommen Kameras über AVFoundation, ohne Grafikchip mit OpenGL 3.3 wird der Software-Renderer von macOS genutzt, und ein Plugin in eigenem Prozess wird beendet, wenn es über sein Speicherlimit kommt.
+- Neu: Einstellungen, Fehlerbericht zeigt die Systemangaben, die Fehler und Warnungen aus dem Log und einen Absturz der letzten Sitzung.
+- Neu: Berichtsdatei erstellen schreibt das alles mit dem Ende der Logs in eine Textdatei, mit verstecktem Benutzerordner, Benutzernamen und Schlüsseln; Auf GitHub melden öffnet einen Fehlerbericht mit eingetragener Version und System.
+- Änderung: das Fehlerbericht-Formular auf GitHub nimmt die Berichtsdatei und fragt nach dem Betriebssystem statt nach der Windows-Version.
+- Änderung: Webseite, Readmes und Handbuch beschreiben die macOS-App und den Fehlerbericht.
+
 ## 0.129.0 - 2026-12-11
 - Neu: 31 Effekte: Add Subtract, Bendoscope, Blow, Circles, Colorize, Colour Pass, Cube Tiles, Delay RGB, Drop Shadow, Fragment, Freeze, Goo, Heat, Iterate, Snow, Static, Stop Motion, Suckr, Pixel High Pass, Kuwahara, Dilate, Grid Cloner, SearchLight, Warp Stars, UV Offset, Slice Delay, Depth Field, Recolour, Point Grid, Luma Waves und Pixels In Space.
 - Neu: 6 Clips: Shape Circle, Shape Rectangle, Shape Polygon, Shape Star, Spectral Shape und Test Card.

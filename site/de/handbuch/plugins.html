@@ -47,6 +47,8 @@
 </li>
 <li><a href="new-129.html">Neu in 0.129</a>
 </li>
+<li><a href="new-130.html">Neu in 0.130</a>
+</li>
 </ul>
 <h4>Visuals spielen</h4><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
@@ -149,6 +151,8 @@
 </li>
 <li><a href="new-129.html">Neu in 0.129</a>
 </li>
+<li><a href="new-130.html">Neu in 0.130</a>
+</li>
 </ul>
 <h4>Visuals spielen</h4><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
@@ -235,7 +239,7 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Handbuch</a> / Live-Steuerung und Shows</p>
 <h1>Plugins</h1>
-<p class="meta">Kapitel 33 von 42 &middot; 19 Min. Lesezeit</p>
+<p class="meta">Kapitel 34 von 43 &middot; 19 Min. Lesezeit</p>
 <nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#plugin-what">Was ein Plugin ist</a><a href="#plugin-versions">API-Versionen und Kategorien</a><a href="#plugin-enable">Plugins aktivieren</a><a href="#plugin-install">Installieren und entfernen</a><a href="#plugin-manager">Die Plugin-Seite</a><a href="#plugin-parameters">Parameter</a><a href="#plugin-sync">Sync-Quellen</a><a href="#plugin-effects">Video-Effekte</a><a href="#plugin-safety">Sicherheit</a><a href="#plugin-limits">Grenzen</a><a href="#plugin-process">Ein Plugin in einem eigenen Prozess ausführen</a><a href="#plugin-write">Ein Plugin schreiben</a><a href="#plugin-examples">Beispiel-Plugins</a><a href="#official-plugins">Offizielle Plugins</a><a href="#plugin-files">Dateien und Startoptionen</a><a href="#plugin-tried">Was nicht geprüft und nicht ausprobiert ist</a></nav>
 <h2 id="plugin-what"><a class="anchor" href="#plugin-what" aria-label="Link">#</a>Was ein Plugin ist</h2>
 <p>Ein Plugin ist eine Bibliothek mit einer kleinen C-Schnittstelle, die Modulationsquellen und Bildquellen aus deinem eigenen Code hinzufügt. Eine Modulationsquelle ist eine Zahl von 0 bis 1 etwa 60 Mal pro Sekunde. Sie erscheint als Plugin 1 bis Plugin 8 neben den Audio-Bändern, du kannst sie also überall nutzen, wo ein Band erlaubt ist. Eine Bildquelle liefert etwa 30 Mal pro Sekunde ein Bild mit 1280 x 720 und erscheint als die Clips Plugin Source 1 bis Plugin Source 4.</p>
@@ -280,7 +284,7 @@
 <div class="tablewrap"><table><thead><tr><th scope="col">Art</th><th scope="col">Bedeutung</th></tr></thead><tbody><tr><td>Ladefehler</td><td>Die Bibliothek oder die Einstiegsfunktion ließ sich nicht laden, oder die Tabelle, die das Plugin ausgefüllt hat, ist falsch.</td></tr><tr><td>Nicht kompatibel</td><td>Das Manifest sagt, dass das Plugin nicht zu diesem Programm passt. Kein Code von ihm ist gelaufen.</td></tr><tr><td>Aufruf fehlgeschlagen</td><td>Eine Funktion gab einen Fehlercode zurück, oder eine Instanz ließ sich nicht erzeugen.</td></tr><tr><td>Ausnahme</td><td>Eine C++-Ausnahme hat eine Plugin-Funktion verlassen.</td></tr><tr><td>Zeitbudget überschritten</td><td>Ein Aufruf dauerte länger als erlaubt oder kehrte nie zurück.</td></tr><tr><td>Ungültiges Ergebnis</td><td>Das Ergebnis ist nicht gültig, zum Beispiel eine veränderte Bildbeschreibung. Ein Modulationswert außerhalb von 0 bis 1 wird auf diesen Bereich gekürzt und ist kein Fehler.</td></tr><tr><td>Speicherschutz</td><td>Das Programm hat einen Schreibzugriff hinter eine Tabelle oder den Bildpuffer gefunden. Das Plugin wird sofort abgeschaltet, weil der Speicher dahinter beschädigt sein kann.</td></tr><tr><td>Grenze erreicht</td><td>Eine der Grenzen unten.</td></tr><tr><td>Prozess beendet</td><td>Der Plugin-Prozess endete und ließ sich nicht neu starten, siehe unten.</td></tr></tbody></table></div>
 <p>Der Absturzbericht nennt das Plugin, das lief (eine Zeile <code>plugin: &lt;id&gt;</code>). Beim nächsten Start steht dieses Plugin in <code>plugins/disabled.json</code> und bleibt aus. Der Sichere Modus macht den Absturz nicht harmlos, das Programm endet trotzdem. Er sorgt nur dafür, dass ein Plugin, das abstürzt, das Programm nicht bei jedem Start abstürzen lässt.</p>
 <h2 id="plugin-limits"><a class="anchor" href="#plugin-limits" aria-label="Link">#</a>Grenzen</h2>
-<p>Diese Grenzen schützen das Bild und die Zahl der Threads. Im Programm selbst begrenzt nichts den Speicher, die Prozessorlast der eigenen Threads des Plugins oder irgendetwas anderes, das ein Plugin mit den Rechten des Programms tun kann. Ein Plugin in eigenem Prozess hat ein Speicherlimit.</p>
+<p>Diese Grenzen schützen das Bild und die Zahl der Threads. Im Programm selbst begrenzt nichts den Speicher, die Prozessorlast der eigenen Threads des Plugins oder irgendetwas anderes, das ein Plugin mit den Rechten des Programms tun kann. Ein Plugin in eigenem Prozess hat ein Speicherlimit. Unter Windows und Linux scheitert im Plugin jede Anfrage nach mehr Speicher als erlaubt. Unter macOS zählt der Speicher, den das Plugin wirklich belegt, und der Plugin-Prozess wird beendet, wenn er darüber kommt.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Grenze</th><th scope="col">Wert</th><th scope="col">Was passiert</th></tr></thead><tbody><tr><td>Gelesene Plugin-Ordner</td><td>16</td><td>Der Rest wird nicht gelesen.</td></tr><tr><td>Quellen pro Plugin</td><td>8, oder 32 mit API 1.2 und typisierten Parametern</td><td>Das Plugin schlägt fehl.</td></tr><tr><td>Parameter pro Quelle</td><td>4, oder 16 mit API 1.2 und typisierten Parametern</td><td>Das Plugin schlägt fehl.</td></tr><tr><td>Instanzen</td><td>12 pro Plugin, 24 insgesamt</td><td>Die nächste Instanz wird abgelehnt. Das Plugin und die anderen Slots laufen weiter.</td></tr><tr><td>Anteil eines Threads</td><td>80 %</td><td>Die Quelle wartet zwischen den Aufrufen, und die Seite zeigt Gebremst. Sie schlägt nicht fehl.</td></tr><tr><td>Log-Zeilen</td><td>20 pro Sekunde und Plugin, je 400 Zeichen</td><td>Der Rest wird verworfen.</td></tr><tr><td>Aufrufe, die nie zurückkehrten</td><td>16 in einer Sitzung</td><td>Es wird kein Plugin mehr geladen. Starte NyrexVJ neu.</td></tr></tbody></table></div>
 <h2 id="plugin-process"><a class="anchor" href="#plugin-process" aria-label="Link">#</a>Ein Plugin in einem eigenen Prozess ausführen</h2>
 <p>Einstellungen, Plugins hat für jedes Plugin das Kästchen In eigenem Prozess ausführen. Es ist standardmäßig aus. Ist es an, läuft das Plugin in einem zweiten NyrexVJ-Prozess, der für das Plugin gestartet wird. Stürzt das Plugin ab, hängt es oder verlangt zu viel Speicher, wird nur dieser Prozess beendet und NyrexVJ läuft weiter. Ein Prozess, der von selbst endete, wird innerhalb einer Minute bis zu 3 Mal neu gestartet, danach wird das Plugin für die Sitzung mit dem Grund *Prozess beendet* ausgeschaltet. Ein Plugin in eigenem Prozess kommt nicht in den abgesicherten Modus, weil das Programm nicht abgestürzt ist.</p>

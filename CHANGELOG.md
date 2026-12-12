@@ -2,6 +2,16 @@
 
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
+## 0.130.0 - 2026-12-12
+- New: NyrexVJ runs on macOS 11 or newer: NyrexVJ-macos.zip holds one app for Apple silicon and Intel Macs, with the FFmpeg libraries inside and hardware video decoding through VideoToolbox.
+- New: on macOS the audio input and the clip sound use Core Audio, MIDI in and out uses Core MIDI, and Syphon sends and receives pictures where Windows uses Spout.
+- New: on macOS the file windows are the ones of the system, pictures go to and come from the clipboard, and an update swaps the whole app.
+- New: on macOS cameras come through AVFoundation, the software renderer of macOS is used when no graphics chip offers OpenGL 3.3, and a plugin in its own process is ended when it goes over its memory limit.
+- New: Settings, Problem report shows the system details, the errors and warnings of the log and a crash of the last session.
+- New: Create report file writes all of it with the end of the logs into one text file, with the home folder, the user name and keys hidden; Report on GitHub opens a bug report with the version and the system filled in.
+- Change: the bug report form on GitHub takes the report file and asks for the operating system instead of the Windows version.
+- Change: the website, the readmes and the manual describe the macOS app and the problem report.
+
 ## 0.129.0 - 2026-12-11
 - New: 31 effects: Add Subtract, Bendoscope, Blow, Circles, Colorize, Colour Pass, Cube Tiles, Delay RGB, Drop Shadow, Fragment, Freeze, Goo, Heat, Iterate, Snow, Static, Stop Motion, Suckr, Pixel High Pass, Kuwahara, Dilate, Grid Cloner, SearchLight, Warp Stars, UV Offset, Slice Delay, Depth Field, Recolour, Point Grid, Luma Waves and Pixels In Space.
 - New: 6 clips: Shape Circle, Shape Rectangle, Shape Polygon, Shape Star, Spectral Shape and Test Card.

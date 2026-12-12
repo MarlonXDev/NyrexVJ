@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NyrexVJ – živé vizuály pro akce a večírky ve VRChatu</title>
-<meta name="description" content="NyrexVJ je bezplatný VJ program s otevřeným zdrojovým kódem pro živé vizuály. Nativní C++ a OpenGL, jeden programový soubor pro Windows a jeden pro Linux, s kompletní příručkou přímo v programu.">
+<meta name="description" content="NyrexVJ je bezplatný open source VJ program pro živé vizuály. Nativní C++ a OpenGL pro Windows, macOS a Linux, s úplnou vestavěnou příručkou.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#111214">
@@ -70,9 +70,9 @@
 <main id="main">
 <section class="hero">
 <div class="wrap">
-<span class="eyebrow">Zdarma a s otevřeným kódem &middot; Windows a Linux</span>
+<span class="eyebrow">Zdarma a s otevřeným kódem &middot; Windows, macOS a Linux</span>
 <h1>Živé vizuály pro <span class="grad">akce ve VRChatu</span> a večírky</h1>
-<p class="lead">NyrexVJ je bezplatný VJ program v duchu programu Resolume Arena. Přehrává generativní klipy, videa a 3D scény ve vrstvách, přidává nad ně efekty, sleduje vaši hudbu a posílá obraz do OBS, po síti nebo do výstupního okna na celou obrazovku. Nativní C++ a OpenGL, žádný herní engine, jeden programový soubor pro Windows a jeden pro Linux.</p>
+<p class="lead">NyrexVJ je bezplatný VJ program v duchu programu Resolume Arena. Přehrává generativní klipy, videa a 3D scény ve vrstvách, přidává nad ně efekty, sleduje vaši hudbu a posílá obraz do OBS, po síti nebo do výstupního okna na celou obrazovku. Nativní C++ a OpenGL, žádný herní engine, pro Windows, macOS a Linux.</p>
 <div class="actions">
 <a class="btn big" href="download.html">Stáhnout</a>
 <a class="btn big alt" href="../manual/index.html">Přečíst příručku</a>
@@ -100,7 +100,7 @@
 <ol class="steps">
 <li><h3>Přehrávejte klipy</h3><p>Klikněte na buňku v mřížce klipů nebo stiskněte klávesy 1 až 8 a spustíte celý sloupec. Každý Deck má čtyři vrstvy a osm sloupců a mezi 16 Decky můžete plynule přecházet.</p></li>
 <li><h3>Přidejte efekty a hudbu</h3><p>Klikněte na efekt v Knihovně, vyberte zdroj zvuku a nechte Basy, Středy, Výšky a Kick hýbat libovolným posuvníkem. Tempo zadejte klepáním na mezerník.</p></li>
-<li><h3>Pošlete obraz ven</h3><p>Předejte obraz do OBS přes Spout ve Windows, pošlete ho přes NDI, streamujte ho přes SRT, nebo otevřete výstupní okna na celou obrazovku pro projektory.</p></li>
+<li><h3>Pošlete obraz ven</h3><p>Předej obraz do OBS přes Spout ve Windows nebo Syphon v macOS, pošli ho přes NDI, streamuj přes SRT nebo otevři výstupní okna na celou obrazovku pro projektory.</p></li>
 </ol>
 <div class="actions"><a class="btn alt" href="../manual/first-show.html">Vaše první show za pět minut &rarr;</a><a class="btn alt" href="../manual/recipes.html">Krok za krokem: běžné úkoly &rarr;</a></div>
 </div>
@@ -114,7 +114,7 @@
 <article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="Clip Creator se zářící koulí"><div class="body"><h3>3D modely a scény</h3><p>Přehrávejte modely .glb a .gltf jako kterýkoli klip, nebo v Clip Creatoru sestavujte scény z tvarů, modelů, světel a kamer a ukládejte je jako přenosné soubory .nyxclip. Scéna může mít průhledné pozadí a vrstvy mohou sdílet jeden 3D svět.</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="Editor uzlových efektů s grafem propojených uzlů"><div class="body"><h3>Efekty z uzlů</h3><p>Vytvářejte vlastní efekty v editoru uzlů. Graf z 103 uzlů (obraz, zvuk, beat, matematika, barva, deformace, šum, tvary) se změní v jeden shader a efekty jsou malé soubory, které můžete sdílet. Z uzlů si postavíte i vlastní přechody mezi Decky.</p><a class="more" href="../manual/nodes.html">Editor uzlových efektů &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="Okno Zvuk se spektrem a indikátory úrovně"><div class="body"><h3>Hudba a živé ovládání</h3><p>Vrstvy a efekty sledují systémový zvuk, mikrofon nebo linkový vstup a najednou mohou běžet až čtyři vstupy. Show ovládejte z MIDI kontroleru, přes OSC, z webové stránky v telefonu nebo z vlastního programu přes REST API a stream WebSocket.</p><a class="more" href="../manual/audio.html">Zvuk a hudba &rarr;</a></div></article>
-<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Nastavení výstupu s výřezy a NDI"><div class="body"><h3>Výstupy a projektory</h3><p>Až čtyři výstupní okna s výřezy, polygonovými maskami, barevnou korekcí, projection mappingem, deformací a prolnutím okrajů. Výstup a nahrávání přes Spout (Windows), NDI, SRT a RTSP jsou zabudované. Zatím nebyl vyzkoušen žádný skutečný projektor.</p><a class="more" href="../manual/outputs.html">Výstupy, mapování a OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="Nastavení výstupu s výřezy a NDI"><div class="body"><h3>Výstupy a projektory</h3><p>Až čtyři výstupní okna s výřezy, polygonovými maskami, barevnou korekcí, projection mappingem, deformací a prolnutím okrajů. Výstup a nahrávání přes Spout (Windows), Syphon (macOS), NDI, SRT a RTSP jsou zabudované. Zatím nebyl vyzkoušen žádný skutečný projektor.</p><a class="more" href="../manual/outputs.html">Výstupy, mapování a OBS &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="Časová osa show se stopami a keyframy"><div class="body"><h3>Časová osa show</h3><p>Automatizujte posuvníky a přepínače pomocí keyframů, sledujte timecode LTC nebo MTC a spouštějte cue. Pravidla mohou reagovat na události a automatizace DJ show přehrává sady cue podél skladby. To všechno je volitelné a vypnuté, dokud to nezapnete.</p><a class="more" href="../manual/timeline.html">Časová osa show &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="Stránka Sync v nastavení s beat clockem, jeho zdrojem a chybou fáze"><div class="body"><h3>Beat clock a několik PC</h3><p>Jeden beat clock sleduje klepání tempa, zvuk, MIDI clock, timecode, Pro DJ Link, Mixxx nebo Ableton Link. Několik PC může sledovat jeden master, druhé PC může čekat v záloze a převzít řízení a lidé mohou společně upravovat jeden projekt. Ve výchozím stavu je to vše vypnuté a testovalo se to na jednom počítači, ne v reálné síti.</p><a class="more" href="../manual/sync.html">Synchronizace show a timecode &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="Stránka Pódium v nastavení s výstupem Art-Net a pruhem DMX ve videu"><div class="body"><h3>Světla na pódiu a VRChat</h3><p>Posílejte Art-Net, vykreslete do videa pruh DMX pro VRSL, posílejte parametry avatara do VRChatu a ovládejte LED matice. Sada nástrojů zkontroluje vaše nastavení a simulátor pódia ukáže, kam dopadnou projektory a stěny. Nic z toho nebylo vyzkoušeno se skutečnými světly, LED hardwarem ani ve skutečném světě VRChatu.</p><a class="more" href="../manual/stage.html">Pódium: DMX, VRSL a VRChat &rarr;</a></div></article>
@@ -270,10 +270,11 @@
 <h2>Otázky</h2>
 <div class="faq">
 <details><summary>Je NyrexVJ opravdu zdarma?</summary><p>Ano. Je open source pod licencí MIT, bez účtu, bez reklam a bez sledování.</p></details>
-<details><summary>Na jakých systémech běží?</summary><p>Ve Windows jako jediný soubor .exe a na Linuxu (x64) jako jediný soubor nebo archiv. Linux potřebuje glibc 2.35 nebo novější, relaci X11 nebo XWayland a ovladač grafické karty s OpenGL 3.3. Pro macOS žádná sestavení nejsou. Obě sestavení se vytvářejí automaticky při každé změně, ale zatím není zaznamenán žádný testovací běh ve Windows ani na skutečné grafické kartě, viz <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">stránka kompatibility</a>.</p></details>
+<details><summary>Na jakých systémech běží?</summary><p>Ve Windows jako jeden soubor .exe, v macOS 11 nebo novějším jako aplikace pro Macy s Apple silicon i Intel a v Linuxu (x64) jako jeden soubor nebo archiv. Linux potřebuje glibc 2.35 nebo novější, relaci X11 nebo XWayland a grafický ovladač s OpenGL 3.3. Všechna sestavení vytváří průběžné sestavování při každé změně, ale zatím není zaznamenán žádný test ve Windows, na Macu ani na skutečné grafické kartě, viz <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">stránka kompatibility</a>.</p></details>
 <details><summary>Funguje to s VRChatem?</summary><p>Ano. Pošlete obraz do OBS nebo nahrávejte výstupní okno a podle chuti použijte parametry VRChatu a sadu nástrojů pro pódium na stránce Pódium. Ve skutečném světě VRChatu zatím nebylo nic vyzkoušeno.</p></details>
 <details><summary>Potřebuji internet?</summary><p>Jen ke kontrole aktualizací a, pokud stisknete tlačítko, ke stažení knihoven FFmpeg pro video, malého AI modelu pro rozpoznávání osob nebo oficiálního pluginu. Vše ostatní funguje offline.</p></details>
 <details><summary>Windows zobrazí varování SmartScreen. Je to normální?</summary><p>Ano, protože program není podepsaný kódem. Zvolte Další informace a pak Přesto spustit. Každé sestavení má seznam SHA-256 a program si ho při aktualizaci sám kontroluje.</p></details>
+<details><summary>macOS říká, že aplikaci nelze otevřít. Co teď?</summary><p>Aplikace není podepsaná Applem. Otevři Nastavení systému, Soukromí a zabezpečení a pod zprávou o NyrexVJ zvol Přesto otevřít. Stačí to udělat jednou.</p></details>
 <details><summary>Kde najdu pomoc?</summary><p>Začněte v příručce <a href="../manual/troubleshooting.html">kapitolou o řešení potíží</a>. U chyb a nápadů otevřete issue na <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHubu</a>.</p></details>
 </div>
 </div>

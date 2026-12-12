@@ -20,7 +20,7 @@ ALLOWED_HOSTS = {"github.com", "docs.github.com"}
 MAX_MANUAL_BYTES = 1 << 20
 
 PARTS = [
-    ("start", ["welcome", "install", "tour", "first-show", "recipes", "new-127", "new-129"]),
+    ("start", ["welcome", "install", "tour", "first-show", "recipes", "new-127", "new-129", "new-130"]),
     ("play", ["clip-grid", "decks", "layers", "clip-window", "effects", "library", "presets", "master"]),
     ("music", ["audio", "modulation"]),
     ("content", ["video", "shaders", "models", "creator", "generators", "nodes", "live-sources"]),

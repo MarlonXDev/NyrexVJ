@@ -10,6 +10,9 @@ NyrexVJ itself is MIT licensed (see [LICENSE](LICENSE)). The components below ar
 | [stb_image, stb_image_write](https://github.com/nothings/stb) | bundled copy | MIT or public domain | Compiled into the program |
 | [glad](https://github.com/Dav1dde/glad) | generated loader | (WTFPL or CC0-1.0) and Apache-2.0 | Compiled into the program |
 | [Spout2](https://github.com/leadedge/Spout2) | 2.007.017 | BSD 2-Clause | Compiled into the Windows program only |
+| [Syphon-Framework](https://github.com/Syphon/Syphon-Framework) | commit f476167 (OpenGL part) | BSD 3-Clause | Compiled into the macOS program only |
+| [miniaudio](https://github.com/mackron/miniaudio) | 0.11.26 | Public domain (Unlicense) or MIT-0 | Compiled into the macOS program only, for audio input and clip sound through Core Audio |
+| [Snappy](https://github.com/google/snappy) | 1.2.2 | BSD 3-Clause | Linked into the FFmpeg libraries of the macOS app only (HAP encoder) |
 | [meshoptimizer](https://github.com/zeux/meshoptimizer) | 1.3 | MIT | Decoder sources compiled into the program (CMake option `NYREXVJ_MESHOPT`, on by default) |
 | [Draco](https://github.com/google/draco) | 1.5.7 | Apache-2.0 | Decoder compiled into the program only when built with `NYREXVJ_DRACO=ON` (off by default, not in the release files) |
 | [U²-Net-P model file](https://github.com/xuebinqin/U-2-Net) (`u2netp.onnx`) | weights as published in the rembg release v0.0.0 | Apache-2.0 (LICENSE of the U-2-Net project) | Not part of the program and not in the release files. Downloaded once into the user data folder, only after the person agreed, when the AI model of person detection is chosen; checked with SHA-256 before every use |
@@ -19,11 +22,12 @@ NyrexVJ itself is MIT licensed (see [LICENSE](LICENSE)). The components below ar
 | [MiDaS v2.1 small model file](https://github.com/isl-org/MiDaS) (`midas_v21_small.onnx`) | release v2_1, `model-small.onnx` | MIT (LICENSE of the MiDaS project) | Not part of the program and not in the release files. Downloaded once into the user data folder, only after the person agreed, when depth for the depth effects is switched on; checked with SHA-256 before it is used |
 | [Ableton Link](https://github.com/Ableton/link) | 4.1.1 and 5.0 beta 3 tried | GPL-2.0-or-later (or a separate licence from Ableton) | Not in the repository, not downloaded by CMake, not in the release files. Linked only when you build with `NYREXVJ_ABLETON_LINK=ON` and your own copy of the SDK. A program built so is GPL. Also inside the separate Link bridge program, which NyrexVJ downloads only after the person accepted the GPL |
 | [asio (standalone)](https://github.com/chriskohlhoff/asio) | the submodule of the Ableton Link SDK | Boost Software License 1.0 | Not in the repository, not in the release files. Part of the Link SDK inside the separate bridge program (its release carries the licence text) or in a build with `NYREXVJ_ABLETON_LINK=ON` |
-| [FFmpeg](https://ffmpeg.org/) | 8.x | LGPL 2.1 or later (use the LGPL build) | Headers are used to build the program. The libraries are not included and not linked, they are loaded at run time from files you provide |
+| [FFmpeg](https://ffmpeg.org/) | 8.x | LGPL 2.1 or later (use the LGPL build) | Headers are used to build the program. On Windows and Linux the libraries are not included and not linked, they are loaded at run time from files you provide. The macOS app contains LGPL shared libraries of FFmpeg n8.1.4 in `Contents/Frameworks`, built without changes from the [FFmpeg sources](https://github.com/FFmpeg/FFmpeg/tree/n8.1.4) by `scripts/build_ffmpeg_macos.sh`, with the licence text as `FFmpeg-LICENSE.txt` next to them. They are loaded at run time like on the other systems and can be replaced |
 | NDI runtime (Vizrt) | any | Proprietary | Not included. Loaded at run time from the runtime you install |
 | PulseAudio client library | any | LGPL 2.1 or later | Linux only, not included, loaded at run time |
 | ALSA library | any | LGPL 2.1 or later | Linux only, not included, loaded at run time |
-| libcurl | any | curl license | Linux only, not included, loaded at run time for the updater |
+| libcurl | any | curl license | Linux and macOS (the copy that comes with macOS), not included, loaded at run time for the updater |
+| OpenSSL 3 | any | Apache-2.0 | Not included. Loaded at run time for encrypted collaboration; on macOS from Homebrew or MacPorts |
 | Two Resolume composition files ([tijnisfijn/resolume-composition-converter](https://github.com/tijnisfijn/resolume-composition-converter), [Lucation321/kosmik-vj-pack](https://github.com/Lucation321/kosmik-vj-pack)) | commits `c5a29ef`, `8525ad0` | MIT | Test data only, in `tests/data/resoport/`. Not compiled into the program, not in the release files |
 
 Libraries that are not included are opened with `dlopen` or `LoadLibrary` after the program started. NyrexVJ declares the few types and functions it needs for PulseAudio, ALSA, libcurl and NDI itself. For FFmpeg only the headers are used while building. None of these libraries is linked into or shipped with the program, so they stay separate works under their own licenses.
@@ -156,6 +160,50 @@ The OpenGL loader in `third_party/glad` was generated with glad 2. Its source he
 ## Spout2
 
 Spout2 by Lynn Jarvis and contributors is used in the Windows program only. License: BSD 2-Clause. The full text is in the Spout2 repository: https://github.com/leadedge/Spout2/blob/master/LICENSE
+
+## Syphon
+
+The OpenGL server, client and directory of Syphon-Framework are compiled into the macOS program.
+
+```text
+Syphon Framework License:
+
+Copyright 2010 bangnoise (Tom Butterworth) & vade (Anton Marini).
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
+
+* Neither the name of the Syphon Project nor the names of its contributors
+may be used to endorse or promote products derived from this software
+without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+## miniaudio
+
+miniaudio by David Reid is compiled into the macOS program. It is available under the Unlicense (public domain) or MIT No Attribution, NyrexVJ uses it under the Unlicense: https://github.com/mackron/miniaudio/blob/master/LICENSE
+
+## Snappy
+
+Snappy by Google is linked into the FFmpeg libraries of the macOS app for the HAP encoder. License: BSD 3-Clause, the full text is at https://github.com/google/snappy/blob/main/COPYING
 
 ## meshoptimizer
 

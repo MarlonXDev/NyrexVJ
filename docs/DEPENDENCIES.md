@@ -9,6 +9,7 @@ This page lists what NyrexVJ needs to be built, what the release files contain a
 | `NyrexVJ.exe` | Windows 10 or newer, 64 bit | A graphics driver with OpenGL 3.3. Nothing else, the C++ runtime is linked in |
 | `NyrexVJ-linux-x64` | Linux, 64 bit | glibc 2.35 or newer, an X11 or XWayland session and a driver with OpenGL 3.3. libstdc++ and libgcc are linked in |
 | `NyrexVJ-linux-x64.tar.gz` | Linux, 64 bit | The same program with licenses, changelogs and a list of its libraries |
+| `NyrexVJ-macos.zip` | macOS 11 or newer, Apple silicon and Intel | `NyrexVJ.app`, one universal program (arm64 and x86_64) with the FFmpeg libraries in `Contents/Frameworks`. A graphics driver with OpenGL 3.3 core (every Mac that runs macOS 11 has one) |
 
 The Linux program is linked against libc, libm and the dynamic loader only. GLFW opens the X11 libraries and the OpenGL driver itself when the window is created. CI runs `scripts/check_linux_deps.sh` on every build: it fails when the program needs any other shared library or a glibc newer than 2.35 (Ubuntu 22.04). The tar.gz contains `DEPENDENCIES-ldd.txt`, the `ldd` output of the shipped binary.
 
@@ -44,12 +45,30 @@ The exact FFmpeg file names that your build looks for are listed in the clip det
 
 Download an LGPL shared build of FFmpeg 8.x (for example the `linux64-lgpl-shared` archive of the BtbN builds), and copy the `.so` files from its `lib` folder into an `ffmpeg` folder next to `NyrexVJ-linux-x64`. A distribution package works as well when it provides the same major versions.
 
+### macOS
+
+The app does not need anything installed next to it. What it uses:
+
+| Feature | macOS |
+| --- | --- |
+| Video clips, cameras and network streams | LGPL shared builds of FFmpeg 8.1 (`libavutil.60.dylib`, `libswscale.9.dylib`, `libswresample.6.dylib`, `libavcodec.62.dylib`, `libavformat.62.dylib`, `libavdevice.62.dylib`) inside the app in `Contents/Frameworks`, made by `scripts/build_ffmpeg_macos.sh` with VideoToolbox, AudioToolbox, AVFoundation and Snappy (BSD, linked into libavcodec for the HAP encoder). No libavfilter. `NYREXVJ_FFMPEG_DIR` points to other libraries |
+| Audio capture and clip sound | Core Audio through miniaudio 0.11.26 (public domain or MIT-0), compiled in. System audio needs a loopback device such as BlackHole, which then shows up as an input |
+| MIDI input, output and clock | Core MIDI, part of macOS |
+| Sending and receiving pictures between programs | Syphon (BSD 2-clause, the OpenGL part of Syphon-Framework at commit f476167), compiled in, instead of Spout |
+| NDI input and output | `libndi.dylib`, `/usr/local/lib/libndi.dylib` or the NDI SDK for Apple |
+| Updates and downloads | the `libcurl.4.dylib` of macOS |
+| Encrypted collaboration (built-in TLS) | OpenSSL 3 from Homebrew (`openssl@3`) or MacPorts; the `libcrypto.dylib` of macOS is never opened |
+| File windows, clipboard pictures, opening folders and links | AppKit, part of macOS |
+
+The data folder is `~/Library/Application Support/NyrexVJ`. The app is signed ad hoc and not notarized; `scripts/package_macos.sh` signs with a real identity when `MACOS_SIGN_IDENTITY` is set.
+
 ## Building
 
 | Needed | Why |
 | --- | --- |
 | CMake 3.21 or newer, a C++20 compiler | GCC 11 or newer, Clang or Visual Studio 2022 |
 | Git and network access during configuration | GLFW 3.4, Dear ImGui 1.93.0 and, on Windows, Spout2 2.007.017 are downloaded by CMake. CMake changes one line of the downloaded `imgui_widgets.cpp` (the clip rectangle of the tab label, so the labels sit in the middle of their tabs, see [ADR 0057](adr/0057-resolume-look-for-section-bands-tabs-effect-rows-and-grid.md)); configuring stops with an error if that line is not found |
+| macOS: Xcode command line tools, Ninja | Apple Clang with Objective-C++, the macOS SDK; miniaudio 0.11.26 and the Syphon sources are downloaded by CMake. For video run `scripts/build_ffmpeg_macos.sh <prefix>` (needs `nasm` on Intel Macs) and pass `-DNYREXVJ_FFMPEG_ROOT=<prefix>` |
 | Linux: X11 development packages | `libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev` and an OpenGL development package such as `libgl1-mesa-dev` |
 | FFmpeg headers (optional) | Only for video clips. Pass `-DNYREXVJ_FFMPEG_ROOT=<folder with include/>`, or `-DNYREXVJ_VIDEO=OFF` to build without |
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>下載 - NyrexVJ</title>
-<meta name="description" content="下載適用於 Windows 和 Linux 的 NyrexVJ。單一程式檔案，不需安裝程式。">
+<meta name="description" content="下載適用於 Windows、macOS 和 Linux 的 NyrexVJ。不需要安裝程式。">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#111214">
@@ -87,6 +87,13 @@
 <p>也提供包含授權、變更記錄和所用函式庫清單的壓縮檔：<a href="https://github.com/MarlonXDev/NyrexVJ/releases/download/nightly/NyrexVJ-linux-x64.tar.gz" target="_blank" rel="noopener noreferrer">NyrexVJ-linux-x64.tar.gz</a></p>
 <p class="small">使用 chmod +x NyrexVJ-linux-x64 讓它可以執行。</p>
 </div>
+<div class="dl-card">
+<h2>macOS</h2>
+<p class="file">NyrexVJ-macos.zip，適用於 macOS 11 或更新版本的 Apple silicon 和 Intel Mac 的 App</p>
+<a class="btn" href="https://github.com/MarlonXDev/NyrexVJ/releases/download/nightly/NyrexVJ-macos.zip" target="_blank" rel="noopener noreferrer">下載 NyrexVJ-macos.zip</a>
+<p>解壓縮 zip，把 NyrexVJ 拖到「應用程式」資料夾。影片片段所需的 FFmpeg 程式庫已經在裡面。</p>
+<p class="small">此 App 沒有 Apple 簽署，所以 macOS 會阻擋第一次啟動。打開系統設定中的「隱私權與安全性」，選擇「強制打開」。</p>
+</div>
 </div>
 </div>
 </section>
@@ -100,6 +107,7 @@
 <p><a href="https://github.com/MarlonXDev/NyrexVJ/releases/tag/nightly" target="_blank" rel="noopener noreferrer">GitHub 上的 Nightly 發行版本</a> &middot; <a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">發行版本</a></p>
 <h2>影片播放</h2>
 <p>FFmpeg 函式庫不屬於 NyrexVJ。沒有它們時圖片和生成式片段可以運作，但影片片段不行。在程式中，設定、效能裡的「下載並設定 FFmpeg」按鈕會取得現成的建置並加以檢查，在你按下之前不會下載任何東西。你也可以手動複製函式庫。手冊說明了 <a href="../manual/video.html#ffmpeg">FFmpeg</a>，文件中的 <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FFMPEG.md" target="_blank" rel="noopener noreferrer">FFmpeg 設定</a>有詳細說明。</p>
+<p>在 macOS 上，FFmpeg 程式庫已包含在 App 裡，所以影片片段可以馬上使用。</p>
 <h2 id="plugins">官方外掛程式</h2>
 <p>NyrexVJ 專案自己製作了幾個外掛程式。取得它們最簡單的方式是在程式中前往「設定」→「外掛程式」→「官方外掛程式」，它會下載適用於此系統的版本並比對校驗碼。新的外掛程式預設為關閉。它們可以免費搭配 NyrexVJ 使用，付費演出也可以。<a href="../manual/plugins.html#official-plugins">手冊中的官方外掛程式</a></p>
 <ul>

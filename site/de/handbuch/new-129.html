@@ -48,6 +48,8 @@
 <li><a href="new-129.html" aria-current="page">Neu in 0.129</a>
 <ul><li><a href="#new-129-content">Clips, Effekte, Übergänge und Mischmodi</a></li><li><a href="#new-129-grid">Raster und Ebenen</a></li><li><a href="#new-129-outputs">Ausgänge</a></li><li><a href="#new-129-media">Aufnahme, Ton und Steuerung</a></li><li><a href="#new-129-nodes">Node-Editor</a></li><li><a href="#new-129-limits">Was in 0.129 nicht drin ist</a></li></ul>
 </li>
+<li><a href="new-130.html">Neu in 0.130</a>
+</li>
 </ul>
 <h4>Visuals spielen</h4><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
@@ -150,6 +152,8 @@
 <li><a href="new-129.html" aria-current="page">Neu in 0.129</a>
 <ul><li><a href="#new-129-content">Clips, Effekte, Übergänge und Mischmodi</a></li><li><a href="#new-129-grid">Raster und Ebenen</a></li><li><a href="#new-129-outputs">Ausgänge</a></li><li><a href="#new-129-media">Aufnahme, Ton und Steuerung</a></li><li><a href="#new-129-nodes">Node-Editor</a></li><li><a href="#new-129-limits">Was in 0.129 nicht drin ist</a></li></ul>
 </li>
+<li><a href="new-130.html">Neu in 0.130</a>
+</li>
 </ul>
 <h4>Visuals spielen</h4><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
@@ -235,7 +239,7 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Handbuch</a> / Erste Schritte</p>
 <h1>Neu in 0.129</h1>
-<p class="meta">Kapitel 7 von 42 &middot; 5 Min. Lesezeit</p>
+<p class="meta">Kapitel 7 von 43 &middot; 5 Min. Lesezeit</p>
 <nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#new-129-content">Clips, Effekte, Übergänge und Mischmodi</a><a href="#new-129-grid">Raster und Ebenen</a><a href="#new-129-outputs">Ausgänge</a><a href="#new-129-media">Aufnahme, Ton und Steuerung</a><a href="#new-129-nodes">Node-Editor</a><a href="#new-129-limits">Was in 0.129 nicht drin ist</a></nav>
 <p>Dieses Kapitel listet, was mit 0.129 dazukam und wo du es findest.</p>
 <h2 id="new-129-content"><a class="anchor" href="#new-129-content" aria-label="Link">#</a>Clips, Effekte, Übergänge und Mischmodi</h2>
@@ -250,7 +254,7 @@
 <ul><li>Neu, Neue Quelle legt einen Graph an, der ein eigenes Bild zeichnet. Er wird als Shader gespeichert und steht in der Bibliothek als Shader: Name.</li><li>Neu, Neuer Mixer legt einen eigenen Mischmodus aus Layer Picture, Picture Below und Layer Opacity an. Er steht in der Mischliste jeder Ebene unter Deine Mixer. Der Mixer wendet die Deckkraft der Ebene auf das an, was er zurückgibt.</li><li>Pass zeichnet, was ankommt, in einen eigenen Puffer (A bis D, mit Größe), Read Pass liest ihn überall, und wer den eigenen Pass liest, bekommt das letzte Bild. Delay Value gibt einen Wert von einigen Bildern vorher. Ein Effekt mit Passes läuft in seinem Slot als Shader-Filter.</li><li>Rechtsklick auf eine Gruppe, In eine Sammlung verwandeln: Die Gruppe läuft bis zu 64 Mal. Copy Number sagt jeder Kopie, welche sie ist, und Copies darf sich jedes Bild ändern. Combine addiert, behält das Hellste, legt die Kopien übereinander oder mittelt sie.</li><li>Spectrum Range, Read Spectrum Bin, Spectral Centroid, Spectral Flatness und Spectral Flux; Path und Stroke; Person und Depth; Image File (mit Schnappschuss der Ausgabe) und LUT, die ihr Fenster mit Doppelklick öffnen; NDI Picture und Spout Picture.</li><li>Shader Code liest einen ISF-Kopf mit INPUTS oben: bis zu vier float- oder bool-Eingänge werden Wert 1 bis 4 des Knotens und sind mit Namen nutzbar. TIME, RENDERSIZE, isf_FragNormCoord und IMG_NORM_PIXEL(inputImage, uv) funktionieren.</li></ul>
 <h2 id="new-129-limits"><a class="anchor" href="#new-129-limits" aria-label="Link">#</a>Was in 0.129 nicht drin ist</h2>
 <ul><li>ASIO ist nicht gebaut: Das ASIO-SDK darf nicht mit einem MIT-Programm ausgeliefert werden, und es gab kein Gerät zum Testen. Die Abtastrate bleibt 48 kHz.</li><li>Die Kopplung an DJ-Player, Capture-Karten über die SDKs von Blackmagic, AJA und Datapath und eine macOS-Version sind nicht gebaut. Ohne die Geräte oder einen Mac lassen sie sich nicht ausprobieren.</li><li>Ein Depth-Mischmodus, Bezier-Griffe an Warp-Punkten und das Zurückspulen von Animationen beim Stopp sind nicht gebaut.</li><li>Mixer beachten Einpassen und Füllen einer eigenen Ebenengröße und die Kanal-Schalter eines Clips nicht und werden im linearen Licht-Modus nicht genutzt. Quellen und Effekte mit Passes können Previous Picture, Macro, Person, Depth, Image File, LUT, NDI, Spout und Spectral Flux nicht nutzen; für Rückkopplung gibt es Read Pass.</li><li>Ein Effekt kann eine Bilddatei, eine LUT und ein Live-Bild zeigen.</li><li>Der Cue-Ausgang dekodiert den Ton ein zweites Mal und läuft mit eigener Uhr, er kann über lange Zeit leicht gegen den Hauptausgang wandern.</li></ul>
-<nav class="pager" aria-label="Pager"><a class="prev" href="new-127.html"><small>Zurück</small><span>Neu in 0.127</span></a><a class="next" href="clip-grid.html"><small>Weiter</small><span>Das Clip-Raster</span></a></nav>
+<nav class="pager" aria-label="Pager"><a class="prev" href="new-127.html"><small>Zurück</small><span>Neu in 0.127</span></a><a class="next" href="new-130.html"><small>Weiter</small><span>Neu in 0.130</span></a></nav>
 <p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
 </main>
 </div>

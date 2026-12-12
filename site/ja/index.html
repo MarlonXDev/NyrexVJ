@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NyrexVJ - VRChatのイベントやパーティー向けライブビジュアル</title>
-<meta name="description" content="NyrexVJは、ライブビジュアル用の無料のオープンソースVJプログラムです。ネイティブのC++とOpenGLで動作し、プログラムファイルはWindows用とLinux用にそれぞれ1つだけ。詳しいマニュアルも内蔵しています。">
+<meta name="description" content="NyrexVJは、ライブビジュアル用の無料でオープンソースのVJプログラムです。Windows、macOS、Linux向けのネイティブC++とOpenGLで、完全なマニュアルを内蔵しています。">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#111214">
@@ -70,9 +70,9 @@
 <main id="main">
 <section class="hero">
 <div class="wrap">
-<span class="eyebrow">無料・オープンソース &middot; WindowsとLinux</span>
+<span class="eyebrow">無料・オープンソース &middot; Windows、macOS、Linux</span>
 <h1><span class="grad">VRChatイベント</span>やパーティーのためのライブビジュアル</h1>
-<p class="lead">NyrexVJは、Resolume Arenaの流れをくむ無料のVJプログラムです。ジェネラティブクリップ、動画、3Dシーンをレイヤーで再生し、その上にエフェクトを重ね、音楽に合わせて動かして、映像をOBS、ネットワーク、またはフルスクリーンの出力ウィンドウに送れます。ネイティブのC++とOpenGLで動作し、ゲームエンジンは使いません。プログラムファイルはWindows用とLinux用にそれぞれ1つだけです。</p>
+<p class="lead">NyrexVJは、Resolume Arenaの流れをくむ無料のVJプログラムです。ジェネラティブクリップ、動画、3Dシーンをレイヤーで再生し、その上にエフェクトを重ね、音楽に合わせて動かして、映像をOBS、ネットワーク、またはフルスクリーンの出力ウィンドウに送れます。ネイティブのC++とOpenGLで動作し、ゲームエンジンは使いません。Windows、macOS、Linuxで動きます。</p>
 <div class="actions">
 <a class="btn big" href="download.html">ダウンロード</a>
 <a class="btn big alt" href="../manual/index.html">マニュアルを読む</a>
@@ -100,7 +100,7 @@
 <ol class="steps">
 <li><h3>クリップを再生する</h3><p>クリップグリッドのセルをクリックするか、キー1〜8を押すと、列まるごと開始できます。各デッキにはレイヤーが4つ、列が8つあり、16個のデッキの間をなめらかに切り替えられます。</p></li>
 <li><h3>エフェクトと音楽を加える</h3><p>ライブラリでエフェクトをクリックし、オーディオソースを選ぶと、低音、中音、高音、キックでどのスライダーでも動かせます。スペースキーでテンポをタップできます。</p></li>
-<li><h3>外へ送り出す</h3><p>WindowsではSpoutでOBSに映像を渡し、NDIで送り、SRTでストリーミングし、プロジェクター向けにフルスクリーンの出力ウィンドウを開けます。</p></li>
+<li><h3>外へ送り出す</h3><p>WindowsではSpout、macOSではSyphonで映像をOBSに渡し、NDIで送り、SRTで配信し、プロジェクター用にフルスクリーンの出力ウィンドウを開けます。</p></li>
 </ol>
 <div class="actions"><a class="btn alt" href="../manual/first-show.html">5分で最初のショー &rarr;</a><a class="btn alt" href="../manual/recipes.html">ステップごとの手順: よくある作業 &rarr;</a></div>
 </div>
@@ -114,7 +114,7 @@
 <article class="card"><img src="../assets/manual/en/card-creator.webp" width="640" height="360" loading="lazy" alt="光る球体を表示したClip Creator"><div class="body"><h3>3Dモデルとシーン</h3><p>.glbや.gltfのモデルを他のクリップと同じように再生できます。Clip Creatorでは、図形、モデル、ライト、カメラからシーンを組み立て、持ち運べる.nyxclipファイルとして保存できます。シーンの背景は透明にでき、複数のレイヤーで1つの3D空間を共有することもできます。</p><a class="more" href="../manual/creator.html">Clip Creator &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-nodes.webp" width="640" height="360" loading="lazy" alt="接続されたノードのグラフを表示したノードエフェクトエディター"><div class="body"><h3>ノードで作るエフェクト</h3><p>ノードエディターで自分だけのエフェクトを作れます。103種類のノード(映像、オーディオ、ビート、数学、色、歪み、ノイズ、図形)のグラフが1つのシェーダーになり、エフェクトは共有できる小さなファイルです。ノードでデッキのトランジションも作れます。</p><a class="more" href="../manual/nodes.html">ノードエフェクトエディター &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-audio.webp" width="640" height="360" loading="lazy" alt="スペクトラムとレベルメーターを表示したオーディオウィンドウ"><div class="body"><h3>音楽とライブコントロール</h3><p>レイヤーとエフェクトは、システムオーディオ、マイク、ライン入力に追従します。入力は同時に最大4つまで使えます。MIDIコントローラー、OSC、スマートフォンのWebページ、REST APIとWebSocketストリームを通じた自作プログラムから、ショーを操作できます。</p><a class="more" href="../manual/audio.html">オーディオと音楽 &rarr;</a></div></article>
-<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="スライスとNDIを表示した出力設定"><div class="body"><h3>出力とプロジェクター</h3><p>出力ウィンドウは最大4つ。スライス、ポリゴンマスク、色補正、プロジェクションマッピング、ワープ、エッジブレンディングに対応します。Spout(Windows)、NDI、SRT、RTSPの出力と録画も内蔵しています。実際のプロジェクターは、まだ試していません。</p><a class="more" href="../manual/outputs.html">出力、マッピング、OBS &rarr;</a></div></article>
+<article class="card"><img src="../assets/manual/en/card-output.webp" width="640" height="360" loading="lazy" alt="スライスとNDIを表示した出力設定"><div class="body"><h3>出力とプロジェクター</h3><p>出力ウィンドウは最大4つ。スライス、ポリゴンマスク、色補正、プロジェクションマッピング、ワープ、エッジブレンディングに対応します。Spout(Windows)、Syphon(macOS)、NDI、SRT、RTSPの出力と録画も内蔵しています。実際のプロジェクターは、まだ試していません。</p><a class="more" href="../manual/outputs.html">出力、マッピング、OBS &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/card-timeline.webp" width="640" height="360" loading="lazy" alt="レーンとキーフレームを表示したショータイムライン"><div class="body"><h3>ショータイムライン</h3><p>キーフレームでスライダーやスイッチを自動化し、LTCやMTCタイムコードに追従して、キューを実行します。ルールでイベントに反応させたり、DJショー自動化で曲に合わせてキューセットを再生したりできます。すべて任意で、オンにするまでオフのままです。</p><a class="more" href="../manual/timeline.html">ショータイムライン &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="ビートクロックとそのソース、位相誤差を表示した設定の同期ページ"><div class="body"><h3>ビートクロックと複数のPC</h3><p>1つのビートクロックが、タップ、オーディオ、MIDIクロック、タイムコード、Pro DJ Link、Mixxx、Ableton Linkに追従します。複数のPCで1台のマスターに追従したり、2台目のPCを待機させて引き継がせたり、複数人で1つのプロジェクトを一緒に編集したりできます。これらは初期状態ではオフで、テストは1台のコンピューター上でのみ行っており、実際のネットワークでは試していません。</p><a class="more" href="../manual/sync.html">ショー同期とタイムコード &rarr;</a></div></article>
 <article class="card"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="Art-Net出力と映像内のDMXストリップを表示した設定のステージページ"><div class="body"><h3>ステージ照明とVRChat</h3><p>Art-Netを送信し、VRSL向けにDMXストリップを映像に描き込み、アバターパラメーターをVRChatに送り、LEDマトリクスを駆動できます。ツールキットが設定をチェックし、ステージシミュレーターでプロジェクターや壁の映る位置を確認できます。実際の照明、LED機器、本物のVRChatワールドでは、一切試していません。</p><a class="more" href="../manual/stage.html">ステージ: DMX、VRSL、VRChat &rarr;</a></div></article>
@@ -270,10 +270,11 @@
 <h2>よくある質問</h2>
 <div class="faq">
 <details><summary>NyrexVJは本当に無料ですか?</summary><p>はい。MITライセンスのオープンソースで、アカウント不要、広告なし、トラッキングなしです。</p></details>
-<details><summary>どのシステムで動きますか?</summary><p>Windowsでは単一の.exeファイル、Linux(x64)では単一ファイルまたはアーカイブで動作します。Linuxにはglibc 2.35以降、X11またはXWaylandのセッション、OpenGL 3.3に対応したグラフィックスドライバーが必要です。macOS用のビルドはありません。どちらのビルドも、変更のたびに継続的ビルドで作成されていますが、Windowsや実際のグラフィックスカードでのテスト実行はまだ記録されていません。詳しくは<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">互換性のページ</a>をご覧ください。</p></details>
+<details><summary>どのシステムで動きますか?</summary><p>Windowsでは1つの.exeファイル、macOS 11以降ではApple siliconとIntelのMac用アプリ、Linux(x64)では1つのファイルまたはアーカイブとして動きます。Linuxにはglibc 2.35以降、X11またはXWaylandのセッション、OpenGL 3.3対応のグラフィックドライバーが必要です。すべてのビルドは変更のたびに継続ビルドで作られますが、Windows、Mac、実際のグラフィックカードでのテストはまだ記録されていません。<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">互換性のページ</a>を見てください。</p></details>
 <details><summary>VRChatで使えますか?</summary><p>はい。映像をOBSに送るか出力ウィンドウを録画し、必要に応じてステージページのVRChatパラメーターとステージツールキットも使えます。実際のVRChatワールドの中では、まだ何も試していません。</p></details>
 <details><summary>インターネット接続は必要ですか?</summary><p>アップデートの確認と、ボタンを押したときに動画用の FFmpeg ライブラリ、人物検出用の小さな AI モデル、または公式プラグインをダウンロードするときだけです。それ以外はすべてオフラインで動作します。</p></details>
 <details><summary>WindowsでSmartScreenの警告が表示されます。これは正常ですか?</summary><p>はい、プログラムにコード署名がないためです。「詳細情報」を選び、「実行」を選んでください。各ビルドにはSHA-256のリストがあり、プログラムはアップデート時に自分で照合します。</p></details>
+<details><summary>macOSでアプリを開けないと表示されます。どうすればいいですか?</summary><p>このアプリはAppleの署名がありません。システム設定の「プライバシーとセキュリティ」を開き、NyrexVJについてのメッセージの下で「このまま開く」を選んでください。これは一度だけで済みます。</p></details>
 <details><summary>ヘルプはどこで受けられますか?</summary><p>まずはマニュアルの<a href="../manual/troubleshooting.html">トラブルシューティングの章</a>をご覧ください。不具合の報告やアイデアは、<a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>でIssueを作成してください。</p></details>
 </div>
 </div>

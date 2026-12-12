@@ -57,7 +57,7 @@ Die Hinweise in diesem Handbuch gibt es in drei Arten. Ein Tipp erleichtert die 
 Clip- und Effektnamen bleiben in jeder Sprache englisch, weil sie Namen und keine Sätze sind. Die Namen im deutschen Handbuch folgen der deutschen Oberfläche Wort für Wort.
 # Installation und erster Start {#install}
 
-Dieses Kapitel bringt NyrexVJ auf deinen Computer und durch den ersten Start. Es sagt, was du für Windows und Linux herunterlädst, wie du den Download prüfst, was du tust, wenn das Programm nicht startet, wohin deine Dateien kommen, wie du FFmpeg für Videos einrichtest und wie Updates und ihre farbigen Hinweise funktionieren.
+Dieses Kapitel bringt NyrexVJ auf deinen Computer und durch den ersten Start. Es sagt, was du für Windows, macOS und Linux herunterlädst, wie du den Download prüfst, was du tust, wenn das Programm nicht startet, wohin deine Dateien kommen, wie du FFmpeg für Videos einrichtest und wie Updates und ihre farbigen Hinweise funktionieren.
 
 ## Windows {#windows}
 
@@ -86,13 +86,36 @@ Zum Starten des Programms selbst muss nichts installiert werden. Jede der folgen
 
 > Hinweis: Spout, der Weg, das Bild ohne Fensteraufnahme an OBS zu schicken, gibt es nur unter Windows. Nutze unter Linux das Ausgabefenster oder NDI. Auch die Rückmeldung an einen MIDI-Controller (leuchtende Pads, bewegte Fader) gibt es in dieser Version nur unter Windows. NDI wurde nie mit der echten NDI-Runtime ausprobiert.
 
+## macOS {#macos}
+
+Lade `NyrexVJ-macos.zip`, öffne sie und zieh NyrexVJ in den Ordner Programme. Es ist eine App für Macs mit Apple Silicon und mit Intel und braucht macOS 11 (Big Sur) oder neuer. Die FFmpeg-Bibliotheken für Videoclips, Kameras und Aufnahmen stecken in der App, für Video musst du also nichts einrichten.
+
+Die App ist nicht von Apple signiert. Beim ersten Start sagt macOS, dass es die App nicht prüfen kann. Öffne Systemeinstellungen, Datenschutz & Sicherheit, scroll runter zur Meldung über NyrexVJ, wähle Trotzdem öffnen und bestätige. Auf älteren macOS-Versionen macht ein Rechtsklick auf die App und Öffnen dasselbe. Das machst du einmal.
+
+| Funktion | Unter macOS |
+| --- | --- |
+| Ton von einem Mikrofon oder Interface | Jeder Core-Audio-Eingang. macOS fragt einmal, ob NyrexVJ das Mikrofon benutzen darf |
+| Ton anderer Programme (Systemton) | macOS gibt Programmen den Systemton nicht von selbst. Installiere ein Loopback-Gerät wie BlackHole, schick den Ton dorthin und wähle es als Eingang. Sein Name kennzeichnet es als Systemton |
+| Clip-Ton und Cue-Ausgang | Jeder Core-Audio-Ausgang |
+| MIDI-Eingang, -Ausgang, Clock und MTC | Core MIDI, jeder Port, den macOS zeigt |
+| Bild zu und von anderen Programmen | Syphon statt Spout. Per Spout an OBS senden in Einstellungen, Ausgabe sendet per Syphon, und OBS hat die Quelle Syphon Client schon eingebaut. Aus dem Spout-Eingang wird der Syphon-Eingang |
+| Video-Dekodierung in Hardware | VideoToolbox |
+| Grafik | OpenGL 3.3 oder neuer vom Grafikchip. Gibt es keinen, zum Beispiel in einer virtuellen Maschine, nimmt NyrexVJ den Software-Renderer von macOS, der viel langsamer ist. Das Log sagt, welcher benutzt wird |
+| NDI | Die NDI-Runtime oder das NDI SDK for Apple, die nicht zu NyrexVJ gehören |
+| Verschlüsselte Zusammenarbeit | OpenSSL 3 aus Homebrew (`brew install openssl@3`) |
+
+Nimm `Cmd`, wo dieses Handbuch `Strg` sagt. Der Datenordner ist `~/Library/Application Support/NyrexVJ`.
+
+> Hinweis: Die macOS-App wird auf den Mac-Build-Maschinen von GitHub gebaut, mit ihren automatischen Tests geprüft und gestartet. Diese Maschinen haben keine echte Grafikkarte, kein Audiogerät und kein MIDI-Gerät. Auf einem echten Mac hat sie noch niemand laufen lassen. Syphon, Core Audio, Core MIDI und das Selbst-Update unter macOS wurden nie mit echten Programmen und Geräten ausprobiert.
+
 ## Prüfe deinen Download {#install-checksums}
 
-`SHA256SUMS.txt` auf der Release-Seite hat eine Zeile für jedes Programm, `NyrexVJ.exe` und `NyrexVJ-linux-x64`: die SHA-256-Summe, zwei Leerzeichen und den Dateinamen. Berechne die Summe deines Downloads und vergleiche sie mit dieser Zeile.
+`SHA256SUMS.txt` auf der Release-Seite hat eine Zeile für jedes Programm, `NyrexVJ.exe`, `NyrexVJ-linux-x64` und `NyrexVJ-macos.zip`: die SHA-256-Summe, zwei Leerzeichen und den Dateinamen. Berechne die Summe deines Downloads und vergleiche sie mit dieser Zeile.
 
 1. Öffne unter Windows PowerShell im Ordner der Datei und führe `Get-FileHash .\NyrexVJ.exe -Algorithm SHA256` aus.
 2. Führe unter Linux `sha256sum NyrexVJ-linux-x64` im Ordner der Datei aus.
-3. Sind die beiden Summen nicht gleich, lösche die Datei und lade sie neu herunter.
+3. Führe unter macOS im Terminal im Ordner der Datei `shasum -a 256 NyrexVJ-macos.zip` aus.
+4. Sind die beiden Summen nicht gleich, lösche die Datei und lade sie neu herunter.
 
 Der Updater macht dieselbe Prüfung von selbst, bevor er etwas installiert. Die Summe zeigt, dass die Datei vollständig und gegenüber der Liste auf derselben Release-Seite unverändert ist. Sie zeigt nicht, wer die Datei veröffentlicht hat. Nimm die Dateien deshalb nur von der Releases-Seite des Projekts.
 
@@ -128,11 +151,11 @@ Wurde das Programm nicht sauber beendet, lädt der nächste Start die alte Sitzu
 
 ## Wohin deine Dateien kommen {#install-data}
 
-NyrexVJ legt beim ersten Start seinen Datenordner an. Unter Windows ist das `%APPDATA%\NyrexVJ`, unter Linux `~/.config/NyrexVJ` oder `$XDG_CONFIG_HOME/NyrexVJ`. Die Variable `NYREXVJ_DATA_DIR` nennt einen anderen Ordner. Darin liegen deine Einstellungen, Presets, deine eigenen Shader und Modelle, Kopien der Bilder und Videos, die du hinzufügst, Aufnahmen und das Log. Datei, Datenordner öffnen öffnet ihn. Updates ersetzen keine Dateien darin. [Dateien und der Datenordner](#files) listet alles auf und zeigt, wie du ihn sicherst.
+NyrexVJ legt beim ersten Start seinen Datenordner an. Unter Windows ist das `%APPDATA%\NyrexVJ`, unter macOS `~/Library/Application Support/NyrexVJ`, unter Linux `~/.config/NyrexVJ` oder `$XDG_CONFIG_HOME/NyrexVJ`. Die Variable `NYREXVJ_DATA_DIR` nennt einen anderen Ordner. Darin liegen deine Einstellungen, Presets, deine eigenen Shader und Modelle, Kopien der Bilder und Videos, die du hinzufügst, Aufnahmen und das Log. Datei, Datenordner öffnen öffnet ihn. Updates ersetzen keine Dateien darin. [Dateien und der Datenordner](#files) listet alles auf und zeigt, wie du ihn sicherst.
 
 ## FFmpeg für Video einrichten {#install-ffmpeg}
 
-NyrexVJ enthält kein FFmpeg. Es lädt die FFmpeg-Bibliotheken erst im Betrieb, startet und arbeitet also auch ohne sie. Ohne sie gibt es keine Video-Clips, keine Kameras, keine Netzwerk-Streams, keine Aufnahme und keine Umwandlung von DXV-Videos. Bilder, Generatoren, Shader und 3D-Modelle brauchen kein FFmpeg.
+Unter macOS stecken die FFmpeg-Bibliotheken in der App, und dieser Abschnitt gilt dort nicht. Unter Windows und Linux enthält NyrexVJ kein FFmpeg. Es lädt die FFmpeg-Bibliotheken erst im Betrieb, startet und arbeitet also auch ohne sie. Ohne sie gibt es keine Video-Clips, keine Kameras, keine Netzwerk-Streams, keine Aufnahme und keine Umwandlung von DXV-Videos. Bilder, Generatoren, Shader und 3D-Modelle brauchen kein FFmpeg.
 
 Es wird nichts heruntergeladen, bevor du es verlangst. Öffne Einstellungen, Leistung, geh zum Abschnitt FFmpeg und drücke FFmpeg herunterladen und einrichten. NyrexVJ macht dann diese Schritte, jeweils mit Fortschrittsbalken und einer Schaltfläche Abbrechen.
 
@@ -153,7 +176,7 @@ NyrexVJ prüft beim Start GitHub, weil Beim Start nach Updates suchen standardm�
 
 Einstellungen, Updates hat die Optionen. Kanal bietet Neuester Build (jeder Commit), das ist der Standard und folgt jedem Commit auf dem Hauptzweig, und Stabile Releases, das den veröffentlichten Releases folgt. Ist Updates automatisch herunterladen aus, bietet die Karte Herunterladen und installieren an. Jetzt prüfen und Hilfe, Nach Updates suchen starten sofort eine Prüfung. Gibt es ein Update, zeigt der Teil Status seine Hinweise in den farbigen Arten von oben, immer mit den englischen Namen. Schlägt der Download fehl, führt Download-Seite öffnen zur Release-Seite deines Kanals, und die Meldung sagt, warum.
 
-Unter Linux ersetzt der Updater die laufende Datei `NyrexVJ-linux-x64` an Ort und Stelle und braucht `libcurl.so.4`. Ohne sie sagt die Seite, dass automatische Updates auf diesem System nicht verfügbar sind. Der Updater von Windows wurde nicht ausprobiert.
+Unter Linux ersetzt der Updater die laufende Datei `NyrexVJ-linux-x64` an Ort und Stelle und braucht `libcurl.so.4`. Ohne sie sagt die Seite, dass automatische Updates auf diesem System nicht verfügbar sind. Unter macOS lädt er `NyrexVJ-macos.zip`, entpackt sie neben der App und tauscht die ganze `NyrexVJ.app` aus; die App muss dafür in einem Ordner liegen, in den du schreiben darfst, etwa Programme. Die Updater von Windows und macOS wurden nicht ausprobiert.
 
 Du kannst auf eine ältere Version zurückgehen und später wieder vor: Einstellungen, Updates, Versionen. Drücke Versionsliste laden. Die Liste beginnt mit dem neuesten Build, danach folgt jede fertige Version von der neuesten zur ältesten, und die Version, die gerade läuft, ist als aktuell markiert. Wähle eine aus und drücke den Knopf darunter: Zurück auf Version mit der Nummer, Auf Version mit der Nummer wechseln oder Neuesten Build installieren. NyrexVJ kopiert vorher `settings.json` nach `settings.before-<Version>.json` im Datenordner, damit du deine Einstellungen von Hand zurückholen kannst. Schlägt die Kopie fehl, wird nichts gewechselt. Danach wird die Programmdatei wie bei einem Update ausgetauscht, und Jetzt neu starten startet die gewählte Version. Gehst du zurück, wird die automatische Update-Suche ausgeschaltet, weil sich die ältere Version sonst sofort wieder auf die neueste aktualisieren würde. Um wieder die neueste Version zu bekommen, schalte die Suche unter Updates wieder ein, drücke Jetzt prüfen oder wähle in der Liste den neuesten Build. Ein Update berührt deinen Datenordner nicht, aber eine ältere Version liest Dateien einer neueren nur so weit, wie sie sie kennt. Jede Version hat ein Release auf der Releases-Seite von GitHub mit dem Programm, den Prüfsummen und dem Änderungsprotokoll; die Liste liest diese Releases und installiert eine Version nur, wenn ihre SHA-256-Summe stimmt.
 
@@ -677,6 +700,28 @@ Dieses Kapitel listet, was mit 0.129 dazukam und wo du es findest.
 - Mixer beachten Einpassen und Füllen einer eigenen Ebenengröße und die Kanal-Schalter eines Clips nicht und werden im linearen Licht-Modus nicht genutzt. Quellen und Effekte mit Passes können Previous Picture, Macro, Person, Depth, Image File, LUT, NDI, Spout und Spectral Flux nicht nutzen; für Rückkopplung gibt es Read Pass.
 - Ein Effekt kann eine Bilddatei, eine LUT und ein Live-Bild zeigen.
 - Der Cue-Ausgang dekodiert den Ton ein zweites Mal und läuft mit eigener Uhr, er kann über lange Zeit leicht gegen den Hauptausgang wandern.
+
+# Neu in 0.130 {#new-130}
+
+Dieses Kapitel zeigt, was mit 0.130 dazukam und wo du es findest.
+
+## macOS {#new-130-macos}
+
+- NyrexVJ läuft unter macOS 11 oder neuer als eine App für Macs mit Apple Silicon und Intel, `NyrexVJ-macos.zip` auf der Release-Seite. [macOS](#install/macos) im Installationskapitel sagt, wie du sie das erste Mal startest und was wie funktioniert.
+- Die FFmpeg-Bibliotheken stecken in der App, mit Hardware-Dekodierung über VideoToolbox.
+- Ton rein und raus über Core Audio, MIDI über Core MIDI, Bilder zu und von anderen Programmen über Syphon statt Spout.
+- Die Dateifenster von macOS, Bilder in der Zwischenablage und Updates, die die ganze App austauschen.
+
+## Fehlerbericht {#new-130-report}
+
+- Einstellungen, Fehlerbericht, unter Info: die Systemangaben, die Fehler aus dem Log und eine Berichtsdatei für einen Fehlerbericht auf GitHub, siehe [Einen Bericht sammeln](#troubleshooting/trouble-report).
+- Das Fehlerbericht-Formular auf GitHub nimmt die Datei und bekommt Version und System eingetragen.
+
+## Was nicht in 0.130 ist {#new-130-limits}
+
+- Auf einem echten Mac hat die macOS-App noch niemand laufen lassen. Sie wird auf den Mac-Maschinen von GitHub gebaut und getestet, die keine echte Grafikkarte und keine Audio- oder MIDI-Geräte haben.
+- Die App ist von Apple weder signiert noch beglaubigt, der erste Start braucht deshalb Trotzdem öffnen.
+- Systemton braucht unter macOS ein Loopback-Gerät wie BlackHole. Die offiziellen Plugins haben noch keine macOS-Builds.
 
 # Das Clip-Raster {#clip-grid}
 
@@ -5540,7 +5585,7 @@ Der Absturzbericht nennt das Plugin, das lief (eine Zeile `plugin: <id>`). Beim 
 
 ## Grenzen {#plugin-limits}
 
-Diese Grenzen schützen das Bild und die Zahl der Threads. Im Programm selbst begrenzt nichts den Speicher, die Prozessorlast der eigenen Threads des Plugins oder irgendetwas anderes, das ein Plugin mit den Rechten des Programms tun kann. Ein Plugin in eigenem Prozess hat ein Speicherlimit.
+Diese Grenzen schützen das Bild und die Zahl der Threads. Im Programm selbst begrenzt nichts den Speicher, die Prozessorlast der eigenen Threads des Plugins oder irgendetwas anderes, das ein Plugin mit den Rechten des Programms tun kann. Ein Plugin in eigenem Prozess hat ein Speicherlimit. Unter Windows und Linux scheitert im Plugin jede Anfrage nach mehr Speicher als erlaubt. Unter macOS zählt der Speicher, den das Plugin wirklich belegt, und der Plugin-Prozess wird beendet, wenn er darüber kommt.
 
 | Grenze | Wert | Was passiert |
 | --- | --- | --- |
@@ -5653,6 +5698,7 @@ Es gibt keine Schaltfläche Übernehmen oder Speichern. Eine Änderung wirkt sof
 | Leistung | Bildratenbegrenzung, Bildzeit-Budget, Renderqualität, Text und Partikel, gemessene Bildzeiten, Speicher, Video und FFmpeg, DXV-Umwandlung |
 | Plugins | Installierte Plugins und ihre Quellen |
 | Info | Version, Links, der Datenordner |
+| Fehlerbericht | Systemangaben, Fehler aus dem Log, eine Berichtsdatei für GitHub |
 
 ![Die Seite Allgemein in den Einstellungen](settings-general.webp)
 
@@ -5859,6 +5905,10 @@ Zusätzliche Modulationsquellen und Bildquellen aus Plugin-Dateien. Ein Plugin i
 ## Info {#settings-about}
 
 Version und Links. Sie zeigt die Version und die Build-Nummer, Was ist neu, GitHub und Releases, und den Datenordner mit seinem Pfad. Der Pfad ist der Ordner, der unter [Dateien und der Datenordner](#files) beschrieben ist.
+
+## Fehlerbericht {#settings-report}
+
+Die Systemangaben, die Fehler und Warnungen aus dem Log, ein Absturz der letzten Sitzung, und Berichtsdatei erstellen, Datei zeigen, Text kopieren und Auf GitHub melden. [Einen Bericht sammeln](#troubleshooting/trouble-report) erklärt sie.
 
 # Oberfläche, Arbeitsbereiche und Barrierefreiheit {#interface}
 
@@ -6396,7 +6446,7 @@ NyrexVJ speichert alles, was es sichert, in einem einzigen Ordner, dem Datenordn
 
 ## Wo er liegt {#data-where}
 
-NyrexVJ legt alles in seinem Datenordner ab. Unter Windows ist das `%APPDATA%\NyrexVJ`, unter Linux `~/.config/NyrexVJ`, oder `$XDG_CONFIG_HOME/NyrexVJ`, falls das gesetzt ist. Setze die Umgebungsvariable `NYREXVJ_DATA_DIR`, um einen anderen Ordner zu nutzen. Datei, Datenordner öffnen und Einstellungen, Info öffnen ihn.
+NyrexVJ legt alles in seinem Datenordner ab. Unter Windows ist das `%APPDATA%\NyrexVJ`, unter macOS `~/Library/Application Support/NyrexVJ`, unter Linux `~/.config/NyrexVJ`, oder `$XDG_CONFIG_HOME/NyrexVJ`, falls das gesetzt ist. Setze die Umgebungsvariable `NYREXVJ_DATA_DIR`, um einen anderen Ordner zu nutzen. Datei, Datenordner öffnen und Einstellungen, Info öffnen ihn.
 
 Das Programm legt den Ordner und die Unterordner, die es braucht, beim Start selbst an, ein Ordner, den es noch nicht gibt, ist also kein Problem. Ein zweiter Datenordner ist ein guter Weg, etwas ohne Risiko auszuprobieren: Starte NyrexVJ einmal mit `NYREXVJ_DATA_DIR` auf einen leeren Ordner, und deine eigenen Einstellungen bleiben, wie sie sind.
 
@@ -6506,7 +6556,7 @@ Geheimnisse werden verborgen. Eine Funktion deckt das Log, den Absturzbericht un
 
 Nach einem Absturz ist der Absturzbericht `recovery/crash-report.txt` ein kurzer Text mit der Version, dem Grund, einem Code und der Zeit. Lief in dem Moment ein Plugin, nennt er das Plugin. Das Wiederherstellungsfenster zeigt diesen Bericht zusammen mit dem Ende des vorigen Logs unter Details für Fehlerberichte, und Details kopieren kopiert ihn.
 
-NyrexVJ hat keine Funktion, die Dateien für einen Fehlerbericht packt, und schickt von sich aus nichts. Das Log hängst du selbst an, siehe [Fehlerbehebung und FAQ](#troubleshooting/trouble-report).
+NyrexVJ schickt von sich aus nichts. Einstellungen, Fehlerbericht schreibt für einen Fehlerbericht eine Textdatei mit den Systemangaben und dem Ende der Logs, siehe [Fehlerbehebung und FAQ](#troubleshooting/trouble-report).
 
 ## Autosave und Wiederherstellung {#data-autosave}
 
@@ -6683,7 +6733,15 @@ NyrexVJ speichert die Sitzung alle 30 Sekunden. Nach einem Absturz öffnet der n
 
 ## Einen Bericht sammeln {#trouble-report}
 
-Das Fehlerbericht-Formular auf GitHub fragt nach der Version von NyrexVJ (Einstellungen, Info), was passiert ist, deiner Windows-Version und Grafikkarte und dem Ende des Logs.
+Das Fehlerbericht-Formular auf GitHub fragt nach der Version von NyrexVJ, was passiert ist, deinem System und deiner Grafikkarte und nach der Berichtsdatei oder dem Ende des Logs. Einstellungen, Fehlerbericht stellt das für dich zusammen.
+
+- **Dieser Computer** zeigt die Version, das System, den Prozessor, den Speicher, die Grafikkarte mit ihrer OpenGL-Version, ob FFmpeg geladen ist, die Audioquelle und den Datenordner.
+- **Probleme** zählt die Fehler und Warnungen im Log dieser Sitzung und zeigt die letzten davon in Rot und Gelb. Es sagt auch, wenn die letzte Sitzung mit einem Absturz endete. Logdatei öffnen zeigt das Log im Dateimanager.
+- **Bericht für GitHub** hat ein Feld für das, was passiert ist. Berichtsdatei erstellen schreibt eine Textdatei in den Ordner `reports` im Datenordner, mit allem oben, dem Absturzbericht der letzten Sitzung, dem Ende des vorigen Logs und dem Ende dieses Logs. Dein Benutzerordner wird zu `~`, dein Benutzername zu `[user]`, und Geheimnisse werden zu `[hidden]`. Datei zeigen zeigt sie, Text kopieren kopiert sie, und Auf GitHub melden öffnet einen neuen Fehlerbericht mit eingetragener Version und System und zeigt die Datei, damit du sie in das Issue ziehen kannst.
+
+Lies die Datei, bevor du sie hochlädst. Namen deiner Dateien, Clips und Ordner außerhalb des Benutzerordners bleiben drin.
+
+Ohne das Programm, oder wenn es nicht startet, sammelst du dasselbe von Hand:
 
 1. Öffne den Datenordner mit Datei, Datenordner öffnen.
 2. Nimm das Ende von `nyrexvj.log`. Nimm nach einem Absturz auch `nyrexvj.previous.log`, denn der nächste Start benennt das alte Log dorthin um und ersetzt ein älteres.
@@ -6691,7 +6749,7 @@ Das Fehlerbericht-Formular auf GitHub fragt nach der Version von NyrexVJ (Einste
 4. Drück bei einem Videoproblem Bericht über den Videoweg kopieren (Einstellungen, Leistung, Videos). Drück bei einem Mixxx-Problem Diagnose kopieren (Einstellungen, Sync, Mixxx).
 5. Sieh den Text durch, bevor du ihn postest. Geheimnisse werden durch `[hidden]` ersetzt, die Namen deiner Dateien und Ordner aber nicht, siehe [Log, Absturzbericht und was du schickst](#files/data-logs).
 
-NyrexVJ schickt von sich aus nichts und packt keine Dateien. Poste den Text auf [GitHub](https://github.com/MarlonXDev/NyrexVJ/issues).
+NyrexVJ schickt von sich aus nichts. Poste den Text oder die Datei auf [GitHub](https://github.com/MarlonXDev/NyrexVJ/issues).
 
 ## Fragen, die oft kommen {#faq}
 
@@ -6699,7 +6757,7 @@ Ist es kostenlos? Ja. NyrexVJ ist Open Source unter der MIT-Lizenz.
 
 Braucht es das Internet? Nur um nach Updates zu suchen und, wenn du die Schaltfläche drückst, um FFmpeg, das KI-Modell der Personenerkennung oder das Tiefenmodell herunterzuladen. Alles andere funktioniert offline, und nichts von deinem Computer wird gesendet.
 
-Läuft es unter macOS? Nein. Es gibt Builds für Windows und Linux. Der Windows-Build wird vom Build-Dienst kompiliert und getestet, aber kein Test hat das Programm unter Windows ausgeführt.
+Läuft es unter macOS? Ja, seit 0.130 ab macOS 11, mit Apple Silicon und mit Intel. Es gibt Builds für Windows, Linux und macOS. Der Build-Dienst kompiliert und testet alle drei und startet den Linux- und den macOS-Build. Niemand hat den Windows- oder den macOS-Build bisher auf einem echten Rechner ausgeführt. [macOS](#install/macos) sagt, was wie funktioniert.
 
 Kann ich es mit VRChat nutzen? Ja, schick das Bild an OBS oder nimm das Ausgabefenster auf, und nutze die VRChat-Parameter der Seite Bühne, wenn du magst. Spout gibt es nur unter Windows.
 

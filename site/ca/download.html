@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Baixada - NyrexVJ</title>
-<meta name="description" content="Baixa NyrexVJ per a Windows i Linux. Un sol fitxer de programa, sense instal·lador.">
+<meta name="description" content="Baixa NyrexVJ per a Windows, macOS i Linux. No cal cap instal·lador.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#111214">
@@ -87,6 +87,13 @@
 <p>També com a arxiu amb les llicències, els registres de canvis i una llista de les biblioteques que fa servir: <a href="https://github.com/MarlonXDev/NyrexVJ/releases/download/nightly/NyrexVJ-linux-x64.tar.gz" target="_blank" rel="noopener noreferrer">NyrexVJ-linux-x64.tar.gz</a></p>
 <p class="small">Fes-lo executable amb chmod +x NyrexVJ-linux-x64.</p>
 </div>
+<div class="dl-card">
+<h2>macOS</h2>
+<p class="file">NyrexVJ-macos.zip, una app per a Mac amb Apple silicon i Intel amb macOS 11 o posterior</p>
+<a class="btn" href="https://github.com/MarlonXDev/NyrexVJ/releases/download/nightly/NyrexVJ-macos.zip" target="_blank" rel="noopener noreferrer">Baixa NyrexVJ-macos.zip</a>
+<p>Descomprimeix el zip i arrossega NyrexVJ a la carpeta Aplicacions. Les biblioteques FFmpeg per als clips de vídeo ja hi són.</p>
+<p class="small">L'app no està signada per Apple, així que macOS bloqueja el primer inici. Obre Configuració del Sistema, Privacitat i seguretat, i tria Obre igualment.</p>
+</div>
 </div>
 </div>
 </section>
@@ -100,6 +107,7 @@
 <p><a href="https://github.com/MarlonXDev/NyrexVJ/releases/tag/nightly" target="_blank" rel="noopener noreferrer">Versió Nightly a GitHub</a> &middot; <a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Versions publicades</a></p>
 <h2>Reproducció de vídeo</h2>
 <p>Les biblioteques FFmpeg no formen part de NyrexVJ. Sense elles funcionen les imatges i els clips generatius, però no els clips de vídeo. Al programa, el botó Baixa i configura FFmpeg de Configuració, Rendiment obté una compilació ja feta i la comprova, i no es baixa res fins que el prems. També pots copiar les biblioteques a mà. El manual explica <a href="../manual/video.html#ffmpeg">FFmpeg</a>, i la documentació té els detalls a <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FFMPEG.md" target="_blank" rel="noopener noreferrer">Configuració d'FFmpeg</a>.</p>
+<p>A macOS les biblioteques FFmpeg venen dins l'app, així que els clips de vídeo funcionen de seguida.</p>
 <h2 id="plugins">Connectors oficials</h2>
 <p>El projecte NyrexVJ fa uns quants connectors propis. La manera més fàcil d'aconseguir-los és Configuració, Connectors, Connectors oficials al programa, que els baixa per a aquest sistema i els comprova amb les seves sumes de verificació. Un connector nou comença desactivat. Es poden fer servir gratis amb NyrexVJ, també en espectacles de pagament. <a href="../manual/plugins.html#official-plugins">Connectors oficials al manual</a></p>
 <ul>

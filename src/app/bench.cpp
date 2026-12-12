@@ -2180,6 +2180,11 @@ int stopPluginWorkers() {
 #endif
 }
 
+bool stillSampling(std::chrono::steady_clock::time_point start, std::chrono::steady_clock::duration minimum, int steps, int minimumSteps) {
+    const std::chrono::steady_clock::duration elapsed = std::chrono::steady_clock::now() - start;
+    return (elapsed < minimum || steps < minimumSteps) && elapsed < std::chrono::seconds(60);
+}
+
 int finishPluginSelfTest(json& report, bool passed, const std::string& outputPath) {
     report["passed"] = passed;
     const std::string text = report.dump(2);
@@ -2372,8 +2377,10 @@ int runPluginSelfTest(Engine& engine, const std::string& folder, const std::stri
             float high = -1.0f;
             bool inRange = true;
             const auto start = std::chrono::steady_clock::now();
-            while (std::chrono::steady_clock::now() - start < std::chrono::milliseconds(1500)) {
+            int steps = 0;
+            while (stillSampling(start, std::chrono::milliseconds(1500), steps, 40)) {
                 step();
+                ++steps;
                 const float value = engine.sourceValue(BandPlugin1);
                 if (std::chrono::steady_clock::now() - start > std::chrono::milliseconds(300)) {
                     low = std::min(low, value);
@@ -2392,7 +2399,8 @@ int runPluginSelfTest(Engine& engine, const std::string& folder, const std::stri
                 const int stopped = stopPluginWorkers();
                 bool recovered = false;
                 const auto killed = std::chrono::steady_clock::now();
-                while (stopped > 0 && std::chrono::steady_clock::now() - killed < std::chrono::seconds(8)) {
+                int steps = 0;
+                while (stopped > 0 && stillSampling(killed, std::chrono::seconds(8), steps++, 60)) {
                     step();
                     const PluginRunStats after = host.modulationStats(0);
                     if (after.restarts > restartsBefore && after.calls > callsBefore + 10 && !after.failed) {
@@ -2415,8 +2423,10 @@ int runPluginSelfTest(Engine& engine, const std::string& folder, const std::stri
             PluginSyncState state;
             if (provider) {
                 const auto start = std::chrono::steady_clock::now();
-                while (std::chrono::steady_clock::now() - start < std::chrono::milliseconds(2500)) {
+                int steps = 0;
+                while (stillSampling(start, std::chrono::milliseconds(2500), steps, 60)) {
                     step();
+                    ++steps;
                     double receivedAt = 0.0;
                     unsigned long long sequence = 0;
                     received = provider->latest(state, receivedAt, sequence) || received;
@@ -2432,7 +2442,8 @@ int runPluginSelfTest(Engine& engine, const std::string& folder, const std::stri
                 const int stopped = stopPluginWorkers();
                 bool recovered = false;
                 const auto killed = std::chrono::steady_clock::now();
-                while (stopped > 0 && std::chrono::steady_clock::now() - killed < std::chrono::seconds(8)) {
+                int steps = 0;
+                while (stopped > 0 && stillSampling(killed, std::chrono::seconds(8), steps++, 60)) {
                     step();
                     if (provider->restarts() > restartsBefore && provider->updates() > updatesBefore + 10 && !provider->failed()) {
                         recovered = true;

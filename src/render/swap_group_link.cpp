@@ -46,7 +46,19 @@ Functions& functions() {
 
 }
 
-#ifndef _WIN32
+#if defined(__APPLE__)
+namespace {
+
+void* glfwGetX11Display() {
+    return nullptr;
+}
+
+unsigned long glfwGetGLXWindow(GLFWwindow*) {
+    return 0;
+}
+
+}
+#elif !defined(_WIN32)
 extern "C" void* glfwGetX11Display(void);
 extern "C" unsigned long glfwGetGLXWindow(GLFWwindow* window);
 #endif

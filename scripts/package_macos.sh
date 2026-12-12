@@ -18,6 +18,7 @@ stage="$(mktemp -d)"
 app="$stage/NyrexVJ.app"
 
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks" "$out"
+out="$(cd "$out" && pwd)"
 lipo -create "$arm_binary" "$intel_binary" -output "$app/Contents/MacOS/NyrexVJ"
 chmod 755 "$app/Contents/MacOS/NyrexVJ"
 lipo -info "$app/Contents/MacOS/NyrexVJ"

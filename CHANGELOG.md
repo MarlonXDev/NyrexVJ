@@ -11,6 +11,7 @@ Every line starts with a word that says what kind of change it is, and inside a 
 - New: Create report file writes all of it with the end of the logs into one text file, with the home folder, the user name and keys hidden; Report on GitHub opens a bug report with the version and the system filled in.
 - Change: the bug report form on GitHub takes the report file and asks for the operating system instead of the Windows version.
 - Change: the website, the readmes and the manual describe the macOS app and the problem report.
+- Fix: the log no longer gets a clipboard error every half second while the clipboard holds a picture or files instead of text; a GLFW error that repeats is logged once with a count.
 
 ## 0.129.0 - 2026-12-11
 - New: 31 effects: Add Subtract, Bendoscope, Blow, Circles, Colorize, Colour Pass, Cube Tiles, Delay RGB, Drop Shadow, Fragment, Freeze, Goo, Heat, Iterate, Snow, Static, Stop Motion, Suckr, Pixel High Pass, Kuwahara, Dilate, Grid Cloner, SearchLight, Warp Stars, UV Offset, Slice Delay, Depth Field, Recolour, Point Grid, Luma Waves and Pixels In Space.

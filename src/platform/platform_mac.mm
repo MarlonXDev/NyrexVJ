@@ -219,4 +219,16 @@ void preventAppNap() {
     activity = [[NSProcessInfo processInfo] beginActivityWithOptions:(NSActivityUserInitiated | NSActivityLatencyCritical) reason:@"Live visuals are running"];
 }
 
+unsigned long clipboardChangeCount() {
+    @autoreleasepool {
+        return static_cast<unsigned long>([[NSPasteboard generalPasteboard] changeCount]);
+    }
+}
+
+bool clipboardHasText() {
+    @autoreleasepool {
+        return [[NSPasteboard generalPasteboard] availableTypeFromArray:@[NSPasteboardTypeString]] != nil;
+    }
+}
+
 }

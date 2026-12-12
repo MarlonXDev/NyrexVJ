@@ -29,6 +29,16 @@
 
 namespace nvj::platform {
 
+#ifndef __APPLE__
+unsigned long clipboardChangeCount() {
+    return 0;
+}
+
+bool clipboardHasText() {
+    return true;
+}
+#endif
+
 #if !defined(__linux__) && !defined(__APPLE__)
 bool updatesSupported() {
     return false;

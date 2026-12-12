@@ -11,6 +11,7 @@ Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht
 - Neu: Berichtsdatei erstellen schreibt das alles mit dem Ende der Logs in eine Textdatei, mit verstecktem Benutzerordner, Benutzernamen und Schlüsseln; Auf GitHub melden öffnet einen Fehlerbericht mit eingetragener Version und System.
 - Änderung: das Fehlerbericht-Formular auf GitHub nimmt die Berichtsdatei und fragt nach dem Betriebssystem statt nach der Windows-Version.
 - Änderung: Webseite, Readmes und Handbuch beschreiben die macOS-App und den Fehlerbericht.
+- Fix: das Log bekommt keinen Zwischenablage-Fehler mehr jede halbe Sekunde, solange ein Bild oder Dateien statt Text in der Zwischenablage liegen; ein GLFW-Fehler, der sich wiederholt, kommt einmal mit Anzahl ins Log.
 
 ## 0.129.0 - 2026-12-11
 - Neu: 31 Effekte: Add Subtract, Bendoscope, Blow, Circles, Colorize, Colour Pass, Cube Tiles, Delay RGB, Drop Shadow, Fragment, Freeze, Goo, Heat, Iterate, Snow, Static, Stop Motion, Suckr, Pixel High Pass, Kuwahara, Dilate, Grid Cloner, SearchLight, Warp Stars, UV Offset, Slice Delay, Depth Field, Recolour, Point Grid, Luma Waves und Pixels In Space.

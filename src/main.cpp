@@ -634,7 +634,22 @@ nvj::windowgeo::State restoredWindowState(bool ignoreSaved) {
 }
 
 void onGlfwError(int code, const char* message) {
-    nvj::logLine("GLFW error " + std::to_string(code) + ": " + (message ? message : ""));
+    static std::string last;
+    static unsigned long repeats = 0;
+    const std::string line = "GLFW error " + std::to_string(code) + ": " + (message ? message : "");
+    if (line == last) {
+        ++repeats;
+        if (repeats == 1) {
+            nvj::logLine(line + " (again; further copies of this error are not logged)");
+        }
+        return;
+    }
+    if (repeats > 1) {
+        nvj::logLine("The previous GLFW error came " + std::to_string(repeats + 1) + " times in a row");
+    }
+    last = line;
+    repeats = 0;
+    nvj::logLine(line);
 }
 
 bool saveScreenshot(const std::string& path, int width, int height) {

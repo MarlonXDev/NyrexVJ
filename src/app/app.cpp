@@ -1903,9 +1903,17 @@ void App::redoEdit() {
 editclip::Kind App::clipboardKind() const {
     const double now = ImGui::GetTime();
     if (clipboardKindTime_ < 0.0 || now - clipboardKindTime_ >= 0.5) {
-        const char* text = ImGui::GetClipboardText();
-        clipboardKindCached_ = text ? editclip::kindOf(text) : editclip::Kind::None;
+        const bool first = clipboardKindTime_ < 0.0;
         clipboardKindTime_ = now;
+        const unsigned long change = platform::clipboardChangeCount();
+        if (first || change == 0 || change != clipboardChange_) {
+            clipboardChange_ = change;
+            clipboardKindCached_ = editclip::Kind::None;
+            if (platform::clipboardHasText()) {
+                const char* text = ImGui::GetClipboardText();
+                clipboardKindCached_ = text ? editclip::kindOf(text) : editclip::Kind::None;
+            }
+        }
     }
     return clipboardKindCached_;
 }

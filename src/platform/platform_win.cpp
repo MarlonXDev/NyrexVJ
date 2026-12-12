@@ -712,6 +712,14 @@ bool copyImageToClipboard(const std::vector<unsigned char>& rgba, int width, int
     return ok;
 }
 
+unsigned long clipboardChangeCount() {
+    return static_cast<unsigned long>(GetClipboardSequenceNumber());
+}
+
+bool clipboardHasText() {
+    return IsClipboardFormatAvailable(CF_UNICODETEXT) != 0 || IsClipboardFormatAvailable(CF_TEXT) != 0;
+}
+
 bool readClipboardImage(ClipboardImage& out) {
     out = ClipboardImage{};
     if (!IsClipboardFormatAvailable(CF_DIB) || !OpenClipboard(nullptr)) {

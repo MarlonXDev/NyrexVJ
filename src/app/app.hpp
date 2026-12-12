@@ -992,6 +992,7 @@ private:
     std::vector<std::string> shortcutPresets_;
     media::Cell dragCell_{-1, -1};
     mutable double clipboardKindTime_ = -1.0;
+    mutable unsigned long clipboardChange_ = 0;
     mutable editclip::Kind clipboardKindCached_ = editclip::Kind::None;
     std::vector<workspace::Entry> workspaces_;
     bool workspacesStale_ = true;

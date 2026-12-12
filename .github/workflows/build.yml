@@ -571,9 +571,9 @@ jobs:
       - name: Install the build tools
         run: brew install ninja ccache nasm
 
-      - name: Keep the FFmpeg build between runs
+      - name: Get the FFmpeg build of an earlier run
         id: ffmpeg-cache
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: ${{ github.workspace }}/ffmpeg-macos
           key: ffmpeg-macos-${{ matrix.arch }}-${{ hashFiles('scripts/build_ffmpeg_macos.sh') }}
@@ -582,8 +582,15 @@ jobs:
         if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
         run: bash scripts/build_ffmpeg_macos.sh "$PWD/ffmpeg-macos"
 
-      - name: Keep the compiler cache between runs
-        uses: actions/cache@v5
+      - name: Keep the FFmpeg build for later runs
+        if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ github.workspace }}/ffmpeg-macos
+          key: ffmpeg-macos-${{ matrix.arch }}-${{ hashFiles('scripts/build_ffmpeg_macos.sh') }}
+
+      - name: Get the compiler cache of an earlier run
+        uses: actions/cache/restore@v5
         with:
           path: ${{ github.workspace }}/.ccache
           key: ccache-macos-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -605,6 +612,13 @@ jobs:
         run: |
           cmake --build build --parallel
           ccache --show-stats
+
+      - name: Keep the compiler cache for later runs
+        if: always()
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ github.workspace }}/.ccache
+          key: ccache-macos-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Test
         run: |

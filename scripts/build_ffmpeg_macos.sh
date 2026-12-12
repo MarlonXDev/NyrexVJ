@@ -48,7 +48,7 @@ cd "$work/ffmpeg"
 make -j"$jobs"
 make install
 cp COPYING.LGPLv2.1 "$prefix/LICENSE.txt"
-grep -q "LGPL" "$prefix/LICENSE.txt"
+grep -q "LESSER GENERAL PUBLIC" "$prefix/LICENSE.txt"
 for library in "$prefix"/lib/lib*.dylib; do
     if [ ! -L "$library" ]; then
         otool -L "$library" | tail -n +2 | awk '{print $1}' | while read -r dependency; do

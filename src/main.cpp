@@ -747,6 +747,13 @@ int main(int argc, char** argv) {
         nvj::relaxSharedContextHints();
         window = createMainWindow();
     }
+#ifdef __APPLE__
+    if (!window && std::getenv("NYREXVJ_SOFTWARE_GL") == nullptr) {
+        nvj::logLine("No graphics card answered with OpenGL 3.3, trying the software renderer of macOS");
+        ::setenv("NYREXVJ_SOFTWARE_GL", "1", 1);
+        window = createMainWindow();
+    }
+#endif
     if (!window) {
         nvj::logLine("Could not create a window with an OpenGL 3.3 core context");
         glfwTerminate();

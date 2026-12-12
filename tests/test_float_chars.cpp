@@ -21,6 +21,11 @@ bool refuses(const char* text) {
     return result.ec != std::errc() && value == 7.0;
 }
 
+bool outOfRange(const char* text) {
+    double value = 7.0;
+    return nvj::floatFromChars(text, text + std::strlen(text), value).ec == std::errc::result_out_of_range;
+}
+
 }
 
 int main() {
@@ -35,7 +40,7 @@ int main() {
     CHECK(refuses("+1"));
     CHECK(refuses(" 1"));
     CHECK(refuses("abc"));
-    CHECK(refuses("1e999"));
+    CHECK(outOfRange("1e999"));
     const std::string limited = "4.75";
     double value = 0.0;
     const nvj::FloatCharsResult part = nvj::floatFromChars(limited.data(), limited.data() + 2, value);

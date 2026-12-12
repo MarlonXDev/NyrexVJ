@@ -17,6 +17,7 @@
 #ifdef __APPLE__
 #include <crt_externs.h>
 #include <mach-o/dyld.h>
+#include <mach/mach.h>
 #include <sys/param.h>
 #endif
 #include <sys/resource.h>
@@ -41,6 +42,9 @@ constexpr int kSendFlags = MSG_NOSIGNAL;
 constexpr int kChannelFd = 3;
 constexpr int kSharedFd = 4;
 constexpr int kFirstFreeFd = 5;
+#ifdef __APPLE__
+constexpr int kMemoryLimitExit = 86;
+#endif
 constexpr int kParkedFdBase = 10;
 
 bool sendAll(int fd, const uint8_t* data, size_t size) {
@@ -73,6 +77,11 @@ long receiveSome(int fd, uint8_t* data, size_t size) {
 
 std::string describeStatus(int status) {
     if (WIFEXITED(status)) {
+#ifdef __APPLE__
+        if (WEXITSTATUS(status) == kMemoryLimitExit) {
+            return "was ended because it went over its memory limit";
+        }
+#endif
         return "ended with exit code " + std::to_string(WEXITSTATUS(status));
     }
     if (WIFSIGNALED(status)) {
@@ -354,7 +363,12 @@ std::unique_ptr<NativeProcess> spawnNative(const SpawnOptions& options, std::str
     sigset_t empty;
     sigemptyset(&empty);
     ::posix_spawnattr_setsigmask(&attributes, &empty);
+#ifdef __APPLE__
+    ::posix_spawn_file_actions_addinherit_np(&actions, 2);
+    ::posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_CLOEXEC_DEFAULT);
+#else
     ::posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETSIGMASK);
+#endif
 
     const std::string program = options.executable.string();
     const std::string protocol = std::to_string(options.protocol);
@@ -452,6 +466,19 @@ void prepareWorkerProcess(const WorkerArguments& arguments) {
         space.rlim_cur = static_cast<rlim_t>(arguments.memoryMiB) * 1024u * 1024u;
         space.rlim_max = space.rlim_cur;
         ::setrlimit(RLIMIT_AS, &space);
+#ifdef __APPLE__
+        const uint64_t allowed = space.rlim_cur;
+        std::thread([allowed]() {
+            while (true) {
+                task_vm_info_data_t info{};
+                mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+                if (::task_info(::mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t>(&info), &count) == KERN_SUCCESS && info.phys_footprint > allowed) {
+                    ::_exit(kMemoryLimitExit);
+                }
+                std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            }
+        }).detach();
+#endif
     }
     ::signal(SIGPIPE, SIG_IGN);
     long limit = ::sysconf(_SC_OPEN_MAX);

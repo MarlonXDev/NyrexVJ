@@ -574,9 +574,28 @@ jobs:
           HOMEBREW_NO_INSTALL_CLEANUP: "1"
           HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
         run: |
-          tools="ninja ccache"
-          if [ "${{ matrix.arch }}" = "x86_64" ]; then tools="$tools nasm"; fi
-          brew install $tools
+          if [ "${{ matrix.arch }}" = "arm64" ]; then
+            brew install ninja ccache
+            exit 0
+          fi
+          tools="$RUNNER_TEMP/tools"
+          mkdir -p "$tools/bin"
+          command -v ninja >/dev/null || python3 -m pip install --user --break-system-packages ninja
+          curl -fsSL --retry 3 -o "$tools/ccache.tar.gz" https://github.com/ccache/ccache/releases/download/v4.14.1/ccache-4.14.1-darwin.tar.gz
+          tar -xzf "$tools/ccache.tar.gz" -C "$tools"
+          found=$(find "$tools" -type f -name ccache -perm -u+x | head -n 1)
+          if [ -n "$found" ] && "$found" --version >/dev/null 2>&1; then
+            cp "$found" "$tools/bin/ccache"
+          else
+            printf '#!/bin/sh\ncase "$1" in -*) exit 0 ;; esac\nexec "$@"\n' > "$tools/bin/ccache"
+            chmod +x "$tools/bin/ccache"
+            echo "::warning::ccache could not be used on this runner, building without the compiler cache"
+          fi
+          curl -fsSL --retry 3 -o "$tools/nasm.zip" https://www.nasm.us/pub/nasm/releasebuilds/2.16.03/macosx/nasm-2.16.03-macosx.zip
+          unzip -q "$tools/nasm.zip" -d "$tools"
+          cp "$(find "$tools" -type f -name nasm -perm -u+x | head -n 1)" "$tools/bin/nasm"
+          "$tools/bin/nasm" -v
+          echo "$tools/bin" >> "$GITHUB_PATH"
 
       - name: Get the FFmpeg build of an earlier run
         id: ffmpeg-cache
@@ -631,6 +650,7 @@ jobs:
         run: |
           export NYREXVJ_FFMPEG_DIR="$PWD/ffmpeg-macos/lib"
           export NYREXVJ_REQUIRE_VIDEO=1
+          ./build/nvj_timer_probe
           ctest --test-dir build --output-on-failure
 
       - name: Start the program and check the shaders

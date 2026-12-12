@@ -208,6 +208,10 @@ static int32_t modulation(void* instance, double time, double delta, float* valu
     {
         void* block = malloc((size_t)1 << 30);
         if (block != NULL) {
+            const char* touch = getenv("NVJ_MEMHOG_TOUCH");
+            if (touch != NULL && touch[0] == '1') {
+                memset(block, 1, (size_t)1 << 30);
+            }
             free(block);
             *value = 0.9f;
         } else {

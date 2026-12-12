@@ -469,8 +469,9 @@ void testExamplePlugin() {
     host.setParameter(pulse, 1, 0.0f);
     float low = 2.0f;
     float high = -1.0f;
+    const double window = nvj_test::timersCalm() ? 0.6 : 2.5;
     const double start = now();
-    while (now() - start < 0.6) {
+    while (now() - start < window) {
         host.update();
         const float value = host.modulation(0);
         if (now() - start > 0.15) {
@@ -2986,7 +2987,11 @@ void testIsolatedUnavailable() {
         enablePlugins(dir, {"nyrexvj-legacy"});
         isolate(dir, {"nyrexvj-legacy"});
         PluginLimits limits = workerLimits();
+#ifdef __APPLE__
+        limits.workerExecutable = "/usr/bin/true";
+#else
         limits.workerExecutable = "/bin/true";
+#endif
         PluginHost host(dir, true, limits);
         CHECK(waitFor(host, [&]() { return settled(host, "nyrexvj-legacy"); }, 5.0));
         CHECK(stateOf(host, "nyrexvj-legacy") == PluginState::Failed);

@@ -206,11 +206,16 @@ static int32_t modulation(void* instance, double time, double delta, float* valu
     return NVJ_OK;
 #elif NVJ_BROKEN_MODE == MODE_MEMHOG
     {
-        void* block = malloc((size_t)1 << 30);
+        void* (*volatile allocate)(size_t) = malloc;
+        void* block = allocate((size_t)1 << 30);
         if (block != NULL) {
             const char* touch = getenv("NVJ_MEMHOG_TOUCH");
             if (touch != NULL && touch[0] == '1') {
-                memset(block, 1, (size_t)1 << 30);
+                volatile unsigned char* bytes = (volatile unsigned char*)block;
+                size_t at;
+                for (at = 0; at < ((size_t)1 << 30); at += 4096u) {
+                    bytes[at] = 1u;
+                }
             }
             free(block);
             *value = 0.9f;

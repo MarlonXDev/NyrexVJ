@@ -31,14 +31,18 @@ inline TimerProbe measureTimers(double step = 0.002, int count = 100) {
     return probe;
 }
 
-inline bool timingTrusted(const char* what) {
+inline bool timersCalm() {
     static const TimerProbe probe = [] {
         const TimerProbe measured = measureTimers();
         std::printf("timer probe: a 2 ms sleep is late by %.2f ms (p95), %.2f ms at worst\n", measured.p95 * 1000.0, measured.worst * 1000.0);
         return measured;
     }();
     const char* strict = std::getenv("NVJ_TIMING_STRICT");
-    if (probe.calm || (strict != nullptr && *strict == '1')) {
+    return probe.calm || (strict != nullptr && *strict == '1');
+}
+
+inline bool timingTrusted(const char* what) {
+    if (timersCalm()) {
         return true;
     }
     std::printf("skipped the timing checks of %s: the timers of this machine are too coarse\n", what);

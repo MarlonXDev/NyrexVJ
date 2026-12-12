@@ -198,21 +198,26 @@ std::unique_ptr<TcpConnection> TcpListener::accept() {
 
 int tcpPoll(std::vector<TcpPollEntry>& entries, int timeoutMs) {
     std::vector<WSAPOLLFD> fds;
+    std::vector<size_t> owners;
     fds.reserve(entries.size());
-    for (TcpPollEntry& entry : entries) {
+    owners.reserve(entries.size());
+    for (size_t i = 0; i < entries.size(); ++i) {
+        TcpPollEntry& entry = entries[i];
         entry.readable = false;
         entry.writable = false;
         entry.broken = false;
         WSAPOLLFD item{};
-        item.fd = INVALID_SOCKET;
         if (entry.listener != nullptr) {
             item.fd = entry.listener->impl->handle;
             item.events = POLLRDNORM;
         } else if (entry.connection != nullptr) {
             item.fd = entry.connection->impl->handle;
             item.events = static_cast<SHORT>(POLLRDNORM | (entry.wantWrite ? POLLWRNORM : 0));
+        } else {
+            continue;
         }
         fds.push_back(item);
+        owners.push_back(i);
     }
     if (fds.empty()) {
         Sleep(static_cast<DWORD>(timeoutMs > 0 ? timeoutMs : 0));
@@ -222,12 +227,13 @@ int tcpPoll(std::vector<TcpPollEntry>& entries, int timeoutMs) {
     if (ready <= 0) {
         return ready < 0 ? -1 : 0;
     }
-    for (size_t i = 0; i < entries.size(); ++i) {
-        entries[i].readable = (fds[i].revents & (POLLRDNORM | POLLRDBAND)) != 0;
-        entries[i].writable = (fds[i].revents & POLLWRNORM) != 0;
-        entries[i].broken = (fds[i].revents & (POLLERR | POLLNVAL)) != 0;
-        if ((fds[i].revents & POLLHUP) != 0 && !entries[i].readable) {
-            entries[i].broken = true;
+    for (size_t k = 0; k < fds.size(); ++k) {
+        TcpPollEntry& entry = entries[owners[k]];
+        entry.readable = (fds[k].revents & (POLLRDNORM | POLLRDBAND)) != 0;
+        entry.writable = (fds[k].revents & POLLWRNORM) != 0;
+        entry.broken = (fds[k].revents & (POLLERR | POLLNVAL)) != 0;
+        if ((fds[k].revents & POLLHUP) != 0 && !entry.readable) {
+            entry.broken = true;
         }
     }
     return ready;

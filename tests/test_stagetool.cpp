@@ -1146,8 +1146,12 @@ void testProbeArtPoll() {
     std::uint32_t from = 0;
     std::uint16_t fromPort = 0;
     int size = 0;
-    for (int i = 0; i < 100 && size <= 0; ++i) {
+    const auto giveUp = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+    while (size <= 0 && std::chrono::steady_clock::now() < giveUp) {
         size = node.receiveFrom(buffer, sizeof(buffer), from, fromPort);
+        if (size <= 0) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
     }
     CHECK(size == 14);
     CHECK(size == 14 && std::memcmp(buffer, artPollPacket().data(), 14) == 0);
@@ -1256,8 +1260,12 @@ void testProbeForeignReply() {
     std::uint32_t from = 0;
     std::uint16_t fromPort = 0;
     int size = 0;
-    for (int i = 0; i < 100 && size <= 0; ++i) {
+    const auto giveUp = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+    while (size <= 0 && std::chrono::steady_clock::now() < giveUp) {
         size = node.receiveFrom(buffer, sizeof(buffer), from, fromPort);
+        if (size <= 0) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
     }
     CHECK(size == 14);
     const unsigned char ip[4] = {127, 0, 0, 2};

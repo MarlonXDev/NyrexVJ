@@ -661,7 +661,6 @@ jobs:
           mkdir -p "$RUNNER_TEMP/macos-shots"
           system_profiler SPDisplaysDataType || true
           build/NyrexVJ --check-shaders
-          build/NyrexVJ --shader-selftest
           NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-api" build/NyrexVJ --fresh --no-update-check --no-welcome --api-selftest
           build/NyrexVJ --plugin-selftest build/plugins/nyrexvj-example
           build/NyrexVJ --plugin-selftest build/plugins/nyrexvj-example --plugin-isolated
@@ -698,6 +697,29 @@ jobs:
           name: macos-test-log-${{ matrix.arch }}
           path: build/Testing/Temporary/LastTest.log
           if-no-files-found: ignore
+
+  macos-shader-selftest:
+    needs: macos
+    runs-on: macos-15
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: macos-arm64
+          path: arm64
+
+      - name: Run the shader self test with the software renderer of macOS
+        run: |
+          tar -xf arm64/macos-arm64.tar
+          mkdir -p build
+          cp macos-part/NyrexVJ build/NyrexVJ
+          export NYREXVJ_FFMPEG_DIR="$PWD/macos-part/ffmpeg/lib"
+          export NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-data"
+          build/NyrexVJ --shader-selftest
 
   macos-package:
     needs: macos

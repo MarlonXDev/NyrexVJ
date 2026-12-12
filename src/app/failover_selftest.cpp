@@ -204,6 +204,9 @@ struct Rig {
             sync.configure(config);
             sync.update(dt, {}, engine.beatClock(), now);
             peer(now);
+            if (sys.follower() != nullptr) {
+                sys.update(0.0, monotonicNow());
+            }
             engine.update(dt);
             engine.render();
             sys.afterEngineUpdate(monotonicNow(), dt);
@@ -316,6 +319,19 @@ bool level(const failover::Report& report, const std::string& id, failover::Leve
     return check != nullptr && check->level == expected;
 }
 
+std::string notOk(const failover::Report& report) {
+    std::string text;
+    for (const failover::Check& check : report.checks) {
+        if (check.level == failover::Level::Ok) {
+            continue;
+        }
+        char line[160];
+        std::snprintf(line, sizeof(line), "%s%s %s (%.4f, %.4f)", text.empty() ? "" : ", ", check.id.c_str(), check.level == failover::Level::Fail ? "fail" : "warn", check.a, check.b);
+        text += line;
+    }
+    return text;
+}
+
 void stepDownBy(Rig& rig, PureMaster& next, std::uint32_t epoch, Report& report, const std::string& label) {
     std::string error;
     const Key key = [&] {
@@ -386,7 +402,8 @@ int runFailoverSelfTest(App& app, const std::string& outputPath) {
     const double beforeHold = brightness(rig.engine);
     report.check(rig.run(12.0, stepPrimary, [&] { return rig.fo.state() == failover::State::Following; }), "the standby follows the primary");
     report.check(rig.sys.role() == Role::Follower && rig.fo.standby(), "the standby has the follower role");
-    report.check(rig.run(12.0, stepPrimary, [&] { return rig.fo.report().overall == failover::Level::Ok; }), "the standby reports itself ready", std::to_string(rig.fo.report().fails) + " fails " + std::to_string(rig.fo.report().warns) + " warnings");
+    const bool ready = rig.run(12.0, stepPrimary, [&] { return rig.fo.report().overall == failover::Level::Ok; });
+    report.check(ready, "the standby reports itself ready", std::to_string(rig.fo.report().fails) + " fails " + std::to_string(rig.fo.report().warns) + " warnings" + (ready ? std::string() : ": " + notOk(rig.fo.report())));
     for (const char* id : {"link", "version", "clock", "state", "assets", "files", "show", "outputs", "decoders", "primary", "snapshot"}) {
         report.check(level(rig.fo.report(), id, failover::Level::Ok), std::string("readiness check ") + id + " is ok");
     }

@@ -1,4 +1,5 @@
 #include "core/color_lut.hpp"
+#include "core/float_chars.hpp"
 
 #include "core/log.hpp"
 
@@ -54,7 +55,7 @@ bool number(const std::string& token, double& value) {
     if (begin == end) {
         return false;
     }
-    const auto result = std::from_chars(begin, end, value);
+    const auto result = floatFromChars(begin, end, value);
     return result.ec == std::errc() && result.ptr == end && std::isfinite(value);
 }
 

@@ -1,4 +1,5 @@
 #include "core/resoport.hpp"
+#include "core/float_chars.hpp"
 
 #include "core/resoport_blend.hpp"
 #include "core/sha256.hpp"
@@ -427,7 +428,7 @@ bool toFloat(const std::string& text, float& value) {
         return false;
     }
     double parsed = 0.0;
-    const auto result = std::from_chars(text.data(), text.data() + text.size(), parsed);
+    const auto result = floatFromChars(text.data(), text.data() + text.size(), parsed);
     if (result.ec != std::errc() || !std::isfinite(parsed)) {
         return false;
     }

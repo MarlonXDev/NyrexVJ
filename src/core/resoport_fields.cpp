@@ -1,4 +1,5 @@
 #include "core/resoport_fields.hpp"
+#include "core/float_chars.hpp"
 
 #include "core/resoport.hpp"
 
@@ -42,7 +43,7 @@ bool parseNumber(const std::string& text, double& value) {
         return false;
     }
     double parsed = 0.0;
-    const auto result = std::from_chars(text.data(), text.data() + text.size(), parsed);
+    const auto result = floatFromChars(text.data(), text.data() + text.size(), parsed);
     if (result.ec != std::errc() || result.ptr != text.data() + text.size() || !std::isfinite(parsed)) {
         return false;
     }

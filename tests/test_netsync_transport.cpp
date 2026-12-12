@@ -4,6 +4,8 @@
 #include "control/netsync_transport.hpp"
 #include "core/log.hpp"
 
+#include <algorithm>
+#include <cstdio>
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
@@ -276,7 +278,10 @@ void testLossyRelay() {
         }
     }
     CHECK(converged == 6);
-    CHECK(relay.dropped > 20);
+    const double droppedShare = static_cast<double>(relay.dropped) / static_cast<double>(std::max<std::uint64_t>(1, relay.passed + relay.dropped));
+    std::printf("lossy relay: %llu passed, %llu dropped\n", static_cast<unsigned long long>(relay.passed), static_cast<unsigned long long>(relay.dropped));
+    CHECK(relay.dropped >= 5);
+    CHECK(droppedShare > 0.12 && droppedShare < 0.40);
     const ClockView view = follower.follower()->clock(steady());
     CHECK(view.valid);
     CHECK(std::fabs(view.beat - show.beat()) < 0.15);

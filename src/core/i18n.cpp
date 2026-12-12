@@ -6,10 +6,13 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <memory>
+#include <mutex>
 #include <sstream>
+#include <string>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
@@ -359,12 +362,53 @@ const Translation* builtInTable(Language language, int& count) {
     }
 }
 
+#ifdef __APPLE__
+namespace {
+
+void replaceEvery(std::string& text, const std::string& from, const std::string& to) {
+    size_t at = 0;
+    while ((at = text.find(from, at)) != std::string::npos) {
+        text.replace(at, from.size(), to);
+        at += to.size();
+    }
+}
+
+const char* withSyphon(const char* text) {
+    if (text == nullptr || std::strstr(text, "Spout") == nullptr) {
+        return text;
+    }
+    static std::mutex mutex;
+    static std::unordered_map<const char*, std::string> cache;
+    std::lock_guard<std::mutex> lock(mutex);
+    auto found = cache.find(text);
+    if (found == cache.end()) {
+        std::string changed = text;
+        replaceEvery(changed, "Spout2 Capture", "Syphon Client");
+        replaceEvery(changed, "Spout", "Syphon");
+        found = cache.emplace(text, std::move(changed)).first;
+    }
+    return found->second.c_str();
+}
+
+}
+#endif
+
 const char* tr(const char* english) {
-    if (!gActive || !english) {
+    if (!english) {
         return english;
     }
-    auto it = gActive->map.find(std::string_view(english));
-    return it == gActive->map.end() ? english : it->second;
+    const char* text = english;
+    if (gActive) {
+        auto it = gActive->map.find(std::string_view(english));
+        if (it != gActive->map.end()) {
+            text = it->second;
+        }
+    }
+#ifdef __APPLE__
+    return withSyphon(text);
+#else
+    return text;
+#endif
 }
 
 std::string trMessage(const std::string& english) {

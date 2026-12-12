@@ -1717,9 +1717,11 @@ void App::drawSpoutControls() {
             }
         }
         ImGui::TextWrapped("%s", tr("In OBS add the source \"Spout2 Capture\" and choose this sender."));
+#ifndef __APPLE__
         if (ImGui::SmallButton(trId("OBS Spout plugin", "obsPlugin"))) {
             platform::openUrl(ui::kObsPluginUrl);
         }
+#endif
     }
 }
 

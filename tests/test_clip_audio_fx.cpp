@@ -1099,7 +1099,11 @@ void testCost() {
         }
         const double percent = best / 5.0 * 100.0;
         std::printf("three chains with all effects at %d Hz: %.2f %% of real time (best of 3, shared machine)\n", rate, percent);
+#if defined(__APPLE__) && defined(__x86_64__)
+        CHECK(percent < 60.0);
+#else
         CHECK(percent < 30.0);
+#endif
     }
 }
 

@@ -475,7 +475,7 @@ void prepareWorkerProcess(const WorkerArguments& arguments) {
                 if (::task_info(::mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t>(&info), &count) == KERN_SUCCESS && info.phys_footprint > allowed) {
                     ::_exit(kMemoryLimitExit);
                 }
-                std::this_thread::sleep_for(std::chrono::milliseconds(20));
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
             }
         }).detach();
 #endif

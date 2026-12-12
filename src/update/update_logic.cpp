@@ -232,6 +232,8 @@ void sortVersionList(std::vector<ReleaseInfo>& releases) {
 bool looksLikeProgram(const std::vector<unsigned char>& data) {
 #ifdef _WIN32
     return data.size() >= 2 && data[0] == 'M' && data[1] == 'Z';
+#elif defined(__APPLE__)
+    return data.size() >= 4 && data[0] == 'P' && data[1] == 'K' && data[2] == 3 && data[3] == 4;
 #else
     return data.size() >= 4 && data[0] == 0x7F && data[1] == 'E' && data[2] == 'L' && data[3] == 'F';
 #endif

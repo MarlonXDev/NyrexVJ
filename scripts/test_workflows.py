@@ -108,7 +108,7 @@ class ReleaseGuards(unittest.TestCase):
 
     def test_the_scene_variants_decide_a_release_and_not_a_nightly(self):
         publish = self.jobs["publish"]
-        self.assertEqual(sorted(publish["needs"]), ["linux", "linux-scene-variants", "linux-selftests", "windows"])
+        self.assertEqual(sorted(publish["needs"]), ["linux", "linux-scene-variants", "linux-selftests", "macos", "macos-package", "windows"])
         self.assertIn("always()", publish["if"])
         self.assertIn("needs.windows.result == 'success'", publish["if"])
         self.assertNotIn("linux-scene-variants", publish["if"])
@@ -119,6 +119,11 @@ class ReleaseGuards(unittest.TestCase):
         self.assertIn("exit 1", guard["run"])
         linux = step_named(publish, "Require the Linux build for a release")
         self.assertIn(TAG, linux["if"])
+        self.assertNotIn("macos", publish["if"])
+        mac = step_named(publish, "Require the macOS build for a release")
+        self.assertIn(TAG, mac["if"])
+        self.assertIn("needs.macos-package.result != 'success'", mac["if"])
+        self.assertIn("exit 1", mac["run"])
 
     def test_the_release_notes_of_a_nightly_and_a_tag_carry_the_evidence_and_the_report_is_kept(self):
         publish = self.jobs["publish"]

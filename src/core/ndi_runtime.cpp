@@ -91,6 +91,7 @@ std::vector<std::string> candidates() {
 #elif defined(__APPLE__)
     list.push_back("libndi.dylib");
     list.push_back("/usr/local/lib/libndi.dylib");
+    list.push_back("/Library/NDI SDK for Apple/lib/macOS/libndi.dylib");
 #else
     for (const char* variable : {"NDI_RUNTIME_DIR_V6", "NDI_RUNTIME_DIR_V5"}) {
         if (const char* dir = std::getenv(variable)) {

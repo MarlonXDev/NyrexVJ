@@ -550,8 +550,155 @@ jobs:
           export NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-data"
           build/NyrexVJ --scene-selftest tests/data/models
 
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x86_64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install the build tools
+        run: brew install ninja ccache nasm
+
+      - name: Keep the FFmpeg build between runs
+        id: ffmpeg-cache
+        uses: actions/cache@v5
+        with:
+          path: ${{ github.workspace }}/ffmpeg-macos
+          key: ffmpeg-macos-${{ matrix.arch }}-${{ hashFiles('scripts/build_ffmpeg_macos.sh') }}
+
+      - name: Build FFmpeg (LGPL, shared libraries)
+        if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+        run: bash scripts/build_ffmpeg_macos.sh "$PWD/ffmpeg-macos"
+
+      - name: Keep the compiler cache between runs
+        uses: actions/cache@v5
+        with:
+          path: ${{ github.workspace }}/.ccache
+          key: ccache-macos-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-macos-${{ matrix.arch }}-
+
+      - name: Configure
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+        run: |
+          release=OFF
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then release=ON; fi
+          ccache --max-size 2G
+          ccache --zero-stats
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DNYREXVJ_RELEASE=$release -DNYREXVJ_BUILD_NUMBER=${{ github.run_number }} -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DNYREXVJ_FFMPEG_ROOT="$PWD/ffmpeg-macos" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_OBJC_COMPILER_LAUNCHER=ccache -DCMAKE_OBJCXX_COMPILER_LAUNCHER=ccache
+
+      - name: Build
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+        run: |
+          cmake --build build --parallel
+          ccache --show-stats
+
+      - name: Test
+        run: |
+          export NYREXVJ_FFMPEG_DIR="$PWD/ffmpeg-macos/lib"
+          export NYREXVJ_REQUIRE_VIDEO=1
+          ctest --test-dir build --output-on-failure
+
+      - name: Start the program and check the shaders
+        timeout-minutes: 30
+        run: |
+          export NYREXVJ_FFMPEG_DIR="$PWD/ffmpeg-macos/lib"
+          export NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-data"
+          mkdir -p "$RUNNER_TEMP/macos-shots"
+          system_profiler SPDisplaysDataType || true
+          build/NyrexVJ --check-shaders
+          build/NyrexVJ --shader-selftest
+          NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-api" build/NyrexVJ --fresh --no-update-check --no-welcome --api-selftest
+          build/NyrexVJ --plugin-selftest build/plugins/nyrexvj-example
+          build/NyrexVJ --plugin-selftest build/plugins/nyrexvj-example --plugin-isolated
+          NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-shot" build/NyrexVJ --fresh --no-update-check --no-welcome --frames 90 --screenshot "$RUNNER_TEMP/macos-shots/main-${{ matrix.arch }}.png"
+          NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-shot" build/NyrexVJ --no-update-check --no-welcome --settings 13 --frames 60 --screenshot "$RUNNER_TEMP/macos-shots/report-${{ matrix.arch }}.png"
+          cp "$RUNNER_TEMP/nyrexvj-shot/nyrexvj.log" "$RUNNER_TEMP/macos-shots/log-${{ matrix.arch }}.txt" || true
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: macos-shots-${{ matrix.arch }}
+          path: ${{ runner.temp }}/macos-shots
+          if-no-files-found: ignore
+
+      - name: Keep the program for the app bundle
+        run: |
+          mkdir -p macos-part
+          strip -x build/NyrexVJ
+          cp build/NyrexVJ macos-part/NyrexVJ
+          cp -R ffmpeg-macos macos-part/ffmpeg
+          tar -cf macos-${{ matrix.arch }}.tar macos-part
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: macos-${{ matrix.arch }}
+          path: macos-${{ matrix.arch }}.tar
+          retention-days: 2
+
+      - name: Keep the test log
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: macos-test-log-${{ matrix.arch }}
+          path: build/Testing/Temporary/LastTest.log
+          if-no-files-found: ignore
+
+  macos-package:
+    needs: macos
+    runs-on: macos-15
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: macos-arm64
+          path: arm64
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: macos-x86_64
+          path: x86_64
+
+      - name: Build the universal app
+        run: |
+          tar -xf arm64/macos-arm64.tar -C arm64
+          tar -xf x86_64/macos-x86_64.tar -C x86_64
+          bash scripts/package_macos.sh arm64/macos-part/NyrexVJ x86_64/macos-part/NyrexVJ arm64/macos-part/ffmpeg x86_64/macos-part/ffmpeg ${{ github.run_number }} dist
+
+      - name: Start the app from the bundle
+        run: |
+          mkdir -p check
+          ditto -x -k dist/NyrexVJ-macos.zip check
+          NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-bundle" check/NyrexVJ.app/Contents/MacOS/NyrexVJ --fresh --no-update-check --no-welcome --frames 30
+          grep -q "loaded from" "$RUNNER_TEMP/nyrexvj-bundle/nyrexvj.log" || grep -i "ffmpeg\|video" "$RUNNER_TEMP/nyrexvj-bundle/nyrexvj.log" | head -20
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: NyrexVJ-macos
+          path: |
+            dist/NyrexVJ-macos.zip
+            dist/SHA256SUMS-macos.txt
+
   publish:
-    needs: [windows, linux, linux-selftests, linux-scene-variants]
+    needs: [windows, linux, linux-selftests, linux-scene-variants, macos, macos-package]
     if: ${{ always() && needs.windows.result == 'success' && ((github.ref == 'refs/heads/main' && github.event_name == 'push') || startsWith(github.ref, 'refs/tags/v')) }}
     runs-on: ubuntu-22.04
     timeout-minutes: 15
@@ -574,6 +721,12 @@ jobs:
           echo "A linux scene variant did not succeed, the release is not published"
           exit 1
 
+      - name: Require the macOS build for a release
+        if: ${{ startsWith(github.ref, 'refs/tags/v') && needs.macos-package.result != 'success' }}
+        run: |
+          echo "The macOS build did not succeed, the release is not published"
+          exit 1
+
       - uses: actions/download-artifact@v7
         with:
           name: NyrexVJ-windows-x64
@@ -585,14 +738,22 @@ jobs:
           name: NyrexVJ-linux-x64
           path: dist
 
+      - uses: actions/download-artifact@v7
+        if: ${{ needs.macos-package.result == 'success' }}
+        with:
+          name: NyrexVJ-macos
+          path: dist
+
       - name: Collect the release files
         run: |
           cd dist
-          if [ -f SHA256SUMS-linux.txt ]; then
-            cat SHA256SUMS.txt SHA256SUMS-linux.txt > SHA256SUMS.combined
-            mv SHA256SUMS.combined SHA256SUMS.txt
-            rm SHA256SUMS-linux.txt
-          fi
+          for part in SHA256SUMS-linux.txt SHA256SUMS-macos.txt; do
+            if [ -f "$part" ]; then
+              cat SHA256SUMS.txt "$part" > SHA256SUMS.combined
+              mv SHA256SUMS.combined SHA256SUMS.txt
+              rm "$part"
+            fi
+          done
           chmod 755 NyrexVJ-linux-x64 2>/dev/null || true
           ls -l
           cat SHA256SUMS.txt
@@ -621,9 +782,10 @@ jobs:
           JOB_LINUX: ${{ needs.linux.result }}
           JOB_SELFTESTS: ${{ needs.linux-selftests.result }}
           JOB_SCENES: ${{ needs.linux-scene-variants.result }}
+          JOB_MACOS: ${{ needs.macos-package.result }}
         run: |
           failed=0
-          python3 scripts/release_evidence.py --commit "$GITHUB_SHA" --job "windows=$JOB_WINDOWS" --job "linux=$JOB_LINUX" --job "linux-selftests=$JOB_SELFTESTS" --job "linux-scene-variants=$JOB_SCENES" --smoke windows=evidence/smoke-windows/smoke-report.json --smoke linux=evidence/smoke-linux/smoke-report.json --gate-report linux-soak=evidence/soak-software-gl/gate-soak.json --gate-report linux-soak-media=evidence/soak-software-gl/gate-soak-media.json --gate-report linux-soak-4k=evidence/soak-software-gl/gate-soak-4k.json --json release-evidence.json --markdown release-evidence.md --summary "$GITHUB_STEP_SUMMARY" || failed=1
+          python3 scripts/release_evidence.py --commit "$GITHUB_SHA" --job "windows=$JOB_WINDOWS" --job "linux=$JOB_LINUX" --job "linux-selftests=$JOB_SELFTESTS" --job "linux-scene-variants=$JOB_SCENES" --job "macos=$JOB_MACOS" --smoke windows=evidence/smoke-windows/smoke-report.json --smoke linux=evidence/smoke-linux/smoke-report.json --gate-report linux-soak=evidence/soak-software-gl/gate-soak.json --gate-report linux-soak-media=evidence/soak-software-gl/gate-soak-media.json --gate-report linux-soak-4k=evidence/soak-software-gl/gate-soak-4k.json --json release-evidence.json --markdown release-evidence.md --summary "$GITHUB_STEP_SUMMARY" || failed=1
           if [ ! -s release-evidence.md ]; then
             printf '### Test evidence of this build\n\nThe evidence report could not be created, see the log of the publish job. Treat every hardware gate as not run.\n' > release-evidence.md
           fi
@@ -653,7 +815,7 @@ jobs:
           gh release create nightly dist/* --prerelease --target "$GITHUB_SHA" --title "$title" --notes "$notes"
 
       - name: Keep the tag of this version on this commit
-        if: ${{ github.ref == 'refs/heads/main' && needs.linux.result == 'success' && needs.linux-selftests.result == 'success' && needs.linux-scene-variants.result == 'success' }}
+        if: ${{ github.ref == 'refs/heads/main' && needs.linux.result == 'success' && needs.linux-selftests.result == 'success' && needs.linux-scene-variants.result == 'success' && needs.macos-package.result == 'success' }}
         run: |
           version="$(sed -n 's/^project(NyrexVJ VERSION \([0-9][0-9.]*\).*/\1/p' CMakeLists.txt | head -n 1)"
           tag="v$version"
@@ -668,7 +830,7 @@ jobs:
           fi
 
       - name: Publish the version release
-        if: ${{ startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && needs.linux.result == 'success' && needs.linux-selftests.result == 'success' && needs.linux-scene-variants.result == 'success') }}
+        if: ${{ startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && needs.linux.result == 'success' && needs.linux-selftests.result == 'success' && needs.linux-scene-variants.result == 'success' && needs.macos-package.result == 'success') }}
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             tag="$GITHUB_REF_NAME"

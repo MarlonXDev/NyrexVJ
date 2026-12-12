@@ -31,6 +31,9 @@ std::string userDataDir() {
 #ifdef _WIN32
     const char* appData = std::getenv("APPDATA");
     base = appData ? fs::path(appData) : fs::current_path();
+#elif defined(__APPLE__)
+    const char* home = std::getenv("HOME");
+    base = home && *home ? fs::path(home) / "Library" / "Application Support" : fs::current_path();
 #else
     const char* xdg = std::getenv("XDG_CONFIG_HOME");
     const char* home = std::getenv("HOME");

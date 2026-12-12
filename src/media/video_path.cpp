@@ -102,6 +102,8 @@ PathPlatform currentPathPlatform() {
     return PathPlatform::Windows;
 #elif defined(__linux__)
     return PathPlatform::Linux;
+#elif defined(__APPLE__)
+    return PathPlatform::Mac;
 #else
     return PathPlatform::Other;
 #endif
@@ -113,6 +115,8 @@ const char* pathPlatformName(PathPlatform platform) {
         return "Windows";
     case PathPlatform::Linux:
         return "Linux";
+    case PathPlatform::Mac:
+        return "macOS";
     default:
         return "other";
     }
@@ -175,6 +179,9 @@ const char* hardwareFormatName(HardwareFormat format) {
 std::vector<std::string> hardwareBackendOrderFor(PathPlatform platform) {
     if (platform == PathPlatform::Windows) {
         return {"d3d11va", "dxva2", "cuda", "qsv"};
+    }
+    if (platform == PathPlatform::Mac) {
+        return {"videotoolbox"};
     }
     return {"cuda", "vaapi", "qsv", "vdpau"};
 }

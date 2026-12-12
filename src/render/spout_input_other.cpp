@@ -1,6 +1,7 @@
 #include "render/spout_input.hpp"
 
 #include "core/log.hpp"
+#include "render/spout_test_pattern.hpp"
 
 #include <glad/gl.h>
 
@@ -12,8 +13,8 @@ namespace nvj {
 namespace {
 
 bool gTestPattern = false;
-constexpr int kPatternWidth = 640;
-constexpr int kPatternHeight = 360;
+constexpr int kPatternWidth = kSpoutPatternWidth;
+constexpr int kPatternHeight = kSpoutPatternHeight;
 
 }
 
@@ -101,36 +102,7 @@ bool SpoutInput::receive(const std::string& preferred, const std::string& exclud
         impl_->pixels.assign(static_cast<size_t>(kPatternWidth) * static_cast<size_t>(kPatternHeight) * 4u, 255);
         logLine("Spout test receiver connected, 640x360");
     }
-    const int bar = static_cast<int>((impl_->frame * 4u) % static_cast<unsigned long long>(kPatternWidth));
-    const float pulse = 0.5f + 0.5f * std::sin(static_cast<float>(impl_->frame) * 0.05f);
-    for (int y = 0; y < kPatternHeight; ++y) {
-        for (int x = 0; x < kPatternWidth; ++x) {
-            unsigned char* p = &impl_->pixels[(static_cast<size_t>(y) * kPatternWidth + static_cast<size_t>(x)) * 4u];
-            float r = static_cast<float>(x) / static_cast<float>(kPatternWidth);
-            float g = static_cast<float>(y) / static_cast<float>(kPatternHeight);
-            float b = 0.25f + 0.5f * pulse;
-            if (x >= bar && x < bar + 6) {
-                r = g = b = 1.0f;
-            }
-            if (x < 4 || y < 4 || x >= kPatternWidth - 4 || y >= kPatternHeight - 4) {
-                r = g = b = 1.0f;
-            }
-            if (x >= 8 && x < 56 && y >= kPatternHeight - 56 && y < kPatternHeight - 8) {
-                r = 1.0f;
-                g = 0.0f;
-                b = 0.0f;
-            }
-            if (x >= kPatternWidth - 56 && x < kPatternWidth - 8 && y >= 8 && y < 56) {
-                r = 0.0f;
-                g = 0.2f;
-                b = 1.0f;
-            }
-            p[0] = static_cast<unsigned char>(r * 255.0f);
-            p[1] = static_cast<unsigned char>(g * 255.0f);
-            p[2] = static_cast<unsigned char>(b * 255.0f);
-            p[3] = 255;
-        }
-    }
+    drawSpoutTestPattern(impl_->pixels, impl_->frame);
     glBindTexture(GL_TEXTURE_2D, impl_->texture);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, kPatternWidth, kPatternHeight, GL_RGBA, GL_UNSIGNED_BYTE, impl_->pixels.data());

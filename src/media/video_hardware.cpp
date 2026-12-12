@@ -91,6 +91,9 @@ std::string hardwareBackendLabel(const std::string& backend) {
     if (backend == "vdpau") {
         return "VDPAU";
     }
+    if (backend == "videotoolbox") {
+        return "VideoToolbox";
+    }
     return backend;
 }
 

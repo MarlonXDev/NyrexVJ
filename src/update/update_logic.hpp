@@ -9,8 +9,11 @@ constexpr const char* kRepoOwner = "MarlonXDev";
 constexpr const char* kRepoName = "NyrexVJ";
 constexpr const char* kWindowsAssetName = "NyrexVJ.exe";
 constexpr const char* kLinuxAssetName = "NyrexVJ-linux-x64";
+constexpr const char* kMacAssetName = "NyrexVJ-macos.zip";
 #ifdef _WIN32
 constexpr const char* kExeAssetName = kWindowsAssetName;
+#elif defined(__APPLE__)
+constexpr const char* kExeAssetName = kMacAssetName;
 #else
 constexpr const char* kExeAssetName = kLinuxAssetName;
 #endif

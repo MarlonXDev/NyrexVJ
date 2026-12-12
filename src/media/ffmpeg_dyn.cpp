@@ -53,6 +53,8 @@ const Library kSwresample{"swresample", NYREXVJ_SWRESAMPLE_MAJOR};
 std::string libraryFile(const Library& library) {
 #ifdef _WIN32
     return std::string(library.base) + "-" + std::to_string(library.major) + ".dll";
+#elif defined(__APPLE__)
+    return "lib" + std::string(library.base) + "." + std::to_string(library.major) + ".dylib";
 #else
     return "lib" + std::string(library.base) + ".so." + std::to_string(library.major);
 #endif
@@ -120,6 +122,9 @@ std::vector<fs::path> searchFolders() {
         const fs::path dir = fs::path(exe).parent_path();
         folders.push_back(dir / "ffmpeg");
         folders.push_back(dir);
+#ifdef __APPLE__
+        folders.push_back(dir.parent_path() / "Frameworks");
+#endif
     }
     folders.push_back(fs::path());
     return folders;

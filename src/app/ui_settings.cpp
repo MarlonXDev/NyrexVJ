@@ -52,6 +52,8 @@ const char* settingsPageTitle(int page) {
         return tr("Performance");
     case SettingsPlugins:
         return tr("Plugins");
+    case SettingsReport:
+        return tr("Problem report");
     default:
         return tr("About");
     }
@@ -83,6 +85,8 @@ const char* settingsPageHint(int page) {
         return tr("Frame time, budget and memory.");
     case SettingsPlugins:
         return tr("Extra modulation sources and image sources from plugin files.");
+    case SettingsReport:
+        return tr("Log, system details and a report file for GitHub.");
     default:
         return tr("Version and links.");
     }
@@ -470,6 +474,8 @@ void App::drawSettingsPage(int page) {
         drawPluginsPage();
     } else if (page == SettingsShortcuts) {
         drawShortcutsPage();
+    } else if (page == SettingsReport) {
+        drawReportPage();
     } else {
         ImGui::Text("NyrexVJ %s", NYREXVJ_VERSION);
         if (NYREXVJ_BUILD_NUMBER > 0) {

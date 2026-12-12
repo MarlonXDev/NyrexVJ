@@ -117,6 +117,9 @@ void testNamesAndPlatforms() {
     CHECK(nvj::hardwareBackendOrderFor(nvj::PathPlatform::Windows) == windows);
     CHECK(nvj::hardwareBackendOrderFor(nvj::PathPlatform::Linux) == other);
     CHECK(nvj::hardwareBackendOrderFor(nvj::PathPlatform::Other) == other);
+    CHECK(nvj::hardwareBackendOrderFor(nvj::PathPlatform::Mac) == std::vector<std::string>{"videotoolbox"});
+    CHECK(std::string(nvj::pathPlatformName(nvj::PathPlatform::Mac)) == "macOS");
+    CHECK(nvj::hardwareBackendLabel("videotoolbox") == "VideoToolbox");
     CHECK(nvj::hardwareBackendOrder() == nvj::hardwareBackendOrderFor(nvj::currentPathPlatform()));
 #ifdef _WIN32
     CHECK(nvj::currentPathPlatform() == nvj::PathPlatform::Windows);

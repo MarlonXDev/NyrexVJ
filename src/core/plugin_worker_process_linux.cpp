@@ -11,7 +11,14 @@
 #include <fcntl.h>
 #include <spawn.h>
 #include <sys/mman.h>
+#ifdef __linux__
 #include <sys/prctl.h>
+#endif
+#ifdef __APPLE__
+#include <crt_externs.h>
+#include <mach-o/dyld.h>
+#include <sys/param.h>
+#endif
 #include <sys/resource.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
@@ -25,6 +32,12 @@ namespace nvj::worker {
 
 namespace {
 
+#ifdef __APPLE__
+constexpr int kSendFlags = 0;
+#else
+constexpr int kSendFlags = MSG_NOSIGNAL;
+#endif
+
 constexpr int kChannelFd = 3;
 constexpr int kSharedFd = 4;
 constexpr int kFirstFreeFd = 5;
@@ -33,7 +46,7 @@ constexpr int kParkedFdBase = 10;
 bool sendAll(int fd, const uint8_t* data, size_t size) {
     size_t done = 0;
     while (done < size) {
-        const ssize_t sent = ::send(fd, data + done, size - done, MSG_NOSIGNAL);
+        const ssize_t sent = ::send(fd, data + done, size - done, kSendFlags);
         if (sent < 0) {
             if (errno == EINTR) {
                 continue;
@@ -196,9 +209,75 @@ bool workerSupported() {
 }
 
 std::filesystem::path currentExecutablePath() {
+#ifdef __APPLE__
+    char buffer[MAXPATHLEN];
+    uint32_t size = sizeof(buffer);
+    if (_NSGetExecutablePath(buffer, &size) != 0) {
+        return std::filesystem::path();
+    }
+    char resolved[MAXPATHLEN];
+    if (::realpath(buffer, resolved) == nullptr) {
+        return std::filesystem::path(buffer);
+    }
+    return std::filesystem::path(resolved);
+#else
     std::error_code error;
     const std::filesystem::path path = std::filesystem::read_symlink("/proc/self/exe", error);
     return error ? std::filesystem::path() : path;
+#endif
+}
+
+namespace {
+
+char** processEnvironment() {
+#ifdef __APPLE__
+    return *_NSGetEnviron();
+#else
+    return environ;
+#endif
+}
+
+bool markCloseOnExec(int fd) {
+    const int flags = ::fcntl(fd, F_GETFD);
+    return flags >= 0 && ::fcntl(fd, F_SETFD, flags | FD_CLOEXEC) == 0;
+}
+
+int makeSocketPair(int pair[2]) {
+#ifdef __APPLE__
+    if (::socketpair(AF_UNIX, SOCK_STREAM, 0, pair) != 0) {
+        return -1;
+    }
+    const int on = 1;
+    for (int i = 0; i < 2; ++i) {
+        markCloseOnExec(pair[i]);
+        ::setsockopt(pair[i], SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
+    }
+    return 0;
+#else
+    return ::socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, pair);
+#endif
+}
+
+int makeSharedMemory() {
+#ifdef __APPLE__
+    for (int attempt = 0; attempt < 16; ++attempt) {
+        const std::string name = "/nvj-w" + std::to_string(::getpid()) + "-" + std::to_string(static_cast<unsigned>(std::chrono::steady_clock::now().time_since_epoch().count() & 0xffffff)) + "-" + std::to_string(attempt);
+        const int fd = ::shm_open(name.c_str(), O_RDWR | O_CREAT | O_EXCL, 0600);
+        if (fd >= 0) {
+            ::shm_unlink(name.c_str());
+            markCloseOnExec(fd);
+            return fd;
+        }
+        if (errno != EEXIST) {
+            return -1;
+        }
+    }
+    return -1;
+#else
+    return ::memfd_create("nyrexvj-plugin-worker", MFD_CLOEXEC);
+#endif
+}
+
 }
 
 std::unique_ptr<NativeProcess> spawnNative(const SpawnOptions& options, std::string& error) {
@@ -213,11 +292,11 @@ std::unique_ptr<NativeProcess> spawnNative(const SpawnOptions& options, std::str
     }
 
     int pair[2] = {-1, -1};
-    if (::socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, pair) != 0) {
+    if (makeSocketPair(pair) != 0) {
         error = std::string("the channel to the plugin process could not be created: ") + std::strerror(errno);
         return nullptr;
     }
-    int shm = ::memfd_create("nyrexvj-plugin-worker", MFD_CLOEXEC);
+    int shm = makeSharedMemory();
     if (shm < 0) {
         error = std::string("the shared memory could not be created: ") + std::strerror(errno);
         ::close(pair[0]);
@@ -273,7 +352,7 @@ std::unique_ptr<NativeProcess> spawnNative(const SpawnOptions& options, std::str
     ::posix_spawn_file_actions_addopen(&actions, 0, "/dev/null", O_RDONLY, 0);
     ::posix_spawn_file_actions_adddup2(&actions, 2, 1);
     sigset_t empty;
-    ::sigemptyset(&empty);
+    sigemptyset(&empty);
     ::posix_spawnattr_setsigmask(&attributes, &empty);
     ::posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETSIGMASK);
 
@@ -293,7 +372,7 @@ std::unique_ptr<NativeProcess> spawnNative(const SpawnOptions& options, std::str
     arguments.push_back(nullptr);
 
     pid_t child = -1;
-    const int result = ::posix_spawn(&child, program.c_str(), &actions, &attributes, arguments.data(), environ);
+    const int result = ::posix_spawn(&child, program.c_str(), &actions, &attributes, arguments.data(), processEnvironment());
     ::posix_spawn_file_actions_destroy(&actions);
     ::posix_spawnattr_destroy(&attributes);
     cleanup();
@@ -360,8 +439,10 @@ std::unique_ptr<Endpoint> openEndpoint(int argc, char** argv, WorkerArguments& a
 }
 
 void prepareWorkerProcess(const WorkerArguments& arguments) {
+#ifdef __linux__
     ::prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
     ::prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0);
+#endif
     struct rlimit core;
     core.rlim_cur = 0;
     core.rlim_max = 0;

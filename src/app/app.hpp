@@ -119,6 +119,7 @@ enum SettingsPage {
     SettingsPerformance,
     SettingsPlugins,
     SettingsAbout,
+    SettingsReport,
     SettingsPageCount
 };
 
@@ -394,6 +395,11 @@ private:
     bool senderRunning(int kind) const;
     void drawDiagnosticsBadge();
     void drawPluginsPage();
+    void drawReportPage();
+    void refreshReportLog(bool force);
+    std::vector<std::pair<std::string, std::string>> reportFacts();
+    std::string reportSystemLine();
+    bool createProblemReport();
     void drawPluginFrameSlot(int slot);
     void drawPluginEffectRow(const PluginSourceDesc& source);
     void updatePlugins();
@@ -1082,6 +1088,16 @@ private:
     double hardwareWall_ = -1.0;
     std::array<float, 8> groupSoundLevels_{};
     bool gpuPreferenceRead_ = false;
+    std::string reportLogText_;
+    std::vector<std::string> reportProblems_;
+    std::vector<std::pair<std::string, std::string>> reportFactsCache_;
+    int reportErrors_ = 0;
+    int reportWarnings_ = 0;
+    double reportLogReadAt_ = -1.0;
+    char reportNote_[1024] = {};
+    std::string reportPath_;
+    std::string reportText_;
+    std::string reportError_;
     bool gpuPreferenceHigh_ = false;
     double hardwareCpuSeconds_ = 0.0;
     float hardwareCpu_ = 0.0f;

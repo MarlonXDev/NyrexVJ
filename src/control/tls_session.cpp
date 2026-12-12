@@ -165,6 +165,9 @@ void loadApi(Api& a) {
 #ifdef _WIN32
     const std::vector<const char*> cryptoNames = {"libcrypto-3-x64.dll", "libcrypto-3.dll"};
     const std::vector<const char*> sslNames = {"libssl-3-x64.dll", "libssl-3.dll"};
+#elif defined(__APPLE__)
+    const std::vector<const char*> cryptoNames = {"@executable_path/../Frameworks/libcrypto.3.dylib", "/opt/homebrew/opt/openssl@3/lib/libcrypto.3.dylib", "/usr/local/opt/openssl@3/lib/libcrypto.3.dylib", "/opt/local/lib/libcrypto.3.dylib"};
+    const std::vector<const char*> sslNames = {"@executable_path/../Frameworks/libssl.3.dylib", "/opt/homebrew/opt/openssl@3/lib/libssl.3.dylib", "/usr/local/opt/openssl@3/lib/libssl.3.dylib", "/opt/local/lib/libssl.3.dylib"};
 #else
     const std::vector<const char*> cryptoNames = {"libcrypto.so.3"};
     const std::vector<const char*> sslNames = {"libssl.so.3"};

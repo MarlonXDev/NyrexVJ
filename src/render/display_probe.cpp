@@ -59,6 +59,7 @@ DisplayDepthRequest requestDisplayDepth(GLFWwindow* share, int bitsPerChannel) {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
     glfwWindowHint(GLFW_RED_BITS, bitsPerChannel);
     glfwWindowHint(GLFW_GREEN_BITS, bitsPerChannel);
     glfwWindowHint(GLFW_BLUE_BITS, bitsPerChannel);

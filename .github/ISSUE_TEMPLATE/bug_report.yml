@@ -6,7 +6,7 @@ body:
     id: version
     attributes:
       label: NyrexVJ version
-      description: Shown in the title of the welcome screen (Help, What's new)
+      description: Shown in Settings, Problem report and in the title of the welcome screen (Help, What's new)
       placeholder: 0.3.0
     validations:
       required: true
@@ -20,11 +20,10 @@ body:
   - type: input
     id: system
     attributes:
-      label: Windows version and GPU
-      placeholder: Windows 11, NVIDIA RTX 3060
+      label: Operating system and graphics card
+      placeholder: Windows 11, NVIDIA RTX 3060 / macOS 15 Apple M2 / Ubuntu 24.04
   - type: textarea
     id: log
     attributes:
-      label: Log
-      description: Paste the end of the log file from %APPDATA%\NyrexVJ (File, Open data folder)
-      render: text
+      label: Report file or log
+      description: In NyrexVJ open Settings, Problem report, press Create report file and drag the file into this field. Without the program, paste the end of nyrexvj.log from the data folder (Windows %APPDATA%\NyrexVJ, macOS ~/Library/Application Support/NyrexVJ, Linux ~/.config/NyrexVJ).

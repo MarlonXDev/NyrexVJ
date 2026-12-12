@@ -7,6 +7,11 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#include <sys/param.h>
+#endif
+
 #include <cerrno>
 #include <csignal>
 #include <cstdint>
@@ -92,7 +97,11 @@ bool loadCurlLocked(CurlState& state) {
         }
     }
     if (names.empty()) {
+#ifdef __APPLE__
+        names = {"/usr/lib/libcurl.4.dylib", "libcurl.4.dylib", "libcurl.dylib"};
+#else
         names = {"libcurl.so.4", "libcurl-gnutls.so.4", "libcurl.so"};
+#endif
     }
     for (const std::string& name : names) {
         void* handle = dlopen(name.c_str(), RTLD_NOW | RTLD_LOCAL);
@@ -410,12 +419,22 @@ std::string currentExePath() {
     if (!cachedExePath.empty()) {
         return cachedExePath;
     }
+#ifdef __APPLE__
+    char buffer[MAXPATHLEN];
+    uint32_t size = sizeof(buffer);
+    if (_NSGetExecutablePath(buffer, &size) != 0) {
+        return std::string();
+    }
+    char resolved[MAXPATHLEN];
+    std::string text = realpath(buffer, resolved) != nullptr ? std::string(resolved) : std::string(buffer);
+#else
     std::error_code ec;
     std::filesystem::path path = std::filesystem::read_symlink("/proc/self/exe", ec);
     if (ec) {
         return std::string();
     }
     std::string text = path.string();
+#endif
     const std::string suffix = " (deleted)";
     if (text.size() > suffix.size() && text.compare(text.size() - suffix.size(), suffix.size(), suffix) == 0) {
         text.erase(text.size() - suffix.size());
@@ -423,6 +442,130 @@ std::string currentExePath() {
     cachedExePath = text;
     return cachedExePath;
 }
+
+#ifdef __APPLE__
+
+namespace {
+
+std::filesystem::path bundleOf(const std::string& exePath) {
+    const std::filesystem::path exe(exePath);
+    const std::filesystem::path bundle = exe.parent_path().parent_path().parent_path();
+    if (bundle.extension() == ".app" && exe.parent_path().filename() == "MacOS" && exe.parent_path().parent_path().filename() == "Contents") {
+        return bundle;
+    }
+    return std::filesystem::path();
+}
+
+std::filesystem::path updateFolder(const std::filesystem::path& bundle) {
+    return bundle.parent_path() / ".NyrexVJ-update";
+}
+
+std::filesystem::path oldBundle(const std::filesystem::path& bundle) {
+    return bundle.parent_path() / ".NyrexVJ-previous.app";
+}
+
+bool runWait(const std::vector<std::string>& args) {
+    std::vector<char*> argv;
+    for (const std::string& arg : args) {
+        argv.push_back(const_cast<char*>(arg.c_str()));
+    }
+    argv.push_back(nullptr);
+    const pid_t child = fork();
+    if (child < 0) {
+        return false;
+    }
+    if (child == 0) {
+        const int null = open("/dev/null", O_RDWR);
+        if (null >= 0) {
+            dup2(null, 0);
+            dup2(null, 1);
+            dup2(null, 2);
+        }
+        execv(argv[0], argv.data());
+        _exit(127);
+    }
+    int status = 0;
+    while (waitpid(child, &status, 0) < 0 && errno == EINTR) {
+    }
+    return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+}
+
+}
+
+bool replaceExecutable(const std::string& exePath, const std::vector<unsigned char>& newBinary, ReplaceMode& mode, std::string& error) {
+    mode = ReplaceMode::InPlace;
+    if (exePath.empty() || newBinary.empty()) {
+        error = "There is nothing to install";
+        return false;
+    }
+    const std::filesystem::path bundle = bundleOf(exePath);
+    if (bundle.empty()) {
+        error = "The program is not inside NyrexVJ.app, so it cannot update itself";
+        return false;
+    }
+    std::error_code ec;
+    const std::filesystem::path work = updateFolder(bundle);
+    std::filesystem::remove_all(work, ec);
+    std::filesystem::create_directories(work, ec);
+    if (ec) {
+        error = "Cannot write next to the program (" + ec.message() + "): " + work.string();
+        return false;
+    }
+    const std::filesystem::path archive = work / "NyrexVJ-macos.zip";
+    {
+        const int fd = open(archive.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        if (fd < 0) {
+            error = "Cannot write next to the program (" + std::string(std::strerror(errno)) + "): " + archive.string();
+            return false;
+        }
+        size_t written = 0;
+        while (written < newBinary.size()) {
+            const ssize_t count = write(fd, newBinary.data() + written, newBinary.size() - written);
+            if (count < 0) {
+                if (errno == EINTR) {
+                    continue;
+                }
+                error = "Writing the new program failed: " + std::string(std::strerror(errno));
+                close(fd);
+                std::filesystem::remove_all(work, ec);
+                return false;
+            }
+            written += static_cast<size_t>(count);
+        }
+        fsync(fd);
+        close(fd);
+    }
+    const std::filesystem::path unpacked = work / "unpacked";
+    if (!runWait({"/usr/bin/ditto", "-x", "-k", archive.string(), unpacked.string()})) {
+        error = "The new program could not be unpacked";
+        std::filesystem::remove_all(work, ec);
+        return false;
+    }
+    const std::filesystem::path fresh = unpacked / "NyrexVJ.app";
+    if (!std::filesystem::exists(fresh / "Contents" / "MacOS" / "NyrexVJ", ec)) {
+        error = "The downloaded file is not a valid program";
+        std::filesystem::remove_all(work, ec);
+        return false;
+    }
+    runWait({"/usr/bin/xattr", "-dr", "com.apple.quarantine", fresh.string()});
+    const std::filesystem::path previous = oldBundle(bundle);
+    std::filesystem::remove_all(previous, ec);
+    if (rename(bundle.c_str(), previous.c_str()) != 0) {
+        error = "Replacing the program failed: " + std::string(std::strerror(errno));
+        std::filesystem::remove_all(work, ec);
+        return false;
+    }
+    if (rename(fresh.c_str(), bundle.c_str()) != 0) {
+        error = "Replacing the program failed: " + std::string(std::strerror(errno));
+        rename(previous.c_str(), bundle.c_str());
+        std::filesystem::remove_all(work, ec);
+        return false;
+    }
+    std::filesystem::remove_all(work, ec);
+    return true;
+}
+
+#else
 
 bool replaceExecutable(const std::string& exePath, const std::vector<unsigned char>& newBinary, ReplaceMode& mode, std::string& error) {
     mode = ReplaceMode::InPlace;
@@ -466,6 +609,8 @@ bool replaceExecutable(const std::string& exePath, const std::vector<unsigned ch
     return true;
 }
 
+#endif
+
 bool startDeferredUpdate(const std::string&, unsigned long, std::string& error) {
     error = "A deferred update is not needed on Linux";
     return false;
@@ -475,8 +620,17 @@ void removeStaleFiles(const std::string& exePath) {
     if (exePath.empty()) {
         return;
     }
+#ifdef __APPLE__
+    const std::filesystem::path bundle = bundleOf(exePath);
+    if (!bundle.empty()) {
+        std::error_code ec;
+        std::filesystem::remove_all(oldBundle(bundle), ec);
+        std::filesystem::remove_all(updateFolder(bundle), ec);
+    }
+#else
     unlink((exePath + ".new").c_str());
     unlink((exePath + ".old").c_str());
+#endif
 }
 
 bool handleUpdateHelper(int, char**, int&) {
@@ -517,6 +671,8 @@ bool relaunchSelf() {
 void cleanupOldBinary() {
     removeStaleFiles(currentExePath());
 }
+
+#ifndef __APPLE__
 
 bool openUrl(const std::string& url) {
     return spawnDetached("xdg-open", url);
@@ -642,5 +798,7 @@ bool revealFile(const std::string& path) {
     const std::filesystem::path file(path);
     return spawnDetached("xdg-open", file.parent_path().string());
 }
+
+#endif
 
 }

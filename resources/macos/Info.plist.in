@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleDisplayName</key>
+    <string>NyrexVJ</string>
+    <key>CFBundleExecutable</key>
+    <string>NyrexVJ</string>
+    <key>CFBundleIconFile</key>
+    <string>nyrexvj</string>
+    <key>CFBundleIdentifier</key>
+    <string>io.github.marlonxdev.nyrexvj</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>NyrexVJ</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>@VERSION@</string>
+    <key>CFBundleVersion</key>
+    <string>@BUILD@</string>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.video</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>11.0</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSHumanReadableCopyright</key>
+    <string>NyrexFur (MarlonXDev), MIT License</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>NyrexVJ listens to the audio input to follow the beat and the level of the music.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>NyrexVJ can show a camera or capture device as a live input.</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>NyrexVJ sends and receives OSC, NDI, Art-Net, network sync and the web remote on the local network.</string>
+    <key>NSBonjourServices</key>
+    <array>
+        <string>_ndi._tcp</string>
+    </array>
+</dict>
+</plist>

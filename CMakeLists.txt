@@ -3,6 +3,10 @@ cmake_minimum_required(VERSION 3.21)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 project(NyrexVJ VERSION 0.129.0 LANGUAGES C CXX)
+if(APPLE)
+    enable_language(OBJC)
+    enable_language(OBJCXX)
+endif()
 
 option(NYREXVJ_RELEASE "Build an official release (no -dev suffix)" OFF)
 option(NYREXVJ_BUILD_TESTS "Build the unit tests" ON)
@@ -78,6 +82,38 @@ if(NYREXVJ_MESHOPT)
     endif()
 endif()
 
+if(APPLE)
+    FetchContent_Declare(
+        miniaudio
+        GIT_REPOSITORY https://github.com/mackron/miniaudio.git
+        GIT_TAG 0.11.26
+        GIT_SHALLOW TRUE
+        SOURCE_SUBDIR nyrexvj_skip_upstream_cmake
+    )
+    FetchContent_MakeAvailable(miniaudio)
+    option(NYREXVJ_SYPHON "Send and receive pictures with Syphon on macOS (Syphon framework, BSD license)" ON)
+    if(NYREXVJ_SYPHON)
+        FetchContent_Declare(
+            syphon
+            GIT_REPOSITORY https://github.com/Syphon/Syphon-Framework.git
+            GIT_TAG f4761677a45b8034a3c2069ec0f3d2553da81fba
+            SOURCE_SUBDIR nyrexvj_skip_upstream_cmake
+        )
+        FetchContent_MakeAvailable(syphon)
+        file(GLOB NYREXVJ_SYPHON_HEADERS ${syphon_SOURCE_DIR}/*.h)
+        file(COPY ${NYREXVJ_SYPHON_HEADERS} DESTINATION ${CMAKE_BINARY_DIR}/syphon_include/Syphon)
+        configure_file(${syphon_SOURCE_DIR}/Syphon_Prefix.pch ${CMAKE_BINARY_DIR}/syphon_include/syphon_prefix.h COPYONLY)
+        set(NYREXVJ_SYPHON_SOURCES)
+        foreach(name SyphonCFMessageReceiver.m SyphonCFMessageSender.m SyphonCGL.c SyphonClientBase.m SyphonClientConnectionManager.m SyphonDispatch.c SyphonGLShader.m SyphonGLVertices.m SyphonIOSurfaceImageCore.m SyphonIOSurfaceImageLegacy.m SyphonImage.m SyphonImageBase.m SyphonMessageQueue.m SyphonMessageReceiver.m SyphonMessageSender.m SyphonMessaging.m SyphonOpenGLClient.m SyphonOpenGLFunctions.c SyphonOpenGLImage.m SyphonOpenGLServer.m SyphonPrivate.m SyphonServerBase.m SyphonServerConnectionManager.m SyphonServerDirectory.m SyphonServerGLShader.m SyphonServerGLVertices.m SyphonServerRendererCoreGL.m SyphonServerRendererGL.m SyphonServerRendererLegacyGL.m SyphonClient.m SyphonServer.m)
+            list(APPEND NYREXVJ_SYPHON_SOURCES ${syphon_SOURCE_DIR}/${name})
+        endforeach()
+        add_library(nyrexvj_syphon STATIC ${NYREXVJ_SYPHON_SOURCES})
+        target_include_directories(nyrexvj_syphon PUBLIC ${CMAKE_BINARY_DIR}/syphon_include PRIVATE ${syphon_SOURCE_DIR})
+        target_compile_definitions(nyrexvj_syphon PRIVATE SYPHON_CORE_SHARE GL_SILENCE_DEPRECATION)
+        target_compile_options(nyrexvj_syphon PRIVATE -w "$<$<COMPILE_LANGUAGE:OBJC>:-fobjc-arc>" "$<$<COMPILE_LANGUAGE:OBJC>:-fobjc-weak>" "SHELL:-include ${CMAKE_BINARY_DIR}/syphon_include/syphon_prefix.h")
+        target_link_libraries(nyrexvj_syphon PUBLIC "-framework Cocoa" "-framework OpenGL" "-framework IOSurface" "-framework CoreVideo")
+    endif()
+endif()
 if(NYREXVJ_DRACO)
     set(DRACO_TESTS OFF CACHE BOOL "" FORCE)
     set(DRACO_JS_GLUE OFF CACHE BOOL "" FORCE)
@@ -545,6 +581,8 @@ set(NYREXVJ_CORE_SOURCES
     src/control/api_server.cpp
     src/control/http_client.cpp
     src/core/http_message.cpp
+    src/core/problem_report.cpp
+    src/control/midi_bytes.cpp
     src/update/update_logic.cpp
     src/update/updater.cpp
 )
@@ -553,6 +591,8 @@ if(WIN32)
     list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_win.cpp src/audio/audio_input_win.cpp src/audio/clip_audio_output_win.cpp src/control/midi_input_win.cpp src/control/midi_output_win.cpp src/control/udp_socket_win.cpp src/control/tcp_socket_win.cpp src/core/plugin_worker_process_win.cpp src/core/child_process_win.cpp src/media/gpu_adapters_win.cpp)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_other.cpp src/platform/platform_linux_update.cpp src/audio/audio_input_linux.cpp src/audio/clip_audio_output_linux.cpp src/control/midi_input_linux.cpp src/control/midi_output_other.cpp src/control/udp_socket_posix.cpp src/control/tcp_socket_posix.cpp src/core/plugin_worker_process_linux.cpp src/core/child_process_posix.cpp src/media/gpu_adapters_linux.cpp)
+elseif(APPLE)
+    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_other.cpp src/platform/platform_linux_update.cpp src/platform/platform_mac.mm src/audio/miniaudio_impl.cpp src/audio/audio_input_ma.cpp src/audio/clip_audio_output_ma.cpp src/control/midi_mac.cpp src/control/udp_socket_posix.cpp src/control/tcp_socket_posix.cpp src/core/plugin_worker_process_linux.cpp src/core/child_process_posix.cpp src/media/gpu_adapters_other.cpp)
 else()
     list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_other.cpp src/audio/audio_input_other.cpp src/audio/clip_audio_output_other.cpp src/control/midi_input_other.cpp src/control/midi_output_other.cpp src/control/udp_socket_posix.cpp src/control/tcp_socket_posix.cpp src/core/plugin_worker_process_other.cpp src/core/child_process_posix.cpp src/media/gpu_adapters_other.cpp)
 endif()
@@ -560,6 +600,11 @@ endif()
 add_library(nvj_core STATIC ${NYREXVJ_CORE_SOURCES})
 if(WIN32)
     target_link_libraries(nvj_core PUBLIC d3d11)
+endif()
+if(APPLE)
+    target_include_directories(nvj_core SYSTEM PRIVATE ${miniaudio_SOURCE_DIR})
+    set_source_files_properties(src/platform/platform_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    target_link_libraries(nvj_core PUBLIC "-framework CoreFoundation" "-framework Foundation" "-framework AppKit" "-framework CoreAudio" "-framework AudioToolbox" "-framework AudioUnit" "-framework CoreMIDI" "-framework IOKit")
 endif()
 if(NOT WIN32)
     target_link_libraries(nvj_core PUBLIC ${CMAKE_DL_LIBS})
@@ -670,6 +715,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/node_mixers.cpp
     src/app/graph_canvas.cpp
     src/app/ui_settings.cpp
+    src/app/ui_report.cpp
     src/app/ui_diagnostics.cpp
     src/app/ui_record.cpp
     src/app/ui_video.cpp
@@ -766,6 +812,9 @@ if(WIN32)
     set(NYREXVJ_ICON_PATH "${CMAKE_SOURCE_DIR}/resources/nyrexvj.ico")
     configure_file(resources/nyrexvj.rc.in ${CMAKE_BINARY_DIR}/nyrexvj.rc @ONLY)
     list(APPEND NYREXVJ_APP_SOURCES ${CMAKE_BINARY_DIR}/nyrexvj.rc)
+elseif(APPLE AND NYREXVJ_SYPHON)
+    list(APPEND NYREXVJ_APP_SOURCES src/render/spout_output_mac.mm src/render/spout_input_mac.mm)
+    set_source_files_properties(src/render/spout_output_mac.mm src/render/spout_input_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 else()
     list(APPEND NYREXVJ_APP_SOURCES src/render/spout_output_other.cpp src/render/spout_input_other.cpp)
 endif()
@@ -779,6 +828,12 @@ target_include_directories(NyrexVJ PRIVATE src third_party/stb)
 target_link_libraries(NyrexVJ PRIVATE nvj_core glad imgui glfw)
 if(WIN32)
     target_link_libraries(NyrexVJ PRIVATE spout_gl)
+endif()
+if(APPLE)
+    if(NYREXVJ_SYPHON)
+        target_link_libraries(NyrexVJ PRIVATE nyrexvj_syphon)
+    endif()
+    target_link_libraries(NyrexVJ PRIVATE "-framework OpenGL")
 endif()
 target_compile_definitions(NyrexVJ PRIVATE GLFW_INCLUDE_NONE)
 
@@ -1528,6 +1583,14 @@ if(NYREXVJ_BUILD_TESTS)
         target_include_directories(nvj_linux_update_tests PRIVATE tests)
         add_test(NAME nvj_linux_update_tests COMMAND nvj_linux_update_tests)
     endif()
+    add_executable(nvj_midi_bytes_tests tests/test_midi_bytes.cpp)
+    target_link_libraries(nvj_midi_bytes_tests PRIVATE nvj_core)
+    target_include_directories(nvj_midi_bytes_tests PRIVATE tests)
+    add_test(NAME nvj_midi_bytes_tests COMMAND nvj_midi_bytes_tests)
+    add_executable(nvj_problem_report_tests tests/test_problem_report.cpp)
+    target_link_libraries(nvj_problem_report_tests PRIVATE nvj_core)
+    target_include_directories(nvj_problem_report_tests PRIVATE tests)
+    add_test(NAME nvj_problem_report_tests COMMAND nvj_problem_report_tests)
     add_executable(nvj_stage_tests tests/test_stage.cpp)
     target_link_libraries(nvj_stage_tests PRIVATE nvj_core)
     target_include_directories(nvj_stage_tests PRIVATE tests)

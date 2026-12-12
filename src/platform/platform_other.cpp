@@ -19,9 +19,14 @@
 #include <sys/syscall.h>
 #endif
 
+#ifdef __APPLE__
+#include <mach/mach.h>
+#include <sys/sysctl.h>
+#endif
+
 namespace nvj::platform {
 
-#ifndef __linux__
+#if !defined(__linux__) && !defined(__APPLE__)
 bool updatesSupported() {
     return false;
 }
@@ -95,6 +100,52 @@ bool readClipboardImage(ClipboardImage&) {
 }
 #endif
 
+#ifdef __APPLE__
+
+namespace {
+
+std::string sysctlText(const char* name) {
+    size_t size = 0;
+    if (sysctlbyname(name, nullptr, &size, nullptr, 0) != 0 || size == 0) {
+        return std::string();
+    }
+    std::string text(size, '\0');
+    if (sysctlbyname(name, text.data(), &size, nullptr, 0) != 0) {
+        return std::string();
+    }
+    while (!text.empty() && text.back() == '\0') {
+        text.pop_back();
+    }
+    return text;
+}
+
+}
+
+size_t processMemoryBytes() {
+    mach_task_basic_info_data_t info{};
+    mach_msg_type_number_t count = MACH_TASK_BASIC_INFO_COUNT;
+    if (task_info(mach_task_self(), MACH_TASK_BASIC_INFO, reinterpret_cast<task_info_t>(&info), &count) != KERN_SUCCESS) {
+        return 0;
+    }
+    return static_cast<size_t>(info.resident_size);
+}
+
+unsigned long long availableMemoryBytes() {
+    vm_statistics64_data_t stats{};
+    mach_msg_type_number_t count = HOST_VM_INFO64_COUNT;
+    if (host_statistics64(mach_host_self(), HOST_VM_INFO64, reinterpret_cast<host_info64_t>(&stats), &count) != KERN_SUCCESS) {
+        return 0;
+    }
+    vm_size_t pageSize = 0;
+    if (host_page_size(mach_host_self(), &pageSize) != KERN_SUCCESS) {
+        pageSize = static_cast<vm_size_t>(sysconf(_SC_PAGESIZE));
+    }
+    const unsigned long long pages = static_cast<unsigned long long>(stats.free_count) + stats.inactive_count + stats.purgeable_count;
+    return pages * static_cast<unsigned long long>(pageSize);
+}
+
+#else
+
 std::string pickPath(PickKind kind, const std::string& title, const std::string&, const std::string& patterns, const std::string&) {
     if (std::system("command -v zenity > /dev/null 2>&1") != 0) {
         return std::string();
@@ -140,6 +191,8 @@ std::string pickPath(PickKind kind, const std::string& title, const std::string&
     return chosen;
 }
 
+#endif
+
 bool gpuPreferenceSupported() {
     return false;
 }
@@ -152,6 +205,7 @@ bool setGpuPreferenceHigh(bool) {
     return false;
 }
 
+#ifndef __APPLE__
 size_t processMemoryBytes() {
     std::ifstream in("/proc/self/statm");
     unsigned long long total = 0;
@@ -177,6 +231,7 @@ unsigned long long availableMemoryBytes() {
     }
     return 0;
 }
+#endif
 
 double processCpuSeconds() {
     rusage usage{};
@@ -201,6 +256,19 @@ SystemInfo systemInfo() {
     if (pages > 0 && pageSize > 0) {
         info.memoryBytes = static_cast<unsigned long long>(pages) * static_cast<unsigned long long>(pageSize);
     }
+#ifdef __APPLE__
+    info.os = "macOS";
+    const std::string product = sysctlText("kern.osproductversion");
+    if (!product.empty()) {
+        info.osVersion = product;
+    }
+    info.cpuName = sysctlText("machdep.cpu.brand_string");
+    unsigned long long memory = 0;
+    size_t memorySize = sizeof(memory);
+    if (sysctlbyname("hw.memsize", &memory, &memorySize, nullptr, 0) == 0) {
+        info.memoryBytes = memory;
+    }
+#endif
 #ifdef __linux__
     std::ifstream cpu("/proc/cpuinfo");
     std::string line;
@@ -230,6 +298,17 @@ int processThreadCount() {
         ++count;
     }
     return error ? 0 : count;
+#elif defined(__APPLE__)
+    thread_act_array_t threads = nullptr;
+    mach_msg_type_number_t count = 0;
+    if (task_threads(mach_task_self(), &threads, &count) != KERN_SUCCESS) {
+        return 0;
+    }
+    for (mach_msg_type_number_t i = 0; i < count; ++i) {
+        mach_port_deallocate(mach_task_self(), threads[i]);
+    }
+    vm_deallocate(mach_task_self(), reinterpret_cast<vm_address_t>(threads), sizeof(thread_act_t) * count);
+    return static_cast<int>(count);
 #else
     return 0;
 #endif
@@ -271,6 +350,8 @@ void setModalLoopTick(void*, const std::function<void()>&) {
 void setCurrentThreadBackground(bool background) {
 #ifdef __linux__
     setpriority(PRIO_PROCESS, static_cast<id_t>(syscall(SYS_gettid)), background ? 5 : 0);
+#elif defined(__APPLE__)
+    setpriority(PRIO_DARWIN_THREAD, 0, background ? PRIO_DARWIN_BG : 0);
 #else
     (void)background;
 #endif

@@ -13,7 +13,7 @@ namespace nvj {
 
 enum class PathKind { None, Software, HardwareReadback, GpuFrame, HapCompressed };
 
-enum class PathPlatform { Windows, Linux, Other };
+enum class PathPlatform { Windows, Linux, Other, Mac };
 
 enum class AdapterMatch { Same, Different, Unknown };
 

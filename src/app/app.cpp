@@ -45,6 +45,7 @@ extern bool (*GImNyrexHelpHook)(const char* fmt, va_list args);
 #include <stb_image_write.h>
 
 #include <algorithm>
+#include <cfloat>
 #include <unordered_map>
 #include <chrono>
 #include <cmath>
@@ -2430,19 +2431,33 @@ void App::drawQuitConfirm() {
         ImGui::OpenPopup("##quitConfirm");
         quitAsk_ = false;
     }
+    const float base = ImGui::GetStyle().FontSizeBase;
+    const float viewportWidth = ImGui::GetMainViewport()->WorkSize.x;
+    const float width = std::min(base * 32.0f, viewportWidth * 0.9f);
     ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-    if (!ImGui::BeginPopupModal("##quitConfirm", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar)) {
+    ImGui::SetNextWindowSizeConstraints(ImVec2(width, 0.0f), ImVec2(width, FLT_MAX));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(base * 1.8f, base * 1.5f));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(base * 0.8f, base * 0.6f));
+    const bool open = ImGui::BeginPopupModal("##quitConfirm", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar);
+    ImGui::PopStyleVar(2);
+    if (!open) {
         return;
     }
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(base * 0.8f, base * 0.6f));
+    ImGui::PushFont(nullptr, base * 1.7f);
     ImGui::TextColored(ui::kAccent, "%s", tr("Quit NyrexVJ?"));
+    ImGui::PopFont();
     ImGui::Spacing();
+    ImGui::PushFont(nullptr, base * 1.15f);
     if (creatorUnsaved()) {
-        ImGui::TextUnformatted(tr("The Clip Creator has a scene that is not saved."));
+        ImGui::TextWrapped("%s", tr("The Clip Creator has a scene that is not saved."));
     }
     if (shaderEditor_.open && shaderEditor_.model.dirty()) {
-        ImGui::TextUnformatted(tr("The shader editor has changes that are not saved."));
+        ImGui::TextWrapped("%s", tr("The shader editor has changes that are not saved."));
     }
-    ImGui::TextDisabled("%s", tr("The show is kept for the next start."));
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+    ImGui::TextWrapped("%s", tr("The show is kept for the next start."));
+    ImGui::PopStyleColor();
     ImGui::Spacing();
     bool dontAsk = !settings_.confirmQuit;
     if (ImGui::Checkbox(tr("Do not ask again"), &dontAsk)) {
@@ -2450,15 +2465,20 @@ void App::drawQuitConfirm() {
         saveSettings(settings_);
     }
     ImGui::Spacing();
-    if (ui::accentButton(tr("Quit"), true) || ImGui::IsKeyPressed(ImGuiKey_Enter, false)) {
+    ImGui::Spacing();
+    const float gap = ImGui::GetStyle().ItemSpacing.x;
+    const ImVec2 buttonSize((ImGui::GetContentRegionAvail().x - gap) * 0.5f, base * 2.6f);
+    if (ui::accentButton(tr("Quit"), true, buttonSize) || ImGui::IsKeyPressed(ImGuiKey_Enter, false)) {
         quitConfirmed_ = true;
         glfwSetWindowShouldClose(window_, GLFW_TRUE);
         ImGui::CloseCurrentPopup();
     }
     ImGui::SameLine();
-    if (ImGui::Button(tr("Cancel")) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+    if (ImGui::Button(tr("Cancel"), buttonSize) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
         ImGui::CloseCurrentPopup();
     }
+    ImGui::PopFont();
+    ImGui::PopStyleVar();
     ImGui::EndPopup();
 }
 

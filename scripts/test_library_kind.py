@@ -6,8 +6,8 @@ import subprocess
 import sys
 import tempfile
 
-KIND_COUNT = 12
-BAD_VALUES = ["12", "13", "99", "-1", "-12", "abc", "11x", "1.5", "0x3", "+3", " 3", "3 ", "", "99999999999999999999"]
+KIND_COUNT = 13
+BAD_VALUES = ["13", "14", "99", "-1", "-12", "abc", "11x", "1.5", "0x3", "+3", " 3", "3 ", "", "99999999999999999999"]
 
 
 def run_app(binary, data_dir, extra, timeout):
@@ -60,7 +60,7 @@ class Suite:
 
     def case_log_names_the_range(self):
         folder = self.folder()
-        code, output = run_app(self.binary, folder, ["--frames", "5", "--library-kind", "12"], 60)
+        code, output = run_app(self.binary, folder, ["--frames", "5", "--library-kind", "13"], 60)
         text = "0 to %d" % (KIND_COUNT - 1)
         log = os.path.join(folder, "nyrexvj.log")
         in_file = os.path.isfile(log) and text in open(log, encoding="utf-8", errors="replace").read()

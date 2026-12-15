@@ -456,6 +456,7 @@ bool loadSettings(Settings& settings) {
     result.oscOutSpectrum = boolean("oscOutSpectrum", true);
     result.oscOutBundles = boolean("oscOutBundles", true);
     result.oscOutClips = boolean("oscOutClips", false);
+    result.oscOutLive = boolean("oscOutLive", false);
     result.oscOutAllChanges = boolean("oscOutAllChanges", false);
     result.outputShowFps = boolean("outputShowFps", false);
     const auto text = [&doc](const char* key, const std::string& fallback) {
@@ -1402,6 +1403,7 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["oscOutSpectrum"] = settings.oscOutSpectrum;
     doc["oscOutBundles"] = settings.oscOutBundles;
     doc["oscOutClips"] = settings.oscOutClips;
+    doc["oscOutLive"] = settings.oscOutLive;
     doc["oscOutAllChanges"] = settings.oscOutAllChanges;
     doc["outputShowFps"] = settings.outputShowFps;
     doc["defaultLoop"] = settings.defaultLoop;

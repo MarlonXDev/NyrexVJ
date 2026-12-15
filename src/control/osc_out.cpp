@@ -32,7 +32,7 @@ bool sameParams(const std::vector<OscOutParam>& a, const std::vector<OscOutParam
 }
 
 bool sameConfig(const OscOutConfig& a, const OscOutConfig& b) {
-    return a.enabled == b.enabled && a.host == b.host && a.port == b.port && a.rate == b.rate && a.spectrum == b.spectrum && a.bundles == b.bundles && a.clips == b.clips && a.allChanges == b.allChanges && a.inputPort == b.inputPort && a.version == b.version && sameParams(a.params, b.params);
+    return a.enabled == b.enabled && a.host == b.host && a.port == b.port && a.rate == b.rate && a.spectrum == b.spectrum && a.bundles == b.bundles && a.clips == b.clips && a.allChanges == b.allChanges && a.live == b.live && a.inputPort == b.inputPort && a.version == b.version && sameParams(a.params, b.params);
 }
 
 }
@@ -190,6 +190,24 @@ std::vector<OscMessage> OscSender::compose(const OscOutFrame& frame, const Contr
                 position.arguments.push_back(OscArgument::fromFloat(unit(frame.positions[static_cast<size_t>(layer)])));
                 out.push_back(std::move(position));
             }
+        }
+    }
+    if (config_.live && tick) {
+        for (int layer = 0; layer < kLayerCount; ++layer) {
+            const std::array<float, 3>& values = frame.live[static_cast<size_t>(layer)];
+            if (values[0] < 0.0f) {
+                continue;
+            }
+            std::array<float, 3>& last = sentLive_[static_cast<size_t>(layer)];
+            if (std::fabs(values[0] - last[0]) < 0.0005f && std::fabs(values[1] - last[1]) < 0.0005f && std::fabs(values[2] - last[2]) < 0.0005f) {
+                continue;
+            }
+            last = values;
+            OscMessage live = message("/nyrex/out/layer/" + std::to_string(layer + 1) + "/live");
+            live.arguments.push_back(OscArgument::fromFloat(values[0]));
+            live.arguments.push_back(OscArgument::fromFloat(values[1]));
+            live.arguments.push_back(OscArgument::fromFloat(values[2]));
+            out.push_back(std::move(live));
         }
     }
     if (config_.allChanges && tick) {

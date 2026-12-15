@@ -1336,6 +1336,7 @@ void App::frame(double dt, bool drawUi) {
         oscOut.bundles = settings_.oscOutBundles;
         oscOut.clips = settings_.oscOutClips;
         oscOut.allChanges = settings_.oscOutAllChanges;
+        oscOut.live = settings_.oscOutLive;
         oscOut.inputPort = control.oscEnabled ? control.oscPort : 0;
         oscOut.version = NYREXVJ_VERSION;
         oscOut.params = settings_.oscOutParams;
@@ -1354,6 +1355,14 @@ void App::frame(double dt, bool drawUi) {
                     if (player != nullptr && player->controllable() && player->videoInfo().duration > 0.0) {
                         oscFrame.positions[static_cast<size_t>(l)] = static_cast<float>(std::clamp(player->position() / player->videoInfo().duration, 0.0, 1.0));
                     }
+                }
+            }
+        }
+        if (settings_.oscOutLive) {
+            for (int l = 0; l < kLayerCount; ++l) {
+                const Layer& oscLayer = engine_.comp.layers[static_cast<size_t>(l)];
+                if (oscLayer.activeColumn >= 0) {
+                    oscFrame.live[static_cast<size_t>(l)] = engine_.liveLayerValues(l);
                 }
             }
         }

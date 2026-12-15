@@ -5720,6 +5720,45 @@ bool Engine::jumpToCue(int layer, int cue) {
     return true;
 }
 
+std::array<float, 3> Engine::liveLayerValues(int layer) const {
+    if (layer < 0 || layer >= kLayerCount) {
+        return {-1.0f, -1.0f, -1.0f};
+    }
+    const Effective& e = effective_[static_cast<size_t>(layer)];
+    return {std::clamp(e.opacity, 0.0f, 1.0f), e.scale, e.speed};
+}
+
+bool Engine::jumpRandom(int layer, bool onBeat) {
+    if (layer < 0 || layer >= kLayerCount) {
+        return false;
+    }
+    const Layer& l = comp.layers[static_cast<size_t>(layer)];
+    if (l.activeColumn < 0 || l.activeColumn >= kColumnCount) {
+        return false;
+    }
+    MediaPlayer* player = mediaPlayer(l.cells[static_cast<size_t>(l.activeColumn)]);
+    if (player == nullptr || !player->controllable()) {
+        return false;
+    }
+    const ClipPlayback& playback = l.playback[static_cast<size_t>(l.activeColumn)];
+    const double duration = player->videoInfo().duration;
+    if (!(duration > 0.0)) {
+        return false;
+    }
+    const PlayRange range = resolveRange(playback, duration, 1.0 / 60.0);
+    const double low = std::clamp(std::min(range.in, range.out), 0.0, duration);
+    const double high = std::clamp(std::max(range.in, range.out), 0.0, duration);
+    randomJumpSeed_ = randomJumpSeed_ * 6364136223846793005ull + 1442695040888963407ull;
+    const double unit = static_cast<double>(randomJumpSeed_ >> 11) / 9007199254740992.0;
+    double at = low + (high - low) * unit;
+    if (onBeat && comp.bpm > 1.0f) {
+        const double beatSeconds = 60.0 / static_cast<double>(comp.bpm);
+        at = low + std::floor((at - low) / beatSeconds) * beatSeconds;
+    }
+    player->scrubTo(std::clamp(at, 0.0, duration));
+    return true;
+}
+
 void Engine::setClipTimecode(int input, bool running, double seconds, double fps) {
     if (input < 0 || input >= kClipTimecodeInputs) {
         return;

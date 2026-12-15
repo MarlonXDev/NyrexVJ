@@ -25,6 +25,7 @@ public:
     void setExactLaunch(bool on) override { engine_.setExactLaunch(on); }
     int selectedLayer() const override { return selected_ ? *selected_ : 0; }
     void jumpToCue(int layer, int cue) override { engine_.jumpToCue(layer, cue); }
+    void jumpRandom(int layer, bool onBeat) override { engine_.jumpRandom(layer, onBeat); }
     void watchSelectedLayer(const int* layer) { selected_ = layer; }
     int selectedColumn() const override { return column_ ? *column_ : 0; }
     void watchSelectedColumn(const int* column) { column_ = column; }

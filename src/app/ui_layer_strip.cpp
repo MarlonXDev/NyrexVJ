@@ -682,7 +682,7 @@ void App::drawLayerStripMenu(int row) {
         }
         ImGui::Separator();
         ImGui::SetNextItemWidth(ui::px(150.0f));
-        ImGui::SliderFloat("##transitionSeconds", &layer.transitionSeconds, 0.0f, kMaxLayerTransitionSeconds, "%.1f s");
+        ImGui::SliderFloat("##transitionSeconds", &layer.transitionSeconds, 0.0f, kMaxLayerTransitionSeconds, "%.1f s", ImGuiSliderFlags_Logarithmic);
         ImGui::SetItemTooltip("%s", tr("Length of the change between two clips of this layer. 0 switches at once."));
         ImGui::MenuItem(tr("Auto Pilot starts the next clip early"), nullptr, &layer.pilotEarly, !off);
         ImGui::SetItemTooltip("%s", tr("Starts the next clip one transition length before the end."));

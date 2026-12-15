@@ -78,7 +78,8 @@ enum class ControlItem {
     ClipSpeed,
     ColumnStop,
     ColumnNext,
-    ColumnPrevious
+    ColumnPrevious,
+    RandomJump
 };
 
 constexpr int kSelectedLayerTarget = -2;
@@ -112,6 +113,7 @@ inline bool deepEffectTarget(const ControlTarget& target) {
 
 const std::vector<ControlTarget>& controlTargets();
 int controlTargetIndex(const std::string& id);
+bool textControlValue(const ControlTarget& target, const std::string& text, float& value);
 
 class ControlHost {
 public:
@@ -133,6 +135,7 @@ public:
     virtual int selectedLayer() const { return 0; }
     virtual int selectedColumn() const { return 0; }
     virtual void jumpToCue(int, int) {}
+    virtual void jumpRandom(int, bool) {}
 };
 
 enum class WriteSource { Hand, Timeline, Script };

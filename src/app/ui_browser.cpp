@@ -844,7 +844,7 @@ void App::drawTransportControls(Layer& layer, int column) {
         if (ownSeconds) {
             ImGui::SameLine();
             ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.6f);
-            ui::sliderFloat("##clipTransitionSeconds", &transport.transitionSeconds, 0.0f, kMaxLayerTransitionSeconds, "%.2f s");
+            ui::sliderFloat("##clipTransitionSeconds", &transport.transitionSeconds, 0.0f, kMaxLayerTransitionSeconds, "%.2f s", ImGuiSliderFlags_Logarithmic);
         }
         ImGui::SetItemTooltip("%s", tr("The transition into this clip. Layer setting uses the transition of the layer."));
         ImGui::Checkbox(tr("Mute the sound of this clip"), &transport.muteAudio);

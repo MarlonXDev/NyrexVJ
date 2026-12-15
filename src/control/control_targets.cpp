@@ -2,6 +2,8 @@
 #include "core/composition_shape.hpp"
 
 #include <algorithm>
+#include <cctype>
+#include <cstdlib>
 #include <cmath>
 
 namespace nvj {
@@ -125,6 +127,8 @@ std::vector<ControlTarget> buildTargets() {
         list.push_back(make(prefix + "loop-select", ControlKind::Continuous, ControlItem::LoopSelect, layer));
         list.push_back(make(prefix + "loop-next", ControlKind::Trigger, ControlItem::LoopNext, layer));
         list.push_back(make(prefix + "reverse", ControlKind::Toggle, ControlItem::Reverse, layer));
+        list.push_back(make(prefix + "random-jump", ControlKind::Trigger, ControlItem::RandomJump, layer, 0));
+        list.push_back(make(prefix + "random-jump-beat", ControlKind::Trigger, ControlItem::RandomJump, layer, 1));
     }
     list.push_back(make("column-select", ControlKind::Continuous, ControlItem::ColumnSelect));
     list.push_back(make("selected/clip-select", ControlKind::Continuous, ControlItem::ClipSelect, kSelectedLayerTarget));
@@ -168,6 +172,7 @@ std::vector<ControlTarget> buildTargets() {
     list.push_back(make("selected/blend-next", ControlKind::Trigger, ControlItem::BlendNext, kSelectedLayerTarget));
     list.push_back(make("selected/loop-next", ControlKind::Trigger, ControlItem::LoopNext, kSelectedLayerTarget));
     list.push_back(make("selected/reverse", ControlKind::Toggle, ControlItem::Reverse, kSelectedLayerTarget));
+    list.push_back(make("selected/random-jump", ControlKind::Trigger, ControlItem::RandomJump, kSelectedLayerTarget, 0));
     list.push_back(make("selected-clip/trigger", ControlKind::Trigger, ControlItem::ClipTrigger, kSelectedLayerTarget, kSelectedColumnTarget));
     list.push_back(make("selected-clip/opacity", ControlKind::Continuous, ControlItem::ClipOpacity, kSelectedLayerTarget, kSelectedColumnTarget));
     list.push_back(make("selected-clip/speed", ControlKind::Continuous, ControlItem::ClipSpeed, kSelectedLayerTarget, kSelectedColumnTarget));
@@ -200,6 +205,59 @@ std::string audioFxTargetId(int bus, AudioFxParam param) {
 const std::vector<ControlTarget>& controlTargets() {
     static const std::vector<ControlTarget> targets = buildTargets();
     return targets;
+}
+
+bool textControlValue(const ControlTarget& target, const std::string& text, float& value) {
+    std::string t;
+    for (char c : text) {
+        if (c != ' ' && c != '\t') {
+            t += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        }
+    }
+    if (t.empty() || t.size() > 32) {
+        return false;
+    }
+    if (target.kind == ControlKind::Toggle || target.kind == ControlKind::Trigger) {
+        if (t == "on" || t == "true" || t == "yes") {
+            value = 1.0f;
+            return true;
+        }
+        if (t == "off" || t == "false" || t == "no") {
+            value = 0.0f;
+            return true;
+        }
+    }
+    std::string unit;
+    while (!t.empty() && std::isalpha(static_cast<unsigned char>(t.back()))) {
+        unit.insert(unit.begin(), t.back());
+        t.pop_back();
+    }
+    if (!t.empty() && t.back() == '%') {
+        unit = "%";
+        t.pop_back();
+    }
+    if (t.empty()) {
+        return false;
+    }
+    char* end = nullptr;
+    const double number = std::strtod(t.c_str(), &end);
+    if (end == nullptr || *end != '\0' || !std::isfinite(number)) {
+        return false;
+    }
+    double result = number;
+    if (unit == "%") {
+        result = number / 100.0;
+    } else if (unit == "s" || unit == "ms" || unit == "sec" || unit == "min") {
+        if (target.item != ControlItem::LayerTransitionTime) {
+            return false;
+        }
+        const double seconds = unit == "ms" ? number / 1000.0 : (unit == "min" ? number * 60.0 : number);
+        result = seconds / static_cast<double>(kControlTransitionSeconds);
+    } else if (!unit.empty()) {
+        return false;
+    }
+    value = static_cast<float>(std::clamp(result, 0.0, 1.0));
+    return true;
 }
 
 int controlTargetIndex(const std::string& id) {
@@ -452,7 +510,7 @@ float ControlRouter::value(int index) const {
         return static_cast<float>(loop) / static_cast<float>(kLoopModeCount - 1);
     }
     case ControlItem::LayerTransitionTime:
-        return unlerp(0.0f, kMaxLayerTransitionSeconds, comp_.layers[static_cast<size_t>(target.layer)].transitionSeconds);
+        return unlerp(0.0f, kControlTransitionSeconds, comp_.layers[static_cast<size_t>(target.layer)].transitionSeconds);
     case ControlItem::Crossfader:
         return std::clamp(comp_.crossfader.position, 0.0f, 1.0f);
     case ControlItem::Bpm:
@@ -624,7 +682,7 @@ void ControlRouter::setContinuous(const ControlTarget& target, float value) {
         break;
     }
     case ControlItem::LayerTransitionTime:
-        comp_.layers[static_cast<size_t>(target.layer)].transitionSeconds = lerp(0.0f, kMaxLayerTransitionSeconds, value);
+        comp_.layers[static_cast<size_t>(target.layer)].transitionSeconds = lerp(0.0f, kControlTransitionSeconds, value);
         break;
     case ControlItem::Crossfader:
         comp_.crossfader.position = std::clamp(value, 0.0f, 1.0f);
@@ -750,6 +808,9 @@ void ControlRouter::fire(const ControlTarget& target) {
         break;
     case ControlItem::CuePoint:
         host_.jumpToCue(target.layer, target.index);
+        break;
+    case ControlItem::RandomJump:
+        host_.jumpRandom(target.layer, target.index == 1);
         break;
     case ControlItem::BlendNext:
     case ControlItem::BlendPrevious:

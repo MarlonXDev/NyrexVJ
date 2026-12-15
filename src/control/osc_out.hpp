@@ -28,6 +28,7 @@ struct OscOutConfig {
     bool bundles = true;
     bool clips = false;
     bool allChanges = false;
+    bool live = false;
     int inputPort = 0;
     std::string version;
     std::vector<OscOutParam> params;
@@ -45,6 +46,13 @@ struct OscOutFrame {
     std::array<float, kLayerCount> positions = [] {
         std::array<float, kLayerCount> none{};
         none.fill(-1.0f);
+        return none;
+    }();
+    std::array<std::array<float, 3>, kLayerCount> live = [] {
+        std::array<std::array<float, 3>, kLayerCount> none{};
+        for (auto& item : none) {
+            item = {-1.0f, -1.0f, -1.0f};
+        }
         return none;
     }();
 };
@@ -97,6 +105,13 @@ private:
         return none;
     }();
     std::vector<float> sentValues_;
+    std::array<std::array<float, 3>, kLayerCount> sentLive_ = [] {
+        std::array<std::array<float, 3>, kLayerCount> none{};
+        for (auto& item : none) {
+            item = {-2.0f, -2.0f, -2.0f};
+        }
+        return none;
+    }();
     size_t sweep_ = 0;
     ControlMonitor* monitor_ = nullptr;
 };

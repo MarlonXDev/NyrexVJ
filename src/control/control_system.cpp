@@ -224,6 +224,10 @@ bool ControlSystem::handleOsc(const OscMessage& message, std::uint32_t replyAddr
         return router_.set(target, std::clamp(next, 0.0f, 1.0f), false);
     }
     if (!op.empty() && op != "+" && op != "-" && op != "*") {
+        float textValue = 0.0f;
+        if (value == nullptr && info.kind != ControlKind::Trigger && textControlValue(info, op, textValue)) {
+            return router_.set(target, textValue, false);
+        }
         return oscNamed_ && oscNamed_(path, message.arguments);
     }
     if (value == nullptr) {

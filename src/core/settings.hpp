@@ -179,6 +179,7 @@ struct Settings {
     bool oscOutSpectrum = true;
     bool oscOutBundles = true;
     bool oscOutClips = false;
+    bool oscOutLive = false;
     bool oscOutAllChanges = false;
     bool outputShowFps = false;
     std::string defaultLoop = "loop";

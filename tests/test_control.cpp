@@ -32,7 +32,9 @@ public:
     void setBlackout(bool on) override { blackoutOn = on; }
     int selectedLayer() const override { return selected; }
     void jumpToCue(int layer, int cue) override { cues.emplace_back(layer, cue); }
+    void jumpRandom(int layer, bool onBeat) override { jumps.emplace_back(layer, onBeat); }
     std::vector<std::pair<int, int>> cues;
+    std::vector<std::pair<int, bool>> jumps;
 
     int selected = 0;
     std::vector<std::pair<int, int>> clips;
@@ -224,6 +226,21 @@ void testOscOutCompose() {
     const std::vector<OscMessage> after = everything.compose(playing, router, false);
     const OscMessage* ended = find(after, "/nyrex/out/layer/3/clip");
     CHECK(ended != nullptr && static_cast<int>(ended->arguments[0].number) == 0);
+
+    OscOutConfig liveConfig = config;
+    liveConfig.live = true;
+    OscSender liveSender;
+    liveSender.configure(liveConfig);
+    OscOutFrame liveFrame = frame;
+    liveFrame.live[1] = {0.5f, 1.25f, 2.0f};
+    const std::vector<OscMessage> liveFirst = liveSender.compose(liveFrame, router, true);
+    const OscMessage* liveMessage = find(liveFirst, "/nyrex/out/layer/2/live");
+    CHECK(liveMessage != nullptr && liveMessage->arguments.size() == 3 && std::fabs(liveMessage->arguments[0].number - 0.5f) < 0.001f && std::fabs(liveMessage->arguments[1].number - 1.25f) < 0.001f && std::fabs(liveMessage->arguments[2].number - 2.0f) < 0.001f);
+    CHECK(find(liveFirst, "/nyrex/out/layer/1/live") == nullptr);
+    CHECK(find(liveSender.compose(liveFrame, router, true), "/nyrex/out/layer/2/live") == nullptr);
+    liveFrame.live[1][0] = 0.75f;
+    CHECK(find(liveSender.compose(liveFrame, router, true), "/nyrex/out/layer/2/live") != nullptr);
+    CHECK(find(everything.compose(liveFrame, router, true), "/nyrex/out/layer/2/live") == nullptr);
 
     std::vector<OscMessage> decoded;
     std::vector<unsigned char> packet = encodeOscBundle(first);
@@ -1148,6 +1165,22 @@ void testSelectedLayerTargets() {
     router.set(index("selected/cue/8"), 1.0f, false);
     CHECK(host.cues.size() == 2 && host.cues[0] == std::make_pair(0, 2) && host.cues[1] == std::make_pair(2, 7));
     CHECK(index("layer/4/cue/9") < 0);
+    router.set(index("layer/3/random-jump"), 1.0f, false);
+    router.set(index("layer/5/random-jump-beat"), 1.0f, false);
+    router.set(index("selected/random-jump"), 1.0f, false);
+    float textValue = -1.0f;
+    const ControlTarget& transitionTarget = controlTargets()[static_cast<size_t>(index("layer/1/transition-time"))];
+    CHECK(textControlValue(transitionTarget, "5s", textValue) && near(textValue, 0.5f));
+    CHECK(textControlValue(transitionTarget, "1200 ms", textValue) && near(textValue, 0.12f));
+    CHECK(textControlValue(transitionTarget, "40%", textValue) && near(textValue, 0.4f));
+    CHECK(textControlValue(transitionTarget, "99s", textValue) && near(textValue, 1.0f));
+    CHECK(!textControlValue(transitionTarget, "5kg", textValue));
+    CHECK(!textControlValue(transitionTarget, "abc", textValue));
+    const ControlTarget& opacityTarget = controlTargets()[static_cast<size_t>(index("layer/1/opacity"))];
+    CHECK(!textControlValue(opacityTarget, "5s", textValue));
+    CHECK(textControlValue(opacityTarget, "0.25", textValue) && near(textValue, 0.25f));
+    CHECK(textControlValue(controlTargets()[static_cast<size_t>(index("layer/1/bypass"))], "on", textValue) && textValue == 1.0f);
+    CHECK(host.jumps.size() == 3 && host.jumps[0] == std::make_pair(2, false) && host.jumps[1] == std::make_pair(4, true) && host.jumps[2] == std::make_pair(2, false));
 }
 
 void testMidiModes() {

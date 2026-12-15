@@ -162,7 +162,8 @@ enum ModTarget {
 
 constexpr int kModSlots = 2;
 constexpr int kDeckCount = 16;
-constexpr float kMaxLayerTransitionSeconds = 10.0f;
+constexpr float kMaxLayerTransitionSeconds = 60.0f;
+constexpr float kControlTransitionSeconds = 10.0f;
 
 enum TransitionType {
     TransitionFade = 0,

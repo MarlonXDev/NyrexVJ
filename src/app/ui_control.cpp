@@ -228,6 +228,8 @@ std::string itemName(const ControlTarget& target) {
         return audioFxItemName(target);
     case ControlItem::CuePoint:
         return std::string(tr("Cue point")) + " " + std::to_string(target.index + 1);
+    case ControlItem::RandomJump:
+        return target.index == 1 ? tr("Random jump on the beat") : tr("Random jump");
     case ControlItem::ClipSelect:
         return tr("Clip by value (0 to 127)");
     case ControlItem::ColumnSelect:
@@ -719,6 +721,10 @@ void App::drawOscOutSection() {
         persist();
     }
     ImGui::SetItemTooltip("%s", tr("Sends /nyrex/out/layer/N/clip with the column number (0 when the layer stops) whenever a clip starts, and /nyrex/out/layer/N/position from 0 to 1 for videos."));
+    if (ImGui::Checkbox(trId("Send live layer values", "oscOutLive"), &settings_.oscOutLive)) {
+        persist();
+    }
+    ImGui::SetItemTooltip("%s", tr("Sends /nyrex/out/layer/N/live with opacity, scale and speed of every playing layer as they are drawn, after LFOs, audio reaction and fades. The values change with the music, unlike the control values."));
     if (ImGui::Checkbox(trId("Send every change of a control", "oscOutAll"), &settings_.oscOutAllChanges)) {
         persist();
     }

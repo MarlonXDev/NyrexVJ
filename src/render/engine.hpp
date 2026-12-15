@@ -234,6 +234,8 @@ public:
     void requestRelease(int layer, int column);
     int selectedLayer = 0;
     bool jumpToCue(int layer, int cue);
+    bool jumpRandom(int layer, bool onBeat);
+    std::array<float, 3> liveLayerValues(int layer) const;
     float routeSourceFactor(const Layer& layer) const;
     AnimInput targetAnimInput(const ParamAnimation& anim, int layer);
     bool routeClipTarget(int& layer, int& column);
@@ -1012,6 +1014,7 @@ private:
     std::array<bool, kClipTimecodeInputs> clipTimecodeRunning_{};
     std::array<double, kClipTimecodeInputs> clipTimecodeSeconds_{};
     std::array<double, kClipTimecodeInputs> clipTimecodeFps_{25.0, 25.0};
+    std::uint64_t randomJumpSeed_ = 0x9E3779B97F4A7C15ull;
     std::unordered_map<const ParamAnimation*, float> musicFall_;
     struct MusicClock {
         double seconds = 0.0;

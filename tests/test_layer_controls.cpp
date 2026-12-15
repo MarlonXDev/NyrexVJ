@@ -98,7 +98,7 @@ void testMixAndBus() {
 
     const int time = controlTargetIndex("layer/1/transition-time");
     CHECK(router.set(time, 0.5f, false));
-    CHECK(close(comp.layers[0].transitionSeconds, kMaxLayerTransitionSeconds * 0.5f) && close(router.value(time), 0.5f));
+    CHECK(close(comp.layers[0].transitionSeconds, kControlTransitionSeconds * 0.5f) && close(router.value(time), 0.5f));
     CHECK(router.set(time, 0.0f, false) && comp.layers[0].transitionSeconds == 0.0f);
 }
 

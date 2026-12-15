@@ -468,7 +468,7 @@ bool loadSettings(Settings& settings) {
     result.hoverPreview = boolean("hoverPreview", true);
     {
         const auto queryPort = doc.find("oscQueryPort");
-        result.oscQueryPort = queryPort != doc.end() && queryPort->is_number_integer() ? std::clamp(queryPort->get<int>(), 1024, 65535) : 9011;
+        result.oscQueryPort = queryPort != doc.end() && queryPort->is_number_integer() ? std::clamp(queryPort->get<int>(), 1024, 65535) : 9012;
     }
     {
         const auto channel = doc.find("twitchChannel");

@@ -2,6 +2,32 @@
 
 Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht, und innerhalb einer Version stehen die Zeilen in dieser Reihenfolge: Neu, Änderung, Fix, Entfernt, Hinweis. NyrexVJ zeigt dieses Wort auf dem Willkommensbildschirm und in den Update-Hinweisen farbig: **Neu** in Grün, **Änderung** in Gelb, **Fix** in Blau, **Entfernt** in Hellrot und **Hinweis** in Grau (Grenzen, Tests, Dokumente und anderer Hintergrund).
 
+## 0.131.0 - 2026-12-15
+- Neu: 44 Effekte: Soft Crop, Shape Mask, Bokeh, Keystone, Emboss, Triangle Mosaic, Datamosh, Old Film, LED Screen, Lens Flare, ASCII, Night Vision, Rolling Shutter, Temperature, Pixel Sort, Haze, Bulge Pinch, Watercolour, Crosshatch, Guide Grid, Letterbox, Alpha Outline, Alpha Glow, Alpha Feather, Interlace, Wipe Mask, Cartoon, Split Flap, Edge Blur, Reeded Glass, Long Shadow, Sparkle, Frame, Linear Cloner, Radial Cloner, Twist, X-Ray, Bounce, Flag Wave, Flash Guard, Displace Map, Colour Match, Image Mosaic und Beat Stutter.
+- Neu: 24 Clips: Ridgelines, Clock, Countdown, BPM Counter, Gradient, Solid Colour, Stripes And Checks, Lissajous, Game Of Life, Reaction Diffusion, Caustics, Fireworks, Radar, Spirograph, Truchet, Clouds, Pendulum Wave, Fractal Tree, Spectrogram, Plexus, Hypno Spiral, Cellular Automaton, Ground Fog und Swarm.
+- Neu: Shader bekommen die Uhrzeit als uWallClock (Stunde, Minute, Sekunde und Sekunden des Tages).
+- Neu: Text-Clips haben die Animationen Ticker, Neon und Fly through und Live-Werte im Text: Uhrzeit, Datum, Tempo, Beat, Takt, Timecode, einen Countdown, eine Zeile einer Untertiteldatei und den Text einer Webadresse.
+- Neu: Zellen lassen sich sperren, bekommen eine Notiz und eine Farbe, können die Effekte ihrer Ebene auslassen und als Datei gespeichert und geladen werden; Spalten bekommen eine Notiz und eine geplante Zeit und lassen sich speichern, laden und aus gewählten Zellen bauen.
+- Neu: das Fenster Showplan zeigt, wie früh oder spät die Show gegenüber den geplanten Zeiten der Spalten läuft, mit einem Countdown zur nächsten.
+- Neu: Pausenmarken an Cue-Punkten halten einen Clip an, bis Fortsetzen gedrückt wird oder die Steuerung Nach einer Pausenmarke fortsetzen kommt.
+- Neu: eine Ebene kann beim Deckwechsel bleiben, wie sie ist.
+- Neu: die Bibliothek hat Zuletzt, eine laufende Vorschau im Tooltip, In eine Reihe legen, Als Diashow und beobachtete Ordner; Presets lassen sich nach Neueste zuerst sortieren; Strg und das Mausrad zoomen das Raster.
+- Neu: die LFO-Formen Ramp down, Short pulse, Bounce, Exponential rise, Ease in and out und Steps mit Schritt-Editor, eine Verzögerung pro Modulations-Slot mit Auf die Ebenen verteilen und die Audioquellen Pitch und Note.
+- Neu: MIDI-Zuweisungen und Tastenkürzel auf bis zu 8 Seiten, eine Kurve pro MIDI-Zuweisung und Gamepads und Joysticks als MIDI auf Kanal 16.
+- Neu: Befehle im Twitch-Chat lösen Steuerungen aus; NyrexVJ liest den Chat ohne Anmeldung und sendet nichts.
+- Neu: OSCQuery auf Port 9012 zeigt jede Steuerung Apps wie TouchOSC, Chataigne und Vezér; OSC kann die Live-Werte jeder Ebene senden, und OSC-Textwerte wie 5s, 1200ms und 40% wirken bei jeder Steuerung.
+- Neu: die Steuerziele Zufallssprung, Zufallssprung auf den Beat, Nach einer Pausenmarke fortsetzen, MIDI-Seite und Tastenseite.
+- Neu: die Aktion Webadresse aufrufen in der Ereignis-Automatik.
+- Neu: Show-Pakete können die MIDI-, OSC- und DMX-Zuweisungen und Tastenkürzel mitnehmen.
+- Neu: Ausgaben können ihr Bild einfrieren und ihre Helligkeit begrenzen, Slices lassen sich um 90 Grad drehen, SVG-Dateien können Masken sein, und sACN kann von einer eigenen Netzwerkkarte ausgehen.
+- Neu: die Fenster Timecode, Pegelanzeige, Rückgängig-Schritte, Check vor der Show, Scopes, Multiview, QR-Code erstellen, Auf die Ausgabe zeichnen, Clip in allen Decks finden und Aktion finden (Strg+Umschalt+P), eine Sperre der Oberfläche mit PIN und Showübersicht exportieren.
+- Neu: NyrexVJ kann nach einem Absturz von selbst neu starten und die letzte automatische Sicherung laden.
+- Änderung: bis zu 16 Slices pro Ausgabe statt 8 und 64 Geräte im Pixel-Mapping statt 16.
+- Änderung: Übergänge dürfen bis zu 60 Sekunden dauern.
+- Änderung: Route-Clips in Zellen folgen ihrer Ebene, wenn Ebenen eingefügt, entfernt oder verschoben werden.
+- Änderung: der Text der Clip-Uhr wächst mit ihrem Fenster, und das Fenster, das vor dem Beenden fragt, ist größer.
+- Änderung: die neuen Texte sind in alle 44 Sprachen übersetzt.
+
 ## 0.130.0 - 2026-12-12
 - Neu: NyrexVJ läuft unter macOS 11 oder neuer: NyrexVJ-macos.zip enthält eine App für Macs mit Apple Silicon und Intel, mit den FFmpeg-Bibliotheken drin und Video-Dekodierung in Hardware über VideoToolbox.
 - Neu: unter macOS nutzen Audioeingang und Clip-Ton Core Audio, MIDI rein und raus nutzt Core MIDI, und Syphon sendet und empfängt Bilder, wo Windows Spout nutzt.

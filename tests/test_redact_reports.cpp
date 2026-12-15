@@ -534,7 +534,7 @@ void testFrozenNetworkSettingsRoundTrip() {
     CHECK(fromHundredEleven.apiAllowRemote && !fromHundredEleven.linkBridgeEnabled && fromHundredEleven.linkBridgeConsent.empty());
     nvj::Settings fromHundredTwentySeven = loadFrom(dir, withoutCarriageReturns(readText(compatDirectory() / "settings_network_v0.127.0.json")), ok);
     CHECK(ok);
-    CHECK(!fromHundredTwentySeven.oscQueryEnabled && fromHundredTwentySeven.oscQueryPort == 9011 && !fromHundredTwentySeven.twitchEnabled && fromHundredTwentySeven.twitchCommands.empty());
+    CHECK(!fromHundredTwentySeven.oscQueryEnabled && fromHundredTwentySeven.oscQueryPort == 9012 && !fromHundredTwentySeven.twitchEnabled && fromHundredTwentySeven.twitchCommands.empty());
     CHECK(fromHundredTwentySeven.apiEnabled && fromHundredTwentySeven.oscEnabled);
     nvj::Settings fromHundredTwentySix = loadFrom(dir, withoutCarriageReturns(readText(compatDirectory() / "settings_network_v0.126.0.json")), ok);
     CHECK(ok);

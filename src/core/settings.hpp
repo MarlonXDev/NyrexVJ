@@ -182,7 +182,7 @@ struct Settings {
     bool twitchEnabled = false;
     bool oscQueryEnabled = false;
     bool hoverPreview = true;
-    int oscQueryPort = 9011;
+    int oscQueryPort = 9012;
     std::string twitchChannel;
     float twitchCooldown = 3.0f;
     std::vector<ChatCommand> twitchCommands;

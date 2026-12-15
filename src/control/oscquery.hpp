@@ -11,7 +11,7 @@
 namespace nvj {
 
 constexpr const char* kOscQueryRoot = "/nyrex";
-constexpr int kDefaultOscQueryPort = 9011;
+constexpr int kDefaultOscQueryPort = 9012;
 
 struct HttpRequestLine {
     std::string method;

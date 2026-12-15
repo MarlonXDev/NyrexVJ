@@ -364,6 +364,19 @@ Das ist die vollständige Liste, Menü für Menü, in der Reihenfolge, in der du
 | Medienverwaltung... | Öffnet die Medienverwaltung. Siehe [Medienverwaltung](#video/media-manager). |
 | Ereignis-Automatik... | Öffnet das Fenster mit Regeln, die auf Ereignisse reagieren. Siehe [Ereignis-Automatik](#timeline/timeline-events). |
 | DJ-Show-Automation... | Öffnet das Fenster DJ-Show-Automation. Siehe [DJ-Show-Automation](#timeline/timeline-dj-show). |
+| Timecode... | Öffnet eine große Timecode-Anzeige. Siehe [Fenster für die Show](#new-131/new-131-windows). |
+| Pegelanzeige... | Öffnet eine Anzeige für Pegel, Bass, Mitten und Höhen der Musik mit Spitzenwert. |
+| Rückgängig-Schritte... | Öffnet einen Regler, der mehrere Schritte auf einmal zurück oder vor geht. |
+| Check vor der Show... | Öffnet eine Liste, die vor der Show Mediendateien, Ausgaben, Audioeingang, Timecode, Speicherplatz und Bildrate prüft. |
+| QR-Code erstellen... | Macht aus einem Link oder Text ein QR-Code-Bild im Medien-Ordner. Siehe [Fenster für die Show](#new-131/new-131-windows). |
+| Multiview... | Zeigt Programm, Vorschau und jeden Layer nebeneinander. |
+| Auf die Ausgabe zeichnen... | Öffnet eine Fläche, auf der du mit der Maus über die Ausgabe zeichnest. Siehe [Fenster für die Show](#new-131/new-131-windows). |
+| Scopes... | Öffnet Histogramm, Vektorskop und Wellenform der Ausgabe oder eines Layers. |
+| Showplan... | Öffnet den Plan der Spalten mit ihren geplanten Zeiten. Siehe [Raster, Zellen und Spalten](#new-131/new-131-grid). |
+| Clip in allen Decks finden... | Durchsucht die Clips aller Decks. |
+| Aktion finden... | Öffnet eine Suche nach Fenstern und Steuerungen (Strg+Umschalt+P). |
+| Oberfläche sperren... | Sperrt Maus und Tastatur mit einer PIN, bis sie wieder eingegeben wird. |
+| Showübersicht exportieren | Schreibt Decks, Clips und Notizen als HTML- und CSV-Datei. |
 | Zeitleiste abspielen / Zeitleiste pausieren | Spielt die Zeitleiste ab oder pausiert sie, während sie läuft. Ausgegraut, wenn Zeitleiste ausführen nicht an ist. |
 | Zeitleiste stoppen | Stoppt die Zeitleiste. Ausgegraut, wenn Zeitleiste ausführen nicht an ist. |
 | Handeingriffe freigeben | Lässt die Zeitleiste die Werte wieder übernehmen, die du von Hand bewegt hast. Ausgegraut, wenn es keine gibt. Siehe [Position, Schleife und Handeingriffe](#timeline/timeline-position). |
@@ -722,6 +735,64 @@ Dieses Kapitel zeigt, was mit 0.130 dazukam und wo du es findest.
 - Auf einem echten Mac hat die macOS-App noch niemand laufen lassen. Sie wird auf den Mac-Maschinen von GitHub gebaut und getestet, die keine echte Grafikkarte und keine Audio- oder MIDI-Geräte haben.
 - Die App ist von Apple weder signiert noch beglaubigt, der erste Start braucht deshalb Trotzdem öffnen.
 - Systemton braucht unter macOS ein Loopback-Gerät wie BlackHole. Die offiziellen Plugins haben noch keine macOS-Builds.
+
+# Neu in 0.131 {#new-131}
+
+Dieses Kapitel zeigt, was mit 0.131 dazugekommen ist und wo du es findest. Das meiste stammt aus einem Vergleich mit Resolume und seinem Forum.
+
+## Clips und Effekte {#new-131-content}
+
+- 44 Effekte, darunter Soft Crop, Shape Mask, Bokeh, Keystone, Datamosh, Radial Cloner, Lens Flare, Reeded Glass, Split Flap, Frame, Guide Grid, Watercolour, Crosshatch, Bounce, Flag Wave und Flash Guard, das rote Blitze begrenzt. Beat Stutter hält Bilder in einem Raster auf dem Beat fest. Displace Map, Colour Match und Image Mosaic lesen ein PNG oder JPEG aus dem Masken-Ordner.
+- 24 Clips: 23 Generatoren wie Clock, Countdown, BPM Counter, Game Of Life, Reaction Diffusion und Plexus, dazu Swarm.
+- Text-Clips haben die Animationen Ticker, Neon und Fly through und Live-Werte im Text: `{time}`, `{seconds}`, `{date}`, `{bpm}`, `{beat}`, `{bar}`, `{timecode}` und `{countdown 22:00}`. `{subtitle name.srt}` zeigt die Zeile einer Untertiteldatei aus dem Ordner subtitles im Datenordner, zur Clipzeit oder zum Timecode. `{web URL}` zeigt den Text der Webadresse URL und `{web URL schlüssel}` einen Wert ihrer JSON-Antwort; er wird alle 30 Sekunden neu gelesen.
+- Übergänge dürfen bis zu 60 Sekunden lang sein.
+
+## Raster, Zellen und Spalten {#new-131-grid}
+
+- Zellenmenü: Diese Zelle sperren (eine gesperrte Zelle lässt sich nicht leeren, ersetzen oder verschieben, sie spielt trotzdem), eine Notiz, die beim Drüberfahren erscheint, 17 Farben für Beschriftungen, Effekte der Ebene auslassen und Diese Zelle speichern.
+- Spaltenmenü: eine Notiz, Geplante Zeit (zum Beispiel 21:30), Diese Spalte speichern, Gespeicherte Spalte laden und Spalte aus den gewählten Zellen bauen. Gespeicherte Zellen und Spalten sind Dateien im Datenordner (saved_cells und saved_columns) und lassen sich in jede Show laden.
+- Zeitleiste, Showplan...: die Uhr, wie früh oder spät die letzte Spalte gestartet ist, und ein Countdown zur nächsten geplanten Spalte mit Jetzt starten.
+- Cue-Punkte, Rechtsklick, Hier pausieren: der Clip hält dort, wenn er vorwärts läuft, und wartet auf Fortsetzen im Clip-Fenster oder die Steuerung Ebene / Nach einer Pausenmarke fortsetzen.
+- Layer-Leiste, Beim Deckwechsel behalten: der Layer bleibt mit Clips und Effekten, wenn das Deck wechselt, für ein Logo oder eine Kamera.
+- Strg und das Mausrad zoomen das Raster. Clip in allen Decks finden durchsucht jedes Deck.
+- Bibliothek: Zuletzt zeigt die zuletzt gespielten Clips, Beim Drüberfahren abspielen zeigt einen Clip laufend im Tooltip, In eine Reihe legen füllt leere Zellen, Als Diashow legt Bilder in eine Reihe, die nach einer Zahl an Beats weitergehen und ineinander überblenden. Ordner beobachten holt neue Dateien von selbst herein. Presets lassen sich nach Neueste zuerst sortieren.
+
+## Modulation und Steuerung {#new-131-control}
+
+- LFO-Formen Ramp down, Short pulse, Bounce, Exponential rise, Ease in and out und Steps mit einem Editor für 4, 8 oder 16 Schritte.
+- Ein Modulations-Slot hat eine Verzögerung, einen Teil des LFO-Durchlaufs; Auf die Ebenen verteilen gibt jedem Layer eine gleichmäßige Verzögerung, so dass eine Welle über sie läuft.
+- Die Audioquellen Pitch und Note folgen der Tonhöhe der Musik am Audioeingang.
+- MIDI-Zuweisungen und Tastenkürzel können auf einer von 8 Seiten liegen. Die Steuerungen MIDI-Seite und Tastenseite wechseln die Seite; Zuweisungen auf Alle Seiten wirken immer.
+- Eine MIDI-Zuweisung hat eine Kurve von 0,2 bis 5, die den Regler unten oder oben feiner macht.
+- Gamepads und Joysticks werden zu MIDI-Nachrichten auf Kanal 16 (MIDI-, OSC- und DMX-Steuerung, Gamepad).
+- Twitch-Chat (MIDI-, OSC- und DMX-Steuerung, Twitch-Chat): Nachrichten, die mit einem von dir festgelegten Befehl beginnen, lösen eine Aktion aus, mit einer Wartezeit zwischen zwei Aufrufen. NyrexVJ liest den Chat ohne Anmeldung und sendet nichts.
+- OSCQuery auf Port 9012 zeigt jede Steuerung Apps wie TouchOSC, Chataigne oder Vezér. OSC kann die Live-Werte jedes Layers senden (`/nyrex/out/layer/N/live`), und OSC-Textwerte wie 5s, 1200ms, 40% und on wirken bei jeder Steuerung.
+- Die Ereignis-Automatik hat die Aktion Webadresse aufrufen (eine GET-Anfrage).
+- Show-Pakete können deine MIDI-, OSC- und DMX-Zuweisungen und Tastenkürzel mitnehmen (Meine Steuerung einpacken) und auf einem anderen Computer verwenden (Auch meine Steuerung ersetzen).
+
+## Ausgaben {#new-131-outputs}
+
+- Bis zu 16 Slices pro Ausgabe und 64 Geräte im Pixel-Mapping.
+- Einfrieren hält das Bild einer Ausgabe, während du etwas änderst; die Helligkeitsgrenze hält jeden Farbkanal einer Ausgabe unter einem Wert.
+- Nach links drehen und Nach rechts drehen drehen das Bild eines Slices um 90 Grad für einen hochkant hängenden Bildschirm.
+- SVG-Dateien können Masken sein.
+- sACN kann von einer eigenen Netzwerkkarte ausgehen, auch für Multicast, so dass Art-Net und sACN in zwei getrennten Netzen laufen können.
+- Route-Clips in Zellen folgen ihrem Layer, wenn Layer eingefügt, entfernt oder verschoben werden.
+
+## Fenster für die Show {#new-131-windows}
+
+- Im Menü Zeitleiste: Timecode, Pegelanzeige, Rückgängig-Schritte, Check vor der Show, Scopes (Histogramm, Vektorskop und Wellenform der Ausgabe oder eines Layers), Multiview, Showplan, Aktion finden (Strg+Umschalt+P), Oberfläche sperren mit einer PIN und Showübersicht exportieren (HTML und CSV im Ordner exports).
+- QR-Code erstellen...: einen Link oder Text eingeben; der Code wird als Bild im Medien-Ordner gespeichert und erscheint als Clip.
+- Auf die Ausgabe zeichnen...: mit der linken Maustaste über der Ausgabe zeichnen, mit Farbe, Linienbreite, Ausblenden (0 lässt jede Linie stehen), Linie zurück und Löschen. Die Zeichnung ist Teil der Ausgabe, der Aufnahme, von Spout und NDI, solange das Fenster offen ist.
+- Einstellungen, Nach einem Absturz von selbst neu starten: NyrexVJ startet nach der Wartezeit neu und lädt die letzte automatische Sicherung. Nach 5 Abstürzen hintereinander hört es auf.
+- Das Fenster, das vor dem Beenden fragt, ist größer.
+
+## Was nicht in 0.131 ist {#new-131-limits}
+
+- Der Twitch-Chat wurde nur mit einem lokalen Testserver ausprobiert, der Gamepad-Eingang ohne echtes Gamepad. Der Neustart nach einem Absturz wurde nur unter Linux ausprobiert.
+- Effektgruppen mit eigener Deckkraft, das Umnummerieren von Slices beim Verschieben von Layern, Pausenmarken in der Cue-Liste und Notizen an Cue-Punkten sind nicht gebaut.
+- Beat Stutter wiederholt einzelne Bilder, keinen Abschnitt des Videos.
+- Die Vorschau beim Drüberfahren in der Bibliothek hat noch keinen automatischen Test.
 
 # Das Clip-Raster {#clip-grid}
 
@@ -6814,6 +6885,9 @@ Diese Optionen ändern, wie die Show startet. Die meisten gelten nur für diesen
 | `--reset-interface` | Wie `--reset-layout`, legt außerdem die Kürzeldatei beiseite und setzt Oberflächengröße, Bildschirmskalierung, Kontrast, Tastaturbedienung und die gemerkte Fenstergröße und -position zurück |
 | `--check-shaders` | Jeden Shader kompilieren und mit Code 1 beenden, wenn einer scheitert |
 | `--crash-test` | Eine Sekunde nach dem Start absichtlich abstürzen, um die Absturzwiederherstellung auszuprobieren. Nie in einer Show nutzen |
+| `--after-crash` | Setzt NyrexVJ selbst, wenn es nach einem Absturz neu startet: es wartet, lädt die letzte automatische Sicherung und sagt das |
+| `--restart-delay S` | Mit `--after-crash`: S Sekunden (0 bis 120) warten, bevor das Fenster aufgeht |
+| `--restart-count N` | Mit `--after-crash`: die Zahl der Neustarts hintereinander; ab 5 gibt es keinen weiteren automatischen Neustart |
 
 > Hinweis: `--no-prewarm`, `--video-mode`, `--no-hap-direct` und `--no-gpu-convert` sind keine Startoptionen. Das Programm liest sie nur in den Benchmarks und Selbsttests (siehe [Tests und Messungen](#cli/cli-tests)), wo sie den Videoweg für den Lauf ändern. Bei einem normalen Start tun sie nichts.
 

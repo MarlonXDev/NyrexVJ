@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New in 0.131 - NyrexVJ Manual</title>
+<meta name="description" content="This chapter lists what came with 0.131 and where to find it. Most of it comes from a comparison with Resolume and its forum.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="de" href="../de/handbuch/new-131.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="Navigation">
+<a href="../index.html">Overview</a>
+<a href="index.html" aria-current="page">Manual</a>
+<a href="../download.html">Download</a>
+<a href="../docs.html">Docs</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<a class="lang" href="../de/handbuch/new-131.html" hreflang="de" lang="de">Deutsch</a>
+</nav>
+</div>
+</header>
+<div class="manual">
+<aside class="toc" aria-label="Contents">
+<h4>Getting started</h4><ul>
+<li><a href="welcome.html">Welcome to NyrexVJ</a>
+</li>
+<li><a href="install.html">Installing and first start</a>
+</li>
+<li><a href="tour.html">The window at a glance</a>
+</li>
+<li><a href="first-show.html">Your first show in five minutes</a>
+</li>
+<li><a href="recipes.html">Step by step: common jobs</a>
+</li>
+<li><a href="new-127.html">New in 0.127</a>
+</li>
+<li><a href="new-129.html">New in 0.129</a>
+</li>
+<li><a href="new-130.html">New in 0.130</a>
+</li>
+<li><a href="new-131.html" aria-current="page">New in 0.131</a>
+<ul><li><a href="#new-131-content">Clips and effects</a></li><li><a href="#new-131-grid">Grid, cells and columns</a></li><li><a href="#new-131-control">Modulation and control</a></li><li><a href="#new-131-outputs">Outputs</a></li><li><a href="#new-131-windows">Windows for the show</a></li><li><a href="#new-131-limits">What is not in 0.131</a></li></ul>
+</li>
+</ul>
+<h4>Playing visuals</h4><ul>
+<li><a href="clip-grid.html">The clip grid</a>
+</li>
+<li><a href="decks.html">Decks and transitions</a>
+</li>
+<li><a href="layers.html">Layers and blending</a>
+</li>
+<li><a href="clip-window.html">The Clip window</a>
+</li>
+<li><a href="effects.html">Effects</a>
+</li>
+<li><a href="library.html">The Library</a>
+</li>
+<li><a href="presets.html">Presets and sessions</a>
+</li>
+<li><a href="master.html">The Master window</a>
+</li>
+</ul>
+<h4>Music and motion</h4><ul>
+<li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="modulation.html">Macros, LFOs and the beat grid</a>
+</li>
+</ul>
+<h4>Your own content</h4><ul>
+<li><a href="video.html">Video and image clips</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
+</li>
+<li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
+</li>
+</ul>
+<h4>Output and recording</h4><ul>
+<li><a href="outputs.html">Outputs, mapping and OBS</a>
+</li>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+</li>
+<li><a href="recording.html">Recording</a>
+</li>
+</ul>
+<h4>Live control and shows</h4><ul>
+<li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+<li><a href="sync.html">Show sync and timecode</a>
+</li>
+<li><a href="timeline.html">The show timeline</a>
+</li>
+<li><a href="show-tools.html">More control for big shows</a>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+</ul>
+<h4>Reference and help</h4><ul>
+<li><a href="settings.html">Settings reference</a>
+</li>
+<li><a href="interface.html">Interface, workspaces and accessibility</a>
+</li>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
+<li><a href="files.html">Files and the data folder</a>
+</li>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="cli.html">The command line</a>
+</li>
+<li><a href="languages.html">Languages</a>
+</li>
+<li><a href="glossary.html">Glossary</a>
+</li>
+</ul>
+<p class="alllink"><a href="all.html">Read the whole manual on one page</a></p>
+</aside>
+<main id="main" class="doc">
+<details class="toc-m"><summary>Contents</summary><h4>Getting started</h4><ul>
+<li><a href="welcome.html">Welcome to NyrexVJ</a>
+</li>
+<li><a href="install.html">Installing and first start</a>
+</li>
+<li><a href="tour.html">The window at a glance</a>
+</li>
+<li><a href="first-show.html">Your first show in five minutes</a>
+</li>
+<li><a href="recipes.html">Step by step: common jobs</a>
+</li>
+<li><a href="new-127.html">New in 0.127</a>
+</li>
+<li><a href="new-129.html">New in 0.129</a>
+</li>
+<li><a href="new-130.html">New in 0.130</a>
+</li>
+<li><a href="new-131.html" aria-current="page">New in 0.131</a>
+<ul><li><a href="#new-131-content">Clips and effects</a></li><li><a href="#new-131-grid">Grid, cells and columns</a></li><li><a href="#new-131-control">Modulation and control</a></li><li><a href="#new-131-outputs">Outputs</a></li><li><a href="#new-131-windows">Windows for the show</a></li><li><a href="#new-131-limits">What is not in 0.131</a></li></ul>
+</li>
+</ul>
+<h4>Playing visuals</h4><ul>
+<li><a href="clip-grid.html">The clip grid</a>
+</li>
+<li><a href="decks.html">Decks and transitions</a>
+</li>
+<li><a href="layers.html">Layers and blending</a>
+</li>
+<li><a href="clip-window.html">The Clip window</a>
+</li>
+<li><a href="effects.html">Effects</a>
+</li>
+<li><a href="library.html">The Library</a>
+</li>
+<li><a href="presets.html">Presets and sessions</a>
+</li>
+<li><a href="master.html">The Master window</a>
+</li>
+</ul>
+<h4>Music and motion</h4><ul>
+<li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="modulation.html">Macros, LFOs and the beat grid</a>
+</li>
+</ul>
+<h4>Your own content</h4><ul>
+<li><a href="video.html">Video and image clips</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
+</li>
+<li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
+</li>
+</ul>
+<h4>Output and recording</h4><ul>
+<li><a href="outputs.html">Outputs, mapping and OBS</a>
+</li>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+</li>
+<li><a href="recording.html">Recording</a>
+</li>
+</ul>
+<h4>Live control and shows</h4><ul>
+<li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+<li><a href="sync.html">Show sync and timecode</a>
+</li>
+<li><a href="timeline.html">The show timeline</a>
+</li>
+<li><a href="show-tools.html">More control for big shows</a>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+</ul>
+<h4>Reference and help</h4><ul>
+<li><a href="settings.html">Settings reference</a>
+</li>
+<li><a href="interface.html">Interface, workspaces and accessibility</a>
+</li>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
+<li><a href="files.html">Files and the data folder</a>
+</li>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="cli.html">The command line</a>
+</li>
+<li><a href="languages.html">Languages</a>
+</li>
+<li><a href="glossary.html">Glossary</a>
+</li>
+</ul></details>
+<p class="crumb"><a href="index.html">Manual</a> / Getting started</p>
+<h1>New in 0.131</h1>
+<p class="meta">Chapter 9 of 44 &middot; 5 min read</p>
+<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#new-131-content">Clips and effects</a><a href="#new-131-grid">Grid, cells and columns</a><a href="#new-131-control">Modulation and control</a><a href="#new-131-outputs">Outputs</a><a href="#new-131-windows">Windows for the show</a><a href="#new-131-limits">What is not in 0.131</a></nav>
+<p>This chapter lists what came with 0.131 and where to find it. Most of it comes from a comparison with Resolume and its forum.</p>
+<h2 id="new-131-content"><a class="anchor" href="#new-131-content" aria-label="Link">#</a>Clips and effects</h2>
+<ul><li>44 effects, among them Soft Crop, Shape Mask, Bokeh, Keystone, Datamosh, Radial Cloner, Lens Flare, Reeded Glass, Split Flap, Frame, Guide Grid, Watercolour, Crosshatch, Bounce, Flag Wave and Flash Guard, which limits red flashes. Beat Stutter holds frames in a grid on the beat. Displace Map, Colour Match and Image Mosaic read a PNG or JPEG from the masks folder.</li><li>24 clips: 23 generators such as Clock, Countdown, BPM Counter, Game Of Life, Reaction Diffusion and Plexus, and Swarm.</li><li>Text clips have the animations Ticker, Neon and Fly through, and live values in the text: <code>{time}</code>, <code>{seconds}</code>, <code>{date}</code>, <code>{bpm}</code>, <code>{beat}</code>, <code>{bar}</code>, <code>{timecode}</code> and <code>{countdown 22:00}</code>. <code>{subtitle name.srt}</code> shows the line of a subtitle file from the subtitles folder in the data folder, at the clip time or at the timecode. <code>{web URL}</code> shows the text of a web address URL and <code>{web URL key}</code> one value of its JSON answer; it is read again every 30 seconds.</li><li>Transitions can last up to 60 seconds.</li></ul>
+<h2 id="new-131-grid"><a class="anchor" href="#new-131-grid" aria-label="Link">#</a>Grid, cells and columns</h2>
+<ul><li>Cell menu: Lock this cell (a locked cell cannot be cleared, replaced or moved, it still plays), a note that shows when the mouse rests on the cell, 17 label colours, Skip the effects of the layer, and Save this cell.</li><li>Column menu: a note, Planned time (for example 21:30), Save this column, Load a saved column and Build a column from the selected cells. Saved cells and columns are files in the data folder (saved_cells and saved_columns) and can be loaded into any show.</li><li>Timeline, Show schedule...: the clock, how early or late the last column started and a countdown to the next planned column with Start it now.</li><li>Cue points, right click, Pause here: the clip stops there when it plays forward and waits for Continue in the Clip window or the control Layer / Continue after a pause mark.</li><li>Layer strip, Keep when switching decks: the layer stays with its clips and effects when the deck changes, for a logo or a camera.</li><li>Ctrl and the mouse wheel zoom the grid. Find a clip in all decks searches every deck.</li><li>Library: Recent shows the clips played last, Play on hover shows a clip running in its tooltip, Put in a row fills empty cells, As a slideshow puts pictures in a row that go on after a number of beats and fade into each other. Watch the folders brings new files in by themselves. Presets can be sorted newest first.</li></ul>
+<h2 id="new-131-control"><a class="anchor" href="#new-131-control" aria-label="Link">#</a>Modulation and control</h2>
+<ul><li>LFO shapes Ramp down, Short pulse, Bounce, Exponential rise, Ease in and out, and Steps with an editor for 4, 8 or 16 steps.</li><li>A modulation slot has a Delay, a part of the LFO cycle; Spread over the layers gives every layer an even delay so a wave runs across them.</li><li>Audio sources Pitch and Note follow the pitch of the music in the audio input.</li><li>MIDI mappings and keyboard shortcuts can sit on one of 8 pages. The controls MIDI page and Key page switch pages; mappings on All pages always work.</li><li>A MIDI mapping has a Curve from 0.2 to 5 that makes the knob finer at the bottom or at the top.</li><li>Gamepads and joysticks become MIDI messages on channel 16 (MIDI, OSC and DMX controls, Gamepad).</li><li>Twitch chat (MIDI, OSC and DMX controls, Twitch chat): messages that start with a command you set trigger an action, with a waiting time between two uses. NyrexVJ reads the chat without logging in and sends nothing.</li><li>OSCQuery on port 9012 shows every control to apps such as TouchOSC, Chataigne or Vezér. OSC can send the live values of every layer (<code>/nyrex/out/layer/N/live</code>), and OSC text values such as 5s, 1200ms, 40% and on work for every control.</li><li>Event automation has the action Call a web address (a GET request).</li><li>Show packages can take your MIDI, OSC and DMX mappings and keyboard shortcuts along (Pack my controls) and use them on another computer (Also replace my controls).</li></ul>
+<h2 id="new-131-outputs"><a class="anchor" href="#new-131-outputs" aria-label="Link">#</a>Outputs</h2>
+<ul><li>Up to 16 slices per output and 64 pixel mapping fixtures.</li><li>Freeze holds the picture of one output while you change things; Brightness limit keeps every colour channel of an output below a value.</li><li>Turn left and Turn right turn the picture of a slice by 90 degrees for a screen on its side.</li><li>SVG files can be masks.</li><li>sACN can leave from its own network card, also for multicast, so Art-Net and sACN can run on two separate networks.</li><li>Route clips in cells follow their layer when layers are inserted, removed or moved.</li></ul>
+<h2 id="new-131-windows"><a class="anchor" href="#new-131-windows" aria-label="Link">#</a>Windows for the show</h2>
+<ul><li>In the Timeline menu: Timecode, Level meter, Undo steps, Pre-show check, Scopes (histogram, vectorscope and waveform of the output or one layer), Multiview, Show schedule, Find an action (Ctrl+Shift+P), Lock the interface with a PIN and Export a show overview (HTML and CSV in the exports folder).</li><li>Make a QR code...: type a link or a text; the code is saved as a picture in the media folder and shows up as a clip.</li><li>Draw on the output...: draw with the left mouse button on top of the output, with colour, line width, Fade out (0 keeps every line), Undo line and Clear. The drawing is part of the output, the recording, Spout and NDI while the window is open.</li><li>Settings, Start again by itself after a crash: NyrexVJ starts again after the waiting time and loads the last autosave. After 5 crashes in a row it stops trying.</li><li>The window that asks before quitting is bigger.</li></ul>
+<h2 id="new-131-limits"><a class="anchor" href="#new-131-limits" aria-label="Link">#</a>What is not in 0.131</h2>
+<ul><li>The Twitch chat was tried with a local test server only, and the gamepad input without a real gamepad. The restart after a crash was tried on Linux only.</li><li>Effect groups with their own opacity, renumbering slices when layers move, pause marks in the cue list and notes on cue points are not built.</li><li>Beat Stutter repeats single frames; it does not repeat a stretch of the video.</li><li>The Library hover preview has no automatic test yet.</li></ul>
+<nav class="pager" aria-label="Pager"><a class="prev" href="new-130.html"><small>Previous</small><span>New in 0.130</span></a><a class="next" href="clip-grid.html"><small>Next</small><span>The clip grid</span></a></nav>
+<p class="small help">Found a mistake or something missing? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Tell us on GitHub</a>. The same manual is built into the program, so you have it without internet. Open it with F1 or from the Help menu, then User manual.</p>
+</main>
+</div>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>Software</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../download.html">Download</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
+<div><h4>Learn</h4><ul><li><a href="index.html">Manual</a></li><li><a href="first-show.html">Your first show</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="shortcuts.html">Keyboard and mouse</a></li></ul></div>
+<div><h4>Project</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></li></ul></div>
+<div><h4>About</h4><ul><li><a href="../privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li><li><a href="../docs.html">All documents</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ is an independent open source project. It is not affiliated with, endorsed by or sponsored by Resolume. Resolume, Arena and Avenue are names of their respective owner.</p>
+</div>
+</footer>
+</body>
+</html>

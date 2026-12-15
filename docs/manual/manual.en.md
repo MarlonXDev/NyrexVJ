@@ -364,6 +364,19 @@ This is the full list, menu by menu, in the order you see it. A tick in front of
 | Media manager... | Opens the Media manager. See [Media manager](#video/media-manager). |
 | Event automation... | Opens the window with rules that react to events. See [Event automation](#timeline/timeline-events). |
 | DJ show automation... | Opens the DJ show automation window. See [DJ show automation](#timeline/timeline-dj-show). |
+| Timecode... | Opens a large timecode display. See [Windows for the show](#new-131/new-131-windows). |
+| Level meter... | Opens a meter for the level, bass, mid and high of the music with a peak hold. |
+| Undo steps... | Opens a slider that goes several undo steps back or forward at once. |
+| Pre-show check... | Opens a list that checks media files, outputs, audio input, timecode, disk space and the frame rate before the show. |
+| Make a QR code... | Turns a link or a text into a QR code picture in the media folder. See [Windows for the show](#new-131/new-131-windows). |
+| Multiview... | Shows program, preview and every layer side by side. |
+| Draw on the output... | Opens a canvas to draw on top of the output with the mouse. See [Windows for the show](#new-131/new-131-windows). |
+| Scopes... | Opens a histogram, a vectorscope and a waveform of the output or of one layer. |
+| Show schedule... | Opens the plan of the columns with their planned times. See [Grid, cells and columns](#new-131/new-131-grid). |
+| Find a clip in all decks... | Searches the clips of every deck. |
+| Find an action... | Opens a search for windows and controls (Ctrl+Shift+P). |
+| Lock the interface... | Locks mouse and keyboard with a PIN until it is typed again. |
+| Export a show overview | Writes the decks, clips and notes as an HTML and a CSV file. |
 | Play the timeline / Pause the timeline | Plays the timeline, or pauses it while it plays. Greyed out unless Run the timeline is on. |
 | Stop the timeline | Stops the timeline. Greyed out unless Run the timeline is on. |
 | Release hand moves | Lets the timeline take over again the values that you moved by hand. Greyed out when there are none. See [Position, loop and hand moves](#timeline/timeline-position). |
@@ -722,6 +735,64 @@ This chapter lists what came with 0.130 and where to find it.
 - Nobody has run the macOS app on a real Mac yet. It is built and tested on GitHub's Mac machines, which have no real graphics card and no audio or MIDI devices.
 - The app is not signed or notarized by Apple, so the first start needs Open Anyway.
 - System audio on macOS needs a loopback device such as BlackHole. The official plugins have no macOS builds yet.
+
+# New in 0.131 {#new-131}
+
+This chapter lists what came with 0.131 and where to find it. Most of it comes from a comparison with Resolume and its forum.
+
+## Clips and effects {#new-131-content}
+
+- 44 effects, among them Soft Crop, Shape Mask, Bokeh, Keystone, Datamosh, Radial Cloner, Lens Flare, Reeded Glass, Split Flap, Frame, Guide Grid, Watercolour, Crosshatch, Bounce, Flag Wave and Flash Guard, which limits red flashes. Beat Stutter holds frames in a grid on the beat. Displace Map, Colour Match and Image Mosaic read a PNG or JPEG from the masks folder.
+- 24 clips: 23 generators such as Clock, Countdown, BPM Counter, Game Of Life, Reaction Diffusion and Plexus, and Swarm.
+- Text clips have the animations Ticker, Neon and Fly through, and live values in the text: `{time}`, `{seconds}`, `{date}`, `{bpm}`, `{beat}`, `{bar}`, `{timecode}` and `{countdown 22:00}`. `{subtitle name.srt}` shows the line of a subtitle file from the subtitles folder in the data folder, at the clip time or at the timecode. `{web URL}` shows the text of a web address URL and `{web URL key}` one value of its JSON answer; it is read again every 30 seconds.
+- Transitions can last up to 60 seconds.
+
+## Grid, cells and columns {#new-131-grid}
+
+- Cell menu: Lock this cell (a locked cell cannot be cleared, replaced or moved, it still plays), a note that shows when the mouse rests on the cell, 17 label colours, Skip the effects of the layer, and Save this cell.
+- Column menu: a note, Planned time (for example 21:30), Save this column, Load a saved column and Build a column from the selected cells. Saved cells and columns are files in the data folder (saved_cells and saved_columns) and can be loaded into any show.
+- Timeline, Show schedule...: the clock, how early or late the last column started and a countdown to the next planned column with Start it now.
+- Cue points, right click, Pause here: the clip stops there when it plays forward and waits for Continue in the Clip window or the control Layer / Continue after a pause mark.
+- Layer strip, Keep when switching decks: the layer stays with its clips and effects when the deck changes, for a logo or a camera.
+- Ctrl and the mouse wheel zoom the grid. Find a clip in all decks searches every deck.
+- Library: Recent shows the clips played last, Play on hover shows a clip running in its tooltip, Put in a row fills empty cells, As a slideshow puts pictures in a row that go on after a number of beats and fade into each other. Watch the folders brings new files in by themselves. Presets can be sorted newest first.
+
+## Modulation and control {#new-131-control}
+
+- LFO shapes Ramp down, Short pulse, Bounce, Exponential rise, Ease in and out, and Steps with an editor for 4, 8 or 16 steps.
+- A modulation slot has a Delay, a part of the LFO cycle; Spread over the layers gives every layer an even delay so a wave runs across them.
+- Audio sources Pitch and Note follow the pitch of the music in the audio input.
+- MIDI mappings and keyboard shortcuts can sit on one of 8 pages. The controls MIDI page and Key page switch pages; mappings on All pages always work.
+- A MIDI mapping has a Curve from 0.2 to 5 that makes the knob finer at the bottom or at the top.
+- Gamepads and joysticks become MIDI messages on channel 16 (MIDI, OSC and DMX controls, Gamepad).
+- Twitch chat (MIDI, OSC and DMX controls, Twitch chat): messages that start with a command you set trigger an action, with a waiting time between two uses. NyrexVJ reads the chat without logging in and sends nothing.
+- OSCQuery on port 9012 shows every control to apps such as TouchOSC, Chataigne or Vezér. OSC can send the live values of every layer (`/nyrex/out/layer/N/live`), and OSC text values such as 5s, 1200ms, 40% and on work for every control.
+- Event automation has the action Call a web address (a GET request).
+- Show packages can take your MIDI, OSC and DMX mappings and keyboard shortcuts along (Pack my controls) and use them on another computer (Also replace my controls).
+
+## Outputs {#new-131-outputs}
+
+- Up to 16 slices per output and 64 pixel mapping fixtures.
+- Freeze holds the picture of one output while you change things; Brightness limit keeps every colour channel of an output below a value.
+- Turn left and Turn right turn the picture of a slice by 90 degrees for a screen on its side.
+- SVG files can be masks.
+- sACN can leave from its own network card, also for multicast, so Art-Net and sACN can run on two separate networks.
+- Route clips in cells follow their layer when layers are inserted, removed or moved.
+
+## Windows for the show {#new-131-windows}
+
+- In the Timeline menu: Timecode, Level meter, Undo steps, Pre-show check, Scopes (histogram, vectorscope and waveform of the output or one layer), Multiview, Show schedule, Find an action (Ctrl+Shift+P), Lock the interface with a PIN and Export a show overview (HTML and CSV in the exports folder).
+- Make a QR code...: type a link or a text; the code is saved as a picture in the media folder and shows up as a clip.
+- Draw on the output...: draw with the left mouse button on top of the output, with colour, line width, Fade out (0 keeps every line), Undo line and Clear. The drawing is part of the output, the recording, Spout and NDI while the window is open.
+- Settings, Start again by itself after a crash: NyrexVJ starts again after the waiting time and loads the last autosave. After 5 crashes in a row it stops trying.
+- The window that asks before quitting is bigger.
+
+## What is not in 0.131 {#new-131-limits}
+
+- The Twitch chat was tried with a local test server only, and the gamepad input without a real gamepad. The restart after a crash was tried on Linux only.
+- Effect groups with their own opacity, renumbering slices when layers move, pause marks in the cue list and notes on cue points are not built.
+- Beat Stutter repeats single frames; it does not repeat a stretch of the video.
+- The Library hover preview has no automatic test yet.
 
 # The clip grid {#clip-grid}
 
@@ -6814,6 +6885,9 @@ These options change how the show starts. Most apply for this run only.
 | `--reset-interface` | Like `--reset-layout`, and also set the shortcuts file aside and reset interface size, display scale, contrast, keyboard navigation and the remembered window size and position |
 | `--check-shaders` | Compile every shader and exit with code 1 if one fails |
 | `--crash-test` | Crash on purpose one second after the start, to try the crash recovery. Never use it in a show |
+| `--after-crash` | Set by NyrexVJ itself when it starts again after a crash: it waits, loads the last autosave and says so |
+| `--restart-delay S` | With `--after-crash`: wait S seconds (0 to 120) before the window opens |
+| `--restart-count N` | With `--after-crash`: the number of restarts in a row; from 5 on there is no further automatic restart |
 
 > Note: `--no-prewarm`, `--video-mode`, `--no-hap-direct` and `--no-gpu-convert` are not start options. The program reads them only in the benchmarks and self tests (see [Tests and measurements](#cli/cli-tests)), where they change the video path for the run. In a normal start they do nothing.
 

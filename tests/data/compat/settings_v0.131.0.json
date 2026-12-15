@@ -170,7 +170,7 @@
   "oscOutSpectrum": true,
   "oscPort": 9010,
   "oscQueryEnabled": false,
-  "oscQueryPort": 9011,
+  "oscQueryPort": 9012,
   "oscZeroconf": true,
   "outputFrameLock": true,
   "outputMonitor": 0,

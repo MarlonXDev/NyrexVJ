@@ -20,6 +20,7 @@ Write `void main()` and set `fragColor`. These are ready to use, nothing has to 
 
 - `vUv` the position in the picture from 0 to 1, `uRes` the size in pixels, `centered()` the position from about -1 to 1 with the right aspect ratio, which also follows the Scale slider.
 - `uTime` the time in seconds (follows the layer Speed and Pause), `uBeat` the beat counter, `uBpm` the tempo.
+- `uWallClock` the time of day of the computer, since 0.131.0: declare `uniform vec4 uWallClock;` and read the hour (0 to 23), the minute, the second with its fraction and the seconds since midnight from x, y, z and w. It does not follow Speed or Pause.
 - `uColorA`, `uColorB`, `uRainbow`: the colours of the layer. `duo(t)` mixes the two colours, `pal(t)` gives the palette (or rainbow when it is on), `rainbow(t)`.
 - `uAudio` is a `vec4` with bass, mid, high and level (0 to 1), `uKick` the kick, `spec(x)` the spectrum at x from 0 to 1, `wave(x)` the waveform from -1 to 1.
 - Helpers: `PI`, `hash21`, `h22`, `vnoise`, `fbm`, `ss` (smooth step that is safe for equal edges), `rot`, `sdBox`.

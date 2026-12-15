@@ -2,6 +2,32 @@
 
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
+## 0.131.0 - 2026-12-15
+- New: 44 effects: Soft Crop, Shape Mask, Bokeh, Keystone, Emboss, Triangle Mosaic, Datamosh, Old Film, LED Screen, Lens Flare, ASCII, Night Vision, Rolling Shutter, Temperature, Pixel Sort, Haze, Bulge Pinch, Watercolour, Crosshatch, Guide Grid, Letterbox, Alpha Outline, Alpha Glow, Alpha Feather, Interlace, Wipe Mask, Cartoon, Split Flap, Edge Blur, Reeded Glass, Long Shadow, Sparkle, Frame, Linear Cloner, Radial Cloner, Twist, X-Ray, Bounce, Flag Wave, Flash Guard, Displace Map, Colour Match, Image Mosaic and Beat Stutter.
+- New: 24 clips: Ridgelines, Clock, Countdown, BPM Counter, Gradient, Solid Colour, Stripes And Checks, Lissajous, Game Of Life, Reaction Diffusion, Caustics, Fireworks, Radar, Spirograph, Truchet, Clouds, Pendulum Wave, Fractal Tree, Spectrogram, Plexus, Hypno Spiral, Cellular Automaton, Ground Fog and Swarm.
+- New: shaders get the wall clock as uWallClock (hour, minute, second and seconds of the day).
+- New: text clips have the animations Ticker, Neon and Fly through and live values in the text: time, date, tempo, beat, bar, timecode, a countdown, a line of a subtitle file and the text of a web address.
+- New: cells can be locked, get a note and a label colour, skip the effects of their layer, and be saved and loaded as files; columns get a note, a planned time and can be saved, loaded and built from selected cells.
+- New: the Show schedule window shows how early or late the show runs against the planned times of the columns, with a countdown to the next one.
+- New: pause marks on cue points stop a clip until Continue is pressed or the control Continue after a pause mark arrives.
+- New: a layer can stay as it is when the deck changes.
+- New: the Library has Recent, a running preview in the tooltip, Put in a row, As a slideshow and watched folders; presets can be sorted newest first; Ctrl and the mouse wheel zoom the grid.
+- New: the LFO shapes Ramp down, Short pulse, Bounce, Exponential rise, Ease in and out and Steps with a step editor, a delay per modulation slot with Spread over the layers, and the audio sources Pitch and Note.
+- New: MIDI mappings and keyboard shortcuts on up to 8 pages, a response curve per MIDI mapping, and gamepads and joysticks as MIDI on channel 16.
+- New: Twitch chat commands trigger controls; NyrexVJ reads the chat without logging in and sends nothing.
+- New: OSCQuery on port 9012 shows every control to apps like TouchOSC, Chataigne and Vezér; OSC can send the live values of every layer, and OSC text values such as 5s, 1200ms and 40% work for every control.
+- New: the control targets Random jump, Random jump on the beat, Continue after a pause mark, MIDI page and Key page.
+- New: the event action Call a web address.
+- New: show packages can take the MIDI, OSC and DMX mappings and keyboard shortcuts along.
+- New: outputs can freeze their picture and limit their brightness, slices can turn by 90 degrees, SVG files can be masks, and sACN can leave from its own network card.
+- New: the windows Timecode, Level meter, Undo steps, Pre-show check, Scopes, Multiview, Make a QR code, Draw on the output, Find a clip in all decks and Find an action (Ctrl+Shift+P), a lock of the interface with a PIN and Export a show overview.
+- New: NyrexVJ can start again by itself after a crash and load the last autosave.
+- Change: up to 16 slices per output instead of 8 and 64 pixel mapping fixtures instead of 16.
+- Change: transitions can last up to 60 seconds.
+- Change: route clips in cells follow their layer when layers are inserted, removed or moved.
+- Change: the clip clock text grows with its window, and the window that asks before quitting is bigger.
+- Change: the new texts are translated into all 44 languages.
+
 ## 0.130.0 - 2026-12-12
 - New: NyrexVJ runs on macOS 11 or newer: NyrexVJ-macos.zip holds one app for Apple silicon and Intel Macs, with the FFmpeg libraries inside and hardware video decoding through VideoToolbox.
 - New: on macOS the audio input and the clip sound use Core Audio, MIDI in and out uses Core MIDI, and Syphon sends and receives pictures where Windows uses Spout.

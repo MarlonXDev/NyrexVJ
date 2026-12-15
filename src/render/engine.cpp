@@ -25,6 +25,7 @@
 #include <iterator>
 #include <atomic>
 #include <chrono>
+#include <ctime>
 #include <thread>
 #include <unordered_map>
 #include <cmath>
@@ -33,6 +34,21 @@
 namespace nvj {
 
 namespace {
+
+std::array<float, 4> wallClockNow() {
+    const auto now = std::chrono::system_clock::now();
+    const std::time_t seconds = std::chrono::system_clock::to_time_t(now);
+    std::tm local{};
+#ifdef _WIN32
+    localtime_s(&local, &seconds);
+#else
+    localtime_r(&seconds, &local);
+#endif
+    const double fraction = std::chrono::duration<double>(now.time_since_epoch()).count() - static_cast<double>(seconds);
+    const float second = static_cast<float>(local.tm_sec) + static_cast<float>(std::clamp(fraction, 0.0, 0.999));
+    const float daySeconds = static_cast<float>(local.tm_hour * 3600 + local.tm_min * 60) + second;
+    return {static_cast<float>(local.tm_hour), static_cast<float>(local.tm_min), second, daySeconds};
+}
 
 constexpr int kThumbWidth = 160;
 constexpr int kThumbHeight = 90;
@@ -2787,6 +2803,7 @@ Engine::PassProgram Engine::passProgramFor(GLuint program, const ShaderPlan& pla
     pass.fxBlend = glGetUniformLocation(program, "uFxBlend");
     pass.picture = glGetUniformLocation(program, "uPicture");
     pass.progress = glGetUniformLocation(program, "uProgress");
+    pass.wallClock = glGetUniformLocation(program, "uWallClock");
     for (size_t k = 0; k < plan.params.size() && k < pass.param.size(); ++k) {
         pass.param[k] = glGetUniformLocation(program, plan.params[k].name.c_str());
     }
@@ -6174,6 +6191,10 @@ void Engine::runShaderPasses(const ShaderPlan& plan, const std::vector<PassProgr
         glUniform1f(program.delta, delta);
         if (program.progress >= 0) {
             glUniform1f(program.progress, progress);
+        }
+        if (program.wallClock >= 0) {
+            const std::array<float, 4> wall = wallClockNow();
+            glUniform4f(program.wallClock, wall[0], wall[1], wall[2], wall[3]);
         }
         for (size_t k = 0; k < plan.params.size() && k < program.param.size(); ++k) {
             const ShaderParam& param = plan.params[k];

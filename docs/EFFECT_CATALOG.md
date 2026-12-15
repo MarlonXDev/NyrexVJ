@@ -4,7 +4,7 @@ This page lists every effect and every built-in source of NyrexVJ and compares t
 
 It is a comparison of functions, not of pictures. NyrexVJ has its own shaders. No shader, preset or file of Resolume is used, and nothing here claims that a NyrexVJ effect looks like the effect of the same or a similar name somewhere else.
 
-Counts at version 0.129.0: **227 effects** and **245 built-in source entries** (138 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 71 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
+Counts at version 0.129.0: **229 effects** and **268 built-in source entries** (161 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 71 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
 
 ## Controls every effect has
 
@@ -360,6 +360,8 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Radial Cloner | Count 0.30, Radius 0.50, Size 0.30, Spin 0.55, Face Centre 0.00 | alpha |
 | Twist | Amount 0.60, Axis 0.00, Speed 0.50, Beat Push 0.00 | - |
 | X-Ray | Contrast 0.60, Hue 0.58, Edges 0.50, Mix 1.00 | - |
+| Bounce | Size 0.35, Speed 0.40, Colour Change 1.00, Trail 0.00 | feedback, alpha |
+| Flag Wave | Amount 0.50, Waves 0.40, Speed 0.50, Shading 0.60, Pole 1.00 | alpha |
 <!-- effects:end -->
 
 ## Sources
@@ -505,6 +507,29 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Shape Star | generator |
 | Spectral Shape | generator |
 | Test Card | generator |
+| Ridgelines | generator |
+| Clock | generator |
+| Countdown | generator |
+| BPM Counter | generator |
+| Gradient | generator |
+| Solid Colour | generator |
+| Stripes And Checks | generator |
+| Lissajous | generator |
+| Game Of Life | generator |
+| Reaction Diffusion | generator |
+| Caustics | generator |
+| Fireworks | generator |
+| Radar | generator |
+| Spirograph | generator |
+| Truchet | generator |
+| Clouds | generator |
+| Pendulum Wave | generator |
+| Fractal Tree | generator |
+| Spectrogram | generator |
+| Plexus | generator |
+| Hypno Spiral | generator |
+| Cellular Automaton | generator |
+| Ground Fog | generator |
 | Spout Input 1 | Spout input |
 | Spout Input 2 | Spout input |
 | Spout Input 3 | Spout input |

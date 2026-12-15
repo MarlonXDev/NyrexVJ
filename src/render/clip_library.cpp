@@ -1271,6 +1271,7 @@ void main() {
     appendCrazyClipsG(clips);
     appendCrazyClipsH(clips);
     appendRound3Clips(clips);
+    appendRound4Clips(clips);
     appendSpoutClips(clips);
     appendLiveClips(clips);
     appendRouteClips(clips);

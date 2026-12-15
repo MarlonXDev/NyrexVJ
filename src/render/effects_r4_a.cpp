@@ -854,6 +854,50 @@ vec4 effect(vec2 uv, vec4 p) {
     return vec4(mix(c.rgb, clamp(o, 0.0, 1.0), p.w) * c.a, c.a);
 }
 )glsl"));
+
+    fx.push_back(wide("Bounce", {"Size", "Speed", "Colour Change", "Trail"}, {0.35f, 0.4f, 1.0f, 0.0f}, R"glsl(
+vec4 effect(vec2 uv, vec4 p) {
+    float size = mix(0.1, 0.9, p.x);
+    vec2 room = vec2(1.0 - size, 1.0 - size);
+    vec2 speed = vec2(0.31, 0.23) * mix(0.2, 3.0, p.y);
+    vec2 t = uTime * speed + vec2(0.17, 0.61);
+    vec2 tri = 1.0 - abs(fract(t) * 2.0 - 1.0);
+    vec2 corner = tri * room;
+    vec2 local = (uv - corner) / size;
+    vec4 c = vec4(0.0);
+    if (local.x >= 0.0 && local.x <= 1.0 && local.y >= 0.0 && local.y <= 1.0) {
+        c = texture(uTex, local);
+        vec2 hits = floor(t * 2.0 + 0.5);
+        float hue = fract((hits.x + hits.y) * 0.37);
+        if (p.z > 0.5) {
+            c.rgb = c.rgb * mix(vec3(1.0), hc(hue) * 1.4, 0.7);
+        }
+    }
+    if (p.w > 0.001 && textureSize(uPrev, 0).x > 1) {
+        vec4 prev = texture(uPrev, uv) * fbKeep(mix(0.05, 0.6, p.w));
+        c = c + prev * (1.0 - c.a);
+    }
+    return c;
+}
+)glsl"));
+    fx.back().writesAlpha = true;
+    fx.back().usesPrevious = true;
+
+    fx.push_back(wide("Flag Wave", {"Amount", "Waves", "Speed", "Shading", "Pole"}, {0.5f, 0.4f, 0.5f, 0.6f, 1.0f}, R"glsl(
+vec4 effect(vec2 uv, vec4 p) {
+    float k = mix(1.0, 6.0, p.y);
+    float t = uTime * mix(0.5, 6.0, p.z);
+    float pin = paramAt(4) > 0.5 ? uv.x : 1.0;
+    float amp = p.x * 0.05 * pin;
+    float w = sin(uv.x * k * 6.28318 - t);
+    vec2 q = uv + vec2(0.0, w * amp) + vec2(cos(uv.x * k * 6.28318 - t) * amp * 0.3, 0.0);
+    vec4 c = texture(uTex, clamp(q, 0.0, 1.0));
+    float inside = step(0.0, q.y) * step(q.y, 1.0);
+    float shade = 1.0 + cos(uv.x * k * 6.28318 - t) * p.w * 0.35 * pin;
+    return vec4(c.rgb * shade, c.a) * inside;
+}
+)glsl"));
+    fx.back().writesAlpha = true;
 }
 
 }

@@ -4701,7 +4701,7 @@ const std::vector<std::string>& round4EffectNames() {
         "Soft Crop", "Shape Mask", "Bokeh", "Keystone", "Emboss", "Triangle Mosaic", "Datamosh", "Old Film", "LED Screen", "Lens Flare", "ASCII",
         "Night Vision", "Rolling Shutter", "Temperature", "Pixel Sort", "Haze", "Bulge Pinch", "Watercolour", "Crosshatch", "Guide Grid", "Letterbox",
         "Alpha Outline", "Alpha Glow", "Alpha Feather", "Interlace", "Wipe Mask", "Cartoon", "Split Flap", "Edge Blur", "Reeded Glass", "Long Shadow",
-        "Sparkle", "Frame", "Linear Cloner", "Radial Cloner", "Twist", "X-Ray",
+        "Sparkle", "Frame", "Linear Cloner", "Radial Cloner", "Twist", "X-Ray", "Bounce", "Flag Wave",
     };
     return names;
 }
@@ -4829,7 +4829,7 @@ void testRound4Effects(Runner& run) {
             broken += names[i] + ": " + error.substr(0, 160) + "; ";
             continue;
         }
-        if (names[i] != "Datamosh" && frameDifference(frame, alpha ? plainAlpha : plainOpaque) < 0.3) {
+        if (names[i] != "Datamosh" && names[i] != "Bounce" && frameDifference(frame, alpha ? plainAlpha : plainOpaque) < 0.3) {
             unchanged += names[i] + "; ";
         }
         sheet.put(static_cast<int>(i) + 2, frame, w, h);
@@ -4872,6 +4872,58 @@ void testRound4Effects(Runner& run) {
     feedbackDefaults(run);
 }
 
+const std::vector<std::string>& round4ClipNames() {
+    static const std::vector<std::string> names = {
+        "Ridgelines", "Clock", "Countdown", "BPM Counter", "Gradient", "Solid Colour", "Stripes And Checks", "Lissajous", "Game Of Life",
+        "Reaction Diffusion", "Caustics", "Fireworks", "Radar", "Spirograph", "Truchet", "Clouds", "Pendulum Wave", "Fractal Tree", "Spectrogram",
+        "Plexus", "Hypno Spiral", "Cellular Automaton", "Ground Fog",
+    };
+    return names;
+}
+
+void testRound4Clips(Runner& run) {
+    const std::vector<std::string>& names = round4ClipNames();
+    Round4Sheet sheet(static_cast<int>(names.size()));
+    std::string missing;
+    std::string broken;
+    std::string dark;
+    drainGlErrors();
+    for (size_t i = 0; i < names.size(); ++i) {
+        const int clip = clipIndexByName(names[i]);
+        if (clip < 0) {
+            missing += names[i] + "; ";
+            continue;
+        }
+        run.clearAll();
+        Layer& layer = run.engine().comp.layers[0];
+        layer.colorA = {0.2f, 0.8f, 1.0f};
+        layer.colorB = {1.0f, 0.3f, 0.6f};
+        run.place(0, clip);
+        run.step(names[i] == "Reaction Diffusion" || names[i] == "Game Of Life" || names[i] == "Cellular Automaton" || names[i] == "Spectrogram" ? 90 : 12);
+        const std::string error = run.engine().clipError(clip) + run.engine().shaderRuntimeError(clip);
+        std::vector<unsigned char> frame;
+        int w = 0;
+        int h = 0;
+        if (!error.empty() || !run.engine().readOutput(frame, w, h)) {
+            broken += names[i] + ": " + error.substr(0, 220) + "; ";
+            continue;
+        }
+        if (run.lit(60) < 200) {
+            dark += names[i] + "; ";
+        }
+        sheet.put(static_cast<int>(i), frame, w, h);
+    }
+    run.record("round4_clips_are_in_the_library", missing.empty(), missing.empty() ? std::to_string(names.size()) + " clips" : missing);
+    run.record("round4_clips_compile", broken.empty(), broken.empty() ? "no compile errors" : broken);
+    run.record("round4_clips_draw_something", dark.empty(), dark.empty() ? "every clip lights more than 200 pixels" : dark);
+    run.record("round4_clips_leave_no_gl_error", glGetError() == GL_NO_ERROR, "GL error queue after the round 4 clips");
+    const char* directory = std::getenv("NYREXVJ_REFERENCE_DIR");
+    if (directory && *directory) {
+        run.record("round4 clip sheet", sheet.write(directory, "round4-clips.png"), "round4-clips.png");
+    }
+    run.clearAll();
+}
+
 }
 
 int runShaderSelfTest(Engine& engine, int benchFrames, const std::string& outputPath) {
@@ -4909,6 +4961,7 @@ int runShaderSelfTest(Engine& engine, int benchFrames, const std::string& output
     }
     if (const char* only = std::getenv("NYREXVJ_SHADER_ONLY"); only != nullptr && std::string(only) == "round4") {
         testRound4Effects(run);
+        testRound4Clips(run);
         report["checks"] = run.items();
         report["failed"] = run.failed();
         report["passed"] = run.failed() == 0;
@@ -4947,6 +5000,7 @@ int runShaderSelfTest(Engine& engine, int benchFrames, const std::string& output
     testGapSlitClock(run);
     testEffectCompleteness(run, std::getenv("NYREXVJ_SHADER_HEAVY") != nullptr);
     testRound4Effects(run);
+    testRound4Clips(run);
     report["resolution"] = std::to_string(engine.width()) + "x" + std::to_string(engine.height());
     report["checks"] = run.items();
     report["failed"] = run.failed();

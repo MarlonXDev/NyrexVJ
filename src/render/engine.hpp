@@ -533,6 +533,7 @@ private:
         GLint fxBlend = -1;
         GLint picture = -1;
         GLint progress = -1;
+        GLint wallClock = -1;
         std::array<GLint, kMaxShaderParams> param{-1, -1, -1, -1, -1, -1, -1, -1};
         std::array<GLint, kShaderChannels> channel{};
         std::array<GLint, kShaderChannels> channelRes{};

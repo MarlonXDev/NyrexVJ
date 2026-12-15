@@ -335,6 +335,7 @@ set(NYREXVJ_CORE_SOURCES
     src/render/clips_crazy_g.cpp
     src/render/clips_crazy_h.cpp
     src/render/clips_r3.cpp
+    src/render/clips_r4.cpp
     src/core/clip_pack.cpp
     src/core/show_package.cpp
     src/core/text_font.cpp

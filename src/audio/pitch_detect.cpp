@@ -11,16 +11,18 @@ PitchResult detectPitch(const float* samples, std::size_t count, int sampleRate)
     if (samples == nullptr || count < 256 || sampleRate < 8000) {
         return result;
     }
-    const int step = sampleRate > 32000 ? 2 : 1;
+    const int step = std::max(1, sampleRate / 12000);
     const float rate = static_cast<float>(sampleRate) / static_cast<float>(step);
-    std::vector<float> x;
+    thread_local std::vector<float> x;
+    x.clear();
     x.reserve(count / static_cast<std::size_t>(step));
     double mean = 0.0;
     for (std::size_t i = 0; i + static_cast<std::size_t>(step) <= count; i += static_cast<std::size_t>(step)) {
-        float value = samples[i];
-        if (step == 2) {
-            value = 0.5f * (samples[i] + samples[i + 1]);
+        float value = 0.0f;
+        for (int k = 0; k < step; ++k) {
+            value += samples[i + static_cast<std::size_t>(k)];
         }
+        value /= static_cast<float>(step);
         x.push_back(value);
         mean += value;
     }
@@ -39,15 +41,22 @@ PitchResult detectPitch(const float* samples, std::size_t count, int sampleRate)
     if (maxLag <= minLag + 2) {
         return result;
     }
-    std::vector<float> nsdf(static_cast<std::size_t>(maxLag + 2), 0.0f);
+    thread_local std::vector<double> squares;
+    squares.assign(static_cast<std::size_t>(n) + 1, 0.0);
+    for (int i = 0; i < n; ++i) {
+        squares[static_cast<std::size_t>(i) + 1] = squares[static_cast<std::size_t>(i)] + static_cast<double>(x[static_cast<std::size_t>(i)]) * x[static_cast<std::size_t>(i)];
+    }
+    thread_local std::vector<float> nsdf;
+    nsdf.assign(static_cast<std::size_t>(maxLag + 2), 0.0f);
+    const float* data = x.data();
     for (int lag = minLag - 1; lag <= maxLag + 1; ++lag) {
-        double acf = 0.0;
-        double m = 0.0;
-        for (int i = 0; i + lag < n; ++i) {
-            acf += static_cast<double>(x[static_cast<std::size_t>(i)]) * x[static_cast<std::size_t>(i + lag)];
-            m += static_cast<double>(x[static_cast<std::size_t>(i)]) * x[static_cast<std::size_t>(i)] + static_cast<double>(x[static_cast<std::size_t>(i + lag)]) * x[static_cast<std::size_t>(i + lag)];
+        const int length = n - lag;
+        float acf = 0.0f;
+        for (int i = 0; i < length; ++i) {
+            acf += data[i] * data[i + lag];
         }
-        nsdf[static_cast<std::size_t>(lag)] = m > 0.0 ? static_cast<float>(2.0 * acf / m) : 0.0f;
+        const double m = squares[static_cast<std::size_t>(length)] + (squares[static_cast<std::size_t>(n)] - squares[static_cast<std::size_t>(lag)]);
+        nsdf[static_cast<std::size_t>(lag)] = m > 0.0 ? static_cast<float>(2.0 * static_cast<double>(acf) / m) : 0.0f;
     }
     float best = 0.0f;
     for (int lag = minLag; lag <= maxLag; ++lag) {

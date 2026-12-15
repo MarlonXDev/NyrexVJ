@@ -440,9 +440,10 @@ void AudioAnalyzer::advance(double dt) {
     features_.level += (levelValue - features_.level) * (levelValue > features_.level ? attackBlend : releaseBlend);
 
     {
-        pitchScratch_.resize(ring_.size());
-        for (size_t i = 0; i < ring_.size(); ++i) {
-            pitchScratch_[i] = ring_[(writeIndex_ + i) % ring_.size()] * gain_;
+        const size_t pitchWindow = std::min(ring_.size(), static_cast<size_t>(std::max(1, sampleRate_ / 12000)) * 600u);
+        pitchScratch_.resize(pitchWindow);
+        for (size_t i = 0; i < pitchWindow; ++i) {
+            pitchScratch_[i] = ring_[(writeIndex_ + ring_.size() - pitchWindow + i) % ring_.size()] * gain_;
         }
         const PitchResult found = levelValue > 0.15f ? detectPitch(pitchScratch_.data(), pitchScratch_.size(), sampleRate_) : PitchResult{};
         if (found.hz > 0.0f && found.clarity >= 0.75f) {

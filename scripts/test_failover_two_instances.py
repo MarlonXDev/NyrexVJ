@@ -158,8 +158,9 @@ def main():
         one.process.send_signal(signal.SIGCONT)
         stepped = wait_for(lambda: (one.read() or {}).get("role") == "follower" and (one.read() or {}).get("epoch") == 2, 40, 0.25)
         check(stepped, "the old primary steps down to follower when it is reachable again")
+        held = wait_for(lambda: (one.read() or {}).get("outputHeld") is True, 5, 0.1)
         one_data = one.read() or {}
-        check(one_data.get("outputHeld") is True, "the old primary holds its output after it stepped down")
+        check(held and one_data.get("outputHeld") is True, "the old primary holds its output after it stepped down")
         check(any(event["kind"] == "stepped-down" for event in one_data.get("events", [])), "the old primary logs the step down")
         joined = wait_for(lambda: any(event["kind"] == "old-primary-joined" for event in (two.read() or {}).get("events", [])), 30)
         check(joined, "the leader sees the old primary join as a follower")

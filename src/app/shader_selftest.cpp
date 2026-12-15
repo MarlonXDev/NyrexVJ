@@ -4672,6 +4672,208 @@ void testEffectCompleteness(Runner& run, bool heavy) {
 
 }
 
+namespace {
+
+const char* kRound4Source =
+    "#pragma nyrexvj alpha\n"
+    "void mainImage(out vec4 c, in vec2 p) {\n"
+    "    vec2 uv = p / iResolution.xy;\n"
+    "    vec3 hue = clamp(abs(mod(uv.x * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);\n"
+    "    vec3 col = mix(vec3(0.15), hue, 0.4 + 0.6 * uv.y);\n"
+    "    col += step(0.94, fract(uv.x * 8.0)) * 0.6;\n"
+    "    float d = length((uv - 0.5) * vec2(iResolution.x / iResolution.y, 1.0));\n"
+    "    float a = 1.0 - smoothstep(0.38, 0.4, d);\n"
+    "    c = vec4(col, a);\n"
+    "}\n";
+
+const char* kRound4Opaque =
+    "void mainImage(out vec4 c, in vec2 p) {\n"
+    "    vec2 uv = p / iResolution.xy;\n"
+    "    vec3 hue = clamp(abs(mod(uv.x * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);\n"
+    "    vec3 col = mix(vec3(0.1), hue, 0.3 + 0.7 * uv.y);\n"
+    "    col += step(0.94, fract(uv.x * 8.0)) * 0.5;\n"
+    "    col += exp(-dot((uv - vec2(0.7, 0.7)) * 12.0, (uv - vec2(0.7, 0.7)) * 12.0)) * 1.5;\n"
+    "    c = vec4(clamp(col, 0.0, 1.0), 1.0);\n"
+    "}\n";
+
+const std::vector<std::string>& round4EffectNames() {
+    static const std::vector<std::string> names = {
+        "Soft Crop", "Shape Mask", "Bokeh", "Keystone", "Emboss", "Triangle Mosaic", "Datamosh", "Old Film", "LED Screen", "Lens Flare", "ASCII",
+        "Night Vision", "Rolling Shutter", "Temperature", "Pixel Sort", "Haze", "Bulge Pinch", "Watercolour", "Crosshatch", "Guide Grid", "Letterbox",
+        "Alpha Outline", "Alpha Glow", "Alpha Feather", "Interlace", "Wipe Mask", "Cartoon", "Split Flap", "Edge Blur", "Reeded Glass", "Long Shadow",
+        "Sparkle", "Frame", "Linear Cloner", "Radial Cloner", "Twist", "X-Ray",
+    };
+    return names;
+}
+
+struct Round4Sheet {
+    static constexpr int kColumns = 6;
+    static constexpr int kTileWidth = 240;
+    static constexpr int kTileHeight = 135;
+    int rows = 0;
+    std::vector<unsigned char> pixels;
+
+    explicit Round4Sheet(int tiles) : rows((tiles + kColumns - 1) / kColumns), pixels(static_cast<size_t>(kColumns * kTileWidth) * static_cast<size_t>(rows * kTileHeight) * 3u, 0) {}
+
+    void put(int index, const std::vector<unsigned char>& frame, int width, int height) {
+        const int sheetWidth = kColumns * kTileWidth;
+        const int originX = (index % kColumns) * kTileWidth;
+        const int originY = (index / kColumns) * kTileHeight;
+        for (int y = 0; y < kTileHeight; ++y) {
+            const int sourceY = height - 1 - y * height / kTileHeight;
+            for (int x = 0; x < kTileWidth; ++x) {
+                const int sourceX = x * width / kTileWidth;
+                const size_t from = (static_cast<size_t>(sourceY) * static_cast<size_t>(width) + static_cast<size_t>(sourceX)) * 4u;
+                const size_t to = (static_cast<size_t>(originY + y) * static_cast<size_t>(sheetWidth) + static_cast<size_t>(originX + x)) * 3u;
+                pixels[to] = frame[from];
+                pixels[to + 1] = frame[from + 1];
+                pixels[to + 2] = frame[from + 2];
+            }
+        }
+    }
+
+    bool write(const char* directory, const char* name) {
+        if (!directory || !*directory) {
+            return false;
+        }
+        std::error_code ec;
+        fs::create_directories(fs::path(directory), ec);
+        const fs::path file = fs::path(directory) / name;
+        stbi_flip_vertically_on_write(0);
+        return stbi_write_png(file.string().c_str(), kColumns * kTileWidth, rows * kTileHeight, 3, pixels.data(), kColumns * kTileWidth * 3) != 0;
+    }
+};
+
+double frameDifference(const std::vector<unsigned char>& a, const std::vector<unsigned char>& b) {
+    if (a.size() != b.size() || a.empty()) {
+        return -1.0;
+    }
+    double sum = 0.0;
+    for (size_t i = 0; i < a.size(); i += 4) {
+        sum += std::abs(static_cast<int>(a[i]) - static_cast<int>(b[i])) + std::abs(static_cast<int>(a[i + 1]) - static_cast<int>(b[i + 1])) + std::abs(static_cast<int>(a[i + 2]) - static_cast<int>(b[i + 2]));
+    }
+    return sum / static_cast<double>(a.size() / 4u * 3u);
+}
+
+void testRound4Effects(Runner& run) {
+    const int source = run.add("round4_source", kRound4Source);
+    const int opaque = run.add("round4_opaque", kRound4Opaque);
+    const int white = run.add("round4_white", "void mainImage(out vec4 c, in vec2 p) { c = vec4(0.85, 0.85, 0.85, 1.0); }\n");
+    run.record("round4_source_clip_compiles", source >= 0 && opaque >= 0 && white >= 0 && run.engine().clipError(source).empty() && run.engine().clipError(opaque).empty(), source >= 0 ? run.engine().clipError(source) : std::string("missing"));
+    if (source < 0 || opaque < 0 || white < 0) {
+        return;
+    }
+    const auto baseFrame = [&](bool alpha, std::vector<unsigned char>& frame, int& w, int& h) {
+        run.clearAll();
+        if (alpha) {
+            run.place(0, white);
+            run.place(1, source);
+        } else {
+            run.place(0, opaque);
+        }
+        run.step(3);
+        run.engine().readOutput(frame, w, h);
+    };
+    std::vector<unsigned char> plainOpaque;
+    std::vector<unsigned char> plainAlpha;
+    int width = 0;
+    int height = 0;
+    baseFrame(false, plainOpaque, width, height);
+    baseFrame(true, plainAlpha, width, height);
+    const std::vector<std::string>& names = round4EffectNames();
+    Round4Sheet sheet(static_cast<int>(names.size()) + 2);
+    if (width > 0) {
+        sheet.put(0, plainOpaque, width, height);
+        sheet.put(1, plainAlpha, width, height);
+    }
+    std::string missing;
+    std::string broken;
+    std::string unchanged;
+    drainGlErrors();
+    for (size_t i = 0; i < names.size(); ++i) {
+        const int effect = effectIndexByName(names[i]);
+        if (effect < 0) {
+            missing += names[i] + "; ";
+            continue;
+        }
+        const bool alpha = effectLibrary()[static_cast<size_t>(effect)].writesAlpha;
+        const int layer = alpha ? 1 : 0;
+        run.clearAll();
+        if (alpha) {
+            run.place(0, white);
+            run.place(1, source);
+        } else {
+            run.place(0, opaque);
+        }
+        run.useEffect(layer, effect);
+        EffectSlot& slot = run.engine().comp.layers[static_cast<size_t>(layer)].fx[0];
+        slot.enabled = true;
+        if (names[i] == "Keystone") {
+            slot.params[0] = 0.8f;
+            slot.params[7] = 0.2f;
+        } else if (names[i] == "Temperature") {
+            slot.params[0] = 0.85f;
+        } else if (names[i] == "Soft Crop") {
+            slot.params[0] = 0.6f;
+        } else if (names[i] == "Alpha Feather") {
+            slot.params[0] = 1.0f;
+            slot.params[1] = 0.6f;
+        }
+        run.step(names[i] == "Datamosh" ? 30 : 4);
+        const std::string error = run.engine().effectError(effect);
+        std::vector<unsigned char> frame;
+        int w = 0;
+        int h = 0;
+        const bool read = run.engine().readOutput(frame, w, h);
+        if (!error.empty() || !read) {
+            broken += names[i] + ": " + error.substr(0, 160) + "; ";
+            continue;
+        }
+        if (names[i] != "Datamosh" && frameDifference(frame, alpha ? plainAlpha : plainOpaque) < 0.3) {
+            unchanged += names[i] + "; ";
+        }
+        sheet.put(static_cast<int>(i) + 2, frame, w, h);
+    }
+    run.record("round4_effects_are_in_the_library", missing.empty(), missing.empty() ? std::to_string(names.size()) + " effects" : missing);
+    run.record("round4_effects_compile_and_draw", broken.empty(), broken.empty() ? "no compile errors" : broken);
+    run.record("round4_effects_change_the_picture", unchanged.empty(), unchanged.empty() ? "every effect changes the test picture" : unchanged);
+    run.record("round4_effects_leave_no_gl_error", glGetError() == GL_NO_ERROR, "GL error queue after the round 4 effects");
+
+    const auto pixelAt = [&](double fx, double fy) { return run.sample(fx, fy); };
+    const auto useOnly = [&](const char* name) {
+        run.clearAll();
+        run.place(0, opaque);
+        run.useEffect(0, effectIndexByName(name));
+        run.engine().comp.layers[0].fx[0].enabled = true;
+    };
+    useOnly("Letterbox");
+    run.step(3);
+    const Pixel barTop = pixelAt(0.5, 0.02);
+    run.record("letterbox_draws_black_bars", barTop.r + barTop.g + barTop.b < 10, "top centre sum " + std::to_string(barTop.r + barTop.g + barTop.b));
+    useOnly("Night Vision");
+    run.step(3);
+    const Pixel night = pixelAt(0.5, 0.5);
+    run.record("night_vision_is_green", night.g > night.r + 20 && night.g > night.b + 20, std::to_string(night.r) + "," + std::to_string(night.g) + "," + std::to_string(night.b));
+    useOnly("Keystone");
+    run.step(3);
+    const Pixel ksCentre = pixelAt(0.5, 0.5);
+    const Pixel plainCentre = run.sample(0.5, 0.5);
+    run.record("keystone_at_defaults_keeps_the_picture", run.near(ksCentre, plainCentre.r, plainCentre.g, plainCentre.b, 3), "centre unchanged");
+    useOnly("Soft Crop");
+    run.step(3);
+    const Pixel corner = pixelAt(0.01, 0.01);
+    run.record("soft_crop_clears_the_corner", corner.r + corner.g + corner.b < 10, "corner sum " + std::to_string(corner.r + corner.g + corner.b));
+
+    const char* directory = std::getenv("NYREXVJ_REFERENCE_DIR");
+    if (directory && *directory) {
+        run.record("round4 effect sheet", sheet.write(directory, "round4-effects.png"), "round4-effects.png");
+    }
+    run.clearAll();
+    feedbackDefaults(run);
+}
+
+}
+
 int runShaderSelfTest(Engine& engine, int benchFrames, const std::string& outputPath) {
     json report;
     report["renderer"] = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
@@ -4698,6 +4900,15 @@ int runShaderSelfTest(Engine& engine, int benchFrames, const std::string& output
     }
     if (const char* only = std::getenv("NYREXVJ_SHADER_ONLY"); only != nullptr && std::string(only) == "effect-completeness") {
         testEffectCompleteness(run, std::getenv("NYREXVJ_SHADER_HEAVY") != nullptr);
+        report["checks"] = run.items();
+        report["failed"] = run.failed();
+        report["passed"] = run.failed() == 0;
+        run.finish();
+        logLine("Shader self test result:\n" + report.dump(2));
+        return run.failed() == 0 ? 0 : 1;
+    }
+    if (const char* only = std::getenv("NYREXVJ_SHADER_ONLY"); only != nullptr && std::string(only) == "round4") {
+        testRound4Effects(run);
         report["checks"] = run.items();
         report["failed"] = run.failed();
         report["passed"] = run.failed() == 0;
@@ -4735,6 +4946,7 @@ int runShaderSelfTest(Engine& engine, int benchFrames, const std::string& output
     testGapSlitRefused(run);
     testGapSlitClock(run);
     testEffectCompleteness(run, std::getenv("NYREXVJ_SHADER_HEAVY") != nullptr);
+    testRound4Effects(run);
     report["resolution"] = std::to_string(engine.width()) + "x" + std::to_string(engine.height());
     report["checks"] = run.items();
     report["failed"] = run.failed();

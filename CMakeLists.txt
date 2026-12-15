@@ -529,6 +529,7 @@ set(NYREXVJ_CORE_SOURCES
     src/render/effects_crazy_d.cpp
     src/render/effects_r3_a.cpp
     src/render/effects_r3_b.cpp
+    src/render/effects_r4_a.cpp
     src/render/effects_feedback.cpp
     src/render/effects_transform.cpp
     src/render/effects_gaps.cpp

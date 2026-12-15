@@ -4,7 +4,7 @@ This page lists every effect and every built-in source of NyrexVJ and compares t
 
 It is a comparison of functions, not of pictures. NyrexVJ has its own shaders. No shader, preset or file of Resolume is used, and nothing here claims that a NyrexVJ effect looks like the effect of the same or a similar name somewhere else.
 
-Counts at version 0.129.0: **190 effects** and **245 built-in source entries** (138 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 71 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
+Counts at version 0.129.0: **227 effects** and **245 built-in source entries** (138 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 71 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
 
 ## Controls every effect has
 
@@ -323,6 +323,43 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Point Grid | Density 0.45, Size 0.60, Depth 0.50, Tilt 0.55, Spin 0.15, Keep Image 0.00 | 3D |
 | Luma Waves | Height 0.75, Lines 0.35, Tilt 0.60, Thickness 0.45, Keep Image 0.00, Speed 0.00 | 3D |
 | Pixels In Space | Size 0.35, Height 0.50, Tilt 0.60, Spin 0.20, Light Angle 0.30, Gap 0.15 | 3D |
+| Soft Crop | Left 0.10, Right 0.10, Top 0.10, Bottom 0.10, Softness 0.20, Roundness 0.00 | alpha |
+| Shape Mask | Shape 0.00, Size 0.50, Softness 0.20, Position X 0.50, Position Y 0.50, Width 0.50, Angle 0.00, Invert 0.00 | alpha |
+| Bokeh | Size 0.40, Highlights 0.60, Threshold 0.60, Mix 1.00 | - |
+| Keystone | Top Left X 0.50, Top Left Y 0.50, Top Right X 0.50, Top Right Y 0.50, Bottom Left X 0.50, Bottom Left Y 0.50, Bottom Right X 0.50, Bottom Right Y 0.50 | alpha |
+| Emboss | Strength 0.50, Angle 0.12, Colour 0.00, Mix 1.00 | - |
+| Triangle Mosaic | Size 0.45, Edges 0.20, Beat Pulse 0.00 | - |
+| Datamosh | Hold 0.60, Block Size 0.40, Drift 0.50, Beat Reset 0.50 | feedback |
+| Old Film | Scratches 0.40, Dust 0.40, Flicker 0.30, Sepia 0.60, Jitter 0.20, Vignette 0.50 | - |
+| LED Screen | Pitch 0.35, Dot Size 0.70, Gap Darkness 0.90, Glow 0.30 | - |
+| Lens Flare | Intensity 0.60, Threshold 0.45, Ghosts 0.50, Tint 0.10, Streak 0.40 | - |
+| ASCII | Size 0.30, Colour 1.00, Contrast 0.50, Background 0.00 | - |
+| Night Vision | Gain 0.60, Noise 0.40, Scanlines 0.30, Vignette 0.60 | - |
+| Rolling Shutter | Amount 0.30, Speed 0.40, Shake 0.30, Beat Push 0.00 | - |
+| Temperature | Warmth 0.50, Tint 0.50, Strength 1.00 | - |
+| Pixel Sort | Threshold 0.50, Length 0.40, Direction 0.75, Reverse 0.00 | - |
+| Haze | Amount 0.40, Height 0.50, Colour 0.60, Glow 0.30 | - |
+| Bulge Pinch | Amount 0.70, Radius 0.50, Position X 0.50, Position Y 0.50, Beat Push 0.00 | - |
+| Watercolour | Flow 0.50, Edges 0.50, Paper 0.40, Bleed 0.40 | - |
+| Crosshatch | Spacing 0.40, Line Width 0.40, Colour 0.00, Paper 1.00 | - |
+| Guide Grid | Grid 0.30, Safe Area 1.00, Centre 1.00, Circle 0.00, Brightness 0.80, Hue 0.30 | - |
+| Letterbox | Aspect 0.00, Position 0.50, Softness 0.00, Vertical 0.00 | - |
+| Alpha Outline | Width 0.30, Hue 0.55, Brightness 1.00, Only Outline 0.00 | alpha |
+| Alpha Glow | Size 0.40, Intensity 0.70, Hue 0.55, Saturation 0.80 | alpha |
+| Alpha Feather | Softness 0.30, Shrink 0.00 | alpha |
+| Interlace | Lines 0.50, Offset 0.30, Darkness 0.40, Speed 0.50 | - |
+| Wipe Mask | Progress 0.50, Shape 0.00, Softness 0.10, Angle 0.00, Beat Sync 0.00, Invert 0.00 | alpha |
+| Cartoon | Levels 0.40, Edges 0.70, Edge Width 0.30, Saturation 0.60 | - |
+| Split Flap | Columns 0.40, Rows 0.30, Flip Every 0.30, Shading 0.60 | - |
+| Edge Blur | Amount 0.50, Focus Size 0.40, Shape 0.00, Darken 0.00 | - |
+| Reeded Glass | Ribs 0.40, Refraction 0.50, Blur 0.30, Highlight 0.30, Angle 0.00 | - |
+| Long Shadow | Length 0.40, Angle 0.88, Darkness 0.60, Fade 0.50 | alpha |
+| Sparkle | Amount 0.60, Threshold 0.45, Size 0.40, Speed 0.50, Hue 0.00 | - |
+| Frame | Thickness 0.20, Margin 0.10, Roundness 0.30, Hue 0.00, Brightness 1.00, Light Run 0.50, Light Speed 0.40 | - |
+| Linear Cloner | Count 0.25, Spacing 0.50, Size 0.35, Angle 0.00, Scroll 0.50 | alpha |
+| Radial Cloner | Count 0.30, Radius 0.50, Size 0.30, Spin 0.55, Face Centre 0.00 | alpha |
+| Twist | Amount 0.60, Axis 0.00, Speed 0.50, Beat Push 0.00 | - |
+| X-Ray | Contrast 0.60, Hue 0.58, Edges 0.50, Mix 1.00 | - |
 <!-- effects:end -->
 
 ## Sources

@@ -21,5 +21,6 @@ void appendCrazyEffectsC(std::vector<EffectDef>& fx);
 void appendCrazyEffectsD(std::vector<EffectDef>& fx);
 void appendRound3EffectsA(std::vector<EffectDef>& fx);
 void appendRound3EffectsB(std::vector<EffectDef>& fx);
+void appendRound4EffectsA(std::vector<EffectDef>& fx);
 
 }

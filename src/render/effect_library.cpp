@@ -580,6 +580,7 @@ vec4 effect(vec2 uv, vec4 p) {
     appendCrazyEffectsD(fx);
     appendRound3EffectsA(fx);
     appendRound3EffectsB(fx);
+    appendRound4EffectsA(fx);
     assignAlphaKinds(fx);
     return fx;
 }

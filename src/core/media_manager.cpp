@@ -396,6 +396,10 @@ MovePlan planCellMove(const std::array<Layer, kLayerCount>& layers, const CellSe
             return plan;
         }
         const bool vacated = !duplicate && selection.contains(l, c);
+        if ((!duplicate && cellLocked(source, cell.column)) || cellLocked(layers[static_cast<size_t>(l)], c)) {
+            plan.error = "A locked cell is in the way";
+            return plan;
+        }
         if (layers[static_cast<size_t>(l)].cells[static_cast<size_t>(c)] >= 0 && !vacated) {
             ++plan.overwrites;
         }

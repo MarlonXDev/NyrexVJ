@@ -71,6 +71,7 @@ uniform int uPattern;
 uniform int uSync;
 uniform vec4 uGain;
 uniform vec4 uTone;
+uniform float uLimit;
 uniform vec4 uSliceGain;
 uniform vec4 uSliceTone;
 uniform vec2 uBlack;
@@ -149,6 +150,7 @@ void main() {
     vec3 c = uPattern == 2 ? syncBars(vUv) : (uPattern == 1 ? pattern(vUv) : texture(uTex, vUv).rgb);
     if (uPattern == 0 && uSliceTone.w > 0.5) c = correct(c, uSliceGain, uSliceTone);
     if (uPattern == 0 && uTone.w > 0.5) c = correct(c, uGain, uTone);
+    if (uPattern == 0) c = min(c, vec3(uLimit));
     vec3 f = vec3(1.0);
     if (uBlend.x > 0.0) f *= ramp(vOut.x / uBlend.x);
     if (uBlend.y > 0.0) f *= ramp((1.0 - vOut.x) / uBlend.y);
@@ -478,6 +480,7 @@ bool OutputWindow::buildMeshProgram(MeshProgram& out, const std::string& vertex,
     out.sync = glGetUniformLocation(out.program, "uSync");
     out.gain = glGetUniformLocation(out.program, "uGain");
     out.tone = glGetUniformLocation(out.program, "uTone");
+    out.limit = glGetUniformLocation(out.program, "uLimit");
     out.black = glGetUniformLocation(out.program, "uBlack");
     out.sliceGain = glGetUniformLocation(out.program, "uSliceGain");
     out.sliceTone = glGetUniformLocation(out.program, "uSliceTone");
@@ -1392,6 +1395,7 @@ bool OutputWindow::draw(GLuint texture, int textureWidth, int textureHeight, con
             glUniform1i(program.sync, std::max(syncValue, 0));
             glUniform4f(program.gain, color.red, color.green, color.blue, color.saturation);
             glUniform4f(program.tone, color.contrast, 1.0f / color.gamma, color.black, colorOn ? 1.0f : 0.0f);
+            glUniform1f(program.limit, std::clamp(color.limit, 0.2f, 1.0f));
             program.display.upload(spec.display);
             activeProgram = &program;
         };

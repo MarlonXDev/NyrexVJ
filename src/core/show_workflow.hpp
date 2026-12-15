@@ -22,6 +22,8 @@ struct Layout {
     std::filesystem::path presets;
     std::filesystem::path cues;
     std::filesystem::path timeline;
+    std::filesystem::path controls;
+    std::filesystem::path keys;
 
     static Layout underRoot(const std::filesystem::path& root);
     static Layout standard();
@@ -92,6 +94,7 @@ struct ExportRequest {
     std::vector<std::string> venues;
     bool includeCues = false;
     bool includeTimeline = false;
+    bool includeControls = false;
 };
 
 struct PlanItem {
@@ -145,6 +148,7 @@ struct ImportOptions {
     Policy policy = Policy::KeepMine;
     bool applyCues = false;
     bool applyTimeline = false;
+    bool applyControls = false;
     std::string appVersion;
 };
 

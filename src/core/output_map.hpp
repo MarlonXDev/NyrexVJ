@@ -17,7 +17,7 @@ constexpr int kMinWarpPoints = 2;
 constexpr int kMaxWarpPoints = 17;
 constexpr int kMeshDivisions = 32;
 constexpr int kMaxMeshDivisions = 128;
-constexpr int kMaxSlices = 8;
+constexpr int kMaxSlices = 16;
 constexpr int kMinMaskPoints = 3;
 constexpr int kMaxMaskPoints = 32;
 constexpr int kMaskWidth = 1024;
@@ -81,6 +81,7 @@ struct OutputColor {
     float green = 1.0f;
     float blue = 1.0f;
     float black = 0.0f;
+    float limit = 1.0f;
     bool operator==(const OutputColor&) const = default;
 };
 
@@ -181,6 +182,7 @@ bool moveSlice(OutputSpec& spec, int index, int delta);
 void centerSlice(OutputMapping& map);
 void mirrorSlicePosition(OutputMapping& map, bool horizontal);
 void fitSliceToInput(OutputMapping& map);
+bool turnSlice(OutputMapping& map, bool clockwise);
 void resizeWarp(OutputMapping& map, int columns, int rows);
 bool isDefaultMapping(const OutputMapping& map);
 void resetCorners(OutputMapping& map);

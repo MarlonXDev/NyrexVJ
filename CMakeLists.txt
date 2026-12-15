@@ -295,6 +295,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/effect_presets.cpp
     src/core/param_animation.cpp
     src/audio/audio_analyzer.cpp
+    src/audio/pitch_detect.cpp
     src/audio/offline_audio.cpp
     src/audio/audio_channels.cpp
     src/audio/beat_tracker.cpp
@@ -345,6 +346,13 @@ set(NYREXVJ_CORE_SOURCES
     src/core/wav_writer.cpp
     src/core/composition_shape.cpp
     src/core/text_layout.cpp
+    src/core/text_tokens.cpp
+    src/core/text_sources.cpp
+    src/core/show_schedule.cpp
+    src/core/scopes.cpp
+    src/core/qr_code.cpp
+    src/core/live_drawing.cpp
+    third_party/qrcodegen/qrcodegen.cpp
     src/core/generator_files.cpp
     src/core/text_doc.cpp
     src/core/particles.cpp
@@ -377,6 +385,7 @@ set(NYREXVJ_CORE_SOURCES
     src/scene3d/gltf_compression.cpp
     src/scene3d/image_decode.cpp
     src/media/tiff_decode.cpp
+    src/media/svg_decode.cpp
     src/scene3d/primitives.cpp
     src/scene3d/procedural.cpp
     src/scene3d/scene_doc.cpp
@@ -474,6 +483,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/collab_bridge.cpp
     src/core/edit_history.cpp
     src/core/edit_clipboard.cpp
+    src/core/cell_files.cpp
     src/core/ws_codec.cpp
     src/core/frame_pacer.cpp
     src/core/frame_lock.cpp
@@ -578,6 +588,8 @@ set(NYREXVJ_CORE_SOURCES
     src/control/midi_feedback.cpp
     src/control/key_map.cpp
     src/control/osc.cpp
+    src/control/twitch_chat.cpp
+    src/control/oscquery.cpp
     src/control/osc_out.cpp
     src/control/stage_out.cpp
     src/control/pixel_out.cpp
@@ -667,7 +679,7 @@ if(NYREXVJ_VIDEO)
 endif()
 target_include_directories(nvj_core PUBLIC src plugins/include)
 target_include_directories(nvj_core SYSTEM PUBLIC third_party/json third_party/clap third_party/vst3)
-target_include_directories(nvj_core SYSTEM PRIVATE third_party/stb ${imgui_SOURCE_DIR})
+target_include_directories(nvj_core SYSTEM PRIVATE third_party/stb third_party/nanosvg third_party/qrcodegen ${imgui_SOURCE_DIR})
 target_include_directories(nvj_core PUBLIC ${CMAKE_BINARY_DIR}/generated)
 
 if(WIN32)

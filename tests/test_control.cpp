@@ -4,9 +4,13 @@
 
 #include "control/control_system.hpp"
 #include "control/osc_out.hpp"
+#include "control/oscquery.hpp"
+#include "control/tcp_socket.hpp"
+#include "control/twitch_chat.hpp"
 #include "core/settings.hpp"
 #include "core/stage_toolkit.hpp"
 
+#include <nlohmann/json.hpp>
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
@@ -33,6 +37,15 @@ public:
     int selectedLayer() const override { return selected; }
     void jumpToCue(int layer, int cue) override { cues.emplace_back(layer, cue); }
     void jumpRandom(int layer, bool onBeat) override { jumps.emplace_back(layer, onBeat); }
+    void continueLayer(int layer) override { continued.push_back(layer); }
+    int controlPage(bool keys) const override { return keys ? keyPage : midiPage; }
+    void changeControlPage(bool keys, int how) override {
+        int& page = keys ? keyPage : midiPage;
+        page = how == -1 ? page % kControlPages + 1 : how == -2 ? (page + kControlPages - 2) % kControlPages + 1 : how;
+    }
+    std::vector<int> continued;
+    int midiPage = 0;
+    int keyPage = 1;
     std::vector<std::pair<int, int>> cues;
     std::vector<std::pair<int, bool>> jumps;
 
@@ -1168,6 +1181,9 @@ void testSelectedLayerTargets() {
     router.set(index("layer/3/random-jump"), 1.0f, false);
     router.set(index("layer/5/random-jump-beat"), 1.0f, false);
     router.set(index("selected/random-jump"), 1.0f, false);
+    router.set(index("layer/4/continue"), 1.0f, false);
+    router.set(index("selected/continue"), 1.0f, false);
+    CHECK(host.continued.size() == 2 && host.continued[0] == 3 && host.continued[1] == 2);
     float textValue = -1.0f;
     const ControlTarget& transitionTarget = controlTargets()[static_cast<size_t>(index("layer/1/transition-time"))];
     CHECK(textControlValue(transitionTarget, "5s", textValue) && near(textValue, 0.5f));
@@ -1384,7 +1400,276 @@ void testOscColour() {
     CHECK(describeOsc(parsed[0]).find("rgba(") != std::string::npos);
 }
 
+void testTwitchChat() {
+    TwitchLine line;
+    CHECK(parseTwitchPrivmsg(":fox!fox@fox.tmi.twitch.tv PRIVMSG #nyrex :!strobe now", line));
+    CHECK(line.user == "fox");
+    CHECK(line.text == "!strobe now");
+    CHECK(parseTwitchPrivmsg("@badge-info=;color=#FF0000 :wolf!wolf@wolf.tmi.twitch.tv PRIVMSG #nyrex :hello there\r", line));
+    CHECK(line.user == "wolf");
+    CHECK(line.text == "hello there");
+    CHECK(!parseTwitchPrivmsg(":tmi.twitch.tv 001 justinfan1 :Welcome", line));
+    CHECK(!parseTwitchPrivmsg("PING :tmi.twitch.tv", line));
+    CHECK(!parseTwitchPrivmsg(std::string(5000, 'x'), line));
+    CHECK(twitchChatCommand("!Strobe now") == "strobe");
+    CHECK(twitchChatCommand("!next_clip") == "next_clip");
+    CHECK(twitchChatCommand("strobe").empty());
+    CHECK(twitchChatCommand("!").empty());
+    CHECK(twitchChatCommand("!bad-name").empty());
+    CHECK(normalizeTwitchCommand("!Strobe") == "strobe");
+    CHECK(normalizeTwitchCommand("two words").empty());
+    CHECK(validTwitchChannel("nyrexfur"));
+    CHECK(validTwitchChannel("Nyrex_Fur"));
+    CHECK(!validTwitchChannel("ab"));
+    CHECK(!validTwitchChannel("bad channel"));
+    CHECK(!validTwitchChannel("#nyrex"));
+
+    TcpListener server;
+    std::string error;
+    int port = 0;
+    for (int candidate = 47110; candidate < 47140 && !server.isOpen(); ++candidate) {
+        if (server.open(candidate, false, error)) {
+            port = candidate;
+        }
+    }
+    CHECK(server.isOpen());
+    if (!server.isOpen()) {
+        return;
+    }
+    TwitchChat chat;
+    chat.configure(true, "NyrexFur", "127.0.0.1", port);
+    std::unique_ptr<TcpConnection> client;
+    for (int i = 0; i < 100 && !client; ++i) {
+        client = server.accept();
+        if (!client) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+    }
+    CHECK(client != nullptr);
+    if (!client) {
+        return;
+    }
+    std::string received;
+    char buffer[512];
+    for (int i = 0; i < 100 && received.find("JOIN #nyrexfur\r\n") == std::string::npos; ++i) {
+        const int got = client->receive(buffer, sizeof(buffer));
+        if (got > 0) {
+            received.append(buffer, static_cast<size_t>(got));
+        } else {
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+    }
+    CHECK(received.find("NICK justinfan") != std::string::npos);
+    CHECK(received.find("JOIN #nyrexfur\r\n") != std::string::npos);
+    CHECK(received.find("PASS") == std::string::npos);
+    const std::string script = "PING :tmi.twitch.tv\r\n:fox!fox@fox.tmi.twitch.tv PRIVMSG #nyrexfur :!strobe\r\n:wolf!wolf@wolf.tmi.twitch.tv PRIVMSG #nyrexfur :just talking\r\n";
+    client->send(script.data(), static_cast<int>(script.size()));
+    std::vector<TwitchLine> lines;
+    for (int i = 0; i < 150 && lines.size() < 2; ++i) {
+        chat.take(lines);
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+    CHECK(lines.size() == 2);
+    if (lines.size() == 2) {
+        CHECK(lines[0].user == "fox" && lines[0].text == "!strobe");
+        CHECK(lines[1].user == "wolf" && lines[1].text == "just talking");
+    }
+    std::string pong;
+    for (int i = 0; i < 100 && pong.find("PONG :tmi.twitch.tv") == std::string::npos; ++i) {
+        const int got = client->receive(buffer, sizeof(buffer));
+        if (got > 0) {
+            pong.append(buffer, static_cast<size_t>(got));
+        } else {
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+    }
+    CHECK(pong.find("PONG :tmi.twitch.tv") != std::string::npos);
+    CHECK(chat.connected());
+    CHECK(chat.status() == "Connected to #nyrexfur");
+    chat.configure(false, "");
+    CHECK(!chat.connected());
+    CHECK(chat.status() == "Off");
+    TwitchChat invalid;
+    invalid.configure(true, "bad channel");
+    CHECK(invalid.status() == "The channel name is not valid");
+}
+
+void testControlPages() {
+    Composition comp;
+    FakeHost host;
+    ControlRouter router(comp, host);
+    host.midiPage = 1;
+    std::vector<MidiBinding> bindings;
+    MidiBinding first;
+    first.number = 20;
+    first.target = "layer/1/opacity";
+    first.page = 1;
+    bindings.push_back(first);
+    MidiBinding second = first;
+    second.target = "layer/2/opacity";
+    second.page = 2;
+    bindings.push_back(second);
+    MidiBinding always;
+    always.kind = MidiKind::Note;
+    always.number = 60;
+    always.target = "midi-page/next";
+    bindings.push_back(always);
+    CHECK(applyMidi(bindings, decodeMidi({0xB0, 20, 0}), router, nullptr, router.page(false)));
+    CHECK(near(comp.layers[0].opacity, 0.0f) && near(comp.layers[1].opacity, 1.0f));
+    CHECK(applyMidi(bindings, decodeMidi({0x90, 60, 100}), router, nullptr, router.page(false)));
+    CHECK(host.midiPage == 2);
+    CHECK(applyMidi(bindings, decodeMidi({0xB0, 20, 0}), router, nullptr, router.page(false)));
+    CHECK(near(comp.layers[1].opacity, 0.0f));
+    comp.layers[0].opacity = 0.5f;
+    CHECK(applyMidi(bindings, decodeMidi({0xB0, 20, 127}), router, nullptr, router.page(false)));
+    CHECK(near(comp.layers[0].opacity, 0.5f));
+    CHECK(applyMidi(bindings, decodeMidi({0xB0, 20, 127}), router, nullptr, 0));
+    CHECK(near(comp.layers[0].opacity, 1.0f));
+    CHECK(router.lit(index("midi-page/2")) && !router.lit(index("midi-page/1")) && !router.lit(index("key-page/2")) && router.lit(index("key-page/1")));
+    router.set(index("midi-page/previous"), 1.0f, false);
+    CHECK(host.midiPage == 1);
+    router.set(index("midi-page/previous"), 0.0f, false);
+    router.set(index("midi-page/previous"), 1.0f, false);
+    CHECK(host.midiPage == kControlPages);
+    router.set(index("key-page/5"), 1.0f, false);
+    CHECK(host.keyPage == 5 && host.midiPage == kControlPages);
+    router.set(index("key-page/next"), 1.0f, false);
+    CHECK(host.keyPage == 6);
+    CHECK(index("midi-page/9") < 0 && index("key-page/8") >= 0);
+    CHECK(bindingOnPage(0, 3) && bindingOnPage(3, 3) && !bindingOnPage(2, 3) && bindingOnPage(2, 0));
+    CHECK(near(shapeMidiValue(0.5f, 1.0f), 0.5f) && near(shapeMidiValue(0.5f, 2.0f), 0.25f) && near(shapeMidiValue(0.25f, 0.5f), 0.5f));
+    CHECK(near(shapeMidiValue(1.0f, 3.0f), 1.0f) && near(shapeMidiValue(0.0f, 3.0f), 0.0f) && near(shapeMidiValue(2.0f, 2.0f), 1.0f) && near(shapeMidiValue(0.5f, 0.0f), 0.5f));
+    {
+        std::vector<MidiBinding> curved(1);
+        curved[0].number = 30;
+        curved[0].target = "layer/3/opacity";
+        curved[0].curve = 2.0f;
+        CHECK(applyMidi(curved, decodeMidi({0xB0, 30, 64}), router));
+        CHECK(std::fabs(comp.layers[2].opacity - std::pow(64.0f / 127.0f, 2.0f)) < 1e-3f);
+        std::vector<MidiBinding> curvedBack;
+        CHECK(bindingsFromJson(bindingsToJson(curved), curvedBack) && near(curvedBack[0].curve, 2.0f));
+        curved[0].curve = 1.0f;
+        CHECK(bindingsToJson(curved).find("curve") == std::string::npos);
+    }
+    std::vector<MidiBinding> loaded;
+    CHECK(bindingsFromJson(bindingsToJson(bindings), loaded) && loaded.size() == 3 && loaded[0].page == 1 && loaded[1].page == 2 && loaded[2].page == 0);
+    CHECK(bindingsToJson({always}).find("\"page\"") == std::string::npos);
+    std::vector<KeyBinding> keys(2);
+    keys[0].key = "A";
+    keys[0].target = "layer/1/opacity";
+    keys[0].page = 3;
+    keys[1].key = "B";
+    keys[1].target = "layer/1/opacity";
+    const std::vector<KeyBinding> keysBack = keyBindingsFromJson(keyBindingsToJson(keys));
+    CHECK(keysBack.size() == 2 && keysBack[0].page == 3 && keysBack[1].page == 0);
+    MidiFeedback feedback;
+    std::vector<MidiMessage> lights;
+    std::vector<MidiBinding> pads(2);
+    pads[0].kind = MidiKind::Note;
+    pads[0].number = 70;
+    pads[0].target = "master/blackout";
+    pads[0].page = 1;
+    pads[1] = pads[0];
+    pads[1].target = "layer/1/bypass";
+    pads[1].page = 2;
+    host.blackoutOn = true;
+    feedback.compute(pads, router, lights, true, 2);
+    CHECK(lights.size() == 1 && lights[0].data2 == pads[1].colorOff);
+    lights.clear();
+    MidiFeedback fresh;
+    fresh.compute(pads, router, lights, true, 1);
+    CHECK(lights.size() == 1 && lights[0].data2 == pads[0].colorOn);
+}
+
+void testOscQuery() {
+    HttpRequestLine line;
+    CHECK(parseHttpRequestLine("GET /nyrex/layer/1?VALUE HTTP/1.1\r\nHost: x\r\n\r\n", line));
+    CHECK(line.method == "GET" && line.path == "/nyrex/layer/1" && line.query == "VALUE");
+    CHECK(parseHttpRequestLine("GET /nyrex/layer%2F1/ HTTP/1.0\r\n\r\n", line) && line.path == "/nyrex/layer/1");
+    CHECK(!parseHttpRequestLine("garbage", line) && !parseHttpRequestLine("GET nyrex HTTP/1.1\r\n", line));
+    std::vector<ControlTarget> targets(3);
+    targets[0].id = "layer/1/opacity";
+    targets[0].kind = ControlKind::Continuous;
+    targets[1].id = "layer/1/bypass";
+    targets[1].kind = ControlKind::Toggle;
+    targets[2].id = "master/tap";
+    targets[2].kind = ControlKind::Trigger;
+    bool found = false;
+    const std::string tree = oscQueryTree(targets, "/", [](int index) { return index == 0 ? 0.25f : 0.0f; }, [](const ControlTarget& target) { return "Label " + target.id; }, found);
+    const nlohmann::json doc = nlohmann::json::parse(tree);
+    CHECK(found && doc["FULL_PATH"] == "/");
+    const nlohmann::json& opacity = doc["CONTENTS"]["nyrex"]["CONTENTS"]["layer"]["CONTENTS"]["1"]["CONTENTS"]["opacity"];
+    CHECK(opacity["FULL_PATH"] == "/nyrex/layer/1/opacity" && opacity["TYPE"] == "f" && opacity["ACCESS"] == 3);
+    CHECK(near(opacity["VALUE"][0].get<float>(), 0.25f) && opacity["DESCRIPTION"] == "Label layer/1/opacity");
+    CHECK(doc["CONTENTS"]["nyrex"]["CONTENTS"]["master"]["CONTENTS"]["tap"]["CLIPMODE"] == "both");
+    const std::string sub = oscQueryTree(targets, "/nyrex/layer/1", nullptr, nullptr, found);
+    CHECK(found && nlohmann::json::parse(sub)["CONTENTS"].size() == 2);
+    oscQueryTree(targets, "/nyrex/nothing", nullptr, nullptr, found);
+    CHECK(!found);
+    const nlohmann::json info = nlohmann::json::parse(oscQueryHostInfo("NyrexVJ", 9010));
+    CHECK(info["OSC_PORT"] == 9010 && info["OSC_TRANSPORT"] == "UDP");
+    CHECK(oscQueryTree(controlTargets(), "/", nullptr, nullptr, found).size() > 1000);
+
+    OscQueryServer server;
+    std::string error;
+    int port = 0;
+    for (int candidate = 47150; candidate < 47180 && !server.running(); ++candidate) {
+        if (server.start(candidate, false, error)) {
+            port = candidate;
+        }
+    }
+    CHECK(server.running());
+    if (!server.running()) {
+        return;
+    }
+    const auto ask = [&](const std::string& request) {
+        std::string connectError;
+        std::unique_ptr<TcpConnection> client = tcpConnectLoopback(port, connectError);
+        if (!client) {
+            return std::string();
+        }
+        client->send(request.data(), static_cast<int>(request.size()));
+        std::string reply;
+        char buffer[4096];
+        for (int i = 0; i < 300; ++i) {
+            server.service([&](const HttpRequestLine& r, int& status) {
+                if (r.query == "HOST_INFO") {
+                    return oscQueryHostInfo("NyrexVJ", 9010);
+                }
+                bool ok = false;
+                std::string body = oscQueryTree(targets, r.path, nullptr, nullptr, ok);
+                if (!ok) {
+                    status = 404;
+                }
+                return body;
+            });
+            const int got = client->receive(buffer, sizeof(buffer));
+            if (got > 0) {
+                reply.append(buffer, static_cast<size_t>(got));
+            } else if (got < 0) {
+                break;
+            } else {
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            }
+        }
+        return reply;
+    };
+    const std::string hostInfo = ask("GET /?HOST_INFO HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(hostInfo.rfind("HTTP/1.1 200 OK", 0) == 0 && hostInfo.find("\"OSC_PORT\":9010") != std::string::npos);
+    const std::string missing = ask("GET /nyrex/none HTTP/1.1\r\n\r\n");
+    CHECK(missing.rfind("HTTP/1.1 404", 0) == 0);
+    const std::string posted = ask("POST / HTTP/1.1\r\n\r\n");
+    CHECK(posted.rfind("HTTP/1.1 405", 0) == 0);
+    const std::string full = ask("GET / HTTP/1.1\r\n\r\n");
+    const size_t bodyAt = full.find("\r\n\r\n");
+    CHECK(bodyAt != std::string::npos && nlohmann::json::parse(full.substr(bodyAt + 4), nullptr, false).is_object());
+    CHECK(server.answered() == 4);
+}
+
 int main() {
+    testOscQuery();
+    testControlPages();
+    testTwitchChat();
     testOscParser();
     testTargets();
     testEffectOpacityTarget();

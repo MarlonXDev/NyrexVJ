@@ -499,6 +499,18 @@ void EventRunner::propagate(const EventFrame& frame) {
 
 void EventRunner::apply(const ActionRequest& request, EventHost& host) {
     const EventNode& node = graph_.nodes[request.node];
+    if (node.action == ActionMode::Url) {
+        if (mode_ == EventMode::DryRun) {
+            ++counters_.actionsDry;
+            trace(TraceKind::ActionDry, node.id, 1.0f);
+            return;
+        }
+        if (validActionUrl(node.target) && host.callUrl(node.target)) {
+            ++counters_.actionsWritten;
+            trace(TraceKind::ActionWritten, node.id, 1.0f);
+        }
+        return;
+    }
     const int target = plan_.targets[request.node];
     if (target < 0) {
         return;
@@ -528,6 +540,8 @@ void EventRunner::apply(const ActionRequest& request, EventHost& host) {
     case ActionMode::Toggle:
         wanted = current >= 0.5f ? 0.0f : 1.0f;
         break;
+    case ActionMode::Url:
+        return;
     }
     if (info.kind == ControlKind::Toggle) {
         wanted = wanted >= 0.5f ? 1.0f : 0.0f;

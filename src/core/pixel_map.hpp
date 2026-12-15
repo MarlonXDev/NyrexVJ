@@ -12,7 +12,7 @@ namespace nvj {
 
 struct DmxConfig;
 
-constexpr size_t kPixelMaxFixtures = 16;
+constexpr size_t kPixelMaxFixtures = 64;
 constexpr int kPixelGroups = 8;
 constexpr int kPixelMaxSide = 256;
 constexpr int kPixelMaxPerFixture = 4096;

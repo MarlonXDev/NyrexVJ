@@ -343,6 +343,22 @@ void OutputManager::toggleFullscreen(GLFWwindow* share) {
     }
 }
 
+void OutputManager::setFrozen(int index, bool on) {
+    if (!valid(index)) {
+        return;
+    }
+    const size_t i = static_cast<size_t>(index);
+    if (!on) {
+        frozenCopy_[i].release();
+        frozenTaken_[i] = false;
+    }
+    frozen_[i] = on;
+}
+
+bool OutputManager::frozen(int index) const {
+    return valid(index) && frozen_[static_cast<size_t>(index)];
+}
+
 void OutputManager::setTestPattern(int index, bool on) {
     if (valid(index)) {
         patterns_[static_cast<size_t>(index)] = on;
@@ -476,7 +492,18 @@ void OutputManager::render(GLuint texture, int width, int height) {
         const size_t others = gpuBytes() - window.ndiBytes();
         window.setNdiBudget(others >= budget_ ? 0 : budget_ - others);
         window.setMarkers(markers_[static_cast<size_t>(i)], markerSelected_[static_cast<size_t>(i)]);
-        const bool ok = window.draw(sourceFor(i, texture), width, height, spec, patterns_[static_cast<size_t>(i)], syncValueFor(i));
+        GLuint source = sourceFor(i, texture);
+        if (frozen_[static_cast<size_t>(i)]) {
+            TextureHistory& copy = frozenCopy_[static_cast<size_t>(i)];
+            if (!frozenTaken_[static_cast<size_t>(i)]) {
+                copy.update(source, width, height, 0);
+                frozenTaken_[static_cast<size_t>(i)] = copy.texture(0) != 0;
+            }
+            if (copy.texture(0) != 0) {
+                source = copy.texture(0);
+            }
+        }
+        const bool ok = window.draw(source, width, height, spec, patterns_[static_cast<size_t>(i)], syncValueFor(i));
         if (window.isOpen() && !window.displayLost()) {
             spec.fullscreen = window.isFullscreen();
         }

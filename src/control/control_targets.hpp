@@ -79,10 +79,13 @@ enum class ControlItem {
     ColumnStop,
     ColumnNext,
     ColumnPrevious,
-    RandomJump
+    RandomJump,
+    Continue,
+    ControlPage
 };
 
 constexpr int kSelectedLayerTarget = -2;
+constexpr int kControlPages = 8;
 constexpr int kSelectedColumnTarget = -2;
 
 constexpr int kSoundStrips = kClipAudioLayers + kClipAudioGroups + 1;
@@ -136,6 +139,9 @@ public:
     virtual int selectedColumn() const { return 0; }
     virtual void jumpToCue(int, int) {}
     virtual void jumpRandom(int, bool) {}
+    virtual void continueLayer(int) {}
+    virtual int controlPage(bool) const { return 0; }
+    virtual void changeControlPage(bool, int) {}
 };
 
 enum class WriteSource { Hand, Timeline, Script };
@@ -158,6 +164,7 @@ public:
     bool lit(int target) const;
     bool loaded(int target) const;
     float value(int target) const;
+    int page(bool keys) const { return host_.controlPage(keys); }
 
 private:
     ControlTarget resolve(const ControlTarget& target) const;

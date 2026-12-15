@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "core/key_binding.hpp"
 #include "nyrexvj_build_info.h"
 
 #include "app/ui_common.hpp"
@@ -18,6 +19,8 @@
 #include <cstdio>
 #include <ctime>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <system_error>
 #include <vector>
@@ -118,6 +121,8 @@ const char* kindLabel(show::Kind kind) {
         case show::Kind::Mask: return tr("Mask picture");
         case show::Kind::Cues: return tr("Cue list");
         case show::Kind::Timeline: return tr("Timeline");
+        case show::Kind::Controls: return tr("MIDI, OSC and DMX controls");
+        case show::Kind::Keys: return tr("Keyboard shortcuts");
         case show::Kind::Plugin:
         case show::Kind::Preview:
         case show::Kind::License: break;
@@ -237,6 +242,7 @@ void App::startShowCheck() {
     options.policy = d.policy == 1 ? show::Policy::KeepBoth : d.policy == 2 ? show::Policy::Replace : show::Policy::KeepMine;
     options.applyCues = d.applyCues;
     options.applyTimeline = d.applyTimeline;
+    options.applyControls = d.applyControls;
     options.appVersion = NYREXVJ_VERSION;
     const show::Layout layout = show::Layout::standard();
     const show::Catalogue catalogue = show::Catalogue::fromLibraries();
@@ -300,6 +306,16 @@ void App::serviceShowJob() {
                 showDialog_.venues = listVenues(venuesDirectory());
                 showDialog_.venueChosen.assign(showDialog_.venues.size(), 0);
                 venueListDirty_ = true;
+                for (const std::string& written : result.imported.written) {
+                    if (written == "controls.json") {
+                        control_.loadBindings();
+                    } else if (written == "keys.json") {
+                        std::ifstream keys(show::Layout::standard().keys, std::ios::binary);
+                        const std::string text((std::istreambuf_iterator<char>(keys)), std::istreambuf_iterator<char>());
+                        settings_.keyBindings = keyBindingsFromJson(text);
+                        saveSettings(settings_);
+                    }
+                }
                 toast(tr("Show package imported"));
                 d.replan = true;
             }
@@ -370,6 +386,12 @@ void App::buildShowPlan() {
     }
     request.includeCues = d.includeCues;
     request.includeTimeline = d.includeTimeline;
+    request.includeControls = d.includeControls;
+    if (d.includeControls) {
+        control_.saveBindings();
+        std::ofstream keys(show::Layout::standard().keys, std::ios::binary | std::ios::trunc);
+        keys << keyBindingsToJson(settings_.keyBindings);
+    }
     d.exportPlan = show::planExport(request, show::Catalogue::fromLibraries(), show::Layout::standard());
     d.licenses.assign(d.exportPlan.items.size(), std::array<char, 200>{});
     d.planValid = true;
@@ -439,6 +461,11 @@ void App::drawShowExport() {
     if (ImGui::Checkbox(tr("Pack the timeline"), &d.includeTimeline)) {
         d.planValid = false;
     }
+    ImGui::SameLine();
+    if (ImGui::Checkbox(tr("Pack my controls"), &d.includeControls)) {
+        d.planValid = false;
+    }
+    ImGui::SetItemTooltip("%s", tr("Takes the MIDI, OSC and DMX assignments and the keyboard shortcuts along, so the show works the same on another computer."));
     if (ImGui::Button(tr("Check what goes in"))) {
         buildShowPlan();
     }
@@ -616,6 +643,9 @@ void App::drawShowImport() {
             changed |= ImGui::Checkbox(tr("Also replace my cue list"), &d.applyCues);
             ImGui::SameLine();
             changed |= ImGui::Checkbox(tr("Also replace my timeline"), &d.applyTimeline);
+            ImGui::SameLine();
+            changed |= ImGui::Checkbox(tr("Also replace my controls"), &d.applyControls);
+            ImGui::SetItemTooltip("%s", tr("Uses the MIDI, OSC and DMX assignments and keyboard shortcuts from the package. Yours are saved first and are used right away."));
             ImGui::EndDisabled();
             if (changed) {
                 d.replan = true;

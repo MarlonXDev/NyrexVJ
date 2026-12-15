@@ -55,6 +55,8 @@ public:
     DisplayChanges takeDisplayChanges();
     void toggleFullscreen(GLFWwindow* share);
     void setTestPattern(int index, bool on);
+    void setFrozen(int index, bool on);
+    bool frozen(int index) const;
     bool testPattern(int index) const;
     void setMarkers(int index, bool on, int selected);
     void setOverlay(int index, int identify, int fps);
@@ -98,6 +100,9 @@ private:
     std::array<OutputWindow, kMaxOutputs> windows_;
     size_t budget_ = kOutputGpuBudgetBytes;
     std::array<bool, kMaxOutputs> patterns_{};
+    std::array<bool, kMaxOutputs> frozen_{};
+    std::array<bool, kMaxOutputs> frozenTaken_{};
+    std::array<TextureHistory, kMaxOutputs> frozenCopy_;
     std::array<bool, kMaxOutputs> markers_{};
     std::array<int, kMaxOutputs> markerSelected_{};
     TextureHistory history_;

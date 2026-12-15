@@ -3,12 +3,15 @@
 #include "core/clip_autopilot.hpp"
 #include "core/clip_transport.hpp"
 #include "core/composition.hpp"
+#include "core/cell_files.hpp"
 #include "core/composition_shape.hpp"
 #include "core/launch_quantizer.hpp"
 #include "core/playhead.hpp"
 #include "core/preset.hpp"
+#include "render/clip_library.hpp"
 
 #include <nlohmann/json.hpp>
+#include <filesystem>
 
 #include <cmath>
 #include <set>
@@ -926,6 +929,101 @@ void testShape() {
         CHECK(insertLayer(comp, comp.layerCount));
     }
     CHECK(!insertLayer(comp, 0) && !duplicateLayer(comp, 0));
+
+    {
+        Composition source;
+        source.layers[0].setCell(2, 1);
+        source.layers[0].playback[2].speed = 0.5f;
+        source.layers[0].clipOpacity[2] = 0.25f;
+        source.layers[0].notes[2] = "Intro";
+        source.layers[2].setCell(2, 2);
+        source.master.columnNames[2] = "Drop";
+        source.master.columnColors[2] = 3;
+        const std::string text = cellfile::columnToText(source, 2);
+        CHECK(text.find("nyrexvj-column") != std::string::npos);
+        Composition target;
+        target.layers[1].setCell(5, 1);
+        setCellLocked(target.layers[2], 5, true);
+        std::string error;
+        std::vector<std::string> warnings;
+        CHECK(cellfile::columnFromText(text, target, 5, error, &warnings));
+        CHECK(target.layers[0].cells[5] == 1 && target.layers[0].playback[5].speed == 0.5f && target.layers[0].clipOpacity[5] == 0.25f && target.layers[0].notes[5] == "Intro");
+        CHECK(target.layers[1].cells[5] == 1);
+        CHECK(target.layers[2].cells[5] < 0 && !warnings.empty());
+        CHECK(target.master.columnNames[5] == "Drop" && target.master.columnColors[5] == 3);
+        CHECK(!cellfile::columnFromText("{\"format\":\"other\"}", target, 5, error));
+        CHECK(!cellfile::columnFromText("{\"format\":\"nyrexvj-column\",\"version\":9,\"layers\":[]}", target, 5, error));
+        CHECK(!cellfile::columnFromText(text, target, kColumnCount, error));
+
+        const std::filesystem::path folder = std::filesystem::temp_directory_path() / "nvj_cellfile_test";
+        std::filesystem::remove_all(folder);
+        CHECK(cellfile::saveCell(folder, "Kick loop", source.layers[0], 2, error));
+        CHECK(!cellfile::saveCell(folder, "../evil", source.layers[0], 2, error));
+        CHECK(!cellfile::saveCell(folder, "empty", source.layers[1], 2, error));
+        Layer fresh;
+        CHECK(cellfile::loadCell(folder, "Kick loop", fresh, 7, error));
+        CHECK(fresh.cells[7] == 1 && fresh.playback[7].speed == 0.5f && fresh.notes[7] == "Intro");
+        CHECK(!cellfile::loadCell(folder, "missing", fresh, 7, error));
+        CHECK(cellfile::saveColumn(folder, "Drop column", source, 2, error));
+        CHECK(cellfile::listSaved(folder, ".nyxcell") == std::vector<std::string>{"Kick loop"});
+        CHECK(cellfile::listSaved(folder, ".nyxcolumn") == std::vector<std::string>{"Drop column"});
+        Composition other;
+        CHECK(cellfile::loadColumn(folder, "Drop column", other, 0, error));
+        CHECK(other.layers[2].cells[0] == 2 && other.master.columnNames[0] == "Drop");
+        std::filesystem::remove_all(folder);
+
+        Composition picked;
+        picked.layers[0].setCell(1, 1);
+        picked.layers[0].setCell(3, 2);
+        picked.layers[1].setCell(4, 2);
+        const int before = picked.columnCount;
+        const int built = cellfile::buildColumnFromCells(picked, {{0, 1}, {0, 3}, {1, 4}, {2, 0}});
+        CHECK(built == before && picked.columnCount == before + 1);
+        CHECK(picked.layers[0].cells[static_cast<size_t>(built)] == 1 && picked.layers[1].cells[static_cast<size_t>(built)] == 2 && picked.layers[2].cells[static_cast<size_t>(built)] < 0);
+        CHECK(cellfile::buildColumnFromCells(picked, {}) == -1);
+
+        Layer slides;
+        slides.setCell(1, 5);
+        setCellLocked(slides, 3, true);
+        const cellfile::SlideshowResult made = cellfile::placeSlideshow(slides, {1, 2, 3}, 0, 4, 1.5f);
+        CHECK(made.placed == 3 && made.first == 0 && made.last == 4);
+        CHECK(slides.cells[0] == 1 && slides.cells[1] == 5 && slides.cells[2] == 2 && slides.cells[3] < 0 && slides.cells[4] == 3);
+        CHECK(slides.transport[0].follow.kind == FollowKind::Next && slides.transport[0].follow.time == FollowTime::Beats && slides.transport[0].follow.amount == 4);
+        CHECK(slides.transport[4].follow.kind == FollowKind::Target && slides.transport[4].follow.target == 0);
+        CHECK(slides.transitionType == TransitionFade && slides.transitionSeconds == 1.5f);
+        Layer single;
+        const cellfile::SlideshowResult one = cellfile::placeSlideshow(single, {7}, 2, 8, 1.0f);
+        CHECK(one.placed == 1 && !single.transport[2].follow.active());
+        Layer none;
+        CHECK(cellfile::placeSlideshow(none, {}, 0, 8, 1.0f).placed == 0 && none.transitionSeconds == 0.0f);
+    }
+    {
+        Composition routed;
+        const int layer2 = clipIndexOrMissing("Route: Layer 2");
+        const int layer3 = clipIndexOrMissing("Route: Layer 3");
+        const int feedback2 = clipIndexOrMissing("Feedback: Layer 2");
+        const int feedback1 = clipIndexOrMissing("Feedback: Layer 1");
+        const int master = clipIndexOrMissing("Feedback: Master");
+        CHECK(layer2 >= 0 && layer3 >= 0 && master >= 0);
+        routed.layers[3].setCell(0, layer2);
+        routed.layers[3].setCell(1, master);
+        if (feedback2 >= 0) {
+            routed.layers[3].setCell(2, feedback2);
+        }
+        routed.layers[0].setCell(0, 1);
+        CHECK(insertLayer(routed, 0));
+        CHECK(routed.layers[4].cells[0] == layer3 && routed.layers[4].cells[1] == master);
+        if (feedback2 >= 0) {
+            CHECK(routed.layers[4].cells[2] == clipIndexOrMissing("Feedback: Layer 3"));
+        }
+        CHECK(removeLayer(routed, 0));
+        CHECK(routed.layers[3].cells[0] == layer2);
+        CHECK(moveLayer(routed, 1, 0));
+        CHECK(routed.layers[3].cells[0] == clipIndexOrMissing("Route: Layer 1"));
+        if (feedback1 >= 0 && feedback2 >= 0) {
+            CHECK(routed.layers[3].cells[2] == feedback1);
+        }
+    }
 
     CHECK(insertColumn(comp, 0));
     CHECK(comp.columnCount == 9 && comp.layers[0].cells[3] == 2 && comp.layers[0].activeColumn == 3 && comp.layers[0].cells[0] < 0);

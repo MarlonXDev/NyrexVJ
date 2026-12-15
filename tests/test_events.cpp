@@ -76,6 +76,13 @@ public:
         return !ignoreHolds && held.count(index) > 0;
     }
 
+    bool callUrl(const std::string& url) override {
+        urls.push_back(url);
+        return true;
+    }
+
+    std::vector<std::string> urls;
+
     float& at(const std::string& id) { return values[static_cast<size_t>(target(id))]; }
     size_t writesTo(const std::string& id) const {
         size_t count = 0;
@@ -1228,6 +1235,22 @@ void testGateAndState() {
 }
 
 void testActionNodes() {
+    {
+        Build b;
+        const int e = b.event(EventKind::Target, "macro/1", 0.0f);
+        b.action(e, "http://192.168.1.20/light?on=1", ActionMode::Url, 1.0f);
+        CHECK(compileEventGraph(b.graph).errors.empty());
+        Rig rig(b.graph);
+        rig.step();
+        rig.note("macro/1", 0.8f);
+        rig.step();
+        CHECK(rig.host.urls.size() == 1 && rig.host.urls[0] == "http://192.168.1.20/light?on=1");
+        Build bad;
+        const int other = bad.event(EventKind::Target, "macro/1", 0.0f);
+        bad.action(other, "ftp://example.org/x", ActionMode::Url, 1.0f);
+        CHECK(!compileEventGraph(bad.graph).errors.empty());
+        CHECK(!validActionUrl("http://a b/c") && !validActionUrl("javascript:alert(1)") && validActionUrl("https://example.org/hook"));
+    }
     {
         Build b;
         const int e = b.event(EventKind::Target, "macro/1", 0.0f);

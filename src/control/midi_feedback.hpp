@@ -13,7 +13,7 @@ constexpr size_t kMaxFeedbackPerUpdate = 64;
 class MidiFeedback {
 public:
     void reset();
-    void compute(const std::vector<MidiBinding>& bindings, const ControlRouter& router, std::vector<MidiMessage>& out, bool allowContinuous = true);
+    void compute(const std::vector<MidiBinding>& bindings, const ControlRouter& router, std::vector<MidiMessage>& out, bool allowContinuous = true, int page = 0);
     size_t tracked() const { return last_.size(); }
 
 private:

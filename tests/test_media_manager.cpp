@@ -194,6 +194,17 @@ void testMove() {
     CHECK(plan.ok);
     CHECK(plan.overwrites == 1);
 
+    setCellLocked((*layers)[2], 3, true);
+    CHECK(cellLocked((*layers)[2], 3) && !cellLocked((*layers)[2], 4));
+    plan = planCellMove(*layers, selection, 2, 3, false);
+    CHECK(!plan.ok && plan.error == "A locked cell is in the way");
+    setCellLocked((*layers)[2], 3, false);
+    setCellLocked((*layers)[0], 0, true);
+    CHECK(!planCellMove(*layers, selection, 2, 3, false).ok);
+    CHECK(planCellMove(*layers, selection, 2, 3, true).ok);
+    setCellLocked((*layers)[0], 0, false);
+    CHECK((*layers)[0].lockedCells == 0);
+
     plan = planCellMove(*layers, selection, kLayerCount - 1, kColumnCount - 1, false);
     CHECK(!plan.ok);
     CHECK(!plan.error.empty());

@@ -1,5 +1,8 @@
 #include "core/composition_shape.hpp"
 
+#include "core/routing.hpp"
+#include "render/clip_library.hpp"
+
 #include <algorithm>
 #include <array>
 
@@ -41,6 +44,41 @@ std::vector<int> inverse(const std::vector<int>& from) {
     return map;
 }
 
+void followRouteCells(std::array<Layer, kLayerCount>& layers, const std::vector<int>& map) {
+    const std::vector<ClipDef>& clips = clipLibrary();
+    std::array<std::array<int, 2>, kLayerCount> routeClip{};
+    for (auto& pair : routeClip) {
+        pair = {-1, -1};
+    }
+    std::vector<std::pair<int, int>> layerOf(clips.size(), {-1, 0});
+    const std::vector<routing::Source>& sources = routing::clipSources();
+    for (size_t i = 0; i < clips.size(); ++i) {
+        if (clips[i].kind != ClipKind::RouteSource || clips[i].sceneIndex < 0 || clips[i].sceneIndex >= static_cast<int>(sources.size())) {
+            continue;
+        }
+        const routing::Source& source = sources[static_cast<size_t>(clips[i].sceneIndex)];
+        if (source.kind == routing::SourceKind::Layer && source.index >= 0 && source.index < kLayerCount) {
+            routeClip[static_cast<size_t>(source.index)][source.previousFrame ? 1 : 0] = static_cast<int>(i);
+            layerOf[i] = {source.index, source.previousFrame ? 1 : 0};
+        }
+    }
+    for (Layer& layer : layers) {
+        for (int& cell : layer.cells) {
+            if (cell < 0 || cell >= static_cast<int>(layerOf.size()) || layerOf[static_cast<size_t>(cell)].first < 0) {
+                continue;
+            }
+            const int old = layerOf[static_cast<size_t>(cell)].first;
+            const int moved = old < static_cast<int>(map.size()) ? map[static_cast<size_t>(old)] : -1;
+            if (moved >= 0 && moved != old) {
+                const int replacement = routeClip[static_cast<size_t>(moved)][static_cast<size_t>(layerOf[static_cast<size_t>(cell)].second)];
+                if (replacement >= 0) {
+                    cell = replacement;
+                }
+            }
+        }
+    }
+}
+
 void applyLayerOrder(Composition& comp, const std::vector<int>& from, int count) {
     for (std::array<Layer, kLayerCount>* set : everyLayerSet(comp)) {
         permute(*set, from);
@@ -48,6 +86,9 @@ void applyLayerOrder(Composition& comp, const std::vector<int>& from, int count)
     permute(comp.audioMix.layers, from);
     permute(comp.audioMix.fx.layers, from);
     const std::vector<int> map = inverse(from);
+    for (std::array<Layer, kLayerCount>* set : everyLayerSet(comp)) {
+        followRouteCells(*set, map);
+    }
     for (Knob& knob : comp.modulators.knobs) {
         if (knob.scope == KnobScope::Layer && knob.scopeIndex >= 0 && knob.scopeIndex < kLayerCount) {
             const int moved = map[static_cast<size_t>(knob.scopeIndex)];
@@ -80,6 +121,7 @@ void applyColumnOrder(Composition& comp, const std::vector<int>& from, int count
             permute(layer.cellAudio, from);
             permute(layer.cellColors, from);
             permute(layer.guestOf, from);
+            permute(layer.notes, from);
             CellLabels labels;
             for (size_t c = 0; c < from.size(); ++c) {
                 if (from[c] >= 0) {
@@ -106,6 +148,8 @@ void applyColumnOrder(Composition& comp, const std::vector<int>& from, int count
         permute(master.columnNames, from);
         permute(master.columnColors, from);
         permute(master.columnQuantize, from);
+        permute(master.columnPlan, from);
+        permute(master.columnNotes, from);
     };
     permuteMaster(comp.master);
     for (int d = 0; d < kDeckCount; ++d) {

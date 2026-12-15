@@ -22,6 +22,11 @@ struct OscOutParam {
     std::string target;
 };
 
+struct ChatCommand {
+    std::string command;
+    std::string target;
+};
+
 constexpr int kExtraAudioInputs = 3;
 
 struct AudioExtraInput {
@@ -171,6 +176,17 @@ struct Settings {
     std::string midiDevice;
     std::string launchQuantize = "off";
     bool midiFeedback = false;
+    bool gamepadInput = false;
+    bool autoRestart = false;
+    bool presetsNewestFirst = false;
+    bool twitchEnabled = false;
+    bool oscQueryEnabled = false;
+    bool hoverPreview = true;
+    int oscQueryPort = 9011;
+    std::string twitchChannel;
+    float twitchCooldown = 3.0f;
+    std::vector<ChatCommand> twitchCommands;
+    int autoRestartDelay = 5;
     std::string midiOutDevice;
     bool oscOutEnabled = false;
     std::string oscOutHost = "127.0.0.1";
@@ -182,6 +198,8 @@ struct Settings {
     bool oscOutLive = false;
     bool oscOutAllChanges = false;
     bool outputShowFps = false;
+    float deckZoom = 1.0f;
+    bool watchMediaFolders = false;
     std::string defaultLoop = "loop";
     std::string defaultStart = "restart";
     std::string defaultLayerBlend = "Normal";

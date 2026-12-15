@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "core/cell_files.hpp"
 #include "platform/platform.hpp"
 
 #include "app/ui_common.hpp"
@@ -849,6 +850,50 @@ void App::drawLibraryBatchBar() {
             libraryMeta_.setFavorite(library[static_cast<size_t>(index)].name, false);
         }
     }
+    ImGui::SameLine();
+    if (ImGui::SmallButton(tr("Put in a row"))) {
+        const int layerIndex = std::clamp(selectedLayer_, 0, kLayerCount - 1);
+        Layer& layer = engine_.comp.layers[static_cast<size_t>(layerIndex)];
+        EditHistory::Transaction batch(history_, engine_.comp);
+        std::vector<int> ordered(librarySelection_.begin(), librarySelection_.end());
+        std::sort(ordered.begin(), ordered.end());
+        int column = std::clamp(selectedColumn_, 0, kColumnCount - 1);
+        size_t placed = 0;
+        for (const int index : ordered) {
+            while (column < kColumnCount && (layer.cells[static_cast<size_t>(column)] >= 0 || cellLocked(layer, column))) {
+                ++column;
+            }
+            if (column >= kColumnCount) {
+                break;
+            }
+            layer.setCell(static_cast<size_t>(column), index);
+            ++placed;
+            ++column;
+        }
+        toast(std::to_string(placed) + " " + tr("clips placed in empty cells of the selected layer"));
+    }
+    ImGui::SetItemTooltip("%s", tr("Puts the selected clips into the empty cells of the selected layer, starting at the selected cell"));
+    ImGui::SameLine();
+    if (ImGui::SmallButton(tr("As a slideshow"))) {
+        const int layerIndex = std::clamp(selectedLayer_, 0, kLayerCount - 1);
+        Layer& layer = engine_.comp.layers[static_cast<size_t>(layerIndex)];
+        EditHistory::Transaction batch(history_, engine_.comp);
+        std::vector<int> ordered(librarySelection_.begin(), librarySelection_.end());
+        std::sort(ordered.begin(), ordered.end());
+        const cellfile::SlideshowResult made = cellfile::placeSlideshow(layer, ordered, std::clamp(selectedColumn_, 0, kColumnCount - 1), slideshowBeats_, slideshowFade_);
+        if (made.placed > 0) {
+            engine_.comp.columnCount = std::max(engine_.comp.columnCount, made.last + 1);
+        }
+        toast(std::to_string(made.placed) + " " + tr("pictures placed as a slideshow"));
+    }
+    ImGui::SetItemTooltip("%s", tr("Puts the selected pictures into the selected layer like Put in a row. Every cell goes on to the next after the set number of beats, the last one back to the first, and the layer fades between them. Start the first cell to begin."));
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(ui::px(70.0f));
+    ImGui::InputInt(tr("beats"), &slideshowBeats_, 0, 0);
+    slideshowBeats_ = std::clamp(slideshowBeats_, 1, kMaxFollowAmount);
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(ui::px(70.0f));
+    ImGui::DragFloat(tr("s fade"), &slideshowFade_, 0.05f, 0.0f, 10.0f, "%.1f");
     ImGui::SameLine();
     if (ImGui::SmallButton(tr("Clear selection"))) {
         librarySelection_.clear();

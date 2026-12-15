@@ -46,12 +46,14 @@ const std::vector<KindInfo>& kindTable() {
         {Kind::Shader, "shader", "", {".glsl", ".frag", ".fs"}, 256ull * 1024, kInShow | kInPack},
         {Kind::Node, "node", "", {".nyxfx"}, 256ull * 1024, kInShow | kInPack},
         {Kind::Venue, "venue", "", {".json"}, 2ull * 1024 * 1024, kInShow | kInPack},
-        {Kind::Mask, "mask", "", {".png", ".jpg", ".jpeg", ".bmp", ".tga"}, 16ull * 1024 * 1024, kInShow | kInPack},
+        {Kind::Mask, "mask", "", {".png", ".jpg", ".jpeg", ".bmp", ".tga", ".svg"}, 16ull * 1024 * 1024, kInShow | kInPack},
         {Kind::Cues, "cues", "cues.json", {}, 8ull * 1024 * 1024, kInShow},
         {Kind::Timeline, "timeline", "timeline.json", {}, 4ull * 1024 * 1024, kInShow},
         {Kind::Plugin, "plugin", "", {".json", ".dll", ".so"}, 128ull * 1024 * 1024, kInPack},
         {Kind::Preview, "preview", "", {".png", ".jpg", ".jpeg"}, 1024ull * 1024, kInPack},
         {Kind::License, "license", "LICENSE.txt", {}, 64ull * 1024, kInPack},
+        {Kind::Controls, "controls", "controls.json", {}, 4ull * 1024 * 1024, kInShow},
+        {Kind::Keys, "keys", "keys.json", {}, 1ull * 1024 * 1024, kInShow},
     };
     return table;
 }

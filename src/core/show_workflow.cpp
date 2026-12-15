@@ -375,6 +375,8 @@ Layout Layout::underRoot(const fs::path& root) {
     layout.presets = root / "presets";
     layout.cues = root / "cues.json";
     layout.timeline = root / "timeline.json";
+    layout.controls = root / "controls.json";
+    layout.keys = root / "keys.json";
     return layout;
 }
 
@@ -405,6 +407,8 @@ fs::path Layout::folderFor(Kind kind) const {
         case Kind::Preset: return presets;
         case Kind::Cues: return cues.parent_path();
         case Kind::Timeline: return timeline.parent_path();
+        case Kind::Controls: return controls.parent_path();
+        case Kind::Keys: return keys.parent_path();
         case Kind::Composition: break;
     }
     return fs::path();
@@ -416,6 +420,12 @@ fs::path Layout::pathFor(Kind kind, const std::string& name) const {
     }
     if (kind == Kind::Timeline) {
         return timeline;
+    }
+    if (kind == Kind::Controls) {
+        return controls;
+    }
+    if (kind == Kind::Keys) {
+        return keys;
     }
     if (kind == Kind::Composition) {
         return fs::path();
@@ -734,6 +744,13 @@ ExportPlan planExport(const ExportRequest& request, const Catalogue& catalogue, 
     if (request.includeTimeline) {
         builder.addFile(Kind::Timeline, "timeline.json", layout.timeline, "show");
     }
+    if (request.includeControls) {
+        std::error_code ec;
+        if (fs::exists(layout.controls, ec)) {
+            builder.addFile(Kind::Controls, "controls.json", layout.controls, "show");
+        }
+        builder.addFile(Kind::Keys, "keys.json", layout.keys, "show");
+    }
     builder.finish();
     return std::move(builder.plan);
 }
@@ -784,8 +801,9 @@ ImportPlan planImport(const fs::path& package, const Inspection& inspection, con
             continue;
         }
         entry.target = layout.pathFor(item.kind, item.name);
-        const bool stateKind = item.kind == Kind::Cues || item.kind == Kind::Timeline;
-        const bool wanted = !stateKind || (item.kind == Kind::Cues ? options.applyCues : options.applyTimeline);
+        const bool controlKind = item.kind == Kind::Controls || item.kind == Kind::Keys;
+        const bool stateKind = item.kind == Kind::Cues || item.kind == Kind::Timeline || controlKind;
+        const bool wanted = !stateKind || (controlKind ? options.applyControls : item.kind == Kind::Cues ? options.applyCues : options.applyTimeline);
         std::error_code ec;
         const bool exists = fs::exists(entry.target, ec);
         if (exists && fs::is_directory(entry.target, ec)) {
@@ -1092,7 +1110,8 @@ ImportResult applyImport(const fs::path& package, const ImportPlan& plan, const 
                     backupRoot = layout.root / "show_backups" / u8path(backupStamp + "-" + std::to_string(suffix++));
                 }
             }
-            const fs::path folder = entry.item.kind == Kind::Cues || entry.item.kind == Kind::Timeline ? backupRoot : backupRoot / u8path(kindName(entry.item.kind));
+            const bool stateFile = entry.item.kind == Kind::Cues || entry.item.kind == Kind::Timeline || entry.item.kind == Kind::Controls || entry.item.kind == Kind::Keys;
+            const fs::path folder = stateFile ? backupRoot : backupRoot / u8path(kindName(entry.item.kind));
             fs::create_directories(folder, ec);
             op.backup = folder / entry.target.filename();
             if (!movePath(entry.target, op.backup)) {
@@ -1128,7 +1147,7 @@ ImportResult applyImport(const fs::path& package, const ImportPlan& plan, const 
         } else {
             ++result.copied;
         }
-        if (entry.item.kind == Kind::Cues || entry.item.kind == Kind::Timeline) {
+        if (entry.item.kind == Kind::Cues || entry.item.kind == Kind::Timeline || entry.item.kind == Kind::Controls || entry.item.kind == Kind::Keys) {
             ++result.applied;
         }
     }

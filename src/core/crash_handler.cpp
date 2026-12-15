@@ -22,6 +22,10 @@ namespace {
 
 char gReportPath[1024] = {};
 char gVersion[64] = {};
+char gRestartExe[1024] = {};
+char gRestartDelay[16] = {};
+char gRestartCount[16] = {};
+volatile std::sig_atomic_t gRestart = 0;
 volatile std::sig_atomic_t gWritten = 0;
 
 constexpr int kMarkerFree = 0;
@@ -130,14 +134,46 @@ const char* signalName(int signal) {
     }
 }
 
+#ifndef _WIN32
+void restartAfterCrash() {
+    if (gRestart == 0 || gRestartExe[0] == '\0') {
+        return;
+    }
+    gRestart = 0;
+    const pid_t child = ::fork();
+    if (child == 0) {
+        ::execl(gRestartExe, gRestartExe, "--after-crash", "--restart-delay", gRestartDelay, "--restart-count", gRestartCount, static_cast<char*>(nullptr));
+        ::_exit(127);
+    }
+}
+#else
+void restartAfterCrash() {
+    if (gRestart == 0 || gRestartExe[0] == '\0') {
+        return;
+    }
+    gRestart = 0;
+    char command[1400];
+    std::snprintf(command, sizeof(command), "\"%s\" --after-crash --restart-delay %s --restart-count %s", gRestartExe, gRestartDelay, gRestartCount);
+    STARTUPINFOA startup{};
+    startup.cb = sizeof(startup);
+    PROCESS_INFORMATION process{};
+    if (CreateProcessA(nullptr, command, nullptr, nullptr, FALSE, DETACHED_PROCESS, nullptr, nullptr, &startup, &process)) {
+        CloseHandle(process.hThread);
+        CloseHandle(process.hProcess);
+    }
+}
+#endif
+
 void onSignal(int signal) {
     writeReport(signalName(signal), static_cast<unsigned long>(signal));
+    restartAfterCrash();
     std::signal(signal, SIG_DFL);
     std::raise(signal);
 }
 
 void onTerminate() {
     writeReport("uncaught C++ exception", 0);
+    restartAfterCrash();
     std::abort();
 }
 
@@ -145,6 +181,7 @@ void onTerminate() {
 LONG WINAPI onException(EXCEPTION_POINTERS* info) {
     const unsigned long code = info != nullptr && info->ExceptionRecord != nullptr ? info->ExceptionRecord->ExceptionCode : 0;
     writeReport("unhandled exception", code);
+    restartAfterCrash();
     return EXCEPTION_CONTINUE_SEARCH;
 }
 #endif
@@ -163,6 +200,17 @@ void installCrashHandler(const std::string& reportPath, const std::string& versi
 #ifdef _WIN32
     SetUnhandledExceptionFilter(onException);
 #endif
+}
+
+void setCrashRestart(const std::string& exePath, int delaySeconds, int restartCount, bool enabled) {
+    std::snprintf(gRestartExe, sizeof(gRestartExe), "%s", exePath.c_str());
+    std::snprintf(gRestartDelay, sizeof(gRestartDelay), "%d", std::clamp(delaySeconds, 0, 120));
+    std::snprintf(gRestartCount, sizeof(gRestartCount), "%d", std::clamp(restartCount, 0, 1000));
+    gRestart = enabled && !exePath.empty() && exePath.size() < sizeof(gRestartExe) ? 1 : 0;
+}
+
+bool crashRestartArmed() {
+    return gRestart != 0;
 }
 
 int crashMarkerAcquire(const std::string& id) {

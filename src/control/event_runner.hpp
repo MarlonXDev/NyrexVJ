@@ -54,6 +54,7 @@ public:
     virtual bool read(int target, float& value) const = 0;
     virtual bool write(int target, float value) = 0;
     virtual bool timelineHolds(int target) const = 0;
+    virtual bool callUrl(const std::string&) { return false; }
 };
 
 enum class TraceKind {

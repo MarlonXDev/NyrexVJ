@@ -129,6 +129,7 @@ std::vector<ControlTarget> buildTargets() {
         list.push_back(make(prefix + "reverse", ControlKind::Toggle, ControlItem::Reverse, layer));
         list.push_back(make(prefix + "random-jump", ControlKind::Trigger, ControlItem::RandomJump, layer, 0));
         list.push_back(make(prefix + "random-jump-beat", ControlKind::Trigger, ControlItem::RandomJump, layer, 1));
+        list.push_back(make(prefix + "continue", ControlKind::Trigger, ControlItem::Continue, layer));
     }
     list.push_back(make("column-select", ControlKind::Continuous, ControlItem::ColumnSelect));
     list.push_back(make("selected/clip-select", ControlKind::Continuous, ControlItem::ClipSelect, kSelectedLayerTarget));
@@ -173,6 +174,15 @@ std::vector<ControlTarget> buildTargets() {
     list.push_back(make("selected/loop-next", ControlKind::Trigger, ControlItem::LoopNext, kSelectedLayerTarget));
     list.push_back(make("selected/reverse", ControlKind::Toggle, ControlItem::Reverse, kSelectedLayerTarget));
     list.push_back(make("selected/random-jump", ControlKind::Trigger, ControlItem::RandomJump, kSelectedLayerTarget, 0));
+    list.push_back(make("selected/continue", ControlKind::Trigger, ControlItem::Continue, kSelectedLayerTarget));
+    list.push_back(make("midi-page/next", ControlKind::Trigger, ControlItem::ControlPage, -1, -1, 0));
+    list.push_back(make("midi-page/previous", ControlKind::Trigger, ControlItem::ControlPage, -1, -2, 0));
+    list.push_back(make("key-page/next", ControlKind::Trigger, ControlItem::ControlPage, -1, -1, 1));
+    list.push_back(make("key-page/previous", ControlKind::Trigger, ControlItem::ControlPage, -1, -2, 1));
+    for (int p = 1; p <= kControlPages; ++p) {
+        list.push_back(make("midi-page/" + std::to_string(p), ControlKind::Trigger, ControlItem::ControlPage, -1, p, 0));
+        list.push_back(make("key-page/" + std::to_string(p), ControlKind::Trigger, ControlItem::ControlPage, -1, p, 1));
+    }
     list.push_back(make("selected-clip/trigger", ControlKind::Trigger, ControlItem::ClipTrigger, kSelectedLayerTarget, kSelectedColumnTarget));
     list.push_back(make("selected-clip/opacity", ControlKind::Continuous, ControlItem::ClipOpacity, kSelectedLayerTarget, kSelectedColumnTarget));
     list.push_back(make("selected-clip/speed", ControlKind::Continuous, ControlItem::ClipSpeed, kSelectedLayerTarget, kSelectedColumnTarget));
@@ -469,6 +479,8 @@ bool ControlRouter::lit(int index) const {
     }
     case ControlItem::DeckSelect:
         return comp_.activeDeck == target.index;
+    case ControlItem::ControlPage:
+        return target.index > 0 && host_.controlPage(target.slot == 1) == target.index;
     default:
         return target.kind == ControlKind::Toggle && state(index);
     }
@@ -811,6 +823,12 @@ void ControlRouter::fire(const ControlTarget& target) {
         break;
     case ControlItem::RandomJump:
         host_.jumpRandom(target.layer, target.index == 1);
+        break;
+    case ControlItem::Continue:
+        host_.continueLayer(target.layer);
+        break;
+    case ControlItem::ControlPage:
+        host_.changeControlPage(target.slot == 1, target.index);
         break;
     case ControlItem::BlendNext:
     case ControlItem::BlendPrevious:

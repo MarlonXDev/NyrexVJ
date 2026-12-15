@@ -38,7 +38,7 @@ enum class CrossfaderCurve { Linear = 0, ConstantPower, BothInMiddle, Cut };
 constexpr int kCrossfaderCurveCount = 4;
 enum class CrossfaderBehavior { Jump = 0, JumpReturn, Fade, JumpBack };
 constexpr int kCrossfaderBehaviorCount = 4;
-constexpr int kCellColorCount = 9;
+constexpr int kCellColorCount = 17;
 enum LayerMaskMode { MaskOff = 0, MaskAllBelow, MaskOneBelow, LayerMaskModeCount };
 constexpr size_t kMaxEffectResource = 260;
 constexpr size_t kMaxEffectLabel = 48;
@@ -127,6 +127,8 @@ enum AudioBand {
     BandMixxxCue,
     BandGroupSound1,
     BandGroupSound8 = BandGroupSound1 + 7,
+    BandPitch,
+    BandNote,
     AudioBandCount
 };
 
@@ -147,8 +149,16 @@ enum LfoShape {
     LfoSquare,
     LfoRandom,
     LfoSmooth,
+    LfoRampDown,
+    LfoPulse,
+    LfoBounce,
+    LfoExpRise,
+    LfoEaseInOut,
+    LfoSteps,
     LfoShapeCount
 };
+
+constexpr int kMaxLfoSteps = 16;
 
 enum ModTarget {
     TargetOpacity = 0,
@@ -230,6 +240,7 @@ struct AudioMod {
     int band = BandOff;
     int target = TargetOpacity;
     float amount = 0.5f;
+    float delay = 0.0f;
     bool operator==(const AudioMod&) const = default;
 };
 
@@ -237,6 +248,8 @@ struct Lfo {
     int shape = LfoSine;
     int rate = 4;
     float phase = 0.0f;
+    int stepCount = 8;
+    std::array<float, kMaxLfoSteps> steps{1.0f, 0.0f, 0.5f, 0.0f, 1.0f, 0.25f, 0.75f, 0.0f, 1.0f, 0.0f, 0.5f, 0.0f, 1.0f, 0.25f, 0.75f, 0.0f};
     bool operator==(const Lfo&) const = default;
 };
 
@@ -423,6 +436,19 @@ inline void clampCellLabel(std::string& text) {
     text.resize(cut);
 }
 
+constexpr size_t kMaxCellNote = 400;
+
+inline void clampCellNote(std::string& text) {
+    if (text.size() <= kMaxCellNote) {
+        return;
+    }
+    size_t cut = kMaxCellNote;
+    while (cut > 0 && (static_cast<unsigned char>(text[cut]) & 0xC0u) == 0x80u) {
+        --cut;
+    }
+    text.resize(cut);
+}
+
 struct CellLabel {
     std::string text;
     std::string clip;
@@ -535,6 +561,9 @@ struct Layer {
     int customHeight = 1080;
     int sizeFit = 0;
     bool locked = false;
+    std::uint32_t lockedCells = 0;
+    bool keepOnDeckSwitch = false;
+    std::array<std::string, kColumnCount> notes;
     std::string name;
     std::uint8_t color = 0;
     bool folded = false;
@@ -580,6 +609,8 @@ struct Master {
     std::array<std::string, kColumnCount> columnNames;
     std::array<std::uint8_t, kColumnCount> columnColors{};
     std::array<std::uint8_t, kColumnCount> columnQuantize{};
+    std::array<std::uint16_t, kColumnCount> columnPlan{};
+    std::array<std::string, kColumnCount> columnNotes;
     bool operator==(const Master&) const = default;
 };
 
@@ -666,6 +697,18 @@ struct Composition {
 };
 
 int firstFilledColumn(const Layer& layer);
+
+inline bool cellLocked(const Layer& layer, int column) {
+    return column >= 0 && column < kColumnCount && column < 32 && ((layer.lockedCells >> static_cast<unsigned>(column)) & 1u) != 0;
+}
+
+inline void setCellLocked(Layer& layer, int column, bool on) {
+    if (column < 0 || column >= kColumnCount || column >= 32) {
+        return;
+    }
+    const std::uint32_t bit = 1u << static_cast<unsigned>(column);
+    layer.lockedCells = on ? (layer.lockedCells | bit) : (layer.lockedCells & ~bit);
+}
 float globalClipRate(const Composition& comp);
 
 DeckData captureDeck(const Composition& comp);

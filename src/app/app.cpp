@@ -4,6 +4,7 @@
 #include "core/color_lut.hpp"
 #include "app/color_tools.hpp"
 #include "nyrexvj_build_info.h"
+#include "app/ui_targets.hpp"
 
 #include <cstring>
 #include <cstdarg>
@@ -229,6 +230,8 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
         if (!previous_.otherInstance) {
             ownsSession_ = beginSession(dataDir, processId_, NYREXVJ_VERSION, static_cast<long long>(std::time(nullptr)));
             installCrashHandler(crashReportPath(dataDir).string(), NYREXVJ_VERSION);
+            restartCount_ = options.afterCrash ? options.restartCount : 0;
+            armCrashRestart();
         }
         if (options.crashTest) {
             crashTestAt_ = 1.0;
@@ -360,6 +363,12 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
         recoveryEntries_ = listAutosaves(dataDir);
         recoveryCreator_ = hasCreatorRecovery(dataDir);
         recoveryRequested_ = true;
+        if (options.afterCrash && !recoveryEntries_.empty()) {
+            logLine("Started again after a crash, the newest autosave is loaded without asking");
+            restoreAutosave(recoveryEntries_.front());
+            recoveryRequested_ = false;
+            toast(tr("NyrexVJ was started again after a crash and loaded the last autosave"));
+        }
     }
 
     if (options.column >= 0) {
@@ -850,7 +859,7 @@ bool App::captureOutput(int index, OutputCapture& out) {
 }
 
 void App::refreshUserPresets() {
-    userPresets_ = listUserPresets();
+    userPresets_ = settings_.presetsNewestFirst ? listUserPresetsNewestFirst() : listUserPresets();
 }
 
 void App::loadComposition(const Composition& comp, const std::string& message) {
@@ -1210,6 +1219,7 @@ void App::frame(double dt, bool drawUi) {
         control_.update(dt);
     }
     updateOscAnnounce(dt);
+    updateOscQuery(dt);
     ApiConfig api;
     api.enabled = settings_.apiEnabled;
     api.port = settings_.apiPort;
@@ -1440,13 +1450,28 @@ void App::frame(double dt, bool drawUi) {
     updatePixelMap(dt);
     stageStore_.update(dt);
 
+    if (settings_.watchMediaFolders) {
+        mediaWatchTimer_ += dt;
+        if (mediaWatchTimer_ >= 4.0) {
+            mediaWatchTimer_ = 0.0;
+            const std::uint64_t signature = mediaFolderSignature();
+            if (mediaWatchSignature_ != 0 && signature != mediaWatchSignature_ && !rescanModels_) {
+                rescanModels_ = true;
+                rescanQuiet_ = true;
+            }
+            mediaWatchSignature_ = signature;
+        }
+    }
     if (rescanModels_) {
         rescanModels_ = false;
         const int added = rescanLibrary();
         engine_.syncLibrary();
         assetsDirty_ = true;
         convertScanPending_ = true;
-        toast(added > 0 ? std::string(tr("New files found: ")) + std::to_string(added) : std::string(tr("No new files found")));
+        if (!rescanQuiet_ || added > 0) {
+            toast(added > 0 ? std::string(tr("New files found: ")) + std::to_string(added) : std::string(tr("No new files found")));
+        }
+        rescanQuiet_ = false;
     }
     serviceImports();
     serviceMediaManager(dt);
@@ -1741,7 +1766,7 @@ void App::applyKeyBindings() {
     for (size_t i = 0; i < bindings.size(); ++i) {
         const KeyBinding& binding = bindings[i];
         const auto found = names.find(binding.key);
-        if (found == names.end()) {
+        if (found == names.end() || !(binding.page <= 0 || binding.page == control_.router().page(true))) {
             continue;
         }
         const ImGuiKey key = static_cast<ImGuiKey>(found->second);
@@ -2057,6 +2082,10 @@ void App::pasteSelection() {
     Layer& layer = engine_.comp.layers[static_cast<size_t>(selectedLayer_)];
     switch (pasted.kind) {
     case editclip::Kind::Cell: {
+        if (cellLocked(layer, selectedColumn_)) {
+            toast(tr("This cell is locked"));
+            break;
+        }
         EditHistory::Transaction batch(history_, engine_.comp);
         editclip::pasteCell(layer, static_cast<size_t>(selectedColumn_), pasted);
         toast(tr("Cell pasted"));
@@ -2869,6 +2898,53 @@ void App::drawHoverHelp() {
     ImGui::Separator();
     ImGui::Checkbox(tr("No pop-up help while this window is open"), &hoverHelpOnly_);
     ImGui::End();
+}
+
+void App::updateOscQuery(double dt) {
+    const int port = settings_.oscQueryEnabled ? settings_.oscQueryPort : 0;
+    const bool remote = settings_.oscAllowRemote;
+    if (port != oscQueryRunningPort_ || remote != oscQueryRunningRemote_) {
+        oscQuery_.stop();
+        oscQueryAnnounce_.stop();
+        oscQueryError_.clear();
+        oscQueryRunningPort_ = port;
+        oscQueryRunningRemote_ = remote;
+        if (port > 0) {
+            std::string error;
+            if (!oscQuery_.start(port, remote, error)) {
+                oscQueryError_ = error;
+            } else if (remote) {
+                mdns::Service service;
+                service.instance = "NyrexVJ on " + mdns::safeLabel(mdns::localHostName());
+                service.type = "_oscjson._tcp";
+                service.host = "nyrexvj-" + mdns::safeLabel(mdns::localHostName());
+                service.port = static_cast<std::uint16_t>(port);
+                service.txt = {"app=NyrexVJ", std::string("version=") + NYREXVJ_VERSION};
+                std::string announceError;
+                oscQueryAnnounce_.start(service, announceError);
+            }
+        }
+    }
+    if (!oscQuery_.running()) {
+        return;
+    }
+    oscQueryAnnounce_.update(dt);
+    oscQuery_.service([this](const HttpRequestLine& request, int& status) {
+        if (request.query == "HOST_INFO") {
+            return oscQueryHostInfo("NyrexVJ", control_.oscListening() ? control_.oscPort() : settings_.oscPort);
+        }
+        if (!request.query.empty() && request.query != "VALUE" && request.query != "FULL_PATH") {
+            status = 204;
+            return std::string();
+        }
+        bool found = false;
+        const std::string body = oscQueryTree(controlTargets(), request.path, [this](int index) { return control_.router().value(index); }, [](const ControlTarget& target) { return targetLabel(target); }, found);
+        if (!found) {
+            status = 404;
+            return std::string();
+        }
+        return body;
+    });
 }
 
 void App::updateOscAnnounce(double dt) {

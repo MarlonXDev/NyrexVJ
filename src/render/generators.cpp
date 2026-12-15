@@ -1,9 +1,15 @@
 #include "render/generators.hpp"
 
 #include "core/log.hpp"
+#include "core/text_sources.hpp"
+#include "core/text_tokens.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <ctime>
+#include <string_view>
 
 namespace nvj {
 
@@ -241,6 +247,9 @@ void TextPlayer::setDocument(const text::TextDoc& doc) {
     doc_ = doc;
     text::clampDoc(doc_);
     decoded_ = text::decodeUtf8(doc_.text).text;
+    hasTokens_ = textHasTokens(doc_.text);
+    liveText_.clear();
+    extraGlyphs_.clear();
     fromFile_ = false;
     docLoaded_ = true;
     ++docVersion_;
@@ -280,6 +289,10 @@ unsigned long long TextPlayer::gpuBytes() const {
 void TextPlayer::startBake(int pixelHeight) {
     TextBakeInput input;
     input.text = decoded_;
+    if (hasTokens_) {
+        input.text += U"0123456789:.-";
+        input.text += extraGlyphs_;
+    }
     input.font = doc_.font;
     input.pixelHeight = pixelHeight;
     input.kerning = doc_.kerning;
@@ -331,6 +344,9 @@ GeneratorState TextPlayer::poll(int outputHeight) {
         }
         doc_ = loaded;
         decoded_ = text::decodeUtf8(doc_.text).text;
+        hasTokens_ = textHasTokens(doc_.text);
+        liveText_.clear();
+        extraGlyphs_.clear();
         docLoaded_ = true;
         ++docVersion_;
         error_.clear();
@@ -372,6 +388,48 @@ bool TextPlayer::draw(GeneratorGl& gl, const GeneratorFrame& frame, int) {
     wantedHeight_ = textBakeHeight(textPx);
     const float k = textPx / atlas_.pixelHeight;
     const float blockWidth = (doc_.wrap > 0.0f ? doc_.wrap : 1.0f) * static_cast<float>(frame.width);
+    if (hasTokens_) {
+        const long long wall = static_cast<long long>(std::time(nullptr));
+        TokenValues values;
+        values.bpm = frame.bpm;
+        values.beat = frame.beat;
+        values.beatsPerBar = frame.beatsPerBar;
+        values.timecodeSeconds = frame.timecodeSeconds;
+        values.timecodeFps = frame.timecodeFps;
+        values.clipSeconds = frame.clock;
+        const double subtitleSeconds = frame.timecodeSeconds >= 0.0 ? frame.timecodeSeconds : frame.clock;
+        values.resolve = [subtitleSeconds](const std::string& token, std::string& value) {
+            if (token.rfind("subtitle ", 0) == 0) {
+                value = SubtitleFiles::instance().textAt(token.substr(9), subtitleSeconds);
+                return true;
+            }
+            if (token.rfind("web ", 0) == 0) {
+                const std::string rest = token.substr(4);
+                const size_t space = rest.find(' ');
+                value = WebTexts::instance().text(rest.substr(0, space), space == std::string::npos ? std::string() : rest.substr(space + 1));
+                return true;
+            }
+            return false;
+        };
+        std::u32string live = text::decodeUtf8(expandTextTokens(doc_.text, values, wall)).text;
+        if (live != liveText_) {
+            bool missing = false;
+            for (const char32_t c : live) {
+                if (c <= U' ' || extraGlyphs_.size() >= 4000) {
+                    continue;
+                }
+                if (decoded_.find(c) == std::u32string::npos && extraGlyphs_.find(c) == std::u32string::npos && std::u32string_view(U"0123456789:.-").find(c) == std::u32string_view::npos) {
+                    extraGlyphs_ += c;
+                    missing = true;
+                }
+            }
+            if (missing) {
+                ++docVersion_;
+            }
+            liveText_ = std::move(live);
+            layoutKey_ = -1;
+        }
+    }
     const long long key = (static_cast<long long>(frame.width) << 40) ^ (static_cast<long long>(frame.height) << 24) ^ (static_cast<long long>(std::lround(scale * 100.0f)) << 8) ^ static_cast<long long>(docVersion_ * 7919 + bakeCount_);
     if (key != layoutKey_) {
         text::LayoutParams params;
@@ -381,7 +439,7 @@ bool TextPlayer::draw(GeneratorGl& gl, const GeneratorFrame& frame, int) {
         params.hAlign = doc_.hAlign;
         params.vAlign = doc_.vAlign;
         params.kerning = doc_.kerning;
-        layout_ = text::layoutText(atlas_, bakedText_, params);
+        layout_ = text::layoutText(atlas_, hasTokens_ && !liveText_.empty() ? liveText_ : bakedText_, params);
         layoutKey_ = key;
     }
     if (layout_.glyphs.empty()) {
@@ -413,6 +471,13 @@ bool TextPlayer::draw(GeneratorGl& gl, const GeneratorFrame& frame, int) {
     animation.delay = doc_.animDelay;
     animation.words = std::max(layout_.words, 1);
     animation.lines = std::max(layout_.lines, 1);
+    if (textPx > 0.0f) {
+        const float frameWidth = static_cast<float>(frame.width);
+        animation.tickerSpan = std::max(frameWidth, layout_.width * k + textPx) / textPx + 1.0f;
+        animation.tickerLeft = -frameWidth * 0.5f / textPx - 0.5f;
+        animation.tickerOrigin = (anchorX - frameWidth * 0.5f) / textPx;
+        animation.tickerScale = k / textPx;
+    }
     const float textTurn = doc_.rotation * 0.0174532925f;
     const float textCos = std::cos(textTurn);
     const float textSin = std::sin(textTurn);

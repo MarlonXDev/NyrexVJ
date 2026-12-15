@@ -65,6 +65,7 @@ struct DmxConfig {
     bool sacnEnabled = false;
     bool sacnMulticast = true;
     std::string sacnHost = "127.0.0.1";
+    std::string sacnBind;
     int sacnFirstUniverse = 1;
     int sacnPriority = 100;
 

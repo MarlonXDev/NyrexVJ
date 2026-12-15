@@ -23,6 +23,7 @@ Composition defaultComposition();
 std::string sanitizePresetName(const std::string& name);
 std::string presetsDirectory();
 std::vector<std::string> listUserPresets();
+std::vector<std::string> listUserPresetsNewestFirst();
 bool saveUserPreset(const Composition& comp, const std::string& name, std::string& error);
 bool readUserPresetText(const std::string& name, std::string& text, std::string& error);
 bool parseUserPreset(const std::string& name, const std::string& text, Composition& comp, std::string& error, std::vector<std::string>* warnings = nullptr);

@@ -2,13 +2,19 @@
 
 #include "app/ui_common.hpp"
 #include "app/ui_targets.hpp"
+#include "core/crash_handler.hpp"
 #include "core/log.hpp"
+#include "core/qr_code.hpp"
+#include "core/show_schedule.hpp"
 #include "core/timecode.hpp"
 #include "platform/platform.hpp"
 #include "render/clip_library.hpp"
 #include "scene3d/scene_pack.hpp"
 
+#include <glad/gl.h>
+#include <GLFW/glfw3.h>
 #include <imgui.h>
+#include <stb_image_write.h>
 
 #include <algorithm>
 #include <cfloat>
@@ -195,6 +201,41 @@ void App::exportShowOverview() {
     platform::openFolder(folder.string());
 }
 
+std::uint64_t App::mediaFolderSignature() const {
+    std::uint64_t hash = 1469598103934665603ull;
+    const auto mix = [&hash](std::uint64_t value) {
+        hash ^= value;
+        hash *= 1099511628211ull;
+    };
+    for (const std::string& folder : {mediaDirectory(), modelDirectory()}) {
+        std::error_code ec;
+        std::filesystem::recursive_directory_iterator it(pathFromUtf8(folder), std::filesystem::directory_options::skip_permission_denied, ec);
+        int seen = 0;
+        for (; !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec)) {
+            if (++seen > 20000 || it.depth() > 3) {
+                if (it.depth() > 3) {
+                    it.disable_recursion_pending();
+                }
+                if (seen > 20000) {
+                    break;
+                }
+                continue;
+            }
+            std::error_code fileError;
+            if (!it->is_regular_file(fileError)) {
+                continue;
+            }
+            const std::string name = it->path().filename().string();
+            for (const char c : name) {
+                mix(static_cast<unsigned char>(c));
+            }
+            mix(static_cast<std::uint64_t>(it->file_size(fileError)));
+            mix(static_cast<std::uint64_t>(it->last_write_time(fileError).time_since_epoch().count()));
+        }
+    }
+    return hash == 0 ? 1 : hash;
+}
+
 void App::drawBigTimecodeWindow() {
     if (!bigTimecodeOpen_) {
         return;
@@ -368,7 +409,7 @@ void App::drawCommandPalette() {
     std::vector<Entry> entries;
     const std::vector<std::pair<const char*, bool*>> windows = {
         {"Show notes", &notesOpen_}, {"Clip clock", &clipClockOpen_}, {"Dashboard", &dashboardOpen_}, {"Timecode", &bigTimecodeOpen_},
-        {"Level meter", &levelMeterOpen_}, {"Undo steps", &undoStepsOpen_}, {"Pre-show check", &preShowOpen_},
+        {"Level meter", &levelMeterOpen_}, {"Undo steps", &undoStepsOpen_}, {"Pre-show check", &preShowOpen_}, {"Find a clip in all decks", &findInDecksOpen_}, {"Show schedule", &scheduleOpen_}, {"Scopes", &scopesOpen_}, {"Multiview", &multiviewOpen_}, {"Draw on the output", &liveDrawOpen_}, {"Make a QR code", &qrOpen_},
     };
     for (const auto& [name, flag] : windows) {
         entries.push_back({std::string(tr("Window")) + ": " + tr(name), -1, flag});
@@ -520,11 +561,931 @@ void App::drawPreShowCheckWindow() {
     ImGui::End();
 }
 
+void App::armCrashRestart() {
+    const bool allowed = settings_.autoRestart && restartCount_ < 5;
+    setCrashRestart(platform::currentExePath(), settings_.autoRestartDelay, restartCount_ + 1, allowed);
+    if (settings_.autoRestart && restartCount_ >= 5) {
+        logLine("Automatic restart after a crash is paused: the program crashed 5 times in a row");
+    }
+}
+
+void App::trackRecentClips() {
+    const std::vector<ClipDef>& library = clipLibrary();
+    for (int l = 0; l < kLayerCount; ++l) {
+        const Layer& layer = engine_.comp.layers[static_cast<size_t>(l)];
+        const int column = layer.activeColumn;
+        const int clip = column >= 0 && column < kColumnCount ? layer.cells[static_cast<size_t>(column)] : -1;
+        if (clip == recentSeen_[static_cast<size_t>(l)]) {
+            continue;
+        }
+        recentSeen_[static_cast<size_t>(l)] = clip;
+        if (clip < 0 || static_cast<size_t>(clip) >= library.size()) {
+            continue;
+        }
+        const std::string& name = library[static_cast<size_t>(clip)].name;
+        const auto found = std::find(recentClips_.begin(), recentClips_.end(), name);
+        if (found != recentClips_.end()) {
+            recentClips_.erase(found);
+        }
+        recentClips_.push_front(name);
+        while (recentClips_.size() > 32) {
+            recentClips_.pop_back();
+        }
+    }
+}
+
+void App::drawFindInDecksWindow() {
+    if (!findInDecksOpen_) {
+        return;
+    }
+    ui::setNextWindowSize(ImVec2(460.0f, 380.0f), ImGuiCond_FirstUseEver);
+    const std::string title = std::string(tr("Find a clip in all decks")) + "###findInDecksWindow";
+    if (!ui::beginTool(title.c_str(), &findInDecksOpen_)) {
+        ImGui::End();
+        return;
+    }
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (ImGui::IsWindowAppearing()) {
+        ImGui::SetKeyboardFocusHere();
+    }
+    ImGui::InputTextWithHint("##findInDecks", tr("Part of the clip name"), findInDecksQuery_, sizeof(findInDecksQuery_));
+    const std::string query = lowerText(findInDecksQuery_);
+    const std::vector<ClipDef>& library = clipLibrary();
+    Composition& comp = engine_.comp;
+    int found = 0;
+    ImGui::BeginChild("##findInDecksList", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
+    if (!query.empty()) {
+        for (int d = 0; d < kDeckCount && found < 200; ++d) {
+            if (!comp.deckUsed[static_cast<size_t>(d)]) {
+                continue;
+            }
+            const DeckData deck = d == comp.activeDeck ? captureDeck(comp) : comp.decks[static_cast<size_t>(d)];
+            for (int l = 0; l < kLayerCount && found < 200; ++l) {
+                const Layer& layer = deck.layers[static_cast<size_t>(l)];
+                for (int c = 0; c < kColumnCount && found < 200; ++c) {
+                    const int clip = layer.cells[static_cast<size_t>(c)];
+                    if (clip < 0 || static_cast<size_t>(clip) >= library.size()) {
+                        continue;
+                    }
+                    const std::string& name = library[static_cast<size_t>(clip)].name;
+                    if (lowerText(name).find(query) == std::string::npos) {
+                        continue;
+                    }
+                    ++found;
+                    const std::string label = deckDisplayName(comp, d) + " / " + tr("Layer ") + std::to_string(l + 1) + " / " + tr("Column") + " " + std::to_string(c + 1) + ":  " + name + "##found" + std::to_string(d) + "_" + std::to_string(l) + "_" + std::to_string(c);
+                    if (ImGui::Selectable(label.c_str())) {
+                        if (d != comp.activeDeck) {
+                            switchDeckTo(d);
+                        }
+                        selectedLayer_ = l;
+                        selectedColumn_ = c;
+                    }
+                }
+            }
+        }
+        if (found == 0) {
+            ImGui::TextDisabled("%s", tr("Nothing found"));
+        }
+    } else {
+        ImGui::TextDisabled("%s", tr("Searches the clips of every deck. Click a result to go to its deck and select the cell."));
+    }
+    ImGui::EndChild();
+    ImGui::End();
+}
+
+void App::pollGamepads() {
+    if (!settings_.gamepadInput) {
+        gamepadStatus_.clear();
+        return;
+    }
+    std::string status;
+    for (int pad = 0; pad < 4; ++pad) {
+        const int jid = GLFW_JOYSTICK_1 + pad;
+        std::array<int, 24>& last = gamepadLast_[static_cast<size_t>(pad)];
+        if (!glfwJoystickPresent(jid)) {
+            last.fill(-1);
+            continue;
+        }
+        const char* name = glfwJoystickIsGamepad(jid) ? glfwGetGamepadName(jid) : glfwGetJoystickName(jid);
+        status += (status.empty() ? "" : ", ") + std::to_string(pad + 1) + ": " + (name ? name : "?");
+        std::array<int, 15> buttons{};
+        std::array<float, 6> axes{};
+        GLFWgamepadstate state{};
+        if (glfwJoystickIsGamepad(jid) && glfwGetGamepadState(jid, &state)) {
+            for (int b = 0; b < 15; ++b) {
+                buttons[static_cast<size_t>(b)] = state.buttons[b] == GLFW_PRESS ? 1 : 0;
+            }
+            for (int a = 0; a < 6; ++a) {
+                axes[static_cast<size_t>(a)] = state.axes[a];
+            }
+        } else {
+            int buttonCount = 0;
+            int axisCount = 0;
+            const unsigned char* rawButtons = glfwGetJoystickButtons(jid, &buttonCount);
+            const float* rawAxes = glfwGetJoystickAxes(jid, &axisCount);
+            for (int b = 0; b < std::min(buttonCount, 15); ++b) {
+                buttons[static_cast<size_t>(b)] = rawButtons[b] == GLFW_PRESS ? 1 : 0;
+            }
+            for (int a = 0; a < std::min(axisCount, 6); ++a) {
+                axes[static_cast<size_t>(a)] = rawAxes[a];
+            }
+        }
+        for (int b = 0; b < 15; ++b) {
+            const int value = buttons[static_cast<size_t>(b)];
+            int& before = last[static_cast<size_t>(b)];
+            if (before >= 0 && value != before) {
+                MidiMessage message;
+                message.status = value ? 0x9F : 0x8F;
+                message.data1 = pad * 16 + b;
+                message.data2 = value ? 127 : 0;
+                message.time = ImGui::GetTime();
+                control_.injectMidi(message);
+            }
+            before = value;
+        }
+        for (int a = 0; a < 6; ++a) {
+            const float raw = std::clamp(axes[static_cast<size_t>(a)], -1.0f, 1.0f);
+            const int value = static_cast<int>(std::lround((raw * 0.5f + 0.5f) * 127.0f));
+            int& before = last[static_cast<size_t>(15 + a)];
+            if (before >= 0 && std::abs(value - before) >= 2) {
+                MidiMessage message;
+                message.status = 0xBF;
+                message.data1 = pad * 8 + a;
+                message.data2 = std::clamp(value, 0, 127);
+                message.time = ImGui::GetTime();
+                control_.injectMidi(message);
+                before = value;
+            } else if (before < 0) {
+                before = value;
+            }
+        }
+    }
+    gamepadStatus_ = status;
+}
+
+void App::serviceTwitch() {
+    twitch_.configure(settings_.twitchEnabled, settings_.twitchChannel);
+    std::vector<TwitchLine> lines;
+    twitch_.take(lines);
+    const double now = ImGui::GetTime();
+    for (const TwitchLine& line : lines) {
+        const std::string command = twitchChatCommand(line.text);
+        if (command.empty()) {
+            continue;
+        }
+        for (const ChatCommand& mapping : settings_.twitchCommands) {
+            if (normalizeTwitchCommand(mapping.command) != command) {
+                continue;
+            }
+            const auto last = twitchLast_.find(command);
+            if (last != twitchLast_.end() && now - last->second < static_cast<double>(settings_.twitchCooldown)) {
+                continue;
+            }
+            const int target = controlTargetIndex(mapping.target);
+            if (target < 0) {
+                continue;
+            }
+            twitchLast_[command] = now;
+            const ControlTarget& info = controlTargets()[static_cast<size_t>(target)];
+            if (info.kind == ControlKind::Toggle) {
+                control_.router().toggle(target);
+            } else {
+                control_.fireTarget(mapping.target, 1.0f);
+            }
+            twitchRecent_.insert(twitchRecent_.begin(), line.user + ": !" + command);
+            if (twitchRecent_.size() > 6) {
+                twitchRecent_.pop_back();
+            }
+        }
+    }
+}
+
+void App::drawTwitchSection() {
+    bool changed = false;
+    changed |= ImGui::Checkbox(tr("Let the chat trigger actions"), &settings_.twitchEnabled);
+    char channel[32];
+    std::snprintf(channel, sizeof(channel), "%s", settings_.twitchChannel.c_str());
+    ImGui::SetNextItemWidth(ui::px(200.0f));
+    if (ImGui::InputTextWithHint(tr("Channel"), tr("your channel name"), channel, sizeof(channel))) {
+        settings_.twitchChannel = channel;
+        changed = true;
+    }
+    ImGui::SetNextItemWidth(ui::px(200.0f));
+    changed |= ImGui::SliderFloat(tr("Wait between two uses"), &settings_.twitchCooldown, 0.0f, 120.0f, tr("%.0f s"));
+    ImGui::TextWrapped("%s", tr("NyrexVJ reads the chat without logging in and sends nothing. A message that starts with one of the commands below runs its action. Only controls that trigger or switch something can be used."));
+    ImGui::TextDisabled("%s", twitch_.status().c_str());
+    int remove = -1;
+    for (int i = 0; i < static_cast<int>(settings_.twitchCommands.size()); ++i) {
+        ChatCommand& mapping = settings_.twitchCommands[static_cast<size_t>(i)];
+        ImGui::PushID(i);
+        char text[40];
+        std::snprintf(text, sizeof(text), "%s", mapping.command.c_str());
+        ImGui::SetNextItemWidth(ui::px(120.0f));
+        if (ImGui::InputTextWithHint("##twitchCommand", "!strobe", text, sizeof(text))) {
+            mapping.command = normalizeTwitchCommand(text);
+            changed = true;
+        }
+        ImGui::SameLine();
+        const std::string shown = mapping.target.empty() ? std::string(tr("Choose...")) : targetLabelById(mapping.target);
+        if (ImGui::Button((shown + "##twitchTarget").c_str())) {
+            twitchPickRow_ = i;
+            twitchPickFilter_[0] = '\0';
+            ImGui::OpenPopup("##twitchPick");
+        }
+        if (ImGui::BeginPopup("##twitchPick")) {
+            ImGui::SetNextItemWidth(ui::px(260.0f));
+            if (ImGui::IsWindowAppearing()) {
+                ImGui::SetKeyboardFocusHere();
+            }
+            ImGui::InputTextWithHint("##twitchPickFilter", tr("Search"), twitchPickFilter_, sizeof(twitchPickFilter_));
+            const std::string query = lowerText(twitchPickFilter_);
+            ImGui::BeginChild("##twitchPickList", ImVec2(ui::px(360.0f), ui::px(260.0f)));
+            const std::vector<ControlTarget>& targets = controlTargets();
+            int shownCount = 0;
+            for (const ControlTarget& target : targets) {
+                if (target.kind == ControlKind::Continuous || target.layer == kSelectedLayerTarget) {
+                    continue;
+                }
+                const std::string label = targetLabel(target);
+                if (!query.empty() && lowerText(label).find(query) == std::string::npos) {
+                    continue;
+                }
+                if (++shownCount > 300) {
+                    break;
+                }
+                if (ImGui::Selectable((label + "##" + target.id).c_str()) && twitchPickRow_ >= 0 && twitchPickRow_ < static_cast<int>(settings_.twitchCommands.size())) {
+                    settings_.twitchCommands[static_cast<size_t>(twitchPickRow_)].target = target.id;
+                    changed = true;
+                    ImGui::CloseCurrentPopup();
+                }
+            }
+            ImGui::EndChild();
+            ImGui::EndPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::SmallButton("X")) {
+            remove = i;
+        }
+        ImGui::PopID();
+    }
+    if (remove >= 0) {
+        settings_.twitchCommands.erase(settings_.twitchCommands.begin() + remove);
+        changed = true;
+    }
+    ImGui::BeginDisabled(settings_.twitchCommands.size() >= kMaxTwitchCommands);
+    if (ImGui::SmallButton(tr("Add a command"))) {
+        settings_.twitchCommands.push_back({});
+        changed = true;
+    }
+    ImGui::EndDisabled();
+    for (const std::string& recent : twitchRecent_) {
+        ImGui::TextDisabled("%s", recent.c_str());
+    }
+    if (changed) {
+        saveSettings(settings_);
+    }
+}
+
+namespace {
+
+double localDaySeconds() {
+    const std::time_t now = std::time(nullptr);
+    std::tm local{};
+#if defined(_WIN32)
+    localtime_s(&local, &now);
+#else
+    localtime_r(&now, &local);
+#endif
+    return local.tm_hour * 3600.0 + local.tm_min * 60.0 + local.tm_sec;
+}
+
+std::string clockText(double daySeconds) {
+    const long long whole = static_cast<long long>(daySeconds) % 86400;
+    char out[16];
+    std::snprintf(out, sizeof(out), "%02lld:%02lld:%02lld", whole / 3600, whole / 60 % 60, whole % 60);
+    return out;
+}
+
+std::string differenceText(double seconds) {
+    const long long whole = std::llround(std::fabs(seconds));
+    if (whole < 30) {
+        return tr("on time");
+    }
+    char amount[32];
+    if (whole >= 3600) {
+        std::snprintf(amount, sizeof(amount), "%lld:%02lld h", whole / 3600, whole / 60 % 60);
+    } else {
+        std::snprintf(amount, sizeof(amount), "%lld:%02lld min", whole / 60, whole % 60);
+    }
+    return std::string(amount) + " " + (seconds > 0.0 ? tr("late") : tr("early"));
+}
+
+}
+
+void App::serviceSchedule() {
+    const Composition& comp = engine_.comp;
+    int playing = -1;
+    for (const Layer& layer : comp.layers) {
+        if (layer.activeColumn >= 0 && layer.activeColumn < kColumnCount) {
+            playing = layer.activeColumn;
+            break;
+        }
+    }
+    if (playing != scheduleLastColumn_) {
+        if (playing >= 0 && comp.master.columnPlan[static_cast<size_t>(playing)] != 0) {
+            scheduleStarted_[static_cast<size_t>(playing)] = localDaySeconds();
+        }
+        scheduleLastColumn_ = playing;
+    }
+}
+
+void App::drawScheduleWindow() {
+    if (!scheduleOpen_) {
+        return;
+    }
+    ui::setNextWindowSize(ImVec2(520.0f, 360.0f), ImGuiCond_FirstUseEver);
+    const std::string title = std::string(tr("Show schedule")) + "###showScheduleWindow";
+    if (!ui::beginTool(title.c_str(), &scheduleOpen_)) {
+        ImGui::End();
+        return;
+    }
+    const Composition& comp = engine_.comp;
+    std::vector<PlannedColumn> plan;
+    for (int c = 0; c < comp.columnCount && c < kColumnCount; ++c) {
+        if (comp.master.columnPlan[static_cast<size_t>(c)] != 0) {
+            plan.push_back({c, static_cast<int>(comp.master.columnPlan[static_cast<size_t>(c)]) - 1});
+        }
+    }
+    const double now = localDaySeconds();
+    const float base = ImGui::GetStyle().FontSizeBase;
+    ImGui::PushFont(nullptr, base * 2.2f);
+    ImGui::TextUnformatted(clockText(now).c_str());
+    ImGui::PopFont();
+    const auto columnLabel = [&comp](int c) {
+        const std::string& name = comp.master.columnNames[static_cast<size_t>(c)];
+        return name.empty() ? std::string(tr("Column ")) + std::to_string(c + 1) : name;
+    };
+    if (plan.empty()) {
+        ImGui::TextWrapped("%s", tr("No column has a planned time yet. Right click a column header and type a time like 21:30."));
+        ImGui::End();
+        return;
+    }
+    if (scheduleLastColumn_ >= 0 && comp.master.columnPlan[static_cast<size_t>(scheduleLastColumn_)] != 0 && scheduleStarted_[static_cast<size_t>(scheduleLastColumn_)] >= 0.0) {
+        const int planned = static_cast<int>(comp.master.columnPlan[static_cast<size_t>(scheduleLastColumn_)]) - 1;
+        const double offset = planOffsetSeconds(planned, scheduleStarted_[static_cast<size_t>(scheduleLastColumn_)]);
+        const ImVec4 colour = std::fabs(offset) < 30.0 ? ui::kAccent : offset > 0.0 ? ImVec4(1.0f, 0.55f, 0.3f, 1.0f) : ImVec4(0.5f, 0.8f, 1.0f, 1.0f);
+        ImGui::TextColored(colour, "%s: %s", columnLabel(scheduleLastColumn_).c_str(), differenceText(offset).c_str());
+    }
+    const int next = nextPlannedIndex(plan, now);
+    if (next >= 0) {
+        const double wait = -planOffsetSeconds(plan[static_cast<size_t>(next)].minutes, now);
+        ImGui::Text("%s %s %s %s", tr("Next:"), columnLabel(plan[static_cast<size_t>(next)].column).c_str(), planTimeText(plan[static_cast<size_t>(next)].minutes).c_str(), (std::string("(") + tr("in") + " " + clockText(wait) + ")").c_str());
+        ImGui::SameLine();
+        if (ImGui::SmallButton(tr("Start it now"))) {
+            engine_.requestTriggerColumn(plan[static_cast<size_t>(next)].column);
+        }
+    }
+    if (ImGui::BeginTable("##schedule", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY)) {
+        ImGui::TableSetupColumn(tr("Planned"), ImGuiTableColumnFlags_WidthFixed, ui::px(70.0f));
+        ImGui::TableSetupColumn(tr("Column"), ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn(tr("Started"), ImGuiTableColumnFlags_WidthFixed, ui::px(80.0f));
+        ImGui::TableSetupColumn(tr("Difference"), ImGuiTableColumnFlags_WidthFixed, ui::px(130.0f));
+        ImGui::TableHeadersRow();
+        for (size_t i = 0; i < plan.size(); ++i) {
+            const PlannedColumn& row = plan[i];
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0);
+            ImGui::TextUnformatted(planTimeText(row.minutes).c_str());
+            ImGui::TableSetColumnIndex(1);
+            const bool current = row.column == scheduleLastColumn_;
+            if (current) {
+                ImGui::TextColored(ui::kAccent, "%s", columnLabel(row.column).c_str());
+            } else {
+                ImGui::TextUnformatted(columnLabel(row.column).c_str());
+            }
+            const std::string& note = comp.master.columnNotes[static_cast<size_t>(row.column)];
+            if (!note.empty()) {
+                ImGui::SetItemTooltip("%s", note.c_str());
+                ImGui::TextDisabled("%s", note.c_str());
+            }
+            const double started = scheduleStarted_[static_cast<size_t>(row.column)];
+            ImGui::TableSetColumnIndex(2);
+            ImGui::TextUnformatted(started >= 0.0 ? clockText(started).c_str() : "-");
+            ImGui::TableSetColumnIndex(3);
+            ImGui::TextUnformatted(started >= 0.0 ? differenceText(planOffsetSeconds(row.minutes, started)).c_str() : "-");
+        }
+        ImGui::EndTable();
+    }
+    ImGui::End();
+}
+
+void App::releaseScopes() {
+    if (scopesFbo_ != 0) {
+        glDeleteFramebuffers(1, &scopesFbo_);
+        scopesFbo_ = 0;
+    }
+    if (scopesReadFbo_ != 0) {
+        glDeleteFramebuffers(1, &scopesReadFbo_);
+        scopesReadFbo_ = 0;
+    }
+    if (scopesTexture_ != 0) {
+        glDeleteTextures(1, &scopesTexture_);
+        scopesTexture_ = 0;
+    }
+}
+
+void App::drawScopesWindow() {
+    if (!scopesOpen_) {
+        if (scopesFbo_ != 0) {
+            releaseScopes();
+        }
+        return;
+    }
+    constexpr int kWidth = 128;
+    constexpr int kHeight = 72;
+    const GLuint source = scopesSource_ < 0 ? engine_.outputTexture() : engine_.layerPreview(scopesSource_);
+    if (source != 0 && (++scopesFrame_ % 4) == 1) {
+        GLint previousRead = 0;
+        GLint previousDraw = 0;
+        glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousRead);
+        glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &previousDraw);
+        if (scopesFbo_ == 0) {
+            glGenTextures(1, &scopesTexture_);
+            glBindTexture(GL_TEXTURE_2D, scopesTexture_);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, kWidth, kHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glBindTexture(GL_TEXTURE_2D, 0);
+            glGenFramebuffers(1, &scopesFbo_);
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, scopesFbo_);
+            glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, scopesTexture_, 0);
+            glGenFramebuffers(1, &scopesReadFbo_);
+        }
+        GLint sourceWidth = 0;
+        GLint sourceHeight = 0;
+        glBindTexture(GL_TEXTURE_2D, source);
+        glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &sourceWidth);
+        glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &sourceHeight);
+        glBindTexture(GL_TEXTURE_2D, 0);
+        if (sourceWidth > 0 && sourceHeight > 0) {
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, scopesReadFbo_);
+            glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, source, 0);
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, scopesFbo_);
+            glBlitFramebuffer(0, 0, sourceWidth, sourceHeight, 0, 0, kWidth, kHeight, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, scopesFbo_);
+            scopesPixels_.resize(static_cast<size_t>(kWidth) * kHeight * 4);
+            glPixelStorei(GL_PACK_ALIGNMENT, 1);
+            glReadPixels(0, 0, kWidth, kHeight, GL_RGBA, GL_UNSIGNED_BYTE, scopesPixels_.data());
+            computeScopes(scopesPixels_.data(), kWidth, kHeight, scopes_);
+        }
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previousRead));
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(previousDraw));
+    }
+    ui::setNextWindowSize(ImVec2(560.0f, 420.0f), ImGuiCond_FirstUseEver);
+    const std::string title = std::string(tr("Scopes")) + "###scopesWindow";
+    if (!ui::beginTool(title.c_str(), &scopesOpen_)) {
+        ImGui::End();
+        return;
+    }
+    ImGui::SetNextItemWidth(ui::px(160.0f));
+    const std::string current = scopesSource_ < 0 ? std::string(tr("Output")) : std::string(tr("Layer")) + " " + std::to_string(scopesSource_ + 1);
+    if (ui::beginCombo(tr("Source"), current.c_str())) {
+        if (ImGui::Selectable(tr("Output"), scopesSource_ < 0)) {
+            scopesSource_ = -1;
+        }
+        for (int l = 0; l < engine_.comp.layerCount && l < kLayerCount; ++l) {
+            const std::string label = std::string(tr("Layer")) + " " + std::to_string(l + 1);
+            if (ImGui::Selectable(label.c_str(), scopesSource_ == l)) {
+                scopesSource_ = l;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SameLine();
+    ImGui::TextDisabled(tr("Average brightness %.0f%%, clipped %.1f%%"), scopes_.averageLuma * 100.0f, scopes_.clipped * 100.0f);
+    if (scopes_.width <= 0) {
+        ImGui::TextDisabled("%s", tr("Waiting for a picture"));
+        ImGui::End();
+        return;
+    }
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    const float gap = ui::px(8.0f);
+    const ImVec2 avail = ImGui::GetContentRegionAvail();
+    const float boxH = std::max(ui::px(80.0f), (avail.y - gap) * 0.5f);
+    const float halfW = std::max(ui::px(120.0f), (avail.x - gap) * 0.5f);
+    const ImU32 frame = IM_COL32(60, 60, 66, 255);
+    const ImU32 back = IM_COL32(12, 12, 14, 255);
+    const ImVec2 histo = ImGui::GetCursorScreenPos();
+    draw->AddRectFilled(histo, ImVec2(histo.x + halfW, histo.y + boxH), back);
+    const auto curve = [&](const std::array<float, kScopeBins>& values, ImU32 colour) {
+        for (int i = 0; i + 1 < kScopeBins; ++i) {
+            const float x0 = histo.x + halfW * static_cast<float>(i) / static_cast<float>(kScopeBins - 1);
+            const float x1 = histo.x + halfW * static_cast<float>(i + 1) / static_cast<float>(kScopeBins - 1);
+            draw->AddLine(ImVec2(x0, histo.y + boxH * (1.0f - values[static_cast<size_t>(i)])), ImVec2(x1, histo.y + boxH * (1.0f - values[static_cast<size_t>(i + 1)])), colour, 1.5f);
+        }
+    };
+    curve(scopes_.red, IM_COL32(230, 70, 70, 200));
+    curve(scopes_.green, IM_COL32(70, 210, 90, 200));
+    curve(scopes_.blue, IM_COL32(80, 130, 255, 200));
+    curve(scopes_.luma, IM_COL32(235, 235, 235, 255));
+    draw->AddRect(histo, ImVec2(histo.x + halfW, histo.y + boxH), frame);
+    draw->AddText(ImVec2(histo.x + 4.0f, histo.y + 2.0f), IM_COL32(160, 160, 170, 255), tr("Histogram"));
+
+    const ImVec2 vec(histo.x + halfW + gap, histo.y);
+    const float side = std::min(halfW, boxH);
+    draw->AddRectFilled(vec, ImVec2(vec.x + side, vec.y + side), back);
+    const float cell = side / static_cast<float>(kVectorSize);
+    for (int y = 0; y < kVectorSize; ++y) {
+        for (int x = 0; x < kVectorSize; ++x) {
+            const float v = scopes_.vector[static_cast<size_t>(y * kVectorSize + x)];
+            if (v > 0.0f) {
+                const int a = static_cast<int>(std::min(255.0f, 40.0f + v * 215.0f));
+                draw->AddRectFilled(ImVec2(vec.x + cell * x, vec.y + cell * y), ImVec2(vec.x + cell * (x + 1), vec.y + cell * (y + 1)), IM_COL32(120, 230, 140, a));
+            }
+        }
+    }
+    draw->AddCircle(ImVec2(vec.x + side * 0.5f, vec.y + side * 0.5f), side * 0.5f, frame, 48);
+    draw->AddLine(ImVec2(vec.x + side * 0.5f, vec.y), ImVec2(vec.x + side * 0.5f, vec.y + side), frame);
+    draw->AddLine(ImVec2(vec.x, vec.y + side * 0.5f), ImVec2(vec.x + side, vec.y + side * 0.5f), frame);
+    draw->AddText(ImVec2(vec.x + 4.0f, vec.y + 2.0f), IM_COL32(160, 160, 170, 255), tr("Vectorscope"));
+
+    const ImVec2 wave(histo.x, histo.y + boxH + gap);
+    const float waveW = halfW * 2.0f + gap;
+    draw->AddRectFilled(wave, ImVec2(wave.x + waveW, wave.y + boxH), back);
+    const float columnW = waveW / static_cast<float>(scopes_.width);
+    const float rowH = boxH / static_cast<float>(kWaveRows);
+    for (int r = 0; r < kWaveRows; ++r) {
+        for (int x = 0; x < scopes_.width; ++x) {
+            const float v = scopes_.wave[static_cast<size_t>(r) * static_cast<size_t>(scopes_.width) + static_cast<size_t>(x)];
+            if (v > 0.0f) {
+                const int a = static_cast<int>(std::min(255.0f, 40.0f + v * 215.0f));
+                const float top = wave.y + boxH - rowH * static_cast<float>(r + 1);
+                draw->AddRectFilled(ImVec2(wave.x + columnW * x, top), ImVec2(wave.x + columnW * (x + 1), top + rowH), IM_COL32(150, 230, 160, a));
+            }
+        }
+    }
+    draw->AddRect(wave, ImVec2(wave.x + waveW, wave.y + boxH), frame);
+    draw->AddText(ImVec2(wave.x + 4.0f, wave.y + 2.0f), IM_COL32(160, 160, 170, 255), tr("Waveform"));
+    ImGui::Dummy(ImVec2(waveW, boxH * 2.0f + gap));
+    ImGui::End();
+}
+
+void App::drawMultiviewWindow() {
+    if (!multiviewOpen_) {
+        return;
+    }
+    ui::setNextWindowSize(ImVec2(900.0f, 560.0f), ImGuiCond_FirstUseEver);
+    const std::string title = std::string(tr("Multiview")) + "###multiviewWindow";
+    if (!ui::beginTool(title.c_str(), &multiviewOpen_)) {
+        ImGui::End();
+        return;
+    }
+    struct Tile {
+        std::string label;
+        GLuint texture = 0;
+        bool live = false;
+        bool program = false;
+    };
+    std::vector<Tile> tiles;
+    tiles.push_back({tr("Program"), engine_.outputTexture(), true, true});
+    tiles.push_back({tr("Preview"), engine_.previewTexture(), engine_.previewTexture() != 0, false});
+    const Composition& comp = engine_.comp;
+    const std::vector<ClipDef>& library = clipLibrary();
+    for (int l = 0; l < comp.layerCount && l < kLayerCount; ++l) {
+        const Layer& layer = comp.layers[static_cast<size_t>(l)];
+        std::string label = layer.name.empty() ? std::string(tr("Layer")) + " " + std::to_string(l + 1) : layer.name;
+        if (layer.activeColumn >= 0 && layer.activeColumn < kColumnCount) {
+            const int clip = layer.cells[static_cast<size_t>(layer.activeColumn)];
+            if (clip >= 0 && clip < static_cast<int>(library.size())) {
+                label += ": " + library[static_cast<size_t>(clip)].name;
+            }
+        }
+        const bool live = engine_.layerLive(l);
+        tiles.push_back({label, live ? engine_.layerPreview(l) : 0, live, false});
+    }
+    const ImVec2 avail = ImGui::GetContentRegionAvail();
+    const int count = static_cast<int>(tiles.size());
+    const float aspect = engine_.height() > 0 ? static_cast<float>(engine_.width()) / static_cast<float>(engine_.height()) : 16.0f / 9.0f;
+    int columns = 1;
+    float best = 0.0f;
+    for (int c = 1; c <= count; ++c) {
+        const int rows = (count + c - 1) / c;
+        const float w = std::min(avail.x / static_cast<float>(c), (avail.y / static_cast<float>(rows)) * aspect);
+        if (w > best) {
+            best = w;
+            columns = c;
+        }
+    }
+    const float gap = ui::px(4.0f);
+    const float tileW = std::max(ui::px(60.0f), best - gap);
+    const float tileH = tileW / aspect;
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    for (int i = 0; i < count; ++i) {
+        const Tile& tile = tiles[static_cast<size_t>(i)];
+        const ImVec2 pos(origin.x + static_cast<float>(i % columns) * (tileW + gap), origin.y + static_cast<float>(i / columns) * (tileH + gap));
+        const ImVec2 max(pos.x + tileW, pos.y + tileH);
+        draw->AddRectFilled(pos, max, IM_COL32(8, 8, 10, 255));
+        if (tile.texture != 0) {
+            draw->AddImage(ui::texId(tile.texture), pos, max, ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
+        }
+        const float labelH = ImGui::GetFontSize() + ui::px(4.0f);
+        draw->AddRectFilled(ImVec2(pos.x, max.y - labelH), max, IM_COL32(0, 0, 0, 190));
+        draw->PushClipRect(pos, max, true);
+        draw->AddText(ImVec2(pos.x + ui::px(4.0f), max.y - labelH + ui::px(2.0f)), tile.live ? IM_COL32(235, 235, 235, 255) : IM_COL32(130, 130, 130, 255), tile.label.c_str());
+        draw->PopClipRect();
+        draw->AddRect(pos, max, tile.program ? IM_COL32(220, 60, 50, 255) : (tile.live ? ImGui::GetColorU32(ui::kAccent) : IM_COL32(50, 50, 58, 255)), 0.0f, 0, tile.program ? 3.0f : 1.5f);
+    }
+    const int rows = (count + columns - 1) / columns;
+    ImGui::Dummy(ImVec2(static_cast<float>(columns) * (tileW + gap), static_cast<float>(rows) * (tileH + gap)));
+    ImGui::End();
+}
+
+void App::drawLiveDrawingWindow() {
+    if (!liveDrawOpen_) {
+        drawing_ = false;
+        return;
+    }
+    ui::setNextWindowSize(ImVec2(820.0f, 600.0f), ImGuiCond_FirstUseEver);
+    const std::string title = std::string(tr("Draw on the output")) + "###liveDrawWindow";
+    if (!ui::beginTool(title.c_str(), &liveDrawOpen_)) {
+        ImGui::End();
+        return;
+    }
+    ImGui::SetNextItemWidth(ui::px(120.0f));
+    ImGui::ColorEdit3(tr("Colour"), drawColor_, ImGuiColorEditFlags_NoInputs);
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(ui::px(140.0f));
+    ImGui::SliderFloat(tr("Line width"), &drawWidth_, 0.002f, 0.06f, "%.3f", ImGuiSliderFlags_Logarithmic);
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(ui::px(140.0f));
+    if (ImGui::SliderFloat(tr("Fade out"), &drawFade_, 0.0f, 30.0f, drawFade_ <= 0.0f ? tr("stays") : "%.1f s")) {
+        drawFade_ = std::clamp(drawFade_, 0.0f, 30.0f);
+        drawChanged_ = true;
+        drawBaseDirty_ = true;
+    }
+    ImGui::SetItemTooltip("%s", tr("0 keeps every line until you clear it. Otherwise each line fades away after this many seconds."));
+    ImGui::SameLine();
+    ImGui::BeginDisabled(drawStrokes_.empty());
+    if (ImGui::Button(tr("Undo line"))) {
+        drawStrokes_.pop_back();
+        drawing_ = false;
+        drawChanged_ = true;
+        drawBaseDirty_ = true;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Clear"))) {
+        drawStrokes_.clear();
+        drawing_ = false;
+        drawChanged_ = true;
+        drawBaseDirty_ = true;
+    }
+    ImGui::EndDisabled();
+    ImGui::TextDisabled("%s", tr("Draw with the left mouse button. The drawing lies on top of the output while this window is open."));
+    const ImVec2 avail = ImGui::GetContentRegionAvail();
+    const float aspect = engine_.height() > 0 ? static_cast<float>(engine_.width()) / static_cast<float>(engine_.height()) : 16.0f / 9.0f;
+    float canvasW = std::max(ui::px(80.0f), avail.x);
+    float canvasH = canvasW / aspect;
+    if (canvasH > avail.y && avail.y > ui::px(40.0f)) {
+        canvasH = avail.y;
+        canvasW = canvasH * aspect;
+    }
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    const ImVec2 max(pos.x + canvasW, pos.y + canvasH);
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    draw->AddRectFilled(pos, max, IM_COL32(8, 8, 10, 255));
+    if (engine_.outputTexture() != 0) {
+        draw->AddImage(ui::texId(engine_.outputTexture()), pos, max, ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
+    }
+    draw->AddRect(pos, max, IM_COL32(60, 60, 70, 255));
+    ImGui::InvisibleButton("##drawCanvas", ImVec2(canvasW, canvasH));
+    const bool active = ImGui::IsItemActive() && ImGui::IsMouseDown(ImGuiMouseButton_Left);
+    if (active) {
+        const ImVec2 mouse = ImGui::GetIO().MousePos;
+        const DrawPoint point{std::clamp((mouse.x - pos.x) / canvasW, 0.0f, 1.0f), std::clamp((mouse.y - pos.y) / canvasH, 0.0f, 1.0f)};
+        const bool full = drawing_ && !drawStrokes_.empty() && drawStrokes_.back().points.size() >= kMaxStrokePoints;
+        if (!drawing_ || full) {
+            if (full) {
+                drawBaseDirty_ = true;
+            }
+            DrawStroke stroke;
+            stroke.color = {static_cast<std::uint8_t>(std::lround(drawColor_[0] * 255.0f)), static_cast<std::uint8_t>(std::lround(drawColor_[1] * 255.0f)), static_cast<std::uint8_t>(std::lround(drawColor_[2] * 255.0f))};
+            stroke.width = drawWidth_;
+            stroke.born = ImGui::GetTime();
+            if (full) {
+                stroke.points.push_back(drawStrokes_.back().points.back());
+            }
+            stroke.points.push_back(point);
+            drawStrokes_.push_back(std::move(stroke));
+            drawing_ = true;
+            drawChanged_ = true;
+            if (drawStrokes_.size() > kMaxDrawStrokes) {
+                drawStrokes_.erase(drawStrokes_.begin());
+                drawBaseDirty_ = true;
+            }
+        } else {
+            DrawStroke& stroke = drawStrokes_.back();
+            const DrawPoint last = stroke.points.back();
+            if (std::fabs(point.x - last.x) + std::fabs(point.y - last.y) > 0.0015f) {
+                stroke.points.push_back(point);
+                stroke.born = ImGui::GetTime();
+                drawChanged_ = true;
+            }
+        }
+    } else if (drawing_) {
+        drawing_ = false;
+        drawBaseDirty_ = true;
+        drawChanged_ = true;
+    }
+    ImGui::End();
+}
+
+void App::serviceLiveDrawing() {
+    const double now = ImGui::GetTime();
+    if (drawFade_ > 0.0f && !drawStrokes_.empty()) {
+        const size_t before = drawStrokes_.size();
+        std::vector<DrawStroke> kept;
+        if (drawing_) {
+            kept.push_back(drawStrokes_.back());
+            drawStrokes_.pop_back();
+        }
+        dropFadedStrokes(drawStrokes_, now, drawFade_);
+        for (DrawStroke& stroke : kept) {
+            drawStrokes_.push_back(std::move(stroke));
+        }
+        if (drawStrokes_.size() != before) {
+            drawChanged_ = true;
+        }
+    }
+    if (!liveDrawOpen_ || drawStrokes_.empty()) {
+        engine_.setDrawingOverlay(0);
+        if (!liveDrawOpen_ && drawTexture_ != 0) {
+            glDeleteTextures(1, &drawTexture_);
+            drawTexture_ = 0;
+            drawTexW_ = drawTexH_ = 0;
+            drawBase_.clear();
+            drawPixels_.clear();
+            drawBaseDirty_ = true;
+        }
+        return;
+    }
+    const int outW = std::max(1, engine_.width());
+    const int outH = std::max(1, engine_.height());
+    const int width = std::min(960, outW);
+    const int height = std::max(1, static_cast<int>(std::lround(static_cast<double>(width) * outH / outW)));
+    const bool resized = width != drawTexW_ || height != drawTexH_;
+    if (resized) {
+        drawBaseDirty_ = true;
+        drawChanged_ = true;
+    }
+    bool upload = false;
+    if (drawFade_ > 0.0f) {
+        if (drawChanged_ || now - drawLastRaster_ >= 1.0 / 15.0) {
+            rasterizeStrokes(drawStrokes_, now, drawFade_, width, height, drawPixels_);
+            drawLastRaster_ = now;
+            upload = true;
+        }
+    } else if (drawChanged_) {
+        const size_t finished = drawing_ ? drawStrokes_.size() - 1 : drawStrokes_.size();
+        if (drawBaseDirty_) {
+            drawBase_.assign(static_cast<size_t>(width) * static_cast<size_t>(height) * 4u, 0);
+            for (size_t i = 0; i < finished; ++i) {
+                paintStroke(drawStrokes_[i], 1.0f, width, height, drawBase_);
+            }
+            drawBaseDirty_ = false;
+        }
+        drawPixels_ = drawBase_;
+        if (drawing_) {
+            paintStroke(drawStrokes_.back(), 1.0f, width, height, drawPixels_);
+        }
+        upload = true;
+    }
+    drawChanged_ = false;
+    if (upload) {
+        if (drawTexture_ == 0) {
+            glGenTextures(1, &drawTexture_);
+        }
+        glBindTexture(GL_TEXTURE_2D, drawTexture_);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+        if (resized) {
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, drawPixels_.data());
+            drawTexW_ = width;
+            drawTexH_ = height;
+        } else {
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, drawPixels_.data());
+        }
+        glBindTexture(GL_TEXTURE_2D, 0);
+    }
+    engine_.setDrawingOverlay(drawTexture_);
+}
+
+void App::drawQrWindow() {
+    if (!qrOpen_) {
+        if (qrTexture_ != 0) {
+            glDeleteTextures(1, &qrTexture_);
+            qrTexture_ = 0;
+            qrShown_.clear();
+        }
+        return;
+    }
+    ui::setNextWindowSize(ImVec2(460.0f, 520.0f), ImGuiCond_FirstUseEver);
+    const std::string title = std::string(tr("Make a QR code")) + "###qrWindow";
+    if (!ui::beginTool(title.c_str(), &qrOpen_)) {
+        ImGui::End();
+        return;
+    }
+    ImGui::TextWrapped("%s", tr("Type a link or a text, for example your Discord invite or a donation page. The QR code is saved as a picture in the media folder and then shows up as a clip in the library."));
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    ImGui::InputTextWithHint("##qrText", "https://", qrText_, sizeof(qrText_));
+    ImGui::SetNextItemWidth(ui::px(160.0f));
+    const char* sizes[] = {"512", "1024", "2048"};
+    int pick = qrSize_ <= 512 ? 0 : qrSize_ <= 1024 ? 1 : 2;
+    if (ImGui::Combo(tr("Size in pixels"), &pick, sizes, 3)) {
+        qrSize_ = pick == 0 ? 512 : pick == 1 ? 1024 : 2048;
+    }
+    ImGui::Checkbox(tr("White on black"), &qrInverted_);
+    ImGui::SetItemTooltip("%s", tr("Some phones read only dark codes on a light background. Test it with your phone before the show."));
+    QrPicture picture;
+    std::string error;
+    const bool ok = qrText_[0] != '\0' && makeQrPicture(qrText_, 256, qrInverted_, picture, error);
+    const std::string key = std::string(qrText_) + (qrInverted_ ? "|i" : "|n");
+    if (ok && key != qrShown_) {
+        if (qrTexture_ == 0) {
+            glGenTextures(1, &qrTexture_);
+        }
+        glBindTexture(GL_TEXTURE_2D, qrTexture_);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, picture.size, picture.size, 0, GL_RGBA, GL_UNSIGNED_BYTE, picture.rgba.data());
+        glBindTexture(GL_TEXTURE_2D, 0);
+        qrShown_ = key;
+    }
+    if (ok && qrTexture_ != 0) {
+        const float side = std::min(ImGui::GetContentRegionAvail().x, ui::px(260.0f));
+        ImGui::Image(ui::texId(qrTexture_), ImVec2(side, side));
+    } else if (!error.empty()) {
+        ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.4f, 1.0f), "%s", trMessage(error).c_str());
+    }
+    ImGui::BeginDisabled(!ok);
+    if (ImGui::Button(tr("Save to the media folder"))) {
+        QrPicture full;
+        if (makeQrPicture(qrText_, qrSize_, qrInverted_, full, error)) {
+            const std::filesystem::path folder = std::filesystem::u8path(mediaDirectory());
+            std::error_code ec;
+            std::filesystem::create_directories(folder, ec);
+            const std::string name = qrFileName(qrText_);
+            std::filesystem::path file = folder / std::filesystem::u8path(name);
+            for (int n = 2; std::filesystem::exists(file, ec) && n < 100; ++n) {
+                file = folder / std::filesystem::u8path(name.substr(0, name.size() - 4) + " " + std::to_string(n) + ".png");
+            }
+            if (stbi_write_png(file.string().c_str(), full.size, full.size, 4, full.rgba.data(), full.size * 4) != 0) {
+                const std::u8string written = file.filename().u8string();
+                qrMessage_ = std::string(tr("Saved: ")) + std::string(written.begin(), written.end());
+                rescanModels_ = true;
+                rescanQuiet_ = true;
+                logLine("QR code saved: " + file.string());
+            } else {
+                qrMessage_ = tr("The picture could not be saved");
+            }
+        } else {
+            qrMessage_ = trMessage(error);
+        }
+    }
+    ImGui::EndDisabled();
+    if (!qrMessage_.empty()) {
+        ImGui::TextDisabled("%s", qrMessage_.c_str());
+    }
+    ImGui::End();
+}
+
 void App::drawRound4Windows() {
+    serviceTwitch();
+    if (restartCount_ > 0) {
+        crashFreeSeconds_ += static_cast<double>(ImGui::GetIO().DeltaTime);
+        if (crashFreeSeconds_ > 600.0) {
+            restartCount_ = 0;
+            armCrashRestart();
+        }
+    }
+    trackRecentClips();
+    serviceSchedule();
+    pollGamepads();
+    drawFindInDecksWindow();
     drawBigTimecodeWindow();
     drawLevelMeterWindow();
     drawUndoStepsWindow();
     drawPreShowCheckWindow();
+    drawScheduleWindow();
+    drawScopesWindow();
+    drawMultiviewWindow();
+    drawLiveDrawingWindow();
+    serviceLiveDrawing();
+    drawQrWindow();
     drawCommandPalette();
     drawUiLock();
 }
@@ -541,6 +1502,24 @@ void App::drawRound4MenuItems() {
     }
     if (ImGui::MenuItem(tr("Pre-show check..."), nullptr, preShowOpen_)) {
         preShowOpen_ = !preShowOpen_;
+    }
+    if (ImGui::MenuItem(tr("Make a QR code..."), nullptr, qrOpen_)) {
+        qrOpen_ = !qrOpen_;
+    }
+    if (ImGui::MenuItem(tr("Multiview..."), nullptr, multiviewOpen_)) {
+        multiviewOpen_ = !multiviewOpen_;
+    }
+    if (ImGui::MenuItem(tr("Draw on the output..."), nullptr, liveDrawOpen_)) {
+        liveDrawOpen_ = !liveDrawOpen_;
+    }
+    if (ImGui::MenuItem(tr("Scopes..."), nullptr, scopesOpen_)) {
+        scopesOpen_ = !scopesOpen_;
+    }
+    if (ImGui::MenuItem(tr("Show schedule..."), nullptr, scheduleOpen_)) {
+        scheduleOpen_ = !scheduleOpen_;
+    }
+    if (ImGui::MenuItem(tr("Find a clip in all decks..."), nullptr, findInDecksOpen_)) {
+        findInDecksOpen_ = !findInDecksOpen_;
     }
     if (ImGui::MenuItem(tr("Find an action..."), "Ctrl+Shift+P")) {
         paletteRequest_ = true;

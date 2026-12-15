@@ -55,6 +55,7 @@ private:
     std::vector<float> re_;
     std::vector<float> im_;
     std::vector<float> magnitude_;
+    std::vector<float> pitchScratch_;
     std::array<float, kSpectrumBins> rawSpectrum_{};
     std::array<int, kSpectrumBins + 1> binEdges_{};
     std::array<float, kSpectrumBins> binFrequency_{};

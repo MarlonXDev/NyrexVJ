@@ -27,7 +27,12 @@ struct GeneratorFrame {
     float scale = 1.0f;
     int width = 1920;
     int height = 1080;
+    float bpm = 120.0f;
+    int beatsPerBar = 4;
+    double timecodeSeconds = -1.0;
+    double timecodeFps = 25.0;
 };
+
 
 enum class GeneratorState { Idle, Loading, Ready, Failed };
 
@@ -138,6 +143,9 @@ private:
     text::TextDoc doc_;
     std::u32string decoded_;
     std::u32string bakedText_;
+    std::u32string liveText_;
+    std::u32string extraGlyphs_;
+    bool hasTokens_ = false;
     int docVersion_ = 0;
     int bakedVersion_ = -1;
     int bakedRequest_ = 0;

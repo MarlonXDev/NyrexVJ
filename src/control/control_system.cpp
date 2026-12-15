@@ -318,7 +318,7 @@ void ControlSystem::handleMidi(const MidiMessage& message) {
         }
         return;
     }
-    applyMidi(bindings_, event, router_, &midiState_);
+    applyMidi(bindings_, event, router_, &midiState_, router_.page(false));
 }
 
 bool ControlSystem::midiRunning() const {
@@ -358,7 +358,7 @@ void ControlSystem::update(double dt) {
     }
     if (output_->isOpen()) {
         std::vector<MidiMessage> feedback;
-        feedback_.compute(bindings_, router_, feedback, quietFor_ > kFeedbackQuietSeconds);
+        feedback_.compute(bindings_, router_, feedback, quietFor_ > kFeedbackQuietSeconds, router_.page(false));
         for (const MidiMessage& message : feedback) {
             if (output_->send(message)) {
                 ++feedbackSent_;

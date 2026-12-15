@@ -230,6 +230,18 @@ std::string itemName(const ControlTarget& target) {
         return std::string(tr("Cue point")) + " " + std::to_string(target.index + 1);
     case ControlItem::RandomJump:
         return target.index == 1 ? tr("Random jump on the beat") : tr("Random jump");
+    case ControlItem::ControlPage: {
+        const std::string what = target.slot == 1 ? tr("Key page") : tr("MIDI page");
+        if (target.index == -1) {
+            return what + " " + tr("next");
+        }
+        if (target.index == -2) {
+            return what + " " + tr("previous");
+        }
+        return what + " " + std::to_string(target.index);
+    }
+    case ControlItem::Continue:
+        return tr("Continue after a pause mark");
     case ControlItem::ClipSelect:
         return tr("Clip by value (0 to 127)");
     case ControlItem::ColumnSelect:
@@ -328,6 +340,16 @@ void App::drawControlPage() {
     if (ui::section("MIDI")) {
         drawMidiSection();
     }
+    if (ui::section(tr("Twitch chat"))) {
+        drawTwitchSection();
+    }
+    if (ui::section(tr("Gamepad"))) {
+        if (ImGui::Checkbox(tr("Use gamepads and joysticks"), &settings_.gamepadInput)) {
+            saveSettings(settings_);
+        }
+        ImGui::TextWrapped("%s", tr("Buttons and sticks of up to four gamepads become MIDI messages on channel 16, so they can be learned like a MIDI controller: buttons are notes, sticks and triggers are controllers. Gamepad 1 uses notes 0 to 14 and controllers 0 to 5, gamepad 2 starts at note 16 and controller 8, and so on."));
+        ImGui::TextDisabled("%s", gamepadStatus_.empty() ? tr("No gamepad found") : gamepadStatus_.c_str());
+    }
     if (ui::section(tr("Controller profiles"))) {
         drawProfilesSection();
     }
@@ -346,6 +368,7 @@ void App::drawKeyMapSection() {
     auto persist = [this]() { saveSettings(settings_); };
     std::vector<KeyBinding>& bindings = settings_.keyBindings;
     ImGui::TextWrapped("%s", tr("Put a key on any control. Mouse X and Mouse Y move the control with the mouse while the key is held."));
+    drawControlPageSwitch(true);
     if (ImGui::Button(trId("Add a key", "keyAdd")) && bindings.size() < kMaxKeyBindings) {
         KeyBinding binding;
         binding.key = "K";
@@ -421,6 +444,17 @@ void App::drawKeyMapSection() {
             if (ImGui::Combo("##keyMode", &mode, modes, kKeyModeCount)) {
                 binding.mode = static_cast<KeyMode>(std::clamp(mode, 0, kKeyModeCount - 1));
                 persist();
+            }
+            if (ImGui::BeginPopupContextItem("##keyModeMore")) {
+                if (drawBindingPage(binding.page)) {
+                    persist();
+                }
+                ImGui::EndPopup();
+            }
+            if (binding.page > 0) {
+                ImGui::SetItemTooltip(tr("Only on key page %d. Right click to change."), binding.page);
+            } else {
+                ImGui::SetItemTooltip("%s", tr("Right click to put this key on one key page only."));
             }
             ImGui::TableNextColumn();
             ImGui::SetNextItemWidth(-FLT_MIN);
@@ -858,6 +892,21 @@ void App::drawOscSection() {
     }
     ImGui::SetItemTooltip("%s", tr("Lets apps like TouchOSC or Lemur find NyrexVJ in their list of OSC hosts. Uses mDNS on port 5353 and only works while messages from other computers are accepted."));
     ImGui::EndDisabled();
+    if (ImGui::Checkbox(trId("OSCQuery: show all controls to other apps", "oscQuery"), &settings_.oscQueryEnabled)) {
+        persist();
+    }
+    ImGui::SetItemTooltip("%s", tr("Apps like TouchOSC, Chataigne or Vezér read the list of all controls with their names and values from this port and can then build their controls by themselves. Other computers can only reach it while messages from other computers are accepted."));
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(ui::px(90.0f));
+    if (ImGui::InputInt("##oscQueryPort", &settings_.oscQueryPort, 0, 0)) {
+        settings_.oscQueryPort = std::clamp(settings_.oscQueryPort, 1024, 65535);
+        persist();
+    }
+    if (oscQuery_.running()) {
+        ImGui::TextColored(kGood, tr("OSCQuery on port %d, %llu requests answered"), oscQuery_.port(), oscQuery_.answered());
+    } else if (settings_.oscQueryEnabled && !oscQueryError_.empty()) {
+        ImGui::TextColored(kBad, "%s", trMessage(oscQueryError_).c_str());
+    }
     if (oscAnnounce_.running()) {
         ImGui::SameLine();
         ImGui::TextColored(kGood, "%s %s", tr("Announced as"), oscAnnounce_.service().instance.c_str());
@@ -1083,7 +1132,49 @@ void App::drawProfilesSection() {
     ImGui::TextDisabled("%s", ControlSystem::profileDirectory().string().c_str());
 }
 
+void App::drawControlPageSwitch(bool keys) {
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted(keys ? tr("Key page") : tr("MIDI page"));
+    ImGui::SameLine();
+    ImGui::PushID(keys ? "keyPages" : "midiPages");
+    for (int p = 1; p <= kControlPages; ++p) {
+        if (p > 1) {
+            ImGui::SameLine(0.0f, 2.0f);
+        }
+        const bool active = controlHost_.controlPage(keys) == p;
+        if (active) {
+            ImGui::PushStyleColor(ImGuiCol_Button, ui::kAccentDim);
+        }
+        if (ImGui::SmallButton(std::to_string(p).c_str())) {
+            controlHost_.changeControlPage(keys, p);
+        }
+        if (active) {
+            ImGui::PopStyleColor();
+        }
+    }
+    ImGui::PopID();
+    ImGui::SetItemTooltip("%s", tr("Mappings set to All pages always work. The others only work on their page. Switch pages with these buttons or with the controls MIDI page and Key page."));
+}
+
+bool App::drawBindingPage(int& page) {
+    ImGui::SetNextItemWidth(ui::px(160.0f));
+    const std::string current = page <= 0 ? std::string(tr("All pages")) : std::string(tr("Page")) + " " + std::to_string(page);
+    bool changed = false;
+    if (ui::beginCombo(tr("Page"), current.c_str())) {
+        for (int p = 0; p <= kControlPages; ++p) {
+            const std::string label = p == 0 ? std::string(tr("All pages")) : std::string(tr("Page")) + " " + std::to_string(p);
+            if (ImGui::Selectable(label.c_str(), page == p)) {
+                page = p;
+                changed = true;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    return changed;
+}
+
 void App::drawBindingsSection() {
+    drawControlPageSwitch(false);
     if (ImGui::Button(trId("Add mapping", "mapAdd"))) {
         targetFilter_[0] = '\0';
         ImGui::OpenPopup("##pickTarget");
@@ -1176,6 +1267,16 @@ void App::drawBindingsSection() {
                 }
                 ImGui::SetItemTooltip("%s", tr("Automatic: knobs set the value, keys press. Toggle: every press switches between on and off. Hold: on while held. Set value: a press sets one value. Endless knob: a relative encoder moves the value up or down. Step through: every press starts the next of several targets. Right click for more settings."));
                 if (ImGui::BeginPopupContextItem("##midiModeMore")) {
+                    if (drawBindingPage(binding.page)) {
+                        control_.markDirty();
+                    }
+                    if (binding.mode == MidiMode::Auto) {
+                        ImGui::SetNextItemWidth(ui::px(160.0f));
+                        if (ImGui::SliderFloat(tr("Curve"), &binding.curve, kMinMidiCurve, kMaxMidiCurve, "%.2f", ImGuiSliderFlags_Logarithmic)) {
+                            control_.markDirty();
+                        }
+                        ImGui::SetItemTooltip("%s", tr("1 is straight. Above 1 the knob is finer at the bottom, below 1 finer at the top. Invert turns the direction around."));
+                    }
                     if (binding.kind == MidiKind::Note) {
                         if (ImGui::Checkbox(tr("Use velocity"), &binding.velocity)) {
                             control_.markDirty();

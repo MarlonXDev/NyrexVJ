@@ -1,10 +1,13 @@
 #include "audio/audio_analyzer.hpp"
 #include "audio/audio_system.hpp"
+#include "audio/pitch_detect.hpp"
+#include "core/modulation.hpp"
 #include "audio/synthetic_source.hpp"
 #include "core/composition.hpp"
 #include "check.hpp"
 
 #include <cmath>
+#include <string>
 #include <vector>
 
 namespace {
@@ -152,7 +155,34 @@ void testNames() {
 
 }
 
+void testPitch() {
+    for (const float hz : {82.41f, 220.0f, 440.0f, 1000.0f}) {
+        std::vector<float> samples(2048);
+        for (size_t i = 0; i < samples.size(); ++i) {
+            const double t = static_cast<double>(i) / 48000.0;
+            samples[i] = static_cast<float>(0.6 * std::sin(6.283185307 * hz * t) + 0.2 * std::sin(6.283185307 * 2.0 * hz * t));
+        }
+        const nvj::PitchResult found = nvj::detectPitch(samples.data(), samples.size(), 48000);
+        CHECK(std::fabs(found.hz - hz) / hz < 0.01f && found.clarity > 0.9f);
+    }
+    std::vector<float> silence(2048, 0.0f);
+    CHECK(nvj::detectPitch(silence.data(), silence.size(), 48000).hz == 0.0f);
+    CHECK(nvj::detectPitch(nullptr, 0, 48000).hz == 0.0f);
+    CHECK(std::fabs(nvj::pitchPosition(nvj::kPitchLowHz)) < 1e-5f && std::fabs(nvj::pitchPosition(nvj::kPitchHighHz) - 1.0f) < 1e-5f && nvj::pitchPosition(0.0f) == 0.0f);
+    CHECK(nvj::noteInOctave(261.63f) == 0.0f && std::fabs(nvj::noteInOctave(440.0f) - 9.0f / 11.0f) < 1e-5f);
+    nvj::AudioAnalyzer analyzer;
+    analyzer.configure(48000);
+    runSine(analyzer, 220.0, 0.5, 1.0, 48000);
+    const nvj::AudioFeatures& f = analyzer.features();
+    CHECK(std::fabs(f.pitch - nvj::pitchPosition(220.0f)) < 0.03f && std::fabs(f.note - 9.0f / 11.0f) < 1e-5f && f.pitchClarity > 0.9f);
+    nvj::Modulators modulators;
+    CHECK(std::fabs(nvj::modulationSource(nvj::BandPitch, f, modulators, 0.0, 4) - f.pitch) < 1e-6f);
+    CHECK(std::fabs(nvj::modulationSource(nvj::BandNote, f, modulators, 0.0, 4) - f.note) < 1e-6f);
+    CHECK(std::string(nvj::audioBandName(nvj::BandPitch)) == "Pitch" && std::string(nvj::audioBandName(nvj::BandNote)) == "Note");
+}
+
 int main() {
+    testPitch();
     testBands();
     testSpectrumShape();
     testTempo(128.0f);

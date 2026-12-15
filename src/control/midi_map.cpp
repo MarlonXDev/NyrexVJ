@@ -70,7 +70,15 @@ int relativeSteps(int raw) {
     return 0;
 }
 
-bool applyMidi(const std::vector<MidiBinding>& bindings, const MidiEvent& event, ControlRouter& router, MidiState* state) {
+float shapeMidiValue(float amount, float curve) {
+    amount = std::clamp(amount, 0.0f, 1.0f);
+    if (!(curve > 0.0f) || std::fabs(curve - 1.0f) < 1e-4f) {
+        return amount;
+    }
+    return std::pow(amount, std::clamp(curve, kMinMidiCurve, kMaxMidiCurve));
+}
+
+bool applyMidi(const std::vector<MidiBinding>& bindings, const MidiEvent& event, ControlRouter& router, MidiState* state, int page) {
     if (!event.valid) {
         return false;
     }
@@ -79,7 +87,7 @@ bool applyMidi(const std::vector<MidiBinding>& bindings, const MidiEvent& event,
     bool matched = false;
     for (size_t b = 0; b < bindings.size(); ++b) {
         const MidiBinding& binding = bindings[b];
-        if (binding.kind != event.kind || binding.number != event.number) {
+        if (binding.kind != event.kind || binding.number != event.number || !bindingOnPage(binding.page, page)) {
             continue;
         }
         if (binding.channel != 0 && binding.channel != event.channel) {
@@ -99,7 +107,7 @@ bool applyMidi(const std::vector<MidiBinding>& bindings, const MidiEvent& event,
         matched = true;
         switch (binding.mode) {
         case MidiMode::Auto: {
-            const float amount = event.kind == MidiKind::Note && !binding.velocity ? (event.value > 0.0f ? 1.0f : 0.0f) : event.value;
+            const float amount = event.kind == MidiKind::Note && !binding.velocity ? (event.value > 0.0f ? 1.0f : 0.0f) : shapeMidiValue(event.value, binding.curve);
             router.set(target, low + (high - low) * amount, true);
             break;
         }
@@ -201,6 +209,12 @@ std::string bindingsToJson(const std::vector<MidiBinding>& bindings) {
             entry["order"] = kOrderNames[static_cast<int>(binding.cycleOrder)];
             entry["options"] = binding.options;
         }
+        if (binding.page > 0) {
+            entry["page"] = binding.page;
+        }
+        if (std::fabs(binding.curve - 1.0f) > 1e-4f) {
+            entry["curve"] = binding.curve;
+        }
         list.push_back(entry);
     }
     doc["bindings"] = list;
@@ -273,6 +287,14 @@ bool bindingsFromJson(const std::string& text, std::vector<MidiBinding>& binding
         const auto velocity = entry.find("velocity");
         if (velocity != entry.end() && velocity->is_boolean()) {
             binding.velocity = velocity->get<bool>();
+        }
+        const auto page = entry.find("page");
+        if (page != entry.end() && page->is_number_integer()) {
+            binding.page = std::clamp(page->get<int>(), 0, kControlPages);
+        }
+        const auto curve = entry.find("curve");
+        if (curve != entry.end() && curve->is_number() && std::isfinite(curve->get<float>())) {
+            binding.curve = std::clamp(curve->get<float>(), kMinMidiCurve, kMaxMidiCurve);
         }
         const auto fixed = entry.find("fixed");
         if (fixed != entry.end() && fixed->is_number()) {

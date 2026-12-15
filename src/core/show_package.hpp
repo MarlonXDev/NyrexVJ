@@ -46,10 +46,12 @@ enum class Kind {
     Timeline,
     Plugin,
     Preview,
-    License
+    License,
+    Controls,
+    Keys
 };
 
-constexpr int kKindCount = 14;
+constexpr int kKindCount = 16;
 
 bool kindAllowedIn(Format format, Kind kind);
 

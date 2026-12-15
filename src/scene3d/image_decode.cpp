@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstring>
 
+#include "media/svg_decode.hpp"
 #include "media/tiff_decode.hpp"
 
 #define STB_IMAGE_IMPLEMENTATION
@@ -41,6 +42,20 @@ bool decode(const uint8_t* data, size_t size, int maxDimension, size_t maxBytes,
         error = "empty image data";
         return false;
     }
+    if (anyFormat && looksLikeSvg(data, size)) {
+        SvgImage svg;
+        if (!decodeSvg(data, size, std::min(maxDimension, 2048), svg, error)) {
+            return false;
+        }
+        if (svg.rgba.size() > maxBytes) {
+            error = "image memory budget exceeded";
+            return false;
+        }
+        out.width = svg.width;
+        out.height = svg.height;
+        out.rgba = std::move(svg.rgba);
+        return true;
+    }
     if (anyFormat && isTiff(data, size)) {
         TiffImage tiff;
         if (!decodeTiff(data, size, maxDimension, maxBytes, tiff, error)) {
@@ -59,7 +74,7 @@ bool decode(const uint8_t* data, size_t size, int maxDimension, size_t maxBytes,
     int height = 0;
     int channels = 0;
     if (!stbi_info_from_memory(data, static_cast<int>(size), &width, &height, &channels)) {
-        error = anyFormat ? "unsupported image format (PNG, JPEG, BMP, TGA, GIF and TIFF are read)" : "unsupported image format (only PNG and JPEG are read)";
+        error = anyFormat ? "unsupported image format (PNG, JPEG, BMP, TGA, GIF, TIFF and SVG are read)" : "unsupported image format (only PNG and JPEG are read)";
         return false;
     }
     if (width <= 0 || height <= 0 || width > maxDimension || height > maxDimension) {

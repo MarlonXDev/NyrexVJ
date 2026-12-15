@@ -428,6 +428,12 @@ api::Result ApiSystem::execute(const api::Command& command) {
             result.message = "This layer is locked";
             return result;
         }
+        if (cellLocked(layer, command.column)) {
+            result.status = 409;
+            result.code = "locked";
+            result.message = "This cell is locked";
+            return result;
+        }
         const int clip = command.control < 0 ? -1 : command.control;
         layer.setCell(static_cast<size_t>(command.column), clip);
         if (clip < 0 && layer.activeColumn == command.column) {

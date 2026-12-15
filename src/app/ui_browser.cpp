@@ -78,6 +78,13 @@ void App::drawPresetsTab() {
 
     ImGui::Spacing();
     ImGui::TextDisabled("%s", tr("My presets"));
+    ImGui::SameLine();
+    if (ImGui::SmallButton(settings_.presetsNewestFirst ? tr("Newest first") : tr("A to Z"))) {
+        settings_.presetsNewestFirst = !settings_.presetsNewestFirst;
+        saveSettings(settings_);
+        refreshUserPresets();
+    }
+    ImGui::SetItemTooltip("%s", tr("Sorts your presets by name or by the time they were last saved"));
     if (userPresets_.empty()) {
         ImGui::TextDisabled("%s", tr("Nothing saved yet"));
     }
@@ -512,11 +519,12 @@ void App::drawPlaybackControls(MediaPlayer& player, ClipPlayback& playback) {
             ImGui::PushID(cue);
             double& at = playback.cues[static_cast<size_t>(cue)];
             const bool set = at >= 0.0;
+            const bool pauseMark = set && (playback.pauseCues & (1u << cue)) != 0;
             if (set) {
                 ImGui::PushStyleColor(ImGuiCol_Button, ui::kAccentDim);
             }
             char label[8];
-            std::snprintf(label, sizeof(label), "%d", cue + 1);
+            std::snprintf(label, sizeof(label), pauseMark ? "%d||" : "%d", cue + 1);
             if (ImGui::Button(label, ImVec2(ui::px(26.0f), 0.0f))) {
                 if (set) {
                     player.scrubTo(std::min(at, duration));
@@ -534,12 +542,24 @@ void App::drawPlaybackControls(MediaPlayer& player, ClipPlayback& playback) {
                 if (ImGui::MenuItem(tr("Set here"))) {
                     at = position;
                 }
+                if (ImGui::MenuItem(tr("Pause here"), nullptr, pauseMark, set)) {
+                    playback.pauseCues = static_cast<std::uint8_t>(playback.pauseCues ^ (1u << cue));
+                }
+                ImGui::SetItemTooltip("%s", tr("The clip stops at this cue point when it plays forward and waits until you press Continue or send Layer / Continue after a pause mark."));
                 if (ImGui::MenuItem(tr("Remove"), nullptr, false, set)) {
                     at = kCueUnset;
+                    playback.pauseCues = static_cast<std::uint8_t>(playback.pauseCues & ~(1u << cue));
                 }
                 ImGui::EndPopup();
             }
             ImGui::PopID();
+        }
+        if (player.heldAtPause()) {
+            ImGui::TextColored(ui::kAccent, "%s", tr("Waiting at a pause mark"));
+            ImGui::SameLine();
+            if (ImGui::SmallButton(tr("Continue"))) {
+                player.resumeFromPause();
+            }
         }
         {
             const char* inputs[kClipTimecodeInputs + 1] = {tr("Off"), tr("Timecode 1"), tr("Timecode 2")};
@@ -850,6 +870,8 @@ void App::drawTransportControls(Layer& layer, int column) {
         ImGui::Checkbox(tr("Mute the sound of this clip"), &transport.muteAudio);
         ImGui::Checkbox(tr("Hide the picture of this clip"), &transport.hideVideo);
         ImGui::SetItemTooltip("%s", tr("The clip keeps playing, so its sound goes on, but its picture is not mixed into the layer."));
+        ImGui::Checkbox(tr("Skip the effects of the layer"), &transport.skipLayerFx);
+        ImGui::SetItemTooltip("%s", tr("While this clip plays, the effects of its layer are left out. The effects of the clip itself, of the group and of the master still run."));
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted(tr("Channels"));
         struct ChannelButton {
@@ -1025,6 +1047,10 @@ void App::assignClipToSelectedCell(int clip) {
     }
     selectedLayer_ = std::clamp(selectedLayer_, 0, kLayerCount - 1);
     selectedColumn_ = std::clamp(selectedColumn_, 0, kColumnCount - 1);
+    if (cellLocked(engine_.comp.layers[static_cast<size_t>(selectedLayer_)], selectedColumn_)) {
+        toast(tr("This cell is locked"));
+        return;
+    }
     engine_.comp.layers[static_cast<size_t>(selectedLayer_)].setCell(static_cast<size_t>(selectedColumn_), clip);
     engine_.trigger(selectedLayer_, selectedColumn_);
     toast(library[static_cast<size_t>(clip)].name + "  >  " + ui::cellLabel(selectedLayer_, selectedColumn_));
@@ -1367,6 +1393,15 @@ void App::drawClipTile(int index, const ImVec2& size) {
             ImGui::TextDisabled("%s", tr("3D scene"));
             drawSceneDetails(*engine_.scenePlayer(index));
         }
+        const bool liveSource = clip.kind == ClipKind::SpoutSource || clip.kind == ClipKind::NdiSource || clip.kind == ClipKind::CameraSource || clip.kind == ClipKind::PluginSource || clip.kind == ClipKind::StreamSource || clip.kind == ClipKind::AudioFile || clip.isRoute();
+        if (settings_.hoverPreview && !liveSource) {
+            engine_.requestClipPreview(index);
+            const GLuint preview = engine_.previewTexture();
+            if (preview != 0) {
+                const float aspect = engine_.height() > 0 ? static_cast<float>(engine_.width()) / static_cast<float>(engine_.height()) : 16.0f / 9.0f;
+                ImGui::Image(ui::texId(preview), ImVec2(ui::px(240.0f), ui::px(240.0f) / aspect), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
+            }
+        }
         if (MediaPlayer* player = engine_.mediaPlayer(index)) {
             drawMediaDetails(*player, true);
         }
@@ -1526,7 +1561,7 @@ void App::drawLibraryPopups() {
 
 void App::drawLibraryClips() {
     const std::vector<ClipDef>& library = clipLibrary();
-    const char* kinds[] = {tr("All"), tr("2D"), tr("3D"), tr("Models"), tr("Scenes"), tr("Spout"), tr("Media"), tr("Shaders"), tr("Live"), tr("Generators"), tr("Favorites"), tr("Routing")};
+    const char* kinds[] = {tr("All"), tr("2D"), tr("3D"), tr("Models"), tr("Scenes"), tr("Spout"), tr("Media"), tr("Shaders"), tr("Live"), tr("Generators"), tr("Favorites"), tr("Routing"), tr("Recent")};
     static_assert(sizeof(kinds) / sizeof(kinds[0]) == static_cast<size_t>(kLibraryKindCount), "the library kind buttons and the kind count must agree");
     const float rightEdge = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
     for (int k = 0; k < kLibraryKindCount; ++k) {
@@ -1554,7 +1589,13 @@ void App::drawLibraryClips() {
     int total = 0;
     const LibraryQuery query = parseLibraryQuery(libraryFilter_);
     const auto inKind = [this](const ClipDef& clip) {
-        return !clip.isFilePlaceholder() && (libraryKind_ == kLibraryKindFavorites ? libraryMeta_.favorite(clip.name) : matchesKind(clip, libraryKind_));
+        if (clip.isFilePlaceholder()) {
+            return false;
+        }
+        if (libraryKind_ == kLibraryKindRecent) {
+            return std::find(recentClips_.begin(), recentClips_.end(), clip.name) != recentClips_.end();
+        }
+        return libraryKind_ == kLibraryKindFavorites ? libraryMeta_.favorite(clip.name) : matchesKind(clip, libraryKind_);
     };
     libraryShown_.clear();
     for (const ClipDef& clip : library) {
@@ -1567,6 +1608,13 @@ void App::drawLibraryClips() {
         if (inKind(clip) && libraryMeta_.matches(clip.name, query)) {
             libraryShown_.push_back(i);
         }
+    }
+    if (libraryKind_ == kLibraryKindRecent) {
+        const auto rank = [this, &library](int index) {
+            const auto found = std::find(recentClips_.begin(), recentClips_.end(), library[static_cast<size_t>(index)].name);
+            return static_cast<int>(found - recentClips_.begin());
+        };
+        std::stable_sort(libraryShown_.begin(), libraryShown_.end(), [&rank](int a, int b) { return rank(a) < rank(b); });
     }
     shown = static_cast<int>(libraryShown_.size());
     ImGui::BeginChild("clipTiles", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
@@ -1630,6 +1678,17 @@ void App::drawLibraryClips() {
         rescanModels_ = true;
     }
     ImGui::SetItemTooltip("%s", tr("Looks for new model files without restarting. Removed files stay in the list until the next start."));
+    ImGui::SameLine();
+    if (ImGui::Checkbox(tr("Watch the folders"), &settings_.watchMediaFolders)) {
+        saveSettings(settings_);
+        mediaWatchSignature_ = 0;
+    }
+    ImGui::SetItemTooltip("%s", tr("Checks the media and model folders every few seconds. New files appear in the Library by themselves."));
+    ImGui::SameLine();
+    if (ImGui::Checkbox(tr("Play on hover"), &settings_.hoverPreview)) {
+        saveSettings(settings_);
+    }
+    ImGui::SetItemTooltip("%s", tr("When the mouse rests on a clip in the Library, its tooltip shows the clip running, without putting it on a layer. Cameras, NDI, Spout and other live sources are left out."));
     ImGui::SameLine();
     if (ui::accentButton(tr("Open Clip Creator"), false)) {
         openCreator();

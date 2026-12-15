@@ -898,6 +898,135 @@ vec4 effect(vec2 uv, vec4 p) {
 }
 )glsl"));
     fx.back().writesAlpha = true;
+
+    fx.push_back(wide("Flash Guard", {"Max Change", "Max Brightness", "Red Flash Limit"}, {0.3f, 1.0f, 0.5f}, R"glsl(
+vec4 effect(vec2 uv, vec4 p) {
+    vec4 cur = texture(uTex, uv);
+    vec3 col = cur.rgb;
+    float lc = luma(col);
+    float cap = mix(0.3, 1.0, p.y);
+    if (lc > cap) {
+        col *= cap / lc;
+        lc = cap;
+    }
+    if (textureSize(uPrev, 0).x <= 1 || uDelta <= 0.0) {
+        return vec4(col, cur.a);
+    }
+    vec3 prev = texture(uPrev, uv).rgb;
+    float lp = luma(prev);
+    float limit = mix(0.3, 6.0, p.x * p.x) * clamp(uDelta, 0.0, 0.1);
+    float target = clamp(lc, lp - limit, lp + limit);
+    if (lc > 0.0005) {
+        col *= target / lc;
+    } else {
+        col = prev * (target / max(lp, 0.0005));
+    }
+    float redPrev = max(prev.r - max(prev.g, prev.b), 0.0);
+    float redNow = max(col.r - max(col.g, col.b), 0.0);
+    float redLimit = mix(0.05, 1.0, p.z) * clamp(uDelta, 0.0, 0.1) * 10.0;
+    if (redNow - redPrev > redLimit) {
+        col.r -= (redNow - redPrev - redLimit);
+    }
+    return vec4(clamp(col, 0.0, 1.0), cur.a);
+}
+)glsl"));
+    fx.back().usesPrevious = true;
+
+    fx.push_back(wide("Displace Map", {"Amount", "Direction", "Scale", "Scroll"}, {0.3f, 0.0f, 0.5f, 0.0f}, R"glsl(
+uniform sampler2D uMaskImage;
+uniform float uMaskOn;
+vec4 effect(vec2 uv, vec4 p) {
+    if (uMaskOn < 0.5) {
+        return texture(uTex, uv);
+    }
+    float scale = pow(4.0, p.z * 2.0 - 1.0);
+    vec2 q = fract((uv - 0.5) / scale + 0.5 + vec2(uTime * p.w * 0.1, 0.0));
+    vec3 m = texture(uMaskImage, vec2(q.x, 1.0 - q.y)).rgb;
+    vec2 offset;
+    if (p.y < 0.5) {
+        offset = (m.rg - 0.5) * 2.0;
+    } else {
+        float l = luma(m) - 0.5;
+        offset = vec2(l, l);
+    }
+    return texture(uTex, uv + offset * p.x * 0.1);
+}
+)glsl"));
+
+    fx.push_back(wide("Colour Match", {"Strength", "Contrast Match", "Keep Brightness"}, {0.8f, 0.5f, 0.0f}, R"glsl(
+uniform sampler2D uMaskImage;
+uniform float uMaskOn;
+vec4 effect(vec2 uv, vec4 p) {
+    vec4 c = texture(uTex, uv);
+    if (uMaskOn < 0.5) {
+        return c;
+    }
+    vec3 meanSrc = vec3(0.0);
+    vec3 meanRef = vec3(0.0);
+    vec3 sqSrc = vec3(0.0);
+    vec3 sqRef = vec3(0.0);
+    for (int y = 0; y < 5; ++y) {
+        for (int x = 0; x < 5; ++x) {
+            vec2 s = (vec2(float(x), float(y)) + 0.5) / 5.0;
+            vec3 a = texture(uTex, s).rgb;
+            vec3 b = textureLod(uMaskImage, vec2(s.x, 1.0 - s.y), 2.0).rgb;
+            meanSrc += a;
+            meanRef += b;
+            sqSrc += a * a;
+            sqRef += b * b;
+        }
+    }
+    meanSrc /= 25.0;
+    meanRef /= 25.0;
+    vec3 sdSrc = sqrt(max(sqSrc / 25.0 - meanSrc * meanSrc, vec3(0.0001)));
+    vec3 sdRef = sqrt(max(sqRef / 25.0 - meanRef * meanRef, vec3(0.0001)));
+    vec3 ratio = mix(vec3(1.0), clamp(sdRef / sdSrc, 0.25, 4.0), p.y);
+    vec3 o = (c.rgb - meanSrc) * ratio + meanRef;
+    if (p.z > 0.5) {
+        o *= (luma(c.rgb) + 0.001) / (luma(o) + 0.001);
+    }
+    return vec4(mix(c.rgb, clamp(o, 0.0, 1.0), p.x) * c.a, c.a);
+}
+)glsl"));
+
+    fx.push_back(wide("Image Mosaic", {"Tiles", "Tint", "Gap", "Variation"}, {0.4f, 0.8f, 0.1f, 0.3f}, R"glsl(
+uniform sampler2D uMaskImage;
+uniform float uMaskOn;
+vec4 effect(vec2 uv, vec4 p) {
+    vec4 src = texture(uTex, uv);
+    float n = floor(mix(8.0, 80.0, p.x * p.x));
+    vec2 grid = vec2(n * uAspect, n);
+    vec2 cell = floor(uv * grid);
+    vec2 f = fract(uv * grid);
+    vec3 avg = texture(uTex, (cell + 0.5) / grid).rgb;
+    vec2 g = (f - 0.5) / max(1.0 - p.z * 0.5, 0.2) + 0.5;
+    float inside = step(0.0, g.x) * step(g.x, 1.0) * step(0.0, g.y) * step(g.y, 1.0);
+    vec2 shift = vec2(hash21(cell), hash21(cell + 3.3)) * p.w * 0.5;
+    vec3 img = uMaskOn > 0.5 ? texture(uMaskImage, vec2(fract(g.x * 0.5 + shift.x), 1.0 - fract(g.y * 0.5 + shift.y))).rgb : vec3(luma(avg));
+    float l = luma(img);
+    vec3 tinted = mix(img, avg * (0.4 + l * 1.2), p.y);
+    return vec4(tinted * inside * src.a, src.a);
+}
+)glsl"));
+
+    fx.push_back(wide("Beat Stutter", {"Grid", "Hold", "Every Bar"}, {0.33f, 0.5f, 0.0f}, R"glsl(
+vec4 effect(vec2 uv, vec4 p) {
+    vec4 cur = texture(uTex, uv);
+    if (textureSize(uPrev, 0).x <= 1) {
+        return cur;
+    }
+    float division = exp2(floor(clamp(p.x, 0.0, 1.0) * 3.999));
+    float beat = p.z > 0.5 ? uBeat / 4.0 : uBeat;
+    float phase = fract(beat * division);
+    float hold = clamp(p.y, 0.0, 0.95);
+    if (hold > 0.001 && phase >= 1.0 - hold) {
+        return texture(uPrev, uv);
+    }
+    return cur;
+}
+)glsl"));
+    fx.back().usesPrevious = true;
+    fx.back().writesAlpha = true;
 }
 
 }

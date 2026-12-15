@@ -152,7 +152,7 @@ std::vector<const EffectDef*> builtinEffects() {
 
 void testLimits() {
     const std::vector<const EffectDef*> effects = builtinEffects();
-    CHECK(effects.size() == 229);
+    CHECK(effects.size() == 234);
     std::set<std::string> names;
     int transforms = 0;
     for (const EffectDef* def : effects) {
@@ -202,12 +202,12 @@ void testSourceCounts() {
         routes += clip.kind == ClipKind::RouteSource ? 1 : 0;
         live += (clip.isLive() || clip.kind == ClipKind::SpoutSource) ? 1 : 0;
     }
-    CHECK(generators == 161);
+    CHECK(generators == 162);
     CHECK(meshes == 7);
     CHECK(particles == 9);
     CHECK(live == 20);
     CHECK(routes == 71);
-    CHECK(names.size() == 268);
+    CHECK(names.size() == 269);
 }
 
 void testCatalogPage() {
@@ -241,8 +241,8 @@ void testCatalogPage() {
         CHECK(sourceRows[i] == expectedSources[i]);
     }
 
-    CHECK(text.find("229 effects") != std::string::npos);
-    CHECK(text.find("268 built-in source entries") != std::string::npos);
+    CHECK(text.find("234 effects") != std::string::npos);
+    CHECK(text.find("269 built-in source entries") != std::string::npos);
 }
 
 
@@ -322,8 +322,8 @@ void testNewEffectsAreAppended() {
     CHECK(parameterNames(cutout) == "Softness|Invert|Mask|Shrink|");
     CHECK(cutout.defaults[0] == 0.4f && cutout.defaults[1] == 0.0f);
     CHECK(cutout.writesAlpha && !cutout.usesPrevious && cutout.transformKind == 0 && !cutout.is3d);
-    CHECK(alphaWriters == 22);
-    CHECK(feedback == 13);
+    CHECK(alphaWriters == 23);
+    CHECK(feedback == 15);
 
     const EffectDef& chroma = library[90];
     CHECK(chroma.name == "Chroma Key");

@@ -60,6 +60,9 @@ std::string keyBindingsToJson(const std::vector<KeyBinding>& bindings) {
         entry["value"] = binding.value;
         entry["low"] = binding.low;
         entry["high"] = binding.high;
+        if (binding.page > 0) {
+            entry["page"] = binding.page;
+        }
         list.push_back(entry);
     }
     return list.dump();
@@ -94,6 +97,8 @@ std::vector<KeyBinding> keyBindingsFromJson(const std::string& text) {
         binding.value = unit(entry, "value", 1.0f);
         binding.low = unit(entry, "low", 0.0f);
         binding.high = unit(entry, "high", 1.0f);
+        const auto page = entry.find("page");
+        binding.page = page != entry.end() && page->is_number_integer() ? std::clamp(page->get<int>(), 0, 8) : 0;
         result.push_back(binding);
     }
     return result;

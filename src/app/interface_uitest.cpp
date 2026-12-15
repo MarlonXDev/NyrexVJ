@@ -3759,6 +3759,119 @@ void App::buildInterfaceTest() {
             fs::remove(graphs / "New effect.nyxfx", ec);
         }, 4);
     }
+    const size_t round4Start = t.steps.size();
+    struct Round4Window {
+        const char* id;
+        bool App::*open;
+        const char* name;
+    };
+    const Round4Window round4Windows[] = {
+        {"###bigTimecodeWindow", &App::bigTimecodeOpen_, "timecode"},
+        {"###levelMeterWindow", &App::levelMeterOpen_, "level-meter"},
+        {"###undoStepsWindow", &App::undoStepsOpen_, "undo-steps"},
+        {"###preShowWindow", &App::preShowOpen_, "pre-show-check"},
+        {"###findInDecksWindow", &App::findInDecksOpen_, "find-in-decks"},
+        {"###showScheduleWindow", &App::scheduleOpen_, "show-schedule"},
+        {"###scopesWindow", &App::scopesOpen_, "scopes"},
+        {"###multiviewWindow", &App::multiviewOpen_, "multiview"},
+        {"###qrWindow", &App::qrOpen_, "qr-code"},
+        {"###liveDrawWindow", &App::liveDrawOpen_, "draw-on-output"},
+    };
+    for (const Round4Window& entry : round4Windows) {
+        add([this, entry]() { this->*entry.open = true; }, 12, nullptr, [entry, record]() {
+            const ImGuiWindow* window = ImGui::FindWindowByName(entry.id);
+            const ImVec2 display = ImGui::GetIO().DisplaySize;
+            const bool shown = window && window->Active && window->Size.x > 60.0f && window->Size.y > 40.0f;
+            const bool inside = window && window->Pos.x < display.x - 20.0f && window->Pos.y < display.y - 20.0f && window->Pos.x + window->Size.x > 20.0f && window->Pos.y + window->Size.y > 20.0f;
+            record(std::string("the round 4 window ") + entry.name + " opens and lies on the screen", shown && inside, window ? describe(window) : "missing");
+        });
+        shot(std::string("round4-") + entry.name);
+        if (std::string(entry.name) == "scopes") {
+            add(nullptr, 12, nullptr, [this, record]() {
+                float total = 0.0f;
+                for (float v : scopes_.luma) {
+                    total += v;
+                }
+                record("the scopes measure the program picture", scopes_.width > 0 && total > 0.0f && !scopes_.wave.empty(), "width " + std::to_string(scopes_.width) + ", histogram sum " + std::to_string(total));
+            });
+        }
+        if (std::string(entry.name) == "qr-code") {
+            add([this]() { std::snprintf(qrText_, sizeof(qrText_), "%s", "https://example.com/nyrexvj"); }, 6, nullptr, [this, record]() {
+                record("the QR window shows a code for a typed link", qrTexture_ != 0 && qrShown_.rfind("https://example.com/nyrexvj", 0) == 0, qrShown_);
+            });
+            add([this]() { qrText_[0] = '\0'; }, 2);
+        }
+        if (std::string(entry.name) == "draw-on-output") {
+            const auto from = std::make_shared<ImVec2>();
+            add([this]() {
+                drawStrokes_.clear();
+                drawChanged_ = true;
+                drawBaseDirty_ = true;
+                drawWidth_ = 0.05f;
+                drawFade_ = 0.0f;
+                drawColor_[0] = drawColor_[1] = drawColor_[2] = 1.0f;
+            }, 3);
+            for (int step = 0; step <= 10; ++step) {
+                add([step, from]() {
+                    const ImGuiWindow* window = ImGui::FindWindowByName("###liveDrawWindow");
+                    if (!window) {
+                        return;
+                    }
+                    if (step == 0) {
+                        *from = ImVec2(window->Pos.x + window->Size.x * 0.3f, window->Pos.y + window->Size.y * 0.65f);
+                    }
+                    ImGuiIO& io = ImGui::GetIO();
+                    io.AddMousePosEvent(from->x + static_cast<float>(step) * window->Size.x * 0.04f, from->y);
+                    if (step == 1) {
+                        io.AddMouseButtonEvent(ImGuiMouseButton_Left, true);
+                    }
+                    if (step == 10) {
+                        io.AddMouseButtonEvent(ImGuiMouseButton_Left, false);
+                    }
+                }, 2);
+            }
+            add(nullptr, 6, nullptr, [this, record]() {
+                const size_t points = drawStrokes_.empty() ? 0 : drawStrokes_.back().points.size();
+                record("dragging with the left mouse button on the canvas draws one line", drawStrokes_.size() == 1 && points >= 5 && !drawing_, std::to_string(drawStrokes_.size()) + " lines, " + std::to_string(points) + " points");
+                bool white = false;
+                std::string detail = "no line";
+                const GLuint texture = engine_.outputTexture();
+                if (!drawStrokes_.empty() && texture != 0 && engine_.width() > 0 && engine_.height() > 0) {
+                    const DrawStroke& stroke = drawStrokes_.back();
+                    const DrawPoint mid = stroke.points[stroke.points.size() / 2];
+                    const int w = engine_.width();
+                    const int h = engine_.height();
+                    std::vector<unsigned char> pixels(static_cast<size_t>(w) * static_cast<size_t>(h) * 4u);
+                    glBindTexture(GL_TEXTURE_2D, texture);
+                    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+                    glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+                    glBindTexture(GL_TEXTURE_2D, 0);
+                    const int x = std::clamp(static_cast<int>(mid.x * static_cast<float>(w)), 0, w - 1);
+                    const int y = std::clamp(static_cast<int>((1.0f - mid.y) * static_cast<float>(h)), 0, h - 1);
+                    const unsigned char* p = &pixels[(static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)) * 4u];
+                    white = p[0] > 240 && p[1] > 240 && p[2] > 240;
+                    detail = "output pixel " + std::to_string(p[0]) + "," + std::to_string(p[1]) + "," + std::to_string(p[2]);
+                }
+                record("the line is drawn white into the output", white, detail);
+            });
+            shot("round4-draw-on-output-line");
+            add([this]() {
+                drawStrokes_.clear();
+                drawChanged_ = true;
+                drawBaseDirty_ = true;
+            }, 4, nullptr, [this, record]() {
+                record("clearing the drawing removes every line", drawStrokes_.empty(), "lines " + std::to_string(drawStrokes_.size()));
+            });
+        }
+        add([this, entry]() { this->*entry.open = false; }, 4, nullptr, [entry, record]() {
+            const ImGuiWindow* window = ImGui::FindWindowByName(entry.id);
+            record(std::string("the round 4 window ") + entry.name + " closes", !window || !window->Active, "");
+        });
+    }
+    add(nullptr, 2, nullptr, [this, record]() {
+        record("closing the drawing window leaves no overlay texture behind", drawTexture_ == 0, "texture " + std::to_string(drawTexture_));
+    });
+    const size_t round4End = t.steps.size();
     if (idaudit::compiledIn()) {
         add(nullptr, 1, nullptr, [record]() {
             record("no two items in one window shared an ID during the whole interface test", idaudit::duplicates().empty(), idaudit::duplicates().empty() ? std::to_string(idaudit::itemsSeen()) + " items in " + std::to_string(idaudit::framesSeen()) + " frames, none repeated" : idaudit::summary(10));
@@ -3794,6 +3907,10 @@ void App::buildInterfaceTest() {
     if (onlySection != nullptr && std::string(onlySection) == "alpha-creator") {
         t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(alphaCreatorEnd), t.steps.end());
         t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(alphaCreatorStart));
+    }
+    if (onlySection != nullptr && std::string(onlySection) == "round4") {
+        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(round4End), t.steps.end());
+        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(round4Start));
     }
     if (onlySection != nullptr && std::string(onlySection) == "editor-keys") {
         t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(editorKeysEnd), t.steps.end());

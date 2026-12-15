@@ -25,6 +25,9 @@ struct AudioFeatures {
     float beatPhase = -1.0f;
     float onsetStrength = 0.0f;
     bool tracking = false;
+    float pitch = 0.0f;
+    float note = 0.0f;
+    float pitchClarity = 0.0f;
     std::array<float, kSpectrumBins> spectrum{};
     std::array<float, kWaveSamples> wave{};
 

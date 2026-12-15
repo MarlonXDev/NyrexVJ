@@ -12,6 +12,8 @@
 #include "render/effect_library.hpp"
 #include "core/preset.hpp"
 #include "core/recovery.hpp"
+#include "core/show_schedule.hpp"
+#include "core/scopes.hpp"
 #include "core/render_policy.hpp"
 #include "core/settings.hpp"
 #include "core/sha256.hpp"
@@ -412,6 +414,87 @@ void testDecks() {
     CHECK(loaded.deckSettings.transition == nvj::TransitionRadial);
     CHECK(loaded.deckSettings.seconds == 3.5f && loaded.deckSettings.syncBeats && loaded.deckSettings.beats == 8);
     CHECK(loaded.deckSettings.autoCycle && loaded.deckSettings.cycleBeats == 32);
+
+    comp.layers[2].lockedCells = 0x80000005u;
+    comp.layers[3].transport[4].skipLayerFx = true;
+    comp.layers[1].color = static_cast<std::uint8_t>(nvj::kCellColorCount - 1);
+    CHECK(nvj::compositionFromJson(nvj::compositionToJson(comp), loaded, error));
+    CHECK(loaded.layers[2].lockedCells == 0x80000005u && nvj::cellLocked(loaded.layers[2], 0) && nvj::cellLocked(loaded.layers[2], 2) && !nvj::cellLocked(loaded.layers[2], 1));
+    CHECK(loaded.layers[3].transport[4].skipLayerFx && !loaded.layers[3].transport[3].skipLayerFx);
+    CHECK(loaded.layers[1].color == nvj::kCellColorCount - 1);
+    CHECK(nvj::compositionToJson(comp).find("lockedCells") != std::string::npos);
+    comp.layers[2].lockedCells = 0;
+    comp.layers[3].transport[4].skipLayerFx = false;
+    comp.layers[1].color = 0;
+    CHECK(nvj::compositionToJson(comp).find("lockedCells") == std::string::npos && nvj::compositionToJson(comp).find("skipLayerFx") == std::string::npos);
+
+    {
+        std::vector<std::uint8_t> picture(16 * 8 * 4, 0);
+        for (int y = 0; y < 8; ++y) {
+            for (int x = 0; x < 16; ++x) {
+                std::uint8_t* p = &picture[static_cast<size_t>((y * 16 + x) * 4)];
+                if (x < 8) {
+                    p[0] = 255;
+                } else {
+                    p[0] = p[1] = p[2] = 255;
+                }
+                p[3] = 255;
+            }
+        }
+        nvj::ScopeData data;
+        nvj::computeScopes(picture.data(), 16, 8, data);
+        CHECK(data.width == 16 && data.wave.size() == 16u * nvj::kWaveRows);
+        CHECK(std::fabs(data.clipped - 1.0f) < 1e-6f);
+        CHECK(data.red[nvj::kScopeBins - 1] == 1.0f && data.green[0] == 1.0f && data.green[nvj::kScopeBins - 1] == 1.0f);
+        CHECK(std::fabs(data.averageLuma - (0.5f * 0.2126f + 0.5f)) < 1e-3f);
+        CHECK(data.wave[static_cast<size_t>(nvj::kWaveRows - 1) * 16 + 12] > 0.0f && data.wave[static_cast<size_t>(nvj::kWaveRows - 1) * 16 + 3] == 0.0f);
+        float redSide = 0.0f;
+        float centre = 0.0f;
+        for (int y = 0; y < nvj::kVectorSize; ++y) {
+            for (int x = 0; x < nvj::kVectorSize; ++x) {
+                const float v = data.vector[static_cast<size_t>(y * nvj::kVectorSize + x)];
+                if (y < nvj::kVectorSize / 2 && x < nvj::kVectorSize / 2) {
+                    redSide += v;
+                }
+                if (std::abs(y - nvj::kVectorSize / 2) <= 1 && std::abs(x - nvj::kVectorSize / 2) <= 1) {
+                    centre += v;
+                }
+            }
+        }
+        CHECK(redSide > 0.0f && centre > 0.0f);
+        nvj::ScopeData empty;
+        nvj::computeScopes(nullptr, 0, 0, empty);
+        CHECK(empty.width == 0 && empty.wave.empty());
+    }
+    CHECK(nvj::parsePlanTime("21:30") == 21 * 60 + 30);
+    CHECK(nvj::parsePlanTime(" 9.05 ") == 9 * 60 + 5);
+    CHECK(nvj::parsePlanTime("00:00") == 0);
+    CHECK(nvj::parsePlanTime("24:00") < 0 && nvj::parsePlanTime("12:60") < 0 && nvj::parsePlanTime("12:5") < 0 && nvj::parsePlanTime("x") < 0 && nvj::parsePlanTime("") < 0);
+    CHECK(nvj::planTimeText(21 * 60 + 30) == "21:30" && nvj::planTimeText(-1).empty());
+    CHECK(std::abs(nvj::planOffsetSeconds(22 * 60, 22 * 3600.0 + 125.0) - 125.0) < 1e-9);
+    CHECK(std::abs(nvj::planOffsetSeconds(0, 23 * 3600.0 + 50 * 60.0) + 600.0) < 1e-9);
+    CHECK(std::abs(nvj::planOffsetSeconds(23 * 60 + 55, 300.0) - 600.0) < 1e-9);
+    const std::vector<nvj::PlannedColumn> planned = {{0, 22 * 60}, {1, 23 * 60}, {2, 30}};
+    CHECK(nvj::nextPlannedIndex(planned, 22 * 3600.0 + 10.0) == 1);
+    CHECK(nvj::nextPlannedIndex(planned, 23 * 3600.0 + 10.0) == 2);
+    CHECK(nvj::nextPlannedIndex(planned, 21 * 3600.0) == 0);
+    CHECK(nvj::nextPlannedIndex({}, 0.0) == -1);
+    comp.master.columnPlan[1] = static_cast<std::uint16_t>(21 * 60 + 30 + 1);
+    CHECK(nvj::compositionToJson(comp).find("\"plan\": \"21:30\"") != std::string::npos || nvj::compositionToJson(comp).find("\"plan\":\"21:30\"") != std::string::npos);
+    CHECK(nvj::compositionFromJson(nvj::compositionToJson(comp), loaded, error));
+    CHECK(loaded.master.columnPlan[1] == 21 * 60 + 30 + 1 && loaded.master.columnPlan[0] == 0);
+    comp.master.columnPlan[1] = 0;
+    CHECK(nvj::compositionToJson(comp).find("\"plan\"") == std::string::npos);
+    comp.layers[0].notes[2] = "Wait for the singer";
+    comp.master.columnNotes[3] = "Drop";
+    CHECK(nvj::compositionFromJson(nvj::compositionToJson(comp), loaded, error));
+    CHECK(loaded.layers[0].notes[2] == "Wait for the singer" && loaded.layers[0].notes[1].empty() && loaded.master.columnNotes[3] == "Drop");
+    comp.layers[0].notes[2] = std::string(1000, 'n');
+    CHECK(nvj::compositionFromJson(nvj::compositionToJson(comp), loaded, error));
+    CHECK(loaded.layers[0].notes[2].size() == nvj::kMaxCellNote);
+    comp.layers[0].notes[2].clear();
+    comp.master.columnNotes[3].clear();
+    CHECK(nvj::compositionToJson(comp).find("\"notes\"") == std::string::npos && nvj::compositionToJson(comp).find("\"note\"") == std::string::npos);
 
     comp.activeDeck = 99;
     comp.deckSettings.transition = 99;
@@ -1596,6 +1679,52 @@ void testModulation() {
     CHECK(std::fabs(nvj::lfoValue(saw, 0, 0.5) - 0.25f) < 1e-5f);
     CHECK(std::fabs(nvj::lfoValue(saw, 0, 2.5) - 0.25f) < 1e-5f);
     CHECK(nvj::lfoValue(saw, 0, -0.5) >= 0.0f);
+
+    nvj::Lfo down;
+    down.shape = nvj::LfoRampDown;
+    down.rate = 3;
+    CHECK(std::fabs(nvj::lfoValue(down, 0, 0.5) - 0.75f) < 1e-5f);
+    nvj::Lfo pulse;
+    pulse.shape = nvj::LfoPulse;
+    pulse.rate = 3;
+    CHECK(nvj::lfoValue(pulse, 0, 0.1) == 1.0f && nvj::lfoValue(pulse, 0, 1.0) == 0.0f);
+    nvj::Lfo rise;
+    rise.shape = nvj::LfoExpRise;
+    rise.rate = 3;
+    CHECK(nvj::lfoValue(rise, 0, 0.0) < 0.001f && nvj::lfoValue(rise, 0, 1.0) < 0.25f && nvj::lfoValue(rise, 0, 1.99) > 0.9f);
+    nvj::Lfo ease;
+    ease.shape = nvj::LfoEaseInOut;
+    ease.rate = 3;
+    CHECK(std::fabs(nvj::lfoValue(ease, 0, 1.0) - 1.0f) < 1e-5f && nvj::lfoValue(ease, 0, 0.0) < 1e-5f && std::fabs(nvj::lfoValue(ease, 0, 0.5) - 0.5f) < 1e-4f);
+    nvj::Lfo bounce;
+    bounce.shape = nvj::LfoBounce;
+    bounce.rate = 3;
+    CHECK(nvj::lfoValue(bounce, 0, 0.0) < 0.001f && nvj::lfoValue(bounce, 0, 1.99) > 0.99f);
+    nvj::Lfo steps;
+    steps.shape = nvj::LfoSteps;
+    steps.rate = 3;
+    steps.stepCount = 4;
+    steps.steps = {0.1f, 0.9f, 0.3f, 0.7f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
+    CHECK(std::fabs(nvj::lfoValue(steps, 0, 0.1) - 0.1f) < 1e-6f && std::fabs(nvj::lfoValue(steps, 0, 0.6) - 0.9f) < 1e-6f);
+    CHECK(std::fabs(nvj::lfoValue(steps, 0, 1.2) - 0.3f) < 1e-6f && std::fabs(nvj::lfoValue(steps, 0, 1.9) - 0.7f) < 1e-6f && std::fabs(nvj::lfoValue(steps, 0, 2.1) - 0.1f) < 1e-6f);
+    nvj::Modulators delayed;
+    delayed.lfos[1] = steps;
+    CHECK(std::fabs(nvj::delayedLfoValue(nvj::BandLfo2, delayed, 0.6, 0.0f) - 0.9f) < 1e-6f);
+    CHECK(std::fabs(nvj::delayedLfoValue(nvj::BandLfo2, delayed, 0.6, 0.25f) - 0.1f) < 1e-6f);
+    CHECK(std::fabs(nvj::delayedLfoValue(nvj::BandLfo2, delayed, 0.6, 0.5f) - 0.7f) < 1e-6f);
+    CHECK(nvj::delayedLfoValue(nvj::BandBass, delayed, 0.6, 0.5f) == 0.0f);
+    {
+        nvj::Composition withSteps;
+        withSteps.modulators.lfos[2] = steps;
+        withSteps.layers[1].mods[0].band = nvj::BandLfo3;
+        withSteps.layers[1].mods[0].delay = 0.375f;
+        nvj::Composition back;
+        std::string stepError;
+        CHECK(nvj::compositionFromJson(nvj::compositionToJson(withSteps), back, stepError));
+        CHECK(back.modulators.lfos[2].shape == nvj::LfoSteps && back.modulators.lfos[2].stepCount == 4 && std::fabs(back.modulators.lfos[2].steps[1] - 0.9f) < 1e-6f);
+        CHECK(std::fabs(back.layers[1].mods[0].delay - 0.375f) < 1e-6f && back.layers[1].mods[1].delay == 0.0f);
+        CHECK(nvj::compositionToJson(nvj::Composition{}).find("stepCount") == std::string::npos && nvj::compositionToJson(nvj::Composition{}).find("\"delay\"") == std::string::npos);
+    }
 
     nvj::Lfo square;
     square.shape = nvj::LfoSquare;

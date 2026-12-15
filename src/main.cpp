@@ -74,6 +74,7 @@
 #include <csignal>
 #include <cstdlib>
 #include <chrono>
+#include <thread>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -428,6 +429,12 @@ Options parseOptions(int argc, char** argv) {
             options.start.openOutput = true;
         } else if (arg == "--crash-test") {
             options.start.crashTest = true;
+        } else if (arg == "--after-crash") {
+            options.start.afterCrash = true;
+        } else if (arg == "--restart-delay" && hasValue) {
+            options.start.restartDelay = std::clamp(std::atoi(argv[++i]), 0, 120);
+        } else if (arg == "--restart-count" && hasValue) {
+            options.start.restartCount = std::clamp(std::atoi(argv[++i]), 0, 1000);
         } else if (arg == "--fresh") {
             options.start.fresh = true;
         } else if (arg == "--no-plugins") {
@@ -725,6 +732,10 @@ int main(int argc, char** argv) {
     }
 
     glfwSetErrorCallback(onGlfwError);
+    if (options.start.afterCrash && options.start.restartDelay > 0) {
+        nvj::logLine("Started again after a crash, waiting " + std::to_string(options.start.restartDelay) + " seconds");
+        std::this_thread::sleep_for(std::chrono::seconds(options.start.restartDelay));
+    }
     if (!glfwInit()) {
         nvj::logLine("GLFW initialisation failed");
         return 1;

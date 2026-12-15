@@ -186,6 +186,8 @@ const char* actionModeLabel(ActionMode mode) {
         return tr("Pass the value on");
     case ActionMode::Toggle:
         return tr("Switch over");
+    case ActionMode::Url:
+        return tr("Call a web address");
     }
     return "";
 }
@@ -545,17 +547,32 @@ void App::drawEventNode(size_t index, bool& changed) {
         }
         break;
     case EventNodeType::Action: {
-        rowLabel(tr("Control"));
-        const std::string shown = node.target.empty() ? std::string(tr("Choose...")) : targetLabelById(node.target);
-        if (ImGui::Button((shown + "##eventTarget").c_str())) {
-            eventPickNode_ = node.id;
-            eventFilter_[0] = '\0';
-            eventPickRequest_ = true;
+        if (node.action == ActionMode::Url) {
+            rowLabel(tr("Web address"));
+            char url[kMaxActionUrl + 1];
+            std::snprintf(url, sizeof(url), "%s", node.target.c_str());
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            if (ImGui::InputTextWithHint("##eventUrl", "http://...", url, sizeof(url))) {
+                node.target = url;
+            }
+            commitWhenDone();
+            ImGui::SetItemTooltip("%s", tr("Calls this address with a GET request when the action runs, for example to switch a light in a home automation system. At most four calls run at the same time."));
+        } else {
+            rowLabel(tr("Control"));
+            const std::string shown = node.target.empty() ? std::string(tr("Choose...")) : targetLabelById(node.target);
+            if (ImGui::Button((shown + "##eventTarget").c_str())) {
+                eventPickNode_ = node.id;
+                eventFilter_[0] = '\0';
+                eventPickRequest_ = true;
+            }
         }
         if (ui::beginCombo(tr("It does"), actionModeLabel(node.action))) {
-            for (int i = 0; i < 3; ++i) {
+            for (int i = 0; i < kActionModeCount; ++i) {
                 const ActionMode mode = static_cast<ActionMode>(i);
                 if (ImGui::Selectable(actionModeLabel(mode), mode == node.action)) {
+                    if ((mode == ActionMode::Url) != (node.action == ActionMode::Url)) {
+                        node.target.clear();
+                    }
                     node.action = mode;
                     commitNow();
                 }

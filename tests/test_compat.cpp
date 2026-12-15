@@ -29,7 +29,7 @@ namespace fs = std::filesystem;
 namespace {
 
 const char* const kNewest = "0.50.0";
-const char* const kSettingsNewest = "0.127.0";
+const char* const kSettingsNewest = "0.131.0";
 
 fs::path compatDirectory() {
     return fs::path(NYREXVJ_TEST_DATA) / "compat";
@@ -145,6 +145,15 @@ nvj::Settings makeSettings() {
     settings.recordLengthKind = 2;
     settings.recordLength = 16.0f;
     settings.recordIntoCell = true;
+    settings.gamepadInput = true;
+    settings.autoRestart = true;
+    settings.autoRestartDelay = 12;
+    settings.presetsNewestFirst = true;
+    settings.hoverPreview = false;
+    settings.oscOutLive = true;
+    settings.deckZoom = 1.5f;
+    settings.watchMediaFolders = true;
+    settings.twitchCooldown = 7.0f;
     return settings;
 }
 
@@ -300,6 +309,18 @@ void testSettings() {
     CHECK(loaded.collabTls && loaded.collabTlsCert.empty() && loaded.collabTlsKey.empty() && !loaded.collabJoinTls);
     CHECK(loaded.oscZeroconf && loaded.oscOutClips && !loaded.oscOutAllChanges && !loaded.confirmQuit);
     CHECK(loaded.defaultTrigger == "piano" && loaded.defaultTarget == "own" && loaded.clipStartDelayMs == 40);
+    CHECK(loaded.gamepadInput && loaded.autoRestart && loaded.autoRestartDelay == 12 && loaded.presetsNewestFirst && !loaded.hoverPreview);
+    CHECK(loaded.oscOutLive && loaded.deckZoom == 1.5f && loaded.watchMediaFolders && loaded.twitchCooldown == 7.0f);
+
+    useDataDir(scratch);
+    const std::string fromHundredTwentySeven = readText(compatDirectory() / "settings_v0.127.0.json");
+    CHECK(!fromHundredTwentySeven.empty());
+    CHECK(writeText(scratch / "settings.json", fromHundredTwentySeven));
+    nvj::Settings hundredTwentySeven;
+    CHECK(nvj::loadSettings(hundredTwentySeven));
+    CHECK(!hundredTwentySeven.gamepadInput && !hundredTwentySeven.autoRestart && hundredTwentySeven.autoRestartDelay == 5 && !hundredTwentySeven.presetsNewestFirst);
+    CHECK(hundredTwentySeven.hoverPreview && !hundredTwentySeven.oscOutLive && hundredTwentySeven.deckZoom == 1.0f && !hundredTwentySeven.watchMediaFolders);
+    CHECK(hundredTwentySeven.oscZeroconf && hundredTwentySeven.clipStartDelayMs == 40);
 
     useDataDir(scratch);
     const std::string fromHundredTwentySix = readText(compatDirectory() / "settings_v0.126.0.json");

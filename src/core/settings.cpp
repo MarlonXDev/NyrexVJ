@@ -459,6 +459,39 @@ bool loadSettings(Settings& settings) {
     result.oscOutLive = boolean("oscOutLive", false);
     result.oscOutAllChanges = boolean("oscOutAllChanges", false);
     result.outputShowFps = boolean("outputShowFps", false);
+    result.deckZoom = number("deckZoom", 1.0f, 0.5f, 2.5f);
+    result.gamepadInput = boolean("gamepadInput", false);
+    result.autoRestart = boolean("autoRestart", false);
+    result.presetsNewestFirst = boolean("presetsNewestFirst", false);
+    result.twitchEnabled = boolean("twitchEnabled", false);
+    result.oscQueryEnabled = boolean("oscQueryEnabled", false);
+    result.hoverPreview = boolean("hoverPreview", true);
+    {
+        const auto queryPort = doc.find("oscQueryPort");
+        result.oscQueryPort = queryPort != doc.end() && queryPort->is_number_integer() ? std::clamp(queryPort->get<int>(), 1024, 65535) : 9011;
+    }
+    {
+        const auto channel = doc.find("twitchChannel");
+        result.twitchChannel = channel != doc.end() && channel->is_string() ? channel->get<std::string>().substr(0, 25) : std::string();
+    }
+    result.twitchCooldown = number("twitchCooldown", 3.0f, 0.0f, 120.0f);
+    {
+        const auto commands = doc.find("twitchCommands");
+        if (commands != doc.end() && commands->is_array()) {
+            for (const nlohmann::json& entry : *commands) {
+                if (result.twitchCommands.size() >= 32 || !entry.is_object()) {
+                    continue;
+                }
+                const auto command = entry.find("command");
+                const auto target = entry.find("target");
+                if (command != entry.end() && command->is_string() && target != entry.end() && target->is_string()) {
+                    result.twitchCommands.push_back({command->get<std::string>().substr(0, 32), target->get<std::string>().substr(0, 80)});
+                }
+            }
+        }
+    }
+    result.autoRestartDelay = static_cast<int>(number("autoRestartDelay", 5.0f, 0.0f, 60.0f));
+    result.watchMediaFolders = boolean("watchMediaFolders", false);
     const auto text = [&doc](const char* key, const std::string& fallback) {
         auto it = doc.find(key);
         return (it != doc.end() && it->is_string() && it->get<std::string>().size() < 64) ? it->get<std::string>() : fallback;
@@ -1406,6 +1439,25 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["oscOutLive"] = settings.oscOutLive;
     doc["oscOutAllChanges"] = settings.oscOutAllChanges;
     doc["outputShowFps"] = settings.outputShowFps;
+    doc["deckZoom"] = settings.deckZoom;
+    doc["gamepadInput"] = settings.gamepadInput;
+    doc["autoRestart"] = settings.autoRestart;
+    doc["presetsNewestFirst"] = settings.presetsNewestFirst;
+    doc["twitchEnabled"] = settings.twitchEnabled;
+    doc["oscQueryEnabled"] = settings.oscQueryEnabled;
+    doc["hoverPreview"] = settings.hoverPreview;
+    doc["oscQueryPort"] = settings.oscQueryPort;
+    doc["twitchChannel"] = settings.twitchChannel;
+    doc["twitchCooldown"] = settings.twitchCooldown;
+    {
+        nlohmann::json commands = nlohmann::json::array();
+        for (const ChatCommand& command : settings.twitchCommands) {
+            commands.push_back({{"command", command.command}, {"target", command.target}});
+        }
+        doc["twitchCommands"] = commands;
+    }
+    doc["autoRestartDelay"] = settings.autoRestartDelay;
+    doc["watchMediaFolders"] = settings.watchMediaFolders;
     doc["defaultLoop"] = settings.defaultLoop;
     doc["defaultStart"] = settings.defaultStart;
     doc["defaultTrigger"] = settings.defaultTrigger;

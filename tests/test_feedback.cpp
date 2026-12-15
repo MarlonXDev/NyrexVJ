@@ -217,7 +217,7 @@ void testControlTargets() {
     CHECK(controlTargetIndex("mixer/crossfader") == reset + 1);
     const int extrasBegin = controlTargetIndex("selected/opacity");
     CHECK(extrasBegin > 0 && controlTargetIndex("selected-clip/speed") == static_cast<int>(targets.size()) - 1);
-    CHECK(reset == extrasBegin - 4 - kAudioFxBuses * kAudioFxParamCount - (kSoundStrips * 3 - 1) - kLayerCount * 17 - 4);
+    CHECK(reset == extrasBegin - 4 - kAudioFxBuses * kAudioFxParamCount - (kSoundStrips * 3 - 1) - kLayerCount * 20 - 4);
     CHECK(targets[static_cast<size_t>(freeze)].kind == ControlKind::Toggle);
     CHECK(targets[static_cast<size_t>(freeze)].item == ControlItem::FeedbackFreeze);
     CHECK(targets[static_cast<size_t>(reset)].kind == ControlKind::Trigger);
@@ -300,7 +300,8 @@ void testEffects() {
     for (const EffectDef& def : library) {
         feedbackEffects += def.usesPrevious ? 1 : 0;
     }
-    CHECK(feedbackEffects == 11);
+    CHECK(feedbackEffects == 15);
+    CHECK(effectIndexByName("Beat Stutter") >= 0 && library[static_cast<size_t>(effectIndexByName("Beat Stutter"))].usesPrevious);
     CHECK(effectIndexByName("Slit Scan") >= 0 && library[static_cast<size_t>(effectIndexByName("Slit Scan"))].usesPrevious);
 }
 

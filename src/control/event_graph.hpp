@@ -29,7 +29,10 @@ enum class CompareOp { Greater = 0, GreaterEqual, Less, LessEqual, Equal, NotEqu
 enum class LogicOp { And = 0, Or, Xor, Not };
 enum class DelayUnit { Seconds = 0, Beats };
 enum class StateMode { Latch = 0, Toggle, Counter };
-enum class ActionMode { Value = 0, Pulse, Toggle };
+enum class ActionMode { Value = 0, Pulse, Toggle, Url };
+constexpr int kActionModeCount = 4;
+constexpr size_t kMaxActionUrl = kEventMaxTargetText;
+bool validActionUrl(const std::string& url);
 enum class ActionWhen { Any = 0, On, Off };
 
 struct EventNode {

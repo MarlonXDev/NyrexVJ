@@ -346,7 +346,51 @@ void testDegenerate() {
 
 }
 
+void testPauseMarks() {
+    nvj::ClipPlayback playback;
+    playback.cues[0] = 2.0;
+    playback.cues[1] = 5.0;
+    playback.cues[2] = 7.0;
+    playback.pauseCues = 0b011;
+    nvj::Playhead head = make(playback);
+    run(head, 3.0);
+    CHECK(head.held());
+    CHECK(head.paused());
+    CHECK(near(head.position(), 2.0));
+    run(head, 2.0);
+    CHECK(near(head.position(), 2.0));
+    head.resume();
+    CHECK(!head.held());
+    run(head, 1.0);
+    CHECK(near(head.position(), 3.0, 0.02));
+    run(head, 5.0);
+    CHECK(head.held() && near(head.position(), 5.0));
+    head.resume();
+    run(head, 4.0);
+    CHECK(!head.held());
+    head.resume();
+    run(head, 3.5);
+    CHECK(head.held() && near(head.position(), 2.0));
+    head.seek(1.0);
+    CHECK(!head.held());
+
+    nvj::Playhead big = make(playback);
+    big.advance(9.5, 0.0);
+    CHECK(big.held() && near(big.position(), 2.0));
+
+    nvj::ClipPlayback reverse = playback;
+    reverse.speed = -1.0f;
+    nvj::Playhead back = make(reverse);
+    run(back, 6.0);
+    CHECK(!back.held());
+
+    nvj::ClipPlayback stray = playback;
+    stray.cues[1] = nvj::kCueUnset;
+    CHECK(nvj::clampedPlayback(stray).pauseCues == 0b001);
+}
+
 int main() {
+    testPauseMarks();
     testNames();
     testClamping();
     testLoopForward();

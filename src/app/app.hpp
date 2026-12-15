@@ -29,6 +29,10 @@
 #include "core/memory_watch.hpp"
 #include "app/netsync_system.hpp"
 #include "control/control_system.hpp"
+#include "control/oscquery.hpp"
+#include "control/twitch_chat.hpp"
+#include "core/live_drawing.hpp"
+#include "core/scopes.hpp"
 #include "control/key_map.hpp"
 #include "core/wav_writer.hpp"
 #include "control/event_system.hpp"
@@ -89,6 +93,7 @@
 #include <imgui.h>
 
 #include <array>
+#include <deque>
 #include <functional>
 #include <future>
 #include <atomic>
@@ -171,6 +176,9 @@ struct StartOptions {
     bool forceWelcome = false;
     bool skipWelcome = false;
     bool crashTest = false;
+    bool afterCrash = false;
+    int restartDelay = 0;
+    int restartCount = 0;
     bool noPlugins = false;
     bool resetLayout = false;
     bool resetInterface = false;
@@ -261,6 +269,7 @@ private:
     void drawRound4Windows();
     void drawRound4MenuItems();
     void exportShowOverview();
+    std::uint64_t mediaFolderSignature() const;
     void takeSnapshot();
     void renderClipToFile(int layer, int column);
     void placeSnapshot();
@@ -735,6 +744,86 @@ private:
     bool notesOpen_ = false;
     bool clipClockOpen_ = false;
     bool bigTimecodeOpen_ = false;
+    bool scheduleOpen_ = false;
+    bool scopesOpen_ = false;
+    bool multiviewOpen_ = false;
+    bool qrOpen_ = false;
+    char qrText_[1001] = {};
+    int qrSize_ = 1024;
+    bool qrInverted_ = false;
+    unsigned int qrTexture_ = 0;
+    std::string qrShown_;
+    std::string qrMessage_;
+    void drawQrWindow();
+    void drawMultiviewWindow();
+    bool liveDrawOpen_ = false;
+    std::vector<DrawStroke> drawStrokes_;
+    bool drawing_ = false;
+    bool drawChanged_ = false;
+    bool drawBaseDirty_ = true;
+    float drawColor_[3] = {1.0f, 1.0f, 1.0f};
+    float drawWidth_ = 0.012f;
+    float drawFade_ = 0.0f;
+    unsigned int drawTexture_ = 0;
+    int drawTexW_ = 0;
+    int drawTexH_ = 0;
+    double drawLastRaster_ = 0.0;
+    std::vector<unsigned char> drawBase_;
+    std::vector<unsigned char> drawPixels_;
+    void drawLiveDrawingWindow();
+    void serviceLiveDrawing();
+    int scopesSource_ = -1;
+    int scopesFrame_ = 0;
+    unsigned int scopesFbo_ = 0;
+    unsigned int scopesReadFbo_ = 0;
+    unsigned int scopesTexture_ = 0;
+    std::vector<unsigned char> scopesPixels_;
+    ScopeData scopes_;
+    void drawScopesWindow();
+    void releaseScopes();
+    void drawScheduleWindow();
+    void drawLfoSteps(Lfo& lfo, double beat);
+    void drawControlPageSwitch(bool keys);
+    bool drawBindingPage(int& page);
+    void serviceSchedule();
+    int scheduleLastColumn_ = -1;
+    std::array<double, kColumnCount> scheduleStarted_ = [] {
+        std::array<double, kColumnCount> none{};
+        none.fill(-1.0);
+        return none;
+    }();
+    std::deque<std::string> recentClips_;
+    std::array<int, kLayerCount> recentSeen_ = [] {
+        std::array<int, kLayerCount> none{};
+        none.fill(-1);
+        return none;
+    }();
+    void trackRecentClips();
+    void armCrashRestart();
+    int restartCount_ = 0;
+    double crashFreeSeconds_ = 0.0;
+    void pollGamepads();
+    void serviceTwitch();
+    void drawTwitchSection();
+    TwitchChat twitch_;
+    std::map<std::string, double> twitchLast_;
+    int twitchPickRow_ = -1;
+    char twitchPickFilter_[64] = {};
+    std::vector<std::string> twitchRecent_;
+    std::string gamepadStatus_;
+    std::array<std::array<int, 24>, 4> gamepadLast_ = [] {
+        std::array<std::array<int, 24>, 4> none{};
+        for (auto& pad : none) {
+            pad.fill(-1);
+        }
+        return none;
+    }();
+    void drawFindInDecksWindow();
+    bool findInDecksOpen_ = false;
+    char findInDecksQuery_[96] = {};
+    double mediaWatchTimer_ = 0.0;
+    std::uint64_t mediaWatchSignature_ = 0;
+    bool rescanQuiet_ = false;
     bool levelMeterOpen_ = false;
     std::array<float, 4> levelPeaks_{};
     std::array<float, 4> levelPeakTimes_{};
@@ -1132,6 +1221,11 @@ private:
     int libraryMode_ = 0;
     bool effectFavOnly_ = false;
     char columnName_[48] = {};
+    char columnPlan_[8] = {};
+    char cellNote_[401] = {};
+    char savedName_[81] = {};
+    int slideshowBeats_ = 8;
+    float slideshowFade_ = 1.0f;
     bool clipTimeRemaining_ = false;
     int rangeDrag_ = 0;
     double rangeGrab_ = 0.0;
@@ -1216,6 +1310,12 @@ private:
     std::vector<float> clipTap_;
     double clipTapQuiet_ = 0.0;
     mdns::Responder oscAnnounce_;
+    mdns::Responder oscQueryAnnounce_;
+    OscQueryServer oscQuery_;
+    int oscQueryRunningPort_ = 0;
+    bool oscQueryRunningRemote_ = false;
+    std::string oscQueryError_;
+    void updateOscQuery(double dt);
     int oscAnnouncedPort_ = 0;
     std::string oscAnnounceError_;
     void updateOscAnnounce(double dt);

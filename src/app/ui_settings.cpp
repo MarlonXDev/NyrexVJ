@@ -380,6 +380,18 @@ void App::drawSettingsPage(int page) {
             if (ImGui::Checkbox(trId("Open the output window on start", "optOpenOutput"), &settings_.openOutputOnStart)) {
                 persist();
             }
+            if (ImGui::Checkbox(trId("Start again by itself after a crash", "optAutoRestart"), &settings_.autoRestart)) {
+                persist();
+                armCrashRestart();
+            }
+            ImGui::SetItemTooltip("%s", tr("After a crash NyrexVJ starts again after the waiting time and loads the last autosave without asking. After 5 crashes in a row it stops trying."));
+            if (settings_.autoRestart) {
+                ImGui::SetNextItemWidth(ui::px(160.0f));
+                if (ImGui::SliderInt(trId("Waiting time", "optAutoRestartDelay"), &settings_.autoRestartDelay, 0, 60, tr("%d s"))) {
+                    persist();
+                    armCrashRestart();
+                }
+            }
         }
         if (ui::section(tr("Decks"))) {
             ImGui::TextWrapped("%s", tr("You can set up to 16 decks and switch between them with a smooth transition. Click a deck button above the clip grid, right click it for rename, duplicate and more."));

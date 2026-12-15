@@ -313,6 +313,9 @@ const char* animationName(Animation animation) {
         case Animation::Spin: return "spin";
         case Animation::Zoom: return "zoom";
         case Animation::Drop: return "drop";
+        case Animation::Ticker: return "ticker";
+        case Animation::Neon: return "neon";
+        case Animation::FlyThrough: return "fly";
         case Animation::None: break;
     }
     return "none";
@@ -431,6 +434,50 @@ GlyphPose poseGlyph(const PlacedGlyph& glyph, int glyphCount, const AnimationInp
         case Animation::Bounce: {
             const float phase = frac(beatPosition - static_cast<double>(index) * 0.07);
             pose.offsetY = amount * 0.5f * 4.0f * phase * (1.0f - phase);
+            break;
+        }
+        case Animation::Ticker: {
+            const float span = std::isfinite(input.tickerSpan) ? input.tickerSpan : 0.0f;
+            if (span <= 0.0f) {
+                break;
+            }
+            const float rate = 1.5f * speed * (amount < 0.5f ? 1.0f : -1.0f);
+            const float x = input.tickerOrigin + glyph.cx * input.tickerScale;
+            const float shifted = x - static_cast<float>(std::fmod(time * static_cast<double>(rate), static_cast<double>(span)));
+            float wrapped = std::fmod(shifted - input.tickerLeft, span);
+            if (wrapped < 0.0f) {
+                wrapped += span;
+            }
+            pose.offsetX = input.tickerLeft + wrapped - x;
+            break;
+        }
+        case Animation::Neon: {
+            const double warm = 1.2 / speed;
+            const double start = static_cast<double>(index) * 0.05 / speed;
+            const double t = time - start;
+            const int slot = static_cast<int>(std::floor(time * 14.0));
+            const float noise = std::sin(static_cast<float>(slot) * 12.9898f + static_cast<float>(unitIndex) * 78.233f) * 43758.5453f;
+            const float random = noise - std::floor(noise);
+            if (t < 0.0) {
+                pose.alpha = 0.0f;
+            } else if (t < warm) {
+                pose.alpha = random < static_cast<float>(t / warm) ? 1.0f : 0.15f;
+            } else {
+                pose.alpha = random < 0.04f * (0.5f + amount) ? 0.25f : 1.0f;
+            }
+            break;
+        }
+        case Animation::FlyThrough: {
+            const double slot = std::max(0.25, 1.6 / static_cast<double>(speed));
+            const double period = static_cast<double>(count) * slot;
+            const double t = std::fmod(time, period) - static_cast<double>(index) * slot;
+            if (t < 0.0 || t > slot * 1.6) {
+                pose.alpha = 0.0f;
+                break;
+            }
+            const float p = static_cast<float>(t / (slot * 1.6));
+            pose.scale = 0.15f * std::pow(40.0f * (0.5f + amount), p);
+            pose.alpha = smooth(p * 5.0f) * (1.0f - smooth((p - 0.7f) / 0.3f));
             break;
         }
     }

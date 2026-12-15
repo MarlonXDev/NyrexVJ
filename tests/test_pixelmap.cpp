@@ -576,8 +576,8 @@ void testLimits() {
     CHECK(channels.empty() && stats.lit == 0);
 
     PixelMapConfig crowded;
-    for (int i = 0; i < 40; ++i) {
-        crowded.fixtures.push_back(stripAt(1, i, 1));
+    for (int i = 0; i < kPixelMaxFixtures + 24; ++i) {
+        crowded.fixtures.push_back(stripAt(1, i % 40, 1));
     }
     normalizePixelMap(crowded);
     CHECK(crowded.fixtures.size() == kPixelMaxFixtures);
@@ -787,7 +787,7 @@ void testJson() {
     }
 
     std::string seventeen = "{\"version\":1,\"fixtures\":[";
-    for (int i = 0; i < 17; ++i) {
+    for (int i = 0; i < kPixelMaxFixtures + 1; ++i) {
         seventeen += i == 0 ? "{}" : ",{}";
     }
     seventeen += "]}";
@@ -795,11 +795,11 @@ void testJson() {
     CHECK(!pixelMapFromJson(seventeen, out));
 
     std::string sixteen = "{\"version\":1,\"fixtures\":[";
-    for (int i = 0; i < 16; ++i) {
+    for (int i = 0; i < kPixelMaxFixtures; ++i) {
         sixteen += i == 0 ? "{}" : ",{}";
     }
     sixteen += "]}";
-    CHECK(pixelMapFromJson(sixteen, out) && out.fixtures.size() == 16);
+    CHECK(pixelMapFromJson(sixteen, out) && out.fixtures.size() == static_cast<size_t>(kPixelMaxFixtures));
 
     std::string huge = "{\"version\":1,\"filler\":\"" + std::string(kPixelMaxFileBytes + 10, 'a') + "\"}";
     CHECK(!pixelMapFromJson(huge, out));

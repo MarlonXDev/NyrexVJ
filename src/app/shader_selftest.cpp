@@ -4701,7 +4701,7 @@ const std::vector<std::string>& round4EffectNames() {
         "Soft Crop", "Shape Mask", "Bokeh", "Keystone", "Emboss", "Triangle Mosaic", "Datamosh", "Old Film", "LED Screen", "Lens Flare", "ASCII",
         "Night Vision", "Rolling Shutter", "Temperature", "Pixel Sort", "Haze", "Bulge Pinch", "Watercolour", "Crosshatch", "Guide Grid", "Letterbox",
         "Alpha Outline", "Alpha Glow", "Alpha Feather", "Interlace", "Wipe Mask", "Cartoon", "Split Flap", "Edge Blur", "Reeded Glass", "Long Shadow",
-        "Sparkle", "Frame", "Linear Cloner", "Radial Cloner", "Twist", "X-Ray", "Bounce", "Flag Wave",
+        "Sparkle", "Frame", "Linear Cloner", "Radial Cloner", "Twist", "X-Ray", "Bounce", "Flag Wave", "Flash Guard", "Displace Map", "Colour Match", "Image Mosaic", "Beat Stutter",
     };
     return names;
 }
@@ -4789,6 +4789,21 @@ void testRound4Effects(Runner& run) {
     std::string missing;
     std::string broken;
     std::string unchanged;
+    {
+        std::error_code ec;
+        fs::create_directories(run.root() / "masks", ec);
+        std::vector<unsigned char> map(64u * 64u * 3u);
+        for (int y = 0; y < 64; ++y) {
+            for (int x = 0; x < 64; ++x) {
+                const size_t at = (static_cast<size_t>(y) * 64u + static_cast<size_t>(x)) * 3u;
+                map[at] = static_cast<unsigned char>(x * 4);
+                map[at + 1] = static_cast<unsigned char>(255 - y * 4);
+                map[at + 2] = static_cast<unsigned char>(((x / 8 + y / 8) % 2) * 255);
+            }
+        }
+        stbi_flip_vertically_on_write(0);
+        stbi_write_png((run.root() / "masks" / "round4_map.png").string().c_str(), 64, 64, 3, map.data(), 64 * 3);
+    }
     drainGlErrors();
     for (size_t i = 0; i < names.size(); ++i) {
         const int effect = effectIndexByName(names[i]);
@@ -4796,6 +4811,7 @@ void testRound4Effects(Runner& run) {
             missing += names[i] + "; ";
             continue;
         }
+        const bool needsImage = names[i] == "Displace Map" || names[i] == "Colour Match" || names[i] == "Image Mosaic";
         const bool alpha = effectLibrary()[static_cast<size_t>(effect)].writesAlpha;
         const int layer = alpha ? 1 : 0;
         run.clearAll();
@@ -4819,6 +4835,13 @@ void testRound4Effects(Runner& run) {
             slot.params[0] = 1.0f;
             slot.params[1] = 0.6f;
         }
+        if (needsImage) {
+            slot.resource = "round4_map.png";
+            for (int wait = 0; wait < 40; ++wait) {
+                run.step(1);
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+        }
         run.step(names[i] == "Datamosh" ? 30 : 4);
         const std::string error = run.engine().effectError(effect);
         std::vector<unsigned char> frame;
@@ -4829,7 +4852,7 @@ void testRound4Effects(Runner& run) {
             broken += names[i] + ": " + error.substr(0, 160) + "; ";
             continue;
         }
-        if (names[i] != "Datamosh" && names[i] != "Bounce" && frameDifference(frame, alpha ? plainAlpha : plainOpaque) < 0.3) {
+        if (names[i] != "Datamosh" && names[i] != "Bounce" && names[i] != "Flash Guard" && names[i] != "Beat Stutter" && frameDifference(frame, alpha ? plainAlpha : plainOpaque) < 0.3) {
             unchanged += names[i] + "; ";
         }
         sheet.put(static_cast<int>(i) + 2, frame, w, h);
@@ -4864,6 +4887,93 @@ void testRound4Effects(Runner& run) {
     const Pixel corner = pixelAt(0.01, 0.01);
     run.record("soft_crop_clears_the_corner", corner.r + corner.g + corner.b < 10, "corner sum " + std::to_string(corner.r + corner.g + corner.b));
 
+    {
+        const int invert = effectIndexByName("Invert");
+        run.clearAll();
+        run.place(0, opaque);
+        run.useEffect(0, invert);
+        run.engine().comp.layers[0].fx[0].enabled = true;
+        run.step(3);
+        const Pixel inverted = run.sample(0.3, 0.3);
+        run.engine().comp.layers[0].transport[0].skipLayerFx = true;
+        run.step(3);
+        const Pixel skipped = run.sample(0.3, 0.3);
+        run.clearAll();
+        run.place(0, opaque);
+        run.step(3);
+        const Pixel plainPixel = run.sample(0.3, 0.3);
+        run.record("a_clip_can_skip_the_layer_effects", run.near(skipped, plainPixel.r, plainPixel.g, plainPixel.b, 3) && !run.near(inverted, plainPixel.r, plainPixel.g, plainPixel.b, 30), "with Invert " + std::to_string(inverted.r) + ", skipped " + std::to_string(skipped.r) + ", plain " + std::to_string(plainPixel.r));
+    }
+    {
+        run.clearAll();
+        run.place(0, opaque);
+        run.place(1, white);
+        Layer& kept = run.engine().comp.layers[0];
+        kept.keepOnDeckSwitch = true;
+        run.step(3);
+        const bool switched = run.engine().requestSwitchDeck(1);
+        run.step(120);
+        const Layer& after = run.engine().comp.layers[0];
+        const Layer& other = run.engine().comp.layers[1];
+        run.record("a_kept_layer_stays_when_the_deck_changes", switched && run.engine().comp.activeDeck == 1 && after.keepOnDeckSwitch && after.activeColumn == 0 && after.cells[0] == opaque && other.activeColumn < 0, "deck " + std::to_string(run.engine().comp.activeDeck) + ", kept layer column " + std::to_string(after.activeColumn) + ", other layer column " + std::to_string(other.activeColumn));
+        run.clearAll();
+    }
+    const int strobe = run.add("round4_strobe", "void mainImage(out vec4 c, in vec2 p) { c = vec4(vec3(step(0.5, fract(iTime * 7.5))), 1.0); }\n");
+    const int guard = effectIndexByName("Flash Guard");
+    if (strobe >= 0 && guard >= 0) {
+        const auto biggestJump = [&](bool guarded) {
+            run.clearAll();
+            run.place(0, strobe);
+            if (guarded) {
+                run.useEffect(0, guard);
+                run.engine().comp.layers[0].fx[0].enabled = true;
+            }
+            int last = -1;
+            int biggest = 0;
+            for (int i = 0; i < 40; ++i) {
+                run.step(1);
+                const Pixel now = run.centre();
+                if (last >= 0) {
+                    biggest = std::max(biggest, std::abs(now.r - last));
+                }
+                last = now.r;
+            }
+            return biggest;
+        };
+        const int plainJump = biggestJump(false);
+        const int guardedJump = biggestJump(true);
+        run.record("flash_guard_slows_a_strobe", plainJump > 200 && guardedJump < 24, "largest change between two frames without " + std::to_string(plainJump) + ", with Flash Guard " + std::to_string(guardedJump));
+    }
+
+    const int ramp = run.add("round4_ramp", "void mainImage(out vec4 c, in vec2 p) { c = vec4(vec3(fract(iTime * 0.37)), 1.0); }\n");
+    const int stutter = effectIndexByName("Beat Stutter");
+    if (ramp >= 0 && stutter >= 0) {
+        const auto standingFrames = [&](bool stuttered) {
+            run.clearAll();
+            run.place(0, ramp);
+            if (stuttered) {
+                run.useEffect(0, stutter);
+                run.engine().comp.layers[0].fx[0].enabled = true;
+                run.engine().comp.layers[0].fx[0].params[0] = 1.0f;
+                run.engine().comp.layers[0].fx[0].params[1] = 0.9f;
+            }
+            int last = -1;
+            int standing = 0;
+            for (int i = 0; i < 80; ++i) {
+                run.step(1);
+                const Pixel now = run.centre();
+                if (last >= 0 && now.r == last) {
+                    ++standing;
+                }
+                last = now.r;
+            }
+            return standing;
+        };
+        const int plainStanding = standingFrames(false);
+        const int stutterStanding = standingFrames(true);
+        run.record("beat_stutter_holds_frames", stutterStanding >= plainStanding + 10, "frames that did not change out of 79: without " + std::to_string(plainStanding) + ", with Beat Stutter " + std::to_string(stutterStanding));
+    }
+
     const char* directory = std::getenv("NYREXVJ_REFERENCE_DIR");
     if (directory && *directory) {
         run.record("round4 effect sheet", sheet.write(directory, "round4-effects.png"), "round4-effects.png");
@@ -4876,7 +4986,7 @@ const std::vector<std::string>& round4ClipNames() {
     static const std::vector<std::string> names = {
         "Ridgelines", "Clock", "Countdown", "BPM Counter", "Gradient", "Solid Colour", "Stripes And Checks", "Lissajous", "Game Of Life",
         "Reaction Diffusion", "Caustics", "Fireworks", "Radar", "Spirograph", "Truchet", "Clouds", "Pendulum Wave", "Fractal Tree", "Spectrogram",
-        "Plexus", "Hypno Spiral", "Cellular Automaton", "Ground Fog",
+        "Plexus", "Hypno Spiral", "Cellular Automaton", "Ground Fog", "Swarm",
     };
     return names;
 }

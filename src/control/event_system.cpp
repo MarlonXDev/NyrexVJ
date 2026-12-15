@@ -1,8 +1,11 @@
 #include "control/event_system.hpp"
 
 #include "core/log.hpp"
+#include "platform/platform.hpp"
 
+#include <atomic>
 #include <filesystem>
+#include <thread>
 #include <fstream>
 #include <sstream>
 
@@ -29,6 +32,21 @@ bool ControlEventHost::read(int target, float& value) const {
 bool ControlEventHost::write(int target, float value) {
     const WriteScope scope(control_, WriteSource::Script);
     return control_.setTarget(target, value);
+}
+
+bool ControlEventHost::callUrl(const std::string& url) {
+    static std::atomic<int> running{0};
+    if (running.load() >= 4) {
+        return false;
+    }
+    ++running;
+    std::thread([url]() {
+        platform::HttpResult result;
+        const bool ok = platform::httpGet(url, result);
+        logLine(std::string("Event action called a web address: ") + (ok ? "answered " : "failed ") + std::to_string(result.status));
+        --running;
+    }).detach();
+    return true;
 }
 
 bool ControlEventHost::timelineHolds(int target) const {

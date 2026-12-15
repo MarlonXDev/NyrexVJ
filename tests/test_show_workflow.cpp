@@ -892,6 +892,53 @@ void testLayoutAndCatalogue(const fs::path& base) {
 
 }
 
+void testControlsTravel(const fs::path& base) {
+    const Source source = buildSource(base / "pc-a");
+    writeBytes(source.layout.controls, "{\"bindings\":[{\"target\":\"master/blackout\"}]}");
+    writeBytes(source.layout.keys, "[{\"key\":\"B\",\"target\":\"master/blackout\"}]");
+    ExportRequest request = fullRequest();
+    request.includeControls = true;
+    const fs::path package = base / "controls.nyxshow";
+    ExportPlan plan;
+    CHECK(exportTo(source, request, package, &plan));
+    CHECK(findPlan(plan, Kind::Controls, "controls.json") != nullptr);
+    CHECK(findPlan(plan, Kind::Keys, "keys.json") != nullptr);
+    ExportPlan without;
+    CHECK(exportTo(source, fullRequest(), base / "plain.nyxshow", &without));
+    CHECK(findPlan(without, Kind::Controls, "controls.json") == nullptr);
+    CHECK(findPlan(without, Kind::Keys, "keys.json") == nullptr);
+
+    const Layout target = Layout::underRoot(base / "pc-b" / "Data");
+    writeBytes(target.controls, "{\"bindings\":[]}");
+    const Inspection inspection = inspectPackage(package);
+    CHECK(inspection.ok);
+    CHECK(inspection.warnings.empty());
+    ImportOptions keep;
+    const ImportPlan kept = planImport(package, inspection, target, catalogueFor(target), keep);
+    CHECK(kept.ok);
+    const ImportEntry* controls = findEntry(kept, Kind::Controls, "controls.json");
+    CHECK(controls != nullptr && controls->state == State::NotApplied);
+    const ImportEntry* keys = findEntry(kept, Kind::Keys, "keys.json");
+    CHECK(keys != nullptr && keys->state == State::NotApplied);
+    const ImportResult keptResult = applyImport(package, kept, target, "20261215-100000");
+    CHECK(keptResult.ok);
+    CHECK(readBytes(target.controls) == "{\"bindings\":[]}");
+    CHECK(!fs::exists(target.keys));
+
+    ImportOptions use;
+    use.applyControls = true;
+    const ImportPlan used = planImport(package, inspectPackage(package), target, catalogueFor(target), use);
+    CHECK(used.ok);
+    const ImportResult usedResult = applyImport(package, used, target, "20261215-100001");
+    CHECK(usedResult.ok);
+    CHECK(readBytes(target.controls) == "{\"bindings\":[{\"target\":\"master/blackout\"}]}");
+    CHECK(readBytes(target.keys) == "[{\"key\":\"B\",\"target\":\"master/blackout\"}]");
+    CHECK(std::find(usedResult.written.begin(), usedResult.written.end(), "controls.json") != usedResult.written.end());
+    CHECK(std::find(usedResult.written.begin(), usedResult.written.end(), "keys.json") != usedResult.written.end());
+    CHECK(fs::exists(usedResult.backupFolder / "controls.json"));
+    CHECK(readBytes(usedResult.backupFolder / "controls.json") == "{\"bindings\":[]}");
+}
+
 int main() {
     const fs::path base = scratchDirectory("nyrexvj-show-workflow-tests");
     const fs::path dataDir = base / "data";
@@ -912,6 +959,7 @@ int main() {
     testShaderRename(base / "shader");
     testVersions(base / "versions");
     testLayoutAndCatalogue(base / "layout");
+    testControlsTravel(base / "controls");
     std::error_code ec;
     fs::remove_all(base, ec);
     return testing::finish();

@@ -514,7 +514,7 @@ void printDifferences(const nlohmann::json& expected, const nlohmann::json& actu
 }
 
 void testFrozenNetworkSettingsRoundTrip() {
-    const std::string frozen = readText(compatDirectory() / "settings_network_v0.127.0.json");
+    const std::string frozen = readText(compatDirectory() / "settings_network_v0.131.0.json");
     const std::string frozenSecrets = readText(compatDirectory() / "stream_secrets_v0.111.0.json");
     CHECK(!frozen.empty() && !frozenSecrets.empty());
     const nlohmann::json expected = parsed(frozen);
@@ -532,6 +532,10 @@ void testFrozenNetworkSettingsRoundTrip() {
     nvj::Settings fromHundredEleven = loadFrom(dir, withoutCarriageReturns(readText(compatDirectory() / "settings_network_v0.111.0.json")), ok);
     CHECK(ok);
     CHECK(fromHundredEleven.apiAllowRemote && !fromHundredEleven.linkBridgeEnabled && fromHundredEleven.linkBridgeConsent.empty());
+    nvj::Settings fromHundredTwentySeven = loadFrom(dir, withoutCarriageReturns(readText(compatDirectory() / "settings_network_v0.127.0.json")), ok);
+    CHECK(ok);
+    CHECK(!fromHundredTwentySeven.oscQueryEnabled && fromHundredTwentySeven.oscQueryPort == 9011 && !fromHundredTwentySeven.twitchEnabled && fromHundredTwentySeven.twitchCommands.empty());
+    CHECK(fromHundredTwentySeven.apiEnabled && fromHundredTwentySeven.oscEnabled);
     nvj::Settings fromHundredTwentySix = loadFrom(dir, withoutCarriageReturns(readText(compatDirectory() / "settings_network_v0.126.0.json")), ok);
     CHECK(ok);
     CHECK(!fromHundredTwentySix.oscZeroconf && !fromHundredTwentySix.oscOutClips && fromHundredTwentySix.confirmQuit);
@@ -631,11 +635,16 @@ int writeFixtures(const fs::path& target) {
     settings.streamInputs[1] = "srt://203.0.113.5:9000?mode=caller&passphrase=" + kPassphraseOne + "&streamid=" + kStreamId;
     settings.streamInputs[2] = "udp://@:5000";
     settings.streamOutUrl = "srt://203.0.113.9:9000?passphrase=" + kOutPassphrase;
+    settings.oscQueryEnabled = true;
+    settings.oscQueryPort = 9111;
+    settings.twitchEnabled = true;
+    settings.twitchChannel = "fixturechannel";
+    settings.twitchCommands = {{"!strobe", "master/blackout"}};
     if (!nvj::saveSettings(settings)) {
         return 1;
     }
     fs::create_directories(target, ec);
-    fs::copy_file(dir / "settings.json", target / "settings_network_v0.127.0.json", fs::copy_options::overwrite_existing, ec);
+    fs::copy_file(dir / "settings.json", target / "settings_network_v0.131.0.json", fs::copy_options::overwrite_existing, ec);
     fs::copy_file(dir / "stream_secrets.json", target / "stream_secrets_v0.121.0.json", fs::copy_options::overwrite_existing, ec);
     fs::remove_all(dir, ec);
     return ec ? 1 : 0;

@@ -142,7 +142,7 @@ bool maskImageNameValid(const std::string& name) {
     }
     std::string extension = name.substr(dot + 1);
     std::transform(extension.begin(), extension.end(), extension.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return extension == "png" || extension == "jpg" || extension == "jpeg" || extension == "bmp" || extension == "tga";
+    return extension == "png" || extension == "jpg" || extension == "jpeg" || extension == "bmp" || extension == "tga" || extension == "svg";
 }
 
 void normalizeMask(SliceMask& mask) {
@@ -184,6 +184,7 @@ void normalizeColor(OutputColor& color) {
     color.green = clampf(color.green, 0.0f, 1.5f);
     color.blue = clampf(color.blue, 0.0f, 1.5f);
     color.black = clampf(color.black, 0.0f, 0.3f);
+    color.limit = clampf(color.limit, 0.2f, 1.0f);
 }
 
 bool isDefaultColor(const OutputColor& color) {
@@ -212,6 +213,9 @@ void applyColor(const OutputColor& color, float rgb[3]) {
     rgb[0] = c.black + (1.0f - c.black) * r;
     rgb[1] = c.black + (1.0f - c.black) * g;
     rgb[2] = c.black + (1.0f - c.black) * b;
+    rgb[0] = std::min(rgb[0], c.limit);
+    rgb[1] = std::min(rgb[1], c.limit);
+    rgb[2] = std::min(rgb[2], c.limit);
 }
 
 int meshDivisionsFor(const OutputMapping& map) {
@@ -443,6 +447,36 @@ void mirrorSlicePosition(OutputMapping& map, bool horizontal) {
         std::swap(map.corners[0], map.corners[3]);
         std::swap(map.corners[1], map.corners[2]);
     }
+}
+
+bool turnSlice(OutputMapping& map, bool clockwise) {
+    if (isPolySlice(map)) {
+        return false;
+    }
+    const int turns = clockwise ? 1 : 3;
+    for (int turn = 0; turn < turns; ++turn) {
+        const std::array<Vec2f, 4> old = map.corners;
+        map.corners = {old[1], old[2], old[3], old[0]};
+        const int columns = map.warpColumns;
+        const int rows = map.warpRows;
+        if (columns >= 2 && rows >= 2 && static_cast<int>(map.warp.size()) == columns * rows) {
+            std::vector<Vec2f> turned(map.warp.size());
+            for (int j = 0; j < columns; ++j) {
+                for (int i = 0; i < rows; ++i) {
+                    turned[static_cast<size_t>(j * rows + i)] = map.warp[static_cast<size_t>(i * columns + (columns - 1 - j))];
+                }
+            }
+            map.warp = std::move(turned);
+            map.warpColumns = rows;
+            map.warpRows = columns;
+        }
+        const EdgeBlend blend = map.blend;
+        map.blend.left = blend.top;
+        map.blend.top = blend.right;
+        map.blend.right = blend.bottom;
+        map.blend.bottom = blend.left;
+    }
+    return true;
 }
 
 void fitSliceToInput(OutputMapping& map) {
@@ -1508,7 +1542,11 @@ nlohmann::json mappingToJson(const OutputMapping& map) {
 }
 
 nlohmann::json colorToJson(const OutputColor& color) {
-    return {{"contrast", color.contrast}, {"saturation", color.saturation}, {"gamma", color.gamma}, {"red", color.red}, {"green", color.green}, {"blue", color.blue}, {"black", color.black}};
+    nlohmann::json doc = {{"contrast", color.contrast}, {"saturation", color.saturation}, {"gamma", color.gamma}, {"red", color.red}, {"green", color.green}, {"blue", color.blue}, {"black", color.black}};
+    if (color.limit < 1.0f) {
+        doc["limit"] = color.limit;
+    }
+    return doc;
 }
 
 namespace {
@@ -1803,6 +1841,7 @@ bool colorFromJson(const nlohmann::json& doc, OutputColor& color) {
     result.green = readFloat(doc, "green", 1.0f);
     result.blue = readFloat(doc, "blue", 1.0f);
     result.black = readFloat(doc, "black", 0.0f);
+    result.limit = readFloat(doc, "limit", 1.0f);
     normalizeColor(result);
     color = result;
     return true;

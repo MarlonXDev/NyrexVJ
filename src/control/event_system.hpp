@@ -13,6 +13,7 @@ public:
     bool read(int target, float& value) const override;
     bool write(int target, float value) override;
     bool timelineHolds(int target) const override;
+    bool callUrl(const std::string& url) override;
 
 private:
     ControlSystem& control_;

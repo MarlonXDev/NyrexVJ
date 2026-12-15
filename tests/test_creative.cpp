@@ -1,4 +1,8 @@
 #include "check.hpp"
+#include "core/live_drawing.hpp"
+#include "core/qr_code.hpp"
+#include "core/text_sources.hpp"
+#include "core/text_tokens.hpp"
 
 #include "core/effect_chain.hpp"
 #include "core/generator_files.hpp"
@@ -388,6 +392,50 @@ void testAnimation() {
         CHECK(std::isfinite(pose.alpha) && std::isfinite(pose.scale) && std::isfinite(pose.offsetX) && std::isfinite(pose.offsetY));
     }
     CHECK(animationFromName("nonsense") == Animation::None);
+
+    AnimationInput ticker;
+    ticker.animation = Animation::Ticker;
+    ticker.tickerSpan = 20.0f;
+    ticker.tickerLeft = -8.0f;
+    ticker.tickerOrigin = 0.0f;
+    ticker.tickerScale = 1.0f;
+    bool tickerInside = true;
+    float lastX = 0.0f;
+    bool moved = false;
+    for (int i = 0; i < 200; ++i) {
+        ticker.time = i * 0.05;
+        const float x = first.cx + poseGlyph(first, 10, ticker).offsetX;
+        tickerInside = tickerInside && x >= -8.0f - 1e-3f && x <= 12.0f + 1e-3f;
+        moved = moved || (i > 0 && std::fabs(x - lastX) > 1e-4f);
+        lastX = x;
+    }
+    CHECK(tickerInside && moved);
+    ticker.tickerSpan = 0.0f;
+    CHECK(poseGlyph(first, 10, ticker).offsetX == 0.0f);
+
+    AnimationInput neon;
+    neon.animation = Animation::Neon;
+    bool neonLevels = true;
+    int dark = 0;
+    for (int i = 0; i < 300; ++i) {
+        neon.time = i * 0.02;
+        const float a = poseGlyph(first, 10, neon).alpha;
+        neonLevels = neonLevels && (a == 0.0f || a == 0.15f || a == 0.25f || a == 1.0f);
+        dark += a < 1.0f ? 1 : 0;
+    }
+    CHECK(neonLevels && dark > 0 && dark < 150);
+
+    AnimationInput fly;
+    fly.animation = Animation::FlyThrough;
+    fly.unit = AnimUnit::Word;
+    fly.words = 3;
+    fly.time = 0.1;
+    PlacedGlyph thirdWord = first;
+    thirdWord.word = 2;
+    CHECK(poseGlyph(thirdWord, 10, fly).alpha == 0.0f);
+    fly.time = 1.6 * 2.0 + 1.4;
+    const GlyphPose flying = poseGlyph(thirdWord, 10, fly);
+    CHECK(flying.alpha > 0.5f && flying.scale > 1.0f);
 }
 
 void testFont() {
@@ -1179,6 +1227,169 @@ void testChains() {
 
 }
 
+void testLiveDrawing() {
+    std::vector<DrawStroke> strokes(2);
+    strokes[0].points = {{0.1f, 0.5f}, {0.9f, 0.5f}};
+    strokes[0].color = {255, 0, 0};
+    strokes[0].width = 0.2f;
+    strokes[0].born = 0.0;
+    strokes[1].points = {{0.5f, 0.1f}};
+    strokes[1].color = {0, 0, 255};
+    strokes[1].width = 0.2f;
+    strokes[1].born = 3.0;
+    std::vector<std::uint8_t> pixels;
+    CHECK(rasterizeStrokes(strokes, 0.5, 0.0, 64, 36, pixels));
+    CHECK(pixels.size() == 64u * 36u * 4u);
+    const auto at = [&](int x, int y) { return &pixels[(static_cast<size_t>(y) * 64u + static_cast<size_t>(x)) * 4u]; };
+    CHECK(at(32, 18)[0] == 255 && at(32, 18)[3] == 255 && at(32, 18)[2] == 0);
+    CHECK(at(32, 4)[2] == 255 && at(32, 4)[3] == 255);
+    CHECK(at(2, 2)[3] == 0 && at(60, 34)[3] == 0);
+    bool premultiplied = true;
+    for (size_t i = 0; i < pixels.size(); i += 4) {
+        premultiplied = premultiplied && pixels[i] <= pixels[i + 3] && pixels[i + 2] <= pixels[i + 3];
+    }
+    CHECK(premultiplied);
+    CHECK(strokeAlpha(strokes[0], 1.0, 0.0) == 1.0f);
+    CHECK(std::fabs(strokeAlpha(strokes[0], 1.0, 2.0) - 0.5f) < 1e-5f);
+    CHECK(strokeAlpha(strokes[0], 2.5, 2.0) == 0.0f);
+    rasterizeStrokes(strokes, 1.0, 2.0, 64, 36, pixels);
+    CHECK(at(32, 18)[0] > 100 && at(32, 18)[0] < 160);
+    std::vector<DrawStroke> fading = strokes;
+    dropFadedStrokes(fading, 2.5, 2.0);
+    CHECK(fading.size() == 1 && fading[0].color[2] == 255);
+    dropFadedStrokes(fading, 2.5, 0.0);
+    CHECK(fading.size() == 1);
+    std::vector<DrawStroke> many(kMaxDrawStrokes + 10, strokes[1]);
+    dropFadedStrokes(many, 0.0, 0.0);
+    CHECK(many.size() == kMaxDrawStrokes);
+    std::vector<std::uint8_t> small(16, 0);
+    CHECK(!paintStroke(strokes[0], 1.0f, 64, 36, small));
+    CHECK(!paintStroke(strokes[0], 0.0f, 64, 36, pixels));
+    std::vector<std::uint8_t> edge(64u * 36u * 4u, 0);
+    DrawStroke outside;
+    outside.points = {{-0.5f, -0.5f}, {1.5f, 1.5f}};
+    outside.width = 0.2f;
+    CHECK(paintStroke(outside, 1.0f, 64, 36, edge));
+    std::vector<std::uint8_t> empty;
+    CHECK(!rasterizeStrokes({}, 0.0, 0.0, 0, 0, empty));
+}
+
+void testQrCode() {
+    nvj::QrPicture picture;
+    std::string error;
+    CHECK(nvj::makeQrPicture("https://discord.gg/furlumin", 512, false, picture, error));
+    CHECK(picture.modules >= 21 && picture.size > 0 && picture.size <= 512 && picture.rgba.size() == static_cast<size_t>(picture.size) * picture.size * 4u);
+    const int scale = picture.size / (picture.modules + 8);
+    CHECK(scale >= 1 && scale * (picture.modules + 8) == picture.size);
+    const auto lum = [&](const nvj::QrPicture& p, int mx, int my) {
+        const int s2 = p.size / (p.modules + 8);
+        const int x = (mx + 4) * s2 + s2 / 2;
+        const int y = (my + 4) * s2 + s2 / 2;
+        return p.rgba[(static_cast<size_t>(y) * static_cast<size_t>(p.size) + static_cast<size_t>(x)) * 4u];
+    };
+    CHECK(picture.rgba[0] == 255 && lum(picture, -2, -2) == 255);
+    CHECK(lum(picture, 0, 0) == 0 && lum(picture, 6, 0) == 0 && lum(picture, 1, 1) == 255 && lum(picture, 3, 3) == 0);
+    CHECK(lum(picture, picture.modules - 1, 0) == 0 && lum(picture, 0, picture.modules - 1) == 0);
+    nvj::QrPicture inverted;
+    CHECK(nvj::makeQrPicture("https://discord.gg/furlumin", 512, true, inverted, error));
+    CHECK(inverted.size == picture.size && lum(inverted, 0, 0) == 255 && inverted.rgba[0] == 0);
+    CHECK(!nvj::makeQrPicture("", 512, false, picture, error));
+    CHECK(!nvj::makeQrPicture(std::string(nvj::kMaxQrText + 1, 'a'), 512, false, picture, error));
+    CHECK(!nvj::makeQrPicture(std::string(990, '\x7f') + std::string(9, 'x'), 512, false, picture, error) || picture.modules > 0);
+    CHECK(nvj::qrFileName("https://discord.gg/furlumin") == "QR https discord gg furlumin.png");
+    CHECK(nvj::qrFileName("../../etc") == "QR etc.png");
+    CHECK(nvj::qrFileName("!!!") == "QR code.png");
+    CHECK(nvj::qrFileName(std::string(80, 'a')).size() <= 47);
+}
+
+void testTextSources() {
+    const std::string srt = "\xEF\xBB\xBF" "1\r\n00:00:01,000 --> 00:00:02,500\r\nHello <i>there</i>\r\nsecond line\r\n\r\n2\r\n00:00:03,000 --> 00:00:04,000\r\nBye\r\n\r\nbroken\r\n00:00:09,000 --> 00:00:08,000\r\nwrong order\r\n";
+    const std::vector<nvj::SubtitleCue> cues = nvj::parseSrt(srt);
+    CHECK(cues.size() == 2);
+    if (cues.size() == 2) {
+        CHECK(std::abs(cues[0].start - 1.0) < 1e-9 && std::abs(cues[0].end - 2.5) < 1e-9);
+        CHECK(cues[0].text == "Hello there\nsecond line");
+        CHECK(cues[1].text == "Bye");
+    }
+    CHECK(nvj::subtitleAt(cues, 0.5) == nullptr);
+    CHECK(nvj::subtitleAt(cues, 1.0) != nullptr && nvj::subtitleAt(cues, 1.0)->text.rfind("Hello", 0) == 0);
+    CHECK(nvj::subtitleAt(cues, 2.6) == nullptr);
+    CHECK(nvj::subtitleAt(cues, 3.5) != nullptr && nvj::subtitleAt(cues, 3.5)->text == "Bye");
+    CHECK(nvj::subtitleAt(cues, 10.0) == nullptr);
+    CHECK(nvj::parseSrt("").empty());
+    CHECK(nvj::parseSrt("1\n00:00:01.5 --> 00:00:02.25\nshort\n").size() == 1);
+    CHECK(nvj::validSubtitleName("show.srt"));
+    CHECK(nvj::validSubtitleName("Show Night.SRT"));
+    CHECK(!nvj::validSubtitleName("../secret.srt"));
+    CHECK(!nvj::validSubtitleName("folder/a.srt"));
+    CHECK(!nvj::validSubtitleName("notes.txt"));
+    CHECK(nvj::validWebTextUrl("https://example.com/total"));
+    CHECK(!nvj::validWebTextUrl("file:///etc/passwd"));
+    CHECK(!nvj::validWebTextUrl("https://"));
+    CHECK(nvj::webTextFromBody("  1234 EUR  \n", "") == "1234 EUR");
+    CHECK(nvj::webTextFromBody("<html><body><b>Total:</b>  55</body></html>", "") == "Total: 55");
+    CHECK(nvj::webTextFromBody("{\"campaign\":{\"raised\":1520.5,\"name\":\"Night\"},\"list\":[\"a\",\"b\"]}", "campaign.raised") == "1520.50");
+    CHECK(nvj::webTextFromBody("{\"campaign\":{\"raised\":1520,\"name\":\"Night\"},\"list\":[\"a\",\"b\"]}", "campaign.raised") == "1520");
+    CHECK(nvj::webTextFromBody("{\"campaign\":{\"name\":\"Night\"},\"list\":[\"a\",\"b\"]}", "list.1") == "b");
+    CHECK(nvj::webTextFromBody("{\"a\":1}", "missing").empty());
+    CHECK(nvj::webTextFromBody("not json", "a").empty());
+    CHECK(nvj::webTextFromBody(std::string(1000, 'x'), "").size() == 200);
+
+    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "nvj_subtitle_test";
+    std::filesystem::create_directories(folder);
+    {
+        std::ofstream file(folder / "night.srt", std::ios::binary);
+        file << srt;
+    }
+    nvj::SubtitleFiles::instance().setFolderForTests(folder);
+    CHECK(nvj::SubtitleFiles::instance().textAt("night.srt", 3.2) == "Bye");
+    CHECK(nvj::SubtitleFiles::instance().textAt("night.srt", 0.2).empty());
+    CHECK(nvj::SubtitleFiles::instance().textAt("missing.srt", 3.2).empty());
+    CHECK(nvj::SubtitleFiles::instance().textAt("../night.srt", 3.2).empty());
+
+    nvj::TokenValues values;
+    values.resolve = [](const std::string& token, std::string& value) {
+        if (token.rfind("subtitle ", 0) == 0) {
+            value = nvj::SubtitleFiles::instance().textAt(token.substr(9), 3.2);
+            return true;
+        }
+        if (token.rfind("web ", 0) == 0) {
+            value = "[" + token.substr(4) + "]";
+            return true;
+        }
+        return false;
+    };
+    CHECK(nvj::textHasTokens("{subtitle night.srt}"));
+    CHECK(nvj::textHasTokens("Raised {web https://example.com/x.json total}"));
+    CHECK(nvj::expandTextTokens("> {subtitle night.srt} <", values, 0) == "> Bye <");
+    const std::string longUrl = "https://example.com/" + std::string(100, 'a') + ".json total";
+    CHECK(nvj::expandTextTokens("{web " + longUrl + "}", values, 0) == "[" + longUrl + "]");
+    nvj::TokenValues plain;
+    CHECK(nvj::expandTextTokens("{subtitle night.srt}", plain, 0) == "{subtitle night.srt}");
+    nvj::SubtitleFiles::instance().setFolderForTests({});
+    std::filesystem::remove_all(folder);
+}
+
+void testTextTokens() {
+    nvj::TokenValues values;
+    values.bpm = 128.0f;
+    values.beat = 5.2;
+    values.beatsPerBar = 4;
+    values.timecodeSeconds = 3725.5;
+    values.timecodeFps = 25.0;
+    CHECK(nvj::textHasTokens("Now {time}") && nvj::textHasTokens("{countdown 22:00}") && !nvj::textHasTokens("Hello {name}"));
+    CHECK(nvj::expandTextTokens("{bpm} BPM", values, 0) == "128.0 BPM");
+    CHECK(nvj::expandTextTokens("Beat {beat} of bar {bar}", values, 0) == "Beat 2 of bar 2");
+    CHECK(nvj::expandTextTokens("TC {timecode}", values, 0) == "TC 01:02:05:12");
+    values.timecodeSeconds = -1.0;
+    CHECK(nvj::expandTextTokens("{timecode}", values, 0) == "--:--:--:--");
+    CHECK(nvj::expandTextTokens("{unknown} {", values, 0) == "{unknown} {");
+    const std::string clock = nvj::expandTextTokens("{seconds}", values, 1700000000);
+    CHECK(clock.size() == 8 && clock[2] == ':' && clock[5] == ':');
+    const std::string left = nvj::expandTextTokens("{countdown 23:59}", values, 1700000000);
+    CHECK(!left.empty() && left.find(':') != std::string::npos && left[0] >= '0' && left[0] <= '9');
+}
+
 void testTextBitmap() {
     using namespace text;
     CHECK(effectTextLines("A|B") == "A\nB");
@@ -1214,6 +1425,10 @@ int main() {
     testAnimator();
     testFont();
     testTextBitmap();
+    testTextTokens();
+    testTextSources();
+    testQrCode();
+    testLiveDrawing();
     testNames();
     testTextDoc();
     testParticles();

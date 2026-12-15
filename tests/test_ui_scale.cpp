@@ -24,13 +24,15 @@ using nvj::windowgeo::Tracker;
 
 void testLibraryKind() {
     int kind = -5;
-    CHECK(nvj::kLibraryKindCount == 12);
-    CHECK(nvj::kLibraryKindRouting == nvj::kLibraryKindCount - 1);
+    CHECK(nvj::kLibraryKindCount == 13);
+    CHECK(nvj::kLibraryKindRouting == 11);
+    CHECK(nvj::kLibraryKindRecent == nvj::kLibraryKindCount - 1);
+    CHECK(nvj::parseLibraryKind("12", kind) && kind == nvj::kLibraryKindRecent);
     CHECK(nvj::parseLibraryKind("0", kind) && kind == 0);
     CHECK(nvj::parseLibraryKind("10", kind) && kind == nvj::kLibraryKindFavorites);
     CHECK(nvj::parseLibraryKind("11", kind) && kind == nvj::kLibraryKindRouting);
     kind = 7;
-    CHECK(!nvj::parseLibraryKind("12", kind) && kind == 7);
+    CHECK(!nvj::parseLibraryKind("13", kind) && kind == 7);
     CHECK(!nvj::parseLibraryKind("-1", kind));
     CHECK(!nvj::parseLibraryKind("", kind));
     CHECK(!nvj::parseLibraryKind("abc", kind));

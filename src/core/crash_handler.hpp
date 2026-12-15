@@ -9,6 +9,8 @@ constexpr int kCrashMarkerSlots = 64;
 constexpr int kCrashMarkerIdLength = 48;
 
 void installCrashHandler(const std::string& reportPath, const std::string& version);
+void setCrashRestart(const std::string& exePath, int delaySeconds, int restartCount, bool enabled);
+bool crashRestartArmed();
 
 int crashMarkerAcquire(const std::string& id);
 void crashMarkerEnter(int slot);

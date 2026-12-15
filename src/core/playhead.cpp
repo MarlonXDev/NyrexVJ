@@ -88,9 +88,13 @@ ClipPlayback clampedPlayback(const ClipPlayback& playback) {
     result.timecode = std::clamp(result.timecode, 0, kClipTimecodeInputs);
     result.timecodeOffset = std::isfinite(result.timecodeOffset) ? std::clamp(result.timecodeOffset, 0.0, kMaxTimecodeOffset) : 0.0;
     result.timecodeDelay = std::clamp(result.timecodeDelay, -kMaxTimecodeDelayFrames, kMaxTimecodeDelayFrames);
-    for (double& cue : result.cues) {
+    for (size_t i = 0; i < result.cues.size(); ++i) {
+        double& cue = result.cues[i];
         if (!std::isfinite(cue) || cue < 0.0 || cue > 1.0e7) {
             cue = kCueUnset;
+        }
+        if (cue < 0.0) {
+            result.pauseCues = static_cast<std::uint8_t>(result.pauseCues & ~(1u << i));
         }
     }
     if (!std::isfinite(result.in) || result.in < 0.0) {
@@ -177,6 +181,7 @@ void Playhead::restart() {
     randomClock_ = 0.0;
     randomJumps_ = 0;
     finished_ = false;
+    held_ = false;
     leg_ = 1;
     position_ = playback_.speed < 0.0f ? endPosition() : range_.in;
 }
@@ -194,7 +199,7 @@ bool Playhead::visible() const {
 }
 
 bool Playhead::paused() const {
-    return playback_.speed == 0.0f || finished_;
+    return playback_.speed == 0.0f || finished_ || held_;
 }
 
 double Playhead::timeline() const {
@@ -213,6 +218,7 @@ void Playhead::seek(double position) {
     position_ = std::clamp(position, range_.in, endPosition());
     wraps_ = 0;
     finished_ = false;
+    held_ = false;
 }
 
 void Playhead::step(int frames) {
@@ -247,10 +253,55 @@ void Playhead::advance(double seconds, double beats) {
             wraps_ = 0;
         }
     }
-    if (delta == 0.0 || !std::isfinite(delta)) {
+    if (delta == 0.0 || !std::isfinite(delta) || held_) {
+        return;
+    }
+    if (stopAtPauseCue(delta)) {
         return;
     }
     move(delta);
+}
+
+bool Playhead::stopAtPauseCue(double delta) {
+    if (playback_.pauseCues == 0 || !(delta > 0.0) || reverse() || playback_.loop == LoopMode::Random) {
+        return false;
+    }
+    const double from = position_;
+    const double to = position_ + delta;
+    const double end = endPosition();
+    double best = -1.0;
+    double bestDistance = 1e300;
+    bool bestWraps = false;
+    for (int i = 0; i < kCuePoints; ++i) {
+        const double cue = playback_.cues[static_cast<size_t>(i)];
+        if ((playback_.pauseCues & (1u << i)) == 0 || cue < range_.in || cue > end) {
+            continue;
+        }
+        if (cue > from && cue <= to) {
+            if (cue - from < bestDistance) {
+                bestDistance = cue - from;
+                best = cue;
+                bestWraps = false;
+            }
+        } else if (playback_.loop == LoopMode::Loop && to > range_.out && cue <= range_.in + (to - range_.out)) {
+            const double distance = (range_.out - from) + (cue - range_.in);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = cue;
+                bestWraps = true;
+            }
+        }
+    }
+    if (best < 0.0) {
+        return false;
+    }
+    if (bestWraps) {
+        ++wraps_;
+        ++passes_;
+    }
+    position_ = best;
+    held_ = true;
+    return true;
 }
 
 void Playhead::move(double delta) {

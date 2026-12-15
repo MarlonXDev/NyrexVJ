@@ -70,6 +70,7 @@ struct ShowDialog {
     bool overwrite = false;
     bool includeCues = false;
     bool includeTimeline = false;
+    bool includeControls = false;
     bool listsLoaded = false;
     std::vector<std::string> presets;
     std::vector<char> presetChosen;
@@ -87,6 +88,7 @@ struct ShowDialog {
     int policy = 0;
     bool applyCues = false;
     bool applyTimeline = false;
+    bool applyControls = false;
     bool replan = false;
     bool hasResult = false;
     show::ImportResult imported;

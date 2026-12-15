@@ -48,6 +48,25 @@ float lfoValue(const Lfo& lfo, int index, double beat) {
         const float t = p * p * (3.0f - 2.0f * p);
         return a + (b - a) * t;
     }
+    case LfoRampDown:
+        return 1.0f - p;
+    case LfoPulse:
+        return p < 0.125f ? 1.0f : 0.0f;
+    case LfoBounce: {
+        const float t = 1.0f - p;
+        return 1.0f - t * t * std::fabs(std::cos(static_cast<float>(kTwoPi) * 1.5f * p));
+    }
+    case LfoExpRise:
+        return (std::exp2(p * 6.0f) - 1.0f) / 63.0f;
+    case LfoEaseInOut: {
+        const float t = p < 0.5f ? p * 2.0f : 2.0f - p * 2.0f;
+        return std::clamp(t * t * t * (t * (t * 6.0f - 15.0f) + 10.0f), 0.0f, 1.0f);
+    }
+    case LfoSteps: {
+        const int count = std::clamp(lfo.stepCount, 1, kMaxLfoSteps);
+        const int step = std::clamp(static_cast<int>(p * static_cast<float>(count)), 0, count - 1);
+        return std::clamp(lfo.steps[static_cast<size_t>(step)], 0.0f, 1.0f);
+    }
     default:
         return static_cast<float>(0.5 - 0.5 * std::cos(kTwoPi * static_cast<double>(p)));
     }
@@ -63,6 +82,16 @@ bool isAudioSource(int source) {
 
 bool isAudioInputSource(int source) {
     return source >= BandAudio1Bass && source <= BandAudio4Kick;
+}
+
+float delayedLfoValue(int source, const Modulators& modulators, double beat, float delay) {
+    if (source < BandLfo1 || source > BandLfo4) {
+        return 0.0f;
+    }
+    const int index = source - BandLfo1;
+    const Lfo& lfo = modulators.lfos[static_cast<size_t>(index)];
+    const double shift = static_cast<double>(std::clamp(delay, 0.0f, 1.0f)) * static_cast<double>(lfoCycleBeats(lfo));
+    return lfoValue(lfo, index, beat - shift);
 }
 
 float modulationSource(int source, const AudioFeatures& audio, const Modulators& modulators, double beat, int beatsPerBar, double timecode, const AudioInputBands* inputs) {
@@ -85,6 +114,12 @@ float modulationSource(int source, const AudioFeatures& audio, const Modulators&
     }
     if (source >= BandMacro1 && source <= BandMacro8) {
         return std::clamp(modulators.macros[static_cast<size_t>(source - BandMacro1)], 0.0f, 1.0f);
+    }
+    if (source == BandPitch) {
+        return std::clamp(audio.pitch, 0.0f, 1.0f);
+    }
+    if (source == BandNote) {
+        return std::clamp(audio.note, 0.0f, 1.0f);
     }
     if (source == BandTimecodeSecond || source == BandTimecodeMinute) {
         if (!std::isfinite(timecode) || timecode < 0.0) {

@@ -164,6 +164,12 @@ void colorControls(OutputColor& color, const char* id) {
     ImGui::SameLine(110.0f);
     percentSlider("##ck", color.black, 0.0f, 0.3f);
     ImGui::SetItemTooltip("%s", tr("Raises black to match a projector that cannot show a deep black"));
+    if (std::string(id) == "outputColor") {
+        ImGui::TextUnformatted(tr("Brightness limit"));
+        ImGui::SameLine(110.0f);
+        percentSlider("##cl", color.limit, 0.2f, 1.0f);
+        ImGui::SetItemTooltip("%s", tr("No colour channel of this output goes above this value, for LED walls that are too bright or rooms where people are close to the screen"));
+    }
     ImGui::BeginDisabled(isDefaultColor(color));
     if (ImGui::SmallButton(tr("Reset colour"))) {
         color = OutputColor{};
@@ -825,6 +831,17 @@ void App::drawOutputSlices(OutputSpec& spec) {
                 fitSliceToInput(active);
             }
             ImGui::SetItemTooltip("%s", tr("Puts the output corners exactly where the input area is, so the slice shows the picture one to one"));
+            ImGui::BeginDisabled(isPolySlice(active));
+            if (ImGui::SmallButton(tr("Turn left"))) {
+                turnSlice(active, false);
+            }
+            ImGui::SetItemTooltip("%s", tr("Turns the picture of this slice by 90 degrees, for a screen that hangs on its side. With a portrait composition, also turn on Fill the whole window."));
+            ImGui::SameLine();
+            if (ImGui::SmallButton(tr("Turn right"))) {
+                turnSlice(active, true);
+            }
+            ImGui::SetItemTooltip("%s", tr("Turns the picture of this slice by 90 degrees, for a screen that hangs on its side. With a portrait composition, also turn on Fill the whole window."));
+            ImGui::EndDisabled();
         }
         if (selectedSlice_ > 0) {
             OutputSlice& slice = spec.slices[static_cast<size_t>(selectedSlice_ - 1)];
@@ -1087,7 +1104,7 @@ void App::drawMaskImage(SliceMask& mask) {
     ImGui::InputTextWithHint("##maskImagePath", tr("Image file path"), maskImagePath_, sizeof(maskImagePath_));
     ImGui::SetItemTooltip("%s", tr("Full path of a picture on this computer. It is copied into the mask folder of NyrexVJ, so the original can be moved afterwards."));
     ImGui::SameLine();
-    browseButton("maskImagePathBrowse", maskImagePath_, sizeof(maskImagePath_), platform::PickKind::OpenFile, "Images", "*.png;*.jpg;*.jpeg;*.bmp;*.tga");
+    browseButton("maskImagePathBrowse", maskImagePath_, sizeof(maskImagePath_), platform::PickKind::OpenFile, "Images", "*.png;*.jpg;*.jpeg;*.bmp;*.tga;*.svg");
     ImGui::SameLine();
     ImGui::BeginDisabled(maskImagePath_[0] == '\0');
     if (ImGui::Button(tr("Use image"))) {
@@ -1966,6 +1983,12 @@ void App::drawOutputControls() {
             outputs_.setTestPattern(index, pattern);
         }
         ImGui::SetItemTooltip("%s", tr("Shows a grid instead of the picture to line up projectors and see the corners, warp and blending"));
+        ImGui::SameLine();
+        bool frozenOutput = outputs_.frozen(index);
+        if (ImGui::Checkbox(tr("Freeze"), &frozenOutput)) {
+            outputs_.setFrozen(index, frozenOutput);
+        }
+        ImGui::SetItemTooltip("%s", tr("Holds the last picture on this output while you change things. The other outputs keep running."));
         ImGui::EndDisabled();
 
         const std::vector<MonitorInfo> displays = OutputWindow::monitors();

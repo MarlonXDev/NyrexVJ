@@ -811,6 +811,40 @@ void main() {
     fragColor = vec4(colour.rgb, a);
 }
 )glsl"));
+
+    clips.push_back(advanced("Swarm", R"glsl(
+#pragma nyrexvj param count int "Birds" 20 160 90
+#pragma nyrexvj param speed float "Speed" 0 2 0.5
+#pragma nyrexvj param spread float "Spread" 0.1 1 0.5
+#pragma nyrexvj param size float "Size" 0.2 3 1
+vec2 swarmLeader(float t) {
+    return vec2(sin(t * 0.37) * 0.9 + sin(t * 0.91) * 0.3, sin(t * 0.53 + 1.3) * 0.5 + cos(t * 1.27) * 0.15);
+}
+void main() {
+    vec2 p = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0) * 2.0;
+    float t = uTime * speed;
+    vec3 col = vec3(0.0);
+    float px = 2.0 / uRes.y;
+    for (int i = 0; i < 160; ++i) {
+        if (i >= count) {
+            break;
+        }
+        float fi = float(i);
+        float lag = hash21(vec2(fi, 1.7)) * 1.6;
+        vec2 home = swarmLeader(t - lag);
+        vec2 jitter = vec2(vnoise(vec2(fi * 3.1, t * 1.3)), vnoise(vec2(fi * 5.7 + 9.0, t * 1.3))) - 0.5;
+        vec2 pos = home + jitter * spread * (0.6 + 0.4 * sin(t * 0.7 + fi)) + (vec2(hash21(vec2(fi, 3.0)), hash21(vec2(fi, 7.0))) - 0.5) * spread * 0.5;
+        vec2 dir = normalize(swarmLeader(t - lag + 0.05) - home + vec2(0.0001));
+        vec2 d = p - pos;
+        vec2 local = vec2(dot(d, dir), dot(d, vec2(-dir.y, dir.x)));
+        float flap = 0.5 + 0.5 * sin(t * 18.0 + fi);
+        float body = length(local / vec2(0.012, 0.004 + 0.006 * flap) / size);
+        float bird = 1.0 - smoothstep(0.8, 1.2, body);
+        col += pal(fi / float(count) * 0.3 + t * 0.02) * bird;
+    }
+    fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+)glsl"));
 }
 
 }

@@ -35,6 +35,10 @@ namespace nvj {
 
 namespace {
 
+bool usesEffectImage(const std::string& name) {
+    return name == "Mask Blend" || name == "Strokes" || name == "Displace Map" || name == "Colour Match" || name == "Image Mosaic";
+}
+
 std::array<float, 4> wallClockNow() {
     const auto now = std::chrono::system_clock::now();
     const std::time_t seconds = std::chrono::system_clock::to_time_t(now);
@@ -1982,6 +1986,12 @@ GeneratorFrame Engine::generatorFrame(const Layer& source, float scale, double c
     frame.scale = scale;
     frame.width = width;
     frame.height = height;
+    frame.bpm = comp.bpm;
+    frame.beatsPerBar = comp.beatsPerBar;
+    if (clipTimecodeRunning_[0]) {
+        frame.timecodeSeconds = clipTimecodeSeconds_[0];
+        frame.timecodeFps = clipTimecodeFps_[0];
+    }
     return frame;
 }
 
@@ -2982,6 +2992,11 @@ int Engine::prepareAll(std::string& report) {
 
 void Engine::shutdown() {
     releaseShaderPlayground();
+    if (drawingProgram_ != 0) {
+        glDeleteProgram(drawingProgram_);
+        drawingProgram_ = 0;
+    }
+    drawingOverlay_ = 0;
     profiler_.destroy();
     if (gpuQueries_[0]) {
         glDeleteQueries(kGpuQueries, gpuQueries_.data());
@@ -4323,7 +4338,7 @@ void Engine::computeEffectiveFor(const std::array<Layer, kLayerCount>& layers, c
         eff.speed = layer.speed;
         eff.grade = layer.grade;
         for (const AudioMod& mod : layer.mods) {
-            const float v = sourceValue(mod.band) * mod.amount;
+            const float v = (mod.delay > 0.0f && mod.band >= BandLfo1 && mod.band <= BandLfo4 ? delayedLfoValue(mod.band, comp.modulators, beat_, mod.delay) : sourceValue(mod.band)) * mod.amount;
             if (v <= 0.0f) {
                 continue;
             }
@@ -4366,7 +4381,7 @@ void Engine::computeEffectiveFor(const std::array<Layer, kLayerCount>& layers, c
     level = master.level;
     grade = master.grade;
     for (const AudioMod& mod : master.mods) {
-        const float v = sourceValue(mod.band) * mod.amount;
+        const float v = (mod.delay > 0.0f && mod.band >= BandLfo1 && mod.band <= BandLfo4 ? delayedLfoValue(mod.band, comp.modulators, beat_, mod.delay) : sourceValue(mod.band)) * mod.amount;
         if (v <= 0.0f) {
             continue;
         }
@@ -4743,6 +4758,11 @@ bool Engine::switchDeck(int index) {
             outMaster_ = comp.master;
             outClocks_ = layerClock_;
             transition_.frozen = false;
+            for (Layer& outLayer : outLayers_) {
+                if (outLayer.keepOnDeckSwitch) {
+                    outLayer.activeColumn = -1;
+                }
+            }
         }
     }
     feedbackSet_ ^= 1;
@@ -4802,7 +4822,18 @@ bool Engine::switchDeck(int index) {
             }
         }
     }
+    std::vector<std::pair<int, double>> keptClocks;
+    std::vector<std::unique_ptr<Layer>> keptLayers;
+    for (int l = 0; l < kLayerCount; ++l) {
+        if (comp.layers[static_cast<size_t>(l)].keepOnDeckSwitch) {
+            keptLayers.push_back(std::make_unique<Layer>(comp.layers[static_cast<size_t>(l)]));
+            keptClocks.emplace_back(l, layerClock_[static_cast<size_t>(l)]);
+        }
+    }
     selectDeck(comp, index);
+    for (size_t k = 0; k < keptLayers.size(); ++k) {
+        comp.layers[static_cast<size_t>(keptClocks[k].first)] = *keptLayers[k];
+    }
     for (const Pinned& item : pinned) {
         Layer& layer = comp.layers[static_cast<size_t>(item.layer)];
         const size_t c = static_cast<size_t>(item.column);
@@ -4819,6 +4850,9 @@ bool Engine::switchDeck(int index) {
     }
     autopilot_.reset();
     layerClock_.fill(0.0);
+    for (const auto& [keptLayer, keptClock] : keptClocks) {
+        layerClock_[static_cast<size_t>(keptLayer)] = keptClock;
+    }
     beatLoop_.fill(BeatLoop{});
     awayKnown_ = {};
     layerStartBeat_.fill(beat_);
@@ -5720,6 +5754,34 @@ bool Engine::jumpToCue(int layer, int cue) {
     return true;
 }
 
+bool Engine::continueLayer(int layer) {
+    if (layer < 0 || layer >= kLayerCount) {
+        return false;
+    }
+    const Layer& l = comp.layers[static_cast<size_t>(layer)];
+    if (l.activeColumn < 0 || l.activeColumn >= kColumnCount) {
+        return false;
+    }
+    MediaPlayer* player = mediaPlayer(l.cells[static_cast<size_t>(l.activeColumn)]);
+    if (player == nullptr || !player->heldAtPause()) {
+        return false;
+    }
+    player->resumeFromPause();
+    return true;
+}
+
+bool Engine::layerHeldAtPause(int layer) {
+    if (layer < 0 || layer >= kLayerCount) {
+        return false;
+    }
+    const Layer& l = comp.layers[static_cast<size_t>(layer)];
+    if (l.activeColumn < 0 || l.activeColumn >= kColumnCount) {
+        return false;
+    }
+    MediaPlayer* player = mediaPlayer(l.cells[static_cast<size_t>(l.activeColumn)]);
+    return player != nullptr && player->heldAtPause();
+}
+
 std::array<float, 3> Engine::liveLayerValues(int layer) const {
     if (layer < 0 || layer >= kLayerCount) {
         return {-1.0f, -1.0f, -1.0f};
@@ -6499,6 +6561,48 @@ void Engine::requestPreview(int layer, int column) {
     previewRequested_ = true;
 }
 
+void Engine::drawOverlay() {
+    if (!out_.fbo) {
+        return;
+    }
+    if (drawingProgram_ == 0) {
+        static const char* kOverlayFragment = R"glsl(#version 330 core
+in vec2 vUv;
+out vec4 fragColor;
+uniform sampler2D uOverlay;
+void main() {
+    fragColor = texture(uOverlay, vec2(vUv.x, 1.0 - vUv.y));
+}
+)glsl";
+        drawingProgram_ = buildProgram(clipVertexSource(), kOverlayFragment);
+        if (drawingProgram_ == 0) {
+            drawingOverlay_ = 0;
+            return;
+        }
+        glUseProgram(drawingProgram_);
+        glUniform1i(glGetUniformLocation(drawingProgram_, "uOverlay"), 0);
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, out_.fbo);
+    glViewport(0, 0, out_.width, out_.height);
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_SCISSOR_TEST);
+    glEnable(GL_BLEND);
+    glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+    glUseProgram(drawingProgram_);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, drawingOverlay_);
+    triangle_.draw();
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glUseProgram(0);
+    glDisable(GL_BLEND);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+
+void Engine::requestClipPreview(int clip) {
+    previewLibraryClip_ = clip;
+    previewRequested_ = true;
+}
+
 void Engine::renderPreview() {
     previewResult_ = nullptr;
     if (previewEffect_ >= 0 && previewEffect_ < static_cast<int>(effectLibrary().size()) && out_.fbo) {
@@ -6534,6 +6638,29 @@ void Engine::renderPreview() {
         return;
     }
     previewRequested_ = false;
+    if (previewLibraryClip_ >= 0) {
+        const int clipIndex = previewLibraryClip_;
+        previewLibraryClip_ = -1;
+        if (clipIndex >= static_cast<int>(clips_.size()) || !ensureClip(static_cast<size_t>(clipIndex))) {
+            return;
+        }
+        if (!previewA_.fbo && !(previewA_.create(kPreviewBusWidth, kPreviewBusHeight) && previewB_.create(kPreviewBusWidth, kPreviewBusHeight))) {
+            previewA_.destroy();
+            previewB_.destroy();
+            return;
+        }
+        if (clipIndex != previewClip_) {
+            previewClip_ = clipIndex;
+            previewClock_ = 0.0;
+            previewLastTime_ = time_;
+        }
+        previewClock_ += std::clamp(time_ - previewLastTime_, 0.0, 0.25);
+        previewLastTime_ = time_;
+        static const Layer plain;
+        drawLayerSource(clipIndex, kLayerCount * 2, plain, plain.playback[0], 1.0f, previewClock_, previewA_, false, false, plain.clipTransform[0].fit);
+        previewResult_ = &previewA_;
+        return;
+    }
     const size_t layerIndex = static_cast<size_t>(previewLayer_);
     const Layer& layer = comp.layers[layerIndex];
     if (layer.activeColumn == previewColumn_ && live_[layerIndex]) {
@@ -6759,7 +6886,7 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
             bindEffectLut(effect.id, slot.resource);
         } else if (effectLibrary()[static_cast<size_t>(slot.effect)].name == "Text") {
             bindEffectText(effect.id, slot.resource);
-        } else if (effectLibrary()[static_cast<size_t>(slot.effect)].name == "Mask Blend" || effectLibrary()[static_cast<size_t>(slot.effect)].name == "Strokes") {
+        } else if (usesEffectImage(effectLibrary()[static_cast<size_t>(slot.effect)].name)) {
             bindEffectMaskImage(effect.id, slot.resource);
         } else if (isDepthEffect(effectLibrary()[static_cast<size_t>(slot.effect)].name)) {
             bindEffectDepth(effect.id);
@@ -7032,7 +7159,8 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
             }
         }
         applyTransform(layer.transform, scopeIn, scopeOut);
-        RenderTarget* result = runChain(layer.fx, chainFeedback(chainBase + l), chainUsed(chainBase + l), scopeIn, scopeOut, deck, l + 1);
+        const bool skipLayerFx = layer.activeColumn >= 0 && layer.activeColumn < kColumnCount && layer.transport[static_cast<size_t>(layer.activeColumn)].skipLayerFx;
+        RenderTarget* result = skipLayerFx ? scopeIn : runChain(layer.fx, chainFeedback(chainBase + l), chainUsed(chainBase + l), scopeIn, scopeOut, deck, l + 1);
         chainAlphaAware_ = false;
         chainSeconds_ = -1.0;
         chainStartBeat_ = -1.0;
@@ -8000,6 +8128,10 @@ void Engine::render() {
     trimFeedbackPool(false);
 
     serviceRouting();
+
+    if (drawingOverlay_ != 0) {
+        drawOverlay();
+    }
 
     if (stripEnabled_) {
         profiler_.mark(PassKind::Other, 0, 0, 0, "strip");

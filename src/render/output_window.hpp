@@ -115,6 +115,7 @@ private:
         GLint maskOn = -1;
         GLint gain = -1;
         GLint tone = -1;
+        GLint limit = -1;
         GLint black = -1;
         GLint rect = -1;
         GLint blend = -1;

@@ -16,7 +16,7 @@ void StageOutput::configure(const DmxConfig& dmxIn, const VrchatConfig& vrchatIn
     if (configured_ && dmx == dmx_ && vrchat == vrchat_) {
         return;
     }
-    const bool sacnChanged = !configured_ || !sacnSockets_[0].isOpen() || dmx.sacnEnabled != dmx_.sacnEnabled || dmx.sacnMulticast != dmx_.sacnMulticast || dmx.sacnHost != dmx_.sacnHost || dmx.sacnFirstUniverse != dmx_.sacnFirstUniverse;
+    const bool sacnChanged = !configured_ || !sacnSockets_[0].isOpen() || dmx.sacnEnabled != dmx_.sacnEnabled || dmx.sacnMulticast != dmx_.sacnMulticast || dmx.sacnHost != dmx_.sacnHost || dmx.sacnFirstUniverse != dmx_.sacnFirstUniverse || dmx.sacnBind != dmx_.sacnBind;
     const bool artnetTargetChanged = !configured_ || !artnetSocket_.isOpen() || dmx.artnetHost != dmx_.artnetHost || dmx.artnetPort != dmx_.artnetPort || dmx.artnetEnabled != dmx_.artnetEnabled || dmx.artnetBind != dmx_.artnetBind;
     const bool vrchatTargetChanged = !configured_ || !vrchatSocket_.isOpen() || vrchat.host != vrchat_.host || vrchat.port != vrchat_.port || vrchat.enabled != vrchat_.enabled;
     const bool paramsChanged = !configured_ || vrchat.params != vrchat_.params;
@@ -59,7 +59,7 @@ void StageOutput::configure(const DmxConfig& dmxIn, const VrchatConfig& vrchatIn
                 socket.close();
                 const std::string host = dmx_.sacnMulticast ? sacnMulticastHost(sacnUniverse(dmx_, u)) : dmx_.sacnHost;
                 std::string error;
-                if (!socket.connectTo(host, kSacnPort, error) && sacnError_.empty()) {
+                if (!socket.connectFrom(host, kSacnPort, dmx_.sacnBind, error) && sacnError_.empty()) {
                     sacnError_ = error;
                 }
             }

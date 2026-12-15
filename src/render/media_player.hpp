@@ -36,6 +36,8 @@ public:
     void setPlayback(const ClipPlayback& playback);
     void scrubTo(double position);
     void stepFrames(int frames);
+    void resumeFromPause() { driver_.resume(); }
+    bool heldAtPause() const { return driver_.head().held(); }
     void setExactFrames(bool exact) { exactFrames_ = exact; }
     unsigned long long exactMisses() const { return decoder_ ? decoder_->exactMisses() : 0ull; }
     double position() const;

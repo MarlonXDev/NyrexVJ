@@ -63,11 +63,11 @@ struct Layout {
 
 Layout layoutText(const Atlas& atlas, const std::u32string& text, const LayoutParams& params);
 
-enum class Animation { None, Typewriter, Fade, SlideUp, Wave, Pulse, Audio, Bounce, Spin, Zoom, Drop };
+enum class Animation { None, Typewriter, Fade, SlideUp, Wave, Pulse, Audio, Bounce, Spin, Zoom, Drop, Ticker, Neon, FlyThrough };
 enum class AnimUnit { Character = 0, Word, Line, All };
 enum class AnimOrder { Forward = 0, Backward, Random, Centre };
 
-constexpr int kAnimationCount = 11;
+constexpr int kAnimationCount = 14;
 constexpr int kAnimUnitCount = 4;
 constexpr int kAnimOrderCount = 4;
 const char* animationName(Animation animation);
@@ -85,6 +85,10 @@ struct AnimationInput {
     float delay = 0.0f;
     int words = 1;
     int lines = 1;
+    float tickerSpan = 0.0f;
+    float tickerLeft = 0.0f;
+    float tickerOrigin = 0.0f;
+    float tickerScale = 1.0f;
 };
 
 struct GlyphPose {

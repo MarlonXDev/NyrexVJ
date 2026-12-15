@@ -1,6 +1,7 @@
 #include "app/app.hpp"
 #include "app/deck_bar_probe.hpp"
 
+#include "app/label_colors.hpp"
 #include "app/ui_common.hpp"
 #include "app/ui_targets.hpp"
 #include "render/media_player.hpp"
@@ -239,9 +240,8 @@ void App::drawLayerStrip(int row, float height) {
     }
     draw->AddRectFilled(origin, ImVec2(origin.x + 3.0f * style.unit, origin.y + height), edge);
     if (layer.color > 0) {
-        static const unsigned char kLayerColors[kCellColorCount][3] = {{0, 0, 0}, {226, 64, 64}, {240, 140, 40}, {232, 208, 52}, {84, 196, 84}, {48, 196, 210}, {64, 120, 236}, {150, 90, 230}, {232, 92, 180}};
-        const int c = std::clamp<int>(layer.color, 0, kCellColorCount - 1);
-        draw->AddRectFilled(ImVec2(origin.x + 3.0f * style.unit, origin.y), ImVec2(origin.x + 5.0f * style.unit, origin.y + height), IM_COL32(kLayerColors[c][0], kLayerColors[c][1], kLayerColors[c][2], 255));
+        const unsigned char* c = labelColorRgb(layer.color);
+        draw->AddRectFilled(ImVec2(origin.x + 3.0f * style.unit, origin.y), ImVec2(origin.x + 5.0f * style.unit, origin.y + height), IM_COL32(c[0], c[1], c[2], 255));
     }
 
     pushStripStyle(style);
@@ -520,9 +520,8 @@ void App::drawLayerStripMenu(int row) {
         ImGui::Separator();
     }
     if (ImGui::BeginMenu(tr("Colour"))) {
-        static const char* const kColorNames[kCellColorCount] = {"No color", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink"};
         for (int k = 0; k < kCellColorCount; ++k) {
-            if (ImGui::MenuItem(tr(kColorNames[k]), nullptr, layer.color == k)) {
+            if (ImGui::MenuItem(tr(labelColorName(k)), nullptr, layer.color == k)) {
                 history_.checkpoint(engine_.comp);
                 layer.color = static_cast<std::uint8_t>(k);
             }
@@ -589,6 +588,8 @@ void App::drawLayerStripMenu(int row) {
     ImGui::Separator();
     ImGui::MenuItem(tr("Lock content"), nullptr, &layer.locked);
     ImGui::SetItemTooltip("%s", tr("While locked, this layer keeps its clip: no other clip starts here and the clip cannot be stopped."));
+    ImGui::MenuItem(tr("Keep when switching decks"), nullptr, &layer.keepOnDeckSwitch);
+    ImGui::SetItemTooltip("%s", tr("This layer stays as it is when you switch to another deck: same clips, same clip playing, same effects. Good for a logo, an overlay or a camera."));
     ImGui::MenuItem(tr("Fader start"), nullptr, &layer.faderStart);
     ImGui::SetItemTooltip("%s", tr("Starts the clip from the beginning each time the layer fader comes up from zero."));
     ImGui::MenuItem(tr("Fader stop"), nullptr, &layer.faderStop);

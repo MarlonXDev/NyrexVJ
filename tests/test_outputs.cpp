@@ -242,7 +242,8 @@ void testSliceActions() {
     nvj::mirrorSlicePosition(map, false);
     CHECK(near(map.corners[0].y, 0.8f) && near(map.corners[3].y, 1.0f));
     nvj::OutputSpec grid = nvj::defaultOutputSpec(0);
-    CHECK(!nvj::splitIntoSliceGrid(grid, 3, 3));
+    CHECK(!nvj::splitIntoSliceGrid(grid, 5, 4));
+    CHECK(!nvj::splitIntoSliceGrid(grid, 17, 1));
     CHECK(nvj::splitIntoSliceGrid(grid, 4, 2));
     CHECK(nvj::sliceCount(grid) == 8);
     CHECK(near(grid.map.slice[2], 0.25f) && near(grid.map.corners[1].x, 0.25f));
@@ -465,6 +466,24 @@ void testColor() {
     float lifted[3] = {0.0f, 1.0f, 0.5f};
     nvj::applyColor(lift, lifted);
     CHECK(near(lifted[0], 0.1f) && near(lifted[1], 1.0f) && near(lifted[2], 0.55f));
+
+    nvj::OutputColor capped;
+    capped.limit = 0.6f;
+    CHECK(!nvj::isDefaultColor(capped));
+    float bright[3] = {1.0f, 0.3f, 0.6f};
+    nvj::applyColor(capped, bright);
+    CHECK(near(bright[0], 0.6f) && near(bright[1], 0.3f) && near(bright[2], 0.6f));
+    capped.limit = 0.0f;
+    nvj::normalizeColor(capped);
+    CHECK(near(capped.limit, 0.2f));
+    nvj::OutputSet limitedSet = nvj::defaultOutputs();
+    limitedSet[0].color.limit = 0.5f;
+    const nlohmann::json limitedDoc = nvj::venueToJson("Limit", limitedSet);
+    std::string limitedName;
+    std::string limitedError;
+    nvj::OutputSet limitedBack;
+    CHECK(nvj::venueFromJson(limitedDoc, limitedName, limitedBack, limitedError) && near(limitedBack[0].color.limit, 0.5f) && near(limitedBack[1].color.limit, 1.0f));
+    CHECK(nvj::venueToJson("Plain", nvj::defaultOutputs()).dump().find("\"limit\"") == std::string::npos);
 
     nvj::OutputColor wild;
     wild.contrast = 50.0f;
@@ -878,6 +897,23 @@ void testMaskBitmap() {
     const std::vector<uint8_t> off = nvj::buildMaskImage(mask, w, h, &luma);
     CHECK(pixel(off, w, 118, 36) == 255);
 
+    {
+        const std::string circle = "<?xml version=\"1.0\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"160\" height=\"90\" viewBox=\"0 0 160 90\"><circle cx=\"80\" cy=\"45\" r=\"30\" fill=\"#ffffff\"/></svg>";
+        nvj::MaskBitmap svgMask;
+        std::string svgError;
+        CHECK(nvj::decodeMaskBitmap(reinterpret_cast<const uint8_t*>(circle.data()), circle.size(), svgMask, svgError));
+        CHECK(svgMask.width == nvj::kMaskWidth && svgMask.height == nvj::kMaskHeight);
+        if (svgMask.width == nvj::kMaskWidth) {
+            const auto at = [&](int x, int y) { return svgMask.coverage[static_cast<size_t>(y) * static_cast<size_t>(svgMask.width) + static_cast<size_t>(x)]; };
+            CHECK(at(nvj::kMaskWidth / 2, nvj::kMaskHeight / 2) > 240);
+            CHECK(at(10, 10) < 10 && at(nvj::kMaskWidth - 10, nvj::kMaskHeight - 10) < 10);
+        }
+        const std::string broken = "<svg width=\"0\" height=\"0\"></svg>";
+        CHECK(!nvj::decodeMaskBitmap(reinterpret_cast<const uint8_t*>(broken.data()), broken.size(), svgMask, svgError));
+        const std::string notSvg = "<html><body>no</body></html>";
+        CHECK(!nvj::decodeMaskBitmap(reinterpret_cast<const uint8_t*>(notSvg.data()), notSvg.size(), svgMask, svgError));
+        CHECK(nvj::maskImageNameValid("logo.svg") && nvj::maskImageNameValid("Logo.SVG"));
+    }
     CHECK(nvj::maskImageNameValid("wall.png") && nvj::maskImageNameValid("Pillar 2.JPG") && nvj::maskImageNameValid("a.tga") && nvj::maskImageNameValid("b.bmp") && nvj::maskImageNameValid("c.jpeg"));
     CHECK(!nvj::maskImageNameValid("") && !nvj::maskImageNameValid("noext") && !nvj::maskImageNameValid("..") && !nvj::maskImageNameValid("a.png.exe"));
     CHECK(!nvj::maskImageNameValid("../x.png") && !nvj::maskImageNameValid("a/b.png") && !nvj::maskImageNameValid("a\\b.png") && !nvj::maskImageNameValid("c:x.png") && !nvj::maskImageNameValid("x.gif"));
@@ -1406,7 +1442,45 @@ void testSnap() {
     CHECK(p.x == 0.0f && p.y == 0.0f);
 }
 
+void testTurnSlice() {
+    nvj::OutputMapping map;
+    map.corners = {{{0.1f, 0.2f}, {0.8f, 0.15f}, {0.9f, 0.85f}, {0.05f, 0.9f}}};
+    map.warpColumns = 3;
+    map.warpRows = 2;
+    map.warp = {{0.01f, 0.0f}, {0.0f, 0.02f}, {-0.01f, 0.01f}, {0.02f, -0.01f}, {0.0f, 0.0f}, {0.015f, 0.005f}};
+    map.blend.left = 0.1f;
+    map.blend.top = 0.2f;
+    map.blend.right = 0.3f;
+    map.blend.bottom = 0.4f;
+    const nvj::OutputMapping before = map;
+    CHECK(nvj::turnSlice(map, true));
+    CHECK(map.warpColumns == 2 && map.warpRows == 3 && map.warp.size() == 6);
+    float worst = 0.0f;
+    for (int j = 0; j <= 4; ++j) {
+        for (int i = 0; i <= 4; ++i) {
+            const float s = i / 4.0f;
+            const float t = j / 4.0f;
+            const nvj::Vec2f now = nvj::mapPoint(map, s, t);
+            const nvj::Vec2f was = nvj::mapPoint(before, 1.0f - t, s);
+            worst = std::max(worst, std::max(std::abs(now.x - was.x), std::abs(now.y - was.y)));
+        }
+    }
+    CHECK(worst < 1e-5f);
+    CHECK(map.blend.left == 0.2f && map.blend.top == 0.3f && map.blend.right == 0.4f && map.blend.bottom == 0.1f);
+    CHECK(nvj::turnSlice(map, false));
+    CHECK(map == before);
+    for (int k = 0; k < 4; ++k) {
+        nvj::turnSlice(map, true);
+    }
+    CHECK(map == before);
+    nvj::OutputMapping poly;
+    poly.polyIn = {{0.0f, 0.0f}, {1.0f, 0.0f}, {0.5f, 1.0f}};
+    poly.polyOut = poly.polyIn;
+    CHECK(!nvj::turnSlice(poly, true));
+}
+
 int main() {
+    testTurnSlice();
     testDefaultMesh();
     testCornerPin();
     testPerspective();

@@ -25,6 +25,18 @@ public:
     void setExactLaunch(bool on) override { engine_.setExactLaunch(on); }
     int selectedLayer() const override { return selected_ ? *selected_ : 0; }
     void jumpToCue(int layer, int cue) override { engine_.jumpToCue(layer, cue); }
+    void continueLayer(int layer) override { engine_.continueLayer(layer); }
+    int controlPage(bool keys) const override { return keys ? keyPage_ : midiPage_; }
+    void changeControlPage(bool keys, int how) override {
+        int& page = keys ? keyPage_ : midiPage_;
+        if (how == -1) {
+            page = page % kControlPages + 1;
+        } else if (how == -2) {
+            page = (page + kControlPages - 2) % kControlPages + 1;
+        } else if (how >= 1 && how <= kControlPages) {
+            page = how;
+        }
+    }
     void jumpRandom(int layer, bool onBeat) override { engine_.jumpRandom(layer, onBeat); }
     void watchSelectedLayer(const int* layer) { selected_ = layer; }
     int selectedColumn() const override { return column_ ? *column_ : 0; }
@@ -34,6 +46,8 @@ private:
     Engine& engine_;
     const int* selected_ = nullptr;
     const int* column_ = nullptr;
+    int midiPage_ = 1;
+    int keyPage_ = 1;
 };
 
 }

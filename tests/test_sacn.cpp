@@ -65,12 +65,16 @@ int main() {
     saved.sacnHost = "10.0.0.5";
     saved.sacnFirstUniverse = 9;
     saved.sacnPriority = 120;
+    saved.sacnBind = "192.168.2.10";
+    saved.artnetBind = "10.0.0.2";
     nvj::DmxConfig loaded;
     nvj::dmxFromJson(nvj::dmxToJson(saved), loaded);
     CHECK(loaded.artSync && loaded.sacnEnabled && !loaded.sacnMulticast);
     CHECK(loaded.sacnHost == "10.0.0.5" && loaded.sacnFirstUniverse == 9 && loaded.sacnPriority == 120);
+    CHECK(loaded.sacnBind == "192.168.2.10" && loaded.artnetBind == "10.0.0.2");
     nvj::DmxConfig plain;
     CHECK(!nvj::dmxToJson(plain).contains("sacnEnabled"));
+    CHECK(!nvj::dmxToJson(plain).contains("sacnBind"));
     nvj::DmxConfig odd;
     odd.sacnPriority = 500;
     odd.sacnFirstUniverse = -3;

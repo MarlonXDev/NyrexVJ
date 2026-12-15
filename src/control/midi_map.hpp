@@ -51,7 +51,15 @@ struct MidiBinding {
     int colorEmpty = 0;
     MidiCycleOrder cycleOrder = MidiCycleOrder::Next;
     std::vector<std::string> options;
+    int page = 0;
+    float curve = 1.0f;
 };
+
+constexpr float kMinMidiCurve = 0.2f;
+constexpr float kMaxMidiCurve = 5.0f;
+float shapeMidiValue(float amount, float curve);
+
+inline bool bindingOnPage(int bindingPage, int page) { return bindingPage <= 0 || page <= 0 || bindingPage == page; }
 
 struct MidiState {
     std::map<size_t, float> raw;
@@ -69,7 +77,7 @@ std::string describeMidi(const MidiMessage& message);
 const std::vector<std::string>& builtinControllerProfiles();
 bool builtinControllerProfile(const std::string& name, std::vector<MidiBinding>& out);
 
-bool applyMidi(const std::vector<MidiBinding>& bindings, const MidiEvent& event, ControlRouter& router, MidiState* state = nullptr);
+bool applyMidi(const std::vector<MidiBinding>& bindings, const MidiEvent& event, ControlRouter& router, MidiState* state = nullptr, int page = 0);
 
 constexpr size_t kMaxProfileBytes = 256u * 1024u;
 constexpr size_t kMaxProfileBindings = 1024;

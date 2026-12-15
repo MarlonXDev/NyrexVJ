@@ -5,9 +5,10 @@
 
 namespace nvj {
 
-constexpr int kLibraryKindCount = 12;
+constexpr int kLibraryKindCount = 13;
 constexpr int kLibraryKindFavorites = 10;
 constexpr int kLibraryKindRouting = 11;
+constexpr int kLibraryKindRecent = 12;
 
 constexpr bool validLibraryKind(int kind) {
     return kind >= 0 && kind < kLibraryKindCount;

@@ -15,13 +15,13 @@ void MidiFeedback::reset() {
     last_.clear();
 }
 
-void MidiFeedback::compute(const std::vector<MidiBinding>& bindings, const ControlRouter& router, std::vector<MidiMessage>& out, bool allowContinuous) {
+void MidiFeedback::compute(const std::vector<MidiBinding>& bindings, const ControlRouter& router, std::vector<MidiMessage>& out, bool allowContinuous, int page) {
     const auto& targets = controlTargets();
     std::set<int> seen;
     size_t produced = 0;
     for (const MidiBinding& binding : bindings) {
         const int index = controlTargetIndex(binding.target);
-        if (index < 0) {
+        if (index < 0 || !bindingOnPage(binding.page, page)) {
             continue;
         }
         const ControlTarget& target = targets[static_cast<size_t>(index)];
@@ -45,7 +45,10 @@ void MidiFeedback::compute(const std::vector<MidiBinding>& bindings, const Contr
             if (std::fabs(span) < 1e-4f) {
                 continue;
             }
-            const float position = std::clamp((router.value(index) - binding.low) / span, 0.0f, 1.0f);
+            float position = std::clamp((router.value(index) - binding.low) / span, 0.0f, 1.0f);
+            if (binding.curve > 0.0f && std::fabs(binding.curve - 1.0f) > 1e-4f) {
+                position = std::pow(position, 1.0f / std::clamp(binding.curve, kMinMidiCurve, kMaxMidiCurve));
+            }
             data = static_cast<int>(std::lround(position * 127.0f));
         }
         const auto found = last_.find(key);

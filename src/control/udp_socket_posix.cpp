@@ -224,6 +224,7 @@ bool UdpSocket::connectFrom(const std::string& host, int port, const std::string
         error = "The network card " + localIp + " cannot be used";
         return false;
     }
+    ::setsockopt(impl_->handle, IPPROTO_IP, IP_MULTICAST_IF, &local.sin_addr, sizeof(local.sin_addr));
     return true;
 }
 

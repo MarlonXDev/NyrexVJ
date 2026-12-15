@@ -12,6 +12,7 @@ public:
     void reset() { started_ = false; }
     void scrubTo(double position);
     void stepFrames(int frames);
+    void resume() { head_.resume(); }
     bool prepare(VideoDecoder& decoder, const VideoInfo& info, double& seconds);
     bool drive(VideoDecoder& decoder, const VideoInfo& info, double clock, double beat, double& seconds);
     double position() const { return started_ ? head_.position() : playback_.in; }

@@ -1,4 +1,5 @@
 #include "core/preset.hpp"
+#include "core/show_schedule.hpp"
 #include "core/preset_json.hpp"
 
 #include "render/clip_library.hpp"
@@ -12,6 +13,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 #include <cctype>
 #include <filesystem>
@@ -76,7 +78,11 @@ ColorGrade gradeFromJson(const json& node) {
 json modsToJson(const std::array<AudioMod, kModSlots>& mods) {
     json list = json::array();
     for (const AudioMod& mod : mods) {
-        list.push_back(json{{"band", audioBandName(mod.band)}, {"target", modTargetName(mod.target)}, {"amount", mod.amount}});
+        json entry{{"band", audioBandName(mod.band)}, {"target", modTargetName(mod.target)}, {"amount", mod.amount}};
+        if (mod.delay > 0.0f) {
+            entry["delay"] = mod.delay;
+        }
+        list.push_back(entry);
     }
     return list;
 }
@@ -91,6 +97,7 @@ void modsFromJson(const json& node, std::array<AudioMod, kModSlots>& mods) {
         mods[i].band = audioBandFromName(readString(entry, "band"));
         mods[i].target = modTargetFromName(readString(entry, "target"));
         mods[i].amount = readNumber(entry, "amount", 0.5f, 0.0f, 1.0f);
+        mods[i].delay = readNumber(entry, "delay", 0.0f, 0.0f, 1.0f);
     }
 }
 
@@ -141,7 +148,7 @@ json masterToJson(const Master& master) {
     json columns = json::array();
     size_t used = 0;
     for (size_t c = 0; c < static_cast<size_t>(kColumnCount); ++c) {
-        if (!master.columnNames[c].empty() || master.columnColors[c] != 0 || master.columnQuantize[c] != 0) {
+        if (!master.columnNames[c].empty() || master.columnColors[c] != 0 || master.columnQuantize[c] != 0 || master.columnPlan[c] != 0 || !master.columnNotes[c].empty()) {
             used = c + 1;
         }
     }
@@ -155,6 +162,12 @@ json masterToJson(const Master& master) {
         }
         if (master.columnQuantize[c] != 0) {
             column["quantize"] = quantizeGridName(static_cast<QuantizeGrid>(master.columnQuantize[c] - 1));
+        }
+        if (master.columnPlan[c] != 0) {
+            column["plan"] = planTimeText(static_cast<int>(master.columnPlan[c]) - 1);
+        }
+        if (!master.columnNotes[c].empty()) {
+            column["note"] = master.columnNotes[c];
         }
         columns.push_back(column);
     }
@@ -195,6 +208,9 @@ json playbackToJson(const ClipPlayback& playback) {
             cues.push_back(cue >= 0.0 ? json(cue) : json(nullptr));
         }
         node["cues"] = cues;
+    }
+    if (playback.pauseCues != 0) {
+        node["pauseCues"] = playback.pauseCues;
     }
     if (playback.timecode > 0) {
         node["timecode"] = playback.timecode;
@@ -238,6 +254,7 @@ ClipPlayback playbackFromJson(const json& node) {
             }
         }
     }
+    playback.pauseCues = static_cast<std::uint8_t>(readNumber(node, "pauseCues", 0.0f, 0.0f, 255.0f));
     return clampedPlayback(playback);
 }
 
@@ -285,6 +302,9 @@ json transportToJson(const ClipTransport& transport) {
     }
     if (transport.hideVideo) {
         node["hideVideo"] = true;
+    }
+    if (transport.skipLayerFx) {
+        node["skipLayerFx"] = true;
     }
     if (transport.redOff) {
         node["redOff"] = true;
@@ -334,6 +354,7 @@ ClipTransport transportFromJson(const json& node) {
     transport.transitionSeconds = node.contains("transitionSeconds") ? readNumber(node, "transitionSeconds", 0.0f, 0.0f, kMaxLayerTransitionSeconds) : kClipSecondsInherit;
     transport.muteAudio = readBool(node, "muteAudio", false);
     transport.hideVideo = readBool(node, "hideVideo", false);
+    transport.skipLayerFx = readBool(node, "skipLayerFx", false);
     transport.redOff = readBool(node, "redOff", false);
     transport.greenOff = readBool(node, "greenOff", false);
     transport.blueOff = readBool(node, "blueOff", false);
@@ -759,7 +780,7 @@ json trimmedLayers(json list, int layers, int columns) {
             keepLayers = i + 1;
         }
     }
-    const char* const keys[] = {"cells", "labels", "playback", "transport", "cellColors", "clipTransforms"};
+    const char* const keys[] = {"cells", "labels", "playback", "transport", "cellColors", "clipTransforms", "notes"};
     size_t keepColumns = static_cast<size_t>(std::clamp(columns, 1, kColumnCount));
     for (size_t l = 0; l < list.size() && l < keepLayers; ++l) {
         const json& entry = list[l];
@@ -836,6 +857,13 @@ json layersToJsonFull(const std::array<Layer, kLayerCount>& source) {
                 entry["labels"] = labels;
             }
         }
+        if (std::any_of(layer.notes.begin(), layer.notes.end(), [](const std::string& note) { return !note.empty(); })) {
+            json notes = json::array();
+            for (const std::string& note : layer.notes) {
+                notes.push_back(note.empty() ? json(nullptr) : json(note));
+            }
+            entry["notes"] = notes;
+        }
         bool anyPlayback = false;
         json playback = json::array();
         for (const ClipPlayback& item : layer.playback) {
@@ -888,6 +916,12 @@ json layersToJsonFull(const std::array<Layer, kLayerCount>& source) {
         }
         if (layer.locked) {
             entry["locked"] = true;
+        }
+        if (layer.lockedCells != 0) {
+            entry["lockedCells"] = layer.lockedCells;
+        }
+        if (layer.keepOnDeckSwitch) {
+            entry["keepOnDeckSwitch"] = true;
         }
         if (!layer.name.empty()) {
             entry["name"] = layer.name;
@@ -1056,6 +1090,11 @@ void masterFromJson(const json& node, Master& master, std::vector<std::string>* 
             master.columnColors[c] = static_cast<std::uint8_t>(readNumber(column, "color", 0.0f, 0.0f, static_cast<float>(kCellColorCount - 1)));
             const std::string grid = readString(column, "quantize");
             master.columnQuantize[c] = grid.empty() ? 0 : static_cast<std::uint8_t>(static_cast<int>(quantizeGridFromName(grid.c_str())) + 1);
+            const int plan = parsePlanTime(readString(column, "plan"));
+            master.columnPlan[c] = plan >= 0 ? static_cast<std::uint16_t>(plan + 1) : 0;
+            std::string note = readString(column, "note");
+            clampCellNote(note);
+            master.columnNotes[c] = note;
         }
     }
 }
@@ -1103,6 +1142,16 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
                 layer.labels.set(c, std::move(text), clipLibrary()[static_cast<size_t>(index)].name);
             }
         }
+        auto notes = entry.find("notes");
+        if (notes != entry.end() && notes->is_array()) {
+            for (size_t c = 0; c < notes->size() && c < static_cast<size_t>(kColumnCount); ++c) {
+                if ((*notes)[c].is_string()) {
+                    std::string text = (*notes)[c].get<std::string>();
+                    clampCellNote(text);
+                    layer.notes[c] = std::move(text);
+                }
+            }
+        }
         auto playback = entry.find("playback");
         if (playback != entry.end() && playback->is_array()) {
             for (size_t c = 0; c < playback->size() && c < static_cast<size_t>(kColumnCount); ++c) {
@@ -1143,6 +1192,11 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
         layer.sizeFit = sizeFit == "fit" ? 1 : (sizeFit == "fill" ? 2 : 0);
         layer.ignoreColumn = readBool(entry, "ignoreColumn", false);
         layer.locked = readBool(entry, "locked", false);
+        {
+            const auto lockedCells = entry.find("lockedCells");
+            layer.lockedCells = lockedCells != entry.end() && lockedCells->is_number_unsigned() ? static_cast<std::uint32_t>(std::min<std::uint64_t>(lockedCells->get<std::uint64_t>(), 0xFFFFFFFFull)) : 0u;
+        }
+        layer.keepOnDeckSwitch = readBool(entry, "keepOnDeckSwitch", false);
         layer.name = readString(entry, "name");
         if (layer.name.size() > kMaxLayerName || layer.name.find('\0') != std::string::npos) {
             layer.name.clear();
@@ -1340,7 +1394,12 @@ Knob knobFromJson(const json& node) {
 json modulatorsToJson(const Modulators& modulators) {
     json lfos = json::array();
     for (const Lfo& lfo : modulators.lfos) {
-        lfos.push_back({{"shape", lfoShapeName(lfo.shape)}, {"rate", lfo.rate}, {"phase", lfo.phase}});
+        json entry{{"shape", lfoShapeName(lfo.shape)}, {"rate", lfo.rate}, {"phase", lfo.phase}};
+        if (lfo.stepCount != Lfo{}.stepCount || lfo.steps != Lfo{}.steps) {
+            entry["stepCount"] = lfo.stepCount;
+            entry["steps"] = lfo.steps;
+        }
+        lfos.push_back(entry);
     }
     size_t macroCount = static_cast<size_t>(kKnobPage);
     for (size_t i = macroCount; i < modulators.macros.size(); ++i) {
@@ -1378,6 +1437,16 @@ void modulatorsFromJson(const json& node, Modulators& modulators) {
             lfo.shape = lfoShapeFromName(readString(entry, "shape"));
             lfo.rate = static_cast<int>(readNumber(entry, "rate", 4.0f, 0.0f, static_cast<float>(kLfoRateCount - 1)));
             lfo.phase = readNumber(entry, "phase", 0.0f, 0.0f, 1.0f);
+            lfo.stepCount = static_cast<int>(readNumber(entry, "stepCount", 8.0f, 1.0f, static_cast<float>(kMaxLfoSteps)));
+            const auto steps = entry.find("steps");
+            if (steps != entry.end() && steps->is_array()) {
+                for (size_t s = 0; s < steps->size() && s < lfo.steps.size(); ++s) {
+                    if ((*steps)[s].is_number()) {
+                        const float value = (*steps)[s].get<float>();
+                        lfo.steps[s] = std::isfinite(value) ? std::clamp(value, 0.0f, 1.0f) : 0.0f;
+                    }
+                }
+            }
         }
     }
     const auto macros = node.find("macros");
@@ -1822,6 +1891,24 @@ std::vector<std::string> listUserPresets() {
         std::transform(lb.begin(), lb.end(), lb.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
         return la < lb;
     });
+    return names;
+}
+
+std::vector<std::string> listUserPresetsNewestFirst() {
+    std::vector<std::pair<fs::file_time_type, std::string>> items;
+    std::error_code ec;
+    for (const fs::directory_entry& entry : fs::directory_iterator(presetsDirectory(), ec)) {
+        if (entry.is_regular_file(ec) && entry.path().extension() == ".json") {
+            std::error_code timeError;
+            items.emplace_back(entry.last_write_time(timeError), entry.path().stem().string());
+        }
+    }
+    std::stable_sort(items.begin(), items.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    std::vector<std::string> names;
+    names.reserve(items.size());
+    for (auto& item : items) {
+        names.push_back(std::move(item.second));
+    }
     return names;
 }
 

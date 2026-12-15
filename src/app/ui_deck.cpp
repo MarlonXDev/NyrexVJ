@@ -1,8 +1,11 @@
 #include "app/app.hpp"
+#include "core/cell_files.hpp"
+#include "core/show_schedule.hpp"
 #include "core/routing.hpp"
 #include "render/effect_library.hpp"
 
 #include "app/deck_bar_probe.hpp"
+#include "app/label_colors.hpp"
 #include "app/ui_common.hpp"
 #include "core/composition_shape.hpp"
 #include "core/launch_quantizer.hpp"
@@ -24,9 +27,8 @@ namespace nvj {
 namespace {
 
 ImU32 cellPaletteColor(int index, int alpha) {
-    static const unsigned char kColors[kCellColorCount][3] = {{0, 0, 0}, {226, 64, 64}, {240, 140, 40}, {232, 208, 52}, {84, 196, 84}, {48, 196, 210}, {64, 120, 236}, {150, 90, 230}, {232, 92, 180}};
-    const int i = std::clamp(index, 0, kCellColorCount - 1);
-    return IM_COL32(kColors[i][0], kColors[i][1], kColors[i][2], alpha);
+    const unsigned char* c = labelColorRgb(index);
+    return IM_COL32(c[0], c[1], c[2], alpha);
 }
 
 const char* columnGridLabel(int grid) {
@@ -35,8 +37,7 @@ const char* columnGridLabel(int grid) {
 }
 
 const char* cellColorName(int index) {
-    static const char* const kNames[kCellColorCount] = {"No color", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink"};
-    return kNames[std::clamp(index, 0, kCellColorCount - 1)];
+    return labelColorName(index);
 }
 
 }
@@ -508,6 +509,17 @@ void App::drawDeckBar() {
 
 void App::drawDeck() {
     ImGui::Begin(trId("Deck", "deck"));
+    {
+        const ImGuiIO& io = ImGui::GetIO();
+        if (io.KeyCtrl && io.MouseWheel != 0.0f && ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) && !ImGui::IsAnyItemActive()) {
+            settings_.deckZoom = std::clamp(settings_.deckZoom * std::pow(1.1f, io.MouseWheel), 0.5f, 2.5f);
+            if (std::fabs(settings_.deckZoom - 1.0f) < 0.04f) {
+                settings_.deckZoom = 1.0f;
+            }
+            saveSettings(settings_);
+        }
+    }
+    const float deckZoom = std::clamp(settings_.deckZoom, 0.5f, 2.5f);
     if (ImGui::GetDragDropPayload() == nullptr) {
         dragCell_ = media::Cell{-1, -1};
     }
@@ -528,8 +540,8 @@ void App::drawDeck() {
     const float cellPadY = flat ? 1.5f * unit : deckStyle.CellPadding.y;
     const float columnExtra = flat ? 0.0f : 8.0f * unit;
     const float stripWidth = layerStripWidth(layerStrip_, unit);
-    const float cellW = std::round(108.0f * unit);
-    const float cellH = std::round(61.0f * unit);
+    const float cellW = std::round(108.0f * unit * deckZoom);
+    const float cellH = std::round(61.0f * unit * std::max(deckZoom, 1.0f));
     const float rowH = flat ? cellH : std::round(84.0f * unit);
     const float labelH = std::ceil(ImGui::GetFontSize() * 1.25f);
     const float headerH = ImGui::GetFrameHeight();
@@ -570,6 +582,9 @@ void App::drawDeck() {
             ImGui::PushID(c);
             const std::string& columnName = comp.master.columnNames[static_cast<size_t>(c)];
             std::string label = columnName.empty() ? std::string(tr("Column ")) + std::to_string(c + 1) : columnName;
+            if (comp.master.columnPlan[static_cast<size_t>(c)] != 0) {
+                label += "  " + planTimeText(static_cast<int>(comp.master.columnPlan[static_cast<size_t>(c)]) - 1);
+            }
             label += "###" + std::string(tr("Column ")) + std::to_string(c + 1);
             const int columnColor = comp.master.columnColors[static_cast<size_t>(c)];
             bool playing = false;
@@ -618,7 +633,11 @@ void App::drawDeck() {
                 }
                 ImGui::EndDragDropTarget();
             }
-            ImGui::SetItemTooltip("%s", tr("Plays this column. Drop a clip here to put it into the selected layer. Right click to insert, duplicate, move or remove columns."));
+            if (!comp.master.columnNotes[static_cast<size_t>(c)].empty()) {
+                ImGui::SetItemTooltip("%s\n\n%s", comp.master.columnNotes[static_cast<size_t>(c)].c_str(), tr("Plays this column. Drop a clip here to put it into the selected layer. Right click to insert, duplicate, move or remove columns."));
+            } else {
+                ImGui::SetItemTooltip("%s", tr("Plays this column. Drop a clip here to put it into the selected layer. Right click to insert, duplicate, move or remove columns."));
+            }
             if (ImGui::BeginPopupContextItem("##columnMenu")) {
                 const auto shape = [&](bool done, const char* text) {
                     if (done) {
@@ -627,12 +646,33 @@ void App::drawDeck() {
                 };
                 if (ImGui::IsWindowAppearing()) {
                     std::snprintf(columnName_, sizeof(columnName_), "%s", columnName.c_str());
+                    std::snprintf(columnPlan_, sizeof(columnPlan_), "%s", planTimeText(static_cast<int>(comp.master.columnPlan[static_cast<size_t>(c)]) - 1).c_str());
                 }
                 ImGui::SetNextItemWidth(ui::px(180.0f));
                 if (ImGui::InputTextWithHint("##columnName", tr("Name of the column"), columnName_, sizeof(columnName_), ImGuiInputTextFlags_EnterReturnsTrue) || ImGui::IsItemDeactivatedAfterEdit()) {
                     EditHistory::Transaction batch(history_, engine_.comp);
                     comp.master.columnNames[static_cast<size_t>(c)] = columnName_;
                 }
+                ImGui::SetNextItemWidth(ui::px(80.0f));
+                if (ImGui::InputTextWithHint("##columnPlan", "21:30", columnPlan_, sizeof(columnPlan_), ImGuiInputTextFlags_EnterReturnsTrue) || ImGui::IsItemDeactivatedAfterEdit()) {
+                    const int minutes = parsePlanTime(columnPlan_);
+                    if (minutes >= 0 || columnPlan_[0] == '\0') {
+                        EditHistory::Transaction batch(history_, engine_.comp);
+                        comp.master.columnPlan[static_cast<size_t>(c)] = minutes >= 0 ? static_cast<std::uint16_t>(minutes + 1) : 0;
+                    }
+                }
+                ImGui::SameLine();
+                ImGui::TextUnformatted(tr("Planned time"));
+                if (ImGui::IsWindowAppearing()) {
+                    std::snprintf(cellNote_, sizeof(cellNote_), "%s", comp.master.columnNotes[static_cast<size_t>(c)].c_str());
+                }
+                if (ImGui::InputTextMultiline("##columnNote", cellNote_, sizeof(cellNote_), ImVec2(ui::px(240.0f), ui::px(54.0f)))) {
+                    std::string note = cellNote_;
+                    clampCellNote(note);
+                    comp.master.columnNotes[static_cast<size_t>(c)] = note;
+                }
+                ImGui::SetItemTooltip("%s", tr("A note for this column. It shows when the mouse rests on the column header and in the show schedule."));
+                ImGui::SetItemTooltip("%s", tr("The time of day this column should start, for example 21:30. The show schedule in the Timeline menu shows how far ahead or behind you are. Leave it empty for no time."));
                 for (int k = 0; k < kCellColorCount; ++k) {
                     ImGui::PushID(k);
                     if (k > 0) {
@@ -658,6 +698,56 @@ void App::drawDeck() {
                     ImGui::EndCombo();
                 }
                 ImGui::SetItemTooltip("%s", tr("When this column starts after a click. Deck setting uses the one from the toolbar."));
+                if (ImGui::BeginMenu(tr("Save this column"))) {
+                    ImGui::SetNextItemWidth(ui::px(200.0f));
+                    if (ImGui::IsWindowAppearing()) {
+                        std::snprintf(savedName_, sizeof(savedName_), "%s", columnName.empty() ? (std::string(tr("Column ")) + std::to_string(c + 1)).c_str() : columnName.c_str());
+                    }
+                    const bool enter = ImGui::InputText("##saveColumnName", savedName_, sizeof(savedName_), ImGuiInputTextFlags_EnterReturnsTrue);
+                    ImGui::SameLine();
+                    if (ImGui::Button(tr("Save")) || enter) {
+                        std::string error;
+                        if (cellfile::saveColumn(cellfile::columnsFolder(), savedName_, comp, c, error)) {
+                            toast(std::string(tr("Column saved: ")) + savedName_);
+                            ImGui::CloseCurrentPopup();
+                        } else {
+                            toast(trMessage(error));
+                        }
+                    }
+                    ImGui::EndMenu();
+                }
+                if (ImGui::BeginMenu(tr("Load a saved column"))) {
+                    const std::vector<std::string> saved = cellfile::listSaved(cellfile::columnsFolder(), ".nyxcolumn");
+                    if (saved.empty()) {
+                        ImGui::TextDisabled("%s", tr("No saved columns yet"));
+                    }
+                    for (const std::string& name : saved) {
+                        if (ImGui::MenuItem(name.c_str())) {
+                            EditHistory::Transaction batch(history_, engine_.comp);
+                            std::string error;
+                            if (cellfile::loadColumn(cellfile::columnsFolder(), name, comp, c, error)) {
+                                toast(std::string(tr("Column loaded: ")) + name);
+                            } else {
+                                toast(trMessage(error));
+                            }
+                        }
+                    }
+                    ImGui::EndMenu();
+                }
+                ImGui::SetItemTooltip("%s", tr("Saved columns are files with their clips, effects and settings. They can be loaded into any show; the clips go into this column."));
+                if (ImGui::MenuItem(tr("Build a column from the selected cells"), nullptr, false, cellSelection_.size() >= 1 && comp.columnCount < kColumnCount)) {
+                    EditHistory::Transaction batch(history_, engine_.comp);
+                    std::vector<cellfile::PickedCell> picked;
+                    for (const media::Cell& cell : cellSelection_.cells()) {
+                        picked.push_back({cell.layer, cell.column});
+                    }
+                    const int built = cellfile::buildColumnFromCells(comp, picked);
+                    if (built >= 0) {
+                        selectedColumn_ = built;
+                        toast(tr("New column built from the selected cells"));
+                    }
+                }
+                ImGui::SetItemTooltip("%s", tr("Copies the selected cells, one per layer, into a new column at the end."));
                 if (ImGui::MenuItem(tr("Stop this column"), nullptr, false, playing)) {
                     stopColumn(c);
                 }
@@ -827,7 +917,10 @@ void App::drawDeck() {
                     drawQuickClipSearch(layer, row, c);
                 }
                 bool hovered = ImGui::IsItemHovered();
-                if (hovered && !ImGui::IsMouseDown(ImGuiMouseButton_Left) && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
+                const std::string& cellNote = layer.notes[static_cast<size_t>(c)];
+                if (hovered && !cellNote.empty() && !ImGui::IsMouseDown(ImGuiMouseButton_Left) && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) {
+                    ImGui::SetTooltip("%s", cellNote.c_str());
+                } else if (hovered && !ImGui::IsMouseDown(ImGuiMouseButton_Left) && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
                     ImGui::SetTooltip("%s", clip >= 0 ? tr("Click to play. Ctrl+click to preview without playing. Shift+click selects a range, Ctrl+Shift+click adds one cell. Drag to copy it to another cell, Shift+drag moves it with its settings. Right click for more.") : tr("Empty cell. Drag a clip here or click a clip in the Library."));
                 }
 
@@ -878,6 +971,10 @@ void App::drawDeck() {
                     draw->PushClipRect(pos, max, true);
                     draw->AddText(ImVec2(pos.x + 5.0f * unit, pos.y + (labelH - ImGui::GetFontSize()) * 0.5f), IM_COL32(255, 235, 230, 255), tr("File missing"));
                     draw->PopClipRect();
+                }
+                if (!cellNote.empty()) {
+                    const ImVec2 corner(max.x, pos.y);
+                    draw->AddTriangleFilled(corner, ImVec2(corner.x - 12.0f * unit, corner.y), ImVec2(corner.x, corner.y + 12.0f * unit), IM_COL32(245, 200, 70, 255));
                 }
                 if (cellSelection_.size() >= 2 && cellSelection_.contains(row, c)) {
                     draw->AddRectFilled(pos, max, IM_COL32(90, 170, 255, 45));
@@ -950,7 +1047,9 @@ void App::drawDeck() {
                             const int dropped = *static_cast<const int*>(payload->Data);
                             const int present = layer.cells[static_cast<size_t>(c)];
                             const bool soundOnPicture = !insertZone && dropped >= 0 && dropped < static_cast<int>(library.size()) && present >= 0 && present < static_cast<int>(library.size()) && library[static_cast<size_t>(dropped)].kind == ClipKind::AudioFile && library[static_cast<size_t>(present)].kind == ClipKind::VideoFile;
-                            if (soundOnPicture) {
+                            if (cellLocked(layer, c)) {
+                                toast(tr("This cell is locked"));
+                            } else if (soundOnPicture) {
                                 layer.cellAudio[static_cast<size_t>(c)] = dropped;
                                 toast(std::string(tr("Sound attached: ")) + library[static_cast<size_t>(dropped)].name);
                             } else {
@@ -1060,7 +1159,62 @@ void App::drawDeck() {
                         }
                         ImGui::EndMenu();
                     }
-                    if (ImGui::MenuItem(tr("Clear cell"), nullptr, false, clip >= 0 && !(active && layer.locked))) {
+                    if (ImGui::IsWindowAppearing()) {
+                        std::snprintf(cellNote_, sizeof(cellNote_), "%s", layer.notes[static_cast<size_t>(c)].c_str());
+                    }
+                    ImGui::TextUnformatted(tr("Note"));
+                    if (ImGui::InputTextMultiline("##cellNote", cellNote_, sizeof(cellNote_), ImVec2(ui::px(240.0f), ui::px(54.0f))) ) {
+                        std::string note = cellNote_;
+                        clampCellNote(note);
+                        layer.notes[static_cast<size_t>(c)] = note;
+                    }
+                    ImGui::SetItemTooltip("%s", tr("A note for this cell, for example what to do when it plays. It shows when the mouse rests on the cell."));
+                    if (ImGui::BeginMenu(tr("Save this cell"), clip >= 0)) {
+                        ImGui::SetNextItemWidth(ui::px(200.0f));
+                        if (ImGui::IsWindowAppearing()) {
+                            std::snprintf(savedName_, sizeof(savedName_), "%s", library[static_cast<size_t>(clip)].name.c_str());
+                            for (char& ch : savedName_) {
+                                if (ch == ':' || ch == '/' || ch == '\\' || ch == '*' || ch == '?' || ch == '"' || ch == '<' || ch == '>' || ch == '|') {
+                                    ch = ' ';
+                                }
+                            }
+                        }
+                        const bool enter = ImGui::InputText("##saveCellName", savedName_, sizeof(savedName_), ImGuiInputTextFlags_EnterReturnsTrue);
+                        ImGui::SameLine();
+                        if (ImGui::Button(tr("Save")) || enter) {
+                            std::string error;
+                            if (cellfile::saveCell(cellfile::cellsFolder(), savedName_, layer, c, error)) {
+                                toast(std::string(tr("Cell saved: ")) + savedName_);
+                                ImGui::CloseCurrentPopup();
+                            } else {
+                                toast(trMessage(error));
+                            }
+                        }
+                        ImGui::EndMenu();
+                    }
+                    if (ImGui::BeginMenu(tr("Load a saved cell"), !cellLocked(layer, c))) {
+                        const std::vector<std::string> saved = cellfile::listSaved(cellfile::cellsFolder(), ".nyxcell");
+                        if (saved.empty()) {
+                            ImGui::TextDisabled("%s", tr("No saved cells yet"));
+                        }
+                        for (const std::string& name : saved) {
+                            if (ImGui::MenuItem(name.c_str())) {
+                                EditHistory::Transaction batch(history_, comp);
+                                std::string error;
+                                if (!cellfile::loadCell(cellfile::cellsFolder(), name, layer, c, error)) {
+                                    toast(trMessage(error));
+                                }
+                            }
+                        }
+                        ImGui::EndMenu();
+                    }
+                    const bool cellIsLocked = cellLocked(layer, c);
+                    if (ImGui::MenuItem(tr("Lock this cell"), nullptr, cellIsLocked, clip >= 0)) {
+                        EditHistory::Transaction batch(history_, comp);
+                        setCellLocked(layer, c, !cellIsLocked);
+                    }
+                    ImGui::SetItemTooltip("%s", tr("A locked cell cannot be cleared, replaced, moved or pasted over. It still plays."));
+                    if (ImGui::MenuItem(tr("Clear cell"), nullptr, false, clip >= 0 && !(active && layer.locked) && !cellIsLocked)) {
                         layer.setCell(static_cast<size_t>(c), -1);
                         if (active) {
                             layer.activeColumn = -1;
@@ -1096,7 +1250,7 @@ void App::drawDeck() {
                         }
                     }
                     ImGui::Separator();
-                    if (ImGui::BeginMenu(tr("Assign clip"))) {
+                    if (ImGui::BeginMenu(tr("Assign clip"), !cellLocked(layer, c))) {
                         for (int i = 0; i < static_cast<int>(library.size()); ++i) {
                             if (ImGui::MenuItem(library[static_cast<size_t>(i)].name.c_str(), nullptr, clip == i)) {
                                 layer.setCell(static_cast<size_t>(c), i);
@@ -1179,7 +1333,7 @@ void App::drawQuickClipSearch(Layer& layer, int row, int column) {
             first = i;
         }
         ++shown;
-        if (ImGui::Selectable(library[static_cast<size_t>(i)].name.c_str())) {
+        if (ImGui::Selectable(library[static_cast<size_t>(i)].name.c_str()) && !cellLocked(layer, column)) {
             first = i;
             history_.checkpoint(engine_.comp);
             layer.setCell(static_cast<size_t>(column), i);
@@ -1192,7 +1346,7 @@ void App::drawQuickClipSearch(Layer& layer, int row, int column) {
         ImGui::TextDisabled("%s", tr("No clip matches"));
     }
     ImGui::EndChild();
-    if (entered && first >= 0) {
+    if (entered && first >= 0 && !cellLocked(layer, column)) {
         history_.checkpoint(engine_.comp);
         layer.setCell(static_cast<size_t>(column), first);
         selectedLayer_ = row;

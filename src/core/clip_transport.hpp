@@ -48,6 +48,7 @@ struct ClipTransport {
     float transitionSeconds = kClipSecondsInherit;
     bool muteAudio = false;
     bool hideVideo = false;
+    bool skipLayerFx = false;
     bool redOff = false;
     bool greenOff = false;
     bool blueOff = false;

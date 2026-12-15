@@ -1,6 +1,6 @@
 # Outputs, mapping and NDI
 
-NyrexVJ can drive up to four output windows at once. Every output has up to eight slices, each with its own part of the picture, its own corners, a warp grid, edge blending, brightness, an optional mask (a polygon with curved edges, a freehand shape or a picture) and its own colour correction, plus a colour correction for the whole output and, if wanted, its own NDI source. So one composition can be spread over several projectors, fitted onto surfaces that are not rectangles, matched in colour between projectors, saved as a venue setup and sent to other programs over the network.
+NyrexVJ can drive up to four output windows at once. Every output has up to sixteen slices, each with its own part of the picture, its own corners, a warp grid, edge blending, brightness, an optional mask (a polygon with curved edges, a freehand shape or a picture) and its own colour correction, plus a colour correction for the whole output and, if wanted, its own NDI source. So one composition can be spread over several projectors, fitted onto surfaces that are not rectangles, matched in colour between projectors, saved as a venue setup and sent to other programs over the network.
 
 Everything lives in Settings, Output (menu Output, Outputs and mapping...). The settings are saved in `settings.json` under `outputs`.
 

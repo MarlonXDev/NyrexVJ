@@ -20,6 +20,7 @@ struct KeyBinding {
     float value = 1.0f;
     float low = 0.0f;
     float high = 1.0f;
+    int page = 0;
     bool operator==(const KeyBinding&) const = default;
 };
 

@@ -101,6 +101,7 @@ constexpr NameEntry kActions[] = {
     {static_cast<int>(ActionMode::Value), "value"},
     {static_cast<int>(ActionMode::Pulse), "pulse"},
     {static_cast<int>(ActionMode::Toggle), "toggle"},
+    {static_cast<int>(ActionMode::Url), "url"},
 };
 
 constexpr NameEntry kWhens[] = {
@@ -192,6 +193,18 @@ const char* actionModeName(ActionMode mode) { return nameOf(kActions, static_cas
 ActionMode actionModeFromName(const std::string& name, bool& known) { return static_cast<ActionMode>(valueOf(kActions, name, known)); }
 const char* actionWhenName(ActionWhen when) { return nameOf(kWhens, static_cast<int>(when)); }
 ActionWhen actionWhenFromName(const std::string& name, bool& known) { return static_cast<ActionWhen>(valueOf(kWhens, name, known)); }
+
+bool validActionUrl(const std::string& url) {
+    if (url.size() > kMaxActionUrl || url.size() < 10) {
+        return false;
+    }
+    for (const char c : url) {
+        if (static_cast<unsigned char>(c) <= 0x20 || c == 0x7F) {
+            return false;
+        }
+    }
+    return url.rfind("http://", 0) == 0 || url.rfind("https://", 0) == 0;
+}
 
 bool eventKindNeedsTarget(EventKind kind) {
     return kind == EventKind::Target;
@@ -398,7 +411,11 @@ EventPlan compileEventGraph(const EventGraph& graph) {
             }
             plan.inputs[i][static_cast<size_t>(slot)] = static_cast<int>(found->second);
         }
-        const bool needsTarget = (node.type == EventNodeType::Event && eventKindNeedsTarget(node.kind)) || node.type == EventNodeType::Action;
+        const bool urlAction = node.type == EventNodeType::Action && node.action == ActionMode::Url;
+        if (urlAction && !validActionUrl(node.target)) {
+            plan.errors.push_back("The web address must start with http:// or https:// on node: " + id);
+        }
+        const bool needsTarget = ((node.type == EventNodeType::Event && eventKindNeedsTarget(node.kind)) || node.type == EventNodeType::Action) && !urlAction;
         if (needsTarget) {
             const int target = controlTargetIndex(node.target);
             if (target < 0) {

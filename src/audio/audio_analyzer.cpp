@@ -1,4 +1,5 @@
 #include "audio/audio_analyzer.hpp"
+#include "audio/pitch_detect.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -437,6 +438,20 @@ void AudioAnalyzer::advance(double dt) {
     const float rms = std::sqrt(sumSquares / static_cast<float>(windowSize));
     const float levelValue = std::clamp((20.0f * std::log10(rms + 1e-7f) + 60.0f) / 55.0f, 0.0f, 1.0f);
     features_.level += (levelValue - features_.level) * (levelValue > features_.level ? attackBlend : releaseBlend);
+
+    {
+        pitchScratch_.resize(ring_.size());
+        for (size_t i = 0; i < ring_.size(); ++i) {
+            pitchScratch_[i] = ring_[(writeIndex_ + i) % ring_.size()] * gain_;
+        }
+        const PitchResult found = levelValue > 0.15f ? detectPitch(pitchScratch_.data(), pitchScratch_.size(), sampleRate_) : PitchResult{};
+        if (found.hz > 0.0f && found.clarity >= 0.75f) {
+            const float blend = 1.0f - std::exp(-static_cast<float>(dt) / 0.05f);
+            features_.pitch += (pitchPosition(found.hz) - features_.pitch) * blend;
+            features_.note = noteInOctave(found.hz);
+        }
+        features_.pitchClarity = found.clarity;
+    }
 
     for (int i = 0; i < kWaveSamples; ++i) {
         size_t source = (writeIndex_ + ring_.size() - static_cast<size_t>(kWaveSamples - i) * 4) % ring_.size();

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 #include <string>
 
 namespace nvj {
@@ -51,6 +52,7 @@ struct ClipPlayback {
     int timecode = 0;
     double timecodeOffset = 0.0;
     int timecodeDelay = 0;
+    std::uint8_t pauseCues = 0;
 
     bool operator==(const ClipPlayback&) const = default;
     bool isDefault() const { return *this == ClipPlayback{}; }
@@ -89,11 +91,14 @@ public:
     long long passes() const { return passes_; }
     bool visible() const;
     bool paused() const;
+    bool held() const { return held_; }
+    void resume() { held_ = false; }
     const ClipPlayback& playback() const { return playback_; }
 
 private:
     double endPosition() const;
     void move(double delta);
+    bool stopAtPauseCue(double delta);
 
     ClipPlayback playback_;
     PlayRange range_;
@@ -106,6 +111,7 @@ private:
     bool finished_ = false;
     double randomClock_ = 0.0;
     long long randomJumps_ = 0;
+    bool held_ = false;
 };
 
 }

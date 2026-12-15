@@ -86,6 +86,9 @@ const char* animationLabel(text::Animation animation) {
         case text::Animation::Spin: return "Spin in";
         case text::Animation::Zoom: return "Zoom in";
         case text::Animation::Drop: return "Drop in";
+        case text::Animation::Ticker: return "Ticker";
+        case text::Animation::Neon: return "Neon";
+        case text::Animation::FlyThrough: return "Fly through";
         case text::Animation::None: break;
     }
     return "No animation";
@@ -298,6 +301,7 @@ void App::drawGeneratorTextTab() {
         }
         ImGui::SetNextItemWidth(-FLT_MIN);
         ImGui::InputTextMultiline("##textBody", d.textBody, sizeof(d.textBody), ImVec2(-FLT_MIN, ImGui::GetTextLineHeight() * 5.0f));
+        ImGui::SetItemTooltip("%s", tr("Live values: {time}, {seconds}, {date}, {bpm}, {beat}, {bar}, {timecode} and {countdown 22:00} are replaced while the clip plays. {subtitle name.srt} shows the line of a subtitle file from the subtitles folder at the clip time, or at the timecode when one runs. {web https://address} shows the text of a web address, {web https://address key} one value of a JSON answer; it is read again every 30 seconds."));
         d.textDoc.text = d.textBody;
         const text::DecodeResult decoded = text::decodeUtf8(d.textDoc.text);
         if (decoded.hadInvalid) {

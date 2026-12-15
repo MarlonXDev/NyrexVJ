@@ -72,8 +72,8 @@ void testValidation() {
     CHECK(sliceLayoutValid(layoutOf("A", {cellAt("x", 0, 0, 1, 1)}), why));
     CHECK(!sliceLayoutValid(layoutOf("A", {}), why));
     CHECK(!sliceLayoutValid(layoutOf("", {cellAt("x", 0, 0, 1, 1)}), why));
-    CHECK(!sliceLayoutValid(layoutOf("A", std::vector<SliceCell>(9, cellAt("x", 0, 0, 1, 1))), why));
-    CHECK(sliceLayoutValid(layoutOf("A", std::vector<SliceCell>(8, cellAt("x", 0, 0, 1, 1))), why));
+    CHECK(!sliceLayoutValid(layoutOf("A", std::vector<SliceCell>(kMaxSlices + 1, cellAt("x", 0, 0, 1, 1))), why));
+    CHECK(sliceLayoutValid(layoutOf("A", std::vector<SliceCell>(kMaxSlices, cellAt("x", 0, 0, 1, 1))), why));
     CHECK(!sliceLayoutValid(layoutOf("A", {cellAt("x", 0.5f, 0, 0.6f, 1)}), why));
     CHECK(!sliceLayoutValid(layoutOf("A", {cellAt("x", 0, 0, 0.01f, 1)}), why));
     CHECK(!sliceLayoutValid(layoutOf("A", {cellAt("x", -0.1f, 0, 0.5f, 1)}), why));
@@ -90,9 +90,9 @@ void testValidation() {
     std::string why2;
     CHECK(sliceLayoutValid(dirty, why2));
 
-    SliceLayout many = layoutOf("M", std::vector<SliceCell>(12, cellAt("x", 0, 0, 1, 1)));
+    SliceLayout many = layoutOf("M", std::vector<SliceCell>(kMaxSlices + 4, cellAt("x", 0, 0, 1, 1)));
     normalizeSliceLayout(many);
-    CHECK(many.cells.size() == 8);
+    CHECK(many.cells.size() == static_cast<size_t>(kMaxSlices));
 
     CHECK(uniqueSliceLayoutName({}, "Wall") == "Wall");
     CHECK(uniqueSliceLayoutName({layoutOf("Wall", {cellAt("x", 0, 0, 1, 1)})}, "Wall") == "Wall 2");
@@ -226,7 +226,7 @@ void testJson() {
     CHECK(!sliceLayoutsFromJson(std::string(kSliceLayoutMaxFileBytes + 1, ' '), back, skipped, error));
 
     std::string nine = "{\"format\":\"nyrexvj-slices\",\"version\":1,\"layouts\":[{\"name\":\"Nine\",\"cells\":[";
-    for (int i = 0; i < 9; ++i) {
+    for (int i = 0; i < kMaxSlices + 1; ++i) {
         nine += std::string(i == 0 ? "" : ",") + "{\"rect\":[0,0,1,1]}";
     }
     nine += "]}]}";

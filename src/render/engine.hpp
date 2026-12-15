@@ -234,6 +234,8 @@ public:
     void requestRelease(int layer, int column);
     int selectedLayer = 0;
     bool jumpToCue(int layer, int cue);
+    bool continueLayer(int layer);
+    bool layerHeldAtPause(int layer);
     bool jumpRandom(int layer, bool onBeat);
     std::array<float, 3> liveLayerValues(int layer) const;
     float routeSourceFactor(const Layer& layer) const;
@@ -426,6 +428,8 @@ public:
     void profileFlush() { profiler_.flushNow(); }
     GLuint layerPreview(int layer) const;
     void requestPreview(int layer, int column);
+    void requestClipPreview(int clip);
+    void setDrawingOverlay(GLuint texture) { drawingOverlay_ = texture; }
     GLuint previewTexture() const { return previewResult_ ? previewResult_->texture : 0; }
     void setPreviewEffect(int effect) { previewEffect_ = effect; }
     int previewEffect() const { return previewEffect_; }
@@ -1140,6 +1144,10 @@ private:
     int previewLayer_ = 0;
     int previewColumn_ = 0;
     int previewClip_ = -1;
+    int previewLibraryClip_ = -1;
+    GLuint drawingOverlay_ = 0;
+    GLuint drawingProgram_ = 0;
+    void drawOverlay();
     double previewClock_ = 0.0;
     double previewLastTime_ = 0.0;
     std::array<bool, kLayerCount> live_{};

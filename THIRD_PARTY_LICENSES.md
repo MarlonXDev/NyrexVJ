@@ -8,6 +8,8 @@ NyrexVJ itself is MIT licensed (see [LICENSE](LICENSE)). The components below ar
 | [Dear ImGui](https://github.com/ocornut/imgui) | 1.93.0 (docking) | MIT | Compiled into the program |
 | [nlohmann/json](https://github.com/nlohmann/json) | bundled copy | MIT | Compiled into the program |
 | [stb_image, stb_image_write](https://github.com/nothings/stb) | bundled copy | MIT or public domain | Compiled into the program |
+| [NanoSVG](https://github.com/memononen/nanosvg) | commit 239e102 | zlib | Headers in `third_party/nanosvg/`, compiled into the program to load SVG files as masks |
+| [QR Code generator](https://github.com/nayuki/QR-Code-generator) (C++) | commit 9a217d4 | MIT | Sources in `third_party/qrcodegen/`, compiled into the program for the QR Code clip |
 | [glad](https://github.com/Dav1dde/glad) | generated loader | (WTFPL or CC0-1.0) and Apache-2.0 | Compiled into the program |
 | [Spout2](https://github.com/leadedge/Spout2) | 2.007.017 | BSD 2-Clause | Compiled into the Windows program only |
 | [Syphon-Framework](https://github.com/Syphon/Syphon-Framework) | commit f476167 (OpenGL part) | BSD 3-Clause | Compiled into the macOS program only |
@@ -246,6 +248,14 @@ The CLAP headers (<https://github.com/free-audio/clap>, version 1.2.11) are in `
 ## VST3 pluginterfaces
 
 The interface files of the Steinberg VST3 SDK (<https://github.com/steinbergmedia/vst3_pluginterfaces>, version 3.8, commit 4f547e8) are in `third_party/vst3/pluginterfaces/` (folders `base`, `vst` and `gui`) with their licence in `third_party/vst3/pluginterfaces/LICENSE.txt`: MIT License, Copyright (c) 2026, Steinberg Media Technologies GmbH. The headers and the two files `base/funknown.cpp` and `base/coreiids.cpp` are compiled into the program. VST is a trademark of Steinberg Media Technologies GmbH; NyrexVJ does not use the VST logo.
+
+## NanoSVG
+
+NanoSVG (<https://github.com/memononen/nanosvg>, commit 239e102) is in `third_party/nanosvg/` with its licence in `third_party/nanosvg/LICENSE.txt`: zlib licence, Copyright (c) 2013-14 Mikko Mononen. The two headers are compiled into the program without changes.
+
+## QR Code generator
+
+The C++ version of the QR Code generator library by Project Nayuki (<https://github.com/nayuki/QR-Code-generator>, commit 9a217d4) is in `third_party/qrcodegen/` with its licence in `third_party/qrcodegen/LICENSE.txt`: MIT License, Copyright (c) Project Nayuki. The files are compiled into the program without changes.
 
 ## FFGL interface
 

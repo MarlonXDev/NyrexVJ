@@ -169,6 +169,24 @@ void App::drawStagePage() {
             persist();
         }
         ImGui::SetItemTooltip("%s", tr("Universe 1 of this program is sent as this sACN universe, the next ones follow."));
+        ImGui::SetNextItemWidth(ui::px(180.0f));
+        if (ui::beginCombo(trId("Network card", "dmxSacnBind"), dmx.sacnBind.empty() ? tr("Automatic") : dmx.sacnBind.c_str())) {
+            if (ImGui::IsWindowAppearing()) {
+                networkCards_ = UdpSocket::localIpv4Addresses();
+            }
+            if (ImGui::Selectable(tr("Automatic"), dmx.sacnBind.empty())) {
+                dmx.sacnBind.clear();
+                persist();
+            }
+            for (const std::string& card : networkCards_) {
+                if (ImGui::Selectable(card.c_str(), dmx.sacnBind == card)) {
+                    dmx.sacnBind = card;
+                    persist();
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("%s", tr("The network card the sACN packets leave from, also for multicast. It can be another card than the one for Art-Net, for two separate networks."));
         ImGui::SetNextItemWidth(ui::px(160.0f));
         if (ui::sliderInt(trId("Priority", "dmxSacnPriority"), &dmx.sacnPriority, 0, 200)) {
             persist();

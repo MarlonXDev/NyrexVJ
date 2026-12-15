@@ -5,9 +5,11 @@
 #include "core/mask_images.hpp"
 #include "scene3d/scene_pack.hpp"
 #include "core/log.hpp"
+#include "core/modulation.hpp"
 #include "core/effect_presets.hpp"
 #include "core/color_lut.hpp"
 
+#include "app/label_colors.hpp"
 #include "app/ui_common.hpp"
 
 #include "core/ndi_runtime.hpp"
@@ -24,6 +26,8 @@
 #include <cstdio>
 #include <filesystem>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace nvj {
 
@@ -63,7 +67,7 @@ bool bandCombo(const char* id, int& band, float width, const PluginHost* plugins
             if (!pluginBandVisible(plugins, b, band, personOn) || !inputBandVisible(inputMask, b, band) || !mixxxBandVisible(mixxxOn, b, band)) {
                 continue;
             }
-            if (b == BandAudio1Bass || b == BandAudio2Bass || b == BandAudio3Bass || b == BandAudio4Bass || b == BandLfo1 || b == BandMacro1 || b == BandBeat || b == BandTimecodeSecond || b == BandPlugin1 || b == BandPersonPresent || b == BandMixxxCrossfader || b == BandGroupSound1) {
+            if (b == BandAudio1Bass || b == BandAudio2Bass || b == BandAudio3Bass || b == BandAudio4Bass || b == BandLfo1 || b == BandMacro1 || b == BandBeat || b == BandTimecodeSecond || b == BandPlugin1 || b == BandPersonPresent || b == BandMixxxCrossfader || b == BandGroupSound1 || b == BandPitch) {
                 ImGui::Separator();
             }
             if (ImGui::Selectable(tr(audioBandName(b)), band == b)) {
@@ -274,8 +278,75 @@ void App::drawMods(std::array<AudioMod, kModSlots>& mods, bool master) {
         ImGui::SetNextItemWidth(-FLT_MIN);
         ui::sliderFloat("##amount", &mod.amount, 0.0f, 1.0f, "%.2f");
         ImGui::EndDisabled();
+        if (mod.band >= BandLfo1 && mod.band <= BandLfo4) {
+            ImGui::Indent(ui::px(12.0f));
+            ImGui::SetNextItemWidth(ui::px(120.0f));
+            ui::sliderFloat(trId("Delay", "modDelay"), &mod.delay, 0.0f, 1.0f, "%.2f");
+            ImGui::SetItemTooltip("%s", tr("Runs this LFO a bit later here, as a part of its cycle. Different delays on several layers make a wave that runs across them."));
+            if (!master) {
+                ImGui::SameLine();
+                if (ImGui::SmallButton(tr("Spread over the layers"))) {
+                    std::vector<std::pair<int, int>> users;
+                    for (int l = 0; l < engine_.comp.layerCount && l < kLayerCount; ++l) {
+                        std::array<AudioMod, kModSlots>& other = engine_.comp.layers[static_cast<size_t>(l)].mods;
+                        for (int k = 0; k < kModSlots; ++k) {
+                            if (other[static_cast<size_t>(k)].band == mod.band && other[static_cast<size_t>(k)].target == mod.target) {
+                                users.emplace_back(l, k);
+                                break;
+                            }
+                        }
+                    }
+                    for (size_t n = 0; n < users.size(); ++n) {
+                        engine_.comp.layers[static_cast<size_t>(users[n].first)].mods[static_cast<size_t>(users[n].second)].delay = static_cast<float>(n) / static_cast<float>(users.size());
+                    }
+                    char spread[96];
+                    std::snprintf(spread, sizeof(spread), tr("Delay spread over %zu layers"), users.size());
+                    toast(spread);
+                }
+                ImGui::SetItemTooltip("%s", tr("Every layer that uses this LFO for the same thing gets an even delay, from top to bottom."));
+            }
+            ImGui::Unindent(ui::px(12.0f));
+        }
         ImGui::PopID();
     }
+}
+
+void App::drawLfoSteps(Lfo& lfo, double beat) {
+    ImGui::Indent(ui::px(52.0f));
+    int count = lfo.stepCount;
+    ImGui::SetNextItemWidth(ui::px(84.0f));
+    const char* counts[] = {"4", "8", "16"};
+    int pick = count <= 4 ? 0 : count <= 8 ? 1 : 2;
+    if (ImGui::Combo(trId("Steps", "lfoStepCount"), &pick, counts, 3)) {
+        lfo.stepCount = pick == 0 ? 4 : pick == 1 ? 8 : 16;
+    }
+    count = std::clamp(lfo.stepCount, 1, kMaxLfoSteps);
+    const float width = std::max(ImGui::GetContentRegionAvail().x, ui::px(120.0f));
+    const float height = ui::px(46.0f);
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    ImGui::InvisibleButton("##lfoSteps", ImVec2(width, height));
+    const float cell = width / static_cast<float>(count);
+    if (ImGui::IsItemActive()) {
+        const ImVec2 mouse = ImGui::GetIO().MousePos;
+        const int step = std::clamp(static_cast<int>((mouse.x - origin.x) / cell), 0, count - 1);
+        const float value = std::clamp(1.0f - (mouse.y - origin.y) / height, 0.0f, 1.0f);
+        lfo.steps[static_cast<size_t>(step)] = std::round(value * 20.0f) / 20.0f;
+    }
+    ImGui::SetItemTooltip("%s", tr("Click or drag to set the height of each step. The LFO plays the steps in order over one cycle."));
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    draw->AddRectFilled(origin, ImVec2(origin.x + width, origin.y + height), ImGui::GetColorU32(ImGuiCol_FrameBg));
+    const double position = beat / static_cast<double>(lfoCycleBeats(lfo)) + static_cast<double>(lfo.phase);
+    const int playing = std::clamp(static_cast<int>((position - std::floor(position)) * static_cast<double>(count)), 0, count - 1);
+    for (int s = 0; s < count; ++s) {
+        const float value = std::clamp(lfo.steps[static_cast<size_t>(s)], 0.0f, 1.0f);
+        const float x0 = origin.x + cell * static_cast<float>(s) + 1.0f;
+        const float x1 = origin.x + cell * static_cast<float>(s + 1) - 1.0f;
+        ImVec4 tint = s == playing ? ui::kAccentHover : ui::kAccent;
+        tint.w *= s == playing ? 1.0f : 0.7f;
+        const ImU32 colour = ImGui::GetColorU32(tint);
+        draw->AddRectFilled(ImVec2(x0, origin.y + height * (1.0f - value)), ImVec2(x1, origin.y + height), colour);
+    }
+    ImGui::Unindent(ui::px(52.0f));
 }
 
 void App::drawModulators(Modulators& modulators) {
@@ -325,6 +396,9 @@ void App::drawModulators(Modulators& modulators) {
         ImGui::SameLine();
         const float now = engine_.sourceValue(BandLfo1 + i);
         ImGui::ProgressBar(now, ImVec2(-FLT_MIN, 0.0f), "");
+        if (lfo.shape == LfoSteps) {
+            drawLfoSteps(lfo, engine_.beat());
+        }
         ImGui::PopID();
     }
     ImGui::Spacing();
@@ -478,11 +552,10 @@ void App::drawEffectRack(EffectChain& slots) {
         }
         const char* preview = slot.effect >= 0 ? (slot.label.empty() ? library[static_cast<size_t>(slot.effect)].name.c_str() : slot.label.c_str()) : tr("- empty -");
         if (slot.color > 0 && slot.effect >= 0) {
-            static const unsigned char kSlotColors[kCellColorCount][3] = {{0, 0, 0}, {226, 64, 64}, {240, 140, 40}, {232, 208, 52}, {84, 196, 84}, {48, 196, 210}, {64, 120, 236}, {150, 90, 230}, {232, 92, 180}};
-            const int c = std::clamp<int>(slot.color, 0, kCellColorCount - 1);
+            const unsigned char* c = labelColorRgb(slot.color);
             const ImVec2 at = ImGui::GetCursorScreenPos();
             const float h = ImGui::GetFrameHeight();
-            ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(at.x - 4.0f, at.y + 2.0f), ImVec2(at.x - 1.0f, at.y + h - 2.0f), IM_COL32(kSlotColors[c][0], kSlotColors[c][1], kSlotColors[c][2], 255));
+            ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(at.x - 4.0f, at.y + 2.0f), ImVec2(at.x - 1.0f, at.y + h - 2.0f), IM_COL32(c[0], c[1], c[2], 255));
         }
         {
             size_t characters = 0;
@@ -576,9 +649,8 @@ void App::drawEffectRack(EffectChain& slots) {
                 std::snprintf(effectRenameBuffer_, sizeof(effectRenameBuffer_), "%s", slot.label.c_str());
             }
             if (ImGui::BeginMenu(tr("Colour"), slot.effect >= 0)) {
-                static const char* const kColorNames[kCellColorCount] = {"No color", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink"};
                 for (int k = 0; k < kCellColorCount; ++k) {
-                    if (ImGui::MenuItem(tr(kColorNames[k]), nullptr, slot.color == k)) {
+                    if (ImGui::MenuItem(tr(labelColorName(k)), nullptr, slot.color == k)) {
                         history_.checkpoint(engine_.comp);
                         slot.color = static_cast<std::uint8_t>(k);
                     }
@@ -774,8 +846,9 @@ void App::drawEffectRack(EffectChain& slots) {
                     ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.45f, 1.0f), "%s", tr("This .cube file is not in the LUT folder"));
                 }
             }
-            if (def.name == "Mask Blend" || def.name == "Strokes") {
+            if (def.name == "Mask Blend" || def.name == "Strokes" || def.name == "Displace Map" || def.name == "Colour Match" || def.name == "Image Mosaic") {
                 const bool brush = def.name == "Strokes";
+                const bool picture = def.name == "Displace Map" || def.name == "Colour Match" || def.name == "Image Mosaic";
                 static std::vector<std::string> cachedImages;
                 static double imagesAt = -10.0;
                 std::vector<std::string> images;
@@ -791,7 +864,7 @@ void App::drawEffectRack(EffectChain& slots) {
                         }
                         std::string ext = pathToUtf8(it->path().extension());
                         std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-                        if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp" || ext == ".tga") {
+                        if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp" || ext == ".tga" || ext == ".svg") {
                             images.push_back(pathToUtf8(it->path().filename()));
                         }
                         if (images.size() >= 500) {
@@ -802,7 +875,7 @@ void App::drawEffectRack(EffectChain& slots) {
                     cachedImages = images;
                 }
                 ImGui::SetNextItemWidth(ui::px(200.0f));
-                if (ui::beginCombo("##maskBlendImage", slot.resource.empty() ? (brush ? tr("Built-in brush") : tr("Choose a mask image")) : slot.resource.c_str())) {
+                if (ui::beginCombo("##maskBlendImage", slot.resource.empty() ? (brush ? tr("Built-in brush") : (picture ? tr("Choose an image") : tr("Choose a mask image"))) : slot.resource.c_str())) {
                     if (brush && ImGui::Selectable(tr("Built-in brush"), slot.resource.empty())) {
                         EditHistory::Transaction batch(history_, engine_.comp);
                         slot.resource.clear();
@@ -824,7 +897,7 @@ void App::drawEffectRack(EffectChain& slots) {
                     std::filesystem::create_directories(MaskImages::instance().folder(), maskError);
                     platform::openFolder(pathToUtf8(MaskImages::instance().folder()));
                 }
-                ImGui::SetItemTooltip("%s", brush ? tr("Put black and white PNG or JPEG images into this folder. White is where the brush paints, black where it does not. The image is stretched along each stroke.") : tr("Put black and white PNG or JPEG images into this folder. White keeps the picture, black makes it see-through."));
+                ImGui::SetItemTooltip("%s", brush ? tr("Put black and white PNG or JPEG images into this folder. White is where the brush paints, black where it does not. The image is stretched along each stroke.") : (picture ? tr("Put PNG or JPEG images into this folder. The effect reads the chosen image: as a map that moves the pixels, as the colours to match, or as the picture of every tile.") : tr("Put black and white PNG or JPEG images into this folder. White keeps the picture, black makes it see-through.")));
                 if (!slot.resource.empty()) {
                     const std::string problem = MaskImages::instance().error(slot.resource);
                     if (std::find(images.begin(), images.end(), slot.resource) == images.end()) {

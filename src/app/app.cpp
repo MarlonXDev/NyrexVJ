@@ -1539,6 +1539,7 @@ void App::frame(double dt, bool drawUi) {
     drawDashboardWindow();
     drawNotesWindow();
     drawClipClockWindow();
+    drawRound4Windows();
     drawClipAudioWindow();
     drawMediaManagerWindow();
     drawDjShowWindow();
@@ -2292,6 +2293,7 @@ void App::drawMenuBar() {
         if (ImGui::MenuItem(tr("Clip clock..."), nullptr, clipClockOpen_)) {
             clipClockOpen_ = !clipClockOpen_;
         }
+        drawRound4MenuItems();
         if (ImGui::MenuItem(tr("Dashboard..."), nullptr, dashboardOpen_)) {
             dashboardOpen_ = !dashboardOpen_;
         }

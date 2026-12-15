@@ -124,7 +124,7 @@ void App::drawClipClockWindow() {
     }
     ImGui::Separator();
     ImGui::TextDisabled("%s", clip >= 0 ? clipName.c_str() : tr("No clip is playing on this layer"));
-    const float big = ImGui::GetStyle().FontSizeBase * 3.2f;
+    const float base = ImGui::GetStyle().FontSizeBase;
     std::string main;
     if (clip < 0) {
         main = "--:--";
@@ -133,6 +133,10 @@ void App::drawClipClockWindow() {
     } else {
         main = clipclock::formatTime(engine_.layerClock(layerIndex), true);
     }
+    const float availWidth = ImGui::GetContentRegionAvail().x;
+    const float availHeight = ImGui::GetContentRegionAvail().y;
+    const float glyphs = std::max(static_cast<float>(main.size()), 4.0f) * 0.62f;
+    const float big = std::clamp(std::min(availWidth / glyphs, availHeight * 0.42f), base * 3.2f, base * 40.0f);
     ImGui::PushFont(nullptr, big);
     ImGui::TextColored(clipClockRemaining_ && reading.known && reading.remaining < 10.0 ? ImVec4(1.0f, 0.45f, 0.35f, 1.0f) : ImVec4(1.0f, 1.0f, 1.0f, 1.0f), "%s", main.c_str());
     ImGui::PopFont();
@@ -152,7 +156,8 @@ void App::drawClipClockWindow() {
 #endif
     char wall[16];
     std::strftime(wall, sizeof(wall), "%H:%M:%S", &local);
-    ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.8f);
+    const float wallSize = std::clamp(std::min(ImGui::GetContentRegionAvail().x * 0.6f / 8.0f / 0.62f, ImGui::GetContentRegionAvail().y * 0.8f), base * 1.8f, base * 20.0f);
+    ImGui::PushFont(nullptr, wallSize);
     ImGui::TextUnformatted(wall);
     ImGui::PopFont();
     ImGui::SameLine();

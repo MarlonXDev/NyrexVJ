@@ -722,6 +722,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_icons.cpp
     src/app/ui_animations.cpp
     src/app/ui_show_tools.cpp
+    src/app/ui_round4.cpp
     src/app/ui_layer_strip.cpp
     src/app/ui_control.cpp
     src/app/ui_creator.cpp

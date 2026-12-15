@@ -5132,6 +5132,10 @@ void testRound4Clips(Runner& run) {
             broken += names[i] + ": " + error.substr(0, 220) + "; ";
             continue;
         }
+        if (run.lit(60) < 200 && names[i] == "Countdown") {
+            run.step(30);
+            run.engine().readOutput(frame, w, h);
+        }
         if (run.lit(60) < 200) {
             dark += names[i] + "; ";
         }

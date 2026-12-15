@@ -5,6 +5,7 @@
 #include "core/text_tokens.hpp"
 
 #include "core/effect_chain.hpp"
+#include "core/clip_list.hpp"
 #include "core/generator_files.hpp"
 #include "core/particles.hpp"
 #include "core/text_doc.hpp"
@@ -1227,6 +1228,92 @@ void testChains() {
 
 }
 
+void testRacks() {
+    using namespace chain;
+    const int mirror = effectIndexByName("Mirror");
+    const int kaleido = effectIndexByName("Kaleidoscope");
+    Slots slots{};
+    slots.resize(6);
+    setEffect(slots[0], mirror);
+    setEffect(slots[1], kaleido);
+    setEffect(slots[2], mirror);
+    CHECK(canMakeRack(slots, 1, 2) && makeRack(slots, 1, 2, "Tunnel"));
+    CHECK(rackHeadOf(slots, 0) < 0 && rackHeadOf(slots, 1) == 1 && rackHeadOf(slots, 2) == 1 && rackHeadOf(slots, 3) < 0);
+    CHECK(!canMakeRack(slots, 2, 1) && !canMakeRack(slots, 0, 2) && canMakeRack(slots, 3, 3) && !canMakeRack(slots, 4, 3));
+    slots[1].rackOpacity = 0.4f;
+    slots[1].rackBlend = BlendScreen;
+    slots[1].rackBypass = true;
+    const nlohmann::json node = nlohmann::json::parse(chainToJson(slots, ""));
+    CHECK(node["slots"][1]["rack"]["size"] == 2 && node["slots"][1]["rack"]["name"] == "Tunnel");
+    ChainDoc back;
+    std::string error;
+    CHECK(chainFromJson(node.dump(), back, error));
+    CHECK(back.slots[1].rackSize == 2 && back.slots[1].rackOpacity == 0.4f && back.slots[1].rackBlend == BlendScreen && back.slots[1].rackBypass && back.slots[1].rackName == "Tunnel");
+
+    Slots inner = rackSlots(slots, 1);
+    CHECK(usedSlots(inner) == 2 && inner[0].effect == kaleido && inner[0].rackSize == 0);
+    CHECK(rackSlots(slots, 0).empty());
+
+    rackBeforeInsert(slots, 2);
+    slots.insert(2);
+    CHECK(slots[1].rackSize == 3);
+    rackBeforeErase(slots, 1);
+    slots.erase(1);
+    CHECK(slots[1].rackSize == 2 && slots[1].rackName == "Tunnel" && slots[0].rackSize == 0);
+    removeRack(slots, 1);
+    CHECK(rackHeadOf(slots, 1) < 0);
+
+    Slots target{};
+    setEffect(target[0], mirror);
+    const int at = addChainAsRack(target, inner, "Rack B");
+    CHECK(at == 1 && target[1].rackSize == 2 && target[1].effect == kaleido && target[2].effect == mirror);
+    const int again = addChainAsRack(target, inner, "Rack C");
+    CHECK(again == 3 && rackHeadOf(target, 4) == 3);
+
+    Slots broken{};
+    broken.resize(4);
+    broken[0].rackSize = 3;
+    broken[1].rackSize = 2;
+    broken[3].rackSize = 9;
+    tidyRacks(broken);
+    CHECK(broken[0].rackSize == 3 && broken[1].rackSize == 0 && broken[3].rackSize == 1);
+}
+
+void testClipLists() {
+    const fs::path folder = scratch("nvj_creative_cliplists");
+    setDataDir(folder);
+    cliplist::Doc doc;
+    doc.mode = cliplist::Mode::Stack;
+    doc.items.push_back({"Plasma", 16.0f, 1.0f, BlendNormal});
+    doc.items.push_back({"Video: intro", 0.0f, 0.5f, BlendAdd});
+    std::string error;
+    CHECK(cliplist::save("Look A", doc, error));
+    cliplist::Doc back;
+    CHECK(cliplist::load("Look A", back, error) && back.mode == cliplist::Mode::Stack && back.items.size() == 2);
+    CHECK(back.items[1].clip == "Video: intro" && back.items[1].opacity == 0.5f && back.items[1].blend == BlendAdd);
+    CHECK(cliplist::list(cliplist::Mode::Stack) == std::vector<std::string>{"Look A"} && cliplist::list(cliplist::Mode::Sequence).empty());
+    cliplist::Doc empty;
+    CHECK(!cliplist::save("Empty", empty, error));
+    CHECK(!cliplist::save("../x", doc, error) && !cliplist::load("../x", back, error));
+    CHECK(!cliplist::fromJson("{}", back, error) && !cliplist::fromJson("{\"format\":\"nyrexvj-cliplist\",\"version\":9}", back, error));
+    CHECK(cliplist::fromJson("{\"format\":\"nyrexvj-cliplist\",\"version\":1,\"items\":[{\"clip\":\"\"},{\"clip\":5},{\"clip\":\"A\",\"beats\":-3,\"opacity\":7,\"blend\":\"nope\"}]}", back, error));
+    CHECK(back.mode == cliplist::Mode::Sequence && back.items.size() == 1 && back.items[0].beats == 0.0f && back.items[0].opacity == 1.0f && back.items[0].blend == BlendNormal);
+    CHECK(cliplist::clipName(cliplist::Mode::Sequence, "Set") == "Sequence: Set" && cliplist::clipName(cliplist::Mode::Stack, "Set") == "Stack: Set");
+    CHECK(cliplist::remove("Look A") && !cliplist::remove("Look A"));
+
+    const std::vector<double> lengths{4.0, 8.0, 2.0};
+    cliplist::Pick pick = cliplist::pickSequence(lengths, 0.0);
+    CHECK(pick.item == 0 && pick.localBeats == 0.0);
+    pick = cliplist::pickSequence(lengths, 5.0);
+    CHECK(pick.item == 1 && pick.localBeats == 1.0 && pick.itemBeats == 8.0);
+    pick = cliplist::pickSequence(lengths, 13.5);
+    CHECK(pick.item == 2 && pick.localBeats == 1.5);
+    pick = cliplist::pickSequence(lengths, 14.0 + 4.5);
+    CHECK(pick.item == 1 && pick.localBeats == 0.5);
+    CHECK(cliplist::pickSequence({}, 3.0).item == -1 && cliplist::pickSequence({0.0, 0.0}, 3.0).item == 0);
+    CHECK(cliplist::pickSequence({0.0, 5.0}, 1.0).item == 1);
+}
+
 void testLiveDrawing() {
     std::vector<DrawStroke> strokes(2);
     strokes[0].points = {{0.1f, 0.5f}, {0.9f, 0.5f}};
@@ -1433,5 +1520,7 @@ int main() {
     testTextDoc();
     testParticles();
     testChains();
+    testRacks();
+    testClipLists();
     return testing::finish();
 }

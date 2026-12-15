@@ -138,6 +138,14 @@ SpatialMesh buildSpatialMesh(const OutputMapping& map) {
     }
     const Terms projector = termsOf(map.spatial.projector);
     const Terms camera = termsOf(map.spatial.camera);
+    struct Grid {
+        int columns = 1;
+        int rows = 1;
+        std::vector<V3> world;
+        std::vector<ClipVertex> clip;
+        bool doubleSided = false;
+    };
+    std::vector<Grid> grids;
     for (const SpatialSurface& surface : map.spatial.surfaces) {
         if (!surfaceUsable(surface)) {
             continue;
@@ -145,21 +153,55 @@ SpatialMesh buildSpatialMesh(const OutputMapping& map) {
         ++mesh.stats.surfaces;
         const int n = std::clamp(surface.divisions, 1, kMaxSurfaceDivisions);
         const size_t stride = static_cast<size_t>(n + 1);
-        std::vector<V3> world(stride * stride);
-        std::vector<ClipVertex> clip(stride * stride);
+        Grid grid;
+        grid.columns = n;
+        grid.rows = n;
+        grid.doubleSided = surface.doubleSided;
+        grid.world.resize(stride * stride);
+        grid.clip.resize(stride * stride);
         for (int j = 0; j <= n; ++j) {
             for (int i = 0; i <= n; ++i) {
                 const double a = static_cast<double>(i) / static_cast<double>(n);
                 const double b = static_cast<double>(j) / static_cast<double>(n);
                 const size_t index = static_cast<size_t>(j) * stride + static_cast<size_t>(i);
-                world[index] = bilinear(surface, a, b);
+                grid.world[index] = bilinear(surface, a, b);
                 double lx = 0.0;
                 double ly = 0.0;
                 localCoords(surface, a, b, lx, ly);
-                clip[index] = makeVertex(map, projector, camera, world[index], lx, ly);
+                grid.clip[index] = makeVertex(map, projector, camera, grid.world[index], lx, ly);
             }
         }
-        std::vector<int64_t> emitted(stride * stride, -1);
+        grids.push_back(std::move(grid));
+    }
+    if (map.spatial.dome.enabled && map.spatial.dome.radius > 0.01f) {
+        ++mesh.stats.surfaces;
+        Grid grid;
+        grid.columns = 64;
+        grid.rows = 24;
+        grid.doubleSided = true;
+        const size_t stride = static_cast<size_t>(grid.columns + 1);
+        grid.world.resize(stride * static_cast<size_t>(grid.rows + 1));
+        grid.clip.resize(grid.world.size());
+        const double reach = std::clamp(static_cast<double>(map.spatial.dome.coverage), 90.0, 240.0) * 0.5;
+        for (int j = 0; j <= grid.rows; ++j) {
+            for (int i = 0; i <= grid.columns; ++i) {
+                const double azimuth = 360.0 * static_cast<double>(i) / static_cast<double>(grid.columns);
+                const double zenith = reach * static_cast<double>(j) / static_cast<double>(grid.rows);
+                const size_t index = static_cast<size_t>(j) * stride + static_cast<size_t>(i);
+                grid.world[index] = spatial::toV3(domePoint(map.spatial.dome, azimuth, zenith));
+                double u = 0.5;
+                double v = 0.5;
+                domemasterCoords(azimuth, zenith, reach * 2.0, u, v);
+                grid.clip[index] = makeVertex(map, projector, camera, grid.world[index], u, v);
+            }
+        }
+        grids.push_back(std::move(grid));
+    }
+    for (Grid& grid : grids) {
+        const size_t stride = static_cast<size_t>(grid.columns + 1);
+        std::vector<V3>& world = grid.world;
+        std::vector<ClipVertex>& clip = grid.clip;
+        std::vector<int64_t> emitted(world.size(), -1);
         const auto emitShared = [&](size_t index) -> uint32_t {
             if (emitted[index] < 0) {
                 emitted[index] = static_cast<int64_t>(mesh.vertices.size());
@@ -177,7 +219,7 @@ SpatialMesh buildSpatialMesh(const OutputMapping& map) {
                 ++mesh.stats.degenerate;
                 return;
             }
-            if (!surface.doubleSided) {
+            if (!grid.doubleSided) {
                 const V3 centre = (world[i0] + world[i1] + world[i2]) * (1.0 / 3.0);
                 if (spatial::dot(normal, projector.position - centre) <= 0.0) {
                     ++mesh.stats.culled;
@@ -234,8 +276,8 @@ SpatialMesh buildSpatialMesh(const OutputMapping& map) {
                 ++mesh.stats.trianglesOut;
             }
         };
-        for (int j = 0; j < n; ++j) {
-            for (int i = 0; i < n; ++i) {
+        for (int j = 0; j < grid.rows; ++j) {
+            for (int i = 0; i < grid.columns; ++i) {
                 const size_t a = static_cast<size_t>(j) * stride + static_cast<size_t>(i);
                 const size_t b = a + 1;
                 const size_t c = a + stride;

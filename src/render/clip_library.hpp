@@ -26,7 +26,9 @@ enum class ClipKind {
     TextFile,
     ParticleClip,
     RouteSource,
-    AudioFile
+    AudioFile,
+    Sequence,
+    Stack
 };
 
 struct ClipDef {
@@ -53,6 +55,7 @@ struct ClipDef {
     bool isLive() const { return kind == ClipKind::NdiSource || kind == ClipKind::CameraSource || kind == ClipKind::PluginSource || kind == ClipKind::StreamSource; }
     bool isGenerator() const { return kind == ClipKind::TextFile || kind == ClipKind::ParticleClip; }
     bool isRoute() const { return kind == ClipKind::RouteSource; }
+    bool isClipList() const { return kind == ClipKind::Sequence || kind == ClipKind::Stack; }
     bool isAudio() const { return kind == ClipKind::AudioFile; }
 };
 

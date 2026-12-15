@@ -810,6 +810,18 @@ void App::drawChainLibrary() {
                     }
                     ImGui::SetItemTooltip("%s", tr("Replaces the four effect slots of the chosen layer. You can undo it with Ctrl+Z."));
                     ImGui::SameLine();
+                    if (ImGui::Button(tr("Add as a rack"))) {
+                        EditHistory::Transaction batch(history_, engine_.comp);
+                        if (chain::addChainAsRack(slots, selectedDoc.slots, d.selected) >= 0) {
+                            d.status = std::string(tr("Added as a rack to ")) + targetLabel;
+                            d.statusBad = false;
+                        } else {
+                            d.status = tr("All effect slots are in use");
+                            d.statusBad = true;
+                        }
+                    }
+                    ImGui::SetItemTooltip("%s", tr("Puts the chain after the current effects as one rack with its own opacity, blend mode and bypass."));
+                    ImGui::SameLine();
                     if (ImGui::Button(tr("Delete"))) {
                         d.confirmDelete = true;
                     }

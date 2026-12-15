@@ -4,7 +4,7 @@ This page lists every effect and every built-in source of NyrexVJ and compares t
 
 It is a comparison of functions, not of pictures. NyrexVJ has its own shaders. No shader, preset or file of Resolume is used, and nothing here claims that a NyrexVJ effect looks like the effect of the same or a similar name somewhere else.
 
-Counts at version 0.131.0: **234 effects** and **269 built-in source entries** (162 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 71 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
+Counts at version 0.131.0: **235 effects** and **269 built-in source entries** (162 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 71 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
 
 ## Controls every effect has
 
@@ -367,6 +367,7 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Colour Match | Strength 0.80, Contrast Match 0.50, Keep Brightness 0.00 | - |
 | Image Mosaic | Tiles 0.40, Tint 0.80, Gap 0.10, Variation 0.30 | - |
 | Beat Stutter | Grid 0.33, Hold 0.50, Every Bar 0.00 | feedback, alpha |
+| Motion Mask | Learn 0.15, Threshold 0.12, Softness 0.30, Show mask 0.00 | alpha |
 <!-- effects:end -->
 
 ## Sources

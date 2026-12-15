@@ -220,6 +220,33 @@ void App::drawSpatialMapping(OutputSpec& spec, int index, OutputMapping& map) {
 }
 
 void App::drawSpatialSurfaces(SpatialMapping& spatial) {
+    if (ui::section(tr("Dome"))) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("The picture is a domemaster, a round fisheye picture with the zenith in the middle, laid on a half sphere. Give every projector its place above; each output shows its part of the dome."));
+        ImGui::PopTextWrapPos();
+        SpatialDome& dome = spatial.dome;
+        ImGui::Checkbox(tr("Fulldome"), &dome.enabled);
+        ImGui::BeginDisabled(!dome.enabled);
+        ui::fieldLabel(tr("Centre"));
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        ImGui::DragFloat3("##domeCentre", &dome.centre.x, 0.01f, -kMaxSpatialCoordinate, kMaxSpatialCoordinate, "%.3f");
+        ImGui::SetNextItemWidth(ui::px(180.0f));
+        ImGui::DragFloat(tr("Radius"), &dome.radius, 0.01f, 0.1f, 100.0f, "%.2f m");
+        ImGui::SetNextItemWidth(ui::px(180.0f));
+        ImGui::DragFloat(tr("Tilt"), &dome.tilt, 0.1f, -90.0f, 90.0f, "%.1f");
+        ImGui::SetItemTooltip("%s", tr("Tilts the dome towards the audience, as in a planetarium with a tilted screen."));
+        ImGui::SetNextItemWidth(ui::px(180.0f));
+        ImGui::DragFloat(tr("Spin"), &dome.spin, 0.1f, -360.0f, 360.0f, "%.1f");
+        ImGui::SetItemTooltip("%s", tr("Turns the picture around the zenith, so the front of the domemaster faces the audience."));
+        ImGui::SetNextItemWidth(ui::px(180.0f));
+        ImGui::DragFloat(tr("Coverage"), &dome.coverage, 0.5f, 90.0f, 240.0f, "%.0f");
+        ImGui::SetItemTooltip("%s", tr("180 for a half sphere, more for a fisheye that reaches below the horizon."));
+        if (ImGui::SmallButton(tr("Point the projector at the zenith"))) {
+            const Vec3f top{dome.centre.x, dome.centre.y + dome.radius, dome.centre.z - 0.01f};
+            spatial.projector.pose = poseLookAt(spatial.projector.pose.position, top, spatial.projector.pose.roll);
+        }
+        ImGui::EndDisabled();
+    }
     if (ui::section(tr("Surfaces"))) {
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("%s", tr("The real things that the projector lights. Describe each one by its four corners in metres, in this order as seen from the front: top left, top right, bottom right, bottom left. The front is the side that the projector has to be on."));

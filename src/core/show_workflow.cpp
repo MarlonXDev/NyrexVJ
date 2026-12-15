@@ -478,6 +478,8 @@ Catalogue Catalogue::fromLibraries() {
                 break;
             case ClipKind::TextFile:
             case ClipKind::ParticleClip:
+            case ClipKind::Sequence:
+            case ClipKind::Stack:
                 if (clip.path.empty()) {
                     catalogue.builtInClips.insert(clip.name);
                 } else {

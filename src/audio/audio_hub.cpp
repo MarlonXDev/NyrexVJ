@@ -25,7 +25,7 @@ int audioRouteFromName(const std::string& name) {
 }
 
 const char* audioRouteName(int route) {
-    static const char* const names[kAudioInputMax + 1] = {"1", "2", "3", "4", "mix"};
+    static const char* const names[kAudioInputMax + 1] = {"1", "2", "3", "4", "5", "6", "7", "8", "mix"};
     return names[AudioHub::clampRoute(route)];
 }
 

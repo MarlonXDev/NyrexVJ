@@ -742,7 +742,11 @@ This chapter lists what came with 0.131 and where to find it. Most of it comes f
 
 ## Clips and effects {#new-131-content}
 
-- 44 effects, among them Soft Crop, Shape Mask, Bokeh, Keystone, Datamosh, Radial Cloner, Lens Flare, Reeded Glass, Split Flap, Frame, Guide Grid, Watercolour, Crosshatch, Bounce, Flag Wave and Flash Guard, which limits red flashes. Beat Stutter holds frames in a grid on the beat. Displace Map, Colour Match and Image Mosaic read a PNG or JPEG from the masks folder.
+- 45 effects, among them Soft Crop, Shape Mask, Bokeh, Keystone, Datamosh, Radial Cloner, Lens Flare, Reeded Glass, Split Flap, Frame, Guide Grid, Watercolour, Crosshatch, Bounce, Flag Wave and Flash Guard, which limits red flashes. Beat Stutter holds frames in a grid on the beat. Displace Map, Colour Match and Image Mosaic read a PNG or JPEG from the masks folder.
+- Motion Mask learns the still background and keeps only what moves. Learn sets how fast it follows changes, Show mask shows the mask in black and white.
+- Effect racks: right click an effect in a chain and pick Make a rack from here. The effects from there on become one rack with a header row that has its own opacity, blend mode, bypass and name. A saved chain can be added as one rack with Add as a rack. Undo the rack, keep the effects takes the group apart again.
+- Clip lists: select clips in the Library, right click, Clip list. As one clip that plays them in turn makes a sequence; every clip plays for its beats (0 plays a video once to its end). As one clip with all of them on top of each other makes a stack, where every clip has its own opacity and blend mode. The list is a clip in the Library; right click it and pick Edit the clip list... to change it.
+- Clip window, Loop crossfade: up to 10 seconds of the end of a looping video blend into its start, so the loop does not jump. It works for videos that play forward.
 - 24 clips: 23 generators such as Clock, Countdown, BPM Counter, Game Of Life, Reaction Diffusion and Plexus, and Swarm.
 - Text clips have the animations Ticker, Neon and Fly through, and live values in the text: `{time}`, `{seconds}`, `{date}`, `{bpm}`, `{beat}`, `{bar}`, `{timecode}` and `{countdown 22:00}`. `{subtitle name.srt}` shows the line of a subtitle file from the subtitles folder in the data folder, at the clip time or at the timecode. `{web URL}` shows the text of a web address URL and `{web URL key}` one value of its JSON answer; it is read again every 30 seconds.
 - Transitions can last up to 60 seconds.
@@ -768,6 +772,10 @@ This chapter lists what came with 0.131 and where to find it. Most of it comes f
 - Twitch chat (MIDI, OSC and DMX controls, Twitch chat): messages that start with a command you set trigger an action, with a waiting time between two uses. NyrexVJ reads the chat without logging in and sends nothing.
 - OSCQuery on port 9012 shows every control to apps such as TouchOSC, Chataigne or Vezér. OSC can send the live values of every layer (`/nyrex/out/layer/N/live`), and OSC text values such as 5s, 1200ms, 40% and on work for every control.
 - Event automation has the action Call a web address (a GET request).
+- Timeline, Shared playhead...: pick a lead layer. Every other layer follows the playhead of the clip on it, so moving, pausing or looping the lead moves the whole show. Moving the playhead works when the lead clip is a video.
+- Settings, Audio: up to 8 audio inputs instead of 4. Each one has its own Bass, Mid, High, Kick and Level as audio sources.
+- The person signals Body left, Body right and Body top give the X and Y position of the edges of the person mask.
+- Layers and columns can have Any colour from a colour picker, besides the fixed label colours.
 - Show packages can take your MIDI, OSC and DMX mappings and keyboard shortcuts along (Pack my controls) and use them on another computer (Also replace my controls).
 
 ## Outputs {#new-131-outputs}
@@ -777,7 +785,13 @@ This chapter lists what came with 0.131 and where to find it. Most of it comes f
 - Turn left and Turn right turn the picture of a slice by 90 degrees for a screen on its side.
 - SVG files can be masks.
 - sACN can leave from its own network card, also for multicast, so Art-Net and sACN can run on two separate networks.
-- Route clips in cells follow their layer when layers are inserted, removed or moved.
+- Route clips in cells, slices that show a layer, and Spout, NDI and recording senders follow their layer when layers are inserted, removed or moved.
+- Slice groups: in the slice list of an output, make a group with the selected slice, switch the whole group on and off, give every slice in it the colour settings of one slice, and let a Slice Transform effect move a group.
+- Warp, Bezier handles: click a warp point or a corner and drag its blue handles to bend the lines through it.
+- Edge blending, Soft edge: fades the picture towards the outline of a slice of any shape, also polygons and circles.
+- 3D mapping, Dome: a fulldome picture (a round domemaster with the zenith in the middle) is laid on a half sphere. Set the centre, radius, coverage, tilt and spin, and give every projector its place; each output shows its part of the dome.
+- Settings, Output, Virtual webcam (Linux): the output shows up as a webcam in other programs through the v4l2loopback module. On Windows and macOS use the OBS Virtual Camera with Spout, Syphon or NDI.
+- Camera clips list the screens and, on Windows, open windows, so a screen or a window can be a source.
 
 ## Windows for the show {#new-131-windows}
 
@@ -786,11 +800,16 @@ This chapter lists what came with 0.131 and where to find it. Most of it comes f
 - Draw on the output...: draw with the left mouse button on top of the output, with colour, line width, Fade out (0 keeps every line), Undo line and Clear. The drawing is part of the output, the recording, Spout and NDI while the window is open.
 - Settings, Start again by itself after a crash: NyrexVJ starts again after the waiting time and loads the last autosave. After 5 crashes in a row it stops trying.
 - The window that asks before quitting is bigger.
+- Settings, Performance, Proxy copies: Make proxy copies of all videos writes small HAP copies at the width you choose. With Play the proxy copies on, the copies play instead of the originals, for preparing a show on a slow laptop. Switch it off on the show computer.
+- Settings, Sync, as a follower: Missing media from the master lists the files the show needs that this computer lacks, and Get the missing media copies them from the master over its web API into the media folder and links them. On the master the web API must be on and open to the network.
 
 ## What is not in 0.131 {#new-131-limits}
 
 - The Twitch chat was tried with a local test server only, and the gamepad input without a real gamepad. The restart after a crash was tried on Linux only.
-- Effect groups with their own opacity, renumbering slices when layers move, pause marks in the cue list and notes on cue points are not built.
+- The virtual webcam is for Linux only and was tried by writing to a file, not with a real v4l2loopback device. Screen capture and the window list were not tried on Windows or macOS. Proxy copies were checked with the queue and the file names, not with a long real conversion.
+- Body left, right and top come from the person mask; there is no hand or pose tracking.
+- Bezier handles bend the warp grid; there are no extra warp points between the grid points, and polygon slices have no warp.
+- Laser output, OMT, Stream Deck and several sound channels per layer are not built. Pause marks in the cue list and notes on cue points are not built either.
 - Beat Stutter repeats single frames; it does not repeat a stretch of the video.
 - The Library hover preview has no automatic test yet.
 

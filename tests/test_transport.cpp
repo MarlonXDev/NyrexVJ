@@ -8,6 +8,7 @@
 #include "core/launch_quantizer.hpp"
 #include "core/playhead.hpp"
 #include "core/preset.hpp"
+#include "core/routing.hpp"
 #include "render/clip_library.hpp"
 
 #include <nlohmann/json.hpp>
@@ -655,6 +656,23 @@ void testPreset() {
     CHECK(rough.layers[0].transport[2].isDefault());
     CHECK(rough.layers[0].autopilot.kind == FollowKind::Hold);
 
+    {
+        Composition colours;
+        colours.layers[1].color = 3;
+        colours.layers[1].colorRgb = packCustomColor(18, 200, 171);
+        colours.master.columnColorRgb[2] = packCustomColor(255, 0, 128);
+        colours.columnCount = std::max(colours.columnCount, 3);
+        const std::string colourText = compositionToJson(colours);
+        CHECK(colourText.find("#12c8ab") != std::string::npos && colourText.find("#ff0080") != std::string::npos);
+        Composition back;
+        CHECK(compositionFromJson(colourText, back, error));
+        CHECK(back.layers[1].colorRgb == colours.layers[1].colorRgb && back.layers[1].color == 3);
+        CHECK(back.master.columnColorRgb[2] == colours.master.columnColorRgb[2]);
+        CHECK(customColorFromHex("#zzzzzz") == 0u && customColorFromHex("12c8a") == 0u && customColorFromHex("12C8AB") == packCustomColor(18, 200, 171));
+        CHECK(customColorHex(0u).empty());
+        CHECK(moveColumn(back, 2, 0) && back.master.columnColorRgb[0] == colours.master.columnColorRgb[2] && back.master.columnColorRgb[2] == 0u);
+    }
+
     Composition oldFile;
     CHECK(compositionFromJson(plainText, oldFile, error));
     CHECK(oldFile.layers[0].transport[0].isDefault());
@@ -931,6 +949,33 @@ void testShape() {
     CHECK(!insertLayer(comp, 0) && !duplicateLayer(comp, 0));
 
     {
+        Composition watched;
+        watched.layerCount = 4;
+        LayerOrderWatch watch;
+        CHECK(followLayerOrder(watched, watch).empty());
+        CHECK(followLayerOrder(watched, watch).empty());
+        CHECK(insertLayer(watched, 0));
+        std::vector<int> map = followLayerOrder(watched, watch);
+        CHECK(map.size() == static_cast<size_t>(kLayerCount) && map[0] == 1 && map[2] == 3);
+        const std::string slice = routing::sourceName(routing::Source{routing::SourceKind::Layer, 2, false});
+        CHECK(routing::renumberLayerSource(slice, map) == routing::sourceName(routing::Source{routing::SourceKind::Layer, 3, false}));
+        CHECK(routing::renumberLayerSource("preview", map) == "preview");
+        CHECK(routing::renumberSenderKey("layer3", map) == "layer4" && routing::renumberSenderKey("master", map) == "master");
+        CHECK(followLayerOrder(watched, watch).empty());
+        CHECK(moveLayer(watched, 3, 0));
+        map = followLayerOrder(watched, watch);
+        CHECK(!map.empty() && map[3] == 0 && map[0] == 1);
+        CHECK(duplicateLayer(watched, 0));
+        map = followLayerOrder(watched, watch);
+        CHECK(!map.empty() && map[0] == 0 && map[1] == 2);
+        CHECK(watched.layers[0].uid.value != watched.layers[1].uid.value);
+        Composition other;
+        other.layerCount = 4;
+        watched = other;
+        CHECK(followLayerOrder(watched, watch).empty());
+    }
+
+    {
         Composition source;
         source.layers[0].setCell(2, 1);
         source.layers[0].playback[2].speed = 0.5f;
@@ -939,6 +984,7 @@ void testShape() {
         source.layers[2].setCell(2, 2);
         source.master.columnNames[2] = "Drop";
         source.master.columnColors[2] = 3;
+        source.master.columnColorRgb[2] = packCustomColor(1, 2, 3);
         const std::string text = cellfile::columnToText(source, 2);
         CHECK(text.find("nyrexvj-column") != std::string::npos);
         Composition target;
@@ -950,7 +996,7 @@ void testShape() {
         CHECK(target.layers[0].cells[5] == 1 && target.layers[0].playback[5].speed == 0.5f && target.layers[0].clipOpacity[5] == 0.25f && target.layers[0].notes[5] == "Intro");
         CHECK(target.layers[1].cells[5] == 1);
         CHECK(target.layers[2].cells[5] < 0 && !warnings.empty());
-        CHECK(target.master.columnNames[5] == "Drop" && target.master.columnColors[5] == 3);
+        CHECK(target.master.columnNames[5] == "Drop" && target.master.columnColors[5] == 3 && target.master.columnColorRgb[5] == packCustomColor(1, 2, 3));
         CHECK(!cellfile::columnFromText("{\"format\":\"other\"}", target, 5, error));
         CHECK(!cellfile::columnFromText("{\"format\":\"nyrexvj-column\",\"version\":9,\"layers\":[]}", target, 5, error));
         CHECK(!cellfile::columnFromText(text, target, kColumnCount, error));

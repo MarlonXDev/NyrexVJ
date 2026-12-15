@@ -594,6 +594,78 @@ const char* signalName(int index) {
     return index >= 0 && index < kSignalCount ? names[index] : "";
 }
 
+const char* bodySignalName(int index) {
+    static const char* const kNames[kBodySignalCount] = {"Body top X", "Body top Y", "Body left X", "Body left Y", "Body right X", "Body right Y"};
+    return index >= 0 && index < kBodySignalCount ? kNames[index] : "";
+}
+
+float bodySignalValue(const Signals& signals, int index) {
+    if (!signals.body) {
+        return 0.0f;
+    }
+    const float values[kBodySignalCount] = {signals.topX, 1.0f - signals.topY, signals.leftX, 1.0f - signals.leftY, signals.rightX, 1.0f - signals.rightY};
+    return index >= 0 && index < kBodySignalCount ? std::clamp(values[index], 0.0f, 1.0f) : 0.0f;
+}
+
+bool bodyPoints(const MaskBitmap& mask, std::uint8_t threshold, float& topX, float& topY, float& leftX, float& leftY, float& rightX, float& rightY) {
+    const int w = mask.width;
+    const int h = mask.height;
+    if (w < 4 || h < 4 || mask.coverage.size() != static_cast<std::size_t>(w) * static_cast<std::size_t>(h)) {
+        return false;
+    }
+    int top = h;
+    int left = w;
+    int right = -1;
+    std::size_t strong = 0;
+    for (int y = 0; y < h; ++y) {
+        for (int x = 0; x < w; ++x) {
+            if (mask.coverage[static_cast<std::size_t>(y) * static_cast<std::size_t>(w) + static_cast<std::size_t>(x)] >= threshold) {
+                ++strong;
+                top = std::min(top, y);
+                left = std::min(left, x);
+                right = std::max(right, x);
+            }
+        }
+    }
+    if (strong < static_cast<std::size_t>(std::max(8, w * h / 400))) {
+        return false;
+    }
+    const int band = std::max(1, h / 30);
+    const int side = std::max(1, w / 40);
+    double sumTop = 0.0;
+    double countTop = 0.0;
+    double sumLeft = 0.0;
+    double countLeft = 0.0;
+    double sumRight = 0.0;
+    double countRight = 0.0;
+    for (int y = 0; y < h; ++y) {
+        for (int x = 0; x < w; ++x) {
+            if (mask.coverage[static_cast<std::size_t>(y) * static_cast<std::size_t>(w) + static_cast<std::size_t>(x)] < threshold) {
+                continue;
+            }
+            if (y <= top + band) {
+                sumTop += x;
+                countTop += 1.0;
+            }
+            if (x <= left + side) {
+                sumLeft += y;
+                countLeft += 1.0;
+            }
+            if (x >= right - side) {
+                sumRight += y;
+                countRight += 1.0;
+            }
+        }
+    }
+    topX = static_cast<float>((sumTop / std::max(countTop, 1.0) + 0.5) / w);
+    topY = static_cast<float>((top + 0.5) / h);
+    leftX = static_cast<float>((left + 0.5) / w);
+    leftY = static_cast<float>((sumLeft / std::max(countLeft, 1.0) + 0.5) / h);
+    rightX = static_cast<float>((right + 0.5) / w);
+    rightY = static_cast<float>((sumRight / std::max(countRight, 1.0) + 0.5) / h);
+    return true;
+}
+
 float signalValue(const Signals& signals, int index) {
     switch (index) {
     case 0:
@@ -1116,6 +1188,7 @@ bool Analyzer::process(const Picture& picture, Result& out) {
         const std::vector<Blob> blobs = findBlobs(out.mask, 128, minArea, kMaxTracks * 2);
         tracker_.update(blobs, picture.width, picture.height, dt);
         filter_.update(tracker_.tracks(), dt);
+        updateBody(out.mask, dt);
     }
     std::size_t strong = 0;
     for (std::uint8_t v : out.mask.coverage) {
@@ -1125,9 +1198,38 @@ bool Analyzer::process(const Picture& picture, Result& out) {
     out.state = state_;
     out.tracks = tracker_.tracks();
     out.signals = filter_.signals();
+    out.signals.body = body_.body && out.signals.present;
+    out.signals.topX = body_.topX;
+    out.signals.topY = body_.topY;
+    out.signals.leftX = body_.leftX;
+    out.signals.leftY = body_.leftY;
+    out.signals.rightX = body_.rightX;
+    out.signals.rightY = body_.rightY;
     out.pictureId = picture.id;
     out.generation = ++generation_;
     return true;
+}
+
+void Analyzer::updateBody(const MaskBitmap& mask, double dt) {
+    float topX = 0.5f;
+    float topY = 0.5f;
+    float leftX = 0.5f;
+    float leftY = 0.5f;
+    float rightX = 0.5f;
+    float rightY = 0.5f;
+    if (!bodyPoints(mask, 128, topX, topY, leftX, leftY, rightX, rightY)) {
+        body_.body = false;
+        return;
+    }
+    const float k = body_.body ? static_cast<float>(1.0 - std::exp(-std::max(dt, 0.0) * 12.0)) : 1.0f;
+    const auto follow = [k](float& value, float target) { value += (target - value) * k; };
+    follow(body_.topX, topX);
+    follow(body_.topY, topY);
+    follow(body_.leftX, leftX);
+    follow(body_.leftY, leftY);
+    follow(body_.rightX, rightX);
+    follow(body_.rightY, rightY);
+    body_.body = true;
 }
 
 void Analyzer::sourceLost(double dt, Result& out) {

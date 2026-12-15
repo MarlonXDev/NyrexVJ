@@ -1011,7 +1011,47 @@ void testSignals() {
     CHECK(nvj::audioBandFromName("Person X") == nvj::BandPersonX);
     CHECK(nvj::BandPersonPresent == nvj::BandPlugin8 + 1);
     CHECK(nvj::BandPitch == nvj::BandGroupSound8 + 1);
-    CHECK(nvj::BandNote + 1 == nvj::AudioBandCount);
+    CHECK(nvj::BandNote + 1 == nvj::BandAudio5Bass && nvj::BandBodyRightY + 1 == nvj::AudioBandCount);
+    for (int i = 0; i < kBodySignalCount; ++i) {
+        CHECK(std::string(bodySignalName(i)) == nvj::audioBandName(nvj::BandBodyTopX + i));
+    }
+    {
+        nvj::MaskBitmap figure;
+        figure.width = 80;
+        figure.height = 60;
+        figure.coverage.assign(80u * 60u, 0);
+        const auto fill = [&](int x0, int y0, int x1, int y1) {
+            for (int y = y0; y < y1; ++y) {
+                for (int x = x0; x < x1; ++x) {
+                    figure.coverage[static_cast<size_t>(y) * 80u + static_cast<size_t>(x)] = 255;
+                }
+            }
+        };
+        fill(36, 10, 44, 18);
+        fill(34, 18, 46, 55);
+        fill(12, 24, 34, 28);
+        fill(46, 30, 70, 34);
+        float topX = 0.0f;
+        float topY = 0.0f;
+        float leftX = 0.0f;
+        float leftY = 0.0f;
+        float rightX = 0.0f;
+        float rightY = 0.0f;
+        CHECK(bodyPoints(figure, 128, topX, topY, leftX, leftY, rightX, rightY));
+        CHECK(std::fabs(topX - 0.5f) < 0.02f && std::fabs(topY - 10.5f / 60.0f) < 0.01f);
+        CHECK(std::fabs(leftX - 12.5f / 80.0f) < 0.01f && std::fabs(leftY - 26.0f / 60.0f) < 0.02f);
+        CHECK(std::fabs(rightX - 69.5f / 80.0f) < 0.01f && std::fabs(rightY - 32.0f / 60.0f) < 0.02f);
+        nvj::MaskBitmap empty;
+        empty.width = 80;
+        empty.height = 60;
+        empty.coverage.assign(80u * 60u, 0);
+        CHECK(!bodyPoints(empty, 128, topX, topY, leftX, leftY, rightX, rightY));
+        Signals none;
+        CHECK(bodySignalValue(none, 0) == 0.0f);
+        none.body = true;
+        none.rightY = 0.7f;
+        CHECK(std::fabs(bodySignalValue(none, 5) - 0.3f) < 1e-6f && bodySignalValue(none, 6) == 0.0f);
+    }
     nvj::AudioFeatures audio;
     nvj::Modulators modulators;
     for (int band = nvj::BandPersonPresent; band <= nvj::BandPersonCount; ++band) {

@@ -81,7 +81,7 @@ bool isAudioSource(int source) {
 }
 
 bool isAudioInputSource(int source) {
-    return source >= BandAudio1Bass && source <= BandAudio4Kick;
+    return audioInputBandOffset(source) >= 0;
 }
 
 float delayedLfoValue(int source, const Modulators& modulators, double beat, float delay) {
@@ -102,7 +102,7 @@ float modulationSource(int source, const AudioFeatures& audio, const Modulators&
         if (inputs == nullptr) {
             return 0.0f;
         }
-        const int offset = source - BandAudio1Bass;
+        const int offset = audioInputBandOffset(source);
         return inputs->band(offset / kInputBandCount, offset % kInputBandCount + 1);
     }
     if (isAudioSource(source)) {

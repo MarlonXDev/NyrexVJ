@@ -686,7 +686,53 @@ void testCalibration() {
 
 }
 
+void testDome() {
+    SpatialDome dome;
+    dome.radius = 4.0f;
+    CHECK(nearVec(domePoint(dome, 0.0, 0.0), Vec3f{0.0f, 4.0f, 0.0f}, 1e-5));
+    CHECK(nearVec(domePoint(dome, 0.0, 90.0), Vec3f{0.0f, 0.0f, -4.0f}, 1e-5));
+    CHECK(nearVec(domePoint(dome, 90.0, 90.0), Vec3f{4.0f, 0.0f, 0.0f}, 1e-5));
+    dome.tilt = 90.0f;
+    CHECK(nearVec(domePoint(dome, 0.0, 0.0), Vec3f{0.0f, 0.0f, 4.0f}, 1e-4));
+    double u = 0.0;
+    double v = 0.0;
+    domemasterCoords(0.0, 0.0, 180.0, u, v);
+    CHECK(near(u, 0.5, 1e-9) && near(v, 0.5, 1e-9));
+    domemasterCoords(0.0, 90.0, 180.0, u, v);
+    CHECK(near(u, 0.5, 1e-9) && near(v, 0.0, 1e-9));
+    domemasterCoords(90.0, 45.0, 180.0, u, v);
+    CHECK(near(u, 0.75, 1e-9) && near(v, 0.5, 1e-9));
+
+    OutputMapping map;
+    map.spatial.enabled = true;
+    map.spatial.surfaces.clear();
+    map.spatial.dome.enabled = true;
+    map.spatial.dome.radius = 5.0f;
+    map.spatial.projector.pose = poseLookAt(Vec3f{0.0f, 0.5f, 0.0f}, Vec3f{0.0f, 5.0f, -0.01f});
+    map.spatial.projector.lens.fovY = 60.0f;
+    CHECK(usableSurfaceCount(map.spatial) == 1);
+    const SpatialMesh mesh = buildSpatialMesh(map);
+    CHECK(mesh.stats.surfaces == 1 && mesh.stats.trianglesOut > 100 && !mesh.indices.empty());
+    bool centreSeen = false;
+    for (const SpatialVertex& vertex : mesh.vertices) {
+        if (std::fabs(vertex.x - 0.5f) < 0.05f && std::fabs(vertex.y - 0.5f) < 0.05f) {
+            const float s = vertex.s / std::max(vertex.q, 1e-6f);
+            const float t = vertex.t / std::max(vertex.q, 1e-6f);
+            centreSeen = centreSeen || (std::fabs(s - 0.5f) < 0.08f && std::fabs(t - 0.5f) < 0.08f);
+        }
+    }
+    CHECK(centreSeen);
+    OutputMapping back;
+    nlohmann::json doc = spatialToJson(map.spatial);
+    CHECK(spatialFromJson(doc, back.spatial) && back.spatial.dome == map.spatial.dome);
+    map.spatial.dome.radius = 1e9f;
+    map.spatial.dome.coverage = 5.0f;
+    normalizeSpatial(map.spatial);
+    CHECK(map.spatial.dome.radius == 100.0f && map.spatial.dome.coverage == 90.0f);
+}
+
 int main() {
+    testDome();
     testConventions();
     testProjection();
     testSurfaces();

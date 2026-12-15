@@ -152,7 +152,7 @@ std::vector<const EffectDef*> builtinEffects() {
 
 void testLimits() {
     const std::vector<const EffectDef*> effects = builtinEffects();
-    CHECK(effects.size() == 234);
+    CHECK(effects.size() == 235);
     std::set<std::string> names;
     int transforms = 0;
     for (const EffectDef* def : effects) {
@@ -178,7 +178,7 @@ void testLimits() {
             ++transforms;
             CHECK(def->name == "Transform" || def->name == "Slice Transform" || def->name == "Smooth Transform");
         }
-        CHECK(!def->body.empty() || def->transformKind != 0);
+        CHECK(!def->body.empty() || def->transformKind != 0 || def->plan);
     }
     CHECK(transforms == 3);
 }
@@ -241,7 +241,7 @@ void testCatalogPage() {
         CHECK(sourceRows[i] == expectedSources[i]);
     }
 
-    CHECK(text.find("234 effects") != std::string::npos);
+    CHECK(text.find("235 effects") != std::string::npos);
     CHECK(text.find("269 built-in source entries") != std::string::npos);
 }
 
@@ -322,7 +322,7 @@ void testNewEffectsAreAppended() {
     CHECK(parameterNames(cutout) == "Softness|Invert|Mask|Shrink|");
     CHECK(cutout.defaults[0] == 0.4f && cutout.defaults[1] == 0.0f);
     CHECK(cutout.writesAlpha && !cutout.usesPrevious && cutout.transformKind == 0 && !cutout.is3d);
-    CHECK(alphaWriters == 23);
+    CHECK(alphaWriters == 24);
     CHECK(feedback == 15);
 
     const EffectDef& chroma = library[90];

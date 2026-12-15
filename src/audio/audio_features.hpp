@@ -7,7 +7,7 @@ namespace nvj {
 
 constexpr int kSpectrumBins = 128;
 constexpr int kWaveSamples = 128;
-constexpr int kAudioInputMax = 4;
+constexpr int kAudioInputMax = 8;
 constexpr int kInputBandCount = 5;
 
 struct AudioFeatures {

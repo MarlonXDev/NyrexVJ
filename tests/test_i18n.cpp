@@ -549,7 +549,7 @@ void testLibraries() {
     for (const nvj::EffectDef& def : nvj::effectLibrary()) {
         CHECK(!def.name.empty());
         CHECK(names.insert(def.name).second);
-        CHECK(def.body.find("vec4 effect(vec2 uv, vec4 p)") != std::string::npos);
+        CHECK(def.body.find("vec4 effect(vec2 uv, vec4 p)") != std::string::npos || def.plan);
         CHECK(def.paramCount() >= 1);
         for (int p = 0; p < nvj::kParamCount; ++p) {
             CHECK(def.defaults[static_cast<size_t>(p)] >= 0.0f && def.defaults[static_cast<size_t>(p)] <= 1.0f);

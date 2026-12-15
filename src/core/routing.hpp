@@ -55,6 +55,9 @@ bool parseSourceName(const std::string& name, Source& out);
 const std::vector<Source>& clipSources();
 int clipSourceIndex(const Source& source);
 
+std::string renumberLayerSource(const std::string& name, const std::vector<int>& map);
+std::string renumberSenderKey(const std::string& key, const std::vector<int>& map);
+
 std::string senderKey(const Source& source);
 bool parseSenderKey(const std::string& key, Source& out);
 std::string senderLabel(const Source& source);

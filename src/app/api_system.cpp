@@ -1,5 +1,7 @@
 #include "app/api_system.hpp"
+#include "control/media_sync.hpp"
 #include "core/composition_shape.hpp"
+#include <fstream>
 #include <memory>
 #include <filesystem>
 #include "nyrexvj_build_info.h"
@@ -73,6 +75,10 @@ const char* clipKindName(ClipKind kind) {
         return "route";
     case ClipKind::AudioFile:
         return "audio";
+    case ClipKind::Sequence:
+        return "sequence";
+    case ClipKind::Stack:
+        return "stack";
     }
     return "shader";
 }
@@ -740,6 +746,50 @@ api::Result ApiSystem::execute(const api::Command& command) {
         result.data = nlohmann::json{{"videos", list}}.dump();
         result.ok = true;
         result.status = 200;
+        return result;
+    }
+    case api::CommandType::MediaChunk: {
+        const int index = clipIndexByName(command.name);
+        const std::vector<ClipDef>& clips = clipLibrary();
+        if (index < 0 || index >= static_cast<int>(clips.size())) {
+            result.status = 404;
+            result.code = "not_found";
+            result.message = "This clip does not exist";
+            return result;
+        }
+        const ClipDef& clip = clips[static_cast<size_t>(index)];
+        if ((clip.kind != ClipKind::VideoFile && clip.kind != ClipKind::ImageFile && clip.kind != ClipKind::AudioFile) || clip.missing || clip.path.empty()) {
+            result.status = 404;
+            result.code = "not_found";
+            result.message = "This clip is not a media file on this computer";
+            return result;
+        }
+        const std::filesystem::path file = pathFromUtf8(clip.path);
+        std::error_code ec;
+        const unsigned long long size = static_cast<unsigned long long>(std::filesystem::file_size(file, ec));
+        const unsigned long long offset = std::strtoull(command.text.c_str(), nullptr, 10);
+        if (ec || size == 0 || offset > size) {
+            result.status = ec ? 404 : 416;
+            result.code = ec ? "not_found" : "range";
+            result.message = ec ? "The file cannot be read" : "The offset is past the end of the file";
+            return result;
+        }
+        std::ifstream in(file, std::ios::binary);
+        in.seekg(static_cast<std::streamoff>(offset));
+        const unsigned long long want = std::min<unsigned long long>(mediasync::kChunkBytes, size - offset);
+        result.data.resize(static_cast<size_t>(want));
+        in.read(result.data.data(), static_cast<std::streamsize>(want));
+        if (!in && want > 0) {
+            result.status = 500;
+            result.code = "read_failed";
+            result.message = "The file could not be read";
+            result.data.clear();
+            return result;
+        }
+        result.ok = true;
+        result.status = 200;
+        result.code = std::to_string(size);
+        result.message = mediasync::safeFileName(pathToUtf8(file.filename()));
         return result;
     }
     case api::CommandType::ClipThumbnail: {

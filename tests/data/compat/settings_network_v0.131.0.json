@@ -26,6 +26,26 @@
       "device": "",
       "gain": 1.0,
       "mix": true
+    },
+    {
+      "device": "",
+      "gain": 1.0,
+      "mix": true
+    },
+    {
+      "device": "",
+      "gain": 1.0,
+      "mix": true
+    },
+    {
+      "device": "",
+      "gain": 1.0,
+      "mix": true
+    },
+    {
+      "device": "",
+      "gain": 1.0,
+      "mix": true
     }
   ],
   "audioLatencyMs": 0.0,

@@ -421,6 +421,11 @@ void normalizeSpatial(SpatialMapping& spatial) {
     }
     normalizeDevice(spatial.projector);
     normalizeDevice(spatial.camera);
+    normalizeVec(spatial.dome.centre);
+    spatial.dome.radius = clampValue(spatial.dome.radius, 0.1f, 100.0f, 5.0f);
+    spatial.dome.tilt = clampValue(spatial.dome.tilt, -90.0f, 90.0f, 0.0f);
+    spatial.dome.spin = clampValue(spatial.dome.spin, -360.0f, 360.0f, 0.0f);
+    spatial.dome.coverage = clampValue(spatial.dome.coverage, 90.0f, 240.0f, 180.0f);
     if (spatial.surfaces.size() > static_cast<size_t>(kMaxSpatialSurfaces)) {
         spatial.surfaces.resize(static_cast<size_t>(kMaxSpatialSurfaces));
     }
@@ -451,8 +456,31 @@ SpatialMapping defaultSpatialSetup() {
     return spatial;
 }
 
+Vec3f domePoint(const SpatialDome& dome, double azimuth, double zenith) {
+    const double toRad = 3.14159265358979323846 / 180.0;
+    const double a = (azimuth + static_cast<double>(dome.spin)) * toRad;
+    const double z = zenith * toRad;
+    double x = std::sin(z) * std::sin(a);
+    double y = std::cos(z);
+    double w = -std::sin(z) * std::cos(a);
+    const double tilt = static_cast<double>(dome.tilt) * toRad;
+    const double ty = y * std::cos(tilt) - w * std::sin(tilt);
+    const double tw = y * std::sin(tilt) + w * std::cos(tilt);
+    y = ty;
+    w = tw;
+    const double r = static_cast<double>(dome.radius);
+    return Vec3f{dome.centre.x + static_cast<float>(x * r), dome.centre.y + static_cast<float>(y * r), dome.centre.z + static_cast<float>(w * r)};
+}
+
+void domemasterCoords(double azimuth, double zenith, double coverage, double& u, double& v) {
+    const double toRad = 3.14159265358979323846 / 180.0;
+    const double radius = std::clamp(zenith / std::max(coverage * 0.5, 1.0), 0.0, 1.0) * 0.5;
+    u = 0.5 + radius * std::sin(azimuth * toRad);
+    v = 0.5 - radius * std::cos(azimuth * toRad);
+}
+
 int usableSurfaceCount(const SpatialMapping& spatial) {
-    int count = 0;
+    int count = spatial.dome.enabled ? 1 : 0;
     for (const SpatialSurface& surface : spatial.surfaces) {
         count += surfaceUsable(surface) ? 1 : 0;
     }
@@ -531,6 +559,9 @@ nlohmann::json spatialToJson(const SpatialMapping& spatial) {
         points.push_back(entry);
     }
     doc["points"] = points;
+    if (spatial.dome.enabled || !(spatial.dome == SpatialDome{})) {
+        doc["dome"] = {{"enabled", spatial.dome.enabled}, {"centre", vecToJson(spatial.dome.centre)}, {"radius", spatial.dome.radius}, {"tilt", spatial.dome.tilt}, {"spin", spatial.dome.spin}, {"coverage", spatial.dome.coverage}};
+    }
     return doc;
 }
 
@@ -561,6 +592,15 @@ bool spatialFromJson(const nlohmann::json& doc, SpatialMapping& spatial) {
                 result.surfaces.push_back(surface);
             }
         }
+    }
+    auto dome = doc.find("dome");
+    if (dome != doc.end() && dome->is_object()) {
+        result.dome.enabled = readFlag(*dome, "enabled", false);
+        readVec(*dome, "centre", result.dome.centre);
+        result.dome.radius = readNumber(*dome, "radius", 5.0f);
+        result.dome.tilt = readNumber(*dome, "tilt", 0.0f);
+        result.dome.spin = readNumber(*dome, "spin", 0.0f);
+        result.dome.coverage = readNumber(*dome, "coverage", 180.0f);
     }
     auto points = doc.find("points");
     if (points != doc.end() && points->is_array()) {

@@ -26,6 +26,13 @@ void clampShape(Composition& comp);
 
 std::string renumberLayerTarget(const std::string& target, const std::vector<int>& map);
 
+struct LayerOrderWatch {
+    std::vector<std::uint32_t> previous;
+    std::uint32_t next = 1;
+};
+
+std::vector<int> followLayerOrder(Composition& comp, LayerOrderWatch& watch);
+
 bool insertDeck(Composition& comp, int at);
 bool moveDeck(Composition& comp, int from, int to);
 bool importDeck(Composition& comp, const Composition& other, int fromDeck, int toDeck);

@@ -1,9 +1,11 @@
 #include "app/app.hpp"
+#include "control/media_sync.hpp"
 #include "nyrexvj_build_info.h"
 
 #include "app/ui_common.hpp"
 #include "app/ui_targets.hpp"
 #include "core/cue_list.hpp"
+#include "core/log.hpp"
 #include "core/plugin_table.hpp"
 #include "core/timecode.hpp"
 
@@ -936,6 +938,7 @@ void App::drawSyncNetworkSection() {
             persist();
         }
         ImGui::SetItemTooltip("%s", tr("The IPv4 address of the master PC, for example 192.168.1.20. For two programs on one PC use 127.0.0.1."));
+        drawMediaSyncSection();
     }
 
     rowLabel(tr("Port"));
@@ -1324,6 +1327,141 @@ void App::drawSyncCueSection() {
         ImGui::EndChild();
         ImGui::EndPopup();
     }
+}
+
+}
+
+namespace nvj {
+
+void App::drawMediaSyncSection() {
+    if (!ImGui::TreeNode(tr("Missing media from the master"))) {
+        return;
+    }
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", tr("Copies the media this PC is missing from the master into the media folder. On the master the web API must be on and open to the network."));
+    ImGui::PopTextWrapPos();
+    rowLabel(tr("API port of the master"));
+    ImGui::SetNextItemWidth(ui::px(120.0f));
+    ImGui::InputInt("##mediaSyncPort", &mediaSyncPort_, 0, 0);
+    mediaSyncPort_ = std::clamp(mediaSyncPort_, 1, 65535);
+    rowLabel(tr("API key of the master"));
+    ImGui::SetNextItemWidth(kFieldWidth);
+    ImGui::InputTextWithHint("##mediaSyncKey", tr("only when the master asks for one"), mediaSyncKey_, sizeof(mediaSyncKey_), ImGuiInputTextFlags_Password);
+    int missing = 0;
+    for (const ClipDef& clip : clipLibrary()) {
+        missing += clip.isFilePlaceholder() && (clip.kind == ClipKind::VideoFile || clip.kind == ClipKind::ImageFile || clip.kind == ClipKind::AudioFile) ? 1 : 0;
+    }
+    ImGui::Text(tr("Missing here: %d"), missing);
+    if (mediaSync_.running.load()) {
+        const unsigned long long total = std::max<unsigned long long>(mediaSync_.total.load(), 1ull);
+        char overlay[96];
+        std::snprintf(overlay, sizeof(overlay), "%d / %d", mediaSync_.filesDone.load(), mediaSync_.filesTotal.load());
+        ImGui::ProgressBar(static_cast<float>(static_cast<double>(mediaSync_.done.load()) / static_cast<double>(total)), ImVec2(ui::px(260.0f), 0.0f), overlay);
+        if (ImGui::SmallButton(trId("Cancel", "mediaSyncCancel"))) {
+            mediaSync_.cancel = true;
+        }
+    } else {
+        ImGui::BeginDisabled(missing == 0 || settings_.netSyncHost.empty());
+        if (ImGui::Button(tr("Get the missing media"))) {
+            startMediaSync();
+        }
+        ImGui::EndDisabled();
+    }
+    {
+        std::lock_guard<std::mutex> lock(mediaSync_.mutex);
+        if (!mediaSync_.status.empty()) {
+            ImGui::TextWrapped("%s", mediaSync_.status.c_str());
+        }
+    }
+    ImGui::TreePop();
+}
+
+void App::startMediaSync() {
+    stopMediaSync();
+    std::vector<std::string> names;
+    for (const ClipDef& clip : clipLibrary()) {
+        if (clip.isFilePlaceholder() && (clip.kind == ClipKind::VideoFile || clip.kind == ClipKind::ImageFile || clip.kind == ClipKind::AudioFile)) {
+            names.push_back(clip.name);
+        }
+    }
+    if (names.empty()) {
+        return;
+    }
+    const std::string host = settings_.netSyncHost;
+    const int port = mediaSyncPort_;
+    const std::string key = mediaSyncKey_;
+    const std::filesystem::path folder = std::filesystem::path(userDataDir()) / "cache" / "from-master";
+    mediaSync_.cancel = false;
+    mediaSync_.running = true;
+    mediaSync_.done = 0;
+    mediaSync_.total = 0;
+    mediaSync_.filesDone = 0;
+    mediaSync_.filesTotal = static_cast<int>(names.size());
+    mediaSync_.collected = false;
+    {
+        std::lock_guard<std::mutex> lock(mediaSync_.mutex);
+        mediaSync_.status = tr("Copying from the master...");
+        mediaSync_.fetched.clear();
+    }
+    mediaSync_.worker = std::thread([this, names, host, port, key, folder]() {
+        int ok = 0;
+        std::string lastError;
+        for (const std::string& name : names) {
+            if (mediaSync_.cancel.load()) {
+                break;
+            }
+            const mediasync::Fetcher fetcher = [&](const std::string& clip, unsigned long long offset, mediasync::Chunk& chunk, std::string& error) {
+                return mediasync::fetchChunk(host, port, key, clip, offset, chunk, error);
+            };
+            std::filesystem::path saved;
+            std::string error;
+            const unsigned long long base = mediaSync_.done.load();
+            const bool fetched = mediasync::fetchFile(fetcher, name, folder, saved, [&](unsigned long long done, unsigned long long total) {
+                mediaSync_.total = std::max<unsigned long long>(mediaSync_.total.load(), base + total);
+                mediaSync_.done = base + done;
+                return !mediaSync_.cancel.load();
+            }, error);
+            if (fetched) {
+                ++ok;
+                std::lock_guard<std::mutex> lock(mediaSync_.mutex);
+                mediaSync_.fetched.emplace_back(name, pathToUtf8(saved));
+            } else {
+                lastError = name + ": " + error;
+                logLine("Media from the master: " + lastError);
+            }
+            ++mediaSync_.filesDone;
+        }
+        std::lock_guard<std::mutex> lock(mediaSync_.mutex);
+        mediaSync_.status = std::to_string(ok) + " / " + std::to_string(names.size()) + (lastError.empty() ? std::string() : "  " + lastError);
+        mediaSync_.running = false;
+    });
+}
+
+void App::serviceMediaSync() {
+    if (mediaSync_.running.load() || mediaSync_.collected) {
+        return;
+    }
+    if (mediaSync_.worker.joinable()) {
+        mediaSync_.worker.join();
+    }
+    mediaSync_.collected = true;
+    std::vector<std::pair<std::string, std::string>> pairs;
+    {
+        std::lock_guard<std::mutex> lock(mediaSync_.mutex);
+        pairs = mediaSync_.fetched;
+    }
+    if (!pairs.empty()) {
+        mediaManager_.startRelink(pairs, mediaDirectory());
+        toast(std::to_string(pairs.size()) + " " + tr("files copied from the master and linked"));
+    }
+}
+
+void App::stopMediaSync() {
+    mediaSync_.cancel = true;
+    if (mediaSync_.worker.joinable()) {
+        mediaSync_.worker.join();
+    }
+    mediaSync_.running = false;
 }
 
 }

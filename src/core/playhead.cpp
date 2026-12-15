@@ -83,8 +83,50 @@ double timecodeClipPosition(const ClipPlayback& playback, double timecodeSeconds
     return std::fmod(raw, duration);
 }
 
+bool loopFadeApplies(const ClipPlayback& playback) {
+    return playback.loopFade > 0.0f && playback.loop == LoopMode::Loop && playback.speed > 0.0f && playback.syncBeats <= 0.0f && playback.timecode == 0;
+}
+
+double loopFadeLength(const ClipPlayback& playback, const PlayRange& range) {
+    if (!loopFadeApplies(playback) || !(range.length() > 0.0)) {
+        return 0.0;
+    }
+    return std::min(static_cast<double>(playback.loopFade), range.length() / 3.0);
+}
+
+LoopFadeStep stepLoopFade(LoopFadeState& state, const ClipPlayback& playback, const PlayRange& range, double position) {
+    LoopFadeStep step;
+    const double fade = loopFadeLength(playback, range);
+    if (!(fade > 0.0) || !std::isfinite(position)) {
+        state = LoopFadeState{};
+        return step;
+    }
+    step.active = true;
+    const double start = range.out - fade;
+    const bool jumpedBack = state.twinActive && state.lastPosition >= 0.0 && position < state.lastPosition - fade * 0.5;
+    if (jumpedBack && position <= range.in + fade) {
+        step.swap = true;
+        step.weight = 1.0f;
+        state.twinActive = false;
+    } else if (jumpedBack) {
+        state.twinActive = false;
+    } else if (position >= start && position <= range.out) {
+        if (!state.twinActive) {
+            step.startTwin = true;
+            step.twinStart = range.in + (position - start);
+            state.twinActive = true;
+        }
+        step.weight = static_cast<float>(std::clamp((position - start) / fade, 0.0, 1.0));
+    } else {
+        state.twinActive = false;
+    }
+    state.lastPosition = position;
+    return step;
+}
+
 ClipPlayback clampedPlayback(const ClipPlayback& playback) {
     ClipPlayback result = playback;
+    result.loopFade = std::isfinite(result.loopFade) ? std::clamp(result.loopFade, 0.0f, kMaxLoopFade) : 0.0f;
     result.timecode = std::clamp(result.timecode, 0, kClipTimecodeInputs);
     result.timecodeOffset = std::isfinite(result.timecodeOffset) ? std::clamp(result.timecodeOffset, 0.0, kMaxTimecodeOffset) : 0.0;
     result.timecodeDelay = std::clamp(result.timecodeDelay, -kMaxTimecodeDelayFrames, kMaxTimecodeDelayFrames);
@@ -162,6 +204,9 @@ void Playhead::configure(const ClipPlayback& playback, double duration, double f
     }
     if (!(range_.length() > 0.0)) {
         position_ = 0.0;
+        return;
+    }
+    if ((playback_.loop == LoopMode::Loop || playback_.loop == LoopMode::Random) && std::isfinite(position_) && position_ >= range_.in && position_ < range_.out) {
         return;
     }
     position_ = std::clamp(position_, range_.in, endPosition());

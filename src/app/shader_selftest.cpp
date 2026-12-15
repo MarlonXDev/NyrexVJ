@@ -1,4 +1,5 @@
 #include "app/shader_selftest.hpp"
+#include "core/clip_list.hpp"
 
 #include "audio/audio_features.hpp"
 #include "core/log.hpp"
@@ -4701,7 +4702,7 @@ const std::vector<std::string>& round4EffectNames() {
         "Soft Crop", "Shape Mask", "Bokeh", "Keystone", "Emboss", "Triangle Mosaic", "Datamosh", "Old Film", "LED Screen", "Lens Flare", "ASCII",
         "Night Vision", "Rolling Shutter", "Temperature", "Pixel Sort", "Haze", "Bulge Pinch", "Watercolour", "Crosshatch", "Guide Grid", "Letterbox",
         "Alpha Outline", "Alpha Glow", "Alpha Feather", "Interlace", "Wipe Mask", "Cartoon", "Split Flap", "Edge Blur", "Reeded Glass", "Long Shadow",
-        "Sparkle", "Frame", "Linear Cloner", "Radial Cloner", "Twist", "X-Ray", "Bounce", "Flag Wave", "Flash Guard", "Displace Map", "Colour Match", "Image Mosaic", "Beat Stutter",
+        "Sparkle", "Frame", "Linear Cloner", "Radial Cloner", "Twist", "X-Ray", "Bounce", "Flag Wave", "Flash Guard", "Displace Map", "Colour Match", "Image Mosaic", "Beat Stutter", "Motion Mask",
     };
     return names;
 }
@@ -4905,6 +4906,40 @@ void testRound4Effects(Runner& run) {
         run.record("a_clip_can_skip_the_layer_effects", run.near(skipped, plainPixel.r, plainPixel.g, plainPixel.b, 3) && !run.near(inverted, plainPixel.r, plainPixel.g, plainPixel.b, 30), "with Invert " + std::to_string(inverted.r) + ", skipped " + std::to_string(skipped.r) + ", plain " + std::to_string(plainPixel.r));
     }
     {
+        const int invert = effectIndexByName("Invert");
+        run.clearAll();
+        run.place(0, white);
+        run.step(3);
+        const Pixel plainWhite = run.sample(0.5, 0.5);
+        run.useEffect(0, invert);
+        EffectChain& rackChain = run.engine().comp.layers[0].fx;
+        rackChain[0].enabled = true;
+        rackChain[0].rackSize = 1;
+        rackChain[0].rackOpacity = 0.5f;
+        run.step(3);
+        const Pixel half = run.sample(0.5, 0.5);
+        rackChain[0].rackOpacity = 1.0f;
+        run.step(3);
+        const Pixel full = run.sample(0.5, 0.5);
+        rackChain[0].rackBypass = true;
+        run.step(3);
+        const Pixel bypassed = run.sample(0.5, 0.5);
+        rackChain[0].rackBypass = false;
+        rackChain[0].rackOpacity = 1.0f;
+        rackChain[0].rackBlend = BlendDarken;
+        run.step(3);
+        const Pixel darker = run.sample(0.5, 0.5);
+        rackChain[0].rackBlend = BlendAdd;
+        run.step(3);
+        const Pixel added = run.sample(0.5, 0.5);
+        rackChain[0].rackBlend = BlendNormal;
+        const int mid = (plainWhite.r + full.r) / 2;
+        run.record("an_effect_rack_mixes_with_its_own_opacity", std::abs(half.r - mid) <= 12 && full.r + 100 < plainWhite.r, "plain " + std::to_string(plainWhite.r) + ", rack at 50% " + std::to_string(half.r) + ", rack at 100% " + std::to_string(full.r));
+        run.record("an_effect_rack_can_be_bypassed", run.near(bypassed, plainWhite.r, plainWhite.g, plainWhite.b, 3), "bypassed " + std::to_string(bypassed.r));
+        run.record("an_effect_rack_has_its_own_blend_mode", std::abs(darker.r - full.r) <= 4 && added.r >= std::min(255, plainWhite.r + full.r) - 6, "Darken " + std::to_string(darker.r) + ", Add " + std::to_string(added.r) + ", full " + std::to_string(full.r));
+        run.clearAll();
+    }
+    {
         run.clearAll();
         run.place(0, opaque);
         run.place(1, white);
@@ -4917,6 +4952,67 @@ void testRound4Effects(Runner& run) {
         const Layer& other = run.engine().comp.layers[1];
         run.record("a_kept_layer_stays_when_the_deck_changes", switched && run.engine().comp.activeDeck == 1 && after.keepOnDeckSwitch && after.activeColumn == 0 && after.cells[0] == opaque && other.activeColumn < 0, "deck " + std::to_string(run.engine().comp.activeDeck) + ", kept layer column " + std::to_string(after.activeColumn) + ", other layer column " + std::to_string(other.activeColumn));
         run.clearAll();
+    }
+    {
+        const int red = run.add("round4_red", "void mainImage(out vec4 c, in vec2 p) { c = vec4(0.8, 0.0, 0.0, 1.0); }\n");
+        const int blue = run.add("round4_blue", "void mainImage(out vec4 c, in vec2 p) { c = vec4(0.0, 0.0, 0.7, 1.0); }\n");
+        if (red >= 0 && blue >= 0) {
+            const std::string redName = clipLibrary()[static_cast<size_t>(red)].name;
+            const std::string blueName = clipLibrary()[static_cast<size_t>(blue)].name;
+            cliplist::Doc stack;
+            stack.mode = cliplist::Mode::Stack;
+            stack.items.push_back({redName, 16.0f, 1.0f, BlendNormal});
+            stack.items.push_back({blueName, 16.0f, 1.0f, BlendAdd});
+            cliplist::Doc sequence;
+            sequence.mode = cliplist::Mode::Sequence;
+            sequence.items.push_back({redName, 2.0f, 1.0f, BlendNormal});
+            sequence.items.push_back({blueName, 2.0f, 1.0f, BlendNormal});
+            std::string error;
+            const bool saved = cliplist::save("r4 stack", stack, error) && cliplist::save("r4 sequence", sequence, error);
+            rescanLibrary();
+            run.engine().syncLibrary();
+            const int stackClip = clipIndexByName(cliplist::clipName(cliplist::Mode::Stack, "r4 stack"));
+            const int sequenceClip = clipIndexByName(cliplist::clipName(cliplist::Mode::Sequence, "r4 sequence"));
+            run.record("clip lists appear in the library", saved && stackClip >= 0 && sequenceClip >= 0, error);
+            if (stackClip >= 0 && sequenceClip >= 0) {
+                run.clearAll();
+                run.place(0, stackClip);
+                run.step(3);
+                const Pixel mixed = run.centre();
+                run.record("a clip stack mixes its clips with their blend modes", run.near(mixed, 204, 0, 178, 6), std::to_string(mixed.r) + "," + std::to_string(mixed.g) + "," + std::to_string(mixed.b));
+                run.clearAll();
+                run.engine().comp.bpm = 120.0f;
+                run.place(0, sequenceClip);
+                run.step(6);
+                const Pixel firstPart = run.centre();
+                const int firstItem = run.engine().lastClipListItem();
+                run.step(66);
+                const Pixel secondPart = run.centre();
+                const int secondItem = run.engine().lastClipListItem();
+                run.record("a clip sequence plays its clips one after another", firstItem == 0 && secondItem == 1 && firstPart.r > 150 && firstPart.b < 30 && secondPart.b > 140 && secondPart.r < 30, "item " + std::to_string(firstItem) + " then " + std::to_string(secondItem) + ", red " + std::to_string(firstPart.r) + " then blue " + std::to_string(secondPart.b));
+                run.clearAll();
+            }
+        }
+    }
+    {
+        const int bar = run.add("round4_moving_bar", "void mainImage(out vec4 c, in vec2 p) { float x = fract(iTime * 0.37); float b = step(abs(p.x / iResolution.x - x), 0.04); c = vec4(vec3(0.45 + 0.5 * b), 1.0); }\n");
+        const int motion = effectIndexByName("Motion Mask");
+        if (bar >= 0 && motion >= 0) {
+            run.clearAll();
+            run.place(0, bar);
+            run.useEffect(0, motion);
+            run.engine().comp.layers[0].fx[0].enabled = true;
+            run.step(90);
+            int bright = 0;
+            int dark = 0;
+            for (int i = 0; i < 40; ++i) {
+                const Pixel at = run.sample((static_cast<double>(i) + 0.5) / 40.0, 0.5);
+                bright += at.r > 120 ? 1 : 0;
+                dark += at.r < 24 ? 1 : 0;
+            }
+            run.record("motion_mask_keeps_only_what_moves", bright >= 1 && dark >= 30, std::to_string(bright) + " bright and " + std::to_string(dark) + " dark samples of 40");
+            run.clearAll();
+        }
     }
     const int strobe = run.add("round4_strobe", "void mainImage(out vec4 c, in vec2 p) { c = vec4(vec3(step(0.5, fract(iTime * 7.5))), 1.0); }\n");
     const int guard = effectIndexByName("Flash Guard");
@@ -4946,6 +5042,24 @@ void testRound4Effects(Runner& run) {
     }
 
     const int ramp = run.add("round4_ramp", "void mainImage(out vec4 c, in vec2 p) { c = vec4(vec3(fract(iTime * 0.37)), 1.0); }\n");
+    if (ramp >= 0) {
+        const auto followerValue = [&](bool lead) {
+            run.clearAll();
+            run.engine().comp.layerCount = 2;
+            run.engine().comp.leadLayer = lead ? 0 : -1;
+            run.place(0, ramp);
+            run.step(60);
+            run.place(1, ramp);
+            run.step(3);
+            return run.centre().r;
+        };
+        const int alone = followerValue(false);
+        const int following = followerValue(true);
+        const bool tracked = run.engine().leadFollowing() && run.engine().leadSeconds() > 0.9;
+        run.record("a_shared_playhead_moves_the_other_layers_with_the_lead", alone < 30 && following > 80 && following < 120 && tracked, "follower alone " + std::to_string(alone) + ", following the lead " + std::to_string(following) + ", lead at " + std::to_string(run.engine().leadSeconds()) + " s");
+        run.engine().comp.leadLayer = -1;
+        run.clearAll();
+    }
     const int stutter = effectIndexByName("Beat Stutter");
     if (ramp >= 0 && stutter >= 0) {
         const auto standingFrames = [&](bool stuttered) {

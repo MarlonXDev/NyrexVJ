@@ -108,6 +108,85 @@ void App::applyConvertSettings() {
     config.snappy = true;
     config.cacheLimitBytes = static_cast<unsigned long long>(std::max(settings_.convertCacheMb, 256)) * 1024ull * 1024ull;
     convert_->configure(config);
+    applyProxySettings();
+}
+
+void App::applyProxySettings() {
+    if (!proxies_) {
+        return;
+    }
+    hapjobs::Config config;
+    config.mode = hapjobs::ImportMode::Off;
+    config.format = hapconv::TargetFormat::Auto;
+    config.snappy = true;
+    config.targetWidth = std::clamp(settings_.proxyWidth, 320, 1920);
+    config.anyCodec = true;
+    config.cacheLimitBytes = static_cast<unsigned long long>(std::max(settings_.convertCacheMb, 256)) * 1024ull * 1024ull;
+    proxies_->configure(config);
+    if (proxiesOn_.exchange(settings_.useProxies) != settings_.useProxies) {
+        ++proxyToggles_;
+    }
+}
+
+void App::drawProxySection() {
+    if (!proxies_) {
+        return;
+    }
+    if (!ui::section(tr("Proxy copies"))) {
+        return;
+    }
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", tr("Small HAP copies of your videos for preparing a show on a weak laptop. Switch them off on the show computer to play the originals."));
+    ImGui::PopTextWrapPos();
+    if (ImGui::Checkbox(trId("Play the proxy copies", "optUseProxies"), &settings_.useProxies)) {
+        saveSettings(settings_);
+        applyProxySettings();
+    }
+    ImGui::SetNextItemWidth(ui::px(160.0f));
+    if (ImGui::SliderInt(trId("Width of the copies", "optProxyWidth"), &settings_.proxyWidth, 320, 1920, "%d px")) {
+        settings_.proxyWidth = std::clamp(settings_.proxyWidth, 320, 1920);
+    }
+    if (ImGui::IsItemDeactivatedAfterEdit()) {
+        saveSettings(settings_);
+        applyProxySettings();
+    }
+    ImGui::BeginDisabled(!proxies_->ready());
+    if (ImGui::Button(trId("Make proxy copies of all videos", "proxyMakeAll"))) {
+        int queued = 0;
+        for (const ClipDef& clip : clipLibrary()) {
+            if (clip.kind == ClipKind::VideoFile && !clip.path.empty() && !clip.isFilePlaceholder()) {
+                proxies_->request(clip.path);
+                ++queued;
+            }
+        }
+        toast(std::to_string(queued) + " " + tr("videos are queued for proxy copies"));
+    }
+    ImGui::EndDisabled();
+    if (!proxies_->ready()) {
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s", tr("Needs FFmpeg, see below."));
+    }
+    int done = 0;
+    int running = 0;
+    int failed = 0;
+    for (const hapjobs::JobInfo& job : proxies_->jobs()) {
+        if (job.state == hapjobs::JobState::Done || job.state == hapjobs::JobState::Cached) {
+            ++done;
+        } else if (job.state == hapjobs::JobState::Failed) {
+            ++failed;
+        } else if (!hapjobs::jobIsFinished(job.state)) {
+            ++running;
+        }
+    }
+    const hapjobs::CacheStats stats = proxies_->cacheStats();
+    ImGui::TextDisabled(tr("Ready: %d, working: %d, failed: %d, %d copies on disk"), done, running, failed, stats.entries);
+    if (running > 0 && ImGui::SmallButton(trId("Cancel", "proxyCancel"))) {
+        proxies_->cancelAll();
+    }
+    if (ImGui::SmallButton(trId("Delete the proxy copies", "proxyClear"))) {
+        proxies_->clearCache();
+        ++proxyToggles_;
+    }
 }
 
 void App::offerLibraryVideos(bool manual) {
@@ -124,12 +203,27 @@ void App::offerLibraryVideos(bool manual) {
 void App::initConversion() {
     const std::filesystem::path directory = std::filesystem::path(userDataDir()) / "cache" / "hap";
     convert_ = std::make_unique<hapjobs::Manager>(directory);
+    proxies_ = std::make_unique<hapjobs::Manager>(std::filesystem::path(userDataDir()) / "cache" / "proxy");
     applyConvertSettings();
     hapjobs::Manager* manager = convert_.get();
+    hapjobs::Manager* proxies = proxies_.get();
+    std::atomic<bool>* proxiesOn = &proxiesOn_;
+    std::atomic<std::uint64_t>* toggles = &proxyToggles_;
     redirect::Hooks hooks;
-    hooks.lookup = [manager](const std::string& path) { return manager->convertedPathFor(path); };
-    hooks.markBad = [manager](const std::string& path, const std::string& reason) { manager->markBad(path, reason); };
-    hooks.generation = [manager]() { return manager->generation(); };
+    hooks.lookup = [manager, proxies, proxiesOn](const std::string& path) {
+        if (proxiesOn->load()) {
+            const std::string proxy = proxies->convertedPathFor(path);
+            if (!proxy.empty()) {
+                return proxy;
+            }
+        }
+        return manager->convertedPathFor(path);
+    };
+    hooks.markBad = [manager, proxies](const std::string& path, const std::string& reason) {
+        manager->markBad(path, reason);
+        proxies->markBad(path, reason);
+    };
+    hooks.generation = [manager, proxies, toggles]() { return manager->generation() + proxies->generation() + toggles->load() * 1000003ull; };
     redirect::install(hooks);
     startFfmpegCheck();
 }
@@ -144,7 +238,11 @@ void App::shutdownConversion() {
     if (convert_) {
         convert_->cancelAll();
     }
+    if (proxies_) {
+        proxies_->cancelAll();
+    }
     convert_.reset();
+    proxies_.reset();
 }
 
 void App::startFfmpegInstall() {
@@ -169,6 +267,9 @@ void App::serviceConversion() {
         ffmpegCapsKnown_ = true;
         const bool ready = ffmpegCaps_.ready();
         convert_->setReady(ready);
+        if (proxies_) {
+            proxies_->setReady(ready);
+        }
         if (ready) {
             offerLibraryVideos(false);
         } else {
@@ -596,6 +697,7 @@ void App::drawConversionSettings() {
             }
         }
 
+        drawProxySection();
         drawFfmpegSection();
     }
 }

@@ -246,7 +246,7 @@ void testLibraries() {
     std::set<std::string> effectNames;
     for (const auto& effect : effects) {
         CHECK(effect.paramCount() >= 1);
-        CHECK(effect.body.find("vec4 effect(") != std::string::npos);
+        CHECK(effect.body.find("vec4 effect(") != std::string::npos || effect.plan);
         effectNames.insert(effect.name);
     }
     CHECK(effectNames.size() == effects.size());

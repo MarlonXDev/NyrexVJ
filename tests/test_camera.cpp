@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "check.hpp"
 #include "timer_probe.hpp"
 
@@ -119,6 +120,26 @@ void testPattern() {
     CHECK(frame.height == 90);
 }
 
+void testScreen() {
+    const char* display = std::getenv("DISPLAY");
+    if (display == nullptr || *display == '\0') {
+        std::printf("screen capture test skipped: no DISPLAY\n");
+        return;
+    }
+    bool listed = false;
+    for (const nvj::CameraDevice& device : nvj::listCameras()) {
+        listed = listed || device.id == std::string("screen:") + display;
+    }
+    CHECK(listed);
+    nvj::CameraCapture camera;
+    CHECK(camera.start(std::string("screen:") + display, nvj::CameraMode{}, fastPolicy()));
+    CHECK(waitFor([&]() { return camera.status().state == nvj::LiveState::Live; }, 10.0));
+    nvj::LiveFrame frame;
+    CHECK(takeFrame(camera, frame, 5.0));
+    CHECK(frame.width > 0 && frame.height > 0);
+    camera.stop();
+}
+
 void testMissingDevice() {
     nvj::CameraCapture camera;
     CHECK(!camera.start("", nvj::CameraMode{}, fastPolicy()));
@@ -144,6 +165,13 @@ void testListing() {
     }
     CHECK(pattern);
     CHECK(nvj::isTestPatternDevice("lavfi:color=c=red"));
+    CHECK(nvj::isScreenDevice("screen:desktop") && !nvj::isScreenDevice("lavfi:x") && !nvj::isScreenDevice(""));
+    CHECK(nvj::screenGrabUrl("screen:desktop") == "desktop" && nvj::screenGrabUrl("screen:window:My Show") == "title=My Show" && nvj::screenGrabUrl("/dev/video0") == "/dev/video0");
+    const std::vector<nvj::CameraDevice> screens = nvj::screenDevices({"OBS", ""}, ":5");
+    CHECK(!screens.empty());
+    for (const nvj::CameraDevice& screen : screens) {
+        CHECK(nvj::isScreenDevice(screen.id) && !screen.name.empty());
+    }
     CHECK(!nvj::isTestPatternDevice("/dev/video0"));
     CHECK(!nvj::isTestPatternDevice(""));
 }
@@ -165,6 +193,7 @@ int main() {
     }
     testListing();
     testPattern();
+    testScreen();
     testMissingDevice();
     testColor("color=c=red:size=64x64:rate=25,format=rgb24", 64, 64, 82, 90, 240, 4);
     testColor("color=c=red:size=1280x720:rate=25,format=rgb24", 1280, 720, 63, 102, 240, 4);

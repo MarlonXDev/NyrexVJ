@@ -355,6 +355,7 @@ set(NYREXVJ_CORE_SOURCES
     third_party/qrcodegen/qrcodegen.cpp
     src/core/generator_files.cpp
     src/core/text_doc.cpp
+    src/core/clip_list.cpp
     src/core/particles.cpp
     src/core/gpu_particles.cpp
     src/core/gpu_diag.cpp
@@ -609,6 +610,7 @@ set(NYREXVJ_CORE_SOURCES
     src/control/api_security.cpp
     src/control/api_server.cpp
     src/control/http_client.cpp
+    src/control/media_sync.cpp
     src/core/http_message.cpp
     src/core/problem_report.cpp
     src/control/midi_bytes.cpp

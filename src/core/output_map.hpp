@@ -91,6 +91,7 @@ struct OutputMapping {
     int warpColumns = 2;
     int warpRows = 2;
     std::vector<Vec2f> warp = std::vector<Vec2f>(4);
+    std::vector<Vec2f> warpHandles;
     EdgeBlend blend;
     float brightness = 1.0f;
     bool flipX = false;
@@ -106,6 +107,7 @@ struct OutputMapping {
     std::string source;
     std::vector<Vec2f> polyIn;
     std::vector<Vec2f> polyOut;
+    float feather = 0.0f;
     bool operator==(const OutputMapping&) const = default;
 };
 
@@ -122,6 +124,14 @@ struct OutputSlice {
     bool operator==(const OutputSlice&) const = default;
 };
 
+constexpr int kMaxSliceGroups = 8;
+
+struct SliceGroup {
+    std::string name;
+    std::vector<std::uint32_t> ids;
+    bool operator==(const SliceGroup&) const = default;
+};
+
 struct OutputSpec {
     std::string name;
     bool enabled = false;
@@ -136,6 +146,7 @@ struct OutputSpec {
     DisplayColor display;
     bool tenBit = false;
     std::vector<OutputSlice> slices;
+    std::vector<SliceGroup> sliceGroups;
     bool ndi = false;
     std::string ndiName;
     bool ndiAlpha = false;
@@ -173,6 +184,12 @@ std::string sliceName(const OutputSpec& spec, int index);
 std::uint32_t sliceIdOf(const OutputSpec& spec, int index);
 int findSliceById(const OutputSpec& spec, std::uint32_t id);
 bool addSlice(OutputSpec& spec);
+std::uint32_t sliceGroupMask(const OutputSpec& spec, std::uint32_t sliceId);
+bool sliceInGroup(const OutputSpec& spec, int group, std::uint32_t sliceId);
+void setSliceInGroup(OutputSpec& spec, int group, std::uint32_t sliceId, bool member);
+int addSliceGroup(OutputSpec& spec, const std::string& name);
+void setGroupEnabled(OutputSpec& spec, int group, bool enabled);
+void setGroupColor(OutputSpec& spec, int group, const OutputColor& color);
 bool removeSlice(OutputSpec& spec, int index);
 bool duplicateSlice(OutputSpec& spec, int index);
 bool moveSliceToOutput(OutputSpec& from, int index, OutputSpec& to);
@@ -189,6 +206,11 @@ void resetCorners(OutputMapping& map);
 void resetWarp(OutputMapping& map);
 
 Vec2f warpOffsetAt(const OutputMapping& map, float s, float t);
+bool warpHasHandles(const OutputMapping& map);
+std::vector<Vec2f> sliceOutline(const OutputMapping& map);
+void setWarpHandles(OutputMapping& map, bool on);
+Vec2f warpAutoTangent(const OutputMapping& map, int column, int row, int axis);
+Vec2f warpTangent(const OutputMapping& map, int column, int row, int axis);
 Vec2f mapPoint(const OutputMapping& map, float s, float t);
 std::vector<MeshVertex> buildMesh(const OutputMapping& map, int divisions = kMeshDivisions, float sourceAspect = 16.0f / 9.0f);
 std::vector<uint32_t> buildMeshIndices(int divisions = kMeshDivisions);

@@ -108,6 +108,9 @@ std::string columnToText(const Composition& comp, int column) {
     if (comp.master.columnColors[c] != 0) {
         doc["color"] = comp.master.columnColors[c];
     }
+    if (customColorSet(comp.master.columnColorRgb[c])) {
+        doc["colorRgb"] = customColorHex(comp.master.columnColorRgb[c]);
+    }
     if (!comp.master.columnNotes[c].empty()) {
         doc["note"] = comp.master.columnNotes[c];
     }
@@ -191,6 +194,8 @@ bool columnFromText(const std::string& text, Composition& comp, int column, std:
     if (color != doc.end() && color->is_number_integer()) {
         comp.master.columnColors[c] = static_cast<std::uint8_t>(std::clamp(color->get<int>(), 0, kCellColorCount - 1));
     }
+    const auto colorRgb = doc.find("colorRgb");
+    comp.master.columnColorRgb[c] = colorRgb != doc.end() && colorRgb->is_string() ? customColorFromHex(colorRgb->get<std::string>()) : 0u;
     const auto note = doc.find("note");
     if (note != doc.end() && note->is_string()) {
         std::string value = note->get<std::string>();

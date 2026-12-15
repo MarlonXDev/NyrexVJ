@@ -15,7 +15,7 @@ public:
     SdiOutput(const SdiOutput&) = delete;
     SdiOutput& operator=(const SdiOutput&) = delete;
 
-    bool start(const std::string& device, int modeIndex, std::string& error);
+    bool start(const std::string& device, int modeIndex, std::string& error, const std::string& muxer = std::string());
     void stop();
     void send(unsigned int texture, int width, int height);
     bool active() const { return sender_.running(); }

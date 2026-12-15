@@ -3776,6 +3776,7 @@ void App::buildInterfaceTest() {
         {"###multiviewWindow", &App::multiviewOpen_, "multiview"},
         {"###qrWindow", &App::qrOpen_, "qr-code"},
         {"###liveDrawWindow", &App::liveDrawOpen_, "draw-on-output"},
+        {"###sharedPlayhead", &App::sharedPlayheadOpen_, "shared-playhead"},
     };
     for (const Round4Window& entry : round4Windows) {
         add([this, entry]() { this->*entry.open = true; }, 12, nullptr, [entry, record]() {

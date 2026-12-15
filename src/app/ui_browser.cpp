@@ -598,6 +598,11 @@ void App::drawPlaybackControls(MediaPlayer& player, ClipPlayback& playback) {
         if (ImGui::Combo(trId("Loop mode", "playLoop"), &loop, loops, kLoopModeCount)) {
             playback.loop = static_cast<LoopMode>(std::clamp(loop, 0, kLoopModeCount - 1));
         }
+        if (playback.loop == LoopMode::Loop) {
+            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+            ui::sliderFloat(trId("Loop crossfade", "playLoopFade"), &playback.loopFade, 0.0f, kMaxLoopFade, tr("%.1f s"));
+            ImGui::SetItemTooltip("%s", tr("Blends the end of the clip into its start so the loop does not jump. For video files that play forward. 0 turns it off."));
+        }
         if (playback.loop == LoopMode::Random) {
             ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
             ui::sliderFloat(trId("Jump every", "playRandomBeats"), &playback.randomBeats, kMinRandomBeats, kMaxRandomBeats, tr("%.2f beats"), ImGuiSliderFlags_Logarithmic);
@@ -1302,6 +1307,10 @@ void App::drawClipTile(int index, const ImVec2& size) {
         badge = tr("Text");
     } else if (clip.kind == ClipKind::ParticleClip) {
         badge = tr("Particles");
+    } else if (clip.kind == ClipKind::Sequence) {
+        badge = tr("Sequence");
+    } else if (clip.kind == ClipKind::Stack) {
+        badge = tr("Stack");
     } else if (clip.kind == ClipKind::RouteSource) {
         const size_t at = static_cast<size_t>(clip.sceneIndex);
         const bool feedback = at < routing::clipSources().size() && routing::clipSources()[at].previousFrame;
@@ -1429,6 +1438,9 @@ void App::drawClipTile(int index, const ImVec2& size) {
                 }
             }
             ImGui::EndMenu();
+        }
+        if ((clip.kind == ClipKind::Sequence || clip.kind == ClipKind::Stack) && ImGui::MenuItem(tr("Edit the clip list..."))) {
+            openClipListEditor(clip);
         }
         ImGui::Separator();
         const bool isFavorite = libraryMeta_.favorite(clip.name);
@@ -2106,7 +2118,7 @@ void App::drawAudioInputs() {
     if (!ui::collapsingHeader(trId("More inputs and mix", "audioMoreInputs"))) {
         return;
     }
-    const char* routeNames[kAudioRouteMix + 1] = {tr("Input 1"), tr("Input 2"), tr("Input 3"), tr("Input 4"), tr("Mix of all inputs")};
+    const char* routeNames[kAudioRouteMix + 1] = {tr("Input 1"), tr("Input 2"), tr("Input 3"), tr("Input 4"), tr("Input 5"), tr("Input 6"), tr("Input 7"), tr("Input 8"), tr("Mix of all inputs")};
     ImGui::PushID("audioInputs");
     ui::fieldLabel(routeNames[0]);
     ImGui::TextDisabled("%s", audioSourceLabel().c_str());

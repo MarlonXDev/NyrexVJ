@@ -1,4 +1,6 @@
 #include "render/engine.hpp"
+#include "core/clip_list.hpp"
+#include "core/generator_files.hpp"
 
 #include "core/color_lut.hpp"
 #include "core/text_bitmap.hpp"
@@ -710,6 +712,39 @@ const char* kBlendMain = R"glsl(void main() {
 }
 )glsl";
 
+constexpr int kClipListInstanceBase = 1 << 20;
+constexpr int kClipListInstanceStride = 64;
+
+const char* kRackMain = R"glsl(uniform float uTopAlpha;
+vec3 nyrexRackBlend(vec3 b, vec3 s, float a) {
+    float k = clamp(uOpacity, 0.0, 1.0) * a;
+    if (uMode == 1) {
+        return mix(b, clamp(b + s, 0.0, 1.0), k);
+    }
+    if (uMode == 2) {
+        return mix(b, 1.0 - (1.0 - clamp(b, 0.0, 1.0)) * (1.0 - clamp(s, 0.0, 1.0)), k);
+    }
+    if (uMode == 3) {
+        return mix(b, b * s, k);
+    }
+    return nyrexLayerBlend(b, s, a);
+}
+void main() {
+    vec4 t = texture(uTex, vUv);
+    vec4 bk = texture(uBack, vUv);
+    if (uTopAlpha > 0.5) {
+        vec3 s = t.a > 0.001 ? t.rgb / t.a : t.rgb;
+        vec3 b = bk.a > 0.001 ? bk.rgb / bk.a : bk.rgb;
+        vec3 r = nyrexRackBlend(b, s, t.a);
+        float a = bk.a + t.a * clamp(uOpacity, 0.0, 1.0) * (1.0 - bk.a);
+        fragColor = vec4(r * a, a);
+        return;
+    }
+    vec3 r = nyrexRackBlend(bk.rgb, t.rgb, 1.0);
+    fragColor = vec4(r, mix(bk.a, t.a, clamp(uOpacity, 0.0, 1.0)));
+}
+)glsl";
+
 const char* kLinearDecode = R"glsl(
 float decodeOne(float v) {
     v = max(v, 0.0);
@@ -1154,6 +1189,17 @@ bool Engine::buildPrograms() {
     blend_.opacity = glGetUniformLocation(blend_.id, "uOpacity");
     blend_.mode = glGetUniformLocation(blend_.id, "uMode");
     blend_.grade = glGetUniformLocation(blend_.id, "uGrade");
+
+    error.clear();
+    rack_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + grade + kChannelsGlsl + blendModeDefines() + kBlendFunctions + kRackMain, &error);
+    if (!rack_.id) {
+        logLine("Rack shader failed: " + error);
+        return false;
+    }
+    rack_.tex = glGetUniformLocation(rack_.id, "uTex");
+    rack_.back = glGetUniformLocation(rack_.id, "uBack");
+    rack_.opacity = glGetUniformLocation(rack_.id, "uOpacity");
+    rack_.mode = glGetUniformLocation(rack_.id, "uMode");
 
     error.clear();
     mix_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + grade + kChannelsGlsl + blendModeDefines() + kBlendFunctions + kMixBody, &error);
@@ -1695,6 +1741,11 @@ bool Engine::drawMedia(MediaPlayer& player, float scale, bool backdrop, double c
     if (!player.update(clock, beat_) || player.texture() == 0 || player.width() <= 0 || player.height() <= 0) {
         return false;
     }
+    drawMediaQuad(player, scale, backdrop, fit);
+    return true;
+}
+
+void Engine::drawMediaQuad(MediaPlayer& player, float scale, bool backdrop, FitMode fit) {
     const float zoom = std::max(scale, 0.05f);
     glUseProgram(mediaProgram_.id);
     glActiveTexture(GL_TEXTURE0);
@@ -1708,7 +1759,224 @@ bool Engine::drawMedia(MediaPlayer& player, float scale, bool backdrop, double c
     glUniform1f(mediaProgram_.ycocg, player.ycocg() ? 1.0f : 0.0f);
     triangle_.draw();
     glBindTexture(GL_TEXTURE_2D, 0);
+}
+
+bool Engine::drawMediaOver(MediaPlayer& player, float scale, double clock, const ClipPlayback& playback, FitMode fit, float weight) {
+    player.setPlayback(playback);
+    if (!player.update(clock, beat_) || player.texture() == 0 || player.width() <= 0 || player.height() <= 0) {
+        return false;
+    }
+    GLint srcRgb = GL_ONE;
+    GLint dstRgb = GL_ZERO;
+    GLint srcAlpha = GL_ONE;
+    GLint dstAlpha = GL_ZERO;
+    glGetIntegerv(GL_BLEND_SRC_RGB, &srcRgb);
+    glGetIntegerv(GL_BLEND_DST_RGB, &dstRgb);
+    glGetIntegerv(GL_BLEND_SRC_ALPHA, &srcAlpha);
+    glGetIntegerv(GL_BLEND_DST_ALPHA, &dstAlpha);
+    const GLboolean wasBlending = glIsEnabled(GL_BLEND);
+    glEnable(GL_BLEND);
+    glBlendColor(0.0f, 0.0f, 0.0f, std::clamp(weight, 0.0f, 1.0f));
+    glBlendFunc(GL_CONSTANT_ALPHA, GL_ONE_MINUS_CONSTANT_ALPHA);
+    drawMediaQuad(player, scale, false, fit);
+    glBlendFuncSeparate(static_cast<GLenum>(srcRgb), static_cast<GLenum>(dstRgb), static_cast<GLenum>(srcAlpha), static_cast<GLenum>(dstAlpha));
+    if (!wasBlending) {
+        glDisable(GL_BLEND);
+    }
     return true;
+}
+
+void Engine::drawLoopFade(int clipIndex, const ClipDef& def, const ClipPlayback& playback, float scale, double clock, FitMode fit) {
+    MediaPlayer* primary = media_[static_cast<size_t>(clipIndex)].get();
+    if (primary == nullptr || !primary->isVideo() || !primary->controllable()) {
+        return;
+    }
+    LoopTwin& twin = loopTwins_[clipIndex];
+    twin.lastUsed = time_;
+    if (twin.player && twin.player->path() != primary->path()) {
+        twin.player.reset();
+        twin.state = LoopFadeState{};
+    }
+    if (!twin.player) {
+        twin.player = makeMedia(def);
+        twin.state = LoopFadeState{};
+        if (!twin.player) {
+            return;
+        }
+        twin.player->setExactFrames(true);
+    }
+    twin.player->poll();
+    if (twin.player->state() != MediaState::Ready) {
+        twin.state = LoopFadeState{};
+        return;
+    }
+    const Playhead& head = primary->playhead();
+    const PlayRange range{head.in(), head.out()};
+    const LoopFadeStep step = stepLoopFade(twin.state, playback, range, primary->position());
+    if (!step.active) {
+        return;
+    }
+    if (step.startTwin) {
+        twin.player->setPlayback(playback);
+        twin.player->scrubTo(step.twinStart);
+    }
+    if (step.swap) {
+        if (drawMedia(*twin.player, scale, false, clock, &playback, fit)) {
+            std::swap(media_[static_cast<size_t>(clipIndex)], twin.player);
+            ++loopFadeSwaps_;
+        }
+        return;
+    }
+    if (twin.state.twinActive) {
+        drawMediaOver(*twin.player, scale, clock, playback, fit, step.weight);
+    }
+}
+
+Engine::ClipListCache& Engine::clipListOf(int clipIndex, const ClipDef& def) {
+    ClipListCache& cache = clipLists_[clipIndex];
+    if (cache.path != def.path || cache.stamp != def.stamp) {
+        cache = ClipListCache{};
+        cache.path = def.path;
+        cache.stamp = def.stamp;
+        std::string text;
+        std::string error;
+        if (gen::readLimited(pathFromUtf8(def.path), text, error)) {
+            cliplist::fromJson(text, cache.doc, error);
+        }
+        cache.resolvedFrame = 0;
+    }
+    if (cache.resolvedFrame == 0 || frameId_ - cache.resolvedFrame > 120) {
+        cache.clips.assign(cache.doc.items.size(), -1);
+        for (size_t i = 0; i < cache.doc.items.size(); ++i) {
+            const int found = clipIndexByName(cache.doc.items[i].clip);
+            if (found >= 0 && found < static_cast<int>(clipLibrary().size())) {
+                const ClipKind kind = clipLibrary()[static_cast<size_t>(found)].kind;
+                if (kind != ClipKind::Sequence && kind != ClipKind::Stack && kind != ClipKind::AudioFile) {
+                    cache.clips[i] = found;
+                }
+            }
+        }
+        cache.resolvedFrame = std::max<unsigned long long>(frameId_, 1);
+    }
+    return cache;
+}
+
+void Engine::drawClipList(int clipIndex, const ClipDef& def, int instance, const Layer& source, float scale, double clock, const RenderTarget& target, FitMode fit) {
+    target.bind();
+    glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    if (clipListDepth_ > 0) {
+        return;
+    }
+    ClipListCache& cache = clipListOf(clipIndex, def);
+    if (cache.doc.items.empty()) {
+        return;
+    }
+    const double bpm = std::max(static_cast<double>(comp.bpm), 1.0);
+    const ClipPlayback plain;
+    const auto itemInstance = [instance, &cache](size_t item) {
+        const int clip = item < cache.clips.size() ? cache.clips[item] : -1;
+        if (clip >= 0 && clipLibrary()[static_cast<size_t>(clip)].isRoute()) {
+            return instance;
+        }
+        return kClipListInstanceBase + std::max(instance, 0) * kClipListInstanceStride + static_cast<int>(item % static_cast<size_t>(kClipListInstanceStride));
+    };
+    ++clipListDepth_;
+    if (def.kind == ClipKind::Sequence) {
+        std::vector<double> lengths(cache.doc.items.size(), 0.0);
+        for (size_t i = 0; i < cache.doc.items.size(); ++i) {
+            double beats = cache.doc.items[i].beats;
+            const int clip = cache.clips[i];
+            if (beats <= 0.0f && clip >= 0 && media_[static_cast<size_t>(clip)] && media_[static_cast<size_t>(clip)]->controllable()) {
+                beats = media_[static_cast<size_t>(clip)]->videoInfo().duration * bpm / 60.0;
+            }
+            lengths[i] = clip >= 0 ? (beats > 0.0 ? beats : 16.0) : 0.0;
+        }
+        const cliplist::Pick pick = cliplist::pickSequence(lengths, std::max(clock, 0.0) * bpm / 60.0);
+        clipListItem_ = pick.item;
+        if (pick.item >= 0 && cache.clips[static_cast<size_t>(pick.item)] >= 0 && ensureClip(static_cast<size_t>(cache.clips[static_cast<size_t>(pick.item)]))) {
+            drawLayerSource(cache.clips[static_cast<size_t>(pick.item)], itemInstance(static_cast<size_t>(pick.item)), source, plain, scale, pick.localBeats * 60.0 / bpm, target, false, false, fit);
+        }
+    } else {
+        std::vector<size_t> drawn;
+        for (size_t i = 0; i < cache.doc.items.size(); ++i) {
+            const int clip = cache.clips[i];
+            if (clip >= 0 && cache.doc.items[i].opacity > 0.002f && ensureClip(static_cast<size_t>(clip))) {
+                drawn.push_back(i);
+            }
+        }
+        const int key = target.width * 100000 + target.height;
+        RenderTarget& top = clipListTargets_[{0, key}];
+        RenderTarget& accA = clipListTargets_[{1, key}];
+        RenderTarget& accB = clipListTargets_[{2, key}];
+        for (RenderTarget* t : {&top, &accA, &accB}) {
+            if (t->fbo && (t->width != target.width || t->height != target.height)) {
+                t->destroy();
+            }
+            if (!t->fbo && drawn.size() > 1) {
+                t->create(target.width, target.height);
+            }
+        }
+        const RenderTarget* current = nullptr;
+        RenderTarget* spare[2] = {&accA, &accB};
+        int nextSpare = 0;
+        for (size_t n = 0; n < drawn.size(); ++n) {
+            const size_t i = drawn[n];
+            const int clip = cache.clips[i];
+            const cliplist::Item& item = cache.doc.items[i];
+            const bool last = n + 1 == drawn.size();
+            if (!last && (!top.fbo || !accA.fbo || !accB.fbo || !rack_.id)) {
+                continue;
+            }
+            const RenderTarget& destination = last ? target : *spare[nextSpare];
+            if (current == nullptr && item.opacity >= 0.998f && item.blend == BlendNormal) {
+                destination.bind();
+                glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+                glClear(GL_COLOR_BUFFER_BIT);
+                drawLayerSource(clip, itemInstance(i), source, plain, scale, clock, destination, false, false, fit);
+            } else {
+                if (!top.fbo || !rack_.id) {
+                    continue;
+                }
+                top.bind();
+                glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+                glClear(GL_COLOR_BUFFER_BIT);
+                drawLayerSource(clip, itemInstance(i), source, plain, scale, clock, top, false, false, fit);
+                destination.bind();
+                glDisable(GL_BLEND);
+                glUseProgram(rack_.id);
+                glActiveTexture(GL_TEXTURE0);
+                glBindTexture(GL_TEXTURE_2D, top.texture);
+                glUniform1i(rack_.tex, 0);
+                glActiveTexture(GL_TEXTURE1);
+                glBindTexture(GL_TEXTURE_2D, current != nullptr ? current->texture : blackTexture_);
+                glUniform1i(rack_.back, 1);
+                glUniform1f(rack_.opacity, item.opacity);
+                glUniform1i(rack_.mode, std::clamp(item.blend, 0, BlendModeCount - 1));
+                glUniform1f(glGetUniformLocation(rack_.id, "uTopAlpha"), 1.0f);
+                triangle_.draw();
+                glActiveTexture(GL_TEXTURE1);
+                glBindTexture(GL_TEXTURE_2D, 0);
+                glActiveTexture(GL_TEXTURE0);
+            }
+            if (!last) {
+                current = spare[nextSpare];
+                nextSpare = 1 - nextSpare;
+            }
+        }
+        target.bind();
+    }
+    --clipListDepth_;
+}
+
+void Engine::releaseIdleLoopTwins() {
+    for (auto it = loopTwins_.begin(); it != loopTwins_.end();) {
+        if (time_ - it->second.lastUsed > 10.0) {
+            it = loopTwins_.erase(it);
+        } else {
+            ++it;
+        }
+    }
 }
 
 bool Engine::isGeneratorClip(int clip) const {
@@ -2741,7 +3009,7 @@ bool Engine::ensureClip(size_t index) {
         }
         return offlineAwait([&]() { return ensureGenerator(index); }, [&]() { return generators_[index]->state() == GeneratorState::Failed; });
     }
-    if (clipLibrary()[index].isRoute()) {
+    if (clipLibrary()[index].isRoute() || clipLibrary()[index].isClipList()) {
         return true;
     }
     ClipProgram& clip = clips_[index];
@@ -2879,14 +3147,15 @@ bool Engine::ensureEffect(size_t index) {
         effect.error = def.error;
         return false;
     }
-    if (def.isIsf || (def.isGraph && def.plan)) {
+    const bool builtInPlan = def.plan && !def.isIsf && !def.isGraph && !def.isPlugin;
+    if (def.isIsf || (def.isGraph && def.plan) || builtInPlan) {
         if (!def.error.empty() || !def.plan || def.plan->passes.empty()) {
             effect.error = def.error;
             return false;
         }
         std::string errors;
         std::vector<PassProgram> passes;
-        if (!buildPlanPasses(*def.plan, false, def.name, passes, errors)) {
+        if (!buildPlanPasses(*def.plan, builtInPlan, def.name, passes, errors)) {
             effect.error = errors.size() > 4000 ? errors.substr(0, 4000) : errors;
             return false;
         }
@@ -3071,13 +3340,24 @@ void Engine::shutdown() {
     }
     effects_.clear();
     releaseSliceMasks(true);
-    for (GLuint program : {composite_.id, blend_.id, mix_.id, transform_.id, final_.id, thumb_.id, transition_program_.id}) {
+    for (GLuint program : {composite_.id, blend_.id, rack_.id, mix_.id, transform_.id, final_.id, thumb_.id, transition_program_.id}) {
         if (program) {
             glDeleteProgram(program);
         }
     }
+    for (auto& item : rackTargets_) {
+        item.second.destroy();
+    }
+    rackTargets_.clear();
+    loopTwins_.clear();
+    for (auto& item : clipListTargets_) {
+        item.second.destroy();
+    }
+    clipListTargets_.clear();
+    clipLists_.clear();
     composite_ = CompositeProgram{};
     blend_ = BlendProgram{};
+    rack_ = BlendProgram{};
     mix_ = MixProgram{};
     transform_ = TransformProgram{};
     final_ = FinalProgram{};
@@ -4284,6 +4564,9 @@ float Engine::sourceValue(int source) const {
     if (source >= BandPersonPresent && source <= BandPersonCount) {
         return person_ ? person::signalValue(person_->signals(), source - BandPersonPresent) : 0.0f;
     }
+    if (source >= BandBodyTopX && source <= BandBodyRightY) {
+        return person_ ? person::bodySignalValue(person_->signals(), source - BandBodyTopX) : 0.0f;
+    }
     if (source >= BandPlugin1 && source <= BandPlugin8) {
         return plugins_ != nullptr ? std::clamp(plugins_->modulation(source - BandPlugin1), 0.0f, 1.0f) : 0.0f;
     }
@@ -4655,6 +4938,7 @@ void Engine::update(double dt) {
     clock_ += std::max(dt, 0.0);
     tidyGuests();
     followClipTimecode();
+    followLeadLayer();
     const double step = paused ? 0.0 : dt;
     time_ += step;
     frameDelta_ = static_cast<float>(std::clamp(step, 0.0, 0.1));
@@ -5351,7 +5635,34 @@ std::array<double, kLayerCount> Engine::shownClocks() const {
     for (int l = 0; l < kLayerCount; ++l) {
         clocks[static_cast<size_t>(l)] = shownLayerClock(l);
     }
+    if (leadActive_) {
+        for (int l = 0; l < kLayerCount; ++l) {
+            if (l != comp.leadLayer && comp.layers[static_cast<size_t>(l)].activeColumn >= 0) {
+                clocks[static_cast<size_t>(l)] = leadSeconds_;
+            }
+        }
+    }
     return clocks;
+}
+
+void Engine::followLeadLayer() {
+    leadActive_ = false;
+    const int lead = comp.leadLayer;
+    if (lead < 0 || lead >= kLayerCount) {
+        return;
+    }
+    const Layer& layer = comp.layers[static_cast<size_t>(lead)];
+    if (layer.activeColumn < 0 || layer.activeColumn >= kColumnCount) {
+        return;
+    }
+    const int clip = layer.cells[static_cast<size_t>(layer.activeColumn)];
+    const MediaPlayer* player = clip >= 0 && static_cast<size_t>(clip) < media_.size() ? media_[static_cast<size_t>(clip)].get() : nullptr;
+    if (player != nullptr && player->controllable()) {
+        leadSeconds_ = std::max(player->position() - player->playhead().in(), 0.0);
+    } else {
+        leadSeconds_ = shownLayerClock(lead);
+    }
+    leadActive_ = std::isfinite(leadSeconds_);
 }
 
 void Engine::triggerColumn(int column) {
@@ -6493,6 +6804,10 @@ void Engine::drawLayerSource(int clipIndex, int instance, const Layer& source, c
         drawRouted(clipDef.sceneIndex, instance, target);
         return;
     }
+    if (clipDef.kind == ClipKind::Sequence || clipDef.kind == ClipKind::Stack) {
+        drawClipList(clipIndex, clipDef, instance, source, scale, clock, target, fit);
+        return;
+    }
     const bool spoutClip = clipDef.kind == ClipKind::SpoutSource;
     const bool liveClip = clipDef.isLive();
     if (spoutClip) {
@@ -6529,8 +6844,14 @@ void Engine::drawLayerSource(int clipIndex, int instance, const Layer& source, c
             ClipPlayback adjusted = playback;
             adjusted.speed = rate == 0.0f ? 0.0f : (rate < 0.0f ? -adjusted.speed : adjusted.speed) * stretch;
             drawMedia(*media_[static_cast<size_t>(clipIndex)], scale, false, clock, &adjusted, fit);
+            if (loopFadeApplies(adjusted)) {
+                drawLoopFade(clipIndex, clipDef, adjusted, scale, clock, fit);
+            }
         } else {
             drawMedia(*media_[static_cast<size_t>(clipIndex)], scale, false, clock, &playback, fit);
+            if (loopFadeApplies(playback)) {
+                drawLoopFade(clipIndex, clipDef, playback, scale, clock, fit);
+            }
         }
     } else if (static_cast<size_t>(clipIndex) < generators_.size() && generators_[static_cast<size_t>(clipIndex)]) {
         drawGenerator(static_cast<size_t>(clipIndex), instance, layer, scale, clock, target);
@@ -6722,7 +7043,72 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
     const float width = static_cast<float>(source->width);
     const float height = static_cast<float>(source->height);
 
-    for (int s = 0; s < static_cast<int>(std::min(slots.size(), static_cast<size_t>(kMaxEffectSlots))); ++s) {
+    const int slotLimit = static_cast<int>(std::min(slots.size(), static_cast<size_t>(kMaxEffectSlots)));
+    int rackStop = -1;
+    float rackOpacity = 1.0f;
+    int rackBlend = BlendNormal;
+    RenderTarget* rackInput = nullptr;
+    const auto finishRack = [&]() {
+        if (rackInput == nullptr) {
+            rackStop = -1;
+            return;
+        }
+        out->bind();
+        glDisable(GL_BLEND);
+        glUseProgram(rack_.id);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, in->texture);
+        glUniform1i(rack_.tex, 0);
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, rackInput->texture);
+        glUniform1i(rack_.back, 1);
+        glUniform1f(rack_.opacity, rackOpacity);
+        glUniform1i(rack_.mode, std::clamp(rackBlend, 0, BlendModeCount - 1));
+        glUniform1f(glGetUniformLocation(rack_.id, "uTopAlpha"), 0.0f);
+        triangle_.draw();
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, 0);
+        glActiveTexture(GL_TEXTURE0);
+        std::swap(in, out);
+        rackInput = nullptr;
+        rackStop = -1;
+        --rackDepth_;
+    };
+    for (int s = 0; s < slotLimit; ++s) {
+        if (rackStop >= 0 && s >= rackStop) {
+            finishRack();
+        }
+        {
+            const EffectSlot& head = slots[static_cast<size_t>(s)];
+            if (head.rackSize > 0 && rackStop < 0) {
+                const int stop = std::min(s + static_cast<int>(head.rackSize), slotLimit);
+                if (head.rackBypass || head.rackOpacity <= 0.002f) {
+                    s = stop - 1;
+                    continue;
+                }
+                if (rack_.id && (head.rackOpacity < 0.998f || head.rackBlend != BlendNormal)) {
+                    RenderTarget& saved = rackTargets_[{rackDepth_, in->bytesPerPixel > 4 ? -in->width : in->width}];
+                    if (saved.fbo && (saved.width != in->width || saved.height != in->height)) {
+                        saved.destroy();
+                    }
+                    if (!saved.fbo) {
+                        if (in->bytesPerPixel > 4) {
+                            saved.createFloat(in->width, in->height);
+                        } else {
+                            saved.create(in->width, in->height);
+                        }
+                    }
+                    if (saved.fbo) {
+                        blit(*in, saved);
+                        rackInput = &saved;
+                        rackOpacity = head.rackOpacity;
+                        rackBlend = head.rackBlend;
+                        ++rackDepth_;
+                    }
+                }
+                rackStop = stop;
+            }
+        }
         const EffectSlot& slot = slots[static_cast<size_t>(s)];
         if (!slot.enabled || slot.effect < 0 || slot.effect >= static_cast<int>(effects_.size())) {
             continue;
@@ -6969,6 +7355,9 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
         }
 
         std::swap(in, out);
+    }
+    if (rackStop >= 0) {
+        finishRack();
     }
     return in;
 }
@@ -7614,7 +8003,7 @@ void Engine::applySliceTransform(const EffectSlot& slot, RenderTarget*& in, Rend
             if (info.output != slot.sliceOutput) {
                 continue;
             }
-            const bool skipped = index < 32 && (slot.sliceSkip & (1u << static_cast<unsigned>(index))) != 0;
+            const bool skipped = slot.sliceTarget == 3 ? (info.groups & (1u << static_cast<unsigned>(std::clamp(slot.sliceGroup, 0, 31)))) == 0 : index < 32 && (slot.sliceSkip & (1u << static_cast<unsigned>(index))) != 0;
             ++index;
             if (info.enabled && !skipped) {
                 chosen.push_back(&info);
@@ -8016,6 +8405,9 @@ void Engine::render() {
     }
 
     ++frameId_;
+    if (!loopTwins_.empty() && frameId_ % 60 == 0) {
+        releaseIdleLoopTwins();
+    }
     if (ffgl::Host::instance().enabled()) {
         ffgl::Host::instance().collect(frameId_);
     }

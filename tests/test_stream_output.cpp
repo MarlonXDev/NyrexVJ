@@ -9,6 +9,7 @@
 #include <vector>
 #include <cmath>
 #include <chrono>
+#include <filesystem>
 #include <thread>
 #include <set>
 #include <string>
@@ -364,6 +365,26 @@ void testSdiSenderWithoutACard() {
     const nvj::SdiOutputStatus lost = missing.status();
     CHECK(lost.state == nvj::SdiState::Lost && lost.error.find("no-such-muxer") != std::string::npos);
     missing.stop();
+    {
+        const std::filesystem::path file = std::filesystem::temp_directory_path() / "nvj_webcam_test.uyvy";
+        std::error_code ec;
+        std::filesystem::remove(file, ec);
+        nvj::SdiOutputSender webcam;
+        const int webcamMode = nvj::sdi::modeIndex("720p50");
+        CHECK(webcam.start(file.string(), webcamMode, error, "rawvideo"));
+        for (int i = 0; i < 8; ++i) {
+            webcam.submitRgbaBottomUp(frame.data(), 1280, 720);
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+        const nvj::SdiOutputStatus raw = webcam.status();
+        webcam.stop();
+        const auto size = std::filesystem::file_size(file, ec);
+        const unsigned long long picture = 1280ull * 720ull * 2ull;
+        std::printf("webcam path on the rawvideo muxer: %s, %llu written, %llu bytes\n", nvj::sdiStateName(raw.state), raw.framesWritten, static_cast<unsigned long long>(size));
+        CHECK(raw.framesWritten >= 4 && !ec && size >= picture * 4ull && size % picture == 0ull);
+        std::filesystem::remove(file, ec);
+    }
     const nvj::SdiDevices devices = nvj::listSdiDevices();
     std::printf("SDI devices: available %d, %zu devices, '%s'\n", devices.available ? 1 : 0, devices.devices.size(), devices.problem.c_str());
     CHECK(devices.available || !devices.problem.empty());

@@ -1,4 +1,11 @@
 #include "media/camera_capture.hpp"
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 #ifdef __APPLE__
 #include "media/camera_list_mac.hpp"
 #endif
@@ -11,6 +18,7 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -22,11 +30,61 @@ namespace nvj {
 namespace {
 
 constexpr const char* kTestPatternPrefix = "lavfi:";
+constexpr const char* kScreenPrefix = "screen:";
+constexpr const char* kWindowPrefix = "screen:window:";
 
 }
 
 bool isTestPatternDevice(const std::string& id) {
     return id.rfind(kTestPatternPrefix, 0) == 0;
+}
+
+bool isScreenDevice(const std::string& id) {
+    return id.rfind(kScreenPrefix, 0) == 0;
+}
+
+const char* screenGrabFormat() {
+#ifdef _WIN32
+    return "gdigrab";
+#elif defined(__APPLE__)
+    return "avfoundation";
+#else
+    return "x11grab";
+#endif
+}
+
+std::string screenGrabUrl(const std::string& id) {
+    if (!isScreenDevice(id)) {
+        return id;
+    }
+    if (id.rfind(kWindowPrefix, 0) == 0) {
+        return "title=" + id.substr(std::strlen(kWindowPrefix));
+    }
+    return id.substr(std::strlen(kScreenPrefix));
+}
+
+std::vector<CameraDevice> screenDevices(const std::vector<std::string>& windowTitles, const std::string& display) {
+    std::vector<CameraDevice> list;
+#ifdef _WIN32
+    (void)display;
+    list.push_back({std::string(kScreenPrefix) + "desktop", "Screen: whole desktop"});
+    for (const std::string& title : windowTitles) {
+        if (!title.empty() && title.size() < 200) {
+            list.push_back({std::string(kWindowPrefix) + title, "Window: " + title});
+        }
+    }
+#elif defined(__APPLE__)
+    (void)windowTitles;
+    (void)display;
+    list.push_back({std::string(kScreenPrefix) + "Capture screen 0:none", "Screen: main display"});
+    list.push_back({std::string(kScreenPrefix) + "Capture screen 1:none", "Screen: second display"});
+#else
+    (void)windowTitles;
+    if (!display.empty() && display.size() < 64) {
+        list.push_back({std::string(kScreenPrefix) + display, "Screen: " + display});
+    }
+#endif
+    return list;
 }
 
 #ifdef NYREXVJ_HAVE_FFMPEG
@@ -162,6 +220,35 @@ std::vector<CameraDevice> listCameras() {
     }
     const FfmpegDeviceApi* devices = ffmpegDeviceApi(problem);
     std::vector<CameraDevice> list = systemCameras(devices, api);
+    if (devices != nullptr && api->av_find_input_format(screenGrabFormat()) != nullptr) {
+        std::vector<std::string> titles;
+#ifdef _WIN32
+        EnumWindows(
+            [](HWND window, LPARAM data) -> BOOL {
+                if (!IsWindowVisible(window) || GetWindow(window, GW_OWNER) != nullptr) {
+                    return TRUE;
+                }
+                wchar_t text[256] = {};
+                const int length = GetWindowTextW(window, text, 255);
+                if (length <= 0) {
+                    return TRUE;
+                }
+                const int bytes = WideCharToMultiByte(CP_UTF8, 0, text, length, nullptr, 0, nullptr, nullptr);
+                std::string utf8(static_cast<size_t>(std::max(bytes, 0)), '\0');
+                WideCharToMultiByte(CP_UTF8, 0, text, length, utf8.data(), bytes, nullptr, nullptr);
+                auto* out = reinterpret_cast<std::vector<std::string>*>(data);
+                if (out->size() < 40) {
+                    out->push_back(utf8);
+                }
+                return TRUE;
+            },
+            reinterpret_cast<LPARAM>(&titles));
+#endif
+        const char* display = std::getenv("DISPLAY");
+        for (CameraDevice& screen : screenDevices(titles, display != nullptr ? display : "")) {
+            list.push_back(std::move(screen));
+        }
+    }
     if (devices != nullptr && api->av_find_input_format("lavfi") != nullptr) {
         CameraDevice pattern;
         pattern.id = std::string(kTestPatternPrefix) + "testsrc2=size=1280x720:rate=30";
@@ -237,9 +324,10 @@ struct CameraCapture::Impl {
     }
 
     bool open(Session& s, std::string& failure) {
-        const bool pattern = isTestPatternDevice(device);
-        const char* formatName = pattern ? "lavfi" : kDeviceFormat;
-        const std::string url = pattern ? device.substr(std::strlen(kTestPatternPrefix)) : device;
+        const bool screen = isScreenDevice(device);
+        const bool pattern = isTestPatternDevice(device) || screen;
+        const char* formatName = screen ? screenGrabFormat() : (pattern ? "lavfi" : kDeviceFormat);
+        const std::string url = screen ? screenGrabUrl(device) : (pattern ? device.substr(std::strlen(kTestPatternPrefix)) : device);
         const AVInputFormat* input = api->av_find_input_format(formatName);
         if (input == nullptr) {
             failure = std::string("input format ") + formatName + " is not available";
@@ -270,6 +358,13 @@ struct CameraCapture::Impl {
                 if (!format.empty()) {
                     api->av_dict_set(&options, kFormatOption, format.c_str(), 0);
                 }
+            }
+            if (screen) {
+                api->av_dict_set(&options, "framerate", std::to_string(mode.fps > 0 ? std::min(mode.fps, 60) : 30).c_str(), 0);
+                api->av_dict_set(&options, "draw_mouse", "0", 0);
+#ifdef __APPLE__
+                api->av_dict_set(&options, "capture_cursor", "0", 0);
+#endif
             }
             api->av_dict_set(&options, "fflags", "nobuffer", 0);
             AVFormatContext* context = api->avformat_alloc_context();

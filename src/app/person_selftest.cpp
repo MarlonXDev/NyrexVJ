@@ -308,6 +308,12 @@ void testOrientation(Probe& p) {
     p.record("the position matches the person: left and near the top", std::fabs(x - 0.25) < 0.1 && std::fabs(y - 0.82) < 0.12, "x " + number(x) + " (expected 0.25), y " + number(y) + " (expected 0.82, 0 is the bottom)");
     const size_t liveMemory = e.gpuMemory().live;
     p.record("the mask texture is counted in the graphics memory report", info.gpuBytes > 0 && liveMemory >= info.gpuBytes, "mask " + std::to_string(info.gpuBytes) + " bytes, live inputs in the report " + std::to_string(liveMemory) + " bytes");
+    {
+        const double topY = e.sourceValue(BandBodyTopY);
+        const double leftX = e.sourceValue(BandBodyLeftX);
+        const double rightX = e.sourceValue(BandBodyRightX);
+        p.record("the body points sit on the person: top above the middle, left left of right", topY > y && leftX < x && rightX > x && leftX < rightX, "top y " + number(topY) + ", left x " + number(leftX) + ", right x " + number(rightX) + ", person at " + number(x) + " / " + number(y));
+    }
     p.record("the modulation sources report a present person", e.sourceValue(BandPersonPresent) > 0.5f && e.sourceValue(BandPersonCount) > 0.0f && e.sourceValue(BandPersonSize) > 0.0f, "present " + number(e.sourceValue(BandPersonPresent)) + ", count " + number(e.sourceValue(BandPersonCount)) + ", size " + number(e.sourceValue(BandPersonSize)));
 
     p.pump(320, 180, &person, 6);

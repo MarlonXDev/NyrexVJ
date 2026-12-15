@@ -255,6 +255,52 @@ void assignAlphaKinds(std::vector<EffectDef>& fx) {
     }
 }
 
+const char* const kMotionMaskShader = R"glsl(#pragma nyrexvj filter
+#pragma nyrexvj param learn float "Learn" 0 1 0.15
+#pragma nyrexvj param threshold float "Threshold" 0 1 0.12
+#pragma nyrexvj param softness float "Softness" 0 1 0.3
+#pragma nyrexvj param showMask float "Show mask" 0 1 0
+#pragma nyrexvj buffer a
+#pragma nyrexvj channel 0 picture
+#pragma nyrexvj channel 1 buffer a
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+    vec2 uv = fragCoord / iResolution.xy;
+    vec4 now = texture(iChannel0, uv);
+    vec4 back = texture(iChannel1, uv);
+    float k = iFrame < 2 ? 1.0 : mix(0.004, 0.35, learn * learn);
+    fragColor = mix(back, now, k);
+}
+
+#pragma nyrexvj image
+#pragma nyrexvj channel 0 picture
+#pragma nyrexvj channel 1 buffer a
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+    vec2 uv = fragCoord / iResolution.xy;
+    vec4 now = texture(iChannel0, uv);
+    vec4 back = texture(iChannel1, uv);
+    float d = length(now.rgb - back.rgb) + abs(now.a - back.a);
+    float edge = threshold * 0.6;
+    float m = smoothstep(edge, edge + softness * 0.4 + 0.002, d);
+    vec4 moving = vec4(now.rgb * m, max(now.a, 0.0) * m);
+    fragColor = mix(moving, vec4(vec3(m), 1.0), step(0.5, showMask));
+}
+)glsl";
+
+EffectDef motionMaskEffect() {
+    EffectDef def;
+    def.name = "Motion Mask";
+    def.paramNames = {"Learn", "Threshold", "Softness", "Show mask"};
+    def.defaults = {0.15f, 0.12f, 0.3f, 0.0f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f};
+    const ShaderSource prepared = prepareShaderSource(kMotionMaskShader);
+    if (prepared.ok && prepared.plan && prepared.plan->filter) {
+        def.plan = prepared.plan;
+    } else {
+        def.error = prepared.ok ? std::string("The motion mask is not a filter") : prepared.error;
+    }
+    def.writesAlpha = true;
+    return def;
+}
+
 std::vector<EffectDef> buildLibrary() {
     std::vector<EffectDef> fx;
 
@@ -581,6 +627,7 @@ vec4 effect(vec2 uv, vec4 p) {
     appendRound3EffectsA(fx);
     appendRound3EffectsB(fx);
     appendRound4EffectsA(fx);
+    fx.push_back(motionMaskEffect());
     assignAlphaKinds(fx);
     return fx;
 }

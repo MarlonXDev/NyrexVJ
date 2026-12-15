@@ -396,6 +396,24 @@ void caseWarp(Runner& run) {
     run.expect("far corners stay, bottom right", 0.9f, 0.9f, kYellow);
 }
 
+void caseSoftEdge(Runner& run) {
+    OutputSpec spec = defaultOutputSpec(0);
+    spec.map.feather = 0.1f;
+    run.draw(spec);
+    run.expect("a soft edge keeps the middle of a quadrant", 0.25f, 0.25f, kRed, 3);
+    run.expectRange("a soft edge darkens the border of the slice", 0.01f, 0.25f, 0, 0, 120);
+    OutputSpec poly = defaultOutputSpec(0);
+    poly.map.polyIn = {{0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}};
+    poly.map.polyOut = {{0.1f, 0.1f}, {0.9f, 0.1f}, {0.9f, 0.9f}, {0.1f, 0.9f}};
+    run.draw(poly);
+    run.expectRange("a polygon slice without a soft edge is bright at its border", 0.12f, 0.3f, 0, 200, 255);
+    poly.map.feather = 0.08f;
+    run.draw(poly);
+    run.expectRange("a soft edge fades a polygon slice at its border", 0.104f, 0.3f, 0, 0, 140);
+    run.expectRange("a soft edge leaves the inside of a polygon slice bright", 0.3f, 0.3f, 0, 200, 255);
+    run.expect("a soft edge keeps the middle of a polygon slice", 0.3f, 0.3f, kRed, 6);
+}
+
 int decodeBars(Runner& run, float fy) {
     int value = 0;
     for (int column = 0; column < kSyncBarBits; ++column) {
@@ -1711,6 +1729,7 @@ int runOutputSelfTest(GLFWwindow* share) {
     caseNdiFallback(run);
     caseNdiOutput(run);
     caseWarp(run);
+    caseSoftEdge(run);
     caseSpatialBasics(run);
     caseSpatialPerspective(run);
     caseSpatialOcclusion(run);

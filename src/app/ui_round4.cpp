@@ -1485,9 +1485,71 @@ void App::drawRound4Windows() {
     drawMultiviewWindow();
     drawLiveDrawingWindow();
     serviceLiveDrawing();
+    drawClipListEditor();
+    serviceMediaSync();
+    drawSharedPlayheadWindow();
     drawQrWindow();
     drawCommandPalette();
     drawUiLock();
+}
+
+void App::drawSharedPlayheadWindow() {
+    if (!sharedPlayheadOpen_) {
+        return;
+    }
+    ImGui::SetNextWindowSize(ImVec2(ui::px(460.0f), ui::px(220.0f)), ImGuiCond_FirstUseEver);
+    if (!ImGui::Begin(trId("Shared playhead", "sharedPlayhead"), &sharedPlayheadOpen_)) {
+        ImGui::End();
+        return;
+    }
+    Composition& comp = engine_.comp;
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", tr("All other layers follow the play head of the clip on the lead layer. Move, pause or loop it and the whole show follows."));
+    ImGui::PopTextWrapPos();
+    const std::string current = comp.leadLayer >= 0 ? std::string(tr("Layer ")) + std::to_string(comp.leadLayer + 1) : std::string(tr("Off"));
+    ImGui::SetNextItemWidth(ui::px(200.0f));
+    if (ui::beginCombo(tr("Lead layer"), current.c_str())) {
+        if (ImGui::Selectable(tr("Off"), comp.leadLayer < 0)) {
+            history_.checkpoint(comp);
+            comp.leadLayer = -1;
+        }
+        for (int l = 0; l < std::max(comp.layerCount, 1); ++l) {
+            const std::string label = std::string(tr("Layer ")) + std::to_string(l + 1) + (comp.layers[static_cast<size_t>(l)].name.empty() ? std::string() : "  " + comp.layers[static_cast<size_t>(l)].name);
+            if (ImGui::Selectable(label.c_str(), comp.leadLayer == l)) {
+                history_.checkpoint(comp);
+                comp.leadLayer = l;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    if (comp.leadLayer >= 0 && comp.leadLayer < kLayerCount) {
+        Layer& lead = comp.layers[static_cast<size_t>(comp.leadLayer)];
+        if (lead.activeColumn < 0) {
+            ImGui::TextDisabled("%s", tr("The lead layer plays nothing, so the layers run on their own."));
+        } else {
+            ImGui::Text("%s %.2f s", tr("Play head"), engine_.leadSeconds());
+            const int clip = lead.cells[static_cast<size_t>(lead.activeColumn)];
+            MediaPlayer* player = engine_.mediaPlayer(clip);
+            ClipPlayback& playback = lead.playback[static_cast<size_t>(lead.activeColumn)];
+            if (ImGui::Button(playback.speed == 0.0f ? trId("Play", "leadPlay") : trId("Pause", "leadPause"))) {
+                history_.checkpoint(comp);
+                playback.speed = playback.speed == 0.0f ? 1.0f : 0.0f;
+            }
+            if (player != nullptr && player->controllable()) {
+                const double duration = player->videoInfo().duration;
+                float at = static_cast<float>(player->position());
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(-FLT_MIN);
+                if (ImGui::SliderFloat("##leadScrub", &at, 0.0f, static_cast<float>(duration), "%.2f s")) {
+                    player->scrubTo(static_cast<double>(at));
+                }
+            } else {
+                ImGui::SameLine();
+                ImGui::TextDisabled("%s", tr("Moving the play head works when the lead clip is a video."));
+            }
+        }
+    }
+    ImGui::End();
 }
 
 void App::drawRound4MenuItems() {
@@ -1514,6 +1576,9 @@ void App::drawRound4MenuItems() {
     }
     if (ImGui::MenuItem(tr("Scopes..."), nullptr, scopesOpen_)) {
         scopesOpen_ = !scopesOpen_;
+    }
+    if (ImGui::MenuItem(tr("Shared playhead..."), nullptr, sharedPlayheadOpen_)) {
+        sharedPlayheadOpen_ = !sharedPlayheadOpen_;
     }
     if (ImGui::MenuItem(tr("Show schedule..."), nullptr, scheduleOpen_)) {
         scheduleOpen_ = !scheduleOpen_;

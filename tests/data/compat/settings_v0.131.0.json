@@ -24,6 +24,26 @@
       "device": "fixture-device-four",
       "gain": 0.5,
       "mix": false
+    },
+    {
+      "device": "",
+      "gain": 1.0,
+      "mix": true
+    },
+    {
+      "device": "",
+      "gain": 1.0,
+      "mix": true
+    },
+    {
+      "device": "",
+      "gain": 1.0,
+      "mix": true
+    },
+    {
+      "device": "",
+      "gain": 1.0,
+      "mix": true
     }
   ],
   "audioLatencyMs": 40.0,

@@ -45,4 +45,15 @@ bool exportChain(const std::string& name, const std::filesystem::path& target, s
 bool importChain(const std::filesystem::path& source, std::string& nameOut, std::string& error, std::vector<std::string>* warnings = nullptr);
 int usedSlots(const Slots& slots);
 
+int rackHeadOf(const Slots& slots, int slot);
+int rackEnd(const Slots& slots, int head);
+bool canMakeRack(const Slots& slots, int from, int count);
+bool makeRack(Slots& slots, int from, int count, const std::string& name);
+void removeRack(Slots& slots, int head);
+Slots rackSlots(const Slots& slots, int head);
+int addChainAsRack(Slots& slots, const Slots& chain, const std::string& name);
+void tidyRacks(Slots& slots);
+void rackBeforeInsert(Slots& slots, int at);
+void rackBeforeErase(Slots& slots, int at);
+
 }

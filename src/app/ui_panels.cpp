@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "core/effect_chain.hpp"
 #include "core/edit_clipboard.hpp"
 #include "core/text_bitmap.hpp"
 #include "app/color_tools.hpp"
@@ -34,7 +35,7 @@ namespace nvj {
 namespace {
 
 bool pluginBandVisible(const PluginHost* plugins, int band, int current, bool personOn) {
-    if (band >= BandPersonPresent && band <= BandPersonCount) {
+    if ((band >= BandPersonPresent && band <= BandPersonCount) || (band >= BandBodyTopX && band <= BandBodyRightY)) {
         return personOn || band == current;
     }
     if (band < BandPlugin1 || band > BandPlugin8 || band == current) {
@@ -44,10 +45,11 @@ bool pluginBandVisible(const PluginHost* plugins, int band, int current, bool pe
 }
 
 bool inputBandVisible(unsigned inputMask, int band, int current) {
-    if (band < BandAudio1Bass || band > BandAudio4Kick || band == current) {
+    const int offset = audioInputBandOffset(band);
+    if (offset < 0 || band == current) {
         return true;
     }
-    return ((inputMask >> static_cast<unsigned>((band - BandAudio1Bass) / kInputBandCount)) & 1u) != 0u;
+    return ((inputMask >> static_cast<unsigned>(offset / kInputBandCount)) & 1u) != 0u;
 }
 
 bool mixxxBandVisible(bool mixxxOn, int band, int current) {
@@ -67,7 +69,7 @@ bool bandCombo(const char* id, int& band, float width, const PluginHost* plugins
             if (!pluginBandVisible(plugins, b, band, personOn) || !inputBandVisible(inputMask, b, band) || !mixxxBandVisible(mixxxOn, b, band)) {
                 continue;
             }
-            if (b == BandAudio1Bass || b == BandAudio2Bass || b == BandAudio3Bass || b == BandAudio4Bass || b == BandLfo1 || b == BandMacro1 || b == BandBeat || b == BandTimecodeSecond || b == BandPlugin1 || b == BandPersonPresent || b == BandMixxxCrossfader || b == BandGroupSound1 || b == BandPitch) {
+            if (isAudioInputBandStart(b) || b == BandLfo1 || b == BandMacro1 || b == BandBeat || b == BandTimecodeSecond || b == BandPlugin1 || b == BandPersonPresent || b == BandBodyTopX || b == BandMixxxCrossfader || b == BandGroupSound1 || b == BandPitch) {
                 ImGui::Separator();
             }
             if (ImGui::Selectable(tr(audioBandName(b)), band == b)) {
@@ -504,9 +506,74 @@ void App::drawEffectRack(EffectChain& slots) {
     };
     int insertAt = -1;
     int removeAt = -1;
+    int rackRemove = -1;
+    int rackMake = -1;
+    int rackMakeCount = 0;
     for (int s = 0; s < static_cast<int>(slots.size()); ++s) {
         EffectSlot& slot = slots[static_cast<size_t>(s)];
         ImGui::PushID(s);
+        if (slot.rackSize > 0) {
+            ImGui::PushID("rackHead");
+            bool on = !slot.rackBypass;
+            if (ImGui::Checkbox("##rackOn", &on)) {
+                history_.checkpoint(engine_.comp);
+                slot.rackBypass = !on;
+            }
+            ImGui::SetItemTooltip("%s", tr("Turns the whole rack on or off. Off lets the picture pass without these effects."));
+            ImGui::SameLine();
+            char rackName[kMaxRackName + 1];
+            std::snprintf(rackName, sizeof(rackName), "%s", slot.rackName.c_str());
+            ImGui::SetNextItemWidth(ui::px(110.0f));
+            if (ImGui::InputTextWithHint("##rackName", tr("Rack"), rackName, sizeof(rackName))) {
+                slot.rackName = rackName;
+            }
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(ui::px(90.0f));
+            float rackOpacity = slot.rackOpacity;
+            if (ImGui::SliderFloat("##rackOpacity", &rackOpacity, 0.0f, 1.0f, "%.2f")) {
+                slot.rackOpacity = rackOpacity;
+            }
+            ImGui::SetItemTooltip("%s", tr("How much of the rack is mixed over the picture that goes into it."));
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(ui::px(110.0f));
+            if (ui::beginCombo("##rackBlend", tr(blendName(slot.rackBlend)))) {
+                for (int b = 0; b < BlendModeCount; ++b) {
+                    if (ImGui::Selectable(tr(blendName(b)), slot.rackBlend == b)) {
+                        history_.checkpoint(engine_.comp);
+                        slot.rackBlend = b;
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::SetItemTooltip("%s", tr("How the result of the rack is mixed over the picture that goes into it."));
+            ImGui::SameLine();
+            if (ImGui::SmallButton("...")) {
+                ImGui::OpenPopup("##rackMenu");
+            }
+            if (ImGui::BeginPopup("##rackMenu")) {
+                ImGui::SetNextItemWidth(ui::px(170.0f));
+                ImGui::InputTextWithHint("##rackSaveName", tr("Name"), rackSaveName_, sizeof(rackSaveName_));
+                ImGui::SameLine();
+                if (ImGui::Button(tr("Save as a chain")) && rackSaveName_[0] != '\0') {
+                    std::string error;
+                    if (chain::saveChain(rackSaveName_, chain::rackSlots(slots, s), slot.rackName, error)) {
+                        toast(tr("The chain was saved."));
+                        ImGui::CloseCurrentPopup();
+                    } else {
+                        toast(trMessage(error));
+                    }
+                }
+                if (ImGui::MenuItem(tr("Undo the rack, keep the effects"))) {
+                    rackRemove = s;
+                }
+                ImGui::EndPopup();
+            }
+            ImGui::PopID();
+        }
+        const bool rackMember = chain::rackHeadOf(slots, s) >= 0;
+        if (rackMember) {
+            ImGui::Indent(ui::px(14.0f));
+        }
         const bool flatRow = ui::kFlatLook;
         const ImGuiID openId = ImGui::GetID("##fxopen");
         ImGuiStorage* openStore = ImGui::GetStateStorage();
@@ -659,6 +726,20 @@ void App::drawEffectRack(EffectChain& slots) {
             }
             if (ImGui::MenuItem(tr("Paste effect"), nullptr, false, clipboardKind() == editclip::Kind::Effect)) {
                 pasteEffectInto(slot);
+            }
+            if (ImGui::BeginMenu(tr("Make a rack from here"), slot.effect >= 0 && chain::rackHeadOf(slots, s) < 0)) {
+                for (int count = 1; count <= 8 && s + count <= static_cast<int>(slots.size()); ++count) {
+                    if (!chain::canMakeRack(slots, s, count)) {
+                        break;
+                    }
+                    char item[64];
+                    std::snprintf(item, sizeof(item), tr("%d effects"), count);
+                    if (ImGui::MenuItem(item)) {
+                        rackMake = s;
+                        rackMakeCount = count;
+                    }
+                }
+                ImGui::EndMenu();
             }
             if (slot.effect >= 0 && slot.effect < static_cast<int>(library.size())) {
                 const std::string& effectName = library[static_cast<size_t>(slot.effect)].name;
@@ -1185,6 +1266,9 @@ void App::drawEffectRack(EffectChain& slots) {
             ImGui::PopID();
             ImGui::EndDisabled();
         }
+        if (rackMember) {
+            ImGui::Unindent(ui::px(14.0f));
+        }
         ImGui::PopID();
         if (s + 1 < static_cast<int>(slots.size())) {
             ImGui::Separator();
@@ -1219,11 +1303,23 @@ void App::drawEffectRack(EffectChain& slots) {
     }
     if (insertAt >= 0) {
         EditHistory::Transaction batch(history_, engine_.comp);
+        chain::rackBeforeInsert(slots, insertAt);
         slots.insert(static_cast<size_t>(insertAt));
     }
     if (removeAt >= 0) {
         EditHistory::Transaction batch(history_, engine_.comp);
+        chain::rackBeforeErase(slots, removeAt);
         slots.erase(static_cast<size_t>(removeAt));
+    }
+    if (rackRemove >= 0) {
+        EditHistory::Transaction batch(history_, engine_.comp);
+        chain::removeRack(slots, rackRemove);
+    }
+    if (rackMake >= 0) {
+        EditHistory::Transaction batch(history_, engine_.comp);
+        if (chain::makeRack(slots, rackMake, rackMakeCount, tr("Rack"))) {
+            toast(tr("Rack made: its row has the opacity, blend mode and bypass of the whole group."));
+        }
     }
     if (moveFrom >= 0 && moveTo >= 0 && moveFrom != moveTo && moveFrom < static_cast<int>(slots.size()) && moveTo < static_cast<int>(slots.size())) {
         EditHistory::Transaction batch(history_, engine_.comp);
@@ -1233,6 +1329,7 @@ void App::drawEffectRack(EffectChain& slots) {
         } else {
             std::rotate(first + moveTo, first + moveFrom, first + moveFrom + 1);
         }
+        chain::tidyRacks(slots);
     }
     bool feedbackInChain = false;
     for (const EffectSlot& slot : slots) {

@@ -317,9 +317,29 @@ void App::drawMappingCanvas(OutputSpec& spec, int index) {
             nodes[static_cast<size_t>(r) * static_cast<size_t>(columns) + static_cast<size_t>(c)] = screen(mapPoint(map, s, t));
         }
     }
+    const bool warpCurves = warpHasHandles(map);
     for (int r = 0; r < rows; ++r) {
         for (int c = 0; c < columns; ++c) {
             const ImVec2 here = nodes[static_cast<size_t>(r) * static_cast<size_t>(columns) + static_cast<size_t>(c)];
+            if (warpCurves) {
+                const float s0 = static_cast<float>(c) / static_cast<float>(columns - 1);
+                const float t0 = static_cast<float>(r) / static_cast<float>(rows - 1);
+                for (int axis = 0; axis < 2; ++axis) {
+                    if ((axis == 0 && c + 1 >= columns) || (axis == 1 && r + 1 >= rows)) {
+                        continue;
+                    }
+                    ImVec2 last = here;
+                    for (int k = 1; k <= 8; ++k) {
+                        const float f = static_cast<float>(k) / 8.0f;
+                        const float s = axis == 0 ? s0 + f / static_cast<float>(columns - 1) : s0;
+                        const float t = axis == 1 ? t0 + f / static_cast<float>(rows - 1) : t0;
+                        const ImVec2 next = screen(mapPoint(map, s, t));
+                        draw->AddLine(last, next, lineColor, 1.0f);
+                        last = next;
+                    }
+                }
+                continue;
+            }
             if (c + 1 < columns) {
                 draw->AddLine(here, nodes[static_cast<size_t>(r) * static_cast<size_t>(columns) + static_cast<size_t>(c + 1)], lineColor, 1.0f);
             }
@@ -328,6 +348,28 @@ void App::drawMappingCanvas(OutputSpec& spec, int index) {
             }
         }
     }
+    selectedWarp_ = selectedWarp_ >= 0 && selectedWarp_ < columns * rows ? selectedWarp_ : -1;
+    OutputMapping flatWarp = map;
+    resetWarp(flatWarp);
+    flatWarp.warpHandles.clear();
+    const auto warpBaseStep = [&](int c, int r, int axis) {
+        const float s = static_cast<float>(c) / static_cast<float>(columns - 1);
+        const float t = static_cast<float>(r) / static_cast<float>(rows - 1);
+        const float ds = axis == 0 ? 1.0f / static_cast<float>(columns - 1) : 0.0f;
+        const float dt = axis == 1 ? 1.0f / static_cast<float>(rows - 1) : 0.0f;
+        const Vec2f a = mapPoint(flatWarp, s, t);
+        const Vec2f b = mapPoint(flatWarp, s + ds, t + dt);
+        return Vec2f{b.x - a.x, b.y - a.y};
+    };
+    const auto warpHandlePoint = [&](int index, int handle) {
+        const int r = index / columns;
+        const int c = index % columns;
+        const Vec2f at = mapPoint(map, static_cast<float>(c) / static_cast<float>(columns - 1), static_cast<float>(r) / static_cast<float>(rows - 1));
+        const Vec2f m = warpTangent(map, c, r, handle / 2);
+        const Vec2f base = warpBaseStep(c, r, handle / 2);
+        const float sign = (handle % 2) == 0 ? 1.0f : -1.0f;
+        return Vec2f{at.x + sign * (base.x + m.x) / 3.0f, at.y + sign * (base.y + m.y) / 3.0f};
+    };
 
     const auto isCorner = [&](int r, int c) { return (r == 0 || r == rows - 1) && (c == 0 || c == columns - 1); };
     const ImVec2 mouse = ImGui::GetIO().MousePos;
@@ -482,7 +524,27 @@ void App::drawMappingCanvas(OutputSpec& spec, int index) {
             maskSelection_.clear();
         }
     }
+    int hotWarpHandle = -1;
+    if (!maskMode && !freehand && warpCurves && selectedWarp_ >= 0) {
+        for (int handle = 0; handle < 4; ++handle) {
+            const ImVec2 p = screen(warpHandlePoint(selectedWarp_, handle));
+            const float d2 = (p.x - mouse.x) * (p.x - mouse.x) + (p.y - mouse.y) * (p.y - mouse.y);
+            if (d2 < 7.0f * 7.0f) {
+                hotWarpHandle = handle;
+                hot = -1;
+                hotWarp = -1;
+            }
+        }
+    }
     if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+        draggedWarpHandle_ = hotWarpHandle;
+        if (hotWarp >= 0) {
+            selectedWarp_ = hotWarp;
+        } else if (hot >= 0) {
+            const int cornerRow = hot == 0 || hot == 1 ? 0 : rows - 1;
+            const int cornerColumn = hot == 0 || hot == 3 ? 0 : columns - 1;
+            selectedWarp_ = cornerRow * columns + cornerColumn;
+        }
         draggedPoint_ = hot;
         draggedWarp_ = hotWarp;
         draggedMask_ = hotMask;
@@ -497,6 +559,22 @@ void App::drawMappingCanvas(OutputSpec& spec, int index) {
         draggedWarp_ = -1;
         draggedMask_ = -1;
         draggedHandle_ = -1;
+        draggedWarpHandle_ = -1;
+    }
+    if (draggedWarpHandle_ >= 0 && selectedWarp_ >= 0 && warpCurves) {
+        const int r = selectedWarp_ / columns;
+        const int c = selectedWarp_ % columns;
+        const int axis = draggedWarpHandle_ / 2;
+        const float sign = (draggedWarpHandle_ % 2) == 0 ? 1.0f : -1.0f;
+        const Vec2f at = mapPoint(map, static_cast<float>(c) / static_cast<float>(columns - 1), static_cast<float>(r) / static_cast<float>(rows - 1));
+        const Vec2f p = toCanvas(mouse, origin, size);
+        const Vec2f base = warpBaseStep(c, r, axis);
+        const Vec2f wanted{3.0f * sign * (p.x - at.x) - base.x, 3.0f * sign * (p.y - at.y) - base.y};
+        const Vec2f automatic = warpAutoTangent(map, c, r, axis);
+        Vec2f& extra = map.warpHandles[static_cast<size_t>(selectedWarp_) * 2u + static_cast<size_t>(axis)];
+        extra = {std::clamp(wanted.x - automatic.x, -0.5f, 0.5f), std::clamp(wanted.y - automatic.y, -0.5f, 0.5f)};
+        draggedWarp_ = -1;
+        draggedPoint_ = -1;
     }
     if (maskMode && hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Right) && hotMask >= 0) {
         maskRemovePoint(map.mask, hotMask);
@@ -593,6 +671,16 @@ void App::drawMappingCanvas(OutputSpec& spec, int index) {
                 const bool active = draggedWarp_ == r * columns + c || (draggedWarp_ < 0 && draggedPoint_ < 0 && hotWarp == r * columns + c && hovered);
                 draw->AddCircleFilled(p, active ? 6.0f : 4.5f, active ? IM_COL32(255, 255, 255, 255) : IM_COL32(255, 200, 120, 255));
                 draw->AddCircle(p, active ? 6.0f : 4.5f, IM_COL32(0, 0, 0, 255));
+            }
+        }
+        if (warpCurves && selectedWarp_ >= 0) {
+            const ImVec2 centre = nodes[static_cast<size_t>(selectedWarp_)];
+            for (int handle = 0; handle < 4; ++handle) {
+                const ImVec2 h = screen(warpHandlePoint(selectedWarp_, handle));
+                const bool handleActive = draggedWarpHandle_ == handle || (draggedWarpHandle_ < 0 && hotWarpHandle == handle && hovered);
+                draw->AddLine(centre, h, IM_COL32(120, 200, 255, 160), 1.0f);
+                draw->AddRectFilled(ImVec2(h.x - 3.5f, h.y - 3.5f), ImVec2(h.x + 3.5f, h.y + 3.5f), handleActive ? IM_COL32(255, 255, 255, 255) : IM_COL32(120, 200, 255, 255));
+                draw->AddRect(ImVec2(h.x - 3.5f, h.y - 3.5f), ImVec2(h.x + 3.5f, h.y + 3.5f), IM_COL32(0, 0, 0, 255));
             }
         }
         for (int k = 0; k < 4; ++k) {
@@ -853,6 +941,59 @@ void App::drawOutputSlices(OutputSpec& spec) {
             }
             ImGui::SameLine();
             ImGui::Checkbox(tr("Show this slice"), &slice.enabled);
+        }
+        if (ImGui::TreeNode(tr("Slice groups"))) {
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextDisabled("%s", tr("Groups keep slices together: turn them on and off at once, give them one colour, or let a Slice Transform work on a group."));
+            ImGui::PopTextWrapPos();
+            const std::uint32_t current = sliceIdOf(spec, selectedSlice_);
+            int removeGroup = -1;
+            for (int g = 0; g < static_cast<int>(spec.sliceGroups.size()); ++g) {
+                SliceGroup& group = spec.sliceGroups[static_cast<size_t>(g)];
+                ImGui::PushID(g);
+                bool member = sliceInGroup(spec, g, current);
+                if (ImGui::Checkbox("##member", &member)) {
+                    setSliceInGroup(spec, g, current, member);
+                }
+                ImGui::SetItemTooltip("%s", tr("The selected slice belongs to this group"));
+                ImGui::SameLine();
+                char name[48];
+                std::snprintf(name, sizeof(name), "%s", group.name.c_str());
+                ImGui::SetNextItemWidth(ui::px(130.0f));
+                if (ImGui::InputText("##groupName", name, sizeof(name))) {
+                    group.name = name;
+                }
+                ImGui::SameLine();
+                ImGui::Text("%zu", group.ids.size());
+                ImGui::SameLine();
+                if (ImGui::SmallButton(tr("On"))) {
+                    setGroupEnabled(spec, g, true);
+                }
+                ImGui::SameLine();
+                if (ImGui::SmallButton(tr("Off"))) {
+                    setGroupEnabled(spec, g, false);
+                }
+                ImGui::SameLine();
+                if (ImGui::SmallButton(tr("Same colour"))) {
+                    setGroupColor(spec, g, sliceMapping(spec, selectedSlice_).sliceColor);
+                }
+                ImGui::SetItemTooltip("%s", tr("Gives every slice of the group the colour settings of the selected slice"));
+                ImGui::SameLine();
+                if (ImGui::SmallButton(tr("Delete"))) {
+                    removeGroup = g;
+                }
+                ImGui::PopID();
+            }
+            if (removeGroup >= 0) {
+                spec.sliceGroups.erase(spec.sliceGroups.begin() + removeGroup);
+            }
+            ImGui::BeginDisabled(static_cast<int>(spec.sliceGroups.size()) >= kMaxSliceGroups);
+            if (ImGui::SmallButton(tr("New group with the selected slice"))) {
+                const int made = addSliceGroup(spec, std::string());
+                setSliceInGroup(spec, made, current, true);
+            }
+            ImGui::EndDisabled();
+            ImGui::TreePop();
         }
         {
             OutputMapping& sourced = sliceMapping(spec, selectedSlice_);
@@ -1590,7 +1731,16 @@ void App::drawOutputMapping(int index) {
             ImGui::SameLine();
             if (ImGui::SmallButton(tr("Reset warp"))) {
                 resetWarp(map);
+                if (warpHasHandles(map)) {
+                    setWarpHandles(map, false);
+                    setWarpHandles(map, true);
+                }
             }
+            bool handles = warpHasHandles(map);
+            if (ImGui::Checkbox(tr("Bezier handles"), &handles)) {
+                setWarpHandles(map, handles);
+            }
+            ImGui::SetItemTooltip("%s", tr("Click a warp point or a corner and drag its blue handles to bend the lines through it."));
         }
 
         drawSliceMask(map);
@@ -1602,6 +1752,10 @@ void App::drawOutputMapping(int index) {
         ImGui::TextDisabled("%s", tr("Fades the edge where two projectors overlap, in percent of this output. Set the same overlap on both neighbours."));
         ImGui::PopTextWrapPos();
         ImGui::PushID("blend");
+        ImGui::TextUnformatted(tr("Soft edge"));
+        ImGui::SameLine(90.0f);
+        percentSlider("##feather", map.feather, 0.0f, 0.25f);
+        ImGui::SetItemTooltip("%s", tr("Fades the picture towards the outline of this slice, whatever its shape."));
         ImGui::TextUnformatted(tr("Left"));
         ImGui::SameLine(90.0f);
         percentSlider("##bl", map.blend.left, 0.0f, 0.5f);
@@ -2206,6 +2360,22 @@ void App::drawOutputControls() {
     }
 }
 
+void App::followLayerReorder() {
+    const std::vector<int> map = followLayerOrder(engine_.comp, layerOrderWatch_);
+    if (map.empty()) {
+        return;
+    }
+    for (OutputSpec& spec : outputs_.specs()) {
+        for (int i = 0; i < sliceCount(spec); ++i) {
+            OutputMapping& map0 = sliceMapping(spec, i);
+            map0.source = routing::renumberLayerSource(map0.source, map);
+        }
+    }
+    settings_.senderSpout = routing::renumberSenderKey(settings_.senderSpout, map);
+    settings_.senderNdi = routing::renumberSenderKey(settings_.senderNdi, map);
+    settings_.senderRecord = routing::renumberSenderKey(settings_.senderRecord, map);
+}
+
 void App::syncSlices() {
     const std::array<OutputSpec, kMaxOutputs>& specs = outputs_.specs();
     if (sliceSourceSet_ && specs == sliceSource_) {
@@ -2226,6 +2396,7 @@ void App::syncSlices() {
             info.rect = map.slice;
             info.mask = map.mask;
             info.name = sliceName(spec, i);
+            info.groups = sliceGroupMask(spec, info.id);
             list.push_back(std::move(info));
         }
     }

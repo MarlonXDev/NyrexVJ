@@ -237,6 +237,38 @@ bool parseSourceName(const std::string& name, Source& out) {
     return false;
 }
 
+namespace {
+
+bool renumberSource(Source& source, const std::vector<int>& map) {
+    if (source.kind != SourceKind::Layer || source.index < 0 || source.index >= static_cast<int>(map.size())) {
+        return false;
+    }
+    const int moved = map[static_cast<size_t>(source.index)];
+    if (moved < 0 || moved == source.index) {
+        return false;
+    }
+    source.index = moved;
+    return true;
+}
+
+}
+
+std::string renumberLayerSource(const std::string& name, const std::vector<int>& map) {
+    Source source;
+    if (name.empty() || !parseSourceName(name, source) || !renumberSource(source, map)) {
+        return name;
+    }
+    return sourceName(source);
+}
+
+std::string renumberSenderKey(const std::string& key, const std::vector<int>& map) {
+    Source source;
+    if (!parseSenderKey(key, source) || !renumberSource(source, map)) {
+        return key;
+    }
+    return senderKey(source);
+}
+
 std::string senderKey(const Source& source) {
     if (!validSource(source) || source.previousFrame) {
         return "master";

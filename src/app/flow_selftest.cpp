@@ -587,6 +587,102 @@ void testAlpha(Probe& p, int clip) {
     p.record("exact frames of the alpha clip equal normal playback", checked == 0 || same == checked, std::to_string(same) + " of " + std::to_string(checked));
 }
 
+double shotDifference(const Shot& a, const Shot& b) {
+    if (!a.ok || !b.ok || a.sampled.size() != b.sampled.size() || a.sampled.empty()) {
+        return 255.0;
+    }
+    double sum = 0.0;
+    for (std::size_t i = 0; i < a.sampled.size(); i += 4) {
+        for (std::size_t c = 0; c < 3; ++c) {
+            sum += std::abs(static_cast<int>(a.sampled[i + c]) - static_cast<int>(b.sampled[i + c]));
+        }
+    }
+    return sum / static_cast<double>(a.sampled.size() / 4u * 3u);
+}
+
+struct LoopRun {
+    bool ok = false;
+    std::string error;
+    unsigned long long swaps = 0;
+    std::vector<double> wrapJumps;
+    std::vector<bool> wrapSwapped;
+    double steadyJump = 0.0;
+};
+
+LoopRun playLoop(Probe& p, int clip, float fade) {
+    LoopRun run;
+    Engine& e = p.engine();
+    e.setFlowSettings(flow::Settings{});
+    p.reset();
+    e.comp.layers[0].setCell(0, clip);
+    e.comp.layers[0].playback[0].loopFade = fade;
+    e.trigger(0, 0);
+    const auto start = Clock::now();
+    while (e.mediaPlayer(clip) == nullptr || !e.mediaPlayer(clip)->ready()) {
+        p.step(1);
+        std::this_thread::sleep_for(std::chrono::milliseconds(4));
+        if (Clock::now() - start > std::chrono::seconds(30)) {
+            run.error = "the video did not become ready";
+            return run;
+        }
+    }
+    Shot last;
+    double lastPosition = -1.0;
+    int steadyCount = 0;
+    for (int i = 0; i < 240; ++i) {
+        const unsigned long long before = e.loopFadeSwaps();
+        p.step(1);
+        std::this_thread::sleep_for(std::chrono::milliseconds(12));
+        Shot shot;
+        if (!p.capture(shot)) {
+            run.error = "the output could not be read";
+            return run;
+        }
+        const MediaPlayer* player = e.mediaPlayer(clip);
+        const double position = player != nullptr ? player->position() : 0.0;
+        if (last.ok) {
+            const double jump = shotDifference(last, shot);
+            if (position + 0.1 < lastPosition) {
+                run.wrapJumps.push_back(jump);
+                run.wrapSwapped.push_back(e.loopFadeSwaps() > before);
+            } else if (position > 0.4 && position < 0.6) {
+                run.steadyJump = std::max(run.steadyJump, jump);
+                ++steadyCount;
+            }
+        }
+        last = std::move(shot);
+        lastPosition = position;
+    }
+    run.swaps = e.loopFadeSwaps();
+    run.ok = steadyCount > 0;
+    if (!run.ok) {
+        run.error = "no steady frames were seen";
+    }
+    return run;
+}
+
+void testLoopFade(Probe& p, int clip) {
+    const unsigned long long before = p.engine().loopFadeSwaps();
+    const LoopRun plain = playLoop(p, clip, 0.0f);
+    const LoopRun faded = playLoop(p, clip, 0.3f);
+    if (!plain.ok || !faded.ok) {
+        p.record("the loop crossfade clip could be played", false, plain.error + faded.error);
+        return;
+    }
+    const double plainJump = plain.wrapJumps.empty() ? 0.0 : *std::max_element(plain.wrapJumps.begin(), plain.wrapJumps.end());
+    double fadedJump = -1.0;
+    for (std::size_t i = 0; i < faded.wrapJumps.size(); ++i) {
+        if (faded.wrapSwapped[i]) {
+            fadedJump = std::max(fadedJump, faded.wrapJumps[i]);
+        }
+    }
+    p.summary()["loopFade"] = {{"jumpWithout", plainJump}, {"jumpWith", fadedJump}, {"steadyStep", faded.steadyJump}, {"wraps", faded.wrapJumps.size()}, {"swaps", faded.swaps - before}};
+    p.record("without a loop crossfade the loop jumps", plain.wrapJumps.size() >= 2 && plainJump > faded.steadyJump * 2.0, "jump at the loop " + number(plainJump) + ", normal step " + number(faded.steadyJump));
+    p.record("with a loop crossfade the loop is as smooth as normal playback", fadedJump >= 0.0 && fadedJump <= std::max(faded.steadyJump * 1.6, 2.0) && fadedJump < plainJump * 0.6, "jump at the loop " + number(fadedJump) + ", normal step " + number(faded.steadyJump) + ", without crossfade " + number(plainJump));
+    p.engine().comp.layers[0].playback[0].loopFade = 0.0f;
+    p.reset();
+}
+
 void testBenchmark(Probe& p, int clip30) {
     const Run off = p.play(clip30, flow::Settings{}, 40, 1.0f, 0, 0);
     const Run on = p.play(clip30, makeSettings(flow::Mode::Interpolate), 40, 1.0f, 0, 0);
@@ -644,6 +740,7 @@ int runFlowSelfTest(Engine& engine, const std::string& clipDirectory, const std:
             testBudget(probe, clip30);
             testFrameDrops(probe, clip30);
             testOtherModes(probe, clip30);
+            testLoopFade(probe, clip30);
             if (alpha >= 0) {
                 testAlpha(probe, alpha);
             } else {

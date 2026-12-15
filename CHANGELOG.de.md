@@ -3,7 +3,7 @@
 Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht, und innerhalb einer Version stehen die Zeilen in dieser Reihenfolge: Neu, Änderung, Fix, Entfernt, Hinweis. NyrexVJ zeigt dieses Wort auf dem Willkommensbildschirm und in den Update-Hinweisen farbig: **Neu** in Grün, **Änderung** in Gelb, **Fix** in Blau, **Entfernt** in Hellrot und **Hinweis** in Grau (Grenzen, Tests, Dokumente und anderer Hintergrund).
 
 ## 0.131.0 - 2026-12-15
-- Neu: 44 Effekte: Soft Crop, Shape Mask, Bokeh, Keystone, Emboss, Triangle Mosaic, Datamosh, Old Film, LED Screen, Lens Flare, ASCII, Night Vision, Rolling Shutter, Temperature, Pixel Sort, Haze, Bulge Pinch, Watercolour, Crosshatch, Guide Grid, Letterbox, Alpha Outline, Alpha Glow, Alpha Feather, Interlace, Wipe Mask, Cartoon, Split Flap, Edge Blur, Reeded Glass, Long Shadow, Sparkle, Frame, Linear Cloner, Radial Cloner, Twist, X-Ray, Bounce, Flag Wave, Flash Guard, Displace Map, Colour Match, Image Mosaic und Beat Stutter.
+- Neu: 45 Effekte: Soft Crop, Shape Mask, Bokeh, Keystone, Emboss, Triangle Mosaic, Datamosh, Old Film, LED Screen, Lens Flare, ASCII, Night Vision, Rolling Shutter, Temperature, Pixel Sort, Haze, Bulge Pinch, Watercolour, Crosshatch, Guide Grid, Letterbox, Alpha Outline, Alpha Glow, Alpha Feather, Interlace, Wipe Mask, Cartoon, Split Flap, Edge Blur, Reeded Glass, Long Shadow, Sparkle, Frame, Linear Cloner, Radial Cloner, Twist, X-Ray, Bounce, Flag Wave, Flash Guard, Displace Map, Colour Match, Image Mosaic, Beat Stutter und Motion Mask, das nur behält, was sich bewegt.
 - Neu: 24 Clips: Ridgelines, Clock, Countdown, BPM Counter, Gradient, Solid Colour, Stripes And Checks, Lissajous, Game Of Life, Reaction Diffusion, Caustics, Fireworks, Radar, Spirograph, Truchet, Clouds, Pendulum Wave, Fractal Tree, Spectrogram, Plexus, Hypno Spiral, Cellular Automaton, Ground Fog und Swarm.
 - Neu: Shader bekommen die Uhrzeit als uWallClock (Stunde, Minute, Sekunde und Sekunden des Tages).
 - Neu: Text-Clips haben die Animationen Ticker, Neon und Fly through und Live-Werte im Text: Uhrzeit, Datum, Tempo, Beat, Takt, Timecode, einen Countdown, eine Zeile einer Untertiteldatei und den Text einer Webadresse.
@@ -22,11 +22,24 @@ Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht
 - Neu: Ausgaben können ihr Bild einfrieren und ihre Helligkeit begrenzen, Slices lassen sich um 90 Grad drehen, SVG-Dateien können Masken sein, und sACN kann von einer eigenen Netzwerkkarte ausgehen.
 - Neu: die Fenster Timecode, Pegelanzeige, Rückgängig-Schritte, Check vor der Show, Scopes, Multiview, QR-Code erstellen, Auf die Ausgabe zeichnen, Clip in allen Decks finden und Aktion finden (Strg+Umschalt+P), eine Sperre der Oberfläche mit PIN und Showübersicht exportieren.
 - Neu: NyrexVJ kann nach einem Absturz von selbst neu starten und die letzte automatische Sicherung laden.
+- Neu: Effekt-Racks: eine Gruppe von Effekten in einer Kette mit eigener Deckkraft, eigenem Mischmodus und Bypass; anlegen mit Ab hier ein Rack bilden oder eine gespeicherte Kette mit Als Rack hinzufügen.
+- Neu: Clip-Listen: gewählte Clips als ein Clip gespeichert, der sie nacheinander spielt (Folge, mit einer Länge in Beats pro Clip) oder übereinander zeichnet, jeden mit eigener Deckkraft und eigenem Mischmodus (Stapel).
+- Neu: Loop-Überblendung blendet das Ende eines Videos in seinen Anfang, damit die Schleife nicht springt.
+- Neu: das Fenster Gemeinsamer Abspielkopf lässt eine führende Ebene die Abspielköpfe aller anderen Ebenen bewegen.
+- Neu: Proxy-Kopien: kleine HAP-Kopien aller Videos, um eine Show auf einem schwachen Laptop vorzubereiten, in den Einstellungen ein- und ausschaltbar.
+- Neu: Bildschirme und Fenster lassen sich als Kameraquelle aufnehmen (Windows, macOS und Linux).
+- Neu: eine virtuelle Webcam als Ausgabe unter Linux über v4l2loopback.
+- Neu: Slice-Gruppen schalten, färben und verschieben mehrere Slices zusammen, Warp-Punkte bekommen Bezier-Griffe, jede Slice-Form bekommt einen weichen Rand, und ein Fulldome-Modus legt ein Domemaster-Bild auf eine Kuppel für die Bühnenansicht und die Ausgaben.
+- Neu: 8 Audio-Eingänge statt 4, jeder mit eigenen Bändern als Audioquellen.
+- Neu: die Personen-Signale Körper links, rechts und oben als X- und Y-Position.
+- Neu: Fehlende Medien holen kopiert die Mediendateien, die eine Show braucht, über die Web-API vom Master.
+- Neu: Ebenen und Spalten können jede beliebige Farbe haben, nicht nur eine der festen Farben.
 - Änderung: bis zu 16 Slices pro Ausgabe statt 8 und 64 Geräte im Pixel-Mapping statt 16.
 - Änderung: Übergänge dürfen bis zu 60 Sekunden dauern.
-- Änderung: Route-Clips in Zellen folgen ihrer Ebene, wenn Ebenen eingefügt, entfernt oder verschoben werden.
+- Änderung: Route-Clips in Zellen, Slices, die eine Ebene zeigen, und Sender folgen ihrer Ebene, wenn Ebenen eingefügt, entfernt oder verschoben werden.
 - Änderung: der Text der Clip-Uhr wächst mit ihrem Fenster, und das Fenster, das vor dem Beenden fragt, ist größer.
 - Änderung: die neuen Texte sind in alle 44 Sprachen übersetzt.
+- Fix: ein Video in einer Schleife konnte auf seinem letzten Bild stehen bleiben, statt neu zu starten, wenn die Schritte der Bilduhr knapp vor dem Clipende landeten.
 
 ## 0.130.0 - 2026-12-12
 - Neu: NyrexVJ läuft unter macOS 11 oder neuer: NyrexVJ-macos.zip enthält eine App für Macs mit Apple Silicon und Intel, mit den FFmpeg-Bibliotheken drin und Video-Dekodierung in Hardware über VideoToolbox.

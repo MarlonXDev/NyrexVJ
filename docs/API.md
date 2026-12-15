@@ -59,6 +59,7 @@ Everything is under `/api/v1/`. Every address needs the header `Authorization: B
 | `POST /api/v1/layers/{n}/move`, `POST /api/v1/columns/{column}/move` | Move a layer or column: `{"to": 3}` (since 0.129.0) |
 | `POST /api/v1/layers/{n}/swap`, `POST /api/v1/columns/{column}/swap` | Swap two layers or columns: `{"with": 2}` (since 0.129.0) |
 | `POST /api/v1/layers/{n}/clips/{column}/swap` | Swap two cells: `{"layer": 2, "column": 5}` (since 0.129.0) |
+| `GET /api/v1/media/file?name=<clip>&offset=<byte>` | Up to 4 MiB of the file of a media clip from that byte on, as `application/octet-stream`. `X-NyrexVJ-Size` gives the size of the whole file and `X-NyrexVJ-File` its file name. 404 for a clip that is not a media file on this computer, 416 for an offset past the end. A follower uses it for Get the missing media; the file is read on the main thread, so fetch media before the show and not during it (since 0.131.0) |
 
 The control ids are the ones of OSC and MIDI mapping (Settings, Control lists them), and a write takes the same way as an OSC message or a cue: it goes through the control system on the main thread. There is no second control logic. `HEAD`, `OPTIONS`, `DELETE` and other methods answer 405.
 

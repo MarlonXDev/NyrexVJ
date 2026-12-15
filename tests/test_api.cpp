@@ -7,6 +7,7 @@
 #include "control/api_server.hpp"
 #include "control/control_targets.hpp"
 #include "control/http_client.hpp"
+#include "control/media_sync.hpp"
 #include "control/tcp_socket.hpp"
 #include "core/http_message.hpp"
 #include "core/log.hpp"
@@ -1544,6 +1545,81 @@ void testSettingsRoundTrip() {
     std::filesystem::remove_all(dir, ec);
 }
 
+void testMediaSync() {
+    Fixture f;
+    const std::string auth = f.auth();
+    Reply reply = f.send(get("/api/v1/media/file?name=Video%3A%20intro&offset=4194304", "127.0.0.1:9020", auth));
+    CHECK(reply.ticket != nullptr);
+    Command seen;
+    f.hub.drain(16, [&](const Command& command) {
+        seen = command;
+        Result result;
+        result.ok = true;
+        result.status = 200;
+        result.code = "5000000";
+        result.message = "intro.mov";
+        result.data = std::string(805696, 'x');
+        return result;
+    });
+    CHECK(seen.type == CommandType::MediaChunk && seen.name == "Video: intro" && seen.text == "4194304");
+    Result done;
+    CHECK(reply.ticket->poll(done));
+    HttpResponse response;
+    reply.finish(done, response);
+    CHECK(response.status == 200 && response.body.size() == 805696u);
+    CHECK(response.header("X-NyrexVJ-Size") != nullptr && *response.header("X-NyrexVJ-Size") == "5000000");
+    CHECK(f.send(get("/api/v1/media/file?offset=1", "127.0.0.1:9020", auth)).response.status == 400);
+    CHECK(f.send(get("/api/v1/media/file?name=a&offset=-1", "127.0.0.1:9020", auth)).response.status == 400);
+    CHECK(f.send(get("/api/v1/media/file?name=%zz", "127.0.0.1:9020", auth)).response.status == 400);
+
+    const std::string request = mediasync::requestText("10.0.0.2", 9020, "abc", "Video: a/b", 12);
+    CHECK(request.find("GET /api/v1/media/file?name=Video%3A%20a%2Fb&offset=12 HTTP/1.1\r\n") == 0 && request.find("Authorization: Bearer abc") != std::string::npos);
+    mediasync::Chunk chunk;
+    std::string error;
+    CHECK(mediasync::parseResponse("HTTP/1.1 200 OK\r\nContent-Length: 3\r\nX-NyrexVJ-Size: 10\r\nX-NyrexVJ-File: ../evil:name.mov\r\n\r\nabcXYZ", chunk, error));
+    CHECK(chunk.data == "abc" && chunk.total == 10 && chunk.fileName == "evilname.mov");
+    CHECK(!mediasync::parseResponse("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n", chunk, error) && error.find("does not have") != std::string::npos);
+    CHECK(!mediasync::parseResponse("HTTP/1.1 200 OK\r\nContent-Length: 10\r\nX-NyrexVJ-Size: 10\r\n\r\nabc", chunk, error));
+    CHECK(!mediasync::parseResponse("garbage", chunk, error));
+
+    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "nvj_media_sync_test";
+    std::error_code ec;
+    std::filesystem::remove_all(folder, ec);
+    std::string source(9 * 1024 * 1024 + 17, '\0');
+    for (size_t i = 0; i < source.size(); ++i) {
+        source[i] = static_cast<char>((i * 131u) & 255u);
+    }
+    int calls = 0;
+    const mediasync::Fetcher fetcher = [&](const std::string& name, unsigned long long offset, mediasync::Chunk& piece, std::string&) {
+        ++calls;
+        CHECK(name == "Video: big");
+        piece.total = source.size();
+        piece.fileName = "big.mov";
+        piece.data = source.substr(static_cast<size_t>(offset), static_cast<size_t>(std::min<unsigned long long>(mediasync::kChunkBytes, source.size() - offset)));
+        return true;
+    };
+    std::filesystem::path saved;
+    unsigned long long lastDone = 0;
+    CHECK(mediasync::fetchFile(fetcher, "Video: big", folder, saved, [&](unsigned long long d, unsigned long long) { lastDone = d; return true; }, error));
+    CHECK(calls == 3 && lastDone == source.size() && saved.filename() == "big.mov");
+    std::ifstream in(saved, std::ios::binary);
+    const std::string back((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    CHECK(back == source);
+    CHECK(!std::filesystem::exists(folder / "big.mov.part"));
+    const mediasync::Fetcher failing = [&](const std::string&, unsigned long long offset, mediasync::Chunk& piece, std::string& why) {
+        if (offset > 0) {
+            why = "gone";
+            return false;
+        }
+        piece.total = 100;
+        piece.fileName = "half.mov";
+        piece.data = std::string(40, 'a');
+        return true;
+    };
+    CHECK(!mediasync::fetchFile(failing, "x", folder, saved, nullptr, error) && error == "gone" && !std::filesystem::exists(folder / "half.mov.part") && !std::filesystem::exists(folder / "half.mov"));
+    std::filesystem::remove_all(folder, ec);
+}
+
 int main() {
     testParserBasics();
     testParserRejects();
@@ -1569,5 +1645,6 @@ int main() {
     testPageLanguages();
     testTokenFile();
     testSettingsRoundTrip();
+    testMediaSync();
     return testing::finish();
 }

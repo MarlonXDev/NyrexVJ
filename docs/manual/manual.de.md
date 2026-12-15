@@ -742,10 +742,14 @@ Dieses Kapitel zeigt, was mit 0.131 dazugekommen ist und wo du es findest. Das m
 
 ## Clips und Effekte {#new-131-content}
 
-- 44 Effekte, darunter Soft Crop, Shape Mask, Bokeh, Keystone, Datamosh, Radial Cloner, Lens Flare, Reeded Glass, Split Flap, Frame, Guide Grid, Watercolour, Crosshatch, Bounce, Flag Wave und Flash Guard, das rote Blitze begrenzt. Beat Stutter hält Bilder in einem Raster auf dem Beat fest. Displace Map, Colour Match und Image Mosaic lesen ein PNG oder JPEG aus dem Masken-Ordner.
+- 45 Effekte, darunter Soft Crop, Shape Mask, Bokeh, Keystone, Datamosh, Radial Cloner, Lens Flare, Reeded Glass, Split Flap, Frame, Guide Grid, Watercolour, Crosshatch, Bounce, Flag Wave und Flash Guard, das rote Blitze begrenzt. Beat Stutter hält Bilder in einem Raster auf dem Beat fest. Displace Map, Colour Match und Image Mosaic lesen ein PNG oder JPEG aus dem Masken-Ordner.
 - 24 Clips: 23 Generatoren wie Clock, Countdown, BPM Counter, Game Of Life, Reaction Diffusion und Plexus, dazu Swarm.
 - Text-Clips haben die Animationen Ticker, Neon und Fly through und Live-Werte im Text: `{time}`, `{seconds}`, `{date}`, `{bpm}`, `{beat}`, `{bar}`, `{timecode}` und `{countdown 22:00}`. `{subtitle name.srt}` zeigt die Zeile einer Untertiteldatei aus dem Ordner subtitles im Datenordner, zur Clipzeit oder zum Timecode. `{web URL}` zeigt den Text der Webadresse URL und `{web URL schlüssel}` einen Wert ihrer JSON-Antwort; er wird alle 30 Sekunden neu gelesen.
 - Übergänge dürfen bis zu 60 Sekunden lang sein.
+- Motion Mask lernt den ruhigen Hintergrund und behält nur, was sich bewegt. Learn stellt ein, wie schnell es Änderungen folgt, Show mask zeigt die Maske schwarz-weiß.
+- Effekt-Racks: Rechtsklick auf einen Effekt in einer Kette, Ab hier ein Rack bilden. Die Effekte ab dort werden ein Rack mit einer Kopfzeile, die eigene Deckkraft, eigenen Mischmodus, Bypass und einen Namen hat. Eine gespeicherte Kette kommt mit Als Rack hinzufügen als ein Rack dazu. Rack auflösen, Effekte behalten nimmt die Gruppe wieder auseinander.
+- Clip-Listen: Clips in der Bibliothek wählen, Rechtsklick, Clip-Liste. Als ein Clip, der sie nacheinander spielt, ergibt eine Folge; jeder Clip spielt für seine Beats (0 spielt ein Video einmal bis zum Ende). Als ein Clip, der sie übereinander zeigt, ergibt einen Stapel, in dem jeder Clip eigene Deckkraft und eigenen Mischmodus hat. Die Liste ist ein Clip in der Bibliothek; Rechtsklick und Clip-Liste bearbeiten... ändert sie.
+- Clip-Fenster, Loop-Überblendung: bis zu 10 Sekunden vom Ende eines laufenden Videos werden in seinen Anfang geblendet, damit die Schleife nicht springt. Das gilt für Videos, die vorwärts laufen.
 
 ## Raster, Zellen und Spalten {#new-131-grid}
 
@@ -769,6 +773,10 @@ Dieses Kapitel zeigt, was mit 0.131 dazugekommen ist und wo du es findest. Das m
 - OSCQuery auf Port 9012 zeigt jede Steuerung Apps wie TouchOSC, Chataigne oder Vezér. OSC kann die Live-Werte jedes Layers senden (`/nyrex/out/layer/N/live`), und OSC-Textwerte wie 5s, 1200ms, 40% und on wirken bei jeder Steuerung.
 - Die Ereignis-Automatik hat die Aktion Webadresse aufrufen (eine GET-Anfrage).
 - Show-Pakete können deine MIDI-, OSC- und DMX-Zuweisungen und Tastenkürzel mitnehmen (Meine Steuerung einpacken) und auf einem anderen Computer verwenden (Auch meine Steuerung ersetzen).
+- Timeline, Gemeinsamer Abspielkopf...: eine führende Ebene wählen. Alle anderen Ebenen folgen dem Abspielkopf ihres Clips, also bewegt Verschieben, Anhalten oder Wiederholen der führenden Ebene die ganze Show. Verschieben geht, wenn der führende Clip ein Video ist.
+- Einstellungen, Audio: bis zu 8 Audio-Eingänge statt 4, jeder mit eigenem Bass, Mid, High, Kick und Level als Audioquelle.
+- Die Personen-Signale Körper links, Körper rechts und Körper oben geben die X- und Y-Position der Ränder der Personenmaske.
+- Ebenen und Spalten können mit Beliebige Farbe jede Farbe aus einem Farbwähler bekommen, neben den festen Farben.
 
 ## Ausgaben {#new-131-outputs}
 
@@ -777,7 +785,13 @@ Dieses Kapitel zeigt, was mit 0.131 dazugekommen ist und wo du es findest. Das m
 - Nach links drehen und Nach rechts drehen drehen das Bild eines Slices um 90 Grad für einen hochkant hängenden Bildschirm.
 - SVG-Dateien können Masken sein.
 - sACN kann von einer eigenen Netzwerkkarte ausgehen, auch für Multicast, so dass Art-Net und sACN in zwei getrennten Netzen laufen können.
-- Route-Clips in Zellen folgen ihrem Layer, wenn Layer eingefügt, entfernt oder verschoben werden.
+- Route-Clips in Zellen, Slices, die eine Ebene zeigen, und die Sender für Spout, NDI und Aufnahme folgen ihrer Ebene, wenn Ebenen eingefügt, entfernt oder verschoben werden.
+- Slice-Gruppen: in der Slice-Liste einer Ausgabe eine Gruppe mit dem gewählten Slice anlegen, die ganze Gruppe ein- und ausschalten, allen Slices darin die Farbeinstellungen eines Slices geben und einen Slice-Transform-Effekt auf eine Gruppe wirken lassen.
+- Warp, Bezier-Griffe: einen Warp-Punkt oder eine Ecke anklicken und an den blauen Griffen ziehen, um die Linien durch ihn zu biegen.
+- Kantenüberblendung, Weiche Kante: blendet das Bild zum Umriss eines Slices jeder Form aus, auch bei Polygonen und Kreisen.
+- 3D-Mapping, Kuppel: ein Fulldome-Bild (ein runder Domemaster mit dem Zenit in der Mitte) liegt auf einer Halbkugel. Mitte, Radius, Abdeckung, Neigung und Drehung einstellen und jedem Projektor seinen Platz geben; jede Ausgabe zeigt ihren Teil der Kuppel.
+- Einstellungen, Ausgabe, Virtuelle Webcam (Linux): die Ausgabe erscheint über das Modul v4l2loopback als Webcam in anderen Programmen. Unter Windows und macOS geht das mit der OBS Virtual Camera über Spout, Syphon oder NDI.
+- Kamera-Clips listen die Bildschirme und unter Windows offene Fenster, damit ein Bildschirm oder ein Fenster eine Quelle sein kann.
 
 ## Fenster für die Show {#new-131-windows}
 
@@ -786,11 +800,16 @@ Dieses Kapitel zeigt, was mit 0.131 dazugekommen ist und wo du es findest. Das m
 - Auf die Ausgabe zeichnen...: mit der linken Maustaste über der Ausgabe zeichnen, mit Farbe, Linienbreite, Ausblenden (0 lässt jede Linie stehen), Linie zurück und Löschen. Die Zeichnung ist Teil der Ausgabe, der Aufnahme, von Spout und NDI, solange das Fenster offen ist.
 - Einstellungen, Nach einem Absturz von selbst neu starten: NyrexVJ startet nach der Wartezeit neu und lädt die letzte automatische Sicherung. Nach 5 Abstürzen hintereinander hört es auf.
 - Das Fenster, das vor dem Beenden fragt, ist größer.
+- Einstellungen, Leistung, Proxy-Kopien: Proxy-Kopien aller Videos erstellen schreibt kleine HAP-Kopien in der gewählten Breite. Mit Proxy-Kopien abspielen laufen die Kopien statt der Originale, um eine Show auf einem schwachen Laptop vorzubereiten. Auf dem Show-Rechner ausschalten.
+- Einstellungen, Sync, als Follower: Fehlende Medien vom Master zeigt die Dateien, die der Show auf diesem Rechner fehlen, und Fehlende Medien holen kopiert sie über die Web-API des Masters in den Medienordner und verknüpft sie. Auf dem Master muss die Web-API an und für das Netzwerk offen sein.
 
 ## Was nicht in 0.131 ist {#new-131-limits}
 
 - Der Twitch-Chat wurde nur mit einem lokalen Testserver ausprobiert, der Gamepad-Eingang ohne echtes Gamepad. Der Neustart nach einem Absturz wurde nur unter Linux ausprobiert.
-- Effektgruppen mit eigener Deckkraft, das Umnummerieren von Slices beim Verschieben von Layern, Pausenmarken in der Cue-Liste und Notizen an Cue-Punkten sind nicht gebaut.
+- Die virtuelle Webcam gibt es nur unter Linux, und sie wurde mit dem Schreiben in eine Datei geprüft, nicht mit einem echten v4l2loopback-Gerät. Bildschirmaufnahme und Fensterliste wurden unter Windows und macOS nicht ausprobiert. Proxy-Kopien wurden mit der Warteschlange und den Dateinamen geprüft, nicht mit einer langen echten Umwandlung.
+- Körper links, rechts und oben kommen aus der Personenmaske; es gibt keine Hand- oder Posenerkennung.
+- Bezier-Griffe biegen das Warp-Raster; es gibt keine zusätzlichen Warp-Punkte zwischen den Rasterpunkten, und Polygon-Slices haben keinen Warp.
+- Laser-Ausgabe, OMT, Stream Deck und mehrere Tonkanäle pro Ebene sind nicht gebaut. Pausenmarken in der Cue-Liste und Notizen an Cue-Punkten auch nicht.
 - Beat Stutter wiederholt einzelne Bilder, keinen Abschnitt des Videos.
 - Die Vorschau beim Drüberfahren in der Bibliothek hat noch keinen automatischen Test.
 

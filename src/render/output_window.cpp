@@ -68,6 +68,28 @@ uniform vec2 uShape;
 uniform vec4 uBlendTone;
 uniform float uBrightness;
 uniform int uPattern;
+uniform vec2 uOutline[32];
+uniform int uOutlineCount;
+uniform float uFeather;
+uniform float uAspect;
+
+float outlineDistance(vec2 p) {
+    vec2 q = vec2(p.x * uAspect, p.y);
+    float best = 1e9;
+    for (int i = 0; i < 32; ++i) {
+        if (i >= uOutlineCount) {
+            break;
+        }
+        vec2 a = uOutline[i];
+        vec2 b = uOutline[i + 1 < uOutlineCount ? i + 1 : 0];
+        a.x *= uAspect;
+        b.x *= uAspect;
+        vec2 ab = b - a;
+        float h = clamp(dot(q - a, ab) / max(dot(ab, ab), 1e-8), 0.0, 1.0);
+        best = min(best, length(q - a - ab * h));
+    }
+    return best;
+}
 uniform int uSync;
 uniform vec4 uGain;
 uniform vec4 uTone;
@@ -156,6 +178,9 @@ void main() {
     if (uBlend.y > 0.0) f *= ramp((1.0 - vOut.x) / uBlend.y);
     if (uBlend.z > 0.0) f *= ramp(vOut.y / uBlend.z);
     if (uBlend.w > 0.0) f *= ramp((1.0 - vOut.y) / uBlend.w);
+    if (uFeather > 0.0 && uOutlineCount >= 3) {
+        f *= ramp(clamp(outlineDistance(vOut) / uFeather, 0.0, 1.0));
+    }
     c = c * f * uBrightness;
     if (uBlack.y > 0.5) {
         float lift = uBlack.x * (1.0 - blendZone(vOut));
@@ -485,6 +510,10 @@ bool OutputWindow::buildMeshProgram(MeshProgram& out, const std::string& vertex,
     out.sliceGain = glGetUniformLocation(out.program, "uSliceGain");
     out.sliceTone = glGetUniformLocation(out.program, "uSliceTone");
     out.crop = glGetUniformLocation(out.program, "uCrop");
+    out.outline = glGetUniformLocation(out.program, "uOutline");
+    out.outlineCount = glGetUniformLocation(out.program, "uOutlineCount");
+    out.feather = glGetUniformLocation(out.program, "uFeather");
+    out.aspect = glGetUniformLocation(out.program, "uAspect");
     out.cropOn = glGetUniformLocation(out.program, "uCropOn");
     out.display.bind(out.program);
     return true;
@@ -1445,6 +1474,28 @@ bool OutputWindow::draw(GLuint texture, int textureWidth, int textureHeight, con
             glUniform2f(program.shape, map.blend.power, map.blend.gamma);
             glUniform4f(program.blendTone, map.blend.gammaRed, map.blend.gammaGreen, map.blend.gammaBlue, map.blend.luminance);
             glUniform1f(program.brightness, map.brightness);
+            if (map.feather > 0.0f && program.feather >= 0) {
+                std::vector<Vec2f> outline = sliceOutline(map);
+                if (outline.size() > 32) {
+                    std::vector<Vec2f> fewer;
+                    for (size_t k = 0; k < 32; ++k) {
+                        fewer.push_back(outline[k * outline.size() / 32]);
+                    }
+                    outline = std::move(fewer);
+                }
+                std::vector<float> packed;
+                for (const Vec2f& point : outline) {
+                    packed.push_back(point.x);
+                    packed.push_back(point.y);
+                }
+                glUniform2fv(program.outline, static_cast<GLsizei>(outline.size()), packed.data());
+                glUniform1i(program.outlineCount, static_cast<GLint>(outline.size()));
+                glUniform1f(program.feather, map.feather);
+                glUniform1f(program.aspect, static_cast<float>(frameWidth) / static_cast<float>(std::max(frameHeight, 1)));
+            } else {
+                glUniform1f(program.feather, 0.0f);
+                glUniform1i(program.outlineCount, 0);
+            }
             OutputColor sliceColor = map.sliceColor;
             normalizeColor(sliceColor);
             const bool sliceColorOn = !isDefaultColor(sliceColor);

@@ -2,6 +2,7 @@
 
 #include "check.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -389,7 +390,79 @@ void testPauseMarks() {
     CHECK(nvj::clampedPlayback(stray).pauseCues == 0b001);
 }
 
+void testLoopFade() {
+    using namespace nvj;
+    ClipPlayback playback;
+    playback.loopFade = 1.0f;
+    const PlayRange range{0.0, 10.0};
+    CHECK(loopFadeApplies(playback) && loopFadeLength(playback, range) == 1.0);
+    CHECK(loopFadeLength(playback, PlayRange{0.0, 1.5}) == 0.5);
+    LoopFadeState state;
+    LoopFadeStep step = stepLoopFade(state, playback, range, 5.0);
+    CHECK(step.active && !step.startTwin && step.weight == 0.0f && !step.swap);
+    step = stepLoopFade(state, playback, range, 9.2);
+    CHECK(step.startTwin && std::fabs(step.twinStart - 0.2) < 1e-9 && std::fabs(step.weight - 0.2f) < 1e-5f);
+    step = stepLoopFade(state, playback, range, 9.6);
+    CHECK(!step.startTwin && std::fabs(step.weight - 0.6f) < 1e-5f && state.twinActive);
+    step = stepLoopFade(state, playback, range, 0.02);
+    CHECK(step.swap && step.weight == 1.0f && !state.twinActive);
+    step = stepLoopFade(state, playback, range, 1.1);
+    CHECK(!step.swap && !step.startTwin);
+    step = stepLoopFade(state, playback, range, 9.5);
+    CHECK(step.startTwin);
+    step = stepLoopFade(state, playback, range, 4.0);
+    CHECK(!step.swap && !state.twinActive);
+
+    ClipPlayback other = playback;
+    other.loop = LoopMode::PingPong;
+    CHECK(!loopFadeApplies(other));
+    other = playback;
+    other.speed = -1.0f;
+    CHECK(!loopFadeApplies(other));
+    other = playback;
+    other.syncBeats = 4.0f;
+    CHECK(!loopFadeApplies(other));
+    other = playback;
+    other.loopFade = 0.0f;
+    CHECK(!stepLoopFade(state, other, range, 9.5).active && !state.twinActive);
+    other.loopFade = 99.0f;
+    CHECK(clampedPlayback(other).loopFade == kMaxLoopFade);
+    other.loopFade = std::nanf("");
+    CHECK(clampedPlayback(other).loopFade == 0.0f);
+}
+
+void testLoopDoesNotStickAtTheEnd() {
+    nvj::Playhead head;
+    nvj::ClipPlayback playback;
+    double lowest = 1.0;
+    bool wrapped = false;
+    double last = 0.0;
+    for (int i = 0; i < 240; ++i) {
+        head.configure(playback, 1.0, 1.0 / 30.0);
+        if (i == 0) {
+            head.restart();
+        }
+        head.advance(1.0 / 60.0, 0.03);
+        if (head.position() + 0.5 < last) {
+            wrapped = true;
+        }
+        last = head.position();
+        lowest = std::min(lowest, head.position());
+    }
+    CHECK(wrapped);
+    head.restart();
+    head.configure(playback, 1.0, 1.0 / 30.0);
+    head.seek(0.98);
+    for (int i = 0; i < 4; ++i) {
+        head.configure(playback, 1.0, 1.0 / 30.0);
+        head.advance(1.0 / 60.0 - 1.0e-12, 0.0);
+    }
+    CHECK(head.position() < 0.5);
+}
+
 int main() {
+    testLoopDoesNotStickAtTheEnd();
+    testLoopFade();
     testPauseMarks();
     testNames();
     testClamping();

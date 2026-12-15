@@ -105,7 +105,7 @@ bool sourceChoice(int band, unsigned inputMask, int current) {
         return true;
     }
     if (isAudioInputSource(band)) {
-        return ((inputMask >> static_cast<unsigned>((band - BandAudio1Bass) / kInputBandCount)) & 1u) != 0u;
+        return ((inputMask >> static_cast<unsigned>(audioInputBandOffset(band) / kInputBandCount)) & 1u) != 0u;
     }
     return isAudioSource(band) || (band >= BandLfo1 && band <= BandLfo4) || band == BandBeat || band == BandBar;
 }

@@ -160,7 +160,19 @@ struct Signals {
     float size = 0.0f;
     float motion = 0.0f;
     float countValue = 0.0f;
+    bool body = false;
+    float topX = 0.5f;
+    float topY = 0.5f;
+    float leftX = 0.5f;
+    float leftY = 0.5f;
+    float rightX = 0.5f;
+    float rightY = 0.5f;
 };
+
+constexpr int kBodySignalCount = 6;
+const char* bodySignalName(int index);
+float bodySignalValue(const Signals& signals, int index);
+bool bodyPoints(const MaskBitmap& mask, std::uint8_t threshold, float& topX, float& topY, float& leftX, float& leftY, float& rightX, float& rightY);
 
 constexpr int kSignalCount = 6;
 const char* signalName(int index);
@@ -227,6 +239,8 @@ private:
     Provenance provenance_;
     Settings settings_;
     Stabiliser stabiliser_;
+    void updateBody(const MaskBitmap& mask, double dt);
+    Signals body_;
     Tracker tracker_;
     SignalFilter filter_;
     std::vector<std::uint8_t> score_;

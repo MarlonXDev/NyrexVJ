@@ -476,8 +476,59 @@ void App::drawVideoIoStatus() {
                 }
             }
         }
+        drawWebcamOutput();
         ImGui::PopTextWrapPos();
     }
+}
+
+void App::drawWebcamOutput() {
+    ImGui::Spacing();
+    ImGui::TextUnformatted(tr("Virtual webcam"));
+#if defined(__linux__)
+    ImGui::TextDisabled("%s", tr("The output appears as a webcam in other programs. It needs the v4l2loopback module: sudo modprobe v4l2loopback video_nr=10 exclusive_caps=1"));
+    const bool running = webcam_.active();
+    ImGui::BeginDisabled(running);
+    ImGui::SetNextItemWidth(260.0f);
+    ImGui::InputText(tr("Webcam device"), webcamDevice_, sizeof(webcamDevice_));
+    ImGui::SetNextItemWidth(260.0f);
+    if (ui::beginCombo(tr("Webcam mode"), sdi::modeAt(webcamMode_).label)) {
+        for (int i = 0; i < sdi::kModeCount; ++i) {
+            if (sdi::modeAt(i).interlaced) {
+                continue;
+            }
+            if (ImGui::Selectable(sdi::modeAt(i).label, i == webcamMode_)) {
+                webcamMode_ = i;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::EndDisabled();
+    if (!running) {
+        ImGui::BeginDisabled(webcamDevice_[0] == '\0');
+        if (ImGui::Button(tr("Start the virtual webcam"))) {
+            webcamError_.clear();
+            if (!webcam_.start(webcamDevice_, webcamMode_, webcamError_, "v4l2")) {
+                logLine("The virtual webcam could not start: " + webcamError_);
+            }
+        }
+        ImGui::EndDisabled();
+    } else if (ImGui::Button(tr("Stop the virtual webcam"))) {
+        webcam_.stop();
+    }
+    if (!webcamError_.empty()) {
+        ImGui::TextColored(kWarn, "%s", webcamError_.c_str());
+    }
+    if (running) {
+        const SdiOutputStatus st = webcam_.status();
+        ImGui::TextDisabled("%s: %s, %s, %s", tr("Webcam"), st.device.c_str(), st.mode.c_str(), tr(sdiStateName(st.state)));
+        ImGui::TextDisabled(tr("Pictures sent %llu, repeated %llu, skipped %llu, tries again %llu"), st.framesWritten, st.framesRepeated, st.framesDropped, st.reconnects);
+        if (!st.error.empty()) {
+            ImGui::TextColored(kWarn, "%s", st.error.c_str());
+        }
+    }
+#else
+    ImGui::TextDisabled("%s", tr("On Windows and macOS use the OBS Virtual Camera: send the output with Spout, Syphon or NDI into OBS and start its virtual camera."));
+#endif
 }
 
 }

@@ -1,4 +1,5 @@
 #include "core/effect_json.hpp"
+#include "core/effect_chain.hpp"
 
 #include "render/effect_library.hpp"
 
@@ -87,7 +88,10 @@ nlohmann::json effectsToJson(const EffectChain& slots) {
             if (library[static_cast<size_t>(slot.effect)].transformKind == kSliceTransformEffect) {
                 entry["slice"] = nlohmann::json{{"output", slot.sliceOutput}, {"id", slot.sliceId}};
                 if (slot.sliceTarget != 0) {
-                    entry["slice"]["target"] = slot.sliceTarget == 1 ? "all" : "output";
+                    entry["slice"]["target"] = slot.sliceTarget == 1 ? "all" : (slot.sliceTarget == 3 ? "group" : "output");
+                }
+                if (slot.sliceTarget == 3) {
+                    entry["slice"]["group"] = slot.sliceGroup;
                 }
                 if (slot.sliceSkip != 0) {
                     entry["slice"]["skip"] = slot.sliceSkip;
@@ -108,6 +112,22 @@ nlohmann::json effectsToJson(const EffectChain& slots) {
         }
         if (slot.color != 0) {
             entry["color"] = slot.color;
+        }
+        if (slot.rackSize > 0) {
+            json rack{{"size", static_cast<int>(slot.rackSize)}};
+            if (slot.rackOpacity != 1.0f) {
+                rack["opacity"] = slot.rackOpacity;
+            }
+            if (slot.rackBlend != BlendNormal) {
+                rack["blend"] = blendName(slot.rackBlend);
+            }
+            if (slot.rackBypass) {
+                rack["bypass"] = true;
+            }
+            if (!slot.rackName.empty()) {
+                rack["name"] = slot.rackName;
+            }
+            entry["rack"] = rack;
         }
         json animations = json::array();
         for (size_t p = 0; p < slot.animations.size(); ++p) {
@@ -191,6 +211,20 @@ void effectsFromJson(const nlohmann::json& node, EffectChain& slots, std::vector
             slot.label.clear();
         }
         slot.color = static_cast<std::uint8_t>(readNumber(entry, "color", 0.0f, 0.0f, static_cast<float>(kCellColorCount - 1)));
+        const auto rack = entry.find("rack");
+        if (rack != entry.end() && rack->is_object()) {
+            slot.rackSize = static_cast<std::uint8_t>(readNumber(*rack, "size", 0.0f, 0.0f, static_cast<float>(kMaxEffectSlots)));
+            slot.rackOpacity = readNumber(*rack, "opacity", 1.0f, 0.0f, 1.0f);
+            slot.rackBlend = blendFromName(readString(*rack, "blend"));
+            if (slot.rackBlend >= BlendModeCount) {
+                slot.rackBlend = BlendNormal;
+            }
+            slot.rackBypass = readBool(*rack, "bypass", false);
+            slot.rackName = readString(*rack, "name");
+            if (slot.rackName.size() > kMaxRackName || slot.rackName.find('\0') != std::string::npos) {
+                slot.rackName.clear();
+            }
+        }
         auto animations = entry.find("animations");
         if (animations != entry.end() && animations->is_array()) {
             for (const json& item : *animations) {
@@ -231,7 +265,8 @@ void effectsFromJson(const nlohmann::json& node, EffectChain& slots, std::vector
                 slot.sliceOutput = static_cast<int>(readNumber(*slice, "output", 0.0f, 0.0f, 3.0f));
                 slot.sliceId = static_cast<std::uint32_t>(readNumber(*slice, "id", 0.0f, 0.0f, 1000000.0f));
                 const std::string target = readString(*slice, "target");
-                slot.sliceTarget = target == "all" ? 1 : (target == "output" ? 2 : 0);
+                slot.sliceTarget = target == "all" ? 1 : (target == "output" ? 2 : (target == "group" ? 3 : 0));
+                slot.sliceGroup = static_cast<int>(readNumber(*slice, "group", 0.0f, 0.0f, 31.0f));
                 auto skip = slice->find("skip");
                 slot.sliceSkip = skip != slice->end() && skip->is_number_unsigned() ? skip->get<std::uint32_t>() & 0xFFu : 0u;
                 slot.sliceMirror = static_cast<int>(readNumber(*slice, "mirror", 0.0f, 0.0f, 3.0f));
@@ -240,6 +275,7 @@ void effectsFromJson(const nlohmann::json& node, EffectChain& slots, std::vector
             }
         }
     }
+    chain::tidyRacks(slots);
 }
 
 }

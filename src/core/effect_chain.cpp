@@ -69,6 +69,150 @@ int usedSlots(const Slots& slots) {
     return used;
 }
 
+int rackEnd(const Slots& slots, int head) {
+    if (head < 0 || head >= static_cast<int>(slots.size())) {
+        return head;
+    }
+    return std::min(head + static_cast<int>(slots[static_cast<size_t>(head)].rackSize), static_cast<int>(slots.size()));
+}
+
+int rackHeadOf(const Slots& slots, int slot) {
+    for (int head = 0; head < static_cast<int>(slots.size()) && head <= slot; ++head) {
+        if (slots[static_cast<size_t>(head)].rackSize > 0 && slot < rackEnd(slots, head)) {
+            return head;
+        }
+    }
+    return -1;
+}
+
+bool canMakeRack(const Slots& slots, int from, int count) {
+    if (from < 0 || count < 1 || from + count > static_cast<int>(slots.size())) {
+        return false;
+    }
+    for (int i = from; i < from + count; ++i) {
+        if (rackHeadOf(slots, i) >= 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool makeRack(Slots& slots, int from, int count, const std::string& name) {
+    if (!canMakeRack(slots, from, count)) {
+        return false;
+    }
+    EffectSlot& head = slots[static_cast<size_t>(from)];
+    head.rackSize = static_cast<std::uint8_t>(count);
+    head.rackOpacity = 1.0f;
+    head.rackBlend = BlendNormal;
+    head.rackBypass = false;
+    head.rackName = name.substr(0, kMaxRackName);
+    return true;
+}
+
+void removeRack(Slots& slots, int head) {
+    if (head < 0 || head >= static_cast<int>(slots.size())) {
+        return;
+    }
+    EffectSlot& slot = slots[static_cast<size_t>(head)];
+    slot.rackSize = 0;
+    slot.rackOpacity = 1.0f;
+    slot.rackBlend = BlendNormal;
+    slot.rackBypass = false;
+    slot.rackName.clear();
+}
+
+Slots rackSlots(const Slots& slots, int head) {
+    Slots out;
+    if (head < 0 || head >= static_cast<int>(slots.size()) || slots[static_cast<size_t>(head)].rackSize == 0) {
+        return out;
+    }
+    const int end = rackEnd(slots, head);
+    out.resize(static_cast<size_t>(end - head));
+    for (int i = head; i < end; ++i) {
+        out[static_cast<size_t>(i - head)] = slots[static_cast<size_t>(i)];
+    }
+    removeRack(out, 0);
+    return out;
+}
+
+int addChainAsRack(Slots& slots, const Slots& chain, const std::string& name) {
+    std::vector<EffectSlot> used;
+    for (const EffectSlot& slot : chain) {
+        if (slot.effect >= 0) {
+            EffectSlot copy = slot;
+            copy.rackSize = 0;
+            copy.rackName.clear();
+            used.push_back(copy);
+        }
+    }
+    if (used.empty()) {
+        return -1;
+    }
+    int start = 0;
+    for (int i = 0; i < static_cast<int>(slots.size()); ++i) {
+        if (slots[static_cast<size_t>(i)].effect >= 0) {
+            start = i + 1;
+        }
+    }
+    start = std::max(start, rackEnd(slots, rackHeadOf(slots, start - 1)));
+    if (start + static_cast<int>(used.size()) > kMaxEffectSlots) {
+        return -1;
+    }
+    if (static_cast<int>(slots.size()) < start + static_cast<int>(used.size())) {
+        slots.resize(static_cast<size_t>(start) + used.size());
+    }
+    for (size_t i = 0; i < used.size(); ++i) {
+        slots[static_cast<size_t>(start) + i] = used[i];
+    }
+    makeRack(slots, start, static_cast<int>(used.size()), name);
+    return start;
+}
+
+void tidyRacks(Slots& slots) {
+    int cover = 0;
+    for (int i = 0; i < static_cast<int>(slots.size()); ++i) {
+        EffectSlot& slot = slots[static_cast<size_t>(i)];
+        if (slot.rackSize == 0) {
+            continue;
+        }
+        if (i < cover) {
+            removeRack(slots, i);
+            continue;
+        }
+        slot.rackSize = static_cast<std::uint8_t>(std::min(static_cast<int>(slot.rackSize), static_cast<int>(slots.size()) - i));
+        cover = i + slot.rackSize;
+    }
+}
+
+void rackBeforeInsert(Slots& slots, int at) {
+    const int head = rackHeadOf(slots, at);
+    if (head >= 0 && head < at && slots[static_cast<size_t>(head)].rackSize < kMaxEffectSlots) {
+        ++slots[static_cast<size_t>(head)].rackSize;
+    }
+}
+
+void rackBeforeErase(Slots& slots, int at) {
+    const int head = rackHeadOf(slots, at);
+    if (head < 0) {
+        return;
+    }
+    EffectSlot& rack = slots[static_cast<size_t>(head)];
+    if (head < at) {
+        --rack.rackSize;
+        return;
+    }
+    if (rack.rackSize > 1 && head + 1 < static_cast<int>(slots.size())) {
+        EffectSlot& next = slots[static_cast<size_t>(head + 1)];
+        next.rackSize = static_cast<std::uint8_t>(rack.rackSize - 1);
+        next.rackOpacity = rack.rackOpacity;
+        next.rackBlend = rack.rackBlend;
+        next.rackBypass = rack.rackBypass;
+        next.rackName = rack.rackName;
+    }
+    removeRack(slots, head);
+}
+
 std::string chainToJson(const Slots& slots, const std::string& description) {
     json node;
     node["format"] = kFormat;

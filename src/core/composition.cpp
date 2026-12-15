@@ -1,3 +1,4 @@
+#include <cstdio>
 #include "core/composition.hpp"
 
 #include <algorithm>
@@ -10,7 +11,7 @@ namespace nvj {
 namespace {
 
 const char* const kBlendNames[BlendModeCount] = {"Normal", "Add", "Screen", "Multiply", "Subtract", "Difference", "Exclusion", "Overlay", "Soft Light", "Hard Light", "Lighten", "Darken", "Color Dodge", "Linear Burn", "Color Burn", "Difference I", "Cut", "Luma Key", "Luma Key I", "Luma is Alpha", "Displace", "50 Mask", "RGB", "Video Bumper"};
-const char* const kBandNames[AudioBandCount] = {"Off", "Bass", "Mid", "High", "Level", "Kick", "LFO 1", "LFO 2", "LFO 3", "LFO 4", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Beat", "Bar", "TC second", "TC minute", "Plugin 1", "Plugin 2", "Plugin 3", "Plugin 4", "Plugin 5", "Plugin 6", "Plugin 7", "Plugin 8", "Person present", "Person X", "Person Y", "Person size", "Person motion", "Person count", "Audio 1 Bass", "Audio 1 Mid", "Audio 1 High", "Audio 1 Level", "Audio 1 Kick", "Audio 2 Bass", "Audio 2 Mid", "Audio 2 High", "Audio 2 Level", "Audio 2 Kick", "Audio 3 Bass", "Audio 3 Mid", "Audio 3 High", "Audio 3 Level", "Audio 3 Kick", "Audio 4 Bass", "Audio 4 Mid", "Audio 4 High", "Audio 4 Level", "Audio 4 Kick", "Mixxx crossfader", "Mixxx playing", "Mixxx cue", "Group 1 sound", "Group 2 sound", "Group 3 sound", "Group 4 sound", "Group 5 sound", "Group 6 sound", "Group 7 sound", "Group 8 sound", "Pitch", "Note"};
+const char* const kBandNames[AudioBandCount] = {"Off", "Bass", "Mid", "High", "Level", "Kick", "LFO 1", "LFO 2", "LFO 3", "LFO 4", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Beat", "Bar", "TC second", "TC minute", "Plugin 1", "Plugin 2", "Plugin 3", "Plugin 4", "Plugin 5", "Plugin 6", "Plugin 7", "Plugin 8", "Person present", "Person X", "Person Y", "Person size", "Person motion", "Person count", "Audio 1 Bass", "Audio 1 Mid", "Audio 1 High", "Audio 1 Level", "Audio 1 Kick", "Audio 2 Bass", "Audio 2 Mid", "Audio 2 High", "Audio 2 Level", "Audio 2 Kick", "Audio 3 Bass", "Audio 3 Mid", "Audio 3 High", "Audio 3 Level", "Audio 3 Kick", "Audio 4 Bass", "Audio 4 Mid", "Audio 4 High", "Audio 4 Level", "Audio 4 Kick", "Mixxx crossfader", "Mixxx playing", "Mixxx cue", "Group 1 sound", "Group 2 sound", "Group 3 sound", "Group 4 sound", "Group 5 sound", "Group 6 sound", "Group 7 sound", "Group 8 sound", "Pitch", "Note", "Audio 5 Bass", "Audio 5 Mid", "Audio 5 High", "Audio 5 Level", "Audio 5 Kick", "Audio 6 Bass", "Audio 6 Mid", "Audio 6 High", "Audio 6 Level", "Audio 6 Kick", "Audio 7 Bass", "Audio 7 Mid", "Audio 7 High", "Audio 7 Level", "Audio 7 Kick", "Audio 8 Bass", "Audio 8 Mid", "Audio 8 High", "Audio 8 Level", "Audio 8 Kick", "Body top X", "Body top Y", "Body left X", "Body left Y", "Body right X", "Body right Y"};
 const char* const kLfoShapeNames[LfoShapeCount] = {"Sine", "Triangle", "Saw", "Square", "Random", "Smooth random", "Ramp down", "Short pulse", "Bounce", "Exponential rise", "Ease in and out", "Steps"};
 const char* const kLfoRateNames[kLfoRateCount] = {"1/4 beat", "1/2 beat", "1 beat", "2 beats", "4 beats", "8 beats", "16 beats", "32 beats"};
 const char* const kTargetNames[ModTargetCount] = {"Opacity", "Scale", "Speed", "Hue", "Brightness", "Saturation"};
@@ -153,6 +154,41 @@ void normalizeDecks(Composition& comp) {
     comp.deckSettings.seconds = std::clamp(comp.deckSettings.seconds, 0.0f, 10.0f);
     comp.deckSettings.beats = std::clamp(comp.deckSettings.beats, 1, 32);
     comp.deckSettings.cycleBeats = std::clamp(comp.deckSettings.cycleBeats, 4, 128);
+}
+
+std::string customColorHex(std::uint32_t value) {
+    if (!customColorSet(value)) {
+        return {};
+    }
+    char text[8];
+    std::snprintf(text, sizeof(text), "#%06x", static_cast<unsigned>(value & 0xffffffu));
+    return text;
+}
+
+std::uint32_t customColorFromHex(const std::string& text) {
+    std::string digits = text;
+    if (!digits.empty() && digits.front() == '#') {
+        digits.erase(0, 1);
+    }
+    if (digits.size() != 6) {
+        return 0;
+    }
+    std::uint32_t value = 0;
+    for (char ch : digits) {
+        int digit = -1;
+        if (ch >= '0' && ch <= '9') {
+            digit = ch - '0';
+        } else if (ch >= 'a' && ch <= 'f') {
+            digit = ch - 'a' + 10;
+        } else if (ch >= 'A' && ch <= 'F') {
+            digit = ch - 'A' + 10;
+        }
+        if (digit < 0) {
+            return 0;
+        }
+        value = value * 16u + static_cast<std::uint32_t>(digit);
+    }
+    return kCustomColorFlag | value;
 }
 
 bool selectDeck(Composition& comp, int index) {

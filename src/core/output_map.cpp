@@ -121,9 +121,14 @@ void resizeWarp(OutputMapping& map, int columns, int rows) {
             }
         }
     }
+    const bool handles = warpHasHandles(map);
     map.warpColumns = columns;
     map.warpRows = rows;
     map.warp = std::move(grid);
+    map.warpHandles.clear();
+    if (handles) {
+        setWarpHandles(map, true);
+    }
 }
 
 bool maskImageNameValid(const std::string& name) {
@@ -469,6 +474,9 @@ bool turnSlice(OutputMapping& map, bool clockwise) {
             map.warp = std::move(turned);
             map.warpColumns = rows;
             map.warpRows = columns;
+            if (!map.warpHandles.empty()) {
+                map.warpHandles.assign(map.warp.size() * 2u, Vec2f{});
+            }
         }
         const EdgeBlend blend = map.blend;
         map.blend.left = blend.top;
@@ -542,6 +550,86 @@ void normalizeSpec(OutputSpec& spec) {
             slice.id = spec.nextSliceId++;
         }
     }
+    if (spec.sliceGroups.size() > static_cast<size_t>(kMaxSliceGroups)) {
+        spec.sliceGroups.resize(static_cast<size_t>(kMaxSliceGroups));
+    }
+    for (size_t g = 0; g < spec.sliceGroups.size(); ++g) {
+        SliceGroup& group = spec.sliceGroups[g];
+        if (group.name.size() > 40) {
+            group.name.resize(40);
+        }
+        if (group.name.empty()) {
+            group.name = "Group " + std::to_string(g + 1);
+        }
+        std::vector<std::uint32_t> kept;
+        for (const std::uint32_t id : group.ids) {
+            const bool exists = id == spec.sliceId || std::any_of(spec.slices.begin(), spec.slices.end(), [id](const OutputSlice& slice) { return slice.id == id; });
+            if (exists && std::find(kept.begin(), kept.end(), id) == kept.end()) {
+                kept.push_back(id);
+            }
+        }
+        group.ids = std::move(kept);
+    }
+}
+
+std::uint32_t sliceGroupMask(const OutputSpec& spec, std::uint32_t sliceId) {
+    std::uint32_t mask = 0;
+    for (size_t g = 0; g < spec.sliceGroups.size() && g < 32; ++g) {
+        const std::vector<std::uint32_t>& ids = spec.sliceGroups[g].ids;
+        if (std::find(ids.begin(), ids.end(), sliceId) != ids.end()) {
+            mask |= 1u << static_cast<unsigned>(g);
+        }
+    }
+    return mask;
+}
+
+bool sliceInGroup(const OutputSpec& spec, int group, std::uint32_t sliceId) {
+    return group >= 0 && group < static_cast<int>(spec.sliceGroups.size()) && (sliceGroupMask(spec, sliceId) & (1u << static_cast<unsigned>(group))) != 0;
+}
+
+void setSliceInGroup(OutputSpec& spec, int group, std::uint32_t sliceId, bool member) {
+    if (group < 0 || group >= static_cast<int>(spec.sliceGroups.size())) {
+        return;
+    }
+    std::vector<std::uint32_t>& ids = spec.sliceGroups[static_cast<size_t>(group)].ids;
+    const auto found = std::find(ids.begin(), ids.end(), sliceId);
+    if (member && found == ids.end()) {
+        ids.push_back(sliceId);
+    } else if (!member && found != ids.end()) {
+        ids.erase(found);
+    }
+}
+
+int addSliceGroup(OutputSpec& spec, const std::string& name) {
+    if (spec.sliceGroups.size() >= static_cast<size_t>(kMaxSliceGroups)) {
+        return -1;
+    }
+    SliceGroup group;
+    group.name = name.empty() ? "Group " + std::to_string(spec.sliceGroups.size() + 1) : name.substr(0, 40);
+    spec.sliceGroups.push_back(std::move(group));
+    return static_cast<int>(spec.sliceGroups.size()) - 1;
+}
+
+void setGroupEnabled(OutputSpec& spec, int group, bool enabled) {
+    if (group < 0 || group >= static_cast<int>(spec.sliceGroups.size())) {
+        return;
+    }
+    for (OutputSlice& slice : spec.slices) {
+        if (sliceInGroup(spec, group, slice.id)) {
+            slice.enabled = enabled;
+        }
+    }
+}
+
+void setGroupColor(OutputSpec& spec, int group, const OutputColor& color) {
+    if (group < 0 || group >= static_cast<int>(spec.sliceGroups.size())) {
+        return;
+    }
+    for (int i = 0; i < sliceCount(spec); ++i) {
+        if (sliceInGroup(spec, group, sliceIdOf(spec, i))) {
+            sliceMapping(spec, i).sliceColor = color;
+        }
+    }
 }
 
 void normalizeMapping(OutputMapping& map) {
@@ -562,6 +650,13 @@ void normalizeMapping(OutputMapping& map) {
     for (Vec2f& offset : map.warp) {
         offset.x = clampf(offset.x, -0.5f, 0.5f);
         offset.y = clampf(offset.y, -0.5f, 0.5f);
+    }
+    if (!map.warpHandles.empty() && map.warpHandles.size() != map.warp.size() * 2u) {
+        map.warpHandles.clear();
+    }
+    for (Vec2f& handle : map.warpHandles) {
+        handle.x = clampf(handle.x, -0.5f, 0.5f);
+        handle.y = clampf(handle.y, -0.5f, 0.5f);
     }
     map.blend.left = clampf(map.blend.left, 0.0f, 0.5f);
     map.blend.right = clampf(map.blend.right, 0.0f, 0.5f);
@@ -585,6 +680,26 @@ void normalizeMapping(OutputMapping& map) {
     }
     normalizeColor(map.sliceColor);
     normalizeSpatial(map.spatial);
+    map.feather = std::isfinite(map.feather) ? clampf(map.feather, 0.0f, 0.25f) : 0.0f;
+}
+
+std::vector<Vec2f> sliceOutline(const OutputMapping& map) {
+    if (map.polyOut.size() >= 3) {
+        return map.polyOut;
+    }
+    std::vector<Vec2f> outline;
+    const int steps = warpHasHandles(map) || map.warpColumns > 2 || map.warpRows > 2 ? 6 : 1;
+    const auto edge = [&](float s0, float t0, float s1, float t1) {
+        for (int k = 0; k < steps; ++k) {
+            const float f = static_cast<float>(k) / static_cast<float>(steps);
+            outline.push_back(mapPoint(map, s0 + (s1 - s0) * f, t0 + (t1 - t0) * f));
+        }
+    };
+    edge(0.0f, 0.0f, 1.0f, 0.0f);
+    edge(1.0f, 0.0f, 1.0f, 1.0f);
+    edge(1.0f, 1.0f, 0.0f, 1.0f);
+    edge(0.0f, 1.0f, 0.0f, 0.0f);
+    return outline;
 }
 
 bool isDefaultMapping(const OutputMapping& map) {
@@ -602,11 +717,102 @@ void resetWarp(OutputMapping& map) {
     map.warp.assign(static_cast<size_t>(map.warpColumns) * static_cast<size_t>(map.warpRows), Vec2f{});
 }
 
+bool warpHasHandles(const OutputMapping& map) {
+    return !map.warpHandles.empty() && map.warpHandles.size() == map.warp.size() * 2u && static_cast<int>(map.warp.size()) == map.warpColumns * map.warpRows;
+}
+
+void setWarpHandles(OutputMapping& map, bool on) {
+    if (on) {
+        if (!warpHasHandles(map)) {
+            map.warpHandles.assign(map.warp.size() * 2u, Vec2f{});
+        }
+    } else {
+        map.warpHandles.clear();
+    }
+}
+
+Vec2f warpAutoTangent(const OutputMapping& map, int column, int row, int axis) {
+    const int columns = map.warpColumns;
+    const int rows = map.warpRows;
+    if (columns < kMinWarpPoints || rows < kMinWarpPoints || static_cast<int>(map.warp.size()) != columns * rows) {
+        return {};
+    }
+    const int c = std::clamp(column, 0, columns - 1);
+    const int r = std::clamp(row, 0, rows - 1);
+    if (axis == 0) {
+        const Vec2f a = pointAt(map.warp, columns, rows, c == 0 ? 0 : c - 1, r);
+        const Vec2f b = pointAt(map.warp, columns, rows, c == columns - 1 ? c : c + 1, r);
+        const float span = (c == 0 || c == columns - 1) ? 1.0f : 2.0f;
+        return {(b.x - a.x) / span, (b.y - a.y) / span};
+    }
+    const Vec2f a = pointAt(map.warp, columns, rows, c, r == 0 ? 0 : r - 1);
+    const Vec2f b = pointAt(map.warp, columns, rows, c, r == rows - 1 ? r : r + 1);
+    const float span = (r == 0 || r == rows - 1) ? 1.0f : 2.0f;
+    return {(b.x - a.x) / span, (b.y - a.y) / span};
+}
+
+Vec2f warpTangent(const OutputMapping& map, int column, int row, int axis) {
+    Vec2f tangent = warpAutoTangent(map, column, row, axis);
+    if (warpHasHandles(map)) {
+        const int c = std::clamp(column, 0, map.warpColumns - 1);
+        const int r = std::clamp(row, 0, map.warpRows - 1);
+        const Vec2f& extra = map.warpHandles[(static_cast<size_t>(r) * static_cast<size_t>(map.warpColumns) + static_cast<size_t>(c)) * 2u + (axis == 0 ? 0u : 1u)];
+        tangent.x += extra.x;
+        tangent.y += extra.y;
+    }
+    return tangent;
+}
+
+namespace {
+
+Vec2f hermite(const Vec2f& p0, const Vec2f& p1, const Vec2f& m0, const Vec2f& m1, float u) {
+    const float u2 = u * u;
+    const float u3 = u2 * u;
+    const float h00 = 2.0f * u3 - 3.0f * u2 + 1.0f;
+    const float h10 = u3 - 2.0f * u2 + u;
+    const float h01 = -2.0f * u3 + 3.0f * u2;
+    const float h11 = u3 - u2;
+    return {h00 * p0.x + h10 * m0.x + h01 * p1.x + h11 * m1.x, h00 * p0.y + h10 * m0.y + h01 * p1.y + h11 * m1.y};
+}
+
+Vec2f handleWarpOffset(const OutputMapping& map, float s, float t) {
+    const int columns = map.warpColumns;
+    const int rows = map.warpRows;
+    const float x = clampf(s, 0.0f, 1.0f) * static_cast<float>(columns - 1);
+    const float y = clampf(t, 0.0f, 1.0f) * static_cast<float>(rows - 1);
+    const int c = std::clamp(static_cast<int>(std::floor(x)), 0, columns - 2);
+    const int r = std::clamp(static_cast<int>(std::floor(y)), 0, rows - 2);
+    const float u = x - static_cast<float>(c);
+    const float v = y - static_cast<float>(r);
+    const auto rowValue = [&](int row) {
+        return hermite(pointAt(map.warp, columns, rows, c, row), pointAt(map.warp, columns, rows, c + 1, row), warpTangent(map, c, row, 0), warpTangent(map, c + 1, row, 0), u);
+    };
+    const auto rowTangent = [&](int row) {
+        const int before = row == 0 ? 0 : row - 1;
+        const int after = row == rows - 1 ? row : row + 1;
+        const float span = (row == 0 || row == rows - 1) ? 1.0f : 2.0f;
+        const Vec2f a = rowValue(before);
+        const Vec2f b = rowValue(after);
+        Vec2f tangent{(b.x - a.x) / span, (b.y - a.y) / span};
+        const size_t left = (static_cast<size_t>(row) * static_cast<size_t>(columns) + static_cast<size_t>(c)) * 2u + 1u;
+        const size_t right = left + 2u;
+        tangent.x += map.warpHandles[left].x + (map.warpHandles[right].x - map.warpHandles[left].x) * u;
+        tangent.y += map.warpHandles[left].y + (map.warpHandles[right].y - map.warpHandles[left].y) * u;
+        return tangent;
+    };
+    return hermite(rowValue(r), rowValue(r + 1), rowTangent(r), rowTangent(r + 1), v);
+}
+
+}
+
 Vec2f warpOffsetAt(const OutputMapping& map, float s, float t) {
     const int columns = map.warpColumns;
     const int rows = map.warpRows;
     if (columns < kMinWarpPoints || rows < kMinWarpPoints || static_cast<int>(map.warp.size()) != columns * rows) {
         return {};
+    }
+    if (warpHasHandles(map)) {
+        return handleWarpOffset(map, s, t);
     }
     const float x = clampf(s, 0.0f, 1.0f) * static_cast<float>(columns - 1);
     const float y = clampf(t, 0.0f, 1.0f) * static_cast<float>(rows - 1);
@@ -1495,6 +1701,9 @@ nlohmann::json mappingToJson(const OutputMapping& map) {
     if (map.inputRotation != 0.0f) {
         doc["inputRotation"] = map.inputRotation;
     }
+    if (map.feather > 0.0f) {
+        doc["feather"] = map.feather;
+    }
     nlohmann::json corners = nlohmann::json::array();
     for (const Vec2f& corner : map.corners) {
         corners.push_back({corner.x, corner.y});
@@ -1507,6 +1716,13 @@ nlohmann::json mappingToJson(const OutputMapping& map) {
         warp.push_back({offset.x, offset.y});
     }
     doc["warp"] = warp;
+    if (warpHasHandles(map)) {
+        nlohmann::json handles = nlohmann::json::array();
+        for (const Vec2f& handle : map.warpHandles) {
+            handles.push_back({handle.x, handle.y});
+        }
+        doc["warpHandles"] = handles;
+    }
     doc["blend"] = {{"left", map.blend.left}, {"right", map.blend.right}, {"top", map.blend.top}, {"bottom", map.blend.bottom}, {"power", map.blend.power}, {"gamma", map.blend.gamma}, {"blackLevel", map.blend.blackLevel}};
     if (map.blend.luminance != 0.5f) {
         doc["blend"]["luminance"] = map.blend.luminance;
@@ -1639,6 +1855,13 @@ nlohmann::json outputToJson(const OutputSpec& spec) {
         slices.push_back(entry);
     }
     doc["slices"] = slices;
+    if (!spec.sliceGroups.empty()) {
+        nlohmann::json groups = nlohmann::json::array();
+        for (const SliceGroup& group : spec.sliceGroups) {
+            groups.push_back({{"name", group.name}, {"slices", group.ids}});
+        }
+        doc["sliceGroups"] = groups;
+    }
     return doc;
 }
 
@@ -1762,6 +1985,10 @@ bool mappingFromJson(const nlohmann::json& doc, OutputMapping& out) {
             readPair((*corners)[i], map.corners[i]);
         }
     }
+    {
+        const auto feather = doc.find("feather");
+        map.feather = feather != doc.end() && feather->is_number() ? feather->get<float>() : 0.0f;
+    }
     auto columns = doc.find("warpColumns");
     auto rows = doc.find("warpRows");
     if (columns != doc.end() && columns->is_number_integer() && rows != doc.end() && rows->is_number_integer()) {
@@ -1773,6 +2000,14 @@ bool mappingFromJson(const nlohmann::json& doc, OutputMapping& out) {
     if (warp != doc.end() && warp->is_array() && warp->size() == map.warp.size()) {
         for (size_t i = 0; i < map.warp.size(); ++i) {
             readPair((*warp)[i], map.warp[i]);
+        }
+    }
+    map.warpHandles.clear();
+    auto handles = doc.find("warpHandles");
+    if (handles != doc.end() && handles->is_array() && handles->size() == map.warp.size() * 2u) {
+        map.warpHandles.assign(map.warp.size() * 2u, Vec2f{});
+        for (size_t i = 0; i < map.warpHandles.size(); ++i) {
+            readPair((*handles)[i], map.warpHandles[i]);
         }
     }
     auto blend = doc.find("blend");
@@ -1954,6 +2189,25 @@ bool outputFromJson(const nlohmann::json& doc, OutputSpec& spec) {
             slice.id = readSliceId(entry, "id");
             mappingFromJson(entry, slice.map);
             result.slices.push_back(slice);
+        }
+    }
+    auto groups = doc.find("sliceGroups");
+    if (groups != doc.end() && groups->is_array()) {
+        for (const nlohmann::json& entry : *groups) {
+            if (!entry.is_object() || result.sliceGroups.size() >= static_cast<size_t>(kMaxSliceGroups)) {
+                continue;
+            }
+            SliceGroup group;
+            group.name = readName(entry, "Group " + std::to_string(result.sliceGroups.size() + 1));
+            const auto ids = entry.find("slices");
+            if (ids != entry.end() && ids->is_array()) {
+                for (const nlohmann::json& id : *ids) {
+                    if (id.is_number_unsigned() && group.ids.size() < static_cast<size_t>(kMaxSlices)) {
+                        group.ids.push_back(static_cast<std::uint32_t>(id.get<std::uint64_t>() & 0xFFFFFFFFull));
+                    }
+                }
+            }
+            result.sliceGroups.push_back(std::move(group));
         }
     }
     normalizeSpec(result);

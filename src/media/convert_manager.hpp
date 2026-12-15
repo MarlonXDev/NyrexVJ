@@ -33,7 +33,11 @@ struct Config {
     hapconv::TargetFormat format = hapconv::TargetFormat::Auto;
     bool snappy = true;
     unsigned long long cacheLimitBytes = 4096ull * 1024ull * 1024ull;
+    int targetWidth = 0;
+    bool anyCodec = false;
 };
+
+int proxySize(int width, int height, int targetWidth, int& outWidth, int& outHeight);
 
 struct JobInfo {
     int id = 0;

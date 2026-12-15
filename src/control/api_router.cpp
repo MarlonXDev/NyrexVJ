@@ -550,6 +550,50 @@ Reply Router::route(const std::string& method, const std::vector<std::string>& s
         }
         return submit(command, jsonData);
     }
+    if (head == "media" && rest.size() == 1 && rest[0] == "file") {
+        if (method != "GET") {
+            return methodNotAllowed("GET");
+        }
+        std::string name;
+        std::string offset = "0";
+        size_t at = 0;
+        const std::string& query = request.query;
+        while (at <= query.size() && !query.empty()) {
+            const size_t amp = query.find('&', at);
+            const std::string part = query.substr(at, amp == std::string::npos ? std::string::npos : amp - at);
+            if (part.compare(0, 5, "name=") == 0 && !decodePercent(part.substr(5), name)) {
+                return ready(errorResponse(400, "bad_request", "The name is not encoded correctly"));
+            }
+            if (part.compare(0, 7, "offset=") == 0) {
+                offset = part.substr(7);
+            }
+            if (amp == std::string::npos) {
+                break;
+            }
+            at = amp + 1;
+        }
+        if (name.empty() || name.size() > 300 || offset.empty() || offset.size() > 20 || offset.find_first_not_of("0123456789") != std::string::npos) {
+            return ready(errorResponse(400, "bad_request", "Send ?name=<clip name>&offset=<byte>"));
+        }
+        Command command;
+        command.type = CommandType::MediaChunk;
+        command.name = name;
+        command.text = offset;
+        return submit(command, [](const Result& result, HttpResponse& response) {
+            if (!result.ok) {
+                response = errorResponse(result.status, result.code, result.message);
+                return;
+            }
+            response.status = 200;
+            response.headers.clear();
+            response.setHeader("Content-Type", "application/octet-stream");
+            response.setHeader("Cache-Control", "no-store");
+            response.setHeader("X-NyrexVJ-Size", result.code);
+            response.setHeader("X-NyrexVJ-File", result.message);
+            response.body = result.data;
+            applySecurityHeaders(response);
+        });
+    }
     if (head == "media" && rest.empty()) {
         if (method != "GET") {
             return methodNotAllowed("GET");

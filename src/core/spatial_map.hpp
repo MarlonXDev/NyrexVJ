@@ -72,9 +72,20 @@ enum class SpatialSource {
     ViewerCamera,
 };
 
+struct SpatialDome {
+    bool enabled = false;
+    Vec3f centre{0.0f, 0.0f, 0.0f};
+    float radius = 5.0f;
+    float tilt = 0.0f;
+    float spin = 0.0f;
+    float coverage = 180.0f;
+    bool operator==(const SpatialDome&) const = default;
+};
+
 struct SpatialMapping {
     bool enabled = false;
     SpatialSource source = SpatialSource::SurfaceUv;
+    SpatialDome dome;
     SpatialDevice projector;
     SpatialDevice camera{SpatialPose{Vec3f{0.0f, 1.6f, 8.0f}, 0.0f, 0.0f, 0.0f}, SpatialLens{40.0f, 16.0f / 9.0f, 0.0f, 0.0f, 0.1f, 200.0f}};
     std::vector<SpatialSurface> surfaces;
@@ -123,6 +134,8 @@ void normalizeSpatial(SpatialMapping& spatial);
 bool isDefaultSpatial(const SpatialMapping& spatial);
 SpatialMapping defaultSpatialSetup();
 int usableSurfaceCount(const SpatialMapping& spatial);
+Vec3f domePoint(const SpatialDome& dome, double azimuth, double zenith);
+void domemasterCoords(double azimuth, double zenith, double coverage, double& u, double& v);
 
 nlohmann::json deviceToJson(const SpatialDevice& device);
 bool deviceFromJson(const nlohmann::json& doc, SpatialDevice& device);

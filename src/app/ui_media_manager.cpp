@@ -900,6 +900,22 @@ void App::drawLibraryBatchBar() {
         return;
     }
     ImGui::SetNextItemWidth(ui::px(140.0f));
+    ImGui::InputTextWithHint("##clipListName", tr("Name of the list"), clipListName_, sizeof(clipListName_));
+    ImGui::SameLine();
+    ImGui::BeginDisabled(clipListName_[0] == '\0');
+    for (const cliplist::Mode mode : {cliplist::Mode::Sequence, cliplist::Mode::Stack}) {
+        if (mode == cliplist::Mode::Stack) {
+            ImGui::SameLine();
+        }
+        if (ImGui::SmallButton(mode == cliplist::Mode::Sequence ? tr("As one clip that plays them in turn") : tr("As one clip with all of them on top of each other"))) {
+            std::vector<int> ordered(librarySelection_.begin(), librarySelection_.end());
+            std::sort(ordered.begin(), ordered.end());
+            makeClipList(mode, clipListName_, ordered);
+        }
+    }
+    ImGui::EndDisabled();
+    ImGui::SetItemTooltip("%s", tr("Saves the selected clips as one clip in the library and puts it into the selected cell. Edit it later with a right click on the clip."));
+    ImGui::SetNextItemWidth(ui::px(140.0f));
     ImGui::InputTextWithHint("##libraryBatchTag", tr("Tag"), libraryBatchTag_, sizeof(libraryBatchTag_));
     ImGui::SameLine();
     ImGui::BeginDisabled(normalizeTag(libraryBatchTag_).empty());
@@ -912,6 +928,159 @@ void App::drawLibraryBatchBar() {
         libraryBatchTag_[0] = '\0';
     }
     ImGui::EndDisabled();
+}
+
+}
+
+namespace nvj {
+
+void App::makeClipList(cliplist::Mode mode, const std::string& name, const std::vector<int>& clips) {
+    const std::vector<ClipDef>& library = clipLibrary();
+    cliplist::Doc doc;
+    doc.mode = mode;
+    for (const int index : clips) {
+        if (index < 0 || index >= static_cast<int>(library.size()) || static_cast<int>(doc.items.size()) >= cliplist::kMaxItems) {
+            continue;
+        }
+        const ClipDef& def = library[static_cast<size_t>(index)];
+        if (def.kind == ClipKind::Sequence || def.kind == ClipKind::Stack || def.kind == ClipKind::AudioFile) {
+            continue;
+        }
+        cliplist::Item item;
+        item.clip = def.name;
+        item.beats = def.kind == ClipKind::VideoFile ? 0.0f : 16.0f;
+        item.blend = doc.items.empty() || mode == cliplist::Mode::Sequence ? BlendNormal : BlendAdd;
+        doc.items.push_back(item);
+    }
+    std::string error;
+    if (!cliplist::save(name, doc, error)) {
+        toast(trMessage(error));
+        return;
+    }
+    rescanLibrary();
+    engine_.syncLibrary();
+    assetsDirty_ = true;
+    const int made = clipIndexByName(cliplist::clipName(mode, name));
+    if (made < 0) {
+        toast(tr("The list was saved, but the clip is not in the library yet"));
+        return;
+    }
+    const int layerIndex = std::clamp(selectedLayer_, 0, kLayerCount - 1);
+    const int column = std::clamp(selectedColumn_, 0, kColumnCount - 1);
+    Layer& layer = engine_.comp.layers[static_cast<size_t>(layerIndex)];
+    if (!cellLocked(layer, column)) {
+        EditHistory::Transaction batch(history_, engine_.comp);
+        layer.setCell(static_cast<size_t>(column), made);
+        engine_.comp.columnCount = std::max(engine_.comp.columnCount, column + 1);
+        engine_.comp.layerCount = std::max(engine_.comp.layerCount, layerIndex + 1);
+    }
+    toast(std::string(tr("Saved as a clip: ")) + cliplist::clipName(mode, name));
+    clipListName_[0] = '\0';
+}
+
+void App::openClipListEditor(const ClipDef& def) {
+    clipListEdit_ = cliplist::Doc{};
+    clipListEditName_ = std::filesystem::path(pathFromUtf8(def.path)).stem().string();
+    std::string error;
+    if (!cliplist::load(clipListEditName_, clipListEdit_, error)) {
+        toast(trMessage(error));
+        return;
+    }
+    clipListEditOpen_ = true;
+}
+
+void App::drawClipListEditor() {
+    if (!clipListEditOpen_) {
+        return;
+    }
+    ImGui::SetNextWindowSize(ImVec2(ui::px(520.0f), ui::px(380.0f)), ImGuiCond_FirstUseEver);
+    if (!ImGui::Begin(trId("Clip list", "clipListEditor"), &clipListEditOpen_)) {
+        ImGui::End();
+        return;
+    }
+    cliplist::Doc& doc = clipListEdit_;
+    const bool stack = doc.mode == cliplist::Mode::Stack;
+    ImGui::TextUnformatted(cliplist::clipName(doc.mode, clipListEditName_).c_str());
+    ImGui::TextDisabled("%s", stack ? tr("The clips are drawn on top of each other from the first to the last.") : tr("The clips play one after another. 0 beats plays a video once through."));
+    int moveUp = -1;
+    int removeAt = -1;
+    for (int i = 0; i < static_cast<int>(doc.items.size()); ++i) {
+        cliplist::Item& item = doc.items[static_cast<size_t>(i)];
+        ImGui::PushID(i);
+        const bool known = clipIndexByName(item.clip) >= 0;
+        if (known) {
+            ImGui::TextUnformatted(item.clip.c_str());
+        } else {
+            ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.4f, 1.0f), "%s (%s)", item.clip.c_str(), tr("missing"));
+        }
+        if (stack) {
+            ImGui::SetNextItemWidth(ui::px(120.0f));
+            ImGui::SliderFloat(trId("Opacity", "itemOpacity"), &item.opacity, 0.0f, 1.0f, "%.2f");
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(ui::px(120.0f));
+            if (ui::beginCombo("##itemBlend", tr(blendName(item.blend)))) {
+                for (int b = 0; b < BlendModeCount; ++b) {
+                    if (ImGui::Selectable(tr(blendName(b)), item.blend == b)) {
+                        item.blend = b;
+                    }
+                }
+                ImGui::EndCombo();
+            }
+        } else {
+            ImGui::SetNextItemWidth(ui::px(120.0f));
+            ImGui::DragFloat(trId("Beats", "itemBeats"), &item.beats, 0.25f, 0.0f, cliplist::kMaxItemBeats, "%.2f");
+        }
+        ImGui::SameLine();
+        ImGui::BeginDisabled(i == 0);
+        if (ImGui::SmallButton(tr("Up"))) {
+            moveUp = i;
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        if (ImGui::SmallButton(tr("Remove"))) {
+            removeAt = i;
+        }
+        ImGui::Separator();
+        ImGui::PopID();
+    }
+    if (moveUp > 0) {
+        std::swap(doc.items[static_cast<size_t>(moveUp)], doc.items[static_cast<size_t>(moveUp - 1)]);
+    }
+    if (removeAt >= 0) {
+        doc.items.erase(doc.items.begin() + removeAt);
+    }
+    ImGui::BeginDisabled(librarySelection_.empty() || static_cast<int>(doc.items.size()) >= cliplist::kMaxItems);
+    if (ImGui::Button(tr("Add the selected library clips"))) {
+        for (const int index : librarySelection_) {
+            if (index < 0 || index >= static_cast<int>(clipLibrary().size()) || static_cast<int>(doc.items.size()) >= cliplist::kMaxItems) {
+                continue;
+            }
+            const ClipDef& picked = clipLibrary()[static_cast<size_t>(index)];
+            if (picked.kind == ClipKind::Sequence || picked.kind == ClipKind::Stack || picked.kind == ClipKind::AudioFile) {
+                continue;
+            }
+            cliplist::Item item;
+            item.clip = picked.name;
+            item.beats = picked.kind == ClipKind::VideoFile ? 0.0f : 16.0f;
+            doc.items.push_back(item);
+        }
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(doc.items.empty());
+    if (ImGui::Button(tr("Save"))) {
+        std::string error;
+        if (cliplist::save(clipListEditName_, doc, error)) {
+            rescanLibrary();
+            engine_.syncLibrary();
+            assetsDirty_ = true;
+            toast(tr("The clip list was saved."));
+        } else {
+            toast(trMessage(error));
+        }
+    }
+    ImGui::EndDisabled();
+    ImGui::End();
 }
 
 }

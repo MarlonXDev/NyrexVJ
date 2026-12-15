@@ -817,6 +817,57 @@ int countFiles(const fs::path& directory, const std::string& extension) {
     return count;
 }
 
+void testProxyManager(const fs::path& scratch) {
+    using namespace nvj::hapjobs;
+    int w = 0;
+    int h = 0;
+    CHECK(proxySize(1920, 1080, 640, w, h) == 1 && w == 640 && h == 360);
+    CHECK(proxySize(640, 360, 640, w, h) == 0 && w == 0 && h == 0);
+    CHECK(proxySize(1000, 1001, 333, w, h) == 1 && w % 4 == 0 && h % 4 == 0 && h >= w);
+    CHECK(proxySize(0, 10, 640, w, h) == 0 && proxySize(1920, 1080, 0, w, h) == 0);
+
+    const fs::path root = scratch / "proxy";
+    std::error_code ec;
+    fs::remove_all(root, ec);
+    const fs::path video = root / "videos" / "plain clip.mp4";
+    writeBytes(video, 3000, 7);
+    auto fake = std::make_shared<Fake>();
+    Backend backend = fakeBackend(fake);
+    auto seenWidth = std::make_shared<std::atomic<int>>(-1);
+    auto seenAny = std::make_shared<std::atomic<bool>>(false);
+    const auto inner = backend.convert;
+    backend.inspect = [](const std::string&) {
+        nvj::hapconv::SourceInfo info;
+        info.ok = true;
+        info.width = 1280;
+        info.height = 720;
+        info.fps = 25.0;
+        info.frames = 5;
+        info.duration = 0.2;
+        return info;
+    };
+    backend.convert = [inner, seenWidth, seenAny](const std::string& source, const std::string& output, const nvj::hapconv::Options& options, const nvj::hapconv::ProgressFn& progress) {
+        seenWidth->store(options.targetWidth);
+        seenAny->store(options.allowAnyCodec);
+        return inner(source, output, options, progress);
+    };
+    Manager manager(root / "cache");
+    Config config;
+    config.mode = ImportMode::Off;
+    config.targetWidth = 640;
+    config.anyCodec = true;
+    manager.configure(config);
+    manager.setBackend(backend);
+    manager.setReady(true);
+    const std::string path = u8(video);
+    CHECK(manager.convertedPathFor(path).empty());
+    manager.offer(path);
+    CHECK(manager.request(path) > 0);
+    CHECK(waitUntil([&] { return !manager.convertedPathFor(path).empty(); }, 5000));
+    CHECK(seenWidth->load() == 640 && seenAny->load());
+    CHECK(manager.cacheStats().entries == 1);
+}
+
 void testManagerLogic(const fs::path& scratch) {
     using namespace nvj::hapjobs;
     const fs::path root = scratch / "manager";
@@ -1298,6 +1349,7 @@ int main() {
     testCache(scratch);
     testRedirectHooks();
     testManagerLogic(scratch);
+    testProxyManager(scratch);
     testManagerReal(scratch);
     testNetworkInstall();
     return testing::finish();

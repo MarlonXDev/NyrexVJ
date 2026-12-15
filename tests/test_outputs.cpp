@@ -212,6 +212,39 @@ void testJson() {
     CHECK(broken.map.warp.size() == 9);
     CHECK(nvj::isDefaultMapping(broken.map) || broken.map.warpColumns == 3);
     CHECK(!nvj::outputFromJson(nlohmann::json::array(), broken));
+
+    nvj::OutputSpec grouped = nvj::defaultOutputSpec(0);
+    CHECK(nvj::addSlice(grouped) && nvj::addSlice(grouped) && nvj::addSlice(grouped));
+    const std::uint32_t a = nvj::sliceIdOf(grouped, 1);
+    const std::uint32_t b = nvj::sliceIdOf(grouped, 2);
+    const int left = nvj::addSliceGroup(grouped, "Left wall");
+    CHECK(left == 0 && grouped.sliceGroups[0].name == "Left wall");
+    nvj::setSliceInGroup(grouped, left, a, true);
+    nvj::setSliceInGroup(grouped, left, b, true);
+    nvj::setSliceInGroup(grouped, left, b, true);
+    CHECK(grouped.sliceGroups[0].ids.size() == 2 && nvj::sliceInGroup(grouped, left, a) && !nvj::sliceInGroup(grouped, left, nvj::sliceIdOf(grouped, 3)));
+    CHECK(nvj::sliceGroupMask(grouped, a) == 1u && nvj::sliceGroupMask(grouped, nvj::sliceIdOf(grouped, 3)) == 0u);
+    const int second = nvj::addSliceGroup(grouped, "");
+    nvj::setSliceInGroup(grouped, second, b, true);
+    CHECK(grouped.sliceGroups[1].name == "Group 2" && nvj::sliceGroupMask(grouped, b) == 3u);
+    nvj::setGroupEnabled(grouped, left, false);
+    CHECK(!grouped.slices[0].enabled && !grouped.slices[1].enabled && grouped.slices[2].enabled);
+    nvj::OutputColor warm;
+    warm.red = 0.7f;
+    nvj::setGroupColor(grouped, second, warm);
+    CHECK(nvj::sliceMapping(grouped, 2).sliceColor.red == 0.7f && nvj::sliceMapping(grouped, 1).sliceColor.red == 1.0f);
+    nvj::setSliceInGroup(grouped, left, a, false);
+    CHECK(!nvj::sliceInGroup(grouped, left, a));
+    nvj::setSliceInGroup(grouped, left, a, true);
+    nvj::OutputSpec groupedBack;
+    CHECK(nvj::outputFromJson(nvj::outputToJson(grouped), groupedBack) && groupedBack == grouped);
+    CHECK(nvj::removeSlice(grouped, 1));
+    nvj::normalizeSpec(grouped);
+    CHECK(grouped.sliceGroups[0].ids.size() == 1 && grouped.sliceGroups[0].ids[0] == b);
+    for (int g = 2; g < nvj::kMaxSliceGroups; ++g) {
+        CHECK(nvj::addSliceGroup(grouped, "x") == g);
+    }
+    CHECK(nvj::addSliceGroup(grouped, "too many") == -1);
 }
 
 void testSliceActions() {
@@ -1479,12 +1512,76 @@ void testTurnSlice() {
     CHECK(!nvj::turnSlice(poly, true));
 }
 
+void testWarpHandles() {
+    nvj::OutputMapping map;
+    nvj::resizeWarp(map, 4, 3);
+    map.warp[5] = {0.03f, -0.02f};
+    map.warp[6] = {-0.01f, 0.04f};
+    std::vector<nvj::Vec2f> before;
+    for (int i = 0; i <= 10; ++i) {
+        for (int j = 0; j <= 10; ++j) {
+            before.push_back(nvj::warpOffsetAt(map, static_cast<float>(i) / 10.0f, static_cast<float>(j) / 10.0f));
+        }
+    }
+    CHECK(!nvj::warpHasHandles(map));
+    nvj::setWarpHandles(map, true);
+    CHECK(nvj::warpHasHandles(map) && map.warpHandles.size() == 24u);
+    float worst = 0.0f;
+    size_t k = 0;
+    for (int i = 0; i <= 10; ++i) {
+        for (int j = 0; j <= 10; ++j) {
+            const nvj::Vec2f now = nvj::warpOffsetAt(map, static_cast<float>(i) / 10.0f, static_cast<float>(j) / 10.0f);
+            worst = std::max({worst, std::fabs(now.x - before[k].x), std::fabs(now.y - before[k].y)});
+            ++k;
+        }
+    }
+    CHECK(worst < 1.0e-5f);
+    CHECK(near(nvj::warpOffsetAt(map, 1.0f / 3.0f, 0.5f).x, 0.03f, 1e-5f));
+    const nvj::Vec2f plainMid = nvj::warpOffsetAt(map, 0.5f, 0.5f);
+    map.warpHandles[5 * 2] = {0.0f, 0.2f};
+    const nvj::Vec2f bentMid = nvj::warpOffsetAt(map, 0.5f, 0.5f);
+    CHECK(std::fabs(bentMid.y - plainMid.y) > 0.01f);
+    CHECK(near(nvj::warpOffsetAt(map, 1.0f / 3.0f, 0.5f).y, -0.02f, 1e-5f));
+    const nvj::Vec2f tangent = nvj::warpTangent(map, 1, 1, 0);
+    const nvj::Vec2f automatic = nvj::warpAutoTangent(map, 1, 1, 0);
+    CHECK(near(tangent.y - automatic.y, 0.2f, 1e-5f));
+    nvj::OutputSpec spec = nvj::defaultOutputSpec(0);
+    spec.map = map;
+    nvj::OutputSpec back;
+    CHECK(nvj::outputFromJson(nvj::outputToJson(spec), back) && back.map.warpHandles == map.warpHandles);
+    nvj::resizeWarp(map, 5, 5);
+    CHECK(nvj::warpHasHandles(map) && map.warpHandles.size() == 50u);
+    map.warpHandles.resize(3);
+    nvj::normalizeMapping(map);
+    CHECK(map.warpHandles.empty() && !nvj::warpHasHandles(map));
+    nvj::setWarpHandles(map, true);
+    nvj::setWarpHandles(map, false);
+    CHECK(map.warpHandles.empty());
+
+    nvj::OutputMapping soft;
+    CHECK(nvj::sliceOutline(soft).size() == 4u);
+    nvj::resizeWarp(soft, 3, 3);
+    CHECK(nvj::sliceOutline(soft).size() == 24u);
+    soft.polyIn = {{0.0f, 0.0f}, {1.0f, 0.0f}, {0.5f, 1.0f}};
+    soft.polyOut = {{0.1f, 0.1f}, {0.9f, 0.1f}, {0.5f, 0.9f}};
+    CHECK(nvj::sliceOutline(soft) == soft.polyOut);
+    soft.feather = 0.9f;
+    nvj::normalizeMapping(soft);
+    CHECK(soft.feather == 0.25f);
+    soft.feather = 0.05f;
+    nvj::OutputSpec softSpec = nvj::defaultOutputSpec(0);
+    softSpec.map = soft;
+    nvj::OutputSpec softBack;
+    CHECK(nvj::outputFromJson(nvj::outputToJson(softSpec), softBack) && softBack.map.feather == 0.05f);
+}
+
 int main() {
     testTurnSlice();
     testDefaultMesh();
     testCornerPin();
     testPerspective();
     testWarp();
+    testWarpHandles();
     testSliceAndFlip();
     testSnap();
     testNormalize();

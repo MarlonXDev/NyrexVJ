@@ -607,9 +607,10 @@ void App::drawDeck() {
                     ++headerColors;
                 }
             }
-            if (columnColor > 0 && !(playing && flat)) {
-                ImGui::PushStyleColor(ImGuiCol_Button, cellPaletteColor(columnColor, playing ? 255 : 150));
-                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, cellPaletteColor(columnColor, 220));
+            unsigned char columnRgb[3];
+            if (resolvedLabelColor(columnColor, comp.master.columnColorRgb[static_cast<size_t>(c)], columnRgb) && !(playing && flat)) {
+                ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(columnRgb[0], columnRgb[1], columnRgb[2], playing ? 255 : 150));
+                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, IM_COL32(columnRgb[0], columnRgb[1], columnRgb[2], 220));
                 headerColors += 2;
             }
             const float stopW = std::min(headerH, cellW * 0.3f);
@@ -682,9 +683,27 @@ void App::drawDeck() {
                     if (ImGui::ColorButton("##columnColor", swatch, ImGuiColorEditFlags_NoTooltip, ImVec2(16.0f, 16.0f))) {
                         EditHistory::Transaction batch(history_, engine_.comp);
                         comp.master.columnColors[static_cast<size_t>(c)] = static_cast<std::uint8_t>(k);
+                        comp.master.columnColorRgb[static_cast<size_t>(c)] = 0;
                     }
                     ImGui::SetItemTooltip("%s", tr(cellColorName(k)));
                     ImGui::PopID();
+                }
+                {
+                    std::uint32_t& own = comp.master.columnColorRgb[static_cast<size_t>(c)];
+                    unsigned char now[3] = {128, 128, 128};
+                    resolvedLabelColor(comp.master.columnColors[static_cast<size_t>(c)], own, now);
+                    float pick[3] = {now[0] / 255.0f, now[1] / 255.0f, now[2] / 255.0f};
+                    ImGui::SameLine(0.0f, 6.0f);
+                    if (ImGui::ColorEdit3(tr("Any colour"), pick, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_DisplayHex)) {
+                        if (!customColorSet(own)) {
+                            history_.checkpoint(comp);
+                        }
+                        own = packCustomColor(static_cast<int>(pick[0] * 255.0f + 0.5f), static_cast<int>(pick[1] * 255.0f + 0.5f), static_cast<int>(pick[2] * 255.0f + 0.5f));
+                    }
+                    if (ImGui::IsItemDeactivatedAfterEdit()) {
+                        history_.checkpoint(comp);
+                    }
+                    ImGui::SetItemTooltip("%s", tr("Pick any colour for this column instead of one of the fixed ones."));
                 }
                 ImGui::SetNextItemWidth(ui::px(180.0f));
                 const int ownGrid = static_cast<int>(comp.master.columnQuantize[static_cast<size_t>(c)]) - 1;

@@ -35,6 +35,7 @@
 #include "render/shader_passes.hpp"
 #include "render/spout_input.hpp"
 #include "render/transition_library.hpp"
+#include "core/clip_list.hpp"
 
 #include <array>
 #include <chrono>
@@ -213,6 +214,11 @@ public:
     float transitionProgress() const;
     int transitionTarget() const { return transition_.target; }
     int transitionSource() const { return transition_.from; }
+    unsigned long long loopFadeSwaps() const { return loopFadeSwaps_; }
+    int lastClipListItem() const { return clipListItem_; }
+    bool leadFollowing() const { return leadActive_; }
+    double leadSeconds() const { return leadSeconds_; }
+    int loopTwinCount() const { return static_cast<int>(loopTwins_.size()); }
     void trigger(int layer, int column);
     void startBeatLoop(int layer, float beats, bool catchUp);
     void stopBeatLoop(int layer);
@@ -463,6 +469,7 @@ public:
         std::array<float, 4> rect{0.0f, 0.0f, 1.0f, 1.0f};
         SliceMask mask;
         std::string name;
+        std::uint32_t groups = 0;
     };
     void setSlices(std::vector<SliceInfo> slices);
     void setMediaStretch(int layer, float factor) {
@@ -764,6 +771,33 @@ private:
     bool drawGenerator(size_t index, int instance, const Layer& layer, float scale, double clock, const RenderTarget& target);
     GeneratorFrame generatorFrame(const Layer& layer, float scale, double clock, int width, int height) const;
     bool drawMedia(MediaPlayer& player, float scale, bool backdrop, double clock, const ClipPlayback* playback = nullptr, FitMode fit = FitMode::Fit);
+    void drawMediaQuad(MediaPlayer& player, float scale, bool backdrop, FitMode fit);
+    bool drawMediaOver(MediaPlayer& player, float scale, double clock, const ClipPlayback& playback, FitMode fit, float weight);
+    void drawLoopFade(int clipIndex, const ClipDef& def, const ClipPlayback& playback, float scale, double clock, FitMode fit);
+    void releaseIdleLoopTwins();
+    void followLeadLayer();
+    bool leadActive_ = false;
+    double leadSeconds_ = 0.0;
+    struct ClipListCache {
+        std::string path;
+        long long stamp = -1;
+        cliplist::Doc doc;
+        std::vector<int> clips;
+        unsigned long long resolvedFrame = 0;
+    };
+    ClipListCache& clipListOf(int clipIndex, const ClipDef& def);
+    void drawClipList(int clipIndex, const ClipDef& def, int instance, const Layer& source, float scale, double clock, const RenderTarget& target, FitMode fit);
+    std::map<int, ClipListCache> clipLists_;
+    std::map<std::pair<int, int>, RenderTarget> clipListTargets_;
+    int clipListDepth_ = 0;
+    int clipListItem_ = -1;
+    struct LoopTwin {
+        std::unique_ptr<MediaPlayer> player;
+        LoopFadeState state;
+        double lastUsed = 0.0;
+    };
+    std::map<int, LoopTwin> loopTwins_;
+    unsigned long long loopFadeSwaps_ = 0;
     void prewarmMedia();
     bool ensureEffect(size_t index);
     void uploadAudio();
@@ -934,6 +968,9 @@ private:
     std::vector<EffectProgram> effects_;
     CompositeProgram composite_;
     BlendProgram blend_;
+    BlendProgram rack_;
+    std::map<std::pair<int, int>, RenderTarget> rackTargets_;
+    int rackDepth_ = 0;
     MixProgram mix_;
     TransformProgram transform_;
     std::vector<SliceInfo> slices_;

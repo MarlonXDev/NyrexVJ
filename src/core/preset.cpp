@@ -148,7 +148,7 @@ json masterToJson(const Master& master) {
     json columns = json::array();
     size_t used = 0;
     for (size_t c = 0; c < static_cast<size_t>(kColumnCount); ++c) {
-        if (!master.columnNames[c].empty() || master.columnColors[c] != 0 || master.columnQuantize[c] != 0 || master.columnPlan[c] != 0 || !master.columnNotes[c].empty()) {
+        if (!master.columnNames[c].empty() || master.columnColors[c] != 0 || customColorSet(master.columnColorRgb[c]) || master.columnQuantize[c] != 0 || master.columnPlan[c] != 0 || !master.columnNotes[c].empty()) {
             used = c + 1;
         }
     }
@@ -159,6 +159,9 @@ json masterToJson(const Master& master) {
         }
         if (master.columnColors[c] != 0) {
             column["color"] = master.columnColors[c];
+        }
+        if (customColorSet(master.columnColorRgb[c])) {
+            column["colorRgb"] = customColorHex(master.columnColorRgb[c]);
         }
         if (master.columnQuantize[c] != 0) {
             column["quantize"] = quantizeGridName(static_cast<QuantizeGrid>(master.columnQuantize[c] - 1));
@@ -212,6 +215,9 @@ json playbackToJson(const ClipPlayback& playback) {
     if (playback.pauseCues != 0) {
         node["pauseCues"] = playback.pauseCues;
     }
+    if (playback.loopFade > 0.0f) {
+        node["loopFade"] = playback.loopFade;
+    }
     if (playback.timecode > 0) {
         node["timecode"] = playback.timecode;
         node["timecodeOffset"] = playback.timecodeOffset;
@@ -255,6 +261,7 @@ ClipPlayback playbackFromJson(const json& node) {
         }
     }
     playback.pauseCues = static_cast<std::uint8_t>(readNumber(node, "pauseCues", 0.0f, 0.0f, 255.0f));
+    playback.loopFade = readNumber(node, "loopFade", 0.0f, 0.0f, kMaxLoopFade);
     return clampedPlayback(playback);
 }
 
@@ -929,6 +936,9 @@ json layersToJsonFull(const std::array<Layer, kLayerCount>& source) {
         if (layer.color != 0) {
             entry["color"] = layer.color;
         }
+        if (customColorSet(layer.colorRgb)) {
+            entry["colorRgb"] = customColorHex(layer.colorRgb);
+        }
         if (layer.folded) {
             entry["folded"] = true;
         }
@@ -1088,6 +1098,7 @@ void masterFromJson(const json& node, Master& master, std::vector<std::string>* 
             }
             master.columnNames[c] = name;
             master.columnColors[c] = static_cast<std::uint8_t>(readNumber(column, "color", 0.0f, 0.0f, static_cast<float>(kCellColorCount - 1)));
+            master.columnColorRgb[c] = customColorFromHex(readString(column, "colorRgb"));
             const std::string grid = readString(column, "quantize");
             master.columnQuantize[c] = grid.empty() ? 0 : static_cast<std::uint8_t>(static_cast<int>(quantizeGridFromName(grid.c_str())) + 1);
             const int plan = parsePlanTime(readString(column, "plan"));
@@ -1202,6 +1213,7 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
             layer.name.clear();
         }
         layer.color = static_cast<std::uint8_t>(readNumber(entry, "color", 0.0f, 0.0f, static_cast<float>(kCellColorCount - 1)));
+        layer.colorRgb = customColorFromHex(readString(entry, "colorRgb"));
         layer.folded = readBool(entry, "folded", false);
         layer.triggerFirst = readBool(entry, "triggerFirst", false);
         {
@@ -1596,6 +1608,9 @@ nlohmann::json compositionToJsonValue(const Composition& comp) {
         }
         doc["animations"] = list;
     }
+    if (comp.leadLayer >= 0 && comp.leadLayer < kLayerCount) {
+        doc["leadLayer"] = comp.leadLayer;
+    }
     if (comp.autopilotSeed != 1u) {
         doc["autopilotSeed"] = comp.autopilotSeed;
     }
@@ -1723,6 +1738,7 @@ bool compositionFromJsonValue(const nlohmann::json& doc, Composition& comp, std:
             result.autopilotSeed = static_cast<std::uint32_t>(seed->get<std::uint64_t>());
         }
     }
+    result.leadLayer = static_cast<int>(readNumber(doc, "leadLayer", -1.0f, -1.0f, static_cast<float>(kLayerCount - 1)));
     if (doc.contains("columnPilot")) {
         result.columnPilot = pilotFromJson(doc["columnPilot"]);
     }

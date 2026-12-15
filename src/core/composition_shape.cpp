@@ -105,6 +105,9 @@ void applyLayerOrder(Composition& comp, const std::vector<int>& from, int count)
     for (TargetAnimation& item : comp.animations) {
         item.target = renumberLayerTarget(item.target, map);
     }
+    if (comp.leadLayer >= 0 && comp.leadLayer < static_cast<int>(map.size())) {
+        comp.leadLayer = map[static_cast<size_t>(comp.leadLayer)];
+    }
     comp.layerCount = std::clamp(count, 1, kLayerCount);
 }
 
@@ -147,6 +150,7 @@ void applyColumnOrder(Composition& comp, const std::vector<int>& from, int count
     const auto permuteMaster = [&from](Master& master) {
         permute(master.columnNames, from);
         permute(master.columnColors, from);
+        permute(master.columnColorRgb, from);
         permute(master.columnQuantize, from);
         permute(master.columnPlan, from);
         permute(master.columnNotes, from);
@@ -193,6 +197,38 @@ std::vector<int> identity(int size) {
     return order;
 }
 
+}
+
+std::vector<int> followLayerOrder(Composition& comp, LayerOrderWatch& watch) {
+    std::vector<std::uint32_t> current(static_cast<size_t>(kLayerCount), 0u);
+    for (size_t i = 0; i < current.size(); ++i) {
+        std::uint32_t& uid = comp.layers[i].uid.value;
+        const bool taken = uid != 0 && std::find(current.begin(), current.begin() + static_cast<std::ptrdiff_t>(i), uid) != current.begin() + static_cast<std::ptrdiff_t>(i);
+        if (uid == 0 || taken) {
+            uid = watch.next++;
+            if (watch.next == 0) {
+                watch.next = 1;
+            }
+        }
+        current[i] = uid;
+    }
+    std::vector<int> map;
+    if (watch.previous.size() == current.size() && watch.previous != current) {
+        map.assign(current.size(), -1);
+        bool moved = false;
+        for (size_t i = 0; i < current.size(); ++i) {
+            const auto found = std::find(current.begin(), current.end(), watch.previous[i]);
+            if (found != current.end()) {
+                map[i] = static_cast<int>(found - current.begin());
+                moved = moved || map[i] != static_cast<int>(i);
+            }
+        }
+        if (!moved) {
+            map.clear();
+        }
+    }
+    watch.previous = std::move(current);
+    return map;
 }
 
 std::string renumberLayerTarget(const std::string& target, const std::vector<int>& map) {

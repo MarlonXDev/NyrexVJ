@@ -170,6 +170,13 @@ bool loadSettings(Settings& settings) {
     result.videoGpuConvert = boolean("videoGpuConvert", true);
     result.prewarmNext = boolean("prewarmNext", true);
     result.generatorClips = boolean("generatorClips", true);
+    result.useProxies = boolean("useProxies", false);
+    {
+        auto proxy = doc.find("proxyWidth");
+        if (proxy != doc.end() && proxy->is_number_integer()) {
+            result.proxyWidth = std::clamp(proxy->get<int>(), 320, 1920);
+        }
+    }
     result.gpuParticles = boolean("gpuParticles", false);
     auto gpuBudget = doc.find("gpuParticleBudgetMb");
     if (gpuBudget != doc.end() && gpuBudget->is_number_integer()) {
@@ -1031,6 +1038,12 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["videoGpuConvert"] = settings.videoGpuConvert;
     doc["prewarmNext"] = settings.prewarmNext;
     doc["generatorClips"] = settings.generatorClips;
+    if (settings.useProxies) {
+        doc["useProxies"] = true;
+    }
+    if (settings.proxyWidth != 640) {
+        doc["proxyWidth"] = settings.proxyWidth;
+    }
     doc["particleLimit"] = std::clamp(settings.particleLimit, 64, 16384);
     doc["gpuParticles"] = settings.gpuParticles;
     doc["gpuParticleBudgetMb"] = std::clamp(settings.gpuParticleBudgetMb, 8, 512);

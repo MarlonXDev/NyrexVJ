@@ -128,6 +128,10 @@ private:
         GLint sliceTone = -1;
         GLint crop = -1;
         GLint cropOn = -1;
+        GLint outline = -1;
+        GLint outlineCount = -1;
+        GLint feather = -1;
+        GLint aspect = -1;
         DisplayUniforms display;
     };
 

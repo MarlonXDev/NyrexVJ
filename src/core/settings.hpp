@@ -27,7 +27,7 @@ struct ChatCommand {
     std::string target;
 };
 
-constexpr int kExtraAudioInputs = 3;
+constexpr int kExtraAudioInputs = 7;
 
 struct AudioExtraInput {
     std::string device;
@@ -48,6 +48,8 @@ struct Settings {
     bool videoGpuConvert = true;
     bool prewarmNext = true;
     bool generatorClips = true;
+    bool useProxies = false;
+    int proxyWidth = 640;
     int particleLimit = 2048;
     bool gpuParticles = false;
     int gpuParticleBudgetMb = 64;

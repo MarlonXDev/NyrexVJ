@@ -4,6 +4,8 @@
 
 #include "core/particles.hpp"
 #include "core/text_doc.hpp"
+#include "core/clip_list.hpp"
+#include "core/generator_files.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -40,6 +42,7 @@ std::string utf8(const std::filesystem::path& path) {
 
 int appendShaderClips(std::vector<ClipDef>& clips);
 int appendGeneratorClips(std::vector<ClipDef>& clips);
+int appendClipLists(std::vector<ClipDef>& clips);
 
 int appendModelClips(std::vector<ClipDef>& clips) {
     namespace fs = std::filesystem;
@@ -425,6 +428,7 @@ void appendSceneClips(std::vector<ClipDef>& clips) {
     appendMediaClips(clips);
     appendShaderClips(clips);
     appendGeneratorClips(clips);
+    appendClipLists(clips);
 }
 
 
@@ -486,6 +490,39 @@ void stampOf(const std::filesystem::path& file, long long& stamp, unsigned long 
     bytes = ec ? 0 : static_cast<unsigned long long>(size);
     const auto time = std::filesystem::last_write_time(file, ec);
     stamp = ec ? 0 : static_cast<long long>(time.time_since_epoch().count());
+}
+
+int appendClipLists(std::vector<ClipDef>& clips) {
+    std::set<std::string> taken;
+    for (const ClipDef& clip : clips) {
+        taken.insert(lowerCase(clip.name));
+    }
+    int added = 0;
+    size_t lists = 0;
+    for (const std::string& stem : gen::listStems(gen::folderPath(cliplist::kFolder), cliplist::kExtension)) {
+        if (lists >= 256) {
+            break;
+        }
+        cliplist::Doc doc;
+        std::string error;
+        if (!cliplist::load(stem, doc, error)) {
+            continue;
+        }
+        const std::string name = cliplist::clipName(doc.mode, stem);
+        if (!taken.insert(lowerCase(name)).second) {
+            continue;
+        }
+        ClipDef def;
+        def.name = name;
+        def.kind = doc.mode == cliplist::Mode::Stack ? ClipKind::Stack : ClipKind::Sequence;
+        const std::filesystem::path file = cliplist::pathOf(stem);
+        def.path = utf8(file);
+        stampOf(file, def.stamp, def.bytes);
+        clips.push_back(std::move(def));
+        ++lists;
+        ++added;
+    }
+    return added;
 }
 
 int appendGeneratorClips(std::vector<ClipDef>& clips) {
@@ -1348,7 +1385,7 @@ const std::vector<ClipDef>& clipLibrary() {
 }
 
 int rescanLibrary() {
-    return appendModelClips(mutableLibrary()) + appendPackClips(mutableLibrary()) + appendMediaClips(mutableLibrary()) + appendShaderClips(mutableLibrary()) + appendGeneratorClips(mutableLibrary());
+    return appendModelClips(mutableLibrary()) + appendPackClips(mutableLibrary()) + appendMediaClips(mutableLibrary()) + appendShaderClips(mutableLibrary()) + appendGeneratorClips(mutableLibrary()) + appendClipLists(mutableLibrary());
 }
 
 ShaderScan refreshShaderClips() {
@@ -1412,7 +1449,7 @@ ShaderScan refreshGeneratorClips() {
     std::vector<ClipDef>& library = mutableLibrary();
     for (size_t i = 0; i < library.size(); ++i) {
         ClipDef& def = library[i];
-        if (!def.isGenerator() || def.path.empty()) {
+        if ((!def.isGenerator() && !def.isClipList()) || def.path.empty()) {
             continue;
         }
         const std::filesystem::path file = pathFromUtf8(def.path);
@@ -1435,7 +1472,7 @@ ShaderScan refreshGeneratorClips() {
         def.error.clear();
         scan.changed.push_back(i);
     }
-    scan.added = appendGeneratorClips(library);
+    scan.added = appendGeneratorClips(library) + appendClipLists(library);
     return scan;
 }
 

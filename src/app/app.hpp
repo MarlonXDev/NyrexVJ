@@ -3,6 +3,8 @@
 #include <map>
 #include <set>
 
+#include "core/composition_shape.hpp"
+#include "core/clip_list.hpp"
 #include "app/creator.hpp"
 #include "app/engine_host.hpp"
 #include "app/graph_canvas.hpp"
@@ -97,6 +99,8 @@
 #include <functional>
 #include <future>
 #include <atomic>
+#include <mutex>
+#include <thread>
 #include <memory>
 #include <string>
 #include <vector>
@@ -614,6 +618,7 @@ private:
     void drawMods(std::array<AudioMod, kModSlots>& mods, bool master);
     void drawModulators(Modulators& modulators);
     void drawEffectRack(EffectChain& slots);
+    char rackSaveName_[64] = {};
     int nodeControlsShown_ = 4;
     void dropEffectOnCell(int layer, int column, int effect, const char* preset = nullptr);
     bool loadEffectPreset(EffectSlot& slot, int effect, const std::string& preset);
@@ -627,6 +632,7 @@ private:
     void drawMixer();
     void drawGroups();
     void syncSlices();
+    void followLayerReorder();
     void drawDisplayInfo();
     void drawOutputSpout(OutputSpec& spec, int index);
     void drawOutputControls();
@@ -691,6 +697,31 @@ private:
 
     std::unique_ptr<PluginHost> plugins_;
     std::unique_ptr<hapjobs::Manager> convert_;
+    std::unique_ptr<hapjobs::Manager> proxies_;
+    struct MediaSyncJob {
+        std::thread worker;
+        std::atomic<bool> running{false};
+        std::atomic<bool> cancel{false};
+        std::atomic<unsigned long long> done{0};
+        std::atomic<unsigned long long> total{0};
+        std::atomic<int> filesDone{0};
+        std::atomic<int> filesTotal{0};
+        std::mutex mutex;
+        std::string status;
+        std::vector<std::pair<std::string, std::string>> fetched;
+        bool collected = true;
+    };
+    MediaSyncJob mediaSync_;
+    char mediaSyncKey_[96] = {};
+    int mediaSyncPort_ = 9020;
+    void drawMediaSyncSection();
+    void startMediaSync();
+    void serviceMediaSync();
+    void stopMediaSync();
+    std::atomic<bool> proxiesOn_{false};
+    std::atomic<std::uint64_t> proxyToggles_{0};
+    void drawProxySection();
+    void applyProxySettings();
     std::future<ffmpeg_setup::Capabilities> ffmpegCheck_;
     ffmpeg_setup::Capabilities ffmpegCaps_;
     bool ffmpegCapsKnown_ = false;
@@ -744,6 +775,8 @@ private:
     bool notesOpen_ = false;
     bool clipClockOpen_ = false;
     bool bigTimecodeOpen_ = false;
+    bool sharedPlayheadOpen_ = false;
+    void drawSharedPlayheadWindow();
     bool scheduleOpen_ = false;
     bool scopesOpen_ = false;
     bool multiviewOpen_ = false;
@@ -1077,6 +1110,11 @@ private:
     int sdiDevice_ = -1;
     int sdiMode_ = 3;
     std::string sdiError_;
+    SdiOutput webcam_;
+    char webcamDevice_[128] = "/dev/video10";
+    int webcamMode_ = 2;
+    std::string webcamError_;
+    void drawWebcamOutput();
     Recorder recorder_;
     Recorder streamOut_;
     GLFWwindow* window_ = nullptr;
@@ -1156,6 +1194,9 @@ private:
         std::array<float, 2> press{};
     } gizmo_;
     std::array<OutputSpec, kMaxOutputs> sliceSource_{};
+    LayerOrderWatch layerOrderWatch_;
+    int selectedWarp_ = -1;
+    int draggedWarpHandle_ = -1;
     bool sliceSourceSet_ = false;
     bool failoverOpen_ = false;
     bool failoverConfirm_ = false;
@@ -1225,6 +1266,13 @@ private:
     char cellNote_[401] = {};
     char savedName_[81] = {};
     int slideshowBeats_ = 8;
+    char clipListName_[64] = {};
+    bool clipListEditOpen_ = false;
+    std::string clipListEditName_;
+    cliplist::Doc clipListEdit_;
+    void makeClipList(cliplist::Mode mode, const std::string& name, const std::vector<int>& clips);
+    void openClipListEditor(const ClipDef& def);
+    void drawClipListEditor();
     float slideshowFade_ = 1.0f;
     bool clipTimeRemaining_ = false;
     int rangeDrag_ = 0;

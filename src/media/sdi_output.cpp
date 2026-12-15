@@ -131,6 +131,9 @@ struct SdiOutputSender::Impl {
             api->avcodec_free_context(&codec);
         }
         if (format != nullptr) {
+            if (format->pb != nullptr && format->oformat != nullptr && (format->oformat->flags & AVFMT_NOFILE) == 0) {
+                api->avio_closep(&format->pb);
+            }
             api->avformat_free_context(format);
             format = nullptr;
         }
@@ -154,9 +157,10 @@ struct SdiOutputSender::Impl {
             error = "This FFmpeg has no " + muxer + " output";
             return false;
         }
-        const AVCodec* encoder = api->avcodec_find_encoder_by_name("wrapped_avframe");
+        const bool raw = muxer == "v4l2" || muxer == "rawvideo";
+        const AVCodec* encoder = api->avcodec_find_encoder_by_name(raw ? "rawvideo" : "wrapped_avframe");
         if (encoder == nullptr) {
-            error = "This FFmpeg has no wrapped_avframe encoder";
+            error = raw ? "This FFmpeg has no rawvideo encoder" : "This FFmpeg has no wrapped_avframe encoder";
             closeDevice(false);
             return false;
         }
@@ -196,6 +200,14 @@ struct SdiOutputSender::Impl {
             error = "Out of memory";
             closeDevice(false);
             return false;
+        }
+        if (format->oformat != nullptr && (format->oformat->flags & AVFMT_NOFILE) == 0) {
+            code = api->avio_open(&format->pb, device.c_str(), AVIO_FLAG_WRITE);
+            if (code < 0) {
+                error = "Could not open " + device + ": " + ffmpegError(*api, code);
+                closeDevice(false);
+                return false;
+            }
         }
         AVDictionary* options = nullptr;
         if (muxer == "decklink") {

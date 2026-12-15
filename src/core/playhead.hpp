@@ -53,6 +53,7 @@ struct ClipPlayback {
     double timecodeOffset = 0.0;
     int timecodeDelay = 0;
     std::uint8_t pauseCues = 0;
+    float loopFade = 0.0f;
 
     bool operator==(const ClipPlayback&) const = default;
     bool isDefault() const { return *this == ClipPlayback{}; }
@@ -71,6 +72,25 @@ struct PlayRange {
 };
 
 PlayRange resolveRange(const ClipPlayback& playback, double duration, double framePeriod);
+
+constexpr float kMaxLoopFade = 10.0f;
+
+struct LoopFadeState {
+    bool twinActive = false;
+    double lastPosition = -1.0;
+};
+
+struct LoopFadeStep {
+    bool startTwin = false;
+    double twinStart = 0.0;
+    float weight = 0.0f;
+    bool swap = false;
+    bool active = false;
+};
+
+bool loopFadeApplies(const ClipPlayback& playback);
+double loopFadeLength(const ClipPlayback& playback, const PlayRange& range);
+LoopFadeStep stepLoopFade(LoopFadeState& state, const ClipPlayback& playback, const PlayRange& range, double position);
 double timecodeClipPosition(const ClipPlayback& playback, double timecodeSeconds, double fps, double duration);
 
 class Playhead {

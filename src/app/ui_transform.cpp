@@ -187,12 +187,30 @@ void App::drawSliceTarget(EffectSlot& slot) {
         ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f), "%s", tr("This slice no longer exists. The picture passes through unchanged."));
         ImGui::PopTextWrapPos();
     }
-    const char* targets[] = {tr("This slice"), tr("Several slices of the output"), tr("Whole output")};
+    const char* targets[] = {tr("This slice"), tr("Several slices of the output"), tr("Whole output"), tr("A slice group of the output")};
     ui::fieldLabel(tr("Works on"));
     ImGui::SetNextItemWidth(-FLT_MIN);
-    int target = std::clamp(slot.sliceTarget, 0, 2);
-    if (ImGui::Combo("##sliceTargetMode", &target, targets, 3)) {
+    int target = std::clamp(slot.sliceTarget, 0, 3);
+    if (ImGui::Combo("##sliceTargetMode", &target, targets, 4)) {
         slot.sliceTarget = target;
+    }
+    if (slot.sliceTarget == 3) {
+        const OutputSpec& spec = specs[static_cast<size_t>(slot.sliceOutput)];
+        if (spec.sliceGroups.empty()) {
+            ImGui::TextDisabled("%s", tr("This output has no slice groups yet. Make them in the slice list of the output."));
+        } else {
+            const int group = std::clamp(slot.sliceGroup, 0, static_cast<int>(spec.sliceGroups.size()) - 1);
+            ui::fieldLabel(tr("Group"));
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            if (ui::beginCombo("##sliceGroup", spec.sliceGroups[static_cast<size_t>(group)].name.c_str())) {
+                for (int g = 0; g < static_cast<int>(spec.sliceGroups.size()); ++g) {
+                    if (ImGui::Selectable(spec.sliceGroups[static_cast<size_t>(g)].name.c_str(), g == slot.sliceGroup)) {
+                        slot.sliceGroup = g;
+                    }
+                }
+                ImGui::EndCombo();
+            }
+        }
     }
     ImGui::SetItemTooltip("%s", tr("This slice: only the slice above. Several slices: every slice of the same output, each gets the picture; B turns one off, S keeps only that one. Whole output: the picture is placed over the area of all slices of the output together."));
     if (slot.sliceTarget == 1) {

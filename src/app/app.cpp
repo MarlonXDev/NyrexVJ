@@ -647,6 +647,8 @@ void App::shutdown() {
     spout_.stop();
     ndi_.stop();
     sdi_.stop();
+    webcam_.stop();
+    stopMediaSync();
     oscOut_.stop();
     stage_.stop();
     pixels_.stop();
@@ -1389,6 +1391,7 @@ void App::frame(double dt, bool drawUi) {
             stageTool_.profiles.update(dt);
         }
         engine_.setDmxStrip(settings_.dmx.stripEnabled, settings_.dmx.stripAtTop, stage_.vrslGrid());
+        followLayerReorder();
         applySenderSources();
         syncSlices();
         engine_.wantBusCapture(recorder_.recording() && (settings_.recordFrom == "bus:a" || settings_.recordFrom == "bus:b"));
@@ -1428,6 +1431,9 @@ void App::frame(double dt, bool drawUi) {
         }
         if (sdi_.active()) {
             sdi_.send(engine_.outputTexture(), engine_.width(), engine_.height());
+        }
+        if (webcam_.active()) {
+            webcam_.send(engine_.outputTexture(), engine_.width(), engine_.height());
         }
         serviceRecording();
         serviceStreamOut();

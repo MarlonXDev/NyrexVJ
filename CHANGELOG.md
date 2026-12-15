@@ -3,7 +3,7 @@
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
 ## 0.131.0 - 2026-12-15
-- New: 44 effects: Soft Crop, Shape Mask, Bokeh, Keystone, Emboss, Triangle Mosaic, Datamosh, Old Film, LED Screen, Lens Flare, ASCII, Night Vision, Rolling Shutter, Temperature, Pixel Sort, Haze, Bulge Pinch, Watercolour, Crosshatch, Guide Grid, Letterbox, Alpha Outline, Alpha Glow, Alpha Feather, Interlace, Wipe Mask, Cartoon, Split Flap, Edge Blur, Reeded Glass, Long Shadow, Sparkle, Frame, Linear Cloner, Radial Cloner, Twist, X-Ray, Bounce, Flag Wave, Flash Guard, Displace Map, Colour Match, Image Mosaic and Beat Stutter.
+- New: 45 effects: Soft Crop, Shape Mask, Bokeh, Keystone, Emboss, Triangle Mosaic, Datamosh, Old Film, LED Screen, Lens Flare, ASCII, Night Vision, Rolling Shutter, Temperature, Pixel Sort, Haze, Bulge Pinch, Watercolour, Crosshatch, Guide Grid, Letterbox, Alpha Outline, Alpha Glow, Alpha Feather, Interlace, Wipe Mask, Cartoon, Split Flap, Edge Blur, Reeded Glass, Long Shadow, Sparkle, Frame, Linear Cloner, Radial Cloner, Twist, X-Ray, Bounce, Flag Wave, Flash Guard, Displace Map, Colour Match, Image Mosaic, Beat Stutter and Motion Mask, which keeps only what moves.
 - New: 24 clips: Ridgelines, Clock, Countdown, BPM Counter, Gradient, Solid Colour, Stripes And Checks, Lissajous, Game Of Life, Reaction Diffusion, Caustics, Fireworks, Radar, Spirograph, Truchet, Clouds, Pendulum Wave, Fractal Tree, Spectrogram, Plexus, Hypno Spiral, Cellular Automaton, Ground Fog and Swarm.
 - New: shaders get the wall clock as uWallClock (hour, minute, second and seconds of the day).
 - New: text clips have the animations Ticker, Neon and Fly through and live values in the text: time, date, tempo, beat, bar, timecode, a countdown, a line of a subtitle file and the text of a web address.
@@ -22,11 +22,24 @@ Every line starts with a word that says what kind of change it is, and inside a 
 - New: outputs can freeze their picture and limit their brightness, slices can turn by 90 degrees, SVG files can be masks, and sACN can leave from its own network card.
 - New: the windows Timecode, Level meter, Undo steps, Pre-show check, Scopes, Multiview, Make a QR code, Draw on the output, Find a clip in all decks and Find an action (Ctrl+Shift+P), a lock of the interface with a PIN and Export a show overview.
 - New: NyrexVJ can start again by itself after a crash and load the last autosave.
+- New: effect racks: a group of effects in a chain with its own opacity, blend mode and bypass; make one with Make a rack from here or add a saved chain with Add as a rack.
+- New: clip lists: selected clips saved as one clip that plays them one after another (Sequence, with a length in beats per clip) or draws them on top of each other with their own opacity and blend mode (Stack).
+- New: Loop crossfade blends the end of a video into its start so the loop does not jump.
+- New: the Shared playhead window lets one lead layer move the playheads of all other layers.
+- New: proxy copies: small HAP copies of every video for preparing a show on a slow laptop, switched on and off in Settings.
+- New: screens and windows can be captured as camera sources (Windows, macOS and Linux).
+- New: a virtual webcam output on Linux through v4l2loopback.
+- New: slice groups switch, colour and transform several slices together, warp points get Bezier handles, every slice shape gets a soft edge, and a fulldome mode puts a domemaster picture on a dome for the stage view and the outputs.
+- New: 8 audio inputs instead of 4, each with its own bands as audio sources.
+- New: the person signals Body left, right and top as X and Y positions.
+- New: Get the missing media copies the media files a show needs from the master over the web API.
+- New: layers and columns can have any colour, not only one of the fixed label colours.
 - Change: up to 16 slices per output instead of 8 and 64 pixel mapping fixtures instead of 16.
 - Change: transitions can last up to 60 seconds.
-- Change: route clips in cells follow their layer when layers are inserted, removed or moved.
+- Change: route clips in cells, slices that show a layer and senders follow their layer when layers are inserted, removed or moved.
 - Change: the clip clock text grows with its window, and the window that asks before quitting is bigger.
 - Change: the new texts are translated into all 44 languages.
+- Fix: a looping video could stay on its last frame instead of starting again, when the steps of the frame clock landed just before the end of the clip.
 
 ## 0.130.0 - 2026-12-12
 - New: NyrexVJ runs on macOS 11 or newer: NyrexVJ-macos.zip holds one app for Apple silicon and Intel Macs, with the FFmpeg libraries inside and hardware video decoding through VideoToolbox.

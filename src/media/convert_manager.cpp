@@ -132,7 +132,19 @@ Manager::~Manager() {
 }
 
 std::string Manager::tagFor(const Config& config) const {
-    return hapcache::settingsTag(hapconv::targetKey(config.format), config.snappy);
+    const std::string format = config.targetWidth > 0 ? hapconv::targetKey(config.format) + "-w" + std::to_string(config.targetWidth) : hapconv::targetKey(config.format);
+    return hapcache::settingsTag(format, config.snappy);
+}
+
+int proxySize(int width, int height, int targetWidth, int& outWidth, int& outHeight) {
+    outWidth = 0;
+    outHeight = 0;
+    if (width <= 0 || height <= 0 || targetWidth <= 0 || width <= targetWidth) {
+        return 0;
+    }
+    outWidth = hapconv::roundToFour(targetWidth);
+    outHeight = std::max(4, hapconv::roundToFour(static_cast<int>(static_cast<long long>(height) * targetWidth / width)));
+    return 1;
 }
 
 void Manager::configure(const Config& config) {
@@ -713,7 +725,7 @@ void Manager::process(const std::shared_ptr<Job>& job) {
         }
         return;
     }
-    const hapconv::SourceInfo info = backend.inspect ? backend.inspect(source) : hapconv::inspectSource(source);
+    const hapconv::SourceInfo info = backend.inspect ? backend.inspect(source) : hapconv::inspectSource(source, config.anyCodec);
     if (!info.ok) {
         if (job->explicitRequest) {
             finish(job, JobState::Failed, info.error.empty() ? std::string("The video cannot be opened") : info.error);
@@ -816,6 +828,8 @@ void Manager::process(const std::shared_ptr<Job>& job) {
     options.preference = config.format;
     options.snappy = config.snappy;
     options.threads = 2;
+    options.allowAnyCodec = config.anyCodec;
+    proxySize(info.width, info.height, config.targetWidth, options.targetWidth, options.targetHeight);
     logLine("Converting '" + nameOf(source) + "' (" + hapconv::variantName(info.variant) + ") to HAP in the background");
     const hapconv::ProgressFn progress = [&](int done, int total) {
         job->framesDone = done;

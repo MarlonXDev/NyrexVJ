@@ -239,8 +239,9 @@ void App::drawLayerStrip(int row, float height) {
         edge = ImGui::GetColorU32(ui::kAccent);
     }
     draw->AddRectFilled(origin, ImVec2(origin.x + 3.0f * style.unit, origin.y + height), edge);
-    if (layer.color > 0) {
-        const unsigned char* c = labelColorRgb(layer.color);
+    unsigned char stripRgb[3];
+    if (resolvedLabelColor(layer.color, layer.colorRgb, stripRgb)) {
+        const unsigned char* c = stripRgb;
         draw->AddRectFilled(ImVec2(origin.x + 3.0f * style.unit, origin.y), ImVec2(origin.x + 5.0f * style.unit, origin.y + height), IM_COL32(c[0], c[1], c[2], 255));
     }
 
@@ -521,10 +522,27 @@ void App::drawLayerStripMenu(int row) {
     }
     if (ImGui::BeginMenu(tr("Colour"))) {
         for (int k = 0; k < kCellColorCount; ++k) {
-            if (ImGui::MenuItem(tr(labelColorName(k)), nullptr, layer.color == k)) {
+            if (ImGui::MenuItem(tr(labelColorName(k)), nullptr, !customColorSet(layer.colorRgb) && layer.color == k)) {
                 history_.checkpoint(engine_.comp);
                 layer.color = static_cast<std::uint8_t>(k);
+                layer.colorRgb = 0;
             }
+        }
+        ImGui::Separator();
+        if (ImGui::BeginMenu(tr("Any colour"))) {
+            unsigned char now[3] = {128, 128, 128};
+            resolvedLabelColor(layer.color, layer.colorRgb, now);
+            float pick[3] = {now[0] / 255.0f, now[1] / 255.0f, now[2] / 255.0f};
+            if (ImGui::ColorPicker3("##layerAnyColour", pick, ImGuiColorEditFlags_NoSidePreview | ImGuiColorEditFlags_DisplayHex)) {
+                if (!customColorSet(layer.colorRgb)) {
+                    history_.checkpoint(engine_.comp);
+                }
+                layer.colorRgb = packCustomColor(static_cast<int>(pick[0] * 255.0f + 0.5f), static_cast<int>(pick[1] * 255.0f + 0.5f), static_cast<int>(pick[2] * 255.0f + 0.5f));
+            }
+            if (ImGui::IsItemDeactivatedAfterEdit()) {
+                history_.checkpoint(engine_.comp);
+            }
+            ImGui::EndMenu();
         }
         ImGui::EndMenu();
     }

@@ -27,6 +27,7 @@ static_assert(kPilotColumns == kColumnCount);
 constexpr int kDefaultColumnCount = 8;
 constexpr int kEffectSlots = 4;
 constexpr int kMaxEffectSlots = 32;
+constexpr size_t kMaxRackName = 40;
 constexpr int kParamCount = 16;
 constexpr int kBaseParamCount = 4;
 constexpr int kGroupCount = 8;
@@ -39,6 +40,18 @@ constexpr int kCrossfaderCurveCount = 4;
 enum class CrossfaderBehavior { Jump = 0, JumpReturn, Fade, JumpBack };
 constexpr int kCrossfaderBehaviorCount = 4;
 constexpr int kCellColorCount = 17;
+constexpr std::uint32_t kCustomColorFlag = 0x1000000u;
+
+inline std::uint32_t packCustomColor(int r, int g, int b) {
+    return kCustomColorFlag | (static_cast<std::uint32_t>(r & 255) << 16) | (static_cast<std::uint32_t>(g & 255) << 8) | static_cast<std::uint32_t>(b & 255);
+}
+
+inline bool customColorSet(std::uint32_t value) {
+    return (value & kCustomColorFlag) != 0;
+}
+
+std::string customColorHex(std::uint32_t value);
+std::uint32_t customColorFromHex(const std::string& text);
 enum LayerMaskMode { MaskOff = 0, MaskAllBelow, MaskOneBelow, LayerMaskModeCount };
 constexpr size_t kMaxEffectResource = 260;
 constexpr size_t kMaxEffectLabel = 48;
@@ -129,8 +142,37 @@ enum AudioBand {
     BandGroupSound8 = BandGroupSound1 + 7,
     BandPitch,
     BandNote,
+    BandAudio5Bass,
+    BandAudio5Kick = BandAudio5Bass + 4,
+    BandAudio6Bass,
+    BandAudio6Kick = BandAudio6Bass + 4,
+    BandAudio7Bass,
+    BandAudio7Kick = BandAudio7Bass + 4,
+    BandAudio8Bass,
+    BandAudio8Kick = BandAudio8Bass + 4,
+    BandBodyTopX,
+    BandBodyTopY,
+    BandBodyLeftX,
+    BandBodyLeftY,
+    BandBodyRightX,
+    BandBodyRightY,
     AudioBandCount
 };
+
+inline int audioInputBandOffset(int band) {
+    if (band >= BandAudio1Bass && band <= BandAudio4Kick) {
+        return band - BandAudio1Bass;
+    }
+    if (band >= BandAudio5Bass && band <= BandAudio8Kick) {
+        return (BandAudio4Kick + 1 - BandAudio1Bass) + band - BandAudio5Bass;
+    }
+    return -1;
+}
+
+inline bool isAudioInputBandStart(int band) {
+    const int offset = audioInputBandOffset(band);
+    return offset >= 0 && offset % 5 == 0;
+}
 
 constexpr int kPluginBandCount = 8;
 
@@ -287,11 +329,17 @@ struct EffectSlot {
     std::uint32_t sliceSkip = 0;
     int sliceMirror = 0;
     int sliceMode = 0;
+    int sliceGroup = 0;
     std::string resource;
     SparseArray<ParamAnimation, kParamCount> animations{};
     std::string label;
     std::uint8_t color = 0;
     bool loose = false;
+    std::uint8_t rackSize = 0;
+    float rackOpacity = 1.0f;
+    int rackBlend = BlendNormal;
+    bool rackBypass = false;
+    std::string rackName;
     bool operator==(const EffectSlot&) const = default;
 };
 
@@ -510,6 +558,11 @@ inline std::array<float, kColumnCount> filledOpacity() {
     return values;
 }
 
+struct LayerUid {
+    std::uint32_t value = 0;
+    bool operator==(const LayerUid&) const { return true; }
+};
+
 struct Layer {
     std::array<int, kColumnCount> cells;
     CellLabels labels;
@@ -566,6 +619,8 @@ struct Layer {
     std::array<std::string, kColumnCount> notes;
     std::string name;
     std::uint8_t color = 0;
+    std::uint32_t colorRgb = 0;
+    LayerUid uid;
     bool folded = false;
     int maskMode = 0;
     bool triggerFirst = false;
@@ -608,6 +663,7 @@ struct Master {
     EffectChain fx;
     std::array<std::string, kColumnCount> columnNames;
     std::array<std::uint8_t, kColumnCount> columnColors{};
+    std::array<std::uint32_t, kColumnCount> columnColorRgb{};
     std::array<std::uint8_t, kColumnCount> columnQuantize{};
     std::array<std::uint16_t, kColumnCount> columnPlan{};
     std::array<std::string, kColumnCount> columnNotes;
@@ -680,6 +736,7 @@ struct Composition {
     ClipAudioMix audioMix;
     std::array<AudioPluginSlot, kAudioFxBuses> audioPlugins;
     std::uint32_t autopilotSeed = 1;
+    int leadLayer = -1;
     ColumnPilot columnPilot;
     std::vector<TargetAnimation> animations;
     int layerCount = kDefaultLayerCount;

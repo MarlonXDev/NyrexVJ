@@ -6,9 +6,9 @@ SdiOutput::~SdiOutput() {
     stop();
 }
 
-bool SdiOutput::start(const std::string& device, int modeIndex, std::string& error) {
+bool SdiOutput::start(const std::string& device, int modeIndex, std::string& error, const std::string& muxer) {
     releaseBuffers();
-    return sender_.start(device, modeIndex, error);
+    return sender_.start(device, modeIndex, error, muxer);
 }
 
 void SdiOutput::stop() {

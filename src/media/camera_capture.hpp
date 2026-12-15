@@ -29,6 +29,10 @@ struct CameraSupport {
 CameraSupport cameraSupport();
 std::vector<CameraDevice> listCameras();
 bool isTestPatternDevice(const std::string& id);
+bool isScreenDevice(const std::string& id);
+const char* screenGrabFormat();
+std::string screenGrabUrl(const std::string& id);
+std::vector<CameraDevice> screenDevices(const std::vector<std::string>& windowTitles, const std::string& display);
 
 class CameraCapture : public LiveSource {
 public:

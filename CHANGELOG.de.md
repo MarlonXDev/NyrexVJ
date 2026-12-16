@@ -10,7 +10,7 @@ Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht
 - Neu: Nach einer neueren Link-Bridge suchen bietet eine neuere Brücke nur an, wenn ihre Versionsliste mit dem Schlüssel in NyrexVJ signiert ist und sie zu diesem NyrexVJ passt. Die Lizenz der neuen Version wird zuerst gezeigt, und die bisherige Version kommt zurück, wenn die neue nicht startet.
 - Änderung: die Link-Brücke ist Version 1.1.1. Link-Bridge aktualisieren... installiert sie, nachdem du ihre Lizenz angenommen hast, bis dahin läuft die installierte Version weiter.
 - Änderung: Sync-Plugins senden und empfangen Tempos von 20 bis 999 BPM.
-- Änderung: Plugins auf macOS benutzen die Bibliothekseinträge macos-arm64 und macos-x64.
+- Änderung: Plugins auf macOS benutzen die Bibliothekseinträge macos-arm64 und macos-x64, und wie bisher den Eintrag linux-x64, wenn ein Plugin keinen macOS-Eintrag hat.
 - Fix: bei einer Ableton-Link-Session außerhalb von 40 bis 240 BPM sagt die Clock nicht mehr eingerastet, während der Beat danebenliegt.
 - Fix: einer Sync-Quelle, deren Beat stillsteht, während sie weiter sendet, wird nicht mehr gefolgt, und sie wird wieder benutzt, wenn sie sich eine halbe Sekunde lang passend zu ihrem Tempo bewegt hat.
 

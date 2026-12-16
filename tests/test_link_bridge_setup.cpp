@@ -236,10 +236,13 @@ void testEd25519() {
 void testAccessToken() {
     CHECK(linkbridge::prepareAccessToken());
     CHECK(linkbridge::accessTokenSet());
-    const std::string first = std::getenv("NYREXVJ_LINK_BRIDGE_TOKEN");
+    const char* firstValue = std::getenv("NYREXVJ_LINK_BRIDGE_TOKEN");
+    CHECK(firstValue != nullptr);
+    const std::string first = firstValue != nullptr ? firstValue : "";
     CHECK(first.size() == 64 && first.find_first_not_of("0123456789abcdef") == std::string::npos);
     CHECK(linkbridge::prepareAccessToken());
-    CHECK(std::string(std::getenv("NYREXVJ_LINK_BRIDGE_TOKEN")) != first);
+    const char* secondValue = std::getenv("NYREXVJ_LINK_BRIDGE_TOKEN");
+    CHECK(secondValue != nullptr && std::string(secondValue) != first);
 }
 
 void testPackageTable() {

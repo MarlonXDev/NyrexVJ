@@ -280,6 +280,10 @@ void testManifest() {
     CHECK(newer.problem == PluginProblem::NewerFormat);
     PluginEntry otherSystem = parseManifest("{\"format\":\"nyrexvj-plugin\",\"version\":1,\"id\":\"x\",\"name\":\"X\",\"api\":{\"major\":1,\"minor\":0},\"library\":{\"macos-arm64\":\"x.dylib\"}}", base / "x", 1, 0, "linux-x64");
     CHECK(otherSystem.problem == PluginProblem::NoLibrary);
+    const std::string bothSystems = "{\"format\":\"nyrexvj-plugin\",\"version\":1,\"id\":\"x\",\"name\":\"X\",\"api\":{\"major\":1,\"minor\":0},\"library\":{\"linux-x64\":\"x.so\",\"macos-arm64\":\"x-mac.so\"}}";
+    CHECK(parseManifest(bothSystems, base / "x", 1, 0, "macos-arm64").manifest.library == "x-mac.so");
+    CHECK(parseManifest(bothSystems, base / "x", 1, 0, "macos-x64").manifest.library == "x.so");
+    CHECK(parseManifest(bothSystems, base / "x", 1, 0, "windows-x64").problem == PluginProblem::NoLibrary);
     PluginEntry big = parseManifest(std::string(kMaxManifestBytes + 10, ' '), base / "x", 1, 0, "linux-x64");
     CHECK(big.problem == PluginProblem::TooLarge);
 

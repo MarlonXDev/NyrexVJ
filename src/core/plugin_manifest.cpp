@@ -316,10 +316,14 @@ PluginEntry parseManifest(const std::string& text, const fs::path& directory, un
         return fail(entry, PluginProblem::MissingCapability, missing);
     }
 
-    if (!doc.contains("library") || !doc["library"].is_object() || !doc["library"].contains(platformKey) || !doc["library"][platformKey].is_string()) {
+    std::string libraryKey = platformKey;
+    if (doc.contains("library") && doc["library"].is_object() && !doc["library"].contains(libraryKey) && libraryKey.rfind("macos-", 0) == 0 && doc["library"].contains("linux-x64")) {
+        libraryKey = "linux-x64";
+    }
+    if (!doc.contains("library") || !doc["library"].is_object() || !doc["library"].contains(libraryKey) || !doc["library"][libraryKey].is_string()) {
         return fail(entry, PluginProblem::NoLibrary, platformKey);
     }
-    manifest.library = doc["library"][platformKey].get<std::string>();
+    manifest.library = doc["library"][libraryKey].get<std::string>();
     if (!validLibraryName(manifest.library)) {
         return fail(entry, PluginProblem::BadLibraryName, manifest.library.substr(0, 40));
     }

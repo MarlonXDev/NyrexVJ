@@ -1121,9 +1121,14 @@ bool setEnvironmentVariable(const char* name, const char* value) {
     }
     const std::wstring wideName = widen(name);
     if (value == nullptr) {
-        return SetEnvironmentVariableW(wideName.c_str(), nullptr) != 0;
+        const bool runtime = _wputenv_s(wideName.c_str(), L"") == 0;
+        const bool system = SetEnvironmentVariableW(wideName.c_str(), nullptr) != 0 || GetLastError() == ERROR_ENVVAR_NOT_FOUND;
+        return runtime && system;
     }
-    return SetEnvironmentVariableW(wideName.c_str(), widen(value).c_str()) != 0;
+    const std::wstring wideValue = widen(value);
+    const bool runtime = _wputenv_s(wideName.c_str(), wideValue.c_str()) == 0;
+    const bool system = SetEnvironmentVariableW(wideName.c_str(), wideValue.c_str()) != 0;
+    return runtime && system;
 }
 
 bool secureRandomBytes(unsigned char* out, size_t size) {

@@ -61,6 +61,15 @@ struct CreatorState {
     bool orbiting = false;
     bool showGrid = true;
     bool snap = false;
+    bool wireframe = false;
+    bool axisHot = false;
+    Vec3 focus{};
+    float snapStep = 0.1f;
+    float angleStep = 15.0f;
+    std::vector<std::string> isolated;
+    bool openArray = false;
+    int arrayCount = 4;
+    Vec3 arrayOffset{0.3f, 0.0f, 0.0f};
     Vec3 dragStartPosition;
     Vec3 dragStartRotation;
     Vec3 dragStartScale{1.0f, 1.0f, 1.0f};

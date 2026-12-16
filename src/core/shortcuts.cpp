@@ -150,9 +150,9 @@ const ActionInfo kActions[] = {
     {Action::CreatorToggleGrid, "creator.grid", "Floor grid on or off", Scope::Creator},
     {Action::CreatorSnapToggle, "creator.snap", "Snapping on or off", Scope::Creator},
     {Action::CreatorMirrorX, "creator.mirror", "Mirror the selected objects on X", Scope::Creator},
-    {Action::CreatorApplyScale, "creator.applyscale", "Apply the scale of the selected objects", Scope::Creator},
-    {Action::CreatorOriginToCenter, "creator.origin", "Move the origin to the middle of the object", Scope::Creator},
-    {Action::CreatorJoin, "creator.join", "Join the selected objects into one", Scope::Creator},
+    {Action::CreatorDropToFloor, "creator.floor", "Put the selected objects on the floor", Scope::Creator},
+    {Action::CreatorToCenter, "creator.center", "Move the selected objects to the middle", Scope::Creator},
+    {Action::CreatorArray, "creator.array", "Make a row of copies", Scope::Creator},
     {Action::CreatorIsolate, "creator.isolate", "Show only the selected objects", Scope::Creator},
     {Action::CreatorAddCube, "creator.add.cube", "Add a cube", Scope::Creator},
     {Action::CreatorAddSphere, "creator.add.sphere", "Add a sphere", Scope::Creator},
@@ -730,8 +730,7 @@ Binding defaultBinding(Action action) {
         break;
     case Action::NodeRename:
         binding.key = "R";
-        binding.ctrl = true;
-        binding.shift = true;
+        binding.alt = true;
         break;
     case Action::NodeFrame:
         binding.key = "F";
@@ -787,18 +786,17 @@ Binding defaultBinding(Action action) {
         binding.key = "M";
         binding.ctrl = true;
         break;
-    case Action::CreatorApplyScale:
-        binding.key = "A";
-        binding.ctrl = true;
-        break;
-    case Action::CreatorOriginToCenter:
-        binding.key = "O";
-        binding.ctrl = true;
+    case Action::CreatorDropToFloor:
+        binding.key = "F";
         binding.shift = true;
         break;
-    case Action::CreatorJoin:
-        binding.key = "J";
-        binding.ctrl = true;
+    case Action::CreatorToCenter:
+        binding.key = "C";
+        binding.shift = true;
+        break;
+    case Action::CreatorArray:
+        binding.key = "D";
+        binding.alt = true;
         break;
     case Action::CreatorIsolate:
         binding.key = "Slash";
@@ -1167,6 +1165,8 @@ bool builtinPreset(const std::string& id, Table& table) {
             {Action::CreatorToolSelect, Binding{"Z", false, false, false}},
             {Action::CreatorToolMove, Binding{"A", false, false, false}},
             {Action::GraphFit, Binding{"G", false, false, false}},
+            {Action::TimelineFit, Binding{"G", false, false, false}},
+            {Action::NodeFrame, Binding{"G", false, false, false}},
             {Action::Redo, Binding{"R", true, false, false}},
             {Action::TimelineRedo, Binding{"R", true, false, false}},
             {Action::NodeRedo, Binding{"R", true, false, false}},

@@ -202,4 +202,6 @@ void composePixels(const PixelMapConfig& config, const PixelPlan& plan, const Pi
 std::string pixelMapToJson(const PixelMapConfig& config);
 bool pixelMapFromJson(const std::string& text, PixelMapConfig& config);
 
+unsigned dmxDipSwitches(int address);
+
 }

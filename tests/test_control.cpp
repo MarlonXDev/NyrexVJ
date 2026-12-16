@@ -639,6 +639,11 @@ void testMidi() {
     CHECK(near(decodeMidi({0x90, 36, 0}).value, 0.0f));
     CHECK(near(decodeMidi({0x80, 36, 64}).value, 0.0f));
     CHECK(describeMidi({0xB0, 7, 64}) == "CC 7  ch 1  64");
+    CHECK(midiNoteName(60, false) == "C3" && midiNoteName(60, true) == "C4" && midiNoteName(61, false) == "C#3" && midiNoteName(0, false) == "C-2" && midiNoteName(128, false).empty());
+    CHECK(describeMidi({0x90, 60, 100}) == "Note 60 (C3)  ch 1  100");
+    setMidiMiddleC4(true);
+    CHECK(describeMidi({0x90, 60, 100}) == "Note 60 (C4)  ch 1  100");
+    setMidiMiddleC4(false);
 
     Composition comp;
     FakeHost host;

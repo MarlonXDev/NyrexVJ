@@ -1,4 +1,5 @@
 #include "core/node_compile.hpp"
+#include "core/composition.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -452,6 +453,28 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
             result.usesMacros = result.usesMacros || made.usesMacros;
         }
         std::string code = substitute(spec.code, inputs, names, values, spec.inputs.size(), generic, id);
+        if (item.node->bypass && !spec.inputs.empty() && !spec.outputs.empty() && !spec.isOutput && std::string(spec.id) != "collection") {
+            const PortType first = spec.inputs[0].generic ? generic : spec.inputs[0].type;
+            code.clear();
+            for (size_t k = 0; k < spec.outputs.size(); ++k) {
+                const PortType wanted = item.outputTypes[k];
+                std::string expression;
+                if (convertible(first, wanted)) {
+                    expression = convertExpression(inputs[0], first, wanted);
+                } else if (wanted == PortType::Float) {
+                    expression = "(" + inputs[0] + ").x";
+                } else if (first == PortType::Vec2 && wanted == PortType::Vec3) {
+                    expression = "vec3(" + inputs[0] + ", 0.0)";
+                } else if (first == PortType::Vec2 && wanted == PortType::Vec4) {
+                    expression = "vec4(" + inputs[0] + ", 0.0, 1.0)";
+                } else if (wanted == PortType::Vec2) {
+                    expression = "(" + inputs[0] + ").xy";
+                } else {
+                    expression = std::string(portTypeGlsl(wanted)) + "(0.0)";
+                }
+                code += names[k] + " = " + expression + ";\n";
+            }
+        }
         std::string indented = "    ";
         for (char c : code) {
             indented.push_back(c);
@@ -491,7 +514,7 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
 
     std::string glsl;
     if (result.usesMacros) {
-        glsl += "uniform float uMacros[64];\n\n";
+        glsl += "uniform float uMacros[" + std::to_string(kNodeInputCount) + "];\n\n";
     }
     for (const std::string& name : nodeHelperOrder()) {
         if (std::find(helpers.begin(), helpers.end(), name) != helpers.end()) {

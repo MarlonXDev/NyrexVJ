@@ -560,13 +560,19 @@ bool geoNodeParameters(GeoNode& n) {
     bool changed = false;
     switch (n.type) {
     case GeoNodeType::Primitive: {
-        const char* kinds[7];
-        for (int k = 0; k < 7; ++k) {
-            kinds[k] = tr(primitiveLabel(static_cast<PrimitiveKind>(k)));
+        static const PrimitiveKind shapes[] = {PrimitiveKind::Sphere, PrimitiveKind::Cube, PrimitiveKind::Cylinder, PrimitiveKind::Cone, PrimitiveKind::Plane, PrimitiveKind::Torus, PrimitiveKind::TorusKnot,
+                                               PrimitiveKind::Capsule, PrimitiveKind::Pyramid, PrimitiveKind::Ring, PrimitiveKind::Tube, PrimitiveKind::Disc, PrimitiveKind::Prism, PrimitiveKind::Icosphere};
+        constexpr int shapeCount = static_cast<int>(sizeof(shapes) / sizeof(shapes[0]));
+        const char* kinds[shapeCount];
+        int kind = 0;
+        for (int k = 0; k < shapeCount; ++k) {
+            kinds[k] = tr(primitiveLabel(shapes[k]));
+            if (shapes[k] == n.primitive) {
+                kind = k;
+            }
         }
-        int kind = std::clamp(static_cast<int>(n.primitive), 0, 6);
-        if (comboList(tr("Shape"), kind, kinds, 7)) {
-            n.primitive = static_cast<PrimitiveKind>(kind);
+        if (comboList(tr("Shape"), kind, kinds, shapeCount)) {
+            n.primitive = shapes[kind];
             changed = true;
         }
         break;
@@ -1246,6 +1252,40 @@ bool materialEditor(CreatorState& cs, DocObject& o) {
         ImGui::TextDisabled("%s", tr("The Material node of the graph replaces these values."));
         ImGui::PopTextWrapPos();
     }
+    struct Preset {
+        const char* name;
+        std::array<float, 3> color;
+        float metallic;
+        float roughness;
+        float glow;
+        float opacity;
+    };
+    static const Preset presets[] = {
+        {"Matte", {0.8f, 0.8f, 0.8f}, 0.0f, 0.9f, 0.0f, 1.0f},
+        {"Plastic", {0.85f, 0.2f, 0.2f}, 0.0f, 0.35f, 0.0f, 1.0f},
+        {"Rubber", {0.08f, 0.08f, 0.09f}, 0.0f, 0.75f, 0.0f, 1.0f},
+        {"Metal", {0.62f, 0.63f, 0.66f}, 1.0f, 0.35f, 0.0f, 1.0f},
+        {"Chrome", {0.95f, 0.95f, 0.97f}, 1.0f, 0.05f, 0.0f, 1.0f},
+        {"Gold", {1.0f, 0.77f, 0.34f}, 1.0f, 0.25f, 0.0f, 1.0f},
+        {"Glass", {0.75f, 0.88f, 1.0f}, 0.0f, 0.05f, 0.0f, 0.3f},
+        {"Neon", {1.0f, 0.2f, 0.8f}, 0.0f, 0.5f, 3.0f, 1.0f},
+    };
+    if (ImGui::BeginCombo(tr("Preset"), tr("Choose a look..."))) {
+        for (const Preset& preset : presets) {
+            if (ImGui::Selectable(tr(preset.name))) {
+                m.color = preset.color;
+                m.metallic = preset.metallic;
+                m.roughness = preset.roughness;
+                m.emissiveStrength = preset.glow;
+                if (preset.glow > 0.0f) {
+                    m.emissive = preset.color;
+                }
+                m.opacity = graphMaterial ? m.opacity : preset.opacity;
+                changed = true;
+            }
+        }
+        ImGui::EndCombo();
+    }
     changed |= colorEdit(tr("Color"), m.color);
     changed |= ui::sliderFloat(tr("Metallic"), &m.metallic, 0.0f, 1.0f, "%.2f");
     changed |= ui::sliderFloat(tr("Roughness"), &m.roughness, 0.04f, 1.0f, "%.2f");
@@ -1722,9 +1762,9 @@ void drawMarkers(const CreatorState& cs, const SceneRenderer& renderer, ImVec2 p
     list->PopClipRect();
 }
 
-void drawAxisWidget(const SceneRenderer& renderer, ImVec2 pos, ImVec2 size, ImDrawList* list) {
+int drawAxisWidget(const SceneRenderer& renderer, ImVec2 pos, ImVec2 size, ImDrawList* list) {
     if (!renderer.lastEditorValid()) {
-        return;
+        return -1;
     }
     const gizmo::Viewport view{pos.x, pos.y, size.x, size.y};
     const Mat4& viewProj = renderer.lastEditorViewProj();
@@ -1732,10 +1772,10 @@ void drawAxisWidget(const SceneRenderer& renderer, ImVec2 pos, ImVec2 size, ImDr
     const float r = std::max(renderer.lastEditorRadius(), 0.05f) * 0.05f;
     const gizmo::Screen center = gizmo::project(viewProj, view, c);
     if (!center.visible) {
-        return;
+        return -1;
     }
-    const ImVec2 anchor(pos.x + size.x - ui::px(40.0f), pos.y + ui::px(40.0f));
-    list->AddCircleFilled(anchor, ui::px(30.0f), IM_COL32(0, 0, 0, 90), 24);
+    const ImVec2 anchor(pos.x + size.x - ui::px(44.0f), pos.y + ui::px(8.0f) + ui::px(24.0f) + ui::px(16.0f) + ui::px(34.0f));
+    list->AddCircleFilled(anchor, ui::px(32.0f), IM_COL32(0, 0, 0, 90), 24);
     struct Entry {
         gizmo::Axis axis;
         ImVec2 dir;
@@ -1755,15 +1795,24 @@ void drawAxisWidget(const SceneRenderer& renderer, ImVec2 pos, ImVec2 size, ImDr
         e.dir = ImVec2(e.dir.x / longest * limit, e.dir.y / longest * limit);
     }
     std::sort(entries.begin(), entries.end(), [](const Entry& x, const Entry& y) { return x.depth > y.depth; });
+    const ImVec2 mouse = ImGui::GetIO().MousePos;
+    int hovered = -1;
     for (const Entry& e : entries) {
-        const ImU32 color = gizmoAxisColor(e.axis, false);
         const ImVec2 end(anchor.x + e.dir.x, anchor.y + e.dir.y);
+        const ImVec2 back(anchor.x - e.dir.x * 0.75f, anchor.y - e.dir.y * 0.75f);
+        const ImU32 color = gizmoAxisColor(e.axis, false);
+        list->AddCircle(back, ui::px(5.0f), color, 16, ui::px(1.5f));
         list->AddLine(anchor, end, color, ui::px(2.0f));
-        list->AddCircleFilled(end, ui::px(7.0f), color, 16);
+        const bool hot = std::hypot(mouse.x - end.x, mouse.y - end.y) < ui::px(8.0f);
+        if (hot) {
+            hovered = static_cast<int>(e.axis);
+        }
+        list->AddCircleFilled(end, ui::px(hot ? 8.5f : 7.0f), color, 16);
         const char* letter = e.axis == gizmo::Axis::X ? "X" : (e.axis == gizmo::Axis::Y ? "Y" : "Z");
         const ImVec2 textSize = ImGui::CalcTextSize(letter);
         list->AddText(ImVec2(end.x - textSize.x * 0.5f, end.y - textSize.y * 0.5f), IM_COL32(20, 20, 24, 255), letter);
     }
+    return hovered;
 }
 
 bool applyGizmoDrag(CreatorState& cs, const GizmoFrame& f, ImVec2 mouse) {
@@ -1778,7 +1827,7 @@ bool applyGizmoDrag(CreatorState& cs, const GizmoFrame& f, ImVec2 mouse) {
         const size_t k = static_cast<size_t>(axis);
         float amount = gizmo::moveAmount(totalX, totalY, f.origin, f.tips[k], f.length);
         if (snap) {
-            amount = gizmo::snapped(amount, 0.1f);
+            amount = gizmo::snapped(amount, cs.snapStep);
         }
         if (f.object) {
             cs.doc.objects[static_cast<size_t>(f.index)].position = gizmo::moveAlongWorldAxis(cs.doc, f.index, cs.dragStartPosition, axis, amount);
@@ -1793,7 +1842,7 @@ bool applyGizmoDrag(CreatorState& cs, const GizmoFrame& f, ImVec2 mouse) {
         cs.dragPrevAngle = angle;
         float radians = f.towardViewer[static_cast<size_t>(axis)] ? -cs.dragAccumAngle : cs.dragAccumAngle;
         if (snap) {
-            radians = gizmo::snapped(radians, 15.0f * 0.017453292f);
+            radians = gizmo::snapped(radians, cs.angleStep * 0.017453292f);
         }
         cs.doc.objects[static_cast<size_t>(f.index)].rotation = gizmo::rotateAroundWorldAxis(cs.doc, f.index, cs.dragStartRotation, axis, radians);
         return true;
@@ -1808,7 +1857,7 @@ bool applyGizmoDrag(CreatorState& cs, const GizmoFrame& f, ImVec2 mouse) {
         }
         Vec3 scale = gizmo::scaleAlongAxis(cs.dragStartScale, axis, factor);
         if (snap) {
-            scale = {gizmo::snapped(scale.x, 0.1f), gizmo::snapped(scale.y, 0.1f), gizmo::snapped(scale.z, 0.1f)};
+            scale = {gizmo::snapped(scale.x, cs.snapStep), gizmo::snapped(scale.y, cs.snapStep), gizmo::snapped(scale.z, cs.snapStep)};
             const auto keep = [](float v) { return std::fabs(v) < 0.1f ? (v < 0.0f ? -0.1f : 0.1f) : v; };
             scale = {keep(scale.x), keep(scale.y), keep(scale.z)};
         }
@@ -2107,6 +2156,174 @@ void App::drawCreator() {
             markChanged(cs);
         }
     };
+    const auto addPrimitive = [&](PrimitiveKind kind, const char* label) {
+        if (cs.doc.objects.size() >= kDocMaxObjects) {
+            setStatus(cs, tr("The scene is full, 256 objects at most"));
+            return;
+        }
+        snapshot();
+        DocObject object = makeDefaultObject(kind);
+        object.id = docNewObjectId(cs.doc);
+        object.name = label;
+        cs.doc.objects.push_back(object);
+        const int last = static_cast<int>(cs.doc.objects.size()) - 1;
+        selectObjects(cs, {last}, last);
+        markChanged(cs);
+    };
+    const auto addLight = [&](bool point) {
+        if (cs.doc.lights.size() >= kDocMaxLights) {
+            setStatus(cs, tr("At most 4 lights"));
+            return;
+        }
+        snapshot();
+        DocLight light;
+        light.point = point;
+        light.name = point ? tr("Point light") : tr("Directional light");
+        cs.doc.lights.push_back(light);
+        cs.selectedIds.clear();
+        cs.selectKind = CreatorSelect::Light;
+        cs.selectIndex = static_cast<int>(cs.doc.lights.size()) - 1;
+        markChanged(cs);
+    };
+    const auto frameSelected = [&]() {
+        const SceneRenderer& renderer = engine_.sceneRenderer();
+        const std::vector<int> objects = selectedObjects(cs);
+        if (objects.empty() || !renderer.lastEditorValid()) {
+            cs.focus = Vec3{};
+            cs.distance = 1.0f;
+            return;
+        }
+        const Vec3 center = renderer.lastEditorCenter();
+        const float radius = std::max(renderer.lastEditorRadius(), 0.001f);
+        Vec3 sum{};
+        float size = 0.0f;
+        for (const int i : objects) {
+            sum = sum + gizmo::objectWorldPosition(cs.doc, i);
+            const Vec3& sc = cs.doc.objects[static_cast<size_t>(i)].scale;
+            size = std::max({size, std::fabs(sc.x), std::fabs(sc.y), std::fabs(sc.z)});
+        }
+        const Vec3 middle = sum * (1.0f / static_cast<float>(objects.size()));
+        cs.focus = (middle - center) * (1.0f / radius);
+        cs.distance = std::clamp(size * 0.9f / radius + 0.15f, 0.1f, 3.0f);
+    };
+    const auto setView = [&](float yaw, float pitch) {
+        cs.freeCamera = true;
+        cs.yaw = yaw;
+        cs.pitch = pitch;
+    };
+    const auto isolateToggle = [&]() {
+        if (!cs.isolated.empty()) {
+            snapshot();
+            for (DocObject& o : cs.doc.objects) {
+                if (std::find(cs.isolated.begin(), cs.isolated.end(), o.id) != cs.isolated.end()) {
+                    o.visible = true;
+                }
+            }
+            cs.isolated.clear();
+            markChanged(cs);
+            return;
+        }
+        const std::vector<int> keep = docWithDescendants(cs.doc, selectedObjects(cs));
+        if (keep.empty()) {
+            setStatus(cs, tr("Select the objects to keep in view first"));
+            return;
+        }
+        snapshot();
+        for (size_t i = 0; i < cs.doc.objects.size(); ++i) {
+            DocObject& o = cs.doc.objects[i];
+            if (std::find(keep.begin(), keep.end(), static_cast<int>(i)) == keep.end() && o.visible) {
+                o.visible = false;
+                cs.isolated.push_back(o.id);
+            }
+        }
+        markChanged(cs);
+    };
+    const auto dropToFloor = [&]() {
+        const std::vector<int> objects = selectedObjects(cs);
+        if (objects.empty()) {
+            return;
+        }
+        snapshot();
+        for (const int i : objects) {
+            DocObject& o = cs.doc.objects[static_cast<size_t>(i)];
+            const bool flat = o.kind == PrimitiveKind::Plane || o.kind == PrimitiveKind::Disc;
+            o.position.y = flat ? 0.0f : 0.5f * std::fabs(o.scale.y);
+        }
+        markChanged(cs);
+    };
+    const auto toCenter = [&]() {
+        const std::vector<int> objects = selectedObjects(cs);
+        if (objects.empty()) {
+            return;
+        }
+        snapshot();
+        for (const int i : objects) {
+            DocObject& o = cs.doc.objects[static_cast<size_t>(i)];
+            o.position.x = 0.0f;
+            o.position.z = 0.0f;
+        }
+        markChanged(cs);
+    };
+    const auto mirrorCopy = [&]() {
+        const std::vector<int> objects = selectedObjects(cs);
+        if (objects.empty()) {
+            return;
+        }
+        if (cs.doc.objects.size() + objects.size() > kDocMaxObjects) {
+            setStatus(cs, tr("The scene is full, 256 objects at most"));
+            return;
+        }
+        snapshot();
+        std::vector<int> added;
+        for (const int i : objects) {
+            DocObject copy = cs.doc.objects[static_cast<size_t>(i)];
+            copy.id = docNewObjectId(cs.doc);
+            copy.name = copy.name + " " + tr("mirrored");
+            copy.parent.clear();
+            copy.position.x = -copy.position.x;
+            copy.rotation.y = -copy.rotation.y;
+            copy.rotation.z = -copy.rotation.z;
+            if (copy.kind == PrimitiveKind::Graph) {
+                copy.kind = PrimitiveKind::Cube;
+                copy.graph.clear();
+            }
+            cs.doc.objects.push_back(copy);
+            added.push_back(static_cast<int>(cs.doc.objects.size()) - 1);
+        }
+        selectObjects(cs, added, added.back());
+        setStatus(cs, tr("Mirrored copies on the other side of X"));
+        markChanged(cs);
+    };
+    const auto makeArray = [&]() {
+        const std::vector<int> objects = selectedObjects(cs);
+        if (objects.empty()) {
+            return;
+        }
+        const int copies = std::clamp(cs.arrayCount, 1, 64);
+        if (cs.doc.objects.size() + objects.size() * static_cast<size_t>(copies) > kDocMaxObjects) {
+            setStatus(cs, tr("The scene is full, 256 objects at most"));
+            return;
+        }
+        snapshot();
+        std::vector<int> added;
+        for (const int i : objects) {
+            for (int k = 1; k <= copies; ++k) {
+                DocObject copy = cs.doc.objects[static_cast<size_t>(i)];
+                if (copy.kind == PrimitiveKind::Graph) {
+                    continue;
+                }
+                copy.id = docNewObjectId(cs.doc);
+                copy.name = copy.name + " " + std::to_string(k + 1);
+                copy.position = copy.position + cs.arrayOffset * static_cast<float>(k);
+                cs.doc.objects.push_back(copy);
+                added.push_back(static_cast<int>(cs.doc.objects.size()) - 1);
+            }
+        }
+        if (!added.empty()) {
+            selectObjects(cs, added, added.back());
+        }
+        markChanged(cs);
+    };
     const auto selectAll = [&]() {
         std::vector<int> all = docObjectOrder(cs.doc);
         const int active = cs.selectKind == CreatorSelect::Object ? cs.selectIndex : -1;
@@ -2212,19 +2429,18 @@ void App::drawCreator() {
         selectObjects(cs, {last}, last);
         markChanged(cs);
     };
-    const char* primitiveLabels[] = {tr("Sphere"), tr("Cube"), tr("Cylinder"), tr("Cone"), tr("Plane"), tr("Torus"), tr("Torus Knot")};
     const auto addMenuItems = [&]() {
         const bool roomForObject = cs.doc.objects.size() < kDocMaxObjects;
         if (ImGui::BeginMenu(tr("Mesh"))) {
-            const int order[] = {4, 1, 0, 2, 3, 5, 6};
-            for (const int k : order) {
-                if (ImGui::MenuItem(primitiveLabels[k], nullptr, false, roomForObject)) {
-                    snapshot();
-                    DocObject object = makeDefaultObject(static_cast<PrimitiveKind>(k));
-                    object.id = docNewObjectId(cs.doc);
-                    object.name = primitiveLabels[k];
-                    cs.doc.objects.push_back(object);
-                    selectNewObject();
+            const std::pair<PrimitiveKind, const char*> meshes[] = {
+                {PrimitiveKind::Plane, tr("Plane")}, {PrimitiveKind::Cube, tr("Cube")}, {PrimitiveKind::Sphere, tr("Sphere")}, {PrimitiveKind::Icosphere, tr("Icosphere")},
+                {PrimitiveKind::Cylinder, tr("Cylinder")}, {PrimitiveKind::Cone, tr("Cone")}, {PrimitiveKind::Capsule, tr("Capsule")}, {PrimitiveKind::Pyramid, tr("Pyramid")},
+                {PrimitiveKind::Prism, tr("Prism")}, {PrimitiveKind::Disc, tr("Disc")}, {PrimitiveKind::Ring, tr("Ring")}, {PrimitiveKind::Tube, tr("Tube")},
+                {PrimitiveKind::Torus, tr("Torus")}, {PrimitiveKind::TorusKnot, tr("Torus Knot")},
+            };
+            for (const auto& mesh : meshes) {
+                if (ImGui::MenuItem(mesh.second, nullptr, false, roomForObject)) {
+                    addPrimitive(mesh.first, mesh.second);
                 }
             }
             ImGui::EndMenu();
@@ -2447,11 +2663,63 @@ void App::drawCreator() {
                 }
                 markChanged(cs);
             }
+            ImGui::Separator();
+            if (item(tr("Put on the floor"), shortcuts::Action::CreatorDropToFloor, haveObjects)) {
+                dropToFloor();
+            }
+            if (item(tr("Move to the middle"), shortcuts::Action::CreatorToCenter, haveObjects)) {
+                toCenter();
+            }
+            if (item(tr("Mirrored copy on X"), shortcuts::Action::CreatorMirrorX, haveObjects)) {
+                mirrorCopy();
+            }
+            if (item(tr("Row of copies..."), shortcuts::Action::CreatorArray, haveObjects)) {
+                cs.openArray = true;
+            }
+            if (item(cs.isolated.empty() ? tr("Show only the selection") : tr("Show everything again"), shortcuts::Action::CreatorIsolate, haveObjects || !cs.isolated.empty())) {
+                isolateToggle();
+            }
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu(tr("View"))) {
-            ImGui::MenuItem(tr("Grid"), nullptr, &cs.showGrid);
-            ImGui::MenuItem(tr("Snap"), nullptr, &cs.snap);
+            ImGui::MenuItem(tr("Grid"), shortcuts::format(shortcuts_.get(shortcuts::Action::CreatorToggleGrid)).c_str(), &cs.showGrid);
+            ImGui::MenuItem(tr("Snap"), shortcuts::format(shortcuts_.get(shortcuts::Action::CreatorSnapToggle)).c_str(), &cs.snap);
+            ImGui::MenuItem(tr("Wireframe"), shortcuts::format(shortcuts_.get(shortcuts::Action::CreatorToggleWire)).c_str(), &cs.wireframe);
+            if (ImGui::BeginMenu(tr("Snap steps"))) {
+                for (const float step : {0.05f, 0.1f, 0.25f, 0.5f, 1.0f}) {
+                    char label[32];
+                    std::snprintf(label, sizeof(label), "%.2f", step);
+                    if (ImGui::MenuItem(label, nullptr, std::fabs(cs.snapStep - step) < 0.001f)) {
+                        cs.snapStep = step;
+                    }
+                }
+                ImGui::Separator();
+                for (const float angle : {5.0f, 15.0f, 30.0f, 45.0f, 90.0f}) {
+                    char label[32];
+                    std::snprintf(label, sizeof(label), "%.0f\xC2\xB0", angle);
+                    if (ImGui::MenuItem(label, nullptr, std::fabs(cs.angleStep - angle) < 0.01f)) {
+                        cs.angleStep = angle;
+                    }
+                }
+                ImGui::EndMenu();
+            }
+            ImGui::Separator();
+            if (ImGui::MenuItem(tr("Front"), shortcuts::format(shortcuts_.get(shortcuts::Action::CreatorViewFront)).c_str())) {
+                setView(0.0f, 0.0f);
+            }
+            if (ImGui::MenuItem(tr("Side"), shortcuts::format(shortcuts_.get(shortcuts::Action::CreatorViewSide)).c_str())) {
+                setView(1.5707963f, 0.0f);
+            }
+            if (ImGui::MenuItem(tr("Top"), shortcuts::format(shortcuts_.get(shortcuts::Action::CreatorViewTop)).c_str())) {
+                setView(0.0f, 1.45f);
+            }
+            if (ImGui::MenuItem(tr("Through the scene camera"), shortcuts::format(shortcuts_.get(shortcuts::Action::CreatorViewCamera)).c_str(), !cs.freeCamera)) {
+                cs.freeCamera = !cs.freeCamera;
+            }
+            if (ImGui::MenuItem(tr("Frame the selection"), shortcuts::format(shortcuts_.get(shortcuts::Action::CreatorFrameSelected)).c_str())) {
+                frameSelected();
+            }
+            ImGui::Separator();
             ImGui::Separator();
             if (ImGui::MenuItem(cs.playing ? tr("Pause") : tr("Play"))) {
                 cs.playing = !cs.playing;
@@ -2815,6 +3083,8 @@ void App::drawCreator() {
             frame.editYaw = cs.yaw;
             frame.editPitch = cs.pitch;
             frame.editDistance = cs.distance;
+            frame.editMove = cs.focus;
+            frame.wireframe = cs.wireframe;
             const Layer& layer = engine_.comp.layers[static_cast<size_t>(std::clamp(selectedLayer_, 0, kLayerCount - 1))];
             frame.colorA = layer.colorA;
             frame.colorB = layer.colorB;
@@ -2863,7 +3133,7 @@ void App::drawCreator() {
             cs.dragging = false;
             cs.dragAxis = gizmo::Axis::None;
             const bool click = std::hypot(mouse.x - cs.pressX, mouse.y - cs.pressY) < ui::px(4.0f);
-            if (!wasDragging && click && engine_.sceneRenderer().lastEditorValid()) {
+            if (!wasDragging && click && !cs.axisHot && engine_.sceneRenderer().lastEditorValid()) {
                 const gizmo::Viewport view{imagePos.x, imagePos.y, imageSize.x, imageSize.y};
                 const Mat4& viewProj = engine_.sceneRenderer().lastEditorViewProj();
                 const int light = pickLight(cs.doc, viewProj, view, mouse.x, mouse.y, ui::px(14.0f));
@@ -2898,7 +3168,7 @@ void App::drawCreator() {
             }
         }
         const bool orbitButton = ImGui::IsMouseDragging(ImGuiMouseButton_Middle, 0.0f) || ImGui::IsMouseDragging(ImGuiMouseButton_Right, 0.0f);
-        if (cs.freeCamera && !cs.dragging && ((previewActive && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 0.0f)) || (previewHovered && orbitButton))) {
+        if (cs.freeCamera && !cs.dragging && !cs.axisHot && ((previewActive && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 0.0f)) || (previewHovered && orbitButton))) {
             const ImVec2 delta = ImGui::GetIO().MouseDelta;
             cs.yaw -= delta.x * 0.01f;
             cs.pitch = std::clamp(cs.pitch + delta.y * 0.01f, -1.45f, 1.45f);
@@ -2916,8 +3186,17 @@ void App::drawCreator() {
             drawGrid(cs, engine_.sceneRenderer(), imagePos, imageSize, overlay);
             drawMarkers(cs, engine_.sceneRenderer(), imagePos, imageSize, overlay);
             drawGizmo(cs, gizmoFrame, overlay);
+            cs.axisHot = false;
             if (cs.freeCamera) {
-                drawAxisWidget(engine_.sceneRenderer(), imagePos, imageSize, overlay);
+                const int axis = drawAxisWidget(engine_.sceneRenderer(), imagePos, imageSize, overlay);
+                if (axis >= 0) {
+                    cs.axisHot = true;
+                    ImGui::SetTooltip("%s", tr("Click to look along this axis"));
+                    if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                        cs.yaw = axis == 0 ? 1.5707963f : 0.0f;
+                        cs.pitch = axis == 1 ? 1.45f : 0.0f;
+                    }
+                }
             }
             overlay->PopClipRect();
         }
@@ -3204,7 +3483,60 @@ void App::drawCreator() {
             cs.yaw = 0.6f;
             cs.pitch = 0.32f;
             cs.distance = 1.0f;
+            cs.focus = Vec3{};
+        } else if (shortcutPressed(shortcuts::Action::CreatorFrameSelected)) {
+            frameSelected();
+        } else if (shortcutPressed(shortcuts::Action::CreatorViewFront)) {
+            setView(0.0f, 0.0f);
+        } else if (shortcutPressed(shortcuts::Action::CreatorViewSide)) {
+            setView(1.5707963f, 0.0f);
+        } else if (shortcutPressed(shortcuts::Action::CreatorViewTop)) {
+            setView(0.0f, 1.45f);
+        } else if (shortcutPressed(shortcuts::Action::CreatorViewCamera)) {
+            cs.freeCamera = !cs.freeCamera;
+        } else if (shortcutPressed(shortcuts::Action::CreatorToggleWire)) {
+            cs.wireframe = !cs.wireframe;
+        } else if (shortcutPressed(shortcuts::Action::CreatorToggleGrid)) {
+            cs.showGrid = !cs.showGrid;
+        } else if (shortcutPressed(shortcuts::Action::CreatorSnapToggle)) {
+            cs.snap = !cs.snap;
+            setStatus(cs, cs.snap ? tr("Snapping on") : tr("Snapping off"));
+        } else if (shortcutPressed(shortcuts::Action::CreatorMirrorX)) {
+            mirrorCopy();
+        } else if (shortcutPressed(shortcuts::Action::CreatorDropToFloor)) {
+            dropToFloor();
+        } else if (shortcutPressed(shortcuts::Action::CreatorToCenter)) {
+            toCenter();
+        } else if (shortcutPressed(shortcuts::Action::CreatorArray)) {
+            cs.openArray = true;
+        } else if (shortcutPressed(shortcuts::Action::CreatorIsolate)) {
+            isolateToggle();
+        } else if (shortcutPressed(shortcuts::Action::CreatorAddCube)) {
+            addPrimitive(PrimitiveKind::Cube, tr("Cube"));
+        } else if (shortcutPressed(shortcuts::Action::CreatorAddSphere)) {
+            addPrimitive(PrimitiveKind::Sphere, tr("Sphere"));
+        } else if (shortcutPressed(shortcuts::Action::CreatorAddLight)) {
+            addLight(true);
         }
+    }
+    if (cs.openArray) {
+        ImGui::OpenPopup("##creatorArray");
+        cs.openArray = false;
+    }
+    if (ImGui::BeginPopup("##creatorArray")) {
+        ImGui::TextColored(ui::kAccent, "%s", tr("Row of copies"));
+        ImGui::SetNextItemWidth(ui::px(160.0f));
+        ImGui::SliderInt(tr("Copies"), &cs.arrayCount, 1, 32);
+        float offset[3] = {cs.arrayOffset.x, cs.arrayOffset.y, cs.arrayOffset.z};
+        ImGui::SetNextItemWidth(ui::px(220.0f));
+        if (ImGui::DragFloat3(tr("Step"), offset, 0.01f, -10.0f, 10.0f, "%.2f")) {
+            cs.arrayOffset = Vec3{offset[0], offset[1], offset[2]};
+        }
+        if (ImGui::Button(tr("Make the copies"))) {
+            makeArray();
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
     }
     ImGui::End();
 }

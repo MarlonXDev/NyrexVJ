@@ -857,6 +857,112 @@ Lasers can hurt eyes. Keep the beams above the audience unless the projector and
 - The Stream Deck was tested with a simulated device, not with a real Stream Deck. The macOS support for it was built but never run on a Mac.
 - More sound outputs were tested with simulated outputs; Dante and sound cards with many channels were not tried. Audio plugins on a layer run only for layers on the main output.
 
+# New in 0.133 {#new-133}
+
+This chapter lists what came with 0.133: a new look and more tools for the timeline, a bigger node editor, a Clip Creator that works more like a small 3D program, more keyboard shortcuts and a row of smaller additions.
+
+## The timeline {#new-133-timeline}
+
+- The timeline window has three parts: the Library on the left, the tracks in the middle and the Inspector on the right. Library and Inspector in the toolbar show or hide them, and the lines between the parts can be dragged.
+- The Library has the tabs Clips, Sound, Effects and Columns. Drag an item onto a track, or double-click it to put it at the playhead. When there is no fitting track yet, one is made. A clip or sound block takes the length of the file.
+- Add track can also make a Sound track. A sound block plays the sound of a clip from the Library and shows its waveform.
+- Every block shows what it holds: clip blocks show their picture, sound blocks the waveform, effect blocks their fade and column blocks the column number. Drag the small handles at the top corners of a block to set Fade in and Fade out.
+- Click a block to select it, Shift or Ctrl and click to add more, or drag a frame over an empty place. Selected blocks move together, also to another track of the same kind.
+- When the playhead starts inside a block, the clip starts at the matching place instead of at its beginning.
+- Show length in the toolbar sets how long the show is, with quick buttons for 10 minutes, 30 minutes, 1 hour and 2 hours and Fit to the blocks. The area after the end is shaded.
+- The mouse wheel scrolls the time, Shift and the wheel (or the wheel over the track names) scrolls the tracks, Ctrl and the wheel zooms. A right drag moves the view, a right click opens the menus.
+- The Inspector shows the selected block, keyframe, cue or track with all its values, and the keys of the timeline when nothing is selected.
+
+| Key | What happens |
+| --- | --- |
+| Ctrl+K | Splits the selected blocks at the playhead |
+| Ctrl+A | Selects all blocks |
+| Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut and paste blocks at the playhead |
+| Ctrl+D | Duplicates the selected blocks after themselves |
+| Delete | Deletes the selection |
+| Comma, Period | Nudges the selected blocks by a step |
+| Left, Right | Moves the playhead 1 second back or forward |
+| Shift+Left, Shift+Right | Moves the playhead 10 seconds back or forward |
+| End | Goes to the end of the show |
+| Up, Down | Jumps the playhead to the previous or next start or end of a block |
+| Escape | Clears the selection |
+| M | Puts a cue at the playhead |
+| N | Snap on or off |
+| Equal, Minus, F | Zoom in, zoom out, fit everything |
+
+## The node editor {#new-133-nodes}
+
+- Connections show which way the picture flows: a dot where they leave, an arrow where they arrive and a small chevron in the middle. While a graph runs, dots travel along the lines that reach the output. Flow in the toolbar turns the moving dots off.
+- Double-click a line to put a new node into it. Drag a node with Alt to copy it with all its values.
+- New nodes: Camera Picture, Video Picture (a video clip of the Library), Text Picture, MIDI Controller, OSC Value, Quantize, Distance, Normalize, Dot Product, Factorial, Replace Broken Values, the Logic nodes Gate, Beat Trigger, Beat Counter, Beat Toggle, And, Or and Not, the shapes Heart, Moon, Parallelogram and Vesica, and Colour Harmony.
+- MIDI Controller reads a controller (CC 0 to 127) of the MIDI input, OSC Value reads /nyrexvj/node/1 to /nyrexvj/node/16.
+- A node can be bypassed (Alt+B): its input goes straight through and a stripe marks it. Rename... gives a node its own name (Alt+R).
+- Find (Ctrl+F) looks for a node by name, Costs opens a sortable list of what every node costs, Select unused (Ctrl+Shift+A) marks everything that does not reach the output.
+- Ctrl+M puts a comment frame around the selection, Ctrl+P packs two numbers into a vector or three into a colour, Ctrl+L arranges the selected nodes, Ctrl+K removes the links of the selection, I puts a node into the line under the pointer, F frames the selection or, with nothing selected, the whole graph.
+- Every effect control can be a slider, a switch or a trigger button, with a unit (percent, pixels, degrees, seconds), a range that the slider shows and a group. Open Look and range under a control with a label.
+- About this effect holds the author, credits and a licence, and an option that asks others to check with you before they change and share the effect. It also lists the files the effect needs, and Copy the files next to the effect copies pictures and LUTs into a folder next to the effect file.
+
+## The Clip Creator {#new-133-creator}
+
+- The axis cross in the corner of the view sits below the three buttons now. Click an axis to look along it.
+- Add, Mesh has seven more shapes: Icosphere, Capsule, Pyramid, Prism, Disc, Ring and Tube. The Primitive node of the geometry graph has them too.
+- View has Wireframe, Snap steps (0.05 to 1 for moving and scaling, 5 to 90 degrees for turning), Front, Side, Top, Through the scene camera and Frame the selection.
+- Object has Put on the floor, Move to the middle, Mirrored copy on X, Row of copies... (a number of copies with a step between them) and Show only the selection.
+- The Material panel has Preset with Matte, Plastic, Rubber, Metal, Chrome, Gold, Glass and Neon.
+
+| Key | What happens |
+| --- | --- |
+| Period | Frames the selection |
+| Alt+1, Alt+3, Alt+7 | Front, side and top view |
+| Alt+0 | Through the scene camera |
+| Shift+Z | Wireframe |
+| Shift+G | Grid |
+| Ctrl+Shift+S | Snap |
+| Ctrl+M | Mirrored copy on X |
+| Shift+F | Put on the floor |
+| Shift+C | Move to the middle |
+| Alt+D | Row of copies |
+| Slash | Show only the selection, again shows everything |
+| Shift+Alt+1, Shift+Alt+2 | Add a cube, add a sphere |
+| Shift+Alt+L | Add a light |
+
+## More shortcuts {#new-133-keys}
+
+| Key | What happens |
+| --- | --- |
+| F7 | Opens or closes the node editor |
+| F8 | Opens or closes the output windows |
+| F9 | Multiview |
+| Ctrl+Shift+M | Mutes the clip sound or turns it on again |
+
+All of them can be changed in Settings, Shortcuts.
+
+## Official plugins {#new-133-plugins}
+
+There are eight official plugins now. New are Heat Map (colours the picture like a thermal camera), Light Leaks (soft light from the edges that can flare up on the beat), Light Sweep (a band of light that sweeps over the picture in time), Euclid Rhythms (Euclid patterns, a chance gate and ratchet rolls as modulation sources) and Bar Counter (bar, beat, phrase and tempo in big digits). Install them under Settings, Plugins, Official plugins. The website has a Plugins page with all of them.
+
+## Smaller additions {#new-133-more}
+
+- The effects Levels (black point, white point, gamma, output range, also per channel) and Exposure.
+- Clip sound, Sample rate: the sound card can run at 48 or 44.1 kHz.
+- The delay of an output shows how many milliseconds it is.
+- MIDI notes show their name, and Settings, Control has Note names to call middle C C3 or C4.
+- Cameras and capture cards have Deinterlace, Color matrix and Color range.
+- The first channel of a pixel map fixture is also shown as DIP switches.
+- Crossfader is a modulation source, and Clip transition is an animation source that follows a running transition.
+- Effects have Random values and Default values buttons.
+- The blend menus show the common modes first and the rest under More blend modes.
+- Recording has Snapshot folder.
+- The Batch converter saves presets, can convert a video once more with another preset from its right-click menu, names the files with {name}, {preset} and {size}, saves next to the video, into a folder or into a subfolder named after the preset, and turns a folder of numbered pictures into a video.
+- Undo and Redo say what they changed and select the layer and column.
+
+## What is not in 0.133 {#new-133-limits}
+
+- A slice cannot ignore the bypass, solo and opacity of its layer yet.
+- The node editor has no nodes that remember a value from frame to frame (Smooth, Sample and hold, Accumulate), no MIDI or OSC output nodes, no text nodes and no slice nodes. Pin values are not shown while hovering.
+- Pioneer Pro DJ Link still gives only beats and tempo, StageLinq still only lists devices, and capture and playback cards are not supported. These need the real devices to be built and tested.
+- The timeline waveform, the 44.1 kHz output, deinterlacing and the colour settings of capture cards were tested without real sound cards, real audio files from users or interlaced capture cards.
+
 # The clip grid {#clip-grid}
 
 The clip grid is where you play: four layers by eight columns of cells at first, up to sixteen layers by thirty-two columns, each cell holding a clip, with a strip of controls for every layer at the left and the transport bar below. This chapter covers the cells, how to fill and select them, the layer strip, and starting on the beat.
@@ -1476,6 +1582,8 @@ These effects change colours and tones and leave the shape of the picture alone.
 | --- | --- | --- |
 | Invert | Turns the colours into their opposites. | **Amount:** 0 leaves the picture, 1 inverts it fully. **Beat Flash:** Inverts the picture for a moment on every beat. The higher the value, the stronger the flash. |
 | Posterize | Reduces the number of colour steps so the picture looks like a poster. | **Levels:** Number of steps per colour, from 2 to 12. |
+| Levels | Sets the black point and the white point, the gamma and the output range, for all colours or one channel. | **Black, White:** Input values that become black and white. **Gamma:** Middle tones darker below 0.5, brighter above. **Out Black, Out White:** The darkest and brightest value that comes out. **Channel:** All, red, green or blue. |
+| Exposure | Brightens or darkens the picture in stops, like the exposure of a camera, and keeps black black. | **Exposure:** -3 to +3 stops, 0.5 leaves the picture as it is. **Highlights:** Lifts the bright parts more. **Gamma:** Middle tones darker below 0.5, brighter above. |
 | Hue Cycle | Turns all colours round the colour wheel. | **Speed:** Speed of the turning. 0.5 stands still, below turns backwards, at most half a turn per second. **Offset:** Fixed hue shift, one full turn over the slider. **Beat Step:** Jumps the hue on every beat, up to an eighth of a turn per beat. |
 | Duotone | Paints the picture in two colours, one for the dark parts and one for the bright parts. | **Shadows:** Colour of the dark parts, chosen round the colour wheel. It is shown darkened to 30 %. **Highlights:** Colour of the bright parts, chosen round the colour wheel. **Contrast:** How hard the change from dark to bright is. **Mix:** 0 shows the original picture, 1 shows only the two colours. |
 | Solarize | Inverts the colours that are brighter than a limit, like an overexposed photo. | **Threshold:** Colour values above this are inverted. **Mix:** 0 shows the original picture, 1 shows only the solarized one. **Hue Shift:** Turns the colours round the colour wheel, up to half a turn. |
@@ -5288,7 +5396,7 @@ This chapter collects the tools of version 0.126.0 that help with bigger shows: 
 
 ## Tracks and blocks on the timeline {#tracks}
 
-Next to the lanes the Show timeline has tracks, like a small video editor. Add track in the toolbar makes a Clip track, an Effect track or a Column track. A double click on an empty place of a track, or a right click there, opens a list to pick from; the block appears at that time.
+Next to the lanes the Show timeline has tracks, like a small video editor. Add track in the toolbar makes a Clip track, an Effect track, a Column track or a Sound track (see [The timeline](#new-133/new-133-timeline) for the Library, the Inspector and the keys). A double click on an empty place of a track, or a right click there, opens a list to pick from; the block appears at that time.
 
 - A **clip block** plays a clip of the Library on the layer of its track while the playhead is inside it, without putting it into a cell. The clip uses a free column outside the shown grid and leaves again at the end of the block. That way a countdown or an intro can open the show without taking a cell.
 - An **effect block** puts an effect into a free slot of a layer or of the master (Layer 0 is the master) for as long as it lasts. Fade in and Fade out let it come and go softly.
@@ -6217,7 +6325,7 @@ The keys inside the editors work while that editor is in front. These are their 
 - Undo, Redo, Copy and Paste only work while the main window has the focus, see Undo and redo in [Presets and sessions](#presets). Tap tempo does nothing while the timeline has the focus, where `Space` plays and pauses.
 - A shortcut file from an earlier version has no Copy and Paste. They get `Ctrl+C` and `Ctrl+V`, unless you gave one of those keys to another action. Then Copy or Paste stays without a key and you can assign one.
 
-**Presets.** Under the table, Presets holds two ready made sets and your own. Default is the set of this page. Left hand puts every action within reach of the left hand while the right hand stays on the mouse or a controller: Redo `Ctrl+R`, Settings `Ctrl+E`, Fullscreen `F`, Next deck `E` and Previous deck `Q`. Choose a set and press Apply preset to replace all shortcuts at once. To keep your own set, type a name and press Save current shortcuts as preset. Each preset is a file in the folder `shortcut-presets` of the data folder (up to 64, a name of up to 40 characters without `/ \ : * ? " < > |`, no leading or trailing dot or space). Delete preset removes only that file after a second click and leaves the shortcuts in use as they are. A preset that is damaged or from a newer version is refused and your shortcuts stay.
+**Presets.** Under the table, Presets holds two ready made sets and your own. Default is the set of this page. Left hand puts every action within reach of the left hand while the right hand stays on the mouse or a controller: Redo `Ctrl+R`, Settings `Ctrl+E`, Fullscreen `F`, Next deck `E` and Previous deck `Q`. Fit in the timeline and the node editor moves to `G`. Choose a set and press Apply preset to replace all shortcuts at once. To keep your own set, type a name and press Save current shortcuts as preset. Each preset is a file in the folder `shortcut-presets` of the data folder (up to 64, a name of up to 40 characters without `/ \ : * ? " < > |`, no leading or trailing dot or space). Delete preset removes only that file after a second click and leaves the shortcuts in use as they are. A preset that is damaged or from a newer version is refused and your shortcuts stay.
 
 ## The keyboard picture {#keyboard-picture}
 

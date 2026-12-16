@@ -78,6 +78,7 @@
 #include "core/person_model.hpp"
 #include "media/camera_capture.hpp"
 #include "media/convert_manager.hpp"
+#include "media/convert_presets.hpp"
 #include "media/ffmpeg_setup.hpp"
 #include "media/person_model_setup.hpp"
 #include "media/video_hardware.hpp"
@@ -346,6 +347,7 @@ private:
     void openCreatorWith(const std::string& clipName);
     bool creatorSave(bool copy, bool useAsClip);
     void undoEdit();
+    std::string showHistoryChange(const Composition& before);
     void copySelection();
     void pasteSelection();
     void copyLayerAt(int layer);
@@ -1103,6 +1105,7 @@ private:
     bool timelineOpen_ = false;
     bool timelineFocus_ = false;
     bool timelineHasFocus_ = false;
+    bool timelineWasOn_ = false;
     int timelineDockRequest_ = 0;
     ImGuiID rootDock_ = 0;
     bool manualOpen_ = false;
@@ -1390,7 +1393,17 @@ private:
         std::string source;
         int state = 0;
         std::string message;
+        convertpreset::Preset preset;
+        int sequenceStart = -1;
     };
+    convertpreset::Preset currentBatchPreset() const;
+    void addBatchSource(const std::string& path, int& added);
+    std::vector<convertpreset::Preset> batchPresets_;
+    bool batchPresetsLoaded_ = false;
+    int batchFolderMode_ = 0;
+    char batchPattern_[128] = "{name}_hap";
+    char batchPresetName_[64] = {};
+    float batchSequenceFps_ = 25.0f;
     bool batchOpen_ = false;
     std::vector<BatchJob> batchJobs_;
     char batchAdd_[1024] = {};

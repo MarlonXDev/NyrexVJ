@@ -2,6 +2,37 @@
 
 Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht, und innerhalb einer Version stehen die Zeilen in dieser Reihenfolge: Neu, Änderung, Fix, Entfernt, Hinweis. NyrexVJ zeigt dieses Wort auf dem Willkommensbildschirm und in den Update-Hinweisen farbig: **Neu** in Grün, **Änderung** in Gelb, **Fix** in Blau, **Entfernt** in Hellrot und **Hinweis** in Grau (Grenzen, Tests, Dokumente und anderer Hintergrund).
 
+## 0.133.0 - 2026-12-16
+- Neu: die Timeline hat einen neuen Aufbau mit der Bibliothek links, den Spuren in der Mitte und einem Inspektor rechts. Clips, Töne, Effekte und Spalten werden aus der Bibliothek auf Spuren gezogen, Blöcke zeigen ihr Bild, ihre Wellenform oder ihre Blende, und mehrere Blöcke lassen sich mit einem Rahmen auswählen und zusammen verschieben.
+- Neu: Tonspuren in der Timeline spielen den Ton eines Clips aus der Bibliothek und zeigen seine Wellenform.
+- Neu: Showlänge legt fest, wie lang die Show ist, mit Schnelltasten und An die Blöcke anpassen; ein Clip startet an der passenden Stelle, wenn die Abspielposition in seinem Block startet.
+- Neu: Tasten in der Timeline für Teilen, Alles auswählen, Kopieren, Ausschneiden, Einfügen, Duplizieren, Verschieben in kleinen Schritten, die Abspielposition, Springen zwischen Blöcken, Cues, Einrasten und Zoom.
+- Neu: Verbindungen im Knoten-Editor zeigen die Richtung mit einem Punkt, einem Pfeil und einem Winkel, und Punkte laufen die Linien entlang, die den Ausgang erreichen.
+- Neu: Knoten Camera Picture, Video Picture, Text Picture, MIDI Controller, OSC Value, Quantize, Distance, Normalize, Dot Product, Factorial, Replace Broken Values, Gate, Beat Trigger, Beat Counter, Beat Toggle, And, Or, Not, Heart, Moon, Parallelogram, Vesica und Colour Harmony.
+- Neu: im Knoten-Editor lassen sich Knoten umgehen, umbenennen, nach Namen finden und in eine Linie setzen, und es gibt Kosten, Unbenutzte auswählen, Kommentarrahmen, Packen, Anordnen und Verbindungen entfernen, jeweils mit einer Taste.
+- Neu: Regler eines Knoten-Effekts können ein Schieberegler, ein Schalter oder ein Auslöser sein, mit Einheit, angezeigtem Bereich und Gruppe.
+- Neu: Über diesen Effekt enthält Autor, Danksagungen, Lizenz und die Bitte, vor Änderungen beim Ersteller nachzufragen, listet die Dateien, die der Effekt braucht, und kann sie neben den Effekt kopieren.
+- Neu: der Clip Creator hat die Formen Icosphere, Kapsel, Pyramide, Prisma, Scheibe, Ring und Rohr, auch im Primitive-Knoten.
+- Neu: der Clip Creator hat Drahtgitter, Einraststufen, Ansichten von vorn, von der Seite, von oben und durch die Kamera, Auswahl einpassen, Nur die Auswahl zeigen, Auf den Boden stellen, In die Mitte schieben, Gespiegelte Kopie auf X und Reihe von Kopien, jeweils mit einer Taste.
+- Neu: Material-Presets im Clip Creator: Matt, Kunststoff, Gummi, Metall, Chrom, Gold, Glas und Neon.
+- Neu: Tasten F7 für den Knoten-Editor, F8 für die Ausgabefenster, F9 für die Multiview und Strg+Umschalt+M zum Stummschalten des Clip-Tons.
+- Neu: fünf weitere offizielle Plugins, Heat Map, Light Leaks, Light Sweep, Euclid Rhythms und Bar Counter, damit sind es jetzt acht.
+- Neu: die Webseite hat eine Seite Offizielle Plugins mit jedem Plugin, einer kurzen Beschreibung und dem Download.
+- Neu: die Effekte Stufen (Levels) und Belichtung (Exposure).
+- Neu: Clip-Ton, Abtastrate betreibt die Soundkarte mit 48 oder 44,1 kHz.
+- Neu: Notennamen in Einstellungen, Steuerung nennt das mittlere C C3 oder C4, und MIDI-Noten zeigen ihren Namen.
+- Neu: Kameras und Capture-Karten haben Deinterlacing, Farbmatrix und Farbbereich.
+- Neu: der erste Kanal eines Pixel-Map-Geräts wird auch als DIP-Schalter gezeigt.
+- Neu: Crossfader ist eine Modulationsquelle und Übergang des Clips eine Animationsquelle.
+- Neu: Knöpfe Zufallswerte und Standardwerte für Effekte.
+- Neu: Snapshot-Ordner unter Aufnahme.
+- Neu: der Stapelkonverter hat Presets, Noch einmal wandeln mit, Dateinamen mit {name}, {preset} und {size}, drei Speicherorte und Bildfolgen mit Bildrate.
+- Änderung: die Verzögerung einer Ausgabe zeigt auch Millisekunden.
+- Änderung: Blend-Menüs zeigen die üblichen Modi zuerst und die anderen unter Weitere Blend-Modi.
+- Änderung: Rückgängig und Wiederholen sagen, was sie geändert haben, und wählen Ebene und Spalte aus.
+- Änderung: das Tastenkürzel-Preset Linke Hand legt auch Einpassen in der Timeline und im Knoten-Editor auf G.
+- Fix: das Achsenkreuz im Clip Creator liegt nicht mehr unter den drei Knöpfen oben in der Ansicht; ein Klick auf eine Achse schaut entlang dieser Achse.
+
 ## 0.132.0 - 2026-12-16
 - Neu: Laser-Ausgabe (Zeitleiste, Laser-Ausgabe...): Das Ausgabebild oder eine Form wird zu Laserlinien und geht an einen Ether Dream oder einen Helios-DAC, mit Punkten pro Sekunde, Blanking, Größe, Position, Drehung, einer Helligkeitsgrenze und einer Vorschau. Blackout macht den Laser dunkel, und beim Start von NyrexVJ ist der Laser nie scharf geschaltet.
 - Neu: 10 Sekunden als ILDA speichern schreibt die Laser-Frames als ILDA-Datei (Format 5) für andere Laser-Software.

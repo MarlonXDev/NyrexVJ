@@ -2,6 +2,37 @@
 
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
+## 0.133.0 - 2026-12-16
+- New: the timeline has a new layout with the Library on the left, the tracks in the middle and an Inspector on the right. Clips, sounds, effects and columns are dragged from the Library onto tracks, blocks show their picture, waveform or fade, and several blocks can be selected with a frame and moved together.
+- New: Sound tracks in the timeline play the sound of a clip from the Library and show its waveform.
+- New: Show length sets how long the show is, with quick buttons and Fit to the blocks; a clip starts at the matching place when the playhead starts inside its block.
+- New: timeline keys for split, select all, copy, cut, paste, duplicate, nudge, moving the playhead, jumping between blocks, cues, snap and zoom.
+- New: connections in the node editor show the direction with a dot, an arrow and a chevron, and dots travel along the lines that reach the output.
+- New: nodes Camera Picture, Video Picture, Text Picture, MIDI Controller, OSC Value, Quantize, Distance, Normalize, Dot Product, Factorial, Replace Broken Values, Gate, Beat Trigger, Beat Counter, Beat Toggle, And, Or, Not, Heart, Moon, Parallelogram, Vesica and Colour Harmony.
+- New: in the node editor, nodes can be bypassed, renamed, found by name and put into a line, and there are Costs, Select unused, comment frames, Pack, Arrange and Remove links, each with a key.
+- New: effect controls of a node effect can be a slider, a switch or a trigger button, with a unit, a shown range and a group.
+- New: About this effect holds author, credits, licence and a request to check with the maker before changes, lists the files the effect needs and can copy them next to the effect.
+- New: the Clip Creator has the shapes Icosphere, Capsule, Pyramid, Prism, Disc, Ring and Tube, also in the Primitive node.
+- New: the Clip Creator has Wireframe, Snap steps, Front, Side, Top and camera views, Frame the selection, Show only the selection, Put on the floor, Move to the middle, Mirrored copy on X and Row of copies, each with a key.
+- New: material presets in the Clip Creator: Matte, Plastic, Rubber, Metal, Chrome, Gold, Glass and Neon.
+- New: keys F7 for the node editor, F8 for the output windows, F9 for the Multiview and Ctrl+Shift+M to mute the clip sound.
+- New: five more official plugins, Heat Map, Light Leaks, Light Sweep, Euclid Rhythms and Bar Counter, so there are eight now.
+- New: the website has a page Official plugins with every plugin, a short description and the download.
+- New: the effects Levels and Exposure.
+- New: Clip sound, Sample rate runs the sound card at 48 or 44.1 kHz.
+- New: Note names in Settings, Control calls middle C C3 or C4, and MIDI notes show their name.
+- New: cameras and capture cards have Deinterlace, Color matrix and Color range.
+- New: the first channel of a pixel map fixture is also shown as DIP switches.
+- New: Crossfader is a modulation source and Clip transition an animation source.
+- New: Random values and Default values buttons for effects.
+- New: Snapshot folder in Recording.
+- New: the Batch converter has presets, Convert once more with, file names with {name}, {preset} and {size}, three places to save and picture sequences with a frame rate.
+- Change: the delay of an output also shows milliseconds.
+- Change: blend menus show the common modes first and the others under More blend modes.
+- Change: Undo and Redo say what they changed and select the layer and column.
+- Change: the Left hand shortcut preset also puts Fit in the timeline and the node editor on G.
+- Fix: the axis cross of the Clip Creator no longer sits under the three buttons at the top of the view; clicking an axis looks along it.
+
 ## 0.132.0 - 2026-12-16
 - New: laser output (Timeline, Laser output...): the output picture or a shape becomes laser lines and goes to an Ether Dream or a Helios DAC, with points per second, blanking, size, position, rotation, a brightness limit and a preview. Blackout turns the laser dark, and the laser is never armed when NyrexVJ starts.
 - New: Save 10 seconds as ILDA writes the laser frames as an ILDA file (format 5) for other laser software.

@@ -4552,6 +4552,9 @@ void Engine::setAudio(const AudioFeatures& features) {
 }
 
 float Engine::sourceValue(int source) const {
+    if (source == BandCrossfader) {
+        return std::clamp(comp.crossfader.position, 0.0f, 1.0f);
+    }
     if (source >= BandGroupSound1 && source <= BandGroupSound8) {
         return std::clamp(groupSound_[static_cast<size_t>(source - BandGroupSound1)], 0.0f, 1.0f);
     }
@@ -4751,6 +4754,12 @@ void Engine::configureLive(const std::array<std::string, kLiveInputSlots>& ndi, 
     liveMode_ = mode;
 }
 
+void Engine::setLivePicture(const std::array<int, kLiveInputSlots>& bits) {
+    for (size_t i = 0; i < bits.size(); ++i) {
+        livePicture_[i] = livePictureFromBits(bits[i]);
+    }
+}
+
 LiveInput* Engine::liveSlot(LiveKind kind, int slot) {
     if (slot < 0 || slot >= kLiveInputSlots) {
         return nullptr;
@@ -4838,6 +4847,7 @@ void Engine::prepareLiveSlot(LiveKind kind, int slot) {
     } else {
         config.source = liveCamera_[static_cast<size_t>(slot)];
         config.camera = liveMode_;
+        config.picture = livePicture_[static_cast<size_t>(slot)];
     }
     input->update(config, clock_);
     glActiveTexture(GL_TEXTURE0);
@@ -5362,7 +5372,23 @@ void Engine::prepareNodeLive(int live) {
     }
     const int slot = live & 15;
     nodeLive_.bind();
-    if (live >= 16) {
+    if (live >= kNodeLiveVideo) {
+        const int clip = live - kNodeLiveVideo;
+        MediaPlayer* player = clip >= 0 ? mediaPlayer(clip) : nullptr;
+        if (player != nullptr && ensureMedia(static_cast<size_t>(clip))) {
+            nodeLive_.bind();
+            nodeLiveOk_ = drawMedia(*player, 1.0f, false, time_, nullptr, FitMode::Fill);
+        }
+    } else if (live == kNodeLiveText) {
+        nodeLiveOk_ = drawNodeText(nodeLiveText_);
+    } else if (live >= kNodeLiveCamera && live < kNodeLiveCamera + 16) {
+        prepareLiveSlot(LiveKind::Camera, slot);
+        ClipDef def;
+        def.kind = ClipKind::CameraSource;
+        def.sceneIndex = slot;
+        nodeLive_.bind();
+        nodeLiveOk_ = drawLive(def, 1.0f, FitMode::Fill);
+    } else if (live >= 16) {
         prepareSpout(slot);
         nodeLiveOk_ = drawSpout(slot, 1.0f, FitMode::Fill);
     } else {
@@ -5376,6 +5402,37 @@ void Engine::prepareNodeLive(int live) {
         glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
         glClear(GL_COLOR_BUFFER_BIT);
     }
+}
+
+bool Engine::drawNodeText(const std::string& text) {
+    std::string error;
+    if (!generatorGl_.ensure(error) || !nodeLive_.fbo) {
+        return false;
+    }
+    if (!nodeTextPlayer_) {
+        nodeTextPlayer_ = std::make_unique<TextPlayer>("nodetext", std::string());
+    }
+    text::TextDoc doc;
+    doc.text = text.empty() ? std::string("NyrexVJ") : text.substr(0, 240);
+    doc.color = text::ColorMode::White;
+    doc.size = 0.22f;
+    const std::string key = text::textDocToJson(doc);
+    if (key != nodeTextKey_) {
+        nodeTextKey_ = key;
+        nodeTextPlayer_->setDocument(doc);
+    }
+    nodeTextPlayer_->touch();
+    nodeLive_.bind();
+    glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    if (nodeTextPlayer_->poll(out_.height) != GeneratorState::Ready) {
+        return false;
+    }
+    const Layer defaults;
+    GeneratorFrame frame = generatorFrame(defaults, 1.0f, time_, nodeLive_.width, nodeLive_.height);
+    const bool drawn = nodeTextPlayer_->draw(generatorGl_, frame, 0);
+    nodeLive_.bind();
+    return drawn;
 }
 
 void Engine::bindNodeResources(GLuint program, const EffectDef& def) {
@@ -5542,6 +5599,11 @@ int Engine::playLooseClip(int layer, int clip) {
     guestStarted_[static_cast<size_t>(layer)][ci] = false;
     trigger(layer, column);
     return l.activeColumn == column ? column : -1;
+}
+
+void Engine::setNodeExternal(const std::array<float, 128>& midi, const std::array<float, 16>& osc) {
+    std::copy(midi.begin(), midi.end(), nodeInputs_.begin() + kShaderMacroCount);
+    std::copy(osc.begin(), osc.end(), nodeInputs_.begin() + kShaderMacroCount + 128);
 }
 
 void Engine::setLayerClock(int layer, double clock) {
@@ -6000,6 +6062,7 @@ AnimInput Engine::targetAnimInput(const ParamAnimation& anim, int layer) {
     input.seconds = time_;
     input.beats = beat_;
     input.crossfader = comp.crossfader.position;
+    input.transition = transitionProgress();
     input.loadSeconds = std::max(time_ - loadTime_, 0.0);
     input.loadBeats = std::max(beat_ - loadBeat_, 0.0);
     input.columnSeconds = columnTime_ >= 0.0 ? std::max(time_ - columnTime_, 0.0) : -1.0;
@@ -7179,6 +7242,7 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
             input.beats = beat_;
             input.clipPosition = chainClipPosition_;
             input.crossfader = comp.crossfader.position;
+            input.transition = transitionProgress();
             input.clipSeconds = chainSeconds_;
             input.clipBeats = chainStartBeat_ >= 0.0 ? std::max(beat_ - chainStartBeat_, 0.0) : -1.0;
             input.loadSeconds = std::max(time_ - loadTime_, 0.0);
@@ -7240,6 +7304,7 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
             captureDepthInput(*in, frameId_);
         }
         if (effectLibrary()[static_cast<size_t>(slot.effect)].nodeLive >= 0) {
+            nodeLiveText_ = effectLibrary()[static_cast<size_t>(slot.effect)].nodeText;
             prepareNodeLive(effectLibrary()[static_cast<size_t>(slot.effect)].nodeLive);
         }
         GLuint pluginTexture = 0;
@@ -7315,7 +7380,8 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
             glUniform4fv(effect.paramsX, 3, params.data() + kBaseParamCount);
         }
         if (effect.macros >= 0) {
-            glUniform1fv(effect.macros, kShaderMacroCount, comp.modulators.macros.data());
+            std::copy(comp.modulators.macros.begin(), comp.modulators.macros.end(), nodeInputs_.begin());
+            glUniform1fv(effect.macros, kNodeInputCount, nodeInputs_.data());
         }
         setAudioUniforms(effect.audio, effect.kick, effect.audioTex);
         glUniform1f(effect.time, static_cast<float>(time_));

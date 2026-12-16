@@ -803,7 +803,7 @@ void testModulationSources() {
     CHECK(nvj::BandAudio1Kick == nvj::BandAudio1Bass + 4);
     CHECK(nvj::BandAudio4Kick + 1 == nvj::BandMixxxCrossfader);
     CHECK(nvj::BandMixxxCue + 1 == nvj::BandGroupSound1);
-    CHECK(nvj::BandPitch == nvj::BandGroupSound8 + 1 && nvj::BandNote + 1 == nvj::BandAudio5Bass && nvj::BandAudio8Kick + 1 == nvj::BandBodyTopX && nvj::BandBodyRightY + 1 == nvj::AudioBandCount);
+    CHECK(nvj::BandPitch == nvj::BandGroupSound8 + 1 && nvj::BandNote + 1 == nvj::BandAudio5Bass && nvj::BandAudio8Kick + 1 == nvj::BandBodyTopX && nvj::BandBodyRightY + 2 == nvj::AudioBandCount && nvj::BandCrossfader + 1 == nvj::AudioBandCount);
     CHECK(nvj::kAudioInputMax * nvj::kInputBandCount == (nvj::BandAudio4Kick + 1 - nvj::BandAudio1Bass) + (nvj::BandAudio8Kick + 1 - nvj::BandAudio5Bass));
     CHECK(nvj::audioInputBandOffset(nvj::BandAudio5Bass) == 20 && nvj::audioInputBandOffset(nvj::BandAudio8Kick) == 39 && nvj::audioInputBandOffset(nvj::BandNote) == -1);
     CHECK(std::string(nvj::audioBandName(nvj::BandAudio8Kick)) == "Audio 8 Kick" && nvj::audioBandFromName("Audio 6 Mid") == nvj::BandAudio6Bass + 1);

@@ -152,7 +152,7 @@ std::vector<const EffectDef*> builtinEffects() {
 
 void testLimits() {
     const std::vector<const EffectDef*> effects = builtinEffects();
-    CHECK(effects.size() == 235);
+    CHECK(effects.size() == 237);
     std::set<std::string> names;
     int transforms = 0;
     for (const EffectDef* def : effects) {
@@ -241,7 +241,7 @@ void testCatalogPage() {
         CHECK(sourceRows[i] == expectedSources[i]);
     }
 
-    CHECK(text.find("235 effects") != std::string::npos);
+    CHECK(text.find("237 effects") != std::string::npos);
     CHECK(text.find("269 built-in source entries") != std::string::npos);
 }
 

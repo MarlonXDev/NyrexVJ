@@ -463,6 +463,21 @@ void App::drawLiveInputControls(const ClipDef& def) {
             ImGui::PushTextWrapPos(0.0f);
             ImGui::TextDisabled("%s", tr("The resolution and frame rate are requested from the device. Cameras offer fixed modes, so the closest one is used."));
             ImGui::PopTextWrapPos();
+            LivePictureOptions picture = livePictureFromBits(settings_.cameraPicture[static_cast<size_t>(slot)]);
+            bool pictureChanged = ImGui::Checkbox(tr("Deinterlace"), &picture.deinterlace);
+            ImGui::SetItemTooltip("%s", tr("For capture cards that send interlaced video (1080i, 576i): blends the two fields so the comb lines on moving edges go away."));
+            const char* matrices[] = {tr("Automatic"), "Rec.601", "Rec.709"};
+            ImGui::SetNextItemWidth(ui::px(-90.0f));
+            pictureChanged |= ImGui::Combo(tr("Color matrix"), &picture.matrix, matrices, 3);
+            ImGui::SetItemTooltip("%s", tr("Automatic takes Rec.709 from 720 lines up and Rec.601 below. Set it by hand when the colours look slightly off."));
+            const char* ranges[] = {tr("Automatic"), tr("Limited (16-235)"), tr("Full (0-255)")};
+            ImGui::SetNextItemWidth(ui::px(-90.0f));
+            pictureChanged |= ImGui::Combo(tr("Color range"), &picture.range, ranges, 3);
+            ImGui::SetItemTooltip("%s", tr("Choose Full when blacks look grey and whites look dull, Limited when dark and bright parts are clipped."));
+            if (pictureChanged) {
+                settings_.cameraPicture[static_cast<size_t>(slot)] = livePictureBits(picture);
+                persist();
+            }
         }
 
         drawStatus(engine_.liveInfo(network ? LiveKind::Stream : (plugin ? LiveKind::Plugin : (ndi ? LiveKind::Ndi : LiveKind::Camera)), slot));

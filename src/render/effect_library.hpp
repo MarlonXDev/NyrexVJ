@@ -10,6 +10,10 @@
 
 namespace nvj {
 
+constexpr int kNodeLiveCamera = 32;
+constexpr int kNodeLiveText = 48;
+constexpr int kNodeLiveVideo = 1000;
+
 class PluginHost;
 
 constexpr int kTransformEffect = 1;
@@ -19,6 +23,14 @@ constexpr int kSmoothTransformEffect = 3;
 constexpr int kEffectAlphaLegacy = 0;
 constexpr int kEffectAlphaBody = 1;
 constexpr int kEffectAlphaColor = 2;
+
+struct ParamDisplay {
+    int kind = 0;
+    int unit = 0;
+    float low = 0.0f;
+    float high = 1.0f;
+    std::string group;
+};
 
 struct EffectDef {
     std::string name;
@@ -50,8 +62,10 @@ struct EffectDef {
     std::string nodeImage{};
     std::string nodeLut{};
     int nodeLive = -1;
+    std::string nodeText{};
     bool nodeDepth = false;
     bool nodeFlux = false;
+    std::array<ParamDisplay, kParamCount> display{};
 
     int paramCount() const;
 };

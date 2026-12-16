@@ -1022,6 +1022,16 @@ void App::drawMidiSection() {
         ImGui::TextDisabled("(%llu)", control_.midiCount());
     }
 
+    {
+        int middle = settings_.midiMiddleC4 ? 1 : 0;
+        const char* names[] = {tr("Middle C is C3"), tr("Middle C is C4")};
+        ImGui::SetNextItemWidth(ui::px(200.0f));
+        if (ImGui::Combo(tr("Note names"), &middle, names, 2)) {
+            settings_.midiMiddleC4 = middle == 1;
+            persist();
+        }
+        ImGui::SetItemTooltip("%s", tr("MIDI note 60 is called C3 in many DJ and VJ programs and C4 in others. This only changes how notes are named."));
+    }
     ImGui::Spacing();
     if (ImGui::Checkbox(trId("Send feedback to the controller", "midiFeedback"), &settings_.midiFeedback)) {
         persist();
@@ -1245,7 +1255,11 @@ void App::drawBindingsSection() {
             ImGui::AlignTextToFramePadding();
             const std::string kind = binding.kind == MidiKind::ControlChange ? "CC" : "Note";
             const std::string channel = binding.channel == 0 ? std::string(tr("any")) : std::to_string(binding.channel);
-            ImGui::Text("%s %d  ch %s", kind.c_str(), binding.number, channel.c_str());
+            if (binding.kind == MidiKind::ControlChange) {
+                ImGui::Text("%s %d  ch %s", kind.c_str(), binding.number, channel.c_str());
+            } else {
+                ImGui::Text("%s %d (%s)  ch %s", kind.c_str(), binding.number, midiNoteName(binding.number, settings_.midiMiddleC4).c_str(), channel.c_str());
+            }
             ImGui::TableNextColumn();
             if (binding.mode == MidiMode::Cycle) {
                 ImGui::Text(tr("Steps through %d targets"), static_cast<int>(binding.options.size()));

@@ -1454,3 +1454,98 @@ tbody td:first-child {
     page-break-inside: avoid;
   }
 }
+
+.plugs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  align-items: start;
+  margin-top: 32px;
+}
+
+.plug {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  transition: border-color 0.15s;
+}
+
+.plug:hover,
+.plug[open] {
+  border-color: #4a4c55;
+}
+
+.plug summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 48px 16px 16px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.plug summary::-webkit-details-marker {
+  display: none;
+}
+
+.plug summary::after {
+  content: "+";
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  margin-top: -14px;
+  color: var(--accent);
+  font-size: 26px;
+  line-height: 1;
+}
+
+.plug[open] summary::after {
+  content: "\2212";
+}
+
+.plug summary img {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-2);
+  box-sizing: content-box;
+}
+
+.plug .pname {
+  color: var(--white);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.plug .pkind {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.plug-body {
+  padding: 0 20px 18px 92px;
+}
+
+.plug-body p {
+  margin: 0 0 10px;
+}
+
+.plug-body p.small {
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .plugs {
+    grid-template-columns: 1fr;
+  }
+
+  .plug-body {
+    padding-left: 20px;
+  }
+}

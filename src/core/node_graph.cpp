@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdio>
 #include <deque>
 #include <filesystem>
 #include <mutex>
@@ -1222,6 +1223,9 @@ json nodesToJson(const GraphDocument& graph) {
         if (!node.code.empty()) {
             item["code"] = node.code;
         }
+        if (node.bypass) {
+            item["bypass"] = true;
+        }
         nodes.push_back(item);
     }
     return nodes;
@@ -1252,9 +1256,35 @@ std::string graphToJson(const GraphDocument& graph) {
     }
     json controls = json::array();
     for (const GraphControl& control : graph.controls) {
-        controls.push_back(json{{"label", control.label}, {"value", control.value}});
+        json item{{"label", control.label}, {"value", control.value}};
+        if (control.kind != GraphControlKind::Slider) {
+            item["kind"] = control.kind == GraphControlKind::Switch ? "switch" : "trigger";
+        }
+        if (control.unit != 0) {
+            item["unit"] = control.unit;
+        }
+        if (control.low != 0.0f || control.high != 1.0f) {
+            item["low"] = control.low;
+            item["high"] = control.high;
+        }
+        if (!control.group.empty()) {
+            item["group"] = control.group;
+        }
+        controls.push_back(item);
     }
     doc["controls"] = controls;
+    if (!graph.author.empty()) {
+        doc["author"] = graph.author;
+    }
+    if (!graph.credits.empty()) {
+        doc["credits"] = graph.credits;
+    }
+    if (!graph.license.empty()) {
+        doc["license"] = graph.license;
+    }
+    if (graph.locked) {
+        doc["locked"] = true;
+    }
     doc["nodes"] = nodesToJson(graph);
     doc["links"] = linksToJson(graph);
     if (!graph.comments.empty()) {
@@ -1343,6 +1373,8 @@ bool parseNodes(const json& nodes, GraphDocument& result, std::string& error, co
         if (tint != item.end() && tint->is_number_unsigned()) {
             node.color = static_cast<std::uint8_t>(std::min<unsigned>(tint->get<unsigned>(), 8u));
         }
+        const auto bypass = item.find("bypass");
+        node.bypass = bypass != item.end() && bypass->is_boolean() && bypass->get<bool>();
         if (node.type == "group") {
             const auto ref = item.find("ref");
             if (ref == item.end() || !ref->is_string() || !table) {
@@ -1489,6 +1521,18 @@ bool graphFromJson(const std::string& text, GraphDocument& graph, std::string& e
     if (doc.contains("name") && doc["name"].is_string()) {
         result.name = cleanLabel(doc["name"].get<std::string>());
     }
+    const auto info = [&doc](const char* key) {
+        if (!doc.contains(key) || !doc[key].is_string()) {
+            return std::string();
+        }
+        std::string text = doc[key].get<std::string>();
+        text.erase(std::remove_if(text.begin(), text.end(), [](char c) { const unsigned char u = static_cast<unsigned char>(c); return (u < 0x20 && c != '\n') || u == 0x7F; }), text.end());
+        return text.substr(0, 400);
+    };
+    result.author = info("author");
+    result.credits = info("credits");
+    result.license = info("license");
+    result.locked = doc.contains("locked") && doc["locked"].is_boolean() && doc["locked"].get<bool>();
     if (doc.contains("mode") && doc["mode"].is_string()) {
         const std::string mode = doc["mode"].get<std::string>();
         if (mode == "transition") {
@@ -1516,6 +1560,24 @@ bool graphFromJson(const std::string& text, GraphDocument& graph, std::string& e
             if (item.contains("value") && item["value"].is_number()) {
                 const double v = item["value"].get<double>();
                 control.value = std::isfinite(v) ? std::clamp(static_cast<float>(v), 0.0f, 1.0f) : 0.5f;
+            }
+            if (item.contains("kind") && item["kind"].is_string()) {
+                const std::string kind = item["kind"].get<std::string>();
+                control.kind = kind == "switch" ? GraphControlKind::Switch : (kind == "trigger" ? GraphControlKind::Trigger : GraphControlKind::Slider);
+            }
+            if (item.contains("unit") && item["unit"].is_number_integer()) {
+                control.unit = std::clamp(item["unit"].get<int>(), 0, kControlUnitCount - 1);
+            }
+            if (item.contains("low") && item["low"].is_number() && item.contains("high") && item["high"].is_number()) {
+                const double low = item["low"].get<double>();
+                const double high = item["high"].get<double>();
+                if (std::isfinite(low) && std::isfinite(high) && std::fabs(low) <= 1.0e6 && std::fabs(high) <= 1.0e6 && low != high) {
+                    control.low = static_cast<float>(low);
+                    control.high = static_cast<float>(high);
+                }
+            }
+            if (item.contains("group") && item["group"].is_string()) {
+                control.group = cleanLabel(item["group"].get<std::string>());
             }
         }
     }
@@ -2192,6 +2254,32 @@ const char* graphModeName(GraphMode mode) {
     default:
         return "effect";
     }
+}
+
+const char* controlUnitSuffix(int unit) {
+    switch (unit) {
+    case 1:
+        return "%";
+    case 2:
+        return " px";
+    case 3:
+        return "\xC2\xB0";
+    case 4:
+        return " s";
+    default:
+        return "";
+    }
+}
+
+std::string formatControlValue(const GraphControl& control, float normalized) {
+    if (control.kind == GraphControlKind::Switch) {
+        return normalized >= 0.5f ? "on" : "off";
+    }
+    const float shown = control.low + std::clamp(normalized, 0.0f, 1.0f) * (control.high - control.low);
+    const float span = std::fabs(control.high - control.low);
+    char text[48];
+    std::snprintf(text, sizeof(text), span >= 20.0f ? "%.0f%s" : (span >= 2.0f ? "%.1f%s" : "%.2f%s"), static_cast<double>(shown), controlUnitSuffix(control.unit));
+    return text;
 }
 
 }

@@ -20,7 +20,7 @@ ALLOWED_HOSTS = {"github.com", "docs.github.com"}
 MAX_MANUAL_BYTES = 1 << 20
 
 PARTS = [
-    ("start", ["welcome", "install", "tour", "first-show", "recipes", "new-127", "new-129", "new-130", "new-131", "new-132"]),
+    ("start", ["welcome", "install", "tour", "first-show", "recipes", "new-127", "new-129", "new-130", "new-131", "new-132", "new-133"]),
     ("play", ["clip-grid", "decks", "layers", "clip-window", "effects", "library", "presets", "master"]),
     ("music", ["audio", "modulation"]),
     ("content", ["video", "shaders", "models", "creator", "generators", "nodes", "live-sources"]),
@@ -126,13 +126,13 @@ TEXT = {
 
 CHROME = {
     "en": {
-        "nav": [("index", "Overview"), ("manual", "Manual"), ("download", "Download"), ("docs", "Docs")],
+        "nav": [("index", "Overview"), ("manual", "Manual"), ("download", "Download"), ("plugins", "Plugins"), ("docs", "Docs")],
         "changelog": "Changelog",
         "github": "GitHub",
         "switch": "Deutsch",
         "nav_label": "Navigation",
         "cols": [
-            ("Software", [("index", "Overview"), ("download", "Download"), ("changelog", "Changelog"), ("releases", "Releases")]),
+            ("Software", [("index", "Overview"), ("download", "Download"), ("plugins", "Official plugins"), ("changelog", "Changelog"), ("releases", "Releases")]),
             ("Learn", [("manual", "Manual"), ("manual/first-show.html", "Your first show"), ("manual/troubleshooting.html", "Troubleshooting"), ("manual/shortcuts.html", "Keyboard and mouse")]),
             ("Project", [("github", "GitHub"), ("issues", "Issues"), ("roadmap", "Roadmap"), ("contributing", "Contributing")]),
             ("About", [("privacy", "Privacy"), ("license", "MIT licence"), ("docs", "All documents")]),
@@ -140,13 +140,13 @@ CHROME = {
         "fine": "NyrexVJ is an independent open source project. It is not affiliated with, endorsed by or sponsored by Resolume. Resolume, Arena and Avenue are names of their respective owner.",
     },
     "de": {
-        "nav": [("index", "Überblick"), ("manual", "Handbuch"), ("download", "Download"), ("docs", "Doku")],
+        "nav": [("index", "Überblick"), ("manual", "Handbuch"), ("download", "Download"), ("plugins", "Plugins"), ("docs", "Doku")],
         "changelog": "Änderungen",
         "github": "GitHub",
         "switch": "English",
         "nav_label": "Navigation",
         "cols": [
-            ("Software", [("index", "Überblick"), ("download", "Download"), ("changelog", "Änderungen"), ("releases", "Releases")]),
+            ("Software", [("index", "Überblick"), ("download", "Download"), ("plugins", "Offizielle Plugins"), ("changelog", "Änderungen"), ("releases", "Releases")]),
             ("Lernen", [("manual", "Handbuch"), ("manual/first-show.html", "Deine erste Show"), ("manual/troubleshooting.html", "Fehlersuche"), ("manual/shortcuts.html", "Tastatur und Maus")]),
             ("Projekt", [("github", "GitHub"), ("issues", "Issues"), ("roadmap", "Roadmap"), ("contributing", "Mitmachen")]),
             ("Über", [("privacy", "Datenschutz"), ("license", "MIT-Lizenz"), ("docs", "Alle Dokumente")]),
@@ -742,7 +742,7 @@ def page_path(lang, key):
         return base + "index.html"
     if key == "manual":
         return base + ("manual/index.html" if lang == "en" else "handbuch/index.html")
-    if key in ("download", "docs", "privacy"):
+    if key in ("download", "docs", "privacy", "plugins"):
         return base + key + ".html"
     raise KeyError(key)
 
@@ -1044,10 +1044,12 @@ HAND_PAGES = {
     "download.html": ("en", "download"),
     "docs.html": ("en", "docs"),
     "privacy.html": ("en", "privacy"),
+    "plugins.html": ("en", "plugins"),
     "de/index.html": ("de", "index"),
     "de/download.html": ("de", "download"),
     "de/docs.html": ("de", "docs"),
     "de/privacy.html": ("de", "privacy"),
+    "de/plugins.html": ("de", "plugins"),
 }
 
 

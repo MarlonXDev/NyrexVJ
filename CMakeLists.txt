@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.132.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.133.0 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJC)
     enable_language(OBJCXX)
@@ -517,6 +517,7 @@ set(NYREXVJ_CORE_SOURCES
     src/media/hap_convert.cpp
     src/media/convert_cache.cpp
     src/media/convert_manager.cpp
+    src/media/convert_presets.cpp
     src/media/video_redirect.cpp
     src/media/live_convert.cpp
     src/media/camera_capture.cpp

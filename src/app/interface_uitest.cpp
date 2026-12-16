@@ -3997,6 +3997,472 @@ void App::buildInterfaceTest() {
         clipAudioOpen_ = false;
     }, 4);
     const size_t round5End = t.steps.size();
+    const size_t round6Start = t.steps.size();
+    const auto clickAt = [&add](std::function<ImVec2()> where, bool shift, bool ctrl, bool alt, bool twice) {
+        add([where, shift, ctrl, alt]() {
+            ImGuiIO& io = ImGui::GetIO();
+            const ImVec2 p = where();
+            io.AddKeyEvent(ImGuiMod_Shift, shift);
+            io.AddKeyEvent(ImGuiMod_Ctrl, ctrl);
+            io.AddKeyEvent(ImGuiMod_Alt, alt);
+            io.AddMousePosEvent(p.x, p.y);
+        }, 2);
+        add([]() { ImGui::GetIO().AddMouseButtonEvent(0, true); }, 2);
+        add([]() { ImGui::GetIO().AddMouseButtonEvent(0, false); }, 2);
+        if (twice) {
+            add([]() { ImGui::GetIO().AddMouseButtonEvent(0, true); }, 1);
+            add([]() { ImGui::GetIO().AddMouseButtonEvent(0, false); }, 2);
+        }
+        add([]() {
+            ImGuiIO& io = ImGui::GetIO();
+            io.AddKeyEvent(ImGuiMod_Shift, false);
+            io.AddKeyEvent(ImGuiMod_Ctrl, false);
+            io.AddKeyEvent(ImGuiMod_Alt, false);
+        }, 2);
+    };
+    const auto dragFromTo = [&add](std::function<ImVec2()> from, std::function<ImVec2()> to, bool alt) {
+        add([from, alt]() {
+            ImGuiIO& io = ImGui::GetIO();
+            io.AddKeyEvent(ImGuiMod_Alt, alt);
+            const ImVec2 p = from();
+            io.AddMousePosEvent(p.x, p.y);
+        }, 2);
+        add([]() { ImGui::GetIO().AddMouseButtonEvent(0, true); }, 2);
+        for (int i = 1; i <= 6; ++i) {
+            add([from, to, i]() {
+                const ImVec2 a = from();
+                const ImVec2 b = to();
+                const float u = static_cast<float>(i) / 6.0f;
+                ImGui::GetIO().AddMousePosEvent(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u);
+            }, 2);
+        }
+        add([]() { ImGui::GetIO().AddMouseButtonEvent(0, false); }, 2);
+        add([]() { ImGui::GetIO().AddKeyEvent(ImGuiMod_Alt, false); }, 2);
+    };
+    const auto blockPoint = [this](size_t track, size_t block, float along) {
+        return [this, track, block, along]() {
+            const TimelineView& v = timelineView_;
+            const ShowTimeline& tl = timeline_.timeline();
+            if (track >= tl.tracks.size() || block >= tl.tracks[track].blocks.size()) {
+                return ImVec2(0.0f, 0.0f);
+            }
+            const TimelineBlock& b = tl.tracks[track].blocks[block];
+            const double at = b.start + b.length * along;
+            return ImVec2(v.geoX0 + static_cast<float>((at - v.geoStart) * v.geoPps), v.geoTracksTop + (static_cast<float>(track) + 0.62f) * v.geoTrackHeight);
+        };
+    };
+    add([this]() {
+        ShowTimeline& tl = timeline_.timeline();
+        tl = ShowTimeline{};
+        sync_.cues().clear();
+        const int clip = addTrack(tl, TrackKind::Clip, "Intro", 1);
+        TimelineBlock a;
+        a.start = 1.0;
+        a.length = 4.0;
+        a.source = clipLibrary().front().name;
+        a.color = {0.62f, 0.50f, 0.88f};
+        placeBlock(tl, static_cast<size_t>(clip), a);
+        TimelineBlock b = a;
+        b.start = 6.0;
+        b.label = "Drop";
+        b.color = {0.94f, 0.60f, 0.18f};
+        placeBlock(tl, static_cast<size_t>(clip), b);
+        addTrack(tl, TrackKind::Clip, "", 2);
+        const int fx = addTrack(tl, TrackKind::Effect, "", 0);
+        TimelineBlock e;
+        e.start = 2.0;
+        e.length = 5.0;
+        e.fadeIn = 1.0;
+        e.fadeOut = 1.5;
+        e.source = effectLibrary().front().name;
+        e.color = {0.56f, 0.38f, 0.86f};
+        placeBlock(tl, static_cast<size_t>(fx), e);
+        setShowLength(tl, 60.0);
+        timelineView_ = TimelineView{};
+        timelineView_.fitRequest = false;
+        timelineView_.pixelsPerSecond = 60.0f;
+        settings_.timelineEnabled = false;
+        timelineOpen_ = true;
+        timelineFocus_ = true;
+    }, 6);
+    add([]() {
+        const ImGuiViewport* main = ImGui::GetMainViewport();
+        ImGui::SetWindowPos("###timeline", ImVec2(main->Pos.x + 20.0f, main->Pos.y + 40.0f));
+        ImGui::SetWindowSize("###timeline", ImVec2(std::min(1500.0f, main->Size.x - 40.0f), std::min(640.0f, main->Size.y - 80.0f)));
+        ImGui::SetWindowFocus("###timeline");
+    }, 10, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###timeline");
+        record("round6: the timeline window opens with library, canvas and inspector", window != nullptr && window->Active && timelineView_.geoTrackHeight > 10.0f && timelineView_.geoX0 > window->Pos.x + 150.0f, window ? describe(window) : "missing");
+    });
+    shot("round6-timeline");
+    clickAt(blockPoint(0, 0, 0.5f), false, false, false, false);
+    add(nullptr, 2, nullptr, [this, record]() {
+        record("round6: a click on a block selects it", timelineView_.picked.size() == 1 && timelineView_.picked.front().track == 0, std::to_string(timelineView_.picked.size()));
+    });
+    clickAt(blockPoint(0, 1, 0.5f), true, false, false, false);
+    add(nullptr, 2, nullptr, [this, record]() {
+        record("round6: Shift and a click adds a second block to the selection", timelineView_.picked.size() == 2, std::to_string(timelineView_.picked.size()));
+    });
+    shot("round6-timeline-two-picked");
+    add([this]() { timelineView_.cursor = 20.0; }, 2);
+    press(ImGuiKey_D, true, false);
+    add(nullptr, 2, nullptr, [this, record]() {
+        record("round6: Ctrl+D duplicates both selected blocks after the selection", timeline_.timeline().tracks[0].blocks.size() == 4 && timelineView_.picked.size() == 2, std::to_string(timeline_.timeline().tracks[0].blocks.size()) + " blocks");
+    });
+    press(ImGuiKey_Z, true, false);
+    add(nullptr, 2, nullptr, [this, record]() {
+        record("round6: Ctrl+Z takes the duplicates back", timeline_.timeline().tracks[0].blocks.size() == 2, std::to_string(timeline_.timeline().tracks[0].blocks.size()) + " blocks");
+    });
+    clickAt(blockPoint(0, 0, 0.5f), false, false, false, false);
+    dragFromTo(blockPoint(0, 0, 0.5f), [this]() {
+        const TimelineView& v = timelineView_;
+        return ImVec2(v.geoX0 + static_cast<float>((3.0 + 2.0 - v.geoStart) * v.geoPps) + 0.0f, v.geoTracksTop + 1.62f * v.geoTrackHeight);
+    }, false);
+    add(nullptr, 2, nullptr, [this, record]() {
+        const ShowTimeline& tl = timeline_.timeline();
+        const bool moved = tl.tracks[1].blocks.size() == 1 && tl.tracks[0].blocks.size() == 1;
+        record("round6: dragging a block moves it onto another clip track", moved, std::to_string(tl.tracks[0].blocks.size()) + " / " + std::to_string(tl.tracks[1].blocks.size()));
+        record("round6: the moved block keeps a sensible start", moved && std::fabs(tl.tracks[1].blocks[0].start - 3.0) < 0.6, moved ? std::to_string(tl.tracks[1].blocks[0].start) : "-");
+    });
+    shot("round6-timeline-moved");
+    add([this]() {
+        timelineView_.cursor = 7.5;
+        timelineClearSelection();
+        timelineView_.targetTrack = 0;
+    }, 2);
+    press(ImGuiKey_K, true, false);
+    add(nullptr, 2, nullptr, [this, record]() {
+        const ShowTimeline& tl = timeline_.timeline();
+        record("round6: Ctrl+K cuts the block under the playhead on the chosen track", tl.tracks[0].blocks.size() == 2 && std::fabs(tl.tracks[0].blocks[1].start - 7.5) < 0.01, std::to_string(tl.tracks[0].blocks.size()) + " blocks");
+    });
+    press(ImGuiKey_A, true, false);
+    add(nullptr, 2, nullptr, [this, record]() {
+        record("round6: Ctrl+A selects all blocks", timelineView_.picked.size() == 4, std::to_string(timelineView_.picked.size()));
+    });
+    press(ImGuiKey_C, true, false);
+    add([this]() {
+        timelineView_.cursor = 30.0;
+        timelineView_.targetTrack = 0;
+    }, 2);
+    press(ImGuiKey_V, true, false);
+    add(nullptr, 2, nullptr, [this, record]() {
+        size_t total = 0;
+        for (const TimelineTrack& track : timeline_.timeline().tracks) {
+            total += track.blocks.size();
+        }
+        record("round6: copy and paste puts the blocks at the playhead", total == 8 && timelineView_.picked.size() == 4, std::to_string(total) + " blocks");
+    });
+    press(ImGuiKey_Delete, false, false);
+    add(nullptr, 2, nullptr, [this, record]() {
+        size_t total = 0;
+        for (const TimelineTrack& track : timeline_.timeline().tracks) {
+            total += track.blocks.size();
+        }
+        record("round6: Delete removes the selected blocks", total == 4, std::to_string(total) + " blocks");
+    });
+    add([this]() {
+        timelineAddItem(TimelineItemKind::Column, "2", 12.0, -1);
+    }, 4, nullptr, [this, record]() {
+        const ShowTimeline& tl = timeline_.timeline();
+        record("round6: adding a column from the library makes a column track by itself", tl.tracks.size() == 4 && tl.tracks.back().kind == TrackKind::Column && tl.tracks.back().blocks.size() == 1, std::to_string(tl.tracks.size()) + " tracks");
+    });
+    add([this]() {
+        timelineClearSelection();
+        timelineView_.cursor = 6.8;
+        settings_.timelineEnabled = true;
+    }, 3);
+    add([this]() { timeline_.runner().play(); }, 3, nullptr, [this, record]() {
+        const Layer& layer = engine_.comp.layers[0];
+        const int column = layer.activeColumn;
+        std::string blocks;
+        for (const TimelineBlock& b : timeline_.timeline().tracks[0].blocks) {
+            blocks += " [" + std::to_string(b.start) + "+" + std::to_string(b.length) + " " + b.source + "]";
+        }
+        record("round6: a clip block plays when the timeline runs", column >= 0 && layer.guestOf[static_cast<size_t>(column)] == Engine::kLooseGuest, std::to_string(column) + " pos " + std::to_string(timeline_.runner().position()) + blocks + " cols " + std::to_string(engine_.comp.columnCount));
+        record("round6: a block entered in the middle starts at the matching time", engine_.layerClock(0) > 0.5, std::to_string(engine_.layerClock(0)));
+    });
+    shot("round6-timeline-running");
+    add([this]() {
+        timeline_.runner().stop();
+        settings_.timelineEnabled = false;
+        timeline_.timeline() = ShowTimeline{};
+        timelineOpen_ = false;
+    }, 8);
+
+    add([this]() { openNodeEditorNew(); }, 20, [this]() { return nodes_ && nodes_->canvasSize.x > 50.0f && nodes_->hasGraph; });
+    add([this]() {
+        NodeEditorState& s = *nodes_;
+        s.graph.nodes.clear();
+        s.graph.links.clear();
+        const int picture = s.graph.addNode("picture", 0.0f, 0.0f);
+        const int hue = s.graph.addNode("hue", 260.0f, 0.0f);
+        const int out = s.graph.addNode("output", 520.0f, 0.0f);
+        const int loose = s.graph.addNode("number", 0.0f, 260.0f);
+        const int other = s.graph.addNode("number", 0.0f, 360.0f);
+        s.graph.connect(picture, 0, hue, 0);
+        s.graph.connect(hue, 0, out, 0);
+        s.picked = {loose, other};
+        s.selected = other;
+        s.pan = ImVec2(40.0f, 60.0f);
+        s.zoom = 1.0f;
+        (void)out;
+        ImGui::SetWindowFocus("###nodeeditor");
+    }, 10);
+    shot("round6-nodes-flow");
+    press(ImGuiKey_P, true, false);
+    add(nullptr, 4, nullptr, [this, record]() {
+        const NodeEditorState& s = *nodes_;
+        bool made = false;
+        for (const GraphNode& node : s.graph.nodes) {
+            made = made || node.type == "makevec2";
+        }
+        record("round6: Ctrl+P packs two numbers into a vector", made && s.graph.links.size() == 4, std::to_string(s.graph.links.size()) + " links");
+    });
+    press(ImGuiKey_A, true, true);
+    add(nullptr, 4, nullptr, [this, record]() {
+        const NodeEditorState& s = *nodes_;
+        record("round6: Ctrl+Shift+A picks the nodes that do not reach the output", s.picked.size() == 3, std::to_string(s.picked.size()));
+    });
+    press(ImGuiKey_M, true, false);
+    add(nullptr, 4, nullptr, [this, record]() {
+        const NodeEditorState& s = *nodes_;
+        record("round6: Ctrl+M puts a comment around the selection", !s.graph.comments.empty() && s.graph.comments.back().w > 200.0f, std::to_string(s.graph.comments.size()) + " comments");
+    });
+    add([this]() {
+        NodeEditorState& s = *nodes_;
+        for (const GraphNode& node : s.graph.nodes) {
+            if (node.type == "hue") {
+                s.picked = {node.id};
+                s.selected = node.id;
+            }
+        }
+    }, 2);
+    add([]() {
+        ImGuiIO& io = ImGui::GetIO();
+        io.AddKeyEvent(ImGuiMod_Alt, true);
+        io.AddKeyEvent(ImGuiKey_B, true);
+        io.AddKeyEvent(ImGuiKey_B, false);
+        io.AddKeyEvent(ImGuiMod_Alt, false);
+    }, 8, nullptr, [this, record]() {
+        const NodeEditorState& s = *nodes_;
+        bool bypassed = false;
+        for (const GraphNode& node : s.graph.nodes) {
+            bypassed = bypassed || (node.type == "hue" && node.bypass);
+        }
+        record("round6: Alt+B bypasses the selected node", bypassed, "");
+        record("round6: a bypassed node still compiles and passes its input on", s.compiled.ok && s.compiled.glsl.find("= nfxHue(") == std::string::npos, s.compiled.ok ? "compiled" : s.compiled.firstError());
+    });
+    shot("round6-nodes-bypass");
+    const auto hueLinkMid = [this]() {
+        const NodeEditorState& s = *nodes_;
+        const float k = std::clamp(ImGui::GetFontSize() / 16.0f, 0.75f, 2.5f) * s.zoom;
+        const GraphNode* hue = nullptr;
+        const GraphNode* picture = nullptr;
+        for (const GraphNode& node : s.graph.nodes) {
+            if (node.type == "hue") {
+                hue = &node;
+            }
+            if (node.type == "picture") {
+                picture = &node;
+            }
+        }
+        const NodeSpec* pictureSpec = findNodeSpec("picture");
+        if (!hue || !picture || !pictureSpec) {
+            return ImVec2(0.0f, 0.0f);
+        }
+        const float row = static_cast<float>(pictureSpec->inputs.size() + pictureSpec->consts.size());
+        const ImVec2 from(s.canvasOrigin.x + s.pan.x + (picture->x + kNodeWidth) * k, s.canvasOrigin.y + s.pan.y + (picture->y + kNodeTitleHeight + (row + 0.5f) * kNodeRowHeight) * k);
+        const ImVec2 to(s.canvasOrigin.x + s.pan.x + hue->x * k, s.canvasOrigin.y + s.pan.y + (hue->y + kNodeTitleHeight + 0.5f * kNodeRowHeight) * k);
+        return ImVec2((from.x + to.x) * 0.5f, (from.y + to.y) * 0.5f);
+    };
+    add([this]() {
+        NodeEditorState& s = *nodes_;
+        for (GraphNode& node : s.graph.nodes) {
+            node.bypass = false;
+            if (node.type == "picture") {
+                node.y = 0.0f;
+                if (const NodeSpec* spec = findNodeSpec("hue")) {
+                    (void)spec;
+                }
+            }
+        }
+        s.picked.clear();
+        s.selected = -1;
+        ImGui::GetIO().MouseDoubleClickTime = 10.0f;
+    }, 4);
+    clickAt(hueLinkMid, false, false, false, true);
+    add(nullptr, 6, nullptr, [this, record]() {
+        record("round6: a double click on a wire opens the Add menu to insert a node", nodes_->menuInsertLink >= 0 && ImGui::IsPopupOpen("##addnode", ImGuiPopupFlags_AnyPopupId), std::to_string(nodes_->menuInsertLink));
+    });
+    shot("round6-nodes-insert-menu");
+    add([]() { ImGui::GetIO().AddInputCharactersUTF8("Invert"); }, 4);
+    add([]() {
+        ImGuiIO& io = ImGui::GetIO();
+        io.AddKeyEvent(ImGuiKey_Enter, true);
+        io.AddKeyEvent(ImGuiKey_Enter, false);
+    }, 6, nullptr, [this, record]() {
+        const NodeEditorState& s = *nodes_;
+        int into = 0;
+        int invert = -1;
+        for (const GraphNode& node : s.graph.nodes) {
+            if (node.type == "invert") {
+                invert = node.id;
+            }
+        }
+        for (const GraphLink& link : s.graph.links) {
+            into += (link.toNode == invert || link.fromNode == invert) ? 1 : 0;
+        }
+        record("round6: the new node goes into the wire", invert >= 0 && into == 2, std::to_string(into) + " links");
+        ImGui::GetIO().MouseDoubleClickTime = 0.30f;
+    });
+    add([this]() {
+        nodes_->costsOpen = true;
+        nodes_->openFind = true;
+    }, 6, nullptr, [record]() {
+        const ImGuiWindow* costs = ImGui::FindWindowByName("###nodeCosts");
+        record("round6: the cost list opens", costs != nullptr && costs->Active, costs ? describe(costs) : "missing");
+        record("round6: Find opens its search", ImGui::IsPopupOpen("##nodefind", ImGuiPopupFlags_AnyPopupId), "");
+    });
+    shot("round6-nodes-costs-find");
+    add([this]() {
+        ImGui::ClosePopupsExceptModals();
+        nodes_->costsOpen = false;
+        NodeEditorState& s = *nodes_;
+        const int text = s.graph.addNode("text_picture", 0.0f, 420.0f);
+        if (GraphNode* node = s.graph.find(text)) {
+            node->code = "HELLO";
+        }
+        s.graph.addNode("midi_cc", 0.0f, 520.0f);
+        s.graph.addNode("heart", 260.0f, 420.0f);
+    }, 8, nullptr, [this, record]() {
+        const NodeEditorState& s = *nodes_;
+        record("round6: graphs with the new nodes still compile", s.compiled.ok, s.compiled.ok ? "ok" : s.compiled.firstError());
+    });
+    add([this]() { nodesOpen_ = false; }, 4);
+    const auto keys = [&add](ImGuiKey key, bool ctrl, bool shift, bool alt) {
+        add([key, ctrl, shift, alt]() {
+            ImGuiIO& io = ImGui::GetIO();
+            if (ctrl) {
+                io.AddKeyEvent(ImGuiMod_Ctrl, true);
+            }
+            if (shift) {
+                io.AddKeyEvent(ImGuiMod_Shift, true);
+            }
+            if (alt) {
+                io.AddKeyEvent(ImGuiMod_Alt, true);
+            }
+            io.AddKeyEvent(key, true);
+            io.AddKeyEvent(key, false);
+            if (alt) {
+                io.AddKeyEvent(ImGuiMod_Alt, false);
+            }
+            if (shift) {
+                io.AddKeyEvent(ImGuiMod_Shift, false);
+            }
+            if (ctrl) {
+                io.AddKeyEvent(ImGuiMod_Ctrl, false);
+            }
+        }, 4);
+    };
+    const auto creatorFocus = [&add]() {
+        add([]() { ImGui::SetWindowFocus("###creator"); }, 3);
+    };
+    auto* creatorCount = new size_t(0);
+    add([this, creatorCount]() {
+        openCreator();
+        creator_->doc = makeDefaultDoc();
+        DocObject cube = makeDefaultObject(PrimitiveKind::Cube);
+        cube.id = docNewObjectId(creator_->doc);
+        cube.name = "Test cube";
+        cube.position = Vec3{0.3f, 0.2f, 0.0f};
+        cube.scale = Vec3{0.4f, 0.4f, 0.4f};
+        creator_->doc.objects.push_back(cube);
+        creator_->selectedIds = {cube.id};
+        creator_->selectKind = CreatorSelect::Object;
+        creator_->selectIndex = static_cast<int>(creator_->doc.objects.size()) - 1;
+        creator_->freeCamera = true;
+        creator_->rebuild = true;
+        *creatorCount = creator_->doc.objects.size();
+        const ImGuiViewport* main = ImGui::GetMainViewport();
+        ImGui::SetWindowPos("###creator", ImVec2(main->Pos.x + 30.0f, main->Pos.y + 40.0f));
+        ImGui::SetWindowSize("###creator", ImVec2(main->Size.x - 60.0f, main->Size.y - 80.0f));
+    }, 30);
+    creatorFocus();
+    shot("round6-creator-axis");
+    keys(ImGuiKey_Z, false, true, false);
+    add(nullptr, 2, nullptr, [this, record]() {
+        record("round6: Shift+Z shows the Creator scene as wireframe", creator_ && creator_->wireframe, "");
+    });
+    shot("round6-creator-wire");
+    keys(ImGuiKey_Z, false, true, false);
+    keys(ImGuiKey_1, false, false, true);
+    add(nullptr, 2, nullptr, [this, record]() {
+        record("round6: Alt+1 looks at the scene from the front", creator_ && creator_->freeCamera && creator_->yaw == 0.0f && creator_->pitch == 0.0f, creator_ ? std::to_string(creator_->yaw) + " " + std::to_string(creator_->pitch) : "");
+    });
+    keys(ImGuiKey_M, true, false, false);
+    add(nullptr, 2, nullptr, [this, record, creatorCount]() {
+        const bool added = creator_ && creator_->doc.objects.size() == *creatorCount + 1;
+        const bool mirrored = added && std::fabs(creator_->doc.objects.back().position.x + 0.3f) < 0.001f;
+        record("round6: Ctrl+M makes a mirrored copy on the other side of X", mirrored, creator_ ? std::to_string(creator_->doc.objects.size()) : "");
+    });
+    keys(ImGuiKey_F, false, true, false);
+    add(nullptr, 2, nullptr, [this, record]() {
+        const DocObject& o = creator_->doc.objects.back();
+        record("round6: Shift+F puts the selection on the floor", std::fabs(o.position.y - 0.2f) < 0.001f, std::to_string(o.position.y));
+    });
+    keys(ImGuiKey_1, false, true, true);
+    add(nullptr, 2, nullptr, [this, record, creatorCount]() {
+        const bool added = creator_ && creator_->doc.objects.size() == *creatorCount + 2 && creator_->doc.objects.back().kind == PrimitiveKind::Cube;
+        record("round6: Shift+Alt+1 adds a cube", added, creator_ ? std::to_string(creator_->doc.objects.size()) : "");
+    });
+    keys(ImGuiKey_Slash, false, false, false);
+    add(nullptr, 2, nullptr, [this, record]() {
+        int hidden = 0;
+        for (const DocObject& o : creator_->doc.objects) {
+            hidden += o.visible ? 0 : 1;
+        }
+        record("round6: / shows only the selection", hidden == static_cast<int>(creator_->doc.objects.size()) - 1 && !creator_->isolated.empty(), std::to_string(hidden));
+    });
+    keys(ImGuiKey_Slash, false, false, false);
+    add(nullptr, 2, nullptr, [this, record]() {
+        int hidden = 0;
+        for (const DocObject& o : creator_->doc.objects) {
+            hidden += o.visible ? 0 : 1;
+        }
+        record("round6: / again shows everything", hidden == 0 && creator_->isolated.empty(), std::to_string(hidden));
+    });
+    keys(ImGuiKey_D, false, false, true);
+    add(nullptr, 2, nullptr, [record]() {
+        record("round6: Alt+D opens the row of copies", ImGui::IsPopupOpen("##creatorArray", ImGuiPopupFlags_AnyPopupId), "");
+    });
+    shot("round6-creator-array");
+    add([this]() {
+        ImGui::ClosePopupsExceptModals();
+        const PrimitiveKind kinds[] = {PrimitiveKind::Capsule, PrimitiveKind::Pyramid, PrimitiveKind::Ring, PrimitiveKind::Tube, PrimitiveKind::Disc, PrimitiveKind::Prism, PrimitiveKind::Icosphere};
+        creator_->doc.objects.clear();
+        creator_->selectedIds.clear();
+        creator_->selectKind = CreatorSelect::Scene;
+        creator_->selectIndex = -1;
+        creator_->focus = Vec3{};
+        float x = -0.9f;
+        for (const PrimitiveKind kind : kinds) {
+            DocObject o = makeDefaultObject(kind);
+            o.id = docNewObjectId(creator_->doc);
+            o.name = primitiveLabel(kind);
+            o.position = Vec3{x, 0.15f, -0.4f};
+            o.scale = Vec3{0.25f, 0.25f, 0.25f};
+            creator_->doc.objects.push_back(o);
+            x += 0.3f;
+        }
+        creator_->yaw = 0.6f;
+        creator_->pitch = 0.32f;
+        creator_->distance = 1.2f;
+        creator_->rebuild = true;
+    }, 40);
+    shot("round6-creator-shapes");
+    add([this]() { creatorOpen_ = false; }, 4);
+    const size_t round6End = t.steps.size();
+
     if (idaudit::compiledIn()) {
         add(nullptr, 1, nullptr, [record]() {
             record("no two items in one window shared an ID during the whole interface test", idaudit::duplicates().empty(), idaudit::duplicates().empty() ? std::to_string(idaudit::itemsSeen()) + " items in " + std::to_string(idaudit::framesSeen()) + " frames, none repeated" : idaudit::summary(10));
@@ -4040,6 +4506,10 @@ void App::buildInterfaceTest() {
     if (onlySection != nullptr && std::string(onlySection) == "round5") {
         t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(round5End), t.steps.end());
         t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(round5Start));
+    }
+    if (onlySection != nullptr && std::string(onlySection) == "round6") {
+        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(round6End), t.steps.end());
+        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(round6Start));
     }
     if (onlySection != nullptr && std::string(onlySection) == "editor-keys") {
         t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(editorKeysEnd), t.steps.end());

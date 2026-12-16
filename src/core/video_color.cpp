@@ -181,4 +181,27 @@ std::vector<VideoColorNote> videoColorNotes(const VideoColorInput& input) {
     return notes;
 }
 
+void deinterlaceBlend(std::uint8_t* data, size_t size, int stride, int height, bool sixteenBit) {
+    if (data == nullptr || stride <= 0 || height < 2 || size < static_cast<size_t>(stride) * static_cast<size_t>(height)) {
+        return;
+    }
+    for (int y = 0; y + 1 < height; ++y) {
+        std::uint8_t* row = data + static_cast<size_t>(y) * static_cast<size_t>(stride);
+        const std::uint8_t* next = row + stride;
+        if (sixteenBit) {
+            for (int x = 0; x + 1 < stride; x += 2) {
+                const unsigned a = static_cast<unsigned>(row[x]) | (static_cast<unsigned>(row[x + 1]) << 8);
+                const unsigned b = static_cast<unsigned>(next[x]) | (static_cast<unsigned>(next[x + 1]) << 8);
+                const unsigned m = (a + b + 1) / 2;
+                row[x] = static_cast<std::uint8_t>(m & 0xFF);
+                row[x + 1] = static_cast<std::uint8_t>(m >> 8);
+            }
+        } else {
+            for (int x = 0; x < stride; ++x) {
+                row[x] = static_cast<std::uint8_t>((static_cast<unsigned>(row[x]) + next[x] + 1) / 2);
+            }
+        }
+    }
+}
+
 }

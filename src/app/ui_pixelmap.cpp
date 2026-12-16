@@ -396,6 +396,30 @@ void App::drawPixelFixture(PixelFixture& fixture, bool& changed) {
         ImGui::SetNextItemWidth(ui::px(160.0f));
         ImGui::InputInt(tr("First channel"), &fixture.channel);
         commitWhenDone();
+        {
+            const unsigned bits = dmxDipSwitches(fixture.channel);
+            ImDrawList* list = ImGui::GetWindowDrawList();
+            const float w = ui::px(14.0f);
+            const float h = ui::px(26.0f);
+            const float gap = ui::px(3.0f);
+            const ImVec2 origin = ImGui::GetCursorScreenPos();
+            for (int i = 0; i < 9; ++i) {
+                const ImVec2 a(origin.x + static_cast<float>(i) * (w + gap), origin.y);
+                const ImVec2 b(a.x + w, a.y + h);
+                const bool on = (bits >> i) & 1u;
+                list->AddRectFilled(a, b, ImGui::GetColorU32(ImGuiCol_FrameBg), ui::px(2.0f));
+                const float knob = h * 0.45f;
+                const ImVec2 k0(a.x + ui::px(2.0f), on ? a.y + ui::px(2.0f) : b.y - ui::px(2.0f) - knob);
+                list->AddRectFilled(k0, ImVec2(b.x - ui::px(2.0f), k0.y + knob), on ? ImGui::GetColorU32(ImGuiCol_CheckMark) : ImGui::GetColorU32(ImGuiCol_TextDisabled), ui::px(1.5f));
+                const std::string number = std::to_string(i + 1);
+                const ImVec2 size = ImGui::CalcTextSize(number.c_str());
+                list->AddText(ImVec2(a.x + (w - size.x) * 0.5f, b.y + ui::px(1.0f)), ImGui::GetColorU32(ImGuiCol_TextDisabled), number.c_str());
+            }
+            ImGui::Dummy(ImVec2(9.0f * (w + gap), h + ImGui::GetTextLineHeight() + ui::px(2.0f)));
+            ImGui::SameLine();
+            ImGui::TextDisabled("%s", tr("DIP switches (up is on)"));
+            ImGui::SetItemTooltip("%s", tr("The first channel as it is set on fixtures with DIP switches: switch 1 counts 1, switch 2 counts 2, switch 3 counts 4 and so on up to switch 9 for 256."));
+        }
         drawPixelPersonalityPick(fixture, changed);
         int wrap = static_cast<int>(fixture.wrap);
         if (comboChoice(tr("At the end of a universe"), wrap, {tr("Whole pixels only"), tr("Run on across the border")})) {

@@ -97,6 +97,7 @@ struct GraphNode {
     std::string ref;
     std::uint8_t color = 0;
     std::string code;
+    bool bypass = false;
     bool operator==(const GraphNode&) const = default;
 };
 
@@ -108,11 +109,22 @@ struct GraphLink {
     bool operator==(const GraphLink&) const = default;
 };
 
+enum class GraphControlKind { Slider = 0, Switch = 1, Trigger = 2 };
+constexpr int kControlUnitCount = 5;
+
 struct GraphControl {
     std::string label;
     float value = 0.5f;
+    GraphControlKind kind = GraphControlKind::Slider;
+    int unit = 0;
+    float low = 0.0f;
+    float high = 1.0f;
+    std::string group;
     bool operator==(const GraphControl&) const = default;
 };
+
+const char* controlUnitSuffix(int unit);
+std::string formatControlValue(const GraphControl& control, float normalized);
 
 enum class GraphMode { Effect = 0, Transition = 1, Source = 2, Mixer = 3 };
 
@@ -126,6 +138,10 @@ struct GraphDocument {
     size_t linkLimit = kMaxGraphLinks;
     std::vector<GraphComment> comments;
     std::vector<GraphDocument> subgraphs;
+    std::string author;
+    std::string credits;
+    std::string license;
+    bool locked = false;
 
     bool operator==(const GraphDocument&) const = default;
 

@@ -242,7 +242,8 @@ public:
             return false;
         }
         channels_ = outputChannels();
-        const SampleSpec spec{kSampleFloat32, static_cast<uint32_t>(kClipAudioRate), static_cast<uint8_t>(channels_)};
+        setDeviceRate(clipAudioDeviceRate());
+        const SampleSpec spec{kSampleFloat32, static_cast<uint32_t>(deviceRate()), static_cast<uint8_t>(channels_)};
         ChannelMap map{};
         map.channels = static_cast<uint8_t>(channels_);
         for (int c = 0; c < channels_; ++c) {
@@ -251,7 +252,7 @@ public:
         const uint32_t frameBytes = static_cast<uint32_t>(channels_) * static_cast<uint32_t>(sizeof(float));
         const uint32_t block = static_cast<uint32_t>(kBlockFrames) * frameBytes;
         const int wantedMs = clipAudioBufferMs();
-        const uint32_t length = wantedMs > 0 ? std::max<uint32_t>(block * 2, static_cast<uint32_t>(kClipAudioRate) * static_cast<uint32_t>(wantedMs) / 1000u * frameBytes) : block * 6;
+        const uint32_t length = wantedMs > 0 ? std::max<uint32_t>(block * 2, static_cast<uint32_t>(deviceRate()) * static_cast<uint32_t>(wantedMs) / 1000u * frameBytes) : block * 6;
         const BufferAttr attr{UINT32_MAX, length, UINT32_MAX, block, UINT32_MAX};
         const char* device = (deviceId.empty() || deviceId == kDefaultSink) ? nullptr : deviceId.c_str();
         int code = 0;

@@ -663,6 +663,12 @@ void applyGraphControls(EffectDef& def, const GraphDocument& graph) {
         names[static_cast<size_t>(i)] = control.label;
         def.paramNames[static_cast<size_t>(i)] = control.label.empty() ? nullptr : names[static_cast<size_t>(i)].c_str();
         def.defaults[static_cast<size_t>(i)] = control.value;
+        ParamDisplay& shown = def.display[static_cast<size_t>(i)];
+        shown.kind = static_cast<int>(control.kind);
+        shown.unit = control.unit;
+        shown.low = control.low;
+        shown.high = control.high;
+        shown.group = control.group;
     }
 }
 
@@ -672,6 +678,7 @@ void clearGraphControls(EffectDef& def) {
         names[static_cast<size_t>(i)].clear();
         def.paramNames[static_cast<size_t>(i)] = nullptr;
         def.defaults[static_cast<size_t>(i)] = 0.5f;
+        def.display[static_cast<size_t>(i)] = ParamDisplay{};
     }
 }
 
@@ -696,11 +703,20 @@ void collectNodeResources(const GraphDocument& graph, EffectDef& def, std::strin
                     return;
                 }
                 def.nodeLut = node.code;
-            } else if (node.type == "ndi_picture" || node.type == "spout_picture") {
-                const int slot = std::clamp(node.values.empty() ? 0 : static_cast<int>(std::lround(node.values.back())) - 1, 0, 3);
-                const int live = (node.type == "spout_picture" ? 16 : 0) + slot;
+            } else if (node.type == "ndi_picture" || node.type == "spout_picture" || node.type == "camera_picture" || node.type == "video_picture" || node.type == "text_picture") {
+                int live = -1;
+                if (node.type == "video_picture") {
+                    const int clip = clipIndexByName(node.code);
+                    live = clip >= 0 ? kNodeLiveVideo + clip : kNodeLiveVideo - 1;
+                } else if (node.type == "text_picture") {
+                    live = kNodeLiveText;
+                    def.nodeText = node.code;
+                } else {
+                    const int slot = std::clamp(node.values.empty() ? 0 : static_cast<int>(std::lround(node.values.back())) - 1, 0, 3);
+                    live = (node.type == "spout_picture" ? 16 : (node.type == "camera_picture" ? kNodeLiveCamera : 0)) + slot;
+                }
                 if (def.nodeLive >= 0 && def.nodeLive != live) {
-                    problem = "NDI Picture and Spout Picture: an effect can show one live picture";
+                    problem = "Live picture nodes: an effect can show one live, video or text picture";
                     return;
                 }
                 def.nodeLive = live;
@@ -735,6 +751,7 @@ bool fillGraphDef(EffectDef& def, const GraphFileInfo& file) {
     def.nodeImage.clear();
     def.nodeLut.clear();
     def.nodeLive = -1;
+    def.nodeText.clear();
     def.nodeDepth = false;
     def.nodeFlux = false;
     const CompiledGraph compiled = compileGraph(graph);

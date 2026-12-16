@@ -1,5 +1,6 @@
 #include "control/midi_map.hpp"
 
+#include <atomic>
 #include <cmath>
 
 #include <nlohmann/json.hpp>
@@ -30,13 +31,40 @@ MidiEvent decodeMidi(const MidiMessage& message) {
     return event;
 }
 
+namespace {
+
+std::atomic<bool>& middleCIsC4() {
+    static std::atomic<bool> value{false};
+    return value;
+}
+
+}
+
+void setMidiMiddleC4(bool c4) {
+    middleCIsC4().store(c4);
+}
+
+bool midiMiddleC4() {
+    return middleCIsC4().load();
+}
+
+std::string midiNoteName(int note, bool c4) {
+    static const char* const names[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+    if (note < 0 || note > 127) {
+        return "";
+    }
+    const int octave = note / 12 - (c4 ? 1 : 2);
+    return std::string(names[note % 12]) + std::to_string(octave);
+}
+
 std::string describeMidi(const MidiMessage& message) {
     const MidiEvent event = decodeMidi(message);
     if (!event.valid) {
         return "";
     }
     const std::string kind = event.kind == MidiKind::ControlChange ? "CC" : "Note";
-    return kind + " " + std::to_string(event.number) + "  ch " + std::to_string(event.channel) + "  " + std::to_string(message.data2 & 0x7F);
+    const std::string name = event.kind == MidiKind::ControlChange ? std::string() : " (" + midiNoteName(event.number, midiMiddleC4()) + ")";
+    return kind + " " + std::to_string(event.number) + name + "  ch " + std::to_string(event.channel) + "  " + std::to_string(message.data2 & 0x7F);
 }
 
 namespace {

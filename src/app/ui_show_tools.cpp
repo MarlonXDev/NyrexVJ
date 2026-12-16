@@ -183,7 +183,7 @@ void App::takeSnapshot() {
         pixels[i] = 255;
     }
     std::error_code ec;
-    const std::filesystem::path folder = std::filesystem::path(userDataDir()) / "snapshots";
+    const std::filesystem::path folder = settings_.snapshotFolder.empty() ? std::filesystem::path(userDataDir()) / "snapshots" : pathFromUtf8(settings_.snapshotFolder);
     std::filesystem::create_directories(folder, ec);
     const std::string name = "Snapshot " + snapshotStamp();
     const std::filesystem::path file = folder / (name + ".png");
@@ -277,7 +277,7 @@ void App::pastePictureIntoCell(int layerIndex, int column) {
         return;
     }
     std::error_code ec;
-    const std::filesystem::path folder = std::filesystem::path(userDataDir()) / "snapshots";
+    const std::filesystem::path folder = settings_.snapshotFolder.empty() ? std::filesystem::path(userDataDir()) / "snapshots" : pathFromUtf8(settings_.snapshotFolder);
     std::filesystem::create_directories(folder, ec);
     const std::string name = "Pasted " + snapshotStamp();
     const std::filesystem::path file = folder / (name + ".png");

@@ -2252,7 +2252,11 @@ void App::drawOutputControls() {
         ui::sliderInt("##delayFrames", &spec.delayFrames, 0, kMaxDelayFrames, "%d");
         spec.delayFrames = clampDelay(spec.delayFrames);
         ImGui::SameLine();
-        ImGui::TextDisabled("%s", tr("frames"));
+        if (spec.delayFrames > 0 && ImGui::GetIO().Framerate > 1.0f) {
+            ImGui::TextDisabled(tr("frames, about %.0f ms"), 1000.0 * spec.delayFrames / ImGui::GetIO().Framerate);
+        } else {
+            ImGui::TextDisabled("%s", tr("frames"));
+        }
         ImGui::SetItemTooltip("%s", tr("Delays this output by whole frames to match outputs that show their picture later, for example projectors with more processing delay. While a delay is set, extra graphics memory is used."));
         if (outputs_.historyActive()) {
             char memory[64];

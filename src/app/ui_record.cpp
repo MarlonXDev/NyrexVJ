@@ -649,6 +649,24 @@ void App::drawRecordingPage() {
         }
         ImGui::EndDisabled();
         {
+            char snapshot[1024];
+            std::snprintf(snapshot, sizeof(snapshot), "%s", settings_.snapshotFolder.c_str());
+            const std::string snapshotDefault = pathToUtf8(std::filesystem::path(userDataDir()) / "snapshots");
+            ImGui::SetNextItemWidth(ui::px(-250.0f));
+            if (ImGui::InputTextWithHint(trId("Snapshot folder", "snapFolder"), snapshotDefault.c_str(), snapshot, sizeof(snapshot))) {
+                settings_.snapshotFolder = snapshot;
+            }
+            if (ImGui::IsItemDeactivatedAfterEdit()) {
+                persist();
+            }
+            ImGui::SetItemTooltip("%s", tr("Where Snapshot into a clip and pasted pictures are saved. Empty uses the snapshots folder in the data folder."));
+            ImGui::SameLine();
+            if (ImGui::SmallButton(trId("Default", "snapFolderDefault"))) {
+                settings_.snapshotFolder.clear();
+                persist();
+            }
+        }
+        {
             std::error_code ec;
             const std::filesystem::space_info space = std::filesystem::space(pathFromUtf8(folderShown), ec);
             if (ec) {

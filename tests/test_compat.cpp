@@ -29,7 +29,7 @@ namespace fs = std::filesystem;
 namespace {
 
 const char* const kNewest = "0.50.0";
-const char* const kSettingsNewest = "0.132.0";
+const char* const kSettingsNewest = "0.133.0";
 
 fs::path compatDirectory() {
     return fs::path(NYREXVJ_TEST_DATA) / "compat";
@@ -91,6 +91,10 @@ nvj::Settings makeSettings() {
     settings.confirmQuit = false;
     settings.defaultTrigger = "piano";
     settings.clipStartDelayMs = 40;
+    settings.clipAudioRate = 44100;
+    settings.midiMiddleC4 = true;
+    settings.cameraPicture[1] = 5;
+    settings.snapshotFolder = "fixture-snapshots";
     {
         nvj::KeyBinding key;
         key.key = "J";
@@ -338,6 +342,19 @@ void testSettings() {
     CHECK(loaded.laserDac == "etherdream" && loaded.laserDacId == "fixture-dac");
     CHECK(loaded.streamDeck.enabled && loaded.streamDeck.serial == "FIXTURE1" && loaded.streamDeck.brightness == 40 && loaded.streamDeck.mode == nvj::StreamDeckMode::Buttons && loaded.streamDeck.firstLayer == 2);
     CHECK(loaded.streamDeck.keys.size() == 1 && loaded.streamDeck.keys[0].target == "layer/1/clear" && loaded.streamDeck.dials.size() == 1 && loaded.streamDeck.dials[0].step == 0.0625f && loaded.streamDeck.dials[0].press == "layer/1/bypass");
+
+    CHECK(loaded.clipAudioRate == 44100 && loaded.midiMiddleC4 && loaded.cameraPicture[1] == 5 && loaded.cameraPicture[0] == 0);
+    CHECK(loaded.snapshotFolder == "fixture-snapshots");
+
+    useDataDir(scratch);
+    const std::string fromHundredThirtyTwo = readText(compatDirectory() / "settings_v0.132.0.json");
+    CHECK(!fromHundredThirtyTwo.empty());
+    CHECK(writeText(scratch / "settings.json", fromHundredThirtyTwo));
+    nvj::Settings hundredThirtyTwo;
+    CHECK(nvj::loadSettings(hundredThirtyTwo));
+    CHECK(hundredThirtyTwo.clipAudioRate == 48000 && !hundredThirtyTwo.midiMiddleC4 && hundredThirtyTwo.snapshotFolder.empty());
+    CHECK(hundredThirtyTwo.cameraPicture == (std::array<int, nvj::kLiveInputSlots>{}));
+    CHECK(hundredThirtyTwo.omtEnabled && hundredThirtyTwo.omtName == "Fixture OMT");
 
     useDataDir(scratch);
     const std::string fromHundredThirtyOne = readText(compatDirectory() / "settings_v0.131.0.json");

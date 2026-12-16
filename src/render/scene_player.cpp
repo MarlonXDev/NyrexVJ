@@ -1188,7 +1188,7 @@ void SceneRenderer::draw(const ScenePlayer& player, const SceneFrame& frame, con
             pose.pitch = std::clamp(frame.editPitch, -1.5f, 1.5f);
             pose.distance = std::clamp(frame.editDistance, 0.05f, 20.0f);
             pose.roll = 0.0f;
-            pose.move = Vec3{};
+            pose.move = frame.editMove;
             zoom = 1.0f;
         }
         const CameraView view = cameraView(pose, player.center_, player.radius_, zoom);
@@ -1425,6 +1425,10 @@ void SceneRenderer::draw(const ScenePlayer& player, const SceneFrame& frame, con
 
     std::vector<size_t> blendInstances;
     std::vector<TranslucentItem> blendItems;
+    const bool wire = frame.editor && frame.wireframe;
+    if (wire) {
+        glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+    }
     drawnInstances_ = 0;
     culledInstances_ = 0;
     const Mat4 placedPivot = placed ? place * pivot : pivot;
@@ -1533,6 +1537,9 @@ void SceneRenderer::draw(const ScenePlayer& player, const SceneFrame& frame, con
     }
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, 0);
+    if (wire) {
+        glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+    }
     glDisable(GL_CULL_FACE);
     glDisable(GL_DEPTH_TEST);
     glUseProgram(0);

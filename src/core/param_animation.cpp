@@ -10,8 +10,8 @@ namespace nvj {
 
 namespace {
 
-const char* const kSourceNames[AnimSourceCount] = {"off", "time", "beats", "clip", "music", "crossfader", "music-speed", "mouse-x", "mouse-y"};
-const char* const kSourceLabels[AnimSourceCount] = {"Off", "Time", "Beats", "Clip position", "Music", "Crossfader", "Music sets the speed", "Mouse X", "Mouse Y"};
+const char* const kSourceNames[AnimSourceCount] = {"off", "time", "beats", "clip", "music", "crossfader", "music-speed", "mouse-x", "mouse-y", "transition"};
+const char* const kSourceLabels[AnimSourceCount] = {"Off", "Time", "Beats", "Clip position", "Music", "Crossfader", "Music sets the speed", "Mouse X", "Mouse Y", "Clip transition"};
 const char* const kPlayNames[AnimPlayCount] = {"loop", "pingpong", "once", "random"};
 const char* const kPlayLabels[AnimPlayCount] = {"Loop", "Back and forth", "Once", "Random"};
 const char* const kStartNames[AnimStartCount] = {"free", "clip", "load", "column"};
@@ -311,6 +311,9 @@ float animationPhase(const ParamAnimation& anim, const AnimInput& input) {
         break;
     case AnimMouseY:
         phase = unit(finiteOr(input.mouseY, 0.5f));
+        break;
+    case AnimTransition:
+        phase = unit(finiteOr(input.transition, 0.0f));
         break;
     default:
         return 0.0f;

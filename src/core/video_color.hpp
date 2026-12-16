@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -112,5 +114,7 @@ struct VideoColorInput {
 };
 
 std::vector<VideoColorNote> videoColorNotes(const VideoColorInput& input);
+
+void deinterlaceBlend(std::uint8_t* data, size_t size, int stride, int height, bool sixteenBit);
 
 }

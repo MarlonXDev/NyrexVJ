@@ -153,6 +153,7 @@ struct Settings {
     int clipAudioChannel = 1;
     std::array<ExtraAudioOutputConfig, kExtraAudioOutputs> clipAudioOutputs{};
     int clipAudioBufferMs = 0;
+    int clipAudioRate = 48000;
     float clipAudioOffsetMs = 0.0f;
     bool metronome = false;
     std::vector<std::string> colorPalette;
@@ -190,6 +191,7 @@ struct Settings {
     std::string midiDevice;
     std::string launchQuantize = "off";
     bool midiFeedback = false;
+    bool midiMiddleC4 = false;
     bool gamepadInput = false;
     bool autoRestart = false;
     bool presetsNewestFirst = false;
@@ -228,6 +230,7 @@ struct Settings {
     std::array<std::string, kLiveInputSlots> ndiInputs;
     bool ndiReceive16 = false;
     std::array<std::string, kLiveInputSlots> cameraInputs;
+    std::array<int, kLiveInputSlots> cameraPicture{};
     bool streamInputEnabled = false;
     std::array<std::string, kLiveInputSlots> streamInputs;
     int streamProfile = 1;
@@ -313,6 +316,7 @@ struct Settings {
     float recordLength = 8.0f;
     bool recordIntoCell = false;
     std::string recordFolder;
+    std::string snapshotFolder;
     std::string streamOutUrl;
     int streamOutProfile = 1;
     std::string streamOutCodec = "h264";

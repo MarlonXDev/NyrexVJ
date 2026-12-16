@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neu in 0.133 - NyrexVJ-Handbuch</title>
+<meta name="description" content="Dieses Kapitel zeigt, was mit 0.133 dazugekommen ist: ein neues Aussehen und mehr Werkzeuge für die Zeitleiste, ein größerer Node-Editor, ein Clip Creator, der mehr wie...">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../../assets/icon.png">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../../manual/new-133.html">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="Navigation">
+<a href="../index.html">Überblick</a>
+<a href="index.html" aria-current="page">Handbuch</a>
+<a href="../download.html">Download</a>
+<a href="../plugins.html">Plugins</a>
+<a href="../docs.html">Doku</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<a class="lang" href="../../manual/new-133.html" hreflang="en" lang="en">English</a>
+</nav>
+</div>
+</header>
+<div class="manual">
+<aside class="toc" aria-label="Inhalt">
+<h4>Erste Schritte</h4><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
+</li>
+<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
+</li>
+<li><a href="new-127.html">Neu in 0.127</a>
+</li>
+<li><a href="new-129.html">Neu in 0.129</a>
+</li>
+<li><a href="new-130.html">Neu in 0.130</a>
+</li>
+<li><a href="new-131.html">Neu in 0.131</a>
+</li>
+<li><a href="new-132.html">Neu in 0.132</a>
+</li>
+<li><a href="new-133.html" aria-current="page">Neu in 0.133</a>
+<ul><li><a href="#new-133-timeline">Die Zeitleiste</a></li><li><a href="#new-133-nodes">Der Node-Editor</a></li><li><a href="#new-133-creator">Der Clip Creator</a></li><li><a href="#new-133-keys">Mehr Tastenkürzel</a></li><li><a href="#new-133-plugins">Offizielle Plugins</a></li><li><a href="#new-133-more">Kleinere Ergänzungen</a></li><li><a href="#new-133-limits">Was nicht in 0.133 ist</a></li></ul>
+</li>
+</ul>
+<h4>Visuals spielen</h4><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Layer und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+</ul>
+<h4>Musik und Bewegung</h4><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<h4>Eigene Inhalte</h4><ul>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<h4>Ausgabe und Aufnahme</h4><ul>
+<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<h4>Live-Steuerung und Shows</h4><ul>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+</ul>
+<h4>Nachschlagen und Hilfe</h4><ul>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul>
+<p class="alllink"><a href="alle.html">Das ganze Handbuch auf einer Seite lesen</a></p>
+</aside>
+<main id="main" class="doc">
+<details class="toc-m"><summary>Inhalt</summary><h4>Erste Schritte</h4><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
+</li>
+<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
+</li>
+<li><a href="new-127.html">Neu in 0.127</a>
+</li>
+<li><a href="new-129.html">Neu in 0.129</a>
+</li>
+<li><a href="new-130.html">Neu in 0.130</a>
+</li>
+<li><a href="new-131.html">Neu in 0.131</a>
+</li>
+<li><a href="new-132.html">Neu in 0.132</a>
+</li>
+<li><a href="new-133.html" aria-current="page">Neu in 0.133</a>
+<ul><li><a href="#new-133-timeline">Die Zeitleiste</a></li><li><a href="#new-133-nodes">Der Node-Editor</a></li><li><a href="#new-133-creator">Der Clip Creator</a></li><li><a href="#new-133-keys">Mehr Tastenkürzel</a></li><li><a href="#new-133-plugins">Offizielle Plugins</a></li><li><a href="#new-133-more">Kleinere Ergänzungen</a></li><li><a href="#new-133-limits">Was nicht in 0.133 ist</a></li></ul>
+</li>
+</ul>
+<h4>Visuals spielen</h4><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Layer und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+</ul>
+<h4>Musik und Bewegung</h4><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<h4>Eigene Inhalte</h4><ul>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<h4>Ausgabe und Aufnahme</h4><ul>
+<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<h4>Live-Steuerung und Shows</h4><ul>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+</ul>
+<h4>Nachschlagen und Hilfe</h4><ul>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul></details>
+<p class="crumb"><a href="index.html">Handbuch</a> / Erste Schritte</p>
+<h1>Neu in 0.133</h1>
+<p class="meta">Kapitel 11 von 46 &middot; 7 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#new-133-timeline">Die Zeitleiste</a><a href="#new-133-nodes">Der Node-Editor</a><a href="#new-133-creator">Der Clip Creator</a><a href="#new-133-keys">Mehr Tastenkürzel</a><a href="#new-133-plugins">Offizielle Plugins</a><a href="#new-133-more">Kleinere Ergänzungen</a><a href="#new-133-limits">Was nicht in 0.133 ist</a></nav>
+<p>Dieses Kapitel zeigt, was mit 0.133 dazugekommen ist: ein neues Aussehen und mehr Werkzeuge für die Zeitleiste, ein größerer Node-Editor, ein Clip Creator, der mehr wie ein kleines 3D-Programm arbeitet, mehr Tastenkürzel und eine Reihe kleinerer Ergänzungen.</p>
+<h2 id="new-133-timeline"><a class="anchor" href="#new-133-timeline" aria-label="Link">#</a>Die Zeitleiste</h2>
+<ul><li>Das Zeitleistenfenster hat drei Teile: links die Bibliothek, in der Mitte die Spuren und rechts den Inspektor. Bibliothek und Inspektor in der Werkzeugleiste blenden sie ein und aus, und die Linien zwischen den Teilen lassen sich ziehen.</li><li>Die Bibliothek hat die Reiter Clips, Ton, Effekte und Spalten. Zieh einen Eintrag auf eine Spur oder klick ihn doppelt, dann landet er am Abspielposition. Gibt es noch keine passende Spur, wird eine angelegt. Ein Clip- oder Tonblock bekommt die Länge der Datei.</li><li>Spur hinzufügen kann jetzt auch eine Tonspur anlegen. Ein Tonblock spielt den Ton eines Clips aus der Bibliothek und zeigt seine Wellenform.</li><li>Jeder Block zeigt, was er enthält: Clipblöcke ihr Bild, Tonblöcke die Wellenform, Effektblöcke ihre Blende und Spaltenblöcke die Spaltennummer. Mit den kleinen Griffen oben an den Ecken eines Blocks stellst du Einblenden und Ausblenden ein.</li><li>Ein Klick wählt einen Block, Umschalt oder Strg und Klick nehmen weitere dazu, oder du ziehst auf einer leeren Stelle einen Rahmen auf. Gewählte Blöcke bewegen sich zusammen, auch auf eine andere Spur derselben Art.</li><li>Startet der Abspielposition mitten in einem Block, beginnt der Clip an der passenden Stelle statt am Anfang.</li><li>Showlänge in der Werkzeugleiste legt fest, wie lang die Show ist, mit Schnellknöpfen für 10 Minuten, 30 Minuten, 1 Stunde und 2 Stunden und An die Blöcke anpassen. Der Bereich nach dem Ende ist schattiert.</li><li>Das Mausrad scrollt die Zeit, Umschalt und Rad (oder das Rad über den Spurnamen) scrollt die Spuren, Strg und Rad zoomt. Mit der rechten Maustaste ziehen verschiebt die Ansicht, ein Rechtsklick öffnet die Menüs.</li><li>Der Inspektor zeigt den gewählten Block, Keyframe, Cue oder die gewählte Spur mit allen Werten und, wenn nichts gewählt ist, die Tasten der Zeitleiste.</li></ul>
+<div class="tablewrap"><table><thead><tr><th scope="col">Taste</th><th scope="col">Was passiert</th></tr></thead><tbody><tr><td>Strg+K</td><td>Teilt die gewählten Blöcke am Abspielposition</td></tr><tr><td>Strg+A</td><td>Wählt alle Blöcke</td></tr><tr><td>Strg+C, Strg+X, Strg+V</td><td>Blöcke kopieren, ausschneiden und am Abspielposition einfügen</td></tr><tr><td>Strg+D</td><td>Verdoppelt die gewählten Blöcke hinter sich</td></tr><tr><td>Entf</td><td>Löscht die Auswahl</td></tr><tr><td>Komma, Punkt</td><td>Schiebt die gewählten Blöcke ein kleines Stück</td></tr><tr><td>Links, Rechts</td><td>Bewegt den Abspielposition 1 Sekunde zurück oder vor</td></tr><tr><td>Umschalt+Links, Umschalt+Rechts</td><td>Bewegt den Abspielposition 10 Sekunden zurück oder vor</td></tr><tr><td>Ende</td><td>Springt ans Ende der Show</td></tr><tr><td>Hoch, Runter</td><td>Springt zum vorigen oder nächsten Anfang oder Ende eines Blocks</td></tr><tr><td>Esc</td><td>Hebt die Auswahl auf</td></tr><tr><td>M</td><td>Setzt einen Cue an den Abspielposition</td></tr><tr><td>N</td><td>Einrasten an oder aus</td></tr><tr><td>Gleich, Minus, F</td><td>Hineinzoomen, herauszoomen, alles einpassen</td></tr></tbody></table></div>
+<h2 id="new-133-nodes"><a class="anchor" href="#new-133-nodes" aria-label="Link">#</a>Der Node-Editor</h2>
+<ul><li>Verbindungen zeigen, in welche Richtung das Bild fließt: ein Punkt, wo sie losgehen, ein Pfeil, wo sie ankommen, und ein kleiner Winkel in der Mitte. Läuft ein Graph, wandern Punkte über die Linien, die bis zum Ausgang reichen. Fluss in der Werkzeugleiste schaltet die wandernden Punkte aus.</li><li>Ein Doppelklick auf eine Linie setzt einen neuen Knoten hinein. Ein Knoten, den du mit Alt ziehst, wird mit allen Werten kopiert.</li><li>Neue Knoten: Kamerabild, Videobild (ein Videoclip aus der Bibliothek), Textbild, MIDI-Controller, OSC-Wert, Quantize, Distance, Normalize, Dot Product, Factorial, Replace Broken Values, die Logik-Knoten Gate, Beat Trigger, Beat Counter, Beat Toggle, And, Or und Not, die Formen Herz, Mond, Parallelogramm und Vesica und Farbharmonie.</li><li>MIDI-Controller liest einen Controller (CC 0 bis 127) des MIDI-Eingangs, OSC-Wert liest /nyrexvj/node/1 bis /nyrexvj/node/16.</li><li>Ein Knoten lässt sich überbrücken (Alt+B): Sein Eingang geht direkt durch, und ein Streifen markiert ihn. Umbenennen... gibt einem Knoten einen eigenen Namen (Alt+R).</li><li>Suchen (Strg+F) findet einen Knoten über seinen Namen, Kosten öffnet eine sortierbare Liste, was jeder Knoten kostet, Unbenutzte auswählen (Strg+Umschalt+A) markiert alles, was nicht bis zum Ausgang reicht.</li><li>Strg+M legt einen Kommentarrahmen um die Auswahl, Strg+P packt zwei Zahlen zu einem Vektor oder drei zu einer Farbe, Strg+L ordnet die gewählten Knoten, Strg+K entfernt die Verbindungen der Auswahl, I setzt einen Knoten in die Linie unter dem Mauszeiger, F zeigt die Auswahl oder, wenn nichts gewählt ist, den ganzen Graph.</li><li>Jede Effekt-Steuerung kann ein Schieberegler, ein Schalter oder ein Auslöseknopf sein, mit einer Einheit (Prozent, Pixel, Grad, Sekunden), einem Bereich, den der Regler anzeigt, und einer Gruppe. Öffne dafür Aussehen und Bereich unter einer Steuerung mit Beschriftung.</li><li>Über diesen Effekt enthält Autor, Credits und eine Lizenz sowie eine Option, mit der andere gebeten werden, vor dem Ändern und Weitergeben nachzufragen. Dort stehen auch die Dateien, die der Effekt braucht, und Die Dateien neben den Effekt kopieren kopiert Bilder und LUTs in einen Ordner neben der Effektdatei.</li></ul>
+<h2 id="new-133-creator"><a class="anchor" href="#new-133-creator" aria-label="Link">#</a>Der Clip Creator</h2>
+<ul><li>Das Achsenkreuz in der Ecke der Ansicht sitzt jetzt unter den drei Knöpfen. Ein Klick auf eine Achse schaut entlang dieser Achse.</li><li>Hinzufügen, Mesh hat sieben weitere Formen: Icosphere, Kapsel, Pyramide, Prisma, Scheibe, Ring und Rohr. Der Primitive-Knoten des Geometrie-Graphs hat sie auch.</li><li>Ansicht hat Drahtgitter, Einraststufen (0,05 bis 1 zum Verschieben und Skalieren, 5 bis 90 Grad zum Drehen), Vorne, Seite, Oben, Durch die Szenenkamera und Auswahl einpassen.</li><li>Objekt hat Auf den Boden stellen, In die Mitte schieben, Gespiegelte Kopie auf X, Reihe von Kopien... (eine Anzahl Kopien mit einem Abstand dazwischen) und Nur die Auswahl zeigen.</li><li>Das Material-Feld hat Preset mit Matt, Kunststoff, Gummi, Metall, Chrom, Gold, Glas und Neon.</li></ul>
+<div class="tablewrap"><table><thead><tr><th scope="col">Taste</th><th scope="col">Was passiert</th></tr></thead><tbody><tr><td>Punkt</td><td>Passt die Auswahl ein</td></tr><tr><td>Alt+1, Alt+3, Alt+7</td><td>Ansicht von vorne, von der Seite und von oben</td></tr><tr><td>Alt+0</td><td>Durch die Szenenkamera</td></tr><tr><td>Umschalt+Z</td><td>Drahtgitter</td></tr><tr><td>Umschalt+G</td><td>Raster</td></tr><tr><td>Strg+Umschalt+S</td><td>Einrasten</td></tr><tr><td>Strg+M</td><td>Gespiegelte Kopie auf X</td></tr><tr><td>Umschalt+F</td><td>Auf den Boden stellen</td></tr><tr><td>Umschalt+C</td><td>In die Mitte schieben</td></tr><tr><td>Alt+D</td><td>Reihe von Kopien</td></tr><tr><td>Schrägstrich</td><td>Nur die Auswahl zeigen, noch einmal zeigt wieder alles</td></tr><tr><td>Umschalt+Alt+1, Umschalt+Alt+2</td><td>Würfel hinzufügen, Kugel hinzufügen</td></tr><tr><td>Umschalt+Alt+L</td><td>Licht hinzufügen</td></tr></tbody></table></div>
+<h2 id="new-133-keys"><a class="anchor" href="#new-133-keys" aria-label="Link">#</a>Mehr Tastenkürzel</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Taste</th><th scope="col">Was passiert</th></tr></thead><tbody><tr><td>F7</td><td>Öffnet oder schließt den Node-Editor</td></tr><tr><td>F8</td><td>Öffnet oder schließt die Ausgabefenster</td></tr><tr><td>F9</td><td>Multiview</td></tr><tr><td>Strg+Umschalt+M</td><td>Schaltet den Clip-Ton stumm oder wieder an</td></tr></tbody></table></div>
+<p>Alle lassen sich unter Einstellungen, Tastenkürzel ändern.</p>
+<h2 id="new-133-plugins"><a class="anchor" href="#new-133-plugins" aria-label="Link">#</a>Offizielle Plugins</h2>
+<p>Es gibt jetzt acht offizielle Plugins. Neu sind Heat Map (färbt das Bild wie eine Wärmebildkamera), Light Leaks (weiches Licht von den Rändern, das im Takt aufleuchten kann), Light Sweep (ein Lichtband, das im Takt über das Bild zieht), Euclid Rhythms (Euclid-Muster, ein Zufalls-Gate und Ratchet-Wirbel als Modulationsquellen) und Bar Counter (Takt, Beat, Phrase und Tempo in großen Ziffern). Installiere sie unter Einstellungen, Plugins, Offizielle Plugins. Die Webseite hat eine Plugins-Seite mit allen.</p>
+<h2 id="new-133-more"><a class="anchor" href="#new-133-more" aria-label="Link">#</a>Kleinere Ergänzungen</h2>
+<ul><li>Die Effekte Stufen (Levels: Schwarzpunkt, Weißpunkt, Gamma, Ausgabebereich, auch pro Kanal) und Belichtung (Exposure).</li><li>Clip-Ton, Abtastrate: Die Soundkarte kann mit 48 oder 44,1 kHz laufen.</li><li>Die Verzögerung einer Ausgabe zeigt, wie viele Millisekunden sie sind.</li><li>MIDI-Noten zeigen ihren Namen, und Einstellungen, Steuerung hat Notennamen, um das mittlere C C3 oder C4 zu nennen.</li><li>Kameras und Capture-Karten haben Deinterlacing, Farbmatrix und Farbbereich.</li><li>Der erste Kanal eines Pixel-Map-Geräts wird auch als DIP-Schalter gezeigt.</li><li>Crossfader ist eine Modulationsquelle, und Übergang des Clips ist eine Animationsquelle, die einem laufenden Übergang folgt.</li><li>Effekte haben die Knöpfe Zufallswerte und Standardwerte.</li><li>Die Blend-Menüs zeigen die üblichen Modi zuerst und den Rest unter Weitere Blend-Modi.</li><li>Aufnahme hat Snapshot-Ordner.</li><li>Der Stapelkonverter speichert Presets, kann ein Video über sein Rechtsklickmenü noch einmal mit einem anderen Preset wandeln, benennt die Dateien mit {name}, {preset} und {size}, speichert neben dem Video, in einen Ordner oder in einen Unterordner mit dem Namen des Presets und macht aus einem Ordner nummerierter Bilder ein Video.</li><li>Rückgängig und Wiederholen sagen, was sie geändert haben, und wählen die Ebene und die Spalte aus.</li></ul>
+<h2 id="new-133-limits"><a class="anchor" href="#new-133-limits" aria-label="Link">#</a>Was nicht in 0.133 ist</h2>
+<ul><li>Ein Slice kann Bypass, Solo und Deckkraft seiner Ebene noch nicht ignorieren.</li><li>Der Node-Editor hat keine Knoten, die sich einen Wert von Bild zu Bild merken (Glätten, Sample and Hold, Aufsummieren), keine MIDI- oder OSC-Ausgabeknoten, keine Textknoten und keine Slice-Knoten. Werte an den Pins werden beim Drüberfahren nicht angezeigt.</li><li>Pioneer Pro DJ Link liefert weiter nur Beats und Tempo, StageLinq listet weiter nur Geräte, und Capture- und Playback-Karten werden nicht unterstützt. Dafür braucht es die echten Geräte zum Bauen und Testen.</li><li>Die Wellenform der Zeitleiste, die Ausgabe mit 44,1 kHz, das Deinterlacing und die Farbeinstellungen von Capture-Karten wurden ohne echte Soundkarten, ohne echte Audiodateien von Nutzern und ohne Capture-Karten mit Zeilensprung getestet.</li></ul>
+<nav class="pager" aria-label="Pager"><a class="prev" href="new-132.html"><small>Zurück</small><span>Neu in 0.132</span></a><a class="next" href="clip-grid.html"><small>Weiter</small><span>Das Clip-Raster</span></a></nav>
+<p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
+</main>
+</div>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>Software</h4><ul><li><a href="../index.html">Überblick</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
+<div><h4>Lernen</h4><ul><li><a href="index.html">Handbuch</a></li><li><a href="first-show.html">Deine erste Show</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li></ul></div>
+<div><h4>Projekt</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
+<div><h4>Über</h4><ul><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li><li><a href="../docs.html">Alle Dokumente</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.</p>
+</div>
+</footer>
+</body>
+</html>

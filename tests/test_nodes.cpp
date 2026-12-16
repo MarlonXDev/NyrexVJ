@@ -204,7 +204,7 @@ void testUnusedNodesAndFlags() {
     compiled = compileGraph(graph);
     CHECK(compiled.ok);
     CHECK(compiled.usesMacros);
-    CHECK(contains(compiled.glsl, "uniform float uMacros[64];"));
+    CHECK(contains(compiled.glsl, "uniform float uMacros[208];"));
     CHECK(contains(compiled.glsl, "uMacros[1 - 1]"));
 }
 
@@ -906,7 +906,30 @@ void testMixerAndCodeHeader() {
     CHECK(!contains(drawn.glsl, "{c1"));
 }
 
+void testControlLookAndAbout() {
+    GraphDocument graph = newGraph("Look");
+    graph.controls[0] = {"Size", 0.25f, GraphControlKind::Slider, 2, 0.0f, 400.0f, "Shape"};
+    graph.controls[1] = {"Strobe", 1.0f, GraphControlKind::Switch, 0, 0.0f, 1.0f, ""};
+    graph.controls[2] = {"Hit", 0.0f, GraphControlKind::Trigger, 0, 0.0f, 1.0f, "Shape"};
+    graph.author = "NyrexFur";
+    graph.credits = "Thanks to the testers";
+    graph.license = "CC BY 4.0";
+    graph.locked = true;
+    GraphDocument loaded;
+    std::string error;
+    CHECK(graphFromJson(graphToJson(graph), loaded, error));
+    CHECK(loaded.controls[0] == graph.controls[0] && loaded.controls[1] == graph.controls[1] && loaded.controls[2] == graph.controls[2]);
+    CHECK(loaded.author == "NyrexFur" && loaded.credits == "Thanks to the testers" && loaded.license == "CC BY 4.0" && loaded.locked);
+    CHECK(formatControlValue(graph.controls[0], 0.5f) == "200 px");
+    CHECK(formatControlValue(graph.controls[1], 0.7f) == "on");
+    GraphControl degrees{"Turn", 0.5f, GraphControlKind::Slider, 3, -1.0f, 1.0f, ""};
+    CHECK(formatControlValue(degrees, 1.0f) == "1.0\xC2\xB0");
+    const std::string plain = graphToJson(newGraph("Plain"));
+    CHECK(plain.find("\"author\"") == std::string::npos && plain.find("\"unit\"") == std::string::npos);
+}
+
 int main() {
+    testControlLookAndAbout();
     testPassesAndSources();
     testCollections();
     testMixerAndCodeHeader();

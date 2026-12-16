@@ -34,6 +34,8 @@ struct Options {
     double trimIn = 0.0;
     double trimOut = 0.0;
     bool keepAudio = true;
+    int sequenceStart = -1;
+    double sequenceFps = 25.0;
 };
 
 void resampleRgba(const std::uint8_t* source, int sourceWidth, int sourceHeight, int sourceStride, std::uint8_t* target, int targetWidth, int targetHeight, int targetStride, int fit);

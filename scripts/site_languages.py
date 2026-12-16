@@ -49,7 +49,7 @@ LANGUAGES = [
 ]
 NAMES = dict(LANGUAGES)
 TRANSLATED = [code for code, _ in LANGUAGES if code not in ("en", "de")]
-PAGES = ("index", "download", "docs", "privacy")
+PAGES = ("index", "download", "docs", "privacy", "plugins")
 MENU_MARK = "<!--language-menu-->"
 
 TAG_RE = re.compile(r'<(/?)([a-zA-Z][a-zA-Z0-9]*)((?:[^>"\']|"[^"]*"|\'[^\']*\')*)>')

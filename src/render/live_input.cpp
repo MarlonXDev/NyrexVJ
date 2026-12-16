@@ -1,5 +1,7 @@
 #include "render/live_input.hpp"
 
+#include "core/video_color.hpp"
+
 #include "core/ndi_receiver.hpp"
 #include "core/omt_receiver.hpp"
 #include "core/omt_runtime.hpp"
@@ -142,7 +144,15 @@ void LiveInput::update(const LiveInputConfig& config, double now) {
         observer_->offer(scratch_);
     }
     const double begin = steadySeconds();
-    if (!present(scratch_, config.maxDimension)) {
+    if (config.picture.deinterlace && scratch_.stride > 0) {
+        const size_t plane = static_cast<size_t>(scratch_.stride) * static_cast<size_t>(std::max(scratch_.height, 0));
+        const bool sixteen = scratch_.format == LiveFormat::P216;
+        deinterlaceBlend(scratch_.data.data(), scratch_.data.size(), scratch_.stride, scratch_.height, sixteen);
+        if (sixteen && scratch_.data.size() >= plane * 2) {
+            deinterlaceBlend(scratch_.data.data() + plane, scratch_.data.size() - plane, scratch_.stride, scratch_.height, true);
+        }
+    }
+    if (!present(scratch_, config.maxDimension, config.picture)) {
         return;
     }
     const double end = steadySeconds();
@@ -154,7 +164,7 @@ void LiveInput::update(const LiveInputConfig& config, double now) {
     ++uploaded_;
 }
 
-bool LiveInput::present(const LiveFrame& frame, int maxDimension) {
+bool LiveInput::present(const LiveFrame& frame, int maxDimension, const LivePictureOptions& picture) {
     if (frame.width <= 0 || frame.height <= 0 || frame.data.empty()) {
         return false;
     }
@@ -211,6 +221,16 @@ bool LiveInput::present(const LiveFrame& frame, int maxDimension) {
         plane.channels = 4;
     } else {
         return false;
+    }
+    if (frame.format != LiveFormat::Rgba) {
+        if (picture.matrix == 1) {
+            video.matrix = 0;
+        } else if (picture.matrix == 2) {
+            video.matrix = 1;
+        }
+        if (picture.range == 2) {
+            video.fullRange = true;
+        }
     }
     return uploader_.present(video);
 }

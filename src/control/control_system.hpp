@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <array>
 #include <string>
 #include <vector>
 
@@ -85,6 +86,8 @@ public:
     const std::string& oscError() const { return oscError_; }
     unsigned long long oscCount() const { return oscCount_; }
     const std::string& lastOsc() const { return lastOsc_; }
+    const std::array<float, 128>& nodeMidi() const { return nodeMidi_; }
+    const std::array<float, 16>& nodeOsc() const { return nodeOsc_; }
 
     const std::vector<std::string>& midiDevices() const { return midiDevices_; }
     bool midiRunning() const;
@@ -177,6 +180,8 @@ private:
     std::string oscError_;
     std::string midiError_;
     std::string lastOsc_;
+    std::array<float, 128> nodeMidi_{};
+    std::array<float, 16> nodeOsc_{};
     std::string lastMidi_;
     std::string learnTarget_;
     std::string appliedMidiDevice_;

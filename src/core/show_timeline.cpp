@@ -571,7 +571,9 @@ std::string timelineToJson(const ShowTimeline& timeline) {
     loop["start"] = roundSix(timeline.loop.start);
     loop["end"] = roundSix(timeline.loop.end);
     doc["loop"] = loop;
-    doc["length"] = roundSix(timeline.length);
+    if (std::fabs(timeline.length - fitShowLength(timeline)) > 1.0e-6) {
+        doc["length"] = roundSix(timeline.length);
+    }
     nlohmann::json lanes = nlohmann::json::array();
     for (const Lane& lane : timeline.lanes) {
         nlohmann::json item;

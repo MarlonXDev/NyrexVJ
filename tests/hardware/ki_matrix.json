@@ -1057,6 +1057,7 @@
           "A-COLOR-1",
           "A-COLOR-4",
           "A-COLOR-5",
+          "A-DEINT-1",
           "A-LINEAR-1"
         ],
         "manual": [
@@ -1089,7 +1090,7 @@
           "docs/TESTING.md"
         ],
         "automatedResults": {
-          "tests": 4,
+          "tests": 5,
           "withPassed": 4,
           "withFailed": 0,
           "latestDate": "2026-12-04",
@@ -3619,7 +3620,8 @@
         ],
         "automated": [
           "A-COLOR-4",
-          "A-COLOR-5"
+          "A-COLOR-5",
+          "A-DEINT-1"
         ],
         "manual": []
       },
@@ -3641,7 +3643,7 @@
           "docs/COLOR.md"
         ],
         "automatedResults": {
-          "tests": 2,
+          "tests": 3,
           "withPassed": 2,
           "withFailed": 0,
           "latestDate": "2026-12-04",
@@ -3822,7 +3824,9 @@
           "A-CA-1",
           "A-CA-6",
           "A-CA-7",
-          "A-TL-1"
+          "A-RATE-1",
+          "A-TL-1",
+          "A-TLSOUND-1"
         ],
         "manual": [
           "M-CA-3",
@@ -3855,7 +3859,7 @@
           "docs/RELEASE.md"
         ],
         "automatedResults": {
-          "tests": 4,
+          "tests": 6,
           "withPassed": 4,
           "withFailed": 0,
           "latestDate": "2026-12-04",

@@ -193,9 +193,22 @@ struct Input {
         }
     }
 
+    int sequenceStart = -1;
+    double sequenceFps = 25.0;
+
     bool open(const FfmpegApi& a, const std::string& path, bool allowAny, bool withDecoder, std::string& error) {
         api = &a;
-        const int opened = api->avformat_open_input(&format, path.c_str(), nullptr, nullptr);
+        AVDictionary* settings = nullptr;
+        if (sequenceStart >= 0) {
+            api->av_dict_set(&settings, "start_number", std::to_string(sequenceStart).c_str(), 0);
+            char rate[32];
+            std::snprintf(rate, sizeof(rate), "%.3f", std::clamp(sequenceFps, 1.0, 240.0));
+            api->av_dict_set(&settings, "framerate", rate, 0);
+        }
+        const int opened = api->avformat_open_input(&format, path.c_str(), nullptr, settings != nullptr ? &settings : nullptr);
+        if (settings != nullptr) {
+            api->av_dict_free(&settings);
+        }
         if (opened < 0) {
             format = nullptr;
             error = "The video cannot be opened: " + describe(*api, opened);
@@ -439,6 +452,8 @@ Result convertFile(const std::string& sourceUtf8, const std::string& outputUtf8,
     std::error_code sizeEc;
     result.sourceBytes = static_cast<unsigned long long>(fs::file_size(fs::path(std::u8string(sourceUtf8.begin(), sourceUtf8.end())), sizeEc));
     Input input;
+    input.sequenceStart = options.sequenceStart;
+    input.sequenceFps = options.sequenceFps;
     if (!input.open(*api, sourceUtf8, options.allowAnyCodec, true, result.error)) {
         return result;
     }

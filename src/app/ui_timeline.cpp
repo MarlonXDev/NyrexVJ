@@ -289,6 +289,10 @@ void App::updateTimeline(double dt) {
     config.override = overridePolicyFromName(settings_.timelineOverride);
     config.cues = settings_.cuesEnabled && !netSync_.suppressesAutomation();
     timeline_.configure(config);
+    if (config.enabled && !timelineWasOn_) {
+        timeline_.runner().seek(timelineView_.cursor);
+    }
+    timelineWasOn_ = config.enabled;
     const double soundLead = clipAudio_.running() && clipAudio_.outputOpen() ? clipAudio_.driver().heardDelaySeconds() : 0.0;
     timeline_.update(dt, timelineInputs(sync_, engine_.beatClock().time(), !engine_.paused), sync_, control_, soundLead);
     updateTimelineBlocks();
@@ -476,9 +480,6 @@ void App::drawTimelineToolbar() {
 
     if (ImGui::Checkbox(trId("Run the timeline", "timelineRun"), &settings_.timelineEnabled)) {
         saveSettings(settings_);
-        if (settings_.timelineEnabled) {
-            runner.seek(view.cursor);
-        }
     }
     ImGui::SetItemTooltip("%s", tr("Off by default. While it is off nothing is written and no cue is fired by the timeline. Your keyframes stay as they are."));
     ImGui::SameLine(0.0f, ui::px(14.0f));
@@ -1691,6 +1692,11 @@ void App::drawTimelineCanvas() {
     const float lanesTop = addTop + addH;
     const float contentH = cueH + static_cast<float>(tl.tracks.size()) * kTrackHeight + addH + static_cast<float>(tl.lanes.size()) * laneH + ui::px(12.0f);
     view.vscroll = std::clamp(view.vscroll, 0.0f, std::max(0.0f, contentH - (bodyBottom - bodyTop)));
+    view.geoX0 = geo.x0;
+    view.geoTracksTop = tracksTop;
+    view.geoTrackHeight = kTrackHeight;
+    view.geoPps = geo.pps;
+    view.geoStart = geo.start;
 
     ImDrawList* draw = ImGui::GetWindowDrawList();
     const ImU32 lineColor = ImGui::GetColorU32(ImGuiCol_Border);

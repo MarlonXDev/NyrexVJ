@@ -536,7 +536,7 @@ void testMatches() {
 
 void testJson() {
     sc::Table table;
-    table.set(sc::Action::Blackout, sc::Binding{"K", true, false, false});
+    table.set(sc::Action::Blackout, sc::Binding{"K", true, true, false});
     table.set(sc::Action::Manual, sc::Binding{});
     const std::string text = table.toJson();
     sc::Table back;
@@ -547,7 +547,7 @@ void testJson() {
         CHECK(back.get(static_cast<sc::Action>(i)) == table.get(static_cast<sc::Action>(i)));
     }
     CHECK(text.find("\"version\": 1") != std::string::npos);
-    CHECK(text.find("\"blackout\": \"Ctrl+K\"") != std::string::npos);
+    CHECK(text.find("\"blackout\": \"Ctrl+Shift+K\"") != std::string::npos);
     CHECK(text.find("\"manual\": \"\"") != std::string::npos);
 
     sc::Table mixed;
@@ -711,7 +711,7 @@ void testUserPresets() {
     const fs::path dir = scratch("shortcutPresets") / "presets";
     CHECK(sc::userPresets(dir).empty());
     sc::Table table;
-    table.set(sc::Action::Blackout, sc::Binding{"K", true, false, false});
+    CHECK(table.set(sc::Action::Blackout, sc::Binding{"K", true, true, false}).ok);
     std::string error;
     CHECK(sc::savePreset(dir, "Zeta", table, error));
     CHECK(sc::savePreset(dir, "alpha", table, error));
@@ -723,7 +723,7 @@ void testUserPresets() {
     CHECK(names.size() == 3 && names[0] == "alpha" && names[1] == "Beta" && names[2] == "Zeta");
     sc::Table back;
     CHECK(sc::loadPreset(dir, "Beta", back).state == sc::LoadState::Loaded);
-    CHECK(sc::format(back.get(sc::Action::Blackout)) == "Ctrl+K");
+    CHECK(sc::format(back.get(sc::Action::Blackout)) == "Ctrl+Shift+K");
     CHECK(sc::loadPreset(dir, "Missing", back).state == sc::LoadState::Missing);
     CHECK(sc::loadPreset(dir, "../x", back).state == sc::LoadState::Damaged);
     writeAll(dir / "Broken.json", "{ nope");
@@ -794,7 +794,7 @@ std::string oldProgramFile(const std::string& blackout = "B") {
 void testScopes() {
     CHECK(sc::kGlobalActionCount == 15);
     CHECK(sc::kScopeCount == 7);
-    CHECK(sc::kActionCount == 92);
+    CHECK(sc::kActionCount == 142);
     const char* legacy[] = {"tap", "blackout", "fullscreen", "undo", "redo", "copy", "paste", "settings", "record", "manual", "deck.next", "deck.previous", "interface.larger", "interface.smaller", "interface.reset"};
     for (int i = 0; i < sc::kGlobalActionCount; ++i) {
         CHECK(std::string(sc::info(static_cast<sc::Action>(i)).id) == legacy[i]);
@@ -833,11 +833,11 @@ void testScopes() {
         }
     }
     CHECK(total == static_cast<size_t>(sc::kActionCount));
-    CHECK(sc::actionsIn(sc::Scope::Global).size() == 29);
-    CHECK(sc::actionsIn(sc::Scope::Timeline).size() == 6);
-    CHECK(sc::actionsIn(sc::Scope::Node).size() == 14);
+    CHECK(sc::actionsIn(sc::Scope::Global).size() == 33);
+    CHECK(sc::actionsIn(sc::Scope::Timeline).size() == 26);
+    CHECK(sc::actionsIn(sc::Scope::Node).size() == 24);
     CHECK(sc::actionsIn(sc::Scope::Graph).size() == 13);
-    CHECK(sc::actionsIn(sc::Scope::Creator).size() == 21);
+    CHECK(sc::actionsIn(sc::Scope::Creator).size() == 37);
     CHECK(sc::actionsIn(sc::Scope::Shader).size() == 3);
     CHECK(sc::actionsIn(sc::Scope::Pixelmap).size() == 6);
 }
@@ -860,6 +860,7 @@ void testEditorDefaults() {
         {"column.next", "Ctrl+Right"}, {"column.previous", "Ctrl+Left"}, {"layer.clear", "Ctrl+Delete"}, {"layers.clear", "Ctrl+Shift+Delete"}, {"crossfader.a", "Ctrl+Shift+Left"}, {"crossfader.b", "Ctrl+Shift+Right"}, {"crossfader.center", "Ctrl+Shift+Down"}, {"beat.resync", "Ctrl+B"}, {"open.creator", "F2"}, {"open.shader", "F3"}, {"window.timeline", "F4"}, {"open.media", "F6"}, {"outputs.close", "Ctrl+Shift+D"}, {"outputs.identify", "Ctrl+Shift+I"},
         {"shader.save", "Ctrl+S"}, {"shader.compile", "F5"}, {"shader.compile2", "Ctrl+Enter"},
         {"pixelmap.left", "Left"}, {"pixelmap.right", "Right"}, {"pixelmap.up", "Up"}, {"pixelmap.down", "Down"}, {"pixelmap.delete", "Delete"}, {"pixelmap.selectall", "Ctrl+A"},
+        {"timeline.split", "Ctrl+K"}, {"timeline.selectall", "Ctrl+A"}, {"timeline.copy", "Ctrl+C"}, {"timeline.cut", "Ctrl+X"}, {"timeline.paste", "Ctrl+V"}, {"timeline.duplicate", "Ctrl+D"}, {"timeline.zoomin", "="}, {"timeline.zoomout", "-"}, {"timeline.fit", "F"}, {"timeline.stepback", "Left"}, {"timeline.stepforward", "Right"}, {"timeline.jumpback", "Shift+Left"}, {"timeline.jumpforward", "Shift+Right"}, {"timeline.end", "End"}, {"timeline.addcue", "M"}, {"timeline.snap", "N"}, {"timeline.nudgeleft", ","}, {"timeline.nudgeright", "."}, {"timeline.nextblock", "Down"}, {"timeline.previousblock", "Up"}, {"node.selectunused", "Ctrl+Shift+A"}, {"node.comment", "Ctrl+M"}, {"node.pack", "Ctrl+P"}, {"node.arrange", "Ctrl+L"}, {"node.rename", "Alt+R"}, {"node.frame", "F"}, {"node.bypass", "Alt+B"}, {"node.find", "Ctrl+F"}, {"node.insertlink", "I"}, {"node.disconnect", "Ctrl+K"}, {"creator.view.selected", "."}, {"creator.view.front", "Alt+1"}, {"creator.view.side", "Alt+3"}, {"creator.view.top", "Alt+7"}, {"creator.view.camera", "Alt+0"}, {"creator.wire", "Shift+Z"}, {"creator.grid", "Shift+G"}, {"creator.snap", "Ctrl+Shift+S"}, {"creator.mirror", "Ctrl+M"}, {"creator.floor", "Shift+F"}, {"creator.center", "Shift+C"}, {"creator.array", "Alt+D"}, {"creator.isolate", "/"}, {"creator.add.cube", "Shift+Alt+1"}, {"creator.add.sphere", "Shift+Alt+2"}, {"creator.add.light", "Shift+Alt+L"}, {"window.nodes", "F7"}, {"window.outputs", "F8"}, {"window.multiview", "F9"}, {"audio.mute", "Ctrl+Shift+M"},
     };
     CHECK(sizeof(expected) / sizeof(expected[0]) == static_cast<size_t>(sc::kActionCount - sc::kGlobalActionCount));
     sc::Table table;
@@ -983,8 +984,9 @@ void testEditorReserved() {
     CHECK(sc::format(table.get(sc::Action::ShaderSave)) == "Ctrl+S");
     CHECK(table.set(sc::Action::ShaderSave, sc::Binding{"K", true, false, false}).ok);
     CHECK(table.set(sc::Action::ShaderSave, sc::Binding{"K", true, true, false}).ok);
-    CHECK(table.set(sc::Action::ShaderCompile, sc::Binding{"F7", false, false, false}).ok);
-    CHECK(table.set(sc::Action::ShaderCompile, sc::Binding{"F7", false, false, true}).ok);
+    CHECK(!table.set(sc::Action::ShaderCompile, sc::Binding{"F7", false, false, false}).ok);
+    CHECK(table.set(sc::Action::ShaderCompile, sc::Binding{"F10", false, false, false}).ok);
+    CHECK(table.set(sc::Action::ShaderCompile, sc::Binding{"F10", false, false, true}).ok);
     CHECK(table.set(sc::Action::ShaderCompileAlt, sc::Binding{"Enter", true, true, false}).ok);
     CHECK(table.set(sc::Action::ShaderCompileAlt, sc::Binding{"Tab", true, false, false}).ok);
     CHECK(table.set(sc::Action::NodeGroup, sc::Binding{"G", false, false, false}).ok);
@@ -1065,13 +1067,13 @@ void testEditorFiles() {
 
     sc::Table edited;
     CHECK(edited.set(sc::Action::NodeCopy, sc::Binding{"C", true, true, false}).ok);
-    CHECK(edited.set(sc::Action::ShaderCompile, sc::Binding{"F7", false, false, false}).ok);
+    CHECK(edited.set(sc::Action::ShaderCompile, sc::Binding{"F10", false, false, false}).ok);
     CHECK(edited.set(sc::Action::PixelmapDelete, sc::Binding{}).ok);
     CHECK(edited.set(sc::Action::Blackout, sc::Binding{"K", false, false, false}).ok);
     const std::string text = edited.toJson();
     CHECK(text.find("\"version\": 1") != std::string::npos);
     CHECK(text.find("\"node.copy\": \"Ctrl+Shift+C\"") != std::string::npos);
-    CHECK(text.find("\"shader.compile\": \"F7\"") != std::string::npos);
+    CHECK(text.find("\"shader.compile\": \"F10\"") != std::string::npos);
     CHECK(text.find("\"pixelmap.delete\": \"\"") != std::string::npos);
     const char* legacy[] = {"tap", "blackout", "fullscreen", "undo", "redo", "copy", "paste", "settings", "record", "manual", "deck.next", "deck.previous", "interface.larger", "interface.smaller", "interface.reset"};
     for (const char* id : legacy) {
@@ -1118,9 +1120,11 @@ void testEditorFiles() {
     CHECK(sc::format(leftHandFile.get(sc::Action::Fullscreen)) == "F");
     CHECK(leftHandFile.get(sc::Action::GraphFit).empty());
     CHECK(leftHandFile.get(sc::Action::CreatorToolSelect).empty());
-    CHECK(result.notes.size() == 2);
+    CHECK(result.notes.size() == 4);
     CHECK(result.notes[0].find("graph.fit") == 0);
     CHECK(result.notes[1].find("creator.tool.select") == 0);
+    CHECK(result.notes.size() == 4 && result.notes[2].find("timeline.fit") == 0 && result.notes[3].find("node.frame") == 0);
+    CHECK(leftHandFile.get(sc::Action::TimelineFit).empty() && leftHandFile.get(sc::Action::NodeFrame).empty());
     CHECK(sc::format(leftHandFile.get(sc::Action::GraphZoomIn)) == "=");
     checkInvariant(leftHandFile);
 
@@ -1131,20 +1135,21 @@ void testEditorFiles() {
     CHECK(takenGlobal.get(sc::Action::NodeDuplicate).empty());
     CHECK(takenGlobal.get(sc::Action::GraphDuplicate).empty());
     CHECK(takenGlobal.get(sc::Action::CreatorDuplicateLinked).empty());
-    CHECK(result.notes.size() == 3);
+    CHECK(takenGlobal.get(sc::Action::TimelineDuplicate).empty());
+    CHECK(result.notes.size() == 4);
     checkInvariant(takenGlobal);
 
     sc::Table both;
     result = both.fromJson("{\"version\":1,\"bindings\":{\"fullscreen\":\"F\",\"graph.fit\":\"Q\"}}");
     CHECK(result.state == sc::LoadState::Loaded);
-    CHECK(result.notes.size() == 1);
+    CHECK(result.notes.size() == 3);
     CHECK(both.get(sc::Action::CreatorToolSelect).empty());
     CHECK(sc::format(both.get(sc::Action::GraphFit)) == "Q");
 
     sc::Table newer;
-    newer.set(sc::Action::NodeCopy, sc::Binding{"K", true, false, false});
+    CHECK(newer.set(sc::Action::NodeCopy, sc::Binding{"J", true, true, false}).ok);
     CHECK(newer.fromJson("{\"version\":2,\"bindings\":{\"node.copy\":\"Ctrl+J\"}}").state == sc::LoadState::Newer);
-    CHECK(sc::format(newer.get(sc::Action::NodeCopy)) == "Ctrl+K");
+    CHECK(sc::format(newer.get(sc::Action::NodeCopy)) == "Ctrl+Shift+J");
 
     const fs::path dir = scratch("editorShortcutFile");
     const fs::path file = dir / "shortcuts.json";
@@ -1186,13 +1191,13 @@ void testEditorPresets() {
     const fs::path dir = scratch("editorPresets") / "presets";
     sc::Table mine;
     mine.set(sc::Action::NodeZoomIn, sc::Binding{"Equal", false, true, false});
-    mine.set(sc::Action::TimelineStop, sc::Binding{"End", false, false, false});
+    CHECK(mine.set(sc::Action::TimelineStop, sc::Binding{"S", false, false, false}).ok);
     std::string error;
     CHECK(sc::savePreset(dir, "Editors", mine, error));
     sc::Table loaded;
     CHECK(sc::loadPreset(dir, "Editors", loaded).state == sc::LoadState::Loaded);
     CHECK(sc::format(loaded.get(sc::Action::NodeZoomIn)) == "Shift+=");
-    CHECK(sc::format(loaded.get(sc::Action::TimelineStop)) == "End");
+    CHECK(sc::format(loaded.get(sc::Action::TimelineStop)) == "S");
     CHECK(loaded.get(sc::Action::GraphZoomIn) == sc::defaultBinding(sc::Action::GraphZoomIn));
 
     writeAll(dir / "Old.json", oldProgramFile("K"));

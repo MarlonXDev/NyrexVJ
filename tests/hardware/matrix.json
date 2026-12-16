@@ -9358,6 +9358,97 @@
           "criteria": "Proposed: each layer is heard only on its output, the two outputs stay within 20 ms of each other, and a missing device leaves the main output playing."
         }
       ]
+    },
+    {
+      "id": "timeline-sound-capture-picture-plugins-133",
+      "title": "Timeline sound tracks, clip sound at 44.1 kHz, deinterlacing and the colour settings of capture cards, and the five new official plugins: real sound files and sound cards, an interlaced capture card, the plugins inside the program",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/manual/manual.en.md"
+      ],
+      "sources": [
+        "src/app/ui_timeline.cpp",
+        "src/core/show_timeline.cpp",
+        "src/audio/clip_audio_output.cpp",
+        "src/app/ui_clip_audio.cpp",
+        "src/render/live_input.cpp",
+        "src/core/video_color.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-TLSOUND-1",
+          "kind": "ctest",
+          "name": "nvj_timeline_tests",
+          "note": "sound tracks and blocks are saved and loaded, the show length is kept only when it differs from the fitted length, and blocks past the end make the show longer"
+        },
+        {
+          "id": "A-RATE-1",
+          "kind": "ctest",
+          "name": "nvj_clip_audio_tests",
+          "note": "the clip sound output renders at the chosen device rate"
+        },
+        {
+          "id": "A-DEINT-1",
+          "kind": "ctest",
+          "name": "nvj_color_reference_tests",
+          "note": "the two fields of an 8 bit and a 16 bit frame are blended and the planes of P216 are blended on their own"
+        },
+        {
+          "id": "A-PLUG8-1",
+          "kind": "ctest",
+          "name": "nvj_official_plugins_tests",
+          "note": "the list of official plugins is read and checked"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-TLSOUND-1",
+          "title": "Sound tracks of the timeline with real sound files",
+          "needs": "A few .wav, .mp3, .flac and .ogg files in the media folder and a sound card",
+          "steps": [
+            "Open the timeline, drag each file from Sound onto a new Sound track and play the show from the start and from the middle of a block.",
+            "Move, split and fade the blocks and play again."
+          ],
+          "measure": "whether the waveform matches the file, the offset between sound and picture, and clicks at cuts and fades",
+          "criteria": "Proposed: the waveform matches, sound and picture stay within 40 ms, and a split block plays without a gap."
+        },
+        {
+          "id": "M-RATE-1",
+          "title": "Clip sound at 44.1 kHz on a real audio interface",
+          "needs": "An audio interface or a DJ setup that runs at 44.1 kHz and a clip with sound",
+          "steps": [
+            "Set Clip sound, Sample rate to 44.1 kHz and start the output again.",
+            "Play a clip with sound for ten minutes next to a DJ program running at 44.1 kHz."
+          ],
+          "measure": "pitch, crackles and drift against the picture",
+          "criteria": "Proposed: the pitch is right, there are no crackles, and the sound drifts less than one frame in ten minutes."
+        },
+        {
+          "id": "M-DEINT-1",
+          "title": "Deinterlacing, colour matrix and colour range on a real interlaced capture card",
+          "needs": "A capture card that delivers 1080i or 576i and a source with fast movement and colour bars",
+          "steps": [
+            "Turn Deinterlace on and off on the live input and watch moving edges.",
+            "Set Color matrix and Color range by hand and compare the colour bars with the source."
+          ],
+          "measure": "comb lines on moving edges and the colour bars against the source",
+          "criteria": "Proposed: no comb lines with Deinterlace on, and the colour bars match the source within a small difference."
+        },
+        {
+          "id": "M-PLUG8-1",
+          "title": "The eight official plugins inside the program",
+          "needs": "Windows and Linux machines with NyrexVJ and internet access",
+          "steps": [
+            "Install every plugin under Settings, Plugins, Official plugins, or by hand from the website.",
+            "Put Heat Map, Light Leaks and Light Sweep on a clip, use Euclid Rhythms as a modulation source and Bar Counter as a clip."
+          ],
+          "measure": "whether each plugin installs, loads and does what its description says, and the frame time",
+          "criteria": "Proposed: all eight install and load without errors, and each costs less than 2 ms per frame at 1080p."
+        }
+      ]
     }
   ]
 }

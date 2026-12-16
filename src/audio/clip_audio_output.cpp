@@ -15,9 +15,45 @@ void AudioOutput::setChannelLayout(int channels, int first) {
     stereo_.assign(ClipAudioMixer::kMaxBlock * 2, 0.0f);
 }
 
+void AudioOutput::setDeviceRate(int rate) {
+    deviceRate_ = rate == 44100 ? 44100 : kClipAudioRate;
+    source_.assign(ClipAudioMixer::kMaxBlock * 2, 0.0f);
+    sourcePos_ = 0;
+    sourceCount_ = 0;
+    phase_ = 1.0;
+    previous_[0] = previous_[1] = current_[0] = current_[1] = 0.0f;
+}
+
+void AudioOutput::renderStereo(ClipAudioMixer& mixer, float* out, size_t frames) {
+    if (deviceRate_ == kClipAudioRate || source_.size() < 2) {
+        mixer.render(out, frames);
+        return;
+    }
+    const double step = static_cast<double>(kClipAudioRate) / static_cast<double>(deviceRate_);
+    for (size_t i = 0; i < frames; ++i) {
+        while (phase_ >= 1.0) {
+            if (sourcePos_ >= sourceCount_) {
+                sourceCount_ = ClipAudioMixer::kMaxBlock;
+                mixer.render(source_.data(), sourceCount_);
+                sourcePos_ = 0;
+            }
+            previous_[0] = current_[0];
+            previous_[1] = current_[1];
+            current_[0] = source_[sourcePos_ * 2];
+            current_[1] = source_[sourcePos_ * 2 + 1];
+            ++sourcePos_;
+            phase_ -= 1.0;
+        }
+        const float t = static_cast<float>(phase_);
+        out[i * 2] = previous_[0] + (current_[0] - previous_[0]) * t;
+        out[i * 2 + 1] = previous_[1] + (current_[1] - previous_[1]) * t;
+        phase_ += step;
+    }
+}
+
 void AudioOutput::renderLayout(ClipAudioMixer& mixer, float* out, size_t frames) {
     if (channels_ == 2 && first_ == 0) {
-        mixer.render(out, frames);
+        renderStereo(mixer, out, frames);
         return;
     }
     if (stereo_.size() < ClipAudioMixer::kMaxBlock * 2) {
@@ -27,7 +63,7 @@ void AudioOutput::renderLayout(ClipAudioMixer& mixer, float* out, size_t frames)
     size_t done = 0;
     while (done < frames) {
         const size_t chunk = std::min(frames - done, ClipAudioMixer::kMaxBlock);
-        mixer.render(stereo_.data(), chunk);
+        renderStereo(mixer, stereo_.data(), chunk);
         expandStereo(stereo_.data(), out + done * static_cast<size_t>(channels_), chunk, channels_, first_);
         done += chunk;
     }
@@ -91,6 +127,19 @@ std::atomic<int>& bufferMs() {
     return value;
 }
 
+}
+
+std::atomic<int>& deviceRateSetting() {
+    static std::atomic<int> value{kClipAudioRate};
+    return value;
+}
+
+void setClipAudioDeviceRate(int rate) {
+    deviceRateSetting().store(rate == 44100 ? 44100 : kClipAudioRate);
+}
+
+int clipAudioDeviceRate() {
+    return deviceRateSetting().load();
 }
 
 void setClipAudioBufferMs(int milliseconds) {

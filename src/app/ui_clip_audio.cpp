@@ -340,6 +340,13 @@ void App::drawClipAudioWindow() {
             settings_.clipAudioBufferMs = std::clamp(buffer, 0, 200);
         }
         ImGui::SetItemTooltip("%s", tr("Smaller is quicker, larger is safer against dropouts. Applies when the output starts again."));
+        int rate = settings_.clipAudioRate == 44100 ? 1 : 0;
+        const char* rates[] = {"48 kHz", "44.1 kHz"};
+        ImGui::SetNextItemWidth(ui::px(200.0f));
+        if (ImGui::Combo(tr("Sample rate"), &rate, rates, 2)) {
+            settings_.clipAudioRate = rate == 1 ? 44100 : 48000;
+        }
+        ImGui::SetItemTooltip("%s", tr("The rate the sound card is opened with. Choose 44.1 kHz when an audio interface or a DJ setup runs at 44.1 kHz. Applies when the output starts again."));
     }
     ui::sliderFloat(tr("Output delay to make up"), &settings_.clipAudioOffsetMs, -500.0f, 500.0f, "%.0f ms");
     ImGui::SetItemTooltip("%s", tr("The delay that your speakers or headphones add on top of what NyrexVJ measures, for example Bluetooth. The sound is sent this much earlier. Raise it if the sound comes too late, lower it if it comes too early."));

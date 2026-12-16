@@ -886,4 +886,11 @@ void composePixels(const PixelMapConfig& config, const PixelPlan& plan, const Pi
     }
 }
 
+unsigned dmxDipSwitches(int address) {
+    if (address < 1 || address > 511) {
+        return address == 512 ? 0x100u : 0u;
+    }
+    return static_cast<unsigned>(address) & 0x1FFu;
+}
+
 }

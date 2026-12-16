@@ -711,7 +711,7 @@ void sanitizeGeometryGraph(GeometryGraph& graph, std::vector<std::string>* notes
             }
         }
         const int kind = static_cast<int>(node.primitive);
-        if (kind < 0 || kind > static_cast<int>(PrimitiveKind::TorusKnot)) {
+        if (kind < 0 || kind >= kPrimitiveKindCount || node.primitive == PrimitiveKind::Model || node.primitive == PrimitiveKind::Graph) {
             node.primitive = PrimitiveKind::Sphere;
         }
         node.levels = clampInt(node.levels, 1, kGeoMaxLevels);

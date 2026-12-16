@@ -79,7 +79,8 @@ public:
         config.playback.pDeviceID = haveId ? &chosen : nullptr;
         config.playback.format = ma_format_f32;
         config.playback.channels = static_cast<ma_uint32>(outputChannels());
-        config.sampleRate = static_cast<ma_uint32>(kClipAudioRate);
+        setDeviceRate(clipAudioDeviceRate());
+        config.sampleRate = static_cast<ma_uint32>(deviceRate());
         if (wantedMs > 0) {
             config.periodSizeInMilliseconds = static_cast<ma_uint32>(std::max(5, wantedMs / 2));
             config.periods = 2;
@@ -96,7 +97,7 @@ public:
             error = "Could not open the sound output: the device did not start";
             return false;
         }
-        const ma_uint32 rate = device_->playback.internalSampleRate > 0 ? device_->playback.internalSampleRate : static_cast<ma_uint32>(kClipAudioRate);
+        const ma_uint32 rate = device_->playback.internalSampleRate > 0 ? device_->playback.internalSampleRate : static_cast<ma_uint32>(deviceRate());
         const double buffered = static_cast<double>(device_->playback.internalPeriodSizeInFrames) * static_cast<double>(std::max<ma_uint32>(device_->playback.internalPeriods, 1));
         latency_.store(std::clamp(buffered / static_cast<double>(rate), 0.002, 0.5));
         faults_.store(0);

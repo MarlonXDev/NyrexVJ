@@ -159,7 +159,9 @@ void testNames() {
     CHECK(geoInputCount(GeoNodeType::Output) == 1);
     PrimitiveKind kind = PrimitiveKind::Sphere;
     CHECK(primitiveFromKey("graph", kind) && kind == PrimitiveKind::Graph);
-    CHECK(std::string(primitiveKey(PrimitiveKind::Graph)) == "graph" && kPrimitiveKindCount == 9);
+    CHECK(std::string(primitiveKey(PrimitiveKind::Graph)) == "graph" && kPrimitiveKindCount == 16);
+    CHECK(primitiveFromKey("icosphere", kind) && kind == PrimitiveKind::Icosphere);
+    CHECK(primitiveFromKey("capsule", kind) && kind == PrimitiveKind::Capsule);
     CHECK(primitiveMesh(PrimitiveKind::Graph).positions.empty());
 }
 

@@ -4,6 +4,7 @@
 #include "core/sha256.hpp"
 #include "media/convert_cache.hpp"
 #include "media/convert_manager.hpp"
+#include "media/convert_presets.hpp"
 #include "media/hap_convert.hpp"
 #include "media/video_redirect.hpp"
 #include "media/ffmpeg_setup.hpp"
@@ -1325,7 +1326,37 @@ void testManagerReal(const fs::path& scratch) {
     CHECK(second.waitIdle(5000) && second.jobs().empty());
 }
 
+void testConvertPresets() {
+    namespace cp = nvj::convertpreset;
+    cp::Preset preset;
+    preset.name = "Club 1080";
+    preset.size = 2;
+    preset.width = 1920;
+    preset.height = 1080;
+    preset.pattern = "{name} {preset} {size}";
+    preset.folderMode = cp::FolderMode::PresetSubfolder;
+    const std::vector<cp::Preset> list = cp::presetsFromJson(cp::presetsToJson({preset}));
+    CHECK(list.size() == 1 && list[0] == preset);
+    CHECK(cp::presetsFromJson("not json").empty());
+    CHECK(cp::outputName("{name}_hap", "clip", "", 0, 0) == "clip_hap");
+    CHECK(cp::outputName("{name} {size}", "clip", "", 1280, 720) == "clip 1280x720");
+    CHECK(cp::outputName("a/b:{name}", "clip", "", 0, 0) == "abclip");
+    const fs::path target = fs::u8path(cp::targetPath(preset, "/videos/loops/clip.mp4"));
+    CHECK(target.filename().u8string() == u8"clip Club 1080 1920x1080.mov");
+    CHECK(target.parent_path().filename().u8string() == u8"Club 1080");
+    cp::Preset fixed;
+    fixed.folderMode = cp::FolderMode::Fixed;
+    fixed.folder = "/out";
+    CHECK(fs::u8path(cp::targetPath(fixed, "/videos/clip.mov")).parent_path() == fs::u8path("/out"));
+    cp::Sequence sequence;
+    CHECK(cp::findImageSequence({"shot_0001.png", "shot_0002.png", "shot_0003.png", "notes.txt", "cover.png"}, sequence));
+    CHECK(sequence.pattern == "shot_%04d.png" && sequence.first == 1 && sequence.count == 3 && sequence.name == "shot");
+    CHECK(!cp::findImageSequence({"a.png", "b.png"}, sequence));
+    CHECK(cp::findImageSequence({"100%_1.jpg", "100%_2.jpg"}, sequence) && sequence.pattern == "100%%_%01d.jpg");
+}
+
 int main() {
+    testConvertPresets();
     const fs::path scratch = fs::temp_directory_path() / "nyrexvj_convert_test";
     std::error_code ec;
     fs::remove_all(scratch, ec);

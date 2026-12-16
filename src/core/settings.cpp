@@ -665,6 +665,16 @@ bool loadSettings(Settings& settings) {
     };
     textArray("ndiInputs", result.ndiInputs);
     textArray("cameraInputs", result.cameraInputs);
+    {
+        auto it = doc.find("cameraPicture");
+        if (it != doc.end() && it->is_array()) {
+            for (size_t i = 0; i < it->size() && i < result.cameraPicture.size(); ++i) {
+                if ((*it)[i].is_number_integer()) {
+                    result.cameraPicture[i] = std::clamp((*it)[i].get<int>(), 0, 63);
+                }
+            }
+        }
+    }
     result.streamInputEnabled = boolean("streamInputEnabled", false);
     const streamsecrets::Store secretStore = streamsecrets::loadStore();
     {
@@ -788,6 +798,7 @@ bool loadSettings(Settings& settings) {
         result.clipStartDelayMs = std::clamp(startDelay->get<int>(), 0, 1000);
     }
     result.midiFeedback = boolean("midiFeedback", false);
+    result.midiMiddleC4 = boolean("midiMiddleC4", false);
     auto midiOut = doc.find("midiOutDevice");
     if (midiOut != doc.end() && midiOut->is_string()) {
         result.midiOutDevice = midiOut->get<std::string>().substr(0, 256);
@@ -882,6 +893,7 @@ bool loadSettings(Settings& settings) {
         }
     }
     result.clipAudioBufferMs = static_cast<int>(number("clipAudioBufferMs", 0.0f, 0.0f, 200.0f));
+    result.clipAudioRate = static_cast<int>(number("clipAudioRate", 48000.0f, 44100.0f, 48000.0f)) == 44100 ? 44100 : 48000;
     result.clipAudioOffsetMs = number("clipAudioOffsetMs", 0.0f, -500.0f, 500.0f);
     result.metronome = boolean("metronome", false);
     result.metronomeVolume = number("metronomeVolume", 0.5f, 0.0f, 1.0f);
@@ -1078,6 +1090,10 @@ bool loadSettings(Settings& settings) {
     result.recordLengthKind = static_cast<int>(number("recordLengthKind", 0.0f, 0.0f, 3.0f));
     result.recordLength = number("recordLength", 8.0f, 0.25f, 36000.0f);
     result.recordIntoCell = boolean("recordIntoCell", false);
+    auto snapshotFolder = doc.find("snapshotFolder");
+    if (snapshotFolder != doc.end() && snapshotFolder->is_string()) {
+        result.snapshotFolder = snapshotFolder->get<std::string>().substr(0, 1024);
+    }
     auto recordFolder = doc.find("recordFolder");
     if (recordFolder != doc.end() && recordFolder->is_string()) {
         result.recordFolder = recordFolder->get<std::string>().substr(0, 1024);
@@ -1488,6 +1504,9 @@ bool saveSettings(const Settings& settings, std::string* problem) {
             doc["clipAudioOutputs"] = outputs;
         }
     }
+    if (settings.clipAudioRate == 44100) {
+        doc["clipAudioRate"] = 44100;
+    }
     if (settings.clipAudioBufferMs != 0) {
         doc["clipAudioBufferMs"] = settings.clipAudioBufferMs;
     }
@@ -1515,6 +1534,9 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["audioCrossLow"] = settings.audioCrossLow;
     doc["audioCrossHigh"] = settings.audioCrossHigh;
     doc["midiFeedback"] = settings.midiFeedback;
+    if (settings.midiMiddleC4) {
+        doc["midiMiddleC4"] = true;
+    }
     doc["midiOutDevice"] = settings.midiOutDevice;
     doc["syncMode"] = settings.syncMode;
     doc["syncLatencyMs"] = settings.syncLatencyMs;
@@ -1640,6 +1662,9 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["recordLength"] = settings.recordLength;
     doc["recordIntoCell"] = settings.recordIntoCell;
     doc["recordFolder"] = settings.recordFolder;
+    if (!settings.snapshotFolder.empty()) {
+        doc["snapshotFolder"] = settings.snapshotFolder;
+    }
     if (!savedStreamOut.empty()) {
         doc["streamOut"] = {{"url", savedStreamOut}, {"profile", settings.streamOutProfile}, {"codec", settings.streamOutCodec}, {"width", settings.streamOutWidth}, {"height", settings.streamOutHeight}, {"fps", settings.streamOutFps}, {"quality", settings.streamOutQuality}};
     }
@@ -1689,6 +1714,9 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["spoutInputFlip"] = settings.spoutInputFlip;
     doc["ndiInputs"] = nlohmann::json(settings.ndiInputs);
     doc["cameraInputs"] = nlohmann::json(settings.cameraInputs);
+    if (std::any_of(settings.cameraPicture.begin(), settings.cameraPicture.end(), [](int v) { return v != 0; })) {
+        doc["cameraPicture"] = nlohmann::json(settings.cameraPicture);
+    }
     if (settings.streamInputEnabled) {
         doc["streamInputEnabled"] = true;
     }

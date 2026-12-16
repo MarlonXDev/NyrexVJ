@@ -1,3 +1,4 @@
+#include "app/blend_menu.hpp"
 #include "app/app.hpp"
 #include "app/ui_common.hpp"
 #include "core/i18n.hpp"
@@ -55,12 +56,11 @@ bool App::drawLayerBlendCombo(const char* id, Layer& layer) {
     bool changed = false;
     const std::string mixerLabel = std::string(tr("Mixer")) + ": " + layer.mixer;
     if (ui::beginCombo(id, layer.mixer.empty() ? tr(blendName(layer.blend)) : mixerLabel.c_str())) {
-        for (int b = 0; b < BlendModeCount; ++b) {
-            if (ImGui::Selectable(tr(blendName(b)), layer.mixer.empty() && layer.blend == b)) {
-                layer.blend = b;
-                layer.mixer.clear();
-                changed = true;
-            }
+        int blend = layer.blend;
+        if (ui::blendSelectables(blend, layer.mixer.empty())) {
+            layer.blend = blend;
+            layer.mixer.clear();
+            changed = true;
         }
         const std::vector<std::string> names = engine_.mixerNames();
         if (!names.empty()) {

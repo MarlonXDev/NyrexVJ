@@ -156,6 +156,7 @@ enum AudioBand {
     BandBodyLeftY,
     BandBodyRightX,
     BandBodyRightY,
+    BandCrossfader,
     AudioBandCount
 };
 
@@ -179,6 +180,7 @@ constexpr int kPluginBandCount = 8;
 constexpr int kLfoCount = 4;
 constexpr int kMacroCount = kKnobCount;
 constexpr int kShaderMacroCount = 64;
+constexpr int kNodeInputCount = kShaderMacroCount + 128 + 16;
 constexpr int kLfoRateCount = 8;
 constexpr float kLfoRateBeats[kLfoRateCount] = {0.25f, 0.5f, 1.0f, 2.0f, 4.0f, 8.0f, 16.0f, 32.0f};
 constexpr int kMinBeatsPerBar = 2;

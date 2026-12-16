@@ -17,6 +17,8 @@
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <system_error>
 #include <vector>
@@ -702,6 +704,62 @@ void App::drawConversionSettings() {
     }
 }
 
+convertpreset::Preset App::currentBatchPreset() const {
+    convertpreset::Preset preset;
+    preset.name = batchPresetName_;
+    preset.size = batchPreset_;
+    preset.width = batchWidth_;
+    preset.height = batchHeight_;
+    preset.fit = batchFit_;
+    preset.format = batchFormat_;
+    preset.trimIn = batchTrimIn_;
+    preset.trimOut = batchTrimOut_;
+    preset.folderMode = static_cast<convertpreset::FolderMode>(std::clamp(batchFolderMode_, 0, 2));
+    preset.folder = batchFolder_;
+    preset.pattern = batchPattern_;
+    preset.sequenceFps = batchSequenceFps_;
+    return preset;
+}
+
+void App::addBatchSource(const std::string& text, int& added) {
+    namespace fs = std::filesystem;
+    const fs::path path = fs::u8path(text);
+    const convertpreset::Preset preset = currentBatchPreset();
+    std::error_code ec;
+    if (fs::is_directory(path, ec)) {
+        std::vector<std::string> names;
+        for (fs::directory_iterator it(path, ec), end; !ec && it != end && batchJobs_.size() < 500; it.increment(ec)) {
+            const std::u8string name = it->path().filename().u8string();
+            const std::string plain(name.begin(), name.end());
+            names.push_back(plain);
+            if (isVideoFileName(plain)) {
+                const std::u8string full = it->path().u8string();
+                BatchJob job;
+                job.source = std::string(full.begin(), full.end());
+                job.preset = preset;
+                batchJobs_.push_back(job);
+                ++added;
+            }
+        }
+        convertpreset::Sequence sequence;
+        if (added == 0 && convertpreset::findImageSequence(names, sequence) && batchJobs_.size() < 500) {
+            const std::u8string full = (path / fs::u8path(sequence.pattern)).u8string();
+            BatchJob job;
+            job.source = std::string(full.begin(), full.end());
+            job.preset = preset;
+            job.sequenceStart = sequence.first;
+            batchJobs_.push_back(job);
+            ++added;
+        }
+    } else if (fs::is_regular_file(path, ec)) {
+        BatchJob job;
+        job.source = text;
+        job.preset = preset;
+        batchJobs_.push_back(job);
+        added = 1;
+    }
+}
+
 void App::drawBatchConverter() {
     if (batchRunning_ >= 0 && batchFuture_.valid() && batchFuture_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
         const hapconv::Result result = batchFuture_.get();
@@ -716,22 +774,26 @@ void App::drawBatchConverter() {
                 continue;
             }
             namespace fs = std::filesystem;
-            const fs::path source = fs::u8path(batchJobs_[i].source);
-            const fs::path folder = batchFolder_[0] != '\0' ? fs::u8path(batchFolder_) : source.parent_path();
-            const fs::path target = folder / (source.stem().u8string() + u8"_hap.mov");
+            const convertpreset::Preset& preset = batchJobs_[i].preset;
+            const fs::path target = fs::u8path(convertpreset::targetPath(preset, batchJobs_[i].source));
             std::error_code ec;
-            fs::create_directories(folder, ec);
+            fs::create_directories(target.parent_path(), ec);
             hapconv::Options options;
             options.allowAnyCodec = true;
             options.threads = 2;
-            options.preference = static_cast<hapconv::TargetFormat>(std::clamp(batchFormat_, 0, 3));
-            if (batchPreset_ != 0) {
-                options.targetWidth = batchWidth_;
-                options.targetHeight = batchHeight_;
-                options.fit = batchFit_;
+            options.preference = static_cast<hapconv::TargetFormat>(std::clamp(preset.format, 0, 3));
+            if (preset.size != 0) {
+                options.targetWidth = preset.width;
+                options.targetHeight = preset.height;
+                options.fit = preset.fit;
             }
-            options.trimIn = batchTrimIn_;
-            options.trimOut = batchTrimOut_;
+            options.trimIn = preset.trimIn;
+            options.trimOut = preset.trimOut;
+            if (batchJobs_[i].sequenceStart >= 0) {
+                options.sequenceStart = batchJobs_[i].sequenceStart;
+                options.sequenceFps = preset.sequenceFps;
+                options.keepAudio = false;
+            }
             const std::string sourceText = batchJobs_[i].source;
             const std::u8string targetText = target.u8string();
             const std::string targetUtf8(targetText.begin(), targetText.end());
@@ -770,30 +832,25 @@ void App::drawBatchConverter() {
     browseButton("batchAddBrowse", batchAdd_, sizeof(batchAdd_), platform::PickKind::OpenFile, "Videos", "*.mp4;*.mov;*.m4v;*.mkv;*.avi;*.webm");
     ImGui::SameLine();
     if (ImGui::Button(tr("Add"))) {
-        namespace fs = std::filesystem;
-        const fs::path path = fs::u8path(batchAdd_);
-        std::error_code ec;
         int added = 0;
-        if (fs::is_directory(path, ec)) {
-            for (fs::directory_iterator it(path, ec), end; !ec && it != end && batchJobs_.size() < 500; it.increment(ec)) {
-                const std::u8string name = it->path().filename().u8string();
-                if (isVideoFileName(std::string(name.begin(), name.end()))) {
-                    const std::u8string full = it->path().u8string();
-                    batchJobs_.push_back({std::string(full.begin(), full.end()), 0, std::string()});
-                    ++added;
-                }
-            }
-        } else if (fs::is_regular_file(path, ec)) {
-            batchJobs_.push_back({batchAdd_, 0, std::string()});
-            added = 1;
-        }
-        toast(added > 0 ? std::to_string(added) + " " + tr("videos added") : std::string(tr("No video found there")));
+        addBatchSource(batchAdd_, added);
+        toast(added > 0 ? std::to_string(added) + " " + tr("videos added") : std::string(tr("No video or picture sequence found there")));
         batchAdd_[0] = '\0';
     }
-    ImGui::SetNextItemWidth(ui::px(-100.0f));
-    ImGui::InputTextWithHint("##batchFolder", tr("Target folder (empty: next to each video)"), batchFolder_, sizeof(batchFolder_));
-    ImGui::SameLine();
-    browseButton("batchFolderBrowse", batchFolder_, sizeof(batchFolder_), platform::PickKind::Folder, nullptr, nullptr);
+    {
+        const char* modes[] = {tr("Next to each video"), tr("In this folder"), tr("In a subfolder named after the preset")};
+        ImGui::SetNextItemWidth(ui::px(260.0f));
+        ImGui::Combo(tr("Save to"), &batchFolderMode_, modes, 3);
+    }
+    if (batchFolderMode_ == 1) {
+        ImGui::SetNextItemWidth(ui::px(-100.0f));
+        ImGui::InputTextWithHint("##batchFolder", tr("Target folder"), batchFolder_, sizeof(batchFolder_));
+        ImGui::SameLine();
+        browseButton("batchFolderBrowse", batchFolder_, sizeof(batchFolder_), platform::PickKind::Folder, nullptr, nullptr);
+    }
+    ImGui::SetNextItemWidth(ui::px(260.0f));
+    ImGui::InputText(tr("File name"), batchPattern_, sizeof(batchPattern_));
+    ImGui::SetItemTooltip("%s", tr("{name} is the name of the video, {preset} the name of the preset and {size} the size, for example {name}_{size}. The file always ends in .mov."));
     const char* presets[] = {tr("Keep the size"), "3840 x 2160", "1920 x 1080", "1280 x 720", tr("Own size")};
     const int presetSizes[][2] = {{0, 0}, {3840, 2160}, {1920, 1080}, {1280, 720}};
     ImGui::SetNextItemWidth(ui::px(160.0f));
@@ -825,7 +882,71 @@ void App::drawBatchConverter() {
     ImGui::SameLine();
     ImGui::SetNextItemWidth(ui::px(160.0f));
     ImGui::DragFloat(tr("End at"), &batchTrimOut_, 0.1f, 0.0f, 36000.0f, batchTrimOut_ <= 0.0f ? tr("end") : "%.1f s", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::SetNextItemWidth(ui::px(160.0f));
+    ImGui::DragFloat(tr("Frame rate of picture sequences"), &batchSequenceFps_, 0.1f, 1.0f, 240.0f, "%.2f fps", ImGuiSliderFlags_AlwaysClamp);
     ImGui::TextDisabled("%s", tr("The sound of the videos is not copied. HAP files carry only the picture."));
+    if (!batchPresetsLoaded_) {
+        batchPresetsLoaded_ = true;
+        std::ifstream in(std::filesystem::path(userDataDir()) / "convert_presets.json", std::ios::binary);
+        const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        batchPresets_ = convertpreset::presetsFromJson(text);
+    }
+    const auto savePresets = [this]() {
+        std::ofstream out(std::filesystem::path(userDataDir()) / "convert_presets.json", std::ios::binary | std::ios::trunc);
+        out << convertpreset::presetsToJson(batchPresets_);
+    };
+    ImGui::SeparatorText(tr("Presets"));
+    ImGui::SetNextItemWidth(ui::px(200.0f));
+    if (ImGui::BeginCombo("##batchPresetPick", tr("Load a preset..."))) {
+        for (const convertpreset::Preset& preset : batchPresets_) {
+            if (ImGui::Selectable(preset.name.c_str())) {
+                batchPreset_ = preset.size;
+                batchWidth_ = preset.width;
+                batchHeight_ = preset.height;
+                batchFit_ = preset.fit;
+                batchFormat_ = preset.format;
+                batchTrimIn_ = preset.trimIn;
+                batchTrimOut_ = preset.trimOut;
+                batchFolderMode_ = static_cast<int>(preset.folderMode);
+                std::snprintf(batchFolder_, sizeof(batchFolder_), "%s", preset.folder.c_str());
+                std::snprintf(batchPattern_, sizeof(batchPattern_), "%s", preset.pattern.c_str());
+                std::snprintf(batchPresetName_, sizeof(batchPresetName_), "%s", preset.name.c_str());
+                batchSequenceFps_ = preset.sequenceFps;
+            }
+        }
+        if (batchPresets_.empty()) {
+            ImGui::TextDisabled("%s", tr("No presets saved yet"));
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(ui::px(160.0f));
+    ImGui::InputTextWithHint("##batchPresetName", tr("Preset name"), batchPresetName_, sizeof(batchPresetName_));
+    ImGui::SameLine();
+    ImGui::BeginDisabled(batchPresetName_[0] == '\0');
+    if (ImGui::Button(tr("Save preset"))) {
+        convertpreset::Preset preset = currentBatchPreset();
+        bool replaced = false;
+        for (convertpreset::Preset& existing : batchPresets_) {
+            if (existing.name == preset.name) {
+                existing = preset;
+                replaced = true;
+            }
+        }
+        if (!replaced && batchPresets_.size() < 64) {
+            batchPresets_.push_back(preset);
+        }
+        savePresets();
+        toast(std::string(tr("Preset saved")) + ": " + preset.name);
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Delete preset"))) {
+        const std::string name = batchPresetName_;
+        batchPresets_.erase(std::remove_if(batchPresets_.begin(), batchPresets_.end(), [&name](const convertpreset::Preset& p) { return p.name == name; }), batchPresets_.end());
+        savePresets();
+    }
+    ImGui::TextDisabled("%s", tr("New videos in the list take the settings above. Right-click a video to convert it once more with another preset."));
     ImGui::Separator();
     const bool running = batchRunning_ >= 0;
     bool anyQueued = false;
@@ -870,7 +991,30 @@ void App::drawBatchConverter() {
             ImGui::TableNextColumn();
             const size_t slash = job.source.find_last_of("/\\");
             ImGui::TextUnformatted(slash == std::string::npos ? job.source.c_str() : job.source.c_str() + slash + 1);
-            ImGui::SetItemTooltip("%s", job.source.c_str());
+            ImGui::SetItemTooltip("%s\n%s: %s", job.source.c_str(), tr("Preset"), job.preset.name.empty() ? tr("Own settings") : job.preset.name.c_str());
+            ImGui::PushID(static_cast<int>(i));
+            if (ImGui::BeginPopupContextItem("##batchJobMenu")) {
+                ImGui::TextDisabled("%s", tr("Convert once more with"));
+                const auto again = [this, i](const convertpreset::Preset& preset) {
+                    BatchJob copy = batchJobs_[i];
+                    copy.state = 0;
+                    copy.message.clear();
+                    copy.preset = preset;
+                    if (batchJobs_.size() < 500) {
+                        batchJobs_.push_back(copy);
+                    }
+                };
+                if (ImGui::MenuItem(tr("The settings above"))) {
+                    again(currentBatchPreset());
+                }
+                for (const convertpreset::Preset& preset : batchPresets_) {
+                    if (ImGui::MenuItem(preset.name.c_str())) {
+                        again(preset);
+                    }
+                }
+                ImGui::EndPopup();
+            }
+            ImGui::PopID();
             ImGui::TableNextColumn();
             if (static_cast<int>(i) == batchRunning_) {
                 const int total = batchTotal_->load();

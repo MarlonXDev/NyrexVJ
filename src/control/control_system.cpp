@@ -1,6 +1,7 @@
 #include "control/control_system.hpp"
 
 #include <cmath>
+#include <cstdlib>
 
 #include "core/edit_history.hpp"
 #include "core/log.hpp"
@@ -172,6 +173,14 @@ bool ControlSystem::handleOsc(const OscMessage& message, std::uint32_t replyAddr
         return false;
     }
     std::string path = message.address.substr(prefix.size());
+    if (path.compare(0, 5, "node/") == 0) {
+        const int slot = std::atoi(path.c_str() + 5);
+        if (slot >= 1 && slot <= 16 && !message.arguments.empty() && std::isfinite(message.arguments[0].number)) {
+            nodeOsc_[static_cast<size_t>(slot - 1)] = std::clamp(message.arguments[0].number, 0.0f, 1.0f);
+            return true;
+        }
+        return false;
+    }
     const std::string selected = "selectedlayer/";
     if (path.compare(0, selected.size(), selected) == 0) {
         path = "layer/" + std::to_string(std::max(selectedLayer_, 0) + 1) + "/" + path.substr(selected.size());
@@ -354,6 +363,9 @@ void ControlSystem::update(double dt) {
     for (const MidiMessage& message : messages) {
         if ((message.status & 0xF0) == 0xB0) {
             quietFor_ = 0.0;
+            if (message.data1 >= 0 && message.data1 < 128) {
+                nodeMidi_[static_cast<size_t>(message.data1)] = std::clamp(static_cast<float>(message.data2) / 127.0f, 0.0f, 1.0f);
+            }
         }
     }
     if (output_->isOpen()) {

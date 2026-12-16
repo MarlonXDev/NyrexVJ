@@ -579,7 +579,20 @@ void testColorNotes() {
 
 }
 
+void testDeinterlaceBlend() {
+    std::vector<std::uint8_t> rows = {0, 100, 200, 50, 255, 255};
+    nvj::deinterlaceBlend(rows.data(), rows.size(), 2, 3, false);
+    CHECK(rows[0] == 100 && rows[1] == 75 && rows[2] == 228 && rows[3] == 153 && rows[4] == 255 && rows[5] == 255);
+    std::vector<std::uint8_t> wide = {0x00, 0x10, 0x00, 0x30};
+    nvj::deinterlaceBlend(wide.data(), wide.size(), 2, 2, true);
+    CHECK(wide[0] == 0x00 && wide[1] == 0x20);
+    std::vector<std::uint8_t> one = {9, 9};
+    nvj::deinterlaceBlend(one.data(), one.size(), 2, 1, false);
+    CHECK(one[0] == 9);
+}
+
 int main() {
+    testDeinterlaceBlend();
     testPqPublishedValues();
     testPqOotf();
     testHlgPublishedValues();

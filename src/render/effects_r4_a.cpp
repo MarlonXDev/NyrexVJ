@@ -1027,6 +1027,35 @@ vec4 effect(vec2 uv, vec4 p) {
 )glsl"));
     fx.back().usesPrevious = true;
     fx.back().writesAlpha = true;
+    fx.push_back(wide("Levels", {"Black", "White", "Gamma", "Out Black", "Out White", "Channel"}, {0.0f, 1.0f, 0.5f, 0.0f, 1.0f, 0.0f}, R"glsl(
+vec4 effect(vec2 uv, vec4 p) {
+    vec4 c = texture(uTex, uv);
+    vec3 s = c.a > 0.0001 ? c.rgb / c.a : vec3(0.0);
+    float lo = p.x;
+    float hi = max(p.y, lo + 0.001);
+    float g = p.z < 0.5 ? mix(0.25, 1.0, p.z * 2.0) : mix(1.0, 4.0, (p.z - 0.5) * 2.0);
+    vec3 t = clamp((s - lo) / (hi - lo), 0.0, 1.0);
+    t = pow(t, vec3(1.0 / g));
+    t = mix(vec3(paramAt(3)), vec3(paramAt(4)), t);
+    int channel = int(floor(clamp(paramAt(5), 0.0, 1.0) * 3.999));
+    vec3 mask = channel == 0 ? vec3(1.0) : (channel == 1 ? vec3(1.0, 0.0, 0.0) : (channel == 2 ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0)));
+    s = mix(s, t, mask);
+    return vec4(s * c.a, c.a);
+}
+)glsl"));
+    fx.push_back(wide("Exposure", {"Exposure", "Highlights", "Gamma", nullptr}, {0.5f, 0.0f, 0.5f, 0.5f}, R"glsl(
+vec4 effect(vec2 uv, vec4 p) {
+    vec4 c = texture(uTex, uv);
+    vec3 s = c.a > 0.0001 ? c.rgb / c.a : vec3(0.0);
+    float stops = (p.x - 0.5) * 6.0;
+    vec3 e = s * exp2(stops);
+    float l = dot(s, vec3(0.2126, 0.7152, 0.0722));
+    e += s * smoothstep(0.4, 1.0, l) * p.y * 1.5;
+    float g = p.z < 0.5 ? mix(0.5, 1.0, p.z * 2.0) : mix(1.0, 2.0, (p.z - 0.5) * 2.0);
+    e = pow(clamp(e, 0.0, 1.0), vec3(1.0 / g));
+    return vec4(e * c.a, c.a);
+}
+)glsl"));
 }
 
 }

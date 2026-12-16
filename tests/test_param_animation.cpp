@@ -26,7 +26,14 @@ void testNames() {
     CHECK(animSourceFromName("nonsense") == AnimOff);
     CHECK(animPlayFromName("") == AnimLoop);
     CHECK(easeFromName("x") == EaseLinear);
-    CHECK(std::string(animSourceName(99)) == "mouse-y");
+    CHECK(std::string(animSourceName(99)) == "transition");
+    {
+        ParamAnimation anim;
+        anim.source = AnimTransition;
+        AnimInput input;
+        input.transition = 0.25f;
+        CHECK(std::fabs(animationPhase(anim, input) - 0.25f) < 0.0001f);
+    }
 }
 
 void testEase() {

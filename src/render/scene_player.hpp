@@ -40,6 +40,8 @@ struct SceneFrame {
     float editYaw = 0.0f;
     float editPitch = 0.3f;
     float editDistance = 1.0f;
+    Vec3 editMove{};
+    bool wireframe = false;
     std::array<float, 3> colorA{0.0f, 0.8f, 1.0f};
     std::array<float, 3> colorB{1.0f, 0.2f, 0.7f};
     bool rainbow = false;

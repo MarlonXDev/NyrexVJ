@@ -6,6 +6,7 @@
 #include "media/camera_capture.hpp"
 #include "render/video_gpu.hpp"
 
+#include <algorithm>
 #include <future>
 #include <memory>
 #include <string>
@@ -18,7 +19,27 @@ class PluginHost;
 
 enum class LiveKind { Ndi, Camera, Plugin, Stream };
 
+struct LivePictureOptions {
+    bool deinterlace = false;
+    int matrix = 0;
+    int range = 0;
+};
+
+inline LivePictureOptions livePictureFromBits(int bits) {
+    LivePictureOptions options;
+    options.deinterlace = (bits & 1) != 0;
+    options.matrix = std::min((bits >> 1) & 3, 2);
+    options.range = std::min((bits >> 3) & 3, 2);
+    return options;
+}
+
+inline int livePictureBits(const LivePictureOptions& options) {
+    return (options.deinterlace ? 1 : 0) | (std::clamp(options.matrix, 0, 2) << 1) | (std::clamp(options.range, 0, 2) << 3);
+}
+
+
 struct LiveInputConfig {
+    LivePictureOptions picture;
     std::string source;
     std::string excluded;
     CameraMode camera;
@@ -68,7 +89,7 @@ public:
 
 private:
     static bool sameConfig(const LiveInputConfig& a, const LiveInputConfig& b, LiveKind kind);
-    bool present(const LiveFrame& frame, int maxDimension);
+    bool present(const LiveFrame& frame, int maxDimension, const LivePictureOptions& picture);
     void retire();
 
     VideoGpu& gpu_;

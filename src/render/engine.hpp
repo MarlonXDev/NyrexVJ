@@ -231,6 +231,7 @@ public:
     int playLooseClip(int layer, int clip);
     void stopLooseClip(int layer, int column);
     void setLayerClock(int layer, double clock);
+    void setNodeExternal(const std::array<float, 128>& midi, const std::array<float, 16>& osc);
     static constexpr int kLooseGuest = -7;
     void fadeCrossfaderTo(float target);
     void cancelCrossfade() { crossfadeActive_ = false; }
@@ -446,6 +447,7 @@ public:
     const SpoutReceiveStatus& spoutStatus(int slot) const;
     const std::vector<std::string>& spoutSenders();
     void configureLive(const std::array<std::string, kLiveInputSlots>& ndi, const std::array<std::string, kLiveInputSlots>& camera, const std::string& excludedNdi, const CameraMode& mode, const std::array<std::string, kLiveInputSlots>& streams = {}, stream::Profile streamProfile = stream::Profile::Balanced);
+    void setLivePicture(const std::array<int, kLiveInputSlots>& bits);
     const LiveInput* liveInput(LiveKind kind, int slot) const;
     bool livePtz(LiveKind kind, int slot, const PtzCommand& command);
     LiveInputInfo liveInfo(LiveKind kind, int slot) const;
@@ -812,6 +814,11 @@ private:
     std::map<std::string, MixerProgram> mixers_;
     const MixerProgram* readyMixer(const std::string& name);
     void prepareNodeLive(int live);
+    bool drawNodeText(const std::string& text);
+    std::unique_ptr<TextPlayer> nodeTextPlayer_;
+    std::string nodeTextKey_;
+    std::string nodeLiveText_;
+    std::array<float, kNodeInputCount> nodeInputs_{};
     void bindNodeResources(GLuint program, const struct EffectDef& def);
     RenderTarget nodeLive_;
     unsigned long long nodeLiveFrame_ = ~0ull;
@@ -1104,6 +1111,7 @@ private:
     bool stepPluginGpu(PluginFx& fx, const PluginSourceDesc& source, const RenderTarget& in, const std::array<float, kParamCount>& params, GLuint& texture);
     std::map<const void*, std::shared_ptr<PluginFx>> pluginFx_;
     CameraMode liveMode_;
+    std::array<LivePictureOptions, kLiveInputSlots> livePicture_{};
     unsigned long long frameId_ = 0;
     double clock_ = 0.0;
     std::vector<std::string> spoutSenderList_;

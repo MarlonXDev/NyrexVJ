@@ -58,6 +58,9 @@ struct MidiBinding {
 constexpr float kMinMidiCurve = 0.2f;
 constexpr float kMaxMidiCurve = 5.0f;
 float shapeMidiValue(float amount, float curve);
+std::string midiNoteName(int note, bool middleCIsC4);
+void setMidiMiddleC4(bool c4);
+bool midiMiddleC4();
 
 inline bool bindingOnPage(int bindingPage, int page) { return bindingPage <= 0 || page <= 0 || bindingPage == page; }
 

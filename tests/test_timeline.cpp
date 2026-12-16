@@ -1611,7 +1611,31 @@ void testTracks() {
     CHECK(!sameDoc(a, b));
 }
 
+void testShowLength() {
+    using namespace nvj;
+    ShowTimeline timeline;
+    CHECK(timeline.length == kDefaultShowLength);
+    CHECK(timelineToJson(timeline).find("\"length\": 600") == std::string::npos);
+    setShowLength(timeline, 1800.0);
+    CHECK(timeline.length == 1800.0);
+    ShowTimeline loaded;
+    CHECK(timelineFromJson(timelineToJson(timeline), loaded) && loaded.length == 1800.0);
+    setShowLength(timeline, 1.0);
+    CHECK(timeline.length == kMinShowLength);
+    ShowTimeline grows;
+    const int track = addTrack(grows, TrackKind::Clip, "", 1);
+    TimelineBlock block;
+    block.start = 700.0;
+    block.length = 30.0;
+    block.source = "Plasma";
+    CHECK(placeBlock(grows, static_cast<size_t>(track), block) >= 0);
+    CHECK(grows.length == 780.0);
+    CHECK(fitShowLength(grows) == 780.0);
+    CHECK(timelineToJson(grows).find("\"length\": 780") == std::string::npos);
+}
+
 int main() {
+    testShowLength();
     const std::filesystem::path dataDir = std::filesystem::temp_directory_path() / "nvj_timeline_test_data";
     std::error_code ec;
     std::filesystem::remove_all(dataDir, ec);

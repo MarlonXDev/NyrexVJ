@@ -91,6 +91,11 @@ struct TimelineView {
     ImVec2 rightFrom{0.0f, 0.0f};
     double cursor = 0.0;
     bool fitRequest = true;
+    float geoX0 = 0.0f;
+    float geoTracksTop = 0.0f;
+    float geoTrackHeight = 0.0f;
+    float geoPps = 40.0f;
+    double geoStart = 0.0;
 };
 
 }

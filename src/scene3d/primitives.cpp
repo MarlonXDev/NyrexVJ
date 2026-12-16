@@ -143,16 +143,183 @@ SceneMesh planeMesh() {
     return mesh;
 }
 
+SceneMesh capsuleMesh() {
+    constexpr int segments = 40;
+    constexpr int rings = 12;
+    constexpr float radius = 0.25f;
+    constexpr float half = 0.25f;
+    SceneMesh mesh;
+    const int rows = rings * 2 + 2;
+    for (int r = 0; r <= rows; ++r) {
+        float y = 0.0f;
+        float ring = 0.0f;
+        float ny = 0.0f;
+        if (r <= rings) {
+            const float a = 0.5f * kPi * (1.0f - static_cast<float>(r) / static_cast<float>(rings));
+            ring = std::cos(a);
+            ny = std::sin(a);
+            y = half + radius * ny;
+        } else if (r >= rings + 2) {
+            const float a = 0.5f * kPi * static_cast<float>(r - rings - 2) / static_cast<float>(rings);
+            ring = std::cos(a);
+            ny = -std::sin(a);
+            y = -half + radius * ny;
+        } else {
+            ring = 1.0f;
+            ny = 0.0f;
+            y = -half;
+        }
+        for (int j = 0; j <= segments; ++j) {
+            const float a = 2.0f * kPi * static_cast<float>(j) / static_cast<float>(segments);
+            const Vec3 n = normalize(Vec3{ring * std::cos(a), ny, ring * std::sin(a)});
+            addVertex(mesh, {radius * ring * std::cos(a), y, radius * ring * std::sin(a)}, n, static_cast<float>(j) / segments, static_cast<float>(r) / rows);
+        }
+    }
+    const uint32_t stride = segments + 1;
+    for (int r = 0; r < rows; ++r) {
+        for (int j = 0; j < segments; ++j) {
+            const uint32_t a = static_cast<uint32_t>(r) * stride + static_cast<uint32_t>(j);
+            mesh.indices.insert(mesh.indices.end(), {a, a + stride, a + 1, a + 1, a + stride, a + stride + 1});
+        }
+    }
+    fixWinding(mesh);
+    normalizeExtent(mesh);
+    return mesh;
+}
+
+SceneMesh pyramidMesh(int sides, bool flatTop) {
+    SceneMesh mesh;
+    const float top = 0.5f;
+    const float bottom = -0.5f;
+    for (int j = 0; j < sides; ++j) {
+        const float a0 = 2.0f * kPi * static_cast<float>(j) / static_cast<float>(sides);
+        const float a1 = 2.0f * kPi * static_cast<float>(j + 1) / static_cast<float>(sides);
+        const Vec3 p0{0.5f * std::cos(a0), bottom, 0.5f * std::sin(a0)};
+        const Vec3 p1{0.5f * std::cos(a1), bottom, 0.5f * std::sin(a1)};
+        if (flatTop) {
+            const Vec3 q0{p0.x, top, p0.z};
+            const Vec3 q1{p1.x, top, p1.z};
+            const Vec3 n = normalize(cross(p1 - p0, q0 - p0)) * -1.0f;
+            const uint32_t base = static_cast<uint32_t>(mesh.positions.size());
+            addVertex(mesh, p0, n, 0.0f, 0.0f);
+            addVertex(mesh, p1, n, 1.0f, 0.0f);
+            addVertex(mesh, q1, n, 1.0f, 1.0f);
+            addVertex(mesh, q0, n, 0.0f, 1.0f);
+            mesh.indices.insert(mesh.indices.end(), {base, base + 1, base + 2, base, base + 2, base + 3});
+        } else {
+            const Vec3 apex{0.0f, top, 0.0f};
+            const Vec3 n = normalize(cross(p1 - p0, apex - p0)) * -1.0f;
+            const uint32_t base = static_cast<uint32_t>(mesh.positions.size());
+            addVertex(mesh, p0, n, 0.0f, 0.0f);
+            addVertex(mesh, p1, n, 1.0f, 0.0f);
+            addVertex(mesh, apex, n, 0.5f, 1.0f);
+            mesh.indices.insert(mesh.indices.end(), {base, base + 1, base + 2});
+        }
+    }
+    for (int cap = 0; cap < (flatTop ? 2 : 1); ++cap) {
+        const float y = cap == 0 ? bottom : top;
+        const Vec3 normal{0.0f, cap == 0 ? -1.0f : 1.0f, 0.0f};
+        const uint32_t center = static_cast<uint32_t>(mesh.positions.size());
+        addVertex(mesh, {0.0f, y, 0.0f}, normal, 0.5f, 0.5f);
+        for (int j = 0; j <= sides; ++j) {
+            const float a = 2.0f * kPi * static_cast<float>(j) / static_cast<float>(sides);
+            addVertex(mesh, {0.5f * std::cos(a), y, 0.5f * std::sin(a)}, normal, 0.5f + 0.5f * std::cos(a), 0.5f + 0.5f * std::sin(a));
+        }
+        for (int j = 0; j < sides; ++j) {
+            const uint32_t ring = center + 1 + static_cast<uint32_t>(j);
+            mesh.indices.insert(mesh.indices.end(), {center, ring, ring + 1});
+        }
+    }
+    fixWinding(mesh);
+    return mesh;
+}
+
+SceneMesh ringMesh(float inner, float height) {
+    constexpr int segments = 64;
+    SceneMesh mesh;
+    const float outer = 0.5f;
+    const float h = height * 0.5f;
+    for (int side = 0; side < 4; ++side) {
+        const uint32_t base = static_cast<uint32_t>(mesh.positions.size());
+        for (int j = 0; j <= segments; ++j) {
+            const float a = 2.0f * kPi * static_cast<float>(j) / static_cast<float>(segments);
+            const float ca = std::cos(a);
+            const float sa = std::sin(a);
+            const float u = static_cast<float>(j) / segments;
+            if (side == 0) {
+                addVertex(mesh, {outer * ca, -h, outer * sa}, {ca, 0.0f, sa}, u, 0.0f);
+                addVertex(mesh, {outer * ca, h, outer * sa}, {ca, 0.0f, sa}, u, 1.0f);
+            } else if (side == 1) {
+                addVertex(mesh, {inner * ca, -h, inner * sa}, {-ca, 0.0f, -sa}, u, 0.0f);
+                addVertex(mesh, {inner * ca, h, inner * sa}, {-ca, 0.0f, -sa}, u, 1.0f);
+            } else {
+                const float y = side == 2 ? h : -h;
+                const Vec3 n{0.0f, side == 2 ? 1.0f : -1.0f, 0.0f};
+                addVertex(mesh, {inner * ca, y, inner * sa}, n, u, 0.0f);
+                addVertex(mesh, {outer * ca, y, outer * sa}, n, u, 1.0f);
+            }
+        }
+        for (int j = 0; j < segments; ++j) {
+            const uint32_t a = base + static_cast<uint32_t>(j) * 2;
+            mesh.indices.insert(mesh.indices.end(), {a, a + 2, a + 1, a + 1, a + 2, a + 3});
+        }
+    }
+    fixWinding(mesh);
+    return mesh;
+}
+
+SceneMesh discMesh() {
+    constexpr int segments = 64;
+    SceneMesh mesh;
+    addVertex(mesh, {0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, 0.5f, 0.5f);
+    for (int j = 0; j <= segments; ++j) {
+        const float a = 2.0f * kPi * static_cast<float>(j) / static_cast<float>(segments);
+        addVertex(mesh, {0.5f * std::cos(a), 0.0f, 0.5f * std::sin(a)}, {0.0f, 1.0f, 0.0f}, 0.5f + 0.5f * std::cos(a), 0.5f + 0.5f * std::sin(a));
+    }
+    for (int j = 0; j < segments; ++j) {
+        mesh.indices.insert(mesh.indices.end(), {0u, static_cast<uint32_t>(j + 1), static_cast<uint32_t>(j + 2)});
+    }
+    fixWinding(mesh);
+    return mesh;
+}
+
+SceneMesh icosphereMesh() {
+    const float t = (1.0f + std::sqrt(5.0f)) * 0.5f;
+    std::vector<Vec3> points = {{-1, t, 0}, {1, t, 0}, {-1, -t, 0}, {1, -t, 0}, {0, -1, t}, {0, 1, t}, {0, -1, -t}, {0, 1, -t}, {t, 0, -1}, {t, 0, 1}, {-t, 0, -1}, {-t, 0, 1}};
+    const uint32_t faces[20][3] = {{0, 11, 5}, {0, 5, 1}, {0, 1, 7}, {0, 7, 10}, {0, 10, 11}, {1, 5, 9}, {5, 11, 4}, {11, 10, 2}, {10, 7, 6}, {7, 1, 8}, {3, 9, 4}, {3, 4, 2}, {3, 2, 6}, {3, 6, 8}, {3, 8, 9}, {4, 9, 5}, {2, 4, 11}, {6, 2, 10}, {8, 6, 7}, {9, 8, 1}};
+    SceneMesh mesh;
+    for (const auto& f : faces) {
+        const Vec3 a = normalize(points[f[0]]);
+        const Vec3 b = normalize(points[f[1]]);
+        const Vec3 c = normalize(points[f[2]]);
+        const Vec3 ab = normalize((a + b) * 0.5f);
+        const Vec3 bc = normalize((b + c) * 0.5f);
+        const Vec3 ca = normalize((c + a) * 0.5f);
+        const Vec3 tris[4][3] = {{a, ab, ca}, {b, bc, ab}, {c, ca, bc}, {ab, bc, ca}};
+        for (const auto& tri : tris) {
+            const Vec3 n = normalize(tri[0] + tri[1] + tri[2]);
+            const uint32_t base = static_cast<uint32_t>(mesh.positions.size());
+            for (const Vec3& p : tri) {
+                addVertex(mesh, p * 0.5f, n, 0.0f, 0.0f);
+            }
+            mesh.indices.insert(mesh.indices.end(), {base, base + 1, base + 2});
+        }
+    }
+    mesh.uvs.clear();
+    fixWinding(mesh);
+    return mesh;
+}
+
 }
 
 const char* primitiveKey(PrimitiveKind kind) {
-    static const char* const keys[kPrimitiveKindCount] = {"sphere", "cube", "cylinder", "cone", "plane", "torus", "torusknot", "model", "graph"};
+    static const char* const keys[kPrimitiveKindCount] = {"sphere", "cube", "cylinder", "cone", "plane", "torus", "torusknot", "model", "graph", "capsule", "pyramid", "ring", "tube", "disc", "prism", "icosphere"};
     const int index = static_cast<int>(kind);
     return index >= 0 && index < kPrimitiveKindCount ? keys[index] : "sphere";
 }
 
 const char* primitiveLabel(PrimitiveKind kind) {
-    static const char* const labels[kPrimitiveKindCount] = {"Sphere", "Cube", "Cylinder", "Cone", "Plane", "Torus", "Torus Knot", "Model", "Geometry graph"};
+    static const char* const labels[kPrimitiveKindCount] = {"Sphere", "Cube", "Cylinder", "Cone", "Plane", "Torus", "Torus Knot", "Model", "Geometry graph", "Capsule", "Pyramid", "Ring", "Tube", "Disc", "Prism", "Icosphere"};
     const int index = static_cast<int>(kind);
     return index >= 0 && index < kPrimitiveKindCount ? labels[index] : "Sphere";
 }
@@ -192,6 +359,27 @@ SceneMesh primitiveMesh(PrimitiveKind kind) {
     case PrimitiveKind::TorusKnot:
         mesh = stripColors(plainTorusKnotMesh());
         normalizeExtent(mesh);
+        break;
+    case PrimitiveKind::Capsule:
+        mesh = capsuleMesh();
+        break;
+    case PrimitiveKind::Pyramid:
+        mesh = pyramidMesh(4, false);
+        break;
+    case PrimitiveKind::Ring:
+        mesh = ringMesh(0.36f, 0.12f);
+        break;
+    case PrimitiveKind::Tube:
+        mesh = ringMesh(0.4f, 1.0f);
+        break;
+    case PrimitiveKind::Disc:
+        mesh = discMesh();
+        break;
+    case PrimitiveKind::Prism:
+        mesh = pyramidMesh(6, true);
+        break;
+    case PrimitiveKind::Icosphere:
+        mesh = icosphereMesh();
         break;
     case PrimitiveKind::Model:
     case PrimitiveKind::Graph:

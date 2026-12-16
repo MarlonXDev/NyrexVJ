@@ -1068,6 +1068,7 @@ void App::updateClipAudio() {
     config.outputs = settings_.clipAudioOutputs;
     config.cueDevice = settings_.cueAudioDevice;
     setClipAudioBufferMs(settings_.clipAudioBufferMs);
+    setClipAudioDeviceRate(settings_.clipAudioRate);
     config.offsetMs = settings_.clipAudioOffsetMs;
     config.metronome = settings_.metronome;
     config.metronomeVolume = settings_.metronomeVolume;
@@ -1223,6 +1224,7 @@ void App::frame(double dt, bool drawUi) {
     control.oscAllowRemote = settings_.oscAllowRemote;
     control.midiDevice = settings_.midiDevice;
     control.midiFeedback = settings_.midiFeedback;
+    setMidiMiddleC4(settings_.midiMiddleC4);
     control.midiOutDevice = settings_.midiOutDevice;
     control.dmxEnabled = settings_.dmxInEnabled;
     control.dmxPort = settings_.dmxInPort;
@@ -1337,6 +1339,7 @@ void App::frame(double dt, bool drawUi) {
         engine_.autopilotSuspended = netSync_.suppressesClipAutopilot();
         engine_.selectedLayer = selectedLayer_;
         applyTargetAnimations();
+        engine_.setNodeExternal(control_.nodeMidi(), control_.nodeOsc());
         engine_.update(dt);
         updateClipAudio();
         netSync_.afterEngineUpdate(steadyNowSeconds(), dt);
@@ -1353,6 +1356,7 @@ void App::frame(double dt, bool drawUi) {
         engine_.streamListenAnyAddress = settings_.streamListenAnyAddress;
         NdiReceiver::setHighBitDepth(settings_.ndiReceive16);
         engine_.configureLive(settings_.ndiInputs, settings_.cameraInputs, settings_.ndiEnabled ? settings_.ndiName : std::string(), cameraMode, streams, stream::profileFromInt(settings_.streamProfile));
+        engine_.setLivePicture(settings_.cameraPicture);
         OscOutConfig oscOut;
         oscOut.enabled = settings_.oscOutEnabled;
         oscOut.host = settings_.oscOutHost;
@@ -1966,20 +1970,68 @@ void App::reportHistory(bool done, const char* doneText, const char* emptyText) 
     }
 }
 
+std::string App::showHistoryChange(const Composition& before) {
+    const Composition& after = engine_.comp;
+    for (int i = 0; i < kLayerCount; ++i) {
+        const Layer& a = before.layers[static_cast<size_t>(i)];
+        const Layer& b = after.layers[static_cast<size_t>(i)];
+        if (a == b) {
+            continue;
+        }
+        selectedLayer_ = i;
+        std::string where = std::string(tr("layer")) + " " + std::to_string(i + 1);
+        for (int c = 0; c < kColumnCount; ++c) {
+            if (a.cells[static_cast<size_t>(c)] != b.cells[static_cast<size_t>(c)]) {
+                selectedColumn_ = c;
+                where += ", " + std::string(tr("column")) + " " + std::to_string(c + 1);
+                break;
+            }
+        }
+        return where;
+    }
+    if (before.activeDeck != after.activeDeck) {
+        return std::string(tr("deck")) + " " + std::to_string(after.activeDeck + 1);
+    }
+    if (!(before.master == after.master)) {
+        return tr("master");
+    }
+    for (int g = 0; g < kGroupCount; ++g) {
+        if (!(before.groups[static_cast<size_t>(g)] == after.groups[static_cast<size_t>(g)])) {
+            return std::string(tr("group")) + " " + std::to_string(g + 1);
+        }
+    }
+    if (!(before.crossfader == after.crossfader)) {
+        return tr("crossfader");
+    }
+    if (before.bpm != after.bpm) {
+        return tr("tempo");
+    }
+    if (before.deckNames != after.deckNames) {
+        return tr("deck names");
+    }
+    return std::string();
+}
+
 void App::undoEdit() {
+    const Composition before = engine_.comp;
     const bool done = history_.undo(engine_.comp, static_cast<int>(clipLibrary().size()));
     if (history_.lastResult().size >= 0) {
         engine_.setResolutionIndex(history_.lastResult().size);
     }
-    reportHistory(done, tr("Undone"), tr("Nothing to undo"));
+    const std::string where = done ? showHistoryChange(before) : std::string();
+    const std::string text = where.empty() ? std::string(tr("Undone")) : std::string(tr("Undone")) + ": " + where;
+    reportHistory(done, text.c_str(), tr("Nothing to undo"));
 }
 
 void App::redoEdit() {
+    const Composition before = engine_.comp;
     const bool done = history_.redo(engine_.comp, static_cast<int>(clipLibrary().size()));
     if (history_.lastResult().size >= 0) {
         engine_.setResolutionIndex(history_.lastResult().size);
     }
-    reportHistory(done, tr("Redone"), tr("Nothing to redo"));
+    const std::string where = done ? showHistoryChange(before) : std::string();
+    const std::string text = where.empty() ? std::string(tr("Redone")) : std::string(tr("Redone")) + ": " + where;
+    reportHistory(done, text.c_str(), tr("Nothing to redo"));
 }
 
 editclip::Kind App::clipboardKind() const {

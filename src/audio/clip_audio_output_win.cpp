@@ -182,7 +182,8 @@ private:
         const int channels = outputChannels();
         format.wFormatTag = channels > 2 ? WAVE_FORMAT_EXTENSIBLE : WAVE_FORMAT_IEEE_FLOAT;
         format.nChannels = static_cast<WORD>(channels);
-        format.nSamplesPerSec = static_cast<DWORD>(kClipAudioRate);
+        setDeviceRate(clipAudioDeviceRate());
+        format.nSamplesPerSec = static_cast<DWORD>(deviceRate());
         format.wBitsPerSample = 32;
         format.nBlockAlign = static_cast<WORD>(format.nChannels * format.wBitsPerSample / 8);
         format.nAvgBytesPerSec = format.nSamplesPerSec * format.nBlockAlign;
@@ -211,7 +212,7 @@ private:
             return;
         }
         const int wantedMs = clipAudioBufferMs();
-        const UINT32 target = std::min<UINT32>(bufferFrames, static_cast<UINT32>(wantedMs > 0 ? kClipAudioRate * wantedMs / 1000 : kClipAudioRate / 25));
+        const UINT32 target = std::min<UINT32>(bufferFrames, static_cast<UINT32>(wantedMs > 0 ? deviceRate() * wantedMs / 1000 : deviceRate() / 25));
         {
             BYTE* data = nullptr;
             if (SUCCEEDED(renderClient->GetBuffer(bufferFrames, &data)) && data) {
@@ -223,7 +224,7 @@ private:
             return;
         }
         ready->set_value(std::string());
-        latency_.store(static_cast<double>(bufferFrames) / static_cast<double>(kClipAudioRate));
+        latency_.store(static_cast<double>(bufferFrames) / static_cast<double>(deviceRate()));
 
         while (!stopFlag_) {
             std::this_thread::sleep_for(std::chrono::milliseconds(4));
@@ -246,7 +247,7 @@ private:
             }
             renderLayout(*mixer_, reinterpret_cast<float*>(data), frames);
             renderClient->ReleaseBuffer(frames, 0);
-            latency_.store(static_cast<double>(padding + frames) / static_cast<double>(kClipAudioRate));
+            latency_.store(static_cast<double>(padding + frames) / static_cast<double>(deviceRate()));
         }
         client->Stop();
     }

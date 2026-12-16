@@ -126,6 +126,14 @@ struct NodeEditorState {
     int insertLink = -1;
     double hoverSince = 0.0;
     bool minimapDrag = false;
+    bool flow = true;
+    int menuInsertLink = -1;
+    bool openRename = false;
+    int renameNode = -1;
+    char renameText[64] = {};
+    bool openFind = false;
+    char findText[64] = {};
+    bool costsOpen = false;
 };
 
 }

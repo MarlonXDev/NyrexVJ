@@ -1278,6 +1278,7 @@ void testBenchmark(bool report) {
 
 int main(int argc, char** argv) {
     const bool bench = argc > 1 && std::strcmp(argv[1], "--bench") == 0;
+    CHECK(nvj::dmxDipSwitches(1) == 1u && nvj::dmxDipSwitches(37) == 37u && nvj::dmxDipSwitches(511) == 511u && nvj::dmxDipSwitches(512) == 256u && nvj::dmxDipSwitches(0) == 0u);
     testLayoutOrder();
     testRotationAndFlips();
     testRectAndAngle();

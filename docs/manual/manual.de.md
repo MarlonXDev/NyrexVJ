@@ -857,6 +857,112 @@ Laser können Augen verletzen. Halte die Strahlen über dem Publikum, außer Pro
 - Das Stream Deck wurde mit einem simulierten Gerät getestet, nicht mit einem echten Stream Deck. Die macOS-Unterstützung dafür ist gebaut, lief aber nie auf einem Mac.
 - Weitere Tonausgaben wurden mit simulierten Ausgaben getestet; Dante und Soundkarten mit vielen Kanälen wurden nicht ausprobiert. Audio-Plugins auf einem Layer laufen nur für Layer auf der Hauptausgabe.
 
+# Neu in 0.133 {#new-133}
+
+Dieses Kapitel zeigt, was mit 0.133 dazugekommen ist: ein neues Aussehen und mehr Werkzeuge für die Zeitleiste, ein größerer Node-Editor, ein Clip Creator, der mehr wie ein kleines 3D-Programm arbeitet, mehr Tastenkürzel und eine Reihe kleinerer Ergänzungen.
+
+## Die Zeitleiste {#new-133-timeline}
+
+- Das Zeitleistenfenster hat drei Teile: links die Bibliothek, in der Mitte die Spuren und rechts den Inspektor. Bibliothek und Inspektor in der Werkzeugleiste blenden sie ein und aus, und die Linien zwischen den Teilen lassen sich ziehen.
+- Die Bibliothek hat die Reiter Clips, Ton, Effekte und Spalten. Zieh einen Eintrag auf eine Spur oder klick ihn doppelt, dann landet er am Abspielposition. Gibt es noch keine passende Spur, wird eine angelegt. Ein Clip- oder Tonblock bekommt die Länge der Datei.
+- Spur hinzufügen kann jetzt auch eine Tonspur anlegen. Ein Tonblock spielt den Ton eines Clips aus der Bibliothek und zeigt seine Wellenform.
+- Jeder Block zeigt, was er enthält: Clipblöcke ihr Bild, Tonblöcke die Wellenform, Effektblöcke ihre Blende und Spaltenblöcke die Spaltennummer. Mit den kleinen Griffen oben an den Ecken eines Blocks stellst du Einblenden und Ausblenden ein.
+- Ein Klick wählt einen Block, Umschalt oder Strg und Klick nehmen weitere dazu, oder du ziehst auf einer leeren Stelle einen Rahmen auf. Gewählte Blöcke bewegen sich zusammen, auch auf eine andere Spur derselben Art.
+- Startet der Abspielposition mitten in einem Block, beginnt der Clip an der passenden Stelle statt am Anfang.
+- Showlänge in der Werkzeugleiste legt fest, wie lang die Show ist, mit Schnellknöpfen für 10 Minuten, 30 Minuten, 1 Stunde und 2 Stunden und An die Blöcke anpassen. Der Bereich nach dem Ende ist schattiert.
+- Das Mausrad scrollt die Zeit, Umschalt und Rad (oder das Rad über den Spurnamen) scrollt die Spuren, Strg und Rad zoomt. Mit der rechten Maustaste ziehen verschiebt die Ansicht, ein Rechtsklick öffnet die Menüs.
+- Der Inspektor zeigt den gewählten Block, Keyframe, Cue oder die gewählte Spur mit allen Werten und, wenn nichts gewählt ist, die Tasten der Zeitleiste.
+
+| Taste | Was passiert |
+| --- | --- |
+| Strg+K | Teilt die gewählten Blöcke am Abspielposition |
+| Strg+A | Wählt alle Blöcke |
+| Strg+C, Strg+X, Strg+V | Blöcke kopieren, ausschneiden und am Abspielposition einfügen |
+| Strg+D | Verdoppelt die gewählten Blöcke hinter sich |
+| Entf | Löscht die Auswahl |
+| Komma, Punkt | Schiebt die gewählten Blöcke ein kleines Stück |
+| Links, Rechts | Bewegt den Abspielposition 1 Sekunde zurück oder vor |
+| Umschalt+Links, Umschalt+Rechts | Bewegt den Abspielposition 10 Sekunden zurück oder vor |
+| Ende | Springt ans Ende der Show |
+| Hoch, Runter | Springt zum vorigen oder nächsten Anfang oder Ende eines Blocks |
+| Esc | Hebt die Auswahl auf |
+| M | Setzt einen Cue an den Abspielposition |
+| N | Einrasten an oder aus |
+| Gleich, Minus, F | Hineinzoomen, herauszoomen, alles einpassen |
+
+## Der Node-Editor {#new-133-nodes}
+
+- Verbindungen zeigen, in welche Richtung das Bild fließt: ein Punkt, wo sie losgehen, ein Pfeil, wo sie ankommen, und ein kleiner Winkel in der Mitte. Läuft ein Graph, wandern Punkte über die Linien, die bis zum Ausgang reichen. Fluss in der Werkzeugleiste schaltet die wandernden Punkte aus.
+- Ein Doppelklick auf eine Linie setzt einen neuen Knoten hinein. Ein Knoten, den du mit Alt ziehst, wird mit allen Werten kopiert.
+- Neue Knoten: Kamerabild, Videobild (ein Videoclip aus der Bibliothek), Textbild, MIDI-Controller, OSC-Wert, Quantize, Distance, Normalize, Dot Product, Factorial, Replace Broken Values, die Logik-Knoten Gate, Beat Trigger, Beat Counter, Beat Toggle, And, Or und Not, die Formen Herz, Mond, Parallelogramm und Vesica und Farbharmonie.
+- MIDI-Controller liest einen Controller (CC 0 bis 127) des MIDI-Eingangs, OSC-Wert liest /nyrexvj/node/1 bis /nyrexvj/node/16.
+- Ein Knoten lässt sich überbrücken (Alt+B): Sein Eingang geht direkt durch, und ein Streifen markiert ihn. Umbenennen... gibt einem Knoten einen eigenen Namen (Alt+R).
+- Suchen (Strg+F) findet einen Knoten über seinen Namen, Kosten öffnet eine sortierbare Liste, was jeder Knoten kostet, Unbenutzte auswählen (Strg+Umschalt+A) markiert alles, was nicht bis zum Ausgang reicht.
+- Strg+M legt einen Kommentarrahmen um die Auswahl, Strg+P packt zwei Zahlen zu einem Vektor oder drei zu einer Farbe, Strg+L ordnet die gewählten Knoten, Strg+K entfernt die Verbindungen der Auswahl, I setzt einen Knoten in die Linie unter dem Mauszeiger, F zeigt die Auswahl oder, wenn nichts gewählt ist, den ganzen Graph.
+- Jede Effekt-Steuerung kann ein Schieberegler, ein Schalter oder ein Auslöseknopf sein, mit einer Einheit (Prozent, Pixel, Grad, Sekunden), einem Bereich, den der Regler anzeigt, und einer Gruppe. Öffne dafür Aussehen und Bereich unter einer Steuerung mit Beschriftung.
+- Über diesen Effekt enthält Autor, Credits und eine Lizenz sowie eine Option, mit der andere gebeten werden, vor dem Ändern und Weitergeben nachzufragen. Dort stehen auch die Dateien, die der Effekt braucht, und Die Dateien neben den Effekt kopieren kopiert Bilder und LUTs in einen Ordner neben der Effektdatei.
+
+## Der Clip Creator {#new-133-creator}
+
+- Das Achsenkreuz in der Ecke der Ansicht sitzt jetzt unter den drei Knöpfen. Ein Klick auf eine Achse schaut entlang dieser Achse.
+- Hinzufügen, Mesh hat sieben weitere Formen: Icosphere, Kapsel, Pyramide, Prisma, Scheibe, Ring und Rohr. Der Primitive-Knoten des Geometrie-Graphs hat sie auch.
+- Ansicht hat Drahtgitter, Einraststufen (0,05 bis 1 zum Verschieben und Skalieren, 5 bis 90 Grad zum Drehen), Vorne, Seite, Oben, Durch die Szenenkamera und Auswahl einpassen.
+- Objekt hat Auf den Boden stellen, In die Mitte schieben, Gespiegelte Kopie auf X, Reihe von Kopien... (eine Anzahl Kopien mit einem Abstand dazwischen) und Nur die Auswahl zeigen.
+- Das Material-Feld hat Preset mit Matt, Kunststoff, Gummi, Metall, Chrom, Gold, Glas und Neon.
+
+| Taste | Was passiert |
+| --- | --- |
+| Punkt | Passt die Auswahl ein |
+| Alt+1, Alt+3, Alt+7 | Ansicht von vorne, von der Seite und von oben |
+| Alt+0 | Durch die Szenenkamera |
+| Umschalt+Z | Drahtgitter |
+| Umschalt+G | Raster |
+| Strg+Umschalt+S | Einrasten |
+| Strg+M | Gespiegelte Kopie auf X |
+| Umschalt+F | Auf den Boden stellen |
+| Umschalt+C | In die Mitte schieben |
+| Alt+D | Reihe von Kopien |
+| Schrägstrich | Nur die Auswahl zeigen, noch einmal zeigt wieder alles |
+| Umschalt+Alt+1, Umschalt+Alt+2 | Würfel hinzufügen, Kugel hinzufügen |
+| Umschalt+Alt+L | Licht hinzufügen |
+
+## Mehr Tastenkürzel {#new-133-keys}
+
+| Taste | Was passiert |
+| --- | --- |
+| F7 | Öffnet oder schließt den Node-Editor |
+| F8 | Öffnet oder schließt die Ausgabefenster |
+| F9 | Multiview |
+| Strg+Umschalt+M | Schaltet den Clip-Ton stumm oder wieder an |
+
+Alle lassen sich unter Einstellungen, Tastenkürzel ändern.
+
+## Offizielle Plugins {#new-133-plugins}
+
+Es gibt jetzt acht offizielle Plugins. Neu sind Heat Map (färbt das Bild wie eine Wärmebildkamera), Light Leaks (weiches Licht von den Rändern, das im Takt aufleuchten kann), Light Sweep (ein Lichtband, das im Takt über das Bild zieht), Euclid Rhythms (Euclid-Muster, ein Zufalls-Gate und Ratchet-Wirbel als Modulationsquellen) und Bar Counter (Takt, Beat, Phrase und Tempo in großen Ziffern). Installiere sie unter Einstellungen, Plugins, Offizielle Plugins. Die Webseite hat eine Plugins-Seite mit allen.
+
+## Kleinere Ergänzungen {#new-133-more}
+
+- Die Effekte Stufen (Levels: Schwarzpunkt, Weißpunkt, Gamma, Ausgabebereich, auch pro Kanal) und Belichtung (Exposure).
+- Clip-Ton, Abtastrate: Die Soundkarte kann mit 48 oder 44,1 kHz laufen.
+- Die Verzögerung einer Ausgabe zeigt, wie viele Millisekunden sie sind.
+- MIDI-Noten zeigen ihren Namen, und Einstellungen, Steuerung hat Notennamen, um das mittlere C C3 oder C4 zu nennen.
+- Kameras und Capture-Karten haben Deinterlacing, Farbmatrix und Farbbereich.
+- Der erste Kanal eines Pixel-Map-Geräts wird auch als DIP-Schalter gezeigt.
+- Crossfader ist eine Modulationsquelle, und Übergang des Clips ist eine Animationsquelle, die einem laufenden Übergang folgt.
+- Effekte haben die Knöpfe Zufallswerte und Standardwerte.
+- Die Blend-Menüs zeigen die üblichen Modi zuerst und den Rest unter Weitere Blend-Modi.
+- Aufnahme hat Snapshot-Ordner.
+- Der Stapelkonverter speichert Presets, kann ein Video über sein Rechtsklickmenü noch einmal mit einem anderen Preset wandeln, benennt die Dateien mit {name}, {preset} und {size}, speichert neben dem Video, in einen Ordner oder in einen Unterordner mit dem Namen des Presets und macht aus einem Ordner nummerierter Bilder ein Video.
+- Rückgängig und Wiederholen sagen, was sie geändert haben, und wählen die Ebene und die Spalte aus.
+
+## Was nicht in 0.133 ist {#new-133-limits}
+
+- Ein Slice kann Bypass, Solo und Deckkraft seiner Ebene noch nicht ignorieren.
+- Der Node-Editor hat keine Knoten, die sich einen Wert von Bild zu Bild merken (Glätten, Sample and Hold, Aufsummieren), keine MIDI- oder OSC-Ausgabeknoten, keine Textknoten und keine Slice-Knoten. Werte an den Pins werden beim Drüberfahren nicht angezeigt.
+- Pioneer Pro DJ Link liefert weiter nur Beats und Tempo, StageLinq listet weiter nur Geräte, und Capture- und Playback-Karten werden nicht unterstützt. Dafür braucht es die echten Geräte zum Bauen und Testen.
+- Die Wellenform der Zeitleiste, die Ausgabe mit 44,1 kHz, das Deinterlacing und die Farbeinstellungen von Capture-Karten wurden ohne echte Soundkarten, ohne echte Audiodateien von Nutzern und ohne Capture-Karten mit Zeilensprung getestet.
+
 # Das Clip-Raster {#clip-grid}
 
 Das Clip-Raster ist der Ort, an dem du spielst: anfangs vier Layer mal acht Spalten Zellen, bis zu acht Layer mal sechzehn Spalten, jede Zelle mit einem Clip, links eine Leiste mit Reglern für jeden Layer und darunter die Transportleiste. Dieses Kapitel behandelt die Zellen, wie du sie füllst und auswählst, die Layer-Leiste und das Starten auf den Takt.
@@ -1476,6 +1582,8 @@ Diese Effekte verändern Farben und Töne und lassen die Form des Bildes in Ruhe
 | --- | --- | --- |
 | Invert | Wandelt die Farben in ihr Gegenteil um. | **Stärke:** 0 lässt das Bild, 1 invertiert es ganz. **Beat-Blitz:** Invertiert das Bild mit jedem Beat kurz. Je höher der Wert, desto stärker der Blitz. |
 | Posterize | Verringert die Zahl der Farbstufen, sodass das Bild wie ein Plakat aussieht. | **Stufen:** Anzahl der Stufen pro Farbe, von 2 bis 12. |
+| Stufen (Levels) | Setzt Schwarzpunkt und Weißpunkt, Gamma und den Ausgabebereich, für alle Farben oder einen Kanal. | **Schwarz, Weiß:** Eingangswerte, die zu Schwarz und Weiß werden. **Gamma:** Mitteltöne unter 0,5 dunkler, darüber heller. **Ausgabe Schwarz, Ausgabe Weiß:** Der dunkelste und hellste Wert, der herauskommt. **Kanal:** Alle, Rot, Grün oder Blau. |
+| Belichtung (Exposure) | Hellt das Bild in Blendenstufen auf oder dunkelt es ab, wie die Belichtung einer Kamera, und lässt Schwarz schwarz. | **Belichtung:** -3 bis +3 Blendenstufen, 0,5 lässt das Bild, wie es ist. **Lichter:** Hebt die hellen Teile stärker an. **Gamma:** Mitteltöne unter 0,5 dunkler, darüber heller. |
 | Hue Cycle | Dreht alle Farben um den Farbkreis. | **Geschwindigkeit:** Geschwindigkeit des Drehens. 0,5 steht still, darunter dreht es rückwärts, höchstens eine halbe Drehung pro Sekunde. **Versatz:** Fester Farbtonversatz, eine volle Drehung über den Regler. **Beat-Schritt:** Springt mit jedem Beat im Farbton weiter, bis zu einem Achtel einer Drehung pro Beat. |
 | Duotone | Malt das Bild in zwei Farben, eine für die dunklen und eine für die hellen Teile. | **Schatten:** Farbe der dunklen Teile, gewählt rund um den Farbkreis. Sie wird auf 30 % abgedunkelt gezeigt. **Lichter:** Farbe der hellen Teile, gewählt rund um den Farbkreis. **Kontrast:** Wie hart der Wechsel von dunkel zu hell ist. **Mischung:** 0 zeigt das Originalbild, 1 zeigt nur die beiden Farben. |
 | Solarize | Invertiert die Farben, die heller als eine Grenze sind, wie bei einem überbelichteten Foto. | **Schwellwert:** Farbwerte über diesem Wert werden invertiert. **Mischung:** 0 zeigt das Originalbild, 1 zeigt nur das solarisierte. **Farbtonverschiebung:** Dreht die Farben um den Farbkreis, bis zu einer halben Drehung. |
@@ -5288,7 +5396,7 @@ Dieses Kapitel sammelt die Werkzeuge der Version 0.126.0, die bei größeren Sho
 
 ## Spuren und Blöcke in der Timeline {#tracks}
 
-Neben den Spuren für Keyframes hat die Show-Timeline Spuren wie ein kleines Videoschnittprogramm. Spur hinzufügen in der Werkzeugleiste legt eine Clip-Spur, eine Effekt-Spur oder eine Spalten-Spur an. Ein Doppelklick auf eine leere Stelle einer Spur oder ein Rechtsklick dort öffnet eine Liste zur Auswahl; der Block erscheint an dieser Zeit.
+Neben den Spuren für Keyframes hat die Show-Timeline Spuren wie ein kleines Videoschnittprogramm. Spur hinzufügen in der Werkzeugleiste legt eine Clip-Spur, eine Effekt-Spur, eine Spalten-Spur oder eine Tonspur an (Bibliothek, Inspektor und Tasten stehen unter [Die Zeitleiste](#new-133/new-133-timeline)). Ein Doppelklick auf eine leere Stelle einer Spur oder ein Rechtsklick dort öffnet eine Liste zur Auswahl; der Block erscheint an dieser Zeit.
 
 - Ein **Clip-Block** spielt einen Clip der Bibliothek auf dem Layer seiner Spur, solange der Abspielkopf in ihm steht, ohne ihn in eine Zelle zu legen. Der Clip nutzt eine freie Spalte außerhalb des sichtbaren Rasters und verschwindet am Ende des Blocks wieder. So kann ein Countdown oder ein Intro die Show eröffnen, ohne eine Zelle zu belegen.
 - Ein **Effekt-Block** legt einen Effekt in einen freien Platz eines Layers oder des Masters (Layer 0 ist der Master), solange er dauert. Einblenden und Ausblenden lassen ihn weich kommen und gehen.
@@ -6217,7 +6325,7 @@ Die Tasten in den Editoren wirken, solange dieser Editor vorn liegt. Das sind ih
 - Rückgängig, Wiederherstellen, Kopieren und Einfügen wirken nur, solange das Hauptfenster den Fokus hat, siehe Rückgängig und Wiederherstellen in [Presets und Sitzungen](#presets). Das Tap-Tempo tut nichts, solange die Zeitleiste den Fokus hat, in der die `Leertaste` abspielt und pausiert.
 - Eine Tastenkürzel-Datei aus einer früheren Version kennt Kopieren und Einfügen nicht. Beide bekommen `Strg+C` und `Strg+V`, außer du hast eine dieser Tasten einer anderen Aktion gegeben. Dann bleibt Kopieren oder Einfügen ohne Taste, und du kannst eine vergeben.
 
-**Presets.** Unter der Tabelle enthält Presets zwei fertige Sätze und deine eigenen. Standard ist der Satz dieser Seite. Linke Hand legt jede Aktion in Reichweite der linken Hand, während die rechte an Maus oder Controller bleibt: Wiederherstellen `Strg+R`, Einstellungen `Strg+E`, Vollbild `F`, Nächstes Deck `E` und Vorheriges Deck `Q`. Wähle einen Satz und drücke Preset anwenden, um alle Tastenkürzel auf einmal zu ersetzen. Um einen eigenen Satz zu behalten, tippe einen Namen und drücke Aktuelle Tastenkürzel als Preset speichern. Jedes Preset ist eine Datei im Ordner `shortcut-presets` des Datenordners (bis zu 64, ein Name mit bis zu 40 Zeichen ohne `/ \ : * ? " < > |`, ohne Punkt oder Leerzeichen am Anfang oder Ende). Preset löschen entfernt nach einem zweiten Klick nur diese Datei und lässt die benutzten Tastenkürzel, wie sie sind. Ein Preset, das beschädigt ist oder aus einer neueren Version stammt, wird abgelehnt, und deine Tastenkürzel bleiben.
+**Presets.** Unter der Tabelle enthält Presets zwei fertige Sätze und deine eigenen. Standard ist der Satz dieser Seite. Linke Hand legt jede Aktion in Reichweite der linken Hand, während die rechte an Maus oder Controller bleibt: Wiederherstellen `Strg+R`, Einstellungen `Strg+E`, Vollbild `F`, Nächstes Deck `E` und Vorheriges Deck `Q`. Einpassen in der Timeline und im Knoten-Editor liegt dann auf `G`. Wähle einen Satz und drücke Preset anwenden, um alle Tastenkürzel auf einmal zu ersetzen. Um einen eigenen Satz zu behalten, tippe einen Namen und drücke Aktuelle Tastenkürzel als Preset speichern. Jedes Preset ist eine Datei im Ordner `shortcut-presets` des Datenordners (bis zu 64, ein Name mit bis zu 40 Zeichen ohne `/ \ : * ? " < > |`, ohne Punkt oder Leerzeichen am Anfang oder Ende). Preset löschen entfernt nach einem zweiten Klick nur diese Datei und lässt die benutzten Tastenkürzel, wie sie sind. Ein Preset, das beschädigt ist oder aus einer neueren Version stammt, wird abgelehnt, und deine Tastenkürzel bleiben.
 
 ## Das Tastaturbild {#keyboard-picture}
 

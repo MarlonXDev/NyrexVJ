@@ -398,6 +398,60 @@ std::vector<NodeSpec> buildCatalogue() {
         n.push_back(s);
     }
     {
+        NodeSpec s = make("camera_picture", "Camera Picture", "Input", {vin("UV", V2, kUv)}, {out("Colour", V4), out("Live", F)}, {cst("Camera", 1.0f, 1.0f, 4.0f, true)}, "{o0} = uNodeLiveOn > 0.5 ? texture(uNodeLive, {i0}) : vec4(0.0);\n{o1} = uNodeLiveOn;");
+        s.helpers = "nfxLiveDecl";
+        s.reads = 1;
+        n.push_back(s);
+    }
+    {
+        NodeSpec s = make("video_picture", "Video Clip", "Input", {vin("UV", V2, kUv)}, {out("Colour", V4), out("Ready", F)}, {}, "{o0} = uNodeLiveOn > 0.5 ? texture(uNodeLive, {i0}) : vec4(0.0);\n{o1} = uNodeLiveOn;");
+        s.helpers = "nfxLiveDecl";
+        s.reads = 1;
+        n.push_back(s);
+    }
+    {
+        NodeSpec s = make("text_picture", "Text", "Input", {vin("UV", V2, kUv)}, {out("Colour", V4), out("Ready", F)}, {}, "{o0} = uNodeLiveOn > 0.5 ? texture(uNodeLive, {i0}) : vec4(0.0);\n{o1} = uNodeLiveOn;");
+        s.helpers = "nfxLiveDecl";
+        s.reads = 1;
+        n.push_back(s);
+    }
+    {
+        NodeSpec s = make("midi_cc", "MIDI Controller", "Input", {}, {out("Value", F)}, {cst("Controller", 1.0f, 0.0f, 127.0f, true)}, "{o0} = uMacros[64 + {c0i}];");
+        s.usesMacros = true;
+        n.push_back(s);
+    }
+    {
+        NodeSpec s = make("osc_value", "OSC Value", "Input", {}, {out("Value", F)}, {cst("Slot", 1.0f, 1.0f, 16.0f, true)}, "{o0} = uMacros[191 + {c0i}];");
+        s.usesMacros = true;
+        n.push_back(s);
+    }
+    n.push_back(make("quantize", "Quantize", "Maths", {gin("Value", 0.0f), fin("Steps", 8.0f, 1.0f, 256.0f)}, {gout("Result")}, {}, "{o0} = floor({i0} * max({i1}, 1.0) + 0.5) / max({i1}, 1.0);"));
+    n.push_back(make("distance", "Distance", "Vector", {vin("A", V2, kCentered), vin("B", V2, "vec2(0.0)")}, {out("Distance", F)}, {}, "{o0} = length({i0} - {i1});"));
+    n.push_back(make("normalize", "Normalize", "Vector", {vin("Vector", V2, kCentered)}, {out("Direction", V2)}, {}, "{o0} = length({i0}) > 0.000001 ? normalize({i0}) : vec2(0.0);"));
+    n.push_back(make("dot2", "Dot Product", "Vector", {vin("A", V2, kCentered), vin("B", V2, "vec2(1.0, 0.0)")}, {out("Dot", F)}, {}, "{o0} = dot({i0}, {i1});"));
+    n.push_back(make("factorial", "Factorial", "Maths", {fin("Value", 3.0f, 0.0f, 20.0f)}, {out("Result", F)}, {}, "{o0} = 1.0; for (int k_{id} = 2; k_{id} <= 20; ++k_{id}) { if (float(k_{id}) > floor(clamp({i0}, 0.0, 20.0) + 0.5)) { break; } {o0} *= float(k_{id}); }"));
+    n.push_back(make("replace_nan", "Replace Broken Values", "Maths", {fin("Value", 0.0f), fin("With", 0.0f)}, {out("Result", F)}, {}, "{o0} = ({i0} != {i0} || abs({i0}) > 1.0e30) ? {i1} : {i0};"));
+    n.push_back(make("gate", "Gate", "Logic", {gin("Value", 1.0f), fin("Open", 1.0f, 0.0f, 1.0f)}, {gout("Result")}, {}, "{o0} = {i1} >= 0.5 ? {i0} : {T}(0.0);"));
+    n.push_back(make("beat_trigger", "Beat Trigger", "Logic", {fin("Length", 0.1f, 0.0f, 1.0f)}, {out("Trigger", F)}, {cst("Every beats", 1.0f, 1.0f, 64.0f, true)}, "{o0} = fract(uBeat / float({c0i})) < {i0} ? 1.0 : 0.0;"));
+    n.push_back(make("beat_counter", "Beat Counter", "Logic", {}, {out("Count", F), out("Share", F)}, {cst("Every beats", 1.0f, 1.0f, 64.0f, true), cst("Count to", 4.0f, 2.0f, 64.0f, true)}, "{o0} = mod(floor(uBeat / float({c0i})), float({c1i}));\n{o1} = {o0} / max(float({c1i}) - 1.0, 1.0);"));
+    n.push_back(make("beat_toggle", "Beat Toggle", "Logic", {}, {out("State", F)}, {cst("Every beats", 4.0f, 1.0f, 64.0f, true)}, "{o0} = mod(floor(uBeat / float({c0i})), 2.0);"));
+    n.push_back(make("and", "And", "Logic", {fin("A", 0.0f, 0.0f, 1.0f), fin("B", 0.0f, 0.0f, 1.0f)}, {out("Result", F)}, {}, "{o0} = ({i0} >= 0.5 && {i1} >= 0.5) ? 1.0 : 0.0;"));
+    n.push_back(make("or", "Or", "Logic", {fin("A", 0.0f, 0.0f, 1.0f), fin("B", 0.0f, 0.0f, 1.0f)}, {out("Result", F)}, {}, "{o0} = ({i0} >= 0.5 || {i1} >= 0.5) ? 1.0 : 0.0;"));
+    n.push_back(make("not", "Not", "Logic", {fin("Value", 0.0f, 0.0f, 1.0f)}, {out("Result", F)}, {}, "{o0} = {i0} >= 0.5 ? 0.0 : 1.0;"));
+    n.push_back(make("heart", "Heart", "Shape", {vin("Position", V2, kCentered), fin("Size", 0.3f, 0.0f, 2.0f), fin("Softness", 0.02f, 0.0f, 1.0f)}, {out("Mask", F)}, {},
+                     "vec2 hp{id} = {i0} / max({i1}, 0.0001) * vec2(1.0, -1.0) + vec2(0.0, 0.55);\nhp{id}.x = abs(hp{id}.x);\nfloat hd{id};\nif (hp{id}.y + hp{id}.x > 1.0) {\n    hd{id} = sqrt(dot(hp{id} - vec2(0.25, 0.75), hp{id} - vec2(0.25, 0.75))) - sqrt(2.0) / 4.0;\n} else {\n    vec2 a{id} = hp{id} - vec2(0.0, 1.0);\n    vec2 b{id} = hp{id} - 0.5 * max(hp{id}.x + hp{id}.y, 0.0);\n    hd{id} = sqrt(min(dot(a{id}, a{id}), dot(b{id}, b{id}))) * sign(hp{id}.x - hp{id}.y);\n}\n{o0} = 1.0 - smoothstep(-{i2}, {i2} + 0.00001, hd{id} * max({i1}, 0.0001));"));
+    n.push_back(make("moon", "Moon", "Shape", {vin("Position", V2, kCentered), fin("Radius", 0.3f, 0.0f, 2.0f), fin("Shift", 0.15f, -1.0f, 1.0f), fin("Softness", 0.02f, 0.0f, 1.0f)}, {out("Mask", F)}, {},
+                     "float outer{id} = length({i0}) - {i1};\nfloat inner{id} = length({i0} - vec2({i2}, 0.0)) - {i1} * 0.92;\nfloat md{id} = max(outer{id}, -inner{id});\n{o0} = 1.0 - smoothstep(-{i3}, {i3} + 0.00001, md{id});"));
+    n.push_back(make("parallelogram", "Parallelogram", "Shape", {vin("Position", V2, kCentered), fin("Width", 0.35f, 0.0f, 2.0f), fin("Height", 0.2f, 0.0f, 2.0f), fin("Slant", 0.12f, -1.0f, 1.0f), fin("Softness", 0.02f, 0.0f, 1.0f)}, {out("Mask", F)}, {},
+                     "vec2 pp{id} = {i0};\nfloat ps{id} = {i3} / max({i2}, 0.0001);\nvec2 q{id} = vec2(pp{id}.x - pp{id}.y * ps{id}, pp{id}.y);\nvec2 d{id} = abs(q{id}) - vec2({i1}, {i2});\nfloat pd{id} = length(max(d{id}, 0.0)) + min(max(d{id}.x, d{id}.y), 0.0);\n{o0} = 1.0 - smoothstep(-{i4}, {i4} + 0.00001, pd{id});"));
+    n.push_back(make("vesica", "Vesica", "Shape", {vin("Position", V2, kCentered), fin("Radius", 0.3f, 0.0f, 2.0f), fin("Overlap", 0.15f, 0.0f, 2.0f), fin("Softness", 0.02f, 0.0f, 1.0f)}, {out("Mask", F)}, {},
+                     "float vd{id} = max(length({i0} - vec2({i2}, 0.0)) - {i1}, length({i0} + vec2({i2}, 0.0)) - {i1});\n{o0} = 1.0 - smoothstep(-{i3}, {i3} + 0.00001, vd{id});"));
+    {
+        NodeSpec s = make("harmony", "Colour Harmony", "Colour", {vin("Colour", V3, "vec3(1.0, 0.3, 0.1)")}, {out("Complement", V3), out("Left", V3), out("Right", V3)}, {cst("Spread", 0.083f, 0.0f, 0.5f)}, "{o0} = nfxHue({i0}, 0.5);\n{o1} = nfxHue({i0}, -{c0});\n{o2} = nfxHue({i0}, {c0});");
+        s.helpers = "nfxHue";
+        n.push_back(s);
+    }
+    {
         NodeSpec s = make("pass", "Pass", "Passes", {vin("Colour", V4, "vec4(0.0)")}, {out("Colour", V4)}, {cst("Buffer", 0.0f, 0.0f, 3.0f, true, "A,B,C,D"), cst("Size", 1.0f, 0.25f, 1.0f)}, "{o0} = nvjReadPass({c0i}, uv);");
         s.scope = 3;
         s.reads = 1;
@@ -755,6 +809,29 @@ const char* nodeDescription(const std::string& id) {
         {"lut", "Grades the colour with a LUT file from the LUT folder. Choose the LUT in the node's panel."},
         {"ndi_picture", "The picture of NDI input 1 to 4 as set in Settings, Live inputs."},
         {"spout_picture", "The picture of Spout input 1 to 4 as set in Settings, Live inputs."},
+        {"camera_picture", "The picture of camera 1 to 4 as set in Settings, Live inputs."},
+        {"video_picture", "A video clip from the library, playing in a loop. Choose the clip in the node's panel."},
+        {"text_picture", "A line of text as a picture with a clear background. Write the text in the node's panel."},
+        {"midi_cc", "The last value of a MIDI controller (CC 0 to 127) from any channel, from 0 to 1."},
+        {"osc_value", "A number sent over OSC to /nyrex/node/1 to /nyrex/node/16, from 0 to 1."},
+        {"quantize", "Rounds the value to a number of steps, for stepped movement."},
+        {"distance", "How far apart two positions are."},
+        {"normalize", "The direction of a vector with the length 1."},
+        {"dot2", "How much two directions point the same way."},
+        {"factorial", "Multiplies all whole numbers from 1 up to the value: 4 gives 24. Values are rounded and capped at 20."},
+        {"replace_nan", "Replaces broken numbers (not a number or endless) with a value of your choice."},
+        {"gate", "Lets the value through while Open is on, otherwise gives 0."},
+        {"beat_trigger", "1 for a short time at the start of every beat or every few beats."},
+        {"beat_counter", "Counts the beats from 0 up and starts again, and gives the share from 0 to 1."},
+        {"beat_toggle", "Switches between 0 and 1 every few beats."},
+        {"and", "1 if both inputs are on."},
+        {"or", "1 if one of the inputs is on."},
+        {"not", "Turns on into off and off into on."},
+        {"heart", "A heart shape."},
+        {"moon", "A crescent moon shape."},
+        {"parallelogram", "A slanted box."},
+        {"vesica", "The almond shape where two circles overlap."},
+        {"harmony", "Colours that go well with a colour: the opposite colour and two neighbours on the colour wheel."},
         {"pass", "Renders what arrives into a buffer of its own and gives it on. Read Pass can then read it at other places, for blurs and feedback in the middle of a graph."},
         {"pass_read", "Reads a buffer that a Pass node writes. Reading the pass you are in gives the picture of the last frame."},
         {"delay", "Gives the value of some frames ago. Uses one buffer."},

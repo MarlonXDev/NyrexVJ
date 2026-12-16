@@ -1,3 +1,4 @@
+#include "app/blend_menu.hpp"
 #include "app/app.hpp"
 #include "core/omt_runtime.hpp"
 #include "core/effect_chain.hpp"
@@ -27,6 +28,7 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <random>
 #include <string>
 #include <utility>
 #include <vector>
@@ -70,7 +72,7 @@ bool bandCombo(const char* id, int& band, float width, const PluginHost* plugins
             if (!pluginBandVisible(plugins, b, band, personOn) || !inputBandVisible(inputMask, b, band) || !mixxxBandVisible(mixxxOn, b, band)) {
                 continue;
             }
-            if (isAudioInputBandStart(b) || b == BandLfo1 || b == BandMacro1 || b == BandBeat || b == BandTimecodeSecond || b == BandPlugin1 || b == BandPersonPresent || b == BandBodyTopX || b == BandMixxxCrossfader || b == BandGroupSound1 || b == BandPitch) {
+            if (isAudioInputBandStart(b) || b == BandLfo1 || b == BandMacro1 || b == BandBeat || b == BandTimecodeSecond || b == BandPlugin1 || b == BandPersonPresent || b == BandBodyTopX || b == BandMixxxCrossfader || b == BandCrossfader || b == BandGroupSound1 || b == BandPitch) {
                 ImGui::Separator();
             }
             if (ImGui::Selectable(tr(audioBandName(b)), band == b)) {
@@ -538,11 +540,10 @@ void App::drawEffectRack(EffectChain& slots) {
             ImGui::SameLine();
             ImGui::SetNextItemWidth(ui::px(110.0f));
             if (ui::beginCombo("##rackBlend", tr(blendName(slot.rackBlend)))) {
-                for (int b = 0; b < BlendModeCount; ++b) {
-                    if (ImGui::Selectable(tr(blendName(b)), slot.rackBlend == b)) {
-                        history_.checkpoint(engine_.comp);
-                        slot.rackBlend = b;
-                    }
+                int blend = slot.rackBlend;
+                if (ui::blendSelectables(blend)) {
+                    history_.checkpoint(engine_.comp);
+                    slot.rackBlend = blend;
                 }
                 ImGui::EndCombo();
             }
@@ -1022,15 +1023,47 @@ void App::drawEffectRack(EffectChain& slots) {
                 }
                 continue;
             }
+            std::string lastGroup;
             for (int p = 0; p < kParamCount; ++p) {
                 if (!def.paramNames[static_cast<size_t>(p)]) {
                     continue;
                 }
                 ImGui::PushID(p);
+                const ParamDisplay& shown = def.display[static_cast<size_t>(p)];
+                if (shown.group != lastGroup) {
+                    if (!shown.group.empty()) {
+                        ImGui::SeparatorText(shown.group.c_str());
+                    }
+                    lastGroup = shown.group;
+                }
                 const bool animated = slot.animations[static_cast<size_t>(p)].active();
                 const std::string sliderLabel = animated ? std::string(tr(def.paramNames[static_cast<size_t>(p)])) + " ~" : std::string(tr(def.paramNames[static_cast<size_t>(p)]));
+                float& value = slot.params[static_cast<size_t>(p)];
                 ImGui::BeginDisabled(animated);
-                ui::sliderFloat(sliderLabel.c_str(), &slot.params[static_cast<size_t>(p)], 0.0f, 1.0f, "%.2f");
+                if (shown.kind == 1) {
+                    bool on = value >= 0.5f;
+                    if (ImGui::Checkbox(sliderLabel.c_str(), &on)) {
+                        value = on ? 1.0f : 0.0f;
+                    }
+                } else if (shown.kind == 2) {
+                    ImGui::Button(sliderLabel.c_str());
+                    value = ImGui::IsItemActive() ? 1.0f : 0.0f;
+                } else if (shown.unit != 0 || shown.low != 0.0f || shown.high != 1.0f) {
+                    GraphControl control;
+                    control.unit = shown.unit;
+                    control.low = shown.low;
+                    control.high = shown.high;
+                    std::string text;
+                    for (const char c : formatControlValue(control, value)) {
+                        text += c;
+                        if (c == '%') {
+                            text += '%';
+                        }
+                    }
+                    ui::sliderFloat(sliderLabel.c_str(), &value, 0.0f, 1.0f, text.c_str());
+                } else {
+                    ui::sliderFloat(sliderLabel.c_str(), &value, 0.0f, 1.0f, "%.2f");
+                }
                 ImGui::EndDisabled();
                 if (ImGui::IsItemClicked(ImGuiMouseButton_Right) && !animated) {
                     slot.params[static_cast<size_t>(p)] = def.defaults[static_cast<size_t>(p)];
@@ -1041,6 +1074,24 @@ void App::drawEffectRack(EffectChain& slots) {
                 ImGui::PopID();
             }
             if (def.paramCount() > 0) {
+                if (ImGui::SmallButton(tr("Random values"))) {
+                    static std::mt19937 random{std::random_device{}()};
+                    std::uniform_real_distribution<float> pick(0.0f, 1.0f);
+                    for (int p = 0; p < kParamCount; ++p) {
+                        if (def.paramNames[static_cast<size_t>(p)] && !slot.animations[static_cast<size_t>(p)].active()) {
+                            slot.params[static_cast<size_t>(p)] = pick(random);
+                        }
+                    }
+                }
+                ImGui::SetItemTooltip("%s", tr("Gives every value of this effect that is not animated a random setting. Right-click a value to put it back to its default."));
+                ImGui::SameLine();
+                if (ImGui::SmallButton(tr("Default values"))) {
+                    for (int p = 0; p < kParamCount; ++p) {
+                        if (def.paramNames[static_cast<size_t>(p)] && !slot.animations[static_cast<size_t>(p)].active()) {
+                            slot.params[static_cast<size_t>(p)] = def.defaults[static_cast<size_t>(p)];
+                        }
+                    }
+                }
                 ImGui::PushID("anim");
                 int animatedCount = 0;
                 for (const ParamAnimation& anim : slot.animations) {
@@ -1218,11 +1269,7 @@ void App::drawEffectRack(EffectChain& slots) {
             ui::fieldLabel(tr("Blend"));
             ImGui::SetNextItemWidth(-FLT_MIN);
             if (ui::beginCombo("##fxBlendMode", tr(blendName(slot.blend)))) {
-                for (int b = 0; b < BlendModeCount; ++b) {
-                    if (ImGui::Selectable(tr(blendName(b)), slot.blend == b)) {
-                        slot.blend = b;
-                    }
-                }
+                ui::blendSelectables(slot.blend);
                 ImGui::EndCombo();
             }
             ImGui::SetItemTooltip("%s", tr("How the effect is laid over the picture before it. Normal shows the effect alone."));
@@ -2062,11 +2109,7 @@ void App::drawGroups() {
             ui::fieldLabel(tr("Blend"));
             ImGui::SetNextItemWidth(-FLT_MIN);
             if (ui::beginCombo("##groupBlend", tr(blendName(group.blend)))) {
-                for (int b = 0; b < BlendModeCount; ++b) {
-                    if (ImGui::Selectable(tr(blendName(b)), group.blend == b)) {
-                        group.blend = b;
-                    }
-                }
+                ui::blendSelectables(group.blend);
                 ImGui::EndCombo();
             }
             ui::fieldLabel("");

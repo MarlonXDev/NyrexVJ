@@ -170,6 +170,7 @@ nvj::shortcuts::Table makeShortcutTable() {
     tap.key = "Q";
     tap.ctrl = true;
     table.set(nvj::shortcuts::Action::Tap, tap);
+    table.set(nvj::shortcuts::Action::ToggleMultiview, nvj::shortcuts::Binding{});
     nvj::shortcuts::Binding blackout;
     blackout.key = "F9";
     table.set(nvj::shortcuts::Action::Blackout, blackout);
@@ -341,6 +342,15 @@ void testShortcuts() {
     CHECK(parsed(loaded.toJson()) == parsed(text));
     CHECK(parsed(makeShortcutTable().toJson()) == parsed(text));
 
+    nvj::shortcuts::Table lastRelease;
+    const nvj::shortcuts::LoadResult lastResult = lastRelease.fromJson(readFixture("shortcuts_v0.132.0.json"));
+    CHECK(lastResult.state == nvj::shortcuts::LoadState::Loaded && lastResult.notes.size() == 1);
+    CHECK(!lastResult.notes.empty() && lastResult.notes[0].find("window.multiview") == 0);
+    CHECK(lastRelease.get(nvj::shortcuts::Action::ToggleMultiview).empty());
+    CHECK(lastRelease.get(nvj::shortcuts::Action::Tap).key == "Q" && lastRelease.get(nvj::shortcuts::Action::Blackout).key == "F9");
+    CHECK(lastRelease.get(nvj::shortcuts::Action::CreatorArray) == nvj::shortcuts::Table{}.get(nvj::shortcuts::Action::CreatorArray));
+    CHECK(lastRelease.get(nvj::shortcuts::Action::NodeRename) == nvj::shortcuts::Table{}.get(nvj::shortcuts::Action::NodeRename));
+
     nvj::shortcuts::Table older;
     const nvj::shortcuts::LoadResult olderResult = older.fromJson(readFixture("shortcuts_older.json"));
     CHECK(olderResult.state == nvj::shortcuts::LoadState::Loaded);
@@ -348,6 +358,10 @@ void testShortcuts() {
     const nvj::shortcuts::Table defaults;
     for (int i = nvj::shortcuts::kGlobalActionCount; i < nvj::shortcuts::kActionCount; ++i) {
         const nvj::shortcuts::Action action = static_cast<nvj::shortcuts::Action>(i);
+        if (action == nvj::shortcuts::Action::ToggleMultiview) {
+            CHECK(older.get(action).empty());
+            continue;
+        }
         CHECK(older.get(action) == defaults.get(action));
     }
     CHECK(older.isDefault(nvj::shortcuts::Scope::Timeline) && older.isDefault(nvj::shortcuts::Scope::Node));

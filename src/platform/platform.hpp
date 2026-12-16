@@ -76,6 +76,7 @@ void setCurrentThreadBackground(bool background);
 unsigned long currentProcessId();
 bool processAlive(unsigned long pid);
 bool secureRandomBytes(unsigned char* out, size_t size);
+bool setEnvironmentVariable(const char* name, const char* value);
 
 #ifdef __linux__
 void setCurlLibraryForTesting(const std::string& path);

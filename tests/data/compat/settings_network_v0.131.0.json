@@ -562,6 +562,7 @@
   "syncBarAlign": true,
   "syncLatencyMs": 0.0,
   "syncMode": "manual",
+  "syncTempoFold": "auto",
   "theme": "arena",
   "timelineEnabled": false,
   "timelineLost": "hold",

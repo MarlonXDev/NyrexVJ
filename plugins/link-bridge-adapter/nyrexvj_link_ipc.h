@@ -21,6 +21,9 @@ extern "C" {
 #define NVJ_LINK_IPC_STALE_SECONDS 0.5
 #define NVJ_LINK_IPC_SILENCE_SECONDS 3.0
 #define NVJ_LINK_IPC_HEARTBEAT_SECONDS 1.0
+#define NVJ_LINK_IPC_REVISION 2u
+#define NVJ_LINK_IPC_AUTH_BYTES 32u
+#define NVJ_LINK_IPC_TOKEN_ENV "NYREXVJ_LINK_BRIDGE_TOKEN"
 
 #define NVJ_LINK_IPC_OK 1
 #define NVJ_LINK_IPC_NEED_MORE 0
@@ -30,6 +33,7 @@ extern "C" {
 
 #define NVJ_LINK_IPC_CAP_TEMPO 0x01u
 #define NVJ_LINK_IPC_CAP_TRANSPORT 0x02u
+#define NVJ_LINK_IPC_CAP_AUTH 0x04u
 
 #define NVJ_LINK_IPC_STATUS_OFFLINE 0u
 #define NVJ_LINK_IPC_STATUS_CONNECTING 1u
@@ -47,6 +51,7 @@ extern "C" {
 #define NVJ_LINK_IPC_GOODBYE_PROTOCOL 2u
 #define NVJ_LINK_IPC_GOODBYE_SHUTDOWN 3u
 #define NVJ_LINK_IPC_GOODBYE_TIMEOUT 4u
+#define NVJ_LINK_IPC_GOODBYE_UNAUTHORIZED 5u
 
 typedef enum NvjLinkIpcType {
     NVJ_LINK_IPC_HELLO = 1,
@@ -55,7 +60,8 @@ typedef enum NvjLinkIpcType {
     NVJ_LINK_IPC_REQUEST_TEMPO = 4,
     NVJ_LINK_IPC_REQUEST_PLAYING = 5,
     NVJ_LINK_IPC_HEARTBEAT = 6,
-    NVJ_LINK_IPC_GOODBYE = 7
+    NVJ_LINK_IPC_GOODBYE = 7,
+    NVJ_LINK_IPC_AUTH = 8
 } NvjLinkIpcType;
 
 typedef struct NvjLinkIpcHello {
@@ -293,6 +299,50 @@ static inline int nvj_link_ipc_reader_next(NvjLinkIpcReader* reader, NvjLinkIpcF
         memmove(reader->buffer, reader->buffer + total, reader->fill);
     }
     return NVJ_LINK_IPC_OK;
+}
+
+static inline int nvj_link_ipc_hex_value(char c)
+{
+    if (c >= '0' && c <= '9') {
+        return c - '0';
+    }
+    if (c >= 'a' && c <= 'f') {
+        return c - 'a' + 10;
+    }
+    if (c >= 'A' && c <= 'F') {
+        return c - 'A' + 10;
+    }
+    return -1;
+}
+
+static inline int nvj_link_ipc_parse_token(const char* text, uint8_t* out)
+{
+    size_t i;
+    if (text == NULL || out == NULL || strlen(text) != 2u * NVJ_LINK_IPC_AUTH_BYTES) {
+        return 0;
+    }
+    for (i = 0; i < NVJ_LINK_IPC_AUTH_BYTES; ++i) {
+        const int high = nvj_link_ipc_hex_value(text[2u * i]);
+        const int low = nvj_link_ipc_hex_value(text[2u * i + 1u]);
+        if (high < 0 || low < 0) {
+            return 0;
+        }
+        out[i] = (uint8_t)((high << 4) | low);
+    }
+    return 1;
+}
+
+static inline int nvj_link_ipc_same_token(const uint8_t* a, const uint8_t* b, size_t length)
+{
+    uint8_t difference = 0u;
+    size_t i;
+    if (a == NULL || b == NULL || length != NVJ_LINK_IPC_AUTH_BYTES) {
+        return 0;
+    }
+    for (i = 0; i < length; ++i) {
+        difference = (uint8_t)(difference | (a[i] ^ b[i]));
+    }
+    return difference == 0u;
 }
 
 #ifdef __cplusplus

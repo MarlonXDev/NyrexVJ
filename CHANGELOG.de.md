@@ -2,6 +2,18 @@
 
 Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht, und innerhalb einer Version stehen die Zeilen in dieser Reihenfolge: Neu, Änderung, Fix, Entfernt, Hinweis. NyrexVJ zeigt dieses Wort auf dem Willkommensbildschirm und in den Update-Hinweisen farbig: **Neu** in Grün, **Änderung** in Gelb, **Fix** in Blau, **Entfernt** in Hellrot und **Hinweis** in Grau (Grenzen, Tests, Dokumente und anderer Hintergrund).
 
+## 0.134.0 - 2026-12-16
+- Neu: Halbes und doppeltes Tempo in Einstellungen, Sync. Ableton Link und Sync-Plugins von 20 bis 999 BPM werden mit doppeltem oder halbem Tempo verfolgt, der Takt bleibt passend, Halbes Tempo und Doppeltes Tempo tun das immer, und Aus behandelt so eine Session als nicht vorhanden.
+- Neu: die Blöcke Ableton Link und Plugin-Sync zeigen, ob die Clock der Quelle wirklich folgt, das Tempo der Session neben dem Tempo, das die Clock benutzt, Schläge pro Takt, die Beat-Position, den Phasenfehler, das Alter der Daten und ob Tempo sowie Start und Stopp gesendet werden.
+- Neu: die Link-Brücke bekommt bei jedem Start einen neuen zufälligen Zugriffsschlüssel, nur dieses NyrexVJ kann sie also benutzen.
+- Neu: die Link-Brücke für macOS, ein Programm für Apple Silicon und Intel.
+- Neu: Nach einer neueren Link-Bridge suchen bietet eine neuere Brücke nur an, wenn ihre Versionsliste mit dem Schlüssel in NyrexVJ signiert ist und sie zu diesem NyrexVJ passt. Die Lizenz der neuen Version wird zuerst gezeigt, und die bisherige Version kommt zurück, wenn die neue nicht startet.
+- Änderung: die Link-Brücke ist Version 1.1.1. Link-Bridge aktualisieren... installiert sie, nachdem du ihre Lizenz angenommen hast, bis dahin läuft die installierte Version weiter.
+- Änderung: Sync-Plugins senden und empfangen Tempos von 20 bis 999 BPM.
+- Änderung: Plugins auf macOS benutzen die Bibliothekseinträge macos-arm64 und macos-x64.
+- Fix: bei einer Ableton-Link-Session außerhalb von 40 bis 240 BPM sagt die Clock nicht mehr eingerastet, während der Beat danebenliegt.
+- Fix: einer Sync-Quelle, deren Beat stillsteht, während sie weiter sendet, wird nicht mehr gefolgt, und sie wird wieder benutzt, wenn sie sich eine halbe Sekunde lang passend zu ihrem Tempo bewegt hat.
+
 ## 0.133.0 - 2026-12-16
 - Neu: die Timeline hat einen neuen Aufbau mit der Bibliothek links, den Spuren in der Mitte und einem Inspektor rechts. Clips, Töne, Effekte und Spalten werden aus der Bibliothek auf Spuren gezogen, Blöcke zeigen ihr Bild, ihre Wellenform oder ihre Blende, und mehrere Blöcke lassen sich mit einem Rahmen auswählen und zusammen verschieben.
 - Neu: Tonspuren in der Timeline spielen den Ton eines Clips aus der Bibliothek und zeigen seine Wellenform.

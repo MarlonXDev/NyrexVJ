@@ -300,6 +300,83 @@ void App::drawSyncClockSection() {
         persist();
     }
     ImGui::SetItemTooltip("%s", tr("Sources that report the position inside the bar also set the bar start. Turn this off to only follow the tempo and the beat."));
+
+    const TempoFold fold = tempoFoldFromName(settings_.syncTempoFold.c_str());
+    const char* foldLabels[] = {tr("Automatic"), tr("Off"), tr("Half time"), tr("Double time")};
+    rowLabel(tr("Half and double time"));
+    ImGui::SetNextItemWidth(kFieldWidth);
+    if (ui::beginCombo("##syncTempoFold", foldLabels[static_cast<int>(fold)])) {
+        for (int i = 0; i < 4; ++i) {
+            const TempoFold option = static_cast<TempoFold>(i);
+            if (ImGui::Selectable(foldLabels[i], option == fold)) {
+                settings_.syncTempoFold = tempoFoldName(option);
+                persist();
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("%s", tr("For Ableton Link and sync plugins. Automatic follows a session outside 40 to 240 BPM at double or half its tempo. Half time and Double time always do. Off treats such a session as not present."));
+}
+
+void App::drawSyncTrackerStatus(const LinkTracker& tracker, SyncSource source) {
+    const BeatClock& clock = engine_.beatClock();
+    const ImVec4 good = kGood;
+    const ImVec4 warn = kWarn;
+    const ImVec4 bad = kBad;
+    if (!tracker.enabled()) {
+        return;
+    }
+    const bool active = clock.active() == source;
+    if (tracker.tempoRefused()) {
+        valueRow(tr("Clock"), tr("Not followed: tempo outside 40 to 240 BPM"), &bad);
+    } else if (tracker.stale()) {
+        valueRow(tr("Clock"), tr("Not followed: the beat stands still"), &bad);
+    } else if (!tracker.connected()) {
+        valueRow(tr("Clock"), tr("Not followed: no peers"), &warn);
+    } else if (!active) {
+        valueRow(tr("Clock"), tr("Not followed: another source is active"), &warn);
+    } else if (tracker.beatState() == LinkBeatState::Paused) {
+        valueRow(tr("Clock"), tr("Tempo only: the source is stopped"), &warn);
+    } else if (clock.locked()) {
+        valueRow(tr("Clock"), tr("Locked"), &good);
+    } else {
+        valueRow(tr("Clock"), tr("Following, not locked yet"), &warn);
+    }
+    if (tracker.connected() && tracker.bpm() > 0.0) {
+        std::string tempo = fixed(tracker.bpm(), 2) + " BPM";
+        if (tracker.scale() != 1.0 && !tracker.tempoRefused()) {
+            tempo += " -> " + fixed(tracker.clockBpm(), 2) + " BPM (" + (tracker.scale() < 1.0 ? std::string(tr("half time")) : std::string(tr("double time"))) + ")";
+        }
+        valueRow(tr("Peer tempo"), tempo.c_str());
+        valueRow(tr("Beats per bar"), number(static_cast<unsigned long long>(tracker.quantum())).c_str());
+        valueRow(tr("Beat position"), (fixed(tracker.phase() + 1.0, 2) + " / " + number(static_cast<unsigned long long>(tracker.quantum()))).c_str());
+    }
+    if (active) {
+        const double errorMs = clock.phaseError() * 60.0 / std::max(1.0, clock.bpm()) * 1000.0;
+        valueRow(tr("Phase error"), (fixed(clock.phaseError(), 3) + " " + tr("beats") + " (" + fixed(errorMs, 1) + " ms)").c_str());
+    }
+    valueRow(tr("Data age"), (fixed(tracker.dataAge() * 1000.0, 1) + " ms").c_str(), tracker.dataAge() > 0.25 ? &warn : nullptr);
+    if (tracker.stale()) {
+        valueRow(tr("Beat standing still for"), (fixed(tracker.stillFor(), 1) + " s").c_str(), &bad);
+    }
+    if (tracker.staleEvents() > 0) {
+        valueRow(tr("Beat stood still / recovered"), (number(tracker.staleEvents()) + " / " + number(tracker.recoveries())).c_str());
+    }
+    if (tracker.foldChanges() > 0) {
+        valueRow(tr("Half or double time changes"), number(tracker.foldChanges()).c_str());
+    }
+    if (sync_.sendingLocked()) {
+        valueRow(tr("Sending tempo"), tr("Paused, Link and a sync plugin are both on"), &warn);
+    } else if (tracker.sendTempo()) {
+        valueRow(tr("Sending tempo"), (std::string(tr("On")) + ", " + number(tracker.tempoSent()) + " " + tr("sent")).c_str());
+    } else {
+        valueRow(tr("Sending tempo"), tr("Off"));
+    }
+    if (tracker.startStop()) {
+        valueRow(tr("Start and stop"), (std::string(tr("On")) + ", " + number(tracker.transportSent()) + " " + tr("sent") + ", " + number(tracker.starts()) + " / " + number(tracker.stops()) + " " + tr("received")).c_str());
+    } else {
+        valueRow(tr("Start and stop"), tr("Off"));
+    }
 }
 
 void App::drawSyncMidiSection() {
@@ -611,6 +688,7 @@ void App::drawSyncLinkSection() {
             valueRow(tr("Transport"), link.playing() ? tr("Playing") : tr("Stopped"));
         }
     }
+    drawSyncTrackerStatus(link, SyncSource::Link);
     const std::string seen = number(link.joins()) + " / " + number(link.leaves());
     valueRow(tr("Joined / left"), seen.c_str());
     valueRow(tr("Tempo changes"), number(link.tempoChanges()).c_str());
@@ -745,6 +823,7 @@ void App::drawSyncPluginSection() {
         valueRow(tr("Tempo sent / transport sent"), (number(pluginSyncProvider_->tempoRequests()) + " / " + number(pluginSyncProvider_->transportRequests())).c_str());
     }
     const LinkTracker& tracker = sync_.pluginTracker();
+    drawSyncTrackerStatus(tracker, SyncSource::Plugin);
     valueRow(tr("Joined / left"), (number(tracker.joins()) + " / " + number(tracker.leaves())).c_str());
     valueRow(tr("Tempo changes"), number(tracker.tempoChanges()).c_str());
     valueRow(tr("Phase jumps"), number(tracker.jumps()).c_str());

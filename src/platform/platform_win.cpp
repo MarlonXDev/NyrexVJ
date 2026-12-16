@@ -1115,6 +1115,17 @@ bool processAlive(unsigned long pid) {
     return running;
 }
 
+bool setEnvironmentVariable(const char* name, const char* value) {
+    if (name == nullptr || name[0] == '\0') {
+        return false;
+    }
+    const std::wstring wideName = widen(name);
+    if (value == nullptr) {
+        return SetEnvironmentVariableW(wideName.c_str(), nullptr) != 0;
+    }
+    return SetEnvironmentVariableW(wideName.c_str(), widen(value).c_str()) != 0;
+}
+
 bool secureRandomBytes(unsigned char* out, size_t size) {
     if (out == nullptr || size == 0) {
         return false;

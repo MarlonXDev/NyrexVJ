@@ -197,8 +197,12 @@ bool pluginHostHasCapability(const std::string& name) {
 }
 
 const char* pluginPlatformKey() {
-#ifdef _WIN32
+#if defined(_WIN32)
     return "windows-x64";
+#elif defined(__APPLE__) && defined(__aarch64__)
+    return "macos-arm64";
+#elif defined(__APPLE__)
+    return "macos-x64";
 #else
     return "linux-x64";
 #endif

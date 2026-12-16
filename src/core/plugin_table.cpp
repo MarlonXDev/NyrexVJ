@@ -169,7 +169,7 @@ bool sanitizeSyncState(PluginSyncState& state, std::string& problem) {
         return false;
     }
     state.flags &= (NVJ_SYNC_HAS_TEMPO | NVJ_SYNC_HAS_BEAT | NVJ_SYNC_HAS_TRANSPORT | NVJ_SYNC_CAN_SET_TEMPO | NVJ_SYNC_CAN_SET_TRANSPORT);
-    if ((state.flags & NVJ_SYNC_HAS_TEMPO) != 0 && !(std::isfinite(state.bpm) && state.bpm >= kMinBpm && state.bpm <= kMaxBpm)) {
+    if ((state.flags & NVJ_SYNC_HAS_TEMPO) != 0 && !(std::isfinite(state.bpm) && state.bpm >= kPeerMinBpm && state.bpm <= kPeerMaxBpm)) {
         state.flags &= ~static_cast<uint32_t>(NVJ_SYNC_HAS_TEMPO);
         state.bpm = 0.0;
     }

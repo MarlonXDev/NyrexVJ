@@ -723,6 +723,13 @@ bool loadSettings(Settings& settings) {
     }
     result.syncLatencyMs = number("syncLatencyMs", 0.0f, -500.0f, 500.0f);
     result.syncBarAlign = boolean("syncBarAlign", true);
+    auto tempoFold = doc.find("syncTempoFold");
+    if (tempoFold != doc.end() && tempoFold->is_string()) {
+        const std::string fold = tempoFold->get<std::string>();
+        if (fold == "auto" || fold == "off" || fold == "half" || fold == "double") {
+            result.syncTempoFold = fold;
+        }
+    }
     result.djLinkEnabled = boolean("djLinkEnabled", false);
     auto djPlayer = doc.find("djLinkPlayer");
     if (djPlayer != doc.end() && djPlayer->is_number_integer()) {
@@ -737,7 +744,7 @@ bool loadSettings(Settings& settings) {
     result.linkStartStop = boolean("linkStartStop", false);
     result.linkBridgeEnabled = boolean("linkBridgeEnabled", false);
     auto linkBridgeConsent = doc.find("linkBridgeConsent");
-    if (linkBridgeConsent != doc.end() && linkBridgeConsent->is_string() && linkBridgeConsent->get<std::string>().size() <= 64) {
+    if (linkBridgeConsent != doc.end() && linkBridgeConsent->is_string() && linkBridgeConsent->get<std::string>().size() <= 200) {
         result.linkBridgeConsent = linkBridgeConsent->get<std::string>();
     }
     result.stageLinqEnabled = boolean("stageLinqEnabled", false);
@@ -1541,6 +1548,7 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["syncMode"] = settings.syncMode;
     doc["syncLatencyMs"] = settings.syncLatencyMs;
     doc["syncBarAlign"] = settings.syncBarAlign;
+    doc["syncTempoFold"] = settings.syncTempoFold;
     doc["djLinkEnabled"] = settings.djLinkEnabled;
     doc["djLinkPlayer"] = settings.djLinkPlayer;
     doc["linkEnabled"] = settings.linkEnabled;

@@ -62,6 +62,8 @@ typedef pthread_t LinkThread;
 #define REASON_SILENCE 7
 #define REASON_FLOOD 8
 #define REASON_GOODBYE 9
+#define REASON_UNAUTHORIZED 10
+#define REASON_NO_TOKEN 11
 
 #define LINK_ONLINE_OFFLINE 0
 #define LINK_ONLINE_CONNECTING 1
@@ -398,9 +400,23 @@ static void queue_hello(Outbound* out, double quantum)
     hello.protocol = (uint16_t)NVJ_LINK_IPC_VERSION;
     hello.caps = 0u;
     hello.quantum = valid_quantum(quantum) ? quantum : 4.0;
-    strcpy(hello.name, "nyrexvj-link-adapter 1.0.0");
+    strcpy(hello.name, "nyrexvj-link-adapter 1.1.0");
     nvj_link_ipc_encode_hello(payload, &hello);
     outbound_push(out, NVJ_LINK_IPC_HELLO, payload, NVJ_LINK_IPC_HELLO_BYTES);
+}
+
+static int read_token(uint8_t* out)
+{
+#if defined(_WIN32)
+    char text[2u * NVJ_LINK_IPC_AUTH_BYTES + 8u];
+    const DWORD length = GetEnvironmentVariableA(NVJ_LINK_IPC_TOKEN_ENV, text, (DWORD)sizeof(text));
+    if (length == 0u || length >= sizeof(text)) {
+        return 0;
+    }
+    return nvj_link_ipc_parse_token(text, out);
+#else
+    return nvj_link_ipc_parse_token(getenv(NVJ_LINK_IPC_TOKEN_ENV), out);
+#endif
 }
 
 static int run_session(BridgeInstance* self, LinkSocket handle, unsigned int port_serial, int* streamed)
@@ -526,6 +542,14 @@ static int run_session(BridgeInstance* self, LinkSocket handle, unsigned int por
                         quantum_value = self->quantum;
                         mutex_unlock(&self->lock);
                         queue_hello(&out, quantum_value);
+                        if ((hello.caps & NVJ_LINK_IPC_CAP_AUTH) != 0u) {
+                            uint8_t token[NVJ_LINK_IPC_AUTH_BYTES];
+                            if (!read_token(token)) {
+                                return REASON_NO_TOKEN;
+                            }
+                            outbound_push(&out, NVJ_LINK_IPC_AUTH, token, NVJ_LINK_IPC_AUTH_BYTES);
+                            memset(token, 0, sizeof(token));
+                        }
                         mutex_lock(&self->lock);
                         self->quantum_dirty = 0;
                         mutex_unlock(&self->lock);
@@ -568,6 +592,9 @@ static int run_session(BridgeInstance* self, LinkSocket handle, unsigned int por
                     break;
                 }
                 case NVJ_LINK_IPC_GOODBYE:
+                    if (frame.length >= 2u && nvj_link_ipc_get_u16(frame.payload) == NVJ_LINK_IPC_GOODBYE_UNAUTHORIZED) {
+                        return REASON_UNAUTHORIZED;
+                    }
                     return REASON_GOODBYE;
                 default:
                     break;
@@ -628,6 +655,10 @@ static const char* reason_text(int reason)
         return "the bridge sent far more frames than the protocol allows";
     case REASON_GOODBYE:
         return "the bridge refused the connection (another program is connected)";
+    case REASON_UNAUTHORIZED:
+        return "the bridge refused the access token (it was started by another NyrexVJ or by hand with another token)";
+    case REASON_NO_TOKEN:
+        return "the bridge asks for an access token, but NyrexVJ gave none to this plugin";
     default:
         return "stopped";
     }
@@ -676,7 +707,7 @@ static LINK_THREAD_RETURN reader_main(LINK_THREAD_ARG argument)
             wait = delays[step];
             if (reason == REASON_VERSION) {
                 wait = 3000u;
-            } else if (reason == REASON_FLOOD || reason == REASON_GOODBYE) {
+            } else if (reason == REASON_FLOOD || reason == REASON_GOODBYE || reason == REASON_UNAUTHORIZED || reason == REASON_NO_TOKEN) {
                 wait = 2000u;
             } else if (reason == REASON_PORT) {
                 wait = 0u;
@@ -847,7 +878,7 @@ static int32_t sync_update(void* instance, const NvjSyncRequest* request, NvjSyn
         self->quantum = request->quantum;
         self->quantum_dirty = 1;
     }
-    if (NYREXVJ_HAS_FIELD(request, NvjSyncRequest, set_bpm) && (request->flags & NVJ_SYNC_REQUEST_TEMPO) != 0u && request->set_bpm >= 40.0 && request->set_bpm <= 240.0) {
+    if (NYREXVJ_HAS_FIELD(request, NvjSyncRequest, set_bpm) && (request->flags & NVJ_SYNC_REQUEST_TEMPO) != 0u && request->set_bpm >= 20.0 && request->set_bpm <= 999.0) {
         self->tempo_pending = 1;
         self->tempo_value = request->set_bpm;
     }

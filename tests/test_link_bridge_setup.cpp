@@ -3,12 +3,15 @@
 #include "control/link_bridge_runner.hpp"
 #include "control/link_bridge_setup.hpp"
 #include "core/archive.hpp"
+#include "core/ed25519.hpp"
 #include "core/sha256.hpp"
 #include "platform/platform.hpp"
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -162,21 +165,100 @@ linkbridge::SetupState runSetup(const fs::path& folder, linkbridge::Fetcher fetc
     return setup.state();
 }
 
+std::string unhex(const std::string& text) {
+    std::string out;
+    for (size_t i = 0; i + 1 < text.size(); i += 2) {
+        out.push_back(static_cast<char>(std::stoi(text.substr(i, 2), nullptr, 16)));
+    }
+    return out;
+}
+
+constexpr const char* kTestKey = "afbb56f82f9f315d994e579b40a5695859ab7c89cf1814e63d7e4489874baae1";
+constexpr const char* kGoodIndex = R"({"assets":{"linux-x64":{"name":"nyrexvj-link-bridge-1.2.0-linux-x64.zip","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","size":200000},"macos-universal":{"name":"nyrexvj-link-bridge-1.2.0-macos-universal.zip","sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","size":200000},"windows-x64":{"name":"nyrexvj-link-bridge-1.2.0-windows-x64.zip","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","size":200000}},"format":"nyrexvj-link-bridge-index","formatVersion":1,"license":"GPL-2.0-or-later","minAdapterRevision":1,"protocol":1,"revision":2,"version":"1.2.0"})";
+constexpr const char* kGoodIndexSig = "5107b7438adf876fc950035711df2ec5c24f2978eb905528f533e343ce3fa1a354eb9f41fdcdc54df9e9225de6ab0194986cae094729542dcde4c9652cb47c0a";
+constexpr const char* kOtherProtocol = R"({"assets":{"linux-x64":{"name":"nyrexvj-link-bridge-1.3.0-linux-x64.zip","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","size":200000},"macos-universal":{"name":"nyrexvj-link-bridge-1.3.0-macos-universal.zip","sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","size":200000},"windows-x64":{"name":"nyrexvj-link-bridge-1.3.0-windows-x64.zip","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","size":200000}},"format":"nyrexvj-link-bridge-index","formatVersion":1,"license":"GPL-2.0-or-later","minAdapterRevision":1,"protocol":2,"revision":2,"version":"1.3.0"})";
+constexpr const char* kOtherProtocolSig = "f83925dd70254be98e7dc8bd5908667cc31e3eecb97df93cd3c2b1778511d997e62e41debca32064160ed7454f25c8f7728f6de156240f55ec8ea01b557c9f03";
+constexpr const char* kNewAdapter = R"({"assets":{"linux-x64":{"name":"nyrexvj-link-bridge-1.3.0-linux-x64.zip","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","size":200000},"macos-universal":{"name":"nyrexvj-link-bridge-1.3.0-macos-universal.zip","sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","size":200000},"windows-x64":{"name":"nyrexvj-link-bridge-1.3.0-windows-x64.zip","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","size":200000}},"format":"nyrexvj-link-bridge-index","formatVersion":1,"license":"GPL-2.0-or-later","minAdapterRevision":9,"protocol":1,"revision":2,"version":"1.3.0"})";
+constexpr const char* kNewAdapterSig = "63aa06e34af19c7f9f44b5b1570c4df0663081763c285811ea72a4f57a109429e46b8a3af9968f7a349415caf00f5369703f808920f249df08ca347d61b24800";
+
+void testReleaseIndex() {
+    linkbridge::ReleaseIndex index;
+    std::string error;
+    CHECK(linkbridge::checkReleaseIndex(kGoodIndex, unhex(kGoodIndexSig), kTestKey, index, error));
+    CHECK(index.version == "1.2.0" && index.protocol == 1 && index.revision == 2 && index.assets.size() == 3);
+    linkbridge::Package package;
+    std::string reason;
+    CHECK(linkbridge::packageFromIndex(index, "linux-x64", package, reason));
+    CHECK(package.url == std::string(linkbridge::kReleaseBase) + "v1.2.0/nyrexvj-link-bridge-1.2.0-linux-x64.zip");
+    CHECK(package.sha256 == std::string(64, 'a') && package.size == 200000 && package.version == "1.2.0" && package.folderName == "nyrexvj-link-bridge-1.2.0-linux-x64");
+    CHECK(linkbridge::packageFromIndex(index, "macos-universal", package, reason) && package.sha256 == std::string(64, 'c'));
+    CHECK(!linkbridge::packageFromIndex(index, "freebsd-x64", package, reason) && !reason.empty());
+    std::string tampered = kGoodIndex;
+    tampered.replace(tampered.find("aaaa"), 4, "dddd");
+    CHECK(!linkbridge::checkReleaseIndex(tampered, unhex(kGoodIndexSig), kTestKey, index, error) && !error.empty());
+    CHECK(!linkbridge::checkReleaseIndex(kGoodIndex, unhex(kGoodIndexSig), linkbridge::kSigningKeyHex, index, error));
+    CHECK(!linkbridge::checkReleaseIndex(kGoodIndex, std::string(), kTestKey, index, error));
+    CHECK(!linkbridge::checkReleaseIndex(kOtherProtocol, unhex(kOtherProtocolSig), kTestKey, index, error) && error.find("protocol") != std::string::npos);
+    CHECK(!linkbridge::checkReleaseIndex(kNewAdapter, unhex(kNewAdapterSig), kTestKey, index, error) && error.find("newer NyrexVJ") != std::string::npos);
+    CHECK(linkbridge::parseReleaseIndex(kGoodIndex, index, error));
+    CHECK(!linkbridge::parseReleaseIndex("{}", index, error));
+    CHECK(!linkbridge::parseReleaseIndex(std::string(20000, ' '), index, error));
+    CHECK(linkbridge::compareVersions("1.1.0", "1.0.9") > 0 && linkbridge::compareVersions("1.1.0", "1.1.0") == 0 && linkbridge::compareVersions("1.9.0", "1.10.0") < 0);
+
+    std::string consent = "GPL-2.0-or-later 1.0.0";
+    CHECK(linkbridge::consentGiven(consent, "1.0.0") && !linkbridge::consentGiven(consent, "1.1.1"));
+    consent = linkbridge::addConsent(consent, "1.1.1");
+    CHECK(consent == "GPL-2.0-or-later 1.0.0;GPL-2.0-or-later 1.1.1");
+    CHECK(linkbridge::consentGiven(consent, "1.0.0") && linkbridge::consentGiven(consent, "1.1.1"));
+    CHECK(linkbridge::addConsent(consent, "1.1.1") == consent);
+    for (const char* v : {"1.2.0", "1.3.0", "1.4.0", "1.5.0"}) {
+        consent = linkbridge::addConsent(consent, v);
+    }
+    CHECK(!linkbridge::consentGiven(consent, "1.0.0") && linkbridge::consentGiven(consent, "1.5.0") && consent.size() <= 200);
+    CHECK(!linkbridge::consentGiven("", "1.1.1"));
+}
+
+void testEd25519() {
+    const std::string key = unhex(kTestKey);
+    const std::string sig = unhex(kGoodIndexSig);
+    const std::string text = kGoodIndex;
+    CHECK(ed25519::verify(reinterpret_cast<const unsigned char*>(sig.data()), reinterpret_cast<const unsigned char*>(text.data()), text.size(), reinterpret_cast<const unsigned char*>(key.data())));
+    std::string bad = sig;
+    bad[40] = static_cast<char>(bad[40] ^ 0x10);
+    CHECK(!ed25519::verify(reinterpret_cast<const unsigned char*>(bad.data()), reinterpret_cast<const unsigned char*>(text.data()), text.size(), reinterpret_cast<const unsigned char*>(key.data())));
+    const std::array<std::uint8_t, 64> empty = ed25519::sha512(nullptr, 0);
+    CHECK(empty[0] == 0xcf && empty[1] == 0x83 && empty[63] == 0x3e);
+    const std::string abc = "abc";
+    const std::array<std::uint8_t, 64> digest = ed25519::sha512(reinterpret_cast<const unsigned char*>(abc.data()), abc.size());
+    CHECK(digest[0] == 0xdd && digest[1] == 0xaf && digest[63] == 0x9f);
+}
+
+void testAccessToken() {
+    CHECK(linkbridge::prepareAccessToken());
+    CHECK(linkbridge::accessTokenSet());
+    const std::string first = std::getenv("NYREXVJ_LINK_BRIDGE_TOKEN");
+    CHECK(first.size() == 64 && first.find_first_not_of("0123456789abcdef") == std::string::npos);
+    CHECK(linkbridge::prepareAccessToken());
+    CHECK(std::string(std::getenv("NYREXVJ_LINK_BRIDGE_TOKEN")) != first);
+}
+
 void testPackageTable() {
     linkbridge::Package package;
     std::string reason;
     CHECK(linkbridge::choosePackage("windows-x64", package, reason));
-    CHECK(package.url == "https://github.com/MarlonXDev/nyrexvj-link-bridge/releases/download/v1.0.0/nyrexvj-link-bridge-1.0.0-windows-x64.zip");
+    CHECK(package.url == "https://github.com/MarlonXDev/nyrexvj-link-bridge/releases/download/v1.1.1/nyrexvj-link-bridge-1.1.1-windows-x64.zip");
     CHECK(package.sha256.size() == 64 && package.size > linkbridge::kMinPackBytes && package.size < linkbridge::kMaxPackBytes);
     CHECK(linkbridge::trustedUrl(package.url));
     const std::string windowsHash = package.sha256;
     CHECK(linkbridge::choosePackage("linux-x64", package, reason));
-    CHECK(package.assetName == "nyrexvj-link-bridge-1.0.0-linux-x64.zip" && package.folderName == "nyrexvj-link-bridge-1.0.0-linux-x64");
+    CHECK(package.assetName == "nyrexvj-link-bridge-1.1.1-linux-x64.zip" && package.folderName == "nyrexvj-link-bridge-1.1.1-linux-x64");
     CHECK(package.sha256.size() == 64 && package.sha256 != windowsHash);
+    CHECK(linkbridge::choosePackage("macos-universal", package, reason) && package.size == 370372 && package.assetName == "nyrexvj-link-bridge-1.1.1-macos-universal.zip");
+    CHECK(linkbridge::programName("macos-universal") == "nyrexvj-link-bridge");
     CHECK(!linkbridge::choosePackage("macos-arm64", package, reason) && !reason.empty());
     CHECK(!linkbridge::choosePackage("", package, reason));
-    CHECK(linkbridge::consentKey() == "GPL-2.0-or-later 1.0.0");
-    CHECK(linkbridge::sourceUrl() == "https://github.com/MarlonXDev/nyrexvj-link-bridge/tree/v1.0.0");
+    CHECK(linkbridge::consentKey() == "GPL-2.0-or-later 1.1.1");
+    CHECK(linkbridge::sourceUrl() == "https://github.com/MarlonXDev/nyrexvj-link-bridge/tree/v1.1.1");
     CHECK(linkbridge::programName("windows-x64") == "nyrexvj-link-bridge.exe" && linkbridge::programName("linux-x64") == "nyrexvj-link-bridge");
 }
 
@@ -195,11 +277,11 @@ void testArchiveMap() {
     linkbridge::Package package;
     std::string reason;
     CHECK(linkbridge::choosePackage("linux-x64", package, reason));
-    CHECK(linkbridge::archiveMap(package, "nyrexvj-link-bridge-1.0.0-linux-x64/nyrexvj-link-bridge") == "nyrexvj-link-bridge");
-    CHECK(linkbridge::archiveMap(package, "nyrexvj-link-bridge-1.0.0-linux-x64/licenses/a.txt") == "licenses/a.txt");
-    CHECK(linkbridge::archiveMap(package, "nyrexvj-link-bridge-1.0.0-linux-x64/").empty());
-    CHECK(linkbridge::archiveMap(package, "nyrexvj-link-bridge-1.0.0-linux-x64/licenses/").empty());
-    CHECK(linkbridge::archiveMap(package, "nyrexvj-link-bridge-1.0.0-linux-x64/../x").empty());
+    CHECK(linkbridge::archiveMap(package, "nyrexvj-link-bridge-1.1.1-linux-x64/nyrexvj-link-bridge") == "nyrexvj-link-bridge");
+    CHECK(linkbridge::archiveMap(package, "nyrexvj-link-bridge-1.1.1-linux-x64/licenses/a.txt") == "licenses/a.txt");
+    CHECK(linkbridge::archiveMap(package, "nyrexvj-link-bridge-1.1.1-linux-x64/").empty());
+    CHECK(linkbridge::archiveMap(package, "nyrexvj-link-bridge-1.1.1-linux-x64/licenses/").empty());
+    CHECK(linkbridge::archiveMap(package, "nyrexvj-link-bridge-1.1.1-linux-x64/../x").empty());
     CHECK(linkbridge::archiveMap(package, "other/nyrexvj-link-bridge").empty());
     CHECK(linkbridge::archiveMap(package, "nyrexvj-link-bridge").empty());
 }
@@ -248,9 +330,17 @@ void testInstall() {
 #endif
     }
 
+    CHECK(!fs::exists(folder.parent_path() / "link-bridge.previous"));
     const linkbridge::SetupState again = runSetup(folder, serve(zip), package);
     CHECK(again.stage == linkbridge::SetupStage::Done);
-    CHECK(!fs::exists(folder.parent_path() / "link-bridge.previous"));
+    CHECK(fs::exists(folder.parent_path() / "link-bridge.previous"));
+    if (!linkbridge::platformKey().empty()) {
+        std::string restored;
+        std::string rollbackError;
+        CHECK(linkbridge::rollback(folder, restored, rollbackError));
+        CHECK(restored == "1.0.0" && !fs::exists(folder.parent_path() / "link-bridge.previous"));
+        CHECK(!linkbridge::rollback(folder, restored, rollbackError) && !rollbackError.empty());
+    }
 
     std::string error;
     CHECK(linkbridge::uninstall(folder, error));
@@ -403,6 +493,9 @@ int main(int argc, char** argv) {
     if ((argc == 3 || argc == 4) && std::strcmp(argv[1], "--real") == 0) {
         return realDownload(argv[2], argc == 4 ? argv[3] : nullptr);
     }
+    testEd25519();
+    testReleaseIndex();
+    testAccessToken();
     testPackageTable();
     testTrustedUrl();
     testArchiveMap();

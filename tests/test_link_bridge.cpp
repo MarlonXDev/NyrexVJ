@@ -9,6 +9,7 @@
 #include "core/plugin_host.hpp"
 #include "core/plugin_manifest.hpp"
 #include "core/plugin_worker.hpp"
+#include "platform/platform.hpp"
 
 #include "nyrexvj_link_ipc.h"
 #include "nyrexvj_plugin.h"
@@ -172,6 +173,11 @@ public:
     int accepts() const { return accepts_.load(); }
     int adapterHellos() const { return adapterHellos_.load(); }
     int heartbeats() const { return heartbeats_.load(); }
+    int authFrames() const { return authFrames_.load(); }
+    std::string lastAuth() const {
+        std::lock_guard<std::mutex> guard(mutex_);
+        return lastAuth_;
+    }
     int tempoRequests() const { return tempoRequests_.load(); }
     int transportRequests() const { return transportRequests_.load(); }
     int quantumRequests() const { return quantumRequests_.load(); }
@@ -471,6 +477,12 @@ private:
         case NVJ_LINK_IPC_HEARTBEAT:
             heartbeats_.fetch_add(1);
             break;
+        case NVJ_LINK_IPC_AUTH: {
+            authFrames_.fetch_add(1);
+            std::lock_guard<std::mutex> guard(mutex_);
+            lastAuth_.assign(reinterpret_cast<const char*>(frame.payload), frame.length);
+            break;
+        }
         case NVJ_LINK_IPC_SET_QUANTUM:
             if (frame.length >= 8) {
                 const double quantum = nvj_link_ipc_get_f64(frame.payload);
@@ -516,6 +528,8 @@ private:
     std::atomic<int> accepts_{0};
     std::atomic<int> adapterHellos_{0};
     std::atomic<int> heartbeats_{0};
+    std::atomic<int> authFrames_{0};
+    std::string lastAuth_;
     std::atomic<int> tempoRequests_{0};
     std::atomic<int> transportRequests_{0};
     std::atomic<int> quantumRequests_{0};
@@ -828,6 +842,43 @@ void testNormalStream(bool boxed) {
     CHECK(rig.reaches([](const PluginSyncState& x) { return std::fabs(x.quantum - 6.0) < 1e-9; }, 3.0));
     bridge.edit([](Script& x) { x.stateQuantum = 99.0; });
     CHECK(rig.reaches([](const PluginSyncState& x) { return std::fabs(x.quantum - 4.0) < 1e-9 && x.status == NVJ_SYNC_ACTIVE; }, 3.0));
+}
+
+void testAccessToken(bool boxed) {
+    const char* hex = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f";
+    CHECK(platform::setEnvironmentVariable(NVJ_LINK_IPC_TOKEN_ENV, hex));
+    {
+        FakeBridge bridge;
+        bridge.edit([](Script& x) { x.caps = NVJ_LINK_IPC_CAP_AUTH; });
+        CHECK(bridge.start());
+        Rig rig("token", boxed, bridge.port());
+        CHECK(rig.provider != nullptr);
+        CHECK(rig.active(5.0));
+        const std::string auth = bridge.lastAuth();
+        CHECK(bridge.authFrames() == 1 && auth.size() == NVJ_LINK_IPC_AUTH_BYTES);
+        bool same = auth.size() == NVJ_LINK_IPC_AUTH_BYTES;
+        for (std::size_t i = 0; same && i < auth.size(); ++i) {
+            same = static_cast<unsigned char>(auth[i]) == i;
+        }
+        CHECK(same);
+    }
+    {
+        FakeBridge bridge;
+        CHECK(bridge.start());
+        Rig rig("token-old-bridge", boxed, bridge.port());
+        CHECK(rig.active(5.0));
+        CHECK(bridge.authFrames() == 0);
+    }
+    CHECK(platform::setEnvironmentVariable(NVJ_LINK_IPC_TOKEN_ENV, nullptr));
+    {
+        FakeBridge bridge;
+        bridge.edit([](Script& x) { x.caps = NVJ_LINK_IPC_CAP_AUTH; });
+        CHECK(bridge.start());
+        Rig rig("token-missing", boxed, bridge.port());
+        CHECK(!rig.active(2.0));
+        CHECK(bridge.authFrames() == 0);
+    }
+    std::printf("link bridge adapter %s: access token sent when the bridge asks, nothing sent to a bridge of revision 1, no state without a token\n", boxed ? "isolated" : "in process");
 }
 
 void testCapabilityMasks(bool boxed) {
@@ -1609,6 +1660,7 @@ int runScripted(int port, bool boxed) {
 
 void runMode(bool boxed) {
     testNormalStream(boxed);
+    testAccessToken(boxed);
     testCapabilityMasks(boxed);
     testClockEndToEnd(boxed);
     testDefaultsSendNothing(boxed);

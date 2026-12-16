@@ -2,6 +2,18 @@
 
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
+## 0.134.0 - 2026-12-16
+- New: Half and double time in Settings, Sync. Ableton Link and sync plugins from 20 to 999 BPM are followed at double or half their tempo with the bar kept in step, Half time and Double time always do that, and Off treats such a session as not present.
+- New: the Ableton Link and Plugin sync blocks show whether the clock really follows the source, the tempo of the session next to the tempo the clock uses, beats per bar, the beat position, the phase error, the age of the data and whether tempo and start and stop are sent.
+- New: the Link bridge gets a new random access token at every start, so only this NyrexVJ can use it.
+- New: the Link bridge for macOS, one program for Apple silicon and Intel.
+- New: Look for a newer Link bridge offers a newer bridge only when its list of versions is signed with the key in NyrexVJ and it works with this NyrexVJ. The license of the new version is shown first, and the previous version comes back when the new one does not start.
+- Change: the Link bridge is version 1.1.1. Update the Link bridge... installs it after you accept its license, the installed version keeps running until then.
+- Change: sync plugins send and receive tempos from 20 to 999 BPM.
+- Change: plugins on macOS use the library entries macos-arm64 and macos-x64.
+- Fix: with an Ableton Link session outside 40 to 240 BPM the clock no longer says locked while the beat is off.
+- Fix: a sync source whose beat stands still while it keeps sending is no longer followed, and it is used again after it has moved with its tempo for half a second.
+
 ## 0.133.0 - 2026-12-16
 - New: the timeline has a new layout with the Library on the left, the tracks in the middle and an Inspector on the right. Clips, sounds, effects and columns are dragged from the Library onto tracks, blocks show their picture, waveform or fade, and several blocks can be selected with a frame and moved together.
 - New: Sound tracks in the timeline play the sound of a clip from the Library and show its waveform.

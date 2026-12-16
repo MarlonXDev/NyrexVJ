@@ -130,6 +130,8 @@ void SyncSystem::configure(const SyncConfig& requested) {
     mixxx_.setEnabled(config.mixxx);
     mixxx_.setDeck(config.mixxxDeck);
     mixxxInput_.configure(config.mixxx, config.mixxxDevice);
+    link_.setTempoFold(config.tempoFold);
+    plugin_.setTempoFold(config.tempoFold);
     link_.setQuantum(config.linkQuantum);
     link_.setSendTempo(config.link && config.linkSendTempo);
     link_.setStartStop(config.link && config.linkStartStop);

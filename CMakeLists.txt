@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(NyrexVJ VERSION 0.133.0 LANGUAGES C CXX)
+project(NyrexVJ VERSION 0.134.0 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJC)
     enable_language(OBJCXX)
@@ -567,6 +567,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/shortcuts.cpp
     src/core/contrast.cpp
     src/core/sha256.cpp
+    src/core/ed25519.cpp
     src/core/library_meta.cpp
     src/core/launch_quantizer.cpp
     src/core/clip_transport.cpp

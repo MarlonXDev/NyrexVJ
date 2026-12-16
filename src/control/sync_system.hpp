@@ -26,6 +26,7 @@ struct SyncConfig {
     SyncMode mode = SyncMode::Manual;
     double latencyMs = 0.0;
     bool barAlign = true;
+    TempoFold tempoFold = TempoFold::Auto;
     bool djLink = false;
     bool stageLinq = false;
     int djPlayer = 0;

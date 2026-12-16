@@ -395,6 +395,16 @@ bool processAlive(unsigned long pid) {
     return kill(static_cast<pid_t>(pid), 0) == 0 || errno == EPERM;
 }
 
+bool setEnvironmentVariable(const char* name, const char* value) {
+    if (name == nullptr || name[0] == '\0') {
+        return false;
+    }
+    if (value == nullptr) {
+        return ::unsetenv(name) == 0;
+    }
+    return ::setenv(name, value, 1) == 0;
+}
+
 bool secureRandomBytes(unsigned char* out, size_t size) {
     if (out == nullptr || size == 0) {
         return false;

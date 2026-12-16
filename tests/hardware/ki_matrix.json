@@ -2992,7 +2992,8 @@
       "addedAt": null,
       "changedAt": [
         "0.105.0",
-        "0.111.0"
+        "0.111.0",
+        "0.134.0"
       ],
       "tests": {
         "ctest": [
@@ -3042,9 +3043,9 @@
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.111.0",
+        "version": "0.134.0",
         "versionSource": "history",
-        "date": "2026-12-04",
+        "date": "2026-12-16",
         "references": [
           "ADR 0097",
           "ADR 0103",
@@ -4251,19 +4252,22 @@
     {
       "number": 72,
       "id": "KI-72",
-      "title": "A Link or plugin sync peer outside 40 to 240 BPM is not followed, and the built-in Link source can say locked while the beat is up to half a beat off",
+      "title": "A Link or plugin sync peer outside 40 to 240 BPM is followed at half or double tempo since 0.134.0; this was tested with model peers only",
       "section": "Open",
-      "area": "the beat clock (`src/core/beat_clock.cpp`), the built-in Link source (`src/core/link_tracker.cpp`), the sync plugin host (`src/core/plugin_table.cpp`), the Link bridge",
+      "area": "the beat clock (`src/core/beat_clock.cpp`), the Link tracker (`src/core/link_tracker.cpp`), the sync plugin host (`src/core/plugin_table.cpp`), the Link bridge",
       "status": "open",
       "statusSource": "text",
       "statusBasis": "no marker of a fix or a change in the title",
       "statusReason": null,
       "fixedAt": null,
       "addedAt": "0.111.0",
-      "changedAt": [],
+      "changedAt": [
+        "0.134.0"
+      ],
       "tests": {
         "ctest": [
-          "nvj_dj_sync_tests"
+          "nvj_dj_sync_tests",
+          "nvj_link_tests"
         ],
         "scripts": [
           "scripts/link_real_peer.py"
@@ -4271,6 +4275,7 @@
         "options": [],
         "automated": [
           "A-LB-4",
+          "A-LNK-1",
           "A-SL-5",
           "A-SYNC-5"
         ],
@@ -4284,17 +4289,16 @@
       "owner": "",
       "blocksRelease": false,
       "evidence": {
-        "version": "0.111.0",
+        "version": "0.134.0",
         "versionSource": "history",
-        "date": "2026-12-04",
+        "date": "2026-12-16",
         "references": [
           "ADR 0138",
-          "docs/LINK_BRIDGE.md",
-          "docs/SYNC.md"
+          "ADR 0169"
         ],
         "automatedResults": {
-          "tests": 3,
-          "withPassed": 3,
+          "tests": 4,
+          "withPassed": 4,
           "withFailed": 0,
           "latestDate": "2026-12-04",
           "latestBuild": "0.110.0-dev (working tree of prompt 09 of block 7, ADR 0138, release build)"

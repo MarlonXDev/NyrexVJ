@@ -3826,8 +3826,8 @@ void syncProviderRound(bool boxed) {
     provider->requestTempo(133.5);
     CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return std::fabs(s.bpm - 133.5) < 0.001; }, 3.0));
     CHECK(provider->tempoRequests() == tempoBefore + 1);
-    provider->requestTempo(1000.0);
-    CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return std::fabs(s.bpm - 240.0) < 0.001; }, 3.0));
+    provider->requestTempo(250.0);
+    CHECK(providerReaches(provider, host, [](const PluginSyncState& s) { return std::fabs(s.bpm - 250.0) < 0.001; }, 3.0));
     const unsigned long long clampedRequests = provider->tempoRequests();
     provider->requestTempo(std::nan(""));
     pause(150);

@@ -1,0 +1,665 @@
+{
+  "apiAllowRemote": false,
+  "apiEnabled": false,
+  "apiPort": 9020,
+  "audioBeatSensitivity": 0.5,
+  "audioChannel": "left",
+  "audioCrossHigh": 2500.0,
+  "audioCrossLow": 180.0,
+  "audioDevice": "",
+  "audioGain": 1.0,
+  "audioInput1Mix": false,
+  "audioInputs": [
+    {
+      "device": "fixture-device-two",
+      "gain": 2.0,
+      "mix": true
+    },
+    {
+      "device": "",
+      "gain": 1.0,
+      "mix": true
+    },
+    {
+      "device": "fixture-device-four",
+      "gain": 0.5,
+      "mix": false
+    },
+    {
+      "device": "",
+      "gain": 1.0,
+      "mix": true
+    },
+    {
+      "device": "",
+      "gain": 1.0,
+      "mix": true
+    },
+    {
+      "device": "",
+      "gain": 1.0,
+      "mix": true
+    },
+    {
+      "device": "",
+      "gain": 1.0,
+      "mix": true
+    }
+  ],
+  "audioLatencyMs": 40.0,
+  "audioMain": "mix",
+  "audioReconnect": false,
+  "audioRecorder": "2",
+  "audioSmoothing": 0.5,
+  "audioSyncBpm": false,
+  "audioTracking": "improved",
+  "autoInstall": true,
+  "autoRestart": true,
+  "autoRestartDelay": 12,
+  "cameraFps": 30,
+  "cameraHeight": 720,
+  "cameraInputs": [
+    "",
+    "",
+    "",
+    ""
+  ],
+  "cameraPicture": [
+    0,
+    5,
+    0,
+    0
+  ],
+  "cameraWidth": 1280,
+  "channel": "nightly",
+  "checkUpdates": false,
+  "clipAudio": true,
+  "clipAudioChannel": 3,
+  "clipAudioDevice": "fixture-sound-output",
+  "clipAudioOffsetMs": 35.0,
+  "clipAudioOutputs": [
+    {
+      "channel": 1,
+      "device": "",
+      "levelDb": 0.0,
+      "mute": false
+    },
+    {
+      "channel": 5,
+      "device": "fixture-sound-two",
+      "levelDb": -6.0,
+      "mute": true
+    },
+    {
+      "channel": 1,
+      "device": "",
+      "levelDb": 0.0,
+      "mute": false
+    },
+    {
+      "channel": 1,
+      "device": "",
+      "levelDb": 0.0,
+      "mute": false
+    }
+  ],
+  "clipAudioRate": 44100,
+  "clipStartDelayMs": 40,
+  "colorPalette": [
+    "#ff0000",
+    "#00ff88"
+  ],
+  "confirmQuit": false,
+  "convertCacheMb": 4096,
+  "convertFormat": "auto",
+  "convertMode": "automatic",
+  "cuesEnabled": true,
+  "deckZoom": 1.5,
+  "defaultLayerBlend": "Normal",
+  "defaultLoop": "loop",
+  "defaultStart": "restart",
+  "defaultTarget": "own",
+  "defaultTrigger": "piano",
+  "design": 1,
+  "diagDroppedPerMinute": 5,
+  "diagMemoryPercent": 85,
+  "diagP99Percent": 150,
+  "diagWarnings": true,
+  "djLinkEnabled": false,
+  "djLinkPlayer": 0,
+  "dmx": {
+    "artnetEnabled": false,
+    "artnetFirstUniverse": 0,
+    "artnetHost": "127.0.0.1",
+    "artnetNet": 0,
+    "artnetPort": 6454,
+    "artnetRate": 30,
+    "lanes": [],
+    "stripAtTop": true,
+    "stripEnabled": false,
+    "stripPadUniverses": false
+  },
+  "failoverAutoTakeover": false,
+  "failoverEnabled": false,
+  "failoverHoldOutputs": true,
+  "failoverLeaderPort": 0,
+  "failoverLostAfter": 5.0,
+  "ffmpegHintDismissed": false,
+  "fpsLimit": 60,
+  "gamepadInput": true,
+  "generatorClips": true,
+  "gpuMemoryBudgetMb": 0,
+  "gpuMemoryLowerQuality": false,
+  "gpuMemoryTrim": true,
+  "gpuParticleBudgetMb": 64,
+  "gpuParticles": false,
+  "hapDirect": true,
+  "hardwareSwapGroup": false,
+  "hoverPreview": false,
+  "keyBindings": [
+    {
+      "high": 1.0,
+      "key": "J",
+      "low": 0.25,
+      "mode": "hold",
+      "shift": true,
+      "target": "layer/2/opacity",
+      "value": 1.0
+    }
+  ],
+  "language": "en",
+  "laser": {
+    "blankPoints": 8,
+    "blue": 0.20000000298023224,
+    "brightness": 0.375,
+    "cornerDwell": 3,
+    "dac": "etherdream",
+    "dacId": "fixture-dac",
+    "dwellPoints": 4,
+    "flipX": false,
+    "flipY": false,
+    "fps": 30,
+    "green": 1.0,
+    "maxStep": 0.029999999329447746,
+    "minLength": 6.0,
+    "offsetX": 0.0,
+    "offsetY": 0.0,
+    "pictureColour": true,
+    "pictureWidth": 160,
+    "pps": 25000,
+    "red": 0.0,
+    "rotation": 0.0,
+    "shape": "star",
+    "simplify": 1.0,
+    "size": 0.25,
+    "source": "shape",
+    "speed": 0.30000001192092896,
+    "threshold": 0.5
+  },
+  "lastSeenVersion": "",
+  "launchQuantize": "off",
+  "linkBridgeConsent": "GPL-2.0-or-later 1.0.0",
+  "linkBridgeEnabled": true,
+  "linkEnabled": true,
+  "linkQuantum": 8,
+  "linkSendTempo": true,
+  "linkStartStop": true,
+  "ltcDevice": "",
+  "ltcDevice2": "fixture-ltc-two",
+  "metronome": true,
+  "metronomeVolume": 0.25,
+  "midiDevice": "",
+  "midiFeedback": false,
+  "midiMiddleC4": true,
+  "midiOutDevice": "",
+  "mixxxDeck": 3,
+  "mixxxDevice": "fixture-mixxx-port",
+  "mixxxEnabled": true,
+  "monitors": [
+    3,
+    -1,
+    7,
+    -1
+  ],
+  "ndiEnabled": false,
+  "ndiInputs": [
+    "",
+    "",
+    "",
+    ""
+  ],
+  "ndiName": "NyrexVJ",
+  "netSyncAllowRemote": false,
+  "netSyncFollowClips": true,
+  "netSyncFollowClock": true,
+  "netSyncFollowControls": true,
+  "netSyncHost": "127.0.0.1",
+  "netSyncName": "",
+  "netSyncPort": 9030,
+  "netSyncRole": "off",
+  "nudgePercent": 8.0,
+  "omtEnabled": true,
+  "omtName": "Fixture OMT",
+  "openOutputOnStart": false,
+  "oscAllowRemote": false,
+  "oscEnabled": false,
+  "oscOutAllChanges": false,
+  "oscOutBundles": true,
+  "oscOutClips": true,
+  "oscOutEnabled": false,
+  "oscOutHost": "127.0.0.1",
+  "oscOutLive": true,
+  "oscOutParams": [],
+  "oscOutPort": 9011,
+  "oscOutRate": 60,
+  "oscOutSpectrum": true,
+  "oscPort": 9010,
+  "oscQueryEnabled": false,
+  "oscQueryPort": 9012,
+  "oscZeroconf": true,
+  "outputFrameLock": true,
+  "outputMonitor": 0,
+  "outputShowFps": false,
+  "outputs": [
+    {
+      "blend": {
+        "blackLevel": 0.0,
+        "bottom": 0.0,
+        "gamma": 2.200000047683716,
+        "left": 0.0,
+        "power": 2.0,
+        "right": 0.0,
+        "top": 0.0
+      },
+      "brightness": 1.0,
+      "color": {
+        "black": 0.0,
+        "blue": 1.0,
+        "contrast": 1.0,
+        "gamma": 1.0,
+        "green": 1.0,
+        "red": 1.0,
+        "saturation": 1.0
+      },
+      "corners": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          1.0
+        ],
+        [
+          0.0,
+          1.0
+        ]
+      ],
+      "delayFrames": 0,
+      "enabled": true,
+      "fill": false,
+      "flipX": false,
+      "flipY": false,
+      "fullscreen": false,
+      "mask": {
+        "enabled": false,
+        "feather": 0.0,
+        "invert": false,
+        "points": []
+      },
+      "monitor": 0,
+      "name": "Output 1",
+      "slice": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "slices": [],
+      "warp": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "warpColumns": 2,
+      "warpRows": 2
+    },
+    {
+      "blend": {
+        "blackLevel": 0.0,
+        "bottom": 0.0,
+        "gamma": 2.200000047683716,
+        "left": 0.0,
+        "power": 2.0,
+        "right": 0.0,
+        "top": 0.0
+      },
+      "brightness": 1.0,
+      "color": {
+        "black": 0.0,
+        "blue": 1.0,
+        "contrast": 1.0,
+        "gamma": 1.0,
+        "green": 1.0,
+        "red": 1.0,
+        "saturation": 1.0
+      },
+      "corners": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          1.0
+        ],
+        [
+          0.0,
+          1.0
+        ]
+      ],
+      "delayFrames": 0,
+      "enabled": false,
+      "fill": false,
+      "flipX": false,
+      "flipY": false,
+      "fullscreen": false,
+      "mask": {
+        "enabled": false,
+        "feather": 0.0,
+        "invert": false,
+        "points": []
+      },
+      "monitor": 1,
+      "name": "Output 2",
+      "slice": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "slices": [],
+      "warp": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "warpColumns": 2,
+      "warpRows": 2
+    },
+    {
+      "blend": {
+        "blackLevel": 0.0,
+        "bottom": 0.0,
+        "gamma": 2.200000047683716,
+        "left": 0.0,
+        "power": 2.0,
+        "right": 0.0,
+        "top": 0.0
+      },
+      "brightness": 1.0,
+      "color": {
+        "black": 0.0,
+        "blue": 1.0,
+        "contrast": 1.0,
+        "gamma": 1.0,
+        "green": 1.0,
+        "red": 1.0,
+        "saturation": 1.0
+      },
+      "corners": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          1.0
+        ],
+        [
+          0.0,
+          1.0
+        ]
+      ],
+      "delayFrames": 0,
+      "enabled": false,
+      "fill": false,
+      "flipX": false,
+      "flipY": false,
+      "fullscreen": false,
+      "mask": {
+        "enabled": false,
+        "feather": 0.0,
+        "invert": false,
+        "points": []
+      },
+      "monitor": 2,
+      "name": "Output 3",
+      "slice": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "slices": [],
+      "warp": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "warpColumns": 2,
+      "warpRows": 2
+    },
+    {
+      "blend": {
+        "blackLevel": 0.0,
+        "bottom": 0.0,
+        "gamma": 2.200000047683716,
+        "left": 0.0,
+        "power": 2.0,
+        "right": 0.0,
+        "top": 0.0
+      },
+      "brightness": 1.0,
+      "color": {
+        "black": 0.0,
+        "blue": 1.0,
+        "contrast": 1.0,
+        "gamma": 1.0,
+        "green": 1.0,
+        "red": 1.0,
+        "saturation": 1.0
+      },
+      "corners": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          1.0
+        ],
+        [
+          0.0,
+          1.0
+        ]
+      ],
+      "delayFrames": 0,
+      "enabled": false,
+      "fill": false,
+      "flipX": false,
+      "flipY": false,
+      "fullscreen": false,
+      "mask": {
+        "enabled": false,
+        "feather": 0.0,
+        "invert": false,
+        "points": []
+      },
+      "monitor": 3,
+      "name": "Output 4",
+      "slice": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "slices": [],
+      "warp": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "warpColumns": 2,
+      "warpRows": 2
+    }
+  ],
+  "particleLimit": 4096,
+  "perfBudgetFps": 60,
+  "presetsNewestFirst": true,
+  "prewarmNext": true,
+  "recordAudio": true,
+  "recordCrashSafe": true,
+  "recordFolder": "",
+  "recordFps": 60,
+  "recordHeight": 0,
+  "recordIntoCell": true,
+  "recordLength": 16.0,
+  "recordLengthKind": 2,
+  "recordProfile": "h264",
+  "recordQuality": 70,
+  "recordStartAt": 2,
+  "recordWidth": 0,
+  "renderQuality": 0,
+  "restoreSession": true,
+  "showStatusBar": false,
+  "showTimings": true,
+  "snapshotFolder": "fixture-snapshots",
+  "spoutEnabled": false,
+  "spoutInputFlip": false,
+  "spoutInputs": [
+    "",
+    "",
+    "",
+    ""
+  ],
+  "spoutName": "NyrexVJ",
+  "stageLinqEnabled": true,
+  "streamDeck": {
+    "brightness": 40,
+    "dials": [
+      {
+        "press": "layer/1/bypass",
+        "step": 0.0625,
+        "target": "layer/1/opacity"
+      }
+    ],
+    "enabled": true,
+    "firstLayer": 3,
+    "keys": [
+      {
+        "label": "Clear",
+        "target": "layer/1/clear",
+        "value": 1.0
+      }
+    ],
+    "mode": "buttons",
+    "serial": "FIXTURE1"
+  },
+  "swapGroupBarrier": false,
+  "syncBarAlign": true,
+  "syncLatencyMs": 0.0,
+  "syncMode": "mixxx",
+  "syncTempoFold": "half",
+  "theme": "studio",
+  "timelineEnabled": false,
+  "timelineLost": "hold",
+  "timelineOverride": "segment",
+  "timelineSource": "auto",
+  "twitchChannel": "",
+  "twitchCommands": [],
+  "twitchCooldown": 7.0,
+  "twitchEnabled": false,
+  "uiScale": 1.0,
+  "videoDecoder": "auto",
+  "videoGpu": "fixture-graphics-card",
+  "videoGpuConvert": true,
+  "videoZeroCopy": false,
+  "vrchat": {
+    "enabled": false,
+    "host": "127.0.0.1",
+    "params": [],
+    "port": 9000,
+    "rate": 30
+  },
+  "vsync": false,
+  "watchMediaFolders": true
+}

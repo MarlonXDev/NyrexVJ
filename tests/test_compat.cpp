@@ -29,7 +29,7 @@ namespace fs = std::filesystem;
 namespace {
 
 const char* const kNewest = "0.50.0";
-const char* const kSettingsNewest = "0.133.0";
+const char* const kSettingsNewest = "0.134.0";
 
 fs::path compatDirectory() {
     return fs::path(NYREXVJ_TEST_DATA) / "compat";
@@ -95,6 +95,7 @@ nvj::Settings makeSettings() {
     settings.midiMiddleC4 = true;
     settings.cameraPicture[1] = 5;
     settings.snapshotFolder = "fixture-snapshots";
+    settings.syncTempoFold = "half";
     {
         nvj::KeyBinding key;
         key.key = "J";
@@ -345,6 +346,15 @@ void testSettings() {
 
     CHECK(loaded.clipAudioRate == 44100 && loaded.midiMiddleC4 && loaded.cameraPicture[1] == 5 && loaded.cameraPicture[0] == 0);
     CHECK(loaded.snapshotFolder == "fixture-snapshots");
+    CHECK(loaded.syncTempoFold == "half");
+
+    useDataDir(scratch);
+    const std::string fromHundredThirtyThree = readText(compatDirectory() / "settings_v0.133.0.json");
+    CHECK(!fromHundredThirtyThree.empty());
+    CHECK(writeText(scratch / "settings.json", fromHundredThirtyThree));
+    nvj::Settings hundredThirtyThree;
+    CHECK(nvj::loadSettings(hundredThirtyThree));
+    CHECK(hundredThirtyThree.syncTempoFold == "auto" && hundredThirtyThree.snapshotFolder == "fixture-snapshots");
 
     useDataDir(scratch);
     const std::string fromHundredThirtyTwo = readText(compatDirectory() / "settings_v0.132.0.json");

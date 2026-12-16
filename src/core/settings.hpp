@@ -241,6 +241,7 @@ struct Settings {
     std::string syncMode = "manual";
     float syncLatencyMs = 0.0f;
     bool syncBarAlign = true;
+    std::string syncTempoFold = "auto";
     bool djLinkEnabled = false;
     int djLinkPlayer = 0;
     bool linkEnabled = false;

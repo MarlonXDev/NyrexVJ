@@ -301,6 +301,10 @@ void BeatClock::report(const SyncObservation& o) {
     if (o.hasTempo) {
         applyTempo(o.source, o.bpm);
     }
+    if (o.phaseLost) {
+        goodObservations_ = 0;
+        errorAbs_ = std::max(errorAbs_, kLoseError);
+    }
     if (!o.hasPhase || !std::isfinite(o.beat)) {
         return;
     }
@@ -309,11 +313,11 @@ void BeatClock::report(const SyncObservation& o) {
     const double projected = beat_ + pending_ - age * rate;
     const double target = o.beat + latency_ / perBeatSeconds;
     double error = target - projected;
-    if (o.modulus > 0) {
-        error = wrapTo(error, static_cast<double>(o.modulus));
+    if (o.modulus > 0.0) {
+        error = wrapTo(error, o.modulus);
     }
     const bool fresh = goodObservations_ == 0;
-    if (o.jump || (o.modulus <= 0 && std::fabs(error) > kJumpBeats)) {
+    if (o.jump || (o.modulus <= 0.0 && std::fabs(error) > kJumpBeats)) {
         beat_ = target + age * rate;
         pending_ = 0.0;
         goodObservations_ = 0;

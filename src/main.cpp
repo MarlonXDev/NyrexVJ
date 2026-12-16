@@ -32,6 +32,7 @@
 #include "app/stream_out_selftest.hpp"
 #include "app/scene_selftest.hpp"
 #include "app/shader_selftest.hpp"
+#include "control/link_bridge_setup.hpp"
 #include "control/netsync_show.hpp"
 #include "core/ui_scale.hpp"
 #include "core/frame_pacer.hpp"
@@ -698,6 +699,9 @@ int main(int argc, char** argv) {
 #endif
     nvj::platform::cleanupOldBinary();
     nvj::logInit();
+    if (!nvj::linkbridge::prepareAccessToken()) {
+        nvj::logLine("link bridge: no random access token could be made, the bridge runs without an access check");
+    }
     nvj::logLine(std::string("NyrexVJ ") + NYREXVJ_VERSION);
 
     if (options.idAudit && !nvj::idaudit::compiledIn()) {

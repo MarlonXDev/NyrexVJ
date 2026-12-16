@@ -1163,7 +1163,7 @@ public:
         if (!std::isfinite(bpm)) {
             return;
         }
-        runner_->sync->tempoValue.store(std::clamp(bpm, kMinBpm, kMaxBpm));
+        runner_->sync->tempoValue.store(std::clamp(bpm, kPeerMinBpm, kPeerMaxBpm));
         runner_->sync->tempoPending.store(true);
     }
 

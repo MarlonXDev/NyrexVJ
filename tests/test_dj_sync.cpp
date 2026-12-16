@@ -325,43 +325,66 @@ void testSupportedTempos() {
     }
 }
 
-void outOfRange(bool plugin, double target, double start) {
+double foldedError(const Rig& rig, double scale) {
+    const double modulus = 4.0 * scale;
+    const double expected = (rig.peer->beat + rig.stepSeconds * rig.peer->bpm / 60.0) * scale;
+    return circular(rig.clock.beat(), std::fmod(expected, modulus), modulus);
+}
+
+void foldedTempo(bool plugin, double target, double start, nvj::TempoFold fold, double scale) {
     Rig rig(plugin);
+    rig.config.tempoFold = fold;
     rig.peer->bpm = start;
     rig.clock.setTempo(128.0);
     rig.run(4.0);
     rig.peer->bpm = target;
-    int jumps = 0;
-    const unsigned long long jumpsBefore = rig.clock.jumps();
+    rig.run(6.0);
     double lowest = 1.0e9;
     double highest = 0.0;
     double farthest = 0.0;
     int lockedFrames = 0;
     int frames = 0;
     bool finite = true;
-    const double end = rig.now + 12.0;
+    const unsigned long long jumpsBefore = rig.clock.jumps();
+    const double end = rig.now + 6.0;
     while (rig.now < end) {
         rig.step();
         lowest = std::min(lowest, rig.clock.bpm());
         highest = std::max(highest, rig.clock.bpm());
         finite = finite && std::isfinite(rig.clock.bpm()) && std::isfinite(rig.clock.beat());
-        farthest = std::max(farthest, rig.beatError());
+        if (scale > 0.0) {
+            farthest = std::max(farthest, foldedError(rig, scale));
+        }
         lockedFrames += rig.clock.locked() ? 1 : 0;
         ++frames;
     }
-    jumps = static_cast<int>(rig.clock.jumps() - jumpsBefore);
     CHECK(finite);
     CHECK(lowest >= nvj::kMinBpm && highest <= nvj::kMaxBpm);
-    CHECK(rig.sourceChanges <= 3);
-    std::printf("%s peer from %g to %g BPM (outside %g to %g): beat clock between %.2f and %.2f BPM, %d phase jumps in 12 s, locked in %d of %d frames, distance to the peer modulo one beat at most %.3f, source at the end %s, %d source changes\n", plugin ? "plugin" : "link", start, target, nvj::kMinBpm,
-        nvj::kMaxBpm, lowest, highest, jumps, lockedFrames, frames, farthest, nvj::syncSourceName(rig.clock.active()), rig.sourceChanges);
+    if (scale > 0.0) {
+        CHECK(rig.clock.active() == rig.following());
+        CHECK(near(rig.clock.bpm(), target * scale, 0.1));
+        CHECK(lockedFrames == frames);
+        CHECK(farthest < 0.06);
+        CHECK(rig.clock.jumps() == jumpsBefore);
+    } else {
+        CHECK(rig.clock.active() != rig.following());
+        CHECK(lockedFrames == 0);
+    }
+    std::printf("%s peer from %g to %g BPM, half and double time %s: clock %.2f BPM (%.2f to %.2f), locked in %d of %d frames, distance to the folded peer at most %.4f beats, source %s, %d source changes\n", plugin ? "plugin" : "link", start, target, nvj::tempoFoldName(fold),
+        rig.clock.bpm(), lowest, highest, lockedFrames, frames, farthest, nvj::syncSourceName(rig.clock.active()), rig.sourceChanges);
 }
 
 void testUnsupportedTempos() {
     for (bool plugin : {false, true}) {
-        outOfRange(plugin, 30.0, 120.0);
-        outOfRange(plugin, 30.0, 30.0);
-        outOfRange(plugin, 300.0, 120.0);
+        foldedTempo(plugin, 30.0, 120.0, nvj::TempoFold::Auto, 2.0);
+        foldedTempo(plugin, 30.0, 30.0, nvj::TempoFold::Auto, 2.0);
+        foldedTempo(plugin, 300.0, 120.0, nvj::TempoFold::Auto, 0.5);
+        foldedTempo(plugin, 999.0, 120.0, nvj::TempoFold::Auto, 0.125);
+        foldedTempo(plugin, 20.0, 120.0, nvj::TempoFold::Auto, 2.0);
+        foldedTempo(plugin, 174.0, 120.0, nvj::TempoFold::Half, 0.5);
+        foldedTempo(plugin, 70.0, 120.0, nvj::TempoFold::Double, 2.0);
+        foldedTempo(plugin, 30.0, 120.0, nvj::TempoFold::Off, 0.0);
+        foldedTempo(plugin, 300.0, 120.0, nvj::TempoFold::Off, 0.0);
     }
 }
 

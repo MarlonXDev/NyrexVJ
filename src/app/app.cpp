@@ -1081,6 +1081,7 @@ void App::updateSync(double dt) {
     config.mode = netSync_.effectiveSyncMode(syncModeFromName(settings_.syncMode.c_str()));
     config.latencyMs = settings_.syncLatencyMs;
     config.barAlign = settings_.syncBarAlign;
+    config.tempoFold = tempoFoldFromName(settings_.syncTempoFold.c_str());
     config.djLink = settings_.djLinkEnabled;
     config.djPlayer = settings_.djLinkPlayer;
     config.stageLinq = settings_.stageLinqEnabled;

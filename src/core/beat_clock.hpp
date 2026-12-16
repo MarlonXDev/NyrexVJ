@@ -15,16 +15,19 @@ enum class LockState { Free, Searching, Acquiring, Locked, Lost };
 
 constexpr double kMinBpm = 40.0;
 constexpr double kMaxBpm = 240.0;
+constexpr double kPeerMinBpm = 20.0;
+constexpr double kPeerMaxBpm = 999.0;
 
 struct SyncObservation {
     SyncSource source = SyncSource::Manual;
     bool hasPhase = false;
     double beat = 0.0;
-    int modulus = 0;
+    double modulus = 0.0;
     bool hasTempo = false;
     double bpm = 0.0;
     double age = 0.0;
     bool jump = false;
+    bool phaseLost = false;
 };
 
 SyncSource modeSource(SyncMode mode);

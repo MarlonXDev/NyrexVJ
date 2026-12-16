@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <functional>
 #include <memory>
+#include <string>
 #include <thread>
 #include <vector>
 
@@ -422,7 +423,7 @@ void testTrackerTempoSend() {
     tracker.update(line.sample(4.0));
     CHECK(!tracker.takeTempoToSend(500.0, true, out));
     CHECK(tracker.takeTempoToSend(300.0, false, out));
-    CHECK(near(out, nvj::kMaxBpm, 1.0e-9));
+    CHECK(near(out, 300.0, 1.0e-9));
 }
 
 void testDefaultsSendNothing() {
@@ -864,7 +865,161 @@ void testRealPeers() {
 
 }
 
+void testTrackerFold() {
+    CHECK(nvj::tempoFoldScale(120.0, 1.0, nvj::TempoFold::Auto) == 1.0);
+    CHECK(nvj::tempoFoldScale(30.0, 1.0, nvj::TempoFold::Auto) == 2.0);
+    CHECK(nvj::tempoFoldScale(20.0, 1.0, nvj::TempoFold::Auto) == 2.0);
+    CHECK(nvj::tempoFoldScale(300.0, 1.0, nvj::TempoFold::Auto) == 0.5);
+    CHECK(nvj::tempoFoldScale(999.0, 1.0, nvj::TempoFold::Auto) == 0.125);
+    CHECK(nvj::tempoFoldScale(30.0, 1.0, nvj::TempoFold::Off) == 0.0);
+    CHECK(nvj::tempoFoldScale(120.0, 1.0, nvj::TempoFold::Off) == 1.0);
+    CHECK(nvj::tempoFoldScale(174.0, 1.0, nvj::TempoFold::Half) == 0.5);
+    CHECK(nvj::tempoFoldScale(60.0, 1.0, nvj::TempoFold::Half) == 1.0);
+    CHECK(nvj::tempoFoldScale(60.0, 1.0, nvj::TempoFold::Double) == 2.0);
+    CHECK(nvj::tempoFoldScale(170.0, 1.0, nvj::TempoFold::Double) == 1.0);
+    CHECK(nvj::tempoFoldScale(242.0, 0.5, nvj::TempoFold::Auto) == 0.5);
+    CHECK(nvj::tempoFoldScale(235.0, 0.5, nvj::TempoFold::Auto) == 0.5);
+    CHECK(nvj::tempoFoldScale(200.0, 0.5, nvj::TempoFold::Auto) == 1.0);
+    CHECK(nvj::tempoFoldScale(std::nan(""), 1.0, nvj::TempoFold::Auto) == 0.0);
+    CHECK(nvj::tempoFoldFromName("half") == nvj::TempoFold::Half);
+    CHECK(nvj::tempoFoldFromName("bogus") == nvj::TempoFold::Auto);
+    CHECK(std::string(nvj::tempoFoldName(nvj::TempoFold::Double)) == "double");
+
+    Timeline line;
+    line.bpm = 30.0;
+    nvj::LinkTracker tracker;
+    tracker.setQuantum(4);
+    nvj::SyncObservation o;
+    for (int i = 0; i < 10; ++i) {
+        line.advance(0.01);
+        tracker.update(line.sample(4.0));
+    }
+    CHECK(tracker.takeObservation(o, true));
+    CHECK(!tracker.tempoRefused() && tracker.scale() == 2.0);
+    CHECK(o.hasTempo && near(o.bpm, 60.0, 1e-9) && near(o.modulus, 8.0, 1e-9));
+    CHECK(near(o.beat, std::fmod(line.beat, 4.0) * 2.0, 1e-9));
+    line.bpm = 300.0;
+    line.advance(0.01);
+    tracker.update(line.sample(4.0));
+    CHECK(tracker.takeObservation(o, true));
+    CHECK(tracker.scale() == 0.5 && near(o.bpm, 150.0, 1e-9) && near(o.modulus, 2.0, 1e-9) && o.jump);
+    CHECK(tracker.foldChanges() == 1);
+    double sent = 0.0;
+    tracker.setSendTempo(true);
+    CHECK(tracker.takeTempoToSend(140.0, false, sent));
+    CHECK(near(sent, 280.0, 1e-9));
+
+    tracker.setTempoFold(nvj::TempoFold::Off);
+    line.advance(0.01);
+    tracker.update(line.sample(4.0));
+    CHECK(tracker.tempoRefused());
+    CHECK(!tracker.takeObservation(o, true));
+    line.bpm = 120.0;
+    line.advance(0.01);
+    tracker.update(line.sample(4.0));
+    CHECK(!tracker.tempoRefused() && tracker.takeObservation(o, true) && near(o.bpm, 120.0, 1e-9) && near(o.modulus, 4.0, 1e-9));
+}
+
+void testTrackerStaleBeat() {
+    Timeline line;
+    line.bpm = 120.0;
+    line.playing = true;
+    nvj::LinkTracker tracker;
+    nvj::SyncObservation o;
+    for (int i = 0; i < 50; ++i) {
+        line.advance(0.01);
+        tracker.update(line.sample(4.0));
+        tracker.takeObservation(o, true);
+    }
+    CHECK(tracker.beatState() == nvj::LinkBeatState::Moving);
+    const double frozen = line.beat;
+    int stillSamples = 0;
+    while (tracker.beatState() != nvj::LinkBeatState::Stale && stillSamples < 400) {
+        line.time += 0.01;
+        nvj::LinkSample s = line.sample(4.0);
+        s.phase = std::fmod(frozen, 4.0);
+        tracker.update(s);
+        ++stillSamples;
+    }
+    CHECK(tracker.stale());
+    CHECK(stillSamples >= 70 && stillSamples <= 80);
+    CHECK(tracker.staleEvents() == 1);
+    CHECK(!tracker.takeObservation(o, true));
+    line.beat = frozen;
+    int movingSamples = 0;
+    while (tracker.stale() && movingSamples < 300) {
+        line.advance(0.01);
+        tracker.update(line.sample(4.0));
+        ++movingSamples;
+    }
+    CHECK(!tracker.stale() && tracker.recoveries() == 1);
+    CHECK(movingSamples >= 50 && movingSamples <= 70);
+    CHECK(tracker.takeObservation(o, true) && o.hasPhase && !o.jump);
+
+    nvj::LinkTracker wrong;
+    Timeline fast;
+    fast.playing = true;
+    for (int i = 0; i < 20; ++i) {
+        fast.advance(0.01);
+        wrong.update(fast.sample(4.0));
+    }
+    const double still = fast.beat;
+    for (int i = 0; i < 100; ++i) {
+        fast.time += 0.01;
+        nvj::LinkSample s = fast.sample(4.0);
+        s.phase = std::fmod(still, 4.0);
+        wrong.update(s);
+    }
+    CHECK(wrong.stale());
+    for (int i = 0; i < 100; ++i) {
+        fast.time += 0.01;
+        fast.beat += 0.01 * fast.bpm / 60.0 * 3.0;
+        wrong.update(fast.sample(4.0));
+    }
+    CHECK(wrong.stale() && wrong.recoveries() == 0);
+
+    Timeline stopped;
+    stopped.playing = false;
+    nvj::LinkTracker paused;
+    for (int i = 0; i < 20; ++i) {
+        stopped.advance(0.01);
+        paused.update(stopped.sample(4.0));
+        paused.takeObservation(o, true);
+    }
+    const double hold = stopped.beat;
+    for (int i = 0; i < 200; ++i) {
+        stopped.time += 0.01;
+        nvj::LinkSample s = stopped.sample(4.0);
+        s.phase = std::fmod(hold, 4.0);
+        paused.update(s);
+    }
+    CHECK(paused.beatState() == nvj::LinkBeatState::Paused && !paused.stale());
+    CHECK(paused.takeObservation(o, true) && o.hasTempo && !o.hasPhase && o.phaseLost);
+
+    nvj::BeatClock clock;
+    clock.setMode(nvj::SyncMode::Link);
+    nvj::SyncObservation good;
+    good.source = nvj::SyncSource::Link;
+    good.hasTempo = true;
+    good.bpm = 120.0;
+    good.hasPhase = true;
+    good.modulus = 4.0;
+    for (int i = 0; i < 30; ++i) {
+        clock.advance(0.01, true);
+        good.beat = std::fmod(clock.beat(), 4.0);
+        clock.report(good);
+    }
+    CHECK(clock.locked());
+    nvj::SyncObservation lost = good;
+    lost.hasPhase = false;
+    lost.phaseLost = true;
+    clock.report(lost);
+    CHECK(!clock.locked());
+}
+
 int main() {
+    testTrackerFold();
+    testTrackerStaleBeat();
     testNames();
     testTrackerBasics();
     testTrackerQuantumAndJumps();

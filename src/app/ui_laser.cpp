@@ -176,7 +176,7 @@ void App::drawLaserWindow() {
         const char* const shapes[] = {tr("Circle"), tr("Square"), tr("Triangle"), tr("Star"), tr("Line"), tr("Lissajous"), tr("Spiral")};
         int shape = static_cast<int>(s.shape);
         ImGui::SetNextItemWidth(ui::px(200.0f));
-        if (ImGui::Combo(tr("Shape"), &shape, shapes, static_cast<int>(laser::Shape::Count))) {
+        if (ImGui::Combo(trId("Shape", "laserShape"), &shape, shapes, static_cast<int>(laser::Shape::Count))) {
             s.shape = static_cast<laser::Shape>(shape);
         }
         ui::sliderFloat(tr("Speed"), &s.speed, 0.0f, 4.0f, "%.2f");

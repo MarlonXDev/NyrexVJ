@@ -2345,30 +2345,30 @@ void App::buildInterfaceTest() {
 
     add([this]() {
         sc::Binding binding;
-        binding.key = "K";
+        binding.key = "J";
         binding.ctrl = true;
         shortcuts_.set(sc::Action::Blackout, binding);
         blackoutBefore_ = engine_.blackout;
     }, 1);
     press(ImGuiKey_B, false, false);
     add(nullptr, 2, nullptr, [this, record]() {
-        record("after moving Blackout to Ctrl+K the old key B does nothing", engine_.blackout == blackoutBefore_, engine_.blackout ? "on" : "off");
+        record("after moving Blackout to Ctrl+J the old key B does nothing", engine_.blackout == blackoutBefore_, engine_.blackout ? "on" : "off");
     });
-    press(ImGuiKey_K, false, false);
+    press(ImGuiKey_J, false, false);
     add(nullptr, 2, nullptr, [this, record]() {
-        record("K without Ctrl does nothing", engine_.blackout == blackoutBefore_, engine_.blackout ? "on" : "off");
+        record("J without Ctrl does nothing", engine_.blackout == blackoutBefore_, engine_.blackout ? "on" : "off");
     });
-    press(ImGuiKey_K, true, true);
+    press(ImGuiKey_J, true, true);
     add(nullptr, 2, nullptr, [this, record]() {
-        record("Ctrl+Shift+K does nothing because the modifiers must match", engine_.blackout == blackoutBefore_, engine_.blackout ? "on" : "off");
+        record("Ctrl+Shift+J does nothing because the modifiers must match", engine_.blackout == blackoutBefore_, engine_.blackout ? "on" : "off");
     });
-    press(ImGuiKey_K, true, false);
+    press(ImGuiKey_J, true, false);
     add(nullptr, 2, nullptr, [this, record]() {
-        record("Ctrl+K toggles the blackout", engine_.blackout != blackoutBefore_, engine_.blackout ? "on" : "off");
+        record("Ctrl+J toggles the blackout", engine_.blackout != blackoutBefore_, engine_.blackout ? "on" : "off");
     });
-    press(ImGuiKey_K, true, false);
+    press(ImGuiKey_J, true, false);
     add([this]() { shortcuts_.resetAll(); }, 2, nullptr, [this, record]() {
-        record("Ctrl+K again switches it off and the default can be restored", !engine_.blackout && shortcuts_.isDefault(), engine_.blackout ? "on" : "off");
+        record("Ctrl+J again switches it off and the default can be restored", !engine_.blackout && shortcuts_.isDefault(), engine_.blackout ? "on" : "off");
     });
 
     add([this]() {

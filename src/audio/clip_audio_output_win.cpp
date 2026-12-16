@@ -19,11 +19,14 @@
 #include <cstring>
 #include <future>
 #include <memory>
+#include <string>
 #include <thread>
 
 namespace nvj {
 
 namespace {
+
+const GUID kSubtypeFloat = {0x00000003, 0x0000, 0x0010, {0x80, 0x00, 0x00, 0xaa, 0x00, 0x38, 0x9b, 0x71}};
 
 const PROPERTYKEY kFriendlyNameKey = {{0xa45c254e, 0xdf1c, 0x4efd, {0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0}}, 14};
 
@@ -174,16 +177,27 @@ private:
             ready->set_value("Could not open the audio output device");
             return;
         }
-        WAVEFORMATEX format = {};
-        format.wFormatTag = WAVE_FORMAT_IEEE_FLOAT;
-        format.nChannels = 2;
+        WAVEFORMATEXTENSIBLE extensible = {};
+        WAVEFORMATEX& format = extensible.Format;
+        const int channels = outputChannels();
+        format.wFormatTag = channels > 2 ? WAVE_FORMAT_EXTENSIBLE : WAVE_FORMAT_IEEE_FLOAT;
+        format.nChannels = static_cast<WORD>(channels);
         format.nSamplesPerSec = static_cast<DWORD>(kClipAudioRate);
         format.wBitsPerSample = 32;
         format.nBlockAlign = static_cast<WORD>(format.nChannels * format.wBitsPerSample / 8);
         format.nAvgBytesPerSec = format.nSamplesPerSec * format.nBlockAlign;
-        format.cbSize = 0;
+        format.cbSize = channels > 2 ? static_cast<WORD>(sizeof(WAVEFORMATEXTENSIBLE) - sizeof(WAVEFORMATEX)) : 0;
+        if (channels > 2) {
+            extensible.Samples.wValidBitsPerSample = 32;
+            extensible.dwChannelMask = 0;
+            extensible.SubFormat = kSubtypeFloat;
+        }
         const DWORD flags = AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
         if (FAILED(client->Initialize(AUDCLNT_SHAREMODE_SHARED, flags, 1000000, 0, &format, nullptr))) {
+            if (channels > 2) {
+                ready->set_value("This audio device does not take " + std::to_string(channels) + " channels");
+                return;
+            }
             ready->set_value("This audio device does not accept the sound format");
             return;
         }
@@ -230,7 +244,7 @@ private:
                 failed_ = true;
                 break;
             }
-            mixer_->render(reinterpret_cast<float*>(data), frames);
+            renderLayout(*mixer_, reinterpret_cast<float*>(data), frames);
             renderClient->ReleaseBuffer(frames, 0);
             latency_.store(static_cast<double>(padding + frames) / static_cast<double>(kClipAudioRate));
         }
@@ -274,6 +288,31 @@ std::vector<OutputDevice> listAudioOutputs() {
         list.push_back({id, friendlyName(device.get())});
     }
     return list;
+}
+
+int audioOutputChannelCount(const std::string& deviceId) {
+    ComScope com;
+    ComPtr<IMMDeviceEnumerator> enumerator;
+    if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator), reinterpret_cast<void**>(enumerator.put())))) {
+        return 0;
+    }
+    ComPtr<IMMDevice> device;
+    const std::wstring endpoint = widen(deviceId);
+    HRESULT found = endpoint.empty() ? enumerator->GetDefaultAudioEndpoint(eRender, eConsole, device.put()) : enumerator->GetDevice(endpoint.c_str(), device.put());
+    if (FAILED(found)) {
+        return 0;
+    }
+    ComPtr<IAudioClient> client;
+    if (FAILED(device->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr, reinterpret_cast<void**>(client.put())))) {
+        return 0;
+    }
+    WAVEFORMATEX* mix = nullptr;
+    if (FAILED(client->GetMixFormat(&mix)) || mix == nullptr) {
+        return 0;
+    }
+    const int channels = mix->nChannels;
+    CoTaskMemFree(mix);
+    return channels;
 }
 
 std::unique_ptr<AudioOutput> createAudioOutput() {

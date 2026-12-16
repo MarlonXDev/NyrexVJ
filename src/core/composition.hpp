@@ -574,6 +574,7 @@ struct Layer {
     int blend = BlendNormal;
     std::string mixer;
     bool cue = false;
+    int audioOutput = 0;
     bool bypass = false;
     bool solo = false;
     float mix = 1.0f;

@@ -194,6 +194,77 @@ bool App::clipAudioFeedsAnalysis() const {
     return false;
 }
 
+void App::drawExtraSoundOutputs() {
+    const auto channelLabel = [](int channel) { return std::string(tr("Channels")) + " " + std::to_string(channel) + "/" + std::to_string(channel + 1); };
+    const auto channelCombo = [&](const char* label, int& channel) {
+        ImGui::SetNextItemWidth(ui::px(160.0f));
+        if (ui::beginCombo(label, channelLabel(normalizedOutputChannel(channel)).c_str())) {
+            for (int c = 1; c < kMaxOutputChannels; c += 2) {
+                if (ImGui::Selectable(channelLabel(c).c_str(), normalizedOutputChannel(channel) == c)) {
+                    channel = c;
+                }
+            }
+            ImGui::EndCombo();
+        }
+    };
+    const auto deviceName = [this](const std::string& id) {
+        for (const OutputDevice& device : clipAudioDevices_) {
+            if (device.id == id) {
+                return device.name;
+            }
+        }
+        return id;
+    };
+    if (!ui::collapsingHeader((std::string(tr("More sound outputs")) + "###moreSoundOutputs").c_str())) {
+        return;
+    }
+    ImGui::TextWrapped("%s", tr("Each layer can play on its own output or on its own pair of channels, for example a Dante Virtual Soundcard or a sound card with many outputs. Pick the output of a layer with Heard on."));
+    channelCombo(tr("Main output channels"), settings_.clipAudioChannel);
+    ImGui::SetItemTooltip("%s", tr("The pair of channels of the main sound output. Channels above 1/2 need a device with that many channels."));
+    if (channelCountDevice_ != settings_.clipAudioDevice || ImGui::GetTime() - channelCountAt_ > 15.0) {
+        channelCountDevice_ = settings_.clipAudioDevice;
+        channelCountAt_ = ImGui::GetTime();
+        channelCount_ = settings_.clipAudioDevice == ClipAudioSystem::simulatedId() ? 0 : audioOutputChannelCount(settings_.clipAudioDevice);
+    }
+    const int mainChannels = channelCount_;
+    if (mainChannels > 0) {
+        ImGui::TextDisabled("%s %d", tr("Channels of this device:"), mainChannels);
+    }
+    for (int k = 0; k < kExtraAudioOutputs; ++k) {
+        ImGui::PushID(900 + k);
+        ExtraAudioOutputConfig& output = settings_.clipAudioOutputs[static_cast<size_t>(k)];
+        ImGui::SeparatorText((std::string(tr("Output")) + " " + std::to_string(k + 2)).c_str());
+        ImGui::SetNextItemWidth(ui::px(300.0f));
+        if (ui::beginCombo(tr("Device"), output.device.empty() ? tr("Off") : deviceName(output.device).c_str())) {
+            if (ImGui::Selectable(tr("Off"), output.device.empty())) {
+                output.device.clear();
+            }
+            for (const OutputDevice& device : clipAudioDevices_) {
+                if (ImGui::Selectable((device.name + "##out" + device.id).c_str(), device.id == output.device)) {
+                    output.device = device.id;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        if (!output.device.empty()) {
+            channelCombo(tr("Channels"), output.channel);
+            output.channel = normalizedOutputChannel(output.channel);
+            ImGui::SetNextItemWidth(ui::px(200.0f));
+            ui::sliderFloat(tr("Level"), &output.levelDb, kMinStripDb, kMaxStripDb, "%.1f dB");
+            ImGui::SameLine();
+            ImGui::Checkbox(tr("Mute"), &output.mute);
+            if (!clipAudio_.extraMessage(k).empty()) {
+                ImGui::PushStyleColor(ImGuiCol_Text, kSoundBad);
+                ImGui::TextWrapped("%s", clipAudio_.extraMessage(k).c_str());
+                ImGui::PopStyleColor();
+            } else if (clipAudio_.extraRunning(k)) {
+                ImGui::TextDisabled("%s", clipAudio_.extraDescription(k).c_str());
+            }
+        }
+        ImGui::PopID();
+    }
+}
+
 void App::drawClipAudioWindow() {
     if (!clipAudioOpen_) {
         return;
@@ -262,6 +333,7 @@ void App::drawClipAudioWindow() {
         } else if (clipAudio_.cueRunning()) {
             ImGui::TextDisabled("%s: %s", tr("Cue"), clipAudio_.cueDescription().c_str());
         }
+        drawExtraSoundOutputs();
         int buffer = settings_.clipAudioBufferMs;
         ImGui::SetNextItemWidth(ui::px(200.0f));
         if (ui::sliderInt(tr("Sound buffer"), &buffer, 0, 200, buffer == 0 ? tr("Automatic") : "%d ms")) {
@@ -389,7 +461,9 @@ void App::drawClipAudioWindow() {
         ImGui::PopID();
     };
     for (int i = 0; i < kClipAudioLayers; ++i) {
-        const LayerAudioStatus status = driver.status(i);
+        const int route = effectiveAudioRoute(engine_.comp.layers[static_cast<size_t>(i)].audioOutput, clipAudio_.routeUse());
+        const ClipAudioDriver* routedDriver = route > 0 ? clipAudio_.extraDriver(route - 1) : nullptr;
+        const LayerAudioStatus status = routedDriver != nullptr ? routedDriver->status(i) : driver.status(i);
         const ClipAudioLayerInfo& info = clipAudio_.layerInfo(i);
         const bool hasSound = info.audio || info.video;
         ImGui::PushID(i);
@@ -402,6 +476,21 @@ void App::drawClipAudioWindow() {
                 ImGui::PushStyleColor(ImGuiCol_Text, kSoundWarn);
                 ImGui::TextWrapped("%s", info.note.c_str());
                 ImGui::PopStyleColor();
+            }
+            {
+                Layer& layer = engine_.comp.layers[static_cast<size_t>(i)];
+                const auto routeLabel = [](int r) { return r == 0 ? std::string(tr("Main output")) : std::string(tr("Output")) + " " + std::to_string(r + 1); };
+                ImGui::SetNextItemWidth(ui::px(200.0f));
+                if (ui::beginCombo(tr("Heard on"), routeLabel(clampedAudioRoute(layer.audioOutput)).c_str())) {
+                    for (int r = 0; r < kAudioRoutes; ++r) {
+                        if (ImGui::Selectable(routeLabel(r).c_str(), clampedAudioRoute(layer.audioOutput) == r)) {
+                            EditHistory::Transaction batch(history_, engine_.comp);
+                            layer.audioOutput = r;
+                        }
+                    }
+                    ImGui::EndCombo();
+                }
+                ImGui::SetItemTooltip("%s", tr("The sound output this layer plays on. Set up Output 2 to 5 under More sound outputs. A layer on an output without a device plays on the main output."));
             }
             drawStrip(mix.layers[static_cast<size_t>(i)], true, stats.layerPeak[static_cast<size_t>(i)]);
             const int fxBus = kAudioFxLayerBusBase + i;

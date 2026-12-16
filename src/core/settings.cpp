@@ -426,6 +426,103 @@ bool loadSettings(Settings& settings) {
     if (ndiName != doc.end() && ndiName->is_string() && !ndiName->get<std::string>().empty()) {
         result.ndiName = ndiName->get<std::string>().substr(0, 60);
     }
+    result.omtEnabled = boolean("omtEnabled", false);
+    {
+        auto entry = doc.find("laser");
+        if (entry != doc.end() && entry->is_object()) {
+            laser::Settings l;
+            const auto num = [&](const char* key, float fallback) {
+                auto it = entry->find(key);
+                return it != entry->end() && it->is_number() ? static_cast<float>(it->get<double>()) : fallback;
+            };
+            const auto flag = [&](const char* key, bool fallback) {
+                auto it = entry->find(key);
+                return it != entry->end() && it->is_boolean() ? it->get<bool>() : fallback;
+            };
+            const auto text = [&](const char* key) {
+                auto it = entry->find(key);
+                return it != entry->end() && it->is_string() ? it->get<std::string>().substr(0, 256) : std::string();
+            };
+            l.source = text("source") == "shape" ? laser::Source::Shape : laser::Source::Picture;
+            l.shape = laser::shapeFromName(text("shape"));
+            l.threshold = num("threshold", l.threshold);
+            l.pictureWidth = static_cast<int>(num("pictureWidth", static_cast<float>(l.pictureWidth)));
+            l.simplify = num("simplify", l.simplify);
+            l.minLength = num("minLength", l.minLength);
+            l.pps = static_cast<int>(num("pps", static_cast<float>(l.pps)));
+            l.fps = static_cast<int>(num("fps", static_cast<float>(l.fps)));
+            l.size = num("size", l.size);
+            l.offsetX = num("offsetX", l.offsetX);
+            l.offsetY = num("offsetY", l.offsetY);
+            l.rotation = num("rotation", l.rotation);
+            l.flipX = flag("flipX", l.flipX);
+            l.flipY = flag("flipY", l.flipY);
+            l.brightness = num("brightness", l.brightness);
+            l.blankPoints = static_cast<int>(num("blankPoints", static_cast<float>(l.blankPoints)));
+            l.dwellPoints = static_cast<int>(num("dwellPoints", static_cast<float>(l.dwellPoints)));
+            l.cornerDwell = static_cast<int>(num("cornerDwell", static_cast<float>(l.cornerDwell)));
+            l.maxStep = num("maxStep", l.maxStep);
+            l.pictureColour = flag("pictureColour", l.pictureColour);
+            l.colour = {num("red", l.colour[0]), num("green", l.colour[1]), num("blue", l.colour[2])};
+            l.speed = num("speed", l.speed);
+            result.laser = laser::sanitised(l);
+            result.laserDac = text("dac");
+            result.laserDacId = text("dacId");
+        }
+    }
+    {
+        auto entry = doc.find("streamDeck");
+        if (entry != doc.end() && entry->is_object()) {
+            StreamDeckSettings deck;
+            const auto text = [](const nlohmann::json& object, const char* key) {
+                auto it = object.find(key);
+                return it != object.end() && it->is_string() ? it->get<std::string>().substr(0, 256) : std::string();
+            };
+            const auto num = [](const nlohmann::json& object, const char* key, double fallback) {
+                auto it = object.find(key);
+                return it != object.end() && it->is_number() ? it->get<double>() : fallback;
+            };
+            auto enabled = entry->find("enabled");
+            deck.enabled = enabled != entry->end() && enabled->is_boolean() && enabled->get<bool>();
+            deck.serial = text(*entry, "serial");
+            deck.brightness = static_cast<int>(num(*entry, "brightness", deck.brightness));
+            deck.mode = streamDeckModeFromName(text(*entry, "mode"));
+            deck.firstLayer = static_cast<int>(num(*entry, "firstLayer", 1.0)) - 1;
+            auto keys = entry->find("keys");
+            if (keys != entry->end() && keys->is_array()) {
+                for (const auto& item : *keys) {
+                    if (!item.is_object() || deck.keys.size() >= static_cast<size_t>(kStreamDeckMaxKeys)) {
+                        continue;
+                    }
+                    StreamDeckKey key;
+                    key.label = text(item, "label");
+                    key.target = text(item, "target");
+                    key.value = static_cast<float>(num(item, "value", 1.0));
+                    deck.keys.push_back(key);
+                }
+            }
+            auto dials = entry->find("dials");
+            if (dials != entry->end() && dials->is_array()) {
+                for (const auto& item : *dials) {
+                    if (!item.is_object() || deck.dials.size() >= static_cast<size_t>(kStreamDeckMaxDials)) {
+                        continue;
+                    }
+                    StreamDeckDial dial;
+                    dial.target = text(item, "target");
+                    dial.press = text(item, "press");
+                    dial.step = static_cast<float>(num(item, "step", dial.step));
+                    deck.dials.push_back(dial);
+                }
+            }
+            result.streamDeck = sanitisedStreamDeck(deck);
+        }
+    }
+    {
+        auto omtName = doc.find("omtName");
+        if (omtName != doc.end() && omtName->is_string()) {
+            result.omtName = omtName->get<std::string>().substr(0, 60);
+        }
+    }
     auto spoutName = doc.find("spoutName");
     if (spoutName != doc.end() && spoutName->is_string() && !spoutName->get<std::string>().empty()) {
         result.spoutName = spoutName->get<std::string>().substr(0, 60);
@@ -752,6 +849,36 @@ bool loadSettings(Settings& settings) {
         const auto cueDevice = doc.find("cueAudioDevice");
         if (cueDevice != doc.end() && cueDevice->is_string() && cueDevice->get<std::string>().size() <= 512) {
             result.cueAudioDevice = cueDevice->get<std::string>();
+        }
+    }
+    result.clipAudioChannel = normalizedOutputChannel(static_cast<int>(number("clipAudioChannel", 1.0f, 1.0f, static_cast<float>(kMaxOutputChannels - 1))));
+    {
+        const auto outputs = doc.find("clipAudioOutputs");
+        if (outputs != doc.end() && outputs->is_array()) {
+            for (size_t i = 0; i < outputs->size() && i < result.clipAudioOutputs.size(); ++i) {
+                const nlohmann::json& entry = (*outputs)[i];
+                if (!entry.is_object()) {
+                    continue;
+                }
+                ExtraAudioOutputConfig config;
+                const auto device = entry.find("device");
+                if (device != entry.end() && device->is_string()) {
+                    config.device = device->get<std::string>();
+                }
+                const auto channel = entry.find("channel");
+                if (channel != entry.end() && channel->is_number()) {
+                    config.channel = static_cast<int>(std::clamp(channel->get<double>(), 1.0, static_cast<double>(kMaxOutputChannels)));
+                }
+                const auto level = entry.find("levelDb");
+                if (level != entry.end() && level->is_number()) {
+                    config.levelDb = static_cast<float>(level->get<double>());
+                }
+                const auto mute = entry.find("mute");
+                if (mute != entry.end() && mute->is_boolean()) {
+                    config.mute = mute->get<bool>();
+                }
+                result.clipAudioOutputs[i] = sanitisedExtraOutput(config);
+            }
         }
     }
     result.clipAudioBufferMs = static_cast<int>(number("clipAudioBufferMs", 0.0f, 0.0f, 200.0f));
@@ -1237,6 +1364,63 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["spoutEnabled"] = settings.spoutEnabled;
     doc["spoutName"] = settings.spoutName;
     doc["ndiEnabled"] = settings.ndiEnabled;
+    if (settings.omtEnabled) {
+        doc["omtEnabled"] = true;
+    }
+    if (!(settings.laser == laser::Settings{}) || !settings.laserDac.empty() || !settings.laserDacId.empty()) {
+        const laser::Settings l = laser::sanitised(settings.laser);
+        doc["laser"] = {
+            {"source", l.source == laser::Source::Shape ? "shape" : "picture"},
+            {"shape", laser::shapeName(l.shape)},
+            {"threshold", l.threshold},
+            {"pictureWidth", l.pictureWidth},
+            {"simplify", l.simplify},
+            {"minLength", l.minLength},
+            {"pps", l.pps},
+            {"fps", l.fps},
+            {"size", l.size},
+            {"offsetX", l.offsetX},
+            {"offsetY", l.offsetY},
+            {"rotation", l.rotation},
+            {"flipX", l.flipX},
+            {"flipY", l.flipY},
+            {"brightness", l.brightness},
+            {"blankPoints", l.blankPoints},
+            {"dwellPoints", l.dwellPoints},
+            {"cornerDwell", l.cornerDwell},
+            {"maxStep", l.maxStep},
+            {"pictureColour", l.pictureColour},
+            {"red", l.colour[0]},
+            {"green", l.colour[1]},
+            {"blue", l.colour[2]},
+            {"speed", l.speed},
+            {"dac", settings.laserDac},
+            {"dacId", settings.laserDacId},
+        };
+    }
+    if (!defaultStreamDeck(settings.streamDeck)) {
+        const StreamDeckSettings deck = sanitisedStreamDeck(settings.streamDeck);
+        nlohmann::json keys = nlohmann::json::array();
+        for (const StreamDeckKey& key : deck.keys) {
+            keys.push_back({{"label", key.label}, {"target", key.target}, {"value", key.value}});
+        }
+        nlohmann::json dials = nlohmann::json::array();
+        for (const StreamDeckDial& dial : deck.dials) {
+            dials.push_back({{"target", dial.target}, {"press", dial.press}, {"step", dial.step}});
+        }
+        doc["streamDeck"] = {
+            {"enabled", deck.enabled},
+            {"serial", deck.serial},
+            {"brightness", deck.brightness},
+            {"mode", streamDeckModeName(deck.mode)},
+            {"firstLayer", deck.firstLayer + 1},
+            {"keys", keys},
+            {"dials", dials},
+        };
+    }
+    if (!settings.omtName.empty()) {
+        doc["omtName"] = settings.omtName;
+    }
     doc["ndiName"] = settings.ndiName;
     doc["oscEnabled"] = settings.oscEnabled;
     doc["oscPort"] = settings.oscPort;
@@ -1286,6 +1470,23 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     doc["clipAudioDevice"] = settings.clipAudioDevice;
     if (!settings.cueAudioDevice.empty()) {
         doc["cueAudioDevice"] = settings.cueAudioDevice;
+    }
+    if (normalizedOutputChannel(settings.clipAudioChannel) != 1) {
+        doc["clipAudioChannel"] = normalizedOutputChannel(settings.clipAudioChannel);
+    }
+    {
+        bool any = false;
+        for (const ExtraAudioOutputConfig& output : settings.clipAudioOutputs) {
+            any = any || !output.isDefault();
+        }
+        if (any) {
+            nlohmann::json outputs = nlohmann::json::array();
+            for (const ExtraAudioOutputConfig& raw : settings.clipAudioOutputs) {
+                const ExtraAudioOutputConfig output = sanitisedExtraOutput(raw);
+                outputs.push_back({{"device", output.device}, {"channel", output.channel}, {"levelDb", output.levelDb}, {"mute", output.mute}});
+            }
+            doc["clipAudioOutputs"] = outputs;
+        }
     }
     if (settings.clipAudioBufferMs != 0) {
         doc["clipAudioBufferMs"] = settings.clipAudioBufferMs;

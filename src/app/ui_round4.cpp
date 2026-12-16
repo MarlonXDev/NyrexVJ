@@ -1488,6 +1488,7 @@ void App::drawRound4Windows() {
     drawClipListEditor();
     serviceMediaSync();
     drawSharedPlayheadWindow();
+    drawLaserWindow();
     drawQrWindow();
     drawCommandPalette();
     drawUiLock();
@@ -1579,6 +1580,9 @@ void App::drawRound4MenuItems() {
     }
     if (ImGui::MenuItem(tr("Shared playhead..."), nullptr, sharedPlayheadOpen_)) {
         sharedPlayheadOpen_ = !sharedPlayheadOpen_;
+    }
+    if (ImGui::MenuItem(tr("Laser output..."), nullptr, laserOpen_)) {
+        laserOpen_ = !laserOpen_;
     }
     if (ImGui::MenuItem(tr("Show schedule..."), nullptr, scheduleOpen_)) {
         scheduleOpen_ = !scheduleOpen_;

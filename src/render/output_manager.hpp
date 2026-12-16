@@ -73,6 +73,8 @@ public:
     size_t budgetBytes() const { return budget_; }
     void setBudgetBytes(size_t bytes) { budget_ = bytes; }
     const OutputNdiStatus& ndiStatus(int index) const;
+    const OutputNdiStatus& omtStatus(int index) const;
+    std::string omtAddress(int index) const;
     void setFrameLock(bool on);
     bool frameLock() const { return frameLock_; }
     void setSyncBars(bool on) { syncBars_ = on; }

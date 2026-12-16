@@ -1545,6 +1545,67 @@ void App::drawOutputNdi(OutputSpec& spec, int index) {
     }
 }
 
+void App::drawOutputOmt(OutputSpec& spec, int index) {
+    if (!ui::section(tr("OMT output"))) {
+        return;
+    }
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", tr("Sends this output over Open Media Transport, an open way to send video over the network like NDI. It only reads the picture back while a receiver is connected."));
+    ImGui::PopTextWrapPos();
+    ImGui::Checkbox(tr("Send this output as OMT"), &spec.omt);
+    char name[64];
+    std::snprintf(name, sizeof(name), "%s", spec.omtName.c_str());
+    ImGui::BeginDisabled(!spec.omt);
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (ImGui::InputTextWithHint("##omtOutputName", defaultNdiName(index).c_str(), name, sizeof(name), ImGuiInputTextFlags_EnterReturnsTrue)) {
+        spec.omtName = name;
+    }
+    ImGui::SetItemTooltip("%s", tr("Name of the OMT source. Empty uses the default name. Press Enter to apply."));
+    const char* const qualities[] = {tr("Automatic"), tr("Low"), tr("Medium"), tr("High")};
+    const int values[] = {0, 1, 50, 100};
+    int pick = 0;
+    for (int q = 0; q < 4; ++q) {
+        if (values[q] == spec.omtQuality) {
+            pick = q;
+        }
+    }
+    ImGui::SetNextItemWidth(ui::px(160.0f));
+    if (ui::beginCombo(tr("Quality"), qualities[pick])) {
+        for (int q = 0; q < 4; ++q) {
+            if (ImGui::Selectable(qualities[q], pick == q)) {
+                spec.omtQuality = values[q];
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::EndDisabled();
+    if (!spec.omt) {
+        return;
+    }
+    const OutputNdiStatus& status = outputs_.omtStatus(index);
+    if (!outputs_.isOpen(index)) {
+        ImGui::TextDisabled("%s", tr("Open this output to start sending."));
+    } else if (!status.error.empty()) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.3f, 1.0f), "%s", trMessage(status.error).c_str());
+        ImGui::PopTextWrapPos();
+    } else if (status.tooLarge) {
+        ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr("The window is larger than 4096 pixels, so no OMT picture is sent."));
+    } else if (status.overBudget) {
+        ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr("Not enough graphics memory budget for the OMT readback."));
+    } else if (status.active) {
+        const std::string address = outputs_.omtAddress(index);
+        if (!address.empty()) {
+            ImGui::TextDisabled("%s %s", tr("OMT address:"), address.c_str());
+        }
+        if (status.connections > 0) {
+            ImGui::TextDisabled("%s: %d", tr("Receivers connected"), status.connections);
+        } else {
+            ImGui::TextDisabled("%s", tr("Waiting for a receiver."));
+        }
+    }
+}
+
 void App::drawOutputSpout(OutputSpec& spec, int index) {
     if (!SpoutOutput::supported()) {
         return;
@@ -2200,6 +2261,7 @@ void App::drawOutputControls() {
         }
 
         drawOutputNdi(spec, index);
+        drawOutputOmt(spec, index);
         drawOutputSpout(spec, index);
         drawOutputBudget();
 

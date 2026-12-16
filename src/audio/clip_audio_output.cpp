@@ -1,11 +1,37 @@
 #include "audio/clip_audio_output.hpp"
 
+#include "audio/audio_routing.hpp"
+
 #include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <thread>
 
 namespace nvj {
+
+void AudioOutput::setChannelLayout(int channels, int first) {
+    channels_ = std::clamp(channels, 2, kMaxOutputChannels);
+    first_ = std::clamp(first, 0, channels_ - 1);
+    stereo_.assign(ClipAudioMixer::kMaxBlock * 2, 0.0f);
+}
+
+void AudioOutput::renderLayout(ClipAudioMixer& mixer, float* out, size_t frames) {
+    if (channels_ == 2 && first_ == 0) {
+        mixer.render(out, frames);
+        return;
+    }
+    if (stereo_.size() < ClipAudioMixer::kMaxBlock * 2) {
+        std::fill(out, out + frames * static_cast<size_t>(channels_), 0.0f);
+        return;
+    }
+    size_t done = 0;
+    while (done < frames) {
+        const size_t chunk = std::min(frames - done, ClipAudioMixer::kMaxBlock);
+        mixer.render(stereo_.data(), chunk);
+        expandStereo(stereo_.data(), out + done * static_cast<size_t>(channels_), chunk, channels_, first_);
+        done += chunk;
+    }
+}
 
 namespace {
 

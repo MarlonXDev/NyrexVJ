@@ -44,8 +44,10 @@
 #include <filesystem>
 #include <fstream>
 #include <memory>
+#include <mutex>
 #include <set>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace nvj {
@@ -57,6 +59,40 @@ namespace {
 
 namespace fs = std::filesystem;
 namespace sc = shortcuts;
+
+struct UiFakeDeck {
+    std::mutex mutex;
+    std::vector<std::vector<std::uint8_t>> input;
+    unsigned long long writes = 0;
+};
+
+class UiFakeDeckTransport final : public HidTransport {
+public:
+    explicit UiFakeDeckTransport(std::shared_ptr<UiFakeDeck> deck) : deck_(std::move(deck)) {}
+    bool write(const std::vector<std::uint8_t>&) override {
+        std::lock_guard<std::mutex> lock(deck_->mutex);
+        ++deck_->writes;
+        return true;
+    }
+    bool sendFeature(const std::vector<std::uint8_t>&) override { return true; }
+    int read(std::uint8_t* buffer, int capacity, int timeoutMs) override {
+        {
+            std::lock_guard<std::mutex> lock(deck_->mutex);
+            if (!deck_->input.empty()) {
+                const std::vector<std::uint8_t> report = deck_->input.front();
+                deck_->input.erase(deck_->input.begin());
+                const int n = std::min(capacity, static_cast<int>(report.size()));
+                std::copy(report.begin(), report.begin() + n, buffer);
+                return n;
+            }
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(std::min(timeoutMs, 5)));
+        return 0;
+    }
+
+private:
+    std::shared_ptr<UiFakeDeck> deck_;
+};
 
 constexpr int kMaxFrames = 20000;
 
@@ -3873,6 +3909,94 @@ void App::buildInterfaceTest() {
         record("closing the drawing window leaves no overlay texture behind", drawTexture_ == 0, "texture " + std::to_string(drawTexture_));
     });
     const size_t round4End = t.steps.size();
+    const size_t round5Start = t.steps.size();
+    add([this]() {
+        settings_.laser = laser::Settings{};
+        settings_.laser.source = laser::Source::Shape;
+        settings_.laser.shape = laser::Shape::Star;
+        laserOpen_ = true;
+    }, 12, nullptr, [this, record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###laserWindow");
+        const bool shown = window && window->Active && window->Size.x > 60.0f && window->Size.y > 40.0f;
+        record("the laser window opens", shown, window ? describe(window) : "missing");
+        record("the laser preview draws a star", !laserPreview_.points.empty() && laser::litPoints(laserPreview_) > 20, std::to_string(laserPreview_.points.size()) + " points, " + std::to_string(laser::litPoints(laserPreview_)) + " lit");
+        record("the laser is not armed when the window opens", !laserArmed_, "");
+    });
+    shot("round5-laser-shape");
+    add([this]() { settings_.laser.source = laser::Source::Picture; }, 12, nullptr, [this, record]() {
+        record("the laser preview fits the point budget for the output picture", laserPreview_.points.size() <= static_cast<size_t>(laser::framePointBudget(laser::sanitised(settings_.laser))) + 8, std::to_string(laserPreview_.points.size()));
+    });
+    shot("round5-laser-picture");
+    add([this]() {
+        laserOpen_ = false;
+        settings_.laser = laser::Settings{};
+    }, 4, nullptr, [this, record]() {
+        record("closing the laser window releases the picture sampler", !laserArmed_, "");
+    });
+    auto fakeDeck = std::make_shared<UiFakeDeck>();
+    add([this, fakeDeck]() {
+        streamDeck_.setBackend([]() {
+            HidInfo info;
+            info.path = "ui-fake-deck";
+            info.vendor = streamdeck::kVendor;
+            info.product = 0x0080;
+            info.serial = "UITEST";
+            return std::vector<HidInfo>{info};
+        }, [fakeDeck](const std::string&, std::string&) -> std::unique_ptr<HidTransport> { return std::make_unique<UiFakeDeckTransport>(fakeDeck); });
+        settings_.streamDeck = StreamDeckSettings{};
+        settings_.streamDeck.enabled = true;
+        openSettings(SettingsControl);
+    }, 30, nullptr, [this, record]() {
+        record("a Stream Deck is found and opened", streamDeck_.connected() && streamDeckModel_ != nullptr, streamDeck_.deviceName());
+        record("the Stream Deck gets a picture for every key", streamDeck_.imagesSent() >= 15, std::to_string(streamDeck_.imagesSent()) + " pictures");
+        const ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow");
+        record("the Control settings draw the Stream Deck section", window != nullptr && settingsOpen_ && !window->Hidden, "");
+    });
+    shot("round5-stream-deck-settings");
+    add([this, fakeDeck]() {
+        settings_.streamDeck.mode = StreamDeckMode::Buttons;
+        settings_.streamDeck.keys = {{"Blackout", "master/blackout", 1.0f}};
+        std::lock_guard<std::mutex> lock(fakeDeck->mutex);
+        std::vector<std::uint8_t> report(4 + 15, 0);
+        report[0] = 1;
+        report[4] = 1;
+        fakeDeck->input.push_back(report);
+        report[4] = 0;
+        fakeDeck->input.push_back(report);
+    }, 20, nullptr, [this, record]() {
+        record("a key of the Stream Deck fires its control", engine_.blackout, engine_.blackout ? "blackout on" : "blackout off");
+    });
+    add([this, fakeDeck]() {
+        std::lock_guard<std::mutex> lock(fakeDeck->mutex);
+        std::vector<std::uint8_t> report(4 + 15, 0);
+        report[0] = 1;
+        report[4] = 1;
+        fakeDeck->input.push_back(report);
+        report[4] = 0;
+        fakeDeck->input.push_back(report);
+    }, 20, nullptr, [this, record]() {
+        record("a second press of the key switches the control back", !engine_.blackout, engine_.blackout ? "blackout on" : "blackout off");
+    });
+    add([this]() {
+        settings_.streamDeck = StreamDeckSettings{};
+        settingsOpen_ = false;
+    }, 6, nullptr, [this, record]() {
+        record("switching the Stream Deck off closes it", !streamDeck_.connected(), "");
+    });
+    add([this]() {
+        streamDeck_.setBackend([]() { return hidEnumerate(streamdeck::kVendor); }, [](const std::string& path, std::string& error) { return hidOpen(path, error); });
+        settings_.clipAudioOutputs[0].channel = 3;
+        clipAudioOpen_ = true;
+    }, 12, nullptr, [record]() {
+        const ImGuiWindow* window = ImGui::FindWindowByName("###clipAudioWindow");
+        record("the Clip sound window draws the extra sound outputs", window != nullptr && window->Active, window ? describe(window) : "missing");
+    });
+    shot("round5-clip-sound");
+    add([this]() {
+        settings_.clipAudioOutputs[0] = ExtraAudioOutputConfig{};
+        clipAudioOpen_ = false;
+    }, 4);
+    const size_t round5End = t.steps.size();
     if (idaudit::compiledIn()) {
         add(nullptr, 1, nullptr, [record]() {
             record("no two items in one window shared an ID during the whole interface test", idaudit::duplicates().empty(), idaudit::duplicates().empty() ? std::to_string(idaudit::itemsSeen()) + " items in " + std::to_string(idaudit::framesSeen()) + " frames, none repeated" : idaudit::summary(10));
@@ -3912,6 +4036,10 @@ void App::buildInterfaceTest() {
     if (onlySection != nullptr && std::string(onlySection) == "round4") {
         t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(round4End), t.steps.end());
         t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(round4Start));
+    }
+    if (onlySection != nullptr && std::string(onlySection) == "round5") {
+        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(round5End), t.steps.end());
+        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(round5Start));
     }
     if (onlySection != nullptr && std::string(onlySection) == "editor-keys") {
         t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(editorKeysEnd), t.steps.end());

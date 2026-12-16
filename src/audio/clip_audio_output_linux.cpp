@@ -33,6 +33,14 @@ struct SampleSpec {
     uint8_t channels;
 };
 
+constexpr int kPulseMaxChannels = 32;
+constexpr int kPulseAux0 = 12;
+
+struct ChannelMap {
+    uint8_t channels;
+    int map[kPulseMaxChannels];
+};
+
 struct BufferAttr {
     uint32_t maxlength;
     uint32_t tlength;
@@ -229,14 +237,25 @@ public:
             loaded_ = true;
         }
         mixer_ = &mixer;
-        const SampleSpec spec{kSampleFloat32, static_cast<uint32_t>(kClipAudioRate), 2};
-        const uint32_t block = static_cast<uint32_t>(kBlockFrames * 2 * sizeof(float));
+        if (outputChannels() > kPulseMaxChannels) {
+            error = "PulseAudio plays at most 32 channels; choose a lower channel";
+            return false;
+        }
+        channels_ = outputChannels();
+        const SampleSpec spec{kSampleFloat32, static_cast<uint32_t>(kClipAudioRate), static_cast<uint8_t>(channels_)};
+        ChannelMap map{};
+        map.channels = static_cast<uint8_t>(channels_);
+        for (int c = 0; c < channels_; ++c) {
+            map.map[c] = kPulseAux0 + c;
+        }
+        const uint32_t frameBytes = static_cast<uint32_t>(channels_) * static_cast<uint32_t>(sizeof(float));
+        const uint32_t block = static_cast<uint32_t>(kBlockFrames) * frameBytes;
         const int wantedMs = clipAudioBufferMs();
-        const uint32_t length = wantedMs > 0 ? std::max<uint32_t>(block * 2, static_cast<uint32_t>(kClipAudioRate) * static_cast<uint32_t>(wantedMs) / 1000u * 2u * static_cast<uint32_t>(sizeof(float))) : block * 6;
+        const uint32_t length = wantedMs > 0 ? std::max<uint32_t>(block * 2, static_cast<uint32_t>(kClipAudioRate) * static_cast<uint32_t>(wantedMs) / 1000u * frameBytes) : block * 6;
         const BufferAttr attr{UINT32_MAX, length, UINT32_MAX, block, UINT32_MAX};
         const char* device = (deviceId.empty() || deviceId == kDefaultSink) ? nullptr : deviceId.c_str();
         int code = 0;
-        stream_ = api_.simpleNew(nullptr, "NyrexVJ", kStreamPlayback, device, "Clip sound", &spec, nullptr, &attr, &code);
+        stream_ = api_.simpleNew(nullptr, "NyrexVJ", kStreamPlayback, device, "Clip sound", &spec, channels_ > 2 ? &map : nullptr, &attr, &code);
         if (!stream_) {
             const char* text = api_.strError ? api_.strError(code) : nullptr;
             error = std::string("Could not open the sound output: ") + (text ? text : "unknown error");
@@ -269,10 +288,10 @@ public:
 
 private:
     void run() {
-        std::vector<float> buffer(kBlockFrames * 2);
+        std::vector<float> buffer(kBlockFrames * static_cast<size_t>(channels_));
         unsigned long long blocks = 0;
         while (!stopFlag_.load()) {
-            mixer_->render(buffer.data(), kBlockFrames);
+            renderLayout(*mixer_, buffer.data(), kBlockFrames);
             int code = 0;
             if (api_.simpleWrite(stream_, buffer.data(), buffer.size() * sizeof(float), &code) < 0) {
                 const char* text = api_.strError ? api_.strError(code) : nullptr;
@@ -292,6 +311,7 @@ private:
     }
 
     PulseApi api_;
+    int channels_ = 2;
     bool loaded_ = false;
     void* stream_ = nullptr;
     ClipAudioMixer* mixer_ = nullptr;
@@ -316,6 +336,10 @@ std::vector<OutputDevice> listAudioOutputs() {
         list.push_back(device);
     }
     return list;
+}
+
+int audioOutputChannelCount(const std::string&) {
+    return 0;
 }
 
 std::unique_ptr<AudioOutput> createAudioOutput() {

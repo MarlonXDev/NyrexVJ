@@ -3,6 +3,7 @@
 #include "app/ui_common.hpp"
 #include "core/ndi_receiver.hpp"
 #include "core/ndi_runtime.hpp"
+#include "core/omt_runtime.hpp"
 #include "core/stream_url.hpp"
 #include "media/stream_capture.hpp"
 #include "platform/platform.hpp"
@@ -106,6 +107,67 @@ void App::serviceLiveBrowse() {
     }
 }
 
+void App::drawOmtInput(int slot) {
+    const size_t index = static_cast<size_t>(slot);
+    std::string& stored = settings_.streamInputs[index];
+    const bool using_ = omt::isOmtSource(stored);
+    if (!ui::collapsingHeader((std::string(tr("OMT source")) + "###omtInput").c_str(), using_ ? ImGuiTreeNodeFlags_DefaultOpen : 0)) {
+        return;
+    }
+    ImGui::PushTextWrapPos(0.0f);
+    if (!omt::available()) {
+        ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr("OMT library not found"));
+        ImGui::TextDisabled("%s", tr("Open Media Transport needs libomt and libvmx from the OMT release page. Put them next to NyrexVJ or into the omt folder in the data folder, then press Look again."));
+        ImGui::TextDisabled("%s", trMessage(omt::loadError()).c_str());
+        ImGui::PopTextWrapPos();
+        if (ImGui::SmallButton(tr("OMT release page"))) {
+            platform::openUrl("https://github.com/openmediatransport/libomtnet/releases");
+        }
+        ImGui::SameLine();
+        if (ImGui::SmallButton(tr("Look again"))) {
+            omt::recheck();
+        }
+        return;
+    }
+    ImGui::PopTextWrapPos();
+    if (omtSources_.empty() || ImGui::GetTime() - omtSourcesAt_ > 3.0) {
+        omtSources_ = omt::discover();
+        omtSourcesAt_ = ImGui::GetTime();
+    }
+    const std::string current = using_ ? omt::omtAddress(stored) : std::string(tr("Not used"));
+    ImGui::SetNextItemWidth(ui::px(-90.0f));
+    if (ui::beginCombo(trId("OMT source", "omtPick"), current.c_str())) {
+        if (ImGui::Selectable(tr("Not used"), !using_)) {
+            stored.clear();
+            streamTyping_[index] = false;
+            saveSettings(settings_);
+        }
+        for (const std::string& address : omtSources_) {
+            if (ImGui::Selectable(address.c_str(), using_ && omt::omtAddress(stored) == address)) {
+                stored = omt::omtSourceFromAddress(address);
+                streamTyping_[index] = false;
+                saveSettings(settings_);
+            }
+        }
+        if (omtSources_.empty()) {
+            ImGui::TextDisabled("%s", tr("No OMT sources found"));
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("%s", tr("Receives this input over Open Media Transport instead of a stream address. You can also type omt://host:port in the address field."));
+    if (using_) {
+        const LiveInputInfo info = engine_.liveInfo(LiveKind::Stream, slot);
+        const LiveStatus& status = info.status;
+        if (!info.startError.empty()) {
+            ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.35f, 1.0f), "%s", trMessage(info.startError).c_str());
+        }
+        ImGui::TextDisabled("%s %s, %d x %d, %.1f fps", tr("OMT:"), trMessage(liveStateName(status.state)).c_str(), status.width, status.height, status.fps);
+        if (!status.error.empty()) {
+            ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.35f, 1.0f), "%s", trMessage(status.error).c_str());
+        }
+    }
+}
+
 void App::drawStreamControls(int slot) {
     auto persist = [this]() { saveSettings(settings_); };
     if (ImGui::Checkbox(trId("Allow network stream inputs", "streamAllow"), &settings_.streamInputEnabled)) {
@@ -117,6 +179,12 @@ void App::drawStreamControls(int slot) {
         ImGui::PopTextWrapPos();
         return;
     }
+    ImGui::PopTextWrapPos();
+    drawOmtInput(slot);
+    if (omt::isOmtSource(settings_.streamInputs[static_cast<size_t>(slot)])) {
+        return;
+    }
+    ImGui::PushTextWrapPos(0.0f);
     const StreamSupport support = streamSupport();
     if (!support.compiled || !support.ffmpeg) {
         ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr("Network streams are not available"));
@@ -166,6 +234,10 @@ void App::drawStreamControls(int slot) {
         const stream::ParseResult parsed = stream::parseUrl(text);
         if (text.empty()) {
             settings_.streamInputs[index].clear();
+            streamProblem_[index].clear();
+            persistAddress();
+        } else if (omt::isOmtSource(text) && text.size() > 4 && text.size() <= 512) {
+            settings_.streamInputs[index] = text;
             streamProblem_[index].clear();
             persistAddress();
         } else if (parsed.ok) {

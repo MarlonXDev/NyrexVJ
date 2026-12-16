@@ -637,6 +637,11 @@ void OutputWindow::destroyResources() {
     releaseNdiBuffers();
     ndiStatus_ = OutputNdiStatus{};
     ndiRetryAt_ = {};
+    if (omt_.active()) {
+        omt_.stop();
+    }
+    omtStatus_ = OutputNdiStatus{};
+    omtRetryAt_ = {};
     for (SliceGpu& slice : slices_) {
         releaseSlice(slice);
     }
@@ -848,60 +853,104 @@ void OutputWindow::updateSpout(const OutputSpec& spec, int width, int height) {
     spout_->send(spoutTexture_, width, height);
 }
 
+bool OutputWindow::serviceOmt(const OutputSpec& spec) {
+    omtStatus_.wanted = spec.omt;
+    if (!spec.omt) {
+        if (omt_.active()) {
+            omt_.stop();
+        }
+        omtStatus_ = OutputNdiStatus{};
+        omtRetryAt_ = {};
+        return false;
+    }
+    const std::string name = spec.omtName.empty() ? defaultNdiName(index_) : spec.omtName;
+    if (omt_.active() && (omtName_ != name || omtQuality_ != spec.omtQuality)) {
+        omt_.stop();
+    }
+    if (!omt_.active()) {
+        omtStatus_.active = false;
+        omtStatus_.connections = 0;
+        const auto now = std::chrono::steady_clock::now();
+        if (now < omtRetryAt_) {
+            return false;
+        }
+        if (!omt_.start(name, spec.omtQuality)) {
+            omtStatus_.error = omt_.error();
+            omtRetryAt_ = now + std::chrono::seconds(3);
+            return false;
+        }
+        omtName_ = name;
+        omtQuality_ = spec.omtQuality;
+        logLine("OMT output " + std::to_string(index_ + 1) + " started as " + name);
+    }
+    omtStatus_.active = true;
+    omtStatus_.error.clear();
+    omtStatus_.connections = omt_.connections();
+    omtStatus_.tooLarge = false;
+    omtStatus_.overBudget = false;
+    return omtStatus_.connections > 0;
+}
+
 void OutputWindow::updateNdi(const OutputSpec& spec, int width, int height) {
+    const bool omtWanted = serviceOmt(spec);
     ndiStatus_.wanted = spec.ndi;
+    bool ndiWanted = false;
     if (!spec.ndi) {
         if (ndi_.active()) {
             ndi_.stop();
         }
-        releaseNdiBuffers();
         ndiStatus_ = OutputNdiStatus{};
         ndiRetryAt_ = {};
+    } else {
+        const std::string name = spec.ndiName.empty() ? defaultNdiName(index_) : spec.ndiName;
+        if (ndi_.active() && ndiName_ != name) {
+            ndi_.stop();
+            releaseNdiBuffers();
+        }
+        bool ready = ndi_.active();
+        if (!ready) {
+            ndiStatus_.active = false;
+            ndiStatus_.connections = 0;
+            const auto now = std::chrono::steady_clock::now();
+            if (now >= ndiRetryAt_) {
+                if (!NdiSender::available()) {
+                    ndiStatus_.error = "The NDI runtime is not installed";
+                    ndiRetryAt_ = now + std::chrono::seconds(3);
+                } else if (!ndi_.start(name)) {
+                    ndiStatus_.error = ndi_.error();
+                    ndiRetryAt_ = now + std::chrono::seconds(3);
+                } else {
+                    ndiName_ = name;
+                    logLine("NDI output " + std::to_string(index_ + 1) + " started as " + name);
+                    ready = true;
+                }
+            }
+        }
+        if (ready) {
+            ndiStatus_.active = true;
+            ndiStatus_.error.clear();
+            ndiStatus_.connections = ndi_.connections();
+            ndiStatus_.tooLarge = false;
+            ndiStatus_.overBudget = false;
+            ndiWanted = ndiStatus_.connections > 0;
+        }
+    }
+    if (!ndiWanted && !omtWanted) {
+        releaseNdiBuffers();
         return;
     }
-    const std::string name = spec.ndiName.empty() ? defaultNdiName(index_) : spec.ndiName;
-    if (ndi_.active() && ndiName_ != name) {
-        ndi_.stop();
-        releaseNdiBuffers();
-    }
-    if (!ndi_.active()) {
-        ndiStatus_.active = false;
-        ndiStatus_.connections = 0;
-        const auto now = std::chrono::steady_clock::now();
-        if (now < ndiRetryAt_) {
-            return;
-        }
-        if (!NdiSender::available()) {
-            ndiStatus_.error = "The NDI runtime is not installed";
-            ndiRetryAt_ = now + std::chrono::seconds(3);
-            return;
-        }
-        if (!ndi_.start(name)) {
-            ndiStatus_.error = ndi_.error();
-            ndiRetryAt_ = now + std::chrono::seconds(3);
-            return;
-        }
-        ndiName_ = name;
-        logLine("NDI output " + std::to_string(index_ + 1) + " started as " + name);
-    }
-    ndiStatus_.active = true;
-    ndiStatus_.error.clear();
-    ndiStatus_.connections = ndi_.connections();
-    ndiStatus_.tooLarge = false;
-    ndiStatus_.overBudget = false;
-    if (ndiStatus_.connections <= 0) {
-        releaseNdiBuffers();
-        return;
-    }
-    const size_t needed = ndiReadbackBytes(width, height) * (spec.ndi16 ? 2u : 1u);
+    const bool deep = spec.ndi16 && ndiWanted;
+    const size_t needed = ndiReadbackBytes(width, height) * (deep ? 2u : 1u);
     if (needed == 0) {
-        ndiStatus_.tooLarge = true;
+        ndiStatus_.tooLarge = ndiWanted;
+        omtStatus_.tooLarge = omtWanted;
         releaseNdiBuffers();
         return;
     }
-    const bool allocated = ndiBuffers_[0] != 0 && ndiWidth_ == width && ndiHeight_ == height && ndi16_ == spec.ndi16;
+    const bool allocated = ndiBuffers_[0] != 0 && ndiWidth_ == width && ndiHeight_ == height && ndi16_ == deep;
     if (needed > ndiBudget_) {
-        ndiStatus_.overBudget = true;
+        ndiStatus_.overBudget = ndiWanted;
+        omtStatus_.overBudget = omtWanted;
         releaseNdiBuffers();
         return;
     }
@@ -919,22 +968,36 @@ void OutputWindow::updateNdi(const OutputSpec& spec, int width, int height) {
         }
         ndiWidth_ = width;
         ndiHeight_ = height;
-        ndi16_ = spec.ndi16;
+        ndi16_ = deep;
         ndiIndex_ = 0;
         ndiPrimed_ = false;
     }
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
     glReadBuffer(hidden_ ? GL_COLOR_ATTACHMENT0 : GL_BACK);
     glBindBuffer(GL_PIXEL_PACK_BUFFER, ndiBuffers_[ndiIndex_]);
-    glReadPixels(0, 0, width, height, GL_RGBA, spec.ndi16 ? GL_UNSIGNED_SHORT : GL_UNSIGNED_BYTE, nullptr);
+    glReadPixels(0, 0, width, height, GL_RGBA, deep ? GL_UNSIGNED_SHORT : GL_UNSIGNED_BYTE, nullptr);
     if (ndiPrimed_) {
         glBindBuffer(GL_PIXEL_PACK_BUFFER, ndiBuffers_[1 - ndiIndex_]);
         const void* mapped = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(bytes), GL_MAP_READ_BIT);
-        if (mapped && spec.ndi16) {
-            ndi_.sendRgba16BottomUp(static_cast<const uint16_t*>(mapped), width, height, spec.ndiAlpha);
+        if (mapped && deep) {
+            const uint16_t* wide = static_cast<const uint16_t*>(mapped);
+            ndi_.sendRgba16BottomUp(wide, width, height, spec.ndiAlpha);
+            if (omtWanted) {
+                const size_t count = static_cast<size_t>(width) * static_cast<size_t>(height) * 4u;
+                omtScratch_.resize(count);
+                for (size_t k = 0; k < count; ++k) {
+                    omtScratch_[k] = static_cast<uint8_t>(wide[k] >> 8);
+                }
+                omt_.sendRgbaBottomUp(omtScratch_.data(), width, height, spec.ndiAlpha);
+            }
             glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
         } else if (mapped) {
-            ndi_.sendRgbaBottomUp(static_cast<const uint8_t*>(mapped), width, height, spec.ndiAlpha);
+            if (ndiWanted) {
+                ndi_.sendRgbaBottomUp(static_cast<const uint8_t*>(mapped), width, height, spec.ndiAlpha);
+            }
+            if (omtWanted) {
+                omt_.sendRgbaBottomUp(static_cast<const uint8_t*>(mapped), width, height, spec.ndiAlpha);
+            }
             glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
         }
     }

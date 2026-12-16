@@ -343,6 +343,9 @@ void App::drawControlPage() {
     if (ui::section(tr("Twitch chat"))) {
         drawTwitchSection();
     }
+    if (ui::section("Stream Deck")) {
+        drawStreamDeckSection();
+    }
     if (ui::section(tr("Gamepad"))) {
         if (ImGui::Checkbox(tr("Use gamepads and joysticks"), &settings_.gamepadInput)) {
             saveSettings(settings_);

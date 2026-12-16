@@ -87,6 +87,10 @@
 #include "render/output_manager.hpp"
 #include "render/output_window.hpp"
 #include "render/ndi_output.hpp"
+#include "render/omt_output.hpp"
+#include "control/laser_output.hpp"
+#include "control/streamdeck_system.hpp"
+#include "core/text_font.hpp"
 #include "render/sdi_readback.hpp"
 #include "render/recorder.hpp"
 #include "render/spout_output.hpp"
@@ -330,6 +334,7 @@ private:
     void drawQuickClipSearch(Layer& layer, int row, int column);
     void revealClipFile(int clip);
     std::string clipThumbnailPng(int clip);
+    bool clipThumbnailPixels(int clip, std::vector<std::uint8_t>& rgba, int& width, int& height);
     void loadLibraryMeta();
     void saveLibraryMeta();
     void drawLibraryPopups();
@@ -370,6 +375,7 @@ private:
     void updateKnobs(double dt);
     void drawDashboardWindow();
     void drawClipAudioWindow();
+    void drawExtraSoundOutputs();
     void drawMediaManagerWindow();
     void drawMediaMissing();
     void drawMediaDuplicates();
@@ -634,6 +640,7 @@ private:
     void syncSlices();
     void followLayerReorder();
     void drawDisplayInfo();
+    void drawOutputOmt(OutputSpec& spec, int index);
     void drawOutputSpout(OutputSpec& spec, int index);
     void drawOutputControls();
     void serviceDisplayChanges();
@@ -665,6 +672,14 @@ private:
     bool captureOutput(int index, OutputCapture& out);
     void drawSpoutControls();
     void drawNdiControls();
+    void drawOmtControls();
+    void updateLaser(double now);
+    void drawLaserWindow();
+    void updateStreamDeck(double now);
+    void drawStreamDeckSection();
+    void streamDeckInput(const streamdeck::InputEvent& event);
+    void streamDeckPressTarget(const std::string& id, bool down, float value);
+    std::vector<std::uint8_t> streamDeckKeyPicture(const streamdeck::Model& model, int key, std::uint64_t& signature);
     void drawRecordingPage();
     void drawRecordingStatusBar();
     void drawStreamOutControls();
@@ -683,6 +698,9 @@ private:
     void drawSpoutInputControls(int slot);
     void drawLiveInputControls(const ClipDef& def);
     void drawStreamControls(int slot);
+    void drawOmtInput(int slot);
+    std::vector<std::string> omtSources_;
+    double omtSourcesAt_ = -100.0;
     void serviceLiveBrowse();
     void loadComposition(const Composition& comp, const std::string& message);
     void saveCurrentPreset();
@@ -932,6 +950,9 @@ private:
     } cellBatch_;
     double clipAudioDevicesAt_ = 0.0;
     std::vector<OutputDevice> clipAudioDevices_;
+    std::string channelCountDevice_ = "-";
+    int channelCount_ = 0;
+    double channelCountAt_ = -100.0;
     ClipAudioSystem clipAudio_;
     bool dashboardExpandAll_ = false;
     int dashboardPage_ = 0;
@@ -1104,6 +1125,29 @@ private:
     AudioSystem& audio_ = audioHub_.input(0);
     SpoutOutput spout_;
     NdiOutput ndi_;
+    OmtOutput omt_;
+    LaserOutput laserOut_;
+    EtherDreamFinder laserFinder_;
+    PixelSampler laserSampler_;
+    laser::Frame laserPreview_;
+    std::vector<laser::Frame> laserRecording_;
+    std::vector<LaserDacInfo> laserHelios_;
+    std::string laserHeliosError_;
+    std::string laserMessage_;
+    double laserHeliosAt_ = -100.0;
+    double laserFrameAt_ = 0.0;
+    double laserRecordUntil_ = 0.0;
+    bool laserOpen_ = false;
+    bool laserArmed_ = false;
+    StreamDeckSystem streamDeck_;
+    int streamDeckPage_ = 0;
+    double streamDeckDrawAt_ = 0.0;
+    const streamdeck::Model* streamDeckModel_ = nullptr;
+    std::array<std::uint64_t, kStreamDeckMaxKeys> streamDeckKeySig_{};
+    std::unique_ptr<text::FontFace> streamDeckFont_;
+    bool streamDeckFontTried_ = false;
+    std::vector<streamdeck::InputEvent> streamDeckEvents_;
+    char omtName_[64] = {};
     SdiOutput sdi_;
     SdiDevices sdiDevices_;
     bool sdiListed_ = false;

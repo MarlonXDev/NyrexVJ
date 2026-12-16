@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New in 0.132 - NyrexVJ Manual</title>
+<meta name="description" content="This chapter lists what came with 0.132: a laser output, OMT, the Stream Deck without the Elgato software and more sound outputs.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="de" href="../de/handbuch/new-132.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="Navigation">
+<a href="../index.html">Overview</a>
+<a href="index.html" aria-current="page">Manual</a>
+<a href="../download.html">Download</a>
+<a href="../docs.html">Docs</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<a class="lang" href="../de/handbuch/new-132.html" hreflang="de" lang="de">Deutsch</a>
+</nav>
+</div>
+</header>
+<div class="manual">
+<aside class="toc" aria-label="Contents">
+<h4>Getting started</h4><ul>
+<li><a href="welcome.html">Welcome to NyrexVJ</a>
+</li>
+<li><a href="install.html">Installing and first start</a>
+</li>
+<li><a href="tour.html">The window at a glance</a>
+</li>
+<li><a href="first-show.html">Your first show in five minutes</a>
+</li>
+<li><a href="recipes.html">Step by step: common jobs</a>
+</li>
+<li><a href="new-127.html">New in 0.127</a>
+</li>
+<li><a href="new-129.html">New in 0.129</a>
+</li>
+<li><a href="new-130.html">New in 0.130</a>
+</li>
+<li><a href="new-131.html">New in 0.131</a>
+</li>
+<li><a href="new-132.html" aria-current="page">New in 0.132</a>
+<ul><li><a href="#new-132-laser">Laser output</a></li><li><a href="#new-132-omt">OMT</a></li><li><a href="#new-132-streamdeck">Stream Deck</a></li><li><a href="#new-132-sound">More sound outputs</a></li><li><a href="#new-132-limits">What is not in 0.132</a></li></ul>
+</li>
+</ul>
+<h4>Playing visuals</h4><ul>
+<li><a href="clip-grid.html">The clip grid</a>
+</li>
+<li><a href="decks.html">Decks and transitions</a>
+</li>
+<li><a href="layers.html">Layers and blending</a>
+</li>
+<li><a href="clip-window.html">The Clip window</a>
+</li>
+<li><a href="effects.html">Effects</a>
+</li>
+<li><a href="library.html">The Library</a>
+</li>
+<li><a href="presets.html">Presets and sessions</a>
+</li>
+<li><a href="master.html">The Master window</a>
+</li>
+</ul>
+<h4>Music and motion</h4><ul>
+<li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="modulation.html">Macros, LFOs and the beat grid</a>
+</li>
+</ul>
+<h4>Your own content</h4><ul>
+<li><a href="video.html">Video and image clips</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
+</li>
+<li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
+</li>
+</ul>
+<h4>Output and recording</h4><ul>
+<li><a href="outputs.html">Outputs, mapping and OBS</a>
+</li>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+</li>
+<li><a href="recording.html">Recording</a>
+</li>
+</ul>
+<h4>Live control and shows</h4><ul>
+<li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+<li><a href="sync.html">Show sync and timecode</a>
+</li>
+<li><a href="timeline.html">The show timeline</a>
+</li>
+<li><a href="show-tools.html">More control for big shows</a>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+</ul>
+<h4>Reference and help</h4><ul>
+<li><a href="settings.html">Settings reference</a>
+</li>
+<li><a href="interface.html">Interface, workspaces and accessibility</a>
+</li>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
+<li><a href="files.html">Files and the data folder</a>
+</li>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="cli.html">The command line</a>
+</li>
+<li><a href="languages.html">Languages</a>
+</li>
+<li><a href="glossary.html">Glossary</a>
+</li>
+</ul>
+<p class="alllink"><a href="all.html">Read the whole manual on one page</a></p>
+</aside>
+<main id="main" class="doc">
+<details class="toc-m"><summary>Contents</summary><h4>Getting started</h4><ul>
+<li><a href="welcome.html">Welcome to NyrexVJ</a>
+</li>
+<li><a href="install.html">Installing and first start</a>
+</li>
+<li><a href="tour.html">The window at a glance</a>
+</li>
+<li><a href="first-show.html">Your first show in five minutes</a>
+</li>
+<li><a href="recipes.html">Step by step: common jobs</a>
+</li>
+<li><a href="new-127.html">New in 0.127</a>
+</li>
+<li><a href="new-129.html">New in 0.129</a>
+</li>
+<li><a href="new-130.html">New in 0.130</a>
+</li>
+<li><a href="new-131.html">New in 0.131</a>
+</li>
+<li><a href="new-132.html" aria-current="page">New in 0.132</a>
+<ul><li><a href="#new-132-laser">Laser output</a></li><li><a href="#new-132-omt">OMT</a></li><li><a href="#new-132-streamdeck">Stream Deck</a></li><li><a href="#new-132-sound">More sound outputs</a></li><li><a href="#new-132-limits">What is not in 0.132</a></li></ul>
+</li>
+</ul>
+<h4>Playing visuals</h4><ul>
+<li><a href="clip-grid.html">The clip grid</a>
+</li>
+<li><a href="decks.html">Decks and transitions</a>
+</li>
+<li><a href="layers.html">Layers and blending</a>
+</li>
+<li><a href="clip-window.html">The Clip window</a>
+</li>
+<li><a href="effects.html">Effects</a>
+</li>
+<li><a href="library.html">The Library</a>
+</li>
+<li><a href="presets.html">Presets and sessions</a>
+</li>
+<li><a href="master.html">The Master window</a>
+</li>
+</ul>
+<h4>Music and motion</h4><ul>
+<li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="modulation.html">Macros, LFOs and the beat grid</a>
+</li>
+</ul>
+<h4>Your own content</h4><ul>
+<li><a href="video.html">Video and image clips</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
+</li>
+<li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
+</li>
+</ul>
+<h4>Output and recording</h4><ul>
+<li><a href="outputs.html">Outputs, mapping and OBS</a>
+</li>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+</li>
+<li><a href="recording.html">Recording</a>
+</li>
+</ul>
+<h4>Live control and shows</h4><ul>
+<li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+<li><a href="sync.html">Show sync and timecode</a>
+</li>
+<li><a href="timeline.html">The show timeline</a>
+</li>
+<li><a href="show-tools.html">More control for big shows</a>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+</ul>
+<h4>Reference and help</h4><ul>
+<li><a href="settings.html">Settings reference</a>
+</li>
+<li><a href="interface.html">Interface, workspaces and accessibility</a>
+</li>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
+<li><a href="files.html">Files and the data folder</a>
+</li>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="cli.html">The command line</a>
+</li>
+<li><a href="languages.html">Languages</a>
+</li>
+<li><a href="glossary.html">Glossary</a>
+</li>
+</ul></details>
+<p class="crumb"><a href="index.html">Manual</a> / Getting started</p>
+<h1>New in 0.132</h1>
+<p class="meta">Chapter 10 of 45 &middot; 4 min read</p>
+<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#new-132-laser">Laser output</a><a href="#new-132-omt">OMT</a><a href="#new-132-streamdeck">Stream Deck</a><a href="#new-132-sound">More sound outputs</a><a href="#new-132-limits">What is not in 0.132</a></nav>
+<p>This chapter lists what came with 0.132: a laser output, OMT, the Stream Deck without the Elgato software and more sound outputs.</p>
+<h2 id="new-132-laser"><a class="anchor" href="#new-132-laser" aria-label="Link">#</a>Laser output</h2>
+<ul><li>Timeline, Laser output... opens the laser window. It turns the output picture or a shape into laser lines and sends them to an Ether Dream (found on the network, or typed as an address) or a Helios DAC on USB.</li><li>Output picture traces the outlines of everything brighter than the Threshold, in the colours of the picture or in one colour. Shape draws a circle, square, triangle, star, line, Lissajous figure or spiral that moves with Speed.</li><li>Area and safety sets the size, position, rotation, mirroring and a Brightness limit. Blackout turns the laser dark. Scanning sets the points per second, the frames per second, blank and dwell points and the largest step between two points.</li><li>The laser runs only after Arm the laser and never after a start of NyrexVJ. Stop the laser darkens it again. The Preview shows the points the DAC gets.</li><li>Save 10 seconds as ILDA writes the frames of the next 10 seconds as an ILDA file (format 5) into the exports folder, for other laser software.</li><li>A Helios needs libusb, which NyrexVJ does not ship: on Windows put libusb-1.0.dll next to NyrexVJ and give the Helios the WinUSB driver, for example with Zadig; on Linux and macOS install libusb from the package manager. The Helios list in the laser window says when libusb is missing.</li></ul>
+<p>Lasers can hurt eyes. Keep the beams above the audience unless the projector and the show are approved for audience scanning, and use the points per second your scanners are made for.</p>
+<h2 id="new-132-omt"><a class="anchor" href="#new-132-omt" aria-label="Link">#</a>OMT</h2>
+<ul><li>Settings, Output, OMT, Send via OMT sends the main picture over Open Media Transport, an open way to send video over the network like NDI.</li><li>Every output tab has Send this output as OMT with a name and a quality. The picture is read back only while a receiver is connected.</li><li>A network stream input can receive OMT: pick a source under OMT source, or type omt://host:port as the address.</li><li>OMT needs libomt and libvmx from the OMT release page. Put them next to NyrexVJ or into the omt folder of the data folder and press Look again.</li></ul>
+<h2 id="new-132-streamdeck"><a class="anchor" href="#new-132-streamdeck" aria-label="Link">#</a>Stream Deck</h2>
+<ul><li>Settings, Control, Stream Deck: NyrexVJ talks to the Stream Deck itself. Close the Elgato software first, because only one program can use it at a time.</li><li>Clip grid shows the clips of the grid with their pictures. Each row is a layer, Bottom row is layer sets the lowest one, and a green frame marks what plays. On a Stream Deck with five or more columns the right column pages back and forward, and the keys between clear their layer.</li><li>Own buttons gives every key a name and a control address, the same addresses as OSC without the leading slash, for example layer/1/clear.</li><li>The four dials of the Stream Deck + turn a control and press another. In Clip grid the first dial pages when it has no control.</li><li>Known models: Stream Deck MK.2, Original V2, XL, Mini, Neo and +. On Linux the Stream Deck needs a udev rule that gives your user access to vendor 0fd9.</li></ul>
+<h2 id="new-132-sound"><a class="anchor" href="#new-132-sound" aria-label="Link">#</a>More sound outputs</h2>
+<ul><li>Clip sound, More sound outputs: up to four more sound outputs, each with a device, a pair of channels, a level and Mute.</li><li>Each layer chooses with Heard on whether it plays on the main output or on Output 2 to 5. A layer on an output without a device plays on the main output.</li><li>Main output channels lets the main output play on any pair of channels of a device with many channels, for example Dante Virtual Soundcard.</li></ul>
+<h2 id="new-132-limits"><a class="anchor" href="#new-132-limits" aria-label="Link">#</a>What is not in 0.132</h2>
+<ul><li>The laser output was tested with a simulated Ether Dream and with the bytes of the Helios protocol, not with a real DAC or laser.</li><li>OMT was tested with a stand-in library, not with the real libomt or another OMT program.</li><li>The Stream Deck was tested with a simulated device, not with a real Stream Deck. The macOS support for it was built but never run on a Mac.</li><li>More sound outputs were tested with simulated outputs; Dante and sound cards with many channels were not tried. Audio plugins on a layer run only for layers on the main output.</li></ul>
+<nav class="pager" aria-label="Pager"><a class="prev" href="new-131.html"><small>Previous</small><span>New in 0.131</span></a><a class="next" href="clip-grid.html"><small>Next</small><span>The clip grid</span></a></nav>
+<p class="small help">Found a mistake or something missing? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Tell us on GitHub</a>. The same manual is built into the program, so you have it without internet. Open it with F1 or from the Help menu, then User manual.</p>
+</main>
+</div>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>Software</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../download.html">Download</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
+<div><h4>Learn</h4><ul><li><a href="index.html">Manual</a></li><li><a href="first-show.html">Your first show</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="shortcuts.html">Keyboard and mouse</a></li></ul></div>
+<div><h4>Project</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></li></ul></div>
+<div><h4>About</h4><ul><li><a href="../privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li><li><a href="../docs.html">All documents</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ is an independent open source project. It is not affiliated with, endorsed by or sponsored by Resolume. Resolume, Arena and Avenue are names of their respective owner.</p>
+</div>
+</footer>
+</body>
+</html>

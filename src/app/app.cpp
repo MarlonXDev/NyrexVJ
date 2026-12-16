@@ -424,6 +424,10 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     } else if (settings_.ndiEnabled && NdiSender::available()) {
         ndi_.start(ndiName_);
     }
+    std::snprintf(omtName_, sizeof(omtName_), "%s", settings_.omtName.c_str());
+    if (settings_.omtEnabled && OmtSender::available()) {
+        omt_.start(omtName_[0] != '\0' ? std::string(omtName_) : std::string("NyrexVJ"));
+    }
 
     updater_.setChannel(settings_.channel);
     if (settings_.checkUpdates && !options.skipUpdateCheck) {
@@ -632,6 +636,8 @@ void App::shutdown() {
     settings_.spoutName = spoutName_;
     settings_.ndiEnabled = ndi_.active();
     settings_.ndiName = ndiName_;
+    settings_.omtEnabled = omt_.active();
+    settings_.omtName = omtName_;
     settings_.recordFolder = recordFolder_;
     settings_.streamOutUrl = streamOutUrl_;
     saveSettings(settings_);
@@ -646,6 +652,12 @@ void App::shutdown() {
     }
     spout_.stop();
     ndi_.stop();
+    omt_.stop();
+    laserArmed_ = false;
+    laserOut_.stop();
+    streamDeck_.stop();
+    laserFinder_.stop();
+    laserSampler_.release();
     sdi_.stop();
     webcam_.stop();
     stopMediaSync();
@@ -1052,6 +1064,8 @@ void App::updateClipAudio() {
     ClipAudioConfig config;
     config.enabled = settings_.clipAudio;
     config.device = settings_.clipAudioDevice;
+    config.channel = settings_.clipAudioChannel;
+    config.outputs = settings_.clipAudioOutputs;
     config.cueDevice = settings_.cueAudioDevice;
     setClipAudioBufferMs(settings_.clipAudioBufferMs);
     config.offsetMs = settings_.clipAudioOffsetMs;
@@ -1412,6 +1426,11 @@ void App::frame(double dt, bool drawUi) {
         if (ndi_.active()) {
             ndi_.send(engine_.routedTexture(routing::SenderKind::Ndi), engine_.width(), engine_.height());
         }
+        if (omt_.active()) {
+            omt_.send(engine_.routedTexture(routing::SenderKind::Ndi), engine_.width(), engine_.height());
+        }
+        updateLaser(ImGui::GetTime());
+        updateStreamDeck(ImGui::GetTime());
         if (recorder_.recording()) {
             if (settings_.recordFrom.rfind("output:", 0) == 0) {
                 const int index = std::atoi(settings_.recordFrom.c_str() + 7) - 1;

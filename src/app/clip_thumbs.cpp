@@ -269,26 +269,38 @@ void App::revealClipFile(int clip) {
     }
 }
 
-std::string App::clipThumbnailPng(int clip) {
+bool App::clipThumbnailPixels(int clip, std::vector<std::uint8_t>& rgba, int& width, int& height) {
     const unsigned int texture = clipThumbnailTexture(clip);
     if (texture == 0) {
-        return {};
+        return false;
     }
-    GLint width = 0;
-    GLint height = 0;
+    GLint w = 0;
+    GLint h = 0;
     glBindTexture(GL_TEXTURE_2D, texture);
-    glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &width);
-    glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &height);
-    if (width <= 0 || height <= 0 || width > 4096 || height > 4096) {
+    glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &w);
+    glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &h);
+    if (w <= 0 || h <= 0 || w > 4096 || h > 4096) {
         glBindTexture(GL_TEXTURE_2D, 0);
-        return {};
+        return false;
     }
-    std::vector<unsigned char> pixels(static_cast<size_t>(width) * static_cast<size_t>(height) * 4u);
+    rgba.assign(static_cast<size_t>(w) * static_cast<size_t>(h) * 4u, 0);
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
     glBindTexture(GL_TEXTURE_2D, 0);
-    for (size_t i = 3; i < pixels.size(); i += 4) {
-        pixels[i] = 255;
+    for (size_t i = 3; i < rgba.size(); i += 4) {
+        rgba[i] = 255;
+    }
+    width = w;
+    height = h;
+    return true;
+}
+
+std::string App::clipThumbnailPng(int clip) {
+    std::vector<std::uint8_t> pixels;
+    int width = 0;
+    int height = 0;
+    if (!clipThumbnailPixels(clip, pixels, width, height)) {
+        return {};
     }
     std::string png;
     stbi_flip_vertically_on_write(1);

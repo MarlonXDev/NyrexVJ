@@ -29,6 +29,9 @@ Every library below is optional. When one is missing, only the matching feature 
 | Cameras and capture cards (FFmpeg device library, needs the video libraries above) | `avdevice-62.dll` and `avfilter-11.dll` next to the other FFmpeg DLLs | `libavdevice.so.62` and `libavfilter.so.11` next to the other FFmpeg libraries | the same as for video, `NYREXVJ_FFMPEG_DIR` (Linux) |
 | Network stream inputs (needs the video libraries above; the protocols `rtsp`, `srt`, `udp`, `tcp` and `rtp` must be in that FFmpeg build) | the same FFmpeg DLLs, nothing else | the same FFmpeg libraries, nothing else | `NYREXVJ_NO_FFMPEG=1` switches it off together with video |
 | NDI input and output | NDI runtime (`Processing.NDI.Lib.x64.dll`, found in the folder `NDILIB_REDIST_FOLDER` names first, then by the normal DLL search) | `libndi.so.6`, `libndi.so.5` or `libndi.so`, also from `NDI_RUNTIME_DIR_V6` and `NDI_RUNTIME_DIR_V5` (searched first, `.so.6` before `.so.5`); macOS: `libndi.dylib`, also `/usr/local/lib/libndi.dylib` | `NYREXVJ_NDI_LIB` (one file; when it is set nothing else is tried) |
+| OMT input and output (v0.132.0) | `libomt.dll` and `libvmx.dll` from the release page of Open Media Transport (MIT), in the folder `omt` of the user data folder or next to the program | `libomt.so` and `libvmx.so` in the folder `omt` of the user data folder, next to the program, on the system library path or in `/usr/local/lib` | `NYREXVJ_OMT_LIB` (one file; when it is set nothing else is tried) |
+| Helios laser DAC (v0.132.0) | `libusb-1.0.dll` (LGPL 2.1, not shipped) next to the program, and the WinUSB driver for the Helios | `libusb-1.0.so.0` from the distribution | `NYREXVJ_LIBUSB_LIB` |
+| Ether Dream laser DAC and Stream Deck (v0.132.0) | nothing to install: the Ether Dream is reached over the network, the Stream Deck through the HID functions of Windows (`hid.dll`, `setupapi.dll`) | nothing to install: the Stream Deck is opened through `/dev/hidraw*`, which needs a udev rule that gives the user access to vendor `0fd9` | none |
 | Audio capture | Windows audio (WASAPI), part of Windows | `libpulse-simple.so.0` and `libpulse.so.0` (PulseAudio, or PipeWire with its PulseAudio server) | `NYREXVJ_PULSE_LIB` |
 | MIDI input, MIDI clock and MTC | Windows multimedia (WinMM), part of Windows | `libasound.so.2` (ALSA sequencer) | `NYREXVJ_ALSA_LIB` |
 | LTC timecode input | Windows audio (WASAPI), part of Windows | the same PulseAudio libraries as audio capture | `NYREXVJ_PULSE_LIB` |
@@ -56,6 +59,9 @@ The app does not need anything installed next to it. What it uses:
 | MIDI input, output and clock | Core MIDI, part of macOS |
 | Sending and receiving pictures between programs | Syphon (BSD 2-clause, the OpenGL part of Syphon-Framework at commit f476167), compiled in, instead of Spout |
 | NDI input and output | `libndi.dylib`, `/usr/local/lib/libndi.dylib` or the NDI SDK for Apple |
+| OMT input and output | `libomt.dylib` and `libvmx.dylib` in the folder `omt` of the user data folder, next to the program, in `/usr/local/lib` or in `/opt/homebrew/lib` |
+| Helios laser DAC | `libusb-1.0.0.dylib` from Homebrew or `/usr/local/lib` |
+| Stream Deck | IOKit, part of macOS |
 | Updates and downloads | the `libcurl.4.dylib` of macOS |
 | Encrypted collaboration (built-in TLS) | OpenSSL 3 from Homebrew (`openssl@3`) or MacPorts; the `libcrypto.dylib` of macOS is never opened |
 | File windows, clipboard pictures, opening folders and links | AppKit, part of macOS |

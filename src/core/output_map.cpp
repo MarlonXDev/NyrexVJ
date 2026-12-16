@@ -1835,6 +1835,12 @@ nlohmann::json outputToJson(const OutputSpec& spec) {
             doc["ndi"]["bits16"] = true;
         }
     }
+    if (spec.omt || !spec.omtName.empty()) {
+        doc["omt"] = {{"enabled", spec.omt}, {"name", spec.omtName}};
+        if (spec.omtQuality != 0) {
+            doc["omt"]["quality"] = spec.omtQuality;
+        }
+    }
     if (spec.spout || !spec.spoutName.empty()) {
         doc["spout"] = {{"enabled", spec.spout}, {"name", spec.spoutName}};
     }
@@ -2143,6 +2149,22 @@ bool outputFromJson(const nlohmann::json& doc, OutputSpec& spec) {
         }
         result.ndiAlpha = readBool(*ndi, "alpha", false);
         result.ndi16 = readBool(*ndi, "bits16", false);
+    }
+    result.omt = false;
+    result.omtName.clear();
+    result.omtQuality = 0;
+    auto omtEntry = doc.find("omt");
+    if (omtEntry != doc.end() && omtEntry->is_object()) {
+        result.omt = readBool(*omtEntry, "enabled", false);
+        auto omtName = omtEntry->find("name");
+        if (omtName != omtEntry->end() && omtName->is_string()) {
+            result.omtName = omtName->get<std::string>().substr(0, 60);
+        }
+        auto quality = omtEntry->find("quality");
+        if (quality != omtEntry->end() && quality->is_number_integer()) {
+            const int value = quality->get<int>();
+            result.omtQuality = value == 1 || value == 50 || value == 100 ? value : 0;
+        }
     }
     result.spout = false;
     result.spoutName.clear();

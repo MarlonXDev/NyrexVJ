@@ -22,9 +22,21 @@ public:
     virtual double latencySeconds() const = 0;
     virtual unsigned long long deviceFaults() const { return 0; }
     virtual std::string description() const = 0;
+    void setChannelLayout(int channels, int first);
+    int outputChannels() const { return channels_; }
+    int firstChannel() const { return first_; }
+
+protected:
+    void renderLayout(ClipAudioMixer& mixer, float* out, size_t frames);
+
+private:
+    int channels_ = 2;
+    int first_ = 0;
+    std::vector<float> stereo_;
 };
 
 std::vector<OutputDevice> listAudioOutputs();
+int audioOutputChannelCount(const std::string& deviceId);
 void setClipAudioBufferMs(int milliseconds);
 int clipAudioBufferMs();
 std::unique_ptr<AudioOutput> createAudioOutput();

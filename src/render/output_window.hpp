@@ -10,6 +10,7 @@
 #include "core/monitor_id.hpp"
 #include "core/mask_images.hpp"
 #include "core/ndi_sender.hpp"
+#include "core/omt_sender.hpp"
 #include "core/output_map.hpp"
 #include "core/spatial_mesh.hpp"
 #include "render/color_gpu.hpp"
@@ -94,6 +95,8 @@ public:
     }
     bool depthAvailable() const { return depthBits_ > 0; }
     const OutputNdiStatus& ndiStatus() const { return ndiStatus_; }
+    const OutputNdiStatus& omtStatus() const { return omtStatus_; }
+    std::string omtAddress() const { return omt_.address(); }
 
     static std::vector<MonitorInfo> monitors();
     static std::vector<MonitorDetails> monitorDetails();
@@ -183,6 +186,7 @@ private:
     void uploadSpatialMesh(SliceGpu& slice, const OutputMapping& map);
     void drawMarkers(const OutputSpec& spec, int frameWidth, int frameHeight);
     void uploadMask(SliceGpu& slice, const SliceMask& mask, const std::vector<SliceMask>& extras = {});
+    bool serviceOmt(const OutputSpec& spec);
     void updateNdi(const OutputSpec& spec, int width, int height);
     void updateSpout(const OutputSpec& spec, int width, int height);
     void releaseNdiBuffers();
@@ -212,6 +216,12 @@ private:
     bool ndiPrimed_ = false;
     size_t ndiBudget_ = kOutputGpuBudgetBytes;
     OutputNdiStatus ndiStatus_;
+    OmtSender omt_;
+    std::string omtName_;
+    int omtQuality_ = 0;
+    OutputNdiStatus omtStatus_;
+    std::chrono::steady_clock::time_point omtRetryAt_{};
+    std::vector<uint8_t> omtScratch_;
     std::chrono::steady_clock::time_point ndiRetryAt_{};
     bool pendingSwap_ = false;
     bool fullscreen_ = false;

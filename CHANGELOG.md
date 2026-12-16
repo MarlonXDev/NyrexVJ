@@ -2,6 +2,13 @@
 
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
+## 0.132.0 - 2026-12-16
+- New: laser output (Timeline, Laser output...): the output picture or a shape becomes laser lines and goes to an Ether Dream or a Helios DAC, with points per second, blanking, size, position, rotation, a brightness limit and a preview. Blackout turns the laser dark, and the laser is never armed when NyrexVJ starts.
+- New: Save 10 seconds as ILDA writes the laser frames as an ILDA file (format 5) for other laser software.
+- New: OMT (Open Media Transport): the program picture and every output can be sent as OMT, and a live input can receive an OMT source. It needs libomt from the OMT release page.
+- New: NyrexVJ uses an Elgato Stream Deck directly, without the Elgato software: as a clip grid with the pictures of the clips and a frame on what plays, or with own keys for any control; the dials of the Stream Deck + turn and press controls. Stream Deck MK.2, Original V2, XL, Mini, Neo and + are known.
+- New: up to four more sound outputs in the Clip sound window, each with its own device, pair of channels, level and mute. Every layer picks where it is heard with Heard on, and the main output can use any pair of channels of a device with many channels, for example Dante Virtual Soundcard.
+
 ## 0.131.0 - 2026-12-15
 - New: 45 effects: Soft Crop, Shape Mask, Bokeh, Keystone, Emboss, Triangle Mosaic, Datamosh, Old Film, LED Screen, Lens Flare, ASCII, Night Vision, Rolling Shutter, Temperature, Pixel Sort, Haze, Bulge Pinch, Watercolour, Crosshatch, Guide Grid, Letterbox, Alpha Outline, Alpha Glow, Alpha Feather, Interlace, Wipe Mask, Cartoon, Split Flap, Edge Blur, Reeded Glass, Long Shadow, Sparkle, Frame, Linear Cloner, Radial Cloner, Twist, X-Ray, Bounce, Flag Wave, Flash Guard, Displace Map, Colour Match, Image Mosaic, Beat Stutter and Motion Mask, which keeps only what moves.
 - New: 24 clips: Ridgelines, Clock, Countdown, BPM Counter, Gradient, Solid Colour, Stripes And Checks, Lissajous, Game Of Life, Reaction Diffusion, Caustics, Fireworks, Radar, Spirograph, Truchet, Clouds, Pendulum Wave, Fractal Tree, Spectrogram, Plexus, Hypno Spiral, Cellular Automaton, Ground Fog and Swarm.

@@ -52,6 +52,8 @@
 <li><a href="new-131.html" aria-current="page">Neu in 0.131</a>
 <ul><li><a href="#new-131-content">Clips und Effekte</a></li><li><a href="#new-131-grid">Raster, Zellen und Spalten</a></li><li><a href="#new-131-control">Modulation und Steuerung</a></li><li><a href="#new-131-outputs">Ausgaben</a></li><li><a href="#new-131-windows">Fenster für die Show</a></li><li><a href="#new-131-limits">Was nicht in 0.131 ist</a></li></ul>
 </li>
+<li><a href="new-132.html">Neu in 0.132</a>
+</li>
 </ul>
 <h4>Visuals spielen</h4><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
@@ -158,6 +160,8 @@
 <li><a href="new-131.html" aria-current="page">Neu in 0.131</a>
 <ul><li><a href="#new-131-content">Clips und Effekte</a></li><li><a href="#new-131-grid">Raster, Zellen und Spalten</a></li><li><a href="#new-131-control">Modulation und Steuerung</a></li><li><a href="#new-131-outputs">Ausgaben</a></li><li><a href="#new-131-windows">Fenster für die Show</a></li><li><a href="#new-131-limits">Was nicht in 0.131 ist</a></li></ul>
 </li>
+<li><a href="new-132.html">Neu in 0.132</a>
+</li>
 </ul>
 <h4>Visuals spielen</h4><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
@@ -243,7 +247,7 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Handbuch</a> / Erste Schritte</p>
 <h1>Neu in 0.131</h1>
-<p class="meta">Kapitel 9 von 44 &middot; 8 Min. Lesezeit</p>
+<p class="meta">Kapitel 9 von 45 &middot; 8 Min. Lesezeit</p>
 <nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#new-131-content">Clips und Effekte</a><a href="#new-131-grid">Raster, Zellen und Spalten</a><a href="#new-131-control">Modulation und Steuerung</a><a href="#new-131-outputs">Ausgaben</a><a href="#new-131-windows">Fenster für die Show</a><a href="#new-131-limits">Was nicht in 0.131 ist</a></nav>
 <p>Dieses Kapitel zeigt, was mit 0.131 dazugekommen ist und wo du es findest. Das meiste stammt aus einem Vergleich mit Resolume und seinem Forum.</p>
 <h2 id="new-131-content"><a class="anchor" href="#new-131-content" aria-label="Link">#</a>Clips und Effekte</h2>
@@ -258,7 +262,7 @@
 <ul><li>Im Menü Zeitleiste: Timecode, Pegelanzeige, Rückgängig-Schritte, Check vor der Show, Scopes (Histogramm, Vektorskop und Wellenform der Ausgabe oder eines Layers), Multiview, Showplan, Aktion finden (Strg+Umschalt+P), Oberfläche sperren mit einer PIN und Showübersicht exportieren (HTML und CSV im Ordner exports).</li><li>QR-Code erstellen...: einen Link oder Text eingeben; der Code wird als Bild im Medien-Ordner gespeichert und erscheint als Clip.</li><li>Auf die Ausgabe zeichnen...: mit der linken Maustaste über der Ausgabe zeichnen, mit Farbe, Linienbreite, Ausblenden (0 lässt jede Linie stehen), Linie zurück und Löschen. Die Zeichnung ist Teil der Ausgabe, der Aufnahme, von Spout und NDI, solange das Fenster offen ist.</li><li>Einstellungen, Nach einem Absturz von selbst neu starten: NyrexVJ startet nach der Wartezeit neu und lädt die letzte automatische Sicherung. Nach 5 Abstürzen hintereinander hört es auf.</li><li>Das Fenster, das vor dem Beenden fragt, ist größer.</li><li>Einstellungen, Leistung, Proxy-Kopien: Proxy-Kopien aller Videos erstellen schreibt kleine HAP-Kopien in der gewählten Breite. Mit Proxy-Kopien abspielen laufen die Kopien statt der Originale, um eine Show auf einem schwachen Laptop vorzubereiten. Auf dem Show-Rechner ausschalten.</li><li>Einstellungen, Sync, als Follower: Fehlende Medien vom Master zeigt die Dateien, die der Show auf diesem Rechner fehlen, und Fehlende Medien holen kopiert sie über die Web-API des Masters in den Medienordner und verknüpft sie. Auf dem Master muss die Web-API an und für das Netzwerk offen sein.</li></ul>
 <h2 id="new-131-limits"><a class="anchor" href="#new-131-limits" aria-label="Link">#</a>Was nicht in 0.131 ist</h2>
 <ul><li>Der Twitch-Chat wurde nur mit einem lokalen Testserver ausprobiert, der Gamepad-Eingang ohne echtes Gamepad. Der Neustart nach einem Absturz wurde nur unter Linux ausprobiert.</li><li>Die virtuelle Webcam gibt es nur unter Linux, und sie wurde mit dem Schreiben in eine Datei geprüft, nicht mit einem echten v4l2loopback-Gerät. Bildschirmaufnahme und Fensterliste wurden unter Windows und macOS nicht ausprobiert. Proxy-Kopien wurden mit der Warteschlange und den Dateinamen geprüft, nicht mit einer langen echten Umwandlung.</li><li>Körper links, rechts und oben kommen aus der Personenmaske; es gibt keine Hand- oder Posenerkennung.</li><li>Bezier-Griffe biegen das Warp-Raster; es gibt keine zusätzlichen Warp-Punkte zwischen den Rasterpunkten, und Polygon-Slices haben keinen Warp.</li><li>Laser-Ausgabe, OMT, Stream Deck und mehrere Tonkanäle pro Ebene sind nicht gebaut. Pausenmarken in der Cue-Liste und Notizen an Cue-Punkten auch nicht.</li><li>Beat Stutter wiederholt einzelne Bilder, keinen Abschnitt des Videos.</li><li>Die Vorschau beim Drüberfahren in der Bibliothek hat noch keinen automatischen Test.</li></ul>
-<nav class="pager" aria-label="Pager"><a class="prev" href="new-130.html"><small>Zurück</small><span>Neu in 0.130</span></a><a class="next" href="clip-grid.html"><small>Weiter</small><span>Das Clip-Raster</span></a></nav>
+<nav class="pager" aria-label="Pager"><a class="prev" href="new-130.html"><small>Zurück</small><span>Neu in 0.130</span></a><a class="next" href="new-132.html"><small>Weiter</small><span>Neu in 0.132</span></a></nav>
 <p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
 </main>
 </div>

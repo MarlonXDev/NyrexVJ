@@ -450,6 +450,7 @@ void App::drawSettingsPage(int page) {
             drawFrameRateLimit();
             drawSpoutControls();
             drawNdiControls();
+            drawOmtControls();
             drawStreamOutControls();
             drawVideoIoStatus();
         }

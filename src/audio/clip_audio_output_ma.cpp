@@ -78,7 +78,7 @@ public:
         ma_device_config config = ma_device_config_init(ma_device_type_playback);
         config.playback.pDeviceID = haveId ? &chosen : nullptr;
         config.playback.format = ma_format_f32;
-        config.playback.channels = 2;
+        config.playback.channels = static_cast<ma_uint32>(outputChannels());
         config.sampleRate = static_cast<ma_uint32>(kClipAudioRate);
         if (wantedMs > 0) {
             config.periodSizeInMilliseconds = static_cast<ma_uint32>(std::max(5, wantedMs / 2));
@@ -130,12 +130,12 @@ private:
         if (self == nullptr || output == nullptr) {
             return;
         }
-        float* stereo = static_cast<float*>(output);
+        float* samples = static_cast<float*>(output);
         if (self->mixer_ == nullptr) {
-            std::fill(stereo, stereo + static_cast<size_t>(frames) * 2u, 0.0f);
+            std::fill(samples, samples + static_cast<size_t>(frames) * static_cast<size_t>(self->outputChannels()), 0.0f);
             return;
         }
-        self->mixer_->render(stereo, frames);
+        self->renderLayout(*self->mixer_, samples, frames);
     }
 
     static void onNotification(const ma_device_notification* notification) {
@@ -184,6 +184,10 @@ std::vector<OutputDevice> listAudioOutputs() {
         }
     }
     return list;
+}
+
+int audioOutputChannelCount(const std::string&) {
+    return 0;
 }
 
 std::unique_ptr<AudioOutput> createAudioOutput() {

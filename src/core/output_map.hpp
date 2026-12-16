@@ -151,6 +151,9 @@ struct OutputSpec {
     std::string ndiName;
     bool ndiAlpha = false;
     bool ndi16 = false;
+    bool omt = false;
+    std::string omtName;
+    int omtQuality = 0;
     bool virtualScreen = false;
     int virtualWidth = 1920;
     int virtualHeight = 1080;

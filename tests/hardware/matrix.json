@@ -9252,6 +9252,112 @@
           "criteria": "Proposed: all pass, the saved settings of an unchanged installation contain no feedbackExactFade entry, and the project of the previous version loads with the same pictures."
         }
       ]
+    },
+    {
+      "id": "laser-omt-stream-deck-sound-outputs",
+      "title": "Laser output, OMT, the Stream Deck without the Elgato software and more sound outputs: real DACs, a real laser, the real libomt, real Stream Decks and sound cards with many channels",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/manual/manual.en.md",
+        "docs/DEPENDENCIES.md",
+        "docs/INTERFACES.md"
+      ],
+      "sources": [
+        "src/core/laser.cpp",
+        "src/control/laser_output.cpp",
+        "src/app/ui_laser.cpp",
+        "src/core/omt_runtime.cpp",
+        "src/core/omt_sender.cpp",
+        "src/core/omt_receiver.cpp",
+        "src/render/omt_output.cpp",
+        "src/core/streamdeck.cpp",
+        "src/control/streamdeck_system.cpp",
+        "src/core/hid_device_win.cpp",
+        "src/core/hid_device_linux.cpp",
+        "src/core/hid_device_mac.cpp",
+        "src/app/ui_streamdeck.cpp",
+        "src/audio/audio_routing.cpp",
+        "src/app/clip_audio_system.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-LASER-1",
+          "kind": "ctest",
+          "name": "nvj_laser_tests",
+          "note": "settings are clamped, a picture is traced into one closed outline in its colour, scanning keeps the point budget, placing honours size, flips and blackout, ILDA format 5 is written and read back, Helios frames and Ether Dream commands have the right bytes, and a client plays a frame on a simulated Ether Dream over TCP only after arming"
+        },
+        {
+          "id": "A-OMT-1",
+          "kind": "ctest",
+          "name": "nvj_omt_tests",
+          "note": "a missing libomt is reported, a stand-in libomt is loaded, frames are sent with the right size, flip and colour order, sources are discovered, and UYVY and BGRA frames are turned into live pictures"
+        },
+        {
+          "id": "A-SDECK-1",
+          "kind": "ctest",
+          "name": "nvj_streamdeck_tests",
+          "note": "model table, image reports of the generation 2 and the Mini, brightness reports, key and dial input of every family, key picture rotation and flips, JPEG and BMP keys, the clip grid with paging keys, saved settings, and a simulated Stream Deck that is found, gets brightness and pictures, sends key presses, is unplugged and found again"
+        },
+        {
+          "id": "A-SOUND-1",
+          "kind": "ctest",
+          "name": "nvj_audio_routing_tests",
+          "note": "the sound output of each layer, channel pairs of a device with many channels, the mix of an extra output without the effects of the main mix, solo per output and the fallback to the main output"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-LASER-1",
+          "title": "Laser output to a real Ether Dream and a real Helios with a laser projector",
+          "needs": "An Ether Dream or Helios DAC with an ILDA laser projector, a safe place with the beams above everybody, and on Windows libusb-1.0.dll and the WinUSB driver for the Helios",
+          "steps": [
+            "Open Timeline, Laser output..., pick the DAC and check that it is listed and connected while the laser stays dark.",
+            "Arm the laser with Shape and Circle at 30000 points per second, then with Output picture on a simple logo clip, and press Blackout and Stop the laser.",
+            "Save 10 seconds as ILDA and open the file in other laser software."
+          ],
+          "measure": "whether the DAC shows up, whether the shape is round and steady, flicker, lines between shapes that should be dark, the delay of Blackout and whether the ILDA file opens",
+          "criteria": "Proposed: the laser never shows light before Arm the laser, a circle is round without visible blanking lines, Blackout darkens it within 100 ms, and the ILDA file opens in another program."
+        },
+        {
+          "id": "M-OMT-1",
+          "title": "OMT to and from a real OMT program",
+          "needs": "Two computers or one computer with libomt and libvmx from the OMT release page and a second OMT program such as vMix or the OMT viewer",
+          "steps": [
+            "Put libomt and libvmx into the omt folder of the data folder and switch on Send via OMT under Settings, Output.",
+            "Look at the NyrexVJ source in the other program, then switch on Send this output as OMT for output 1 and look at that source.",
+            "Send a source from the other program and pick it as OMT source in a network stream input."
+          ],
+          "measure": "whether both sources appear, the picture and its colours, the delay and the frame time with and without a receiver",
+          "criteria": "Proposed: both senders appear within 5 seconds, colours and orientation are right, and nothing is read back while no receiver is connected."
+        },
+        {
+          "id": "M-SDECK-1",
+          "title": "Real Stream Decks on Windows, Linux and macOS",
+          "needs": "A Stream Deck MK.2 or XL, ideally also a Mini and a Stream Deck +, and on Linux a udev rule for vendor 0fd9",
+          "steps": [
+            "Close the Elgato software, switch on Use a Stream Deck under Settings, Control and check that it connects and the brightness follows the slider.",
+            "In Clip grid, check that the pictures are upright and not mirrored, that a key plays its clip with a green frame and that the right column pages.",
+            "Switch to Own buttons, give two keys a control, and on the Stream Deck + turn and press the dials; unplug it and plug it in again."
+          ],
+          "measure": "orientation of the key pictures, the delay of a key press, whether all keys and dials react, and whether it comes back after unplugging",
+          "criteria": "Proposed: every model shows its keys the right way round, a press reaches NyrexVJ within one frame, and the Stream Deck comes back within 3 seconds after it is plugged in again."
+        },
+        {
+          "id": "M-SOUND-1",
+          "title": "More sound outputs on a sound card with many channels and Dante Virtual Soundcard",
+          "needs": "A sound card with at least four outputs or Dante Virtual Soundcard, and two clips with sound on two layers",
+          "steps": [
+            "Under Clip sound set Main output channels to 3/4 and check that the sound leaves on outputs 3 and 4.",
+            "Set up Output 2 on another device or pair, set Heard on of layer 2 to Output 2, and check that each layer is heard only where it should be.",
+            "Mute Output 2 and change its level, then unplug its device."
+          ],
+          "measure": "which channels carry which layer, the offset between the two outputs, and what happens when a device is unplugged",
+          "criteria": "Proposed: each layer is heard only on its output, the two outputs stay within 20 ms of each other, and a missing device leaves the main output playing."
+        }
+      ]
     }
   ]
 }

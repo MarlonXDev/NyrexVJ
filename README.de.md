@@ -16,7 +16,7 @@
 
 NyrexVJ spielt visuelle Clips auf Ebenen ab, legt Effekte darüber, folgt deiner Musik und schickt das Bild an OBS, einen Beamer oder einen zweiten Bildschirm. Wenn du Resolume Arena kennst, kommt dir die Aufteilung vertraut vor. Das Programm startet in einer Sekunde und bringt 162 generierte Clips, 235 Effekte und 42 fertige Looks mit, damit du sofort loslegen kannst.
 
-> Stand: v0.131.0. Das [Änderungsprotokoll](CHANGELOG.de.md) listet alles auf, was sich in jeder Version geändert hat.
+> Stand: v0.132.0. Das [Änderungsprotokoll](CHANGELOG.de.md) listet alles auf, was sich in jeder Version geändert hat.
 
 ## Download
 
@@ -45,9 +45,9 @@ Auf der Release-Seite liegt auch `SHA256SUMS.txt`, mit der du deinen Download pr
 - **Clips und Effekte.** 162 generierte Clips (Fraktale, geraymarchte 3D-Welten, Neon-Szenen, Laser-Netze, Partikel, Text), 235 Effekte, 42 Werks-Looks. Deine eigenen Videos und Bilder laufen auch, mit Abspielkopf, Ein- und Ausstiegspunkten, Schleifen und Geschwindigkeit.
 - **16 Decks.** Jedes Deck ist ein vollständiger Satz aus Ebenen und Spalten. Gewechselt wird mit einem von 20 Übergängen, in Sekunden oder Beats.
 - **Musik und Tempo.** Tempo antippen, dem Audio folgen lassen oder von DJ-Programmen und anderen Werkzeugen übernehmen (Einstellungen, Sync). Acht Makro-Regler und vier tempogebundene LFOs bewegen Werte im Takt.
-- **Ausgänge.** Ein Vollbild-Ausgabefenster, bis zu vier Ausgänge mit Slices, Verzerrung und Edge-Blending für Beamer, Spout an OBS (Windows), Syphon (macOS), NDI und Netzwerk-Streams (SRT, RTSP).
-- **Live-Quellen.** Zeig das Bild eines anderen Programms (Spout unter Windows, Syphon unter macOS), eines anderen Computers (NDI), einer Webcam oder einer Capture-Karte.
-- **Steuerung.** Spiel es mit einem MIDI-Controller, über OSC aus TouchDesigner, Max oder Python oder von einer Webseite auf dem Handy.
+- **Ausgänge.** Ein Vollbild-Ausgabefenster, bis zu vier Ausgänge mit Slices, Verzerrung und Edge-Blending für Beamer, Spout an OBS (Windows), Syphon (macOS), NDI, OMT, Netzwerk-Streams (SRT, RTSP) und Laser über einen Ether Dream oder einen Helios-DAC.
+- **Live-Quellen.** Zeig das Bild eines anderen Programms (Spout unter Windows, Syphon unter macOS), eines anderen Computers (NDI oder OMT), einer Webcam oder einer Capture-Karte.
+- **Steuerung.** Spiel es mit einem MIDI-Controller, über OSC aus TouchDesigner, Max oder Python von einer Webseite auf dem Handy oder mit einem Elgato Stream Deck ohne die Elgato-Software.
 - **Aufnahme.** Nimm die Show als Videodatei auf, während sie läuft.
 - **Selbst bauen.** 3D-Szenen im Clip Creator, Effekte aus Nodes oder Shader-Clips (GLSL, Shadertoy, ISF). Lade eigene 3D-Modelle (`.glb`, `.gltf`) und füge Plugins hinzu. Offizielle Plugins (Beat Patterns, Countdown, VHS) aus [NyrexVJ-Plugins](https://github.com/MarlonXDev/NyrexVJ-Plugins) installierst du unter Einstellungen, Plugins.
 - **Shows und VJ-Werkzeuge.** Eine Show-Zeitleiste mit Keyframes, DMX- und VRChat-Bühnensteuerung, Show-Pakete, um eine Show auf einen anderen Computer zu bringen, und ein Import für Resolume-Kompositionen.

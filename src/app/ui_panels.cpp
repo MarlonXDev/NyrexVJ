@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "core/omt_runtime.hpp"
 #include "core/effect_chain.hpp"
 #include "core/edit_clipboard.hpp"
 #include "core/text_bitmap.hpp"
@@ -1892,6 +1893,52 @@ void App::drawSpoutControls() {
             platform::openUrl(ui::kObsPluginUrl);
         }
 #endif
+    }
+}
+
+void App::drawOmtControls() {
+    if (!ui::section(tr("OMT"))) {
+        return;
+    }
+    const bool available = OmtSender::available();
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", tr("Open Media Transport is an open way to send video over the network, like NDI. NyrexVJ sends the same picture as NDI."));
+    ImGui::PopTextWrapPos();
+    bool active = omt_.active();
+    ImGui::BeginDisabled(!available);
+    if (ImGui::Checkbox(trId("Send via OMT", "omtToggle"), &active)) {
+        if (active) {
+            if (!omt_.start(omtName_[0] != '\0' ? std::string(omtName_) : std::string("NyrexVJ"))) {
+                toast(tr("OMT sender could not be started"));
+            }
+        } else {
+            omt_.stop();
+        }
+    }
+    ImGui::SetNextItemWidth(ui::px(-90.0f));
+    if (ImGui::InputTextWithHint(trId("OMT name", "omtName"), "NyrexVJ", omtName_, sizeof(omtName_), ImGuiInputTextFlags_EnterReturnsTrue)) {
+        if (omt_.active()) {
+            omt_.start(omtName_[0] != '\0' ? std::string(omtName_) : std::string("NyrexVJ"));
+        }
+    }
+    ImGui::EndDisabled();
+    if (omt_.active()) {
+        const std::string address = omt_.address();
+        ImGui::TextDisabled("%s %s, %s: %d", tr("OMT address:"), address.empty() ? omt_.name().c_str() : address.c_str(), tr("Receivers connected"), omt_.connections());
+    }
+    if (!available) {
+        ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", tr("OMT library not found"));
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tr("Open Media Transport needs libomt and libvmx from the OMT release page. Put them next to NyrexVJ or into the omt folder in the data folder, then press Look again."));
+        ImGui::TextDisabled("%s", trMessage(OmtSender::loadError()).c_str());
+        ImGui::PopTextWrapPos();
+        if (ImGui::SmallButton(tr("OMT release page"))) {
+            platform::openUrl("https://github.com/openmediatransport/libomtnet/releases");
+        }
+        ImGui::SameLine();
+        if (ImGui::SmallButton(tr("Look again"))) {
+            omt::recheck();
+        }
     }
 }
 

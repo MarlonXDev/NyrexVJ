@@ -1,5 +1,9 @@
 #pragma once
 
+#include "audio/audio_routing.hpp"
+#include "core/laser.hpp"
+#include "core/streamdeck.hpp"
+
 #include "core/key_binding.hpp"
 #include "core/color_model.hpp"
 #include "core/output_map.hpp"
@@ -146,6 +150,8 @@ struct Settings {
     bool clipAudio = false;
     std::string clipAudioDevice;
     std::string cueAudioDevice;
+    int clipAudioChannel = 1;
+    std::array<ExtraAudioOutputConfig, kExtraAudioOutputs> clipAudioOutputs{};
     int clipAudioBufferMs = 0;
     float clipAudioOffsetMs = 0.0f;
     bool metronome = false;
@@ -161,6 +167,12 @@ struct Settings {
     bool spoutEnabled = false;
     std::string spoutName = "NyrexVJ";
     bool ndiEnabled = false;
+    bool omtEnabled = false;
+    laser::Settings laser;
+    std::string laserDac;
+    std::string laserDacId;
+    StreamDeckSettings streamDeck;
+    std::string omtName;
     std::string ndiName = "NyrexVJ";
     bool oscEnabled = false;
     int oscPort = 9010;

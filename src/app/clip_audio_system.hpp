@@ -1,5 +1,6 @@
 #pragma once
 
+#include "audio/audio_routing.hpp"
 #include "audio/clip_audio_driver.hpp"
 #include "core/composition.hpp"
 #include "core/playhead.hpp"
@@ -15,6 +16,8 @@ class Engine;
 struct ClipAudioConfig {
     bool enabled = false;
     std::string device;
+    int channel = 1;
+    std::array<ExtraAudioOutputConfig, kExtraAudioOutputs> outputs{};
     std::string cueDevice;
     float offsetMs = 0.0f;
     bool metronome = false;
@@ -54,6 +57,11 @@ public:
     std::string cueDescription() const { return cue_ ? cue_->outputDescription() : std::string(); }
     ClipAudioCost cost() const;
     void clearCost();
+    bool extraRunning(int output) const;
+    const std::string& extraMessage(int output) const;
+    std::string extraDescription(int output) const;
+    AudioRouteUse routeUse() const { return routeUse_; }
+    const ClipAudioDriver* extraDriver(int output) const;
 
 private:
     long long metronomeBeat_ = -1;
@@ -71,6 +79,20 @@ private:
 
     void updateCue(const ClipAudioConfig& config, const Composition& comp, const std::array<LayerAudioRequest, kClipAudioLayers>& requests, double clock, double now);
     void stopCue();
+    void updateExtras(const ClipAudioConfig& config, const Composition& comp, const ClipAudioMix& mix, const std::array<LayerAudioRequest, kClipAudioLayers>& requests, const AudioRouteTable& routes, double clock, double now);
+    void stopExtra(int output);
+
+    struct ExtraOutput {
+        std::unique_ptr<ClipAudioDriver> driver;
+        std::string device;
+        int channel = 1;
+        std::string message;
+        double retryAt = 0.0;
+        double lastClock = -1.0;
+    };
+    std::array<ExtraOutput, kExtraAudioOutputs> extras_;
+    AudioRouteUse routeUse_{};
+    int channel_ = 1;
 
     ClipAudioDriver driver_;
     std::unique_ptr<ClipAudioDriver> cue_;

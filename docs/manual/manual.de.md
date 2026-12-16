@@ -372,6 +372,7 @@ Das ist die vollständige Liste, Menü für Menü, in der Reihenfolge, in der du
 | Multiview... | Zeigt Programm, Vorschau und jeden Layer nebeneinander. |
 | Auf die Ausgabe zeichnen... | Öffnet eine Fläche, auf der du mit der Maus über die Ausgabe zeichnest. Siehe [Fenster für die Show](#new-131/new-131-windows). |
 | Scopes... | Öffnet Histogramm, Vektorskop und Wellenform der Ausgabe oder eines Layers. |
+| Laser-Ausgabe... | Öffnet das Laserfenster. Siehe [Laser-Ausgabe](#new-132/new-132-laser). |
 | Showplan... | Öffnet den Plan der Spalten mit ihren geplanten Zeiten. Siehe [Raster, Zellen und Spalten](#new-131/new-131-grid). |
 | Clip in allen Decks finden... | Durchsucht die Clips aller Decks. |
 | Aktion finden... | Öffnet eine Suche nach Fenstern und Steuerungen (Strg+Umschalt+P). |
@@ -812,6 +813,49 @@ Dieses Kapitel zeigt, was mit 0.131 dazugekommen ist und wo du es findest. Das m
 - Laser-Ausgabe, OMT, Stream Deck und mehrere Tonkanäle pro Ebene sind nicht gebaut. Pausenmarken in der Cue-Liste und Notizen an Cue-Punkten auch nicht.
 - Beat Stutter wiederholt einzelne Bilder, keinen Abschnitt des Videos.
 - Die Vorschau beim Drüberfahren in der Bibliothek hat noch keinen automatischen Test.
+
+# Neu in 0.132 {#new-132}
+
+Dieses Kapitel listet, was mit 0.132 dazukam: eine Laser-Ausgabe, OMT, das Stream Deck ohne die Elgato-Software und mehr Tonausgaben.
+
+## Laser-Ausgabe {#new-132-laser}
+
+- Zeitleiste, Laser-Ausgabe... öffnet das Laserfenster. Es macht aus dem Ausgabebild oder einer Form Laserlinien und schickt sie an einen Ether Dream (im Netzwerk gefunden oder als Adresse eingegeben) oder an einen Helios-DAC per USB.
+- Ausgabebild fährt die Umrisse von allem nach, was heller als der Schwellwert ist, in den Farben des Bildes oder in einer Farbe. Form zeichnet einen Kreis, ein Quadrat, ein Dreieck, einen Stern, eine Linie, eine Lissajous-Figur oder eine Spirale, die sich mit der Geschwindigkeit bewegt.
+- Bereich und Sicherheit stellt Größe, Position, Drehung, Spiegelung und eine Helligkeitsgrenze ein. Blackout macht den Laser dunkel. Scannen stellt die Punkte pro Sekunde, die Bilder pro Sekunde, Blank- und Verweilpunkte und den größten Schritt zwischen zwei Punkten ein.
+- Der Laser läuft erst nach Laser scharf schalten und nie nach einem Start von NyrexVJ. Laser stoppen macht ihn wieder dunkel. Die Vorschau zeigt die Punkte, die der DAC bekommt.
+- 10 Sekunden als ILDA speichern schreibt die Frames der nächsten 10 Sekunden als ILDA-Datei (Format 5) in den Ordner exports, für andere Laser-Software.
+- Ein Helios braucht libusb, das NyrexVJ nicht mitbringt: Lege unter Windows libusb-1.0.dll neben NyrexVJ und gib dem Helios den WinUSB-Treiber, zum Beispiel mit Zadig; unter Linux und macOS installiere libusb über den Paketmanager. Die Helios-Liste im Laserfenster sagt, wenn libusb fehlt.
+
+Laser können Augen verletzen. Halte die Strahlen über dem Publikum, außer Projektor und Show sind für Publikumsscanning zugelassen, und nimm die Punkte pro Sekunde, für die deine Scanner gebaut sind.
+
+## OMT {#new-132-omt}
+
+- Einstellungen, Ausgabe, OMT, Über OMT senden schickt das Hauptbild über Open Media Transport, einen offenen Weg, Video über das Netzwerk zu schicken, ähnlich wie NDI.
+- Jeder Ausgabe-Tab hat Diesen Ausgang als OMT senden mit einem Namen und einer Qualität. Das Bild wird nur zurückgelesen, solange ein Empfänger verbunden ist.
+- Ein Netzwerk-Stream-Eingang kann OMT empfangen: Wähle eine Quelle unter OMT-Quelle oder gib omt://host:port als Adresse ein.
+- OMT braucht libomt und libvmx von der OMT-Release-Seite. Lege sie neben NyrexVJ oder in den Ordner omt im Datenordner und drücke Erneut suchen.
+
+## Stream Deck {#new-132-streamdeck}
+
+- Einstellungen, Steuerung, Stream Deck: NyrexVJ spricht selbst mit dem Stream Deck. Schließe vorher die Elgato-Software, denn nur ein Programm kann es gleichzeitig nutzen.
+- Clip-Raster zeigt die Clips des Rasters mit ihren Bildern. Jede Reihe ist ein Layer, Untere Reihe ist Ebene legt den untersten fest, und ein grüner Rahmen zeigt, was läuft. Auf einem Stream Deck mit fünf oder mehr Spalten blättert die rechte Spalte zurück und vor, und die Tasten dazwischen leeren ihren Layer.
+- Eigene Tasten gibt jeder Taste einen Namen und eine Steueradresse, dieselben Adressen wie bei OSC ohne den Schrägstrich am Anfang, zum Beispiel layer/1/clear.
+- Die vier Drehregler des Stream Deck + drehen eine Steuerung und drücken eine andere. Im Clip-Raster blättert der erste Drehregler, wenn er keine Steuerung hat.
+- Erkannte Modelle: Stream Deck MK.2, Original V2, XL, Mini, Neo und +. Unter Linux braucht das Stream Deck eine udev-Regel, die deinem Benutzer Zugriff auf den Hersteller 0fd9 gibt.
+
+## Mehr Tonausgaben {#new-132-sound}
+
+- Clip-Ton, Weitere Tonausgaben: bis zu vier weitere Tonausgaben, jede mit einem Gerät, einem Kanalpaar, einem Pegel und Mute.
+- Jeder Layer wählt mit Zu hören auf, ob er auf der Hauptausgabe oder auf Ausgabe 2 bis 5 spielt. Ein Layer auf einer Ausgabe ohne Gerät spielt auf der Hauptausgabe.
+- Kanäle der Hauptausgabe lässt die Hauptausgabe auf jedem Kanalpaar eines Geräts mit vielen Kanälen spielen, zum Beispiel Dante Virtual Soundcard.
+
+## Was nicht in 0.132 ist {#new-132-limits}
+
+- Die Laser-Ausgabe wurde mit einem simulierten Ether Dream und mit den Bytes des Helios-Protokolls getestet, nicht mit einem echten DAC oder Laser.
+- OMT wurde mit einer Ersatz-Bibliothek getestet, nicht mit der echten libomt oder einem anderen OMT-Programm.
+- Das Stream Deck wurde mit einem simulierten Gerät getestet, nicht mit einem echten Stream Deck. Die macOS-Unterstützung dafür ist gebaut, lief aber nie auf einem Mac.
+- Weitere Tonausgaben wurden mit simulierten Ausgaben getestet; Dante und Soundkarten mit vielen Kanälen wurden nicht ausprobiert. Audio-Plugins auf einem Layer laufen nur für Layer auf der Hauptausgabe.
 
 # Das Clip-Raster {#clip-grid}
 

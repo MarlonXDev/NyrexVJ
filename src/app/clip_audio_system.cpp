@@ -16,6 +16,7 @@ namespace nvj {
 
 void ClipAudioSystem::start(const ClipAudioConfig& config, double now) {
     device_ = config.device;
+    channel_ = normalizedOutputChannel(config.channel);
     message_.clear();
     if (config.device == simulatedId()) {
         driver_.startOutputManual();
@@ -24,8 +25,9 @@ void ClipAudioSystem::start(const ClipAudioConfig& config, double now) {
         running_ = true;
         return;
     }
+    channel_ = normalizedOutputChannel(config.channel);
     std::string error;
-    if (!driver_.startOutput(config.device, error)) {
+    if (!driver_.startOutput(config.device, error, channelsForOutput(channel_), channel_ - 1)) {
         message_ = error;
         retryAt_ = now + 5.0;
         logLine("Clip sound output: " + error);
@@ -94,7 +96,104 @@ void ClipAudioSystem::updateCue(const ClipAudioConfig& config, const Composition
     cue_->update(clock, cued);
 }
 
+void ClipAudioSystem::stopExtra(int output) {
+    ExtraOutput& extra = extras_[static_cast<size_t>(output)];
+    if (extra.driver) {
+        std::array<LayerAudioRequest, kClipAudioLayers> none;
+        extra.driver->update(0.0, none);
+        extra.driver->stopThread();
+        extra.driver->feeder().pump();
+        extra.driver->stopOutput();
+        extra.driver.reset();
+    }
+    extra.device.clear();
+    extra.lastClock = -1.0;
+}
+
+bool ClipAudioSystem::extraRunning(int output) const {
+    if (output < 0 || output >= kExtraAudioOutputs) {
+        return false;
+    }
+    const ExtraOutput& extra = extras_[static_cast<size_t>(output)];
+    return extra.driver != nullptr && extra.driver->outputRunning();
+}
+
+const std::string& ClipAudioSystem::extraMessage(int output) const {
+    static const std::string none;
+    return output >= 0 && output < kExtraAudioOutputs ? extras_[static_cast<size_t>(output)].message : none;
+}
+
+std::string ClipAudioSystem::extraDescription(int output) const {
+    const ClipAudioDriver* driver = extraDriver(output);
+    return driver != nullptr ? driver->outputDescription() : std::string();
+}
+
+const ClipAudioDriver* ClipAudioSystem::extraDriver(int output) const {
+    return output >= 0 && output < kExtraAudioOutputs ? extras_[static_cast<size_t>(output)].driver.get() : nullptr;
+}
+
+void ClipAudioSystem::updateExtras(const ClipAudioConfig& config, const Composition& comp, const ClipAudioMix& mix, const std::array<LayerAudioRequest, kClipAudioLayers>& requests, const AudioRouteTable& routes, double clock, double now) {
+    for (int k = 0; k < kExtraAudioOutputs; ++k) {
+        const size_t index = static_cast<size_t>(k);
+        const int output = k + 1;
+        const ExtraAudioOutputConfig wanted = sanitisedExtraOutput(config.outputs[index]);
+        ExtraOutput& extra = extras_[index];
+        if (wanted.device.empty()) {
+            stopExtra(k);
+            extra.message.clear();
+            continue;
+        }
+        if (extra.driver && (extra.device != wanted.device || extra.channel != wanted.channel)) {
+            stopExtra(k);
+        }
+        if (!extra.driver) {
+            if (now < extra.retryAt) {
+                continue;
+            }
+            std::unique_ptr<ClipAudioDriver> driver = std::make_unique<ClipAudioDriver>();
+            if (wanted.device == simulatedId()) {
+                driver->startOutputManual();
+            } else {
+                std::string error;
+                if (!driver->startOutput(wanted.device, error, channelsForOutput(wanted.channel), wanted.channel - 1)) {
+                    extra.message = error;
+                    extra.retryAt = now + 5.0;
+                    logLine("Sound output " + std::to_string(output + 1) + ": " + error);
+                    continue;
+                }
+            }
+            driver->startThread();
+            extra.driver = std::move(driver);
+            extra.device = wanted.device;
+            extra.channel = wanted.channel;
+            extra.message.clear();
+            extra.lastClock = -1.0;
+        }
+        bool any = false;
+        for (size_t l = 0; l < routes.size(); ++l) {
+            any = any || effectiveAudioRoute(routes[l], routeUse_) == output;
+        }
+        extra.driver->setMix(routedAudioMix(mix, routes, routeUse_, output, &wanted));
+        extra.driver->setOffsetSeconds(static_cast<double>(config.offsetMs) * 0.001);
+        if (extra.device == simulatedId()) {
+            if (extra.lastClock >= 0.0) {
+                extra.driver->renderManual(clock - extra.lastClock);
+            }
+            extra.lastClock = clock;
+        }
+        std::array<LayerAudioRequest, kClipAudioLayers> routed;
+        if (any) {
+            routed = routedAudioRequests(requests, routes, routeUse_, output);
+        }
+        extra.driver->update(clock, routed);
+    }
+    (void)comp;
+}
+
 void ClipAudioSystem::stop() {
+    for (int k = 0; k < kExtraAudioOutputs; ++k) {
+        stopExtra(k);
+    }
     stopCue();
     std::array<LayerAudioRequest, kClipAudioLayers> none;
     driver_.update(0.0, none);
@@ -181,7 +280,7 @@ void ClipAudioSystem::update(Engine& engine, const Composition& comp, const Clip
         message_.clear();
         return;
     }
-    if (running_ && config.device != device_) {
+    if (running_ && (config.device != device_ || normalizedOutputChannel(config.channel) != channel_)) {
         stop();
     }
     if (!running_) {
@@ -199,7 +298,17 @@ void ClipAudioSystem::update(Engine& engine, const Composition& comp, const Clip
     for (size_t i = 0; i < layerMix.size(); ++i) {
         layerMix[i] = comp.layers[i].mix;
     }
-    driver_.setMix(withMixFaders(comp.audioMix, layerMix, comp.master.mix));
+    AudioRouteTable routes{};
+    routeUse_ = AudioRouteUse{};
+    routeUse_[0] = true;
+    for (int k = 0; k < kExtraAudioOutputs; ++k) {
+        routeUse_[static_cast<size_t>(k + 1)] = !sanitisedExtraOutput(config.outputs[static_cast<size_t>(k)]).device.empty();
+    }
+    for (size_t l = 0; l < routes.size(); ++l) {
+        routes[l] = clampedAudioRoute(comp.layers[l].audioOutput);
+    }
+    const ClipAudioMix fullMix = withMixFaders(comp.audioMix, layerMix, comp.master.mix);
+    driver_.setMix(routedAudioMix(fullMix, routes, routeUse_, 0, nullptr));
     driver_.setOffsetSeconds(static_cast<double>(config.offsetMs) * 0.001);
     if (config.metronome && driver_.outputRunning()) {
         const double bpm = std::clamp(static_cast<double>(comp.bpm), 20.0, 400.0);
@@ -223,6 +332,13 @@ void ClipAudioSystem::update(Engine& engine, const Composition& comp, const Clip
     } else {
         metronomeBeat_ = -1;
     }
+    const auto feederFor = [&](int layer) -> ClipAudioFeeder& {
+        const int route = effectiveAudioRoute(routes[static_cast<size_t>(layer)], routeUse_);
+        if (route > 0 && extras_[static_cast<size_t>(route - 1)].driver) {
+            return extras_[static_cast<size_t>(route - 1)].driver->feeder();
+        }
+        return driver_.feeder();
+    };
     const std::vector<ClipDef>& clips = clipLibrary();
     const double clock = engine.time();
     const double beat = engine.beat();
@@ -274,7 +390,7 @@ void ClipAudioSystem::update(Engine& engine, const Composition& comp, const Clip
             info.video = companion != nullptr;
             request.path = companion != nullptr ? companion->path : def.path;
             const int soundKey = companion != nullptr ? attached : clip;
-            const FeedStatus feed = driver_.feeder().status(l);
+            const FeedStatus feed = feederFor(l).status(l);
             if (audio.clip != soundKey || audio.column != column) {
                 audio = AudioHead{};
                 audio.clip = soundKey;
@@ -320,7 +436,7 @@ void ClipAudioSystem::update(Engine& engine, const Composition& comp, const Clip
             audio = AudioHead{};
         }
         engine.setMediaStretch(l, stretch);
-        const FeedStatus feed = driver_.feeder().status(l);
+        const FeedStatus feed = feederFor(l).status(l);
         if (feed.failed) {
             info.note = feed.error;
         }
@@ -334,7 +450,8 @@ void ClipAudioSystem::update(Engine& engine, const Composition& comp, const Clip
         }
         lastClock_ = clock;
     }
-    driver_.update(clock, requests);
+    driver_.update(clock, routedAudioRequests(requests, routes, routeUse_, 0));
+    updateExtras(config, comp, fullMix, requests, routes, clock, now);
     updateCue(config, comp, requests, clock, now);
     const double micros = std::max(0.0, std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - begin).count() - mixMicros);
     micros_[microsCount_ % micros_.size()] = static_cast<float>(micros);

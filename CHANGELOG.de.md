@@ -2,6 +2,13 @@
 
 Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht, und innerhalb einer Version stehen die Zeilen in dieser Reihenfolge: Neu, Änderung, Fix, Entfernt, Hinweis. NyrexVJ zeigt dieses Wort auf dem Willkommensbildschirm und in den Update-Hinweisen farbig: **Neu** in Grün, **Änderung** in Gelb, **Fix** in Blau, **Entfernt** in Hellrot und **Hinweis** in Grau (Grenzen, Tests, Dokumente und anderer Hintergrund).
 
+## 0.132.0 - 2026-12-16
+- Neu: Laser-Ausgabe (Zeitleiste, Laser-Ausgabe...): Das Ausgabebild oder eine Form wird zu Laserlinien und geht an einen Ether Dream oder einen Helios-DAC, mit Punkten pro Sekunde, Blanking, Größe, Position, Drehung, einer Helligkeitsgrenze und einer Vorschau. Blackout macht den Laser dunkel, und beim Start von NyrexVJ ist der Laser nie scharf geschaltet.
+- Neu: 10 Sekunden als ILDA speichern schreibt die Laser-Frames als ILDA-Datei (Format 5) für andere Laser-Software.
+- Neu: OMT (Open Media Transport): Das Programmbild und jede Ausgabe lassen sich als OMT senden, und ein Live-Eingang kann eine OMT-Quelle empfangen. Dafür braucht es libomt von der OMT-Release-Seite.
+- Neu: NyrexVJ nutzt ein Elgato Stream Deck direkt, ohne die Elgato-Software: als Clip-Raster mit den Bildern der Clips und einem Rahmen um das, was läuft, oder mit eigenen Tasten für jede Steuerung; die Drehregler des Stream Deck + drehen und drücken Steuerungen. Stream Deck MK.2, Original V2, XL, Mini, Neo und + werden erkannt.
+- Neu: bis zu vier weitere Tonausgaben im Fenster Clip-Ton, jede mit eigenem Gerät, Kanalpaar, Pegel und Stummschaltung. Jede Ebene wählt mit Zu hören auf, wo sie zu hören ist, und die Hauptausgabe kann jedes Kanalpaar eines Geräts mit vielen Kanälen nutzen, zum Beispiel Dante Virtual Soundcard.
+
 ## 0.131.0 - 2026-12-15
 - Neu: 45 Effekte: Soft Crop, Shape Mask, Bokeh, Keystone, Emboss, Triangle Mosaic, Datamosh, Old Film, LED Screen, Lens Flare, ASCII, Night Vision, Rolling Shutter, Temperature, Pixel Sort, Haze, Bulge Pinch, Watercolour, Crosshatch, Guide Grid, Letterbox, Alpha Outline, Alpha Glow, Alpha Feather, Interlace, Wipe Mask, Cartoon, Split Flap, Edge Blur, Reeded Glass, Long Shadow, Sparkle, Frame, Linear Cloner, Radial Cloner, Twist, X-Ray, Bounce, Flag Wave, Flash Guard, Displace Map, Colour Match, Image Mosaic, Beat Stutter und Motion Mask, das nur behält, was sich bewegt.
 - Neu: 24 Clips: Ridgelines, Clock, Countdown, BPM Counter, Gradient, Solid Colour, Stripes And Checks, Lissajous, Game Of Life, Reaction Diffusion, Caustics, Fireworks, Radar, Spirograph, Truchet, Clouds, Pendulum Wave, Fractal Tree, Spectrogram, Plexus, Hypno Spiral, Cellular Automaton, Ground Fog und Swarm.

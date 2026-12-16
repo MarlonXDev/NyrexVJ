@@ -1,4 +1,6 @@
 #include "core/preset.hpp"
+
+#include "audio/audio_routing.hpp"
 #include "core/show_schedule.hpp"
 #include "core/preset_json.hpp"
 
@@ -901,6 +903,9 @@ json layersToJsonFull(const std::array<Layer, kLayerCount>& source) {
         if (layer.cue) {
             entry["cue"] = true;
         }
+        if (layer.audioOutput > 0 && layer.audioOutput < kAudioRoutes) {
+            entry["audioOutput"] = soundOutputName(layer.audioOutput);
+        }
         entry["bypass"] = layer.bypass;
         entry["solo"] = layer.solo;
         if (layer.resolution != 0) {
@@ -1189,6 +1194,7 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
         layer.blend = blendFromName(readString(entry, "blend"));
         layer.mixer = readString(entry, "mixer").substr(0, 64);
         layer.cue = readBool(entry, "cue", false);
+        layer.audioOutput = soundOutputFromName(readString(entry, "audioOutput"), 0);
         layer.bypass = readBool(entry, "bypass", false);
         layer.solo = readBool(entry, "solo", false);
         layer.faderStart = readBool(entry, "faderStart", false);

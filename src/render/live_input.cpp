@@ -1,6 +1,8 @@
 #include "render/live_input.hpp"
 
 #include "core/ndi_receiver.hpp"
+#include "core/omt_receiver.hpp"
+#include "core/omt_runtime.hpp"
 #include "core/plugin_host.hpp"
 #include "media/stream_capture.hpp"
 
@@ -104,6 +106,14 @@ void LiveInput::update(const LiveInputConfig& config, double now) {
                 return;
             }
             source_ = std::move(plugin);
+        } else if (kind_ == LiveKind::Stream && omt::isOmtSource(config.source)) {
+            std::unique_ptr<OmtReceiver> receiver = std::make_unique<OmtReceiver>();
+            if (!receiver->start(config.source, config.policy)) {
+                startError_ = receiver->error();
+                retryAt_ = now + 3.0;
+                return;
+            }
+            source_ = std::move(receiver);
         } else if (kind_ == LiveKind::Stream) {
             std::unique_ptr<StreamCapture> capture = std::make_unique<StreamCapture>();
             if (!capture->start(config.source, config.streamProfile, config.policy, config.streamAnyAddress)) {

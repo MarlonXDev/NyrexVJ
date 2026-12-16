@@ -18,13 +18,14 @@ void ClipAudioDriver::configureFollow(const FollowSettings& settings) {
     }
 }
 
-bool ClipAudioDriver::startOutput(const std::string& deviceId, std::string& error) {
+bool ClipAudioDriver::startOutput(const std::string& deviceId, std::string& error, int channels, int first) {
     stopOutput();
     std::unique_ptr<AudioOutput> output = createAudioOutput();
     if (!output) {
         error = "this platform has no sound output";
         return false;
     }
+    output->setChannelLayout(channels, first);
     if (!output->start(mixer_, deviceId, error)) {
         return false;
     }

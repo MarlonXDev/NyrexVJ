@@ -29,7 +29,7 @@ namespace fs = std::filesystem;
 namespace {
 
 const char* const kNewest = "0.50.0";
-const char* const kSettingsNewest = "0.131.0";
+const char* const kSettingsNewest = "0.132.0";
 
 fs::path compatDirectory() {
     return fs::path(NYREXVJ_TEST_DATA) / "compat";
@@ -154,6 +154,27 @@ nvj::Settings makeSettings() {
     settings.deckZoom = 1.5f;
     settings.watchMediaFolders = true;
     settings.twitchCooldown = 7.0f;
+    settings.omtEnabled = true;
+    settings.omtName = "Fixture OMT";
+    settings.clipAudioChannel = 3;
+    settings.clipAudioOutputs[1].device = "fixture-sound-two";
+    settings.clipAudioOutputs[1].channel = 5;
+    settings.clipAudioOutputs[1].levelDb = -6.0f;
+    settings.clipAudioOutputs[1].mute = true;
+    settings.laser.source = nvj::laser::Source::Shape;
+    settings.laser.shape = nvj::laser::Shape::Star;
+    settings.laser.pps = 25000;
+    settings.laser.size = 0.25f;
+    settings.laser.brightness = 0.375f;
+    settings.laserDac = "etherdream";
+    settings.laserDacId = "fixture-dac";
+    settings.streamDeck.enabled = true;
+    settings.streamDeck.serial = "FIXTURE1";
+    settings.streamDeck.brightness = 40;
+    settings.streamDeck.mode = nvj::StreamDeckMode::Buttons;
+    settings.streamDeck.firstLayer = 2;
+    settings.streamDeck.keys = {{"Clear", "layer/1/clear", 1.0f}};
+    settings.streamDeck.dials = {{"layer/1/opacity", 0.0625f, "layer/1/bypass"}};
     return settings;
 }
 
@@ -311,6 +332,24 @@ void testSettings() {
     CHECK(loaded.defaultTrigger == "piano" && loaded.defaultTarget == "own" && loaded.clipStartDelayMs == 40);
     CHECK(loaded.gamepadInput && loaded.autoRestart && loaded.autoRestartDelay == 12 && loaded.presetsNewestFirst && !loaded.hoverPreview);
     CHECK(loaded.oscOutLive && loaded.deckZoom == 1.5f && loaded.watchMediaFolders && loaded.twitchCooldown == 7.0f);
+    CHECK(loaded.omtEnabled && loaded.omtName == "Fixture OMT" && loaded.clipAudioChannel == 3);
+    CHECK(loaded.clipAudioOutputs[1].device == "fixture-sound-two" && loaded.clipAudioOutputs[1].channel == 5 && loaded.clipAudioOutputs[1].levelDb == -6.0f && loaded.clipAudioOutputs[1].mute && loaded.clipAudioOutputs[0].isDefault());
+    CHECK(loaded.laser.source == nvj::laser::Source::Shape && loaded.laser.shape == nvj::laser::Shape::Star && loaded.laser.pps == 25000 && loaded.laser.size == 0.25f && loaded.laser.brightness == 0.375f);
+    CHECK(loaded.laserDac == "etherdream" && loaded.laserDacId == "fixture-dac");
+    CHECK(loaded.streamDeck.enabled && loaded.streamDeck.serial == "FIXTURE1" && loaded.streamDeck.brightness == 40 && loaded.streamDeck.mode == nvj::StreamDeckMode::Buttons && loaded.streamDeck.firstLayer == 2);
+    CHECK(loaded.streamDeck.keys.size() == 1 && loaded.streamDeck.keys[0].target == "layer/1/clear" && loaded.streamDeck.dials.size() == 1 && loaded.streamDeck.dials[0].step == 0.0625f && loaded.streamDeck.dials[0].press == "layer/1/bypass");
+
+    useDataDir(scratch);
+    const std::string fromHundredThirtyOne = readText(compatDirectory() / "settings_v0.131.0.json");
+    CHECK(!fromHundredThirtyOne.empty());
+    CHECK(writeText(scratch / "settings.json", fromHundredThirtyOne));
+    nvj::Settings hundredThirtyOne;
+    CHECK(nvj::loadSettings(hundredThirtyOne));
+    CHECK(!hundredThirtyOne.omtEnabled && hundredThirtyOne.omtName.empty() && hundredThirtyOne.clipAudioChannel == 1);
+    CHECK(hundredThirtyOne.clipAudioOutputs[0].isDefault() && hundredThirtyOne.clipAudioOutputs[3].isDefault());
+    CHECK(hundredThirtyOne.laser == nvj::laser::Settings{} && hundredThirtyOne.laserDac.empty() && hundredThirtyOne.laserDacId.empty());
+    CHECK(defaultStreamDeck(hundredThirtyOne.streamDeck));
+    CHECK(hundredThirtyOne.gamepadInput && hundredThirtyOne.watchMediaFolders);
 
     useDataDir(scratch);
     const std::string fromHundredTwentySeven = readText(compatDirectory() / "settings_v0.127.0.json");

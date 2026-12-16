@@ -54,7 +54,7 @@ public:
     void setLatencySeconds(double seconds) { fixedLatency_ = seconds; useFixedLatency_ = true; }
     void configureFollow(const FollowSettings& settings);
 
-    bool startOutput(const std::string& deviceId, std::string& error);
+    bool startOutput(const std::string& deviceId, std::string& error, int channels = 2, int first = 0);
     void startOutputSimulated(double skew = 0.0);
     void startOutputManual(double latencySeconds = 0.04);
     void renderManual(double seconds);
@@ -63,6 +63,8 @@ public:
     std::string outputDescription() const { return manual_ ? std::string("Simulated output (clock of the program)") : output_ ? output_->description() : std::string(); }
     double outputLatency() const { return manual_ ? manualLatency_ : output_ ? output_->latencySeconds() : 0.0; }
     unsigned long long outputFaults() const { return output_ ? output_->deviceFaults() : 0ull; }
+    int outputChannels() const { return output_ ? output_->outputChannels() : 2; }
+    int outputFirstChannel() const { return output_ ? output_->firstChannel() : 0; }
 
     void startThread();
     void stopThread();

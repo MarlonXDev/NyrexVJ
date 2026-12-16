@@ -372,6 +372,7 @@ This is the full list, menu by menu, in the order you see it. A tick in front of
 | Multiview... | Shows program, preview and every layer side by side. |
 | Draw on the output... | Opens a canvas to draw on top of the output with the mouse. See [Windows for the show](#new-131/new-131-windows). |
 | Scopes... | Opens a histogram, a vectorscope and a waveform of the output or of one layer. |
+| Laser output... | Opens the laser window. See [Laser output](#new-132/new-132-laser). |
 | Show schedule... | Opens the plan of the columns with their planned times. See [Grid, cells and columns](#new-131/new-131-grid). |
 | Find a clip in all decks... | Searches the clips of every deck. |
 | Find an action... | Opens a search for windows and controls (Ctrl+Shift+P). |
@@ -812,6 +813,49 @@ This chapter lists what came with 0.131 and where to find it. Most of it comes f
 - Laser output, OMT, Stream Deck and several sound channels per layer are not built. Pause marks in the cue list and notes on cue points are not built either.
 - Beat Stutter repeats single frames; it does not repeat a stretch of the video.
 - The Library hover preview has no automatic test yet.
+
+# New in 0.132 {#new-132}
+
+This chapter lists what came with 0.132: a laser output, OMT, the Stream Deck without the Elgato software and more sound outputs.
+
+## Laser output {#new-132-laser}
+
+- Timeline, Laser output... opens the laser window. It turns the output picture or a shape into laser lines and sends them to an Ether Dream (found on the network, or typed as an address) or a Helios DAC on USB.
+- Output picture traces the outlines of everything brighter than the Threshold, in the colours of the picture or in one colour. Shape draws a circle, square, triangle, star, line, Lissajous figure or spiral that moves with Speed.
+- Area and safety sets the size, position, rotation, mirroring and a Brightness limit. Blackout turns the laser dark. Scanning sets the points per second, the frames per second, blank and dwell points and the largest step between two points.
+- The laser runs only after Arm the laser and never after a start of NyrexVJ. Stop the laser darkens it again. The Preview shows the points the DAC gets.
+- Save 10 seconds as ILDA writes the frames of the next 10 seconds as an ILDA file (format 5) into the exports folder, for other laser software.
+- A Helios needs libusb, which NyrexVJ does not ship: on Windows put libusb-1.0.dll next to NyrexVJ and give the Helios the WinUSB driver, for example with Zadig; on Linux and macOS install libusb from the package manager. The Helios list in the laser window says when libusb is missing.
+
+Lasers can hurt eyes. Keep the beams above the audience unless the projector and the show are approved for audience scanning, and use the points per second your scanners are made for.
+
+## OMT {#new-132-omt}
+
+- Settings, Output, OMT, Send via OMT sends the main picture over Open Media Transport, an open way to send video over the network like NDI.
+- Every output tab has Send this output as OMT with a name and a quality. The picture is read back only while a receiver is connected.
+- A network stream input can receive OMT: pick a source under OMT source, or type omt://host:port as the address.
+- OMT needs libomt and libvmx from the OMT release page. Put them next to NyrexVJ or into the omt folder of the data folder and press Look again.
+
+## Stream Deck {#new-132-streamdeck}
+
+- Settings, Control, Stream Deck: NyrexVJ talks to the Stream Deck itself. Close the Elgato software first, because only one program can use it at a time.
+- Clip grid shows the clips of the grid with their pictures. Each row is a layer, Bottom row is layer sets the lowest one, and a green frame marks what plays. On a Stream Deck with five or more columns the right column pages back and forward, and the keys between clear their layer.
+- Own buttons gives every key a name and a control address, the same addresses as OSC without the leading slash, for example layer/1/clear.
+- The four dials of the Stream Deck + turn a control and press another. In Clip grid the first dial pages when it has no control.
+- Known models: Stream Deck MK.2, Original V2, XL, Mini, Neo and +. On Linux the Stream Deck needs a udev rule that gives your user access to vendor 0fd9.
+
+## More sound outputs {#new-132-sound}
+
+- Clip sound, More sound outputs: up to four more sound outputs, each with a device, a pair of channels, a level and Mute.
+- Each layer chooses with Heard on whether it plays on the main output or on Output 2 to 5. A layer on an output without a device plays on the main output.
+- Main output channels lets the main output play on any pair of channels of a device with many channels, for example Dante Virtual Soundcard.
+
+## What is not in 0.132 {#new-132-limits}
+
+- The laser output was tested with a simulated Ether Dream and with the bytes of the Helios protocol, not with a real DAC or laser.
+- OMT was tested with a stand-in library, not with the real libomt or another OMT program.
+- The Stream Deck was tested with a simulated device, not with a real Stream Deck. The macOS support for it was built but never run on a Mac.
+- More sound outputs were tested with simulated outputs; Dante and sound cards with many channels were not tried. Audio plugins on a layer run only for layers on the main output.
 
 # The clip grid {#clip-grid}
 

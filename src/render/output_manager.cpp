@@ -551,6 +551,15 @@ const OutputNdiStatus& OutputManager::ndiStatus(int index) const {
     return valid(index) ? windows_[static_cast<size_t>(index)].ndiStatus() : none;
 }
 
+const OutputNdiStatus& OutputManager::omtStatus(int index) const {
+    static const OutputNdiStatus none;
+    return valid(index) ? windows_[static_cast<size_t>(index)].omtStatus() : none;
+}
+
+std::string OutputManager::omtAddress(int index) const {
+    return valid(index) ? windows_[static_cast<size_t>(index)].omtAddress() : std::string();
+}
+
 size_t OutputManager::gpuBytes() const {
     size_t total = 0;
     for (const OutputWindow& window : windows_) {

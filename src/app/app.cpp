@@ -1919,6 +1919,27 @@ void App::handleShortcuts() {
     if (shortcutPressed(Action::IdentifyOutputs)) {
         identifyOutputsUntil_ = ImGui::GetTime() + 5.0;
     }
+    if (shortcutPressed(Action::ToggleNodeEditor)) {
+        if (nodesOpen_) {
+            nodesOpen_ = false;
+        } else {
+            openNodeEditorNew();
+        }
+    }
+    if (shortcutPressed(Action::OpenOutputs)) {
+        if (outputs_.anyOpen()) {
+            outputs_.closeAll();
+        } else {
+            openOutputWindowsNormally();
+        }
+    }
+    if (shortcutPressed(Action::ToggleMultiview)) {
+        multiviewOpen_ = !multiviewOpen_;
+    }
+    if (shortcutPressed(Action::MuteMasterAudio)) {
+        engine_.comp.audioMix.master.mute = !engine_.comp.audioMix.master.mute;
+        toast(engine_.comp.audioMix.master.mute ? tr("Clip sound muted") : tr("Clip sound on"));
+    }
     if (shortcutPressed(Action::InterfaceLarger)) {
         changeInterfaceScale(1);
     } else if (shortcutPressed(Action::InterfaceSmaller)) {

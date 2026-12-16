@@ -50,7 +50,7 @@ constexpr size_t kMaxTrackBlocks = 512;
 constexpr size_t kMaxBlockText = 64;
 constexpr double kMinBlockLength = 0.05;
 
-enum class TrackKind { Clip = 0, Effect = 1, Column = 2 };
+enum class TrackKind { Clip = 0, Effect = 1, Column = 2, Audio = 3 };
 
 struct TimelineBlock {
     std::uint32_t id = 0;
@@ -86,11 +86,27 @@ struct TimelineTrack {
     bool operator==(const TimelineTrack&) const = default;
 };
 
+constexpr double kDefaultShowLength = 600.0;
+constexpr double kMinShowLength = 10.0;
+
 struct ShowTimeline {
     std::vector<Lane> lanes;
     TimelineLoop loop;
     std::vector<TimelineTrack> tracks;
     std::uint32_t nextBlockId = 1;
+    double length = kDefaultShowLength;
+};
+
+struct BlockRef {
+    size_t track = 0;
+    std::uint32_t id = 0;
+    bool operator==(const BlockRef&) const = default;
+};
+
+struct GroupMove {
+    BlockRef ref;
+    double start = 0.0;
+    int trackShift = 0;
 };
 
 const char* trackKindName(TrackKind kind);
@@ -106,6 +122,12 @@ int findBlockById(const TimelineTrack& track, std::uint32_t id);
 float blockFade(const TimelineBlock& block, double seconds);
 void blockRoom(const TimelineTrack& track, size_t block, double& low, double& high);
 double timelineLength(const ShowTimeline& timeline);
+bool tracksMatch(TrackKind a, TrackKind b);
+bool canMoveGroup(const ShowTimeline& timeline, const std::vector<GroupMove>& moves);
+bool moveGroup(ShowTimeline& timeline, const std::vector<GroupMove>& moves, std::vector<BlockRef>* moved = nullptr);
+bool moveTrack(ShowTimeline& timeline, size_t from, size_t to);
+void setShowLength(ShowTimeline& timeline, double seconds);
+double fitShowLength(const ShowTimeline& timeline);
 
 struct TimelineDoc {
     ShowTimeline timeline;

@@ -16,6 +16,7 @@
 #include "app/resoport_dialog.hpp"
 #include "app/show_dialog.hpp"
 #include "app/timeline_view.hpp"
+#include "audio/audio_peaks.hpp"
 #include "app/clip_audio_system.hpp"
 #include "app/media_manager_system.hpp"
 #include "core/fixture_library.hpp"
@@ -573,8 +574,24 @@ private:
     void openManual(const std::string& target);
     void manualGo(size_t chapter, const std::string& section, bool remember);
     void drawTimelineToolbar();
+    void drawTimelineSettings();
     void drawTimelineCanvas();
+    void drawTimelineLibrary();
+    void drawTimelineInspector();
     void drawTimelineTargetPicker();
+    double timelinePosition() const;
+    void timelineSeek(double seconds);
+    void timelineSelectOnly(size_t track, std::uint32_t id);
+    void timelineClearSelection();
+    void timelineSelectAll();
+    void timelineDeleteSelection();
+    void timelineCopySelection();
+    void timelinePaste(double at);
+    void timelineDuplicateSelection();
+    void timelineSplitSelection(double at);
+    void timelineNudgeSelection(double seconds);
+    int timelineAddItem(TimelineItemKind kind, const std::string& name, double at, int track);
+    void timelineFit(float width);
     void timelineUndo();
     void timelineRedo();
     void timelineBeginEdit();
@@ -1074,6 +1091,7 @@ private:
     int pixelRingCount_ = 48;
     int pixelTestChoice_ = 0;
     TimelineView timelineView_;
+    AudioPeakCache audioPeaks_;
     struct BlockRun {
         std::uint32_t block = 0;
         int layer = -1;

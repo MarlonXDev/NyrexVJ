@@ -2,9 +2,27 @@
 
 #include "core/show_timeline.hpp"
 
+#include <imgui.h>
+
+#include <utility>
+#include <vector>
+
 namespace nvj {
 
-enum class TimelineDrag { None, Scrub, Loop, Key, Cue, Pan, BlockMove, BlockLeft, BlockRight };
+enum class TimelineDrag { None, Scrub, Loop, Key, Cue, Pan, BlockMove, BlockLeft, BlockRight, FadeIn, FadeOut, Marquee };
+
+enum class TimelineItemKind { Clip = 0, Audio = 1, Effect = 2, Column = 3 };
+
+struct TimelineDragItem {
+    int kind = 0;
+    char name[128] = {};
+};
+
+struct TimelineClipboardBlock {
+    int trackShift = 0;
+    TrackKind kind = TrackKind::Clip;
+    TimelineBlock block;
+};
 
 struct TimelineView {
     double viewStart = 0.0;
@@ -16,7 +34,9 @@ struct TimelineView {
     TimelineDrag drag = TimelineDrag::None;
     double dragAnchor = 0.0;
     float dragMouseStart = 0.0f;
+    float dragMouseStartY = 0.0f;
     double dragViewStart = 0.0;
+    float dragScrollStart = 0.0f;
     bool editing = false;
     TimelineDoc before;
     int menuLane = -1;
@@ -44,9 +64,33 @@ struct TimelineView {
     int trackSize = 1;
     bool snapping = true;
     bool showFades = true;
-    bool showLengths = false;
-    bool showStripes = true;
+    bool showLengths = true;
+    bool showStripes = false;
+    bool showPreviews = true;
     bool settingsOpen = false;
+    std::vector<BlockRef> picked;
+    std::vector<GroupMove> groupFrom;
+    int groupTrack = 0;
+    std::vector<BlockRef> marqueeBase;
+    ImVec2 marqueeFrom{0.0f, 0.0f};
+    double snapLine = -1.0;
+    float vscroll = 0.0f;
+    int targetTrack = 0;
+    int renameTrack = -1;
+    char renameText[68] = {};
+    bool renameFocus = false;
+    float libraryWidth = 230.0f;
+    float inspectorWidth = 280.0f;
+    bool showLibrary = true;
+    bool showInspector = true;
+    char libraryFilter[64] = {};
+    int libraryTab = 0;
+    std::vector<TimelineClipboardBlock> clipboard;
+    bool rightDown = false;
+    bool rightMoved = false;
+    ImVec2 rightFrom{0.0f, 0.0f};
+    double cursor = 0.0;
+    bool fitRequest = true;
 };
 
 }

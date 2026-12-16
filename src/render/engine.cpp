@@ -5544,6 +5544,23 @@ int Engine::playLooseClip(int layer, int clip) {
     return l.activeColumn == column ? column : -1;
 }
 
+void Engine::setLayerClock(int layer, double clock) {
+    if (layer < 0 || layer >= kLayerCount || !std::isfinite(clock)) {
+        return;
+    }
+    const size_t li = static_cast<size_t>(layer);
+    layerClock_[li] = std::max(clock, 0.0);
+    const Layer& l = comp.layers[li];
+    if (l.activeColumn < 0 || l.activeColumn >= kColumnCount) {
+        return;
+    }
+    const int clip = l.cells[static_cast<size_t>(l.activeColumn)];
+    MediaPlayer* player = clip >= 0 ? mediaPlayer(clip) : nullptr;
+    if (player != nullptr && player->controllable()) {
+        player->scrubTo(player->playhead().in() + std::max(clock, 0.0));
+    }
+}
+
 void Engine::stopLooseClip(int layer, int column) {
     if (layer < 0 || layer >= kLayerCount || column < 0 || column >= kColumnCount) {
         return;

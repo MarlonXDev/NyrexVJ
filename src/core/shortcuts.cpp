@@ -111,6 +111,56 @@ const ActionInfo kActions[] = {
     {Action::OpenMediaManager, "open.media", "Open or close the media manager", Scope::Global},
     {Action::CloseOutputs, "outputs.close", "Close all output windows", Scope::Global},
     {Action::IdentifyOutputs, "outputs.identify", "Show the number of each output", Scope::Global},
+    {Action::TimelineSplit, "timeline.split", "Split the selected blocks at the playhead", Scope::Timeline},
+    {Action::TimelineSelectAll, "timeline.selectall", "Select all blocks", Scope::Timeline},
+    {Action::TimelineCopy, "timeline.copy", "Copy the selected blocks", Scope::Timeline},
+    {Action::TimelineCut, "timeline.cut", "Cut the selected blocks", Scope::Timeline},
+    {Action::TimelinePaste, "timeline.paste", "Paste blocks at the playhead", Scope::Timeline},
+    {Action::TimelineDuplicate, "timeline.duplicate", "Duplicate the selected blocks", Scope::Timeline},
+    {Action::TimelineZoomIn, "timeline.zoomin", "Zoom in", Scope::Timeline},
+    {Action::TimelineZoomOut, "timeline.zoomout", "Zoom out", Scope::Timeline},
+    {Action::TimelineFit, "timeline.fit", "Show the whole show", Scope::Timeline},
+    {Action::TimelineStepBack, "timeline.stepback", "Playhead one second back", Scope::Timeline},
+    {Action::TimelineStepForward, "timeline.stepforward", "Playhead one second forward", Scope::Timeline},
+    {Action::TimelineJumpBack, "timeline.jumpback", "Playhead ten seconds back", Scope::Timeline},
+    {Action::TimelineJumpForward, "timeline.jumpforward", "Playhead ten seconds forward", Scope::Timeline},
+    {Action::TimelineToEnd, "timeline.end", "Playhead to the end of the last block", Scope::Timeline},
+    {Action::TimelineAddCue, "timeline.addcue", "Add a cue at the playhead", Scope::Timeline},
+    {Action::TimelineSnap, "timeline.snap", "Snapping on or off", Scope::Timeline},
+    {Action::TimelineNudgeLeft, "timeline.nudgeleft", "Move the selected blocks a grid step left", Scope::Timeline},
+    {Action::TimelineNudgeRight, "timeline.nudgeright", "Move the selected blocks a grid step right", Scope::Timeline},
+    {Action::TimelineNextBlock, "timeline.nextblock", "Playhead to the next block edge", Scope::Timeline},
+    {Action::TimelinePreviousBlock, "timeline.previousblock", "Playhead to the previous block edge", Scope::Timeline},
+    {Action::NodeSelectUnused, "node.selectunused", "Select the nodes that do not reach the output", Scope::Node},
+    {Action::NodeComment, "node.comment", "Put a comment around the selection", Scope::Node},
+    {Action::NodePack, "node.pack", "Pack the selected numbers into a vector or colour", Scope::Node},
+    {Action::NodeArrange, "node.arrange", "Arrange the selected nodes", Scope::Node},
+    {Action::NodeRename, "node.rename", "Rename the selected node", Scope::Node},
+    {Action::NodeFrame, "node.frame", "Show the selection, or everything", Scope::Node},
+    {Action::NodeBypass, "node.bypass", "Pass the first input through the selected node", Scope::Node},
+    {Action::NodeFind, "node.find", "Find a node in the graph", Scope::Node},
+    {Action::NodeInsertOnLink, "node.insertlink", "Add a node into the link under the mouse", Scope::Node},
+    {Action::NodeDisconnect, "node.disconnect", "Remove all links of the selected nodes", Scope::Node},
+    {Action::CreatorFrameSelected, "creator.view.selected", "Frame the selected objects", Scope::Creator},
+    {Action::CreatorViewFront, "creator.view.front", "View from the front", Scope::Creator},
+    {Action::CreatorViewSide, "creator.view.side", "View from the side", Scope::Creator},
+    {Action::CreatorViewTop, "creator.view.top", "View from the top", Scope::Creator},
+    {Action::CreatorViewCamera, "creator.view.camera", "Look through the scene camera", Scope::Creator},
+    {Action::CreatorToggleWire, "creator.wire", "Wireframe on or off", Scope::Creator},
+    {Action::CreatorToggleGrid, "creator.grid", "Floor grid on or off", Scope::Creator},
+    {Action::CreatorSnapToggle, "creator.snap", "Snapping on or off", Scope::Creator},
+    {Action::CreatorMirrorX, "creator.mirror", "Mirror the selected objects on X", Scope::Creator},
+    {Action::CreatorApplyScale, "creator.applyscale", "Apply the scale of the selected objects", Scope::Creator},
+    {Action::CreatorOriginToCenter, "creator.origin", "Move the origin to the middle of the object", Scope::Creator},
+    {Action::CreatorJoin, "creator.join", "Join the selected objects into one", Scope::Creator},
+    {Action::CreatorIsolate, "creator.isolate", "Show only the selected objects", Scope::Creator},
+    {Action::CreatorAddCube, "creator.add.cube", "Add a cube", Scope::Creator},
+    {Action::CreatorAddSphere, "creator.add.sphere", "Add a sphere", Scope::Creator},
+    {Action::CreatorAddLight, "creator.add.light", "Add a light", Scope::Creator},
+    {Action::ToggleNodeEditor, "window.nodes", "Open or close the node effect editor", Scope::Global},
+    {Action::OpenOutputs, "window.outputs", "Open or close the output windows", Scope::Global},
+    {Action::ToggleMultiview, "window.multiview", "Open or close the Multiview", Scope::Global},
+    {Action::MuteMasterAudio, "audio.mute", "Mute or unmute the clip sound", Scope::Global},
 };
 
 static_assert(sizeof(kActions) / sizeof(kActions[0]) == static_cast<size_t>(kActionCount), "every action needs an entry");
@@ -592,6 +642,195 @@ Binding defaultBinding(Action action) {
         break;
     case Action::PixelmapDown:
         binding.key = "Down";
+        break;
+    case Action::TimelineSplit:
+        binding.key = "K";
+        binding.ctrl = true;
+        break;
+    case Action::TimelineSelectAll:
+        binding.key = "A";
+        binding.ctrl = true;
+        break;
+    case Action::TimelineCopy:
+        binding.key = "C";
+        binding.ctrl = true;
+        break;
+    case Action::TimelineCut:
+        binding.key = "X";
+        binding.ctrl = true;
+        break;
+    case Action::TimelinePaste:
+        binding.key = "V";
+        binding.ctrl = true;
+        break;
+    case Action::TimelineDuplicate:
+        binding.key = "D";
+        binding.ctrl = true;
+        break;
+    case Action::TimelineZoomIn:
+        binding.key = "Equal";
+        break;
+    case Action::TimelineZoomOut:
+        binding.key = "Minus";
+        break;
+    case Action::TimelineFit:
+        binding.key = "F";
+        break;
+    case Action::TimelineStepBack:
+        binding.key = "Left";
+        break;
+    case Action::TimelineStepForward:
+        binding.key = "Right";
+        break;
+    case Action::TimelineJumpBack:
+        binding.key = "Left";
+        binding.shift = true;
+        break;
+    case Action::TimelineJumpForward:
+        binding.key = "Right";
+        binding.shift = true;
+        break;
+    case Action::TimelineToEnd:
+        binding.key = "End";
+        break;
+    case Action::TimelineAddCue:
+        binding.key = "M";
+        break;
+    case Action::TimelineSnap:
+        binding.key = "N";
+        break;
+    case Action::TimelineNudgeLeft:
+        binding.key = "Comma";
+        break;
+    case Action::TimelineNudgeRight:
+        binding.key = "Period";
+        break;
+    case Action::TimelineNextBlock:
+        binding.key = "Down";
+        break;
+    case Action::TimelinePreviousBlock:
+        binding.key = "Up";
+        break;
+    case Action::NodeSelectUnused:
+        binding.key = "A";
+        binding.ctrl = true;
+        binding.shift = true;
+        break;
+    case Action::NodeComment:
+        binding.key = "M";
+        binding.ctrl = true;
+        break;
+    case Action::NodePack:
+        binding.key = "P";
+        binding.ctrl = true;
+        break;
+    case Action::NodeArrange:
+        binding.key = "L";
+        binding.ctrl = true;
+        break;
+    case Action::NodeRename:
+        binding.key = "R";
+        binding.ctrl = true;
+        binding.shift = true;
+        break;
+    case Action::NodeFrame:
+        binding.key = "F";
+        break;
+    case Action::NodeBypass:
+        binding.key = "B";
+        binding.alt = true;
+        break;
+    case Action::NodeFind:
+        binding.key = "F";
+        binding.ctrl = true;
+        break;
+    case Action::NodeInsertOnLink:
+        binding.key = "I";
+        break;
+    case Action::NodeDisconnect:
+        binding.key = "K";
+        binding.ctrl = true;
+        break;
+    case Action::CreatorFrameSelected:
+        binding.key = "Period";
+        break;
+    case Action::CreatorViewFront:
+        binding.key = "1";
+        binding.alt = true;
+        break;
+    case Action::CreatorViewSide:
+        binding.key = "3";
+        binding.alt = true;
+        break;
+    case Action::CreatorViewTop:
+        binding.key = "7";
+        binding.alt = true;
+        break;
+    case Action::CreatorViewCamera:
+        binding.key = "0";
+        binding.alt = true;
+        break;
+    case Action::CreatorToggleWire:
+        binding.key = "Z";
+        binding.shift = true;
+        break;
+    case Action::CreatorToggleGrid:
+        binding.key = "G";
+        binding.shift = true;
+        break;
+    case Action::CreatorSnapToggle:
+        binding.key = "S";
+        binding.ctrl = true;
+        binding.shift = true;
+        break;
+    case Action::CreatorMirrorX:
+        binding.key = "M";
+        binding.ctrl = true;
+        break;
+    case Action::CreatorApplyScale:
+        binding.key = "A";
+        binding.ctrl = true;
+        break;
+    case Action::CreatorOriginToCenter:
+        binding.key = "O";
+        binding.ctrl = true;
+        binding.shift = true;
+        break;
+    case Action::CreatorJoin:
+        binding.key = "J";
+        binding.ctrl = true;
+        break;
+    case Action::CreatorIsolate:
+        binding.key = "Slash";
+        break;
+    case Action::CreatorAddCube:
+        binding.key = "1";
+        binding.shift = true;
+        binding.alt = true;
+        break;
+    case Action::CreatorAddSphere:
+        binding.key = "2";
+        binding.shift = true;
+        binding.alt = true;
+        break;
+    case Action::CreatorAddLight:
+        binding.key = "L";
+        binding.shift = true;
+        binding.alt = true;
+        break;
+    case Action::ToggleNodeEditor:
+        binding.key = "F7";
+        break;
+    case Action::OpenOutputs:
+        binding.key = "F8";
+        break;
+    case Action::ToggleMultiview:
+        binding.key = "F9";
+        break;
+    case Action::MuteMasterAudio:
+        binding.key = "M";
+        binding.ctrl = true;
+        binding.shift = true;
         break;
     case Action::Count:
         break;

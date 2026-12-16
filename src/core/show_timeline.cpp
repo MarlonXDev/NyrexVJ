@@ -285,6 +285,8 @@ const char* trackKindName(TrackKind kind) {
         return "effect";
     case TrackKind::Column:
         return "column";
+    case TrackKind::Audio:
+        return "audio";
     default:
         return "clip";
     }
@@ -300,6 +302,9 @@ TrackKind trackKindFromName(const std::string& name, bool& known) {
     }
     if (name == "column") {
         return TrackKind::Column;
+    }
+    if (name == "audio") {
+        return TrackKind::Audio;
     }
     known = false;
     return TrackKind::Clip;
@@ -328,7 +333,16 @@ const std::vector<TimelineLabel>& timelineLabels() {
 
 std::array<float, 3> trackDefaultColor(TrackKind kind) {
     const std::vector<TimelineLabel>& labels = timelineLabels();
-    return kind == TrackKind::Effect ? labels[7].color : (kind == TrackKind::Column ? labels[2].color : labels[0].color);
+    switch (kind) {
+    case TrackKind::Effect:
+        return labels[7].color;
+    case TrackKind::Column:
+        return labels[2].color;
+    case TrackKind::Audio:
+        return labels[5].color;
+    default:
+        return labels[0].color;
+    }
 }
 
 int addTrack(ShowTimeline& timeline, TrackKind kind, const std::string& name, int target) {
@@ -380,6 +394,9 @@ int placeBlock(ShowTimeline& timeline, size_t track, TimelineBlock block) {
     }
     block.start = start;
     const std::uint32_t id = block.id;
+    if (block.end() > timeline.length) {
+        timeline.length = std::min(kMaxTimelineSeconds, std::ceil(block.end() / 60.0) * 60.0);
+    }
     t.blocks.push_back(std::move(block));
     sortBlocks(t);
     return indexOfId(t, id);
@@ -398,6 +415,9 @@ int moveBlock(ShowTimeline& timeline, size_t track, size_t block, double start, 
         return static_cast<int>(block);
     }
     const std::uint32_t id = moved.id;
+    if (moved.end() > timeline.length) {
+        timeline.length = std::min(kMaxTimelineSeconds, std::ceil(moved.end() / 60.0) * 60.0);
+    }
     t.blocks[block] = moved;
     sortBlocks(t);
     return indexOfId(t, id);
@@ -500,7 +520,7 @@ double timelineLength(const ShowTimeline& timeline) {
 }
 
 bool sameDoc(const TimelineDoc& a, const TimelineDoc& b) {
-    if (a.timeline.loop.enabled != b.timeline.loop.enabled || a.timeline.loop.start != b.timeline.loop.start || a.timeline.loop.end != b.timeline.loop.end) {
+    if (a.timeline.loop.enabled != b.timeline.loop.enabled || a.timeline.loop.start != b.timeline.loop.start || a.timeline.loop.end != b.timeline.loop.end || a.timeline.length != b.timeline.length) {
         return false;
     }
     if (a.timeline.lanes.size() != b.timeline.lanes.size() || a.cues.size() != b.cues.size() || a.timeline.tracks != b.timeline.tracks) {
@@ -551,6 +571,7 @@ std::string timelineToJson(const ShowTimeline& timeline) {
     loop["start"] = roundSix(timeline.loop.start);
     loop["end"] = roundSix(timeline.loop.end);
     doc["loop"] = loop;
+    doc["length"] = roundSix(timeline.length);
     nlohmann::json lanes = nlohmann::json::array();
     for (const Lane& lane : timeline.lanes) {
         nlohmann::json item;
@@ -633,6 +654,11 @@ bool timelineFromJson(const std::string& text, ShowTimeline& timeline) {
                 setLoop(parsed, enabled != loop->end() && enabled->is_boolean() && enabled->get<bool>(), a, b);
             }
         }
+    }
+    const auto lengthIt = doc.find("length");
+    const bool hasLength = lengthIt != doc.end() && lengthIt->is_number() && finiteIn(lengthIt->get<double>(), kMinShowLength, kMaxTimelineSeconds);
+    if (hasLength) {
+        parsed.length = lengthIt->get<double>();
     }
     const auto lanes = doc.find("lanes");
     if (lanes == doc.end() || !lanes->is_array()) {
@@ -764,8 +790,139 @@ bool timelineFromJson(const std::string& text, ShowTimeline& timeline) {
             }
         }
     }
+    if (!hasLength) {
+        parsed.length = fitShowLength(parsed);
+    }
     timeline = std::move(parsed);
     return true;
+}
+
+bool tracksMatch(TrackKind a, TrackKind b) {
+    return a == b;
+}
+
+namespace {
+
+bool planGroup(const ShowTimeline& timeline, const std::vector<GroupMove>& moves, std::vector<std::vector<TimelineBlock>>& placed) {
+    const size_t count = timeline.tracks.size();
+    placed.assign(count, {});
+    std::vector<std::vector<std::uint32_t>> leaving(count);
+    for (const GroupMove& move : moves) {
+        if (move.ref.track >= count) {
+            return false;
+        }
+        const TimelineTrack& from = timeline.tracks[move.ref.track];
+        const int index = indexOfId(from, move.ref.id);
+        if (index < 0 || from.locked) {
+            return false;
+        }
+        const long long target = static_cast<long long>(move.ref.track) + move.trackShift;
+        if (target < 0 || target >= static_cast<long long>(count)) {
+            return false;
+        }
+        const TimelineTrack& to = timeline.tracks[static_cast<size_t>(target)];
+        if (to.locked || !tracksMatch(from.kind, to.kind)) {
+            return false;
+        }
+        TimelineBlock block = from.blocks[static_cast<size_t>(index)];
+        if (!std::isfinite(move.start) || move.start < 0.0 || move.start + block.length > kMaxTimelineSeconds) {
+            return false;
+        }
+        block.start = move.start;
+        placed[static_cast<size_t>(target)].push_back(block);
+        leaving[move.ref.track].push_back(move.ref.id);
+    }
+    for (size_t t = 0; t < count; ++t) {
+        std::vector<TimelineBlock>& mine = placed[t];
+        for (size_t i = 0; i < mine.size(); ++i) {
+            for (size_t j = i + 1; j < mine.size(); ++j) {
+                if (mine[i].start < mine[j].end() - 1.0e-9 && mine[j].start < mine[i].end() - 1.0e-9) {
+                    return false;
+                }
+            }
+            for (const TimelineBlock& other : timeline.tracks[t].blocks) {
+                if (std::find(leaving[t].begin(), leaving[t].end(), other.id) != leaving[t].end()) {
+                    continue;
+                }
+                if (mine[i].start < other.end() - 1.0e-9 && other.start < mine[i].end() - 1.0e-9) {
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
+}
+
+bool canMoveGroup(const ShowTimeline& timeline, const std::vector<GroupMove>& moves) {
+    std::vector<std::vector<TimelineBlock>> placed;
+    return !moves.empty() && planGroup(timeline, moves, placed);
+}
+
+bool moveGroup(ShowTimeline& timeline, const std::vector<GroupMove>& moves, std::vector<BlockRef>* moved) {
+    std::vector<std::vector<TimelineBlock>> placed;
+    if (moves.empty() || !planGroup(timeline, moves, placed)) {
+        return false;
+    }
+    for (const GroupMove& move : moves) {
+        TimelineTrack& from = timeline.tracks[move.ref.track];
+        const int index = indexOfId(from, move.ref.id);
+        if (index >= 0) {
+            from.blocks.erase(from.blocks.begin() + index);
+        }
+    }
+    if (moved != nullptr) {
+        moved->clear();
+    }
+    for (size_t t = 0; t < placed.size(); ++t) {
+        for (TimelineBlock& block : placed[t]) {
+            cleanBlock(block);
+            if (moved != nullptr) {
+                moved->push_back(BlockRef{t, block.id});
+            }
+            timeline.tracks[t].blocks.push_back(block);
+        }
+        sortBlocks(timeline.tracks[t]);
+    }
+    double end = 0.0;
+    for (const auto& list : placed) {
+        for (const TimelineBlock& block : list) {
+            end = std::max(end, block.end());
+        }
+    }
+    if (end > timeline.length) {
+        timeline.length = std::min(kMaxTimelineSeconds, std::ceil(end / 60.0) * 60.0);
+    }
+    return true;
+}
+
+bool moveTrack(ShowTimeline& timeline, size_t from, size_t to) {
+    if (from >= timeline.tracks.size() || to >= timeline.tracks.size() || from == to) {
+        return false;
+    }
+    TimelineTrack track = std::move(timeline.tracks[from]);
+    timeline.tracks.erase(timeline.tracks.begin() + static_cast<std::ptrdiff_t>(from));
+    timeline.tracks.insert(timeline.tracks.begin() + static_cast<std::ptrdiff_t>(to), std::move(track));
+    return true;
+}
+
+void setShowLength(ShowTimeline& timeline, double seconds) {
+    if (!std::isfinite(seconds)) {
+        return;
+    }
+    timeline.length = std::clamp(seconds, kMinShowLength, kMaxTimelineSeconds);
+}
+
+double fitShowLength(const ShowTimeline& timeline) {
+    double end = timelineLength(timeline);
+    if (timeline.loop.enabled) {
+        end = std::max(end, timeline.loop.end);
+    }
+    if (end <= kDefaultShowLength) {
+        return kDefaultShowLength;
+    }
+    return std::min(kMaxTimelineSeconds, std::ceil(end / 60.0) * 60.0);
 }
 
 const char* timelineSourceName(TimelineSourceChoice choice) {

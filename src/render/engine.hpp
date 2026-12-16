@@ -230,6 +230,7 @@ public:
     void clearLayer(int layer);
     int playLooseClip(int layer, int clip);
     void stopLooseClip(int layer, int column);
+    void setLayerClock(int layer, double clock);
     static constexpr int kLooseGuest = -7;
     void fadeCrossfaderTo(float target);
     void cancelCrossfade() { crossfadeActive_ = false; }

@@ -315,6 +315,7 @@ set(NYREXVJ_CORE_SOURCES
     third_party/vst3/pluginterfaces/base/funknown.cpp
     third_party/vst3/pluginterfaces/base/coreiids.cpp
     src/audio/clip_audio_source.cpp
+    src/audio/audio_peaks.cpp
     src/audio/clip_audio_follow.cpp
     src/audio/clip_audio_feeder.cpp
     src/audio/clip_audio_output.cpp

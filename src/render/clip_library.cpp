@@ -6,6 +6,7 @@
 #include "core/text_doc.hpp"
 #include "core/clip_list.hpp"
 #include "core/generator_files.hpp"
+#include "scene3d/material.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -454,6 +455,10 @@ bool fillShaderDef(ClipDef& def, const std::filesystem::path& file) {
     }
     std::ostringstream buffer;
     buffer << stream.rdbuf();
+    if (isMaterialShaderText(buffer.str())) {
+        def.error = "This file is a 3D material shader. Pick it in the Clip Creator under Material, Custom GLSL, not in the clip library";
+        return true;
+    }
     const ShaderSource prepared = prepareShaderSource(buffer.str());
     if (!prepared.ok) {
         def.error = prepared.error;

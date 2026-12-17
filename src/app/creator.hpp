@@ -8,6 +8,7 @@
 
 #include <deque>
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <set>
 #include <string>
@@ -49,6 +50,13 @@ struct CreatorState {
     std::vector<AssetFile> models;
     std::vector<AssetFile> textures;
     std::vector<AssetFile> packs;
+    std::vector<std::string> materialShaders;
+    std::vector<DocMaterialPreset> materialPresets;
+    bool materialPresetsLoaded = false;
+    std::string materialPresetName;
+    std::string materialError;
+    std::string requestShaderEditor;
+    std::map<std::string, std::pair<long long, MaterialShaderInfo>> shaderInfos;
     CreatorAction action = CreatorAction::None;
     int actionIndex = -1;
     bool confirmOpen = false;

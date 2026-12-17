@@ -9,6 +9,14 @@ namespace nvj {
 
 GLuint buildProgram(const std::string& vertexSource, const std::string& fragmentSource, std::string* error = nullptr);
 
+struct StageLogs {
+    std::string vertex;
+    std::string fragment;
+    std::string link;
+};
+
+GLuint buildProgramStages(const std::string& vertexSource, const std::string& fragmentSource, StageLogs& logs);
+
 struct RenderTarget {
     GLuint fbo = 0;
     GLuint texture = 0;

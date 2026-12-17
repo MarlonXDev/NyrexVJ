@@ -10,12 +10,14 @@
 
 namespace nvj {
 
-constexpr int kDocVersion = 5;
+constexpr int kDocVersion = 6;
 constexpr int kDocBaseVersion = 1;
 constexpr int kDocBindingsVersion = 2;
 constexpr int kDocCameraVersion = 3;
 constexpr int kDocHierarchyVersion = 4;
 constexpr int kDocGraphVersion = 5;
+constexpr int kDocMaterialVersion = 6;
+constexpr int kDocMaxMaterialSlots = 16;
 constexpr size_t kDocMaxObjects = 256;
 constexpr size_t kDocMaxLights = 4;
 constexpr size_t kDocMaxCameras = 8;
@@ -45,6 +47,11 @@ struct DocBinding {
 
 using DocBindings = std::array<DocBinding, kDocMaxBindings>;
 
+struct DocShaderValue {
+    std::string name;
+    std::array<float, 4> value{0.0f, 0.0f, 0.0f, 0.0f};
+};
+
 struct DocMaterial {
     std::array<float, 3> color{0.8f, 0.8f, 0.8f};
     float metallic = 0.0f;
@@ -57,6 +64,11 @@ struct DocMaterial {
     bool followPalette = false;
     bool doubleSided = false;
     float opacity = 1.0f;
+    MaterialShading shading = MaterialShading::Standard;
+    GlassSettings glass;
+    std::string shader;
+    std::vector<DocShaderValue> shaderValues;
+    int slot = -1;
 };
 
 struct DocObject {
@@ -173,6 +185,22 @@ std::string docToJson(const SceneDoc& doc);
 bool docFromJson(const std::string& text, SceneDoc& doc, std::string& error);
 std::vector<std::string> docModelNames(const SceneDoc& doc);
 std::vector<std::string> docTextureNames(const SceneDoc& doc);
+std::vector<std::string> docShaderNames(const SceneDoc& doc);
+bool isShaderAssetName(const std::string& name);
+bool docUsesMaterials(const SceneDoc& doc);
+void setShaderValue(DocMaterial& material, const std::string& name, const std::array<float, 4>& value);
+const DocShaderValue* findShaderValue(const DocMaterial& material, const std::string& name);
+
+constexpr size_t kDocMaxMaterialPresets = 64;
+
+struct DocMaterialPreset {
+    std::string name;
+    DocMaterial material;
+};
+
+std::string materialPresetsToJson(const std::vector<DocMaterialPreset>& presets);
+bool materialPresetsFromJson(const std::string& text, std::vector<DocMaterialPreset>& presets, std::string& error);
+void applyMaterialPreset(DocMaterial& target, const DocMaterial& preset);
 const char* motionKey(MotionKind kind);
 const char* sourceKey(BindSource source);
 const char* targetKey(BindTarget target);

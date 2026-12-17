@@ -963,6 +963,56 @@ Es gibt jetzt acht offizielle Plugins. Neu sind Heat Map (färbt das Bild wie ei
 - Pioneer Pro DJ Link liefert weiter nur Beats und Tempo, StageLinq listet weiter nur Geräte, und Capture- und Playback-Karten werden nicht unterstützt. Dafür braucht es die echten Geräte zum Bauen und Testen.
 - Die Wellenform der Zeitleiste, die Ausgabe mit 44,1 kHz, das Deinterlacing und die Farbeinstellungen von Capture-Karten wurden ohne echte Soundkarten, ohne echte Audiodateien von Nutzern und ohne Capture-Karten mit Zeilensprung getestet.
 
+# Neu in 0.135 {#new-135}
+
+Dieses Kapitel zeigt, was mit 0.135 dazugekommen ist: 3D-Objekte können aus Glas sein, das das Bild der Layer darunter krümmt und in Farben aufteilt, und sie können einen Material-Shader nutzen, den du selbst schreibst.
+
+## Glas über einem Video {#new-135-glass}
+
+1. Leg einen Videoclip auf Layer 1.
+2. Leg die 3D-Szene Glass Prism Mesh aus der Bibliothek auf Layer 2 und lass ihren Mischmodus auf Normal.
+3. Spiel beide ab. Prisma und Kugel zeigen das Video gekrümmt und in Farben aufgeteilt, drumherum bleibt das Video, wie es ist.
+4. Öffne das Clip-Fenster der Szene. Unter Glas lassen Glas-Brechung und Glas-Streuung jedes Glas der Szene stärker oder schwächer krümmen und aufteilen (0 bis 2, 1 lässt das Glas, wie es gebaut wurde). MIDI, OSC, DMX und die Zeitleiste können beide bewegen.
+5. Für dein eigenes Glas öffnest du die Szene im Clip Creator, wählst ein Objekt, stellst Materialart auf Glas-Brechung und nimmst ein Glas-Preset: Klares Glas, Kristallprisma, Regenbogen-Streuung oder Milchglas.
+6. Schalte Hintergrund durchsichtig machen ein, wenn der Clip Creator es anbietet. Mit farbigem Hintergrund zeigt das Glas nur seine eigene Szene.
+
+> Tipp: Im Clip Creator liegt nichts unter der Szene, deshalb zeigt das Glas dort ein Testmuster. Das Video erscheint hinter dem Glas, sobald die Szene auf einem Layer darüber läuft.
+
+## Die Glas-Werte {#new-135-values}
+
+| Wert | Was er macht |
+| --- | --- |
+| Brechungsindex | Wie stark das Glas das Bild krümmt: 1,0 ist Luft, 1,5 Fensterglas, 2,4 Diamant. |
+| Brechungsstärke | Wie weit sich das Bild dahinter verschiebt. 0 zeigt es gerade hindurch. |
+| Streuung | Teilt Rot, Grün und Blau wie ein Prisma. |
+| Kantenspiegelung | Wie viel vom Himmel das Glas spiegelt, wo man flach daraufschaut. |
+| Tönung und Durchlässigkeit | Die Farbe des Glases und wie viel Licht durchkommt. |
+| Frost | Macht das Bild dahinter unscharf wie Milchglas. |
+
+Unter Audio hat ein Objekt die Ziele Glas-Brechung, Glas-Streuung, Kantenspiegelung und Tönungsstärke, so kann der Bass die Farben aufteilen oder der Beat die Brechung anschieben.
+
+## Dein eigener Material-Shader {#new-135-shader}
+
+- Stell Materialart auf Eigenes GLSL und wähl eine Shader-Datei. Material-Shader sind .glsl-Dateien im Shader-Ordner, deren erste Zeile // nyrexvj-material 1 ist.
+- Neuer Shader aus dem Glas kopiert das eingebaute Glas in eine neue Datei und öffnet sie im Shader-Editor. Der Shader-Editor hat auch die Vorlagen 3D-Material: Glas und 3D-Material: Leuchtrand.
+- Die Regler und Farben des Shaders erscheinen unter dem Material. Shader-Wert A und B unter Audio bewegen die ersten beiden davon.
+- Hat ein Shader einen Fehler, zeigt der Clip Creator Zeile und Meldung, und das Objekt behält die letzte Version, die funktioniert hat, oder das Standardmaterial. Die Show bleibt nicht stehen. Neu laden liest die Datei noch einmal.
+- Wie man einen schreibt, steht in SHADERS.md auf GitHub unter 3D material shaders.
+
+## Modelle, Presets und Musik {#new-135-more}
+
+- Ein 3D-Modell behält seine eigenen Materialien (Originales glTF-Material), bis du eine andere Art wählst. Material-Slot legt das neue Material auf alle Slots oder nur auf einen, und nur auf diese Kopie des Modells.
+- Hinzufügen, Glasprisma-Modell (Beispiel-.glb) schreibt ein kleines Glasprisma in den Modell-Ordner und fügt es der Szene hinzu.
+- Als Preset speichern merkt sich Materialart, Glas-Werte und Shader mit seinen Werten unter einem Namen. Gespeicherte Presets legt eines auf das gewählte Objekt.
+
+## Was das Glas nicht kann {#new-135-limits}
+
+- Das Glas krümmt ein Bild des Bildschirms, nicht die 3D-Welt. Es sieht die Layer unter seinem Layer, in einer Gruppe oder auf einem Bus nur die Layer dort.
+- Objekte anderer Layer in derselben geteilten 3D-Welt, andere Glasobjekte und durchsichtige Objekte hinter dem Glas sind durch das Glas nicht zu sehen.
+- Auf einem verschobenen, skalierten oder beschnittenen Layer sitzt das Bild dahinter etwas daneben, und andere Mischmodi als Normal mischen das Video doppelt hinein.
+- Licht, das aus dem Bildschirm hinausgekrümmt wird, nimmt die Farbe am Rand, und die Rückseite des Glases wird nicht verfolgt.
+- Das Glas wurde nur auf einem Rechner ohne Grafikkarte ausprobiert, nicht unter Windows, macOS oder auf einer echten Grafikkarte.
+
 # Das Clip-Raster {#clip-grid}
 
 Das Clip-Raster ist der Ort, an dem du spielst: anfangs vier Layer mal acht Spalten Zellen, bis zu acht Layer mal sechzehn Spalten, jede Zelle mit einem Clip, links eine Leiste mit Reglern für jeden Layer und darunter die Transportleiste. Dieses Kapitel behandelt die Zellen, wie du sie füllst und auswählst, die Layer-Leiste und das Starten auf den Takt.

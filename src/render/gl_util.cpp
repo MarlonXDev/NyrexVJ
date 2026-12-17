@@ -59,6 +59,34 @@ GLuint buildProgram(const std::string& vertexSource, const std::string& fragment
     return program;
 }
 
+GLuint buildProgramStages(const std::string& vertexSource, const std::string& fragmentSource, StageLogs& logs) {
+    GLuint vs = compileStage(GL_VERTEX_SHADER, vertexSource, logs.vertex);
+    GLuint fs = compileStage(GL_FRAGMENT_SHADER, fragmentSource, logs.fragment);
+    if (!vs || !fs) {
+        if (vs) glDeleteShader(vs);
+        if (fs) glDeleteShader(fs);
+        return 0;
+    }
+    GLuint program = glCreateProgram();
+    glAttachShader(program, vs);
+    glAttachShader(program, fs);
+    glLinkProgram(program);
+    glDeleteShader(vs);
+    glDeleteShader(fs);
+    GLint ok = 0;
+    glGetProgramiv(program, GL_LINK_STATUS, &ok);
+    if (!ok) {
+        GLint length = 0;
+        glGetProgramiv(program, GL_INFO_LOG_LENGTH, &length);
+        std::vector<char> log(static_cast<size_t>(length > 1 ? length : 1), '\0');
+        glGetProgramInfoLog(program, length, nullptr, log.data());
+        logs.link += log.data();
+        glDeleteProgram(program);
+        return 0;
+    }
+    return program;
+}
+
 namespace {
 
 bool createTarget(RenderTarget& target, int w, int h, GLenum internalFormat, GLenum type, int bytesPerPixel) {

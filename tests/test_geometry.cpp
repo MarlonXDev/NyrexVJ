@@ -824,7 +824,7 @@ void testDocument() {
     CHECK(!docUsesGraphs(plain));
     CHECK(docRequiredVersion(plain) == kDocBaseVersion);
     CHECK(!nlohmann::json::parse(plainText).contains("graphs"));
-    CHECK(kDocVersion == 5 && kDocGraphVersion == 5);
+    CHECK(kDocVersion == 6 && kDocGraphVersion == 5 && kDocMaterialVersion == 6);
 
     SceneDoc doc = docWith(makeDefaultGeometryGraph());
     CHECK(docUsesGraphs(doc));
@@ -842,7 +842,7 @@ void testDocument() {
     CHECK(geometryGraphHash(back.graphs[0]) == geometryGraphHash(doc.graphs[0]));
 
     nlohmann::json future = json;
-    future["version"] = 6;
+    future["version"] = 7;
     CHECK(!docFromJson(future.dump(), back, error));
     CHECK(error.find("newer NyrexVJ") != std::string::npos);
 

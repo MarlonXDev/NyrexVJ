@@ -20,6 +20,7 @@
 #include <cstdio>
 #include <cmath>
 #include <cstring>
+#include <fstream>
 #include <map>
 #include <functional>
 
@@ -244,7 +245,7 @@ void toggleObject(CreatorState& cs, int index) {
 }
 
 AssetFolders assetFolders() {
-    return AssetFolders{pathFromUtf8(modelDirectory()), pathFromUtf8(texturesDirectory())};
+    return AssetFolders{pathFromUtf8(modelDirectory()), pathFromUtf8(texturesDirectory()), pathFromUtf8(shaderDirectory())};
 }
 
 void loadInto(CreatorState& cs, const SceneDoc& doc, std::shared_ptr<ScenePack> pack, const std::filesystem::path& file) {
@@ -353,6 +354,18 @@ const char* bindTargetLabel(BindTarget target) {
         return tr("Move Y");
     case BindTarget::MoveZ:
         return tr("Move Z");
+    case BindTarget::Refraction:
+        return tr("Glass refraction");
+    case BindTarget::Dispersion:
+        return tr("Glass dispersion");
+    case BindTarget::Fresnel:
+        return tr("Edge reflection");
+    case BindTarget::Tint:
+        return tr("Tint strength");
+    case BindTarget::ShaderA:
+        return tr("Shader value A");
+    case BindTarget::ShaderB:
+        return tr("Shader value B");
     }
     return tr("Size");
 }
@@ -385,8 +398,8 @@ bool bindingEditor(DocBindings& bindings, bool light, bool camera) {
     for (int i = 0; i < kBindSourceCount; ++i) {
         sources[i] = bindSourceLabel(static_cast<BindSource>(i));
     }
-    constexpr int kObjectTargets = 10;
-    constexpr BindTarget objectTargets[kObjectTargets] = {BindTarget::Scale, BindTarget::Emissive, BindTarget::Twist, BindTarget::Lift, BindTarget::Hue, BindTarget::Roughness, BindTarget::UvX, BindTarget::UvY, BindTarget::Inflate, BindTarget::Ripple};
+    constexpr int kObjectTargets = 16;
+    constexpr BindTarget objectTargets[kObjectTargets] = {BindTarget::Scale, BindTarget::Emissive, BindTarget::Twist, BindTarget::Lift, BindTarget::Hue, BindTarget::Roughness, BindTarget::UvX, BindTarget::UvY, BindTarget::Inflate, BindTarget::Ripple, BindTarget::Refraction, BindTarget::Dispersion, BindTarget::Fresnel, BindTarget::Tint, BindTarget::ShaderA, BindTarget::ShaderB};
     const char* targets[kObjectTargets];
     for (int i = 0; i < kObjectTargets; ++i) {
         targets[i] = bindTargetLabel(objectTargets[i]);
@@ -1175,6 +1188,370 @@ void drawMaterialBall(ImDrawList* list, ImVec2 center, float radius, const std::
     list->AddCircleFilled(ImVec2(center.x - radius * 0.38f, center.y - radius * 0.40f), spot, shadeColor(metallic > 0.5f ? base : white, metallic > 0.5f ? 1.6f : 1.0f, 0.25f + shine * 0.7f));
 }
 
+std::vector<std::string> listMaterialShaderFiles() {
+    std::vector<std::string> out;
+    std::error_code ec;
+    const std::filesystem::path folder = pathFromUtf8(shaderDirectory());
+    for (std::filesystem::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) {
+        std::error_code entryEc;
+        if (!it->is_regular_file(entryEc) || entryEc) {
+            continue;
+        }
+        const std::string name = pathToUtf8(it->path().filename());
+        if (!isShaderAssetName(name)) {
+            continue;
+        }
+        std::ifstream stream(it->path(), std::ios::binary);
+        char head[200] = {};
+        stream.read(head, sizeof(head) - 1);
+        if (isMaterialShaderText(std::string_view(head, static_cast<size_t>(std::max<std::streamsize>(stream.gcount(), 0))))) {
+            out.push_back(name);
+        }
+        if (out.size() >= 200) {
+            break;
+        }
+    }
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
+const MaterialShaderInfo* creatorShaderInfo(CreatorState& cs, const std::string& name) {
+    if (name.empty()) {
+        return nullptr;
+    }
+    const std::filesystem::path path = pathFromUtf8(shaderDirectory()) / pathFromUtf8(name);
+    std::error_code ec;
+    const auto time = std::filesystem::last_write_time(path, ec);
+    const long long stamp = ec ? -1 : static_cast<long long>(time.time_since_epoch().count());
+    auto found = cs.shaderInfos.find(name);
+    if (found != cs.shaderInfos.end() && found->second.first == stamp && stamp != -1) {
+        return &found->second.second;
+    }
+    std::string text;
+    bool have = false;
+    if (stamp != -1) {
+        std::vector<uint8_t> bytes;
+        std::string error;
+        if (readFileBytes(path, kMaterialMaxShaderBytes + 1, bytes, error)) {
+            text.assign(bytes.begin(), bytes.end());
+            have = true;
+        }
+    }
+    if (!have && cs.pack) {
+        const auto packed = cs.pack->shaders.find(name);
+        if (packed != cs.pack->shaders.end()) {
+            text.assign(packed->second.begin(), packed->second.end());
+            have = true;
+        }
+    }
+    MaterialShaderInfo info;
+    if (have) {
+        info = parseMaterialShader(text);
+    } else {
+        info.error = "The shader file is missing";
+    }
+    cs.shaderInfos[name] = {stamp, std::move(info)};
+    return &cs.shaderInfos[name].second;
+}
+
+std::filesystem::path materialPresetFile() {
+    return pathFromUtf8(userDataDir()) / "material_presets.json";
+}
+
+void loadMaterialPresets(CreatorState& cs) {
+    if (cs.materialPresetsLoaded) {
+        return;
+    }
+    cs.materialPresetsLoaded = true;
+    std::vector<uint8_t> bytes;
+    std::string error;
+    if (!readFileBytes(materialPresetFile(), 1024u * 1024u, bytes, error)) {
+        return;
+    }
+    if (!materialPresetsFromJson(std::string(bytes.begin(), bytes.end()), cs.materialPresets, error)) {
+        logLine("Material presets could not be read: " + error);
+    }
+}
+
+bool saveMaterialPresets(const CreatorState& cs) {
+    const std::filesystem::path file = materialPresetFile();
+    std::error_code ec;
+    std::filesystem::create_directories(file.parent_path(), ec);
+    std::filesystem::path temp = file;
+    temp += ".tmp";
+    {
+        std::ofstream stream(temp, std::ios::binary | std::ios::trunc);
+        const std::string text = materialPresetsToJson(cs.materialPresets);
+        stream.write(text.data(), static_cast<std::streamsize>(text.size()));
+        if (!stream) {
+            return false;
+        }
+    }
+    std::filesystem::rename(temp, file, ec);
+    return !ec;
+}
+
+std::string newShaderFileName(const std::string& stem) {
+    const std::filesystem::path folder = pathFromUtf8(shaderDirectory());
+    for (int i = 1; i < 1000; ++i) {
+        const std::string name = stem + (i == 1 ? std::string() : "_" + std::to_string(i)) + ".glsl";
+        std::error_code ec;
+        if (!std::filesystem::exists(folder / pathFromUtf8(name), ec)) {
+            return name;
+        }
+    }
+    return std::string();
+}
+
+bool glassEditor(DocMaterial& m) {
+    bool changed = false;
+    GlassSettings& g = m.glass;
+    if (ImGui::BeginCombo(tr("Glass preset"), tr("Choose a look..."))) {
+        for (const GlassPreset& preset : glassPresets()) {
+            if (ImGui::Selectable(tr(preset.name))) {
+                g = preset.settings;
+                changed = true;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    changed |= ui::sliderFloat(tr("Index of refraction"), &g.ior, kGlassMinIor, kGlassMaxIor, "%.2f");
+    ImGui::SetItemTooltip("%s", tr("How much the glass bends the picture behind it. 1.0 is air and bends nothing, 1.5 is window glass, 2.4 is diamond."));
+    changed |= ui::sliderFloat(tr("Refraction strength"), &g.refraction, 0.0f, kGlassMaxRefraction, "%.2f");
+    ImGui::SetItemTooltip("%s", tr("Scales how far the picture behind the glass shifts. 0 shows it straight through."));
+    changed |= ui::sliderFloat(tr("Dispersion"), &g.dispersion, 0.0f, 1.0f, "%.2f");
+    ImGui::SetItemTooltip("%s", tr("Splits the colours like a prism: red, green and blue bend by a different amount."));
+    changed |= ui::sliderFloat(tr("Edge reflection"), &g.fresnel, 0.0f, 1.0f, "%.2f");
+    ImGui::SetItemTooltip("%s", tr("How much of the sky the glass reflects where you look at it from a flat angle (Fresnel)."));
+    changed |= colorEdit(tr("Tint"), g.tint);
+    changed |= ui::sliderFloat(tr("Transmission"), &g.transmission, 0.0f, 1.0f, "%.2f");
+    ImGui::SetItemTooltip("%s", tr("How much light gets through. Lower values make the glass darker."));
+    changed |= ui::sliderFloat(tr("Frost"), &g.blur, 0.0f, 1.0f, "%.2f");
+    ImGui::SetItemTooltip("%s", tr("Blurs the picture behind the glass like frosted glass."));
+    if (changed) {
+        clampGlass(g);
+    }
+    return changed;
+}
+
+bool customShaderEditor(CreatorState& cs, DocMaterial& m) {
+    bool changed = false;
+    if (ImGui::BeginCombo(tr("Shader file"), m.shader.empty() ? tr("Choose a shader file...") : m.shader.c_str())) {
+        if (ImGui::IsWindowAppearing()) {
+            cs.materialShaders = listMaterialShaderFiles();
+        }
+        for (const std::string& name : cs.materialShaders) {
+            if (ImGui::Selectable(name.c_str(), name == m.shader)) {
+                m.shader = name;
+                changed = true;
+            }
+        }
+        if (cs.materialShaders.empty()) {
+            ImGui::TextDisabled("%s", tr("No material shaders in the shader folder yet"));
+        }
+        ImGui::EndCombo();
+    }
+    if (ImGui::SmallButton(tr("Reload"))) {
+        cs.shaderInfos.erase(m.shader);
+        changed = true;
+    }
+    ImGui::SetItemTooltip("%s", tr("Reads the shader file again and builds the scene with it"));
+    ImGui::SameLine();
+    ImGui::BeginDisabled(m.shader.empty());
+    if (ImGui::SmallButton(tr("Open in the shader editor"))) {
+        cs.requestShaderEditor = m.shader;
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (ImGui::SmallButton(tr("New shader from the glass"))) {
+        const std::string name = newShaderFileName("my_glass");
+        if (!name.empty()) {
+            std::error_code ec;
+            std::filesystem::create_directories(pathFromUtf8(shaderDirectory()), ec);
+            std::ofstream stream(pathFromUtf8(shaderDirectory()) / pathFromUtf8(name), std::ios::binary | std::ios::trunc);
+            stream << glassShaderText();
+            if (stream) {
+                m.shader = name;
+                cs.materialShaders = listMaterialShaderFiles();
+                cs.requestShaderEditor = name;
+                changed = true;
+            }
+        }
+    }
+    ImGui::SetItemTooltip("%s", tr("Copies the built-in glass shader into a new file in the shader folder and opens it"));
+    const MaterialShaderInfo* info = creatorShaderInfo(cs, m.shader);
+    ImGui::PushTextWrapPos(0.0f);
+    if (info == nullptr) {
+        ImGui::TextDisabled("%s", tr("Pick a material shader file. Material shaders start with the line // nyrexvj-material 1."));
+    } else if (!info->ok) {
+        char text[400];
+        if (info->errorLine > 0) {
+            std::snprintf(text, sizeof(text), tr("Error on line %d: %s"), info->errorLine, info->error.c_str());
+        } else {
+            std::snprintf(text, sizeof(text), "%s", info->error.c_str());
+        }
+        ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.35f, 1.0f), "%s", text);
+        ImGui::TextDisabled("%s", tr("The object uses the standard material until the shader works."));
+    } else {
+        if (!info->name.empty()) {
+            ImGui::TextDisabled("%s", info->name.c_str());
+        }
+        for (const MaterialParam& param : info->params) {
+            ImGui::PushID(param.name.c_str());
+            const DocShaderValue* stored = findShaderValue(m, param.name);
+            std::array<float, 4> value = stored != nullptr ? stored->value : param.fallback;
+            const std::string label = param.label + "##value";
+            if (param.kind == MaterialParamKind::Color) {
+                std::array<float, 3> color{std::clamp(value[0], 0.0f, 1.0f), std::clamp(value[1], 0.0f, 1.0f), std::clamp(value[2], 0.0f, 1.0f)};
+                if (colorEdit(label.c_str(), color)) {
+                    setShaderValue(m, param.name, {color[0], color[1], color[2], 1.0f});
+                    changed = true;
+                }
+            } else {
+                float v = clampParamValue(param, value[0]);
+                if (ui::sliderFloat(label.c_str(), &v, param.low, param.high, "%.3f")) {
+                    setShaderValue(m, param.name, {v, 0.0f, 0.0f, 0.0f});
+                    changed = true;
+                }
+            }
+            ImGui::PopID();
+        }
+        if (!info->params.empty() && ImGui::SmallButton(tr("Default values"))) {
+            m.shaderValues.clear();
+            changed = true;
+        }
+    }
+    if (!cs.materialError.empty()) {
+        ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.35f, 1.0f), "%s", tr("The graphics driver does not accept this shader:"));
+        ImGui::TextUnformatted(cs.materialError.c_str());
+        ImGui::TextDisabled("%s", tr("The show keeps the last working version of this shader, or the standard material when it never worked."));
+    }
+    ImGui::PopTextWrapPos();
+    return changed;
+}
+
+bool materialPresetsEditor(CreatorState& cs, DocMaterial& m) {
+    bool changed = false;
+    loadMaterialPresets(cs);
+    ui::sectionHeader(tr("Saved presets"));
+    int remove = -1;
+    if (ImGui::BeginCombo(tr("Load"), tr("Load a saved preset..."))) {
+        for (size_t i = 0; i < cs.materialPresets.size(); ++i) {
+            ImGui::PushID(static_cast<int>(i));
+            if (ImGui::Selectable(cs.materialPresets[i].name.c_str(), false, ImGuiSelectableFlags_AllowOverlap)) {
+                applyMaterialPreset(m, cs.materialPresets[i].material);
+                changed = true;
+            }
+            ImGui::SameLine(ImGui::GetContentRegionAvail().x + ImGui::GetCursorPosX() - ui::px(22.0f));
+            if (ImGui::SmallButton("x")) {
+                remove = static_cast<int>(i);
+            }
+            ImGui::SetItemTooltip("%s", tr("Delete preset"));
+            ImGui::PopID();
+        }
+        if (cs.materialPresets.empty()) {
+            ImGui::TextDisabled("%s", tr("No saved presets yet"));
+        }
+        ImGui::EndCombo();
+    }
+    if (remove >= 0) {
+        cs.materialPresets.erase(cs.materialPresets.begin() + remove);
+        saveMaterialPresets(cs);
+    }
+    inputString(tr("Preset name"), cs.materialPresetName, kMaterialMaxNameBytes);
+    ImGui::BeginDisabled(cs.materialPresetName.empty());
+    if (ImGui::Button(tr("Save as preset"))) {
+        DocMaterialPreset preset;
+        preset.name = cs.materialPresetName;
+        applyMaterialPreset(preset.material, m);
+        bool replaced = false;
+        for (DocMaterialPreset& existing : cs.materialPresets) {
+            if (existing.name == preset.name) {
+                existing = preset;
+                replaced = true;
+            }
+        }
+        if (!replaced && cs.materialPresets.size() < kDocMaxMaterialPresets) {
+            cs.materialPresets.push_back(preset);
+        }
+        setStatus(cs, saveMaterialPresets(cs) ? tr("Preset saved") : tr("The preset could not be saved"));
+    }
+    ImGui::EndDisabled();
+    return changed;
+}
+
+bool shadingEditor(CreatorState& cs, DocObject& o) {
+    bool changed = false;
+    DocMaterial& m = o.material;
+    const bool model = o.kind == PrimitiveKind::Model;
+    const char* types[] = {model ? tr("Original glTF material") : tr("Standard PBR"), tr("Glass refraction"), tr("Custom GLSL")};
+    int type = std::clamp(static_cast<int>(m.shading), 0, kMaterialShadingCount - 1);
+    if (comboList(tr("Material type"), type, types, kMaterialShadingCount)) {
+        m.shading = static_cast<MaterialShading>(type);
+        if (m.shading == MaterialShading::Custom && m.shader.empty()) {
+            cs.materialShaders = listMaterialShaderFiles();
+            if (!cs.materialShaders.empty()) {
+                m.shader = cs.materialShaders.front();
+            }
+        }
+        changed = true;
+    }
+    ImGui::SetItemTooltip("%s", tr("Glass refraction bends the picture of the layers below. Custom GLSL runs your own material shader from the shader folder. The original files stay as they are."));
+    if (model) {
+        std::string preview = m.slot < 0 ? std::string(tr("All material slots")) : std::string(tr("Slot")) + " " + std::to_string(m.slot + 1);
+        if (ImGui::BeginCombo(tr("Material slot"), preview.c_str())) {
+            if (ImGui::Selectable(tr("All material slots"), m.slot < 0)) {
+                m.slot = -1;
+                changed = true;
+            }
+            for (int slot = 0; slot < kDocMaxMaterialSlots; ++slot) {
+                const std::string label = std::string(tr("Slot")) + " " + std::to_string(slot + 1);
+                if (ImGui::Selectable(label.c_str(), m.slot == slot)) {
+                    m.slot = slot;
+                    changed = true;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("%s", tr("A model with several materials can get the new material on one slot only. Slot 1 is the first material in the file."));
+    }
+    if (m.shading == MaterialShading::Standard) {
+        return changed;
+    }
+    bool needsBackground = m.shading == MaterialShading::Glass;
+    if (m.shading == MaterialShading::Glass) {
+        changed |= glassEditor(m);
+    } else {
+        changed |= customShaderEditor(cs, m);
+        const MaterialShaderInfo* info = creatorShaderInfo(cs, m.shader);
+        needsBackground = info != nullptr && info->ok && info->background;
+    }
+    if (!model) {
+        changed |= ImGui::Checkbox(tr("Double sided"), &m.doubleSided);
+        ImGui::SetItemTooltip("%s", tr("Draws the back faces too. For closed glass objects leave it off, the front faces are enough."));
+    }
+    ImGui::PushTextWrapPos(0.0f);
+    if (needsBackground) {
+        ImGui::TextDisabled("%s", tr("Uses the picture behind it: the layers below this layer, as they look before this layer is mixed in. Here in the Clip Creator a test pattern stands in for them."));
+        if (!cs.doc.background.transparent) {
+            ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "%s", tr("The scene background is not transparent, so the glass only shows this scene."));
+            if (ImGui::SmallButton(tr("Make the background transparent"))) {
+                cs.doc.background.transparent = true;
+                changed = true;
+            }
+        }
+    } else {
+        ImGui::TextDisabled("%s", tr("Does not use the picture behind it, no extra copy is made."));
+    }
+    ImGui::PopTextWrapPos();
+    changed |= materialPresetsEditor(cs, m);
+    if (ImGui::Button(model ? tr("Back to the original material") : tr("Back to the standard material"))) {
+        m.shading = MaterialShading::Standard;
+        changed = true;
+    }
+    return changed;
+}
+
 bool materialPresetPanel(DocMaterial& m) {
     bool changed = false;
     ui::sectionHeader(tr("Material presets"));
@@ -1243,8 +1620,15 @@ bool materialPresetPanel(DocMaterial& m) {
 }
 
 bool materialEditor(CreatorState& cs, DocObject& o) {
-    bool changed = false;
+    bool changed = shadingEditor(cs, o);
     DocMaterial& m = o.material;
+    if (m.shading == MaterialShading::Glass) {
+        changed |= assetCombo(tr("Normal map"), m.normalTexture, cs.textures, false, cs.pack.get());
+        return changed;
+    }
+    if (m.shading == MaterialShading::Custom) {
+        ui::sectionHeader(tr("Colors and textures for the shader"));
+    }
     const int graphIndex = o.kind == PrimitiveKind::Graph ? docGraphIndex(cs.doc, o.graph) : -1;
     const bool graphMaterial = graphIndex >= 0 && evaluateGeometryGraphCached(cs.doc.graphs[static_cast<size_t>(graphIndex)])->hasMaterial;
     if (graphMaterial) {
@@ -1344,15 +1728,15 @@ bool objectInspector(CreatorState& cs, DocObject& o) {
             }
         }
     }
-    if (o.kind != PrimitiveKind::Model && ui::collapsingHeader(tr("Material"), ImGuiTreeNodeFlags_DefaultOpen)) {
-        changed |= materialEditor(cs, o);
+    if (ui::collapsingHeader(tr("Material"), ImGuiTreeNodeFlags_DefaultOpen)) {
+        changed |= o.kind == PrimitiveKind::Model ? shadingEditor(cs, o) : materialEditor(cs, o);
     }
     if (ui::collapsingHeader(tr("Animation"), ImGuiTreeNodeFlags_DefaultOpen)) {
         changed |= animationEditor(o.animations);
     }
     if (ui::collapsingHeader(tr("Audio"), ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("%s", tr("Sound moves this object: size, glow, twist and lift, and also colour, roughness, texture shift, inflate and ripple. Four rows at most."));
+        ImGui::TextDisabled("%s", tr("Sound moves this object: size, glow, twist and lift, and also colour, roughness, texture shift, inflate and ripple. Glass also follows refraction, dispersion, edge reflection and tint strength, roughness makes it frosted and ripple makes its surface wobble. Shader value A and B move the first two values of a custom shader. Four rows at most."));
         ImGui::PopTextWrapPos();
         changed |= bindingEditor(o.bindings, false, false);
     }
@@ -1890,7 +2274,7 @@ void openGeometryCanvas(bool open) {
     geoCanvasUi().open = open;
 }
 
-CreatorState::CreatorState() : source(AssetFolders{pathFromUtf8(modelDirectory()), pathFromUtf8(texturesDirectory())}) {
+CreatorState::CreatorState() : source(AssetFolders{pathFromUtf8(modelDirectory()), pathFromUtf8(texturesDirectory()), pathFromUtf8(shaderDirectory())}) {
     doc = makeDefaultDoc();
 }
 
@@ -2490,6 +2874,35 @@ void App::drawCreator() {
             }
             ImGui::EndMenu();
         }
+        if (ImGui::MenuItem(tr("Glass prism model (example .glb)"), nullptr, false, roomForObject)) {
+            const std::filesystem::path file = pathFromUtf8(modelDirectory()) / pathFromUtf8(kGlassPrismModelName);
+            std::error_code ec;
+            bool ready = std::filesystem::exists(file, ec);
+            if (!ready) {
+                std::filesystem::create_directories(file.parent_path(), ec);
+                const std::vector<uint8_t> bytes = glassPrismGlb();
+                std::ofstream stream(file, std::ios::binary | std::ios::trunc);
+                stream.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+                ready = static_cast<bool>(stream);
+            }
+            if (ready) {
+                snapshot();
+                DocObject object = makeDefaultObject(PrimitiveKind::Model);
+                object.id = docNewObjectId(cs.doc);
+                object.model = kGlassPrismModelName;
+                object.name = tr("Glass prism");
+                object.material.shading = MaterialShading::Glass;
+                object.material.glass = glassPresets()[static_cast<size_t>(glassPresetIndex("crystal"))].settings;
+                cs.doc.objects.push_back(object);
+                cs.doc.background.transparent = true;
+                cs.models = listModelAssets();
+                cs.source.clearCache();
+                selectNewObject();
+            } else {
+                setStatus(cs, tr("The example model could not be written to the models folder"));
+            }
+        }
+        ImGui::SetItemTooltip("%s", tr("Writes glass_prism.glb into the models folder, adds it and gives it the Crystal Prism glass"));
         ImGui::Separator();
         if (ImGui::BeginMenu(tr("Light"))) {
             const bool full = cs.doc.lights.size() >= kDocMaxLights;
@@ -3331,9 +3744,16 @@ void App::drawCreator() {
             ImGui::Separator();
         }
         if (cs.selectKind == CreatorSelect::Object && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.objects.size())) {
+            const DocMaterial& selectedMaterial = cs.doc.objects[static_cast<size_t>(cs.selectIndex)].material;
+            cs.materialError = selectedMaterial.shading == MaterialShading::Custom ? engine_.sceneRenderer().materialShaderError(selectedMaterial.shader) : std::string();
             ImGui::PushID(cs.selectIndex);
             changed |= objectInspector(cs, cs.doc.objects[static_cast<size_t>(cs.selectIndex)]);
             ImGui::PopID();
+            if (!cs.requestShaderEditor.empty()) {
+                const std::string name = cs.requestShaderEditor;
+                cs.requestShaderEditor.clear();
+                openShaderEditor(name);
+            }
         } else if (cs.selectKind == CreatorSelect::Light && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.lights.size())) {
             ImGui::PushID(1000 + cs.selectIndex);
             changed |= lightInspector(cs.doc.lights[static_cast<size_t>(cs.selectIndex)]);

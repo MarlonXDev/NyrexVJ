@@ -469,7 +469,7 @@ void testDocRoundTrip() {
     const SceneDoc doc = cameraDoc();
     CHECK(docRequiredVersion(doc) == kDocCameraVersion);
     CHECK(kDocCameraVersion == 3);
-    CHECK(kDocVersion == 5);
+    CHECK(kDocVersion == 6);
     const std::string text = docToJson(doc);
     const nlohmann::json parsed = nlohmann::json::parse(text);
     CHECK(parsed["version"] == 3);
@@ -531,7 +531,7 @@ void testOldFilesStayOld() {
     SceneDoc read;
     std::string future = text;
     nlohmann::json bumped = nlohmann::json::parse(text);
-    bumped["version"] = 6;
+    bumped["version"] = 7;
     CHECK(!docFromJson(bumped.dump(), read, error));
     CHECK(error.find("newer NyrexVJ") != std::string::npos);
     bumped["version"] = 5;
@@ -826,7 +826,7 @@ void testBuiltinsUnchanged() {
     CHECK(sameVec(built.scene.camera.move, Vec3{}) && built.scene.camera.rollDegrees == 0.0f && built.scene.camera.beats == 0.0f);
     const SceneCamera plain;
     CHECK(plain.beats == 0.0f && plain.rollDegrees == 0.0f && sameVec(plain.move, Vec3{}) && !plain.authored);
-    CHECK(static_cast<int>(BindTarget::Ripple) == 11 && static_cast<int>(BindTarget::Orbit) == 12 && kBindTargetCount == 19);
+    CHECK(static_cast<int>(BindTarget::Ripple) == 11 && static_cast<int>(BindTarget::Orbit) == 12 && static_cast<int>(BindTarget::MoveZ) == 18 && static_cast<int>(BindTarget::Refraction) == 19 && kBindTargetCount == 25);
     CHECK(kBindOldTargetCount == 6);
 }
 

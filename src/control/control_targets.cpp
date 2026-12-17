@@ -76,6 +76,8 @@ std::vector<ControlTarget> buildTargets() {
         list.push_back(make(prefix + "camera-orbit", ControlKind::Continuous, ControlItem::CameraOrbit, layer));
         list.push_back(make(prefix + "camera-tilt", ControlKind::Continuous, ControlItem::CameraTilt, layer));
         list.push_back(make(prefix + "camera-fov", ControlKind::Continuous, ControlItem::CameraFov, layer));
+        list.push_back(make(prefix + "glass-refraction", ControlKind::Continuous, ControlItem::GlassRefraction, layer));
+        list.push_back(make(prefix + "glass-dispersion", ControlKind::Continuous, ControlItem::GlassDispersion, layer));
         list.push_back(make(prefix + "world-x", ControlKind::Continuous, ControlItem::WorldX, layer));
         list.push_back(make(prefix + "world-y", ControlKind::Continuous, ControlItem::WorldY, layer));
         list.push_back(make(prefix + "world-z", ControlKind::Continuous, ControlItem::WorldZ, layer));
@@ -547,6 +549,10 @@ float ControlRouter::value(int index) const {
         return unlerp(-60.0f, 60.0f, comp_.layers[static_cast<size_t>(target.layer)].cameraTilt);
     case ControlItem::CameraFov:
         return unlerp(-30.0f, 30.0f, comp_.layers[static_cast<size_t>(target.layer)].cameraFov);
+    case ControlItem::GlassRefraction:
+        return unlerp(0.0f, kLayerGlassMax, comp_.layers[static_cast<size_t>(target.layer)].glassRefraction);
+    case ControlItem::GlassDispersion:
+        return unlerp(0.0f, kLayerGlassMax, comp_.layers[static_cast<size_t>(target.layer)].glassDispersion);
     case ControlItem::WorldX:
         return unlerp(-4.0f, 4.0f, comp_.layers[static_cast<size_t>(target.layer)].worldX);
     case ControlItem::WorldY:
@@ -731,6 +737,12 @@ void ControlRouter::setContinuous(const ControlTarget& target, float value) {
         break;
     case ControlItem::CameraFov:
         comp_.layers[static_cast<size_t>(target.layer)].cameraFov = lerp(-30.0f, 30.0f, value);
+        break;
+    case ControlItem::GlassRefraction:
+        comp_.layers[static_cast<size_t>(target.layer)].glassRefraction = lerp(0.0f, kLayerGlassMax, value);
+        break;
+    case ControlItem::GlassDispersion:
+        comp_.layers[static_cast<size_t>(target.layer)].glassDispersion = lerp(0.0f, kLayerGlassMax, value);
         break;
     case ControlItem::WorldX:
         comp_.layers[static_cast<size_t>(target.layer)].worldX = lerp(-4.0f, 4.0f, value);

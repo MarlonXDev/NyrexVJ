@@ -1,4 +1,5 @@
 #include "core/shader_editor.hpp"
+#include "scene3d/material.hpp"
 
 #include "core/recovery.hpp"
 
@@ -1698,7 +1699,9 @@ const std::vector<Template>& templates() {
          "#pragma nyrexvj channel 0 buffer a\n"
          "void mainImage(out vec4 fragColor, in vec2 fragCoord) {\n"
          "    fragColor = vec4(texture(iChannel0, fragCoord / iResolution.xy).rgb, 1.0);\n"
-         "}\n"}};
+         "}\n"},
+        {"3D material: glass", "my_glass.glsl", glassShaderText().c_str()},
+        {"3D material: rim glow", "rim_glow.glsl", exampleMaterialShaderText().c_str()}};
     return list;
 }
 

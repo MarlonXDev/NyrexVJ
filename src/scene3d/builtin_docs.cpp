@@ -1,6 +1,8 @@
 #include "scene3d/builtin_docs.hpp"
 
 #include "scene3d/doc_build.hpp"
+#include "scene3d/gltf.hpp"
+#include "scene3d/primitives.hpp"
 
 namespace nvj {
 
@@ -252,6 +254,41 @@ SceneDoc pulseColumns() {
     return doc;
 }
 
+SceneDoc glassPrism() {
+    SceneDoc doc;
+    doc.name = "Glass Prism";
+    doc.background.transparent = true;
+    doc.sky = {{0.55f, 0.62f, 0.80f}, {0.95f, 0.95f, 1.0f}, {0.15f, 0.15f, 0.18f}, 1.0f};
+    doc.camera.distance = 0.62f;
+    doc.camera.pitchDegrees = 10.0f;
+    doc.camera.orbitSpeed = 0.0f;
+
+    DocObject prism = makeDefaultObject(PrimitiveKind::Prism);
+    prism.name = "Crystal prism";
+    prism.rotation = {0.0f, 0.0f, 90.0f};
+    prism.scale = {0.9f, 2.2f, 0.9f};
+    prism.material.shading = MaterialShading::Glass;
+    prism.material.glass = glassPresets()[static_cast<size_t>(glassPresetIndex("crystal"))].settings;
+    prism.material.doubleSided = false;
+    prism.animations[0] = motion(MotionKind::Spin, 0.06f, 1.0f, 1);
+    prism.bindings[0] = bind(BindSource::Bass, BindTarget::Dispersion, 0.6f);
+    prism.bindings[1] = bind(BindSource::Beat, BindTarget::Refraction, 0.5f);
+    doc.objects.push_back(prism);
+
+    DocObject gem = makeDefaultObject(PrimitiveKind::Icosphere);
+    gem.name = "Rainbow gem";
+    gem.position = {0.0f, 0.75f, 0.0f};
+    gem.scale = {0.45f, 0.45f, 0.45f};
+    gem.material.shading = MaterialShading::Glass;
+    gem.material.glass = glassPresets()[static_cast<size_t>(glassPresetIndex("rainbow"))].settings;
+    gem.animations[0] = motion(MotionKind::Bob, 0.25f, 0.08f);
+    gem.bindings[0] = bind(BindSource::Kick, BindTarget::Scale, 0.2f);
+    doc.objects.push_back(gem);
+
+    doc.lights.push_back(light(false, {0.5f, 0.9f, 0.6f}, {1.0f, 0.97f, 0.92f}, 2.4f));
+    return doc;
+}
+
 Scene build(SceneDoc (*make)()) {
     GltfResult result = buildSceneFromDoc(make(), DocAssets{});
     return std::move(result.scene);
@@ -265,8 +302,35 @@ const std::vector<BuiltinDocInfo>& builtinDocs() {
         {"Neon Cubes Mesh", &neonCubes},
         {"Gold Knot Mesh", &goldKnot},
         {"Pulse Columns Mesh", &pulseColumns},
+        {"Glass Prism Mesh", &glassPrism},
     };
     return docs;
+}
+
+std::vector<uint8_t> glassPrismGlb() {
+    Scene scene;
+    scene.name = "Glass prism";
+    SceneMesh mesh = prismMesh(3);
+    mesh.material = 0;
+    scene.meshes.push_back(std::move(mesh));
+    SceneMaterial material;
+    material.baseColor = {0.80f, 0.90f, 1.0f, 0.35f};
+    material.alphaMode = AlphaMode::Blend;
+    material.metallic = 0.0f;
+    material.roughness = 0.05f;
+    scene.materials.push_back(material);
+    SceneNode node;
+    node.name = "Glass prism";
+    node.rotation = axisAngle({0.0f, 0.0f, 1.0f}, 1.5707963f);
+    node.scale = {0.8f, 2.0f, 0.8f};
+    node.meshes = {0};
+    scene.nodes.push_back(std::move(node));
+    scene.roots = {0};
+    return writeGlb(scene);
+}
+
+Scene makeGlassPrismScene() {
+    return build(&glassPrism);
 }
 
 Scene makeChromeOrbsScene() {

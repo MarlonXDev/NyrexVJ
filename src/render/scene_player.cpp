@@ -390,6 +390,285 @@ void main() {
 }
 )glsl";
 
+const char* kMaterialCommon = R"glsl(
+uniform float uBeat;
+uniform float uBpm;
+uniform float uBass;
+uniform float uMid;
+uniform float uHigh;
+uniform float uLevel;
+uniform float uKick;
+uniform float uBeatPulse;
+uniform vec4 uParam[8];
+uniform vec2 uScreenSize;
+uniform vec2 uPixelSize;
+uniform vec3 uCamera;
+uniform float uObjectRadius;
+uniform vec3 uObjectCenter;
+)glsl";
+
+const char* kMaterialVertexHead = R"glsl(#version 330 core
+layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec3 aNormal;
+layout(location = 2) in vec2 aUv;
+layout(location = 3) in vec4 aColor;
+layout(location = 4) in uvec4 aJoints;
+layout(location = 5) in vec4 aWeights;
+uniform mat4 uViewProj;
+uniform mat4 uModel;
+uniform mat3 uNormalMat;
+uniform int uSkinned;
+uniform sampler2D uJointTex;
+uniform int uJointBase;
+uniform int uMorphCount;
+uniform int uMorphVerts;
+uniform sampler2D uMorphTex;
+uniform int uMorphIndex[8];
+uniform float uMorphWeight[8];
+uniform float uInflate;
+uniform float uRipple;
+uniform float uDeformRadius;
+uniform float uTime;
+out vec3 vNormal;
+out vec3 vWorld;
+out vec2 vUv;
+out vec4 vColor;
+mat4 jointMatrix(uint joint) {
+    int row = uJointBase + int(joint);
+    return mat4(texelFetch(uJointTex, ivec2(0, row), 0), texelFetch(uJointTex, ivec2(1, row), 0), texelFetch(uJointTex, ivec2(2, row), 0), texelFetch(uJointTex, ivec2(3, row), 0));
+}
+vec3 morphFetch(int texel) {
+    return texelFetch(uMorphTex, ivec2(texel % 2048, texel / 2048), 0).rgb;
+}
+#define uMeshRadius uDeformRadius
+)glsl";
+
+const char* kMaterialVertexMainA = R"glsl(
+void main() {
+    vec3 position = aPos;
+    vec3 normal = aNormal;
+    for (int i = 0; i < 8; ++i) {
+        if (i >= uMorphCount) {
+            break;
+        }
+        int base = (uMorphIndex[i] * uMorphVerts + gl_VertexID) * 2;
+        position += uMorphWeight[i] * morphFetch(base);
+        normal += uMorphWeight[i] * morphFetch(base + 1);
+    }
+    if (uInflate != 0.0 || uRipple != 0.0) {
+        float radius = max(uDeformRadius, 1e-4);
+        vec3 direction = normalize(normal + vec3(1e-6));
+        float shift = uInflate * 0.25;
+        if (uRipple != 0.0) {
+            shift += uRipple * 0.12 * sin(dot(position / radius, vec3(3.1, 4.3, 2.7)) + uTime * 5.0);
+        }
+        position += direction * (shift * radius);
+    }
+)glsl";
+
+const char* kMaterialVertexMainB = R"glsl(
+    vec4 local = vec4(position, 1.0);
+    if (uSkinned != 0) {
+        mat4 skin = aWeights.x * jointMatrix(aJoints.x) + aWeights.y * jointMatrix(aJoints.y) + aWeights.z * jointMatrix(aJoints.z) + aWeights.w * jointMatrix(aJoints.w);
+        local = skin * local;
+        normal = mat3(skin) * normal;
+    }
+    vec4 world = uModel * local;
+    vWorld = world.xyz;
+    vNormal = uNormalMat * normal;
+    vUv = aUv;
+    vColor = aColor;
+    gl_Position = uViewProj * world;
+}
+)glsl";
+
+const char* kMaterialFragmentHead = R"glsl(#version 330 core
+in vec3 vNormal;
+in vec3 vWorld;
+in vec2 vUv;
+in vec4 vColor;
+layout(location = 0) out vec4 fragColor;
+layout(location = 1) out vec4 fragReveal;
+uniform float uTime;
+uniform mat4 uViewProj;
+uniform float uRipple;
+)glsl";
+
+const char* kMaterialFragmentHelpers = R"glsl(
+uniform vec4 uBaseColor;
+uniform sampler2D uTex;
+uniform int uHasBaseTex;
+uniform sampler2D uTexNormal;
+uniform int uHasNormalTex;
+uniform float uNormalScale;
+uniform sampler2D uTexEmissive;
+uniform int uHasEmissiveTex;
+uniform vec3 uEmissiveColor;
+uniform sampler2D uBackdrop;
+uniform int uHasBackdrop;
+uniform int uBackdropLinear;
+uniform sampler2D uOwn;
+uniform int uHasOwn;
+uniform vec3 uSkyTop;
+uniform vec3 uSkyHorizon;
+uniform vec3 uSkyGround;
+uniform float uSkyIntensity;
+uniform vec3 uSunDir;
+uniform vec3 uSunColor;
+uniform int uBlendMode;
+#define uMeshRadius uObjectRadius
+struct MaterialInput {
+    vec3 position;
+    vec3 normal;
+    vec2 uv;
+    vec4 color;
+    vec3 view;
+    vec2 screenUv;
+    float depth;
+    bool frontFacing;
+};
+vec2 nyrexProject(vec3 world) {
+    vec4 clip = uViewProj * vec4(world, 1.0);
+    return clip.xy / max(clip.w, 1e-5) * 0.5 + 0.5;
+}
+vec3 nyrexSky(vec3 d) {
+    float h = d.y;
+    vec3 c = h >= 0.0 ? mix(uSkyHorizon, uSkyTop, pow(max(h, 0.0), 0.45)) : mix(uSkyHorizon, uSkyGround, pow(max(-h, 0.0), 0.45));
+    float sun = pow(max(dot(d, uSunDir), 0.0), 96.0);
+    c += uSunColor * sun * 5.0;
+    c *= uSkyIntensity;
+    c = clamp((c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14), 0.0, 1.0);
+    return pow(c, vec3(1.0 / 2.2));
+}
+vec3 nyrexPattern(vec2 uv) {
+    vec2 cells = vec2(12.0, 12.0 * uScreenSize.y / max(uScreenSize.x, 1.0));
+    vec2 cell = floor(uv * cells);
+    float check = mod(cell.x + cell.y, 2.0);
+    vec3 a = mix(vec3(0.10, 0.12, 0.18), vec3(0.20, 0.55, 0.95), clamp(uv.x, 0.0, 1.0));
+    vec3 b = mix(vec3(0.95, 0.35, 0.20), vec3(0.95, 0.90, 0.85), clamp(uv.y, 0.0, 1.0));
+    return mix(a, b, check * 0.85);
+}
+bool nyrexHasBackground() {
+    return uHasBackdrop != 0;
+}
+vec4 nyrexBackground(vec2 uv) {
+    vec2 c = clamp(uv, vec2(0.0), vec2(1.0));
+    if (uHasBackdrop == 0) {
+        return vec4(nyrexPattern(c), 1.0);
+    }
+    vec4 b = texture(uBackdrop, c);
+    if (uBackdropLinear != 0 && b.a > 1e-4) {
+        b.rgb = pow(max(b.rgb / b.a, vec3(0.0)), vec3(1.0 / 2.2)) * b.a;
+    }
+    return clamp(b, 0.0, 1.0);
+}
+vec4 nyrexScene(vec2 uv) {
+    vec4 back = nyrexBackground(uv);
+    if (uHasOwn == 0) {
+        return back;
+    }
+    vec4 own = texture(uOwn, clamp(uv, vec2(0.0), vec2(1.0)));
+    return own + back * (1.0 - clamp(own.a, 0.0, 1.0));
+}
+vec3 nyrexNormalMap(vec3 n, vec3 p, vec2 uv) {
+    vec3 result = n;
+    if (uHasNormalTex != 0) {
+        vec3 m = texture(uTexNormal, uv).xyz * 2.0 - 1.0;
+        m.xy *= uNormalScale;
+        vec3 dp1 = dFdx(p);
+        vec3 dp2 = dFdy(p);
+        vec2 duv1 = dFdx(uv);
+        vec2 duv2 = dFdy(uv);
+        vec3 dp2perp = cross(dp2, n);
+        vec3 dp1perp = cross(n, dp1);
+        vec3 t = dp2perp * duv1.x + dp1perp * duv2.x;
+        vec3 b = dp2perp * duv1.y + dp1perp * duv2.y;
+        float inv = inversesqrt(max(max(dot(t, t), dot(b, b)), 1e-12));
+        result = normalize(mat3(t * inv, b * inv, n) * m);
+    }
+    if (uRipple != 0.0) {
+        vec3 q = p / max(uObjectRadius, 1e-4);
+        vec3 wobble = vec3(sin(dot(q, vec3(3.1, 4.3, 2.7)) * 2.0 + uTime * 5.0), sin(dot(q, vec3(4.7, 2.3, 3.9)) * 2.0 + uTime * 4.0), sin(dot(q, vec3(2.9, 3.7, 4.1)) * 2.0 + uTime * 4.5));
+        result = normalize(result + wobble * uRipple * 0.35);
+    }
+    return result;
+}
+vec4 nyrexBaseColor(vec2 uv) {
+    vec4 c = vec4(pow(max(uBaseColor.rgb, vec3(0.0)), vec3(1.0 / 2.2)), uBaseColor.a) * vColor;
+    if (uHasBaseTex != 0) {
+        c *= texture(uTex, uv);
+    }
+    return c;
+}
+vec3 nyrexEmissive(vec2 uv) {
+    vec3 e = uEmissiveColor;
+    if (uHasEmissiveTex != 0) {
+        e *= texture(uTexEmissive, uv).rgb;
+    }
+    return e;
+}
+)glsl";
+
+const char* kMaterialFragmentMain = R"glsl(
+void main() {
+    MaterialInput m;
+    m.position = vWorld;
+    m.frontFacing = gl_FrontFacing;
+    m.normal = normalize(vNormal);
+    if (!gl_FrontFacing) {
+        m.normal = -m.normal;
+    }
+    m.uv = vUv;
+    m.color = vColor;
+    m.view = normalize(uCamera - vWorld);
+    m.screenUv = gl_FragCoord.xy * uPixelSize;
+    m.depth = gl_FragCoord.z;
+    vec4 c = materialFragment(m);
+    if (any(isnan(c)) || any(isinf(c))) {
+        c = vec4(1.0, 0.0, 1.0, 1.0);
+    }
+    c.rgb = clamp(c.rgb, 0.0, 64.0);
+    c.a = clamp(c.a, 0.0, 1.0);
+    fragColor = uBlendMode == 0 ? vec4(c.rgb, 1.0) : vec4(c.rgb * c.a, c.a);
+    fragReveal = vec4(0.0);
+}
+)glsl";
+
+std::string materialVertexSource(const MaterialShaderInfo& info) {
+    std::string source = kMaterialVertexHead;
+    source += kMaterialCommon;
+    if (info.hasVertex) {
+        source += materialParamDefines(info);
+        if (!info.shared.empty()) {
+            source += "#line " + std::to_string(info.sharedLine) + "\n" + info.shared;
+        }
+        source += "#line " + std::to_string(info.vertexLine) + "\n" + info.vertex;
+        source += "#line 100000\n";
+    }
+    source += kMaterialVertexMainA;
+    if (info.hasVertex) {
+        source += "    position = materialVertex(position, normalize(normal + vec3(1e-6)));\n";
+    }
+    source += kMaterialVertexMainB;
+    return source;
+}
+
+std::string materialFragmentSource(const MaterialShaderInfo& info) {
+    std::string source = kMaterialFragmentHead;
+    source += kMaterialCommon;
+    source += kMaterialFragmentHelpers;
+    source += materialParamDefines(info);
+    if (!info.shared.empty()) {
+        source += "#line " + std::to_string(info.sharedLine) + "\n" + info.shared;
+    }
+    source += "#line " + std::to_string(info.fragmentLine) + "\n" + info.fragment;
+    source += "#line 100000\n";
+    source += kMaterialFragmentMain;
+    return source;
+}
+
+constexpr const char* kGlassName = "<glass>";
+
 double nowMs() {
     using Clock = std::chrono::steady_clock;
     return std::chrono::duration<double, std::milli>(Clock::now().time_since_epoch()).count();
@@ -822,6 +1101,10 @@ bool SceneRenderer::init() {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glBindTexture(GL_TEXTURE_2D, 0);
+    glassInfo_ = parseMaterialShader(glassShaderText());
+    if (!glassInfo_.ok) {
+        logLine("3D glass material description failed: " + glassInfo_.error);
+    }
     return true;
 }
 
@@ -927,6 +1210,7 @@ size_t SceneRenderer::weightedBytes() const {
 
 void SceneRenderer::destroy(Surface& surface) {
     releaseWeighted(surface);
+    releaseCopy(surface);
     if (surface.fbo) {
         glDeleteFramebuffers(1, &surface.fbo);
     }
@@ -977,6 +1261,7 @@ void SceneRenderer::shutdown() {
         destroy(surface);
     }
     resetWorlds();
+    releaseMaterials();
     for (Program* program : {&classic_, &pbr_}) {
         if (program->id) {
             glDeleteProgram(program->id);
@@ -1019,6 +1304,14 @@ void SceneRenderer::beginFrame() {
     for (Surface* surface : {&main_, &thumb_, &editor_}) {
         if (surface->weightedFbo && frame_ > surface->weightedUsed + kIdleFrames) {
             releaseWeighted(*surface);
+        }
+        if (surface->copyFbo && frame_ > surface->copyUsed + kIdleFrames) {
+            releaseCopy(*surface);
+        }
+    }
+    for (Surface& surface : worlds_) {
+        if (surface.copyFbo && frame_ > surface.copyUsed + kIdleFrames) {
+            releaseCopy(surface);
         }
     }
     for (Surface& surface : worlds_) {
@@ -1068,6 +1361,243 @@ SceneRenderer::LightSetup SceneRenderer::makeLights(const Scene& scene, const Sc
     return setup;
 }
 
+void SceneRenderer::releaseCopy(Surface& surface) {
+    if (surface.copyFbo) {
+        glDeleteFramebuffers(1, &surface.copyFbo);
+    }
+    if (surface.copyTexture) {
+        glDeleteTextures(1, &surface.copyTexture);
+    }
+    surface.copyFbo = 0;
+    surface.copyTexture = 0;
+    surface.copyWidth = 0;
+    surface.copyHeight = 0;
+}
+
+bool SceneRenderer::prepareCopy(Surface& surface) {
+    if (surface.copyFbo && surface.copyWidth == surface.width && surface.copyHeight == surface.height) {
+        surface.copyUsed = frame_;
+        return true;
+    }
+    releaseCopy(surface);
+    while (glGetError() != GL_NO_ERROR) {
+    }
+    glGenFramebuffers(1, &surface.copyFbo);
+    glGenTextures(1, &surface.copyTexture);
+    glBindTexture(GL_TEXTURE_2D, surface.copyTexture);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, surface.width, surface.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glBindFramebuffer(GL_FRAMEBUFFER, surface.copyFbo);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, surface.copyTexture, 0);
+    const bool complete = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE && glGetError() == GL_NO_ERROR;
+    glBindFramebuffer(GL_FRAMEBUFFER, surface.fbo);
+    if (!complete) {
+        logLine("3D material snapshot target is incomplete, glass and shader materials do not see the objects of their own scene");
+        releaseCopy(surface);
+        return false;
+    }
+    surface.copyWidth = surface.width;
+    surface.copyHeight = surface.height;
+    surface.copyUsed = frame_;
+    return true;
+}
+
+size_t SceneRenderer::snapshotBytes() const {
+    size_t total = 0;
+    for (const Surface* surface : {&main_, &thumb_, &editor_}) {
+        total += static_cast<size_t>(surface->copyWidth) * static_cast<size_t>(surface->copyHeight) * 4;
+    }
+    for (const Surface& surface : worlds_) {
+        total += static_cast<size_t>(surface.copyWidth) * static_cast<size_t>(surface.copyHeight) * 4;
+    }
+    return total;
+}
+
+void SceneRenderer::locateMaterial(MaterialProgram& m) {
+    const auto at = [&](const char* name) { return glGetUniformLocation(m.base.id, name); };
+    m.params = at("uParam");
+    m.beat = at("uBeat");
+    m.bpm = at("uBpm");
+    m.bass = at("uBass");
+    m.mid = at("uMid");
+    m.high = at("uHigh");
+    m.level = at("uLevel");
+    m.beatPulse = at("uBeatPulse");
+    m.screenSize = at("uScreenSize");
+    m.pixelSize = at("uPixelSize");
+    m.objectRadius = at("uObjectRadius");
+    m.objectCenter = at("uObjectCenter");
+    m.baseColor = at("uBaseColor");
+    m.hasBaseTex = at("uHasBaseTex");
+    m.hasNormalTex = at("uHasNormalTex");
+    m.emissiveColor = at("uEmissiveColor");
+    m.hasEmissiveTex = at("uHasEmissiveTex");
+    m.backdrop = at("uBackdrop");
+    m.hasBackdrop = at("uHasBackdrop");
+    m.backdropLinear = at("uBackdropLinear");
+    m.own = at("uOwn");
+    m.hasOwn = at("uHasOwn");
+    m.blendMode = at("uBlendMode");
+}
+
+GLuint SceneRenderer::compileMaterial(const std::string& text, const MaterialShaderInfo& info, std::string& log) {
+    (void)text;
+    StageLogs logs;
+    const GLuint id = buildProgramStages(materialVertexSource(info), materialFragmentSource(info), logs);
+    if (!id) {
+        log.clear();
+        if (!logs.vertex.empty()) {
+            log += materialCompileLog("Vertex", logs.vertex);
+        }
+        if (!logs.fragment.empty()) {
+            log += materialCompileLog("Fragment", logs.fragment);
+        }
+        if (!logs.link.empty()) {
+            log += "Link:\n" + logs.link + "\n";
+        }
+        if (log.empty()) {
+            log = "The graphics driver did not accept the material shader";
+        }
+        if (log.size() > 8192) {
+            log.resize(8192);
+        }
+    }
+    return id;
+}
+
+const SceneRenderer::MaterialProgram* SceneRenderer::materialProgram(const std::string& name, const std::string& text, const MaterialShaderInfo& info) {
+    const uint64_t hash = static_cast<uint64_t>(std::hash<std::string>{}(name + '\n' + text));
+    const auto lastGood = [&]() -> const MaterialProgram* {
+        const auto good = lastGood_.find(name);
+        if (good == lastGood_.end()) {
+            return nullptr;
+        }
+        const auto program = materialPrograms_.find(good->second);
+        if (program == materialPrograms_.end()) {
+            return nullptr;
+        }
+        program->second.used = frame_;
+        return &program->second;
+    };
+    const auto known = materialPrograms_.find(hash);
+    if (known != materialPrograms_.end()) {
+        known->second.used = frame_;
+        lastGood_[name] = hash;
+        materialErrors_.erase(name);
+        return &known->second;
+    }
+    const auto failed = failedHashes_.find(hash);
+    if (failed != failedHashes_.end()) {
+        materialErrors_[name] = failed->second;
+        return lastGood();
+    }
+    if (!info.ok) {
+        const std::string message = "0:" + std::to_string(std::max(info.errorLine, 1)) + ": error: " + info.error + "\n";
+        if (failedHashes_.size() > 64) {
+            failedHashes_.clear();
+        }
+        failedHashes_[hash] = message;
+        materialErrors_[name] = message;
+        return lastGood();
+    }
+    std::string log;
+    const GLuint id = compileMaterial(text, info, log);
+    if (!id) {
+        if (failedHashes_.size() > 64) {
+            failedHashes_.clear();
+        }
+        failedHashes_[hash] = log;
+        materialErrors_[name] = log;
+        logLine("3D material shader '" + name + "' does not compile" + (lastGood() ? ", the last working version keeps running" : ", the standard material is used"));
+        return lastGood();
+    }
+    MaterialProgram program;
+    program.base.id = id;
+    locate(program.base);
+    locateMaterial(program);
+    program.name = name;
+    program.blend = info.blend;
+    program.background = info.background;
+    program.used = frame_;
+    GLint previousProgram = 0;
+    glGetIntegerv(GL_CURRENT_PROGRAM, &previousProgram);
+    glUseProgram(id);
+    glUniform1i(program.base.tex, 0);
+    glUniform1i(program.base.texNormal, 2);
+    glUniform1i(program.base.texEmissive, 3);
+    glUniform1i(program.base.jointTex, 4);
+    glUniform1i(program.base.morphTex, 5);
+    glUniform1i(program.backdrop, 6);
+    glUniform1i(program.own, 7);
+    glUseProgram(static_cast<GLuint>(previousProgram));
+    materialPrograms_[hash] = program;
+    lastGood_[name] = hash;
+    materialErrors_.erase(name);
+    while (materialPrograms_.size() > static_cast<size_t>(kMaterialMaxPrograms)) {
+        auto oldest = materialPrograms_.end();
+        for (auto it = materialPrograms_.begin(); it != materialPrograms_.end(); ++it) {
+            bool isGood = false;
+            for (const auto& [goodName, goodHash] : lastGood_) {
+                isGood = isGood || goodHash == it->first;
+            }
+            if (!isGood && it->first != hash && (oldest == materialPrograms_.end() || it->second.used < oldest->second.used)) {
+                oldest = it;
+            }
+        }
+        if (oldest == materialPrograms_.end()) {
+            for (auto it = materialPrograms_.begin(); it != materialPrograms_.end(); ++it) {
+                if (it->first != hash && (oldest == materialPrograms_.end() || it->second.used < oldest->second.used)) {
+                    oldest = it;
+                }
+            }
+        }
+        if (oldest == materialPrograms_.end()) {
+            break;
+        }
+        for (auto good = lastGood_.begin(); good != lastGood_.end();) {
+            good = good->second == oldest->first ? lastGood_.erase(good) : std::next(good);
+        }
+        glDeleteProgram(oldest->second.base.id);
+        materialPrograms_.erase(oldest);
+    }
+    return &materialPrograms_[hash];
+}
+
+void SceneRenderer::releaseMaterials() {
+    for (auto& [hash, program] : materialPrograms_) {
+        if (program.base.id) {
+            glDeleteProgram(program.base.id);
+        }
+    }
+    materialPrograms_.clear();
+    lastGood_.clear();
+    failedHashes_.clear();
+    materialErrors_.clear();
+}
+
+std::string SceneRenderer::checkMaterialShader(const std::string& text) {
+    const MaterialShaderInfo info = parseMaterialShader(text);
+    if (!info.ok) {
+        return "Material:\n0:" + std::to_string(std::max(info.errorLine, 1)) + ": error: " + info.error + "\n";
+    }
+    std::string log;
+    const GLuint id = compileMaterial(text, info, log);
+    if (!id) {
+        return log;
+    }
+    glDeleteProgram(id);
+    return std::string();
+}
+
+std::string SceneRenderer::materialShaderError(const std::string& name) const {
+    const auto found = materialErrors_.find(name);
+    return found == materialErrors_.end() ? std::string() : found->second;
+}
+
 bool SceneRenderer::prepare(Surface& surface, const RenderTarget& target) {
     if (!surface.fbo) {
         glGenFramebuffers(1, &surface.fbo);
@@ -1104,6 +1634,10 @@ void SceneRenderer::draw(const ScenePlayer& player, const SceneFrame& frame, con
         return;
     }
     const Scene& scene = player.scene_;
+    materialDraws_ = 0;
+    materialFallbacks_ = 0;
+    lastBackdropUsed_ = false;
+    lastSnapshot_ = false;
     const bool usePbr = scene.shading == Shading::Pbr && pbr_.id != 0;
     const Program& p = usePbr ? pbr_ : classic_;
     int worldIndex = -1;
@@ -1211,7 +1745,7 @@ void SceneRenderer::draw(const ScenePlayer& player, const SceneFrame& frame, con
         placed = true;
     }
     LightSetup ownLights;
-    if (worldOwner || (usePbr && !member)) {
+    if (worldOwner || !member) {
         ownLights = makeLights(scene, audio);
     }
     const LightSetup& lights = member ? ownerState->lights : ownLights;
@@ -1298,12 +1832,28 @@ void SceneRenderer::draw(const ScenePlayer& player, const SceneFrame& frame, con
         skipLogged_ = true;
         logLine("3D scene '" + player.label() + "': " + std::to_string(eval.skippedSkinned) + " animated figures were skipped because the limit of " + std::to_string(kSceneMaxJointsPerFrame) + " joints per frame was reached");
     }
-    const auto materialOf = [&](const ScenePlayer::GpuMesh& mesh) {
+    const auto materialOf = [&](const SceneInstance& instance, const ScenePlayer::GpuMesh& mesh) {
         SceneMaterial material;
         if (mesh.material >= 0 && mesh.material < static_cast<int>(scene.materials.size())) {
             material = scene.materials[static_cast<size_t>(mesh.material)];
         }
+        if (instance.materialOverride >= 0 && instance.materialOverride < static_cast<int>(scene.materials.size()) && (instance.overrideSlot < 0 || instance.overrideSlot == mesh.material)) {
+            const SceneMaterial& replacement = scene.materials[static_cast<size_t>(instance.materialOverride)];
+            material.shading = replacement.shading;
+            material.shader = replacement.shader;
+            material.values = replacement.values;
+        }
         return material;
+    };
+    const auto specialProgram = [&](const SceneMaterial& material) -> const MaterialProgram* {
+        if (material.shading == MaterialShading::Glass) {
+            return materialProgram(kGlassName, glassShaderText(), glassInfo_);
+        }
+        if (material.shading == MaterialShading::Custom && material.shader >= 0 && material.shader < static_cast<int>(scene.materialShaders.size())) {
+            const SceneMaterialShader& shader = scene.materialShaders[static_cast<size_t>(material.shader)];
+            return materialProgram(shader.name, shader.text, shader.info);
+        }
+        return nullptr;
     };
     const auto modelOf = [&](const SceneInstance& instance) {
         return placed ? place * pivot * instance.world : pivot * instance.world;
@@ -1315,13 +1865,61 @@ void SceneRenderer::draw(const ScenePlayer& player, const SceneFrame& frame, con
         const Mat4 model = modelOf(instance);
         return !sphereMayBeVisible(frustum, transformPoint(model, mesh.centre), mesh.radius * largestAxisScale(model) * 1.02f + 1e-4f);
     };
+    const auto bindGeometry = [&](const Program& q, const SceneInstance& instance, const ScenePlayer::GpuMesh& mesh, const Mat4& model) {
+        const std::array<float, 9> normal = normalMatrix(model);
+        glUniformMatrix4fv(q.model, 1, GL_FALSE, model.m.data());
+        glUniformMatrix3fv(q.normalMat, 1, GL_FALSE, normal.data());
+        glUniform1f(q.inflate, instance.inflate);
+        glUniform1f(q.ripple, instance.ripple);
+        glUniform1f(q.deformRadius, mesh.radius);
+        const bool skinned = instance.skin >= 0 && mesh.skinned;
+        glUniform1i(q.skinned, skinned ? 1 : 0);
+        if (skinned) {
+            glUniform1i(q.jointBase, instance.jointOffset);
+        }
+        int active = 0;
+        int morphIndex[kSceneMaxActiveMorphs] = {};
+        float morphWeight[kSceneMaxActiveMorphs] = {};
+        if (mesh.morphTex && instance.weightCount > 0) {
+            const size_t count = std::min(static_cast<size_t>(instance.weightCount), static_cast<size_t>(mesh.morphTargets));
+            for (size_t t = 0; t < count; ++t) {
+                const float w = eval.weights[static_cast<size_t>(instance.weightOffset) + t];
+                if (std::fabs(w) < 1e-4f) {
+                    continue;
+                }
+                size_t slot = static_cast<size_t>(active);
+                if (active < static_cast<int>(kSceneMaxActiveMorphs)) {
+                    ++active;
+                } else {
+                    slot = 0;
+                    for (size_t k = 1; k < kSceneMaxActiveMorphs; ++k) {
+                        if (std::fabs(morphWeight[k]) < std::fabs(morphWeight[slot])) {
+                            slot = k;
+                        }
+                    }
+                    if (std::fabs(morphWeight[slot]) >= std::fabs(w)) {
+                        continue;
+                    }
+                }
+                morphIndex[slot] = static_cast<int>(t);
+                morphWeight[slot] = w;
+            }
+        }
+        glUniform1i(q.morphCount, active);
+        if (active > 0) {
+            glUniform1i(q.morphVerts, mesh.vertexCount);
+            glUniform1iv(q.morphIndex, static_cast<GLsizei>(kSceneMaxActiveMorphs), morphIndex);
+            glUniform1fv(q.morphWeight, static_cast<GLsizei>(kSceneMaxActiveMorphs), morphWeight);
+            glActiveTexture(GL_TEXTURE5);
+            glBindTexture(GL_TEXTURE_2D, mesh.morphTex);
+            glActiveTexture(GL_TEXTURE0);
+        }
+        glBindVertexArray(mesh.vao);
+    };
     const auto drawInstance = [&](const SceneInstance& instance, int pass) {
         const ScenePlayer::GpuMesh& mesh = player.meshes_[static_cast<size_t>(instance.mesh)];
         const Mat4 model = modelOf(instance);
-        const std::array<float, 9> normal = normalMatrix(model);
-        glUniformMatrix4fv(p.model, 1, GL_FALSE, model.m.data());
-        glUniformMatrix3fv(p.normalMat, 1, GL_FALSE, normal.data());
-        const SceneMaterial material = materialOf(mesh);
+        const SceneMaterial material = materialOf(instance, mesh);
         const bool blended = material.alphaMode == AlphaMode::Blend && pass == 1;
         glUniform1i(p.split, pass == 2 ? 1 : (pass == 1 && material.alphaMode == AlphaMode::Blend ? 2 : 0));
         glUniform4f(p.base, material.baseColor[0], material.baseColor[1], material.baseColor[2], material.baseColor[3]);
@@ -1357,58 +1955,13 @@ void SceneRenderer::draw(const ScenePlayer& player, const SceneFrame& frame, con
             glUniform1i(p.hasTex, baseTexture ? 1 : 0);
             glUniform1i(p.blend, blended ? 1 : 0);
         }
-        glUniform1f(p.inflate, instance.inflate);
-        glUniform1f(p.ripple, instance.ripple);
-        glUniform1f(p.deformRadius, mesh.radius);
         if (usePbr) {
             glUniform1f(p.hue, instance.hue);
             glUniform1f(p.roughAdd, instance.roughness);
             glUniform2f(p.uvShift, instance.uvX, instance.uvY);
         }
         glBindTexture(GL_TEXTURE_2D, baseTexture);
-        const bool skinned = instance.skin >= 0 && mesh.skinned;
-        glUniform1i(p.skinned, skinned ? 1 : 0);
-        if (skinned) {
-            glUniform1i(p.jointBase, instance.jointOffset);
-        }
-        int active = 0;
-        int morphIndex[kSceneMaxActiveMorphs] = {};
-        float morphWeight[kSceneMaxActiveMorphs] = {};
-        if (mesh.morphTex && instance.weightCount > 0) {
-            const size_t count = std::min(static_cast<size_t>(instance.weightCount), static_cast<size_t>(mesh.morphTargets));
-            for (size_t t = 0; t < count; ++t) {
-                const float w = eval.weights[static_cast<size_t>(instance.weightOffset) + t];
-                if (std::fabs(w) < 1e-4f) {
-                    continue;
-                }
-                size_t slot = static_cast<size_t>(active);
-                if (active < static_cast<int>(kSceneMaxActiveMorphs)) {
-                    ++active;
-                } else {
-                    slot = 0;
-                    for (size_t k = 1; k < kSceneMaxActiveMorphs; ++k) {
-                        if (std::fabs(morphWeight[k]) < std::fabs(morphWeight[slot])) {
-                            slot = k;
-                        }
-                    }
-                    if (std::fabs(morphWeight[slot]) >= std::fabs(w)) {
-                        continue;
-                    }
-                }
-                morphIndex[slot] = static_cast<int>(t);
-                morphWeight[slot] = w;
-            }
-        }
-        glUniform1i(p.morphCount, active);
-        if (active > 0) {
-            glUniform1i(p.morphVerts, mesh.vertexCount);
-            glUniform1iv(p.morphIndex, static_cast<GLsizei>(kSceneMaxActiveMorphs), morphIndex);
-            glUniform1fv(p.morphWeight, static_cast<GLsizei>(kSceneMaxActiveMorphs), morphWeight);
-            glActiveTexture(GL_TEXTURE5);
-            glBindTexture(GL_TEXTURE_2D, mesh.morphTex);
-            glActiveTexture(GL_TEXTURE0);
-        }
-        glBindVertexArray(mesh.vao);
+        bindGeometry(p, instance, mesh, model);
         if (pass != 1) {
             setCull(material.doubleSided ? 0 : 1);
             glDrawElements(GL_TRIANGLES, mesh.indexCount, GL_UNSIGNED_INT, nullptr);
@@ -1425,6 +1978,12 @@ void SceneRenderer::draw(const ScenePlayer& player, const SceneFrame& frame, con
 
     std::vector<size_t> blendInstances;
     std::vector<TranslucentItem> blendItems;
+    struct Special {
+        size_t instance = 0;
+        const MaterialProgram* program = nullptr;
+        float depth = 0.0f;
+    };
+    std::vector<Special> specials;
     const bool wire = frame.editor && frame.wireframe;
     if (wire) {
         glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
@@ -1443,7 +2002,17 @@ void SceneRenderer::draw(const ScenePlayer& player, const SceneFrame& frame, con
             continue;
         }
         ++drawnInstances_;
-        const SceneMaterial material = materialOf(mesh);
+        const SceneMaterial material = materialOf(instance, mesh);
+        if (material.shading != MaterialShading::Standard) {
+            const MaterialProgram* program = specialProgram(material);
+            if (program != nullptr) {
+                const Mat4 instanceWorld = placedPivot * instance.world;
+                const Vec3 centre = transformPoint(instanceWorld, mesh.centre);
+                specials.push_back({i, program, dot(centre - eye, forward)});
+                continue;
+            }
+            ++materialFallbacks_;
+        }
         if (material.alphaMode == AlphaMode::Blend) {
             const Mat4 instanceWorld = placedPivot * instance.world;
             Vec3 centre = transformPoint(instanceWorld, mesh.centre);
@@ -1466,6 +2035,137 @@ void SceneRenderer::draw(const ScenePlayer& player, const SceneFrame& frame, con
             continue;
         }
         drawInstance(instance, 0);
+    }
+    if (!specials.empty()) {
+        std::stable_sort(specials.begin(), specials.end(), [](const Special& a, const Special& b) { return a.depth > b.depth; });
+        bool wantsBackground = false;
+        for (const Special& special : specials) {
+            wantsBackground = wantsBackground || special.program->background;
+        }
+        bool ownReady = false;
+        if (wantsBackground && prepareCopy(surface)) {
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, surface.fbo);
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, surface.copyFbo);
+            glBlitFramebuffer(0, 0, surface.width, surface.height, 0, 0, surface.width, surface.height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+            glBindFramebuffer(GL_FRAMEBUFFER, surface.fbo);
+            ownReady = true;
+        }
+        lastSnapshot_ = ownReady;
+        lastBackdropUsed_ = wantsBackground && frame.backdrop != 0;
+        const float audioValues[] = {frame.bass, frame.mid, frame.high, frame.level, frame.kick, frame.beatPulse};
+        const MaterialProgram* bound = nullptr;
+        for (const Special& special : specials) {
+            const SceneInstance& instance = eval.instances[special.instance];
+            const ScenePlayer::GpuMesh& mesh = player.meshes_[static_cast<size_t>(instance.mesh)];
+            const MaterialProgram& m = *special.program;
+            const Program& q = m.base;
+            if (bound != &m) {
+                glUseProgram(q.id);
+                glUniformMatrix4fv(q.viewProj, 1, GL_FALSE, viewProj.m.data());
+                glUniform3f(q.camera, eye.x, eye.y, eye.z);
+                glUniform1f(q.time, frame.time);
+                glUniform1f(q.kick, frame.kick);
+                glUniform1f(m.beat, static_cast<float>(std::fmod(std::isfinite(frame.beat) ? frame.beat : 0.0, 1024.0)));
+                glUniform1f(m.bpm, frame.bpm);
+                glUniform1f(m.bass, audioValues[0]);
+                glUniform1f(m.mid, audioValues[1]);
+                glUniform1f(m.high, audioValues[2]);
+                glUniform1f(m.level, audioValues[3]);
+                glUniform1f(m.beatPulse, audioValues[5]);
+                glUniform2f(m.screenSize, static_cast<float>(target.width), static_cast<float>(target.height));
+                glUniform2f(m.pixelSize, 1.0f / static_cast<float>(std::max(target.width, 1)), 1.0f / static_cast<float>(std::max(target.height, 1)));
+                glUniform3f(q.skyTop, lights.skyTop[0], lights.skyTop[1], lights.skyTop[2]);
+                glUniform3f(q.skyHorizon, lights.skyHorizon[0], lights.skyHorizon[1], lights.skyHorizon[2]);
+                glUniform3f(q.skyGround, lights.skyGround[0], lights.skyGround[1], lights.skyGround[2]);
+                glUniform1f(q.skyIntensity, lights.skyIntensity);
+                glUniform3f(q.sunDir, lights.sunDir.x, lights.sunDir.y, lights.sunDir.z);
+                glUniform3f(q.sunColor, lights.sunColor[0], lights.sunColor[1], lights.sunColor[2]);
+                glUniform1i(m.hasBackdrop, frame.backdrop != 0 ? 1 : 0);
+                glUniform1i(m.backdropLinear, frame.backdropLinear ? 1 : 0);
+                glUniform1i(m.hasOwn, ownReady ? 1 : 0);
+                glUniform1i(m.blendMode, static_cast<int>(m.blend));
+                glActiveTexture(GL_TEXTURE6);
+                glBindTexture(GL_TEXTURE_2D, frame.backdrop);
+                glActiveTexture(GL_TEXTURE7);
+                glBindTexture(GL_TEXTURE_2D, ownReady ? surface.copyTexture : 0);
+                glActiveTexture(GL_TEXTURE0);
+                if (m.blend == MaterialBlend::Alpha) {
+                    glEnable(GL_BLEND);
+                    if (alphaOutput) {
+                        glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+                    } else {
+                        glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
+                    }
+                    glDepthMask(GL_FALSE);
+                    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+                } else {
+                    glDisable(GL_BLEND);
+                    glDepthMask(GL_TRUE);
+                    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, m.blend == MaterialBlend::Opaque || alphaOutput ? GL_TRUE : GL_FALSE);
+                }
+                bound = &m;
+            }
+            const Mat4 model = modelOf(instance);
+            const SceneMaterial material = materialOf(instance, mesh);
+            MaterialValues values = material.values;
+            if (material.shading == MaterialShading::Glass) {
+                const auto slot = [&](GlassSlot s) -> float& { return values[static_cast<size_t>(s) * 4]; };
+                slot(GlassSlot::Refraction) = std::clamp((slot(GlassSlot::Refraction) + instance.refraction) * std::clamp(frame.glassRefraction, 0.0f, 2.0f), 0.0f, 2.0f * kGlassMaxRefraction);
+                slot(GlassSlot::Dispersion) = std::clamp((slot(GlassSlot::Dispersion) + instance.dispersion) * std::clamp(frame.glassDispersion, 0.0f, 2.0f), 0.0f, 1.0f);
+                slot(GlassSlot::Fresnel) = std::clamp(slot(GlassSlot::Fresnel) + instance.fresnel, 0.0f, 1.0f);
+                slot(GlassSlot::Blur) = std::clamp(slot(GlassSlot::Blur) + instance.roughness, 0.0f, 1.0f);
+                const float strength = std::clamp(1.0f + instance.tint, 0.0f, 2.0f);
+                for (size_t c = 0; c < 3; ++c) {
+                    float& tint = values[static_cast<size_t>(GlassSlot::Tint) * 4 + c];
+                    tint = std::clamp(1.0f + (tint - 1.0f) * strength, 0.0f, 1.0f);
+                }
+            } else if (material.shader >= 0 && material.shader < static_cast<int>(scene.materialShaders.size())) {
+                const MaterialShaderInfo& info = scene.materialShaders[static_cast<size_t>(material.shader)].info;
+                const float mods[2] = {instance.shaderA, instance.shaderB};
+                for (size_t k = 0; k < 2 && k < info.params.size(); ++k) {
+                    if (mods[k] != 0.0f) {
+                        const MaterialParam& param = info.params[k];
+                        values[k * 4] = clampParamValue(param, values[k * 4] + mods[k] * (param.kind == MaterialParamKind::Color ? 1.0f : param.high - param.low));
+                    }
+                }
+            }
+            glUniform4fv(m.params, kMaterialMaxParams, values.data());
+            glUniform4f(m.baseColor, material.baseColor[0], material.baseColor[1], material.baseColor[2], material.baseColor[3]);
+            const GLuint baseTexture = textureOf(material.baseTexture);
+            const GLuint normalTexture = textureOf(material.normalTexture);
+            const GLuint emissiveTexture = textureOf(material.emissiveTexture);
+            glUniform1i(m.hasBaseTex, baseTexture ? 1 : 0);
+            glUniform1i(m.hasNormalTex, normalTexture ? 1 : 0);
+            glUniform1i(m.hasEmissiveTex, emissiveTexture ? 1 : 0);
+            glUniform1f(q.normalScale, material.normalScale);
+            glUniform3f(m.emissiveColor, material.emissive[0] * material.emissiveStrength, material.emissive[1] * material.emissiveStrength, material.emissive[2] * material.emissiveStrength);
+            glUniform1f(m.objectRadius, mesh.radius * largestAxisScale(model));
+            const Vec3 centre = transformPoint(model, mesh.centre);
+            glUniform3f(m.objectCenter, centre.x, centre.y, centre.z);
+            glActiveTexture(GL_TEXTURE2);
+            glBindTexture(GL_TEXTURE_2D, normalTexture);
+            glActiveTexture(GL_TEXTURE3);
+            glBindTexture(GL_TEXTURE_2D, emissiveTexture);
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, baseTexture);
+            bindGeometry(q, instance, mesh, model);
+            if (material.doubleSided) {
+                setCull(2);
+                glDrawElements(GL_TRIANGLES, mesh.indexCount, GL_UNSIGNED_INT, nullptr);
+            }
+            setCull(1);
+            glDrawElements(GL_TRIANGLES, mesh.indexCount, GL_UNSIGNED_INT, nullptr);
+        }
+        materialDraws_ = specials.size();
+        glDisable(GL_BLEND);
+        glDepthMask(GL_TRUE);
+        glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+        for (const GLenum unit : {GL_TEXTURE7, GL_TEXTURE6}) {
+            glActiveTexture(unit);
+            glBindTexture(GL_TEXTURE_2D, 0);
+        }
+        glActiveTexture(GL_TEXTURE0);
+        glUseProgram(p.id);
     }
     blendedDraws_ = blendItems.size();
     report_ = DrawReport{};

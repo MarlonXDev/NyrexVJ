@@ -59,6 +59,7 @@ struct ShaderPlaygroundStatus {
     bool compiling = false;
     bool parallelCompile = false;
     bool filter = false;
+    bool material = false;
     bool alpha = false;
     bool paused = false;
     bool throttled = false;
@@ -1077,6 +1078,13 @@ private:
     std::array<unsigned long long, 2> busCaptureFrame_{};
     Layer coloured(const Layer& layer) const;
     Layer paletteLayer_;
+    struct SceneBackdrop {
+        GLuint texture = 0;
+        int width = 0;
+        int height = 0;
+        bool linear = false;
+    };
+    SceneBackdrop sceneBackdrop_;
     void addAnimExtras(const ParamAnimation& anim, AnimInput& input);
     float chainClipPosition_ = -1.0f;
     RenderTarget chainPreviewB_;

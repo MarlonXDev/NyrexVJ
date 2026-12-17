@@ -176,6 +176,63 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
         return index;
     };
 
+    std::map<std::string, int> shaderIndex;
+    const auto shaderFor = [&](const std::string& name, const std::string& objectName) -> int {
+        const auto known = shaderIndex.find(name);
+        if (known != shaderIndex.end()) {
+            return known->second;
+        }
+        int index = -1;
+        std::string text;
+        std::string error;
+        if (scene.materialShaders.size() >= static_cast<size_t>(kMaterialMaxPrograms)) {
+            result.warnings.push_back("object '" + objectName + "': more than " + std::to_string(kMaterialMaxPrograms) + " material shaders, the standard material is used");
+        } else if (!assets.loadShader || !assets.loadShader(name, text, error)) {
+            result.warnings.push_back("material shader '" + name + "' is missing" + (error.empty() ? std::string() : ": " + error) + ", the standard material is used");
+        } else {
+            SceneMaterialShader shader;
+            shader.name = name;
+            shader.info = parseMaterialShader(text);
+            if (!shader.info.ok) {
+                result.warnings.push_back("material shader '" + name + "'" + (shader.info.errorLine > 0 ? " line " + std::to_string(shader.info.errorLine) : std::string()) + ": " + shader.info.error + ", the standard material is used");
+            } else {
+                shader.text = std::move(text);
+                scene.materialShaders.push_back(std::move(shader));
+                index = static_cast<int>(scene.materialShaders.size()) - 1;
+            }
+        }
+        shaderIndex[name] = index;
+        return index;
+    };
+    const auto applyShading = [&](SceneMaterial& material, const DocMaterial& source, const std::string& objectName) {
+        if (source.shading == MaterialShading::Glass) {
+            material.shading = MaterialShading::Glass;
+            material.values = glassValues(source.glass);
+            return;
+        }
+        if (source.shading != MaterialShading::Custom || source.shader.empty()) {
+            return;
+        }
+        const int index = shaderFor(source.shader, objectName);
+        if (index < 0) {
+            return;
+        }
+        const MaterialShaderInfo& info = scene.materialShaders[static_cast<size_t>(index)].info;
+        material.shading = MaterialShading::Custom;
+        material.shader = index;
+        material.values = materialDefaults(info);
+        for (size_t p = 0; p < info.params.size(); ++p) {
+            const DocShaderValue* value = findShaderValue(source, info.params[p].name);
+            if (value == nullptr) {
+                continue;
+            }
+            const size_t components = info.params[p].kind == MaterialParamKind::Color ? 3 : 1;
+            for (size_t c = 0; c < components; ++c) {
+                material.values[p * 4 + c] = clampParamValue(info.params[p], value->value[c]);
+            }
+        }
+    };
+
     size_t vertices = 0;
     std::vector<bool> shown(doc.objects.size(), true);
     for (size_t i = 0; i < doc.objects.size(); ++i) {
@@ -293,6 +350,24 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
                 offsets = reused->second;
             }
             mergeModel(scene, model->scene, nodeIndex, nodeOffset, offsets.meshOffset, offsets.materialOffset, offsets.imageOffset, addGeometry);
+            if (object.material.shading != MaterialShading::Standard) {
+                SceneMaterial overrideMaterial;
+                applyShading(overrideMaterial, object.material, object.name);
+                if (overrideMaterial.shading != MaterialShading::Standard) {
+                    scene.materials.push_back(overrideMaterial);
+                    SceneNode& wrapperNode = scene.nodes[static_cast<size_t>(nodeIndex)];
+                    wrapperNode.materialOverride = static_cast<int>(scene.materials.size()) - 1;
+                    const int slots = static_cast<int>(model->scene.materials.size());
+                    if (object.material.slot >= 0 && object.material.slot < slots) {
+                        wrapperNode.overrideSlot = offsets.materialOffset + object.material.slot;
+                    } else {
+                        wrapperNode.overrideSlot = -1;
+                        if (object.material.slot >= 0) {
+                            result.warnings.push_back("object '" + object.name + "': the model has no material slot " + std::to_string(object.material.slot + 1) + ", every slot gets the material");
+                        }
+                    }
+                }
+            }
             addRoot(object, nodeIndex);
             continue;
         }
@@ -319,7 +394,8 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
                 result.warnings.push_back(note);
             }
             const size_t copies = std::max<size_t>(built->instances.size(), 1);
-            const auto shared = built->hasMaterial ? graphMeshes.find(built->hash) : graphMeshes.end();
+            const bool shareable = built->hasMaterial && object.material.shading == MaterialShading::Standard;
+            const auto shared = shareable ? graphMeshes.find(built->hash) : graphMeshes.end();
             const size_t newVertices = shared == graphMeshes.end() ? built->vertices : 0;
             if (vertices + newVertices > limits.maxVertices || scene.nodes.size() + copies + 1 > limits.maxNodes || scene.meshes.size() + (shared == graphMeshes.end() ? 1 : 0) > limits.maxMeshes) {
                 result.error = "the scene is too large for its geometry graphs";
@@ -350,11 +426,12 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
                     material.followPalette = object.material.followPalette;
                 }
                 material.doubleSided = object.material.doubleSided;
+                applyShading(material, object.material, object.name);
                 scene.materials.push_back(material);
                 mesh.material = static_cast<int>(scene.materials.size()) - 1;
                 meshIndex = static_cast<int>(scene.meshes.size());
                 scene.meshes.push_back(std::move(mesh));
-                if (built->hasMaterial) {
+                if (shareable) {
                     graphMeshes[built->hash] = meshIndex;
                 }
             }
@@ -403,6 +480,7 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
         material.baseTexture = imageFor(object.material.texture);
         material.normalTexture = imageFor(object.material.normalTexture);
         material.emissiveTexture = imageFor(object.material.emissiveTexture);
+        applyShading(material, object.material, object.name);
         scene.materials.push_back(material);
         mesh.material = static_cast<int>(scene.materials.size()) - 1;
         node.meshes = {static_cast<int>(scene.meshes.size())};

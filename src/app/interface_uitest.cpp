@@ -4463,6 +4463,134 @@ void App::buildInterfaceTest() {
     add([this]() { creatorOpen_ = false; }, 4);
     const size_t round6End = t.steps.size();
 
+    const size_t materialsStart = t.steps.size();
+    {
+        struct MaterialState {
+            std::unique_ptr<Composition> saved;
+            int stripes = -1;
+            int glass = -1;
+            std::vector<unsigned char> withGlass;
+            std::vector<unsigned char> without;
+            std::vector<unsigned char> flat;
+        };
+        const auto state = std::make_shared<MaterialState>();
+        const auto readOutput = [this]() {
+            std::vector<unsigned char> pixels;
+            const GLuint texture = engine_.outputTexture();
+            const int w = engine_.width();
+            const int h = engine_.height();
+            if (texture == 0 || w <= 0 || h <= 0) {
+                return pixels;
+            }
+            pixels.resize(static_cast<size_t>(w) * static_cast<size_t>(h) * 4u);
+            glBindTexture(GL_TEXTURE_2D, texture);
+            glPixelStorei(GL_PACK_ALIGNMENT, 1);
+            glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+            glBindTexture(GL_TEXTURE_2D, 0);
+            return pixels;
+        };
+        const auto region = [this](const std::vector<unsigned char>& a, const std::vector<unsigned char>& b, float x0, float x1, float y0, float y1) {
+            const int w = engine_.width();
+            const int h = engine_.height();
+            if (a.size() != b.size() || a.empty() || w <= 0 || h <= 0) {
+                return 255.0;
+            }
+            double sum = 0.0;
+            long count = 0;
+            for (int y = static_cast<int>(y0 * static_cast<float>(h)); y < static_cast<int>(y1 * static_cast<float>(h)); ++y) {
+                for (int x = static_cast<int>(x0 * static_cast<float>(w)); x < static_cast<int>(x1 * static_cast<float>(w)); ++x) {
+                    const size_t at = (static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)) * 4u;
+                    for (size_t c = 0; c < 3; ++c) {
+                        sum += std::abs(static_cast<int>(a[at + c]) - static_cast<int>(b[at + c]));
+                        ++count;
+                    }
+                }
+            }
+            return count > 0 ? sum / static_cast<double>(count) : 255.0;
+        };
+        add([this, state]() {
+            state->saved = std::make_unique<Composition>(engine_.comp);
+            const fs::path file = pathFromUtf8(mediaDirectory()) / "Material Stripes.png";
+            std::error_code ec;
+            fs::create_directories(file.parent_path(), ec);
+            const int w = 256;
+            const int h = 144;
+            std::vector<unsigned char> pixels(static_cast<size_t>(w) * h * 3);
+            for (int y = 0; y < h; ++y) {
+                for (int x = 0; x < w; ++x) {
+                    unsigned char* p = &pixels[(static_cast<size_t>(y) * w + static_cast<size_t>(x)) * 3];
+                    const bool red = (x / 8) % 2 == 0;
+                    p[0] = red ? 240 : 30;
+                    p[1] = static_cast<unsigned char>(40 + y);
+                    p[2] = red ? 30 : 240;
+                }
+            }
+            stbi_write_png(pathToUtf8(file).c_str(), w, h, 3, pixels.data(), w * 3);
+            rescanLibrary();
+            engine_.syncLibrary();
+            state->stripes = clipIndexByName(imageClipName("Material Stripes"));
+            state->glass = clipIndexByName("Glass Prism Mesh");
+            Composition& comp = engine_.comp;
+            for (int l = 0; l < kLayerCount; ++l) {
+                Layer& layer = comp.layers[static_cast<size_t>(l)];
+                layer.bypass = l > 1;
+                layer.solo = false;
+                layer.blend = BlendNormal;
+                layer.opacity = 1.0f;
+                layer.group = 0;
+                layer.fx = EffectChain{};
+                layer.transform = Transform{};
+            }
+            comp.master.fx = EffectChain{};
+            comp.master.grade = ColorGrade{};
+            comp.master.transform = Transform{};
+            comp.layers[0].cells[0] = state->stripes;
+            comp.layers[1].cells[0] = state->glass;
+            comp.layers[1].bypass = false;
+            comp.layers[1].glassRefraction = 1.0f;
+            comp.layers[1].glassDispersion = 1.0f;
+            engine_.trigger(0, 0);
+            engine_.trigger(1, 0);
+        }, 30, [this, state]() {
+            ScenePlayer* player = state->glass >= 0 ? engine_.scenePlayer(state->glass) : nullptr;
+            return player != nullptr && player->state() == SceneState::Ready;
+        }, [this, state, record]() {
+            record("materials: the stripes picture and the Glass Prism Mesh clip are in the library", state->stripes >= 0 && state->glass >= 0 && engine_.isSceneClip(state->glass), "stripes " + std::to_string(state->stripes) + ", glass " + std::to_string(state->glass));
+        });
+        add(nullptr, 20, nullptr, [this, state, readOutput]() {
+            state->withGlass = readOutput();
+            const char* folder = std::getenv("NYREXVJ_UITEST_SHOTS");
+            if (folder != nullptr && *folder && !state->withGlass.empty()) {
+                stbi_flip_vertically_on_write(1);
+                stbi_write_png((fs::path(folder) / "materials-output.png").string().c_str(), engine_.width(), engine_.height(), 4, state->withGlass.data(), engine_.width() * 4);
+                stbi_flip_vertically_on_write(0);
+            }
+        });
+        shot("materials-glass-over-picture");
+        add([this]() { engine_.comp.layers[1].bypass = true; }, 20, nullptr, [state, readOutput]() { state->without = readOutput(); });
+        add([this]() {
+            engine_.comp.layers[1].bypass = false;
+            engine_.comp.layers[1].glassRefraction = 0.0f;
+            engine_.comp.layers[1].glassDispersion = 0.0f;
+        }, 20, nullptr, [state, readOutput, region, record]() {
+            state->flat = readOutput();
+            const double centre = region(state->withGlass, state->without, 0.42f, 0.58f, 0.45f, 0.55f);
+            const double corner = region(state->withGlass, state->without, 0.0f, 0.06f, 0.0f, 0.06f);
+            record("materials: the glass on layer 2 bends the picture of layer 1 behind it", centre > 8.0, "centre difference " + std::to_string(centre));
+            record("materials: the picture away from the glass stays as it was", corner < 1.5, "corner difference " + std::to_string(corner));
+            const double knob = region(state->withGlass, state->flat, 0.42f, 0.58f, 0.45f, 0.55f);
+            record("materials: the layer controls Glass refraction and Glass dispersion change the glass", knob > 4.0, "difference " + std::to_string(knob));
+        });
+        add([this, state]() {
+            if (state->saved) {
+                engine_.comp = *state->saved;
+            }
+            std::error_code ec;
+            fs::remove(pathFromUtf8(mediaDirectory()) / "Material Stripes.png", ec);
+        }, 4);
+    }
+    const size_t materialsEnd = t.steps.size();
+
     if (idaudit::compiledIn()) {
         add(nullptr, 1, nullptr, [record]() {
             record("no two items in one window shared an ID during the whole interface test", idaudit::duplicates().empty(), idaudit::duplicates().empty() ? std::to_string(idaudit::itemsSeen()) + " items in " + std::to_string(idaudit::framesSeen()) + " frames, none repeated" : idaudit::summary(10));
@@ -4510,6 +4638,10 @@ void App::buildInterfaceTest() {
     if (onlySection != nullptr && std::string(onlySection) == "round6") {
         t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(round6End), t.steps.end());
         t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(round6Start));
+    }
+    if (onlySection != nullptr && std::string(onlySection) == "materials") {
+        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(materialsEnd), t.steps.end());
+        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(materialsStart));
     }
     if (onlySection != nullptr && std::string(onlySection) == "editor-keys") {
         t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(editorKeysEnd), t.steps.end());

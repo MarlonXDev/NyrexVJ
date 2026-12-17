@@ -1,6 +1,7 @@
 #include "check.hpp"
 
 #include "core/shader_editor.hpp"
+#include "scene3d/material.hpp"
 
 #include <cctype>
 #include <chrono>
@@ -937,6 +938,10 @@ void testHeader() {
     CHECK(back.info == "Info");
     CHECK(sanitizeText(block) == block);
     for (const Template& t : templates()) {
+        if (nvj::isMaterialShaderText(t.text)) {
+            CHECK(nvj::parseMaterialShader(t.text).ok);
+            continue;
+        }
         CHECK(readHeader(t.text).present);
         CHECK(!readHeader(t.text).name.empty());
     }

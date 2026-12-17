@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neu in 0.135 - NyrexVJ-Handbuch</title>
+<meta name="description" content="Dieses Kapitel zeigt, was mit 0.135 dazugekommen ist: 3D-Objekte können aus Glas sein, das das Bild der Layer darunter krümmt und in Farben aufteilt, und sie können...">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="../../assets/icon.png">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../../manual/new-135.html">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<nav class="nav" aria-label="Navigation">
+<a href="../index.html">Überblick</a>
+<a href="index.html" aria-current="page">Handbuch</a>
+<a href="../download.html">Download</a>
+<a href="../plugins.html">Plugins</a>
+<a href="../docs.html">Doku</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a>
+<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
+<a class="lang" href="../../manual/new-135.html" hreflang="en" lang="en">English</a>
+</nav>
+</div>
+</header>
+<div class="manual">
+<aside class="toc" aria-label="Inhalt">
+<h4>Erste Schritte</h4><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
+</li>
+<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
+</li>
+<li><a href="new-127.html">Neu in 0.127</a>
+</li>
+<li><a href="new-129.html">Neu in 0.129</a>
+</li>
+<li><a href="new-130.html">Neu in 0.130</a>
+</li>
+<li><a href="new-131.html">Neu in 0.131</a>
+</li>
+<li><a href="new-132.html">Neu in 0.132</a>
+</li>
+<li><a href="new-133.html">Neu in 0.133</a>
+</li>
+<li><a href="new-135.html" aria-current="page">Neu in 0.135</a>
+<ul><li><a href="#new-135-glass">Glas über einem Video</a></li><li><a href="#new-135-values">Die Glas-Werte</a></li><li><a href="#new-135-shader">Dein eigener Material-Shader</a></li><li><a href="#new-135-more">Modelle, Presets und Musik</a></li><li><a href="#new-135-limits">Was das Glas nicht kann</a></li></ul>
+</li>
+</ul>
+<h4>Visuals spielen</h4><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Layer und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+</ul>
+<h4>Musik und Bewegung</h4><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<h4>Eigene Inhalte</h4><ul>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<h4>Ausgabe und Aufnahme</h4><ul>
+<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<h4>Live-Steuerung und Shows</h4><ul>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+</ul>
+<h4>Nachschlagen und Hilfe</h4><ul>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul>
+<p class="alllink"><a href="alle.html">Das ganze Handbuch auf einer Seite lesen</a></p>
+</aside>
+<main id="main" class="doc">
+<details class="toc-m"><summary>Inhalt</summary><h4>Erste Schritte</h4><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
+</li>
+<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
+</li>
+<li><a href="new-127.html">Neu in 0.127</a>
+</li>
+<li><a href="new-129.html">Neu in 0.129</a>
+</li>
+<li><a href="new-130.html">Neu in 0.130</a>
+</li>
+<li><a href="new-131.html">Neu in 0.131</a>
+</li>
+<li><a href="new-132.html">Neu in 0.132</a>
+</li>
+<li><a href="new-133.html">Neu in 0.133</a>
+</li>
+<li><a href="new-135.html" aria-current="page">Neu in 0.135</a>
+<ul><li><a href="#new-135-glass">Glas über einem Video</a></li><li><a href="#new-135-values">Die Glas-Werte</a></li><li><a href="#new-135-shader">Dein eigener Material-Shader</a></li><li><a href="#new-135-more">Modelle, Presets und Musik</a></li><li><a href="#new-135-limits">Was das Glas nicht kann</a></li></ul>
+</li>
+</ul>
+<h4>Visuals spielen</h4><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Layer und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+</ul>
+<h4>Musik und Bewegung</h4><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<h4>Eigene Inhalte</h4><ul>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<h4>Ausgabe und Aufnahme</h4><ul>
+<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<h4>Live-Steuerung und Shows</h4><ul>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+</ul>
+<h4>Nachschlagen und Hilfe</h4><ul>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul></details>
+<p class="crumb"><a href="index.html">Handbuch</a> / Erste Schritte</p>
+<h1>Neu in 0.135</h1>
+<p class="meta">Kapitel 12 von 47 &middot; 3 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#new-135-glass">Glas über einem Video</a><a href="#new-135-values">Die Glas-Werte</a><a href="#new-135-shader">Dein eigener Material-Shader</a><a href="#new-135-more">Modelle, Presets und Musik</a><a href="#new-135-limits">Was das Glas nicht kann</a></nav>
+<p>Dieses Kapitel zeigt, was mit 0.135 dazugekommen ist: 3D-Objekte können aus Glas sein, das das Bild der Layer darunter krümmt und in Farben aufteilt, und sie können einen Material-Shader nutzen, den du selbst schreibst.</p>
+<h2 id="new-135-glass"><a class="anchor" href="#new-135-glass" aria-label="Link">#</a>Glas über einem Video</h2>
+<ol><li>Leg einen Videoclip auf Layer 1.</li><li>Leg die 3D-Szene Glass Prism Mesh aus der Bibliothek auf Layer 2 und lass ihren Mischmodus auf Normal.</li><li>Spiel beide ab. Prisma und Kugel zeigen das Video gekrümmt und in Farben aufgeteilt, drumherum bleibt das Video, wie es ist.</li><li>Öffne das Clip-Fenster der Szene. Unter Glas lassen Glas-Brechung und Glas-Streuung jedes Glas der Szene stärker oder schwächer krümmen und aufteilen (0 bis 2, 1 lässt das Glas, wie es gebaut wurde). MIDI, OSC, DMX und die Zeitleiste können beide bewegen.</li><li>Für dein eigenes Glas öffnest du die Szene im Clip Creator, wählst ein Objekt, stellst Materialart auf Glas-Brechung und nimmst ein Glas-Preset: Klares Glas, Kristallprisma, Regenbogen-Streuung oder Milchglas.</li><li>Schalte Hintergrund durchsichtig machen ein, wenn der Clip Creator es anbietet. Mit farbigem Hintergrund zeigt das Glas nur seine eigene Szene.</li></ol>
+<aside class="note tip"><strong class="note-label">Tipp</strong><p>Im Clip Creator liegt nichts unter der Szene, deshalb zeigt das Glas dort ein Testmuster. Das Video erscheint hinter dem Glas, sobald die Szene auf einem Layer darüber läuft.</p></aside>
+<h2 id="new-135-values"><a class="anchor" href="#new-135-values" aria-label="Link">#</a>Die Glas-Werte</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Wert</th><th scope="col">Was er macht</th></tr></thead><tbody><tr><td>Brechungsindex</td><td>Wie stark das Glas das Bild krümmt: 1,0 ist Luft, 1,5 Fensterglas, 2,4 Diamant.</td></tr><tr><td>Brechungsstärke</td><td>Wie weit sich das Bild dahinter verschiebt. 0 zeigt es gerade hindurch.</td></tr><tr><td>Streuung</td><td>Teilt Rot, Grün und Blau wie ein Prisma.</td></tr><tr><td>Kantenspiegelung</td><td>Wie viel vom Himmel das Glas spiegelt, wo man flach daraufschaut.</td></tr><tr><td>Tönung und Durchlässigkeit</td><td>Die Farbe des Glases und wie viel Licht durchkommt.</td></tr><tr><td>Frost</td><td>Macht das Bild dahinter unscharf wie Milchglas.</td></tr></tbody></table></div>
+<p>Unter Audio hat ein Objekt die Ziele Glas-Brechung, Glas-Streuung, Kantenspiegelung und Tönungsstärke, so kann der Bass die Farben aufteilen oder der Beat die Brechung anschieben.</p>
+<h2 id="new-135-shader"><a class="anchor" href="#new-135-shader" aria-label="Link">#</a>Dein eigener Material-Shader</h2>
+<ul><li>Stell Materialart auf Eigenes GLSL und wähl eine Shader-Datei. Material-Shader sind .glsl-Dateien im Shader-Ordner, deren erste Zeile // nyrexvj-material 1 ist.</li><li>Neuer Shader aus dem Glas kopiert das eingebaute Glas in eine neue Datei und öffnet sie im Shader-Editor. Der Shader-Editor hat auch die Vorlagen 3D-Material: Glas und 3D-Material: Leuchtrand.</li><li>Die Regler und Farben des Shaders erscheinen unter dem Material. Shader-Wert A und B unter Audio bewegen die ersten beiden davon.</li><li>Hat ein Shader einen Fehler, zeigt der Clip Creator Zeile und Meldung, und das Objekt behält die letzte Version, die funktioniert hat, oder das Standardmaterial. Die Show bleibt nicht stehen. Neu laden liest die Datei noch einmal.</li><li>Wie man einen schreibt, steht in SHADERS.md auf GitHub unter 3D material shaders.</li></ul>
+<h2 id="new-135-more"><a class="anchor" href="#new-135-more" aria-label="Link">#</a>Modelle, Presets und Musik</h2>
+<ul><li>Ein 3D-Modell behält seine eigenen Materialien (Originales glTF-Material), bis du eine andere Art wählst. Material-Slot legt das neue Material auf alle Slots oder nur auf einen, und nur auf diese Kopie des Modells.</li><li>Hinzufügen, Glasprisma-Modell (Beispiel-.glb) schreibt ein kleines Glasprisma in den Modell-Ordner und fügt es der Szene hinzu.</li><li>Als Preset speichern merkt sich Materialart, Glas-Werte und Shader mit seinen Werten unter einem Namen. Gespeicherte Presets legt eines auf das gewählte Objekt.</li></ul>
+<h2 id="new-135-limits"><a class="anchor" href="#new-135-limits" aria-label="Link">#</a>Was das Glas nicht kann</h2>
+<ul><li>Das Glas krümmt ein Bild des Bildschirms, nicht die 3D-Welt. Es sieht die Layer unter seinem Layer, in einer Gruppe oder auf einem Bus nur die Layer dort.</li><li>Objekte anderer Layer in derselben geteilten 3D-Welt, andere Glasobjekte und durchsichtige Objekte hinter dem Glas sind durch das Glas nicht zu sehen.</li><li>Auf einem verschobenen, skalierten oder beschnittenen Layer sitzt das Bild dahinter etwas daneben, und andere Mischmodi als Normal mischen das Video doppelt hinein.</li><li>Licht, das aus dem Bildschirm hinausgekrümmt wird, nimmt die Farbe am Rand, und die Rückseite des Glases wird nicht verfolgt.</li><li>Das Glas wurde nur auf einem Rechner ohne Grafikkarte ausprobiert, nicht unter Windows, macOS oder auf einer echten Grafikkarte.</li></ul>
+<nav class="pager" aria-label="Pager"><a class="prev" href="new-133.html"><small>Zurück</small><span>Neu in 0.133</span></a><a class="next" href="clip-grid.html"><small>Weiter</small><span>Das Clip-Raster</span></a></nav>
+<p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
+</main>
+</div>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><h4>Software</h4><ul><li><a href="../index.html">Überblick</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
+<div><h4>Lernen</h4><ul><li><a href="index.html">Handbuch</a></li><li><a href="first-show.html">Deine erste Show</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li></ul></div>
+<div><h4>Projekt</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
+<div><h4>Über</h4><ul><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li><li><a href="../docs.html">Alle Dokumente</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.</p>
+</div>
+</footer>
+</body>
+</html>

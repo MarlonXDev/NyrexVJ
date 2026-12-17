@@ -963,6 +963,56 @@ There are eight official plugins now. New are Heat Map (colours the picture like
 - Pioneer Pro DJ Link still gives only beats and tempo, StageLinq still only lists devices, and capture and playback cards are not supported. These need the real devices to be built and tested.
 - The timeline waveform, the 44.1 kHz output, deinterlacing and the colour settings of capture cards were tested without real sound cards, real audio files from users or interlaced capture cards.
 
+# New in 0.135 {#new-135}
+
+This chapter lists what came with 0.135: 3D objects can be made of glass that bends and splits the picture of the layers below them, and they can use a material shader that you write yourself.
+
+## Glass over a video {#new-135-glass}
+
+1. Put a video clip on layer 1.
+2. Put the 3D scene Glass Prism Mesh from the Library on layer 2 and leave its blend mode on Normal.
+3. Play both. The prism and the ball show the video bent and split into colours, and around them the video stays as it is.
+4. Open the Clip window of the scene. Under Glass, Glass refraction and Glass dispersion make every glass of the scene bend and split more or less (0 to 2, 1 leaves the glass as it was made). MIDI, OSC, DMX and the timeline can move both.
+5. To make your own, open the scene in the Clip Creator, select an object, set Material type to Glass refraction and choose a Glass preset: Clear Glass, Crystal Prism, Rainbow Dispersion or Frosted Glass.
+6. Turn on Make the background transparent if the Clip Creator offers it. With a coloured background the glass shows only its own scene.
+
+> Tip: In the Clip Creator there is nothing below the scene, so the glass shows a test pattern there. The video appears behind the glass once the scene plays on a layer above it.
+
+## The glass values {#new-135-values}
+
+| Value | What it does |
+| --- | --- |
+| Index of refraction | How strongly the glass bends the picture: 1.0 is air, 1.5 window glass, 2.4 diamond. |
+| Refraction strength | How far the picture behind moves. 0 shows it straight through. |
+| Dispersion | Splits red, green and blue like a prism. |
+| Edge reflection | How much of the sky the glass reflects where you look at it flat. |
+| Tint and Transmission | The colour of the glass and how much light gets through. |
+| Frost | Blurs the picture behind like frosted glass. |
+
+Under Audio, an object has the targets Glass refraction, Glass dispersion, Edge reflection and Tint strength, so the bass can split the colours or the beat can push the refraction.
+
+## Your own material shader {#new-135-shader}
+
+- Set Material type to Custom GLSL and choose a Shader file. Material shaders are .glsl files in the shaders folder whose first line is // nyrexvj-material 1.
+- New shader from the glass copies the built-in glass into a new file and opens it in the Shader editor. The Shader editor also has the templates 3D material: glass and 3D material: rim glow.
+- The sliders and colours of the shader appear under the material. Shader value A and B under Audio move the first two of them.
+- When a shader has a mistake, the Clip Creator shows the line and the message, and the object keeps the last version that worked, or the standard material. The show does not stop. Reload reads the file again.
+- How to write one is in SHADERS.md on GitHub, under 3D material shaders.
+
+## Models, presets and music {#new-135-more}
+
+- A 3D model keeps its own materials (Original glTF material) until you choose another type. Material slot puts the new material on all slots or on one slot only, and only on this copy of the model.
+- Add, Glass prism model (example .glb) writes a small glass prism into the models folder and adds it to the scene.
+- Save as preset keeps the material type, the glass values and the shader with its values under a name. Saved presets puts one on the selected object.
+
+## What the glass cannot do {#new-135-limits}
+
+- The glass bends a picture of the screen, not the 3D world. It sees the layers below its layer, and in a group or on a bus only the layers there.
+- Objects of other layers in the same shared 3D world, other glass objects and see-through objects behind the glass are not seen through it.
+- On a moved, scaled or cropped layer the picture behind is a little out of place, and other blend modes than Normal mix the video in twice.
+- Light that bends off the screen takes the colour at the edge, and the back of the glass is not traced.
+- The glass was only tried on a computer without a graphics card, not on Windows, macOS or a real graphics card.
+
 # The clip grid {#clip-grid}
 
 The clip grid is where you play: four layers by eight columns of cells at first, up to sixteen layers by thirty-two columns, each cell holding a clip, with a strip of controls for every layer at the left and the transport bar below. This chapter covers the cells, how to fill and select them, the layer strip, and starting on the beat.

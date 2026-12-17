@@ -4,7 +4,7 @@ This page lists every effect and every built-in source of NyrexVJ and compares t
 
 It is a comparison of functions, not of pictures. NyrexVJ has its own shaders. No shader, preset or file of Resolume is used, and nothing here claims that a NyrexVJ effect looks like the effect of the same or a similar name somewhere else.
 
-Counts at version 0.133.0: **237 effects** and **269 built-in source entries** (162 generators, 7 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 71 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
+Counts at version 0.135.0: **237 effects** and **270 built-in source entries** (162 generators, 8 built-in 3D mesh scenes, 9 particle sources, 20 live inputs and 71 route and feedback sources). Files you add yourself (images, videos, shader files, ISF filters, node graphs, text clips, models, audio) come on top and are not part of this list.
 
 ## Controls every effect has
 
@@ -637,6 +637,7 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Neon Cubes Mesh | 3D mesh scene |
 | Gold Knot Mesh | 3D mesh scene |
 | Pulse Columns Mesh | 3D mesh scene |
+| Glass Prism Mesh | 3D mesh scene |
 | Particles: Sparks | particles |
 | Particles: Snow | particles |
 | Particles: Embers | particles |

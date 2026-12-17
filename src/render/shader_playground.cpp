@@ -124,10 +124,24 @@ void Engine::startPlaygroundBuild() {
     pg.buildStarted = std::chrono::steady_clock::now();
     status.attemptedRevision = pg.buildRevision;
     status.filter = false;
+    status.material = false;
     if (text.size() > shaderedit::kMaxTextBytes) {
         status.error = "The shader text is larger than " + std::to_string(shaderedit::kMaxTextBytes / 1024) + " KiB and was not compiled";
         status.failures++;
         status.lastCompileMs = 0.0;
+        return;
+    }
+    if (isMaterialShaderText(text)) {
+        const auto started = std::chrono::steady_clock::now();
+        status.material = true;
+        const std::string error = sceneRenderer_.checkMaterialShader(text);
+        status.lastCompileMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
+        if (error.empty()) {
+            status.error.clear();
+        } else {
+            status.error = error.size() > kMaxErrorBytes ? error.substr(0, kMaxErrorBytes) : error;
+            status.failures++;
+        }
         return;
     }
     const ShaderSource prepared = prepareShaderSource(text);

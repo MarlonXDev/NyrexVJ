@@ -1336,13 +1336,13 @@ void App::drawShaderEditor() {
         ImDrawList* list = ImGui::GetWindowDrawList();
         const ImVec2 maxCorner(position.x + size.x, position.y + size.y);
         drawChecker(list, position, maxCorner);
-        const GLuint texture = d.preview ? engine_.shaderPlaygroundTexture() : 0;
+        const GLuint texture = d.preview && !playground.material ? engine_.shaderPlaygroundTexture() : 0;
         if (texture) {
             list->AddCallback(premultipliedBlend, nullptr);
             list->AddImage(ui::texId(texture), position, maxCorner, ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f), IM_COL32_WHITE);
             list->AddCallback(ImDrawCallback_ResetRenderState, nullptr);
         } else {
-            const char* text = d.preview ? tr("No picture yet") : tr("Live preview is off");
+            const char* text = !d.preview ? tr("Live preview is off") : (playground.material ? tr("3D material: the picture shows in the Clip Creator") : tr("No picture yet"));
             const ImVec2 textSize = ImGui::CalcTextSize(text);
             list->AddText(ImVec2(position.x + (size.x - textSize.x) * 0.5f, position.y + (size.y - textSize.y) * 0.5f), IM_COL32(200, 200, 200, 255), text);
         }
@@ -1370,6 +1370,8 @@ void App::drawShaderEditor() {
         } else {
             ImGui::TextDisabled("%s", tr("There is no working version yet."));
         }
+    } else if (attempted && playground.material && !compiling && playground.error.empty()) {
+        ImGui::TextColored(kGood, "%s", tr("The material shader compiles. Save it and pick it in the Clip Creator under Material, Custom GLSL."));
     } else if (attempted && playground.filter && !compiling) {
         ImGui::TextColored(kWarn, "%s", tr("Filter files are not previewed here. Save the file and use it from the effect list."));
     } else if (compiling) {

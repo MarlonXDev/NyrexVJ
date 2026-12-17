@@ -12,5 +12,6 @@ const char* primitiveKey(PrimitiveKind kind);
 const char* primitiveLabel(PrimitiveKind kind);
 bool primitiveFromKey(const std::string& key, PrimitiveKind& kind);
 SceneMesh primitiveMesh(PrimitiveKind kind);
+SceneMesh prismMesh(int sides);
 
 }

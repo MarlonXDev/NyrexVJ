@@ -1777,6 +1777,13 @@ void App::drawClipPanel() {
             ui::sliderFloat(trId("Camera field of view", "layerCameraFov"), &layer.cameraFov, -30.0f, 30.0f, "%.0f");
             ImGui::SetItemTooltip("%s", cameraHint);
         }
+        if (ui::section(tr("Glass"))) {
+            const char* glassHint = tr("Multiplies the refraction and the dispersion of every glass material in this 3D scene. 1 leaves the material as it is. MIDI, OSC, DMX and the timeline can move these.");
+            ui::sliderFloat(trId("Glass refraction", "layerGlassRefraction"), &layer.glassRefraction, 0.0f, kLayerGlassMax, "%.2f");
+            ImGui::SetItemTooltip("%s", glassHint);
+            ui::sliderFloat(trId("Glass dispersion", "layerGlassDispersion"), &layer.glassDispersion, 0.0f, kLayerGlassMax, "%.2f");
+            ImGui::SetItemTooltip("%s", glassHint);
+        }
 
         if (ui::section(tr("Shared 3D world"))) {
             const std::string worldNames[kWorldCount + 1] = {tr("Own scene"), std::string(tr("World")) + " 1", std::string(tr("World")) + " 2", std::string(tr("World")) + " 3", std::string(tr("World")) + " 4"};

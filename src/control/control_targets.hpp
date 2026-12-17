@@ -81,7 +81,9 @@ enum class ControlItem {
     ColumnPrevious,
     RandomJump,
     Continue,
-    ControlPage
+    ControlPage,
+    GlassRefraction,
+    GlassDispersion
 };
 
 constexpr int kSelectedLayerTarget = -2;

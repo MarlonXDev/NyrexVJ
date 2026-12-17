@@ -82,6 +82,14 @@ struct NodeMods {
     float uvY = 0.0f;
     float inflate = 0.0f;
     float ripple = 0.0f;
+    float refraction = 0.0f;
+    float dispersion = 0.0f;
+    float fresnel = 0.0f;
+    float tint = 0.0f;
+    float shaderA = 0.0f;
+    float shaderB = 0.0f;
+    int materialOverride = -1;
+    int overrideSlot = -1;
 };
 
 struct EvalContext {
@@ -152,6 +160,24 @@ Mat4 localMatrix(const SceneNode& node, const Pose& pose, const EvalContext& ctx
                 case BindTarget::Ripple:
                     mods.ripple += value;
                     break;
+                case BindTarget::Refraction:
+                    mods.refraction += value;
+                    break;
+                case BindTarget::Dispersion:
+                    mods.dispersion += value;
+                    break;
+                case BindTarget::Fresnel:
+                    mods.fresnel += value;
+                    break;
+                case BindTarget::Tint:
+                    mods.tint += value;
+                    break;
+                case BindTarget::ShaderA:
+                    mods.shaderA += value;
+                    break;
+                case BindTarget::ShaderB:
+                    mods.shaderB += value;
+                    break;
                 default:
                     break;
                 }
@@ -209,6 +235,14 @@ void emitMesh(const Scene& scene, const std::vector<Pose>& poses, int nodeIndex,
     instance.uvY = clampOrZero(mods.uvY, -kSceneMaxUvShift, kSceneMaxUvShift);
     instance.inflate = clampOrZero(mods.inflate, -kSceneMaxDeform, kSceneMaxDeform);
     instance.ripple = clampOrZero(mods.ripple, -kSceneMaxDeform, kSceneMaxDeform);
+    instance.refraction = clampOrZero(mods.refraction, -kSceneMaxShaderMod, kSceneMaxShaderMod);
+    instance.dispersion = clampOrZero(mods.dispersion, -kSceneMaxShaderMod, kSceneMaxShaderMod);
+    instance.fresnel = clampOrZero(mods.fresnel, -kSceneMaxShaderMod, kSceneMaxShaderMod);
+    instance.tint = clampOrZero(mods.tint, -kSceneMaxShaderMod, kSceneMaxShaderMod);
+    instance.shaderA = clampOrZero(mods.shaderA, -kSceneMaxShaderMod, kSceneMaxShaderMod);
+    instance.shaderB = clampOrZero(mods.shaderB, -kSceneMaxShaderMod, kSceneMaxShaderMod);
+    instance.materialOverride = mods.materialOverride;
+    instance.overrideSlot = mods.overrideSlot;
     instance.framing = framing;
     const SceneMesh& source = scene.meshes[static_cast<size_t>(mesh)];
     if (node.skin >= 0 && node.skin < static_cast<int>(scene.skins.size()) && source.skinned()) {
@@ -255,6 +289,10 @@ void walk(const Scene& scene, const std::vector<Pose>& poses, int index, const M
     for (int c = 0; c < copies; ++c) {
         const int copyIndex = copies > 1 ? c : copy;
         NodeMods mods = inherited;
+        if (node.materialOverride >= 0) {
+            mods.materialOverride = node.materialOverride;
+            mods.overrideSlot = node.overrideSlot;
+        }
         const Mat4 local = localMatrix(node, pose, ctx, copyIndex, mods);
         const Mat4 world = copies > 1 ? parent * repeatMatrix(node.repeat, c, copies) * local : parent * local;
         ctx.stackCopy[static_cast<size_t>(index)] = copies > 1 ? c : 0;
@@ -652,6 +690,26 @@ bool validateScene(const Scene& scene, std::string& error) {
                 error = "material " + std::to_string(i) + " has a non-finite value";
                 return false;
             }
+        }
+        for (const float v : m.values) {
+            if (!std::isfinite(v)) {
+                error = "material " + std::to_string(i) + " has a non-finite shader value";
+                return false;
+            }
+        }
+        if (m.shader >= static_cast<int>(scene.materialShaders.size()) || (m.shading == MaterialShading::Custom && m.shader < 0)) {
+            error = "material " + std::to_string(i) + " references a missing material shader";
+            return false;
+        }
+    }
+    if (scene.materialShaders.size() > static_cast<size_t>(kMaterialMaxPrograms)) {
+        error = "the scene uses more than " + std::to_string(kMaterialMaxPrograms) + " material shaders";
+        return false;
+    }
+    for (size_t n = 0; n < scene.nodes.size(); ++n) {
+        if (scene.nodes[n].materialOverride >= static_cast<int>(scene.materials.size())) {
+            error = "node " + std::to_string(n) + " references a missing material";
+            return false;
         }
     }
     if (scene.lights.size() > kSceneMaxLights) {

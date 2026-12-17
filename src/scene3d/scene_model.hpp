@@ -1,5 +1,6 @@
 #pragma once
 
+#include "scene3d/material.hpp"
 #include "scene3d/scene_math.hpp"
 #include "scene3d/translucent_order.hpp"
 
@@ -22,16 +23,17 @@ enum class Shading { Classic, Pbr };
 enum class AlphaMode { Opaque, Mask, Blend };
 enum class MotionKind { Spin, Bob, Orbit, Pulse, Sway };
 enum class BindSource { Bass, Mid, High, Level, Kick, Beat, Band1, Band2, Band3, Band4, Band5, Band6, Band7, Band8 };
-enum class BindTarget { Scale, Emissive, Twist, Lift, Light, Zoom, Hue, Roughness, UvX, UvY, Inflate, Ripple, Orbit, Tilt, Roll, Fov, MoveX, MoveY, MoveZ };
+enum class BindTarget { Scale, Emissive, Twist, Lift, Light, Zoom, Hue, Roughness, UvX, UvY, Inflate, Ripple, Orbit, Tilt, Roll, Fov, MoveX, MoveY, MoveZ, Refraction, Dispersion, Fresnel, Tint, ShaderA, ShaderB };
 enum class CameraGlide { Cut, Linear, Smooth };
 constexpr int kBindSourceCount = 14;
-constexpr int kBindTargetCount = 19;
+constexpr int kBindTargetCount = 25;
 constexpr int kBindOldSourceCount = 5;
 constexpr int kBindOldTargetCount = 6;
 constexpr int kSceneBands = 8;
 constexpr float kSceneMaxHueTurns = 8.0f;
 constexpr float kSceneMaxUvShift = 8.0f;
 constexpr float kSceneMaxDeform = 1.0f;
+constexpr float kSceneMaxShaderMod = 4.0f;
 
 constexpr float kSceneMaxMove = 4.0f;
 constexpr float kSceneDefaultFov = 0.8f;
@@ -42,12 +44,16 @@ constexpr float kSceneFovPerAmount = 0.5235988f;
 constexpr float kSceneMovePerAmount = 0.5f;
 constexpr float kSceneMaxPitch = 1.4835299f;
 
+constexpr bool bindTargetIsShaderMaterial(BindTarget target) {
+    return static_cast<int>(target) >= static_cast<int>(BindTarget::Refraction) && static_cast<int>(target) <= static_cast<int>(BindTarget::ShaderB);
+}
+
 constexpr bool bindTargetIsMaterial(BindTarget target) {
-    return static_cast<int>(target) >= static_cast<int>(BindTarget::Hue) && static_cast<int>(target) <= static_cast<int>(BindTarget::Ripple);
+    return (static_cast<int>(target) >= static_cast<int>(BindTarget::Hue) && static_cast<int>(target) <= static_cast<int>(BindTarget::Ripple)) || bindTargetIsShaderMaterial(target);
 }
 
 constexpr bool bindTargetIsCameraMove(BindTarget target) {
-    return static_cast<int>(target) >= static_cast<int>(BindTarget::Orbit);
+    return static_cast<int>(target) >= static_cast<int>(BindTarget::Orbit) && static_cast<int>(target) <= static_cast<int>(BindTarget::MoveZ);
 }
 
 constexpr bool bindTargetIsCamera(BindTarget target) {
@@ -70,6 +76,9 @@ struct SceneMaterial {
     AlphaMode alphaMode = AlphaMode::Opaque;
     float alphaCutoff = 0.5f;
     bool followPalette = false;
+    MaterialShading shading = MaterialShading::Standard;
+    int shader = -1;
+    MaterialValues values{};
 };
 
 struct NodeMotion {
@@ -149,6 +158,8 @@ struct SceneNode {
     bool framing = true;
     int skin = -1;
     std::vector<float> weights;
+    int materialOverride = -1;
+    int overrideSlot = -1;
 };
 
 enum class AnimPath { Translation, Rotation, Scale, Weights };
@@ -191,6 +202,14 @@ struct SceneInstance {
     float uvY = 0.0f;
     float inflate = 0.0f;
     float ripple = 0.0f;
+    float refraction = 0.0f;
+    float dispersion = 0.0f;
+    float fresnel = 0.0f;
+    float tint = 0.0f;
+    float shaderA = 0.0f;
+    float shaderB = 0.0f;
+    int materialOverride = -1;
+    int overrideSlot = -1;
     bool framing = true;
     int skin = -1;
     int jointOffset = 0;
@@ -291,6 +310,12 @@ struct SceneBackground {
     bool isDefault() const { return !transparent && color[0] == 0.0f && color[1] == 0.0f && color[2] == 0.0f && opacity == 1.0f; }
 };
 
+struct SceneMaterialShader {
+    std::string name;
+    std::string text;
+    MaterialShaderInfo info;
+};
+
 struct Scene {
     std::string name;
     bool paletteTint = false;
@@ -314,6 +339,7 @@ struct Scene {
     std::vector<SceneSkin> skins;
     std::vector<SceneLight> fileLights;
     std::vector<SceneFileCamera> fileCameras;
+    std::vector<SceneMaterialShader> materialShaders;
 };
 
 constexpr int kSceneMaxDepth = 64;

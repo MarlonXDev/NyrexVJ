@@ -8,6 +8,7 @@
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
 #include "render/scene_player.hpp"
+#include "scene3d/builtin_docs.hpp"
 #include "scene3d/doc_build.hpp"
 #include "scene3d/geometry_graph.hpp"
 #include "scene3d/gltf.hpp"
@@ -28,6 +29,7 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -2449,6 +2451,194 @@ void runTranslucencyChecks(Engine& engine, RenderTarget& target, Checker& check,
 
 }
 
+namespace {
+
+SceneDoc materialDoc(MaterialShading shading, const GlassSettings& glass, const std::string& shader, bool model) {
+    SceneDoc doc = makeDefaultDoc();
+    doc.objects.clear();
+    doc.background.transparent = true;
+    DocObject object = makeDefaultObject(model ? PrimitiveKind::Model : PrimitiveKind::Sphere);
+    object.id = "material";
+    if (model) {
+        object.model = kGlassPrismModelName;
+        object.rotation = {0.0f, 90.0f, 0.0f};
+    }
+    object.material.color = {0.8f, 0.8f, 0.8f};
+    object.material.shading = shading;
+    object.material.glass = glass;
+    object.material.shader = shader;
+    doc.objects.push_back(object);
+    return doc;
+}
+
+std::unique_ptr<ScenePlayer> materialScene(const SceneDoc& doc, const std::map<std::string, std::string>& shaders, const char* name) {
+    auto prism = std::make_shared<GltfResult>();
+    const std::vector<uint8_t> glb = glassPrismGlb();
+    *prism = loadGltfMemory(glb.data(), glb.size(), fs::path(), GltfLimits{});
+    DocAssets assets;
+    assets.loadShader = [shaders](const std::string& file, std::string& text, std::string& error) {
+        const auto found = shaders.find(file);
+        if (found == shaders.end()) {
+            error = "missing";
+            return false;
+        }
+        text = found->second;
+        return true;
+    };
+    assets.loadModel = [prism](const std::string&, const GltfLimits&) -> std::shared_ptr<const GltfResult> { return prism; };
+    return std::make_unique<ScenePlayer>(name, [doc, assets](const GltfLimits& limits) { return buildSceneFromDoc(doc, assets, limits); });
+}
+
+double regionDifference(const Shot& a, const Shot& b, int from, int to) {
+    if (a.pixels.size() != b.pixels.size() || a.pixels.empty()) {
+        return 255.0;
+    }
+    double sum = 0.0;
+    int count = 0;
+    for (int y = from; y < to; ++y) {
+        for (int x = from; x < to; ++x) {
+            const uint8_t* p = a.at(x, y);
+            const uint8_t* q = b.at(x, y);
+            for (int c = 0; c < 3; ++c) {
+                sum += std::abs(static_cast<int>(p[c]) - static_cast<int>(q[c]));
+                ++count;
+            }
+        }
+    }
+    return count > 0 ? sum / count : 255.0;
+}
+
+}
+
+void runMaterialChecks(Engine& engine, RenderTarget& target, Checker& check, json& report) {
+    json& out = report["materials"];
+    SceneRenderer& renderer = engine.sceneRenderer();
+    RenderTarget backdrop;
+    if (!backdrop.create(kSize, kSize)) {
+        check.expect("materials: the background picture can be made", false);
+        return;
+    }
+    std::vector<uint8_t> stripes(static_cast<size_t>(kSize) * kSize * 4);
+    for (int y = 0; y < kSize; ++y) {
+        for (int x = 0; x < kSize; ++x) {
+            uint8_t* p = &stripes[(static_cast<size_t>(y) * kSize + static_cast<size_t>(x)) * 4];
+            const bool red = (x / 8) % 2 == 0;
+            p[0] = red ? 240 : 30;
+            p[1] = 40;
+            p[2] = red ? 30 : 240;
+            p[3] = 255;
+        }
+    }
+    glBindTexture(GL_TEXTURE_2D, backdrop.texture);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, kSize, kSize, GL_RGBA, GL_UNSIGNED_BYTE, stripes.data());
+    glBindTexture(GL_TEXTURE_2D, 0);
+    Shot reference;
+    reference.pixels = stripes;
+    reference.ok = true;
+
+    const auto shoot = [&](const SceneDoc& doc, const std::map<std::string, std::string>& shaders, bool withBackdrop, const char* name) {
+        auto player = materialScene(doc, shaders, name);
+        SceneFrame frame;
+        frame.time = 0.0f;
+        frame.editDistance = 1.0f;
+        if (withBackdrop) {
+            frame.backdrop = backdrop.texture;
+            frame.backdropWidth = kSize;
+            frame.backdropHeight = kSize;
+        }
+        return captureFrame(engine, *player, frame, target);
+    };
+    const GlassSettings crystal = glassPresets()[static_cast<size_t>(glassPresetIndex("crystal"))].settings;
+    GlassSettings straight;
+    straight.ior = 1.0f;
+    straight.refraction = 0.0f;
+    straight.dispersion = 0.0f;
+    straight.fresnel = 0.0f;
+    straight.transmission = 1.0f;
+    straight.blur = 0.0f;
+    GlassSettings noSplit = crystal;
+    noSplit.dispersion = 0.0f;
+    GlassSettings split = crystal;
+    split.dispersion = 1.0f;
+    const std::map<std::string, std::string> none;
+    const int low = kSize * 2 / 5;
+    const int high = kSize * 3 / 5;
+
+    const Shot glass = shoot(materialDoc(MaterialShading::Glass, crystal, "", false), none, true, "glass crystal");
+    const bool snapshot = renderer.lastSnapshotTaken();
+    const bool usedBackdrop = renderer.lastBackdropUsed();
+    const size_t glassDraws = renderer.materialDraws();
+    check.expect("materials: a glass object is drawn by the glass material", glass.ok && glassDraws == 1, "draws " + std::to_string(glassDraws));
+    check.expect("materials: glass reads the picture behind it and a snapshot of its own scene", usedBackdrop && snapshot);
+    if (glass.ok) {
+        const uint8_t* corner = glass.at(2, 2);
+        const uint8_t* centre = glass.at(kSize / 2, kSize / 2);
+        check.expect("materials: areas outside the glass stay transparent", corner[3] == 0 && corner[0] == 0, "corner alpha " + std::to_string(corner[3]));
+        check.expect("materials: the glass covers its own area and shows the stripes behind it", centre[3] > 240 && std::max(centre[0], centre[2]) > 120, "centre " + std::to_string(centre[0]) + "," + std::to_string(centre[1]) + "," + std::to_string(centre[2]) + "," + std::to_string(centre[3]));
+    }
+    const Shot through = shoot(materialDoc(MaterialShading::Glass, straight, "", false), none, true, "glass straight");
+    const double throughDifference = regionDifference(through, reference, low, high);
+    check.expect("materials: glass with index 1 and no strength shows the picture behind it unchanged", through.ok && throughDifference < 14.0, "difference " + number(throughDifference));
+    const double bent = regionDifference(glass, through, low, high);
+    check.expect("materials: refraction moves the picture behind the glass", glass.ok && bent > 20.0, "difference " + number(bent));
+    const Shot calm = shoot(materialDoc(MaterialShading::Glass, noSplit, "", false), none, true, "glass no dispersion");
+    const Shot rainbow = shoot(materialDoc(MaterialShading::Glass, split, "", false), none, true, "glass dispersion");
+    const double spread = regionDifference(calm, rainbow, kSize / 4, kSize * 3 / 4);
+    check.expect("materials: dispersion splits the colours", calm.ok && rainbow.ok && spread > 3.0, "difference " + number(spread));
+    const Shot pattern = shoot(materialDoc(MaterialShading::Glass, crystal, "", false), none, false, "glass pattern");
+    const bool noBackdropUsed = !renderer.lastBackdropUsed();
+    const Shot patternAgain = shoot(materialDoc(MaterialShading::Glass, crystal, "", false), none, false, "glass pattern again");
+    if (pattern.ok) {
+        const uint8_t* centre = pattern.at(kSize / 2, kSize / 2);
+        check.expect("materials: without a picture behind it the glass shows the test pattern", noBackdropUsed && centre[3] > 240 && (centre[0] > 20 || centre[1] > 20 || centre[2] > 20), "centre " + std::to_string(centre[0]) + "," + std::to_string(centre[1]) + "," + std::to_string(centre[2]));
+        check.expect("materials: the test pattern is the same every time", meanDifference(pattern, patternAgain) < 0.01);
+    }
+
+    const std::map<std::string, std::string> shaders = {
+        {"rim_glow.glsl", exampleMaterialShaderText()},
+        {"broken_compile.glsl", "// nyrexvj-material 1\n\nvec4 materialFragment(MaterialInput m) {\n    return undefinedThing;\n}\n"},
+    };
+    const size_t snapshotBefore = renderer.snapshotBytes();
+    const Shot rim = shoot(materialDoc(MaterialShading::Custom, GlassSettings{}, "rim_glow.glsl", false), shaders, true, "custom rim glow");
+    check.expect("materials: a custom shader draws the object", rim.ok && rim.lit > 200 && renderer.materialDraws() == 1, "lit " + std::to_string(rim.lit));
+    check.expect("materials: a shader without background takes no snapshot", !renderer.lastSnapshotTaken() && !renderer.lastBackdropUsed() && renderer.snapshotBytes() == snapshotBefore);
+    const Shot broken = shoot(materialDoc(MaterialShading::Custom, GlassSettings{}, "broken_compile.glsl", false), shaders, true, "custom broken");
+    const std::string error = renderer.materialShaderError("broken_compile.glsl");
+    check.expect("materials: a shader that does not compile falls back to the standard material", broken.ok && broken.lit > 200 && renderer.materialFallbacks() == 1 && renderer.materialDraws() == 0, "fallbacks " + std::to_string(renderer.materialFallbacks()));
+    check.expect("materials: the compile error names the line in the shader file", error.find("0:4:") != std::string::npos, error.substr(0, 200));
+
+    const std::map<std::string, std::string> goodFirst = {{"swap.glsl", exampleMaterialShaderText()}};
+    const std::map<std::string, std::string> badLater = {{"swap.glsl", "// nyrexvj-material 1\nvec4 materialFragment(MaterialInput m) {\n    return nothingHere;\n}\n"}};
+    shoot(materialDoc(MaterialShading::Custom, GlassSettings{}, "swap.glsl", false), goodFirst, true, "swap good");
+    const Shot kept = shoot(materialDoc(MaterialShading::Custom, GlassSettings{}, "swap.glsl", false), badLater, true, "swap bad");
+    check.expect("materials: a broken edit keeps the last working shader running", kept.ok && renderer.materialDraws() == 1 && !renderer.materialShaderError("swap.glsl").empty());
+
+    const Shot model = shoot(materialDoc(MaterialShading::Glass, crystal, "", true), none, true, "glass model");
+    check.expect("materials: an imported glTF model gets the glass as an override", model.ok && renderer.materialDraws() == 1 && model.lit > 100, "draws " + std::to_string(renderer.materialDraws()) + ", lit " + std::to_string(model.lit));
+    const Shot original = shoot(materialDoc(MaterialShading::Standard, crystal, "", true), none, true, "standard model");
+    check.expect("materials: without an override the model keeps its own material", original.ok && renderer.materialDraws() == 0 && original.lit > 100);
+
+    {
+        auto builtin = std::make_unique<ScenePlayer>("glass prism builtin", [](const GltfLimits&) {
+            GltfResult result;
+            result.scene = makeGlassPrismScene();
+            result.ok = true;
+            return result;
+        });
+        SceneFrame frame;
+        frame.time = 0.0f;
+        frame.backdrop = backdrop.texture;
+        frame.backdropWidth = kSize;
+        frame.backdropHeight = kSize;
+        const Shot shot = captureFrame(engine, *builtin, frame, target, true);
+        check.expect("materials: the built-in Glass Prism scene draws two glass objects", shot.ok && renderer.materialDraws() == 2, "draws " + std::to_string(renderer.materialDraws()));
+    }
+    out["snapshotBytes"] = renderer.snapshotBytes();
+    out["programs"] = renderer.materialProgramCount();
+    backdrop.destroy();
+}
+
 int runSceneSelfTest(Engine& engine, const std::string& modelDirectory, const std::string& outputPath) {
     Checker check;
     json report;
@@ -3060,6 +3250,7 @@ int runSceneSelfTest(Engine& engine, const std::string& modelDirectory, const st
     runAlphaChecks(engine, models, target, check, report);
     runAlphaEngineChecks(engine, check, report);
     runTranslucencyChecks(engine, target, check, report);
+    runMaterialChecks(engine, target, check, report);
     target.destroy();
 
     report["checks"] = std::move(check.items);

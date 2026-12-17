@@ -19,6 +19,7 @@ struct ScenePack {
     SceneDoc doc;
     std::map<std::string, std::vector<uint8_t>> models;
     std::map<std::string, std::vector<uint8_t>> textures;
+    std::map<std::string, std::vector<uint8_t>> shaders;
 };
 
 bool writeScenePack(const ScenePack& pack, std::vector<uint8_t>& out, std::string& error);
@@ -29,6 +30,7 @@ bool readScenePackFile(const std::filesystem::path& path, ScenePack& pack, std::
 struct AssetFolders {
     std::filesystem::path models;
     std::filesystem::path textures;
+    std::filesystem::path shaders;
 };
 
 class AssetSource {

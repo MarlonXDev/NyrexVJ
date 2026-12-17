@@ -4,17 +4,17 @@
   "source": "docs/KNOWN_ISSUES.md",
   "pageCheckedAtVersion": "0.50.0",
   "counts": {
-    "total": 58,
+    "total": 59,
     "byStatus": {
-      "open": 40,
+      "open": 41,
       "partly-fixed": 13,
       "fixed-unconfirmed": 5,
       "confirmed": 0,
       "unclear": 0
     },
     "withoutTest": 4,
-    "withoutOwner": 58,
-    "needHardware": 49,
+    "withoutOwner": 59,
+    "needHardware": 50,
     "warnings": 4
   },
   "numbersNotInUse": [
@@ -4358,6 +4358,69 @@
         },
         "hardwareResults": {
           "tests": 0,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 74,
+      "id": "KI-74",
+      "title": "Glass in a 3D scene bends a picture of the screen, so it does not see other layers of a shared world, other glass, groups outside its own, or the right place of a moved layer, and it was only seen with software OpenGL",
+      "section": "Open",
+      "area": "3D material shaders (`src/render/scene_player.cpp`, `src/scene3d/material.cpp`), the picture behind a layer (`src/render/engine.cpp`)",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": "0.135.0",
+      "changedAt": [],
+      "tests": {
+        "ctest": [
+          "nvj_material_tests"
+        ],
+        "scripts": [],
+        "options": [
+          "--scene-selftest"
+        ],
+        "automated": [
+          "A-MAT-1"
+        ],
+        "manual": [
+          "M-GLASS-1",
+          "M-GLASS-2"
+        ]
+      },
+      "hardware": {
+        "tags": [],
+        "tagsSource": "text",
+        "needs": [
+          "A PC with a real graphics card, a release build of this version, a video clip with clear edges and the built-in scene Glass Prism Mesh",
+          "A Windows PC and a Mac with their own graphics drivers, the templates 3D material: glass and 3D material: rim glow of the Shader editor"
+        ]
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.135.0",
+        "versionSource": "history",
+        "date": "2026-12-17",
+        "references": [
+          "ADR 0170"
+        ],
+        "automatedResults": {
+          "tests": 1,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null,
+          "latestBuild": null
+        },
+        "hardwareResults": {
+          "tests": 2,
           "withPassed": 0,
           "withFailed": 0,
           "latestDate": null

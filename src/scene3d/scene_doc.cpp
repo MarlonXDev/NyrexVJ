@@ -449,7 +449,7 @@ const char* sourceKey(BindSource source) {
 }
 
 const char* targetKey(BindTarget target) {
-    static const char* const keys[kBindTargetCount] = {"scale", "emissive", "twist", "lift", "light", "zoom", "hue", "roughness", "uvx", "uvy", "inflate", "ripple", "orbit", "tilt", "roll", "fov", "movex", "movey", "movez"};
+    static const char* const keys[kBindTargetCount] = {"scale", "emissive", "twist", "lift", "light", "zoom", "hue", "roughness", "uvx", "uvy", "inflate", "ripple", "orbit", "tilt", "roll", "fov", "movex", "movey", "movez", "refraction", "dispersion", "fresnel", "tint", "shadera", "shaderb"};
     const int i = static_cast<int>(target);
     return i >= 0 && i < kBindTargetCount ? keys[i] : "scale";
 }
@@ -476,6 +476,31 @@ bool isModelAssetName(const std::string& name) {
 
 bool isTextureAssetName(const std::string& name) {
     return isSafeAssetName(name) && hasExtension(name, {".png", ".jpg", ".jpeg"});
+}
+
+bool isShaderAssetName(const std::string& name) {
+    return isSafeAssetName(name) && hasExtension(name, {".glsl", ".frag", ".fs"});
+}
+
+void setShaderValue(DocMaterial& material, const std::string& name, const std::array<float, 4>& value) {
+    for (DocShaderValue& entry : material.shaderValues) {
+        if (entry.name == name) {
+            entry.value = value;
+            return;
+        }
+    }
+    if (material.shaderValues.size() < static_cast<size_t>(kMaterialMaxParams)) {
+        material.shaderValues.push_back({name, value});
+    }
+}
+
+const DocShaderValue* findShaderValue(const DocMaterial& material, const std::string& name) {
+    for (const DocShaderValue& entry : material.shaderValues) {
+        if (entry.name == name) {
+            return &entry;
+        }
+    }
+    return nullptr;
 }
 
 DocObject makeDefaultObject(PrimitiveKind kind) {
@@ -1103,6 +1128,39 @@ void sanitizeDoc(SceneDoc& doc) {
         if (!isTextureAssetName(m.emissiveTexture)) {
             m.emissiveTexture.clear();
         }
+        if (static_cast<int>(m.shading) < 0 || static_cast<int>(m.shading) >= kMaterialShadingCount) {
+            m.shading = MaterialShading::Standard;
+        }
+        clampGlass(m.glass);
+        if (!isShaderAssetName(m.shader)) {
+            m.shader.clear();
+        }
+        if (m.shading == MaterialShading::Custom && m.shader.empty()) {
+            m.shading = MaterialShading::Standard;
+        }
+        if (m.shaderValues.size() > static_cast<size_t>(kMaterialMaxParams)) {
+            m.shaderValues.resize(static_cast<size_t>(kMaterialMaxParams));
+        }
+        std::vector<DocShaderValue> cleanValues;
+        for (DocShaderValue& value : m.shaderValues) {
+            bool nameOk = !value.name.empty() && value.name.size() <= kMaterialMaxParamNameBytes;
+            for (const char c : value.name) {
+                nameOk = nameOk && (std::isalnum(static_cast<unsigned char>(c)) || c == '_');
+            }
+            bool duplicate = false;
+            for (const DocShaderValue& kept : cleanValues) {
+                duplicate = duplicate || kept.name == value.name;
+            }
+            if (!nameOk || duplicate) {
+                continue;
+            }
+            for (float& component : value.value) {
+                component = std::isfinite(component) ? std::clamp(component, -1.0e6f, 1.0e6f) : 0.0f;
+            }
+            cleanValues.push_back(value);
+        }
+        m.shaderValues = std::move(cleanValues);
+        m.slot = std::clamp(m.slot, -1, kDocMaxMaterialSlots - 1);
         if (o.kind == PrimitiveKind::Model) {
             if (!isModelAssetName(o.model)) {
                 o.model.clear();
@@ -1198,9 +1256,26 @@ DocCamera docCameraFromScene(const SceneCamera& camera, const std::string& name)
     return out;
 }
 
+bool docUsesMaterials(const SceneDoc& doc) {
+    for (const DocObject& o : doc.objects) {
+        if (o.material.shading != MaterialShading::Standard) {
+            return true;
+        }
+        for (const DocBinding& b : o.bindings) {
+            if (b.enabled && bindTargetIsShaderMaterial(b.target)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 int docRequiredVersion(const SceneDoc& source) {
     SceneDoc doc = source;
     sanitizeDoc(doc);
+    if (docUsesMaterials(doc)) {
+        return kDocMaterialVersion;
+    }
     if (docUsesGraphs(doc)) {
         return kDocGraphVersion;
     }
@@ -1304,6 +1379,26 @@ std::string docToJson(const SceneDoc& source) {
         }
         if (!o.material.emissiveTexture.empty()) {
             material["emissiveTexture"] = o.material.emissiveTexture;
+        }
+        if (o.material.shading != MaterialShading::Standard) {
+            material["shading"] = materialShadingKey(o.material.shading);
+        }
+        if (o.material.shading == MaterialShading::Glass) {
+            const GlassSettings& g = o.material.glass;
+            material["glass"] = {{"ior", g.ior}, {"refraction", g.refraction}, {"dispersion", g.dispersion}, {"fresnel", g.fresnel}, {"tint", arrayOf3(g.tint)}, {"transmission", g.transmission}, {"blur", g.blur}};
+        }
+        if (!o.material.shader.empty()) {
+            material["shader"] = o.material.shader;
+        }
+        if (!o.material.shaderValues.empty()) {
+            json values = json::object();
+            for (const DocShaderValue& value : o.material.shaderValues) {
+                values[value.name] = {value.value[0], value.value[1], value.value[2], value.value[3]};
+            }
+            material["values"] = std::move(values);
+        }
+        if (o.material.slot >= 0) {
+            material["slot"] = o.material.slot;
         }
         entry["material"] = std::move(material);
         entry["animations"] = animationsToJson(o.animations);
@@ -1454,6 +1549,45 @@ bool docFromJson(const std::string& text, SceneDoc& doc, std::string& error) {
                 readString(*material, "texture", o.material.texture);
                 readString(*material, "normalTexture", o.material.normalTexture);
                 readString(*material, "emissiveTexture", o.material.emissiveTexture);
+                std::string shading;
+                if (readString(*material, "shading", shading) && !materialShadingFromKey(shading, o.material.shading)) {
+                    addNote(out.notes, "object '" + o.name + "' uses a material type this version does not know (" + shownKey(shading) + "), the standard material is used");
+                }
+                const auto glass = material->find("glass");
+                if (glass != material->end() && glass->is_object()) {
+                    GlassSettings& g = o.material.glass;
+                    readFloat(*glass, "ior", g.ior);
+                    readFloat(*glass, "refraction", g.refraction);
+                    readFloat(*glass, "dispersion", g.dispersion);
+                    readFloat(*glass, "fresnel", g.fresnel);
+                    readColor(*glass, "tint", g.tint);
+                    readFloat(*glass, "transmission", g.transmission);
+                    readFloat(*glass, "blur", g.blur);
+                }
+                readString(*material, "shader", o.material.shader);
+                const auto values = material->find("values");
+                if (values != material->end() && values->is_object()) {
+                    for (auto it = values->begin(); it != values->end() && o.material.shaderValues.size() < static_cast<size_t>(kMaterialMaxParams); ++it) {
+                        DocShaderValue value;
+                        value.name = it.key();
+                        if (it->is_number()) {
+                            value.value[0] = it->get<float>();
+                        } else if (it->is_array()) {
+                            for (size_t c = 0; c < 4 && c < it->size(); ++c) {
+                                if ((*it)[c].is_number()) {
+                                    value.value[c] = (*it)[c].get<float>();
+                                }
+                            }
+                        } else {
+                            continue;
+                        }
+                        o.material.shaderValues.push_back(std::move(value));
+                    }
+                }
+                float slot = -1.0f;
+                if (readFloat(*material, "slot", slot) && std::isfinite(slot)) {
+                    o.material.slot = static_cast<int>(slot);
+                }
             }
             readAnimations(entry, o.animations);
             readBindings(entry, o.bindings, BindingOwner::Object, "object '" + o.name + "'", out.notes);
@@ -1514,6 +1648,16 @@ std::vector<std::string> docModelNames(const SceneDoc& doc) {
     return std::vector<std::string>(names.begin(), names.end());
 }
 
+std::vector<std::string> docShaderNames(const SceneDoc& doc) {
+    std::set<std::string> names;
+    for (const DocObject& o : doc.objects) {
+        if (o.material.shading == MaterialShading::Custom && !o.material.shader.empty()) {
+            names.insert(o.material.shader);
+        }
+    }
+    return std::vector<std::string>(names.begin(), names.end());
+}
+
 std::vector<std::string> docTextureNames(const SceneDoc& doc) {
     std::set<std::string> names;
     for (const DocObject& o : doc.objects) {
@@ -1524,6 +1668,150 @@ std::vector<std::string> docTextureNames(const SceneDoc& doc) {
         }
     }
     return std::vector<std::string>(names.begin(), names.end());
+}
+
+void applyMaterialPreset(DocMaterial& target, const DocMaterial& preset) {
+    target.shading = preset.shading;
+    target.glass = preset.glass;
+    target.shader = preset.shader;
+    target.shaderValues = preset.shaderValues;
+}
+
+namespace {
+
+json shadingToJson(const DocMaterial& m) {
+    json out;
+    out["shading"] = materialShadingKey(m.shading);
+    const GlassSettings& g = m.glass;
+    out["glass"] = {{"ior", g.ior}, {"refraction", g.refraction}, {"dispersion", g.dispersion}, {"fresnel", g.fresnel}, {"tint", arrayOf3(g.tint)}, {"transmission", g.transmission}, {"blur", g.blur}};
+    if (!m.shader.empty()) {
+        out["shader"] = m.shader;
+    }
+    json values = json::object();
+    for (const DocShaderValue& value : m.shaderValues) {
+        values[value.name] = {value.value[0], value.value[1], value.value[2], value.value[3]};
+    }
+    out["values"] = std::move(values);
+    return out;
+}
+
+bool shadingFromJson(const json& in, DocMaterial& m) {
+    std::string shading;
+    if (!readString(in, "shading", shading) || !materialShadingFromKey(shading, m.shading)) {
+        return false;
+    }
+    const auto glass = in.find("glass");
+    if (glass != in.end() && glass->is_object()) {
+        readFloat(*glass, "ior", m.glass.ior);
+        readFloat(*glass, "refraction", m.glass.refraction);
+        readFloat(*glass, "dispersion", m.glass.dispersion);
+        readFloat(*glass, "fresnel", m.glass.fresnel);
+        readColor(*glass, "tint", m.glass.tint);
+        readFloat(*glass, "transmission", m.glass.transmission);
+        readFloat(*glass, "blur", m.glass.blur);
+    }
+    clampGlass(m.glass);
+    readString(in, "shader", m.shader);
+    if (!isShaderAssetName(m.shader)) {
+        m.shader.clear();
+    }
+    const auto values = in.find("values");
+    if (values != in.end() && values->is_object()) {
+        for (auto it = values->begin(); it != values->end() && m.shaderValues.size() < static_cast<size_t>(kMaterialMaxParams); ++it) {
+            DocShaderValue value;
+            value.name = it.key();
+            bool nameOk = !value.name.empty() && value.name.size() <= kMaterialMaxParamNameBytes;
+            for (const char c : value.name) {
+                nameOk = nameOk && (std::isalnum(static_cast<unsigned char>(c)) || c == '_');
+            }
+            if (!nameOk) {
+                continue;
+            }
+            if (it->is_number()) {
+                value.value[0] = it->get<float>();
+            } else if (it->is_array()) {
+                for (size_t c = 0; c < 4 && c < it->size(); ++c) {
+                    if ((*it)[c].is_number()) {
+                        value.value[c] = (*it)[c].get<float>();
+                    }
+                }
+            } else {
+                continue;
+            }
+            for (float& component : value.value) {
+                component = std::isfinite(component) ? std::clamp(component, -1.0e6f, 1.0e6f) : 0.0f;
+            }
+            m.shaderValues.push_back(std::move(value));
+        }
+    }
+    if (m.shading == MaterialShading::Custom && m.shader.empty()) {
+        return false;
+    }
+    return true;
+}
+
+}
+
+std::string materialPresetsToJson(const std::vector<DocMaterialPreset>& presets) {
+    json root;
+    root["format"] = "nyrexvj-material-presets";
+    root["version"] = 1;
+    json list = json::array();
+    for (size_t i = 0; i < presets.size() && i < kDocMaxMaterialPresets; ++i) {
+        json entry = shadingToJson(presets[i].material);
+        entry["name"] = presets[i].name;
+        list.push_back(std::move(entry));
+    }
+    root["presets"] = std::move(list);
+    return root.dump(2);
+}
+
+bool materialPresetsFromJson(const std::string& text, std::vector<DocMaterialPreset>& presets, std::string& error) {
+    presets.clear();
+    const json root = json::parse(text, nullptr, false);
+    if (root.is_discarded() || !root.is_object()) {
+        error = "the preset file is not valid JSON";
+        return false;
+    }
+    std::string format;
+    if (!readString(root, "format", format) || format != "nyrexvj-material-presets") {
+        error = "the file is not a list of material presets";
+        return false;
+    }
+    float version = 0.0f;
+    if (!readFloat(root, "version", version) || version < 1.0f) {
+        error = "the preset file has no version";
+        return false;
+    }
+    if (version > 1.0f) {
+        error = "the presets were saved by a newer NyrexVJ";
+        return false;
+    }
+    const auto list = root.find("presets");
+    if (list == root.end() || !list->is_array()) {
+        return true;
+    }
+    for (const json& entry : *list) {
+        if (presets.size() >= kDocMaxMaterialPresets || !entry.is_object()) {
+            continue;
+        }
+        DocMaterialPreset preset;
+        if (!readString(entry, "name", preset.name)) {
+            continue;
+        }
+        preset.name = cleanName(preset.name, "Preset");
+        if (!shadingFromJson(entry, preset.material)) {
+            continue;
+        }
+        bool duplicate = false;
+        for (const DocMaterialPreset& kept : presets) {
+            duplicate = duplicate || kept.name == preset.name;
+        }
+        if (!duplicate) {
+            presets.push_back(std::move(preset));
+        }
+    }
+    return true;
 }
 
 }

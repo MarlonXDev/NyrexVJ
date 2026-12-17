@@ -10,6 +10,7 @@
 #include <atomic>
 #include <functional>
 #include <future>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -48,6 +49,13 @@ struct SceneFrame {
     int world = 0;
     bool worldOwner = false;
     WorldPlacement placement;
+    GLuint backdrop = 0;
+    int backdropWidth = 0;
+    int backdropHeight = 0;
+    bool backdropLinear = false;
+    float glassRefraction = 1.0f;
+    float glassDispersion = 1.0f;
+    float bpm = 0.0f;
 
     void setAudio(const AudioFeatures& features, double beatPosition);
 };
@@ -161,6 +169,14 @@ public:
     void allowWeighted(bool allowed) { weightedFailed_ = !allowed; }
     size_t weightedBytes() const;
     size_t worldDepthBytes() const;
+    size_t snapshotBytes() const;
+    std::string checkMaterialShader(const std::string& text);
+    std::string materialShaderError(const std::string& name) const;
+    size_t materialDraws() const { return materialDraws_; }
+    size_t materialFallbacks() const { return materialFallbacks_; }
+    bool lastBackdropUsed() const { return lastBackdropUsed_; }
+    bool lastSnapshotTaken() const { return lastSnapshot_; }
+    size_t materialProgramCount() const { return materialPrograms_.size(); }
 
 private:
     Mat4 lastEditorViewProj_;
@@ -179,6 +195,11 @@ private:
         int weightedWidth = 0;
         int weightedHeight = 0;
         uint64_t weightedUsed = 0;
+        GLuint copyFbo = 0;
+        GLuint copyTexture = 0;
+        int copyWidth = 0;
+        int copyHeight = 0;
+        uint64_t copyUsed = 0;
     };
 
     struct Program {
@@ -237,6 +258,37 @@ private:
         GLint morphWeight = -1;
     };
 
+    struct MaterialProgram {
+        Program base;
+        GLint params = -1;
+        GLint beat = -1;
+        GLint bpm = -1;
+        GLint bass = -1;
+        GLint mid = -1;
+        GLint high = -1;
+        GLint level = -1;
+        GLint beatPulse = -1;
+        GLint screenSize = -1;
+        GLint pixelSize = -1;
+        GLint objectRadius = -1;
+        GLint objectCenter = -1;
+        GLint baseColor = -1;
+        GLint hasBaseTex = -1;
+        GLint hasNormalTex = -1;
+        GLint emissiveColor = -1;
+        GLint hasEmissiveTex = -1;
+        GLint backdrop = -1;
+        GLint hasBackdrop = -1;
+        GLint backdropLinear = -1;
+        GLint own = -1;
+        GLint hasOwn = -1;
+        GLint blendMode = -1;
+        std::string name;
+        MaterialBlend blend = MaterialBlend::Opaque;
+        bool background = false;
+        uint64_t used = 0;
+    };
+
     struct LightSetup {
         std::array<float, 16> positions{};
         std::array<float, 12> colors{};
@@ -263,6 +315,12 @@ private:
     };
 
     bool prepare(Surface& surface, const RenderTarget& target);
+    bool prepareCopy(Surface& surface);
+    void releaseCopy(Surface& surface);
+    const MaterialProgram* materialProgram(const std::string& name, const std::string& text, const MaterialShaderInfo& info);
+    GLuint compileMaterial(const std::string& text, const MaterialShaderInfo& info, std::string& log);
+    void locateMaterial(MaterialProgram& program);
+    void releaseMaterials();
     bool prepareWeighted(Surface& surface);
     void releaseWeighted(Surface& surface);
     void resolveWeighted(const Surface& surface, bool alphaOutput);
@@ -296,6 +354,15 @@ private:
     std::array<Surface, kWorldCount> worlds_{};
     std::array<uint64_t, kWorldCount> worldUsed_{};
     std::array<WorldState, kWorldCount> worldState_{};
+    std::map<uint64_t, MaterialProgram> materialPrograms_;
+    std::map<std::string, uint64_t> lastGood_;
+    std::map<std::string, std::string> materialErrors_;
+    std::map<uint64_t, std::string> failedHashes_;
+    MaterialShaderInfo glassInfo_;
+    size_t materialDraws_ = 0;
+    size_t materialFallbacks_ = 0;
+    bool lastBackdropUsed_ = false;
+    bool lastSnapshot_ = false;
 };
 
 }

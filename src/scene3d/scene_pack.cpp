@@ -15,6 +15,7 @@ constexpr const char* kSceneEntry = "scene.json";
 constexpr const char* kAssetPrefix = "assets/";
 constexpr const char* kModelPrefix = "assets/models/";
 constexpr const char* kTexturePrefix = "assets/textures/";
+constexpr const char* kShaderPrefix = "assets/shaders/";
 
 bool startsWith(const std::string& text, const char* prefix) {
     return text.compare(0, std::strlen(prefix), prefix) == 0;
@@ -22,6 +23,10 @@ bool startsWith(const std::string& text, const char* prefix) {
 
 bool looksLikeGlb(const std::vector<uint8_t>& data) {
     return data.size() >= 12 && std::memcmp(data.data(), "glTF", 4) == 0;
+}
+
+bool looksLikeMaterialShader(const std::vector<uint8_t>& data) {
+    return data.size() <= kMaterialMaxShaderBytes && isMaterialShaderText(std::string_view(reinterpret_cast<const char*>(data.data()), data.size()));
 }
 
 bool looksLikeImage(const std::vector<uint8_t>& data) {
@@ -95,6 +100,14 @@ bool writeScenePack(const ScenePack& pack, std::vector<uint8_t>& out, std::strin
         total += data.size();
         entries.push_back({kTexturePrefix + name, data});
     }
+    for (const auto& [name, data] : pack.shaders) {
+        if (!isShaderAssetName(name) || !looksLikeMaterialShader(data)) {
+            error = "material shader '" + name + "' cannot be stored in a pack";
+            return false;
+        }
+        total += data.size();
+        entries.push_back({kShaderPrefix + name, data});
+    }
     if (total > kPackMaxTotalAssetBytes) {
         error = "the assets of this scene are too large for one pack";
         return false;
@@ -125,6 +138,11 @@ bool readScenePack(const uint8_t* data, size_t size, ScenePack& pack, std::strin
             const std::string name = entry.name.substr(std::strlen(kTexturePrefix));
             if (isTextureAssetName(name) && looksLikeImage(entry.data)) {
                 result.textures[name] = std::move(entry.data);
+            }
+        } else if (startsWith(entry.name, kShaderPrefix)) {
+            const std::string name = entry.name.substr(std::strlen(kShaderPrefix));
+            if (isShaderAssetName(name) && looksLikeMaterialShader(entry.data)) {
+                result.shaders[name] = std::move(entry.data);
             }
         } else if (!startsWith(entry.name, kAssetPrefix)) {
             continue;
@@ -261,6 +279,36 @@ DocAssets AssetSource::assets() const {
         state->images[name] = image;
         return image;
     };
+    assets.loadShader = [state](const std::string& name, std::string& text, std::string& error) -> bool {
+        if (!isShaderAssetName(name)) {
+            error = "unsafe shader name";
+            return false;
+        }
+        std::vector<uint8_t> bytes;
+        bool found = false;
+        if (!state->folders.shaders.empty()) {
+            std::string fileError;
+            found = readFileBytes(state->folders.shaders / pathFromUtf8(name), kMaterialMaxShaderBytes, bytes, fileError);
+            if (!found && state->pack == nullptr) {
+                error = fileError;
+            }
+        }
+        if (!found && state->pack) {
+            const auto packed = state->pack->shaders.find(name);
+            if (packed != state->pack->shaders.end()) {
+                bytes = packed->second;
+                found = true;
+            }
+        }
+        if (!found) {
+            if (error.empty()) {
+                error = "the file was not found";
+            }
+            return false;
+        }
+        text.assign(bytes.begin(), bytes.end());
+        return true;
+    };
     return assets;
 }
 
@@ -268,6 +316,7 @@ bool AssetSource::collect(const SceneDoc& doc, ScenePack& out, std::vector<std::
     out.doc = doc;
     out.models.clear();
     out.textures.clear();
+    out.shaders.clear();
     size_t total = 0;
     const auto fetch = [&](const std::string& name, bool model) -> bool {
         const std::map<std::string, std::vector<uint8_t>>* packed = nullptr;
@@ -299,6 +348,26 @@ bool AssetSource::collect(const SceneDoc& doc, ScenePack& out, std::vector<std::
     }
     for (const std::string& name : docTextureNames(doc)) {
         fetch(name, false);
+    }
+    for (const std::string& name : docShaderNames(doc)) {
+        std::vector<uint8_t> bytes;
+        std::string error;
+        const bool onDisk = !state_->folders.shaders.empty() && readFileBytes(state_->folders.shaders / pathFromUtf8(name), kMaterialMaxShaderBytes, bytes, error);
+        if (!onDisk) {
+            const auto packed = state_->pack ? state_->pack->shaders.find(name) : std::map<std::string, std::vector<uint8_t>>::const_iterator();
+            if (state_->pack && packed != state_->pack->shaders.end()) {
+                bytes = packed->second;
+            } else {
+                warnings.push_back("material shader '" + name + "' was not found and is not stored in the pack");
+                continue;
+            }
+        }
+        if (!looksLikeMaterialShader(bytes)) {
+            warnings.push_back("'" + name + "' is not a material shader and was left out");
+            continue;
+        }
+        total += bytes.size();
+        out.shaders[name] = std::move(bytes);
     }
     return true;
 }

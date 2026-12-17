@@ -2,6 +2,20 @@
 
 Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht, und innerhalb einer Version stehen die Zeilen in dieser Reihenfolge: Neu, Änderung, Fix, Entfernt, Hinweis. NyrexVJ zeigt dieses Wort auf dem Willkommensbildschirm und in den Update-Hinweisen farbig: **Neu** in Grün, **Änderung** in Gelb, **Fix** in Blau, **Entfernt** in Hellrot und **Hinweis** in Grau (Grenzen, Tests, Dokumente und anderer Hintergrund).
 
+## 0.135.0 - 2026-12-17
+- Neu: Materialart für jedes Objekt im Clip Creator: Standard-PBR, Glas-Brechung und Eigenes GLSL. Modelle behalten ihre glTF-Materialien, bis eine andere Art gewählt wird.
+- Neu: Glas-Brechung krümmt das Bild der Layer unter dem 3D-Layer und teilt es in Farben auf, mit Brechungsindex, Brechungsstärke, Streuung, Kantenspiegelung, Tönung, Durchlässigkeit und Frost.
+- Neu: die Glas-Presets Klares Glas, Kristallprisma, Regenbogen-Streuung und Milchglas.
+- Neu: eigene Material-Shader im Shader-Ordner (erste Zeile // nyrexvj-material 1) mit Reglern und Farben, einem Vertex-Teil, Musikwerten und dem Bild hinter dem Objekt. Ein Shader mit Fehler zeigt seine Zeile, und das Objekt behält die letzte funktionierende Version oder das Standardmaterial.
+- Neu: die Vorlagen 3D-Material: Glas und 3D-Material: Leuchtrand im Shader-Editor und Neuer Shader aus dem Glas im Clip Creator.
+- Neu: Material-Slot legt ein neues Material auf alle Slots eines Modells oder auf einen, nur auf dieser Kopie des Modells.
+- Neu: Material-Presets, unter einem Namen gespeichert und auf jedes Objekt legbar.
+- Neu: die Audio-Ziele Glas-Brechung, Glas-Streuung, Kantenspiegelung, Tönungsstärke, Shader-Wert A und Shader-Wert B.
+- Neu: Glas-Brechung und Glas-Streuung eines 3D-Layers im Clip-Fenster, für MIDI, OSC, DMX, die Zeitleiste und Presets.
+- Neu: die eingebaute Szene Glass Prism Mesh und Hinzufügen, Glasprisma-Modell (Beispiel-.glb) im Clip Creator.
+- Änderung: Szenenpakete enthalten die Material-Shader, die sie benutzen.
+- Änderung: eine Szene mit den neuen Materialien wird als Szenenversion 6 gespeichert, andere Szenen behalten ihre Version.
+
 ## 0.134.0 - 2026-12-16
 - Neu: Halbes und doppeltes Tempo in Einstellungen, Sync. Ableton Link und Sync-Plugins von 20 bis 999 BPM werden mit doppeltem oder halbem Tempo verfolgt, der Takt bleibt passend, Halbes Tempo und Doppeltes Tempo tun das immer, und Aus behandelt so eine Session als nicht vorhanden.
 - Neu: die Blöcke Ableton Link und Plugin-Sync zeigen, ob die Clock der Quelle wirklich folgt, das Tempo der Session neben dem Tempo, das die Clock benutzt, Schläge pro Takt, die Beat-Position, den Phasenfehler, das Alter der Daten und ob Tempo sowie Start und Stopp gesendet werden.

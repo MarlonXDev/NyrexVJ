@@ -26,6 +26,7 @@ constexpr int kColumnCount = 32;
 static_assert(kPilotColumns == kColumnCount);
 constexpr int kDefaultColumnCount = 8;
 constexpr int kEffectSlots = 4;
+constexpr float kLayerGlassMax = 2.0f;
 constexpr int kMaxEffectSlots = 32;
 constexpr size_t kMaxRackName = 40;
 constexpr int kParamCount = 16;
@@ -600,6 +601,8 @@ struct Layer {
     float cameraOrbit = 0.0f;
     float cameraTilt = 0.0f;
     float cameraFov = 0.0f;
+    float glassRefraction = 1.0f;
+    float glassDispersion = 1.0f;
     int world = 0;
     float worldX = 0.0f;
     float worldY = 0.0f;

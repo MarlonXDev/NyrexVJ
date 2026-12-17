@@ -2,6 +2,20 @@
 
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
+## 0.135.0 - 2026-12-17
+- New: Material type for every object in the Clip Creator: Standard PBR, Glass refraction and Custom GLSL. Models keep their glTF materials until another type is chosen.
+- New: Glass refraction bends the picture of the layers below the 3D layer and splits it into colours, with Index of refraction, Refraction strength, Dispersion, Edge reflection, Tint, Transmission and Frost.
+- New: the glass presets Clear Glass, Crystal Prism, Rainbow Dispersion and Frosted Glass.
+- New: material shaders of your own in the shaders folder (first line // nyrexvj-material 1) with sliders and colours, a vertex part, music values and the picture behind the object. A shader with a mistake shows its line and the object keeps the last working version or the standard material.
+- New: the templates 3D material: glass and 3D material: rim glow in the Shader editor, and New shader from the glass in the Clip Creator.
+- New: Material slot puts a new material on all slots of a model or on one, only on that copy of the model.
+- New: material presets saved under a name and put on any object.
+- New: the audio targets Glass refraction, Glass dispersion, Edge reflection, Tint strength, Shader value A and Shader value B.
+- New: Glass refraction and Glass dispersion of a 3D layer in the Clip window, for MIDI, OSC, DMX, the timeline and presets.
+- New: the built-in scene Glass Prism Mesh and Add, Glass prism model (example .glb) in the Clip Creator.
+- Change: scene packs carry the material shaders they use.
+- Change: a scene that uses the new materials is saved as scene version 6, other scenes keep their version.
+
 ## 0.134.0 - 2026-12-16
 - New: Half and double time in Settings, Sync. Ableton Link and sync plugins from 20 to 999 BPM are followed at double or half their tempo with the bar kept in step, Half time and Double time always do that, and Off treats such a session as not present.
 - New: the Ableton Link and Plugin sync blocks show whether the clock really follows the source, the tempo of the session next to the tempo the clock uses, beats per bar, the beat position, the phase error, the age of the data and whether tempo and start and stop are sent.

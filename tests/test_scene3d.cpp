@@ -162,7 +162,7 @@ void testMath() {
 }
 
 void testProcedural() {
-    CHECK(builtinScenes().size() == 7);
+    CHECK(builtinScenes().size() == 8);
     size_t sceneIndex = 0;
     for (const BuiltinSceneInfo& info : builtinScenes()) {
         const bool classic = sceneIndex++ < 3;

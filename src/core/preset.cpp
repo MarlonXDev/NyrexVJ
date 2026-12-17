@@ -1036,6 +1036,12 @@ json layersToJsonFull(const std::array<Layer, kLayerCount>& source) {
         if (layer.cameraTilt != 0.0f) {
             entry["cameraTilt"] = layer.cameraTilt;
         }
+        if (layer.glassRefraction != 1.0f) {
+            entry["glassRefraction"] = layer.glassRefraction;
+        }
+        if (layer.glassDispersion != 1.0f) {
+            entry["glassDispersion"] = layer.glassDispersion;
+        }
         if (layer.cameraFov != 0.0f) {
             entry["cameraFov"] = layer.cameraFov;
         }
@@ -1293,6 +1299,8 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
         layer.cameraOrbit = readNumber(entry, "cameraOrbit", 0.0f, -180.0f, 180.0f);
         layer.cameraTilt = readNumber(entry, "cameraTilt", 0.0f, -60.0f, 60.0f);
         layer.cameraFov = readNumber(entry, "cameraFov", 0.0f, -30.0f, 30.0f);
+        layer.glassRefraction = readNumber(entry, "glassRefraction", 1.0f, 0.0f, kLayerGlassMax);
+        layer.glassDispersion = readNumber(entry, "glassDispersion", 1.0f, 0.0f, kLayerGlassMax);
         layer.world = static_cast<int>(readNumber(entry, "world", 0.0f, 0.0f, static_cast<float>(kWorldCount)));
         layer.worldX = readNumber(entry, "worldX", 0.0f, -4.0f, 4.0f);
         layer.worldY = readNumber(entry, "worldY", 0.0f, -4.0f, 4.0f);

@@ -155,6 +155,10 @@ std::string itemName(const ControlTarget& target) {
         return tr("Camera tilt");
     case ControlItem::CameraFov:
         return tr("Camera field of view");
+    case ControlItem::GlassRefraction:
+        return tr("Glass refraction");
+    case ControlItem::GlassDispersion:
+        return tr("Glass dispersion");
     case ControlItem::WorldX:
         return tr("World position X");
     case ControlItem::WorldY:

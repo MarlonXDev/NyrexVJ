@@ -1431,7 +1431,7 @@ std::unique_ptr<ScenePlayer> Engine::makeScene(const ClipDef& def) const {
             if (!readScenePackFile(pathFromUtf8(path), pack, result.error)) {
                 return result;
             }
-            AssetSource source({pathFromUtf8(modelDirectory()), pathFromUtf8(texturesDirectory())}, std::make_shared<ScenePack>(pack));
+            AssetSource source({pathFromUtf8(modelDirectory()), pathFromUtf8(texturesDirectory()), pathFromUtf8(shaderDirectory())}, std::make_shared<ScenePack>(pack));
             return buildSceneFromDoc(pack.doc, source.assets(), limits);
         });
     }
@@ -6910,6 +6910,13 @@ void Engine::drawLayerSource(int clipIndex, int instance, const Layer& source, c
         frame.colorA = layer.colorA;
         frame.colorB = layer.colorB;
         frame.rainbow = layer.rainbow;
+        frame.backdrop = sceneBackdrop_.texture;
+        frame.backdropWidth = sceneBackdrop_.width;
+        frame.backdropHeight = sceneBackdrop_.height;
+        frame.backdropLinear = sceneBackdrop_.linear;
+        frame.glassRefraction = layer.glassRefraction;
+        frame.glassDispersion = layer.glassDispersion;
+        frame.bpm = static_cast<float>(comp.bpm);
         if (inWorld) {
             frame.world = layer.world;
             frame.worldOwner = worldOwner;
@@ -7693,6 +7700,15 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         triangle_.draw();
         return &pass.outTarget;
     };
+    auto renderLayerOver = [&](int l, const RenderTarget* below, bool linear) -> RenderTarget* {
+        sceneBackdrop_ = SceneBackdrop{};
+        if (below != nullptr && below->texture) {
+            sceneBackdrop_ = SceneBackdrop{below->texture, below->width, below->height, linear};
+        }
+        RenderTarget* result = renderLayerMasked(l);
+        sceneBackdrop_ = SceneBackdrop{};
+        return result;
+    };
     int sourceFit = 0;
     const auto setSourceFit = [&](GLuint program, const RenderTarget& source, const RenderTarget& target) {
         float sx = 0.0f;
@@ -7865,7 +7881,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
             }
             if (unit.group == 0) {
                 const Layer& layer = layers[static_cast<size_t>(first)];
-                RenderTarget* result = renderLayerMasked(first);
+                RenderTarget* result = renderLayerOver(first, bus[static_cast<size_t>(layer.bus)], false);
                 if (!result) {
                     continue;
                 }
@@ -7887,7 +7903,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
             for (int k = 0; k < unit.count; ++k) {
                 const int l = unit.layers[static_cast<size_t>(k)];
                 const Layer& layer = layers[static_cast<size_t>(l)];
-                RenderTarget* result = renderLayerMasked(l);
+                RenderTarget* result = renderLayerOver(l, inside, false);
                 if (!result) {
                     continue;
                 }
@@ -7975,7 +7991,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         for (int l = 0; l < kLayerCount; ++l) {
             const Layer& layer = layers[static_cast<size_t>(l)];
             const size_t li = static_cast<size_t>(l);
-            RenderTarget* result = renderLayerMasked(l);
+            RenderTarget* result = renderLayerOver(l, linAccum, true);
             if (!result) {
                 continue;
             }
@@ -7997,7 +8013,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
             if (l >= 2) {
                 routeCapture(deck, routing::slotOf(routing::Source{routing::SourceKind::Group, l, false}), *accum, plan);
             }
-            RenderTarget* result = renderLayerMasked(l);
+            RenderTarget* result = renderLayerOver(l, accum, false);
             if (!result) {
                 continue;
             }

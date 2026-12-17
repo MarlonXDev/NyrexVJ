@@ -359,6 +359,40 @@ The geometry graph editor in the scene creator has **Open the canvas**, a window
 3. Place pairs of planes a few millimetres apart and look from 0.4, 1 and 3 metres for the far plane showing through; look at Mask edges and translucent textures over a light and a dark background.
 4. In the Stage simulator reorder the outputs and switch the depth orders; look at the output window with and without a depth buffer.
 
+## Glass and material shaders (0.135.0)
+
+[ADR 0170](adr/0170-3d-material-shaders-glass-refraction-and-the-picture-behind-a-layer.md). An object in the Clip Creator has a **Material type**: Standard PBR (as before; for a model the entry is Original glTF material), **Glass refraction** or **Custom GLSL**. A scene where every object keeps the standard type draws the same picture as 0.134.0.
+
+**Glass refraction** bends and splits the picture of the layers below the layer of the scene. Its values: Index of refraction (1.0 to 2.4), Refraction strength (0 to 2), Dispersion (0 to 1, red, green and blue bend by a different amount), Edge reflection (the sky by Fresnel), Tint, Transmission and Frost (a blur of the picture behind). Four presets set them at once: Clear Glass, Crystal Prism, Rainbow Dispersion and Frosted Glass. The glass reads the layers below as they look before its own layer is mixed in, and the opaque parts of its own scene, then adds the sky at the edges. It needs a transparent scene background to show the layers below; with a coloured background the Clip Creator says so and the glass shows only its own scene.
+
+**Custom GLSL** runs a material shader from the shaders folder, with its sliders and colours under the material. The format is in [SHADERS.md](SHADERS.md#3d-material-shaders-01350); the glass is written in the same format.
+
+**Models.** A model keeps its glTF materials unless its object gets another type. Material slot chooses all slots or one (slot 1 is the first material of the file); an override is stored on the object, so one file used twice can have glass on one copy and its own materials on the other. A slot the file does not have gives a warning and every slot gets the material. Add, Glass prism model (example .glb) writes a small prism `glass_prism.glb` into the models folder and gives it Crystal Prism.
+
+**Presets.** Save as preset stores the type, the glass values, the shader and its values under a name in `material_presets.json` in the user data folder (format `nyrexvj-material-presets`, version 1); Saved presets puts one on the selected object.
+
+**Music.** The audio rows of an object have six new targets: Glass refraction, Glass dispersion, Edge reflection, Tint strength, and Shader value A and B (the first two params of a custom shader). The layer has two controls under Glass, Glass refraction and Glass dispersion (0 to 2, 1 leaves the material as it is), which MIDI, OSC, DMX, the timeline and presets can move as `layer/N/glass-refraction` and `layer/N/glass-dispersion`. They are not shared over the network show sync.
+
+**Built-in scene.** Glass Prism Mesh: a hexagonal prism with Crystal Prism and an icosphere with Rainbow Dispersion on a transparent background, Bass on the dispersion and the beat on the refraction. Put a video on the layer below and the scene on the layer above.
+
+**Draw order.** Opaque and Mask parts first; then, only when the scene has a material that reads the picture behind it, one copy of the picture drawn so far (`glBlitFramebuffer` of the colour, RGBA8, 8.3 MB at 1920 x 1080 per scene surface, freed with the surface); then glass and custom materials far to near (depth write on, except for `blend: alpha`); then the blended parts as in 0.111.0. The picture of the layers below is not copied: the layer reads the texture the composition already has (the accumulation, the bus or the inside of a group).
+
+**Document.** The material of an object gets the optional keys `shading` (`standard`, `glass`, `custom`), `glass` (`ior`, `refraction`, `dispersion`, `fresnel`, `tint`, `transmission`, `blur`), `shader` (a file name in the shaders folder), `values` (name to four numbers) and `slot`. A document that uses them, or one of the six new audio targets, is written as version 6; other documents keep the version they had before, so older programs refuse only scenes that use the new materials. A `.nyxclip` pack carries the shader files under `assets/shaders/`; a file in the shaders folder wins over the one in the pack. An unknown `shading` value is read as standard with a note.
+
+**Limits (screen space).** The glass bends a picture of the screen, not the world behind it:
+- It sees the layers below in the composition. Inside a group it sees only the layers of the group, on a bus only the layers of the bus.
+- Objects of other layers in the same shared 3D world are not seen through the glass, and two glass objects do not see each other; a blended object behind the glass is hidden by it.
+- The picture behind is mapped as if the layer fills the composition; a moved, scaled or cropped layer shows the picture behind at a slightly wrong place.
+- The layer needs the blend mode Normal to look right; other blend modes mix the glass, which already holds the picture behind, with that picture again.
+- A ray that bends off the screen takes the colour at the edge; back faces, thin meshes and the inside of closed objects are not traced, one surface bends once.
+- On the linear compositing path the picture behind is converted back for the glass; this path was not looked at.
+
+**What was measured (Linux, 2 cores, virtual display, software OpenGL; nothing here is a graphics card).**
+- `nvj_material_tests` 136 checks, 0 failed.
+- `NyrexVJ --scene-selftest tests/data/models`, 17 new checks beginning with `materials:`, 0 failed: a glass object over stripes differs from the same object with Refraction strength 0 by a mean of 86 of 255 where it covers the stripes; with refraction 0, dispersion 0, transmission 1 and no edge reflection it passes the picture through within 0.00; dispersion changes the picture by 16.7; the rim shader draws; a broken shader falls back to the standard material with the line in the message; a later broken edit keeps the last working version; a glTF override on one copy of a model leaves the other copy unchanged; the built-in scene draws 2 glass objects.
+- `NyrexVJ --interface-uitest` section `materials`, 4 checks: a video below and Glass Prism Mesh above in the real program; the centre of the prism differs from the picture below by 40.2, a corner without glass by 0.0, and moving the two layer controls changes the prism by 32.2 (26.6 and 21.5 in an earlier run at another moment of the video).
+- Not measured: a graphics card, Windows, macOS, frame times with glass, the linear compositing path, groups, buses, moved layers, and a person looking at it on a projector.
+
 ## Decisions
 
 ADR 0001 said to benchmark before committing. The decisions that followed are recorded in the ADRs and implemented in v0.9.0:
@@ -377,4 +411,5 @@ ADR 0001 said to benchmark before committing. The decisions that followed are re
 - Transparent background (v0.110.0): a scene can be drawn without a background (colour and alpha 0), with a background colour, a scene opacity and an opacity per object; premultiplied alpha through the whole chain, textures with partial alpha uploaded premultiplied for Mask and Blend materials, optional keys in the document and no version change, the old picture byte for byte as the default, see [ADR 0129](adr/0129-transparent-3d-scene-background-scene-and-object-opacity-and-the-alpha-convention.md) and [KI-67](KNOWN_ISSUES.md).
 - Translucent surfaces (v0.111.0): a per-scene choice Translucent objects (Sorted per object as before, stable order that does not depend on the list, weighted blended without sorting, off by default), the table of the draw order and the blending of every path that draws 3D or additive light, the depth range checked at several camera distances, Mask and halo measured over distance, the additive passes of the Stage simulator compared with a CPU sum in every list order; nothing was run on a graphics card, see [ADR 0142](adr/0142-transparent-3d-surfaces-stable-order-weighted-blending-depth-range-and-draw-order-evidence.md) and [KNOWN_ISSUES.md](KNOWN_ISSUES.md) KI-13, KI-14, KI-40 and KI-67.
 
+- Glass and material shaders (v0.135.0): Standard, Glass refraction and Custom GLSL per object, one material shader format for the built-in glass and files of one's own, the layers below as the picture behind without a copy, the opaque scene copied once only when needed, overrides on glTF models per slot, presets, six audio targets and two layer controls, document version 6 only when used; screen space only and nothing run on a graphics card, see [ADR 0170](adr/0170-3d-material-shaders-glass-refraction-and-the-picture-behind-a-layer.md) and [KNOWN_ISSUES.md](KNOWN_ISSUES.md) KI-74.
 Still open: frame times on a real GPU. Run `NyrexVJ --bench-scene 4:300:"Torus Knot Mesh" --bench-out result.json` and the same with `Chrome Orbs Mesh` on the target PC and on a weaker one.

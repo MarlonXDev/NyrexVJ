@@ -334,6 +334,10 @@ bool primitiveFromKey(const std::string& key, PrimitiveKind& kind) {
     return false;
 }
 
+SceneMesh prismMesh(int sides) {
+    return pyramidMesh(std::clamp(sides, 3, 64), true);
+}
+
 SceneMesh primitiveMesh(PrimitiveKind kind) {
     SceneMesh mesh;
     switch (kind) {

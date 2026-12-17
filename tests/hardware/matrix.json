@@ -9449,6 +9449,77 @@
           "criteria": "Proposed: all eight install and load without errors, and each costs less than 2 ms per frame at 1080p."
         }
       ]
+    },
+    {
+      "id": "scene-materials-135",
+      "title": "3D material shaders: glass refraction with dispersion over the layers below, custom GLSL materials, material overrides on glTF models, material presets and the glass controls of a layer",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/SCENE3D.md",
+        "docs/SHADERS.md",
+        "docs/KNOWN_ISSUES.md",
+        "docs/manual/manual.en.md",
+        "docs/adr/0170-3d-material-shaders-glass-refraction-and-the-picture-behind-a-layer.md"
+      ],
+      "sources": [
+        "src/scene3d/material.hpp",
+        "src/scene3d/material.cpp",
+        "src/scene3d/scene_doc.cpp",
+        "src/scene3d/doc_build.cpp",
+        "src/render/scene_player.cpp",
+        "src/render/engine.cpp",
+        "src/app/ui_creator.cpp",
+        "src/app/scene_selftest.cpp",
+        "tests/test_material.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-MAT-1",
+          "kind": "ctest",
+          "name": "nvj_material_tests",
+          "note": "the material shader header, every refused word and directive with its line, params and defines, the rewriting of driver logs, the glass presets and their limits, the document keys of a material and the preset file"
+        },
+        {
+          "id": "A-MAT-2",
+          "kind": "cli",
+          "command": "NyrexVJ --scene-selftest tests/data/models",
+          "note": "the group materials: glass over stripes against the same glass with no refraction, pass through with neutral values, dispersion, the rim shader, a broken shader with its line, the last working version, an override on one copy of a glTF model, the built-in Glass Prism Mesh"
+        },
+        {
+          "id": "A-MAT-3",
+          "kind": "cli",
+          "command": "NYREXVJ_UITEST_SECTION=materials NyrexVJ --interface-uitest",
+          "note": "a video below and Glass Prism Mesh above in the real program: the prism changes the picture, a corner without glass does not, the two glass controls of the layer change the prism"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-GLASS-1",
+          "title": "Glass over a video on a real graphics card",
+          "needs": "A PC with a real graphics card, a release build of this version, a video clip with clear edges and the built-in scene Glass Prism Mesh",
+          "steps": [
+            "Put the video on layer 1 and Glass Prism Mesh on layer 2 with blend mode Normal, and look at the prism for a minute with music playing.",
+            "Move Glass refraction and Glass dispersion of layer 2 from 0 to 2 and back, and try the four glass presets on the prism in the Clip Creator.",
+            "Run NyrexVJ --scene-selftest tests/data/models and note every check beginning with materials: that fails."
+          ],
+          "measure": "whether the video is bent and split in colour inside the prism and unchanged outside it, flicker or black pixels at the edges, the frame time with and without the scene, and the failed material checks",
+          "criteria": "Proposed: no material check fails, no black or magenta pixels, the frame time with the scene within 2 ms of the same scene with standard materials at 1920 x 1080."
+        },
+        {
+          "id": "M-GLASS-2",
+          "title": "A custom material shader on Windows and macOS drivers",
+          "needs": "A Windows PC and a Mac with their own graphics drivers, the templates 3D material: glass and 3D material: rim glow of the Shader editor",
+          "steps": [
+            "Save both templates from the Shader editor and pick them in the Clip Creator under Material, Custom GLSL.",
+            "Type a mistake into the shader, save it, and look at the message and the object; fix it and save again."
+          ],
+          "measure": "whether both templates compile, the line number of the message, and whether the object keeps the last working version",
+          "criteria": "Proposed: both templates compile on every driver, the message names the right line, the show keeps running with the last working version."
+        }
+      ]
     }
   ]
 }

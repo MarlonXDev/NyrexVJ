@@ -247,6 +247,60 @@ Creator, Shader editor... opens a window with a text editor, a live preview and 
 - Not tested: any real graphics card. The behaviour of NVIDIA, AMD and Intel drivers (which of them accept parallel compile, how strict they are with a broken shader, how long a big shader takes to compile) is unknown here; Mesa caches compiled shaders, so the compile times in the tests are tiny. Not tested: Windows beyond the CI build (the clipboard, a save conflict with cloud sync or antivirus holding the file, a file open in another program), keyboard layouts with dead keys, input methods that compose text (only finished characters are read), a person editing for hours, and an editor open during a long show with video and projectors.
 - A limit that stays: a shader that never ends cannot be cancelled once the driver has it. The cost control reacts only after a frame returns, so an endless loop can still freeze the graphics driver, as it can in a clip.
 
+## 3D material shaders (0.135.0)
+
+A shader file whose first line is `// nyrexvj-material 1` is not a clip. It colours the surface of an object in a 3D scene of the Clip Creator (Material, Material type, Custom GLSL, Shader file). It lives in the same shaders folder; used as a clip it stays dark with the message that it is a 3D material shader, and the Shader editor compiles it as a material and shows no preview (the picture is in the Clip Creator). The built-in glass of the Clip Creator is written in the same format; New shader from the glass copies it into a file to start from. See [SCENE3D.md](SCENE3D.md#glass-and-material-shaders-01350) and [ADR 0170](adr/0170-3d-material-shaders-glass-refraction-and-the-picture-behind-a-layer.md).
+
+**Header.** Comment lines at the top, before the first section:
+
+| Line | Meaning |
+| --- | --- |
+| `// nyrexvj-material 1` | must be the first line; another version number is refused |
+| `// name: Rim glow` | the name shown in the Clip Creator, at most 48 bytes |
+| `// background: yes` or `no` | whether the shader reads the picture behind the object (see below); default `no` |
+| `// blend: opaque`, `alpha` or `replace` | opaque writes alpha 1 and the depth; alpha blends over what is behind it in the blended pass; replace writes the colour and alpha it returns without blending, for shaders that mix the picture behind themselves (the glass does) |
+| `// param <name> float <min> <max> <default> <label>` | a slider, at most 8 params, a name of letters, digits and `_` up to 24 bytes, a label up to 48 bytes |
+| `// param <name> color <r> <g> <b> <label>` | a colour |
+
+**Sections.** Code before the first section is shared by both. `//@vertex` holds `vec3 materialVertex(vec3 position, vec3 normal)`, which gets the position and normal of the vertex in the units of the mesh (after morph targets and the Inflate and Ripple bindings, before skinning and the object transform) and returns the new position; without the section the mesh is not moved. `//@fragment` must hold `vec4 materialFragment(MaterialInput m)`, which returns the colour in the same space as the textures (display colours, not linear) and its alpha, not multiplied; NyrexVJ multiplies the alpha, clamps the colour to 0 to 64 and the alpha to 0 to 1, and draws magenta where the result is not a number.
+
+`MaterialInput` has `position` (world), `normal` (world, flipped on back faces), `uv`, `color` (vertex colour), `view` (from the surface to the camera), `screenUv` (0 to 1 over the picture), `depth` and `frontFacing`.
+
+**What a shader can use.** The params by their names. `uTime`, `uBeat` (beat position), `uBpm`, `uBass`, `uMid`, `uHigh`, `uLevel`, `uKick`, `uBeatPulse`, `uScreenSize`, `uPixelSize`, `uCamera`, `uObjectCenter`, `uObjectRadius` (world) and `uMeshRadius` (mesh units). The functions `nyrexBaseColor(uv)` and `nyrexEmissive(uv)` (colour and texture of the material in the file), `nyrexNormalMap(n, p, uv)` (the normal texture of the material plus the Ripple binding), `nyrexSky(dir)` (the sky of the scene), `nyrexProject(world)` (a world point to screen coordinates), and, with `background: yes`, `nyrexHasBackground()`, `nyrexBackground(uv)` (the layers below, premultiplied) and `nyrexScene(uv)` (the opaque parts of this scene over the layers below). In the Clip Creator there is no picture below, so `nyrexBackground` gives a test pattern there and the refraction is visible; in the show the lowest layer sees transparent black.
+
+**What is refused.** `uniform`, `layout`, `attribute`, `varying`, `buffer`, `shared`, `sampler1D`, `sampler3D`, `samplerCube`, image load and store, atomics, `gl_FragColor`, `gl_FragData`, `#version`, `#extension`, `#line` and `#include`, a file over 64 KiB, a missing `materialFragment`, a vertex section without `materialVertex`, and a wrong header line. The message names the line of your file; the messages of the driver are turned into the same form (`0:LINE: text`).
+
+**When it breaks.** A shader that does not compile does not stop the show: the object keeps the last version that worked in this run, or the standard material when there was none, and the Clip Creator shows the error under the shader. A failed text is not compiled again until it changes. At most 16 material programs are kept, the least used goes first.
+
+**Example.** `rim_glow.glsl` (the template 3D material: rim glow in the Shader editor):
+
+```glsl
+// nyrexvj-material 1
+// name: Rim glow
+// background: no
+// blend: opaque
+// param colour color 0.1 0.6 1.0 Colour
+// param rim float 0 4 1.5 Rim strength
+// param wobble float 0 1 0.2 Wobble on the kick
+
+//@vertex
+vec3 materialVertex(vec3 position, vec3 normal) {
+    return position + normal * wobble * uKick * 0.08 * uMeshRadius;
+}
+
+//@fragment
+vec4 materialFragment(MaterialInput m) {
+    float facing = clamp(dot(m.normal, m.view), 0.0, 1.0);
+    vec3 base = colour * (0.25 + 0.75 * facing);
+    vec3 glow = colour * pow(1.0 - facing, 3.0) * rim * (1.0 + uBass);
+    return vec4(base + glow, 1.0);
+}
+```
+
+The template 3D material: glass (`my_glass.glsl`) is the built-in glass shader with `background: yes` and `blend: replace`.
+
+**Tested.** `nvj_material_tests` (136 checks): the header and every refused word and directive with its line, the params, the defines, the rewriting of driver logs, the glass presets and their limits, the document keys and the preset file. `NyrexVJ --scene-selftest tests/data/models` (17 checks beginning with `materials:`): the rim shader draws, a broken shader falls back with its line, the last working version stays after a broken edit. Only on Linux with the Mesa software renderer; no graphics card, no Windows and no macOS render.
+
 ## Errors
 
 If a shader does not compile, its tile stays dark and the Clip window shows the compiler message in red, with line numbers that count from the first line of your file. Fix the file and save it, the clip reloads by itself. The same text is in the log. A file that has neither `void main()` nor `mainImage`, is larger than 256 KiB or is not a text file is listed with the matching message.

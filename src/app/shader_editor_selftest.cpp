@@ -399,6 +399,10 @@ void testTemplates(Probe& run) {
         const bool settled = run.submit(entry.text);
         run.step(8);
         const ShaderPlaygroundStatus& s = run.status();
+        if (s.material) {
+            run.record(label + " compiles as a 3D material", settled && s.error.empty() && s.attemptedRevision == run.revision(), s.error.empty() ? fixed(s.lastCompileMs) + " ms" : clip(s.error));
+            continue;
+        }
         run.record(label + " compiles", settled && s.error.empty() && s.workingRevision == run.revision(), s.error.empty() ? "passes " + std::to_string(s.passCount) + ", " + fixed(s.lastCompileMs) + " ms" : clip(s.error));
         const int seen = run.visible();
         run.record(label + " draws something", seen > 0, std::to_string(seen) + " of " + std::to_string(run.pixelCount()) + " pixels visible");

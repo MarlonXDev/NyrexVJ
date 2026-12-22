@@ -7143,6 +7143,10 @@ const Translation kChinese[] = {
     {"Frosted Glass", "磨砂玻璃"},
     {"3D material: glass", "3D 材质：玻璃"},
     {"3D material: rim glow", "3D 材质：发光边缘"},
+    {"3D material presets", "3D 材质预设"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "单击会把预设应用到 Clip Creator 中选中的物体。撤销可以取消。"},
+    {"Material preset: ", "材质预设： "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "打开 Clip Creator 并选择一个物体，即可应用材质预设。"},
 };
 
 }

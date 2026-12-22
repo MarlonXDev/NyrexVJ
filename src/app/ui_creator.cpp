@@ -2362,6 +2362,97 @@ bool App::creatorSave(bool copy, bool useAsClip) {
     return true;
 }
 
+std::vector<int> App::materialPresetTargets() const {
+    std::vector<int> targets;
+    if (!creator_ || !creatorOpen_ || creator_->selectKind != CreatorSelect::Object) {
+        return targets;
+    }
+    const CreatorState& cs = *creator_;
+    targets = selectedObjects(cs);
+    if (targets.empty() && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.objects.size())) {
+        targets.push_back(cs.selectIndex);
+    }
+    return targets;
+}
+
+int App::applyMaterialPresetToSelection(const DocMaterial* saved, const GlassSettings* glass) {
+    const std::vector<int> targets = materialPresetTargets();
+    if (targets.empty() || (saved == nullptr && glass == nullptr)) {
+        return 0;
+    }
+    CreatorState& cs = *creator_;
+    pushUndo(cs, cs.doc);
+    int count = 0;
+    for (int index : targets) {
+        if (index < 0 || index >= static_cast<int>(cs.doc.objects.size())) {
+            continue;
+        }
+        DocMaterial& m = cs.doc.objects[static_cast<size_t>(index)].material;
+        if (saved != nullptr) {
+            applyMaterialPreset(m, *saved);
+        } else {
+            m.shading = MaterialShading::Glass;
+            m.glass = *glass;
+        }
+        ++count;
+    }
+    markChanged(cs);
+    return count;
+}
+
+void App::drawMaterialPresetSection() {
+    if (!ui::section(tr("3D material presets"))) {
+        return;
+    }
+    if (!creator_) {
+        creator_ = std::make_unique<CreatorState>();
+    }
+    CreatorState& cs = *creator_;
+    loadMaterialPresets(cs);
+    const bool ready = !materialPresetTargets().empty();
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", ready ? tr("A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.") : tr("Open the Clip Creator and select an object to put a material preset on it."));
+    ImGui::PopTextWrapPos();
+    ui::sectionHeader(tr("Glass"));
+    ImGui::BeginDisabled(!ready);
+    for (const GlassPreset& preset : glassPresets()) {
+        ImGui::PushID(preset.key);
+        if (ImGui::Selectable(tr(preset.name)) && applyMaterialPresetToSelection(nullptr, &preset.settings) > 0) {
+            toast(std::string(tr("Material preset: ")) + tr(preset.name));
+        }
+        ImGui::PopID();
+    }
+    ImGui::EndDisabled();
+    ui::sectionHeader(tr("Saved presets"));
+    int remove = -1;
+    for (size_t i = 0; i < cs.materialPresets.size(); ++i) {
+        ImGui::PushID(static_cast<int>(i) + 100);
+        ImGui::BeginDisabled(!ready);
+        if (ImGui::Selectable(cs.materialPresets[i].name.c_str(), false, ImGuiSelectableFlags_AllowOverlap)) {
+            const DocMaterialPreset preset = cs.materialPresets[i];
+            if (applyMaterialPresetToSelection(&preset.material, nullptr) > 0) {
+                toast(std::string(tr("Material preset: ")) + preset.name);
+            }
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine(ImGui::GetContentRegionAvail().x + ImGui::GetCursorPosX() - ui::px(22.0f));
+        if (ImGui::SmallButton("x")) {
+            remove = static_cast<int>(i);
+        }
+        ImGui::SetItemTooltip("%s", tr("Delete preset"));
+        ImGui::PopID();
+    }
+    if (cs.materialPresets.empty()) {
+        ImGui::TextDisabled("%s", tr("No saved presets yet"));
+    }
+    if (remove >= 0) {
+        const std::string name = cs.materialPresets[static_cast<size_t>(remove)].name;
+        cs.materialPresets.erase(cs.materialPresets.begin() + remove);
+        saveMaterialPresets(cs);
+        toast(std::string(tr("Deleted ")) + name);
+    }
+}
+
 void App::drawCreator() {
     if (!creator_) {
         return;

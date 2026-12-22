@@ -1004,6 +1004,7 @@ Under Audio, an object has the targets Glass refraction, Glass dispersion, Edge 
 - A 3D model keeps its own materials (Original glTF material) until you choose another type. Material slot puts the new material on all slots or on one slot only, and only on this copy of the model.
 - Add, Glass prism model (example .glb) writes a small glass prism into the models folder and adds it to the scene.
 - Save as preset keeps the material type, the glass values and the shader with its values under a name. Saved presets puts one on the selected object.
+- Since 0.136 the Browser lists the same presets under Presets, 3D material presets, next to the four glass presets. A click puts one on the objects selected in the open Clip Creator, Undo takes it back.
 
 ## What the glass cannot do {#new-135-limits}
 

@@ -144,6 +144,7 @@ void App::drawPresetsTab() {
             saveCurrentPreset();
         }
     }
+    drawMaterialPresetSection();
 }
 
 namespace {

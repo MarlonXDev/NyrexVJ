@@ -7141,6 +7141,10 @@ extern const Translation kArmenian[] = {
     {"Frosted Glass", "Փայլատ ապակի"},
     {"3D material: glass", "3D նյութ՝ ապակի"},
     {"3D material: rim glow", "3D նյութ՝ լուսավոր եզր"},
+    {"3D material presets", "3D նյութերի պրեսեթներ"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Սեղմումը պրեսեթը կիրառում է Clip Creator-ում ընտրված օբյեկտների վրա։ Հետարկելը այն հանում է։"},
+    {"Material preset: ", "Նյութի պրեսեթ՝ "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Բացիր Clip Creator-ը և ընտրիր օբյեկտ՝ նյութի պրեսեթ կիրառելու համար։"},
 };
 
 extern const int kArmenianSize = static_cast<int>(sizeof(kArmenian) / sizeof(kArmenian[0]));

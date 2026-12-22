@@ -7141,6 +7141,10 @@ extern const Translation kIcelandic[] = {
     {"Frosted Glass", "Hélað gler"},
     {"3D material: glass", "Þrívíddarefni: gler"},
     {"3D material: rim glow", "Þrívíddarefni: glóandi kantur"},
+    {"3D material presets", "Forstillingar þrívíddarefna"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Smellur setur forstillinguna á valda hluti í Clip Creator. Afturkalla tekur hana af."},
+    {"Material preset: ", "Forstilling efnis: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Opnaðu Clip Creator og veldu hlut til að setja efnisforstillingu á hann."},
 };
 
 extern const int kIcelandicSize = static_cast<int>(sizeof(kIcelandic) / sizeof(kIcelandic[0]));

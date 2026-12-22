@@ -7143,6 +7143,10 @@ const Translation kDutch[] = {
     {"Frosted Glass", "Matglas"},
     {"3D material: glass", "3D-materiaal: glas"},
     {"3D material: rim glow", "3D-materiaal: gloeirand"},
+    {"3D material presets", "3D-materiaalpresets"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Een klik zet de preset op de geselecteerde objecten in de Clip Creator. Ongedaan maken haalt hem weer weg."},
+    {"Material preset: ", "Materiaalpreset: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Open de Clip Creator en selecteer een object om er een materiaalpreset op te zetten."},
 };
 
 }

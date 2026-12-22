@@ -7141,6 +7141,10 @@ extern const Translation kKazakh[] = {
     {"Frosted Glass", "Күңгірт шыны"},
     {"3D material: glass", "3D материал: шыны"},
     {"3D material: rim glow", "3D материал: жарқыраған жиек"},
+    {"3D material presets", "3D материал пресеттері"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Шерту пресетті Clip Creator-да таңдалған нысандарға қолданады. Болдырмау оны алып тастайды."},
+    {"Material preset: ", "Материал пресеті: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Материал пресетін қолдану үшін Clip Creator-ды ашып, нысанды таңдаңыз."},
 };
 
 extern const int kKazakhSize = static_cast<int>(sizeof(kKazakh) / sizeof(kKazakh[0]));

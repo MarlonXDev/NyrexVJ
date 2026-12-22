@@ -7141,6 +7141,10 @@ extern const Translation kFinnish[] = {
     {"Frosted Glass", "Huurrelasi"},
     {"3D material: glass", "3D-materiaali: lasi"},
     {"3D material: rim glow", "3D-materiaali: hehkuva reuna"},
+    {"3D material presets", "3D-materiaalien esiasetukset"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Napsautus lisää esiasetuksen Clip Creatorissa valittuihin kohteisiin. Kumoa poistaa sen."},
+    {"Material preset: ", "Materiaalin esiasetus: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Avaa Clip Creator ja valitse kohde, jotta voit lisätä siihen materiaalin esiasetuksen."},
 };
 
 extern const int kFinnishSize = static_cast<int>(sizeof(kFinnish) / sizeof(kFinnish[0]));

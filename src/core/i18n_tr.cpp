@@ -7143,6 +7143,10 @@ const Translation kTurkish[] = {
     {"Frosted Glass", "Buzlu cam"},
     {"3D material: glass", "3D malzeme: cam"},
     {"3D material: rim glow", "3D malzeme: parlayan kenar"},
+    {"3D material presets", "3D malzeme ön ayarları"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Bir tıklama ön ayarı Clip Creator'da seçili nesnelere uygular. Geri al onu kaldırır."},
+    {"Material preset: ", "Malzeme ön ayarı: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Bir malzeme ön ayarı uygulamak için Clip Creator'ı açın ve bir nesne seçin."},
 };
 
 }

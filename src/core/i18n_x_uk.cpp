@@ -7141,6 +7141,10 @@ extern const Translation kUkrainian[] = {
     {"Frosted Glass", "Матове скло"},
     {"3D material: glass", "3D-матеріал: скло"},
     {"3D material: rim glow", "3D-матеріал: сяючий край"},
+    {"3D material presets", "Пресети 3D-матеріалів"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Клацання застосовує пресет до вибраних об'єктів у Clip Creator. Скасування прибирає його."},
+    {"Material preset: ", "Пресет матеріалу: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Відкрийте Clip Creator і виберіть об'єкт, щоб застосувати до нього пресет матеріалу."},
 };
 
 extern const int kUkrainianSize = static_cast<int>(sizeof(kUkrainian) / sizeof(kUkrainian[0]));

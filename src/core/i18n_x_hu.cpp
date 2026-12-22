@@ -7141,6 +7141,10 @@ extern const Translation kHungarian[] = {
     {"Frosted Glass", "Matt üveg"},
     {"3D material: glass", "3D anyag: üveg"},
     {"3D material: rim glow", "3D anyag: világító perem"},
+    {"3D material presets", "3D anyag-előbeállítások"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Egy kattintás a Clip Creatorban kijelölt tárgyakra teszi az előbeállítást. A visszavonás leveszi."},
+    {"Material preset: ", "Anyag-előbeállítás: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Nyissa meg a Clip Creatort, és jelöljön ki egy tárgyat, hogy anyag-előbeállítást tegyen rá."},
 };
 
 extern const int kHungarianSize = static_cast<int>(sizeof(kHungarian) / sizeof(kHungarian[0]));

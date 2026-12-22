@@ -4581,6 +4581,49 @@ void App::buildInterfaceTest() {
             const double knob = region(state->withGlass, state->flat, 0.42f, 0.58f, 0.45f, 0.55f);
             record("materials: the layer controls Glass refraction and Glass dispersion change the glass", knob > 4.0, "difference " + std::to_string(knob));
         });
+        add([this]() {
+            openCreatorWith("");
+            CreatorState& cs = *creator_;
+            DocObject cube;
+            cube.name = "Preset Cube";
+            cube.kind = PrimitiveKind::Cube;
+            cs.doc.objects.push_back(cube);
+            cs.selectKind = CreatorSelect::Object;
+            cs.selectIndex = static_cast<int>(cs.doc.objects.size()) - 1;
+            cs.selectedIds.clear();
+            cs.undo.clear();
+            focusTab_ = 0;
+            focusTabAge_ = 0;
+        }, 6, nullptr, [this, record]() {
+            CreatorState& cs = *creator_;
+            const std::vector<int> targets = materialPresetTargets();
+            const GlassPreset& crystal = glassPresets()[static_cast<size_t>(std::max(glassPresetIndex("crystal"), 0))];
+            const size_t undoBefore = cs.undo.size();
+            const int applied = applyMaterialPresetToSelection(nullptr, &crystal.settings);
+            const DocMaterial& m = cs.doc.objects[static_cast<size_t>(cs.selectIndex)].material;
+            record("materials: the Browser puts a glass preset on the object selected in the Clip Creator", applied == 1 && targets.size() == 1 && m.shading == MaterialShading::Glass && m.glass == crystal.settings && cs.undo.size() == undoBefore + 1, "applied " + std::to_string(applied) + ", targets " + std::to_string(targets.size()));
+            DocMaterial saved;
+            saved.shading = MaterialShading::Custom;
+            saved.shader = "rim_glow.glsl";
+            setShaderValue(saved, "rim", {2.0f, 0.0f, 0.0f, 0.0f});
+            applyMaterialPresetToSelection(&saved, nullptr);
+            const DocMaterial& after = cs.doc.objects[static_cast<size_t>(cs.selectIndex)].material;
+            const DocShaderValue* rim = findShaderValue(after, "rim");
+            record("materials: a saved preset from the Browser puts its shader and values on the object", after.shading == MaterialShading::Custom && after.shader == "rim_glow.glsl" && rim != nullptr && rim->value[0] == 2.0f, after.shader);
+            const ImGuiWindow* browser = ImGui::FindWindowByName("###browser");
+            record("materials: the Browser window is drawn while the Clip Creator has an object selected", browser != nullptr && browser->Active, browser ? "found" : "missing");
+        });
+        add(nullptr, 2, nullptr, [this, record]() {
+            const GlassPreset& crystal = glassPresets()[static_cast<size_t>(std::max(glassPresetIndex("crystal"), 0))];
+            creatorOpen_ = false;
+            const bool closed = materialPresetTargets().empty();
+            record("materials: with the Clip Creator closed the Browser puts no preset anywhere", closed && applyMaterialPresetToSelection(nullptr, &crystal.settings) == 0, "");
+            if (ImGuiWindow* browser = ImGui::FindWindowByName("###browser")) {
+                ImGui::SetScrollY(browser, browser->ScrollMax.y > 0.0f ? browser->ScrollMax.y : 100000.0f);
+            }
+        });
+        add(nullptr, 3);
+        shot("materials-browser-presets");
         add([this, state]() {
             if (state->saved) {
                 engine_.comp = *state->saved;

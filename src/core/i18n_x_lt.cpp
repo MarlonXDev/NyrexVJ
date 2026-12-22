@@ -7141,6 +7141,10 @@ extern const Translation kLithuanian[] = {
     {"Frosted Glass", "Matinis stiklas"},
     {"3D material: glass", "3D medžiaga: stiklas"},
     {"3D material: rim glow", "3D medžiaga: šviečiantis kraštas"},
+    {"3D material presets", "3D medžiagų išankstiniai nustatymai"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Spustelėjimas pritaiko nustatymą Clip Creator pažymėtiems objektams. Anuliuoti jį pašalina."},
+    {"Material preset: ", "Medžiagos nustatymas: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Atidarykite Clip Creator ir pažymėkite objektą, kad pritaikytumėte jam medžiagos nustatymą."},
 };
 
 extern const int kLithuanianSize = static_cast<int>(sizeof(kLithuanian) / sizeof(kLithuanian[0]));

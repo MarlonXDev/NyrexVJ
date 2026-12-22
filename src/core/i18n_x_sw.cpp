@@ -7141,6 +7141,10 @@ extern const Translation kSwahili[] = {
     {"Frosted Glass", "Kioo cha ukungu"},
     {"3D material: glass", "Nyenzo ya 3D: kioo"},
     {"3D material: rim glow", "Nyenzo ya 3D: ukingo unaong'aa"},
+    {"3D material presets", "Mipangilio ya nyenzo za 3D"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Kubofya mara moja huweka mpangilio kwenye vitu vilivyochaguliwa katika Clip Creator. Tendua huuondoa."},
+    {"Material preset: ", "Mpangilio wa nyenzo: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Fungua Clip Creator na uchague kitu ili kukiwekea mpangilio wa nyenzo."},
 };
 
 extern const int kSwahiliSize = static_cast<int>(sizeof(kSwahili) / sizeof(kSwahili[0]));

@@ -7141,6 +7141,10 @@ extern const Translation kRomanian[] = {
     {"Frosted Glass", "Sticlă mată"},
     {"3D material: glass", "Material 3D: sticlă"},
     {"3D material: rim glow", "Material 3D: margine strălucitoare"},
+    {"3D material presets", "Presetări de material 3D"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Un clic pune presetarea pe obiectele selectate în Clip Creator. Anularea o scoate."},
+    {"Material preset: ", "Presetare de material: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Deschide Clip Creator și selectează un obiect pentru a-i pune o presetare de material."},
 };
 
 extern const int kRomanianSize = static_cast<int>(sizeof(kRomanian) / sizeof(kRomanian[0]));

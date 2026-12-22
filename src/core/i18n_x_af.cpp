@@ -7141,6 +7141,10 @@ extern const Translation kAfrikaans[] = {
     {"Frosted Glass", "Matglas"},
     {"3D material: glass", "3D-materiaal: glas"},
     {"3D material: rim glow", "3D-materiaal: gloeiende rand"},
+    {"3D material presets", "3D-materiaalvoorinstellings"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "'n Klik sit die voorinstelling op die gekose voorwerpe in die Clip Creator. Ontdoen haal dit weer af."},
+    {"Material preset: ", "Materiaalvoorinstelling: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Maak die Clip Creator oop en kies 'n voorwerp om 'n materiaalvoorinstelling daarop te sit."},
 };
 
 extern const int kAfrikaansSize = static_cast<int>(sizeof(kAfrikaans) / sizeof(kAfrikaans[0]));

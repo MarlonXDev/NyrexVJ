@@ -1004,6 +1004,7 @@ Unter Audio hat ein Objekt die Ziele Glas-Brechung, Glas-Streuung, Kantenspiegel
 - Ein 3D-Modell behält seine eigenen Materialien (Originales glTF-Material), bis du eine andere Art wählst. Material-Slot legt das neue Material auf alle Slots oder nur auf einen, und nur auf diese Kopie des Modells.
 - Hinzufügen, Glasprisma-Modell (Beispiel-.glb) schreibt ein kleines Glasprisma in den Modell-Ordner und fügt es der Szene hinzu.
 - Als Preset speichern merkt sich Materialart, Glas-Werte und Shader mit seinen Werten unter einem Namen. Gespeicherte Presets legt eines auf das gewählte Objekt.
+- Seit 0.136 stehen dieselben Presets auch im Browser unter Presets, 3D-Material-Presets, neben den vier Glas-Presets. Ein Klick legt eines auf die im offenen Clip Creator gewählten Objekte, Rückgängig nimmt es zurück.
 
 ## Was das Glas nicht kann {#new-135-limits}
 

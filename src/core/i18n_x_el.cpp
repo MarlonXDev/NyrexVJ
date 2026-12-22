@@ -7141,6 +7141,10 @@ extern const Translation kGreek[] = {
     {"Frosted Glass", "Θαμπό γυαλί"},
     {"3D material: glass", "Υλικό 3D: γυαλί"},
     {"3D material: rim glow", "Υλικό 3D: φωτεινό περίγραμμα"},
+    {"3D material presets", "Προρυθμίσεις υλικών 3D"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Ένα κλικ εφαρμόζει την προρύθμιση στα επιλεγμένα αντικείμενα του Clip Creator. Η αναίρεση την αφαιρεί."},
+    {"Material preset: ", "Προρύθμιση υλικού: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Ανοίξτε το Clip Creator και επιλέξτε ένα αντικείμενο για να του εφαρμόσετε μια προρύθμιση υλικού."},
 };
 
 extern const int kGreekSize = static_cast<int>(sizeof(kGreek) / sizeof(kGreek[0]));

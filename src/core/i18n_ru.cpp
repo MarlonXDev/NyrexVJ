@@ -7143,6 +7143,10 @@ const Translation kRussian[] = {
     {"Frosted Glass", "Матовое стекло"},
     {"3D material: glass", "3D-материал: стекло"},
     {"3D material: rim glow", "3D-материал: светящийся край"},
+    {"3D material presets", "Пресеты 3D-материалов"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Щелчок применяет пресет к выбранным объектам в Clip Creator. Отмена убирает его."},
+    {"Material preset: ", "Пресет материала: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Откройте Clip Creator и выберите объект, чтобы применить к нему пресет материала."},
 };
 
 }

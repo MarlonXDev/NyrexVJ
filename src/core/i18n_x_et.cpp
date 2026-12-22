@@ -7141,6 +7141,10 @@ extern const Translation kEstonian[] = {
     {"Frosted Glass", "Mattklaas"},
     {"3D material: glass", "3D-materjal: klaas"},
     {"3D material: rim glow", "3D-materjal: helendav serv"},
+    {"3D material presets", "3D-materjalide eelseadistused"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Klõps paneb eelseadistuse Clip Creatoris valitud objektidele. Võta tagasi eemaldab selle."},
+    {"Material preset: ", "Materjali eelseadistus: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Ava Clip Creator ja vali objekt, et panna sellele materjali eelseadistus."},
 };
 
 extern const int kEstonianSize = static_cast<int>(sizeof(kEstonian) / sizeof(kEstonian[0]));

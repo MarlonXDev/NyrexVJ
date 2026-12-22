@@ -7141,6 +7141,10 @@ extern const Translation kAlbanian[] = {
     {"Frosted Glass", "Xham i mjegullt"},
     {"3D material: glass", "Material 3D: xham"},
     {"3D material: rim glow", "Material 3D: skaj i ndritshëm"},
+    {"3D material presets", "Paracaktime materialesh 3D"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Një klikim e vendos paracaktimin te objektet e zgjedhura në Clip Creator. Zhbëj e heq."},
+    {"Material preset: ", "Paracaktim materiali: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Hap Clip Creator dhe zgjidh një objekt për t'i vendosur një paracaktim materiali."},
 };
 
 extern const int kAlbanianSize = static_cast<int>(sizeof(kAlbanian) / sizeof(kAlbanian[0]));

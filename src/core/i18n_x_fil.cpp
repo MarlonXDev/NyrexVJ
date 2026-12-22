@@ -7141,6 +7141,10 @@ extern const Translation kFilipino[] = {
     {"Frosted Glass", "Malabong salamin"},
     {"3D material: glass", "3D na materyal: salamin"},
     {"3D material: rim glow", "3D na materyal: nagliliwanag na gilid"},
+    {"3D material presets", "Mga preset ng 3D na materyal"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Inilalapat ng isang click ang preset sa mga napiling bagay sa Clip Creator. Ibinabalik ito ng Undo."},
+    {"Material preset: ", "Preset ng materyal: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Buksan ang Clip Creator at pumili ng bagay para lagyan ito ng preset ng materyal."},
 };
 
 extern const int kFilipinoSize = static_cast<int>(sizeof(kFilipino) / sizeof(kFilipino[0]));

@@ -7141,6 +7141,10 @@ extern const Translation kCatalan[] = {
     {"Frosted Glass", "Vidre esmerilat"},
     {"3D material: glass", "Material 3D: vidre"},
     {"3D material: rim glow", "Material 3D: vora brillant"},
+    {"3D material presets", "Presets de material 3D"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Un clic posa el preset als objectes seleccionats al Clip Creator. Desfés el treu."},
+    {"Material preset: ", "Preset de material: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Obre el Clip Creator i selecciona un objecte per posar-hi un preset de material."},
 };
 
 extern const int kCatalanSize = static_cast<int>(sizeof(kCatalan) / sizeof(kCatalan[0]));

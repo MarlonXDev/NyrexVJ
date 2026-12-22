@@ -7141,6 +7141,10 @@ extern const Translation kGeorgian[] = {
     {"Frosted Glass", "მქრქალი მინა"},
     {"3D material: glass", "3D მასალა: მინა"},
     {"3D material: rim glow", "3D მასალა: მანათობელი კიდე"},
+    {"3D material presets", "3D მასალების პრესეტები"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "დაწკაპუნება პრესეტს Clip Creator-ში არჩეულ ობიექტებს ადებს. გაუქმება მას აშორებს."},
+    {"Material preset: ", "მასალის პრესეტი: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "გახსენი Clip Creator და აირჩიე ობიექტი, რომ მას მასალის პრესეტი დაადო."},
 };
 
 extern const int kGeorgianSize = static_cast<int>(sizeof(kGeorgian) / sizeof(kGeorgian[0]));

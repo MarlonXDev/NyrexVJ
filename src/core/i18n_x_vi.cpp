@@ -7141,6 +7141,10 @@ extern const Translation kVietnamese[] = {
     {"Frosted Glass", "Kính mờ"},
     {"3D material: glass", "Chất liệu 3D: kính"},
     {"3D material: rim glow", "Chất liệu 3D: viền phát sáng"},
+    {"3D material presets", "Preset chất liệu 3D"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Một cú nhấp áp dụng preset cho các vật thể đang chọn trong Clip Creator. Hoàn tác sẽ gỡ nó."},
+    {"Material preset: ", "Preset chất liệu: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Mở Clip Creator và chọn một vật thể để áp dụng preset chất liệu."},
 };
 
 extern const int kVietnameseSize = static_cast<int>(sizeof(kVietnamese) / sizeof(kVietnamese[0]));

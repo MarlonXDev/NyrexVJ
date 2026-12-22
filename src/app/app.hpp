@@ -315,6 +315,9 @@ private:
     void drawMaster();
     void drawBrowser();
     void drawPresetsTab();
+    void drawMaterialPresetSection();
+    std::vector<int> materialPresetTargets() const;
+    int applyMaterialPresetToSelection(const DocMaterial* saved, const GlassSettings* glass);
     void drawLibraryTab();
     void drawSceneDetails(const ScenePlayer& player);
     void drawMediaDetails(const MediaPlayer& player, bool tooltip);

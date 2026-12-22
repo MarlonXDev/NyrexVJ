@@ -7141,6 +7141,10 @@ extern const Translation kNorwegian[] = {
     {"Frosted Glass", "Frostet glass"},
     {"3D material: glass", "3D-materiale: glass"},
     {"3D material: rim glow", "3D-materiale: glødende kant"},
+    {"3D material presets", "3D-materialforvalg"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Et klikk legger forvalget på de valgte objektene i Clip Creator. Angre tar det bort igjen."},
+    {"Material preset: ", "Materialforvalg: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Åpne Clip Creator og velg et objekt for å legge et materialforvalg på det."},
 };
 
 extern const int kNorwegianSize = static_cast<int>(sizeof(kNorwegian) / sizeof(kNorwegian[0]));

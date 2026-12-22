@@ -7141,6 +7141,10 @@ extern const Translation kBulgarian[] = {
     {"Frosted Glass", "Матово стъкло"},
     {"3D material: glass", "3D материал: стъкло"},
     {"3D material: rim glow", "3D материал: светещ ръб"},
+    {"3D material presets", "Пресети за 3D материали"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Едно щракване прилага пресета към избраните обекти в Clip Creator. Отмяната го премахва."},
+    {"Material preset: ", "Пресет за материал: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Отворете Clip Creator и изберете обект, за да приложите към него пресет за материал."},
 };
 
 extern const int kBulgarianSize = static_cast<int>(sizeof(kBulgarian) / sizeof(kBulgarian[0]));

@@ -7141,6 +7141,10 @@ extern const Translation kLatvian[] = {
     {"Frosted Glass", "Matēts stikls"},
     {"3D material: glass", "3D materiāls: stikls"},
     {"3D material: rim glow", "3D materiāls: mirdzoša mala"},
+    {"3D material presets", "3D materiālu sagataves"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Klikšķis uzliek sagatavi Clip Creator atlasītajiem objektiem. Atsaukt to noņem."},
+    {"Material preset: ", "Materiāla sagatave: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Atveriet Clip Creator un atlasiet objektu, lai tam uzliktu materiāla sagatavi."},
 };
 
 extern const int kLatvianSize = static_cast<int>(sizeof(kLatvian) / sizeof(kLatvian[0]));

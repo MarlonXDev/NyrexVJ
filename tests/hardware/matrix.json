@@ -9492,7 +9492,7 @@
           "id": "A-MAT-3",
           "kind": "cli",
           "command": "NYREXVJ_UITEST_SECTION=materials NyrexVJ --interface-uitest",
-          "note": "a video below and Glass Prism Mesh above in the real program: the prism changes the picture, a corner without glass does not, the two glass controls of the layer change the prism"
+          "note": "a video below and Glass Prism Mesh above in the real program: the prism changes the picture, a corner without glass does not, the two glass controls of the layer change the prism, the 3D material presets of the Browser reach the object selected in the Clip Creator with one undo step and do nothing with the Clip Creator closed"
         }
       ],
       "manual": [

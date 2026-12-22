@@ -2,6 +2,9 @@
 
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
+## 0.136.0 - 2026-12-22
+- New: the Presets tab of the Browser has 3D material presets: the four glass presets and the saved material presets, put on the objects selected in the Clip Creator with one click and taken back with Undo. Saved material presets can be deleted there.
+
 ## 0.135.0 - 2026-12-17
 - New: Material type for every object in the Clip Creator: Standard PBR, Glass refraction and Custom GLSL. Models keep their glTF materials until another type is chosen.
 - New: Glass refraction bends the picture of the layers below the 3D layer and splits it into colours, with Index of refraction, Refraction strength, Dispersion, Edge reflection, Tint, Transmission and Frost.

@@ -7141,6 +7141,10 @@ extern const Translation kChineseTraditional[] = {
     {"Frosted Glass", "霧面玻璃"},
     {"3D material: glass", "3D 材質：玻璃"},
     {"3D material: rim glow", "3D 材質：發光邊緣"},
+    {"3D material presets", "3D 材質預設"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "按一下會把預設套用到 Clip Creator 中選取的物件。復原可以取消。"},
+    {"Material preset: ", "材質預設： "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "開啟 Clip Creator 並選取一個物件，即可套用材質預設。"},
 };
 
 extern const int kChineseTraditionalSize = static_cast<int>(sizeof(kChineseTraditional) / sizeof(kChineseTraditional[0]));

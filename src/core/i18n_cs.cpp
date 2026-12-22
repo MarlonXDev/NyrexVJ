@@ -7143,6 +7143,10 @@ const Translation kCzech[] = {
     {"Frosted Glass", "Matné sklo"},
     {"3D material: glass", "3D materiál: sklo"},
     {"3D material: rim glow", "3D materiál: zářící okraj"},
+    {"3D material presets", "Předvolby 3D materiálů"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Kliknutí použije předvolbu na vybrané objekty v Clip Creatoru. Zpět ji vrátí."},
+    {"Material preset: ", "Předvolba materiálu: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Otevřete Clip Creator a vyberte objekt, na který chcete použít předvolbu materiálu."},
 };
 
 }

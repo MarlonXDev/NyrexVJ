@@ -7143,6 +7143,10 @@ const Translation kKorean[] = {
     {"Frosted Glass", "간유리"},
     {"3D material: glass", "3D 재질: 유리"},
     {"3D material: rim glow", "3D 재질: 빛나는 테두리"},
+    {"3D material presets", "3D 재질 프리셋"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "클릭하면 Clip Creator에서 선택한 오브젝트에 프리셋을 적용합니다. 실행 취소로 되돌릴 수 있습니다."},
+    {"Material preset: ", "재질 프리셋: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Clip Creator를 열고 오브젝트를 선택하면 재질 프리셋을 적용할 수 있습니다."},
 };
 
 }

@@ -7141,6 +7141,10 @@ extern const Translation kMalay[] = {
     {"Frosted Glass", "Kaca kabur"},
     {"3D material: glass", "Bahan 3D: kaca"},
     {"3D material: rim glow", "Bahan 3D: tepi bercahaya"},
+    {"3D material presets", "Praset bahan 3D"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Satu klik meletakkan praset pada objek yang dipilih dalam Clip Creator. Buat asal menariknya balik."},
+    {"Material preset: ", "Praset bahan: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Buka Clip Creator dan pilih objek untuk meletakkan praset bahan padanya."},
 };
 
 extern const int kMalaySize = static_cast<int>(sizeof(kMalay) / sizeof(kMalay[0]));

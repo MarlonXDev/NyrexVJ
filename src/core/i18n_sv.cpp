@@ -7143,6 +7143,10 @@ const Translation kSwedish[] = {
     {"Frosted Glass", "Frostat glas"},
     {"3D material: glass", "3D-material: glas"},
     {"3D material: rim glow", "3D-material: glödande kant"},
+    {"3D material presets", "3D-materialförval"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Ett klick lägger förvalet på de markerade objekten i Clip Creator. Ångra tar bort det."},
+    {"Material preset: ", "Materialförval: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Öppna Clip Creator och markera ett objekt för att lägga ett materialförval på det."},
 };
 
 }

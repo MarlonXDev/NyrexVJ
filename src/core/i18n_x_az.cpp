@@ -7141,6 +7141,10 @@ extern const Translation kAzerbaijani[] = {
     {"Frosted Glass", "Buzlu şüşə"},
     {"3D material: glass", "3D material: şüşə"},
     {"3D material: rim glow", "3D material: parlayan kənar"},
+    {"3D material presets", "3D material presetləri"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Klik preseti Clip Creator-da seçilmiş obyektlərə tətbiq edir. Geri al onu götürür."},
+    {"Material preset: ", "Material preseti: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Material preseti tətbiq etmək üçün Clip Creator-u açın və obyekt seçin."},
 };
 
 extern const int kAzerbaijaniSize = static_cast<int>(sizeof(kAzerbaijani) / sizeof(kAzerbaijani[0]));

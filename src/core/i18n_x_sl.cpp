@@ -7141,6 +7141,10 @@ extern const Translation kSlovenian[] = {
     {"Frosted Glass", "Motno steklo"},
     {"3D material: glass", "3D-material: steklo"},
     {"3D material: rim glow", "3D-material: svetleč rob"},
+    {"3D material presets", "Prednastavitve 3D-materialov"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "Klik uporabi prednastavitev na izbranih predmetih v Clip Creatorju. Razveljavi jo odstrani."},
+    {"Material preset: ", "Prednastavitev materiala: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Odprite Clip Creator in izberite predmet, da nanj uporabite prednastavitev materiala."},
 };
 
 extern const int kSlovenianSize = static_cast<int>(sizeof(kSlovenian) / sizeof(kSlovenian[0]));

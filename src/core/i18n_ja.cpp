@@ -7143,6 +7143,10 @@ const Translation kJapanese[] = {
     {"Frosted Glass", "すりガラス"},
     {"3D material: glass", "3D マテリアル: ガラス"},
     {"3D material: rim glow", "3D マテリアル: 縁の発光"},
+    {"3D material presets", "3Dマテリアルプリセット"},
+    {"A click puts the preset on the selected objects in the Clip Creator. Undo takes it back.", "クリックすると Clip Creator で選択中のオブジェクトにプリセットを適用します。元に戻すで取り消せます。"},
+    {"Material preset: ", "マテリアルプリセット: "},
+    {"Open the Clip Creator and select an object to put a material preset on it.", "Clip Creator を開いてオブジェクトを選択すると、マテリアルプリセットを適用できます。"},
 };
 
 }

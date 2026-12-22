@@ -4602,6 +4602,9 @@ void App::buildInterfaceTest() {
             const int applied = applyMaterialPresetToSelection(nullptr, &crystal.settings);
             const DocMaterial& m = cs.doc.objects[static_cast<size_t>(cs.selectIndex)].material;
             record("materials: the Browser puts a glass preset on the object selected in the Clip Creator", applied == 1 && targets.size() == 1 && m.shading == MaterialShading::Glass && m.glass == crystal.settings && cs.undo.size() == undoBefore + 1, "applied " + std::to_string(applied) + ", targets " + std::to_string(targets.size()));
+        });
+        add(nullptr, 4, nullptr, [this, record]() {
+            CreatorState& cs = *creator_;
             DocMaterial saved;
             saved.shading = MaterialShading::Custom;
             saved.shader = "rim_glow.glsl";
@@ -4612,6 +4615,9 @@ void App::buildInterfaceTest() {
             record("materials: a saved preset from the Browser puts its shader and values on the object", after.shading == MaterialShading::Custom && after.shader == "rim_glow.glsl" && rim != nullptr && rim->value[0] == 2.0f, after.shader);
             const ImGuiWindow* browser = ImGui::FindWindowByName("###browser");
             record("materials: the Browser window is drawn while the Clip Creator has an object selected", browser != nullptr && browser->Active, browser ? "found" : "missing");
+        });
+        add(nullptr, 4, nullptr, [record]() {
+            record("materials: no two items in one window shared an ID while the Clip Creator showed a glass and a custom material", idaudit::duplicates().empty(), idaudit::duplicates().empty() ? std::to_string(idaudit::itemsSeen()) + " items in " + std::to_string(idaudit::framesSeen()) + " frames, none repeated" : idaudit::summary(10));
         });
         add(nullptr, 2, nullptr, [this, record]() {
             const GlassPreset& crystal = glassPresets()[static_cast<size_t>(std::max(glassPresetIndex("crystal"), 0))];

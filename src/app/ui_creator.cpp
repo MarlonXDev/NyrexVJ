@@ -1526,7 +1526,7 @@ bool shadingEditor(CreatorState& cs, DocObject& o) {
         const MaterialShaderInfo* info = creatorShaderInfo(cs, m.shader);
         needsBackground = info != nullptr && info->ok && info->background;
     }
-    if (!model) {
+    if (!model && m.shading == MaterialShading::Glass) {
         changed |= ImGui::Checkbox(tr("Double sided"), &m.doubleSided);
         ImGui::SetItemTooltip("%s", tr("Draws the back faces too. For closed glass objects leave it off, the front faces are enough."));
     }

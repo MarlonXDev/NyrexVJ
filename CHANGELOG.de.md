@@ -4,6 +4,7 @@ Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht
 
 ## 0.136.0 - 2026-12-22
 - Neu: der Presets-Tab im Browser hat 3D-Material-Presets: die vier Glas-Presets und die gespeicherten Material-Presets, mit einem Klick auf die im Clip Creator gewählten Objekte gelegt und mit Rückgängig zurückgenommen. Gespeicherte Material-Presets lassen sich dort löschen.
+- Fix: ein Objekt mit Eigenem GLSL zeigte im Clip Creator Doppelseitig zweimal.
 
 ## 0.135.0 - 2026-12-17
 - Neu: Materialart für jedes Objekt im Clip Creator: Standard-PBR, Glas-Brechung und Eigenes GLSL. Modelle behalten ihre glTF-Materialien, bis eine andere Art gewählt wird.

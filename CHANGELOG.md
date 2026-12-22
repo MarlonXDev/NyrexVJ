@@ -4,6 +4,7 @@ Every line starts with a word that says what kind of change it is, and inside a 
 
 ## 0.136.0 - 2026-12-22
 - New: the Presets tab of the Browser has 3D material presets: the four glass presets and the saved material presets, put on the objects selected in the Clip Creator with one click and taken back with Undo. Saved material presets can be deleted there.
+- Fix: an object with a Custom GLSL material showed Double sided twice in the Clip Creator.
 
 ## 0.135.0 - 2026-12-17
 - New: Material type for every object in the Clip Creator: Standard PBR, Glass refraction and Custom GLSL. Models keep their glTF materials until another type is chosen.

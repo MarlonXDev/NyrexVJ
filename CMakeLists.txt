@@ -20,6 +20,21 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
 endif()
 
+set(NYREXVJ_SANITIZE "" CACHE STRING "Build everything with the run time checks of GCC or Clang: address (memory and undefined behaviour) or thread (data races), only for tests")
+set_property(CACHE NYREXVJ_SANITIZE PROPERTY STRINGS "" address thread)
+if(NYREXVJ_SANITIZE STREQUAL "address")
+    set(nyrexvj_sanitizers -fsanitize=address,undefined,float-cast-overflow -fno-sanitize=vptr -fsanitize-recover=address,undefined,float-cast-overflow)
+    add_compile_definitions(_GLIBCXX_SANITIZE_VECTOR)
+elseif(NYREXVJ_SANITIZE STREQUAL "thread")
+    set(nyrexvj_sanitizers -fsanitize=thread)
+elseif(NYREXVJ_SANITIZE)
+    message(FATAL_ERROR "NYREXVJ_SANITIZE is ${NYREXVJ_SANITIZE}, it can be address, thread or empty")
+endif()
+if(NYREXVJ_SANITIZE)
+    add_compile_options(-O1 -g1 -fno-omit-frame-pointer ${nyrexvj_sanitizers})
+    add_link_options(${nyrexvj_sanitizers})
+endif()
+
 if(NYREXVJ_RELEASE)
     set(NYREXVJ_VERSION_STRING "${PROJECT_VERSION}")
 else()
@@ -2088,6 +2103,100 @@ if(NYREXVJ_BUILD_TESTS)
         target_include_directories(nvj_update_tests PRIVATE tests)
         add_test(NAME nvj_update_tests COMMAND nvj_update_tests)
     endif()
+    set(nyrexvj_thread_tests
+        nvj_api_tests
+        nvj_audio_tests
+        nvj_audio_hub_tests
+        nvj_audio_routing_tests
+        nvj_audio_stereo_tests
+        nvj_audio_tracker_tests
+        nvj_camera_tests
+        nvj_clip_audio_tests
+        nvj_clip_audio_control_tests
+        nvj_clip_audio_fx_tests
+        nvj_clip_output_tests
+        nvj_collab_bridge_tests
+        nvj_collab_net_tests
+        nvj_control_tests
+        nvj_convert_tests
+        nvj_creative_tests
+        nvj_depth_model_tests
+        nvj_dj_sync_tests
+        nvj_djlink_tests
+        nvj_dmx_input_tests
+        nvj_edit_history_tests
+        nvj_event_tests
+        nvj_flow_quality_tests
+        nvj_folder_watch_tests
+        nvj_frame_sender_tests
+        nvj_frame_watch_tests
+        nvj_geometry_tests
+        nvj_import_job_tests
+        nvj_job_pool_tests
+        nvj_laser_tests
+        nvj_light_input_tests
+        nvj_link_bridge_tests
+        nvj_link_bridge_isolated_tests
+        nvj_linux_audio_tests
+        nvj_linux_midi_tests
+        nvj_linux_update_tests
+        nvj_live_tests
+        nvj_live_failure_tests
+        nvj_mcp_tests
+        nvj_mdns_tests
+        nvj_media_tests
+        nvj_media_path_tests
+        nvj_midi_ports_tests
+        nvj_mixxx_diag_tests
+        nvj_ndi_receive_tests
+        nvj_ndi_v3_tests
+        nvj_netsync_transport_tests
+        nvj_offline_tests
+        nvj_omt_tests
+        nvj_output_tests
+        nvj_person_tests
+        nvj_plugin_tests
+        nvj_plugin_peer_tests
+        nvj_record_tests
+        nvj_remote_inputs_tests
+        nvj_settings_saver_tests
+        nvj_stage_tests
+        nvj_stagelinq_tests
+        nvj_stream_tests
+        nvj_stream_output_tests
+        nvj_streamdeck_tests
+        nvj_transition_tests
+        nvj_tunnel_tests
+        nvj_ws_tests
+        nvj_zero_copy_tests
+    )
+    get_directory_property(nyrexvj_all_tests TESTS)
+    foreach(name IN LISTS nyrexvj_all_tests)
+        if(NOT TARGET ${name} OR name IN_LIST nyrexvj_thread_tests OR name STREQUAL "nvj_crash_report_tests")
+            continue()
+        endif()
+        get_target_property(sources ${name} SOURCES)
+        foreach(source IN LISTS sources)
+            set(starts_threads "")
+            if(source MATCHES "^tests/.*[.]cpp$")
+                file(STRINGS ${source} starts_threads REGEX "std::(jthread|thread|async)[^a-z_]|JobPool" LIMIT_COUNT 1)
+            endif()
+            if(starts_threads)
+                list(APPEND nyrexvj_thread_tests ${name})
+                break()
+            endif()
+        endforeach()
+    endforeach()
+    set(nyrexvj_thread_programs)
+    foreach(name IN LISTS nyrexvj_thread_tests)
+        if(TEST ${name})
+            set_property(TEST ${name} APPEND PROPERTY LABELS threads)
+        endif()
+        if(TARGET ${name})
+            list(APPEND nyrexvj_thread_programs ${name})
+        endif()
+    endforeach()
+    add_custom_target(nvj_thread_tests DEPENDS ${nyrexvj_thread_programs})
 endif()
 
 if(MSVC)

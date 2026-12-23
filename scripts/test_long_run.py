@@ -56,26 +56,35 @@ sys.exit(0 if mode != "failed" else 2)
 '''
 
 
+ENCODER = '''import sys
+
+if "libopenh264" in sys.argv or "gradients=size=2160x3840:rate=1:duration=1" in sys.argv:
+    sys.exit(1)
+with open(sys.argv[-1], "w", encoding="utf-8") as handle:
+    handle.write(" ".join(sys.argv[1:]))
+'''
+
+
 class LongRunTest(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
         self.addCleanup(self.folder.cleanup)
         root = self.folder.name
-        with open(os.path.join(root, "stub.py"), "w", encoding="utf-8") as handle:
-            handle.write(STUB)
-        if os.name == "nt":
-            self.binary = os.path.join(root, "nyrexvj.cmd")
-            with open(self.binary, "w", encoding="utf-8") as handle:
-                handle.write('@"%s" "%s" %%*\n' % (sys.executable, os.path.join(root, "stub.py")))
-        else:
-            self.binary = os.path.join(root, "nyrexvj")
-            with open(self.binary, "w", encoding="utf-8") as handle:
-                handle.write('#!/bin/sh\nexec "%s" "%s" "$@"\n' % (sys.executable, os.path.join(root, "stub.py")))
-            os.chmod(self.binary, os.stat(self.binary).st_mode | stat.S_IXUSR)
+        self.binary = self.stand_in("nyrexvj", STUB)
         self.out = os.path.join(root, "result")
         self.media = os.path.join(root, "media")
         os.makedirs(self.media)
         self.modes = {}
+
+    def stand_in(self, name, text):
+        script = os.path.join(self.folder.name, name + ".py")
+        with open(script, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        path = os.path.join(self.folder.name, name + (".cmd" if os.name == "nt" else ""))
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write('@"%s" "%s" %%*\n' % (sys.executable, script) if os.name == "nt" else '#!/bin/sh\nexec "%s" "%s" "$@"\n' % (sys.executable, script))
+        os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
+        return path
 
     def run_script(self, *extra):
         with open(os.path.join(self.folder.name, "modes.json"), "w", encoding="utf-8") as handle:
@@ -133,8 +142,39 @@ class LongRunTest(unittest.TestCase):
         self.assertIn("reports a failed run", result["parts"][0]["problems"][0])
         self.assertIn("left no report", result["parts"][1]["problems"][0])
 
+    def test_made_media_uses_the_next_encoder_and_leaves_out_what_does_not_work(self):
+        encoder = self.stand_in("encoder", ENCODER)
+        code, result, text = self.run_script("--make-media", encoder)
+        self.assertEqual(code, 0)
+        self.assertEqual([part["name"] for part in result["parts"]], ["looks", "media", "stress"])
+        folder = os.path.join(self.out, "made-media")
+        self.assertEqual(self.calls()[1][self.calls()[1].index("--soak-media") + 1], folder)
+        names = sorted(os.listdir(folder))
+        for name in ("made_1080p60.mp4", "made_hap.mov", "made_5k.jpg", "morph_cube.glb", "test_h264.mp4", "test_alpha.png"):
+            self.assertIn(name, names)
+        with open(os.path.join(folder, "made_1080p60.mp4"), encoding="utf-8") as handle:
+            self.assertIn("libx264", handle.read())
+        self.assertNotIn("made_tall.png", names)
+        self.assertIn("made_tall.png could not be made", text)
+
+    def test_a_table_is_added_to_the_summary(self):
+        self.modes = {"stress": "failed"}
+        summary = os.path.join(self.folder.name, "summary.md")
+        with open(summary, "w", encoding="utf-8") as handle:
+            handle.write("before\n")
+        code, _, _ = self.run_script("--summary", summary)
+        self.assertEqual(code, 1)
+        with open(summary, encoding="utf-8") as handle:
+            text = handle.read()
+        self.assertTrue(text.startswith("before\n### Long run\n"))
+        self.assertIn("**Failed**", text)
+        self.assertIn("| looks | passed |", text)
+        self.assertIn("| stress | the program reports a failed run", text)
+        self.assertIn("30 ms", text)
+
     def test_wrong_arguments(self):
-        for arguments in ([os.path.join(self.folder.name, "missing")], [self.binary, "--minutes", "0"], [self.binary, "--media", os.path.join(self.folder.name, "nowhere")]):
+        nowhere = os.path.join(self.folder.name, "nowhere")
+        for arguments in ([os.path.join(self.folder.name, "missing")], [self.binary, "--minutes", "0"], [self.binary, "--media", nowhere], [self.binary, "--make-media", nowhere], [self.binary, "--media", self.media, "--make-media", sys.executable]):
             with self.assertRaises(SystemExit) as raised, contextlib.redirect_stderr(io.StringIO()):
                 long_run.main(arguments, lambda text: None)
             self.assertEqual(raised.exception.code, 2)

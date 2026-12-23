@@ -66,8 +66,8 @@ class Parse(unittest.TestCase):
 
 @unittest.skipIf(yaml is None, "PyYAML is not installed")
 class Timeouts(unittest.TestCase):
-    def test_every_job_of_the_build_and_the_soak_has_a_time_limit(self):
-        for name in ("build.yml", "soak.yml"):
+    def test_every_job_of_the_build_the_soak_and_the_sanitizers_has_a_time_limit(self):
+        for name in ("build.yml", "soak.yml", "sanitizers.yml"):
             for job_name, job in load(name)["jobs"].items():
                 limit = job.get("timeout-minutes")
                 self.assertIsInstance(limit, int, "%s %s has no timeout-minutes" % (name, job_name))
@@ -267,6 +267,96 @@ class ArchiveVersions(unittest.TestCase):
         for job_name in ("windows", "linux"):
             block = next(step for step in steps_of(document["jobs"][job_name]) if "check_test_matrix.py" in step.get("run", ""))
             self.assertIn("test_archive_versions.py", block["run"], job_name)
+
+
+def trigger_of(document):
+    return document.get("on", document.get(True))
+
+
+def text_of(job):
+    return "\n".join(step.get("run", "") for step in steps_of(job))
+
+
+@unittest.skipIf(yaml is None, "PyYAML is not installed")
+class SlowChecks(unittest.TestCase):
+    def test_they_only_read_the_repository_and_never_hold_up_a_release(self):
+        for name in ("sanitizers.yml", "soak.yml"):
+            document = load(name)
+            self.assertEqual(document["permissions"], {"contents": "read"}, name)
+            for job_name, job in document["jobs"].items():
+                self.assertNotIn("permissions", job, "%s %s" % (name, job_name))
+        for name in ("build.yml", "archive-versions.yml", "pages.yml"):
+            waits = (trigger_of(load(name)) or {}).get("workflow_run") or {}
+            self.assertFalse({"sanitizers", "soak"} & set(waits.get("workflows", [])), name)
+
+    def test_no_two_uploads_of_a_workflow_use_the_same_artifact_name(self):
+        for name in ("sanitizers.yml", "soak.yml"):
+            names = []
+            document = load(name)
+            for job_name, upload in uploads(document):
+                parts = document["jobs"][job_name].get("strategy", {}).get("matrix", {}).get("part", [""])
+                names += [upload.replace("${{ matrix.part }}", part) for part in parts] if "${{ matrix.part }}" in upload else [upload]
+            self.assertEqual(len(names), len(set(names)), names)
+            self.assertGreater(len(names), 1)
+
+    def test_the_sanitizers_run_by_hand_and_after_a_change_of_the_program_on_main(self):
+        document = load("sanitizers.yml")
+        trigger = trigger_of(document)
+        self.assertIn("workflow_dispatch", trigger)
+        self.assertNotIn("pull_request", trigger)
+        self.assertEqual(trigger["push"], {"branches": ["main"], "paths": ["src/**", "tests/**", "CMakeLists.txt"]})
+        self.assertFalse(document["concurrency"]["cancel-in-progress"])
+
+    def test_both_kinds_build_with_their_option_and_keep_their_reports(self):
+        jobs = load("sanitizers.yml")["jobs"]
+        with open(os.path.join(ROOT, "CMakeLists.txt"), encoding="utf-8") as handle:
+            build = handle.read()
+        for job_name, kind in (("address", "address"), ("thread", "thread")):
+            job = jobs[job_name]
+            self.assertIn("-DNYREXVJ_SANITIZE=%s " % kind, step_named(job, "Configure")["run"])
+            self.assertIn('NYREXVJ_SANITIZE STREQUAL "%s"' % kind, build)
+        self.assertIn("nvj_thread_tests", step_named(jobs["thread"], "Build")["run"])
+        self.assertIn("add_custom_target(nvj_thread_tests ", build)
+        for job_name, job in jobs.items():
+            self.assertIn("scripts/run_sanitizers.py", text_of(job), job_name)
+            self.assertIn('"$GITHUB_STEP_SUMMARY"', text_of(job), job_name)
+            kept = step_named(job, "Keep the reports")
+            self.assertEqual(kept["if"], "always()", job_name)
+            self.assertLess(job["timeout-minutes"], 360, job_name)
+
+    def test_the_parts_of_the_program_run_are_known_to_the_script(self):
+        job = load("sanitizers.yml")["jobs"]["address-program"]
+        with open(os.path.join(ROOT, "scripts", "run_sanitizers.py"), encoding="utf-8") as handle:
+            script = handle.read()
+        self.assertEqual(sorted(job["strategy"]["matrix"]["part"]), ["interface", "media", "stress"])
+        for part in job["strategy"]["matrix"]["part"]:
+            self.assertIn('    "%s": [' % part, script)
+        self.assertFalse(job["strategy"]["fail-fast"])
+        self.assertEqual(job["needs"], "address")
+        self.assertIn("needs.address.outputs.built == 'yes'", job["if"])
+
+    def test_the_soak_and_the_long_run_are_two_ways_of_one_workflow(self):
+        document = load("soak.yml")
+        inputs = trigger_of(document)["workflow_dispatch"]["inputs"]
+        self.assertEqual(list(trigger_of(document)), ["workflow_dispatch"])
+        self.assertEqual(inputs["way"]["options"], ["soak", "long run"])
+        self.assertEqual(inputs["way"]["default"], "soak")
+        self.assertTrue(30 <= int(inputs["minutes"]["default"]) <= 330)
+        jobs = document["jobs"]
+        self.assertEqual(jobs["soak"]["if"], "inputs.way != 'long run'")
+        self.assertEqual(jobs["long-run"]["if"], "inputs.way == 'long run'")
+        self.assertIn("--soak-media", text_of(jobs["soak"]))
+        text = text_of(jobs["long-run"])
+        self.assertIn('-lt 30 ] || [ "$MINUTES_INPUT" -gt 330 ]', text)
+        self.assertIn("scripts/long_run.py build/NyrexVJ --minutes \"$MINUTES_INPUT\" --make-media", text)
+        self.assertIn("NYREXVJ_FFMPEG_ROOT=$FFMPEG_SDK", text)
+        self.assertNotIn("continue-on-error", step_named(jobs["long-run"], "Get the FFmpeg headers, libraries and program"))
+        self.assertGreaterEqual(jobs["long-run"]["timeout-minutes"], 350)
+
+    def test_the_build_checks_the_scripts_of_the_slow_runs(self):
+        block = next(step for step in steps_of(load("build.yml")["jobs"]["linux"]) if "check_test_matrix.py" in step.get("run", ""))
+        for script in ("test_long_run.py", "test_run_sanitizers.py"):
+            self.assertIn(script, block["run"])
 
 
 if __name__ == "__main__":

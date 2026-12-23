@@ -383,7 +383,7 @@ MALLOC_DEBUG = "/lib/x86_64-linux-gnu/libc_malloc_debug.so.0"
 
 
 def debugger_usable():
-    if not shutil.which("gdb"):
+    if "ASAN_OPTIONS" in os.environ or "TSAN_OPTIONS" in os.environ or not shutil.which("gdb"):
         return False
     try:
         result = subprocess.run(["gdb", "-batch", "-nx", "-return-child-result", "-ex", "run", "--args", "/bin/true"], capture_output=True, text=True, errors="replace", timeout=60)

@@ -1,0 +1,234 @@
+name: sanitizers
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "CMakeLists.txt"
+  workflow_dispatch:
+    inputs:
+      stress_seconds:
+        description: Length of the stress runs in seconds
+        required: true
+        default: "600"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sanitizers-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DISPLAY: ":99"
+  LIBGL_ALWAYS_SOFTWARE: "1"
+  PACKAGES: ninja-build mold zstd xvfb xauth libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev libgl1-mesa-dev libgl1-mesa-dri libglx-mesa0 binutils
+  FFMPEG_URL: https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-lgpl-shared-8.1.tar.xz
+  STRESS_SECONDS: ${{ inputs.stress_seconds || '600' }}
+
+jobs:
+  address:
+    name: memory and undefined behaviour, unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    outputs:
+      built: ${{ steps.keep.outputs.built }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install build and test packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends $PACKAGES
+
+      - name: Get the FFmpeg headers and libraries
+        continue-on-error: true
+        run: |
+          mkdir -p ffmpeg-sdk
+          curl -fsSL "$FFMPEG_URL" -o ffmpeg.tar.xz
+          tar -xJf ffmpeg.tar.xz -C ffmpeg-sdk
+          root=$(find ffmpeg-sdk -mindepth 1 -maxdepth 1 -type d | head -1)
+          test -f "$root/include/libavcodec/avcodec.h"
+          echo "FFMPEG_SDK=$PWD/$root" >> "$GITHUB_ENV"
+
+      - name: Configure
+        run: |
+          arguments=(-S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DNYREXVJ_SANITIZE=address -DGLFW_BUILD_WAYLAND=OFF -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=mold)
+          if [ -n "${FFMPEG_SDK:-}" ]; then
+            arguments+=("-DNYREXVJ_FFMPEG_ROOT=$FFMPEG_SDK")
+          else
+            arguments+=(-DNYREXVJ_VIDEO=OFF)
+          fi
+          cmake "${arguments[@]}"
+
+      - name: Build
+        run: |
+          cmake --build build --parallel -- -k 0
+          df -h .
+
+      - name: Put the program together for the other jobs
+        id: keep
+        if: ${{ !cancelled() }}
+        run: |
+          test -x build/NyrexVJ
+          tar -cf - build/NyrexVJ build/plugins build/fake_ndi.so | zstd -T0 -3 -o program.tar.zst
+          echo "built=yes" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() && steps.keep.outputs.built == 'yes' }}
+        with:
+          name: sanitizers-address-program
+          path: program.tar.zst
+          compression-level: 0
+          retention-days: 2
+
+      - name: Start the virtual display
+        if: ${{ !cancelled() }}
+        run: |
+          Xvfb :99 -screen 0 1280x720x24 &
+          sleep 2
+
+      - name: Run the unit tests
+        if: ${{ !cancelled() }}
+        run: |
+          sudo sysctl vm.mmap_rnd_bits=28
+          if [ -n "${FFMPEG_SDK:-}" ]; then
+            mkdir -p build/ffmpeg
+            cp -a "$FFMPEG_SDK"/lib/*.so* build/ffmpeg/
+            export NYREXVJ_REQUIRE_VIDEO=1
+            export LD_LIBRARY_PATH="$PWD/build/ffmpeg"
+          fi
+          python3 -B scripts/run_sanitizers.py --kind address --part tests --build build --work "$RUNNER_TEMP/sanitizers" --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sanitizers-address-tests
+          path: ${{ runner.temp }}/sanitizers/files
+          if-no-files-found: ignore
+
+  address-program:
+    name: memory and undefined behaviour, program (${{ matrix.part }})
+    needs: address
+    if: ${{ !cancelled() && needs.address.outputs.built == 'yes' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [stress, interface, media]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install test packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends $PACKAGES
+
+      - name: Get the FFmpeg program and libraries
+        continue-on-error: true
+        run: |
+          mkdir -p ffmpeg-sdk
+          curl -fsSL "$FFMPEG_URL" -o ffmpeg.tar.xz
+          tar -xJf ffmpeg.tar.xz -C ffmpeg-sdk
+          root=$(find ffmpeg-sdk -mindepth 1 -maxdepth 1 -type d | head -1)
+          test -x "$root/bin/ffmpeg"
+          echo "FFMPEG_SDK=$PWD/$root" >> "$GITHUB_ENV"
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: sanitizers-address-program
+
+      - name: Unpack the program and start the virtual display
+        run: |
+          zstd -d -c program.tar.zst | tar -xf -
+          if [ -n "${FFMPEG_SDK:-}" ]; then
+            mkdir -p build/ffmpeg
+            cp -a "$FFMPEG_SDK"/lib/*.so* build/ffmpeg/
+          fi
+          Xvfb :99 -screen 0 1280x720x24 &
+          sleep 2
+
+      - name: Run the program (${{ matrix.part }})
+        run: |
+          sudo sysctl vm.mmap_rnd_bits=28
+          arguments=(--kind address --part ${{ matrix.part }} --build build --work "$RUNNER_TEMP/sanitizers" --stress-seconds "$STRESS_SECONDS" --summary "$GITHUB_STEP_SUMMARY")
+          if [ -n "${FFMPEG_SDK:-}" ]; then
+            export NYREXVJ_REQUIRE_VIDEO=1
+            export LD_LIBRARY_PATH="$PWD/build/ffmpeg"
+            arguments+=(--ffmpeg "$FFMPEG_SDK/bin/ffmpeg")
+          fi
+          python3 -B scripts/run_sanitizers.py "${arguments[@]}"
+
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sanitizers-address-${{ matrix.part }}
+          path: ${{ runner.temp }}/sanitizers/files
+          if-no-files-found: ignore
+
+  thread:
+    name: data races, tests with threads and stress run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install build and test packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends $PACKAGES
+
+      - name: Get the FFmpeg headers and libraries
+        continue-on-error: true
+        run: |
+          mkdir -p ffmpeg-sdk
+          curl -fsSL "$FFMPEG_URL" -o ffmpeg.tar.xz
+          tar -xJf ffmpeg.tar.xz -C ffmpeg-sdk
+          root=$(find ffmpeg-sdk -mindepth 1 -maxdepth 1 -type d | head -1)
+          test -f "$root/include/libavcodec/avcodec.h"
+          echo "FFMPEG_SDK=$PWD/$root" >> "$GITHUB_ENV"
+
+      - name: Configure
+        run: |
+          arguments=(-S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DNYREXVJ_SANITIZE=thread -DGLFW_BUILD_WAYLAND=OFF -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=mold)
+          if [ -n "${FFMPEG_SDK:-}" ]; then
+            arguments+=("-DNYREXVJ_FFMPEG_ROOT=$FFMPEG_SDK")
+          else
+            arguments+=(-DNYREXVJ_VIDEO=OFF)
+          fi
+          cmake "${arguments[@]}"
+
+      - name: Build
+        run: cmake --build build --parallel --target NyrexVJ nvj_thread_tests -- -k 0
+
+      - name: Start the virtual display
+        if: ${{ !cancelled() }}
+        run: |
+          Xvfb :99 -screen 0 1280x720x24 &
+          sleep 2
+
+      - name: Run the unit tests with threads and the stress run
+        if: ${{ !cancelled() }}
+        run: |
+          sudo sysctl vm.mmap_rnd_bits=28
+          if [ -n "${FFMPEG_SDK:-}" ]; then
+            mkdir -p build/ffmpeg
+            cp -a "$FFMPEG_SDK"/lib/*.so* build/ffmpeg/
+            export NYREXVJ_REQUIRE_VIDEO=1
+            export LD_LIBRARY_PATH="$PWD/build/ffmpeg"
+          fi
+          python3 -B scripts/run_sanitizers.py --kind thread --part tests --part stress --build build --work "$RUNNER_TEMP/sanitizers" --stress-seconds "$STRESS_SECONDS" --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sanitizers-thread
+          path: ${{ runner.temp }}/sanitizers/files
+          if-no-files-found: ignore

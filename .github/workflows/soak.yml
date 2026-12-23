@@ -3,16 +3,29 @@ name: soak
 on:
   workflow_dispatch:
     inputs:
+      way:
+        description: soak = pictures and models without video, long run = the whole program with videos, pictures and models
+        type: choice
+        options:
+          - soak
+          - long run
+        required: true
+        default: soak
       seconds:
-        description: Length of the run in seconds (600 or more gives a growth verdict)
+        description: Length of the soak in seconds (60 to 7200, 600 or more gives a growth verdict)
         required: true
         default: "900"
+      minutes:
+        description: Length of the long run in minutes (30 to 330)
+        required: true
+        default: "60"
 
 permissions:
   contents: read
 
 jobs:
   soak:
+    if: inputs.way != 'long run'
     runs-on: ubuntu-22.04
     timeout-minutes: 150
     env:
@@ -78,4 +91,82 @@ jobs:
         with:
           name: soak-software-gl-long
           path: ${{ runner.temp }}/gates
+          if-no-files-found: ignore
+
+  long-run:
+    if: inputs.way == 'long run'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    env:
+      DISPLAY: ":99"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check the length
+        env:
+          MINUTES_INPUT: ${{ inputs.minutes }}
+        run: |
+          case "$MINUTES_INPUT" in
+            ''|*[!0-9]*) echo "The length must be a whole number of minutes"; exit 1 ;;
+          esac
+          if [ "$MINUTES_INPUT" -lt 30 ] || [ "$MINUTES_INPUT" -gt 330 ]; then
+            echo "The length must be between 30 and 330 minutes"
+            exit 1
+          fi
+
+      - name: Install build and test packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build xvfb xauth libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev libgl1-mesa-dev libgl1-mesa-dri libglx-mesa0 ccache
+
+      - name: Get the FFmpeg headers, libraries and program
+        run: |
+          url='https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-lgpl-shared-8.1.tar.xz'
+          mkdir -p ffmpeg-sdk
+          curl -fsSL --retry 4 --retry-delay 10 "$url" -o ffmpeg.tar.xz
+          tar -xJf ffmpeg.tar.xz -C ffmpeg-sdk
+          root=$(find ffmpeg-sdk -mindepth 1 -maxdepth 1 -type d | head -1)
+          test -f "$root/include/libavcodec/avcodec.h"
+          test -x "$root/bin/ffmpeg"
+          echo "FFMPEG_SDK=$PWD/$root" >> "$GITHUB_ENV"
+
+      - name: Use the compiler cache of the build
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ github.workspace }}/.ccache
+          key: ccache-linux-long-run
+          restore-keys: ccache-linux-
+
+      - name: Build
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGLFW_BUILD_WAYLAND=OFF "-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc" "-DNYREXVJ_FFMPEG_ROOT=$FFMPEG_SDK" -DNYREXVJ_BUILD_NUMBER=${{ github.run_number }} -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build build --parallel --target NyrexVJ
+          mkdir -p build/ffmpeg
+          cp -a "$FFMPEG_SDK"/lib/*.so* build/ffmpeg/
+
+      - name: Start the virtual display
+        run: |
+          Xvfb :99 -screen 0 1280x720x24 &
+          sleep 2
+
+      - name: Long run with videos, pictures and models
+        env:
+          MINUTES_INPUT: ${{ inputs.minutes }}
+          NYREXVJ_REQUIRE_VIDEO: "1"
+        run: |
+          export LD_LIBRARY_PATH="$PWD/build/ffmpeg"
+          python3 -B scripts/long_run.py build/NyrexVJ --minutes "$MINUTES_INPUT" --make-media "$FFMPEG_SDK/bin/ffmpeg" --out "$RUNNER_TEMP/long-run" --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the reports and logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: long-run-software-gl
+          path: |
+            ${{ runner.temp }}/long-run/*.json
+            ${{ runner.temp }}/long-run/*.log
+            ${{ runner.temp }}/long-run/*.txt
           if-no-files-found: ignore

@@ -26,11 +26,47 @@ PARTS = {
     "media": "videos, pictures and models of the given folder start and stop",
     "stress": "the whole program: decks, effects, resolution, recording, stream, shows, minimise",
 }
+DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tests", "data")
+TEST_FILES = ["test_alpha.png", "test_h264.mp4", "test_hap.mov", "test_odd_size.avi", "models/morph_cube.glb", "models/skin_arm.glb"]
+H264 = [["-c:v", "libopenh264", "-b:v", "12M"], ["-c:v", "libx264", "-preset", "veryfast"], ["-c:v", "mpeg4", "-q:v", "3"]]
+MADE_FILES = [
+    ("made_1080p60.mp4", ["-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=60:duration=12"], H264, ["-pix_fmt", "yuv420p"]),
+    ("made_sound_720p.mp4", ["-f", "lavfi", "-i", "mandelbrot=size=1280x720:rate=30", "-f", "lavfi", "-i", "sine=frequency=110:sample_rate=48000", "-t", "10"], H264, ["-pix_fmt", "yuv420p", "-c:a", "aac"]),
+    ("made_hap.mov", ["-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=30:duration=8"], [["-c:v", "hap"], ["-c:v", "mjpeg", "-q:v", "3"]], []),
+    ("made_5k.jpg", ["-f", "lavfi", "-i", "testsrc2=size=5120x2880:rate=1"], [["-q:v", "2"]], ["-frames:v", "1", "-update", "1"]),
+    ("made_tall.png", ["-f", "lavfi", "-i", "gradients=size=2160x3840:rate=1:duration=1"], [["-c:v", "png"]], ["-frames:v", "1", "-update", "1"]),
+]
 
 
 def plan(total_seconds, media):
     shares = [("looks", 0.25), ("media", 0.25), ("stress", 0.5)] if media else [("looks", 0.4), ("stress", 0.6)]
     return [(name, max(MIN_PART_SECONDS, int(total_seconds * share))) for name, share in shares]
+
+
+def make_media(ffmpeg, folder, say):
+    shutil.rmtree(folder, ignore_errors=True)
+    os.makedirs(folder)
+    for name in TEST_FILES:
+        source = os.path.join(DATA, name)
+        if os.path.isfile(source):
+            shutil.copyfile(source, os.path.join(folder, os.path.basename(name)))
+    made = 0
+    for name, source, encoders, rest in MADE_FILES:
+        target = os.path.join(folder, name)
+        for encoder in encoders:
+            command = [ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-y"] + source + encoder + rest + [target]
+            try:
+                done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, timeout=600)
+            except (OSError, subprocess.TimeoutExpired):
+                continue
+            if done.returncode == 0 and os.path.isfile(target) and os.path.getsize(target) > 0:
+                made += 1
+                break
+        else:
+            if os.path.exists(target):
+                os.remove(target)
+            say("%s could not be made with %s" % (name, ffmpeg))
+    return made
 
 
 def arguments_for(name, seconds, media, seed, report):
@@ -202,14 +238,38 @@ class Display:
             self.process.wait()
 
 
+def markdown(result):
+    lines = ["### Long run", "", "%s after %.0f minutes with %s." % ("Passed" if result["passed"] else "**Failed**", result["minutes"], result["renderer"] or "an unknown renderer"), ""]
+    if result["renderer_class"] == "software-gl":
+        lines += ["A software renderer on a virtual display. The run checks crashes, hangs, OpenGL errors and growth of memory, threads and handles. Its frame times say nothing about a graphics card.", ""]
+    lines += ["| Part | Result | Minutes | Frames | Longest frame | Memory after a minute, at most, at the end |", "| --- | --- | --- | --- | --- | --- |"]
+    for part in result["parts"]:
+        summary = part.get("summary", {})
+        memory = part.get("memory_mb")
+        longest = summary.get("maxMs")
+        cells = [
+            part["name"],
+            "passed" if part["passed"] else "; ".join(part["problems"]).replace("|", "/"),
+            "%.0f" % (part.get("ran_seconds", 0.0) / 60.0),
+            str(summary.get("frames", "")),
+            "%.0f ms" % longest if isinstance(longest, (int, float)) else "",
+            "%(first_minute)s, %(largest)s, %(last)s MB" % memory if memory else "",
+        ]
+        lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines) + "\n"
+
+
 def parse(argv):
     parser = argparse.ArgumentParser(description="Runs NyrexVJ for a long time without anyone at the computer and says whether it held")
     parser.add_argument("binary", help="the program, for example build/NyrexVJ or NyrexVJ.exe")
     parser.add_argument("--minutes", type=float, default=120.0, help="length of all parts together (default 120)")
-    parser.add_argument("--media", help="folder with videos, pictures and models for a part of the run")
+    media = parser.add_mutually_exclusive_group()
+    media.add_argument("--media", help="folder with videos, pictures and models for a part of the run")
+    media.add_argument("--make-media", metavar="FFMPEG", help="makes test videos and pictures with this FFmpeg program and uses them together with the models of the tests")
     parser.add_argument("--out", default="long-run", help="folder for logs and reports (default long-run)")
     parser.add_argument("--seed", type=int, default=1, help="start value of the random choices of the stress part")
     parser.add_argument("--silence", type=int, default=SILENCE_SECONDS, help="seconds without a line in the log or report after which the program counts as hung")
+    parser.add_argument("--summary", default="", help="file to which a short table is added")
     args = parser.parse_args(argv)
     if not args.minutes > 0:
         parser.error("--minutes has to be more than 0")
@@ -220,6 +280,8 @@ def parse(argv):
         args.media = os.path.abspath(args.media)
         if not os.path.isdir(args.media):
             parser.error("the folder %s does not exist" % args.media)
+    if args.make_media and shutil.which(args.make_media) is None:
+        parser.error("the FFmpeg program %s does not exist" % args.make_media)
     return args
 
 
@@ -228,6 +290,11 @@ def main(argv=None, say=None):
     args = parse(argv)
     folder = os.path.abspath(args.out)
     os.makedirs(folder, exist_ok=True)
+    if args.make_media:
+        args.media = os.path.join(folder, "made-media")
+        if make_media(args.make_media, args.media, say) == 0:
+            say("FAILED. No test video or picture could be made with %s" % args.make_media)
+            return EXIT_FAILED
     display = Display(say)
     env = dict(os.environ)
     if display.name:
@@ -264,6 +331,9 @@ def main(argv=None, say=None):
             say("  memory in MB: %(first_minute)s after a minute, %(largest)s at most, %(last)s at the end" % part["memory_mb"])
     if result["renderer_class"] == "software-gl":
         say("This was a software renderer. The frame times say nothing about a graphics card.")
+    if args.summary:
+        with open(args.summary, "a", encoding="utf-8", newline="\n") as handle:
+            handle.write(markdown(result))
     say("%s. Logs and reports: %s" % ("PASSED" if result["passed"] else "FAILED", folder))
     return EXIT_PASSED if result["passed"] else EXIT_FAILED
 

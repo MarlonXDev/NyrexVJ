@@ -68,6 +68,7 @@ python3 -B scripts/release_evidence.py --check
 python3 -B scripts/test_workflows.py
 python3 -B scripts/test_smoke_run.py
 python3 -B scripts/test_long_run.py
+python3 -B scripts/test_run_sanitizers.py
 python3 -B scripts/test_stagelinq_anonymise.py
 python3 -B scripts/check_unreal_plugin.py
 python3 -B scripts/test_check_unreal_plugin.py
@@ -249,7 +250,7 @@ NYREXVJ_DATA_DIR=/tmp/soak-data NyrexVJ --fresh --no-update-check --no-welcome -
 python3 scripts/release_gate.py soak.json --profile hardware-release --exit-code 0
 ```
 
-The continuous build runs a 6 s soak and a 20 s media soak through the `smoke` gate and writes the verdicts into the summary of the run, under a line that says the run used a software renderer and says nothing about a graphics card, a projector or a driver. The manual workflow `soak` runs a longer one by hand. Device loss, a driver reset, video memory almost full and a monitor that goes away have no automatic test; they are the manual tests `M-RQ-3`, `M-RQ-4` and `M-DISP-1` and the entries KI-2 and KI-3 of [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+The continuous build runs a 6 s soak and a 20 s media soak through the `smoke` gate and writes the verdicts into the summary of the run, under a line that says the run used a software renderer and says nothing about a graphics card, a projector or a driver. The manual workflow `soak` runs a longer one by hand, or, with the way `long run`, `scripts/long_run.py` with videos (see below). Device loss, a driver reset, video memory almost full and a monitor that goes away have no automatic test; they are the manual tests `M-RQ-3`, `M-RQ-4` and `M-DISP-1` and the entries KI-2 and KI-3 of [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 ## Doing everything at once: `--stress`
 
@@ -269,6 +270,26 @@ python scripts\long_run.py NyrexVJ.exe --minutes 480 --media D:\clips --out long
 ```
 
 It starts the soak run, the soak run with the media folder and the stress run one after the other (a quarter, a quarter and half of the time; without `--media` 40 and 60 percent), each with an empty data folder of its own below `--out`, so the show and the settings of the person are not touched. From outside it watches whether the program still writes to its log or report and ends it after 300 seconds of silence (`--silence`), which counts as a hang. At the end it prints the result of every part and writes `long-run.json`, the reports, the logs and a crash report if there is one. The exit code is 0 when every part passed. On Linux without a display it uses a virtual one (Xvfb). `scripts/test_long_run.py` tests the script with a stand-in program that passes, fails, crashes, hangs or leaves no report.
+
+Without clips of your own, `--make-media FFMPEG` makes test videos (1080p60 H.264, 720p with sound, HAP), a picture of 5120 x 2880 and a tall one with that FFmpeg program and uses them together with the models and small files of `tests/data`. `--summary FILE` adds a short table to a file.
+
+The workflow `soak` runs this on GitHub: start it by hand, choose the way `long run` and give the minutes (30 to 330, a job may take six hours). It builds with FFmpeg, makes the test media, adds the table to the summary of the run and keeps logs and reports as `long-run-software-gl`. The runner has four processor cores and no graphics card, so the result is about crashes, hangs and growth, not about speed.
+
+## Memory errors and data races: the workflow `sanitizers`
+
+```
+cmake -S . -B build-address -G Ninja -DNYREXVJ_SANITIZE=address -DNYREXVJ_FFMPEG_ROOT=/path/to/ffmpeg
+cmake --build build-address
+python3 scripts/run_sanitizers.py --kind address --part tests --part stress --build build-address --work result
+```
+
+`-DNYREXVJ_SANITIZE=address` builds everything with AddressSanitizer and UndefinedBehaviorSanitizer (also conversions of numbers that do not fit, and reads behind the end of a `std::vector`), `-DNYREXVJ_SANITIZE=thread` with ThreadSanitizer. GCC and Clang only, only for tests: the program is several times slower and needs several times the memory.
+
+The workflow `sanitizers` does this on GitHub by hand and after every push to `main` that changes `src`, `tests` or `CMakeLists.txt`. No release waits for it. The job `address` builds the program and all unit tests and runs `ctest`; three more jobs run the program: the stress run (10 minutes unless `stress_seconds` says otherwise), the interface test, and the self tests of recording, offline render, outputs, network streams out and in. The job `thread` builds the program and the unit tests with the label `threads` (`nyrexvj_thread_tests` in `CMakeLists.txt`; `ctest -L threads` lists them), runs these tests and a stress run. A test whose source starts threads gets the label by itself; the list is for tests that use threads of the program.
+
+`scripts/run_sanitizers.py` runs the parts one after the other and goes on after a failure. The program also goes on after a report, so one run finds many. At the end it groups equal reports and writes into the summary how many different ones there are, and for each one with our own functions in the stack its first lines. Reports only inside libraries are counted, not shown. A run is red when there is a report with our own functions or when something crashed or did not end. A check that failed without a report is listed but does not make the run red, because many checks measure time and everything is slower here. The raw logs and `sanitizers.json` are kept as artifacts; `--read FOLDER` sums up such a folder again.
+
+`tests/sanitizers/tsan.supp` hides reports of libraries that were not built with ThreadSanitizer and that it therefore misunderstands: the graphics driver (Mesa llvmpipe), X11 and FFmpeg. The summary says how many were hidden for each. Nothing of our own code may be listed there. The test plugins and the test of the crash report crash on purpose; their crashes are counted apart (`ON_PURPOSE_FILES` in the script), any other report in them is not excused.
 
 ## Measuring the machine: `scripts/measure_live.py`
 

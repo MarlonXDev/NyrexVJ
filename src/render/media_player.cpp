@@ -242,6 +242,7 @@ MediaState MediaPlayer::poll(bool urgent) {
     if (state_ != MediaState::Loading) {
         return state_;
     }
+    touch();
     if (video_) {
         pollVideo();
     } else {

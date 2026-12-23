@@ -4862,12 +4862,19 @@ void App::buildInterfaceTest() {
             }, 3);
             shot("background-performance-" + std::to_string(part));
         }
-        add([]() { faultpoint::arm(); }, 8, nullptr, [this, record]() {
-            const ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow");
-            const bool whole = window && window->Active && ImGui::GetCurrentContext()->DisabledStackSize == 0;
-            record("background: an error inside a window is caught, the show is saved and the next frames are drawn whole", !faultpoint::armed && frameFailureSaved_.has_value() && whole, describe(window));
-        });
-        shot("background-after-error");
+        for (const bool greyed : {false, true}) {
+            add([this, greyed]() {
+                settings_.gpuMemoryReserveMb = greyed ? 0 : 1024;
+                faultpoint::arm();
+            }, 8, nullptr, [this, record, greyed]() {
+                const ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow");
+                const ImDrawData* drawn = ImGui::GetDrawData();
+                const int vertices = drawn != nullptr ? drawn->TotalVtxCount : 0;
+                const bool whole = window && window->Active && !window->Hidden && vertices > 2000 && ImGui::GetCurrentContext()->DisabledStackSize == 0;
+                record(std::string("background: after an error inside ") + (greyed ? "a greyed out block" : "a window") + " the show is saved and the next frames are drawn whole", !faultpoint::armed && frameFailureSaved_.has_value() && whole, describe(window) + ", " + std::to_string(vertices) + " points drawn");
+            });
+            shot(std::string("background-after-error-") + (greyed ? "greyed" : "window"));
+        }
         add([this, state]() {
             settings_.gpuMemoryReserveMb = 0;
             std::snprintf(recordFolder_, sizeof(recordFolder_), "%s", state->folder.c_str());

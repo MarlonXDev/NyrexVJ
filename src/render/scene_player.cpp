@@ -842,6 +842,7 @@ SceneState ScenePlayer::poll(bool urgent) {
     if (state_ != SceneState::Loading) {
         return state_;
     }
+    touch();
     if (uploadStage_ == UploadStage::None) {
         if (!pending_.valid()) {
             requestLoad(urgent);

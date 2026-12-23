@@ -38,6 +38,7 @@
 #include <unordered_map>
 #include <cmath>
 #include <filesystem>
+#include <utility>
 
 namespace nvj {
 
@@ -69,6 +70,7 @@ constexpr int kPreviewHeight = 180;
 constexpr int kPreviewBusWidth = 480;
 constexpr int kPreviewBusHeight = 270;
 constexpr double kImageOverLimitIdleSeconds = 2.0;
+constexpr double kAbandonedLoadSeconds = 3.0;
 constexpr std::uint64_t kSpareIdleFrames = 300;
 
 bool softwareRendererInUse() {
@@ -252,6 +254,20 @@ std::unordered_map<std::string, EffectLut>& effectLuts() {
 double steadySeconds() {
     return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
+
+class IdleClock {
+public:
+    void tick() {
+        const double now = steadySeconds();
+        gap_ = now - std::exchange(last_, now);
+    }
+
+    double since(double idleSeconds) const { return idleSeconds - gap_; }
+
+private:
+    double last_ = steadySeconds();
+    double gap_ = 0.0;
+};
 
 LutLoad loadLutIfChanged(const std::filesystem::path& file, long long knownStamp, bool known) {
     LutLoad load;
@@ -2699,6 +2715,8 @@ void Engine::preloadImages() {
 void Engine::serviceMedia() {
     constexpr double kImageIdleSeconds = 120.0;
     constexpr double kVideoIdleSeconds = 6.0;
+    static IdleClock clock;
+    clock.tick();
     serviceFreshMedia();
     preloadImages();
     if (!deferredMediaThumbs_.empty()) {
@@ -2713,12 +2731,14 @@ void Engine::serviceMedia() {
         }
     }
     for (std::unique_ptr<MediaPlayer>& player : media_) {
-        if (!player || player->state() != MediaState::Ready) {
+        if (!player || (player->state() != MediaState::Ready && player->state() != MediaState::Loading)) {
             continue;
         }
-        const bool keepLonger = !player->isVideo() && player->usedByDeck && !imagesOverLimit_;
-        const double idleLimit = player->isVideo() || !player->usedByDeck ? kVideoIdleSeconds : (imagesOverLimit_ ? kImageOverLimitIdleSeconds : kImageIdleSeconds);
-        if (player->idleSeconds() > idleLimit) {
+        const bool abandoned = player->state() == MediaState::Loading;
+        const bool keepLonger = !player->isVideo() && !abandoned && player->usedByDeck && !imagesOverLimit_;
+        const double deckLimit = imagesOverLimit_ ? kImageOverLimitIdleSeconds : kImageIdleSeconds;
+        const double imageLimit = abandoned ? kAbandonedLoadSeconds : (player->usedByDeck ? deckLimit : kVideoIdleSeconds);
+        if (clock.since(player->idleSeconds()) > (player->isVideo() ? kVideoIdleSeconds : imageLimit)) {
             player->release();
             player->usedByDeck = false;
             if (keepLonger) {
@@ -2884,6 +2904,7 @@ bool Engine::ensureScene(size_t index, bool urgent) {
         return false;
     }
     ScenePlayer& player = *scenes_[index];
+    player.touch();
     if (player.poll(urgent) != SceneState::Ready) {
         return false;
     }
@@ -2920,6 +2941,8 @@ void Engine::renderSceneThumbnail(size_t index) {
 
 void Engine::serviceScenes() {
     constexpr double kUnloadAfterSeconds = 120.0;
+    static IdleClock clock;
+    clock.tick();
     std::vector<char> referenced(scenes_.size(), 0);
     const bool trimming = memoryTrimming();
     const std::vector<char> wanted = trimming ? activeAndNextCells(scenes_.size(), true) : std::vector<char>();
@@ -2946,7 +2969,13 @@ void Engine::serviceScenes() {
         }
     }
     for (size_t i = 0; i < scenes_.size(); ++i) {
-        if (scenes_[i] && !referenced[i] && scenes_[i]->state() == SceneState::Ready && scenes_[i]->idleSeconds() > kUnloadAfterSeconds) {
+        if (!scenes_[i] || referenced[i]) {
+            continue;
+        }
+        const double idle = clock.since(scenes_[i]->idleSeconds());
+        if (scenes_[i]->state() == SceneState::Loading && idle > kAbandonedLoadSeconds) {
+            scenes_[i]->release();
+        } else if (scenes_[i]->state() == SceneState::Ready && idle > kUnloadAfterSeconds) {
             scenes_[i]->release();
             logLine("3D scene '" + scenes_[i]->label() + "' was unloaded because it was not used for two minutes");
         }

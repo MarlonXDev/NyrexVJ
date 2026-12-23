@@ -189,6 +189,24 @@ struct Options {
     nvj::StartOptions start;
 };
 
+void resetGraphicsState() {
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glUseProgram(0);
+    glBindVertexArray(0);
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+    glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+    glPixelStorei(GL_PACK_ALIGNMENT, 4);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+    glActiveTexture(GL_TEXTURE0);
+    for (const GLenum capability : {GL_BLEND, GL_SCISSOR_TEST, GL_DEPTH_TEST, GL_STENCIL_TEST, GL_CULL_FACE}) {
+        glDisable(capability);
+    }
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glDepthMask(GL_TRUE);
+    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+}
+
 Options parseOptions(int argc, char** argv) {
     Options options;
     for (int i = 1; i < argc; ++i) {
@@ -1028,6 +1046,7 @@ int main(int argc, char** argv) {
     int failedFrames = 0;
     const auto guardedFrame = [&](double step, bool drawUi) {
         ImGuiErrorRecoveryState before;
+        const float alpha = ImGui::GetStyle().Alpha;
         if (drawUi) {
             ImGui::ErrorRecoveryStoreState(&before);
         }
@@ -1042,9 +1061,10 @@ int main(int argc, char** argv) {
             problem = "unknown error";
         }
         glfwMakeContextCurrent(window);
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        resetGraphicsState();
         if (drawUi) {
             ImGui::ErrorRecoveryTryToRecoverState(&before);
+            ImGui::GetStyle().Alpha = alpha;
         }
         ++failedFrames;
         app.noteFrameFailure(problem, failedFrames);

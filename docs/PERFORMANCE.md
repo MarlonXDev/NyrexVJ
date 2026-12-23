@@ -510,25 +510,25 @@ Optional, off by default and only in a build that contains the Link SDK ([ADR 00
 Interface, engine and output windows are drawn by one thread, so everything it waits for stops the picture everywhere. What waited there was moved away or cut into portions. What runs where, and what happens when it is slow, is the table [What must never wait](LIVE_RELIABILITY.md#what-must-never-wait); the reasons are in [ADR 0171](adr/0171-nothing-waits-on-the-render-thread-bounded-loading-background-saving-and-a-safety-net.md).
 
 - **Reading back.** One ring of three buffers with fences for NDI, OMT, SDI, the webcam, depth effects, scopes, snapshots and the monitor pictures of the control API. A buffer the card has not finished is asked again in the next frame. NDI and OMT convert and send on a thread of their own.
-- **Loading.** Two threads and a short line for pictures and scenes, six for videos, four for closing. At most 8 MiB per frame go to the graphics card for pictures and models together. A picture is shown with at most 4096 pixels on its longer side. Of the pictures in a deck only as many stay loaded as fit into an eighth of the graphics memory (256 MiB to 1 GiB, 512 MiB when the driver does not say how much there is), the playing and the next column first. A picture beyond that is loaded once for its thumbnail, one after the other, and again when it is started.
+- **Loading.** Two threads and a short line for pictures and scenes, six for videos, four for closing. At most 8 MiB per frame go to the graphics card for pictures and models together. A picture is shown with at most 4096 pixels on its longer side. Of the pictures in a deck only as many stay loaded as fit into an eighth of the graphics memory (256 MiB to 1 GiB, 512 MiB when the driver does not say how much there is), the playing and the next column first. A picture beyond that is loaded once for its thumbnail, one after the other, and again when it is started. A load nobody waits for any more, for example after a deck change, is given up after three seconds.
 - **Effects are built ahead.** Every eighth frame the engine looks for an effect of the loaded show that has no program yet and hands it to the driver. With `ARB_parallel_shader_compile` or `KHR_parallel_shader_compile` the driver compiles on one to four threads (a quarter of the processor's threads) and the engine takes the program when it is ready. Without it, compiling and linking are two frames. NyrexVJ keeps no compiled programs on the disk itself: the drivers do that, and a stored program that does not fit the driver could end the program inside the driver.
 - **Memory.** 16 bit pictures count with 8 bytes per pixel in the estimate, and the helper pictures of effect groups, clip lists, layers with a size of their own and Mask only the layer below are freed after 300 frames without use. Settings, Performance, Graphics memory and traffic has **Keep free for other programs**: when the driver reports less free graphics memory than that, clips that do not play are released as if the budget were exceeded.
 - **Undo history.** The show is compared with the last state 20 times a second and at the end of every mouse or key action instead of every frame (0.34 ms per comparison for a show with 8 decks, 8 layers and 16 columns).
 - **Autosave.** The show was turned into text twice on the render thread every 30 seconds when it had changed. For the same show (231 KB of JSON) that took 13 to 23 ms each time; the copy that stays on the render thread takes 0.6 to 4.4 ms.
 - **Frame pacing.** Unchanged and checked again: output windows swap without waiting for their screen, only the main window follows its own screen (VSync) or the frame limit. Waiting for every output would add the waits up. While the main window is minimised the limiter keeps the rate of the screen.
 
-**Measured**, both programs on the same machine one after the other: Linux, 2 processor cores shared with other builds (load 6.6 to 7.7), Mesa llvmpipe, 960 x 540, no graphics card, two runs each. "Before" is the build of 0.136.0 (ff016e1d). The numbers belong to this machine; on a graphics card the picture itself costs a fraction of this and the waits weigh more.
+**Measured**, both programs on the same machine one after the other: Linux, 2 processor cores shared with other builds, Mesa llvmpipe, 960 x 540, no graphics card, two runs each. "Before" is the build of 0.136.0 (ff016e1d). The numbers belong to this machine; on a graphics card the picture itself costs a fraction of this and the waits weigh more.
 
 | Run | Before | After |
 | --- | --- | --- |
-| `--ndi Test --clip Plasma --frame-report 20` with a stand-in NDI library whose send call takes 40 ms, median time between frames | 164 and 168 ms | 104 and 97 ms |
+| `--ndi Test --clip Plasma --frame-report 20` with a stand-in NDI library whose send call takes 40 ms (load 6.6 to 7.0), median time between frames | 164 and 168 ms | 104 and 97 ms |
 | the same, slowest 5 percent | 239 and 249 ms | 180 and 165 ms |
-| `--soak 40,60 --soak-media` with three photos of 8000 x 6000, three of 5000 x 3500 and two videos, frames drawn | 216 and 218 | 306 and 298 |
-| the same, work time P50 | 164 and 167 ms | 105 and 97 ms |
-| the same, work time P95 | 540 and 494 ms | 393 and 405 ms |
-| the same, longest frame | 765 and 782 ms | 734 and 746 ms |
-| the same, estimated graphics memory in the last third of the run | 1,047 and 1,047 MiB | 400 and 231 MiB |
-| the same, memory of the process in the last third of the run | 1,617 and 1,632 MiB | 1,221 and 1,060 MiB |
+| `--soak 40,60 --soak-media` with three photos of 8000 x 6000, three of 5000 x 3500 and two videos (load 9.0 to 10.3), frames drawn | 136 and 123 | 179 and 196 |
+| the same, work time P50 | 229 and 264 ms | 114 and 141 ms |
+| the same, work time P95 | 699 and 765 ms | 646 and 567 ms |
+| the same, longest frame | 1,384 and 1,381 ms | 1,672 and 1,306 ms |
+| the same, largest estimate of graphics memory | 1,046 and 1,044 MiB | 343 and 418 MiB |
+| the same, largest memory of the process | 1,627 and 1,625 MiB | 1,307 and 1,352 MiB |
 
 `--soak 70,60` (factory looks at 1920 x 1080, another look every 20 seconds) shows no difference larger than the spread of the runs: 55 and 54 frames before, 57 and 75 after, longest frame 3.1 and 3.0 seconds before, 2.9 and 2.7 after. The software renderer needs about a second for a frame of that size, and the time for building shaders disappears in it.
 

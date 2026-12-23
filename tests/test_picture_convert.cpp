@@ -138,10 +138,48 @@ void testConversionStaysInsideItsBuffer() {
     std::printf("converted %d pictures, %d not possible, the most written past the end of a picture was %zu bytes (width %d), the padding is %zu bytes\n", counters.converted, counters.refused, counters.overshoot, counters.widthOfOvershoot, nvj::kConvertPadding);
 }
 
+std::vector<unsigned char> convertedWithCodes(const nvj::FfmpegApi& api, int matrix, int range) {
+    AVFrame* picture = api.av_frame_alloc();
+    picture->format = AV_PIX_FMT_YUV420P;
+    picture->width = 64;
+    picture->height = 48;
+    nvj::LiveFrame out;
+    SwsContext* sws = nullptr;
+    if (api.av_frame_get_buffer(picture, 32) >= 0) {
+        fill(api, *picture);
+        std::memset(picture->data[1], 60, static_cast<size_t>(picture->linesize[1]) * 24u);
+        std::memset(picture->data[2], 200, static_cast<size_t>(picture->linesize[2]) * 24u);
+        std::memcpy(&picture->colorspace, &matrix, sizeof(matrix));
+        std::memcpy(&picture->color_range, &range, sizeof(range));
+        std::string problem;
+        CHECK(nvj::convertToUyvy(api, sws, *picture, 1.0, 16384, "test", out, problem));
+    }
+    if (sws != nullptr) {
+        api.sws_freeContext(sws);
+    }
+    api.av_frame_free(&picture);
+    return out.data;
+}
+
+void testUnknownColourCodesCountAsMissing() {
+    std::string problem;
+    const nvj::FfmpegApi* api = nvj::ffmpegApi(problem);
+    if (api == nullptr) {
+        CHECK(!videoRequired());
+        return;
+    }
+    const std::vector<unsigned char> missing = convertedWithCodes(*api, AVCOL_SPC_UNSPECIFIED, AVCOL_RANGE_UNSPECIFIED);
+    CHECK(missing.size() == 64u * 2u * 48u);
+    CHECK(convertedWithCodes(*api, 65, 77) == missing);
+    CHECK(convertedWithCodes(*api, -3, 1 << 30) == missing);
+    CHECK(convertedWithCodes(*api, AVCOL_SPC_UNSPECIFIED, AVCOL_RANGE_JPEG) != missing);
+}
+
 }
 
 int main() {
     testConversionStaysInsideItsBuffer();
+    testUnknownColourCodesCountAsMissing();
     return testing::finish();
 }
 

@@ -14,6 +14,20 @@ std::string ffmpegErrorText(const FfmpegApi& api, int code) {
     return buffer;
 }
 
+namespace {
+
+AVPixelFormat sourceFormat(AVPixelFormat format, bool fullRange) {
+    if (fullRange && format == AV_PIX_FMT_YUV420P) {
+        return AV_PIX_FMT_YUVJ420P;
+    }
+    if (fullRange && format == AV_PIX_FMT_YUV422P) {
+        return AV_PIX_FMT_YUVJ422P;
+    }
+    return format;
+}
+
+}
+
 bool convertToUyvy(const FfmpegApi& api, SwsContext*& sws, const AVFrame& picture, double arrived, int maxSide, const char* what, LiveFrame& out, std::string& problem) {
     const int width = picture.width & ~1;
     const int height = picture.height;
@@ -34,7 +48,8 @@ bool convertToUyvy(const FfmpegApi& api, SwsContext*& sws, const AVFrame& pictur
         ~Trim() { data.resize(bytes); }
     } trim{out.data, frameBytes};
     out.data.resize(frameBytes + kConvertPadding);
-    const AVPixelFormat source = static_cast<AVPixelFormat>(picture.format);
+    const bool fullRange = rawCode(picture.color_range) == AVCOL_RANGE_JPEG;
+    const AVPixelFormat source = sourceFormat(static_cast<AVPixelFormat>(picture.format), fullRange);
     if (source == AV_PIX_FMT_UYVY422 && picture.data[0] != nullptr) {
         for (int y = 0; y < height; ++y) {
             std::memcpy(out.data.data() + static_cast<size_t>(y) * rowBytes, picture.data[0] + static_cast<ptrdiff_t>(y) * picture.linesize[0], rowBytes);
@@ -48,7 +63,7 @@ bool convertToUyvy(const FfmpegApi& api, SwsContext*& sws, const AVFrame& pictur
         return false;
     }
     const char* sourceName = api.av_get_pix_fmt_name(source);
-    const bool jpegRange = rawCode(picture.color_range) == AVCOL_RANGE_JPEG || (sourceName != nullptr && std::strncmp(sourceName, "yuvj", 4) == 0);
+    const bool jpegRange = fullRange || (sourceName != nullptr && std::strncmp(sourceName, "yuvj", 4) == 0);
     const int space = rawCode(picture.colorspace);
     int sourceMatrix = height >= 720 ? SWS_CS_ITU709 : SWS_CS_ITU601;
     if (space == AVCOL_SPC_BT709) {

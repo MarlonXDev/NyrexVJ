@@ -23,7 +23,7 @@
 
 NyrexVJ plays clips on layers, puts effects on top, follows your music and sends the picture to OBS, to a stream or to a projector. 162 clips, 237 effects and 42 ready-made looks are built in. Your own videos, images, shaders and 3D models play next to them. The program is open source and free of charge, and you need no account.
 
-> Status: v0.136.0. The [changelog](CHANGELOG.md) lists what changed in every version.
+> Status: v0.137.0. The [changelog](CHANGELOG.md) lists what changed in every version.
 
 ## What it can do
 

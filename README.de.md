@@ -23,7 +23,7 @@
 
 NyrexVJ spielt Clips auf Ebenen, legt Effekte darüber, folgt deiner Musik und schickt das Bild an OBS, in einen Stream oder an einen Projektor. 162 Clips, 237 Effekte und 42 fertige Looks sind eingebaut. Deine eigenen Videos, Bilder, Shader und 3D-Modelle spielen daneben. Das Programm ist Open Source und kostenlos, und du brauchst kein Konto.
 
-> Stand: v0.136.0. Das [Änderungsprotokoll](CHANGELOG.de.md) zeigt, was sich in jeder Version geändert hat.
+> Stand: v0.137.0. Das [Änderungsprotokoll](CHANGELOG.de.md) zeigt, was sich in jeder Version geändert hat.
 
 ## Was es kann
 

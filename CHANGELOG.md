@@ -2,6 +2,189 @@
 
 Every line starts with a word that says what kind of change it is, and inside a version the lines come in this order: New, Change, Fix, Removed, Note. NyrexVJ shows that word in colour on the What's new screen and in the update notes: **New** in green, **Change** in yellow, **Fix** in blue, **Removed** in light red and **Note** in grey (limits, tests, documents and other background).
 
+## 0.137.0 - 2026-12-23
+- New: The audio source can listen to a single program, for example only the browser with YouTube Music, instead of the whole system sound, or to everything except one program, for example without VRChat. A chosen program that is not running is waited for (Windows 10 version 2004 or newer, Windows 11, Linux with PulseAudio or PipeWire).
+- New: The sound of a network stream can be an audio source too (Source, Live source), so your visuals follow a DJ who plays at home. Current DJ takes the stream of the DJ in the line-up and changes with it.
+- New: Snare, hi-hat, build-up, breakdown and drop are found in the music. They can move controls and start rules.
+- New: Audio analysis with a delay of 0 to 30 seconds, a tempo range, half or double tempo and automatic gain.
+- New: The network output also sends over RTMP and RTMPS, to up to four targets at the same time from one encoder, with presets for VRChat, VRCDN, TopazChat and Twitch. Each target has its own status and can be switched while the output runs. Stream keys are saved apart from the settings and do not appear in logs or reports.
+- New: Constant bit rate, key frame interval, H.264 profile, colour range and AAC sound in stereo with bit rate, offset and level meter for the network output.
+- New: The network output, SDI and the virtual webcam can take an output with slices and mapping, a virtual screen or a crossfader bus. The VRSL strip can be drawn last, on top of slices, warp and colour correction.
+- New: Monitors and the multiview show the finished picture of each output, also of virtual screens.
+- New: Stream inputs open rtspt:// addresses and HLS or MPEG-TS streams over HTTP and HTTPS.
+- New: {title} in a text clip shows the title of the running track. The title can also be read and set over the web interface.
+- New: The title of the track can stand above your head in VRChat: Settings, Stage, VRChat avatar parameters, Show the title in the VRChat chatbox. The text can also hold the DJ, the next DJ, the time and words of your own.
+- New: Line-up (Timeline menu, Ctrl+Shift+L): the DJs of the evening with start time, deck, start column, logo, colours, live source and note. The window shows in large text who plays, who is next, the time left and whether the next deck is ready. A list like "22:00 DJ Name" can be pasted.
+- New: Next DJ and Previous DJ change the deck, the colours, the name, the logo and, if switched on, the recording file, by button, Ctrl+PageDown and Ctrl+PageUp, MIDI, OSC, web page and Stream Deck.
+- New: Clips that follow the line-up: logo and live picture of the DJ, logo of the next DJ and two ready text clips with the name. {dj}, {djtime}, {next} and {nexttime} work in every text clip.
+- New: Prepare a deck while another one stays on air (Prepare next to the deck tabs, Ctrl+E). Clicks only choose what will start, and Take on air (Ctrl+Shift+T) switches with the transition.
+- New: Still picture (Master panel, Ctrl+Shift+F) holds the picture on all outputs, the stream, Spout, NDI, OMT, webcam and SDI at once, so the show can be rebuilt unseen. The VRSL strip keeps running.
+- New: Emergency picture (Master panel, Ctrl+Shift+E in every window) lies over everything at once. It can also come by itself when a live source on air has no picture.
+- New: The planned times of the line-up and of the columns can ask or start by themselves, with a notice before. Off by default.
+- New: Event automation has simple rules in one row and new events: a time of day, every few minutes, silence and sound that is back, stream and recording, a live source drops out or is back, another DJ starts.
+- New: A new recording file for every DJ, with one second of overlap. The file name is a pattern with {date}, {time}, {dj} and {show}.
+- New: Art-Net and sACN input for the VRSL strip: a light program such as Nyrex Magic DMX fills the strip directly. Per universe with own channels, input or the highest value of both, with a live view, holding or fading out when the input stops, and on request passed on to the outputs.
+- New: VRSL strip at the left or right edge, in two smaller sizes (1280 x 139 and 852 x 92) and with nine universes in red, green and blue. A warning names channels that the VRSL shader cannot read.
+- New: Light master and light blackout, separate from the picture. The switch Blackout also turns the light off.
+- New: MIDI: a range from and to for every mapping, faders that pick up the value first, endless knobs with sign bit and offset, lights that blink while a clip waits, and profiles for Akai APC mini mk2, Novation Launchpad X and Launchpad Mini mk3 (not tried on the devices).
+- New: New controls for MIDI, OSC, keyboard, Stream Deck, timeline and rules: layer groups, play and pause, halve and double the tempo, crossfader to the centre, random column, recording, stream, freeze outputs, timeline and light. Stopping the recording or the stream needs holding the button for one second.
+- New: Eight sources OSC 1 to OSC 8 from any OSC address or from body motion (VMC, for example from SlimeVR), such as the height of a hand or its speed.
+- New: Copy, cut, paste and clear work on all selected cells, also into another deck (Ctrl+C, Ctrl+X, Ctrl+V, Delete).
+- New: Ctrl+S saves the loaded show. A clip can be renamed or replaced in its cell while effects, trim, position and trigger settings stay.
+- New: Dropping a folder onto the window makes a deck with its pictures and videos. Files that were exported again under the same name are loaded again.
+- New: Deleted presets go to a trash and can be restored from the preset list.
+- New: Show packages take everything along that the show uses: text and particle clips, clip lists with their videos, picture sequences, transitions, node sources and mixers with their pictures and LUTs, your fonts and subtitle files. An older version leaves out what it does not know.
+- New: Transitions window (Window, Live) with over 200 transitions of the GL Transitions project, small pictures, search, favorites and a running preview, for decks, layers and single clips.
+- New: Files in the format of GL Transitions work as own transitions: drop them onto the window or put them into the folder transitions. Their parameters become controls.
+- New: Video transitions: a video or picture sequence with transparency runs over the change (stinger), or a grey one decides where the new picture appears (luma matte). With cut point, soft change and sound.
+- New: Looks (Window, Live): store the values of all layers, groups and the master, go to them softly over seconds or beats, blend two looks with a fader and call them up by MIDI, OSC, keyboard, Stream Deck, timeline and rules.
+- New: The Strobe effect and the Strobe clip have colour, invert, random, triplets, fade out, several flashes in a row and flashes on the kick or the snare.
+- New: Text clips have a colour, a gradient, an outline and a glow, animations word by word and line by line, and animations in time with the beat. The text of a playing clip can be changed over OSC (/nyrex/layer/1/text) and the web API.
+- New: Slices can be picked, moved and scaled with the mouse, several at once, with snapping, zoom, copy and paste, alignment, arrow keys and exact pixel values. The test pattern shows the name and size of every slice.
+- New: Slices can be switched on and off and venue setups can be loaded by MIDI, OSC and keyboard.
+- New: The picture size of the show is free from 16 to 16384 pixels per side, with presets for portrait, LED walls, square and dome.
+- New: 3D scenes have smooth edges, glow, fog, the sky as a background, spotlights with a visible light beam and shadows.
+- New: A video, a live input or the layers below can be shown on 3D objects, so LED walls in a 3D stage play the show. The built-in scene Club Stage Mesh does it.
+- New: 3D text in the Clip Creator with depth, bevel, alignment and the live values of text clips.
+- New: The clip window of a 3D clip has controls for light, sky, glow, light beam and fog. Objects can move in time with the beat, a material can be a wireframe, and lights from model files can be added to a scene.
+- New: The node editor has nodes with memory: Smooth, Envelope Follower, Sample and Hold, Counter and Trigger.
+- New: Nodes for MIDI notes, pitch bend, any OSC address, every value the program knows, the time of day and the date.
+- New: One graph can use several texts, videos, cameras and pictures, six together, and two LUTs. The Text node has font, size, alignment and colour.
+- New: Sockets and wires show their present numbers, the monitor reads the value at any point of its picture, number fields take formulas such as 1/3 or *2, and a node can be changed into another kind.
+- New: Eighteen examples in the node editor, for effects, sources, transitions, mixers and geometry, each with a short explanation.
+- New: The canvas of the event automation and of the geometry graph has a grid, an overview, a search, putting a node into a wire and bypass.
+- New: Offline render: the video shows the whole timeline as in the live show, on request with the sound of the clips and a VRSL strip. The check before it names what cannot be in the video.
+- New: Timeline: clip and sound blocks have handles for a fade in and a fade out, blocks can start in the middle of their clip, and a grid of bars and beats snaps blocks, keyframes, cues and the loop.
+- New: Position, size and rotation of clips, layers, groups and the master, and the controls of generators, shader and ISF clips can be moved with MIDI, OSC, DMX, the dashboard, rules, the timeline and animations.
+- New: The settings have a search field (Ctrl+F), and every page has Reset this page. Find an action also finds single settings and all windows.
+- New: A menu Window holds all tool windows, sorted by topic.
+- New: Warnings stay in the menu bar until you close them. A click on a message opens the list of the last 20 messages.
+- New: Ctrl+Shift+B switches Blackout in every window, also in an output window and while you type a text. The keys for columns and decks can be changed or cleared.
+- New: Effects, shader clips, mixers and transitions of the loaded show are compiled ahead in the background, so a deck change does not wait for the graphics driver.
+- New: Graphics memory can be kept free for other programs such as VRChat (Settings, Performance, Graphics memory and traffic).
+- New: The computer does not go to sleep and the screen saver stays off while an output, a stream or a recording runs.
+- New: The manual has a quick start in 10 minutes, guides from start to finish (VRChat, VRSL and HNode, projectors and LED walls, DJ sets, backup PC, recording, MIDI, moving from Resolume), checklists for the event, a cheat sheet with the keys and a chapter for when it stutters.
+- New: The website has a new start page and pages for the features, VRChat, events, a comparison with Resolume Arena, getting started, questions and the changes of every version. The checklists can be ticked off and printed.
+- Change: The settings window is rebuilt: pages in groups, labels in one column, important things first, rarely used things in closed sections. It keeps its place and size and can be docked. Stream and Video have pages of their own, and the Audio page shows a live level.
+- Change: Keys without Ctrl or Alt no longer change the show while the Clip Creator, the node effect editor, the shader editor, the timeline or the pixel mapping is in front.
+- Change: The new default keys give way to a control that already uses the same key. A key that does two things is marked in the list Keys on controls.
+- Change: Closing all output windows, New empty composition, Stop network output, restarting for an update, and cancelling and deleting a recording ask first. While an output, a stream or a recording runs, an update only offers Install when closing.
+- Change: Stop and Blackout in the strip of the composition are marked with a square and BO, written out in a wide strip, so Blackout can no longer be mixed up with B of the crossfader.
+- Change: The German interface uses Ebene, Knoten and Zeitleiste everywhere instead of Layer, Node and Timeline, the transition Fade is called Überblenden, and Beat-Schwelle is called Beat-Empfindlichkeit.
+- Change: A single click on a clip in the library or on a preset only selects it. A double click or dragging uses it. The option One click is enough brings back the old way.
+- Change: Dragging a cell onto a filled cell swaps both. With Ctrl the clip is copied as before, with Shift the cell is moved.
+- Change: Deleting and overwriting a preset and filling all decks with factory looks ask first.
+- Change: Dragged videos may be up to 512 GiB and are copied in the background with a progress bar. The library lists up to 512 pictures and videos, before it was 128.
+- Change: Find a clip in all decks only selects the clip. The live picture changes with an own button that names the deck.
+- Change: The clip window shows the settings of a live source at the top, for example the address of a stream.
+- Change: The playing clip of a layer with Lock content can no longer be replaced, swapped, pasted over or moved to another layer.
+- Change: Next column on the keyboard skips empty columns, as it already did over MIDI. The show schedule lists the planned columns of all decks.
+- Change: Loading a show keeps the last picture until its first clips are loaded and then runs the transition. Before, the picture was cut.
+- Change: A cue, rule, planned start, key or controller that names a removed deck does nothing and shows a message. Before, an empty deck went on air. In the line-up such a DJ is marked with The deck is missing.
+- Change: New Strobe effects and the Strobe clip flash at most 3 times per second, all of them together. The control Most flashes per second changes the limit, 0 turns it off. Strobe effects in saved shows keep their old speed.
+- Change: Nine DMX universes instead of four for the channel rows, Art-Net and sACN.
+- Change: After an emergency stop or a lost connection the laser stays off until somebody arms it again. Before, NyrexVJ cleared the emergency stop of an Ether Dream and went on by itself.
+- Change: A standby PC sends no Art-Net, no sACN and no LED pixel data while it waits. It starts in the moment it takes over.
+- Change: The tempo from the audio is found up to 200 BPM, before the limit was 180. The audio analysis gives the same values at every frame rate and needs less than half of the processor time.
+- Change: Sound stays in stereo from the input through the mix and the sound of the clips to the recording.
+- Change: Sound devices with more than two channels, for example Voicemeeter or a 7.1 headset, are heard louder by the audio analysis on Windows. A raised gain may have to go down then.
+- Change: A network output with a wrong stream key, user name or password stops with a message after 90 seconds instead of trying again for ever. A target that was already live is never given up.
+- Change: The network output uses the quality tuning of the graphics card encoder, except with the profile Low latency.
+- Change: The lists for choosing a control no longer slow the picture down while they are open, and their search takes words in any order and letter case.
+- Change: A 3D scene can have 8 lights instead of 4. New scenes start with smooth edges, glow and a shadow, saved scenes look as before.
+- Change: Depth effects on a layer with a 3D scene use the real depth of the scene and need no depth model there.
+- Change: When a frame takes too long, shadows, light beams and smooth edges of 3D scenes are lowered before the layer resolution.
+- Change: Timeline: a jump, scrubbing, a timecode jump and the loop move the clip of a block along, and a pause holds it.
+- Change: A shader file can have 16 controls instead of 8 and controls of the kind event, and it can read the wave or the spectrum of the sound. There is room for 512 own transitions instead of 32.
+- Change: The Add menu of the node editor lists only nodes that fit after a wire is dropped on empty space, with a switch for all nodes.
+- Change: NDI, OMT, SDI and the virtual webcam send on their own threads. A slow receiver or network no longer slows the picture down.
+- Change: Encoders, snapshots, settings, the autosave, folders, LUTs and the search for devices work in the background and no longer hold up the picture.
+- Change: Pictures and 3D scenes reach the graphics card in portions over several frames, and a deck with many pictures only keeps as many in the graphics memory as fit into a limit. Pictures larger than 4096 pixels are scaled down.
+- Change: The videos of the next deck are prepared before the switch, within the memory limits, and shows with many clips load at least twice as fast.
+- Change: Windows no longer slows NyrexVJ down to save energy when its window is covered or minimized.
+- Change: The crash report names the places in the program where a crash happened. It contains no data of the show and no stream key.
+- Change: All chapters of the manual are rewritten and grouped in ten parts. The pages New in 0.127 to New in 0.135 are gone, their text is in the chapters it belongs to.
+- Fix: A recording is kept when NyrexVJ is closed while the encoder is still behind. It used to be deleted after ten seconds.
+- Fix: A single broken value from the sound driver no longer ends a recording, recordings have sound with 176.4 and 192 kHz too, and the sound comes back as soon as a lost device is there again.
+- Fix: Sound recordings stay playable after a full disk, a crash or a power cut and go on in a second file from 4 GB.
+- Fix: A recording with Sound of the clips had no sound or the wrong sample rate, and long blocks of sound caused gaps.
+- Fix: A recording of an output takes its size, and a recording or stream with another aspect ratio gets black bars instead of being stretched, SDI too.
+- Fix: The show no longer stands still for a moment when a recording or the network output ends with an error.
+- Fix: NyrexVJ closes within a few seconds, even when a server, a name server, a stream input or a sound driver does not answer.
+- Fix: Long names and texts with umlauts, emojis or damaged characters no longer end the program, and a file with such a name no longer keeps it from starting on Windows.
+- Fix: Damaged clip lists, library files and DMX mappings no longer keep the program from starting, and a scene file can no longer hang it.
+- Fix: An unexpected error in a frame or in a background task is written to the log, the show is saved and NyrexVJ goes on.
+- Fix: A picture, GIF or 3D file that does not fit into the memory shows an error instead of ending NyrexVJ.
+- Fix: A video on a drive that does not answer no longer freezes NyrexVJ when the clip changes or closes.
+- Fix: Shows, sessions and settings are on the disk before they replace the old file, so a power cut right after saving does not leave an empty file.
+- Fix: Crashes in the shared settings of several cells and in the menu of a node.
+- Fix: Closing the settings while a shortcut waits for a key no longer switches off all shortcuts, and with keyboard navigation Enter on Cancel no longer closes the program.
+- Fix: Quantized starts wait for the beat when the audio leads the beat clock.
+- Fix: Melodies in a breakdown no longer pull the beat. The clock runs on and catches up softly after the drop.
+- Fix: Gaps of silence in the audio analysis above about 100 frames per second.
+- Fix: Inputs 5 to 8 for the show or the recording and the start grids of 8, 16 and 32 bars were lost after a restart.
+- Fix: The sound output of the clips, the extra outputs and the cue output come back by themselves after their device was lost.
+- Fix: The sound of the running clips no longer breaks off while another file opens slowly, for example from a USB stick or a network drive.
+- Fix: A network target that is lost again right after connecting is tried in growing steps instead of twice a second.
+- Fix: Messages of FFmpeg on the console show only the host of an address and never a stream key, passphrase or password.
+- Fix: The number, the frame rate and the calibration marks no longer appear in the picture of a virtual screen, and it takes a new size at once.
+- Fix: OMT sends the layer that you choose for NDI under Video routing also when NDI itself is off.
+- Fix: A network stream in AV1 or VP9 with the full colour range no longer comes in with too much contrast.
+- Fix: The VRSL strip puts universe 2 and 3 where VRSL and HNode read them: 40 columns per universe is the default. Saved settings with the old layout keep it and show a hint with a button to correct it.
+- Fix: The light goes off when the program ends, an output is switched off or a universe is no longer used.
+- Fix: Laser, Stream Deck, gamepads, Twitch commands and the schedule keep working while the window is minimized.
+- Fix: The laser goes dark at once with the blackout and after half a second when the program does not answer.
+- Fix: MIDI devices connect by themselves after they were unplugged or plugged in later. Art-Net, sACN and OSC start by themselves when the network card or the port is ready later than the program.
+- Fix: Velocity of MIDI keys works, several devices with a clock no longer double the tempo, and the lights of a controller go off after a page or profile change and when the program ends.
+- Fix: Learning of MIDI, keys and DMX works while the settings are closed, ends with them and no longer overwrites the wrong mapping.
+- Fix: All modulation sources can be chosen for DMX channels and VRChat parameters, not only the first 20, and VRChat parameter names may contain a slash.
+- Fix: The picture no longer stops when an Ether Dream that does not answer or the Twitch chat is switched off while it connects.
+- Fix: Hot standby: a primary PC that comes back a second time steps down again, so two PCs no longer lead the show. An offline render on the standby PC is no longer black and no longer looks like a failure of the primary.
+- Fix: The web page for the phone shows every layer and every column of the show. With a fifth layer or a ninth column it stopped with an error message.
+- Fix: Undo after moving, inserting or removing decks, layers, columns and cells keeps the running clip and the live deck on the output, and it also works while an animation, the timeline or a knob moves a value.
+- Fix: Undo after loading a show brings the whole former show back, also knobs, sound, animations, notes, tempo and picture size.
+- Fix: Moving cells, columns, layers or decks takes the lock, notes, names, follow actions, the column autopilot and the audio plugin along, and the timeline, events, planned starts and DJ cues follow. A clip that waits for the next bar starts in its new place.
+- Fix: Keep when switching decks no longer overwrites the layer of the other deck, and a deck taken from another show starts with a picture instead of black and in its newest state.
+- Fix: A layer with Keep when switching decks, for example with a logo, stays on the picture while the deck changes. Before, it disappeared at the start of the transition.
+- Fix: The old deck goes on unchanged while the new one fades in. Its particles, Feedback clips, feedback effects, animations and the speed of its clips no longer start again or jump.
+- Fix: A video that lies in both decks no longer jumps back and forth during the transition. A loop runs on, and a video that plays once starts from its beginning while the old deck keeps its last picture. A video on several layers shows the same spot on all of them.
+- Fix: A layer with its own transition no longer shows the last picture of the old deck after a deck change, and the column autopilot gives the running column of the new deck its full time.
+- Fix: A transition that you choose for a single clip also works when its layer has no transition time.
+- Fix: Loading a show resets the beat loop, the pick up positions, the autopilot and waiting starts. The tempo of a running external sync stays.
+- Fix: Clips made of numbered pictures are no longer reported missing. Linking, collecting and show packages accept them.
+- Fix: The autopilot no longer rushes through clips that are shorter than the transition.
+- Fix: Inserting an empty cell and dropping a clip on the left edge of a cell push the clips to the right and no longer overwrite one of them.
+- Fix: Blackout also darkens slices that show a layer, a group or a deck of their own.
+- Fix: Previewing a clip that also plays on air no longer moves the picture on air.
+- Fix: Slice Transform works with all 16 slices of an output, the mask of a slice lies on the right part of the picture, a slice with a free shape takes its picture along, and small previews keep the shape of the picture in portrait and wide shows.
+- Fix: A text clip stays empty while its subtitle or web text has no words, new letters no longer show as question marks for a moment, and the effect Text also shows long lines.
+- Fix: The Transform effects had no effect: position, scale, rotation, opacity, blend, animation and audio reaction work now.
+- Fix: Link scale keeps the proportions, a new offline render has the size that it shows, and a timeline block of a clip with a very long name is no longer empty.
+- Fix: A video with Clip length in beats starts at its beginning the first time too, and an offline render that does not start at 0 shows it at the right place.
+- Fix: A very large timeline opens again after it was saved, it is saved in the background, and dragging many blocks at once no longer slows the picture down.
+- Fix: Camera, NDI, Spout, video, text, picture, LUT, macro, MIDI and OSC nodes work in effects with passes, in sources, transitions, mixers and groups, and the monitor works for every kind of graph.
+- Fix: After the node editor is closed it no longer writes and reads the effect file again in every frame.
+- Fix: Groups inside other groups are saved with the effect, and changes inside a group stay. Before, the file could not be opened any more.
+- Fix: An exported node effect takes its pictures and LUTs along. Before, they were missing on the other computer.
+- Fix: Two text nodes in different effects no longer show the same text, controls 5 to 16 of a node mixer work, and a Video Clip node runs in step with a layer that shows the same clip.
+- Fix: NyrexVJ no longer reads the clipboard twice a second. Under Linux the picture could stop with it.
+- Fix: Clip Creator: the workspace Shading also shows the material of a model and the errors of a material shader.
+- Fix: Shaders get the real date and time, and ISF files with audio or audioFFT inputs get the sound.
+- Fix: An animation set to Runs all the time goes on while its clip is paused, two controls with random movement no longer move the same way, and Datamosh holds the picture for the same time at every frame rate.
+- Fix: Shortcuts also work while an output window has the focus, the ones for Blackout, Still picture, Emergency picture and Next DJ even while the main window is minimized. F11 and Esc keep their meaning for the output.
+- Fix: Keys on controls: Hold only sets the low value after its own key was pressed, and no key gets through while the interface is locked.
+- Fix: After a start the tab that was in front before is in front again, not always Status.
+- Fix: On the very first start the welcome window with the choice of the language stays open. Before, it closed again at once.
+- Fix: Long help texts wrap and stay inside the window. Before, they ran off the screen, and under Linux clicks got lost while one was shown.
+- Fix: Undo, copy and paste no longer change the grid while a dialog is open in front of it.
+- Fix: Watch the folders also finds files that were in the folder before you switched it on.
+- Fix: The Blackout button in the Master window and the brightness button in the pixel mapping were outside the visible area.
+- Fix: Cut off or covered texts and buttons: the planned time in the head of a column, the name of the blend mode in the layer strip, long labels, the names of the values in the Clip Creator, the button + Layer and rows of buttons in a narrow settings window.
+- Fix: Entries of a list with the same name in one language can all be chosen now: the transition Dissolve in French and Italian, Blur in Romanian, Beats as the source of an animation in French, Beat and Bar in Norwegian, Hungarian and Afrikaans.
+- Fix: Several texts said the opposite of what the program does, for example the sound when converting videos and 10 bits per channel of outputs.
+- Fix: The German interface shows the descriptions of all nodes, the help of the node editor and most error messages in German, and key names as Strg, Umschalt and Bild ab. The blend modes in the crossfader menu are shown in the chosen language.
+- Fix: Outdated statements in the manual about effects, slots, slices, outputs, keys, image files and encryption.
+
 ## 0.136.0 - 2026-12-22
 - New: the Presets tab of the Browser has 3D material presets: the four glass presets and the saved material presets, put on the objects selected in the Clip Creator with one click and taken back with Undo. Saved material presets can be deleted there.
 - Fix: an object with a Custom GLSL material showed Double sided twice in the Clip Creator.

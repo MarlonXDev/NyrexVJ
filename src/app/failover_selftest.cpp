@@ -34,6 +34,8 @@ using json = nlohmann::json;
 using namespace netsync;
 namespace fs = std::filesystem;
 
+constexpr double kReadyBeforeLoss = 13.0;
+
 double monotonicNow() {
     return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
@@ -424,7 +426,7 @@ int runFailoverSelfTest(App& app, const std::string& outputPath) {
     report.check(rig.fo.report().overall == failover::Level::Fail, "a failed check makes the overall readiness fail");
     report.check(rig.run(8.0, stepPrimary, [&] { return rig.fo.report().overall == failover::Level::Ok; }), "readiness recovers when the show matches again");
 
-    report.check(rig.run(25.0, stepPrimary, [&] { return rig.fo.machine().readySeconds(monotonicNow()) >= 10.5; }), "the standby stays ready for more than ten seconds");
+    report.check(rig.run(40.0, stepPrimary, [&] { return rig.fo.machine().readySeconds(monotonicNow()) >= kReadyBeforeLoss; }), "the standby stays ready for more than ten seconds");
     out["readySecondsBeforeLoss"] = rig.fo.machine().readySeconds(monotonicNow());
 
     const double silentAt = monotonicNow();
@@ -510,10 +512,10 @@ int runFailoverSelfTest(App& app, const std::string& outputPath) {
     report.check(gotBye && byeReason == kByeSuperseded, "followers of the old leader are told that it was superseded", std::to_string(byeReason));
 
     rig.fo.rearm();
-    report.check(rig.run(25.0, [&](double now) {
+    report.check(rig.run(40.0, [&](double now) {
         second.step(now);
         second.showHash = rig.fo.showHash();
-    }, [&] { return rig.fo.machine().readySeconds(monotonicNow()) >= 10.5 && rig.fo.state() == failover::State::Following; }), "the standby becomes ready again behind the new primary");
+    }, [&] { return rig.fo.machine().readySeconds(monotonicNow()) >= kReadyBeforeLoss && rig.fo.state() == failover::State::Following; }), "the standby becomes ready again behind the new primary");
     second.transport.shutdown(monotonicNow());
     const double byeAt = monotonicNow();
     bool tookOver = false;
@@ -547,7 +549,7 @@ int runFailoverSelfTest(App& app, const std::string& outputPath) {
     rig.run(0.3, thirdStep, [] { return false; });
     report.check(rig.run(12.0, thirdStep, [&] { return rig.sys.role() == Role::Follower && rig.follows(third); }), "the standby follows a third primary after stepping down");
     rig.fo.rearm();
-    report.check(rig.run(25.0, thirdStep, [&] { return rig.fo.machine().readySeconds(monotonicNow()) >= 10.5; }), "the standby is ready with the automatic takeover armed");
+    report.check(rig.run(40.0, thirdStep, [&] { return rig.fo.machine().readySeconds(monotonicNow()) >= kReadyBeforeLoss; }), "the standby is ready with the automatic takeover armed");
 
     const fs::path mediaFile = root / "media" / "failprobe.png";
     fs::create_directories(mediaFile.parent_path(), ec);

@@ -194,6 +194,11 @@ int JobPool::running() const {
     return state_->running;
 }
 
+int JobPool::threads() const {
+    std::lock_guard<std::mutex> lock(state_->mutex);
+    return static_cast<int>(state_->alive());
+}
+
 bool JobPool::waitIdle(double timeoutSeconds) const {
     std::unique_lock<std::mutex> lock(state_->mutex);
     return state_->changed.wait_until(lock, deadlineAfter(timeoutSeconds), [this]() { return state_->running == 0 && state_->jobs.empty(); });

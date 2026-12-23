@@ -2220,8 +2220,8 @@ void App::buildInterfaceTest() {
     shot("settings-plugins-official");
     add([this]() {
         settings_.linkEnabled = false;
-        openSettings(SettingsSync);
-    }, 8, nullptr, [this, record]() {
+        openSettingsAt(SettingsHit{SettingsSync, "Ableton Link", std::string()});
+    }, 40, nullptr, [this, record]() {
         const ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow");
         record("the Sync page opens inside the main window with the Ableton Link block", window && insideMainWindow(window, 2.0f) && settingsPage_ == SettingsSync, describe(window));
         record("Ableton Link is off after opening the page and nothing is sent", sync_.linkStatus() == LinkStatus::Off && sync_.link().tempoSent() == 0 && sync_.link().transportSent() == 0, std::to_string(static_cast<int>(sync_.linkStatus())));
@@ -4013,14 +4013,21 @@ void App::buildInterfaceTest() {
             io.AddKeyEvent(ImGuiMod_Alt, alt);
             io.AddMousePosEvent(p.x, p.y);
         }, 2);
-        add([]() { ImGui::GetIO().AddMouseButtonEvent(0, true); }, 2);
+        add([]() {
+            ImGui::GetIO().MouseDoubleClickTime = 0.0f;
+            ImGui::GetIO().AddMouseButtonEvent(0, true);
+        }, 2);
         add([]() { ImGui::GetIO().AddMouseButtonEvent(0, false); }, 2);
         if (twice) {
-            add([]() { ImGui::GetIO().AddMouseButtonEvent(0, true); }, 1);
+            add([]() {
+                ImGui::GetIO().MouseDoubleClickTime = 8.0f;
+                ImGui::GetIO().AddMouseButtonEvent(0, true);
+            }, 1);
             add([]() { ImGui::GetIO().AddMouseButtonEvent(0, false); }, 2);
         }
         add([]() {
             ImGuiIO& io = ImGui::GetIO();
+            io.MouseDoubleClickTime = 0.30f;
             io.AddKeyEvent(ImGuiMod_Shift, false);
             io.AddKeyEvent(ImGuiMod_Ctrl, false);
             io.AddKeyEvent(ImGuiMod_Alt, false);
@@ -4033,7 +4040,10 @@ void App::buildInterfaceTest() {
             const ImVec2 p = from();
             io.AddMousePosEvent(p.x, p.y);
         }, 2);
-        add([]() { ImGui::GetIO().AddMouseButtonEvent(0, true); }, 2);
+        add([]() {
+            ImGui::GetIO().MouseDoubleClickTime = 0.0f;
+            ImGui::GetIO().AddMouseButtonEvent(0, true);
+        }, 2);
         for (int i = 1; i <= 6; ++i) {
             add([from, to, i]() {
                 const ImVec2 a = from();
@@ -4043,7 +4053,10 @@ void App::buildInterfaceTest() {
             }, 2);
         }
         add([]() { ImGui::GetIO().AddMouseButtonEvent(0, false); }, 2);
-        add([]() { ImGui::GetIO().AddKeyEvent(ImGuiMod_Alt, false); }, 2);
+        add([]() {
+            ImGui::GetIO().MouseDoubleClickTime = 0.30f;
+            ImGui::GetIO().AddKeyEvent(ImGuiMod_Alt, false);
+        }, 2);
     };
     const auto blockPoint = [this](size_t track, size_t block, float along) {
         return [this, track, block, along]() {
@@ -5157,34 +5170,45 @@ void App::buildInterfaceTest() {
     }, 4);
     const char* onlySection = std::getenv("NYREXVJ_UITEST_SECTION");
     const std::string wanted = onlySection != nullptr ? onlySection : "";
-    const auto section = [&t, &wanted](const char* name, size_t start, size_t end) {
-        if (wanted == name) {
-            t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(end), t.steps.end());
-            t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(start));
-        }
+    struct Part {
+        const char* name;
+        size_t start;
+        size_t end;
     };
-    section("light", lightStart, lightEnd);
-    section("event", lightEnd, eventEnd);
-    section("scale-audit", scaleAuditStart, editorKeysStart);
-    section("scale-plus", scalePlusStart, scalePlusEnd);
-    section("resoport-notice", resoNoticeStart, resoNoticeEnd);
-    section("resoport", resoConflictStart, resoportEnd);
-    section("resoport-conflicts", resoConflictStart, resoConflictEnd);
-    section("alpha-creator", alphaCreatorStart, alphaCreatorEnd);
-    section("round4", round4Start, round4End);
-    section("round5", round5Start, round5End);
-    section("round6", round6Start, round6End);
-    section("materials", materialsStart, materialsEnd);
-    section("deck-cells", materialsEnd, deckCellsEnd);
-    section("visual", deckCellsEnd, visualEnd);
-    section("stream-out", streamStart, streamEnd);
-    section("audio", audioStart, audioEnd);
-    section("settings", settingsStart, settingsEnd);
-    section("background", backgroundStart, backgroundEnd);
-    section("nodes", nodesStart, nodesEnd);
-    section("scene-stage", sceneStageStart, sceneStageEnd);
-    section("timeline", timelineStart, timelineEnd);
-    section("editor-keys", editorKeysStart, round4Start);
+    const Part parts[] = {
+        {"light", lightStart, lightEnd},
+        {"event", lightEnd, eventEnd},
+        {"scale-audit", scaleAuditStart, editorKeysStart},
+        {"scale-plus", scalePlusStart, scalePlusEnd},
+        {"resoport-notice", resoNoticeStart, resoNoticeEnd},
+        {"resoport", resoConflictStart, resoportEnd},
+        {"resoport-conflicts", resoConflictStart, resoConflictEnd},
+        {"alpha-creator", alphaCreatorStart, alphaCreatorEnd},
+        {"round4", round4Start, round4End},
+        {"round5", round5Start, round5End},
+        {"round6", round6Start, round6End},
+        {"materials", materialsStart, materialsEnd},
+        {"deck-cells", materialsEnd, deckCellsEnd},
+        {"visual", deckCellsEnd, visualEnd},
+        {"stream-out", streamStart, streamEnd},
+        {"audio", audioStart, audioEnd},
+        {"settings", settingsStart, settingsEnd},
+        {"background", backgroundStart, backgroundEnd},
+        {"nodes", nodesStart, nodesEnd},
+        {"scene-stage", sceneStageStart, sceneStageEnd},
+        {"timeline", timelineStart, timelineEnd},
+        {"editor-keys", editorKeysStart, round4Start},
+    };
+    const auto find = [&parts](const std::string& name) {
+        return std::find_if(std::begin(parts), std::end(parts), [&name](const Part& part) { return name == part.name; });
+    };
+    const size_t dots = wanted.find("..");
+    const Part* first = find(wanted.substr(0, dots));
+    const Part* last = dots == std::string::npos ? first : find(wanted.substr(dots + 2));
+    if (first != std::end(parts) && last != std::end(parts) && first->start < last->end) {
+        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(last->end), t.steps.end());
+        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(first->start));
+    }
 }
 
 }

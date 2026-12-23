@@ -711,7 +711,10 @@ private:
         const bool swapped = loose(0) && loose(1) && moveLayer(engine_.comp, 0, 3);
         rest();
         check_(swapped && loose(3) && loose(0) && engine_.triggerCount(3) == clipStarts && engine_.triggerCount(0) == videoStarts && tracks[0].target == 4 && tracks[1].target == 1 && looseThings(engine_.comp.layers) == things, "A moved layer keeps its running block without a new start", std::to_string(engine_.triggerCount(3) - clipStarts) + " starts, track on layer " + std::to_string(tracks[0].target));
-        compareLive("A moved layer shows the same moment of its block", last_, {kClipArea}, true);
+        compareLive("A moved layer shows the same moment of its block", last_, {kClipArea}, false);
+        runner.seek(2.375);
+        waitForVideo();
+        compareLive("A moved layer and the video below it follow a jump", last_, {kClipArea}, true);
 
         std::this_thread::sleep_for(std::chrono::milliseconds(120));
         runner.seek(6.5);

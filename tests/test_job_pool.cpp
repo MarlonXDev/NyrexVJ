@@ -30,6 +30,7 @@ void testLimit() {
         open.wait();
         ++ran;
     };
+    CHECK(pool.threads() == 0);
     int accepted = 0;
     const Clock::time_point began = Clock::now();
     while (pool.running() < 2 && millisecondsSince(began) < 3000.0) {
@@ -49,7 +50,9 @@ void testLimit() {
     gate.set_value();
     CHECK(pool.waitIdle(3.0));
     CHECK(ran == 6);
+    CHECK(pool.threads() == 2);
     CHECK(pool.stop(3.0));
+    CHECK(pool.threads() == 0);
     CHECK(!pool.tryPost(blocked));
 }
 

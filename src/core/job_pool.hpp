@@ -21,6 +21,7 @@ public:
     void relieve();
     std::size_t waiting() const;
     int running() const;
+    int threads() const;
     bool waitIdle(double timeoutSeconds) const;
     bool stop(double timeoutSeconds);
 

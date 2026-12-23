@@ -13,6 +13,7 @@ JobPool& videos();
 JobPool& closing();
 
 void relieve();
+int threads();
 void closeLater(std::unique_ptr<VideoDecoder> decoder);
 
 template <typename Value>

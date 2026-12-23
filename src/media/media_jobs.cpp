@@ -41,6 +41,10 @@ void relieve() {
     diskJobs().relieve();
 }
 
+int threads() {
+    return pictures().threads() + videos().threads() + closing().threads() + diskJobs().threads();
+}
+
 void closeLater(std::unique_ptr<VideoDecoder> decoder) {
     if (!decoder) {
         return;

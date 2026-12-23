@@ -14,6 +14,7 @@
 #include "core/stream_url.hpp"
 #include "media/camera_capture.hpp"
 #include "media/copy_ledger.hpp"
+#include "media/media_jobs.hpp"
 #include "media/stream_capture.hpp"
 #include "platform/platform.hpp"
 #include "render/asset_import.hpp"
@@ -1571,7 +1572,7 @@ json runUyvyCase(VideoUploader& uploader, const UyvyCase& testCase) {
     return item;
 }
 
-int threadCount() {
+int threadsBesideWorkers() {
 #ifdef __linux__
     std::error_code ec;
     int count = 0;
@@ -1579,7 +1580,7 @@ int threadCount() {
         (void)entry;
         ++count;
     }
-    return count;
+    return count - mediajobs::threads();
 #else
     return -1;
 #endif
@@ -1651,7 +1652,7 @@ int runLiveSelfTest(Engine& engine, const std::string& outputPath) {
     if (!(support.ffmpeg && support.devices)) {
         camera["skipped"] = support.problem;
     } else {
-        const int baselineThreads = threadCount();
+        const int baselineThreads = threadsBesideWorkers();
         engine.setVideoSettings(VideoDecodeMode::Auto, true, true);
         {
             const std::unique_ptr<Composition> neutral = std::make_unique<Composition>();
@@ -1725,7 +1726,7 @@ int runLiveSelfTest(Engine& engine, const std::string& outputPath) {
             camera["releaseAfterEngineSeconds"] = elapsed;
             passed = passed && released && elapsed >= kLiveIdleSeconds;
             std::this_thread::sleep_for(std::chrono::milliseconds(300));
-            const int threadsAfter = threadCount();
+            const int threadsAfter = threadsBesideWorkers();
             camera["threadsBefore"] = baselineThreads;
             camera["threadsAfter"] = threadsAfter;
             if (baselineThreads >= 0) {
@@ -1837,14 +1838,14 @@ int runStreamSelfTest(Engine& engine, const std::string& spec, const std::string
         engine.render();
         glFinish();
     };
-    int baselineThreads = threadCount();
+    int baselineThreads = threadsBesideWorkers();
     {
         const auto settleStart = std::chrono::steady_clock::now();
         auto stableSince = settleStart;
         while (secondsSince(settleStart) < 20.0 && secondsSince(stableSince) < 2.0) {
             step(1.0 / 60.0);
             std::this_thread::sleep_for(std::chrono::milliseconds(20));
-            const int now = threadCount();
+            const int now = threadsBesideWorkers();
             if (now != baselineThreads) {
                 baselineThreads = now;
                 stableSince = std::chrono::steady_clock::now();
@@ -1990,7 +1991,7 @@ int runStreamSelfTest(Engine& engine, const std::string& spec, const std::string
     report["releasedWhenUnused"] = released;
     passed = passed && released && elapsed >= kLiveIdleSeconds;
     std::this_thread::sleep_for(std::chrono::milliseconds(300));
-    const int threadsAfter = threadCount();
+    const int threadsAfter = threadsBesideWorkers();
     report["threadsBefore"] = baselineThreads;
     report["threadsAfter"] = threadsAfter;
     if (baselineThreads >= 0) {

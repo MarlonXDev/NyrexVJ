@@ -96,9 +96,13 @@ void App::addAudioUiSteps(const std::function<void(const std::string&)>& shot) {
     });
     picture("audio-window");
     add([this]() { focusTab_ = -1; }, 4);
-    add([]() { openSourceList(); }, 40, showDevices, [record]() {
+    const auto listIsLong = []() {
         const ImGuiWindow* list = openList();
-        record("audio: the source list opens with programs, system sound and inputs", list != nullptr && list->Active && list->ContentSize.y > ImGui::GetFrameHeight() * 9.0f, list != nullptr ? std::to_string(list->ContentSize.y) : "closed");
+        return list != nullptr && list->Active && list->ContentSize.y > ImGui::GetFrameHeight() * 9.0f;
+    };
+    add([]() { openSourceList(); }, 40, [showDevices, listIsLong]() { return showDevices() || listIsLong(); }, [record, listIsLong]() {
+        const ImGuiWindow* list = openList();
+        record("audio: the source list opens with programs, system sound and inputs", listIsLong(), list != nullptr ? std::to_string(list->ContentSize.y) : "closed");
     });
     picture("audio-source-list");
     add([this]() {

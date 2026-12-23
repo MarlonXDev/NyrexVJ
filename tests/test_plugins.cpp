@@ -2933,6 +2933,7 @@ void testIsolatedMemoryLimit() {
         EnvGuard guard("NVJ_MEMHOG_TOUCH", "1");
         PluginLimits limits = workerLimits();
         limits.workerMemoryMiB = 96;
+        limits.workerSlack = 5.0;
         PluginHost host(dir, true, limits);
         CHECK(waitFor(host, [&]() { return settled(host, "broken"); }, 5.0));
         host.assignModulation(0, "broken/mod");

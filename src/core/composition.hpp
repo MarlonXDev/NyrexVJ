@@ -5,10 +5,12 @@
 #include "core/knob.hpp"
 #include "audio/clip_audio_types.hpp"
 #include "core/column_pilot.hpp"
+#include "core/look_list.hpp"
 #include "core/playhead.hpp"
 #include "core/transform.hpp"
 #include "core/heap_array.hpp"
 #include "core/sparse_array.hpp"
+#include "core/transition_names.hpp"
 #include "core/utf.hpp"
 #include "scene3d/scene_look.hpp"
 #include "scene3d/scene_world.hpp"
@@ -275,6 +277,21 @@ constexpr Resolution kResolutions[] = {
 
 constexpr int kResolutionCount = static_cast<int>(sizeof(kResolutions) / sizeof(kResolutions[0]));
 constexpr int kDefaultResolution = 2;
+constexpr int kMinPictureSide = 16;
+constexpr int kMaxPictureSide = 16384;
+
+struct PictureSize {
+    int width = 1920;
+    int height = 1080;
+    bool operator==(const PictureSize&) const = default;
+};
+
+bool ownPictureSize(int resolution);
+int checkedResolution(int resolution);
+PictureSize pictureSizeOf(int resolution);
+int resolutionFor(int width, int height);
+std::string pictureSizeLabel(int resolution);
+PictureSize fittedPictureSize(int width, int height, int longest);
 
 const char* blendName(int mode);
 int blendFromName(const std::string& name);
@@ -738,12 +755,19 @@ struct DeckData {
     bool operator==(const DeckData&) const = default;
 };
 
-constexpr size_t kMaxTransitionName = 96;
+constexpr size_t kMaxTransitionSetups = 64;
+
+struct TransitionSetup {
+    std::string name;
+    std::array<float, kClipValueCount> values = unsetClipValues();
+    bool operator==(const TransitionSetup&) const = default;
+};
 
 struct DeckSettings {
     int transition = TransitionFade;
     std::string customTransition;
     std::array<float, kClipValueCount> transitionValues = unsetClipValues();
+    std::vector<TransitionSetup> transitionSetups;
     float seconds = 1.5f;
     int beats = 4;
     bool syncBeats = false;
@@ -804,6 +828,7 @@ struct Composition {
     std::array<bool, kDeckCount> deckClosed{};
     HeapArray<DeckData, kDeckCount> decks;
     DeckSettings deckSettings;
+    LookBook looks;
     std::string notes;
     float clipSpeed = 1.0f;
     int clipDirection = 1;
@@ -848,6 +873,9 @@ std::string deckDisplayName(const Composition& comp, int index);
 int nextUsedDeck(const Composition& comp, int from, int direction);
 int usedDeckCount(const Composition& comp);
 float transitionSeconds(const DeckSettings& settings, float bpm);
+void chooseDeckTransition(DeckSettings& settings, const std::string& name);
+const std::array<float, kClipValueCount>& transitionValuesOf(const DeckSettings& settings, const std::string& name);
+std::array<float, kClipValueCount>& editTransitionValues(DeckSettings& settings, const std::string& name);
 
 int replaceClipEverywhere(Composition& comp, int from, int to, bool keepPlayback);
 void numberCells(Composition& comp);

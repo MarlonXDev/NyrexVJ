@@ -278,6 +278,7 @@ bool applyProjectToShow(Composition& comp, CueTable& table, const Json& root, st
     parsed.bpm = comp.bpm;
     parsed.resolution = comp.resolution;
     parsed.order = comp.order;
+    parsed.looks = comp.looks;
     parsed.modulators.macros = comp.modulators.macros;
     parsed.modulators.knobs = comp.modulators.knobs;
 

@@ -1,5 +1,7 @@
 #include "core/edit_fields.hpp"
 
+#include "render/effect_library.hpp"
+
 #include <iterator>
 #include <type_traits>
 
@@ -18,35 +20,6 @@ bool useTransform(Move& transform, LiveField field, Use use);
 template <typename Move, typename Use>
 bool useTransformPart(Move& transform, std::uint8_t part, Use use) {
     return part < std::size(kTransformFields) && useTransform(transform, kTransformFields[part], use);
-}
-
-template <typename Chain, typename Use>
-bool useEffect(Chain& chain, const LiveKey& key, Use use) {
-    if (key.slot >= chain.size()) {
-        return false;
-    }
-    auto& slot = chain[key.slot];
-    if (slot.effect < 0 || slot.loose) {
-        return false;
-    }
-    switch (key.field) {
-    case LiveField::EffectEnabled:
-        use(slot.enabled);
-        return true;
-    case LiveField::EffectOpacity:
-        use(slot.opacity);
-        return true;
-    case LiveField::EffectParam:
-        if (key.param >= slot.params.size()) {
-            return false;
-        }
-        use(slot.params[key.param]);
-        return true;
-    case LiveField::EffectMove:
-        return useTransformPart(slot.transform, key.param, use);
-    default:
-        return false;
-    }
 }
 
 template <typename Move, typename Use>
@@ -73,6 +46,35 @@ bool useTransform(Move& transform, LiveField field, Use use) {
     case LiveField::RotationY:
         use(transform.rotationY);
         return true;
+    default:
+        return false;
+    }
+}
+
+template <typename Chain, typename Use>
+bool useEffect(Chain& chain, const LiveKey& key, Use use) {
+    if (key.slot >= chain.size()) {
+        return false;
+    }
+    auto& slot = chain[key.slot];
+    if (slot.effect < 0 || slot.loose) {
+        return false;
+    }
+    switch (key.field) {
+    case LiveField::EffectEnabled:
+        use(slot.enabled);
+        return true;
+    case LiveField::EffectOpacity:
+        use(slot.opacity);
+        return true;
+    case LiveField::EffectParam:
+        if (key.param >= slot.params.size()) {
+            return false;
+        }
+        use(slot.params[key.param]);
+        return true;
+    case LiveField::EffectMove:
+        return key.param < kEffectMoveCount && useTransform(slot.transform, kTransformFields[key.param], use);
     default:
         return false;
     }
@@ -276,6 +278,11 @@ void add(const Part& part, const LiveKey& key, std::vector<LiveValue>& out) {
     }
 }
 
+bool movesPicture(int effect) {
+    const std::vector<EffectDef>& library = effectLibrary();
+    return effect >= 0 && effect < static_cast<int>(library.size()) && library[static_cast<size_t>(effect)].transformKind != 0;
+}
+
 template <typename Part>
 void addEffects(const Part& part, std::vector<LiveValue>& out) {
     for (size_t s = 0; s < part.fx.size(); ++s) {
@@ -289,8 +296,10 @@ void addEffects(const Part& part, std::vector<LiveValue>& out) {
         for (size_t p = 0; p < slot.params.size(); ++p) {
             add(part, {LiveField::EffectParam, index, static_cast<std::uint8_t>(p)}, out);
         }
-        for (std::uint8_t p = 0; p < std::size(kTransformFields); ++p) {
-            add(part, {LiveField::EffectMove, index, p}, out);
+        if (movesPicture(slot.effect)) {
+            for (std::uint8_t p = 0; p < kEffectMoveCount; ++p) {
+                add(part, {LiveField::EffectMove, index, p}, out);
+            }
         }
     }
 }

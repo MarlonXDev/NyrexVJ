@@ -41,6 +41,8 @@ struct CatalogueEntry {
 struct Catalogue {
     std::map<std::string, CatalogueEntry> clips;
     std::map<std::string, CatalogueEntry> effects;
+    std::map<std::string, CatalogueEntry> transitions;
+    std::map<std::string, std::string> transitionClips;
     std::set<std::string> builtInClips;
     std::set<std::string> builtInEffects;
     std::map<std::string, std::string> liveClips;
@@ -52,6 +54,7 @@ struct Catalogue {
 struct References {
     std::set<std::string> clips;
     std::set<std::string> effects;
+    std::set<std::string> transitions;
 };
 
 using NameMap = std::map<std::string, std::string>;
@@ -61,6 +64,7 @@ bool renameReferences(const std::string& jsonText, const NameMap& clips, const N
 void collectShaderMediaReferences(const std::string& shaderText, std::set<std::string>& clips);
 std::string clipNameForFile(Kind kind, const std::string& fileName);
 std::string effectNameForFile(Kind kind, const std::string& fileName);
+std::string transitionNameForFile(Kind kind, const std::string& fileName);
 std::vector<std::string> gltfExternalFiles(const std::string& gltfText);
 std::vector<std::string> venueMaskImages(const std::string& venueText);
 int compareVersions(const std::string& left, const std::string& right);

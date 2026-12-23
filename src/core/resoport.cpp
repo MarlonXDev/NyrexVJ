@@ -1486,9 +1486,8 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
         report.tempoTaken = true;
     }
     if (doc.width > 0 && doc.height > 0) {
-        comp.resolution = resolutionIndexFor(doc.width, doc.height);
-        const Resolution& chosen = kResolutions[static_cast<size_t>(comp.resolution)];
-        report.resolutionMatched = chosen.width == doc.width && chosen.height == doc.height;
+        comp.resolution = resolutionFor(doc.width, doc.height);
+        report.resolutionMatched = pictureSizeOf(comp.resolution) == PictureSize{doc.width, doc.height};
     }
 
     std::array<int, kLayerCount> blends{};

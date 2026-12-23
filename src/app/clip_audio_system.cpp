@@ -178,12 +178,17 @@ void ClipAudioSystem::updateExtras(const ClipAudioConfig& config, const Composit
     (void)comp;
 }
 
+void ClipAudioSystem::updateTransition(const TransitionSound& sound) {
+    driver_.setTransition(transitionRequest(sound), sound.gainDb);
+}
+
 void ClipAudioSystem::stop() {
     for (int k = 0; k < kExtraAudioOutputs; ++k) {
         stopExtra(k);
     }
     stopCue();
     std::array<LayerAudioRequest, kClipAudioLayers> none;
+    updateTransition({});
     driver_.update(0.0, none);
     driver_.stopThread();
     driver_.feeder().pump();
@@ -336,6 +341,7 @@ void ClipAudioSystem::update(Engine& engine, const Composition& comp, const Clip
         }
         lastClock_ = clock;
     }
+    updateTransition(engine.transitionSound());
     driver_.update(clock, routedAudioRequests(requests, routes, routeUse_, 0));
     updateExtras(config, comp, fullMix, requests, routes, clock, now);
     updateCue(config, comp, requests, clock, now);

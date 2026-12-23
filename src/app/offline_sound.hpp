@@ -34,7 +34,7 @@ private:
     std::unique_ptr<ClipAudioDriver> driver_;
     ClipSoundHeads heads_;
     ClipSoundInfo info_;
-    std::array<bool, kClipAudioLayers> open_{};
+    std::array<bool, kSoundLanes> open_{};
     AudioAnalyzer analyzer_;
     Limiter limiter_;
     const WavData* backing_ = nullptr;

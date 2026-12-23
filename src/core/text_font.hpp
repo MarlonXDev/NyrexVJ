@@ -100,6 +100,12 @@ struct BakeRequest {
 
 bool bakeAtlas(const BakeRequest& request, Atlas& atlas, std::string& error);
 
+constexpr float kFieldPixelHeight = 56.0f;
+constexpr float kFieldSpread = 20.0f;
+constexpr int kFieldEdge = 180;
+
+bool bakeField(const BakeRequest& request, Atlas& atlas, std::string& error);
+
 struct FontEntry {
     std::string name;
     std::filesystem::path path;

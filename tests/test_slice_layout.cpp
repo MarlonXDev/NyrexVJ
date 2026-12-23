@@ -75,7 +75,7 @@ void testValidation() {
     CHECK(!sliceLayoutValid(layoutOf("A", std::vector<SliceCell>(kMaxSlices + 1, cellAt("x", 0, 0, 1, 1))), why));
     CHECK(sliceLayoutValid(layoutOf("A", std::vector<SliceCell>(kMaxSlices, cellAt("x", 0, 0, 1, 1))), why));
     CHECK(!sliceLayoutValid(layoutOf("A", {cellAt("x", 0.5f, 0, 0.6f, 1)}), why));
-    CHECK(!sliceLayoutValid(layoutOf("A", {cellAt("x", 0, 0, 0.01f, 1)}), why));
+    CHECK(!sliceLayoutValid(layoutOf("A", {cellAt("x", 0, 0, 0.0001f, 1)}), why));
     CHECK(!sliceLayoutValid(layoutOf("A", {cellAt("x", -0.1f, 0, 0.5f, 1)}), why));
     CHECK(!sliceLayoutValid(layoutOf("A", {cellAt("x", std::numeric_limits<float>::quiet_NaN(), 0, 0.5f, 1)}), why));
     CHECK(!sliceLayoutValid(layoutOf("A", {cellAt(std::string(41, 'n'), 0, 0, 1, 1)}), why));
@@ -84,7 +84,7 @@ void testValidation() {
     normalizeSliceLayout(dirty);
     CHECK(dirty.name == "Wall 1");
     CHECK(dirty.cells[0].name == "a b");
-    CHECK(sameRect(dirty.cells[0].rect, 0.5f, 0.9f, 0.5f, 0.1f) || (near(dirty.cells[0].rect[2], 0.5) && near(dirty.cells[0].rect[3], 0.02)));
+    CHECK(sameRect(dirty.cells[0].rect, 0.5f, 0.9f, 0.5f, 0.1f) || (near(dirty.cells[0].rect[2], 0.5) && near(dirty.cells[0].rect[3], nvj::kMinSliceSide)));
     CHECK(dirty.cells[1].name.size() == kSliceCellMaxName);
     CHECK(sameRect(dirty.cells[1].rect, 0.0f, 0.0f, 1.0f, 1.0f));
     std::string why2;

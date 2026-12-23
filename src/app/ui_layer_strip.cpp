@@ -2,6 +2,7 @@
 #include "app/deck_bar_probe.hpp"
 
 #include "app/label_colors.hpp"
+#include "app/transition_window.hpp"
 #include "app/ui_common.hpp"
 #include "app/ui_targets.hpp"
 #include "render/media_player.hpp"
@@ -344,7 +345,7 @@ void App::drawLayerStrip(int row, float height) {
         if (layer.transitionSeconds > 0.0f) {
             char seconds[24];
             std::snprintf(seconds, sizeof(seconds), " %.1f s", static_cast<double>(layer.transitionSeconds));
-            status += std::string("\n") + tr("Transition") + ": " + (layer.transitionRandom ? tr("Random transition") : tr(transitionName(layer.transitionType))) + seconds;
+            status += std::string("\n") + tr("Transition") + ": " + (layer.transitionRandom ? std::string(tr("Random transition")) : transitionLabel(layer.transitionType)) + seconds;
         }
         status += std::string("\n") + tr("Right click for more");
         ImGui::SetTooltip("%s", status.c_str());
@@ -698,15 +699,11 @@ void App::drawLayerStripMenu(int row) {
             }
         }
         ImGui::SetItemTooltip("%s", tr("Each clip change picks one of the transitions by chance."));
-        for (int t = 0; t < TransitionTypeCount; ++t) {
-            if (ImGui::MenuItem(tr(transitionName(t)), nullptr, !off && !layer.transitionRandom && layer.transitionType == t)) {
-                layer.transitionType = t;
-                layer.transitionRandom = false;
-                if (layer.transitionSeconds <= 0.0f) {
-                    layer.transitionSeconds = 1.0f;
-                }
-            }
-        }
+        drawTransitionChoices(off || layer.transitionRandom ? std::string() : transitionKey(layer.transitionType), row, -1, [&layer](int type) {
+            layer.transitionType = type;
+            layer.transitionRandom = false;
+            layer.transitionSeconds = layer.transitionSeconds > 0.0f ? layer.transitionSeconds : 1.0f;
+        });
         ImGui::Separator();
         ImGui::SetNextItemWidth(ui::px(150.0f));
         ImGui::SliderFloat("##transitionSeconds", &layer.transitionSeconds, 0.0f, kMaxLayerTransitionSeconds, "%.1f s", ImGuiSliderFlags_Logarithmic);
@@ -759,15 +756,7 @@ void App::drawCompositionTransitionMenu() {
     DeckSettings& settings = engine_.comp.deckSettings;
     ImGui::TextDisabled("%s", tr("Transition between decks"));
     ImGui::SetNextItemWidth(ui::px(170.0f));
-    if (ui::beginCombo("##compTransition", tr(transitionName(settings.transition)))) {
-        for (int t = 0; t < TransitionTypeCount; ++t) {
-            if (ImGui::Selectable(tr(transitionName(t)), settings.customTransition.empty() && settings.transition == t)) {
-                settings.transition = t;
-                settings.customTransition.clear();
-            }
-        }
-        ImGui::EndCombo();
-    }
+    drawDeckTransitionCombo("##compTransition");
     ImGui::Checkbox(trId("Beat sync", "compTransSync"), &settings.syncBeats);
     ImGui::SetNextItemWidth(ui::px(170.0f));
     if (settings.syncBeats) {

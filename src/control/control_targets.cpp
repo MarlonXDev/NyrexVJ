@@ -286,6 +286,20 @@ std::vector<ControlTarget> buildTargets() {
         addTransform(list, "group/" + number(group + 1) + "/transform/", ControlItem::GroupTransform, -1, group);
     }
     addTransform(list, "master/transform/", ControlItem::MasterTransform, -1, 0);
+    for (int look = 0; look < static_cast<int>(kMaxLooks); ++look) {
+        list.push_back(make("look/" + number(look + 1), ControlKind::Trigger, ControlItem::LookRecall, -1, look));
+    }
+    list.push_back(make("look/next", ControlKind::Trigger, ControlItem::LookNext));
+    list.push_back(make("look/previous", ControlKind::Trigger, ControlItem::LookPrevious));
+    list.push_back(make("look/blend", ControlKind::Continuous, ControlItem::LookBlend));
+    for (int output = 0; output < kMaxOutputs; ++output) {
+        for (int slice = 0; slice < kMaxSlices; ++slice) {
+            list.push_back(make("output/" + number(output + 1) + "/slice/" + number(slice + 1), ControlKind::Toggle, ControlItem::SliceEnable, -1, output * kMaxSlices + slice));
+        }
+    }
+    for (int venue = 0; venue < kVenueTargets; ++venue) {
+        list.push_back(make("venue/" + number(venue + 1), ControlKind::Trigger, ControlItem::VenueRecall, -1, venue));
+    }
     return list;
 }
 
@@ -686,6 +700,7 @@ bool ControlRouter::state(int index) const {
     case ControlItem::OutputFreeze:
     case ControlItem::TimelinePlay:
     case ControlItem::LightBlackout:
+    case ControlItem::SliceEnable:
         return host_.liveValue(target.item, target.index) >= 0.5f;
     default:
         return false;
@@ -833,6 +848,7 @@ float ControlRouter::value(int index) const {
         return std::clamp(comp_.groups[static_cast<size_t>(target.index)].opacity, 0.0f, 1.0f);
     case ControlItem::TimelinePosition:
     case ControlItem::LightMaster:
+    case ControlItem::LookBlend:
         return std::clamp(host_.liveValue(target.item, target.index), 0.0f, 1.0f);
     default:
         return 0.0f;
@@ -922,6 +938,7 @@ void ControlRouter::setToggle(const ControlTarget& target, bool on) {
     case ControlItem::OutputFreeze:
     case ControlItem::TimelinePlay:
     case ControlItem::LightBlackout:
+    case ControlItem::SliceEnable:
         host_.setLive(target.item, target.index, on ? 1.0f : 0.0f);
         break;
     default:
@@ -1074,6 +1091,7 @@ void ControlRouter::setContinuous(const ControlTarget& target, float value) {
         break;
     case ControlItem::TimelinePosition:
     case ControlItem::LightMaster:
+    case ControlItem::LookBlend:
         host_.setLive(target.item, target.index, value);
         break;
     default:
@@ -1156,6 +1174,10 @@ void ControlRouter::fire(const ControlTarget& target) {
     case ControlItem::TimelineStop:
     case ControlItem::TimelineNextCue:
     case ControlItem::TimelinePreviousCue:
+    case ControlItem::LookRecall:
+    case ControlItem::LookNext:
+    case ControlItem::LookPrevious:
+    case ControlItem::VenueRecall:
         host_.setLive(target.item, target.index, 1.0f);
         break;
     case ControlItem::ClearLayer:

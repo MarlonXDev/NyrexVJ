@@ -48,6 +48,10 @@ float App::liveControlValue(ControlItem item, int index) const {
         return settings_.dmx.lightLevel;
     case ControlItem::LightBlackout:
         return flag(lightBlackout_);
+    case ControlItem::LookBlend:
+        return lookBlend_;
+    case ControlItem::SliceEnable:
+        return flag(sliceEnabled(index / kMaxSlices, index % kMaxSlices));
     default:
         return 0.0f;
     }
@@ -79,8 +83,18 @@ void App::setLiveControl(ControlItem item, int index, float value) {
     case ControlItem::LightBlackout:
         lightBlackout_ = on;
         break;
+    case ControlItem::LookRecall:
+        recallLook(index, !automating_);
+        break;
+    case ControlItem::LookNext:
+    case ControlItem::LookPrevious:
+        stepLook(item == ControlItem::LookNext ? 1 : -1, !automating_);
+        break;
+    case ControlItem::LookBlend:
+        blendLooks(value);
+        break;
     default:
-        liveRequests_.push_back({item, value});
+        liveRequests_.push_back({item, index, value});
         break;
     }
 }
@@ -164,6 +178,12 @@ void App::serviceLiveControls(double dt) {
         case ControlItem::TimelinePreviousCue:
             seekTimelineCue(request.item == ControlItem::TimelineNextCue);
             break;
+        case ControlItem::SliceEnable:
+            setSliceEnabled(request.index / kMaxSlices, request.index % kMaxSlices, on);
+            break;
+        case ControlItem::VenueRecall:
+            requestVenue(request.index);
+            break;
         case ControlItem::TimelinePosition:
             timelineSeek(static_cast<double>(std::clamp(request.value, 0.0f, 1.0f)) * timelineLength(timeline_.timeline()));
             break;
@@ -171,6 +191,7 @@ void App::serviceLiveControls(double dt) {
             break;
         }
     }
+    serviceVenueRequest();
     if (requests.empty() && timelinePlayPending_ && runner.config().enabled) {
         timelinePlayPending_ = false;
         runner.play();

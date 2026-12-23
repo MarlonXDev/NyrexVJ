@@ -1,5 +1,6 @@
 #include "app/app.hpp"
 
+#include "app/slice_view.hpp"
 #include "app/ui_common.hpp"
 #include "core/display_path.hpp"
 #include "core/genlock_status.hpp"
@@ -186,20 +187,19 @@ std::string megabytes(size_t bytes) {
     return text;
 }
 
-bool sliceActive(const OutputSpec& spec, int index) {
-    return index == 0 || spec.slices[static_cast<size_t>(index - 1)].enabled;
-}
-
 }
 
 void App::drawMappingCanvas(OutputSpec& spec, int index) {
-    (void)index;
     selectedSlice_ = std::clamp(selectedSlice_, 0, sliceCount(spec) - 1);
     OutputMapping& map = sliceMapping(spec, selectedSlice_);
     const bool maskMode = canvasMode_ == 1 && !maskIsImage(map.mask);
     const bool freehand = canvasMode_ == 2;
-    const float width = std::max(160.0f, std::min(ImGui::GetContentRegionAvail().x, 560.0f));
-    const ImVec2 size(width, width * 9.0f / 16.0f);
+    int pixelsWide = 0;
+    int pixelsHigh = 0;
+    const sliceedit::Rect area = sliceView_->outputArea(index, pixelsWide, pixelsHigh);
+    const float aspect = std::clamp(area[2] * static_cast<float>(std::max(pixelsWide, 1)) / (area[3] * static_cast<float>(std::max(pixelsHigh, 1))), 0.1f, 20.0f);
+    const float width = std::max(160.0f, std::min({ImGui::GetContentRegionAvail().x, aspect > 2.5f ? 1200.0f : 560.0f, 560.0f * aspect}));
+    const ImVec2 size(width, width / aspect);
     const ImVec2 origin = ImGui::GetCursorScreenPos();
     const ImVec2 end(origin.x + size.x, origin.y + size.y);
     ImGui::InvisibleButton("mapcanvas", size);
@@ -211,7 +211,7 @@ void App::drawMappingCanvas(OutputSpec& spec, int index) {
     const auto screen = [&](const Vec2f& p) { return ImVec2(origin.x + p.x * size.x, origin.y + p.y * size.y); };
     constexpr int kDiv = 16;
     const std::vector<MeshVertex> mesh = buildMesh(map, kDiv);
-    const ImTextureID texture = ui::texId(engine_.outputTexture());
+    const ImTextureID texture = ui::texId(sliceView_->textureOf(map.source));
     for (int j = 0; j < kDiv; ++j) {
         for (int i = 0; i < kDiv; ++i) {
             const MeshVertex& a = mesh[static_cast<size_t>(j * (kDiv + 1) + i)];
@@ -241,7 +241,7 @@ void App::drawMappingCanvas(OutputSpec& spec, int index) {
     }
 
     for (int k = 0; k < sliceCount(spec); ++k) {
-        if (k == selectedSlice_ || !sliceActive(spec, k)) {
+        if (k == selectedSlice_ || !sliceShown(spec, k)) {
             continue;
         }
         const OutputMapping& other = sliceMapping(spec, k);
@@ -453,7 +453,7 @@ void App::drawMappingCanvas(OutputSpec& spec, int index) {
     if (snapToSlices_) {
         anchors = {{0.0f, 0.0f}, {1.0f, 1.0f}, {0.5f, 0.5f}};
         for (int k = 0; k < sliceCount(spec); ++k) {
-            if (k == selectedSlice_ || !sliceActive(spec, k)) {
+            if (k == selectedSlice_ || !sliceShown(spec, k)) {
                 continue;
             }
             const OutputMapping& other = sliceMapping(spec, k);
@@ -826,7 +826,7 @@ void App::drawOutputSlices(OutputSpec& spec) {
             } else {
                 used = width;
             }
-            const bool hidden = !sliceActive(spec, i);
+            const bool hidden = !sliceShown(spec, i);
             ImGui::PushID(i);
             if (hidden) {
                 ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0.5f);
@@ -931,6 +931,9 @@ void App::drawOutputSlices(OutputSpec& spec) {
             }
             ImGui::SetItemTooltip("%s", tr("Turns the picture of this slice by 90 degrees, for a screen that hangs on its side. With a portrait composition, also turn on Fill the whole window."));
             ImGui::EndDisabled();
+        }
+        if (selectedSlice_ == 0 && count > 1) {
+            ImGui::Checkbox(tr("Show this slice"), &spec.firstSliceShown);
         }
         if (selectedSlice_ > 0) {
             OutputSlice& slice = spec.slices[static_cast<size_t>(selectedSlice_ - 1)];
@@ -1634,12 +1637,16 @@ void App::drawOutputSpout(OutputSpec& spec, int index) {
 void App::drawOutputMapping(int index) {
     OutputSpec& spec = outputs_.specs()[static_cast<size_t>(index)];
     drawOutputSlices(spec);
-    OutputMapping& map = sliceMapping(spec, selectedSlice_);
 
-    if (ui::section(tr("Picture area"))) {
+    const bool areaShown = ui::section(tr("Picture area"));
+    if (areaShown) {
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("%s", tr("Which part of the composition this slice shows. Use it to split one picture over several projectors."));
         ImGui::PopTextWrapPos();
+        sliceView_->draw(spec);
+    }
+    OutputMapping& map = sliceMapping(spec, selectedSlice_);
+    if (areaShown) {
         if (ImGui::SmallButton(tr("Whole picture"))) {
             map.slice = {0.0f, 0.0f, 1.0f, 1.0f};
         }
@@ -1674,16 +1681,16 @@ void App::drawOutputMapping(int index) {
         ImGui::PushID("slice");
         ImGui::TextUnformatted(tr("Left"));
         ImGui::SameLine(90.0f);
-        percentSlider("##sx", map.slice[0], 0.0f, 0.98f);
+        percentSlider("##sx", map.slice[0], 0.0f, 1.0f - kMinSliceSide);
         ImGui::TextUnformatted(tr("Top"));
         ImGui::SameLine(90.0f);
-        percentSlider("##sy", map.slice[1], 0.0f, 0.98f);
+        percentSlider("##sy", map.slice[1], 0.0f, 1.0f - kMinSliceSide);
         ImGui::TextUnformatted(tr("Width"));
         ImGui::SameLine(90.0f);
-        percentSlider("##sw", map.slice[2], 0.02f, 1.0f);
+        percentSlider("##sw", map.slice[2], kMinSliceSide, 1.0f);
         ImGui::TextUnformatted(tr("Height"));
         ImGui::SameLine(90.0f);
-        percentSlider("##sh", map.slice[3], 0.02f, 1.0f);
+        percentSlider("##sh", map.slice[3], kMinSliceSide, 1.0f);
         ImGui::TextUnformatted(tr("Rotation"));
         ImGui::SameLine(90.0f);
         ImGui::SetNextItemWidth(-FLT_MIN);
@@ -1752,6 +1759,7 @@ void App::drawOutputMapping(int index) {
                     map.corners[static_cast<size_t>(k)] = {std::clamp(xy[0], -50.0f, 150.0f) / 100.0f, std::clamp(xy[1], -50.0f, 150.0f) / 100.0f};
                 }
             }
+            sliceView_->drawOutputPixels(map, index);
             if (ImGui::SmallButton(tr("Corners from the input area"))) {
                 map.corners = {{{map.slice[0], map.slice[1]}, {map.slice[0] + map.slice[2], map.slice[1]}, {map.slice[0] + map.slice[2], map.slice[1] + map.slice[3]}, {map.slice[0], map.slice[1] + map.slice[3]}}};
             }
@@ -1893,7 +1901,9 @@ void App::trackOutputUndo(bool focused) {
         outputStable_ = specs;
         outputStableSet_ = true;
     }
-    const bool settled = !ImGui::IsAnyItemActive() && !ImGui::IsMouseDown(ImGuiMouseButton_Left);
+    const auto held = [](ImGuiKey key) { return ImGui::IsKeyDown(key); };
+    const bool nudging = held(ImGuiKey_LeftArrow) || held(ImGuiKey_RightArrow) || held(ImGuiKey_UpArrow) || held(ImGuiKey_DownArrow);
+    const bool settled = !ImGui::IsAnyItemActive() && !ImGui::IsMouseDown(ImGuiMouseButton_Left) && !nudging;
     if (settled && !(specs == outputStable_)) {
         outputUndo_.push_back(outputStable_);
         if (outputUndo_.size() > 64) {
@@ -1932,15 +1942,22 @@ void App::applyVenue(const std::array<OutputSpec, kMaxOutputs>& set) {
     std::array<OutputSpec, kMaxOutputs>& specs = outputs_.specs();
     for (int i = 0; i < kMaxOutputs; ++i) {
         const bool wasOpen = outputs_.isOpen(i);
+        const OutputSpec before = specs[static_cast<size_t>(i)];
         specs[static_cast<size_t>(i)] = set[static_cast<size_t>(i)];
         if (i == 0) {
             specs[0].enabled = true;
         }
         if (wasOpen) {
-            if (!specs[static_cast<size_t>(i)].enabled) {
+            const OutputSpec& now = specs[static_cast<size_t>(i)];
+            const bool otherKind = now.virtualScreen != before.virtualScreen;
+            const bool otherSize = now.virtualScreen && (now.virtualWidth != before.virtualWidth || now.virtualHeight != before.virtualHeight);
+            if (!now.enabled) {
                 outputs_.close(i);
+            } else if (otherKind || otherSize) {
+                outputs_.close(i);
+                outputs_.open(i, window_);
             } else {
-                outputs_.setFullscreen(i, specs[static_cast<size_t>(i)].fullscreen);
+                outputs_.setFullscreen(i, now.fullscreen);
             }
         }
     }
@@ -2466,9 +2483,9 @@ void App::syncSlices() {
             Engine::SliceInfo info;
             info.output = output;
             info.id = sliceIdOf(spec, i);
-            info.enabled = i == 0 || spec.slices[static_cast<size_t>(i - 1)].enabled;
+            info.enabled = sliceShown(spec, i);
             info.rect = map.slice;
-            info.mask = map.mask;
+            info.map = map;
             info.name = sliceName(spec, i);
             info.groups = sliceGroupMask(spec, info.id);
             list.push_back(std::move(info));

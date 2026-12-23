@@ -11,6 +11,7 @@
 namespace nvj {
 
 class Engine;
+struct TransitionSound;
 
 struct ClipAudioLayerInfo {
     int clip = -1;
@@ -44,5 +45,6 @@ private:
 };
 
 std::array<float, kClipAudioLayers> clipSoundFaders(const Composition& comp);
+LayerAudioRequest transitionRequest(const TransitionSound& sound);
 
 }

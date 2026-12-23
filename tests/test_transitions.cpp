@@ -7,6 +7,7 @@
 #include "render/shader_source.hpp"
 #include "render/transition_library.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
@@ -65,7 +66,7 @@ void testPragma() {
     CHECK(contains(source, "uniform float uProgress"));
     CHECK(contains(source, "vec4 colFrom"));
     CHECK(contains(source, "vec4 colTo"));
-    CHECK(contains(source, "fragColor = vec4(fragColor.rgb, 1.0)"));
+    CHECK(contains(source, "uOpaque"));
 
     const nvj::ShaderSource withParams = nvj::prepareShaderSource("#pragma nyrexvj transition\n#pragma nyrexvj param softness float \"Softness\" 0 0.5 0.15\n" + kBody);
     CHECK(withParams.ok && withParams.plan && withParams.plan->params.size() == 1);
@@ -121,6 +122,11 @@ void testIsf() {
     CHECK(iris.plan && iris.plan->params.size() == 3);
 }
 
+size_t shippedCount() {
+    const std::vector<nvj::TransitionDef>& library = nvj::transitionLibrary();
+    return static_cast<size_t>(std::count_if(library.begin(), library.end(), [](const nvj::TransitionDef& def) { return def.origin == nvj::TransitionOrigin::Collection; }));
+}
+
 void testLibrary() {
     const fs::path root = fs::temp_directory_path() / "nvj_transition_test";
     std::error_code ec;
@@ -130,7 +136,7 @@ void testLibrary() {
     fs::create_directories(fs::path(nvj::shaderDirectory()), ec);
     const fs::path folder(nvj::shaderDirectory());
 
-    CHECK(nvj::transitionLibrary().empty());
+    CHECK(shippedCount() == nvj::transitionLibrary().size() && shippedCount() > 200);
     nvj::TransitionScan none = nvj::refreshCustomTransitions();
     CHECK(none.added == 0);
 
@@ -215,12 +221,12 @@ void testLimits() {
     fs::create_directories(fs::path(nvj::shaderDirectory()), ec);
     const fs::path folder(nvj::shaderDirectory());
     const size_t existing = nvj::transitionLibrary().size();
-    for (int i = 0; i < 40; ++i) {
-        writeFile(folder / ("limit_" + std::to_string(100 + i) + ".glsl"), "#pragma nyrexvj transition\n" + kBody);
+    for (size_t i = 0; i < nvj::kMaxCustomTransitions + 20; ++i) {
+        writeFile(folder / ("limit_" + std::to_string(1000 + i) + ".glsl"), "#pragma nyrexvj transition\n" + kBody);
     }
     nvj::refreshCustomTransitions();
-    CHECK(nvj::transitionLibrary().size() <= nvj::kMaxCustomTransitions);
-    CHECK(nvj::transitionLibrary().size() >= existing);
+    CHECK(nvj::transitionLibrary().size() > existing);
+    CHECK(nvj::transitionLibrary().size() - shippedCount() == nvj::kMaxCustomTransitions);
     fs::remove_all(root, ec);
 }
 

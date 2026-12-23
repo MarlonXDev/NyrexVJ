@@ -43,7 +43,7 @@ const std::vector<KindInfo>& kindTable() {
         {Kind::Media, "media", "", {".png", ".jpg", ".jpeg", ".bmp", ".tga", ".gif", ".tif", ".tiff", ".mp4", ".mov", ".m4v", ".mkv", ".avi", ".webm", ".wav", ".mp3", ".flac", ".ogg", ".opus", ".m4a", ".aac"}, 4096ull * 1024 * 1024, kInShow},
         {Kind::Model, "model", "", {".glb", ".gltf", ".bin", ".png", ".jpg", ".jpeg"}, 512ull * 1024 * 1024, kInShow},
         {Kind::ScenePack, "scenepack", "", {".nyxclip"}, 256ull * 1024 * 1024, kInShow},
-        {Kind::Shader, "shader", "", {".glsl", ".frag", ".fs"}, 256ull * 1024, kInShow | kInPack},
+        {Kind::Shader, "shader", "", {".glsl", ".frag", ".fs", ".nyxwipe"}, 256ull * 1024, kInShow | kInPack},
         {Kind::Node, "node", "", {".nyxfx"}, 256ull * 1024, kInShow | kInPack},
         {Kind::Venue, "venue", "", {".json"}, 2ull * 1024 * 1024, kInShow | kInPack},
         {Kind::Mask, "mask", "", {".png", ".jpg", ".jpeg", ".bmp", ".tga", ".svg"}, 16ull * 1024 * 1024, kInShow | kInPack},

@@ -333,6 +333,18 @@ std::string liveItemName(const ControlTarget& target) {
         return tr("Light master");
     case ControlItem::LightBlackout:
         return tr("Light blackout");
+    case ControlItem::LookRecall:
+        return std::string(tr("Look")) + " " + std::to_string(target.index + 1);
+    case ControlItem::LookNext:
+        return tr("Next look");
+    case ControlItem::LookPrevious:
+        return tr("Previous look");
+    case ControlItem::LookBlend:
+        return tr("Blend of two looks");
+    case ControlItem::SliceEnable:
+        return std::string(tr("Output")) + " " + std::to_string(target.index / kMaxSlices + 1) + " / " + tr("Slice") + " " + std::to_string(target.index % kMaxSlices + 1);
+    case ControlItem::VenueRecall:
+        return std::string(tr("Venue setup")) + " " + std::to_string(target.index + 1);
     default:
         return "";
     }
@@ -341,7 +353,7 @@ std::string liveItemName(const ControlTarget& target) {
 }
 
 std::string targetLabel(const ControlTarget& target) {
-    if (target.item >= ControlItem::GroupOpacity && target.item <= ControlItem::LightBlackout) {
+    if (target.item >= ControlItem::GroupOpacity && target.item <= ControlItem::VenueRecall) {
         return liveItemName(target);
     }
     if (target.item == ControlItem::AudioFx) {

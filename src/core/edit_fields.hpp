@@ -53,6 +53,8 @@ enum class LiveField : std::uint8_t {
     SceneLookPart
 };
 
+constexpr std::uint8_t kEffectMoveCount = 7;
+
 struct LiveKey {
     LiveField field = LiveField::Opacity;
     std::uint8_t slot = 0;

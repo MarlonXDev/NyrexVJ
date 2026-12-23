@@ -1,0 +1,500 @@
+#include "app/app.hpp"
+
+#include "app/look_window.hpp"
+#include "app/slice_view.hpp"
+#include "app/transition_window.hpp"
+#include "app/ui_common.hpp"
+#include "core/log.hpp"
+#include "core/utf.hpp"
+#include "render/clip_library.hpp"
+#include "render/effect_library.hpp"
+#include "render/strobe_look.hpp"
+#include "render/transition_library.hpp"
+
+#include <imgui.h>
+#include <imgui_internal.h>
+#include <stb_image_write.h>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace nvj {
+
+namespace {
+
+namespace fs = std::filesystem;
+
+constexpr const char* kDropped =
+    "// Author: Uitest\n"
+    "// License: MIT\n"
+    "uniform float strength; // = 0.5\n"
+    "vec4 transition(vec2 uv) {\n"
+    "    return mix(getFromColor(uv), getToColor(uv), smoothstep(0.5 - strength * 0.5, 0.5 + strength * 0.5, progress));\n"
+    "}\n";
+
+struct VisualTestState {
+    std::unique_ptr<Composition> saved;
+    std::array<OutputSpec, kMaxOutputs> specs;
+    int settingsPage = 0;
+    std::string dropped;
+    std::vector<unsigned char> before;
+};
+
+ImGuiWindow* activeWindow(const char* text) {
+    ImGuiWindow* found = nullptr;
+    for (ImGuiWindow* window : ImGui::GetCurrentContext()->Windows) {
+        if (window->Active && std::strstr(window->Name, text) != nullptr) {
+            found = window;
+        }
+    }
+    return found;
+}
+
+ImVec2 inside(const char* window, float x, float y) {
+    const ImGuiWindow* found = activeWindow(window);
+    return found == nullptr ? ImVec2(-100.0f, -100.0f) : ImVec2(found->Pos.x + ui::px(x), found->Pos.y + ui::px(y));
+}
+
+void placeWindow(const char* name, float x, float y, float width, float height) {
+    ImGui::SetWindowPos(name, ImVec2(ui::px(x), ui::px(y)));
+    ImGui::SetWindowSize(name, ImVec2(ui::px(width), ui::px(height)));
+    ImGui::SetWindowFocus(name);
+}
+
+std::vector<unsigned char> texturePixels(GLuint texture, int& width, int& height) {
+    GLint side[2] = {0, 0};
+    std::vector<unsigned char> pixels;
+    if (texture == 0) {
+        return pixels;
+    }
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &side[0]);
+    glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &side[1]);
+    width = side[0];
+    height = side[1];
+    pixels.resize(static_cast<size_t>(width) * static_cast<size_t>(height) * 4u);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    glBindTexture(GL_TEXTURE_2D, 0);
+    return pixels;
+}
+
+void savePicture(GLuint texture, const std::string& name) {
+    const char* folder = std::getenv("NYREXVJ_UITEST_SHOTS");
+    int width = 0;
+    int height = 0;
+    const std::vector<unsigned char> pixels = texturePixels(texture, width, height);
+    if (folder == nullptr || pixels.empty()) {
+        return;
+    }
+    stbi_flip_vertically_on_write(1);
+    stbi_write_png(utf::fromPath(utf::toPath(folder) / (name + ".png")).c_str(), width, height, 4, pixels.data(), width * 4);
+    stbi_flip_vertically_on_write(0);
+}
+
+int brightPixels(const std::vector<unsigned char>& pixels, int width, int height, float left, float top, float right, float bottom) {
+    int count = 0;
+    for (int y = static_cast<int>(top * static_cast<float>(height)); y < static_cast<int>(bottom * static_cast<float>(height)); ++y) {
+        for (int x = static_cast<int>(left * static_cast<float>(width)); x < static_cast<int>(right * static_cast<float>(width)); ++x) {
+            const size_t at = (static_cast<size_t>(height - 1 - y) * static_cast<size_t>(width) + static_cast<size_t>(x)) * 4u;
+            count += pixels[at] > 240 && pixels[at + 1] > 240 && pixels[at + 2] > 240 ? 1 : 0;
+        }
+    }
+    return count;
+}
+
+std::string number(float value) {
+    char text[32];
+    std::snprintf(text, sizeof(text), "%.4f", static_cast<double>(value));
+    return text;
+}
+
+std::string areaText(const std::array<float, 4>& rect) {
+    return number(rect[0]) + " " + number(rect[1]) + " " + number(rect[2]) + " " + number(rect[3]);
+}
+
+}
+
+void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
+    using Step = ShaderEditorUiTest::Step;
+    ShaderEditorUiTest& t = interfaceTest_;
+    const auto state = std::make_shared<VisualTestState>();
+    const auto record = [this](const std::string& name, bool passed, const std::string& detail) {
+        interfaceTest_.items.push_back({"visual: " + name, detail, passed});
+        interfaceTest_.failed += passed ? 0 : 1;
+        logLine("Interface UI test visual: " + name + ": " + (passed ? "passed" : "FAILED") + " (" + detail + ")");
+    };
+    const auto add = [&t](std::function<void()> act, int frames, std::function<bool()> until = nullptr, std::function<void()> check = nullptr) {
+        t.steps.push_back(Step{std::move(act), std::move(until), frames, std::move(check)});
+    };
+    const auto keys = [](bool shift, bool ctrl) {
+        ImGui::GetIO().AddKeyEvent(ImGuiMod_Shift, shift);
+        ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, ctrl);
+    };
+    const auto press = [&add, keys](ImGuiKey key, bool shift, bool ctrl) {
+        add([key, shift, ctrl, keys]() {
+            keys(shift, ctrl);
+            ImGui::GetIO().AddKeyEvent(key, true);
+        }, 2);
+        add([key, keys]() {
+            ImGui::GetIO().AddKeyEvent(key, false);
+            keys(false, false);
+        }, 3);
+    };
+    const auto moveTo = [&add](std::function<ImVec2()> where) {
+        add([where]() {
+            const ImVec2 at = where();
+            ImGui::GetIO().AddMousePosEvent(at.x, at.y);
+        }, 3);
+    };
+    const auto click = [&add, moveTo, keys](std::function<ImVec2()> where, bool ctrl) {
+        moveTo(std::move(where));
+        add([ctrl, keys]() { keys(false, ctrl); }, 1);
+        add([]() { ImGui::GetIO().AddMouseButtonEvent(0, true); }, 1);
+        add([]() { ImGui::GetIO().AddMouseButtonEvent(0, false); }, 1);
+        add([keys]() { keys(false, false); }, 6);
+    };
+    const auto drag = [&add, moveTo](std::function<ImVec2()> from, std::function<ImVec2()> to) {
+        const auto start = std::make_shared<ImVec2>();
+        const auto end = std::make_shared<ImVec2>();
+        add([from, to, start, end]() {
+            *start = from();
+            *end = to();
+            ImGui::GetIO().AddMousePosEvent(start->x, start->y);
+        }, 3);
+        add([]() { ImGui::GetIO().AddMouseButtonEvent(0, true); }, 2);
+        for (int i = 1; i <= 4; ++i) {
+            add([start, end, i]() {
+                const float share = static_cast<float>(i) / 4.0f;
+                ImGui::GetIO().AddMousePosEvent(start->x + (end->x - start->x) * share, start->y + (end->y - start->y) * share);
+            }, 2);
+        }
+        add([]() { ImGui::GetIO().AddMouseButtonEvent(0, false); }, 4);
+    };
+
+    add([this, state]() {
+        state->saved = std::make_unique<Composition>(engine_.comp);
+        state->specs = outputs_.specs();
+        state->settingsPage = settingsPage_;
+        auto fresh = std::make_unique<Composition>();
+        fresh->name = "Visual";
+        fresh->layers[0].setCell(0, clipIndexByName("Plasma"));
+        fresh->layers[1].setCell(0, clipIndexByName(kStrobeName));
+        fresh->layers[1].opacity = 0.0f;
+        setEffect(fresh->layers[0].fx[0], effectIndexByName(kStrobeName));
+        fresh->layers[0].fx[0].enabled = false;
+        fresh->deckUsed[1] = true;
+        engine_.applyComposition(*fresh);
+        engine_.trigger(0, 0);
+        history_.reset(engine_.comp);
+        settings_.uiScale = 1.0f;
+        welcomeOpen_ = false;
+        needsLayout_ = true;
+        openTransitionWindow(-1, -1);
+    }, 30);
+    add([]() { placeWindow("###transitionsWindow", 330.0f, 90.0f, 1240.0f, 820.0f); }, 90);
+    shot("visual-transitions");
+    add(nullptr, 1, nullptr, [this, record]() {
+        size_t shipped = 0;
+        for (const TransitionDef& def : transitionLibrary()) {
+            shipped += def.origin == TransitionOrigin::Collection ? 1u : 0u;
+        }
+        record("the list shows all built-in and shipped transitions", shipped > 200 && transitionWindow_->shown.size() >= shipped + static_cast<size_t>(TransitionTypeCount), std::to_string(transitionWindow_->shown.size()) + " shown, " + std::to_string(shipped) + " shipped");
+    });
+    add([this]() {
+        utf::copyTo(transitionWindow_->search, "wave");
+    }, 8);
+    click([]() { return inside("transitionGrid", 60.0f, 40.0f); }, false);
+    moveTo([]() { return inside("transitionGrid", 60.0f, 700.0f); });
+    add(nullptr, 40);
+    shot("visual-transition-search");
+    add(nullptr, 1, nullptr, [this, record]() {
+        record("a search keeps only the matching ones and a click picks one", !transitionWindow_->shown.empty() && transitionWindow_->shown.size() < 40 && !transitionWindow_->selected.empty() && transitionWindow_->entries[transitionWindow_->shown[0]].name == transitionWindow_->selected, std::to_string(transitionWindow_->shown.size()) + " found, picked " + transitionWindow_->selected);
+    });
+    add([this]() { useTransition(transitionWindow_->selected, -1, -1); }, 400, [this]() { return engine_.transitionReady(engine_.comp.deckSettings.customTransition); }, [this, record]() {
+        const std::string& name = engine_.comp.deckSettings.customTransition;
+        record("a picked transition is used for the decks and compiled ahead", !name.empty() && engine_.customTransitionError(name).empty() && engine_.transitionReady(name), name + " " + engine_.customTransitionError(name));
+    });
+    add([this]() {
+        engine_.comp.deckSettings.seconds = 1.0f;
+        engine_.comp.deckSettings.syncBeats = false;
+        engine_.requestSwitchDeck(1);
+    }, 6, nullptr, [this, record]() {
+        record("the deck change runs with it", engine_.transitioning() && engine_.activeCustomTransition() == engine_.comp.deckSettings.customTransition, engine_.activeCustomTransition());
+    });
+    add(nullptr, 300, [this]() { return !engine_.transitioning(); });
+    add([this]() { engine_.requestSwitchDeck(0); }, 300, [this]() { return engine_.comp.activeDeck == 0 && !engine_.transitioning(); });
+
+    add([this, state]() {
+        transitionWindow_->search[0] = '\0';
+        transitionWindow_->filter = TransitionWindow::Filter::Own;
+        const fs::path file = fs::temp_directory_path() / "nvj_visual" / "Uitest Blend.glsl";
+        std::error_code ec;
+        fs::create_directories(file.parent_path(), ec);
+        std::ofstream(file, std::ios::binary) << kDropped;
+        state->dropped = utf::fromPath(file);
+        queueDroppedFiles({state->dropped});
+    }, 600, []() { return customTransitionIndex("Transition: Uitest Blend") >= 0; }, [record]() {
+        const int index = customTransitionIndex("Transition: Uitest Blend");
+        const bool found = index >= 0 && transitionLibrary()[static_cast<size_t>(index)].usable();
+        std::error_code ec;
+        record("a GL transition dropped onto the window lands in the transitions folder and is ready", found && fs::exists(utf::toPath(transitionDirectory()) / "Uitest Blend.glsl", ec), found ? transitionLibrary()[static_cast<size_t>(index)].path : "missing");
+    });
+    add([this]() { transitionWindow_->select("Transition: Uitest Blend"); }, 60);
+    shot("visual-transition-own");
+
+    add([this]() {
+        const fs::path folder = fs::temp_directory_path() / "nvj_visual";
+        std::vector<unsigned char> logo(192u * 108u * 4u, 0);
+        for (int y = 20; y < 88; ++y) {
+            for (int x = 50; x < 142; ++x) {
+                const size_t at = static_cast<size_t>(y * 192 + x) * 4u;
+                logo[at] = 255;
+                logo[at + 1] = 140;
+                logo[at + 2] = 20;
+                logo[at + 3] = 255;
+            }
+        }
+        const fs::path file = folder / "Uitest Logo.png";
+        stbi_write_png(utf::fromPath(file).c_str(), 192, 108, 4, logo.data(), 192 * 4);
+        queueDroppedFiles({utf::fromPath(file)});
+    }, 600, []() { return clipIndexByName(imageClipName("Uitest Logo")) >= 0; });
+    add([this]() {
+        videotrans::Doc doc;
+        doc.clip = imageClipName("Uitest Logo");
+        doc.fit = FitMode::Fit;
+        addVideoTransition("Uitest Stinger", doc);
+        transitionWindow_->refresh();
+        transitionWindow_->filter = TransitionWindow::Filter::Video;
+        transitionWindow_->select(videoTransitionName("Uitest Stinger"));
+        useTransition(videoTransitionName("Uitest Stinger"), -1, -1);
+    }, 600, [this]() { return engine_.transitionReady(videoTransitionName("Uitest Stinger")); }, [this, record]() {
+        record("a video transition is loaded ahead", engine_.transitionReady(videoTransitionName("Uitest Stinger")), engine_.customTransitionError(videoTransitionName("Uitest Stinger")));
+    });
+    add(nullptr, 60);
+    shot("visual-transition-stinger");
+    add([this]() { engine_.requestSwitchDeck(1); }, 6, nullptr, [this, record]() {
+        int width = 0;
+        int height = 0;
+        const std::vector<unsigned char> pixels = texturePixels(engine_.outputTexture(), width, height);
+        const size_t middle = (static_cast<size_t>(height / 2) * static_cast<size_t>(width) + static_cast<size_t>(width / 2)) * 4u;
+        const bool logo = pixels.size() > middle && pixels[middle] > 240 && std::abs(static_cast<int>(pixels[middle + 1]) - 140) < 12 && pixels[middle + 2] < 40;
+        record("the stinger covers the picture while the decks change", engine_.transitioning() && logo, engine_.activeCustomTransition());
+        savePicture(engine_.outputTexture(), "visual-stinger-picture");
+    });
+    add(nullptr, 300, [this]() { return !engine_.transitioning(); });
+    add([this]() {
+        engine_.requestSwitchDeck(0);
+        transitionWindow_->open = false;
+    }, 300, [this]() { return engine_.comp.activeDeck == 0 && !engine_.transitioning(); });
+
+    add([this]() {
+        lookWindow_->open = true;
+        engine_.comp.layers[0].opacity = 1.0f;
+        engine_.comp.layers[0].grade.hue = 0.0f;
+        history_.checkpoint(engine_.comp);
+    }, 6);
+    add([]() { placeWindow("###looksWindow", 1130.0f, 110.0f, 580.0f, 620.0f); }, 6);
+    shot("visual-looks-empty");
+    click([]() { return inside("###looksWindow", 45.0f, 45.0f); }, false);
+    press(ImGuiKey_Enter, false, false);
+    add([this]() {
+        engine_.comp.layers[0].opacity = 0.2f;
+        engine_.comp.layers[0].grade.hue = 0.4f;
+        engine_.comp.layers[1].opacity = 0.6f;
+        history_.checkpoint(engine_.comp);
+    }, 4);
+    click([]() { return inside("###looksWindow", 45.0f, 45.0f); }, false);
+    press(ImGuiKey_Enter, false, false);
+    add(nullptr, 2, nullptr, [this, record]() {
+        const LookBook& book = engine_.comp.looks;
+        record("two clicks on New look store two looks", book.list.size() == 2 && book.list[0].name != book.list[1].name, std::to_string(book.list.size()) + " looks");
+        if (book.list.size() == 2) {
+            engine_.comp.looks.list[0].time = 1.0f;
+            engine_.comp.looks.list[1].color = 4;
+            engine_.comp.looks.from = book.list[0].id;
+            engine_.comp.looks.to = book.list[1].id;
+        }
+        history_.checkpoint(engine_.comp);
+    });
+    shot("visual-looks");
+    click([]() { return inside("###looksWindow", 60.0f, 85.0f); }, false);
+    add(nullptr, 1, nullptr, [this, record]() {
+        const float opacity = engine_.comp.layers[0].opacity;
+        record("a click on a look goes there softly", looks_.running() && opacity > 0.2f && opacity < 1.0f, "opacity " + number(opacity));
+    });
+    shot("visual-looks-running");
+    add(nullptr, 200, [this]() { return !looks_.running(); }, [this, record]() {
+        record("the look is reached", engine_.comp.layers[0].opacity == 1.0f && engine_.comp.layers[1].opacity == 0.0f, "opacity " + number(engine_.comp.layers[0].opacity) + " and " + number(engine_.comp.layers[1].opacity));
+        history_.undo(engine_.comp, static_cast<int>(clipLibrary().size()));
+        record("undo takes the whole change back", engine_.comp.layers[0].opacity == 0.2f && engine_.comp.layers[1].opacity == 0.6f, "opacity " + number(engine_.comp.layers[0].opacity) + " and " + number(engine_.comp.layers[1].opacity));
+        blendLooks(0.5f);
+        record("the blend of two looks lies between both", std::fabs(engine_.comp.layers[0].opacity - 0.6f) < 0.001f && std::fabs(engine_.comp.layers[1].opacity - 0.3f) < 0.001f, "opacity " + number(engine_.comp.layers[0].opacity) + " and " + number(engine_.comp.layers[1].opacity));
+        setEffect(engine_.comp.layers[0].fx[0], -1);
+        recallLook(0, true);
+    });
+    add([this]() { lookWindow_->selected = engine_.comp.looks.list[0].id; }, 100, [this]() { return !looks_.running(); });
+    shot("visual-looks-missing-effect");
+    add([this]() {
+        lookWindow_->open = false;
+        setEffect(engine_.comp.layers[0].fx[0], effectIndexByName(kStrobeName));
+        engine_.comp.layers[1].opacity = 1.0f;
+        selectedLayer_ = 0;
+        selectedColumn_ = 0;
+    }, 20);
+    shot("visual-strobe-effect");
+    add([this]() {
+        selectedLayer_ = 1;
+        engine_.trigger(1, 0);
+        ImGui::SetWindowFocus("###clip");
+    }, 20);
+    shot("visual-strobe-clip");
+    add([this]() {
+        engine_.comp.layers[1].opacity = 0.0f;
+        engine_.comp.layers[0].fx[0].enabled = false;
+        openGeneratorStudio(0, std::string());
+        text::TextDoc doc;
+        doc.text = "NYREX\nVISUAL";
+        doc.size = 0.32f;
+        doc.color = text::ColorMode::Gradient;
+        doc.outline = 0.6f;
+        doc.outlineColor = {0.05f, 0.05f, 0.15f};
+        doc.glow = 0.8f;
+        doc.animation = text::Animation::LineByLine;
+        doc.animOnBeat = true;
+        doc.animSpeed = 4.0f;
+        generatorDialog_.textDoc = doc;
+        generatorDialog_.textReady = false;
+    }, 10);
+    add([]() { placeWindow("###generatorWindow", 260.0f, 70.0f, 1200.0f, 880.0f); }, 200, [this]() { return engine_.textEditorPlayer() != nullptr && engine_.textEditorPlayer()->state() == GeneratorState::Ready; });
+    add(nullptr, 30);
+    shot("visual-text");
+    add([this]() { generatorDialog_.textDoc.animation = text::Animation::None; }, 30, nullptr, [this]() { savePicture(engine_.generatorPreviewTexture(), "visual-text-picture"); });
+    add([this]() { generatorDialog_.open = false; }, 4);
+
+    add([this]() {
+        outputs_.closeAll();
+        outputs_.specs() = defaultOutputs();
+        OutputSpec& spec = outputs_.specs()[0];
+        spec.enabled = true;
+        spec.virtualScreen = true;
+        spec.virtualWidth = 1920;
+        spec.virtualHeight = 540;
+        spec.map.fill = true;
+        spec.map.slice = {0.0f, 0.0f, 0.25f, 0.5f};
+        sliceedit::setCornersFrom(spec.map, {0.0f, 0.0f, 0.5f, 1.0f});
+        addSlice(spec);
+        spec.slices[0].name = "Tower right";
+        spec.slices[0].map.slice = {0.5f, 0.25f, 0.2f, 0.4f};
+        sliceedit::setCornersFrom(spec.slices[0].map, {0.55f, 0.1f, 0.4f, 0.8f});
+        selectedOutput_ = 0;
+        selectedSlice_ = 0;
+        settings_.monitors = {0, -1, -1, -1};
+        settings_.monitors[0] = monitorSourceOfOutput(0);
+        multiviewOpen_ = true;
+        openSettings(SettingsOutput);
+    }, 90, [this]() { return outputs_.isOpen(0) && outputs_.frameTexture(0) != 0; });
+    add([this]() {
+        multiviewOpen_ = false;
+        placeWindow("###settingsWindow", 240.0f, 40.0f, 1300.0f, 1000.0f);
+    }, 8);
+    const auto showArea = [this]() {
+        ImGuiWindow* page = activeWindow("settingsPage");
+        if (page != nullptr && sliceView_->viewSize.x > 0.0f) {
+            ImGui::SetScrollY(page, page->Scroll.y + sliceView_->viewFrom.y - page->Pos.y - ui::px(120.0f));
+        }
+    };
+    add(showArea, 6);
+    add(showArea, 6);
+    shot("visual-slices");
+    click([this]() { return sliceView_->toScreen(0.6f, 0.45f); }, false);
+    add(nullptr, 1, nullptr, [this, record]() { record("a click picks the slice under the mouse", selectedSlice_ == 1 && sliceView_->selection == std::vector<int>{1}, "slice " + std::to_string(selectedSlice_ + 1)); });
+    drag([this]() { return sliceView_->toScreen(0.6f, 0.45f); }, [this]() { return sliceView_->toScreen(0.7f, 0.55f); });
+    add(nullptr, 1, nullptr, [this, record]() {
+        const auto& rect = outputs_.specs()[0].slices[0].map.slice;
+        record("dragging moves the slice", rect[0] > 0.57f && rect[0] < 0.63f && rect[1] > 0.32f && rect[1] < 0.38f && std::fabs(rect[2] - 0.2f) < 0.002f, areaText(rect));
+    });
+    const auto corner = [this](float x, float y) { return [this, x, y]() {
+        const auto& rect = outputs_.specs()[0].slices[0].map.slice;
+        return sliceView_->toScreen(rect[0] + rect[2] * x, rect[1] + rect[3] * y);
+    }; };
+    drag(corner(1.0f, 1.0f), [this]() { return sliceView_->toScreen(0.99f, 0.985f); });
+    add(nullptr, 1, nullptr, [this, record]() {
+        const auto& rect = outputs_.specs()[0].slices[0].map.slice;
+        record("dragging a corner scales it and it snaps to the edge of the picture", std::fabs(rect[0] + rect[2] - 1.0f) < 0.0005f && std::fabs(rect[1] + rect[3] - 1.0f) < 0.0005f, areaText(rect));
+    });
+    add([this]() { outputs_.specs()[0].slices[0].map.slice = {0.5f, 0.25f, 0.2f, 0.4f}; }, 2);
+    press(ImGuiKey_LeftArrow, false, false);
+    press(ImGuiKey_DownArrow, true, false);
+    add(nullptr, 1, nullptr, [this, record]() {
+        const auto& rect = outputs_.specs()[0].slices[0].map.slice;
+        const float x = rect[0] * static_cast<float>(engine_.width());
+        const float y = rect[1] * static_cast<float>(engine_.height());
+        record("the arrow keys move one pixel and ten with Shift", std::fabs(x - (0.5f * static_cast<float>(engine_.width()) - 1.0f)) < 0.05f && std::fabs(y - (0.25f * static_cast<float>(engine_.height()) + 10.0f)) < 0.05f, number(x) + " " + number(y));
+    });
+    press(ImGuiKey_C, false, true);
+    press(ImGuiKey_V, false, true);
+    click([this]() { return sliceView_->toScreen(0.1f, 0.1f); }, true);
+    add(nullptr, 1, nullptr, [this, record]() {
+        record("copy and paste adds a slice and Ctrl picks several", sliceCount(outputs_.specs()[0]) == 3 && sliceView_->selection.size() == 2, std::to_string(sliceCount(outputs_.specs()[0])) + " slices, " + std::to_string(sliceView_->selection.size()) + " picked");
+    });
+    shot("visual-slices-picked");
+    add([this]() {
+        OutputSpec& spec = outputs_.specs()[0];
+        spec.slices[1].name = "Floor";
+        sliceedit::setCornersFrom(spec.slices[1].map, {0.3f, 0.55f, 0.2f, 0.3f});
+        outputs_.setTestPattern(0, true);
+        settings_.monitors[0] = monitorSourceOfOutput(0);
+        multiviewOpen_ = true;
+        settingsOpen_ = false;
+    }, 60, nullptr, [this, record]() {
+        int width = 0;
+        int height = 0;
+        const std::vector<unsigned char> pixels = texturePixels(outputs_.frameTexture(0), width, height);
+        const int first = pixels.empty() ? 0 : brightPixels(pixels, width, height, 0.17f, 0.4f, 0.33f, 0.54f);
+        const int second = pixels.empty() ? 0 : brightPixels(pixels, width, height, 0.66f, 0.4f, 0.84f, 0.6f);
+        record("the test picture names the slices with their size", first > 300 && second > 300, std::to_string(first) + " and " + std::to_string(second) + " white pixels");
+        savePicture(outputs_.frameTexture(0), "visual-test-picture");
+        outputs_.setTestPattern(0, false);
+    });
+    add([this]() {
+        settings_.monitors = {0, -1, -1, -1};
+        multiviewOpen_ = false;
+        setPictureSize(1080, 1920);
+        openSettings(SettingsOutput);
+    }, 30, nullptr, [this, record]() {
+        record("the picture can stand upright", engine_.width() == 1080 && engine_.height() == 1920, std::to_string(engine_.width()) + " x " + std::to_string(engine_.height()));
+    });
+    add(showArea, 6);
+    add(showArea, 6);
+    shot("visual-portrait");
+    add([this]() { settingsOpen_ = false; }, 10);
+    shot("visual-portrait-main");
+
+    add([this, state]() {
+        std::error_code ec;
+        fs::remove(utf::toPath(transitionDirectory()) / "Uitest Blend.glsl", ec);
+        fs::remove(utf::toPath(transitionDirectory()) / "Uitest Stinger.nyxwipe", ec);
+        fs::remove_all(fs::temp_directory_path() / "nvj_visual", ec);
+        fs::remove(utf::toPath(mediaDirectory()) / "Uitest Logo.png", ec);
+        outputs_.closeAll();
+        outputs_.specs() = state->specs;
+        engine_.applyComposition(*state->saved);
+        settingsPage_ = state->settingsPage;
+        settingsOpen_ = false;
+        history_.reset(engine_.comp);
+        state->saved.reset();
+    }, 10);
+}
+
+}

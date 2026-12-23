@@ -179,14 +179,22 @@ void ClipAudioDriver::stopThread() {
     feeder_.stop();
 }
 
+void ClipAudioDriver::setTransition(const LayerAudioRequest& request, float gainDb) {
+    transition_ = request;
+    AudioStrip strip;
+    strip.gainDb = gainDb;
+    transitionStrip_ = sanitisedStrip(strip);
+}
+
 void ClipAudioDriver::update(double wall, const std::array<LayerAudioRequest, kClipAudioLayers>& layers) {
     MixerControl control;
     control.mix = mix_;
+    control.transition = transitionStrip_;
     const double latency = (useFixedLatency_ ? fixedLatency_ : (output_ ? output_->latencySeconds() : 0.0)) + offset_ + static_cast<double>(ClipAudioMixer::latencyFramesFor(mix_)) / static_cast<double>(mixer_.rate());
-    for (int i = 0; i < kClipAudioLayers; ++i) {
+    for (int i = 0; i < kSoundLanes; ++i) {
         const size_t index = static_cast<size_t>(i);
         Lane& lane = lanes_[index];
-        const LayerAudioRequest& request = layers[index];
+        const LayerAudioRequest& request = i == kTransitionLane ? transition_ : layers[index];
         AudioVoice& voice = mixer_.voice(i);
         const bool hasPath = !request.path.empty();
         lane.wanted = request.wanted && hasPath;
@@ -281,7 +289,7 @@ bool ClipAudioDriver::scheduleFxAfter(int bus, AudioFxParam param, float unit, d
 
 LayerAudioStatus ClipAudioDriver::status(int layer) const {
     LayerAudioStatus s;
-    if (layer < 0 || layer >= kClipAudioLayers) {
+    if (layer < 0 || layer >= kSoundLanes) {
         return s;
     }
     const Lane& lane = lanes_[static_cast<size_t>(layer)];
@@ -299,7 +307,7 @@ LayerAudioStatus ClipAudioDriver::status(int layer) const {
     s.underruns = voice.underruns();
     s.underrunFrames = voice.underrunFrames();
     s.lastReason = lane.last.reason;
-    s.peak = mixer_.stats().layerPeak[static_cast<size_t>(layer)];
+    s.peak = layer < kClipAudioLayers ? mixer_.stats().layerPeak[static_cast<size_t>(layer)] : 0.0f;
     return s;
 }
 

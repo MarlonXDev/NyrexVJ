@@ -72,6 +72,7 @@ public:
 private:
     struct State {
         DeckSettings deckSettings;
+        LookBook looks;
         std::array<Lfo, kLfoCount> lfos;
         int beatsPerBar = 4;
         std::array<bool, kDeckCount> deckUsed{};
@@ -82,7 +83,7 @@ private:
         int shape = 0;
         ShapeOrder order;
         bool operator==(const State& other) const {
-            return deckSettings == other.deckSettings && lfos == other.lfos && beatsPerBar == other.beatsPerBar && deckUsed == other.deckUsed && deckNames == other.deckNames && decks == other.decks && audioFx == other.audioFx && shape == other.shape && order == other.order;
+            return deckSettings == other.deckSettings && looks == other.looks && lfos == other.lfos && beatsPerBar == other.beatsPerBar && deckUsed == other.deckUsed && deckNames == other.deckNames && decks == other.decks && audioFx == other.audioFx && shape == other.shape && order == other.order;
         }
     };
 
@@ -92,6 +93,7 @@ private:
         Group,
         Lfo,
         Settings,
+        Looks,
         Name,
         Used,
         Bars,
@@ -109,7 +111,7 @@ private:
         int index = 0;
     };
 
-    using PartValue = std::variant<Master, Layer, LayerGroup, Lfo, DeckSettings, std::string, bool, int, float, ShapeOrder>;
+    using PartValue = std::variant<Master, Layer, LayerGroup, Lfo, DeckSettings, LookBook, std::string, bool, int, float, ShapeOrder>;
 
     struct Change {
         PartId id;

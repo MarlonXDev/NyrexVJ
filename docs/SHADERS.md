@@ -157,7 +157,13 @@ A control you never touched uses the value from the file, so changing a default 
 
 ## Your own transitions (v0.65.0)
 
-`#pragma nyrexvj transition` makes the file a deck transition. It is then in the transition lists (the transport bar and the Trigger window) under the heading **Your transitions**, not in the Library and not in the effect list. The 15 built-in transitions are not touched; a deck that does not name a file of its own still uses one of them. Up to 32 transition files are listed.
+Three kinds of files are a transition, for decks, for the clips of a layer and for a single cell:
+
+- a shader file with `#pragma nyrexvj transition`,
+- an ISF file with `startImage` and `endImage`,
+- a file in the format of [GL Transitions](https://gl-transitions.com) (see below).
+
+They are read from the folder `transitions` in the data folder and from the folder `shaders`, and a file dropped onto the window is copied into `transitions`. They are in the window **Transitions** (Window, Live) under **Own** and in the short lists of the transport bar, the layer strip and the clip, not in the Library and not in the effect list. A layer, a cell or a deck that does not name a file uses one of the 20 built-in transitions. Up to 512 own transitions are listed (`kMaxCustomTransitions`); the shipped ones do not count.
 
 ```glsl
 #pragma nyrexvj transition
@@ -171,23 +177,58 @@ void main() {
 
 What the file can use, beyond the NyrexVJ style (`vUv`, `uTime`, `uBeat`, `uBpm`, `uRes`, `ss`, the `param` names):
 
-- `uProgress`, a float from 0 to 1 over the length of the transition. It is the plain progress of the deck switch; the built-in transitions ease it inside their own shader, a file of your own gets it as it is, so ease it yourself (`ss(0.0, 1.0, uProgress)`) when you want the same feel.
-- `colFrom(uv)` and `colTo(uv)`: the finished picture of the outgoing deck and of the incoming deck (all layers, effects, colour and the look of the deck, as the built-in transitions see them). `uFrom` and `uTo` are the two samplers behind them (`uChannel0` and `uChannel1`).
-- Controls with `#pragma nyrexvj param` work like in a clip: the values are stored with the deck settings, show in the Trigger window under **Shader controls** and keep the default of the file until you move them.
+- `uProgress`, a float from 0 to 1 over the length of the transition. It is the plain progress of the change; the built-in transitions ease it inside their own shader, a file of your own gets it as it is, so ease it yourself (`ss(0.0, 1.0, uProgress)`) when you want the same feel.
+- `colFrom(uv)` and `colTo(uv)`: the old and the new picture. For decks these are the finished pictures of both decks, for a layer the last picture of the old clip and the picture of the new one. `uFrom` and `uTo` are the two samplers behind them (`uChannel0` and `uChannel1`).
+- Controls with `#pragma nyrexvj param` work like in a clip: the values are stored with the show per transition, show in the window under **Shader controls** and keep the default of the file until you move them. All places that use the same transition share its values.
 - The file has exactly one image pass. Buffers, `picture`, media channels, `alpha` and `filter` are refused with a message (`channel 0 from` and `channel 1 to` are what a transition file has by itself and are not written).
-- The result is always opaque. Whatever alpha the file writes, the picture leaves with alpha 1, because the picture of a deck is opaque before it reaches the transition.
+- Alpha: between decks the result is always opaque. Between two clips of a layer both pictures can be transparent, the colours are premultiplied, and the alpha that the file writes is kept (`uOpaque` in the generated end of the shader tells the two cases apart).
 
-The reserved names `uProgress`, `uFrom`, `uTo`, `colFrom` and `colTo` cannot be used as parameter names.
+The reserved names `uProgress`, `uFrom`, `uTo`, `uOpaque`, `colFrom` and `colTo` cannot be used as parameter names.
 
 **ISF transitions** (`startImage`, `endImage` and a float input `progress`) are read as transitions since 0.65.0 and appear in the same list; `progress` becomes `uProgress`. An ISF transition cannot also have an `inputImage`, import pictures or use passes with a `TARGET`; each is refused with a message.
 
-**In the lists.** Choosing a built-in transition clears the file name of the deck, choosing a file sets it and starts with the defaults of the file. The Trigger window shows the controls of the file, a preview with a progress slider (it shows two clip pictures, Plasma and Tunnel, so you see the shape and not your show) and the buttons **Create example transition** (writes `example_transition.glsl` into the shaders folder) and **Edit in shader editor**. A file that has a mistake stays in the list marked with `(!)` and shows its message in red.
+**In the window.** A click shows a transition running at the right, a double click uses it for decks or for the layer or cell the window was opened from, and the buttons under the preview say where it is used now. A right click adds it to the favorites, which are then also in the short lists. Search looks in the name, the author, the tags and the description. **Create example transition** writes `example_transition.glsl` into the folder `transitions`. A file that has a mistake stays in the list in red and shows its message.
 
-**Safe fallbacks.** If the file is gone, is changed into something that is not a transition, or does not compile, the deck switch uses the built-in transition that is set next to it, the message stays visible and nothing else changes. A file you repair is picked up while the program runs and the next deck switch uses it. If the file changes while a transition runs, the transition goes on with the new version of the file from the next frame, or with the built-in one when the new version is broken.
+**When it is compiled.** The list only reads the text of the files. A transition is translated and compiled when a deck, a layer or a cell of the show names it, or when the preview needs it, in the context for background compiles (`Engine::serviceTransitions`, `programsPrepared`), one after another. Until it is ready a change uses the built-in Fade. Programs that nothing uses are dropped after 30 seconds once more than 24 are kept.
+
+**Safe fallbacks.** If the file is gone, is changed into something that is not a transition, or does not compile, the change uses the built-in transition, the message stays visible and nothing else changes. A file you repair is picked up while the program runs and the next change uses it. If the file changes while a transition runs, the transition goes on with the new version of the file from the next frame, or with the built-in one when the new version is broken.
 
 **Switching during a transition.** The rules of the built-in transitions stay: a new deck switch while a transition runs freezes the picture you see and fades from there, whichever kind (built-in or file) was running and whichever kind starts.
 
 Examples are in `docs/shaders/`: `transition_iris.glsl` (an opening circle with a soft edge and a centre you can move) and `isf_transition_slide.fs` (an ISF transition that pushes the new picture in from one of four sides).
+
+### GL Transitions
+
+A GL Transitions file has no header of its own: a function `vec4 transition(vec2 uv)`, the reads `getFromColor` and `getToColor`, the numbers `progress` and `ratio`, and its parameters as `uniform` lines with the default in a comment. `src/render/gl_transition.*` turns such a file into a NyrexVJ transition:
+
+| In the file | In NyrexVJ |
+| --- | --- |
+| `uniform float size; // = 0.3` | a slider from 0 to 1 with the default 0.3; a comment `@range(a, b)` in front of it sets the limits, otherwise they follow from the default |
+| `uniform int`, `uniform bool` | a whole number, a switch |
+| `uniform vec2`, `uniform ivec2` | a point |
+| `uniform vec3`, `uniform vec4` with values from 0 to 1 | a colour, otherwise a constant |
+| `// Author:`, `// License:`, `// Description:`, `// Tags:` | shown in the window and found by the search |
+| `uniform sampler2D` | refused: a transition has the two pictures only, a grey picture that sets the order is a luma matte (video transition) |
+
+The two reads give straight colours and the result is multiplied with its alpha again, so the files work for layers with transparency. A pixel that is not a number is replaced by the old or the new picture. A transition has room for 16 values; parameters beyond that keep their default and the window says so.
+
+NyrexVJ ships a selection of the repository in `third_party/gl-transitions` (names `Transition: gl/<file>`), packed into the program at build time. Only files with a clear MIT or BSD licence line are taken, files that need a third picture are left out. Authors and licences are in [THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md) and in the window. `--check-shaders` and `--shader-selftest` compile every one of them and compare the first and the last picture with the old and the new picture (`src/app/transition_check.*`). The small pictures of the list are one sheet, `resources/transitions/stills.jpg`; after a change of the selection write it again with `NyrexVJ --transition-stills <folder>`.
+
+### Video transitions
+
+A video or a picture sequence can be the transition itself, for example a logo animation. **New video transition...** in the window writes `transitions/<name>.nyxwipe`, a small JSON file (`"format": "nyrexvj-video-transition"`, `"version": 1`) that names the clip:
+
+| Key | Values |
+| --- | --- |
+| `kind` | `stinger`: the video runs over the change and its alpha says where it covers; `matte`: its brightness says where the new picture shows |
+| `clip` | the name of the clip in the library |
+| `cut`, `softCut` | stinger: when the picture under the video changes (0 to 1 of the length) and how long that takes |
+| `blackIsClear` | stinger: black counts as transparent, for videos without alpha |
+| `reveal`, `edge`, `invert` | matte: `brightness` (bright parts change first) or `picture` (white shows the new picture right now), the soft edge, the other way round |
+| `fit`, `ownLength` | how the video fits, and whether the change lasts as long as the video |
+| `sound`, `soundDb` | the sound of the video, straight to the master of the clip sound |
+
+`src/core/video_transition.*` holds the file and the timing, `Engine::serviceVideoWipes` keeps one player per used file open and at its first picture, so a change starts without waiting. Up to 8 players are open at a time. If the video is not ready, the change uses Fade. The sound plays on the main clip sound output only.
 
 ### Transitions from nodes (0.90.0)
 
@@ -221,7 +262,7 @@ A file with an input named `inputImage` is a filter and goes into the effect lis
 What is not supported, and what happens:
 
 - **Vertex shaders and old OpenGL.** NyrexVJ reads only the fragment part and uses OpenGL 3.3. A file that uses `varying`, `attribute`, `isf_vertShaderInit`, `gl_TexCoord`, `gl_Vertex`, the old matrices, `ftransform`, `sampler2DRect` or `texture2DRect` is refused with the name of the first one found. `.vs` files are not read.
-- **Transitions** (`startImage` and `endImage`): read as deck transitions since 0.65.0, see [Your own transitions](#your-own-transitions-v0650). Only one of the two, an `inputImage` next to them, imported pictures and passes with a `TARGET` are refused.
+- **Transitions** (`startImage` and `endImage`): read as transitions since 0.65.0, see [Your own transitions](#your-own-transitions-v0650). Only one of the two, an `inputImage` next to them, imported pictures and passes with a `TARGET` are refused.
 - **Cube map imports and other image inputs than `inputImage`:** the shader still runs, these read transparent black, and the Clip window lists each one.
 - **More than 8 controls or 16 numbers:** the rest are fixed to their default values (the file keeps working, the Clip window lists them). **A point or a colour in a filter** keeps its default, because the controls of an effect are single numbers.
 - **A buffer size that is not a fixed share** of the picture (a fixed pixel size, a different factor for width and height, an expression that is not understood) uses the full picture size, and the Clip window says so.

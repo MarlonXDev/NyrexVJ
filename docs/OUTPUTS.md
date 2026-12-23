@@ -41,7 +41,7 @@ Not known: whether NVIDIA, AMD and Intel drivers on Windows accept the option to
 
 ## Slices
 
-A slice shows a part of the picture in a part of the output. Every output starts with one slice. Add slice, Duplicate and Remove manage up to eight; a slice from the second on has a name and can be hidden with Show this slice. Everything below (Picture area, corners and warp, mask, colour of the slice, edge blending, brightness, mirror) belongs to the selected slice, the colour of the output and the NDI source belong to the whole output.
+A slice shows a part of the picture in a part of the output. Every output starts with one slice. Add slice, Duplicate and Remove manage up to 16; a slice from the second on has a name. Every slice, the first one too, can be hidden with Show this slice or with its control target `output/N/slice/M`. Everything below (Picture area, corners and warp, mask, colour of the slice, edge blending, brightness, mirror) belongs to the selected slice, the colour of the output and the NDI source belong to the whole output.
 
 - Slices are drawn in order, later ones on top of earlier ones. Where a slice has a mask, the slice below shows through.
 - The first slice decides the window: Fill the whole window and the black bars of a picture with another aspect ratio are taken from it, and all slices share that frame.
@@ -52,10 +52,10 @@ A slice shows a part of the picture in a part of the output. Every output starts
 
 ## Slice layouts
 
-A slice layout is a named set of picture areas that you can use again on any output, for example Left and right or Three columns. It holds only a name, a picture area and a Show this slice flag for each slice (up to 8). Settings, Output, Slice layouts:
+A slice layout is a named set of picture areas that you can use again on any output, for example Left and right or Three columns. It holds only a name, a picture area and a Show this slice flag for each slice (up to 16). Settings, Output, Slice layouts:
 
 - Seven layouts are built in: Whole picture, Left and right, Top and bottom, Three columns, Three rows, Four quarters and Middle and two sides. Under the list the window shows how much of the picture the layout covers and how much is covered twice, so a gap or an overlap shows before you use it.
-- Use the picture areas sets the picture area, the name and the visibility of the slices of the selected output in order (the first slice has no name and is always shown). If the layout has more slices than the output, the missing slices are added (up to 8). Slices after the last one of the layout stay as they are. Use and remove other slices also removes those, with their warp, mask and colour. A layout has at least one slice, so the output always keeps one, and the number of a removed slice is not given to a new one.
+- Use the picture areas sets the picture area, the name and the visibility of the slices of the selected output in order (the first slice has no name). If the layout has more slices than the output, the missing slices are added (up to 8). Slices after the last one of the layout stay as they are. Use and remove other slices also removes those, with their warp, mask and colour. A layout has at least one slice, so the output always keeps one, and the number of a removed slice is not given to a new one.
 - Corners, warp, masks, colour, blending, brightness and the mirror switches of slices that already exist are not touched, and the first slice stays the one that decides the window. A layout does not set edge blending, so a layout whose slices overlap still needs the blend set by hand.
 - Save the slices as a layout keeps the names and picture areas of the slices of this output under a name you type (a name that is taken gets a number). Your own layouts are kept in `slicelayouts.json` in the user data folder (format `nyrexvj-slices`, version 1, up to 64 layouts, at most 128 KiB). The file is read when the window needs it and written when you save or delete a layout, never on the render thread. A file that cannot be read is kept as `slicelayouts.json.damaged`, and entries that are not valid are skipped and counted in the window.
 - Layouts are not part of a venue setup. A venue stores the finished slices, a layout is a starting point for them.
@@ -63,11 +63,19 @@ A slice layout is a named set of picture areas that you can use again on any out
 
 ## Picture area
 
-The Picture area is the part of the composition the selected slice shows: Left, Top, Width and Height in percent, with the buttons Whole picture, Left half, Right half, Top half and Bottom half. Fill the whole window stretches it over the window, which is what projectors want. With it off the picture keeps its proportions and gets black bars. Mirror horizontally and vertically flip it for rear projection.
+The Picture area is the part of the composition the selected slice shows. The view (`src/app/slice_view.*`) draws the picture the slice really takes, in its real shape: the composition, the preview, a layer or another output. Slices that take the same picture can be worked on together, the others are shown in grey.
+
+- A click picks a slice, Ctrl and a click or a box around them picks several. Dragging moves them, the eight squares of the frame scale them, Shift keeps the proportions.
+- Edges stop at the edges and the middle of the picture and of the other slices (Snap); Alt places freely. A pink line shows what an edge stopped at.
+- The arrow keys move by one pixel of the picture, with Shift by ten. X, Y, Width and Height in pixels are below the view, for one slice or for the frame around several.
+- Ctrl+C, Ctrl+V, Ctrl+A and Delete work on the slices, also from one output to another. Align... lines up edges or middles and makes the gaps equal.
+- The mouse wheel zooms up to 64 times, the middle mouse button moves the view, Show all goes back. A new zoom starts when the picture of the slice changes.
+
+The calculations are in `src/core/slice_edit.*` and `src/core/slice_mask.*` without any interface. The smallest slice is 0.05 percent of the picture on each side (one pixel of a 2000 pixel wide picture). The same place in percent has the buttons Whole picture, Left half, Right half, Top half and Bottom half. Fill the whole window stretches it over the window, which is what projectors want. With it off the picture keeps its proportions and gets black bars. Mirror horizontally and vertically flip it for rear projection.
 
 ## Corners and warp
 
-The canvas shows the output as the projector will draw it. Drag the orange squares to move the four corners, the picture is distorted in perspective, so a projector that stands at an angle can be fitted onto a wall. Drag the round points to bend the picture. Warp points sets the grid between 2 x 2 (only the corners) and 17 x 17; the points are joined with smooth curves (Catmull-Rom). With up to 9 points the surface is drawn with 32 x 32 cells, above that with four cells per grid cell (40 for 11 points, 64 for 17 points, at most 128), so a fine grid stays smooth. Moving a point by much more than one grid cell can fold the picture over itself, so bend in small steps. Reset corners and Reset warp go back to the plain rectangle.
+The canvas shows the output as the projector will draw it, in the shape of the output window or of the virtual screen. While the slice is an upright rectangle, Corners as numbers also has X, Y, Width and Height in pixels of the output. Drag the orange squares to move the four corners, the picture is distorted in perspective, so a projector that stands at an angle can be fitted onto a wall. Drag the round points to bend the picture. Warp points sets the grid between 2 x 2 (only the corners) and 17 x 17; the points are joined with smooth curves (Catmull-Rom). With up to 9 points the surface is drawn with 32 x 32 cells, above that with four cells per grid cell (40 for 11 points, 64 for 17 points, at most 128), so a fine grid stays smooth. Moving a point by much more than one grid cell can fold the picture over itself, so bend in small steps. Reset corners and Reset warp go back to the plain rectangle.
 
 ## Masks
 
@@ -141,7 +149,7 @@ Output, Stage simulator... opens a 3D room that draws what the 3D mapping of you
 
 ## Venue setups
 
-A venue setup stores the whole layout of all four outputs under a name: which outputs are in use, the display, fullscreen, the NDI setting and name, and for every slice the picture area, corners, warp, mask (with its curves or its picture name), edge blending, brightness and the colours. A mask picture is stored by file name only, so a venue moved to another computer needs the pictures in its `masks` folder; a missing picture hides its slice. Settings, Output, Venue setups:
+A venue setup stores the whole layout of all four outputs under a name: which outputs are in use, the display, fullscreen, the NDI setting and name, and for every slice the picture area, corners, warp, mask (with its curves or its picture name), edge blending, brightness and the colours. A mask picture is stored by file name only, so a venue moved to another computer needs the pictures in its `masks` folder; a missing picture hides its slice. A setup can be loaded with the control targets `venue/1` to `venue/16` (in the order of the list); the file is read in the background. An open virtual screen whose size changes with the setup opens again at once with the new size. Settings, Output, Venue setups:
 
 - Name and Save as store the current layout (Overwrite when the name exists), the list picks one, Load applies it, Duplicate and Delete (with a question) manage the list, Open folder shows the files.
 - Loading changes the outputs, but does not open windows on its own. Windows of outputs that the setup turns off are closed, and open windows take the fullscreen state of the setup (on its display when fullscreen). Output 1 is always in use.
@@ -158,7 +166,7 @@ Several output windows have their own graphics context. With Frame lock on (defa
 
 ## Test pattern
 
-Test pattern replaces the picture of one output by a grid with diagonals, a circle, a cross and a gradient, drawn with the same slices, corners, warp, masks and blending (but without the colour of the output). Use it to line up projectors before the doors open. `--output-pattern` starts with it on.
+Test pattern replaces the picture of one output by a grid with diagonals, a circle, a cross and a gradient, drawn with the same slices, corners, warp, masks and blending (but without the colour of the output). In the middle of every slice stands its name and its size in pixels on this output (`src/render/slice_labels.*`; the letters are made in the background when a name or a size changes). Use it to line up projectors before the doors open. `--output-pattern` starts with it on.
 
 ## NDI
 

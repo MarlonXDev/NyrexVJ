@@ -2166,6 +2166,12 @@
           "kind": "cli",
           "command": "NyrexVJ --fresh --chains 0 --frames 40",
           "note": "opens the Effect chains window for the first layer and runs 40 frames through a real OpenGL context; a smoke test of the window, not a test of its use"
+        },
+        {
+          "id": "A-GN-7",
+          "kind": "cli",
+          "command": "NYREXVJ_UITEST_SECTION=visual NyrexVJ --interface-uitest",
+          "note": "the text window with a gradient, an outline, a glow and the animation line by line on the beat, and the saved picture of it"
         }
       ],
       "manual": [
@@ -2204,6 +2210,102 @@
           ],
           "measure": "Whether anything stutters while a window is open, whether Undo restores the old effects, and what the import window says about the missing effect",
           "criteria": "Proposed: no dropped frames while the windows are open, one Undo step restores the effects, and the missing effect is named while the other effects are kept."
+        }
+      ]
+    },
+    {
+      "id": "looks",
+      "title": "Looks: the values of layers, groups and the master stored under a name and reached softly, a blend of two looks, recall by hand, MIDI, OSC, keyboard, Stream Deck, timeline and rules",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/MIXER.md",
+        "docs/INTERFACES.md",
+        "docs/FORMATS.md",
+        "docs/adr/0175-transitions-by-name-gl-transitions-video-transitions-looks-and-a-free-picture-size.md"
+      ],
+      "sources": [
+        "src/core/looks.cpp",
+        "src/core/look_json.cpp",
+        "src/core/edit_fields.cpp",
+        "src/app/look_window.cpp",
+        "src/control/control_targets.cpp",
+        "tests/test_looks.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-LK-1",
+          "kind": "ctest",
+          "name": "nvj_looks_tests",
+          "note": "storing and reaching a look, switches in the middle, colours and angles on the short way, a value moved by hand during the change, layers and effects that moved or are gone, two looks at once, the blend of two looks, limits, and the file with damaged values"
+        },
+        {
+          "id": "A-LK-2",
+          "kind": "ctest",
+          "name": "nvj_edit_history_tests",
+          "note": "a recall by hand is one undo step, a recall by the timeline is none, and every edit of the list is one"
+        },
+        {
+          "id": "A-LK-3",
+          "kind": "cli",
+          "command": "NYREXVJ_UITEST_SECTION=visual NyrexVJ --interface-uitest",
+          "note": "the Looks window with a scripted mouse: two looks stored, a click that goes there softly, undo, the blend, and the list of what is missing"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-LK-1",
+          "title": "Looks during a real set with a controller",
+          "needs": "A PC with a graphics card, a show with at least six layers and effects, a MIDI controller, a Stream Deck if there is one",
+          "steps": [
+            "Store five looks and put them on pads, the blend on a fader.",
+            "Call them up during a set with times from 0 to 16 beats, also while another one still runs, and move a fader by hand in between.",
+            "Change the show (another effect, one layer less) and call up an older look.",
+            "Undo after each recall."
+          ],
+          "measure": "Frame time during a change, jumps in the picture, the list of what was left out",
+          "criteria": "Proposed: no visible jump except for switches, no measurable cost, undo always brings back the picture from before the recall."
+        }
+      ]
+    },
+    {
+      "id": "strobe",
+      "title": "Strobe as an effect and as a clip: colour, invert, random, triplets, fade out, bursts, flashes on kick and snare, and the limit of flashes in any running second",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/EFFECT_CATALOG.md",
+        "docs/GENERATORS.md"
+      ],
+      "sources": [
+        "src/core/strobe.cpp",
+        "src/render/strobe_look.cpp",
+        "tests/test_strobe.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-ST-1",
+          "kind": "ctest",
+          "name": "nvj_strobe_tests",
+          "note": "the rate per beat, triplets, bursts and random flashes from 60 to 400 BPM at 30, 60 and 144 frames per second never go over the limit in any running second, the pattern without a limit, kick and snare, fade out, and old effects that load without a limit"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-ST-1",
+          "title": "The limit of flashes on a real screen",
+          "needs": "A screen or projector, a phone that films with 120 or 240 pictures per second, music with a clear kick",
+          "steps": [
+            "Play the Strobe clip at 3 flashes per second and film the screen for ten seconds. Count the flashes in every second.",
+            "Repeat it with bursts, with Random and with Kick at 170 BPM.",
+            "Set the limit to 0 and check that the rate follows the beat again."
+          ],
+          "measure": "Flashes in any second of the film",
+          "criteria": "Proposed: never more than 3 flashes in any second while the limit is 3, also at the start and after a jump of the tempo."
         }
       ]
     },
@@ -4918,7 +5020,7 @@
     },
     {
       "id": "transition-designer",
-      "title": "Transition designer: deck transitions of your own as GLSL or ISF files (outgoing and incoming picture, progress, controls, preview, fallback to the built-in transition)",
+      "title": "Transitions: files of your own as GLSL, ISF or GL Transitions, the shipped GL Transitions, video transitions (stinger and luma matte), the Transitions window, for decks, layers and clips (outgoing and incoming picture, progress, controls, preview, fallback to a built-in transition)",
       "platforms": {
         "windows": true,
         "linux": true
@@ -4940,7 +5042,16 @@
         "src/core/preset.cpp",
         "src/app/ui_chrome.cpp",
         "src/app/shader_selftest.cpp",
-        "tests/test_transitions.cpp"
+        "tests/test_transitions.cpp",
+        "src/render/gl_transition.cpp",
+        "src/render/transition_shader.cpp",
+        "src/render/engine_transitions.cpp",
+        "src/core/transition_names.cpp",
+        "src/core/video_transition.cpp",
+        "src/app/transition_window.cpp",
+        "src/app/transition_check.cpp",
+        "tests/test_gl_transitions.cpp",
+        "tests/test_video_transitions.cpp"
       ],
       "automated": [
         {
@@ -4972,6 +5083,30 @@
           "kind": "ctest",
           "name": "nvj_compat_tests",
           "note": "the frozen settings and preset fixtures are still written byte for byte as before when no transition file is chosen"
+        },
+        {
+          "id": "A-TRN-6",
+          "kind": "ctest",
+          "name": "nvj_gl_transitions_tests",
+          "note": "reading the format of GL Transitions: author, licence and tags, parameters with their defaults and ranges, names that clash with the program, files that need a third picture or a newer language, damaged and very large files, and a plan for every shipped file"
+        },
+        {
+          "id": "A-TRN-7",
+          "kind": "ctest",
+          "name": "nvj_video_transitions_tests",
+          "note": "the document of a video transition: round trip, defaults, damaged values, a newer version, length and speed, the share of the new picture for the stinger and the luma matte"
+        },
+        {
+          "id": "A-TRN-8",
+          "kind": "cli",
+          "command": "NYREXVJ_SHADER_ONLY=transitions NyrexVJ --shader-selftest",
+          "note": "every shipped transition compiles, starts with the first and ends with the second picture and moves in between, a layer with transparency stays transparent in a transition, and a stinger and a luma matte are drawn over a real change"
+        },
+        {
+          "id": "A-TRN-9",
+          "kind": "cli",
+          "command": "NYREXVJ_UITEST_SECTION=visual NyrexVJ --interface-uitest",
+          "note": "the Transitions window in a real window on a virtual screen with a scripted mouse: the list, the search, a transition for the decks that is compiled ahead, a file dropped onto the window, a video transition that covers the picture while the decks change"
         }
       ],
       "manual": [
@@ -4990,6 +5125,19 @@
           ],
           "measure": "the frame time and graphics time during a custom transition against a built-in one of the same length, the graphics memory, any visible jump or black frame, the compile time of a file the first time it is used, and the behaviour of the output (Spout, NDI, recording) during a transition",
           "criteria": "Proposed: no visible jump or black frame at the start or end, the frame time during a custom transition within 10 percent of a built-in one with the same number of taps, a broken file never stops the output, and the choice survives a restart."
+        },
+        {
+          "id": "M-TRN-2",
+          "title": "Shipped transitions, a layer transition and a logo animation with sound on a real graphics card",
+          "needs": "A PC with a graphics card, clip sound switched on, a video with transparency and sound (ProRes 4444, HAP Alpha or WebM), an output or a stream",
+          "steps": [
+            "Open Window, Live, Transitions, go through 20 of the shipped transitions and watch the status bar while the preview runs.",
+            "Use five of them for the decks and two for layers, load the show again and change the deck within the first seconds. Note whether a change used Fade because the program was not ready.",
+            "Make a video transition from the logo video, set Change at to the moment where it covers the picture, switch its sound on and change decks ten times, also quickly one after the other.",
+            "Record it and look at the recording: the cut behind the logo, the sound against the picture, dropped frames."
+          ],
+          "measure": "Frame time while a transition compiles and while it runs, seconds until all used transitions are ready, distance between sound and picture",
+          "criteria": "Proposed: no frame longer than twice the usual one while a transition compiles, every used transition is ready within five seconds after loading, sound and picture of the logo are less than two frames apart."
         }
       ]
     },
@@ -7324,7 +7472,12 @@
         "src/core/slice_layout.cpp",
         "src/app/ui_outputs.cpp",
         "src/app/interface_uitest.cpp",
-        "tests/test_slice_layout.cpp"
+        "tests/test_slice_layout.cpp",
+        "src/core/slice_edit.cpp",
+        "src/app/slice_view.cpp",
+        "src/app/picture_size.cpp",
+        "src/render/slice_labels.cpp",
+        "tests/test_slice_edit.cpp"
       ],
       "automated": [
         {
@@ -7344,6 +7497,18 @@
           "kind": "script",
           "command": "python3 scripts/check_i18n.py",
           "note": "the new texts have a translation in all seven tables"
+        },
+        {
+          "id": "A-SLY-4",
+          "kind": "ctest",
+          "name": "nvj_slice_edit_tests",
+          "note": "pixels and shares at several picture sizes, moving, scaling and snapping of one and several slices, alignment and gaps, picking and grips, the first slice switched off, the place of the picture in a window that it does not fill, a mask placed through the corners, and free picture sizes"
+        },
+        {
+          "id": "A-SLY-5",
+          "kind": "cli",
+          "command": "NYREXVJ_UITEST_SECTION=visual NyrexVJ --interface-uitest",
+          "note": "in a real window with a scripted mouse and keys: a slice is picked, moved and scaled in the picture area and snaps to the edge, arrow keys move it by one and ten pixels, copy, paste and a selection of several, the names and sizes on the test pattern, and a portrait picture"
         }
       ],
       "manual": [
@@ -7359,6 +7524,19 @@
           ],
           "measure": "The picture areas on the real projectors and the frame time with eight slices",
           "criteria": "Proposed: every slice shows the part of the picture that the layout names, existing warp and masks stay, and a saved layout is there after a restart"
+        },
+        {
+          "id": "M-SLY-2",
+          "title": "A LED wall with pixel exact slices and an own picture size",
+          "needs": "A graphics card, a LED processor or a screen with a known pixel size, two or more slices, a MIDI controller",
+          "steps": [
+            "Set the picture size to the size of the wall, for example 3840 x 480, and note the graphics memory and the frame time.",
+            "Give every slice its exact pixels with X, Y, Width and Height and show the test pattern. Compare the sizes on the wall with the plan.",
+            "Move a slice by one pixel with the arrow keys and look at the edge on the wall.",
+            "Switch a slice on and off and load two venue setups with the MIDI controller while the show runs."
+          ],
+          "measure": "Pixels at the edges of the slices, frame time and graphics memory at the size of the wall, time until a venue setup is shown",
+          "criteria": "Proposed: every edge is on the pixel of the plan, the frame rate holds the target, a venue setup is shown within one second without a wrong picture in between."
         }
       ]
     },

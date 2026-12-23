@@ -67,6 +67,8 @@ struct ShaderInfo {
     std::string format;
     std::string description;
     std::string credit;
+    std::string license;
+    float still = 0.3f;
     std::vector<std::string> categories;
     std::vector<std::string> notes;
 };

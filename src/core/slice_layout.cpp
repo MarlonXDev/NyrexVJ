@@ -182,8 +182,8 @@ bool sliceLayoutNameValid(const std::string& name) {
 
 void normalizeSliceCell(SliceCell& value) {
     value.name = cleanText(value.name, kSliceCellMaxName);
-    value.rect[2] = clampRange(value.rect[2], 0.02f, 1.0f, 1.0f);
-    value.rect[3] = clampRange(value.rect[3], 0.02f, 1.0f, 1.0f);
+    value.rect[2] = clampRange(value.rect[2], kMinSliceSide, 1.0f, 1.0f);
+    value.rect[3] = clampRange(value.rect[3], kMinSliceSide, 1.0f, 1.0f);
     value.rect[0] = clampRange(value.rect[0], 0.0f, 1.0f - value.rect[2], 0.0f);
     value.rect[1] = clampRange(value.rect[1], 0.0f, 1.0f - value.rect[3], 0.0f);
 }
@@ -218,7 +218,7 @@ bool sliceLayoutValid(const SliceLayout& value, std::string& why) {
                 return false;
             }
         }
-        if (entry.rect[2] < 0.02f - 1e-6f || entry.rect[3] < 0.02f - 1e-6f || entry.rect[0] < -1e-6f || entry.rect[1] < -1e-6f || entry.rect[0] + entry.rect[2] > 1.0f + 1e-5f || entry.rect[1] + entry.rect[3] > 1.0f + 1e-5f) {
+        if (entry.rect[2] < kMinSliceSide - 1e-6f || entry.rect[3] < kMinSliceSide - 1e-6f || entry.rect[0] < -1e-6f || entry.rect[1] < -1e-6f || entry.rect[0] + entry.rect[2] > 1.0f + 1e-5f || entry.rect[1] + entry.rect[3] > 1.0f + 1e-5f) {
             why = "A slice has a picture area that is not allowed";
             return false;
         }

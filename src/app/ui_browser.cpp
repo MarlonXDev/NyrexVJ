@@ -2,6 +2,7 @@
 #include "app/deck_bar_probe.hpp"
 #include "app/plugin_previews.hpp"
 
+#include "app/transition_window.hpp"
 #include "app/ui_common.hpp"
 #include "app/ui_hdr.hpp"
 #include "app/ui_video_path.hpp"
@@ -914,15 +915,11 @@ void App::drawTransportControls(Layer& layer, int column) {
         }
         ImGui::SetItemTooltip("%s", tr("While this clip plays, the layer mixes with this blend mode instead of its own."));
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
-        if (ui::beginCombo(tr("Clip transition"), transport.transition < 0 ? tr("Layer setting") : tr(transitionName(transport.transition)))) {
+        if (ui::beginCombo(tr("Clip transition"), transport.transition < 0 ? tr("Layer setting") : transitionLabel(transport.transition).c_str())) {
             if (ImGui::Selectable(tr("Layer setting"), transport.transition < 0)) {
                 transport.transition = kClipInherit;
             }
-            for (int t = 0; t < TransitionTypeCount; ++t) {
-                if (ImGui::Selectable(tr(transitionName(t)), transport.transition == t)) {
-                    transport.transition = t;
-                }
-            }
+            drawTransitionChoices(transport.transition < 0 ? std::string() : transitionKey(transport.transition), selectedLayer_, selectedColumn_, [&transport](int type) { transport.transition = type; });
             ImGui::EndCombo();
         }
         bool ownSeconds = transport.transitionSeconds >= 0.0f;

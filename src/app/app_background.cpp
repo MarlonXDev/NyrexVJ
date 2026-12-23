@@ -13,6 +13,7 @@
 #include "core/text_doc.hpp"
 #include "platform/power.hpp"
 #include "render/clip_library.hpp"
+#include "render/transition_library.hpp"
 #include "scene3d/scene_pack.hpp"
 
 #include <algorithm>
@@ -34,7 +35,7 @@ constexpr double kRotatingSeconds = 120.0;
 void App::serviceFolderWatch() {
     if (libraryWatchId_ < 0) {
         WatchedFolders library;
-        library.folders = {pathFromUtf8(shaderDirectory()), graphsFolder(), gen::folderPath(text::kTextFolder), gen::folderPath(particles::kFolder), gen::folderPath(cliplist::kFolder)};
+        library.folders = {pathFromUtf8(shaderDirectory()), pathFromUtf8(transitionDirectory()), graphsFolder(), gen::folderPath(text::kTextFolder), gen::folderPath(particles::kFolder), gen::folderPath(cliplist::kFolder)};
         library.everySeconds = kLibraryWatchSeconds;
         libraryWatchId_ = folderWatch_.add(library);
         WatchedFolders media;
@@ -57,6 +58,7 @@ void App::serviceFolderWatch() {
         shaderPoll_ = 0.0;
         refreshLibraryFolders();
     }
+    scanTransitions();
 }
 
 void App::refreshLibraryFolders() {
@@ -73,7 +75,7 @@ void App::refreshLibraryFolders() {
         engine_.reloadGeneratorClips(generatorScan.changed);
         assetsDirty_ = true;
     }
-    syncNodeEffects();
+    syncNodeEffects(std::string(), false);
 }
 
 struct App::AutosaveState {

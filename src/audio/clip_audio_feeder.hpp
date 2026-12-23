@@ -77,7 +77,7 @@ private:
     ClipAudioMixer& mixer_;
     SourceFactory factory_;
     mutable std::mutex mutex_;
-    std::array<Lane, kClipAudioLayers> lanes_;
+    std::array<Lane, kSoundLanes> lanes_;
     std::condition_variable wake_;
     std::thread thread_;
     std::atomic<bool> stopFlag_{false};

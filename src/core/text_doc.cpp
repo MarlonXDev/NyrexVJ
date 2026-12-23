@@ -29,6 +29,23 @@ float number(const json& node, const char* key, float fallback, float low, float
     return std::clamp(static_cast<float>(value), low, high);
 }
 
+json colorToJson(const TextColor& color) {
+    return json::array({color[0], color[1], color[2]});
+}
+
+TextColor colorValue(const json& node, const char* key, const TextColor& fallback) {
+    const auto it = node.find(key);
+    if (it == node.end() || !it->is_array() || it->size() != fallback.size()) {
+        return fallback;
+    }
+    TextColor color = fallback;
+    for (size_t i = 0; i < color.size(); ++i) {
+        const double part = (*it)[i].is_number() ? (*it)[i].get<double>() : static_cast<double>(fallback[i]);
+        color[i] = std::isfinite(part) ? std::clamp(static_cast<float>(part), 0.0f, 1.0f) : fallback[i];
+    }
+    return color;
+}
+
 std::string stringValue(const json& node, const char* key) {
     auto it = node.find(key);
     if (it == node.end() || !it->is_string()) {
@@ -43,17 +60,18 @@ const char* colorModeName(ColorMode mode) {
     switch (mode) {
         case ColorMode::White: return "white";
         case ColorMode::Rainbow: return "rainbow";
+        case ColorMode::Own: return "own";
+        case ColorMode::Gradient: return "gradient";
         case ColorMode::Layer: break;
     }
     return "layer";
 }
 
 ColorMode colorModeFromName(const std::string& name) {
-    if (name == "white") {
-        return ColorMode::White;
-    }
-    if (name == "rainbow") {
-        return ColorMode::Rainbow;
+    for (int i = 0; i < kColorModeCount; ++i) {
+        if (name == colorModeName(static_cast<ColorMode>(i))) {
+            return static_cast<ColorMode>(i);
+        }
     }
     return ColorMode::Layer;
 }
@@ -112,6 +130,14 @@ void clampDoc(TextDoc& doc) {
     doc.animUnit = static_cast<AnimUnit>(std::clamp(static_cast<int>(doc.animUnit), 0, kAnimUnitCount - 1));
     doc.animOrder = static_cast<AnimOrder>(std::clamp(static_cast<int>(doc.animOrder), 0, kAnimOrderCount - 1));
     doc.animDelay = std::isfinite(doc.animDelay) ? std::clamp(doc.animDelay, 0.0f, 2.0f) : 0.0f;
+    for (TextColor* color : {&doc.colorA, &doc.colorB, &doc.outlineColor, &doc.glowColor}) {
+        for (float& part : *color) {
+            part = std::isfinite(part) ? std::clamp(part, 0.0f, 1.0f) : 1.0f;
+        }
+    }
+    doc.gradientAngle = std::isfinite(doc.gradientAngle) ? std::clamp(doc.gradientAngle, 0.0f, 360.0f) : 90.0f;
+    doc.outline = std::isfinite(doc.outline) ? std::clamp(doc.outline, 0.0f, 1.0f) : 0.0f;
+    doc.glow = std::isfinite(doc.glow) ? std::clamp(doc.glow, 0.0f, 1.0f) : 0.0f;
     doc.rotation = std::isfinite(doc.rotation) ? std::clamp(doc.rotation, -180.0f, 180.0f) : 0.0f;
 }
 
@@ -134,6 +160,21 @@ std::string textDocToJson(const TextDoc& source) {
     node["shadow"] = doc.shadow;
     node["kerning"] = doc.kerning;
     node["color"] = colorModeName(doc.color);
+    if (doc.color == ColorMode::Own || doc.color == ColorMode::Gradient) {
+        node["colorA"] = colorToJson(doc.colorA);
+    }
+    if (doc.color == ColorMode::Gradient) {
+        node["colorB"] = colorToJson(doc.colorB);
+        node["gradientAngle"] = doc.gradientAngle;
+    }
+    if (doc.outline > 0.0f) {
+        node["outline"] = doc.outline;
+        node["outlineColor"] = colorToJson(doc.outlineColor);
+    }
+    if (doc.glow > 0.0f) {
+        node["glow"] = doc.glow;
+        node["glowColor"] = colorToJson(doc.glowColor);
+    }
     node["animation"] = animationName(doc.animation);
     node["animationSpeed"] = doc.animSpeed;
     node["animationAmount"] = doc.animAmount;
@@ -147,6 +188,9 @@ std::string textDocToJson(const TextDoc& source) {
     }
     if (doc.animDelay > 0.0f) {
         node["animationDelay"] = doc.animDelay;
+    }
+    if (doc.animOnBeat) {
+        node["animationOnBeat"] = true;
     }
     if (doc.rotation != 0.0f) {
         node["rotation"] = doc.rotation;
@@ -212,6 +256,15 @@ bool textDocFromJson(const std::string& text, TextDoc& doc, std::string& error, 
         result.kerning = kerning->get<bool>();
     }
     result.color = colorModeFromName(stringValue(node, "color"));
+    result.colorA = colorValue(node, "colorA", result.colorA);
+    result.colorB = colorValue(node, "colorB", result.colorB);
+    result.gradientAngle = number(node, "gradientAngle", result.gradientAngle, 0.0f, 360.0f);
+    result.outline = number(node, "outline", 0.0f, 0.0f, 1.0f);
+    result.outlineColor = colorValue(node, "outlineColor", result.outlineColor);
+    result.glow = number(node, "glow", 0.0f, 0.0f, 1.0f);
+    result.glowColor = colorValue(node, "glowColor", result.glowColor);
+    const auto onBeat = node.find("animationOnBeat");
+    result.animOnBeat = onBeat != node.end() && onBeat->is_boolean() && onBeat->get<bool>();
     result.animation = animationFromName(stringValue(node, "animation"));
     result.animSpeed = number(node, "animationSpeed", result.animSpeed, 0.1f, 4.0f);
     result.animAmount = number(node, "animationAmount", result.animAmount, 0.0f, 1.0f);

@@ -50,7 +50,8 @@ struct VoiceControl {
 
 struct MixerControl {
     ClipAudioMix mix;
-    std::array<VoiceControl, kClipAudioLayers> voices;
+    std::array<VoiceControl, kSoundLanes> voices;
+    AudioStrip transition;
 };
 
 struct MixerStats {
@@ -112,6 +113,7 @@ private:
     };
     void runPlugin(int bus, float* buffer, size_t frames);
     void renderBlock(float* stereo, size_t frames);
+    void renderTransition(size_t frames);
     void accumulate(float* destination, const float* source, size_t frames);
     void applyFxSnapshot(const AudioFxSettings& fx);
     void collectFxEvents(std::uint64_t blockStart, size_t frames);
@@ -128,11 +130,12 @@ private:
     std::array<std::shared_ptr<audioplug::Instance>, kAudioFxBuses> pluginOwned_;
     std::vector<RetiredPlugin> retiredPlugins_;
     std::atomic<std::uint64_t> blocksDone_{0};
-    std::array<AudioVoice, kClipAudioLayers> voices_;
+    std::array<AudioVoice, kSoundLanes> voices_;
     TripleBuffer<MixerControl> box_;
     MixerControl control_;
     std::array<StripDsp, kClipAudioLayers> layerDsp_;
     std::array<StripDsp, kClipAudioGroups> groupDsp_;
+    StripDsp transitionDsp_;
     StripDsp masterDsp_;
     Limiter limiter_;
     std::vector<float> layerBuffer_;

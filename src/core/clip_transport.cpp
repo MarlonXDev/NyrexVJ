@@ -91,7 +91,7 @@ ClipTransport clampedTransport(const ClipTransport& transport, int columns) {
     if (result.blend < kClipInherit || result.blend >= BlendModeCount) {
         result.blend = kClipInherit;
     }
-    if (result.transition < kClipInherit || result.transition >= TransitionTypeCount) {
+    if (!knownTransition(result.transition)) {
         result.transition = kClipInherit;
     }
     if (!std::isfinite(result.transitionSeconds) || result.transitionSeconds < 0.0f) {

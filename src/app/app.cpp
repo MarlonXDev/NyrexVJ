@@ -5,6 +5,7 @@
 #include "core/color_lut.hpp"
 #include "app/color_tools.hpp"
 #include "nyrexvj_build_info.h"
+#include "app/transition_window.hpp"
 #include "app/ui_targets.hpp"
 
 #include <cstring>
@@ -118,6 +119,7 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     colortools::setPaletteSetStorage(&settings_.paletteSets);
     api_.setThumbnailSource([this](int clip) { return clipThumbnailPng(clip); });
     api_.setMonitorSource([this](bool preview, bool jpeg) { return monitorImage(preview, jpeg); });
+    api_.setLayerTextHandler([this](int layer, const std::string& text) { return setLayerText(layer, text); });
     api_.setTitleHandler([this](const std::string* title) {
         if (title != nullptr && title->empty()) {
             djShow_.clearTitle();
@@ -287,6 +289,7 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
         ffgl::refreshFfglEffects(ffgl::ffglMessage());
     }
     refreshCustomTransitions();
+    makeVisualTools();
     if (!engine_.init()) {
         logLine("Engine initialisation failed");
         return false;
@@ -339,7 +342,7 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
             logLine("Effect '" + options.effect + "' not found");
         }
     }
-    if (options.resolution >= 0 && options.resolution < kResolutionCount) {
+    if (options.resolution >= 0 && checkedResolution(options.resolution) == options.resolution) {
         start.resolution = options.resolution;
     }
     if (!options.decks.empty()) {
@@ -692,6 +695,7 @@ void App::shutdown() {
     oscOut_.stop();
     stage_.stop();
     pixels_.stop();
+    transitionWindow_->release();
     pixelSampler_.release();
     stageView_.release();
     for (int i = 0; i < kAudioInputMax; ++i) {
@@ -718,12 +722,13 @@ void App::shutdown() {
     }
 }
 
-void App::syncNodeEffects(const std::string& forceName) {
+void App::syncNodeEffects(const std::string& forceName, bool withTransitions) {
     syncMixers(!forceName.empty());
     NodeScan scan = refreshNodeEffects(forceName);
-    const TransitionScan transitions = refreshCustomTransitions();
-    if (!transitions.changed.empty()) {
-        assetsDirty_ = true;
+    if (withTransitions) {
+        adoptTransitions(refreshCustomTransitions());
+    } else {
+        transitionScanAt_ = steadyNowSeconds();
     }
     const IsfScan isf = refreshIsfEffects();
     scan.added += isf.added;
@@ -1174,6 +1179,7 @@ void App::frame(double dt, bool drawUi) {
     if (!offlineBusy) {
         followShapeChange();
         history_.beginAutomation(engine_.comp);
+        automating_ = true;
         netSync_.update(dt, steadyNowSeconds());
     }
     if (offlineBusy) {
@@ -1190,6 +1196,7 @@ void App::frame(double dt, bool drawUi) {
         updateDjShow(dt);
         updateAudio(dt);
         updateKnobs(dt);
+        looks_.advance(engine_.comp, dt, engine_.comp.bpm);
         serviceLiveBrowse();
         engine_.setVideoSettings(videoDecodeModeFromName(settings_.videoDecoder), settings_.hapDirect, settings_.videoGpuConvert, settings_.videoGpu);
         engine_.setVideoZeroCopy(settings_.videoZeroCopy);
@@ -1254,6 +1261,7 @@ void App::frame(double dt, bool drawUi) {
         updateClipAudio();
         netSync_.afterEngineUpdate(steadyNowSeconds(), dt);
         updatePlugins();
+        automating_ = false;
         history_.endAutomation(engine_.comp);
         engine_.configureSpout(settings_.spoutInputs, spout_.active() ? std::string(spoutName_) : std::string(), settings_.spoutInputFlip);
         CameraMode cameraMode;
@@ -1460,6 +1468,7 @@ void App::frame(double dt, bool drawUi) {
     drawFailoverWindow();
     drawEventWindow();
     drawDashboardWindow();
+    drawVisualTools();
     drawNotesWindow();
     drawClipClockWindow();
     drawRound4Windows();
@@ -1889,6 +1898,7 @@ std::string App::showHistoryChange(const Composition& before) {
 }
 
 void App::undoEdit() {
+    settleLooks();
     const Composition before = engine_.comp;
     const bool done = history_.undo(engine_.comp, static_cast<int>(clipLibrary().size()));
     if (history_.lastResult().size >= 0) {
@@ -1900,6 +1910,7 @@ void App::undoEdit() {
 }
 
 void App::redoEdit() {
+    settleLooks();
     const Composition before = engine_.comp;
     const bool done = history_.redo(engine_.comp, static_cast<int>(clipLibrary().size()));
     if (history_.lastResult().size >= 0) {
@@ -2493,27 +2504,7 @@ bool App::handleOscNamed(const std::string& path, const std::vector<OscArgument>
         return true;
     }
     if (what == "text" && text != nullptr) {
-        const int textEffect = effectIndexByName("Text");
-        if (textEffect < 0) {
-            return false;
-        }
-        const std::string value = utf::cut(text->text, 240);
-        EditHistory::Transaction batch(history_, engine_.comp);
-        if (layer.activeColumn >= 0) {
-            for (EffectSlot& slot : layer.clipFx[static_cast<size_t>(layer.activeColumn)]) {
-                if (slot.effect == textEffect) {
-                    slot.resource = value;
-                    return true;
-                }
-            }
-        }
-        for (EffectSlot& slot : layer.fx) {
-            if (slot.effect == textEffect) {
-                slot.resource = value;
-                return true;
-            }
-        }
-        return false;
+        return setLayerText(number - 1, text->text);
     }
     return false;
 }

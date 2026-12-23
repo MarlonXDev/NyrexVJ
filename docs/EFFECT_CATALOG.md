@@ -11,15 +11,15 @@ Counts at version 0.137.0: **237 effects** and **271 built-in source entries** (
 - **Bypass.** The on and off switch of the effect. It has a control target `fx/N/enable`, so it can be played from MIDI, OSC, the API and the timeline.
 - **Opacity** and **Blend**, new in 0.98.0. Opacity (0 to 1, default 1) says how much of the effect shows over the picture before it. Blend (16 modes, the layer blend modes up to Difference I, default Normal) says how the effect is laid over that picture before opacity is applied. Opacity has the control target `fx/N/opacity`. Both are done inside the shader of the effect: there is no extra render pass and no extra picture. For the three transform effects (Transform, Slice Transform and Smooth Transform) the moved picture is mixed with the picture before it, which takes one more pass, and only while the opacity is below 1 or the blend is not Normal ([TRANSFORM.md](TRANSFORM.md)).
 - **Audio reaction.** Parameter mode moves one parameter with a band, Gate mode lets the effect show only while the band is loud. Gate and opacity multiply.
-- **Up to four parameters,** each from 0 to 1 with a default, and a right click that sets the default. The transform effects have eight, one for each value that can be moved (nine for Smooth Transform).
+- **Up to sixteen parameters** (most effects have four, the transform effects eight, Smooth Transform nine), each from 0 to 1 with a default, and a right click that sets the default. Each has a control target, `fx/N/param/1` to `param/16`.
 - **Copy and paste** of a single effect (clipboard text, since 0.96.0), and chains: a whole chain is saved as a `.nyxchain` file and can be loaded into any layer, group or the master.
 
 ## Limits
 
-The test enforces these for the 100 built-in effects:
+The test enforces these for the built-in effects:
 
 - the name is not empty and unique,
-- at most four parameters (the transform effects have eight, Smooth Transform nine), filled from the first slot without gaps,
+- at most sixteen parameters, filled from the first slot without gaps,
 - every parameter has a non-empty name, unique within the effect, and a default between 0 and 1,
 - an effect marked as feedback holds one picture per slot, which is released when it is not needed (see [PERFORMANCE.md](PERFORMANCE.md)),
 - the three transform effects are the only ones with a transform kind,
@@ -150,7 +150,7 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Edge Detect | Strength 0.50, Keep Image 0.00, Source Color 0.50 | - |
 | Posterize | Levels 0.30 | - |
 | Trails | Feedback 0.70, Zoom 0.55, Rotate 0.50 | feedback |
-| Strobe | Rate 0.50, Duty 0.30, Mode 0.00 | - |
+| Strobe | Rate 0.50, Duty 0.30, Mode 0.00, Hue 0.00, Colour 0.00, Invert 0.00, Random 0.00, Triplets 0.00, Fade out 0.00, Flashes in a row 0.00, Kick 0.00, Snare 0.00, Most flashes per second (0 = no limit) 0.12 | - |
 | Perspective Plane | Horizon 0.50, Zoom 0.50, Scroll 0.70, Fog 0.50 | 3D |
 | Tunnel Map | Segments 0.35, Depth 0.50, Speed 0.70, Twist 0.50 | 3D |
 | Fisheye | Amount 0.75, Zoom 0.50, Chromatic 0.20 | 3D |

@@ -67,6 +67,7 @@ public:
 
     void setMix(const ClipAudioMix& mix) { mix_ = sanitisedMix(mix); }
     const ClipAudioMix& mix() const { return mix_; }
+    void setTransition(const LayerAudioRequest& request, float gainDb);
     void setOffsetSeconds(double seconds) { offset_ = seconds; }
     void setLatencySeconds(double seconds) { fixedLatency_ = seconds; useFixedLatency_ = true; }
     void configureFollow(const FollowSettings& settings);
@@ -124,7 +125,9 @@ private:
 
     ClipAudioMixer mixer_;
     ClipAudioFeeder feeder_;
-    std::array<Lane, kClipAudioLayers> lanes_;
+    std::array<Lane, kSoundLanes> lanes_;
+    LayerAudioRequest transition_;
+    AudioStrip transitionStrip_;
     OutputFactory factory_;
     std::unique_ptr<AudioOutput> output_;
     std::shared_ptr<OutputJob> job_;

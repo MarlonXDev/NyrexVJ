@@ -260,6 +260,12 @@ void App::drawTransformSection(Transform& transform, const char* title, const ch
     }
 }
 
+namespace {
+
+constexpr std::uint32_t kEverySlice = (1u << static_cast<unsigned>(kMaxSlices)) - 1u;
+
+}
+
 void App::drawSliceTarget(EffectSlot& slot) {
     const std::array<OutputSpec, kMaxOutputs>& specs = outputs_.specs();
     if (slot.sliceId == 0) {
@@ -329,7 +335,7 @@ void App::drawSliceTarget(EffectSlot& slot) {
     ImGui::SetItemTooltip("%s", tr("This slice: only the slice above. Several slices: every slice of the same output, each gets the picture; B turns one off, S keeps only that one. Whole output: the picture is placed over the area of all slices of the output together."));
     if (slot.sliceTarget == 1) {
         const OutputSpec& spec = specs[static_cast<size_t>(slot.sliceOutput)];
-        const int count = std::min(sliceCount(spec), 8);
+        const int count = std::min(sliceCount(spec), kMaxSlices);
         for (int i = 0; i < count; ++i) {
             ImGui::PushID(i);
             const std::uint32_t bit = 1u << static_cast<unsigned>(i);
@@ -341,10 +347,10 @@ void App::drawSliceTarget(EffectSlot& slot) {
             ImGui::PopStyleColor();
             ImGui::SetItemTooltip("%s", tr("Bypass: this slice does not get the picture"));
             ImGui::SameLine();
-            const bool solo = slot.sliceSkip == (0xFFu & ~bit);
+            const bool solo = slot.sliceSkip == (kEverySlice & ~bit);
             ImGui::PushStyleColor(ImGuiCol_Button, solo ? ImVec4(0.2f, 0.45f, 0.25f, 1.0f) : ImGui::GetStyleColorVec4(ImGuiCol_Button));
             if (ImGui::SmallButton("S")) {
-                slot.sliceSkip = solo ? 0u : (0xFFu & ~bit);
+                slot.sliceSkip = solo ? 0u : (kEverySlice & ~bit);
             }
             ImGui::PopStyleColor();
             ImGui::SetItemTooltip("%s", tr("Solo: only this slice gets the picture. Press again to give it back to all."));

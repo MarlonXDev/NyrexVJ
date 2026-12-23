@@ -32,11 +32,18 @@ Creator, Text and particles... opens the window on the Text tab. A text clip is 
 | Wrap | 0 to 1 of the picture width, 0 is off | |
 | Position | -1 to 1 on both axes | |
 | Shadow | 0 to 1 | |
+| Outline | 0 to 1 with its own colour | drawn around the letters, up to about a quarter of the letter height wide |
+| Glow | 0 to 1 with its own colour | a soft light around the letters |
 | Kerning | on or off | |
-| Colour | Layer colour, White, Rainbow | Layer colour uses the colours of the Clip window |
-| Animation | No animation, Typewriter, Fade in, Slide up, Wave, Pulse, Follow the audio level, Bounce | speed 0.1 to 4, amount 0 to 1 |
+| Colour | Layer colour, White, Rainbow, Own colour, Gradient | Layer colour uses the colours of the Clip window; a gradient has two colours and an angle and runs over the whole text |
+| Animation | No animation, Typewriter, Fade in, Slide up, Wave, Pulse, Follow the audio level, Bounce, Spin in, Zoom in, Drop in, Ticker, Neon, Fly through, One word at a time, One line at a time | speed 0.1 to 4, amount 0 to 1 |
+| Beat sync | on or off | the animation counts beats from the start of the clip instead of seconds: at speed 1 the typewriter writes four letters per beat, One word at a time changes the word on every beat and One line at a time the line on every fourth; Delay between parts sets the length of a word or line in beats |
 
-The text is drawn premultiplied with an alpha channel and a transparent background, so a text layer above another layer shows the layer below around the letters. The animations use the clock of the engine; Audio changes the size with the music level.
+The text is drawn premultiplied with an alpha channel and a transparent background, so a text layer above another layer shows the layer below around the letters. The animations use the clock of the engine; Audio changes the size with the music level. One word at a time and One line at a time show only the current part, in the place of the whole text; the strength is the length of the soft change between two parts.
+
+Outline and glow come from a second atlas with the distance to the edge of every letter (56 pixels high, 20 pixels wide on each side, `bakeField` in `src/core/text_font.*`). It is made in the background and only when a text uses one of them.
+
+The text of a playing clip can be set from outside: `/nyrex/layer/N/text` over OSC and `PUT /api/v1/layers/N/text` ([API.md](API.md)). It takes the look of the clip, stays until the program ends or an empty text is sent, and the file is not changed.
 
 **Fonts.** The program reads TrueType and OpenType (`.ttf`, `.otf`, `.ttc`) files from three places: the folder `fonts` in the data folder, the system font folder (Windows `%WINDIR%\Fonts`, Linux `/usr/share/fonts` and similar) and a few fixed CJK fonts. Sans, Sans Bold, Serif, Mono and Display are names for a system font that is found first on your computer. Each font file may be 64 MiB at most. Fonts are read with stb_truetype (the copy that comes with Dear ImGui, so there is no new library). The program checks the tables, the number of points and nested glyphs before it hands a font over, but stb_truetype itself is not written for hostile files; use fonts you trust.
 

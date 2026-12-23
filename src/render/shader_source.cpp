@@ -1,5 +1,6 @@
 #include "render/shader_source.hpp"
 
+#include "render/gl_transition.hpp"
 #include "render/isf.hpp"
 
 #include <algorithm>
@@ -1054,7 +1055,7 @@ bool isReservedShaderName(const std::string& name) {
         "mat2", "mat3", "mat4", "sampler2D", "sampler3D", "samplerCube", "if", "else", "for", "while", "do", "return", "break", "continue", "discard",
         "struct", "uniform", "in", "out", "inout", "const", "layout", "precision", "highp", "mediump", "lowp", "true", "false", "texture", "vUv",
         "fragColor", "uTime", "uBeat", "uBpm", "uRes", "uColorA", "uColorB", "uRainbow", "uScale", "uAudio", "uKick", "uAudioTex", "uPerson", "uPersonOn", "uPersonFit", "personMask", "uChannel0",
-        "uChannel1", "uChannel2", "uChannel3", "uChannelRes", "uChannelTime", "uFrame", "uDelta", "uMix", "uFxBlend", "uAlphaMode", "uAlphaSource", "nyrexFxBlend", "uPicture", "uProgress", "uWallClock", "uDate", "uSignals", "uNodeMemory", "uNodeStart", "uFrom", "uTo", "colFrom", "colTo", "iResolution", "iTime",
+        "uChannel1", "uChannel2", "uChannel3", "uChannelRes", "uChannelTime", "uFrame", "uDelta", "uMix", "uFxBlend", "uAlphaMode", "uAlphaSource", "nyrexFxBlend", "uPicture", "uProgress", "uWallClock", "uDate", "uSignals", "uNodeMemory", "uNodeStart", "uFrom", "uTo", "colFrom", "colTo", "iResolution", "iTime", "uOpaque", "uFlash",
         "iFrame", "iTimeDelta", "iMouse", "iDate", "iSampleRate", "iChannel0", "iChannel1", "iChannel2", "iChannel3", "iChannelResolution",
         "iChannelTime", "mainImage", "attribute", "varying", "switch", "case", "default", "sampler2DRect", "flat", "smooth", "centroid", "patch",
         "input", "output", "filter", "long", "short", "half", "fixed", "common", "active", "partition", "template", "this", "packed", "public",
@@ -1125,8 +1126,8 @@ ShaderSource prepareShaderSource(const std::string& input) {
         lineStart = lineEnd + 1;
     }
 
-    ShaderInfo isfInfo;
-    bool isIsf = false;
+    ShaderInfo translatedInfo;
+    bool translated = false;
     if (looksLikeIsf(cleaned)) {
         const IsfResult isf = translateIsf(cleaned);
         if (!isf.ok) {
@@ -1134,17 +1135,27 @@ ShaderSource prepareShaderSource(const std::string& input) {
             return result;
         }
         cleaned = isf.text;
-        isfInfo = isf.info;
-        isIsf = true;
+        translatedInfo = isf.info;
+        translated = true;
+    } else if (looksLikeGlTransition(cleaned)) {
+        const GlTransitionResult gl = translateGlTransition(cleaned);
+        if (!gl.ok) {
+            result.error = gl.error;
+            return result;
+        }
+        cleaned = gl.text;
+        translatedInfo = readGlTransitionInfo(input);
+        translatedInfo.notes = gl.info.notes;
+        translated = true;
     }
 
     const std::string code = withoutComments(cleaned);
     ShaderSource advanced;
     if (buildPlan(cleaned, code, advanced)) {
         advanced.body = cleaned;
-        if (isIsf && advanced.ok && advanced.plan) {
+        if (translated && advanced.ok && advanced.plan) {
             auto plan = std::make_shared<ShaderPlan>(*advanced.plan);
-            plan->info = isfInfo;
+            plan->info = translatedInfo;
             advanced.plan = plan;
         }
         return advanced;

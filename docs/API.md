@@ -41,6 +41,7 @@ Everything is under `/api/v1/`. Every address needs the header `Authorization: B
 | `PUT` or `DELETE /api/v1/layers/{n}/clips/{column}/effects/{1..32}` | The same for the own effect chain of the clip in that cell; 404 for an empty cell (since 0.127.0) |
 | `POST /api/v1/layers`, `POST /api/v1/columns` | Add an empty layer or column, at the end or at `{"at": 2}`. The reply gives the new number as `{"index": 3}`; 409 `not_possible` when the show is full (since 0.127.0) |
 | `DELETE /api/v1/layers/{n}`, `DELETE /api/v1/columns/{column}` | Remove a layer or column with everything in it; the last one always stays (since 0.127.0) |
+| `PUT /api/v1/layers/{n}/text` | Set the text of the text clip that plays on the layer, or of the Text effect of the clip or the layer: `{"text": "..."}` with at most 2000 bytes, `\n` starts a new line. An empty text brings the text of the file back. It is not saved with the text file. 409 `no_text` if the layer has neither. The same as `/nyrex/layer/N/text` over OSC |
 | `PUT /api/v1/layers/{n}/blend` | Set the blend mode: `{"blend": "Screen"}` (any name of the blend mode list, case does not matter) |
 | `POST /api/v1/columns/{column}/trigger` | Trigger a column |
 | `GET /api/v1/decks` | The 16 decks with name, `used` and `active` |

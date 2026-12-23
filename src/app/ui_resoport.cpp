@@ -1068,8 +1068,7 @@ void App::drawResoPort() {
         }
         if (d.mode != static_cast<int>(ResoPortMode::Merge)) {
             if (doc.width > 0 && doc.height > 0 && !r.resolutionMatched) {
-                const Resolution& chosen = kResolutions[static_cast<size_t>(resolutionIndexFor(doc.width, doc.height))];
-                ImGui::TextColored(kWarn, "%s", formatted(tr("Resolution %d x %d is not available, %s is used"), doc.width, doc.height, chosen.label).c_str());
+                ImGui::TextColored(kWarn, "%s", formatted(tr("Resolution %d x %d is not available, %s is used"), doc.width, doc.height, pictureSizeLabel(resolutionFor(doc.width, doc.height)).c_str()).c_str());
             }
             if (r.tempoTaken) {
                 ImGui::TextDisabled("%s", formatted(tr("Tempo %.1f BPM is taken over"), doc.bpm).c_str());

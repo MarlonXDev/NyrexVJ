@@ -264,6 +264,21 @@ std::string sliceName(const OutputSpec& spec, int index) {
     return "Slice " + std::to_string(index + 1);
 }
 
+bool sliceShown(const OutputSpec& spec, int index) {
+    if (index <= 0) {
+        return index == 0 && spec.firstSliceShown;
+    }
+    return index < sliceCount(spec) && spec.slices[static_cast<size_t>(index - 1)].enabled;
+}
+
+void showSlice(OutputSpec& spec, int index, bool on) {
+    if (index == 0) {
+        spec.firstSliceShown = on;
+    } else if (index > 0 && index < sliceCount(spec)) {
+        spec.slices[static_cast<size_t>(index - 1)].enabled = on;
+    }
+}
+
 std::uint32_t sliceIdOf(const OutputSpec& spec, int index) {
     if (index <= 0) {
         return spec.sliceId;
@@ -307,6 +322,7 @@ bool removeSlice(OutputSpec& spec, int index) {
         spec.sliceId = spec.slices.front().id;
         spec.map = spec.slices.front().map;
         spec.map.fill = fill;
+        spec.firstSliceShown = spec.slices.front().enabled;
         spec.slices.erase(spec.slices.begin());
         return true;
     }
@@ -322,7 +338,7 @@ bool moveSliceToOutput(OutputSpec& from, int index, OutputSpec& to) {
     moved.map = sliceMapping(from, index);
     moved.map.fill = false;
     moved.name = utf::cut(sliceName(from, index), 40);
-    moved.enabled = index == 0 || from.slices[static_cast<size_t>(index - 1)].enabled;
+    moved.enabled = sliceShown(from, index);
     moved.id = to.nextSliceId++;
     to.slices.push_back(moved);
     return removeSlice(from, index);
@@ -611,9 +627,9 @@ void setGroupEnabled(OutputSpec& spec, int group, bool enabled) {
     if (group < 0 || group >= static_cast<int>(spec.sliceGroups.size())) {
         return;
     }
-    for (OutputSlice& slice : spec.slices) {
-        if (sliceInGroup(spec, group, slice.id)) {
-            slice.enabled = enabled;
+    for (int i = 0; i < sliceCount(spec); ++i) {
+        if (sliceInGroup(spec, group, sliceIdOf(spec, i))) {
+            showSlice(spec, i, enabled);
         }
     }
 }
@@ -630,8 +646,8 @@ void setGroupColor(OutputSpec& spec, int group, const OutputColor& color) {
 }
 
 void normalizeMapping(OutputMapping& map) {
-    map.slice[2] = clampf(map.slice[2], 0.02f, 1.0f);
-    map.slice[3] = clampf(map.slice[3], 0.02f, 1.0f);
+    map.slice[2] = clampf(map.slice[2], kMinSliceSide, 1.0f);
+    map.slice[3] = clampf(map.slice[3], kMinSliceSide, 1.0f);
     map.slice[0] = clampf(map.slice[0], 0.0f, 1.0f - map.slice[2]);
     map.slice[1] = clampf(map.slice[1], 0.0f, 1.0f - map.slice[3]);
     for (Vec2f& corner : map.corners) {
@@ -1615,7 +1631,7 @@ OutputBudget estimateOutputBudget(const std::array<OutputSpec, kMaxOutputs>& out
         maxDelay = std::max(maxDelay, clampDelay(spec.delayFrames));
         const int count = std::min(sliceCount(spec), kMaxSlices);
         for (int i = 0; i < count; ++i) {
-            if (i > 0 && !spec.slices[static_cast<size_t>(i - 1)].enabled) {
+            if (!sliceShown(spec, i)) {
                 continue;
             }
             const OutputMapping& map = sliceMapping(spec, i);
@@ -1809,6 +1825,9 @@ nlohmann::json outputToJson(const OutputSpec& spec) {
     bool numbersAreNatural = spec.sliceId == kPrimarySliceId && spec.nextSliceId == kFirstExtraSliceId + static_cast<std::uint32_t>(spec.slices.size());
     for (size_t i = 0; i < spec.slices.size() && numbersAreNatural; ++i) {
         numbersAreNatural = spec.slices[i].id == kFirstExtraSliceId + static_cast<std::uint32_t>(i);
+    }
+    if (!spec.firstSliceShown) {
+        doc["firstSliceShown"] = false;
     }
     if (!numbersAreNatural) {
         doc["sliceId"] = spec.sliceId;
@@ -2190,6 +2209,7 @@ bool outputFromJson(const nlohmann::json& doc, OutputSpec& spec) {
         result.ledColumns = std::clamp((*led)[0].get<int>(), 0, 64);
         result.ledRows = std::clamp((*led)[1].get<int>(), 0, 64);
     }
+    result.firstSliceShown = readBool(doc, "firstSliceShown", true);
     result.sliceId = readSliceId(doc, "sliceId");
     if (result.sliceId == 0) {
         result.sliceId = kPrimarySliceId;

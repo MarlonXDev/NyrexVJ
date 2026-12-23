@@ -2,6 +2,7 @@
 #include "nyrexvj_build_info.h"
 
 #include "app/shortcut_keys.hpp"
+#include "app/slice_view.hpp"
 #include "app/fonts.hpp"
 #include "app/theme.hpp"
 #include "app/ui_common.hpp"
@@ -247,6 +248,7 @@ shortcuts::Focus App::shortcutFocus() const {
     focus.timeline = timelineHasFocus_ || windowInFront("###timeline");
     focus.shader = windowInFront("###shaderEditorWindow");
     focus.pixelmap = windowInFront("###pixelWindow");
+    focus.slices = sliceView_ && sliceView_->takesKeys();
     return focus;
 }
 

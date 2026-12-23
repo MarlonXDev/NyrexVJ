@@ -302,6 +302,7 @@ Engine::SliceInfo sliceInfo(int output, std::uint32_t id, float x, float yTop, f
     info.output = output;
     info.id = id;
     info.rect = {x, yTop, w, h};
+    info.map.slice = info.rect;
     info.name = "Slice " + std::to_string(id);
     return info;
 }
@@ -713,7 +714,7 @@ void testMask(Probe& p) {
     Engine& e = p.engine();
     p.reset();
     Engine::SliceInfo info = sliceInfo(0, 1, 0.0f, 0.0f, 1.0f, 1.0f);
-    info.mask = maskEllipse(0.5f, 0.5f, 0.3f, 0.3f, 32);
+    info.map.mask = maskEllipse(0.5f, 0.5f, 0.3f, 0.3f, 32);
     e.setSlices({info});
     p.place(0, p.red());
     useSlice(p, 0, 0, 1, FitMode::Stretch);
@@ -723,11 +724,19 @@ void testMask(Probe& p) {
     p.expect("the mask of a slice cuts the edge middle", p.at(0.5, 0.97), 0, 0, 0, 3);
     p.record("the mask uses one cached texture", e.sliceMaskTextureCount() == 1, "textures " + std::to_string(e.sliceMaskTextureCount()));
 
-    info.mask = maskRectangle(0.0f, 0.0f, 0.5f, 1.0f);
+    info.map.mask = maskRectangle(0.0f, 0.0f, 0.5f, 1.0f);
     e.setSlices({info});
     p.step(4);
     p.expect("a changed mask applies at once, kept side", p.at(0.25, 0.5), 255, 0, 0, 4);
     p.expect("a changed mask applies at once, cut side", p.at(0.75, 0.5), 0, 0, 0, 3);
+
+    Engine::SliceInfo placed = sliceInfo(0, 1, 0.0f, 0.0f, 1.0f, 1.0f);
+    placed.map.corners = {{{0.5f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.5f, 1.0f}}};
+    placed.map.mask = maskRectangle(0.5f, 0.0f, 0.75f, 1.0f);
+    e.setSlices({placed});
+    p.step(4);
+    p.expect("a mask drawn on the output lies on the same part of the picture, kept side", p.at(0.25, 0.5), 255, 0, 0, 4);
+    p.expect("a mask drawn on the output lies on the same part of the picture, cut side", p.at(0.75, 0.5), 0, 0, 0, 3);
 
     e.setSlices({sliceInfo(0, 1, 0.0f, 0.0f, 1.0f, 1.0f)});
     p.step(4);
@@ -751,6 +760,18 @@ void testSeveralSlices(Probe& p) {
     p.step(8);
     p.expect("two layers in two slices: the right slice shows layer 1", p.at(0.75, 0.5), 255, 0, 0, 3);
     p.expect("two layers in two slices: the left slice shows layer 2", p.at(0.25, 0.5), 0, 255, 0, 3);
+
+    std::vector<Engine::SliceInfo> many;
+    for (int i = 0; i < kMaxSlices; ++i) {
+        many.push_back(sliceInfo(0, static_cast<std::uint32_t>(i + 1), 0.25f * static_cast<float>(i % 4), 0.25f * static_cast<float>(i / 4), 0.25f, 0.25f));
+    }
+    p.reset();
+    e.setSlices(many);
+    p.place(0, p.red());
+    useSlice(p, 0, 0, static_cast<std::uint32_t>(kMaxSlices));
+    p.step(8);
+    p.expect("the last of 16 slices can be chosen", p.at(0.87, 0.12), 255, 0, 0, 3);
+    p.expect("the last of 16 slices leaves the others empty", p.at(0.6, 0.12), 0, 0, 0, 2);
 
     p.reset();
     e.setSlices({sliceInfo(0, 1, 0.5f, 0.0f, 0.5f, 1.0f), sliceInfo(0, 2, 0.0f, 0.0f, 0.5f, 1.0f)});
@@ -947,7 +968,7 @@ json benchmark(Probe& p, int frames) {
     e.setSlices(list);
     const Timing slices = frameTimes(p, frames);
     result["sliceTransformOnFourLayers"] = toJson(slices);
-    list[0].mask = maskEllipse(0.5f, 0.5f, 0.4f, 0.4f, 32);
+    list[0].map.mask = maskEllipse(0.5f, 0.5f, 0.4f, 0.4f, 32);
     e.setSlices(list);
     const Timing masked = frameTimes(p, frames);
     result["sliceTransformWithOneMask"] = toJson(masked);

@@ -697,6 +697,17 @@ api::Result ApiSystem::execute(const api::Command& command) {
         result.status = 200;
         return result;
     }
+    case api::CommandType::LayerText: {
+        if (!layerText_ || !layerText_(command.layer, command.text)) {
+            result.status = 409;
+            result.code = "no_text";
+            result.message = "This layer plays no text clip and has no Text effect";
+            return result;
+        }
+        result.ok = true;
+        result.status = 200;
+        return result;
+    }
     case api::CommandType::Title: {
         if (!title_) {
             return result;

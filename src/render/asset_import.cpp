@@ -5,6 +5,7 @@
 #include "media/media_image.hpp"
 #include "render/clip_library.hpp"
 #include "render/shader_source.hpp"
+#include "render/transition_library.hpp"
 #include "scene3d/scene_pack.hpp"
 
 #include <filesystem>
@@ -135,7 +136,10 @@ ImportResult importAsset(const std::string& sourceUtf8, const ImportControl* con
         directoryText = modelDirectory();
     } else if (isShaderFileName(name)) {
         result.kind = ImportKind::Shader;
-        directoryText = shaderDirectory();
+        directoryText = fileIsTransition(pathToUtf8(source)) ? transitionDirectory() : shaderDirectory();
+    } else if (source.extension() == videotrans::kExtension) {
+        result.kind = ImportKind::Shader;
+        directoryText = transitionDirectory();
     } else {
         result.kind = ImportKind::Unsupported;
         result.reason = "unsupported file type";

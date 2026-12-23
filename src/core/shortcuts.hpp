@@ -256,9 +256,10 @@ struct Focus {
     bool timeline = false;
     bool shader = false;
     bool pixelmap = false;
+    bool slices = false;
 
     bool editor() const {
-        return creator || nodes || timeline || shader || pixelmap;
+        return creator || nodes || timeline || shader || pixelmap || slices;
     }
 };
 

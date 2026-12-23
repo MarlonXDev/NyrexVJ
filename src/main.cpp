@@ -10,6 +10,7 @@
 #include "app/mix_selftest.hpp"
 #include "app/perf_selftest.hpp"
 #include "app/transform_selftest.hpp"
+#include "app/transition_check.hpp"
 #include "app/routing_selftest.hpp"
 #include "app/shader_editor_selftest.hpp"
 #include "app/gpu_particle_selftest.hpp"
@@ -91,6 +92,7 @@ namespace {
 struct Options {
     int frames = 0;
     bool checkShaders = false;
+    std::string transitionStills;
     std::string screenshot;
     std::string dumpOutput;
     std::string dumpOutputs;
@@ -451,7 +453,9 @@ Options parseOptions(int argc, char** argv) {
         } else if (arg == "--effect" && hasValue) {
             options.start.effect = argv[++i];
         } else if (arg == "--resolution" && hasValue) {
-            options.start.resolution = std::atoi(argv[++i]);
+            const std::string size = argv[++i];
+            const size_t cross = size.find('x');
+            options.start.resolution = cross == std::string::npos ? std::atoi(size.c_str()) : nvj::resolutionFor(std::atoi(size.c_str()), std::atoi(size.c_str() + cross + 1));
         } else if (arg == "--select-layer" && hasValue) {
             options.start.selectLayer = std::atoi(argv[++i]) - 1;
         } else if (arg == "--tab" && hasValue) {
@@ -479,6 +483,8 @@ Options parseOptions(int argc, char** argv) {
             options.start.skipUpdateCheck = true;
         } else if (arg == "--check-shaders") {
             options.checkShaders = true;
+        } else if (arg == "--transition-stills" && hasValue) {
+            options.transitionStills = argv[++i];
         } else if (arg == "--lang" && hasValue) {
             options.start.language = argv[++i];
         } else if (arg == "--audio-demo") {
@@ -992,9 +998,23 @@ int main(int argc, char** argv) {
         return benchExit;
     }
 
+    if (!options.transitionStills.empty()) {
+        const bool written = nvj::writeTransitionStills(app.engine(), options.transitionStills);
+        app.shutdown();
+        ImGui_ImplOpenGL3_Shutdown();
+        ImGui_ImplGlfw_Shutdown();
+        ImGui::DestroyContext();
+        glfwDestroyWindow(window);
+        glfwTerminate();
+        return written ? 0 : 1;
+    }
+
     if (options.checkShaders || options.frames > 0) {
         std::string report;
         int failed = app.engine().prepareAll(report);
+        if (options.checkShaders) {
+            failed += nvj::reportTransitions(app.engine(), report);
+        }
         if (failed > 0) {
             nvj::logLine("Shader failures: " + std::to_string(failed) + "\n" + report);
         } else if (options.checkShaders) {

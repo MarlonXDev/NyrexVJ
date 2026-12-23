@@ -38,7 +38,7 @@ No format has a step that rewrites an old file into a new shape on load. A new k
 
 ## What Undo covers
 
-Edit, Undo and Redo work on the composition, in parts (a master, a layer, a group, an LFO, the deck settings, a deck name, a deck in use, the beats per bar). `tests/test_edit_history.cpp` has one entry for each of the actions below: the action is made, the test checks that it is one step (or none), that Undo brings the composition back field by field, and that Redo brings it forward again. A guard test fails when the composition file gets a new top-level section that the table does not know.
+Edit, Undo and Redo work on the composition, in parts (a master, a layer, a group, an LFO, the deck settings, a deck name, a deck in use, the beats per bar, the looks). `tests/test_edit_history.cpp` has one entry for each of the actions below: the action is made, the test checks that it is one step (or none), that Undo brings the composition back field by field, and that Redo brings it forward again. A guard test fails when the composition file gets a new top-level section that the table does not know.
 
 | An action | Is it a step? |
 | --- | --- |
@@ -49,6 +49,8 @@ Edit, Undo and Redo work on the composition, in parts (a master, a layer, a grou
 | Group: opacity, blend mode, bypass, bus, transform, effects | yes |
 | LFO: shape, rate, phase | yes |
 | Deck settings: transition type, seconds, in beats, automatic cycle, custom transition; deck name; a deck taken into use; the contents of a stored deck (layers, master, groups); beats per bar | yes |
+| Looks: store, overwrite, rename, colour, order, time, what a look changes, delete; a look recalled by hand, MIDI, OSC or the keyboard (one step for the whole change, however long it runs); a move of the blend fader | yes |
+| A look recalled by the timeline, a cue, the DJ show or the event automation | no |
 | Paste of a layer, a cell or an effect; Replace a clip everywhere; the media manager actions that change cells | yes, one step for the whole action |
 | Loading a project, a preset, a look, the factory bank or a show; ResoPort Replace and Merge | yes, one step; at 0.109.0 an edit that was still pending is closed as its own step first |
 | Project name, tempo and picture size | not for a normal load; a step only through the ResoPort import (Replace), which brings all three back with the rest |

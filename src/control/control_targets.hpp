@@ -114,8 +114,16 @@ enum class ControlItem {
     ClipTransform,
     GroupTransform,
     MasterTransform,
-    SourceValue
+    SourceValue,
+    LookRecall,
+    LookNext,
+    LookPrevious,
+    LookBlend,
+    SliceEnable,
+    VenueRecall
 };
+
+constexpr int kVenueTargets = 16;
 
 constexpr int kSelectedLayerTarget = -2;
 constexpr int kControlPages = 8;

@@ -26,6 +26,7 @@
 #include "media/media_image.hpp"
 #include "render/clip_library_extra.hpp"
 #include "render/shader_source.hpp"
+#include "render/strobe_look.hpp"
 #include "scene3d/procedural.hpp"
 #include "scene3d/scene_pack.hpp"
 
@@ -840,6 +841,7 @@ uniform float uDelta;
 const char* kDateUniform = "uniform vec4 uDate;\n";
 
 const char* kTransitionUniforms = R"glsl(uniform float uProgress;
+uniform float uOpaque;
 #define uFrom uChannel0
 #define uTo uChannel1
 vec4 colFrom(vec2 uv) {
@@ -919,7 +921,7 @@ std::string passTail(const ShaderPlan& plan, bool imagePass, bool shadertoy) {
         return shadertoy ? "    fragColor = shaderColor;\n}\n" : std::string();
     }
     if (plan.transition && !shadertoy) {
-        return "\n#undef main\nvoid main() {\n    nyrexUserMain();\n    fragColor = vec4(fragColor.rgb, 1.0);\n}\n";
+        return "\n#undef main\nvoid main() {\n    nyrexUserMain();\n    fragColor = vec4(fragColor.rgb, uOpaque > 0.5 ? 1.0 : clamp(fragColor.a, 0.0, 1.0));\n}\n";
     }
     if (plan.filter) {
         const std::string source = shadertoy ? "shaderColor" : "fragColor";
@@ -930,6 +932,9 @@ std::string passTail(const ShaderPlan& plan, bool imagePass, bool shadertoy) {
         return "\n#undef main\nvoid main() {\n    nyrexUserMain();\n" + blended + "}\n";
     }
     if (shadertoy) {
+        if (plan.transition) {
+            return "    fragColor = vec4(shaderColor.rgb, uOpaque > 0.5 ? 1.0 : clamp(shaderColor.a, 0.0, 1.0));\n}\n";
+        }
         if (!plan.alpha) {
             return "    fragColor = vec4(shaderColor.rgb, 1.0);\n}\n";
         }
@@ -1015,13 +1020,8 @@ void main() {
 }
 )glsl", false});
 
-    clips.push_back({"Strobe", R"glsl(
-void main() {
-    float f = exp(-fract(uBeat) * 8.0);
-    vec3 tint = uRainbow > 0.5 ? vec3(1.0) : mix(vec3(1.0), uColorA, 0.6);
-    fragColor = vec4(tint * f, 1.0);
-}
-)glsl", false});
+    clips.push_back({kStrobeName, strobeClipText(), false});
+    clips.back().plan = prepareShaderSource(strobeClipText()).plan;
 
     clips.push_back({"Pulse", R"glsl(
 void main() {

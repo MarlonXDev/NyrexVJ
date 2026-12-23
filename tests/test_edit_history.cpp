@@ -4,6 +4,7 @@
 #include "core/edit_clipboard.hpp"
 #include "core/edit_history.hpp"
 #include "control/control_targets.hpp"
+#include "core/looks.hpp"
 #include "core/preset.hpp"
 #include "core/preset_json.hpp"
 #include "render/clip_library.hpp"
@@ -451,7 +452,7 @@ bool sameState(const nvj::Composition& a, const nvj::Composition& b) {
            left->resolution == right->resolution && left->master == right->master && left->layers == right->layers && left->groups == right->groups &&
            left->crossfader == right->crossfader && left->audioMix == right->audioMix && left->autopilotSeed == right->autopilotSeed &&
            left->activeDeck == right->activeDeck && left->deckUsed == right->deckUsed && left->deckNames == right->deckNames && left->decks == right->decks &&
-           left->deckSettings == right->deckSettings;
+           left->deckSettings == right->deckSettings && left->looks == right->looks;
 }
 
 struct ActionCase {
@@ -538,6 +539,9 @@ std::vector<ActionCase> actionCases() {
     add("stored deck master", true, [](Composition& c) { c.decks[4].master.level = 0.3f; });
     add("stored deck group", true, [](Composition& c) { c.decks[4].groups[0].opacity = 0.3f; });
     add("beats per bar", true, [](Composition& c) { c.beatsPerBar = 3; });
+    add("store a look", true, [](Composition& c) { nvj::storeLook(c, "Calm"); });
+    addFrom("look time", [](Composition& c) { nvj::storeLook(c, "Calm"); }, [](Composition& c) { c.looks.list[0].time = 8.0f; });
+    addFrom("delete a look", [](Composition& c) { nvj::storeLook(c, "Calm"); }, [](Composition& c) { nvj::removeLook(c.looks, c.looks.list[0].id); });
     addFrom("replace a clip everywhere", [](Composition& c) { c.layers[0].setCell(0, 3); c.layers[1].setCell(2, 3); }, [](Composition& c) { nvj::replaceClipEverywhere(c, 3, 7, true); });
     addNotFrom("live trigger of a column", [](Composition& c) { c.layers[0].cells[3] = 5; }, [](Composition& c) { c.layers[0].activeColumn = 3; });
     add("crossfader position", false, [](Composition& c) { c.crossfader.position = 0.9f; });
@@ -617,8 +621,9 @@ void testTheFileHasNoSectionTheActionTableDoesNotKnow() {
     holder->autopilotSeed = 7u;
     holder->crossfader.position = 0.2f;
     holder->groups[0].opacity = 0.5f;
+    nvj::storeLook(*holder, "Calm");
     const nlohmann::json saved = nvj::compositionToJsonValue(*holder);
-    const std::vector<std::string> known = {"app", "audio", "autopilotSeed", "beatsPerBar", "bpm", "crossfader", "decks", "format", "groups", "layers", "master", "modulators", "name", "resolution"};
+    const std::vector<std::string> known = {"app", "audio", "autopilotSeed", "beatsPerBar", "bpm", "crossfader", "decks", "format", "groups", "layers", "looks", "master", "modulators", "name", "resolution"};
     for (auto it = saved.begin(); it != saved.end(); ++it) {
         const bool listed = std::find(known.begin(), known.end(), it.key()) != known.end();
         if (!listed) {

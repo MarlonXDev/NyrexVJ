@@ -79,13 +79,15 @@ Shader clips, generators and 3D scenes are drawn at the size of the output, so t
 
 ## Slice Transform
 
-A slice is a part of the picture that an output shows. Slice Transform puts the whole picture of its place in the chain into the rectangle of one slice. Choose the slice in the effect: it is listed as Output 1 / Slice 2. Fit mode works as above, with the slice as the area. The mask of the slice cuts the result. Everything outside the slice and the mask is transparent, so the next slice transform in the chain or the layers above still work.
+A slice is a part of the picture that an output shows. Slice Transform puts the whole picture of its place in the chain into the rectangle of one slice. Choose the slice in the effect: it is listed as Output 1 / Slice 2. All 16 slices of an output can be chosen. Fit mode works as above, with the slice as the area. The mask of the slice cuts the result. Everything outside the slice and the mask is transparent, so the next slice transform in the chain or the layers above still work.
 
 The effect remembers the slice by a stable number, not by its place in the list. The numbers are stored with the outputs. They stay when a slice is moved, resized, renamed, masked or reordered, and a slice that is removed does not give its number to the next one. Files from earlier versions get numbers when they are loaded. If the slice of an effect is removed, the effect shows a warning and lets the picture pass unchanged. The link is kept in the preset, so the effect works again when a slice with the same number is back (for example by loading the same output setup).
 
 The change of a slice is used in the next frame: moving the slice rectangle in the output window or editing its mask moves the picture with it, without touching the effect.
 
 Several slices: put one Slice Transform on each layer, each with its own slice, to feed several surfaces with different layers. Two Slice Transform effects in one chain run one after the other and the second works on the result of the first.
+
+A mask is drawn on the output, the effect works in the picture. `maskOverInput` (`src/core/slice_mask.*`) therefore carries the mask back through the corners, the warp, the mirror switches and the turned picture area, so it lies on the same part of the picture as on the screen. It is made again only when the slice or its mask changes.
 
 The mask is applied once in the effect and once again in the output window. A soft edge (feather) therefore looks a little tighter than the mask alone.
 

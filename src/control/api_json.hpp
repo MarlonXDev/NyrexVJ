@@ -13,6 +13,7 @@ using json = nlohmann::json;
 
 constexpr int kMaxJsonDepth = 12;
 constexpr size_t kMaxTitleBytes = 200;
+constexpr size_t kMaxLayerTextBytes = 2000;
 
 double num(float value);
 bool jsonDepthOk(const std::string& text);

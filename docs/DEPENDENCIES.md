@@ -80,7 +80,7 @@ The data folder is `~/Library/Application Support/NyrexVJ`. The app is signed ad
 
 The Linux release is built with Wayland support switched off (`-DGLFW_BUILD_WAYLAND=OFF`), so it runs through X11 or XWayland. This keeps window placement for the output windows predictable.
 
-Bundled in the repository: glad (OpenGL loader), stb_image, stb_image_write and nlohmann/json.
+Bundled in the repository: glad (OpenGL loader), stb_image, stb_image_write, nlohmann/json and the shader files of GL Transitions (`third_party/gl-transitions`, packed into the program).
 
 Fetched by CMake for 3D model compression (v0.32.0), both compiled into the program and not loaded at run time:
 

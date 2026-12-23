@@ -1,5 +1,7 @@
 #include "app/app.hpp"
 
+#include "app/look_window.hpp"
+#include "app/transition_window.hpp"
 #include "app/ui_common.hpp"
 #include "app/ui_targets.hpp"
 #include "core/text_search.hpp"
@@ -32,6 +34,8 @@ std::vector<ToolWindow> App::toolWindows() {
         timelineFocus_ = timelineOpen_;
     }, key(Action::ToggleTimeline));
     flag("Live", "Event automation", eventsOpen_);
+    flag("Live", "Looks", lookWindow_->open);
+    flag("Live", "Transitions", transitionWindow_->open);
     flag("Live", "DJ show automation", djShowOpen_);
     flag("Live", "Show schedule", scheduleOpen_);
     flag("Live", "Show notes", notesOpen_);

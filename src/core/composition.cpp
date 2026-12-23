@@ -6,6 +6,7 @@
 #include <cctype>
 #include <cmath>
 #include <string>
+#include <utility>
 
 namespace nvj {
 
@@ -98,6 +99,9 @@ int modTargetFromName(const std::string& name) {
 }
 
 const char* transitionName(int type) {
+    if (isNamedTransition(type)) {
+        return namedTransitionName(type).c_str();
+    }
     if (type < 0 || type >= TransitionTypeCount) {
         return kTransitionNames[0];
     }
@@ -105,7 +109,8 @@ const char* transitionName(int type) {
 }
 
 int transitionFromName(const std::string& name) {
-    return indexByName(kTransitionNames, TransitionTypeCount, name, TransitionFade);
+    const int named = namedTransition(name);
+    return named >= 0 ? named : indexByName(kTransitionNames, TransitionTypeCount, name, TransitionFade);
 }
 
 const char* reactModeName(int mode) {
@@ -309,14 +314,25 @@ void normalizeDecks(Composition& comp) {
     comp.activeDeck = std::clamp(comp.activeDeck, 0, kDeckCount - 1);
     comp.deckUsed[static_cast<size_t>(comp.activeDeck)] = true;
     comp.deckSettings.transition = std::clamp(comp.deckSettings.transition, 0, TransitionTypeCount - 1);
+    comp.resolution = checkedResolution(comp.resolution);
     DeckSettings& settings = comp.deckSettings;
-    if (settings.customTransition.size() > kMaxTransitionName || settings.customTransition.rfind("Transition: ", 0) != 0) {
+    if (!isTransitionLibraryName(settings.customTransition)) {
         settings.customTransition.clear();
     }
-    for (float& value : settings.transitionValues) {
-        if (value != kClipValueUnset && (!std::isfinite(value) || std::fabs(value) > 1.0e6f)) {
-            value = kClipValueUnset;
+    const auto tidyValues = [](std::array<float, kClipValueCount>& values) {
+        for (float& value : values) {
+            if (value != kClipValueUnset && (!std::isfinite(value) || std::fabs(value) > 1.0e6f)) {
+                value = kClipValueUnset;
+            }
         }
+    };
+    tidyValues(settings.transitionValues);
+    std::erase_if(settings.transitionSetups, [](const TransitionSetup& setup) { return !isTransitionLibraryName(setup.name); });
+    if (settings.transitionSetups.size() > kMaxTransitionSetups) {
+        settings.transitionSetups.resize(kMaxTransitionSetups);
+    }
+    for (TransitionSetup& setup : settings.transitionSetups) {
+        tidyValues(setup.values);
     }
     comp.deckSettings.seconds = std::clamp(comp.deckSettings.seconds, 0.0f, 10.0f);
     comp.deckSettings.beats = std::clamp(comp.deckSettings.beats, 1, 32);
@@ -421,8 +437,105 @@ float transitionSeconds(const DeckSettings& settings, float bpm) {
     return settings.seconds;
 }
 
+void chooseDeckTransition(DeckSettings& settings, const std::string& name) {
+    if (settings.customTransition == name) {
+        return;
+    }
+    if (!settings.customTransition.empty()) {
+        const std::string before = std::exchange(settings.customTransition, std::string());
+        editTransitionValues(settings, before) = settings.transitionValues;
+    }
+    settings.transitionValues = transitionValuesOf(settings, name);
+    settings.customTransition = name;
+    std::erase_if(settings.transitionSetups, [&name](const TransitionSetup& setup) { return setup.name == name || setup.values == unsetClipValues(); });
+}
+
+const std::array<float, kClipValueCount>& transitionValuesOf(const DeckSettings& settings, const std::string& name) {
+    static const std::array<float, kClipValueCount> unset = unsetClipValues();
+    if (name.empty()) {
+        return unset;
+    }
+    if (name == settings.customTransition) {
+        return settings.transitionValues;
+    }
+    for (const TransitionSetup& setup : settings.transitionSetups) {
+        if (setup.name == name) {
+            return setup.values;
+        }
+    }
+    return unset;
+}
+
+std::array<float, kClipValueCount>& editTransitionValues(DeckSettings& settings, const std::string& name) {
+    if (name.empty() || name == settings.customTransition) {
+        return settings.transitionValues;
+    }
+    for (TransitionSetup& setup : settings.transitionSetups) {
+        if (setup.name == name) {
+            return setup.values;
+        }
+    }
+    if (settings.transitionSetups.size() >= kMaxTransitionSetups) {
+        settings.transitionSetups.erase(settings.transitionSetups.begin());
+    }
+    settings.transitionSetups.push_back({name, unsetClipValues()});
+    return settings.transitionSetups.back().values;
+}
+
 bool ColorGrade::isIdentity() const {
     return std::fabs(hue) < 1e-4f && std::fabs(saturation - 1.0f) < 1e-4f && std::fabs(brightness) < 1e-4f && std::fabs(contrast - 1.0f) < 1e-4f;
+}
+
+namespace {
+
+constexpr int kOwnSizeFlag = 1 << 30;
+constexpr int kSideBits = 15;
+constexpr int kSideMask = (1 << kSideBits) - 1;
+
+}
+
+bool ownPictureSize(int resolution) {
+    if (resolution < kOwnSizeFlag) {
+        return false;
+    }
+    const int width = (resolution >> kSideBits) & kSideMask;
+    const int height = resolution & kSideMask;
+    return width >= kMinPictureSide && width <= kMaxPictureSide && height >= kMinPictureSide && height <= kMaxPictureSide;
+}
+
+int checkedResolution(int resolution) {
+    return (resolution >= 0 && resolution < kResolutionCount) || ownPictureSize(resolution) ? resolution : kDefaultResolution;
+}
+
+PictureSize pictureSizeOf(int resolution) {
+    if (ownPictureSize(resolution)) {
+        return {(resolution >> kSideBits) & kSideMask, resolution & kSideMask};
+    }
+    const Resolution& preset = kResolutions[checkedResolution(resolution)];
+    return {preset.width, preset.height};
+}
+
+int resolutionFor(int width, int height) {
+    for (int i = 0; i < kResolutionCount; ++i) {
+        if (kResolutions[i].width == width && kResolutions[i].height == height) {
+            return i;
+        }
+    }
+    if (width < kMinPictureSide || height < kMinPictureSide || width > kMaxPictureSide || height > kMaxPictureSide) {
+        return kDefaultResolution;
+    }
+    return kOwnSizeFlag | (width << kSideBits) | height;
+}
+
+std::string pictureSizeLabel(int resolution) {
+    const PictureSize size = pictureSizeOf(resolution);
+    return std::to_string(size.width) + " x " + std::to_string(size.height);
+}
+
+PictureSize fittedPictureSize(int width, int height, int longest) {
+    const double scale = static_cast<double>(longest) / static_cast<double>(std::max({width, height, 1}));
+    const auto side = [scale](int pixels) { return std::max(static_cast<int>(std::lround(pixels * scale)), kMinPictureSide); };
+    return {side(width), side(height)};
 }
 
 int resolutionIndexFor(int width, int height) {

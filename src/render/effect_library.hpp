@@ -26,6 +26,7 @@ struct ParamDisplay {
     float low = 0.0f;
     float high = 1.0f;
     std::string group;
+    bool whole = false;
 };
 
 struct EffectDef {

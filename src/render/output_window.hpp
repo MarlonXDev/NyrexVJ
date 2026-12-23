@@ -15,6 +15,7 @@
 #include "render/color_gpu.hpp"
 #include "render/dmx_strip.hpp"
 #include "render/readback_ring.hpp"
+#include "render/slice_labels.hpp"
 
 #include <glad/gl.h>
 
@@ -117,6 +118,7 @@ private:
     const DmxStrip* strip_ = nullptr;
     StripShape stripShape_;
     FullscreenTriangle stripTriangle_;
+    SliceLabels sliceLabels_;
     bool hidden_ = false;
     bool keepFrame_ = false;
     bool frameFresh_ = false;

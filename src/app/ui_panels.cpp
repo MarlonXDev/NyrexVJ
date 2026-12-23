@@ -1064,6 +1064,12 @@ void App::drawEffectRack(EffectChain& slots) {
                 } else if (shown.kind == 2) {
                     ImGui::Button(sliderLabel.c_str());
                     holdTrigger(value);
+                } else if (shown.whole) {
+                    const float span = std::max(shown.high - shown.low, 1.0f);
+                    int number = static_cast<int>(std::lround(shown.low + value * span));
+                    if (ui::sliderInt(sliderLabel.c_str(), &number, static_cast<int>(shown.low), static_cast<int>(shown.high))) {
+                        value = std::clamp((static_cast<float>(number) - shown.low) / span, 0.0f, 1.0f);
+                    }
                 } else if (shown.unit != 0 || shown.low != 0.0f || shown.high != 1.0f) {
                     GraphControl control;
                     control.unit = shown.unit;
@@ -1531,7 +1537,8 @@ static void drawShaderNotes(const ShaderPlan& plan) {
     }
 }
 
-void drawShaderControlValues(const ShaderPlan& plan, ShaderValues& values, const std::function<void()>& more) {
+void drawShaderControlValues(const ShaderPlan& plan, ShaderValues& values, const std::function<void()>& more, bool translated) {
+    const auto shown = [translated](const std::string& text) { return translated ? tr(text.c_str()) : text.c_str(); };
     if (plan.params.empty()) {
         return;
     }
@@ -1544,11 +1551,11 @@ void drawShaderControlValues(const ShaderPlan& plan, ShaderValues& values, const
             float value[4] = {resolved[slot], resolved[std::min<size_t>(slot + 1, resolved.size() - 1)], resolved[std::min<size_t>(slot + 2, resolved.size() - 1)], resolved[std::min<size_t>(slot + 3, resolved.size() - 1)]};
             switch (param.kind) {
             case ShaderParamKind::Float:
-                changed = ui::sliderFloat(param.label.c_str(), &value[0], param.min[0], param.max[0], "%.3f");
+                changed = ui::sliderFloat(shown(param.label), &value[0], param.min[0], param.max[0], "%.3f");
                 break;
             case ShaderParamKind::Int: {
                 int number = static_cast<int>(std::lround(value[0]));
-                changed = ImGui::SliderInt(param.label.c_str(), &number, static_cast<int>(param.min[0]), static_cast<int>(param.max[0]));
+                changed = ImGui::SliderInt(shown(param.label), &number, static_cast<int>(param.min[0]), static_cast<int>(param.max[0]));
                 value[0] = static_cast<float>(number);
                 break;
             }
@@ -1559,22 +1566,22 @@ void drawShaderControlValues(const ShaderPlan& plan, ShaderValues& values, const
                     break;
                 }
                 bool on = value[0] >= 0.5f;
-                changed = ImGui::Checkbox(param.label.c_str(), &on);
+                changed = ImGui::Checkbox(shown(param.label), &on);
                 value[0] = on ? 1.0f : 0.0f;
                 break;
             }
             case ShaderParamKind::Point:
-                changed = ImGui::SliderFloat2(param.label.c_str(), value, std::min(param.min[0], param.min[1]), std::max(param.max[0], param.max[1]), "%.1f");
+                changed = ImGui::SliderFloat2(shown(param.label), value, std::min(param.min[0], param.min[1]), std::max(param.max[0], param.max[1]), "%.1f");
                 break;
             case ShaderParamKind::Color:
-                changed = colortools::edit4(param.label.c_str(), value);
+                changed = colortools::edit4(shown(param.label), value);
                 break;
             case ShaderParamKind::List: {
                 int index = static_cast<int>(std::lround(value[0]));
-                const char* preview = index >= 0 && index < static_cast<int>(param.labels.size()) ? param.labels[static_cast<size_t>(index)].c_str() : "-";
-                if (ui::beginCombo(param.label.c_str(), preview)) {
+                const char* preview = index >= 0 && index < static_cast<int>(param.labels.size()) ? shown(param.labels[static_cast<size_t>(index)]) : "-";
+                if (ui::beginCombo(shown(param.label), preview)) {
                     for (int i = 0; i < static_cast<int>(param.labels.size()); ++i) {
-                        if (ImGui::Selectable(param.labels[static_cast<size_t>(i)].c_str(), i == index)) {
+                        if (ImGui::Selectable(shown(param.labels[static_cast<size_t>(i)]), i == index)) {
                             index = i;
                             changed = true;
                         }
@@ -1768,7 +1775,7 @@ void App::drawClipPanel() {
         }
         if (def.isAdvancedShader() && shaderError.empty()) {
             drawShaderNotes(*def.plan);
-            drawShaderControlValues(*def.plan, layer.playback[static_cast<size_t>(clipColumn)].values, [&]() { drawLearnButton("sourceLearn", sourceLearn(selectedLayer_, def.plan)); });
+            drawShaderControlValues(*def.plan, layer.playback[static_cast<size_t>(clipColumn)].values, [&]() { drawLearnButton("sourceLearn", sourceLearn(selectedLayer_, def.plan)); }, !def.isShaderFile());
         }
         ImGui::TextDisabled("%s", def.path.c_str());
         if (ImGui::SmallButton(tr("Edit in shader editor"))) {
@@ -2117,7 +2124,7 @@ void App::drawMixer() {
             ImGui::TextDisabled("%s", tr("Assign layers to bus A or B to see the monitor."));
         } else {
             const float width = std::max(48.0f, (ImGui::GetContentRegionAvail().x - 2.0f * ImGui::GetStyle().ItemSpacing.x) / 3.0f);
-            const float height = width * 9.0f / 16.0f;
+            const float height = width / engine_.pictureAspect();
             const char* names[3] = {"A", "B", tr("Mix")};
             for (int i = 0; i < 3; ++i) {
                 if (i > 0) {
@@ -2209,14 +2216,7 @@ void App::drawMaster() {
     ui::toggleButton(trId("Blackout", "blackout"), engine_.blackout);
     drawLightMaster();
 
-    if (ui::beginCombo(trId("Resolution", "resolution"), kResolutions[comp.resolution].label)) {
-        for (int i = 0; i < kResolutionCount; ++i) {
-            if (ImGui::Selectable(kResolutions[i].label, i == comp.resolution)) {
-                engine_.setResolutionIndex(i);
-            }
-        }
-        ImGui::EndCombo();
-    }
+    drawPictureSizeChoice(trId("Resolution", "resolution"));
 
     if (ui::collapsingHeader(trId("Mixer", "hdrMixer"))) {
         drawMixer();

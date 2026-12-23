@@ -255,6 +255,72 @@ void testLayout() {
     CHECK(layoutText(empty, U"A", LayoutParams()).glyphs.empty());
 }
 
+void testTextInTurn() {
+    using namespace text;
+    PlacedGlyph glyphs[3];
+    for (int i = 0; i < 3; ++i) {
+        glyphs[i].index = i * 5;
+        glyphs[i].word = i;
+        glyphs[i].line = i / 2;
+    }
+    AnimationInput in;
+    in.animation = Animation::WordByWord;
+    in.words = 3;
+    in.lines = 2;
+    in.onBeat = true;
+    in.startBeat = 8.0;
+    in.amount = 0.0f;
+    for (int beat = 0; beat < 7; ++beat) {
+        in.beat = 8.02 + beat;
+        for (int word = 0; word < 3; ++word) {
+            CHECK(poseGlyph(glyphs[word], 3, in).alpha == (word == beat % 3 ? 1.0f : 0.0f));
+        }
+    }
+    in.animation = Animation::LineByLine;
+    in.amount = 1.0f;
+    in.beat = 13.0;
+    const GlyphPose leaving = poseGlyph(glyphs[0], 3, in);
+    const GlyphPose coming = poseGlyph(glyphs[2], 3, in);
+    CHECK(std::fabs(leaving.alpha + coming.alpha - 1.0f) < 1.0e-4f && leaving.alpha > 0.3f && coming.alpha > 0.3f);
+    CHECK(leaving.offsetY > 0.0f && coming.offsetY < 0.0f);
+    in.animation = Animation::Typewriter;
+    in.beat = 9.2;
+    CHECK(poseGlyph(glyphs[1], 40, in).alpha == 0.0f);
+    in.beat = 9.5;
+    CHECK(poseGlyph(glyphs[1], 40, in).alpha == 1.0f);
+    in.onBeat = false;
+    in.time = 0.3;
+    CHECK(poseGlyph(glyphs[1], 40, in).alpha == 0.0f);
+    in.time = 0.5;
+    CHECK(poseGlyph(glyphs[1], 40, in).alpha == 1.0f);
+}
+
+void testTextColors() {
+    using namespace text;
+    TextDoc doc;
+    doc.color = ColorMode::Gradient;
+    doc.colorA = {0.25f, 0.5f, 0.75f};
+    doc.colorB = {1.0f, 0.0f, 0.125f};
+    doc.gradientAngle = 45.0f;
+    doc.outline = 0.5f;
+    doc.outlineColor = {0.5f, 0.0f, 1.0f};
+    doc.glow = 0.75f;
+    doc.glowColor = {0.0f, 1.0f, 0.5f};
+    doc.animation = Animation::LineByLine;
+    doc.animOnBeat = true;
+    TextDoc back;
+    std::string error;
+    CHECK(textDocFromJson(textDocToJson(doc), back, error));
+    CHECK(back.color == ColorMode::Gradient && back.colorA == doc.colorA && back.colorB == doc.colorB && back.gradientAngle == 45.0f);
+    CHECK(back.outline == 0.5f && back.outlineColor == doc.outlineColor && back.glow == 0.75f && back.glowColor == doc.glowColor);
+    CHECK(back.animation == Animation::LineByLine && back.animOnBeat);
+    CHECK(textDocFromJson("{\"format\":\"nyrexvj-text\",\"version\":1,\"text\":\"x\",\"outline\":1e40,\"glow\":\"x\",\"colorA\":[2,-1]}", back, error));
+    CHECK(back.color == ColorMode::Layer && back.outline >= 0.0f && back.outline <= 1.0f && back.glow == 0.0f && !back.animOnBeat);
+    for (int mode = 0; mode < kColorModeCount; ++mode) {
+        CHECK(colorModeFromName(colorModeName(static_cast<ColorMode>(mode))) == static_cast<ColorMode>(mode));
+    }
+}
+
 void testAnimator() {
     using namespace text;
     PlacedGlyph a;
@@ -490,6 +556,16 @@ void testFont() {
 
     const Layout layout = layoutText(atlas, request.text, LayoutParams());
     CHECK(layout.glyphs.size() > 10 && layout.lines == 1);
+
+    Atlas field;
+    CHECK(bakeField(request, field, error));
+    const GlyphInfo* letter = field.find(U'H');
+    CHECK(field.pixelHeight == kFieldPixelHeight && letter != nullptr);
+    if (letter != nullptr) {
+        CHECK(letter->x1 - letter->x0 > kFieldSpread * 2.0f && letter->y1 - letter->y0 > kFieldSpread * 2.0f);
+    }
+    const auto counted = [&field](int low, int high) { return std::count_if(field.pixels.begin(), field.pixels.end(), [&](unsigned char v) { return v >= low && v <= high; }); };
+    CHECK(counted(kFieldEdge + 10, 255) > 100 && counted(20, kFieldEdge - 20) > 1000 && counted(0, 0) > 0);
 
     BakeRequest nothing;
     nothing.text = U"\u65e5\u672c";
@@ -1514,6 +1590,8 @@ int main() {
     testLayout();
     testAnimation();
     testAnimator();
+    testTextInTurn();
+    testTextColors();
     testFont();
     testTextBitmap();
     testTextTokens();

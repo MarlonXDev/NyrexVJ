@@ -25,6 +25,7 @@ void ClipAudioMixer::prepare(int rate) {
         dsp.prepare(rate_);
     }
     masterDsp_.prepare(rate_);
+    transitionDsp_.prepare(rate_);
     limiter_.prepare(rate_);
     limiter_.reset();
     for (AudioFxChain& chain : fx_) {
@@ -255,6 +256,17 @@ size_t ClipAudioMixer::readTap(float* stereo, size_t frames) {
     return count;
 }
 
+void ClipAudioMixer::renderTransition(size_t frames) {
+    const VoiceControl& vc = control_.voices[kTransitionLane];
+    if (!vc.active) {
+        transitionDsp_.reset();
+        return;
+    }
+    voices_[kTransitionLane].read(layerBuffer_.data(), frames, vc.rate);
+    transitionDsp_.process(control_.transition, true, layerBuffer_.data(), frames);
+    accumulate(masterBuffer_.data(), layerBuffer_.data(), frames);
+}
+
 void ClipAudioMixer::renderBlock(float* stereo, size_t frames) {
     const auto begin = std::chrono::steady_clock::now();
     box_.read(control_);
@@ -358,6 +370,7 @@ void ClipAudioMixer::renderBlock(float* stereo, size_t frames) {
         accumulate(masterBuffer_.data(), groupBuffer_[g].data(), frames);
     }
 
+    renderTransition(frames);
     masterDsp_.process(mix.master, !mix.master.mute, masterBuffer_.data(), frames);
     processFx(kAudioFxMasterBus, masterBuffer_.data(), frames, blockStart);
     runPlugin(kAudioFxMasterBus, masterBuffer_.data(), frames);
@@ -433,7 +446,7 @@ MixerStats ClipAudioMixer::stats() const {
     s.clippedSamples = clipped_.load(std::memory_order_relaxed);
     s.loadPercent = load_.load(std::memory_order_relaxed);
     s.maxLoadPercent = maxLoad_.load(std::memory_order_relaxed);
-    for (size_t i = 0; i < voices_.size(); ++i) {
+    for (size_t i = 0; i < s.underruns.size(); ++i) {
         s.underruns[i] = voices_[i].underruns();
         s.layerPeak[i] = layerPeak_[i].load(std::memory_order_relaxed);
     }

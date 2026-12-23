@@ -8,6 +8,7 @@
 #include "render/effect_library.hpp"
 #include "core/effect_json.hpp"
 #include "core/log.hpp"
+#include "core/look_json.hpp"
 #include "core/mixer.hpp"
 #include "core/launch_quantizer.hpp"
 #include "core/recovery.hpp"
@@ -1492,24 +1493,52 @@ void modulatorsFromJson(const json& node, Modulators& modulators) {
     }
 }
 
+json transitionValuesToJson(const std::array<float, kClipValueCount>& stored) {
+    json values = json::array();
+    size_t count = 16;
+    for (size_t i = 0; i < stored.size(); ++i) {
+        if (stored[i] != kClipValueUnset) {
+            count = std::max(count, i + 1);
+        }
+    }
+    for (size_t i = 0; i < count && i < stored.size(); ++i) {
+        values.push_back(stored[i] == kClipValueUnset ? json(nullptr) : json(stored[i]));
+    }
+    return values;
+}
+
+void transitionValuesFromJson(const json& values, std::array<float, kClipValueCount>& stored) {
+    if (!values.is_array()) {
+        return;
+    }
+    for (size_t i = 0; i < values.size() && i < stored.size(); ++i) {
+        if (values[i].is_number()) {
+            const double value = values[i].get<double>();
+            stored[i] = std::isfinite(value) && std::fabs(value) <= 1.0e6 ? static_cast<float>(value) : kClipValueUnset;
+        }
+    }
+}
+
+bool anyTransitionValue(const std::array<float, kClipValueCount>& values) {
+    return std::any_of(values.begin(), values.end(), [](float value) { return value != kClipValueUnset; });
+}
+
 json deckSettingsToJson(const DeckSettings& settings) {
     json node{{"transition", transitionName(settings.transition)}, {"seconds", settings.seconds}, {"beats", settings.beats}, {"syncBeats", settings.syncBeats}, {"autoCycle", settings.autoCycle}, {"cycleBeats", settings.cycleBeats}};
     if (!settings.customTransition.empty()) {
         node["customTransition"] = settings.customTransition;
-        if (std::any_of(settings.transitionValues.begin(), settings.transitionValues.end(), [](float value) { return value != kClipValueUnset; })) {
-            json values = json::array();
-            size_t count = 16;
-            for (size_t i = 0; i < settings.transitionValues.size(); ++i) {
-                if (settings.transitionValues[i] != kClipValueUnset) {
-                    count = std::max(count, i + 1);
-                }
-            }
-            for (size_t i = 0; i < count && i < settings.transitionValues.size(); ++i) {
-                const float value = settings.transitionValues[i];
-                values.push_back(value == kClipValueUnset ? json(nullptr) : json(value));
-            }
-            node["transitionValues"] = values;
+        if (anyTransitionValue(settings.transitionValues)) {
+            node["transitionValues"] = transitionValuesToJson(settings.transitionValues);
         }
+    }
+    json setups = json::array();
+    for (const TransitionSetup& setup : settings.transitionSetups) {
+        if (anyTransitionValue(setup.values)) {
+            setups.push_back({{"name", setup.name}, {"values", transitionValuesToJson(setup.values)}});
+        }
+    }
+    if (!setups.empty()) {
+        node["transitionSetups"] = setups;
     }
     return node;
 }
@@ -1517,22 +1546,31 @@ json deckSettingsToJson(const DeckSettings& settings) {
 DeckSettings deckSettingsFromJson(const json& node) {
     DeckSettings settings;
     settings.transition = transitionFromName(readString(node, "transition"));
+    if (isNamedTransition(settings.transition)) {
+        settings.transition = TransitionFade;
+    }
     settings.seconds = readNumber(node, "seconds", 1.5f, 0.0f, 10.0f);
     settings.beats = static_cast<int>(readNumber(node, "beats", 4.0f, 1.0f, 32.0f));
     settings.syncBeats = readBool(node, "syncBeats", false);
     settings.autoCycle = readBool(node, "autoCycle", false);
     settings.cycleBeats = static_cast<int>(readNumber(node, "cycleBeats", 16.0f, 4.0f, 128.0f));
     const std::string custom = readString(node, "customTransition");
-    if (custom.rfind("Transition: ", 0) == 0 && custom.size() <= kMaxTransitionName) {
+    if (isTransitionLibraryName(custom)) {
         settings.customTransition = custom;
-        if (node.contains("transitionValues") && node["transitionValues"].is_array()) {
-            const json& values = node["transitionValues"];
-            for (size_t i = 0; i < values.size() && i < settings.transitionValues.size(); ++i) {
-                if (values[i].is_number()) {
-                    const double value = values[i].get<double>();
-                    settings.transitionValues[i] = std::isfinite(value) && std::fabs(value) <= 1.0e6 ? static_cast<float>(value) : kClipValueUnset;
-                }
+        if (node.contains("transitionValues")) {
+            transitionValuesFromJson(node["transitionValues"], settings.transitionValues);
+        }
+    }
+    if (node.is_object() && node.contains("transitionSetups") && node["transitionSetups"].is_array()) {
+        for (const json& entry : node["transitionSetups"]) {
+            const std::string name = readString(entry, "name");
+            if (!isTransitionLibraryName(name) || settings.transitionSetups.size() >= kMaxTransitionSetups || !entry.contains("values")) {
+                continue;
             }
+            TransitionSetup setup;
+            setup.name = name;
+            transitionValuesFromJson(entry["values"], setup.values);
+            settings.transitionSetups.push_back(setup);
         }
     }
     return settings;
@@ -1630,8 +1668,8 @@ nlohmann::json compositionToJsonValue(const Composition& comp) {
         doc["autopilotSeed"] = comp.autopilotSeed;
     }
     doc["modulators"] = modulatorsToJson(comp.modulators);
-    int resolution = std::clamp(comp.resolution, 0, kResolutionCount - 1);
-    doc["resolution"] = json::array({kResolutions[resolution].width, kResolutions[resolution].height});
+    const PictureSize picture = pictureSizeOf(comp.resolution);
+    doc["resolution"] = json::array({picture.width, picture.height});
     doc["master"] = masterToJson(comp.master);
     doc["layers"] = layersToJson(hasKeptLayers(comp) ? captureDeck(comp).layers : comp.layers, comp.layerCount, comp.columnCount);
     if (comp.layerCount != kDefaultLayerCount) {
@@ -1670,6 +1708,9 @@ nlohmann::json compositionToJsonValue(const Composition& comp) {
         if (!plugins.empty()) {
             doc["audioPlugins"] = plugins;
         }
+    }
+    if (!comp.looks.empty()) {
+        doc["looks"] = looksToJson(comp);
     }
     if (!comp.notes.empty()) {
         doc["notes"] = comp.notes;
@@ -1783,7 +1824,8 @@ bool compositionFromJsonValue(const nlohmann::json& doc, Composition& comp, std:
     }
     auto resolution = doc.find("resolution");
     if (resolution != doc.end() && resolution->is_array() && resolution->size() >= 2 && (*resolution)[0].is_number() && (*resolution)[1].is_number()) {
-        result.resolution = resolutionIndexFor((*resolution)[0].get<int>(), (*resolution)[1].get<int>());
+        const auto side = [](const json& value) { return static_cast<int>(std::clamp(value.get<double>(), 0.0, 1.0e6)); };
+        result.resolution = resolutionFor(side((*resolution)[0]), side((*resolution)[1]));
     }
 
     auto master = doc.find("master");
@@ -1828,6 +1870,9 @@ bool compositionFromJsonValue(const nlohmann::json& doc, Composition& comp, std:
             }
             result.audioPlugins[static_cast<size_t>(bus)] = slot;
         }
+    }
+    if (doc.contains("looks")) {
+        looksFromJson(doc["looks"], result, warnings);
     }
     result.notes = readString(doc, "notes");
     utf::clamp(result.notes, kMaxNotesBytes);

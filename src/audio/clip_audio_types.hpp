@@ -13,6 +13,8 @@ constexpr int kClipAudioRate = 48000;
 constexpr int kClipAudioChannels = 2;
 constexpr int kClipAudioLayers = 16;
 constexpr int kClipAudioGroups = 8;
+constexpr int kTransitionLane = kClipAudioLayers;
+constexpr int kSoundLanes = kClipAudioLayers + 1;
 
 static_assert(kAudioFxGroupBuses == kClipAudioGroups);
 static_assert(kAudioFxLayerBuses == kClipAudioLayers);

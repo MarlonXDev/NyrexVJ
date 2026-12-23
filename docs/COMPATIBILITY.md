@@ -23,7 +23,7 @@ The table is generated from the results file by `python3 scripts/check_test_matr
 | NVIDIA | no hardware run recorded | no hardware run recorded |
 | AMD | no hardware run recorded | no hardware run recorded |
 | Intel | no hardware run recorded | no hardware run recorded |
-| Software OpenGL (CI, containers, virtual machines) | software OpenGL, automated 0 of 457 checks, not hardware | software OpenGL, automated 353 of 454 checks, not hardware, failures recorded |
+| Software OpenGL (CI, containers, virtual machines) | software OpenGL, automated 0 of 476 checks, not hardware | software OpenGL, automated 353 of 473 checks, not hardware, failures recorded |
 <!-- vendors:end -->
 
 Reading it today: no hardware run is recorded for any card on any system. The program is built and unit tested on Windows, Linux and macOS for every change. It was run (self tests, soak, screenshots) on Linux with software OpenGL and on macOS with the Apple software renderer only. A step of the Windows job now tries to start `NyrexVJ.exe` through `scripts/smoke_run.py` (informational, see [RELEASE.md](RELEASE.md)); no result of that step is recorded here yet, so nothing is known about the program running on Windows.

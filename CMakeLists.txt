@@ -36,6 +36,21 @@ function(nyrexvj_embed_text symbol input output)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${input}")
 endfunction()
 
+function(nyrexvj_embed_transitions symbol folder output)
+    file(GLOB files CONFIGURE_DEPENDS "${folder}/*.glsl")
+    list(SORT files)
+    set(all "")
+    foreach(input IN LISTS files)
+        get_filename_component(name "${input}" NAME_WE)
+        string(HEX "${name}" name)
+        file(READ "${input}" content HEX)
+        string(APPEND all "01${name}0a${content}")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${input}")
+    endforeach()
+    string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," bytes "${all}")
+    file(CONFIGURE OUTPUT "${output}" CONTENT "extern const unsigned char ${symbol}[];\nextern const unsigned long long ${symbol}Size;\nconst unsigned char ${symbol}[] = {${bytes}0x00};\nconst unsigned long long ${symbol}Size = sizeof(${symbol}) - 1;\n" @ONLY)
+endfunction()
+
 set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
@@ -231,6 +246,9 @@ nyrexvj_embed_text(nvjChangelogEn ${CMAKE_SOURCE_DIR}/CHANGELOG.md ${NYREXVJ_GEN
 nyrexvj_embed_text(nvjChangelogDe ${CMAKE_SOURCE_DIR}/CHANGELOG.de.md ${NYREXVJ_GENERATED_DIR}/changelog_de.cpp)
 nyrexvj_embed_text(nvjManualEn ${CMAKE_SOURCE_DIR}/docs/manual/manual.en.md ${NYREXVJ_GENERATED_DIR}/manual_en.cpp)
 nyrexvj_embed_text(nvjManualDe ${CMAKE_SOURCE_DIR}/docs/manual/manual.de.md ${NYREXVJ_GENERATED_DIR}/manual_de.cpp)
+nyrexvj_embed_transitions(nvjTransitionPack ${CMAKE_SOURCE_DIR}/third_party/gl-transitions/transitions ${NYREXVJ_GENERATED_DIR}/transition_pack.cpp)
+nyrexvj_embed_text(nvjTransitionStills ${CMAKE_SOURCE_DIR}/resources/transitions/stills.jpg ${NYREXVJ_GENERATED_DIR}/transition_stills.cpp)
+nyrexvj_embed_text(nvjTransitionStillNames ${CMAKE_SOURCE_DIR}/resources/transitions/stills.txt ${NYREXVJ_GENERATED_DIR}/transition_still_names.cpp)
 foreach(icon_size 16 24 32 48 64 128 256)
     nyrexvj_embed_text(nvjWindowIcon${icon_size} ${CMAKE_SOURCE_DIR}/resources/icons/icon-${icon_size}.png ${NYREXVJ_GENERATED_DIR}/window_icon_${icon_size}.cpp)
     list(APPEND NYREXVJ_WINDOW_ICON_SOURCES ${NYREXVJ_GENERATED_DIR}/window_icon_${icon_size}.cpp)
@@ -241,6 +259,7 @@ set(NYREXVJ_CORE_SOURCES
     ${NYREXVJ_GENERATED_DIR}/changelog_de.cpp
     ${NYREXVJ_GENERATED_DIR}/manual_en.cpp
     ${NYREXVJ_GENERATED_DIR}/manual_de.cpp
+    ${NYREXVJ_GENERATED_DIR}/transition_pack.cpp
     src/core/manual.cpp
     src/update/changelog.cpp
     src/core/i18n.cpp
@@ -341,6 +360,8 @@ set(NYREXVJ_CORE_SOURCES
     src/render/shader_source.cpp
     src/render/isf.cpp
     src/render/transition_library.cpp
+    src/render/gl_transition.cpp
+    src/render/strobe_look.cpp
     src/render/clips_extra.cpp
     src/render/clips_footage.cpp
     src/render/clips_crazy_a.cpp
@@ -415,6 +436,11 @@ set(NYREXVJ_CORE_SOURCES
     src/scene3d/text_mesh.cpp
     src/scene3d/translucent_order.cpp
     src/core/composition.cpp
+    src/core/looks.cpp
+    src/core/look_json.cpp
+    src/core/strobe.cpp
+    src/core/transition_names.cpp
+    src/core/video_transition.cpp
     src/core/modulation.cpp
     src/core/knob.cpp
     src/core/knob_runner.cpp
@@ -512,6 +538,8 @@ set(NYREXVJ_CORE_SOURCES
     src/core/fixture_library.cpp
     src/core/pixel_edit.cpp
     src/core/slice_layout.cpp
+    src/core/slice_edit.cpp
+    src/core/slice_mask.cpp
     src/core/pixel_map.cpp
     src/core/pixel_map_json.cpp
     src/core/stage_sim.cpp
@@ -870,6 +898,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/shader_editor_uitest.cpp
     src/app/interface_uitest.cpp
     src/app/deck_uitest.cpp
+    src/app/visual_uitest.cpp
     src/app/interface_light_uitest.cpp
     src/app/interface_nodes_uitest.cpp
     src/app/pack_cli.cpp
@@ -889,6 +918,7 @@ set(NYREXVJ_APP_SOURCES
     src/render/gpu_particles.cpp
     src/render/shader_passes.cpp
     src/render/output_window.cpp
+    src/render/slice_labels.cpp
     src/render/output_keys.cpp
     src/render/window_icon.cpp
     ${NYREXVJ_WINDOW_ICON_SOURCES}
@@ -913,6 +943,8 @@ set(NYREXVJ_APP_SOURCES
     src/render/texture_upload.cpp
     src/render/program_builder.cpp
     src/render/engine_warmup.cpp
+    src/render/engine_transitions.cpp
+    src/render/transition_shader.cpp
     src/render/ndi_output.cpp
     src/render/omt_output.cpp
     src/app/ui_laser.cpp
@@ -929,6 +961,14 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_stage_light.cpp
     src/app/ui_remote_inputs.cpp
     src/app/live_controls.cpp
+    src/app/look_window.cpp
+    src/app/picture_size.cpp
+    src/app/slice_view.cpp
+    src/app/transition_check.cpp
+    src/app/transition_window.cpp
+    src/app/visual_tools.cpp
+    ${NYREXVJ_GENERATED_DIR}/transition_stills.cpp
+    ${NYREXVJ_GENERATED_DIR}/transition_still_names.cpp
     src/app/ui_pixelmap.cpp
     src/app/ui_stagesim.cpp
     src/app/ui_stagetool.cpp
@@ -1898,6 +1938,26 @@ if(NYREXVJ_BUILD_TESTS)
     target_include_directories(nvj_transition_tests PRIVATE tests)
     target_compile_definitions(nvj_transition_tests PRIVATE "NVJ_EXAMPLES=\"${CMAKE_SOURCE_DIR}/docs/shaders\"")
     add_test(NAME nvj_transition_tests COMMAND nvj_transition_tests)
+    add_executable(nvj_gl_transitions_tests tests/test_gl_transitions.cpp)
+    target_link_libraries(nvj_gl_transitions_tests PRIVATE nvj_core)
+    target_include_directories(nvj_gl_transitions_tests PRIVATE tests)
+    add_test(NAME nvj_gl_transitions_tests COMMAND nvj_gl_transitions_tests)
+    add_executable(nvj_video_transitions_tests tests/test_video_transitions.cpp)
+    target_link_libraries(nvj_video_transitions_tests PRIVATE nvj_core)
+    target_include_directories(nvj_video_transitions_tests PRIVATE tests)
+    add_test(NAME nvj_video_transitions_tests COMMAND nvj_video_transitions_tests)
+    add_executable(nvj_looks_tests tests/test_looks.cpp)
+    target_link_libraries(nvj_looks_tests PRIVATE nvj_core)
+    target_include_directories(nvj_looks_tests PRIVATE tests)
+    add_test(NAME nvj_looks_tests COMMAND nvj_looks_tests)
+    add_executable(nvj_strobe_tests tests/test_strobe.cpp)
+    target_link_libraries(nvj_strobe_tests PRIVATE nvj_core)
+    target_include_directories(nvj_strobe_tests PRIVATE tests)
+    add_test(NAME nvj_strobe_tests COMMAND nvj_strobe_tests)
+    add_executable(nvj_slice_edit_tests tests/test_slice_edit.cpp)
+    target_link_libraries(nvj_slice_edit_tests PRIVATE nvj_core)
+    target_include_directories(nvj_slice_edit_tests PRIVATE tests)
+    add_test(NAME nvj_slice_edit_tests COMMAND nvj_slice_edit_tests)
     add_executable(nvj_shader_tests tests/test_shaders.cpp)
     target_link_libraries(nvj_shader_tests PRIVATE nvj_core)
     target_include_directories(nvj_shader_tests PRIVATE tests)

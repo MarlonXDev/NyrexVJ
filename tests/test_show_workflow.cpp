@@ -5,6 +5,7 @@
 #include "core/sha256.hpp"
 #include "core/show_package.hpp"
 #include "core/show_workflow.hpp"
+#include "core/video_transition.hpp"
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
 #include "render/shader_source.hpp"
@@ -939,6 +940,48 @@ void testControlsTravel(const fs::path& base) {
     CHECK(readBytes(usedResult.backupFolder / "controls.json") == "{\"bindings\":[]}");
 }
 
+void testTransitionsTravel(const fs::path& base) {
+    const Layout from = Layout::underRoot(base / "pc-a");
+    nvj::videotrans::Doc doc;
+    doc.clip = clipNameForFile(Kind::Media, "logo.mov");
+    doc.cut = 0.25f;
+    writeBytes(from.media / "logo.mov", pattern(800, 3));
+    writeBytes(from.shaders / "swipe.glsl", "#pragma nyrexvj transition\nvoid main(){}\n");
+    writeBytes(from.shaders / "logo.nyxwipe", nvj::videotrans::toJson(doc));
+    Catalogue catalogue = catalogueFor(from);
+    for (const char* file : {"swipe.glsl", "logo.nyxwipe"}) {
+        catalogue.transitions[transitionNameForFile(Kind::Shader, file)] = {Kind::Shader, file, from.shaders / file};
+    }
+    catalogue.transitionClips["Transition: video/logo"] = doc.clip;
+    nlohmann::json show;
+    show["deckSettings"]["customTransition"] = "Transition: video/logo";
+    show["layers"] = nlohmann::json::array({{{"transition", "Transition: swipe"}}, {{"transition", "Transition: gl/Directional"}}, {{"transition", "Transition: lost"}}, {{"transition", "Fade"}}});
+    ExportRequest request;
+    request.name = "Transitions";
+    request.compositionJson = show.dump();
+    const ExportPlan exported = planExport(request, catalogue, from);
+    CHECK(findPlan(exported, Kind::Shader, "swipe.glsl") && findPlan(exported, Kind::Shader, "logo.nyxwipe") && findPlan(exported, Kind::Media, "logo.mov"));
+    CHECK(exported.warnings.size() == 1 && hasWarning(exported.warnings, Warn::UnknownEffect, "Transition: lost"));
+    const fs::path package = base / "show.nyxshow";
+    CHECK(exportTo({from.root, from, {}}, request, package, nullptr, &catalogue));
+
+    const Layout to = Layout::underRoot(base / "pc-b");
+    writeBytes(to.media / "logo.mov", "another logo");
+    writeBytes(to.shaders / "swipe.glsl", "another swipe");
+    writeBytes(to.shaders / "logo.nyxwipe", "another wipe");
+    ImportOptions options;
+    options.policy = Policy::KeepBoth;
+    const ImportPlan plan = planImport(package, inspectPackage(package), to, catalogueFor(to), options);
+    CHECK(plan.unresolved == std::vector<std::string>{"Transition: lost"});
+    const ImportResult result = applyImport(package, plan, to, "s");
+    References references;
+    std::string error;
+    CHECK(result.ok && collectReferences(result.compositionJson, references, error));
+    CHECK(references.transitions == (std::set<std::string>{"Transition: gl/Directional", "Transition: lost", "Transition: swipe (2)", "Transition: video/logo (2)"}));
+    nvj::videotrans::Doc moved;
+    CHECK(nvj::videotrans::fromJson(readBytes(to.shaders / "logo (2).nyxwipe"), moved, error) && moved.clip == "Video: logo (2)" && moved.cut == 0.25f);
+}
+
 int main() {
     const fs::path base = scratchDirectory("nyrexvj-show-workflow-tests");
     const fs::path dataDir = base / "data";
@@ -960,6 +1003,7 @@ int main() {
     testVersions(base / "versions");
     testLayoutAndCatalogue(base / "layout");
     testControlsTravel(base / "controls");
+    testTransitionsTravel(base / "transitions");
     std::error_code ec;
     fs::remove_all(base, ec);
     return testing::finish();

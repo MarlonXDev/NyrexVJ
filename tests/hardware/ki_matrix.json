@@ -2461,7 +2461,8 @@
           "--shader-selftest"
         ],
         "automated": [
-          "A-EDIT-1"
+          "A-EDIT-1",
+          "A-LK-2"
         ],
         "manual": []
       },
@@ -2483,7 +2484,7 @@
           "docs/FORMATS.md"
         ],
         "automatedResults": {
-          "tests": 1,
+          "tests": 2,
           "withPassed": 1,
           "withFailed": 0,
           "latestDate": "2026-12-04",

@@ -22,6 +22,17 @@ std::array<float, kClipAudioLayers> clipSoundFaders(const Composition& comp) {
     return faders;
 }
 
+LayerAudioRequest transitionRequest(const TransitionSound& sound) {
+    LayerAudioRequest request;
+    request.path = sound.path;
+    request.wanted = sound.running;
+    request.position = sound.position;
+    request.rangeOut = sound.length;
+    request.nominalSpeed = sound.speed;
+    request.finished = sound.position >= sound.length;
+    return request;
+}
+
 void ClipSoundHeads::reset() {
     heads_.fill(AudioHead{});
 }

@@ -1,7 +1,9 @@
 #include "core/effect_json.hpp"
 #include "core/effect_chain.hpp"
+#include "core/output_map.hpp"
 
 #include "render/effect_library.hpp"
+#include "render/strobe_look.hpp"
 
 #include <algorithm>
 
@@ -202,6 +204,9 @@ void effectsFromJson(const nlohmann::json& node, EffectChain& slots, std::vector
                     slot.params[p] = std::clamp((*params)[p].get<float>(), 0.0f, 1.0f);
                 }
             }
+            if (name == kStrobeName) {
+                settleOldStrobe(params->size(), slot.params);
+            }
         }
         slot.resource = readString(entry, "resource");
         if (slot.resource.size() > kMaxEffectResource || slot.resource.find('\0') != std::string::npos) {
@@ -275,7 +280,7 @@ void effectsFromJson(const nlohmann::json& node, EffectChain& slots, std::vector
                 slot.sliceTarget = target == "all" ? 1 : (target == "output" ? 2 : (target == "group" ? 3 : 0));
                 slot.sliceGroup = static_cast<int>(readNumber(*slice, "group", 0.0f, 0.0f, 31.0f));
                 auto skip = slice->find("skip");
-                slot.sliceSkip = skip != slice->end() && skip->is_number_unsigned() ? skip->get<std::uint32_t>() & 0xFFu : 0u;
+                slot.sliceSkip = skip != slice->end() && skip->is_number_unsigned() ? static_cast<std::uint32_t>(skip->get<std::uint64_t>() & ((1ull << kMaxSlices) - 1ull)) : 0u;
                 slot.sliceMirror = static_cast<int>(readNumber(*slice, "mirror", 0.0f, 0.0f, 3.0f));
                 const std::string mode = readString(*slice, "mode");
                 slot.sliceMode = mode == "mask" ? 1 : (mode == "inverted" ? 2 : 0);

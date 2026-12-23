@@ -57,6 +57,8 @@ public:
     GLuint textProgram = 0;
     GLint textSize = -1;
     GLint textAtlas = -1;
+    GLint textLook = -1;
+    GLint textReach = -1;
     GLuint particleProgram = 0;
     GLint particleAspect = -1;
     GLint particleColorA = -1;
@@ -103,10 +105,12 @@ struct TextBakeInput {
     std::string font;
     int pixelHeight = 64;
     bool kerning = true;
+    bool field = false;
 };
 
 struct TextBakeOutput {
     text::Atlas atlas;
+    text::Atlas field;
     std::u32string text;
     std::string error;
     std::string note;
@@ -129,6 +133,8 @@ public:
     void setExact(bool exact) override { exact_ = exact; }
 
     void setDocument(const text::TextDoc& doc);
+    void setLiveText(const std::string& text);
+    const std::string& liveText() const { return sentText_; }
     const text::TextDoc& document() const { return doc_; }
     int glyphCount() const { return layout_.visibleCount; }
     int bakedHeight() const { return static_cast<int>(atlas_.pixelHeight); }
@@ -137,6 +143,19 @@ public:
     bool baking() const { return job_.valid(); }
 
 private:
+    enum class Look { Fill, Outline, Glow };
+    struct Batch {
+        Look look = Look::Fill;
+        size_t first = 0;
+        size_t count = 0;
+    };
+    struct BeatStart {
+        double clock = -1.0;
+        double beat = 0.0;
+    };
+    void adoptText();
+    bool wantsField() const { return doc_.outline > 0.0f || doc_.glow > 0.0f; }
+    text::TextColor colorAt(const text::PlacedGlyph& glyph, const GeneratorFrame& frame, float x, float y) const;
     void startBake(int pixelHeight);
     void consume(TextBakeOutput output);
     void freeTexture();
@@ -148,6 +167,11 @@ private:
     std::u32string decoded_;
     std::u32string bakedText_;
     std::u32string liveText_;
+    std::string sentText_;
+    std::map<int, BeatStart> beatStarts_;
+    text::Atlas field_;
+    GLuint fieldTexture_ = 0;
+    std::vector<Batch> batches_;
     std::u32string extraGlyphs_;
     bool hasTokens_ = false;
     int docVersion_ = 0;

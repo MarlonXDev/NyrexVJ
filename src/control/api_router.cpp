@@ -1109,6 +1109,22 @@ Reply Router::layerRoute(const std::string& method, const std::vector<std::strin
             response = result.ok ? jsonResponse(200, "{}") : errorResponse(result.status, result.code, result.message);
         });
     }
+    if (rest.size() == 2 && rest[1] == "text") {
+        if (method != "PUT") {
+            return methodNotAllowed("PUT");
+        }
+        const json body = json::parse(request.body, nullptr, false);
+        if (!body.is_object() || !body.contains("text") || !body["text"].is_string() || body["text"].get_ref<const std::string&>().size() > kMaxLayerTextBytes) {
+            return ready(errorResponse(400, "bad_request", "Send {\"text\": \"...\"} with at most " + std::to_string(kMaxLayerTextBytes) + " bytes"));
+        }
+        Command command;
+        command.type = CommandType::LayerText;
+        command.layer = layer - 1;
+        command.text = body["text"].get<std::string>();
+        return submit(command, [](const Result& result, HttpResponse& response) {
+            response = result.ok ? jsonResponse(200, "{}") : errorResponse(result.status, result.code, result.message);
+        });
+    }
     if (rest.size() == 2 && rest[1] == "blend") {
         if (method != "PUT") {
             return methodNotAllowed("PUT");

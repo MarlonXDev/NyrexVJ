@@ -140,8 +140,8 @@ bool Engine::beginOffline(const Composition& show, const OfflineOptions& options
     destroyFeedback();
     if (out_.width != options.width || out_.height != options.height) {
         if (!createTargets(options.width, options.height)) {
-            const int index = std::clamp(offlineSaved_.resolution, 0, kResolutionCount - 1);
-            createTargets(kResolutions[index].width, kResolutions[index].height);
+            const PictureSize size = pictureSizeOf(offlineSaved_.resolution);
+            createTargets(size.width, size.height);
             error = "The graphics card could not make pictures of this size";
             return false;
         }
@@ -227,9 +227,9 @@ void Engine::endOffline() {
     setFlowSettings(offlineSaved_.flow);
     setPersonSettings(offlineSaved_.person);
     destroyFeedback();
-    const int index = std::clamp(offlineSaved_.resolution, 0, kResolutionCount - 1);
-    if (out_.width != kResolutions[index].width || out_.height != kResolutions[index].height) {
-        createTargets(kResolutions[index].width, kResolutions[index].height);
+    const PictureSize size = pictureSizeOf(offlineSaved_.resolution);
+    if (out_.width != size.width || out_.height != size.height) {
+        createTargets(size.width, size.height);
     }
     comp = offlineSaved_.comp;
     paused = offlineSaved_.paused;

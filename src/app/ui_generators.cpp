@@ -1,5 +1,6 @@
 #include "app/app.hpp"
 
+#include "app/color_tools.hpp"
 #include "app/ui_common.hpp"
 #include "core/log.hpp"
 #include "core/utf.hpp"
@@ -60,13 +61,13 @@ void advanceClock(double& clock, double& lastTime, bool playing) {
     }
 }
 
-void drawPreviewImage(unsigned int texture, float maxHeight) {
+void drawPreviewImage(unsigned int texture, float aspect, float maxHeight) {
     const ImVec2 avail = ImGui::GetContentRegionAvail();
     float width = avail.x;
-    float height = width * 9.0f / 16.0f;
+    float height = width / aspect;
     if (height > maxHeight) {
         height = maxHeight;
-        width = height * 16.0f / 9.0f;
+        width = height * aspect;
     }
     if (texture != 0 && width > 8.0f && height > 8.0f) {
         ImGui::Image(ui::texId(texture), ImVec2(width, height), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
@@ -90,6 +91,8 @@ const char* animationLabel(text::Animation animation) {
         case text::Animation::Ticker: return "Ticker";
         case text::Animation::Neon: return "Neon";
         case text::Animation::FlyThrough: return "Fly through";
+        case text::Animation::WordByWord: return "One word at a time";
+        case text::Animation::LineByLine: return "One line at a time";
         case text::Animation::None: break;
     }
     return "No animation";
@@ -137,6 +140,8 @@ const char* textColorLabel(text::ColorMode mode) {
     switch (mode) {
         case text::ColorMode::White: return "White";
         case text::ColorMode::Rainbow: return "Rainbow";
+        case text::ColorMode::Own: return "Own colour";
+        case text::ColorMode::Gradient: return "Gradient";
         case text::ColorMode::Layer: break;
     }
     return "Layer colour";
@@ -175,6 +180,29 @@ bool enumCombo(const char* label, Enum& value, int count, Label labelOf) {
         ImGui::EndCombo();
     }
     return changed;
+}
+
+void drawTextColors(text::TextDoc& doc) {
+    enumCombo(tr("Colour"), doc.color, text::kColorModeCount, textColorLabel);
+    if (doc.color == text::ColorMode::Own || doc.color == text::ColorMode::Gradient) {
+        colortools::edit3(trId("Color A", "textColorA"), doc.colorA.data());
+    }
+    if (doc.color == text::ColorMode::Gradient) {
+        ImGui::SameLine();
+        colortools::edit3(trId("Color B", "textColorB"), doc.colorB.data());
+        ui::sliderFloat(trId("Angle", "textAngle"), &doc.gradientAngle, 0.0f, 360.0f, "%.0f deg");
+    }
+    ui::sliderFloat(tr("Outline"), &doc.outline, 0.0f, 1.0f, "%.2f");
+    if (doc.outline > 0.0f) {
+        ImGui::SameLine();
+        colortools::edit3("##textOutline", doc.outlineColor.data());
+    }
+    ui::sliderFloat(trId("Glow", "textGlow"), &doc.glow, 0.0f, 1.0f, "%.2f");
+    if (doc.glow > 0.0f) {
+        ImGui::SameLine();
+        colortools::edit3("##textGlowColor", doc.glowColor.data());
+    }
+    ui::sliderFloat(tr("Shadow"), &doc.shadow, 0.0f, 1.0f, "%.2f");
 }
 
 void hint(const char* format, ...) {
@@ -331,13 +359,14 @@ void App::drawGeneratorTextTab() {
         ImGui::SetItemTooltip("%s", tr("Lines break at this width. At 0 the text is not wrapped."));
         ui::sliderFloat(tr("Position X"), &d.textDoc.posX, -1.0f, 1.0f, "%.2f");
         ui::sliderFloat(tr("Position Y"), &d.textDoc.posY, -1.0f, 1.0f, "%.2f");
-        ui::sliderFloat(tr("Shadow"), &d.textDoc.shadow, 0.0f, 1.0f, "%.2f");
         ImGui::Checkbox(tr("Pair kerning"), &d.textDoc.kerning);
         enumCombo(tr("Horizontal alignment"), d.textDoc.hAlign, 3, hAlignLabel);
         enumCombo(tr("Vertical alignment"), d.textDoc.vAlign, 3, vAlignLabel);
-        enumCombo(tr("Colour"), d.textDoc.color, 3, textColorLabel);
+        drawTextColors(d.textDoc);
         enumCombo(tr("Animation"), d.textDoc.animation, text::kAnimationCount, animationLabel);
         ImGui::BeginDisabled(d.textDoc.animation == text::Animation::None);
+        ImGui::Checkbox(trId("Beat sync", "textOnBeat"), &d.textDoc.animOnBeat);
+        ImGui::SetItemTooltip("%s", tr("The animation counts beats instead of seconds. At speed 1 a new word comes on every beat and a new line on every fourth."));
         ui::sliderFloat(tr("Animation speed"), &d.textDoc.animSpeed, 0.1f, 4.0f, "%.2f");
         ui::sliderFloat(tr("Animation strength"), &d.textDoc.animAmount, 0.0f, 1.0f, "%.2f");
         enumCombo(tr("Animate"), d.textDoc.animUnit, text::kAnimUnitCount, animUnitLabel);
@@ -403,30 +432,30 @@ void App::drawGeneratorTextTab() {
             if (!d.textStatus.empty()) {
                 textLine(d.textStatusBad ? kBad : kGood, d.textStatus);
             }
-
-            ImGui::TableSetColumnIndex(1);
-            advanceClock(d.clock, d.lastTime, d.playing);
-            engine_.requestTextPreview(d.textDoc, d.clock);
-            drawPreviewImage(engine_.generatorPreviewTexture(), 330.0f);
-            ImGui::Checkbox(tr("Play"), &d.playing);
-            ImGui::SameLine();
-            if (ImGui::SmallButton(tr("Restart"))) {
-                d.clock = 0.0;
-            }
-            if (TextPlayer* player = engine_.textEditorPlayer()) {
-                if (player->state() == GeneratorState::Failed) {
-                    textLine(kBad, trMessage(player->error()));
-                } else if (player->state() == GeneratorState::Ready) {
-                    hint(tr("%d letters, drawn at %d px from a %d px atlas, %s"), player->glyphCount(), player->bakedHeight(), player->atlasSide(), megabytes(player->gpuBytes()).c_str());
-                } else {
-                    hint("%s", tr("Preparing the letters..."));
-                }
-                if (!player->note().empty()) {
-                    textLine(kWarn, trMessage(player->note()));
-                }
-            }
-            hint("%s", tr("The preview moves with the music that is playing."));
         }
+
+        ImGui::TableSetColumnIndex(1);
+        advanceClock(d.clock, d.lastTime, d.playing);
+        engine_.requestTextPreview(d.textDoc, d.clock);
+        drawPreviewImage(engine_.generatorPreviewTexture(), engine_.pictureAspect(), 330.0f);
+        ImGui::Checkbox(tr("Play"), &d.playing);
+        ImGui::SameLine();
+        if (ImGui::SmallButton(tr("Restart"))) {
+            d.clock = 0.0;
+        }
+        if (TextPlayer* player = engine_.textEditorPlayer()) {
+            if (player->state() == GeneratorState::Failed) {
+                textLine(kBad, trMessage(player->error()));
+            } else if (player->state() == GeneratorState::Ready) {
+                hint(tr("%d letters, drawn at %d px from a %d px atlas, %s"), player->glyphCount(), player->bakedHeight(), player->atlasSide(), megabytes(player->gpuBytes()).c_str());
+            } else {
+                hint("%s", tr("Preparing the letters..."));
+            }
+            if (!player->note().empty()) {
+                textLine(kWarn, trMessage(player->note()));
+            }
+        }
+        hint("%s", tr("The preview moves with the music that is playing."));
         ImGui::EndTable();
     }
 }
@@ -602,7 +631,7 @@ void App::drawGeneratorParticleTab() {
             ImGui::TableSetColumnIndex(1);
             advanceClock(d.clock, d.lastTime, d.playing);
             engine_.requestParticlePreview(d.params, d.clock);
-            drawPreviewImage(engine_.generatorPreviewTexture(), 330.0f);
+            drawPreviewImage(engine_.generatorPreviewTexture(), engine_.pictureAspect(), 330.0f);
             ImGui::Checkbox(tr("Play"), &d.playing);
             ImGui::SameLine();
             if (ImGui::SmallButton(tr("Restart"))) {
@@ -788,7 +817,7 @@ void App::drawChainLibrary() {
         ImGui::Checkbox(tr("Show a preview"), &d.preview);
         if (d.preview) {
             engine_.requestChainPreview(haveSelected ? selectedDoc.slots : slots, d.clock);
-            drawPreviewImage(engine_.chainPreviewTexture(), 220.0f);
+            drawPreviewImage(engine_.chainPreviewTexture(), engine_.pictureAspect(), 220.0f);
             hint("%s", haveSelected ? tr("A test picture with the selected chain.") : tr("A test picture with the effects that are set now."));
         }
 

@@ -49,6 +49,10 @@ struct PlacedGlyph {
     int indexInLine = 0;
     int word = 0;
     int lineLength = 0;
+    float originX = 0.0f;
+    float originY = 0.0f;
+    float wordShiftX = 0.0f;
+    float lineShiftY = 0.0f;
 };
 
 struct Layout {
@@ -58,16 +62,20 @@ struct Layout {
     int lines = 0;
     int words = 0;
     int visibleCount = 0;
+    float left = 0.0f;
+    float right = 0.0f;
+    float top = 0.0f;
+    float bottom = 0.0f;
     bool truncatedLines = false;
 };
 
 Layout layoutText(const Atlas& atlas, const std::u32string& text, const LayoutParams& params);
 
-enum class Animation { None, Typewriter, Fade, SlideUp, Wave, Pulse, Audio, Bounce, Spin, Zoom, Drop, Ticker, Neon, FlyThrough };
+enum class Animation { None, Typewriter, Fade, SlideUp, Wave, Pulse, Audio, Bounce, Spin, Zoom, Drop, Ticker, Neon, FlyThrough, WordByWord, LineByLine };
 enum class AnimUnit { Character = 0, Word, Line, All };
 enum class AnimOrder { Forward = 0, Backward, Random, Centre };
 
-constexpr int kAnimationCount = 14;
+constexpr int kAnimationCount = 16;
 constexpr int kAnimUnitCount = 4;
 constexpr int kAnimOrderCount = 4;
 const char* animationName(Animation animation);
@@ -77,6 +85,8 @@ struct AnimationInput {
     Animation animation = Animation::None;
     double time = 0.0;
     double beat = 0.0;
+    bool onBeat = false;
+    double startBeat = 0.0;
     float level = 0.0f;
     float speed = 1.0f;
     float amount = 0.5f;

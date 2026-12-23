@@ -906,5 +906,5 @@ inline bool accentButton(const char* label, bool highlighted, const ImVec2& size
 }
 
 namespace nvj {
-void drawShaderControlValues(const ShaderPlan& plan, ShaderValues& values, const std::function<void()>& more = {});
+void drawShaderControlValues(const ShaderPlan& plan, ShaderValues& values, const std::function<void()>& more = {}, bool translated = false);
 }

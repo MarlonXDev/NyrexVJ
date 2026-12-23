@@ -4898,6 +4898,8 @@ void App::buildInterfaceTest() {
     const size_t materialsEnd = t.steps.size();
     buildDeckTest(shot);
     const size_t deckCellsEnd = t.steps.size();
+    buildVisualTest(shot);
+    const size_t visualEnd = t.steps.size();
     const size_t lightStart = t.steps.size();
     buildLightInterfaceTest(add, record, shot);
     const size_t lightEnd = t.steps.size();
@@ -5171,6 +5173,7 @@ void App::buildInterfaceTest() {
     section("round6", round6Start, round6End);
     section("materials", materialsStart, materialsEnd);
     section("deck-cells", materialsEnd, deckCellsEnd);
+    section("visual", deckCellsEnd, visualEnd);
     section("stream-out", streamStart, streamEnd);
     section("audio", audioStart, audioEnd);
     section("settings", settingsStart, settingsEnd);

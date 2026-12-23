@@ -2,6 +2,7 @@
 
 #include "core/text_layout.hpp"
 
+#include <array>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -13,7 +14,9 @@ constexpr int kTextVersion = 1;
 constexpr const char* kTextExtension = ".nyxtext";
 constexpr const char* kTextFolder = "texts";
 
-enum class ColorMode { Layer, White, Rainbow };
+enum class ColorMode { Layer, White, Rainbow, Own, Gradient };
+constexpr int kColorModeCount = 5;
+using TextColor = std::array<float, 3>;
 
 struct TextDoc {
     std::string text = "NyrexVJ";
@@ -29,12 +32,20 @@ struct TextDoc {
     float shadow = 0.0f;
     bool kerning = true;
     ColorMode color = ColorMode::Layer;
+    TextColor colorA{1.0f, 0.85f, 0.35f};
+    TextColor colorB{1.0f, 0.25f, 0.45f};
+    float gradientAngle = 90.0f;
+    float outline = 0.0f;
+    TextColor outlineColor{0.0f, 0.0f, 0.0f};
+    float glow = 0.0f;
+    TextColor glowColor{0.35f, 0.65f, 1.0f};
     Animation animation = Animation::None;
     float animSpeed = 1.0f;
     float animAmount = 0.5f;
     AnimUnit animUnit = AnimUnit::Character;
     AnimOrder animOrder = AnimOrder::Forward;
     float animDelay = 0.0f;
+    bool animOnBeat = false;
     float rotation = 0.0f;
 };
 

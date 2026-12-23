@@ -34,10 +34,24 @@ const char* kTextFragment = R"glsl(#version 330 core
 in vec2 vUv;
 in vec4 vColor;
 uniform sampler2D uAtlas;
+uniform int uLook;
+uniform float uReach;
 out vec4 fragColor;
+const float kEdge = 180.0 / 255.0;
 void main() {
-    float coverage = texture(uAtlas, vUv).r;
-    fragColor = vColor * coverage;
+    float value = texture(uAtlas, vUv).r;
+    if (uLook == 0) {
+        fragColor = vColor * value;
+        return;
+    }
+    float away = (kEdge - value) / kEdge;
+    if (uLook == 1) {
+        float soft = max(fwidth(away) * 0.75, 0.0005);
+        fragColor = vColor * (1.0 - smoothstep(uReach - soft, uReach + soft, away));
+        return;
+    }
+    float near = clamp(1.0 - away / max(uReach, 0.001), 0.0, 1.0);
+    fragColor = vColor * near * near * (value > 0.0 ? 1.0 : 0.0);
 }
 )glsl";
 
@@ -121,6 +135,8 @@ bool GeneratorGl::ensure(std::string& error) {
     if (textProgram) {
         textSize = glGetUniformLocation(textProgram, "uSize");
         textAtlas = glGetUniformLocation(textProgram, "uAtlas");
+        textLook = glGetUniformLocation(textProgram, "uLook");
+        textReach = glGetUniformLocation(textProgram, "uReach");
         particleProgram = buildProgram(kParticleVertex, kParticleFragment, &log);
     }
     if (!textProgram || !particleProgram) {
@@ -221,6 +237,9 @@ TextBakeOutput bakeText(const TextBakeInput& input) {
             }
         }
     }
+    if (input.field && !text::bakeField(request, out.field, error)) {
+        out.field = text::Atlas();
+    }
     out.note = fontNote;
     if (!atlas.missing.empty()) {
         out.note = "Some characters are not in the font and show as a question mark";
@@ -255,6 +274,29 @@ TokenValues liveTextValues(const GeneratorFrame& frame) {
     return values;
 }
 
+namespace {
+
+GLuint uploadAtlas(text::Atlas& atlas) {
+    GLuint texture = 0;
+    glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, atlas.width, atlas.height, 0, GL_RED, GL_UNSIGNED_BYTE, atlas.pixels.data());
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    atlas.pixels.clear();
+    atlas.pixels.shrink_to_fit();
+    return texture;
+}
+
+constexpr float kWidestOutline = 0.28f;
+
+}
+
 TextPlayer::TextPlayer(std::string label, std::string name) : name_(std::move(name)) {
     label_ = std::move(label);
 }
@@ -269,13 +311,29 @@ TextPlayer::~TextPlayer() {
     }
 }
 
+void TextPlayer::adoptText() {
+    const std::string& shown = sentText_.empty() ? doc_.text : sentText_;
+    decoded_ = text::decodeUtf8(shown).text;
+    hasTokens_ = sentText_.empty() && textHasTokens(shown);
+    liveText_.clear();
+    extraGlyphs_.clear();
+}
+
+void TextPlayer::setLiveText(const std::string& text) {
+    if (sentText_ == text) {
+        return;
+    }
+    sentText_ = text;
+    if (docLoaded_) {
+        adoptText();
+        ++docVersion_;
+    }
+}
+
 void TextPlayer::setDocument(const text::TextDoc& doc) {
     doc_ = doc;
     text::clampDoc(doc_);
-    decoded_ = text::decodeUtf8(doc_.text).text;
-    hasTokens_ = textHasTokens(doc_.text);
-    liveText_.clear();
-    extraGlyphs_.clear();
+    adoptText();
     fromFile_ = false;
     docLoaded_ = true;
     ++docVersion_;
@@ -291,6 +349,10 @@ void TextPlayer::freeTexture() {
     if (texture_) {
         glDeleteTextures(1, &texture_);
         texture_ = 0;
+    }
+    if (fieldTexture_) {
+        glDeleteTextures(1, &fieldTexture_);
+        fieldTexture_ = 0;
     }
 }
 
@@ -309,7 +371,8 @@ void TextPlayer::release() {
 }
 
 unsigned long long TextPlayer::gpuBytes() const {
-    return texture_ ? static_cast<unsigned long long>(atlas_.width) * static_cast<unsigned long long>(atlas_.height) : 0ull;
+    const auto side = [](GLuint texture, const text::Atlas& atlas) { return texture ? static_cast<unsigned long long>(atlas.width) * static_cast<unsigned long long>(atlas.height) : 0ull; };
+    return side(texture_, atlas_) + side(fieldTexture_, field_);
 }
 
 void TextPlayer::startBake(int pixelHeight) {
@@ -322,6 +385,7 @@ void TextPlayer::startBake(int pixelHeight) {
     input.font = doc_.font;
     input.pixelHeight = pixelHeight;
     input.kerning = doc_.kerning;
+    input.field = wantsField();
     jobVersion_ = docVersion_;
     lastBake_ = std::chrono::steady_clock::now();
     job_ = std::async(std::launch::async, [input]() { return bakeText(input); });
@@ -339,19 +403,10 @@ void TextPlayer::consume(TextBakeOutput output) {
     }
     freeTexture();
     atlas_ = std::move(output.atlas);
+    field_ = std::move(output.field);
     bakedText_ = std::move(output.text);
-    glGenTextures(1, &texture_);
-    glBindTexture(GL_TEXTURE_2D, texture_);
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, atlas_.width, atlas_.height, 0, GL_RED, GL_UNSIGNED_BYTE, atlas_.pixels.data());
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glBindTexture(GL_TEXTURE_2D, 0);
-    atlas_.pixels.clear();
-    atlas_.pixels.shrink_to_fit();
+    texture_ = uploadAtlas(atlas_);
+    fieldTexture_ = field_.width > 0 ? uploadAtlas(field_) : 0;
     layoutKey_ = -1;
     note_ = output.note;
     error_.clear();
@@ -369,10 +424,7 @@ GeneratorState TextPlayer::poll(int outputHeight) {
             return state_;
         }
         doc_ = loaded;
-        decoded_ = text::decodeUtf8(doc_.text).text;
-        hasTokens_ = textHasTokens(doc_.text);
-        liveText_.clear();
-        extraGlyphs_.clear();
+        adoptText();
         docLoaded_ = true;
         ++docVersion_;
         error_.clear();
@@ -405,7 +457,37 @@ GeneratorState TextPlayer::poll(int outputHeight) {
     return state_;
 }
 
-bool TextPlayer::draw(GeneratorGl& gl, const GeneratorFrame& frame, int) {
+text::TextColor TextPlayer::colorAt(const text::PlacedGlyph& glyph, const GeneratorFrame& frame, float x, float y) const {
+    switch (doc_.color) {
+    case text::ColorMode::White:
+        return {1.0f, 1.0f, 1.0f};
+    case text::ColorMode::Own:
+        return doc_.colorA;
+    case text::ColorMode::Gradient: {
+        const float turn = doc_.gradientAngle * 0.0174532925f;
+        const float across = std::cos(turn);
+        const float down = std::sin(turn);
+        const float middleX = (layout_.left + layout_.right) * 0.5f;
+        const float middleY = (layout_.top + layout_.bottom) * 0.5f;
+        const float reach = std::max(std::fabs(across) * (layout_.right - layout_.left) + std::fabs(down) * (layout_.bottom - layout_.top), 1.0f);
+        const float share = std::clamp(((x - middleX) * across + (y - middleY) * down) / reach + 0.5f, 0.0f, 1.0f);
+        text::TextColor color;
+        for (size_t i = 0; i < color.size(); ++i) {
+            color[i] = doc_.colorA[i] + (doc_.colorB[i] - doc_.colorA[i]) * share;
+        }
+        return color;
+    }
+    case text::ColorMode::Rainbow:
+    case text::ColorMode::Layer:
+        break;
+    }
+    if (doc_.color == text::ColorMode::Rainbow || frame.rainbow) {
+        return hueColor(static_cast<float>(glyph.index) / static_cast<float>(std::max(layout_.visibleCount, 1)) + static_cast<float>(frame.clock) * 0.1f);
+    }
+    return frame.colorA;
+}
+
+bool TextPlayer::draw(GeneratorGl& gl, const GeneratorFrame& frame, int instance) {
     if (state_ != GeneratorState::Ready || texture_ == 0 || atlas_.pixelHeight <= 0.0f || frame.width <= 0 || frame.height <= 0) {
         return false;
     }
@@ -469,6 +551,13 @@ bool TextPlayer::draw(GeneratorGl& gl, const GeneratorFrame& frame, int) {
     animation.animation = doc_.animation;
     animation.time = frame.clock;
     animation.beat = frame.beat;
+    animation.onBeat = doc_.animOnBeat;
+    BeatStart& start = beatStarts_[instance];
+    if (start.clock < 0.0 || frame.clock < start.clock - 1.0e-6) {
+        start.beat = std::round(frame.beat - frame.clock * static_cast<double>(frame.bpm) / 60.0);
+    }
+    start.clock = frame.clock;
+    animation.startBeat = start.beat;
     animation.level = frame.level;
     animation.speed = doc_.animSpeed;
     animation.amount = doc_.animAmount;
@@ -489,58 +578,86 @@ bool TextPlayer::draw(GeneratorGl& gl, const GeneratorFrame& frame, int) {
     const float textSin = std::sin(textTurn);
 
     vertices_.clear();
-    vertices_.reserve(layout_.glyphs.size() * 12 * 8);
-    const bool shadow = doc_.shadow > 0.001f;
-    for (int pass = shadow ? 0 : 1; pass < 2; ++pass) {
+    batches_.clear();
+    vertices_.reserve(layout_.glyphs.size() * 24 * 8);
+    const auto addPass = [&](Look look, const text::TextColor* fixed, float strength, float shift) {
+        Batch batch;
+        batch.look = look;
+        batch.first = vertices_.size() / 8;
+        const float ratio = look == Look::Fill ? 1.0f : atlas_.pixelHeight / std::max(field_.pixelHeight, 1.0f);
         for (const text::PlacedGlyph& g : layout_.glyphs) {
             const text::GlyphPose pose = text::poseGlyph(g, layout_.visibleCount, animation);
             if (pose.alpha <= 0.002f) {
                 continue;
             }
-            const float offX = pose.offsetX * textPx + (pass == 0 ? textPx * 0.04f : 0.0f);
-            const float offY = -pose.offsetY * textPx + (pass == 0 ? textPx * 0.04f : 0.0f);
-            const float x0 = anchorX + (g.cx + (g.x0 - g.cx) * pose.scale) * k + offX;
-            const float x1 = anchorX + (g.cx + (g.x1 - g.cx) * pose.scale) * k + offX;
-            const float y0 = anchorY + (g.cy + (g.y0 - g.cy) * pose.scale) * k + offY;
-            const float y1 = anchorY + (g.cy + (g.y1 - g.cy) * pose.scale) * k + offY;
-            std::array<float, 3> color = frame.colorA;
-            float alpha = pose.alpha;
-            if (pass == 0) {
-                color = {0.0f, 0.0f, 0.0f};
-                alpha *= doc_.shadow * 0.8f;
-            } else if (doc_.color == text::ColorMode::White) {
-                color = {1.0f, 1.0f, 1.0f};
-            } else if (doc_.color == text::ColorMode::Rainbow || frame.rainbow) {
-                color = hueColor(static_cast<float>(g.index) / static_cast<float>(std::max(layout_.visibleCount, 1)) + static_cast<float>(frame.clock) * 0.1f);
+            text::GlyphInfo box;
+            box.x0 = g.x0;
+            box.y0 = g.y0;
+            box.x1 = g.x1;
+            box.y1 = g.y1;
+            box.u0 = g.u0;
+            box.v0 = g.v0;
+            box.u1 = g.u1;
+            box.v1 = g.v1;
+            if (look != Look::Fill) {
+                const text::GlyphInfo* found = field_.find(g.codepoint);
+                if (found == nullptr) {
+                    found = field_.find(U'?');
+                }
+                if (found == nullptr) {
+                    continue;
+                }
+                box = *found;
+                box.x0 = g.originX + found->x0 * ratio;
+                box.x1 = g.originX + found->x1 * ratio;
+                box.y0 = g.originY + found->y0 * ratio;
+                box.y1 = g.originY + found->y1 * ratio;
             }
-            if (pose.rotation == 0.0f && textTurn == 0.0f) {
-                pushVertex(vertices_, x0, y0, g.u0, g.v0, color, alpha);
-                pushVertex(vertices_, x1, y0, g.u1, g.v0, color, alpha);
-                pushVertex(vertices_, x0, y1, g.u0, g.v1, color, alpha);
-                pushVertex(vertices_, x1, y0, g.u1, g.v0, color, alpha);
-                pushVertex(vertices_, x1, y1, g.u1, g.v1, color, alpha);
-                pushVertex(vertices_, x0, y1, g.u0, g.v1, color, alpha);
-            } else {
-                const float midX = (x0 + x1) * 0.5f;
-                const float midY = (y0 + y1) * 0.5f;
-                const float glyphCos = std::cos(pose.rotation);
-                const float glyphSin = std::sin(pose.rotation);
-                const auto place = [&](float px, float py, float u, float v) {
-                    const float gx = midX + (px - midX) * glyphCos - (py - midY) * glyphSin;
-                    const float gy = midY + (px - midX) * glyphSin + (py - midY) * glyphCos;
-                    const float tx = anchorX + (gx - anchorX) * textCos - (gy - anchorY) * textSin;
-                    const float ty = anchorY + (gx - anchorX) * textSin + (gy - anchorY) * textCos;
-                    pushVertex(vertices_, tx, ty, u, v, color, alpha);
-                };
-                place(x0, y0, g.u0, g.v0);
-                place(x1, y0, g.u1, g.v0);
-                place(x0, y1, g.u0, g.v1);
-                place(x1, y0, g.u1, g.v0);
-                place(x1, y1, g.u1, g.v1);
-                place(x0, y1, g.u0, g.v1);
-            }
+            const float offX = pose.offsetX * textPx + shift;
+            const float offY = -pose.offsetY * textPx + shift;
+            const float x0 = anchorX + (g.cx + (box.x0 - g.cx) * pose.scale) * k + offX;
+            const float x1 = anchorX + (g.cx + (box.x1 - g.cx) * pose.scale) * k + offX;
+            const float y0 = anchorY + (g.cy + (box.y0 - g.cy) * pose.scale) * k + offY;
+            const float y1 = anchorY + (g.cy + (box.y1 - g.cy) * pose.scale) * k + offY;
+            const float midX = (x0 + x1) * 0.5f;
+            const float midY = (y0 + y1) * 0.5f;
+            const float glyphCos = std::cos(pose.rotation);
+            const float glyphSin = std::sin(pose.rotation);
+            const float alpha = pose.alpha * strength;
+            const auto place = [&](bool right, bool low) {
+                const float px = right ? x1 : x0;
+                const float py = low ? y1 : y0;
+                const text::TextColor color = fixed ? *fixed : colorAt(g, frame, right ? box.x1 : box.x0, low ? box.y1 : box.y0);
+                const float gx = pose.rotation == 0.0f ? px : midX + (px - midX) * glyphCos - (py - midY) * glyphSin;
+                const float gy = pose.rotation == 0.0f ? py : midY + (px - midX) * glyphSin + (py - midY) * glyphCos;
+                const float tx = textTurn == 0.0f ? gx : anchorX + (gx - anchorX) * textCos - (gy - anchorY) * textSin;
+                const float ty = textTurn == 0.0f ? gy : anchorY + (gx - anchorX) * textSin + (gy - anchorY) * textCos;
+                pushVertex(vertices_, tx, ty, right ? box.u1 : box.u0, low ? box.v1 : box.v0, color, alpha);
+            };
+            place(false, false);
+            place(true, false);
+            place(false, true);
+            place(true, false);
+            place(true, true);
+            place(false, true);
         }
+        batch.count = vertices_.size() / 8 - batch.first;
+        if (batch.count > 0) {
+            batches_.push_back(batch);
+        }
+    };
+    const bool shaped = fieldTexture_ != 0 && field_.width > 0;
+    if (doc_.glow > 0.0f && shaped) {
+        addPass(Look::Glow, &doc_.glowColor, 1.0f, 0.0f);
     }
+    if (doc_.shadow > 0.001f) {
+        const text::TextColor black{0.0f, 0.0f, 0.0f};
+        addPass(Look::Fill, &black, doc_.shadow * 0.8f, textPx * 0.04f);
+    }
+    if (doc_.outline > 0.0f && shaped) {
+        addPass(Look::Outline, &doc_.outlineColor, 1.0f, 0.0f);
+    }
+    addPass(Look::Fill, nullptr, 1.0f, 0.0f);
     if (vertices_.empty()) {
         return true;
     }
@@ -559,11 +676,15 @@ bool TextPlayer::draw(GeneratorGl& gl, const GeneratorFrame& frame, int) {
     glUseProgram(gl.textProgram);
     glUniform2f(gl.textSize, static_cast<float>(frame.width), static_cast<float>(frame.height));
     glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, texture_);
     glUniform1i(gl.textAtlas, 0);
     glEnable(GL_BLEND);
     glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-    glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(vertices_.size() / 8));
+    for (const Batch& batch : batches_) {
+        glBindTexture(GL_TEXTURE_2D, batch.look == Look::Fill ? texture_ : fieldTexture_);
+        glUniform1i(gl.textLook, static_cast<GLint>(batch.look));
+        glUniform1f(gl.textReach, batch.look == Look::Outline ? doc_.outline * kWidestOutline : 0.15f + 0.83f * doc_.glow);
+        glDrawArrays(GL_TRIANGLES, static_cast<GLint>(batch.first), static_cast<GLsizei>(batch.count));
+    }
     glDisable(GL_BLEND);
     glBindTexture(GL_TEXTURE_2D, 0);
     glDisableVertexAttribArray(0);

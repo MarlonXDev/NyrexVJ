@@ -8,6 +8,7 @@
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
 #include "render/shader_source.hpp"
+#include "render/transition_library.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -129,6 +130,10 @@ void collectWalk(const nlohmann::json& node, References& out) {
                 if (!it.value().get<std::string>().empty()) {
                     out.effects.insert(it.value().get<std::string>());
                 }
+            } else if ((it.key() == "transition" || it.key() == "customTransition") && it.value().is_string()) {
+                if (isTransitionLibraryName(it.value().get<std::string>())) {
+                    out.transitions.insert(it.value().get<std::string>());
+                }
             } else {
                 collectWalk(it.value(), out);
             }
@@ -152,7 +157,7 @@ void renameWalk(nlohmann::json& node, const NameMap& clips, const NameMap& effec
                         }
                     }
                 }
-            } else if (it.key() == "effect" && it.value().is_string()) {
+            } else if (it.value().is_string() && (it.key() == "effect" || isTransitionLibraryName(it.value().get<std::string>()))) {
                 auto found = effects.find(it.value().get<std::string>());
                 if (found != effects.end()) {
                     it.value() = found->second;
@@ -185,6 +190,21 @@ void collectMaskImages(const nlohmann::json& node, std::vector<std::string>& out
             collectMaskImages(item, out);
         }
     }
+}
+
+bool renameWipeClip(const std::string& text, const NameMap& clips, std::string& out, std::string& error) {
+    videotrans::Doc doc;
+    if (!videotrans::fromJson(text, doc, error)) {
+        return false;
+    }
+    const auto found = clips.find(doc.clip);
+    doc.clip = found == clips.end() ? doc.clip : found->second;
+    out = videotrans::toJson(doc);
+    return true;
+}
+
+bool shippedTransition(const std::string& name) {
+    return name.rfind(transitionClipName(kCollectionFolder), 0) == 0;
 }
 
 class PlanBuilder {
@@ -260,6 +280,9 @@ public:
         }
         for (const std::string& effect : references.effects) {
             addEffect(effect, neededBy);
+        }
+        for (const std::string& transition : references.transitions) {
+            addTransition(transition, neededBy);
         }
     }
 
@@ -349,6 +372,19 @@ private:
             return;
         }
         plan.warnings.push_back({Warn::UnknownEffect, effect});
+    }
+
+    void addTransition(const std::string& transition, const std::string& neededBy) {
+        const auto entry = catalogue_.transitions.find(transition);
+        if (entry != catalogue_.transitions.end()) {
+            addFile(entry->second.kind, entry->second.fileName, entry->second.path, neededBy);
+            const auto clip = catalogue_.transitionClips.find(transition);
+            if (clip != catalogue_.transitionClips.end()) {
+                addClip(clip->second, "transition " + entry->second.fileName, 0);
+            }
+        } else if (!shippedTransition(transition)) {
+            plan.warnings.push_back({Warn::UnknownEffect, transition});
+        }
     }
 
     const Catalogue& catalogue_;
@@ -537,6 +573,19 @@ Catalogue Catalogue::fromLibraries() {
             catalogue.builtInEffects.insert(effect.name);
         }
     }
+    for (const TransitionDef& transition : transitionLibrary()) {
+        if (transition.origin == TransitionOrigin::Collection || transition.gone) {
+            continue;
+        }
+        CatalogueEntry entry;
+        entry.kind = Kind::Shader;
+        entry.path = u8path(transition.path);
+        entry.fileName = u8text(entry.path.filename());
+        catalogue.transitions[transition.name] = entry;
+        if (transition.video) {
+            catalogue.transitionClips[transition.name] = transition.video->clip;
+        }
+    }
     return catalogue;
 }
 
@@ -599,7 +648,7 @@ std::string clipNameForFile(Kind kind, const std::string& fileName) {
         case Kind::ScenePack:
             return packClipName(stem);
         case Kind::Shader:
-            return shaderClipName(stem);
+            return extensionOf(fileName) == videotrans::kExtension ? std::string() : shaderClipName(stem);
         default:
             break;
     }
@@ -610,10 +659,17 @@ std::string effectNameForFile(Kind kind, const std::string& fileName) {
     if (kind == Kind::Node) {
         return graphEffectName(stemOf(fileName));
     }
-    if (kind == Kind::Shader) {
+    if (kind == Kind::Shader && extensionOf(fileName) != videotrans::kExtension) {
         return isfEffectName(stemOf(fileName));
     }
     return std::string();
+}
+
+std::string transitionNameForFile(Kind kind, const std::string& fileName) {
+    if (kind != Kind::Shader) {
+        return std::string();
+    }
+    return extensionOf(fileName) == videotrans::kExtension ? videoTransitionName(stemOf(fileName)) : transitionClipName(stemOf(fileName));
 }
 
 std::vector<std::string> gltfExternalFiles(const std::string& gltfText) {
@@ -963,6 +1019,10 @@ ImportPlan planImport(const fs::path& package, const Inspection& inspection, con
             if (!fromEffect.empty() && !toEffect.empty()) {
                 plan.effectRenames[fromEffect] = toEffect;
             }
+            const std::string fromTransition = transitionNameForFile(item.kind, item.name);
+            if (!fromTransition.empty()) {
+                plan.effectRenames[fromTransition] = transitionNameForFile(item.kind, entry.finalName);
+            }
         }
         if (entry.action == Action::Skip && entry.state != State::Identical && entry.state != State::Different) {
             std::error_code ec;
@@ -977,6 +1037,10 @@ ImportPlan planImport(const fs::path& package, const Inspection& inspection, con
         const std::string effect = effectNameForFile(item.kind, entry.finalName);
         if (!effect.empty()) {
             presentEffects.insert(effect);
+        }
+        const std::string transition = transitionNameForFile(item.kind, entry.finalName);
+        if (!transition.empty()) {
+            presentEffects.insert(transition);
         }
     }
 
@@ -1006,6 +1070,13 @@ ImportPlan planImport(const fs::path& package, const Inspection& inspection, con
                 const std::string name = renamed != plan.effectRenames.end() ? renamed->second : effect;
                 const bool known = catalogue.effects.count(name) != 0 || catalogue.builtInEffects.count(name) != 0 || presentEffects.count(name) != 0;
                 if (!known) {
+                    unresolved.insert(name);
+                }
+            }
+            for (const std::string& transition : references.transitions) {
+                const auto renamed = plan.effectRenames.find(transition);
+                const std::string name = renamed != plan.effectRenames.end() ? renamed->second : transition;
+                if (!shippedTransition(name) && catalogue.transitions.count(name) == 0 && presentEffects.count(name) == 0) {
                     unresolved.insert(name);
                 }
             }
@@ -1137,10 +1208,12 @@ ImportResult applyImport(const fs::path& package, const ImportPlan& plan, const 
         fs::path temporary = entry.target;
         temporary += ".nyxshow-new";
         std::string error;
-        if (item.kind == Kind::Preset && (!plan.clipRenames.empty() || !plan.effectRenames.empty())) {
+        const bool wipe = item.kind == Kind::Shader && extensionOf(item.name) == videotrans::kExtension;
+        if ((item.kind == Kind::Preset || wipe) && (!plan.clipRenames.empty() || !plan.effectRenames.empty())) {
             std::string text;
             std::string renamed;
-            if (!readItemData(package, item, kMaxJsonText, text, error) || !renameReferences(text, plan.clipRenames, plan.effectRenames, renamed, error) || !writeBinary(temporary, renamed)) {
+            const auto rename = [&]() { return wipe ? renameWipeClip(text, plan.clipRenames, renamed, error) : renameReferences(text, plan.clipRenames, plan.effectRenames, renamed, error); };
+            if (!readItemData(package, item, kMaxJsonText, text, error) || !rename() || !writeBinary(temporary, renamed)) {
                 discard(staged);
                 std::error_code ec;
                 fs::remove(temporary, ec);

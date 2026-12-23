@@ -20,6 +20,7 @@
 #include "core/routing.hpp"
 #include "core/settings.hpp"
 #include "core/shader_editor.hpp"
+#include "core/strobe.hpp"
 #include "core/transform_smooth.hpp"
 #include "core/wall_clock.hpp"
 #include "render/clip_library.hpp"
@@ -198,6 +199,15 @@ struct Diagnostics {
     std::uint64_t uploadTotalBytes = 0;
 };
 
+struct TransitionSound {
+    std::string path;
+    bool running = false;
+    double position = 0.0;
+    double length = 0.0;
+    double speed = 1.0;
+    float gainDb = 0.0f;
+};
+
 struct ShapeChange;
 
 class Engine {
@@ -205,7 +215,7 @@ public:
     bool init();
     void shutdown();
     void syncLibrary();
-    bool setResolutionIndex(int index);
+    bool setResolutionIndex(int resolution);
     void applyComposition(const Composition& source);
     void followShape(const ShapeChange& change);
     void update(double dt);
@@ -220,6 +230,14 @@ public:
     std::string customTransitionError(const std::string& name);
     void requestTransitionPreview(const std::string& custom, int builtin, float progress, const ShaderValues& values);
     GLuint transitionPreviewTexture() const { return transitionPreview_.texture; }
+    void requestTransitionStill(const std::string& name);
+    GLuint transitionStillTexture(const std::string& name) const;
+    bool drawTransition(const std::string& name, int builtin, float progress, const ShaderValues& values, const RenderTarget& target, std::string& error);
+    const RenderTarget* samplePicture(int which);
+    bool transitionReady(const std::string& name);
+    double transitionOwnSeconds(const std::string& name) const;
+    TransitionSound transitionSound() const;
+    std::uint64_t transitionBytes() const;
     float transitionProgress() const;
     int transitionTarget() const { return transition_.target; }
     int transitionSource() const { return transition_.from; }
@@ -311,6 +329,8 @@ public:
     void reloadGeneratorClips(const std::vector<size_t>& indices);
     void setParticleLimit(int limit);
     int particleLimit() const { return particleLimit_; }
+    bool setClipText(int clip, const std::string& text);
+    std::string clipText(int clip) const;
     void setGpuParticles(bool enabled, int budgetMb);
     bool gpuParticlesEnabled() const { return gpuParticles_; }
     struct ColorStageStatus {
@@ -374,6 +394,7 @@ public:
     GLuint outputTexture() const { return out_.texture; }
     int width() const { return out_.width; }
     int height() const { return out_.height; }
+    float pictureAspect() const { return out_.height > 0 ? static_cast<float>(out_.width) / static_cast<float>(out_.height) : 16.0f / 9.0f; }
     double beat() const { return beat_; }
     BeatClock& beatClock() { return beatClock_; }
     const BeatClock& beatClock() const { return beatClock_; }
@@ -511,7 +532,7 @@ public:
         std::uint32_t id = 0;
         bool enabled = true;
         std::array<float, 4> rect{0.0f, 0.0f, 1.0f, 1.0f};
-        SliceMask mask;
+        OutputMapping map;
         std::string name;
         std::uint32_t groups = 0;
     };
@@ -525,8 +546,8 @@ public:
     bool sliceKnown(int output, std::uint32_t id) const;
     unsigned long long transformPassCount() const { return transformPassCount_; }
     size_t sliceMaskTextureCount() const { return sliceMasks_.size(); }
-    int mixPreviewWidth() const { return kMixPreviewWidth; }
-    int mixPreviewHeight() const { return kMixPreviewHeight; }
+    int mixPreviewWidth() const { return mixPreviews_[0].width; }
+    int mixPreviewHeight() const { return mixPreviews_[0].height; }
     RouteSlotStatus routeSlot(int slot) const;
     const routing::Plan& routePlan() const { return routePlan_; }
     size_t routeBytes() const;
@@ -594,6 +615,8 @@ private:
         GLint progress = -1;
         GLint wallClock = -1;
         GLint date = -1;
+        GLint opaque = -1;
+        GLint flash = -1;
         std::array<GLint, kMaxShaderParams> param{-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
         std::array<GLint, kShaderChannels> channel{};
         std::array<GLint, kShaderChannels> channelRes{};
@@ -727,8 +750,8 @@ private:
         int width = 0;
         int height = 0;
         bool valid = false;
-        SliceMask mask;
-        std::shared_ptr<const MaskBitmap> bitmap;
+        OutputMapping map;
+        std::vector<std::shared_ptr<const MaskBitmap>> bitmaps;
         std::uint64_t lastUsed = 0;
     };
 
@@ -748,6 +771,21 @@ private:
         GLint type = -1;
         GLint aspect = -1;
         GLint time = -1;
+        GLint opaque = -1;
+    };
+
+    struct WipeProgram {
+        GLuint id = 0;
+        GLint a = -1;
+        GLint b = -1;
+        GLint video = -1;
+        GLint kind = -1;
+        GLint progress = -1;
+        GLint share = -1;
+        GLint edge = -1;
+        GLint invert = -1;
+        GLint blackClear = -1;
+        GLint opaque = -1;
     };
 
     struct SpoutProgram {
@@ -776,7 +814,39 @@ private:
         int target = 0;
         int from = 0;
         std::string custom;
-        ShaderValues values{};
+        ShaderValues values = unsetShaderValues();
+        double start = 0.0;
+    };
+
+    struct PictureMix {
+        std::string name;
+        int type = 0;
+        float progress = 0.0f;
+        const ShaderValues* values = nullptr;
+        double start = 0.0;
+        double seconds = 1.0;
+        bool opaque = true;
+    };
+
+    struct VideoWipe {
+        std::string name;
+        std::string path;
+        int clip = -1;
+        std::unique_ptr<MediaPlayer> player;
+        RenderTarget picture;
+        bool running = false;
+        double start = 0.0;
+        float progress = 0.0f;
+        double seconds = 1.0;
+        unsigned long long drawn = 0;
+        unsigned long long wanted = 0;
+    };
+
+    struct TransitionStill {
+        RenderTarget picture;
+        unsigned long long version = 0;
+        unsigned long long asked = 0;
+        bool drawn = false;
     };
 
     struct CustomTransitionProgram {
@@ -785,6 +855,7 @@ private:
         std::vector<PassProgram> passes;
         std::shared_ptr<const ShaderPlan> plan;
         std::string error;
+        unsigned long long wanted = 0;
     };
 
     struct ThumbProgram {
@@ -916,10 +987,23 @@ private:
     bool adaptSceneEffects();
     void destroyTransitionTargets();
     void endTransition();
+    bool buildTransitionPrograms(std::string& error);
+    void destroyTransitionPrograms();
     bool ensureCustomTransition(const std::string& name);
     void destroyCustomTransitions();
-    void customTransitionPass(const CustomTransitionProgram& program, const RenderTarget& a, const RenderTarget& b, float progress, const ShaderValues& values, const RenderTarget& destination);
+    void customTransitionPass(const CustomTransitionProgram& program, const RenderTarget& a, const RenderTarget& b, float progress, const ShaderValues& values, bool opaque, const RenderTarget& destination);
+    void mixPictures(const RenderTarget& a, const RenderTarget& b, const PictureMix& mix, const RenderTarget& destination);
+    bool videoWipePass(const RenderTarget& a, const RenderTarget& b, const videotrans::Doc& doc, const PictureMix& mix, const RenderTarget& destination);
+    const videotrans::Doc* videoTransitionDoc(const std::string& name) const;
+    VideoWipe* primedWipe(const std::string& name);
+    VideoWipe* runningWipe(const std::string& name, const videotrans::Doc& doc, double start);
+    bool primeWipe(VideoWipe& wipe, const videotrans::Doc& doc);
+    void serviceVideoWipes();
+    std::vector<std::string> usedTransitions() const;
+    void serviceTransitions();
+    void releaseUnusedTransitions();
     void renderTransitionPreview();
+    void renderTransitionStill();
     void runLaunch(const LaunchRequest& request);
     void serviceAutopilot();
     void serviceColumnPilots();
@@ -951,7 +1035,7 @@ private:
     void finalPass(const RenderTarget& source, const ColorGrade& grade, float level, const RenderTarget& destination);
     void settleDeck(RenderTarget* result, const ColorGrade& grade, float level, RenderTarget& destination);
     void applyColorStageFrom(const RenderTarget& source);
-    void transitionPass(const RenderTarget& a, const RenderTarget& b, float progress, int type, const RenderTarget& destination);
+    void transitionPass(const RenderTarget& a, const RenderTarget& b, float progress, int type, bool opaque, const RenderTarget& destination);
     RenderTarget* applyLayerFade(int layer, int clipIndex, const Layer& source, RenderTarget* result, RenderTarget* spare);
     bool ensureFadeTargets(int layer, int width, int height);
     void destroyFadeTargets();
@@ -997,6 +1081,7 @@ private:
     void restartShaderLayer(int layer);
     void clearShaderStates(int clipIndex);
     int resolveMediaClip(const std::string& name) const;
+    bool fitPreview(RenderTarget& target, int longest);
     void renderPreview();
     void pollGpuQueries();
     void downsample(const RenderTarget& source, const RenderTarget& target);
@@ -1084,6 +1169,8 @@ private:
     unsigned long long transformPassCount_ = 0;
     FinalProgram final_;
     TransitionProgram transition_program_;
+    WipeProgram wipe_;
+    GLuint sampleProgram_ = 0;
     ThumbProgram thumb_;
     SpoutProgram spoutProgram_;
     MediaProgram mediaProgram_;
@@ -1282,6 +1369,11 @@ private:
     Transition transition_;
     std::map<std::string, CustomTransitionProgram> customTransitions_;
     ShaderPassState customTransitionState_;
+    bool transitionOpaque_ = true;
+    std::vector<std::string> usedTransitions_;
+    std::vector<std::unique_ptr<VideoWipe>> videoWipes_;
+    std::map<std::string, TransitionStill> transitionStills_;
+    std::array<RenderTarget, 2> samplePictures_;
     RenderTarget transitionPreview_;
     bool previewWanted_ = false;
     std::string previewCustom_;
@@ -1293,6 +1385,7 @@ private:
         return one;
     }();
     ShaderValues previewValues_{};
+    double previewStart_ = -2.0;
     std::array<Layer, kLayerCount> outLayers_;
     std::array<LayerGroup, kGroupCount> outGroups_;
     Master outMaster_;
@@ -1351,8 +1444,7 @@ private:
     std::vector<routing::Source> monitorSources_;
     std::array<RenderTarget, routing::kSenderCount> senderTargets_;
     std::array<bool, routing::kSenderCount> senderLive_{};
-    static constexpr int kMixPreviewWidth = 160;
-    static constexpr int kMixPreviewHeight = 90;
+    static constexpr int kMixPreviewSide = 160;
     RenderTarget mixA_;
     RenderTarget mixB_;
     std::array<RenderTarget, 2> groupTarget_;
@@ -1394,6 +1486,9 @@ private:
     bool feedbackExactFade_ = false;
     bool feedbackFrozen_ = false;
     int fxBlend_ = 0;
+    float flash_ = 0.0f;
+    std::map<int, strobe::State> strobes_;
+    float strobeLight(int key, const strobe::Settings& settings);
     float frameDelta_ = 0.0f;
     float fadeDelta_ = 0.0f;
     std::map<int, SmoothTransformState> smoothStates_;

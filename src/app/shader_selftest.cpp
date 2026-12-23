@@ -1,5 +1,6 @@
 #include "app/shader_selftest.hpp"
 #include "app/node_selftest.hpp"
+#include "app/transition_check.hpp"
 #include "core/clip_list.hpp"
 
 #include "audio/audio_features.hpp"
@@ -1005,6 +1006,139 @@ void testCustomTransitionPreview(Runner& run) {
     run.engine().requestTransitionPreview("Transition: never_existed", TransitionFade, 0.3f, values);
     run.step(1);
     run.record("preview: an unknown name falls back to the built-in transition", run.engine().transitionPreviewTexture() != 0, "fallback");
+}
+
+void testLayerTransitionAlpha(Runner& run) {
+    const int blue = run.add("la_blue", kBlue);
+    const int red = run.add("la_red", kRedSolid);
+    const int half = run.add("la_half", "#pragma nyrexvj alpha\nvoid mainImage(out vec4 c, in vec2 p) { c = vec4(0.0, 1.0, 0.0, 0.5); }\n");
+    const std::string mix = run.addTransition("la_mix", kCrossMix);
+    run.step(300);
+    run.clearAll();
+    Layer& layer = run.engine().comp.layers[1];
+    layer.transitionType = namedTransition(mix);
+    layer.transitionSeconds = 1.0f;
+    run.place(0, blue);
+    run.place(1, red);
+    layer.cells[1] = half;
+    run.step(80);
+    run.expect("layer transition with an own file: old clip before the change", run.centre(), 255, 0, 0, 3);
+    run.engine().trigger(1, 1);
+    run.step(31);
+    run.expect("layer transition with an own file: transparent parts let the layer below through", run.centre(), 128, 64, 64, 14);
+    run.step(60);
+    run.expect("layer transition with an own file: ends on the new clip", run.centre(), 0, 128, 128, 3);
+    layer.transitionSeconds = 0.0f;
+    ClipTransport& cell = layer.transport[0];
+    cell.transition = namedTransition("Transition: gl/Directional");
+    cell.transitionSeconds = 1.0f;
+    run.step(40);
+    run.engine().trigger(1, 0);
+    run.step(30);
+    const Pixel low = run.sample(0.5, 0.1);
+    const Pixel high = run.sample(0.5, 0.9);
+    run.record("a single cell can have its own GL transition", run.near(low, 255, 0, 0, 8) != run.near(high, 255, 0, 0, 8), "low (" + std::to_string(low.r) + "," + std::to_string(low.g) + "," + std::to_string(low.b) + ") high (" + std::to_string(high.r) + "," + std::to_string(high.g) + "," + std::to_string(high.b) + ")");
+    run.step(60);
+    run.expect("a single cell with its own GL transition: ends on its clip", run.centre(), 255, 0, 0, 3);
+}
+
+void writePicture(const fs::path& path, const std::function<std::array<unsigned char, 4>(int, int)>& pixelAt) {
+    std::vector<unsigned char> pixels(64u * 36u * 4u);
+    for (int y = 0; y < 36; ++y) {
+        for (int x = 0; x < 64; ++x) {
+            const std::array<unsigned char, 4> pixel = pixelAt(x, y);
+            std::copy(pixel.begin(), pixel.end(), pixels.begin() + (y * 64 + x) * 4);
+        }
+    }
+    stbi_write_png(path.string().c_str(), 64, 36, 4, pixels.data(), 64 * 4);
+}
+
+bool waitForTransition(Runner& run, const std::string& name) {
+    for (int i = 0; i < 400 && !run.engine().transitionReady(name); ++i) {
+        run.step(1);
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    return run.engine().transitionReady(name);
+}
+
+void testVideoTransitions(Runner& run) {
+    const int red = run.add("vt_red", kRedSolid);
+    const int blue = run.add("vt_blue", kBlue);
+    writePicture(run.root() / "media" / "vt_logo.png", [](int x, int) { return x < 32 ? std::array<unsigned char, 4>{0, 255, 0, 255} : std::array<unsigned char, 4>{0, 0, 0, 0}; });
+    writePicture(run.root() / "media" / "vt_ramp.png", [](int x, int) {
+        const unsigned char light = static_cast<unsigned char>(255 - x * 4);
+        return std::array<unsigned char, 4>{light, light, light, 255};
+    });
+    rescanLibrary();
+    run.engine().syncLibrary();
+    videotrans::Doc doc;
+    doc.clip = imageClipName("vt_logo");
+    doc.fit = FitMode::Stretch;
+    const std::string stinger = videoTransitionName("vt_stinger");
+    addVideoTransition("vt_stinger", doc);
+    doc.clip = imageClipName("vt_ramp");
+    doc.kind = videotrans::Kind::Matte;
+    doc.edge = 0.05f;
+    const std::string matte = videoTransitionName("vt_matte");
+    addVideoTransition("vt_matte", doc);
+
+    const auto start = [&](const std::string& name) {
+        run.step(300);
+        run.clearAll();
+        useCustom(run, name, 1.0f);
+        run.place(0, red);
+        const bool ready = waitForTransition(run, name);
+        run.record(name + " is loaded ahead", ready, run.engine().customTransitionError(name));
+        run.engine().switchDeck(1);
+        run.place(0, blue);
+    };
+    start(stinger);
+    run.step(15);
+    run.expect("stinger: the video covers the picture before the cut", run.sample(0.25, 0.5), 0, 255, 0, 3);
+    run.expect("stinger: the old deck shows through before the cut", run.sample(0.75, 0.5), 255, 0, 0, 3);
+    run.step(30);
+    run.expect("stinger: the video covers the picture after the cut", run.sample(0.25, 0.5), 0, 255, 0, 3);
+    run.expect("stinger: the new deck shows through after the cut", run.sample(0.75, 0.5), 0, 0, 255, 3);
+    run.step(40);
+    run.expect("stinger: ends on the new deck", run.sample(0.25, 0.5), 0, 0, 255, 2);
+
+    start(matte);
+    run.step(30);
+    run.expect("luma matte: the bright side shows the new deck first", run.sample(0.1, 0.5), 0, 0, 255, 3);
+    run.expect("luma matte: the dark side still shows the old deck", run.sample(0.9, 0.5), 255, 0, 0, 3);
+    run.step(60);
+    run.expect("luma matte: ends on the new deck", run.sample(0.9, 0.5), 0, 0, 255, 2);
+
+    start(stinger);
+    run.step(5);
+    run.engine().switchDeck(0);
+    run.step(10);
+    run.record("a change during a video transition starts a second run of the same video", run.engine().transitioning(), "running");
+    run.step(400);
+    run.record("nothing is left running after the video transitions", !run.engine().transitioning() && run.engine().transitionBytes() < 64u * 1024u * 1024u, std::to_string(run.engine().transitionBytes()) + " bytes");
+    forgetTransition(stinger);
+    forgetTransition(matte);
+    useCustom(run, std::string(), 1.0f);
+}
+
+void testShippedTransitions(Runner& run) {
+    std::string broken;
+    std::string start;
+    std::string end;
+    int shipped = 0;
+    for (const TransitionVerdict& verdict : checkTransitions(run.engine())) {
+        const int index = customTransitionIndex(verdict.name);
+        if (index >= 0 && transitionLibrary()[static_cast<size_t>(index)].origin != TransitionOrigin::Collection) {
+            continue;
+        }
+        ++shipped;
+        broken += verdict.error.empty() ? std::string() : verdict.name + " (" + verdict.error.substr(0, 160) + ") ";
+        start += verdict.startsRight() ? std::string() : verdict.name + " ";
+        end += verdict.endsRight() ? std::string() : verdict.name + " ";
+    }
+    run.record("every shipped transition compiles", broken.empty() && shipped > 200, std::to_string(shipped) + " checked " + broken);
+    run.record("every shipped transition starts with the old picture", start.empty(), start);
+    run.record("every shipped transition ends with the new picture", end.empty(), end);
 }
 
 int nodeOfType(const GraphDocument& graph, const std::string& type) {
@@ -5174,6 +5308,25 @@ int runShaderSelfTest(Engine& engine, int benchFrames, const std::string& output
         logLine("Shader self test result:\n" + report.dump(2));
         return run.failed() == 0 ? 0 : 1;
     }
+    if (const char* only = std::getenv("NYREXVJ_SHADER_ONLY"); only != nullptr && std::string(only) == "transitions") {
+        testTransitionTypes(run);
+        testTransition(run);
+        testCustomTransition(run);
+        testCustomTransitionSwitching(run);
+        testCustomTransitionFallback(run);
+        testCustomTransitionAlpha(run);
+        testCustomTransitionFeedback(run);
+        testCustomTransitionPreview(run);
+        testLayerTransitionAlpha(run);
+        testVideoTransitions(run);
+        testShippedTransitions(run);
+        report["checks"] = run.items();
+        report["failed"] = run.failed();
+        report["passed"] = run.failed() == 0;
+        run.finish();
+        logLine("Shader self test result:\n" + report.dump(2));
+        return run.failed() == 0 ? 0 : 1;
+    }
     if (const char* only = std::getenv("NYREXVJ_SHADER_ONLY"); only != nullptr && std::string(only) == "nodes") {
         testEveryNode(run);
         runNodeSelfTest(engine, run.root(), [&run](const std::string& name, bool passed, const std::string& detail) { run.record(name, passed, detail); });
@@ -5237,6 +5390,9 @@ int runShaderSelfTest(Engine& engine, int benchFrames, const std::string& output
     testCustomTransitionAlpha(run);
     testCustomTransitionFeedback(run);
     testCustomTransitionPreview(run);
+    testLayerTransitionAlpha(run);
+    testVideoTransitions(run);
+    testShippedTransitions(run);
     testNodeTransition(run);
     testEveryNode(run);
     runNodeSelfTest(engine, run.root(), [&run](const std::string& name, bool passed, const std::string& detail) { run.record(name, passed, detail); });

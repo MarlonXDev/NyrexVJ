@@ -414,8 +414,16 @@ void testBuild() {
     large.declaredLayers = 21;
     nvj::resoport::Report largeReport;
     const nvj::Composition fitted = buildComposition(large, resolved, [](const std::string&) { return 2; }, largeReport);
-    CHECK(!largeReport.resolutionMatched && fitted.resolution == nvj::kDefaultResolution);
+    CHECK(largeReport.resolutionMatched && nvj::pictureSizeOf(fitted.resolution) == (nvj::PictureSize{5120, 2880}));
     CHECK(largeReport.decksSkipped == 3 && largeReport.layersSkipped == 5);
+
+    Document portrait = doc;
+    portrait.width = 1080;
+    portrait.height = 1920;
+    nvj::resoport::Report portraitReport;
+    CHECK(nvj::pictureSizeOf(buildComposition(portrait, resolved, [](const std::string&) { return 2; }, portraitReport).resolution) == (nvj::PictureSize{1080, 1920}) && portraitReport.resolutionMatched);
+    portrait.width = 40000;
+    CHECK(buildComposition(portrait, resolved, [](const std::string&) { return 2; }, portraitReport).resolution == nvj::kDefaultResolution && !portraitReport.resolutionMatched);
 
     Document fourK = doc;
     fourK.width = 3840;

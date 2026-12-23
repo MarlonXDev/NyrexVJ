@@ -62,7 +62,7 @@ The strip left of the clip grid ([manual](manual/manual.en.md#layer-row)) does n
 - **M, the layer fader.** `Layer::mix` (0 to 1, default 1) multiplies the opacity of the layer in the same place where the opacity of the layer is used for drawing (`computeEffectiveFor`), so a layer with M at 0 is not drawn at all, like opacity 0. For the sound of the layer it moves the strip gain of the clip audio mixer by `20 * log10(M)` dB (M at 0 is silent, at 1 nothing changes, the result stays between the limits of the strip). `Master::mix` does the same for the master level and the master gain. The A and V faders are the existing strip gain (`sound/layer/N/level`) and the existing opacity (`layer/N/opacity`); no setting was duplicated.
 - **Previous and next clip.** `stepClipTarget` (`src/core/clip_transport.*`) uses the follow action code: an empty layer goes to the first (next) or the last (previous) filled cell, a playing layer to the next or previous filled cell in its row. Empty cells are skipped and the row wraps around: next from the last filled cell goes to the first one. A layer whose only filled cell is the playing one stays on it. The step starts the clip like a click, so the launch quantizer and the trigger mode apply.
 - **Auto Pilot** in the menu sets `Layer::autopilot.kind` (Hold, Next, Previous, Random). It is the existing layer autopilot, with its time, repeats and seed.
-- **Transition per layer.** `Layer::transitionType` and `Layer::transitionSeconds` (0 to 10 s, 0 is off and is the default). When the clip of a layer changes and the length is above 0, the engine blends the last picture of the layer (`fadeLast_`, captured at the end of the layer chain) into the new one with `transitionPass`, the same pass as the deck transition. The step logic is a pure function (`stepLayerFade` in `src/core/layer_fade.*`). Cost: two pictures of the size of the composition per layer that has a length above 0, allocated when the first change needs them and released 300 frames after the last fade (`Engine::layerFadeBytes()`). A layer with length 0 allocates nothing and runs no extra pass. The transition is part of the layer, not of the deck transition.
+- **Transition per layer.** `Layer::transitionType` and `Layer::transitionSeconds` (0 to 10 s, 0 is off and is the default). When the clip of a layer changes and the length is above 0, the engine blends the last picture of the layer (`fadeLast_`, captured at the end of the layer chain) into the new one with `Engine::mixPictures`, the same code as the deck transition, so a layer or a single cell can use every built-in, shipped, own or video transition ([SHADERS.md](SHADERS.md#your-own-transitions-v0650)). Transparent parts of both pictures stay transparent. The step logic is a pure function (`stepLayerFade` in `src/core/layer_fade.*`). Cost: two pictures of the size of the composition per layer that has a length above 0, allocated when the first change needs them and released 300 frames after the last fade (`Engine::layerFadeBytes()`). A layer with length 0 allocates nothing and runs no extra pass. The transition is part of the layer, not of the deck transition.
 
 Further targets, kinds and ids (all in the target list like the crossfader ones):
 
@@ -75,6 +75,25 @@ Further targets, kinds and ids (all in the target list like the crossfader ones)
 | `layer/N/transition-time` | continuous | the length of the layer transition, 0 to 10 s over the range of the target |
 | `master/mix` | continuous | the M fader of the composition |
 | `master/stop` | trigger | stops the clip of every layer |
+
+## Looks
+
+A look (Window, Live, Looks) holds the values of all layers, all groups and the master at one moment: opacity and speed, colours, transforms and the values, switches and opacities of the effects. It holds no clips, no cells and no effect chains. `src/core/looks.*` captures and plans, `src/core/look_list.hpp` holds the list in the composition (at most 64), `src/core/look_json.*` writes it into the show.
+
+- **Going there.** `planLook` compares the look with the show and lists what differs; `LookPlayer` moves the values in the time of the look, in seconds or beats, evenly or with a soft start and end. Switches and lists (bypass, blend mode, on and off) change in the middle, angles and hues take the shorter way.
+- **What still fits.** Layers are found by their number, also after they were moved. Effects are found by their name in the same chain, also in another slot. Everything else is left out and named in the window.
+- **The hand wins.** A value that changes from outside while the look runs is left alone from then on. A deck change ends the run and writes the final values into the deck that was left.
+- **Parts.** Every look can leave out opacity, colours, positions, effects, groups, the master and single layers.
+- **Blend.** Two looks can be picked for a fader; `planLookBlend` moves the values between them.
+- **Undo.** A look that is called up by hand, MIDI, OSC or the keyboard is one step in Undo, whatever its time is. The timeline, cues and the event automation make no step, like every other automatic change.
+
+| Target | Kind | What it does |
+| --- | --- | --- |
+| `look/1` to `look/64` | trigger | go to a look, by its place in the list |
+| `look/next`, `look/previous` | trigger | go to the look after or before the last one |
+| `look/blend` | continuous | the fader between the two looks of the blend |
+
+In collaboration every person keeps their own looks; they are not part of the shared project.
 
 The strip itself (collapsed, width, size, composition row) is a workspace setting stored in the layout file under `[NyrexLayerStrip][Strip]` (`Collapsed`, `Width`, `Scale`, `Composition`); the values of the layers (mix, transition, bus, Auto Pilot) are part of the composition.
 

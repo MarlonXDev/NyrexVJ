@@ -21,6 +21,7 @@
 #include "render/clip_library.hpp"
 #include "scene3d/scene_pack.hpp"
 #include "render/effect_library_extra.hpp"
+#include "render/strobe_look.hpp"
 
 namespace nvj {
 
@@ -536,15 +537,7 @@ vec4 effect(vec2 uv, vec4 p) {
 }
 )glsl";
 
-    fx.push_back({"Strobe", {"Rate", "Duty", "Mode", nullptr}, {0.5f, 0.3f, 0.0f, 0.5f}, R"glsl(
-vec4 effect(vec2 uv, vec4 p) {
-    vec4 c = texture(uTex, uv);
-    float rate = pow(2.0, floor(mix(-1.0, 3.0, p.x) + 0.5));
-    float on = step(fract(uBeat * rate), mix(0.05, 0.5, p.y));
-    vec3 outc = p.z < 0.5 ? c.rgb + vec3(on) : c.rgb * (1.0 - on);
-    return vec4(outc, c.a);
-}
-)glsl", false, false});
+    fx.push_back(strobeEffect());
 
     fx.push_back({"Perspective Plane", {"Horizon", "Zoom", "Scroll", "Fog"}, {0.5f, 0.5f, 0.7f, 0.5f}, R"glsl(
 vec4 effect(vec2 uv, vec4 p) {

@@ -5,6 +5,7 @@
 
 #include "core/color_lut.hpp"
 #include "core/composition_shape.hpp"
+#include "core/slice_mask.hpp"
 #include "core/text_bitmap.hpp"
 
 #include "render/clip_library.hpp"
@@ -12,6 +13,7 @@
 #include "render/hardware_sync_probe.hpp"
 #include "render/program_builder.hpp"
 #include "render/readback_ring.hpp"
+#include "render/strobe_look.hpp"
 #include "core/log.hpp"
 #include "core/mask_images.hpp"
 #include "core/picture_plan.hpp"
@@ -53,8 +55,7 @@ constexpr int kThumbWidth = 160;
 constexpr int kThumbHeight = 90;
 constexpr int kPreviewWidth = 320;
 constexpr int kPreviewHeight = 180;
-constexpr int kPreviewBusWidth = 480;
-constexpr int kPreviewBusHeight = 270;
+constexpr int kPreviewSide = 480;
 constexpr double kImageOverLimitIdleSeconds = 2.0;
 constexpr double kAbandonedLoadSeconds = 3.0;
 constexpr std::uint64_t kSpareIdleFrames = 300;
@@ -945,248 +946,6 @@ void main() {
 }
 )glsl";
 
-const char* kTransitionBody = R"glsl(
-uniform sampler2D uA;
-uniform sampler2D uB;
-uniform float uP;
-uniform int uType;
-uniform float uAspect;
-uniform float uTime;
-const float PI = 3.14159265;
-
-float h21(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
-}
-
-float vn(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-
-float fbm(vec2 p) {
-    float s = 0.0;
-    float a = 0.5;
-    for (int i = 0; i < 4; ++i) {
-        s += vn(p) * a;
-        p = p * 2.03 + 11.7;
-        a *= 0.5;
-    }
-    return s / 0.9375;
-}
-
-mat2 rot(float a) {
-    float c = cos(a);
-    float s = sin(a);
-    return mat2(c, -s, s, c);
-}
-
-vec2 mrep(vec2 q) {
-    return 1.0 - abs(mod(q, 2.0) - 1.0);
-}
-
-float reveal(float x, float p, float w) {
-    float thr = p * (1.0 + 2.0 * w) - w;
-    return smoothstep(x - w, x + w, thr);
-}
-
-vec3 colA(vec2 uv) {
-    return texture(uA, clamp(uv, 0.0, 1.0)).rgb;
-}
-
-vec3 colB(vec2 uv) {
-    return texture(uB, clamp(uv, 0.0, 1.0)).rgb;
-}
-
-vec3 colAm(vec2 uv) {
-    return texture(uA, mrep(uv)).rgb;
-}
-
-vec3 colBm(vec2 uv) {
-    return texture(uB, mrep(uv)).rgb;
-}
-
-void main() {
-    vec2 uv = vUv;
-    float t = clamp(uP, 0.0, 1.0);
-    float p = t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
-    vec2 asp = vec2(uAspect, 1.0);
-    vec3 c;
-    if (uType == 1) {
-        float n = fbm(uv * asp * 5.0 + vec2(0.0, uTime * 0.2));
-        float m = reveal(n, p, 0.22);
-        float edge = 4.0 * m * (1.0 - m);
-        c = mix(colA(uv), colB(uv), m);
-        c += vec3(1.0, 0.55, 0.18) * edge * edge * 0.55;
-    } else if (uType == 2) {
-        float za = 1.0 + p * 1.6;
-        float zb = mix(0.45, 1.0, p);
-        vec2 q = uv - 0.5;
-        vec3 a = colAm(q / za + 0.5);
-        vec3 b = colBm(q * zb + 0.5);
-        float m = smoothstep(0.15, 0.85, p);
-        c = mix(a, b, m);
-    } else if (uType == 3) {
-        float x = dot(uv - 0.5, normalize(vec2(1.0, 0.45))) * 0.78 + 0.5;
-        float m = reveal(x, p, 0.14);
-        c = mix(colA(uv), colB(uv), m);
-    } else if (uType == 4) {
-        float r = length((uv - 0.5) * asp) / (0.5 * length(asp));
-        float m = reveal(r, p, 0.16);
-        float ring = 4.0 * m * (1.0 - m);
-        c = mix(colA(uv), colB(uv), m);
-        c += vec3(0.35, 0.55, 1.0) * ring * ring * 0.4;
-    } else if (uType == 5) {
-        vec2 q = (uv - 0.5) * asp;
-        float ang = 1.4;
-        vec2 qa = rot(-p * ang) * q / (1.0 + p * 1.1);
-        vec2 qb = rot((1.0 - p) * ang) * q * mix(0.55, 1.0, p);
-        vec3 a = colAm(qa / asp + 0.5);
-        vec3 b = colBm(qb / asp + 0.5);
-        float m = smoothstep(0.2, 0.8, p);
-        c = mix(a, b, m);
-    } else if (uType == 6) {
-        float edge = 1.0 - p;
-        float soft = 0.02;
-        float m = smoothstep(edge - soft, edge + soft, uv.x);
-        vec3 a = colA(vec2(uv.x + p, uv.y));
-        vec3 b = colB(vec2(uv.x - edge, uv.y));
-        c = mix(a, b, m);
-        c *= 1.0 - 0.35 * exp(-abs(uv.x - edge) * 14.0);
-    } else if (uType == 7) {
-        float k = sin(p * PI);
-        float cells = mix(240.0, 14.0, k);
-        vec2 g = vec2(cells * uAspect, cells);
-        vec2 q = mix(uv, (floor(uv * g) + 0.5) / g, smoothstep(0.0, 0.15, k));
-        c = mix(colA(q), colB(q), smoothstep(0.35, 0.65, p));
-    } else if (uType == 8) {
-        float k = sin(p * PI);
-        float slot = floor(uTime * 20.0);
-        float band = floor(uv.y * 28.0);
-        float hit = step(1.0 - k * 0.9, h21(vec2(band, slot + 3.0)));
-        float shift = (h21(vec2(band * 1.7, slot)) - 0.5) * 0.4 * k * hit;
-        float d = 0.018 * k * (0.4 + hit);
-        float useB = step(h21(vec2(band, 7.3)), p);
-        vec2 q = uv + vec2(shift, 0.0);
-        vec3 a = vec3(colA(q + vec2(d, 0.0)).r, colA(q).g, colA(q - vec2(d, 0.0)).b);
-        vec3 b = vec3(colB(q + vec2(d, 0.0)).r, colB(q).g, colB(q - vec2(d, 0.0)).b);
-        c = mix(a, b, useB);
-    } else if (uType == 9) {
-        float f = fract(uv.x * 12.0);
-        float m = reveal(f, p, 0.04);
-        float edge = 4.0 * m * (1.0 - m);
-        c = mix(colA(uv), colB(uv), m) * (1.0 - 0.35 * edge);
-    } else if (uType == 10) {
-        vec2 d = (uv - 0.5) * asp;
-        float r = length(d);
-        float rr = r / (0.5 * length(asp));
-        float m = reveal(rr, p, 0.25);
-        float edge = 4.0 * m * (1.0 - m);
-        vec2 dir = d / max(r, 0.001);
-        vec2 q = uv + dir * sin(rr * 60.0 - p * 30.0) * 0.03 * edge / asp;
-        c = mix(colAm(q), colBm(q), m);
-    } else if (uType == 11) {
-        float f = pow(sin(p * PI), 4.0);
-        c = mix(colA(uv), colB(uv), smoothstep(0.42, 0.58, p));
-        c = mix(c, vec3(1.0, 0.97, 0.9), f);
-    } else if (uType == 12) {
-        float rad = sin(p * PI) * 0.04;
-        vec3 a = vec3(0.0);
-        vec3 b = vec3(0.0);
-        for (int i = 0; i < 16; ++i) {
-            float f = (float(i) + 0.5) / 16.0;
-            float ang = float(i) * 2.39996;
-            vec2 o = vec2(cos(ang), sin(ang)) * sqrt(f) * rad / asp;
-            a += colAm(uv + o);
-            b += colBm(uv + o);
-        }
-        c = mix(a, b, smoothstep(0.35, 0.65, p)) / 16.0;
-    } else if (uType == 13) {
-        float n = 10.0;
-        vec2 g = uv * vec2(n * uAspect, n);
-        vec2 id = floor(g);
-        vec2 f = fract(g) - 0.5;
-        float delay = (id.x / (n * uAspect) + id.y / n) * 0.24 + h21(id) * 0.18;
-        float local = clamp((p - delay) / 0.3, 0.0, 1.0);
-        float s = abs(local * 2.0 - 1.0);
-        float visible = smoothstep(0.5 * s + 0.004, 0.5 * s - 0.004, abs(f.x));
-        vec3 tile = local < 0.5 ? colA(uv) : colB(uv);
-        c = tile * mix(1.0, visible, step(0.0001, local) * step(local, 0.9999));
-    } else if (uType == 14) {
-        float k = sin(p * PI);
-        vec2 cell = floor(uv * asp * 160.0);
-        vec2 jit = (vec2(h21(cell), h21(cell + 9.0)) - 0.5) * 0.05 * k;
-        float rad = 0.035 * k;
-        vec3 a = vec3(0.0);
-        vec3 b = vec3(0.0);
-        for (int i = 0; i < 16; ++i) {
-            float f = (float(i) + 0.5) / 16.0;
-            float ang = float(i) * 2.39996;
-            vec2 o = vec2(cos(ang), sin(ang)) * sqrt(f) * rad / asp + jit;
-            a += colAm(uv + o);
-            b += colBm(uv + o);
-        }
-        float m = reveal(fbm(uv * asp * 3.0), p, 0.3);
-        c = mix(a, b, m) / 16.0;
-        c = mix(c, vec3(dot(c, vec3(0.299, 0.587, 0.114)) * 0.6 + 0.55), k * 0.2) + vec3(0.1 * k);
-    } else if (uType == 15) {
-        float k = sin(p * PI);
-        float d = 0.08 * k;
-        float m = smoothstep(0.3, 0.7, p);
-        vec3 a = vec3(colA(uv + vec2(d, 0.0)).r, colA(uv + vec2(0.0, d * 0.5)).g, colA(uv - vec2(d, 0.0)).b);
-        vec3 b = vec3(colB(uv + vec2(d, 0.0)).r, colB(uv + vec2(0.0, d * 0.5)).g, colB(uv - vec2(d, 0.0)).b);
-        c = mix(a, b, m);
-    } else if (uType == 16) {
-        c = p < 0.5 ? mix(colA(uv), vec3(1.0), p * 2.0) : mix(vec3(1.0), colB(uv), p * 2.0 - 1.0);
-    } else if (uType == 17) {
-        float th = p * PI * 0.5;
-        float cs = cos(th);
-        float sn = sin(th);
-        float span = cs + sn;
-        float shrink = 1.0 + 0.3 * sin(2.0 * th);
-        float X = (uv.x - 0.5) * span * shrink;
-        float y = (uv.y - 0.5) * shrink + 0.5;
-        float seam = 0.5 * cs - 0.5 * sn;
-        if (abs(X) > 0.5 * span || y < 0.0 || y > 1.0) {
-            c = vec3(0.0);
-        } else if (X < seam) {
-            c = colA(vec2((X + 0.5 * sn) / max(cs, 0.0001) + 0.5, y)) * (0.45 + 0.55 * cs);
-        } else {
-            c = colB(vec2(0.5 - (0.5 * cs - X) / max(sn, 0.0001), y)) * (0.45 + 0.55 * sn);
-        }
-    } else if (uType == 18) {
-        float k = sin(p * PI);
-        float slot = floor(uTime * 24.0);
-        vec2 jit = (vec2(h21(vec2(slot, 1.3)), h21(vec2(slot, 7.1))) - 0.5) * 0.12 * k;
-        float zoom = 1.0 + (h21(vec2(slot, 4.4)) - 0.3) * 0.25 * k;
-        vec2 q = (uv - 0.5) / zoom + 0.5 + jit;
-        float useB = step(h21(vec2(slot, 9.9)), smoothstep(0.1, 0.9, p));
-        c = mix(colA(q), colB(q), useB) * (1.0 + 0.4 * k * step(0.8, h21(vec2(slot, 2.2))));
-    } else if (uType == 19) {
-        float e = p * p * (3.0 - 2.0 * p);
-        float s = 1.0 - 0.3 * sin(p * PI);
-        c = vec3(0.0);
-        for (int i = 0; i < 2; ++i) {
-            float cx = i == 0 ? 0.5 - e * 1.15 : 0.5 + (1.0 - e) * 1.15;
-            float tilt = clamp((cx - 0.5) * 1.6, -0.7, 0.7);
-            vec2 l = vec2((uv.x - cx) / s + 0.5, uv.y);
-            float ys = 1.0 + tilt * (l.x - 0.5);
-            l.y = (l.y - 0.5) * ys + 0.5;
-            if (l.x >= 0.0 && l.x <= 1.0 && l.y >= 0.0 && l.y <= 1.0) {
-                vec3 card = i == 0 ? colA(l) : colB(l);
-                c = card * (1.0 - abs(tilt) * 0.5);
-            }
-        }
-    } else {
-        c = mix(colA(uv), colB(uv), p);
-    }
-    fragColor = vec4(c, 1.0);
-}
-)glsl";
-
 const char* kSpoutBody = R"glsl(
 uniform sampler2D uTex;
 uniform vec2 uFit;
@@ -1262,6 +1021,7 @@ void applyBlend(int mode) {
 }
 
 constexpr unsigned long long kHiddenPreviewInterval = 8;
+constexpr int kStrobeClipKey = 1000000;
 
 bool chainHasFeedback(const EffectChain& slots) {
     const std::vector<EffectDef>& library = effectLibrary();
@@ -1364,17 +1124,10 @@ bool Engine::buildPrograms() {
     final_.keepAlpha = glGetUniformLocation(final_.id, "uKeepAlpha");
 
     error.clear();
-    transition_program_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + kTransitionBody, &error);
-    if (!transition_program_.id) {
-        logLine("Transition shader failed: " + error);
+    if (!buildTransitionPrograms(error)) {
+        logLine("Transition program failed: " + error);
         return false;
     }
-    transition_program_.a = glGetUniformLocation(transition_program_.id, "uA");
-    transition_program_.b = glGetUniformLocation(transition_program_.id, "uB");
-    transition_program_.progress = glGetUniformLocation(transition_program_.id, "uP");
-    transition_program_.type = glGetUniformLocation(transition_program_.id, "uType");
-    transition_program_.aspect = glGetUniformLocation(transition_program_.id, "uAspect");
-    transition_program_.time = glGetUniformLocation(transition_program_.id, "uTime");
 
     error.clear();
     thumb_.id = buildProgram(clipVertexSource(), std::string(kPassHeader) + kThumbBody, &error);
@@ -2371,6 +2124,26 @@ Layer Engine::coloured(const Layer& layer) const {
     return copy;
 }
 
+bool Engine::setClipText(int clip, const std::string& text) {
+    if (clip < 0 || static_cast<size_t>(clip) >= generators_.size()) {
+        return false;
+    }
+    TextPlayer* player = dynamic_cast<TextPlayer*>(generators_[static_cast<size_t>(clip)].get());
+    if (player == nullptr) {
+        return false;
+    }
+    player->setLiveText(text);
+    return true;
+}
+
+std::string Engine::clipText(int clip) const {
+    if (clip < 0 || static_cast<size_t>(clip) >= generators_.size()) {
+        return std::string();
+    }
+    const TextPlayer* player = dynamic_cast<const TextPlayer*>(generators_[static_cast<size_t>(clip)].get());
+    return player == nullptr ? std::string() : (player->liveText().empty() ? player->document().text : player->liveText());
+}
+
 GeneratorFrame Engine::generatorFrame(const Layer& source, float scale, double clock, int width, int height) const {
     const Layer layer = coloured(source);
     GeneratorFrame frame;
@@ -2547,8 +2320,6 @@ void Engine::requestChainPreview(const EffectChain& slots, double clock) {
 }
 
 void Engine::renderEditorPreviews() {
-    constexpr int kEditorWidth = 480;
-    constexpr int kEditorHeight = 270;
     generatorPreviewReady_ = false;
     if (generatorPreviewKind_ == EditorPreviewKind::None) {
         if (generatorPreview_.fbo) {
@@ -2559,7 +2330,7 @@ void Engine::renderEditorPreviews() {
         textEditorKey_.clear();
         particleEditorKey_.clear();
     } else {
-        if (!generatorPreview_.fbo && !generatorPreview_.create(kEditorWidth, kEditorHeight)) {
+        if (!fitPreview(generatorPreview_, kPreviewSide)) {
             generatorPreview_.destroy();
         } else if (generatorPreviewKind_ == EditorPreviewKind::Text) {
             particleEditor_.reset();
@@ -2599,7 +2370,7 @@ void Engine::renderEditorPreviews() {
     if (chainPreviewClip_ < 0 || !ensureClip(static_cast<size_t>(chainPreviewClip_))) {
         return;
     }
-    if (!chainPreviewA_.fbo && !(chainPreviewA_.create(kEditorWidth, kEditorHeight) && chainPreviewB_.create(kEditorWidth, kEditorHeight))) {
+    if (!fitPreview(chainPreviewA_, kPreviewSide) || !fitPreview(chainPreviewB_, kPreviewSide)) {
         chainPreviewA_.destroy();
         chainPreviewB_.destroy();
         return;
@@ -2881,7 +2652,7 @@ bool Engine::init() {
     }
 
     comp = Composition{};
-    const Resolution& initial = kResolutions[kDefaultResolution];
+    const PictureSize initial = pictureSizeOf(kDefaultResolution);
     if (!createTargets(initial.width, initial.height)) {
         return false;
     }
@@ -3199,13 +2970,13 @@ void Engine::serviceMemory() {
 
 GpuMemory Engine::gpuMemory() const {
     GpuMemory memory;
-    for (const RenderTarget* target : {&layerA_, &layerB_, &compA_, &compB_, &out_, &deckTex_[0], &deckTex_[1], &layerLoA_, &layerLoB_, &mixA_, &mixB_, &groupTarget_[0], &groupTarget_[1], &alphaScratch_, &previewA_, &previewB_, &generatorPreview_, &chainPreviewA_, &chainPreviewB_, &transitionPreview_}) {
+    for (const RenderTarget* target : {&layerA_, &layerB_, &compA_, &compB_, &out_, &deckTex_[0], &deckTex_[1], &layerLoA_, &layerLoB_, &mixA_, &mixB_, &groupTarget_[0], &groupTarget_[1], &alphaScratch_, &previewA_, &previewB_, &generatorPreview_, &chainPreviewA_, &chainPreviewB_}) {
         memory.targets += target->bytes();
     }
     for (const RenderTarget& preview : mixPreviews_) {
         memory.targets += preview.bytes();
     }
-    memory.targets += static_cast<size_t>(layerFadeBytes()) + spareBytes();
+    memory.targets += static_cast<size_t>(layerFadeBytes() + transitionBytes()) + spareBytes();
     memory.feedback = feedbackBytes();
     memory.targets += static_cast<size_t>(colorStageBytes());
     memory.targets += static_cast<size_t>(linearBytes());
@@ -3373,6 +3144,8 @@ Engine::PassProgram Engine::passProgramFor(GLuint program, const ShaderPlan& pla
     pass.fxBlend = glGetUniformLocation(program, "uFxBlend");
     pass.picture = glGetUniformLocation(program, "uPicture");
     pass.progress = glGetUniformLocation(program, "uProgress");
+    pass.opaque = glGetUniformLocation(program, "uOpaque");
+    pass.flash = glGetUniformLocation(program, "uFlash");
     pass.wallClock = glGetUniformLocation(program, "uWallClock");
     pass.date = glGetUniformLocation(program, "uDate");
     pass.node = nodeLocationsFor(program);
@@ -3655,7 +3428,7 @@ void Engine::shutdown() {
     }
     effects_.clear();
     releaseSliceMasks(true);
-    for (GLuint program : {composite_.id, blend_.id, rack_.id, mix_.id, transform_.id, final_.id, thumb_.id, transition_program_.id}) {
+    for (GLuint program : {composite_.id, blend_.id, rack_.id, mix_.id, transform_.id, final_.id, thumb_.id}) {
         if (program) {
             glDeleteProgram(program);
         }
@@ -3669,7 +3442,7 @@ void Engine::shutdown() {
     transform_ = TransformProgram{};
     final_ = FinalProgram{};
     thumb_ = ThumbProgram{};
-    transition_program_ = TransitionProgram{};
+    destroyTransitionPrograms();
     destroyCustomTransitions();
     transitionPreview_.destroy();
     for (RenderTarget& thumb : clipThumbs_) {
@@ -3872,6 +3645,10 @@ RenderTarget* Engine::applyLayerFade(int layer, int clipIndex, const Layer& sour
             type = own.transition;
         }
     }
+    if (seconds > 0.0f && isNamedTransition(type)) {
+        const double own = transitionOwnSeconds(namedTransitionName(type));
+        seconds = own > 0.0 ? static_cast<float>(own) : seconds;
+    }
     const bool anyOwn = std::any_of(source.transport.begin(), source.transport.end(), [](const ClipTransport& item) { return item.transitionSeconds > 0.0f; });
     const bool wanted = seconds > 0.0f || anyOwn || layerFade_[li].running || layerFade_[li].haveLast;
     if (!wanted || result == nullptr) {
@@ -3890,7 +3667,20 @@ RenderTarget* Engine::applyLayerFade(int layer, int clipIndex, const Layer& sour
         std::swap(fadeLast_[li], fadeFrom_[li]);
     }
     if (step.blend && spare != nullptr && spare != result) {
-        transitionPass(fadeFrom_[li], *result, step.progress, step.type, *spare);
+        PictureMix mix;
+        mix.type = step.type;
+        mix.name = namedTransitionName(step.type);
+        mix.progress = step.progress;
+        mix.start = layerFade_[li].start;
+        mix.seconds = static_cast<double>(layerFade_[li].seconds);
+        mix.opaque = false;
+        if (step.swapToFrom && !mix.name.empty() && !transitionReady(mix.name)) {
+            layerFade_[li].type = TransitionFade;
+            mix.type = TransitionFade;
+            mix.name.clear();
+        }
+        mix.values = &transitionValuesOf(comp.deckSettings, mix.name);
+        mixPictures(fadeFrom_[li], *result, mix, *spare);
         shown = spare;
     }
     if (step.capture) {
@@ -4885,24 +4675,24 @@ void Engine::resetFeedback() {
     smoothStates_.clear();
 }
 
-bool Engine::setResolutionIndex(int index) {
-    if (index < 0 || index >= kResolutionCount) {
+bool Engine::setResolutionIndex(int resolution) {
+    if (checkedResolution(resolution) != resolution) {
         return false;
     }
-    if (index == currentResolution_ && out_.fbo) {
-        comp.resolution = index;
+    if (resolution == currentResolution_ && out_.fbo) {
+        comp.resolution = resolution;
         return true;
     }
-    const Resolution& wanted = kResolutions[index];
+    const PictureSize wanted = pictureSizeOf(resolution);
     destroyFeedback();
     if (createTargets(wanted.width, wanted.height)) {
-        currentResolution_ = index;
-        comp.resolution = index;
+        currentResolution_ = resolution;
+        comp.resolution = resolution;
         return true;
     }
-    logLine(std::string("Resolution change to ") + wanted.label + " failed");
+    logLine("Resolution change to " + pictureSizeLabel(resolution) + " failed");
     if (currentResolution_ >= 0) {
-        const Resolution& previous = kResolutions[currentResolution_];
+        const PictureSize previous = pictureSizeOf(currentResolution_);
         createTargets(previous.width, previous.height);
     }
     comp.resolution = currentResolution_;
@@ -4974,7 +4764,7 @@ void Engine::followShape(const ShapeChange& change) {
 }
 
 void Engine::applyComposition(const Composition& source) {
-    int wanted = std::clamp(source.resolution, 0, kResolutionCount - 1);
+    const int wanted = checkedResolution(source.resolution);
     transition_ = Transition{};
     cycleSlot_ = -1;
     destroyFeedback();
@@ -5439,9 +5229,6 @@ void Engine::update(double dt) {
             runLaunch(request);
         }
     }
-    if (!comp.deckSettings.customTransition.empty() && !transition_.active) {
-        ensureCustomTransition(comp.deckSettings.customTransition);
-    }
     serviceAutopilot();
     serviceColumnPilots();
     if (transition_.active) {
@@ -5505,7 +5292,9 @@ bool Engine::switchDeck(int index) {
     if (index < 0 || index >= kDeckCount || index == comp.activeDeck) {
         return false;
     }
-    const float duration = transitionSeconds(comp.deckSettings, comp.bpm);
+    const std::string& ownTransition = comp.deckSettings.customTransition;
+    const double ownSeconds = transitionOwnSeconds(ownTransition);
+    const float duration = ownSeconds > 0.0 ? static_cast<float>(ownSeconds) : transitionSeconds(comp.deckSettings, comp.bpm);
     const int previousDeck = comp.activeDeck;
     const bool smooth = duration >= 0.05f && out_.fbo && ensureTransitionTargets();
     const bool carryShaders = smooth && !transition_.active;
@@ -5657,12 +5446,9 @@ bool Engine::switchDeck(int index) {
         transition_.type = comp.deckSettings.transition;
         transition_.target = index;
         transition_.from = previousDeck;
-        transition_.custom.clear();
-        if (!comp.deckSettings.customTransition.empty() && ensureCustomTransition(comp.deckSettings.customTransition)) {
-            transition_.custom = comp.deckSettings.customTransition;
-            const CustomTransitionProgram& program = customTransitions_[transition_.custom];
-            transition_.values = resolveShaderValues(*program.plan, comp.deckSettings.transitionValues);
-        }
+        transition_.start = clock_;
+        transition_.custom = !ownTransition.empty() && transitionReady(ownTransition) ? ownTransition : std::string();
+        transition_.values = comp.deckSettings.transitionValues;
         audio_ = audioInput_.active ? audioInput_ : virtualAudio(beat_, time_);
         if (!transition_.frozen) {
             outMaster_.level = comp.master.level;
@@ -6983,7 +6769,11 @@ void Engine::drawShaderInstance(size_t clipIndex, int instance, const std::array
         state.clear();
     }
     clip.runtimeError.clear();
-    runShaderPasses(*def.plan, clip.passes, state, colorA, colorB, rainbow, scale, clock, static_cast<float>(beat_), comp.bpm, target, false, resolveShaderValues(*def.plan, stored), nullptr, 1.0f);
+    const ShaderValues values = resolveShaderValues(*def.plan, stored);
+    if (!clip.passes.empty() && clip.passes.back().flash >= 0) {
+        flash_ = strobeLight(kStrobeClipKey + instance, strobeClipSettings(values));
+    }
+    runShaderPasses(*def.plan, clip.passes, state, colorA, colorB, rainbow, scale, clock, static_cast<float>(beat_), comp.bpm, target, false, values, nullptr, 1.0f);
     state.lastDrawn = frameId_;
     state.lastClock = clock;
 }
@@ -6998,6 +6788,7 @@ void Engine::renderShaderThumbnail(size_t clipIndex, const RenderTarget& target)
         return;
     }
     const Layer defaults;
+    flash_ = 1.0f;
     constexpr int kWarmFrames = 8;
     for (int k = 0; k < kWarmFrames; ++k) {
         const double clock = 2.6 - static_cast<double>(kWarmFrames - 1 - k) / 30.0;
@@ -7064,6 +6855,12 @@ void Engine::runShaderPasses(const ShaderPlan& plan, const std::vector<PassProgr
         bindNodeInputs(program.node, plan.node, &state, static_cast<float>(measured->width) / static_cast<float>(std::max(measured->height, 1)), true);
         if (program.progress >= 0) {
             glUniform1f(program.progress, progress);
+        }
+        if (program.opaque >= 0) {
+            glUniform1f(program.opaque, transitionOpaque_ ? 1.0f : 0.0f);
+        }
+        if (program.flash >= 0) {
+            glUniform1f(program.flash, flash_);
         }
         setClockUniforms(program.wallClock, program.date);
         for (size_t k = 0; k < plan.params.size() && k < program.param.size(); ++k) {
@@ -7410,11 +7207,20 @@ void Engine::requestClipPreview(int clip) {
     previewRequested_ = true;
 }
 
+bool Engine::fitPreview(RenderTarget& target, int longest) {
+    const PictureSize wanted = fittedPictureSize(out_.width, out_.height, longest);
+    if (target.fbo && target.width == wanted.width && target.height == wanted.height) {
+        return true;
+    }
+    target.destroy();
+    return target.create(wanted.width, wanted.height);
+}
+
 void Engine::renderPreview() {
     previewResult_ = nullptr;
     if (previewEffect_ >= 0 && previewEffect_ < static_cast<int>(effectLibrary().size()) && out_.fbo) {
         previewRequested_ = false;
-        if (!previewA_.fbo && !(previewA_.create(kPreviewBusWidth, kPreviewBusHeight) && previewB_.create(kPreviewBusWidth, kPreviewBusHeight))) {
+        if (!fitPreview(previewA_, kPreviewSide) || !fitPreview(previewB_, kPreviewSide)) {
             previewA_.destroy();
             previewB_.destroy();
             return;
@@ -7451,7 +7257,7 @@ void Engine::renderPreview() {
         if (clipIndex >= static_cast<int>(clips_.size()) || !ensureClip(static_cast<size_t>(clipIndex))) {
             return;
         }
-        if (!previewA_.fbo && !(previewA_.create(kPreviewBusWidth, kPreviewBusHeight) && previewB_.create(kPreviewBusWidth, kPreviewBusHeight))) {
+        if (!fitPreview(previewA_, kPreviewSide) || !fitPreview(previewB_, kPreviewSide)) {
             previewA_.destroy();
             previewB_.destroy();
             return;
@@ -7477,7 +7283,7 @@ void Engine::renderPreview() {
     if (clipIndex < 0 || clipIndex >= static_cast<int>(clips_.size()) || !ensureClip(static_cast<size_t>(clipIndex))) {
         return;
     }
-    if (!previewA_.fbo && !(previewA_.create(kPreviewBusWidth, kPreviewBusHeight) && previewB_.create(kPreviewBusWidth, kPreviewBusHeight))) {
+    if (!fitPreview(previewA_, kPreviewSide) || !fitPreview(previewB_, kPreviewSide)) {
         previewA_.destroy();
         previewB_.destroy();
         return;
@@ -7523,12 +7329,23 @@ void Engine::renderPreview() {
     }
 }
 
+float Engine::strobeLight(int key, const strobe::Settings& settings) {
+    strobe::Input input;
+    input.seconds = time_;
+    input.beat = beat_;
+    input.bpm = static_cast<float>(beatClock_.bpm());
+    input.kick = audio_.kick;
+    input.snare = audio_.snare;
+    return strobe::step(strobes_[key], settings, input);
+}
+
 RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedback, bool* feedbackUsed, RenderTarget* source, RenderTarget* scratch, int deck, int owner) {
     RenderTarget* in = source;
     RenderTarget* out = scratch;
     const float width = static_cast<float>(source->width);
     const float height = static_cast<float>(source->height);
 
+    static const int strobeIndex = effectIndexByName(kStrobeName);
     const int slotLimit = static_cast<int>(std::min(slots.size(), static_cast<size_t>(kMaxEffectSlots)));
     int rackStop = -1;
     float rackOpacity = 1.0f;
@@ -7661,6 +7478,9 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
             }
             addAnimExtras(anim, input);
             params[p] = evaluateAnimation(anim, input);
+        }
+        if (slot.effect == strobeIndex) {
+            params[kStrobeLightParam] = strobeLight(chainSlotKey(feedback, s), strobeEffectSettings(params));
         }
         mixAmount *= std::clamp(slot.opacity, 0.0f, 1.0f);
         if (mixAmount <= 0.002f) {
@@ -8340,9 +8160,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         currentMix(*mixDestination);
         if (updatePreviews && mixPreviewsWanted_) {
             for (RenderTarget& preview : mixPreviews_) {
-                if (!preview.fbo) {
-                    preview.create(kMixPreviewWidth, kMixPreviewHeight);
-                }
+                fitPreview(preview, kMixPreviewSide);
             }
             if (mixPreviews_[0].fbo && mixPreviews_[1].fbo && mixPreviews_[2].fbo) {
                 mixPass(nullptr, bus[1], bus[2], CrossGains{1.0f, 0.0f}, false, 1.0f, mixPreviews_[0]);
@@ -8600,22 +8418,26 @@ bool Engine::sliceKnown(int output, std::uint32_t id) const {
 }
 
 GLuint Engine::sliceMaskTexture(const SliceInfo& info) {
-    if (!maskUsable(info.mask)) {
+    const std::vector<const SliceMask*> masks = usableMasks(info.map);
+    if (masks.empty()) {
         return 0;
     }
     SliceMaskTexture& entry = sliceMasks_[{info.output, info.id}];
     entry.lastUsed = frameId_;
-    std::shared_ptr<const MaskBitmap> bitmap;
-    if (maskIsImage(info.mask)) {
-        bitmap = MaskImages::instance().get(info.mask.image);
+    std::vector<std::shared_ptr<const MaskBitmap>> bitmaps;
+    for (const SliceMask* mask : masks) {
+        bitmaps.push_back(maskIsImage(*mask) ? MaskImages::instance().get(mask->image) : nullptr);
     }
-    if (entry.texture && entry.valid && entry.mask == info.mask && entry.bitmap == bitmap) {
+    if (entry.texture && entry.valid && entry.map == info.map && entry.bitmaps == bitmaps) {
         return entry.texture;
     }
-    const bool soft = info.mask.feather > 0.0f;
-    const int width = soft ? kMaskWidth / 2 : kMaskWidth;
-    const int height = soft ? kMaskHeight / 2 : kMaskHeight;
-    const std::vector<std::uint8_t> image = buildMaskImage(info.mask, width, height, bitmap.get());
+    const int width = kMaskWidth / 2;
+    const int height = kMaskHeight / 2;
+    std::vector<std::vector<std::uint8_t>> images;
+    for (size_t i = 0; i < masks.size(); ++i) {
+        images.push_back(buildMaskImage(*masks[i], width, height, bitmaps[i].get()));
+    }
+    const std::vector<std::uint8_t> image = maskOverInput(info.map, combineMaskImages(images), width, height, width, height, static_cast<float>(out_.width) / static_cast<float>(std::max(out_.height, 1)));
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
     if (!entry.texture || entry.width != width || entry.height != height) {
         if (!entry.texture) {
@@ -8634,8 +8456,8 @@ GLuint Engine::sliceMaskTexture(const SliceInfo& info) {
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RED, GL_UNSIGNED_BYTE, image.data());
     }
     glBindTexture(GL_TEXTURE_2D, 0);
-    entry.mask = info.mask;
-    entry.bitmap = bitmap;
+    entry.map = info.map;
+    entry.bitmaps = bitmaps;
     entry.valid = true;
     return entry.texture;
 }
@@ -8775,139 +8597,6 @@ void Engine::settleDeck(RenderTarget* result, const ColorGrade& grade, float lev
     finalPass(*result, grade, level, destination);
 }
 
-void Engine::transitionPass(const RenderTarget& a, const RenderTarget& b, float progress, int type, const RenderTarget& destination) {
-    profiler_.mark(PassKind::Transition, 0, 0, 0, "");
-    destination.bind();
-    glDisable(GL_BLEND);
-    glUseProgram(transition_program_.id);
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, a.texture);
-    glUniform1i(transition_program_.a, 0);
-    glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, b.texture);
-    glUniform1i(transition_program_.b, 1);
-    glUniform1f(transition_program_.progress, progress);
-    glUniform1i(transition_program_.type, type);
-    glUniform1f(transition_program_.aspect, static_cast<float>(destination.width) / static_cast<float>(destination.height));
-    glUniform1f(transition_program_.time, static_cast<float>(time_));
-    triangle_.draw();
-    glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, 0);
-    glActiveTexture(GL_TEXTURE0);
-}
-
-bool Engine::ensureCustomTransition(const std::string& name) {
-    const int index = customTransitionIndex(name);
-    CustomTransitionProgram& program = customTransitions_[name];
-    if (index < 0) {
-        if (!program.passes.empty()) {
-            for (const PassProgram& pass : program.passes) {
-                glDeleteProgram(pass.id);
-            }
-            program.passes.clear();
-        }
-        program.plan.reset();
-        program.error = "The transition file is not in the shaders folder";
-        program.tried = true;
-        return false;
-    }
-    const TransitionDef& def = transitionLibrary()[static_cast<size_t>(index)];
-    if (program.tried && program.version == def.version) {
-        return !program.passes.empty() && program.error.empty();
-    }
-    if (!transitionPrepared(name)) {
-        return false;
-    }
-    forgetPrepared(ProgramKind::Transition, name);
-    for (const PassProgram& pass : program.passes) {
-        glDeleteProgram(pass.id);
-    }
-    program.passes.clear();
-    program.plan.reset();
-    program.error.clear();
-    program.tried = true;
-    program.version = def.version;
-    if (!def.usable()) {
-        program.error = def.error.empty() ? "The transition cannot be used" : def.error;
-        return false;
-    }
-    std::string errors;
-    std::vector<PassProgram> passes;
-    const auto began = std::chrono::steady_clock::now();
-    if (!buildPlanPasses(*def.plan, def.shadertoy, def.name, passes, errors)) {
-        program.error = errors;
-        logLine("Transition '" + def.name + "' did not compile: " + utf::cut(errors, 300));
-        return false;
-    }
-    program.passes = std::move(passes);
-    program.plan = def.plan;
-    logLine("Transition '" + def.name + "' compiled in " + std::to_string(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count()) + " ms");
-    return true;
-}
-
-std::string Engine::customTransitionError(const std::string& name) {
-    const auto found = customTransitions_.find(name);
-    if (found != customTransitions_.end() && found->second.tried && !found->second.error.empty()) {
-        return found->second.error;
-    }
-    const int index = customTransitionIndex(name);
-    if (index >= 0 && !transitionLibrary()[static_cast<size_t>(index)].error.empty()) {
-        return transitionLibrary()[static_cast<size_t>(index)].error;
-    }
-    return std::string();
-}
-
-void Engine::destroyCustomTransitions() {
-    for (auto& entry : customTransitions_) {
-        for (const PassProgram& pass : entry.second.passes) {
-            glDeleteProgram(pass.id);
-        }
-    }
-    customTransitions_.clear();
-    customTransitionState_ = ShaderPassState{};
-}
-
-void Engine::customTransitionPass(const CustomTransitionProgram& program, const RenderTarget& a, const RenderTarget& b, float progress, const ShaderValues& values, const RenderTarget& destination) {
-    profiler_.mark(PassKind::Transition, 0, 0, 0, "");
-    runShaderPasses(*program.plan, program.passes, customTransitionState_, {0.9f, 0.4f, 0.2f}, {0.2f, 0.5f, 0.9f}, false, 1.0f, time_, static_cast<float>(beat_), comp.bpm, destination, false, values, &a, 0.0f, &b, progress);
-}
-
-void Engine::requestTransitionPreview(const std::string& custom, int builtin, float progress, const ShaderValues& values) {
-    previewWanted_ = true;
-    previewCustom_ = custom;
-    previewBuiltin_ = builtin;
-    previewProgress_ = std::clamp(progress, 0.0f, 1.0f);
-    previewValues_ = values;
-}
-
-void Engine::renderTransitionPreview() {
-    if (!previewWanted_) {
-        return;
-    }
-    previewWanted_ = false;
-    if (!transition_program_.id) {
-        return;
-    }
-    const int first = clipIndexByName("Plasma");
-    const int second = clipIndexByName("Tunnel");
-    if (first < 0 || second < 0 || static_cast<size_t>(first) >= clipThumbs_.size() || static_cast<size_t>(second) >= clipThumbs_.size()) {
-        return;
-    }
-    const RenderTarget& a = clipThumbs_[static_cast<size_t>(first)];
-    const RenderTarget& b = clipThumbs_[static_cast<size_t>(second)];
-    if (!a.fbo || !b.fbo) {
-        return;
-    }
-    if (!transitionPreview_.fbo && !transitionPreview_.create(a.width, a.height)) {
-        return;
-    }
-    if (!previewCustom_.empty() && ensureCustomTransition(previewCustom_)) {
-        customTransitionPass(customTransitions_[previewCustom_], a, b, previewProgress_, previewValues_, transitionPreview_);
-    } else {
-        transitionPass(a, b, previewProgress_, previewBuiltin_, transitionPreview_);
-    }
-}
-
 void Engine::render() {
     if (!out_.fbo) {
         return;
@@ -8952,6 +8641,7 @@ void Engine::render() {
     serviceDepth();
     syncEffects();
     warmPrograms();
+    serviceTransitions();
     releaseIdleShaderStates();
     if (!nodePictures_.empty() && frameId_ % 60 == 0) {
         releaseNodePictures(false);
@@ -9008,15 +8698,15 @@ void Engine::render() {
         RenderTarget* master = renderDeck(comp.layers, comp.groups, comp.master, effective_, shownClocks(), feedbackSet_, true, route == DeckRoute::Land ? &deckTex_[1] : nullptr);
         settleDeck(master, effectiveMasterGrade_, effectiveLevel_, deckTex_[1]);
         RenderTarget* mixed = colour && graphOptimizer_ ? &compA_ : &out_;
-        bool custom = false;
-        if (!transition_.custom.empty() && ensureCustomTransition(transition_.custom)) {
-            customTransitionPass(customTransitions_[transition_.custom], deckTex_[0], deckTex_[1], transitionProgress(), transition_.values, *mixed);
-            custom = true;
-        }
-        if (!custom) {
-            transition_.custom.clear();
-            transitionPass(deckTex_[0], deckTex_[1], transitionProgress(), transition_.type, *mixed);
-        }
+        PictureMix mix;
+        mix.name = transition_.custom;
+        mix.type = transition_.type;
+        mix.progress = transitionProgress();
+        mix.values = &transition_.values;
+        mix.start = transition_.start;
+        mix.seconds = static_cast<double>(transition_.duration);
+        mix.opaque = !offlineAlpha_;
+        mixPictures(deckTex_[0], deckTex_[1], mix, *mixed);
         if (mixed != &out_) {
             applyColorStageFrom(*mixed);
         }
@@ -9028,6 +8718,7 @@ void Engine::render() {
         releaseSliceMasks(false);
     }
     renderTransitionPreview();
+    renderTransitionStill();
 
     if (colour && !graphOptimizer_) {
         applyColorStage();

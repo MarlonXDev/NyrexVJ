@@ -1119,6 +1119,50 @@ void testFollowSimulation() {
 }
 }
 
+void testTransitionLane() {
+    std::unique_ptr<ClipAudioDriver> driver = std::make_unique<ClipAudioDriver>();
+    driver->feeder().setSourceFactory(toneFactory());
+    ClipAudioMix mix;
+    mix.limiter = false;
+    mix.layers[3].solo = true;
+    driver->setMix(mix);
+    driver->setLatencySeconds(0.0);
+    const std::array<LayerAudioRequest, kClipAudioLayers> none;
+    std::vector<float> block(480 * 2);
+    std::vector<float> out;
+    LayerAudioRequest sound;
+    sound.path = "tone:48000:440:0.5";
+    sound.rangeOut = 0.5;
+    const auto play = [&](int from, int to, bool running) {
+        for (int i = from; i < to; ++i) {
+            const double now = 0.01 * i;
+            sound.wanted = running;
+            sound.position = running ? std::min(now - 0.1, 0.5) : 0.0;
+            sound.finished = running && sound.position >= 0.5;
+            driver->setTransition(sound, -6.0206f);
+            driver->update(now, none);
+            driver->feeder().pump();
+            driver->mixer().render(block.data(), 480);
+            out.insert(out.end(), block.begin(), block.end());
+        }
+    };
+    play(0, 10, false);
+    CHECK(driver->status(kTransitionLane).feed.open && driver->mixer().voice(kTransitionLane).chunksQueued() > 0);
+    CHECK(peakOf(out) == 0.0);
+    out.clear();
+    play(10, 70, true);
+    const double hz = zeroCrossingHz(out, 960, 20000, 48000.0);
+    CHECK(std::fabs(hz - 440.0) < 6.0);
+    CHECK(std::fabs(peakOf(out) - 0.25) < 0.02);
+    CHECK(rmsOf(out, 26000, 28000) == 0.0);
+    CHECK(driver->mixerStats().layerPeak[0] == 0.0f);
+
+    out.clear();
+    sound = LayerAudioRequest{};
+    play(70, 80, false);
+    CHECK(!driver->status(kTransitionLane).feed.open && peakOf(out) == 0.0);
+}
+
 void testFeedback() {
     CHECK(!outputFeedsInput("simulated", "sink.monitor", true));
     CHECK(!outputFeedsInput("sink", "sink.monitor", false));
@@ -1402,6 +1446,7 @@ int main() {
     testMixer();
     testSource();
     testFeeder();
+    testTransitionLane();
     testFollowSimulation();
     testFeedback();
     testPreset();

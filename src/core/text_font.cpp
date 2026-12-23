@@ -750,6 +750,104 @@ bool bakeAtlas(const BakeRequest& request, Atlas& atlas, std::string& error) {
     return true;
 }
 
+bool bakeField(const BakeRequest& request, Atlas& atlas, std::string& error) {
+    struct Piece {
+        GlyphInfo glyph;
+        int width = 0;
+        int height = 0;
+        int left = 0;
+        int top = 0;
+        std::unique_ptr<unsigned char, void (*)(unsigned char*)> pixels{nullptr, [](unsigned char* data) { stbtt_FreeSDF(data, nullptr); }};
+    };
+    atlas = Atlas{};
+    std::set<char32_t> wanted;
+    for (const char32_t cp : request.text) {
+        if (drawable(cp) && wanted.size() < kMaxGlyphs) {
+            wanted.insert(cp);
+        }
+    }
+    wanted.insert(U'?');
+    std::vector<Piece> pieces;
+    double area = 0.0;
+    for (const char32_t cp : wanted) {
+        for (const FontFace* face : request.faces) {
+            if (face == nullptr || !face->hasGlyph(cp) || !face->boxSane(cp, kFieldPixelHeight)) {
+                continue;
+            }
+            const FontFace::Impl* font = AtlasBaker::impl(*face);
+            Piece piece;
+            piece.glyph.codepoint = cp;
+            int offsetX = 0;
+            int offsetY = 0;
+            piece.pixels.reset(stbtt_GetCodepointSDF(&font->info, stbtt_ScaleForPixelHeight(&font->info, kFieldPixelHeight), static_cast<int>(cp), static_cast<int>(kFieldSpread), static_cast<unsigned char>(kFieldEdge), static_cast<float>(kFieldEdge) / kFieldSpread, &piece.width, &piece.height, &offsetX, &offsetY));
+            if (piece.pixels && piece.width > 0 && piece.height > 0) {
+                piece.glyph.x0 = static_cast<float>(offsetX);
+                piece.glyph.y0 = static_cast<float>(offsetY);
+                piece.glyph.x1 = static_cast<float>(offsetX + piece.width);
+                piece.glyph.y1 = static_cast<float>(offsetY + piece.height);
+                area += static_cast<double>(piece.width + 1) * static_cast<double>(piece.height + 1);
+                pieces.push_back(std::move(piece));
+            }
+            break;
+        }
+    }
+    if (pieces.empty()) {
+        error = "The font has none of the characters of the text";
+        return false;
+    }
+    std::sort(pieces.begin(), pieces.end(), [](const Piece& a, const Piece& b) { return a.height > b.height; });
+    int side = 256;
+    while (static_cast<double>(side) * static_cast<double>(side) < area * 1.1 && side < kMaxAtlasSide * 2) {
+        side *= 2;
+    }
+    const auto shelve = [&pieces](int width) {
+        int x = 0;
+        int y = 0;
+        int row = 0;
+        for (Piece& piece : pieces) {
+            if (x + piece.width > width) {
+                x = 0;
+                y += row + 1;
+                row = 0;
+            }
+            if (piece.width > width || y + piece.height > width) {
+                return false;
+            }
+            piece.left = x;
+            piece.top = y;
+            x += piece.width + 1;
+            row = std::max(row, piece.height);
+        }
+        return true;
+    };
+    bool placed = shelve(side);
+    while (!placed && side < kMaxAtlasSide * 2) {
+        side *= 2;
+        placed = shelve(side);
+    }
+    if (!placed) {
+        error = "The characters do not fit into the picture memory of the text";
+        return false;
+    }
+    atlas.width = side;
+    atlas.height = side;
+    atlas.pixelHeight = kFieldPixelHeight;
+    atlas.pixels.assign(static_cast<size_t>(side) * static_cast<size_t>(side), 0);
+    for (Piece& piece : pieces) {
+        for (int line = 0; line < piece.height; ++line) {
+            std::copy_n(piece.pixels.get() + static_cast<std::ptrdiff_t>(line) * piece.width, piece.width, atlas.pixels.begin() + static_cast<std::ptrdiff_t>(piece.top + line) * side + piece.left);
+        }
+        const float scale = 1.0f / static_cast<float>(side);
+        piece.glyph.u0 = static_cast<float>(piece.left) * scale;
+        piece.glyph.v0 = static_cast<float>(piece.top) * scale;
+        piece.glyph.u1 = static_cast<float>(piece.left + piece.width) * scale;
+        piece.glyph.v1 = static_cast<float>(piece.top + piece.height) * scale;
+        atlas.glyphs.push_back(piece.glyph);
+    }
+    std::sort(atlas.glyphs.begin(), atlas.glyphs.end(), [](const GlyphInfo& a, const GlyphInfo& b) { return a.codepoint < b.codepoint; });
+    return true;
+}
+
 std::string fontsDirectory() {
     return (fs::path(userDataDir()) / "fonts").string();
 }

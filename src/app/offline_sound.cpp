@@ -92,11 +92,13 @@ void OfflineSound::follow(Engine& engine, double seconds) {
     for (int pass = 0; pass < 2; ++pass) {
         ClipSoundRequests requests;
         heads_.build(engine, engine.comp, [this](int layer) { return driver_->feeder().status(layer); }, requests, info_);
+        const TransitionSound transition = engine.transitionSound();
+        driver_->setTransition(transitionRequest(transition), transition.gainDb);
         driver_->update(seconds, requests);
         for (int i = 0; i < kPumpLimit && driver_->feeder().pump(); ++i) {
         }
         bool opened = false;
-        for (int layer = 0; layer < kClipAudioLayers; ++layer) {
+        for (int layer = 0; layer < kSoundLanes; ++layer) {
             const bool open = driver_->feeder().status(layer).open;
             opened = opened || (open && !open_[static_cast<size_t>(layer)]);
             open_[static_cast<size_t>(layer)] = open;

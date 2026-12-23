@@ -75,6 +75,7 @@
 #include "control/timeline_system.hpp"
 #include "core/color_lut.hpp"
 #include "core/edit_history.hpp"
+#include "core/looks.hpp"
 #include "core/frame_stats.hpp"
 #include "core/i18n.hpp"
 #include "core/library_meta.hpp"
@@ -215,6 +216,11 @@ struct StartOptions {
     bool keepInterfaceScale = false;
 };
 
+struct TransitionWindow;
+struct LookWindow;
+struct SliceView;
+struct PictureSizeForm;
+
 std::string audioDeviceLabel(const AudioDevice& device);
 const char* audioRouteTitle(int route);
 
@@ -275,6 +281,7 @@ private:
     void addAudioUiSteps(const std::function<void(const std::string&)>& shot);
     void buildInterfaceTest();
     void buildDeckTest(const std::function<void(const std::string&)>& shot);
+    void buildVisualTest(const std::function<void(const std::string&)>& shot);
     using UiTestAdd = std::function<void(std::function<void()>, int, std::function<bool()>, std::function<void()>)>;
     using UiTestRecord = std::function<void(const std::string&, bool, const std::string&)>;
     using UiTestShot = std::function<void(const std::string&)>;
@@ -527,7 +534,7 @@ private:
     void drawNodeExamples(NodeEditorState& s);
     void updateNodeValues(NodeEditorState& s);
     void openNodeEditor(const std::string& stem);
-    void syncNodeEffects(const std::string& forceName = std::string());
+    void syncNodeEffects(const std::string& forceName = std::string(), bool withTransitions = true);
     void syncMixers(bool force = false);
     bool drawLayerBlendCombo(const char* id, Layer& layer);
     std::map<std::string, std::pair<long long, unsigned long long>> mixerStamps_;
@@ -622,7 +629,14 @@ private:
     void openGeneratorStudio(int tab, const std::string& name);
     void drawGeneratorStudio();
     void openShaderEditor(const std::string& fileName);
-    void drawTransitionDesigner();
+    void makeVisualTools();
+    void drawVisualTools();
+    void openTransitionWindow(int layer, int column);
+    void drawTransitionChoices(const std::string& current, int layer, int column, const std::function<void(int)>& choose);
+    void scanTransitions();
+    void adoptTransitions(const TransitionScan& scan);
+    void useTransition(const std::string& name, int layer, int column);
+    void drawDeckTransitionCombo(const char* id);
     void drawShaderEditor();
     void buildShaderEditorTest();
     void drawGeneratorTextTab();
@@ -758,6 +772,17 @@ private:
     int chainControlLayer(const EffectChain& slots) const;
     LearnList effectLearn(const EffectChain& slots, int slot) const;
     void drawSliceTarget(EffectSlot& slot);
+    bool recallLook(int index, bool byHand);
+    void stepLook(int direction, bool byHand);
+    void blendLooks(float share);
+    void settleLooks();
+    void drawPictureSizeChoice(const char* id);
+    bool setPictureSize(int width, int height);
+    void setSliceEnabled(int output, int slice, bool on);
+    bool sliceEnabled(int output, int slice) const;
+    void requestVenue(int index);
+    void serviceVenueRequest();
+    bool setLayerText(int layer, const std::string& text);
     void drawTransformGizmo(const ImVec2& imageMin, const ImVec2& imageSize);
     void drawMixer();
     void drawGroups();
@@ -955,6 +980,7 @@ private:
     StageOutput stage_;
     struct LiveRequest {
         ControlItem item = ControlItem::Playing;
+        int index = 0;
         float value = 0.0f;
     };
     std::vector<LiveRequest> liveRequests_;
@@ -1514,8 +1540,20 @@ private:
     bool quitConfirmed_ = false;
     int selectedLayer_ = 0;
     LayerStripState layerStrip_;
-    float transitionPreviewProgress_ = 0.5f;
-    bool transitionPreviewPlay_ = true;
+    friend struct TransitionWindow;
+    friend struct LookWindow;
+    friend struct SliceView;
+    friend struct PictureSizeForm;
+    std::shared_ptr<TransitionWindow> transitionWindow_;
+    std::shared_ptr<LookWindow> lookWindow_;
+    std::shared_ptr<SliceView> sliceView_;
+    std::shared_ptr<PictureSizeForm> pictureSizeForm_;
+    BackgroundValue<std::shared_ptr<TransitionNews>> transitionNews_;
+    std::shared_ptr<TransitionNews> adoptedTransitions_;
+    double transitionScanAt_ = -1.0;
+    LookPlayer looks_;
+    float lookBlend_ = 0.0f;
+    bool automating_ = false;
     int selectedColumn_ = 0;
     std::array<bool, kColumnCount> columnPicked_{};
     std::vector<std::string> networkCards_;
@@ -1713,6 +1751,17 @@ private:
     SpatialMesh spatialMesh_;
     std::vector<std::string> venueList_;
     bool venueListDirty_ = true;
+    struct VenueLoad {
+        int request = 0;
+        std::string name;
+        std::array<OutputSpec, kMaxOutputs> set;
+        bool missing = false;
+        std::string error;
+    };
+    BackgroundValue<std::shared_ptr<const VenueLoad>> venueLoad_;
+    int venueRequest_ = 0;
+    int venueWanted_ = -1;
+    int venueTaken_ = 0;
     int selectedVenue_ = -1;
     char venueName_[64] = {};
     char venuePath_[512] = {};

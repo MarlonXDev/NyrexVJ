@@ -35,14 +35,7 @@ void App::drawFrameRateLimit() {
 }
 
 void App::drawPictureSection() {
-    if (ui::beginCombo(trId("Resolution", "resolution"), kResolutions[engine_.comp.resolution].label)) {
-        for (int i = 0; i < kResolutionCount; ++i) {
-            if (ImGui::Selectable(kResolutions[i].label, i == engine_.comp.resolution)) {
-                engine_.setResolutionIndex(i);
-            }
-        }
-        ImGui::EndCombo();
-    }
+    drawPictureSizeChoice(trId("Resolution", "resolution"));
     ImGui::SetItemTooltip("%s", tr("The size of the finished picture. It belongs to the show and is saved with it."));
     drawFrameRateLimit();
     if (ImGui::Checkbox(trId("Sync to display refresh (VSync)", "optVsync"), &settings_.vsync)) {

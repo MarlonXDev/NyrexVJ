@@ -810,6 +810,24 @@ void testRouterTitle() {
     CHECK(seen[1].type == CommandType::Title && seen[1].text.empty() && seen[1].value == 1.0f);
 }
 
+void testRouterLayerText() {
+    Fixture f;
+    const std::string auth = f.auth();
+    CHECK(f.send(post("/api/v1/layers/2/text", "{\"text\":\"x\"}", "", "PUT")).response.status == 401);
+    CHECK(f.send(post("/api/v1/layers/2/text", "{\"text\":\"x\"}", auth)).response.status == 405);
+    CHECK(f.send(post("/api/v1/layers/2/text", "{\"text\":5}", auth, "PUT")).response.status == 400);
+    CHECK(f.send(post("/api/v1/layers/2/text", "{\"text\":\"" + std::string(2100, 'a') + "\"}", auth, "PUT")).response.status == 400);
+    CHECK(f.send(post("/api/v1/layers/99/text", "{\"text\":\"x\"}", auth, "PUT")).response.status == 404);
+    CHECK(f.hub.queued() == 0);
+    f.send(post("/api/v1/layers/2/text", "{\"text\":\"Next: \\u00c4\\nMain floor\"}", auth, "PUT"));
+    std::vector<Command> seen;
+    f.hub.drain(16, [&](const Command& command) {
+        seen.push_back(command);
+        return okResult(command.value);
+    });
+    CHECK(seen.size() == 1 && seen[0].type == CommandType::LayerText && seen[0].layer == 1 && seen[0].text == "Next: \xC3\x84\nMain floor");
+}
+
 void testRouterWrites() {
     Fixture f;
     const std::string auth = f.auth();
@@ -1655,6 +1673,7 @@ int main() {
     testRouterBuild();
     testCustomPage();
     testRouterTitle();
+    testRouterLayerText();
     testRouterWrites();
     testHubQueue();
     testHubThreads();

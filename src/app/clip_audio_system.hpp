@@ -14,6 +14,7 @@
 namespace nvj {
 
 class Engine;
+struct TransitionSound;
 
 struct ClipAudioConfig {
     bool enabled = false;
@@ -69,6 +70,7 @@ private:
     void stopCue();
     void updateExtras(const ClipAudioConfig& config, const Composition& comp, const ClipAudioMix& mix, const std::array<LayerAudioRequest, kClipAudioLayers>& requests, const AudioRouteTable& routes, double clock, double now);
     void stopExtra(int output);
+    void updateTransition(const TransitionSound& sound);
 
     struct ExtraOutput {
         std::unique_ptr<ClipAudioDriver> driver;

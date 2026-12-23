@@ -900,8 +900,11 @@ void testShortfalls() {
     CHECK(lines.size() == 1);
     CHECK(lines[0].find("3840 x 2160") != std::string::npos && lines[0].find("1920 x 1080") != std::string::npos);
     wanted.resolution = 99;
-    applied.resolution = nvj::kResolutionCount - 1;
+    applied.resolution = nvj::kDefaultResolution;
     CHECK(rp::applyShortfalls(wanted, applied).empty());
+    wanted.resolution = nvj::resolutionFor(7680, 540);
+    CHECK(rp::applyShortfalls(wanted, wanted).empty());
+    CHECK(rp::applyShortfalls(wanted, applied).size() == 1 && rp::applyShortfalls(wanted, applied)[0].find("7680 x 540") != std::string::npos);
 }
 
 std::string reportFor(const RealShow& show, const rp::StageResult& staged, const std::string& mode) {

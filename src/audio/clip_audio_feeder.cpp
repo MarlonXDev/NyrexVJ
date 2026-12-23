@@ -44,7 +44,7 @@ void ClipAudioFeeder::stop() {
 }
 
 void ClipAudioFeeder::command(int layer, const FeedCommand& command) {
-    if (layer < 0 || layer >= kClipAudioLayers) {
+    if (layer < 0 || layer >= kSoundLanes) {
         return;
     }
     {
@@ -55,7 +55,7 @@ void ClipAudioFeeder::command(int layer, const FeedCommand& command) {
 }
 
 FeedStatus ClipAudioFeeder::status(int layer) const {
-    if (layer < 0 || layer >= kClipAudioLayers) {
+    if (layer < 0 || layer >= kSoundLanes) {
         return FeedStatus{};
     }
     std::lock_guard<std::mutex> lock(mutex_);
@@ -217,7 +217,7 @@ bool ClipAudioFeeder::serve(int layer) {
 
 bool ClipAudioFeeder::pump() {
     bool worked = false;
-    for (int layer = 0; layer < kClipAudioLayers; ++layer) {
+    for (int layer = 0; layer < kSoundLanes; ++layer) {
         if (serve(layer)) {
             worked = true;
         }

@@ -29,7 +29,7 @@ LayerFadeStep stepLayerFade(LayerFade& fade, int clip, int column, float seconds
             z ^= z >> 29;
             fade.type = static_cast<int>(z % static_cast<std::uint64_t>(TransitionTypeCount));
         } else {
-            fade.type = std::clamp(type, 0, static_cast<int>(TransitionTypeCount) - 1);
+            fade.type = knownTransition(type) ? type : static_cast<int>(TransitionFade);
         }
     }
     fade.clip = clip;

@@ -9,6 +9,7 @@
 #include "core/frame_sinks.hpp"
 #include "core/log.hpp"
 #include "core/mask_images.hpp"
+#include "core/slice_edit.hpp"
 #include "platform/platform.hpp"
 
 #include <GLFW/glfw3.h>
@@ -616,6 +617,7 @@ void OutputWindow::releaseSlice(SliceGpu& slice) {
 
 void OutputWindow::destroyResources() {
     stripTriangle_.destroy();
+    sliceLabels_.release();
     if (hiddenFbo_ != 0) {
         glDeleteFramebuffers(1, &hiddenFbo_);
         hiddenFbo_ = 0;
@@ -1230,7 +1232,7 @@ void OutputWindow::drawMarkers(const OutputSpec& spec, int frameWidth, int frame
     const float gap[3] = {1.0f, 0.9f, 0.1f};
     const int count = std::min(sliceCount(spec), kMaxSlices);
     for (int i = 0; i < count; ++i) {
-        if (i > 0 && !spec.slices[static_cast<size_t>(i - 1)].enabled) {
+        if (!sliceShown(spec, i)) {
             continue;
         }
         const OutputMapping& map = sliceMapping(spec, i);
@@ -1425,20 +1427,8 @@ bool OutputWindow::draw(GLuint texture, int textureWidth, int textureHeight, con
         glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
 
-        float rect[4] = {0.0f, 0.0f, 1.0f, 1.0f};
-        if (!primary.fill) {
-            const float aspect = (primary.slice[2] * static_cast<float>(textureWidth)) / (primary.slice[3] * static_cast<float>(textureHeight));
-            int viewWidth = frameWidth;
-            int viewHeight = static_cast<int>(static_cast<float>(frameWidth) / aspect);
-            if (viewHeight > frameHeight) {
-                viewHeight = frameHeight;
-                viewWidth = static_cast<int>(static_cast<float>(frameHeight) * aspect);
-            }
-            rect[0] = static_cast<float>(frameWidth - viewWidth) * 0.5f / static_cast<float>(frameWidth);
-            rect[1] = static_cast<float>(frameHeight - viewHeight) * 0.5f / static_cast<float>(frameHeight);
-            rect[2] = static_cast<float>(viewWidth) / static_cast<float>(frameWidth);
-            rect[3] = static_cast<float>(viewHeight) / static_cast<float>(frameHeight);
-        }
+        const sliceedit::Rect area = sliceedit::viewArea(primary, textureWidth, textureHeight, frameWidth, frameHeight);
+        const float* rect = area.data();
 
         OutputColor color = spec.color;
         normalizeColor(color);
@@ -1462,10 +1452,12 @@ bool OutputWindow::draw(GLuint texture, int textureWidth, int textureHeight, con
             activeProgram = &program;
         };
 
+        const bool named = testPattern && syncValue < 0;
+        std::vector<SliceLabel> labels;
         const int count = std::min(sliceCount(spec), kMaxSlices);
         for (int i = 0; i < kMaxSlices; ++i) {
             SliceGpu& gpu = slices_[static_cast<size_t>(i)];
-            const bool active = i < count && (i == 0 || spec.slices[static_cast<size_t>(i - 1)].enabled);
+            const bool active = i < count && sliceShown(spec, i);
             if (!active) {
                 if (gpu.vao) {
                     releaseSlice(gpu);
@@ -1480,6 +1472,9 @@ bool OutputWindow::draw(GLuint texture, int textureWidth, int textureHeight, con
             const MeshProgram& program = spatialSlice ? spatial_ : flat_;
             if (activeProgram != &program) {
                 useProgram(program, spatialSlice ? fullRect : rect);
+            }
+            if (named) {
+                labels.push_back(sliceLabel(spec, i, rect, frameWidth, frameHeight));
             }
             ensureSlice(gpu);
             if (spatialSlice) {
@@ -1564,6 +1559,13 @@ bool OutputWindow::draw(GLuint texture, int textureWidth, int textureHeight, con
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, 0);
         glUseProgram(0);
+
+        if (named) {
+            stripTriangle_.create();
+            sliceLabels_.draw(hidden_ ? hiddenFbo_ : 0, frameWidth, frameHeight, labels, stripTriangle_);
+        } else {
+            sliceLabels_.release();
+        }
 
         if (strip_ != nullptr) {
             stripTriangle_.create();

@@ -1,6 +1,7 @@
 #include "core/edit_history.hpp"
 
 #include "core/composition_shape.hpp"
+#include "core/looks.hpp"
 
 #include <algorithm>
 #include <type_traits>
@@ -78,6 +79,9 @@ size_t activeIndex(const Composition& comp) {
 
 void EditHistory::captureShared(const Composition& comp, State& state) {
     state.deckSettings = comp.deckSettings;
+    if (!(state.looks == comp.looks)) {
+        state.looks = comp.looks;
+    }
     state.lfos = comp.modulators.lfos;
     state.beatsPerBar = comp.beatsPerBar;
     state.deckUsed = comp.deckUsed;
@@ -125,7 +129,7 @@ bool EditHistory::sameActive(const State& a, const State& b, size_t active, cons
             return false;
         }
     }
-    return a.deckSettings == b.deckSettings && a.lfos == b.lfos && a.beatsPerBar == b.beatsPerBar && a.deckUsed == b.deckUsed && a.deckNames == b.deckNames && a.audioFx == b.audioFx && a.shape == b.shape && a.order == b.order && a.decks[active] == b.decks[active];
+    return a.deckSettings == b.deckSettings && a.looks == b.looks && a.lfos == b.lfos && a.beatsPerBar == b.beatsPerBar && a.deckUsed == b.deckUsed && a.deckNames == b.deckNames && a.audioFx == b.audioFx && a.shape == b.shape && a.order == b.order && a.decks[active] == b.decks[active];
 }
 
 std::vector<EditHistory::Change> EditHistory::difference(const State& from, const State& to) {
@@ -166,6 +170,9 @@ std::vector<EditHistory::Change> EditHistory::difference(const State& from, cons
     if (!(from.deckSettings == to.deckSettings)) {
         add(PartKind::Settings, 0, 0, from.deckSettings, to.deckSettings);
     }
+    if (!(from.looks == to.looks)) {
+        add(PartKind::Looks, 0, 0, from.looks, to.looks);
+    }
     if (from.beatsPerBar != to.beatsPerBar) {
         add(PartKind::Bars, 0, 0, from.beatsPerBar, to.beatsPerBar);
     }
@@ -204,6 +211,8 @@ EditHistory::PartValue EditHistory::read(const State& state, const PartId& id) {
         return state.lfos[static_cast<size_t>(std::clamp(id.index, 0, kLfoCount - 1))];
     case PartKind::Settings:
         return state.deckSettings;
+    case PartKind::Looks:
+        return state.looks;
     case PartKind::Name:
         return state.deckNames[deck];
     case PartKind::Used:
@@ -271,6 +280,11 @@ void EditHistory::write(Composition& comp, const PartId& id, const PartValue& va
     case PartKind::Settings:
         if (const DeckSettings* settings = std::get_if<DeckSettings>(&value)) {
             comp.deckSettings = *settings;
+        }
+        break;
+    case PartKind::Looks:
+        if (const LookBook* looks = std::get_if<LookBook>(&value)) {
+            comp.looks = *looks;
         }
         break;
     case PartKind::Name:
@@ -348,7 +362,9 @@ size_t EditHistory::stepBytes(const Step& step) {
             if (const std::string* text = std::get_if<std::string>(value)) {
                 total += text->size();
             } else if (const DeckSettings* settings = std::get_if<DeckSettings>(value)) {
-                total += settings->customTransition.size();
+                total += settings->customTransition.size() + settings->transitionSetups.size() * sizeof(TransitionSetup);
+            } else if (const LookBook* looks = std::get_if<LookBook>(value)) {
+                total += lookBytes(*looks);
             }
         }
     }

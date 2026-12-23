@@ -7,7 +7,7 @@ Everything lives in Settings, Output (menu Output, Outputs and mapping...). The 
 ## Outputs and displays
 
 - Output 1 is always in use. Outputs 2 to 4 are switched on with Use this output.
-- Each output has its own display (Settings list the monitors GLFW reports, with name and size), its own Open/Close, Fullscreen/Windowed and Test pattern. F11 toggles fullscreen for all open outputs, Esc leaves it.
+- Each output has its own display (Settings list the monitors GLFW reports, with name and size), its own Open/Close, Fullscreen/Windowed and Test pattern. F11 toggles fullscreen for all open outputs, Esc leaves it. Every other key that is pressed while an output window has the focus goes to the main window since 0.137.0 (`src/render/output_keys.cpp`), so Blackout and the column keys keep working. Closing all outputs with F8, `Ctrl+Shift+D` or Close all asks first.
 - Since 0.108.0 an output also remembers its display by name, size and position, so it finds the display again when the numbers change, and a display that goes away leaves the output waiting in a window instead of moving it to another display (next section).
 - Two outputs on the same display get a warning, because they would lie on top of each other.
 - Output windows that are not fullscreen can be moved and resized freely and keep their place while NyrexVJ runs.
@@ -162,7 +162,7 @@ Test pattern replaces the picture of one output by a grid with diagonals, a circ
 
 ## NDI
 
-Settings, Output, NDI sends the picture of the main output as an NDI source, a video stream over the local network. Receivers are OBS (with the NDI plugin), Resolume, vMix, NDI Studio Monitor and many other programs. The source name is free to choose.
+Settings, Stream, NDI sends the picture of the main output as an NDI source, a video stream over the local network. Receivers are OBS (with the NDI plugin), Resolume, vMix, NDI Studio Monitor and many other programs. The source name is free to choose.
 
 - The NDI library is not part of NyrexVJ and is not shipped. Install the free NDI Tools or the NDI Runtime from ndi.video; NyrexVJ finds `Processing.NDI.Lib.x64.dll` (Windows), `libndi.so.6`/`.5` (Linux) or `libndi.dylib` (macOS) at run time. Without it the setting stays off and says so. The licence of the NDI SDK is the maintainer's decision, see below.
 - Only when at least one receiver is connected NyrexVJ reads the picture back from the graphics card, so an NDI source nobody watches costs nothing.
@@ -180,7 +180,7 @@ Every output tab has NDI output with Send this output as NDI and a name (empty u
 - The window may be at most 4096 pixels wide and high. A larger window sends no NDI picture and the tab says so.
 - The readback counts against the output memory budget (below). When it would not fit, it is not started and the tab says so; the output itself keeps drawing.
 - Without the NDI runtime the output works as before and the tab says `The NDI runtime is not installed`; NyrexVJ looks again every three seconds. With the runtime but a failing sender it shows the error.
-- This is separate from the NDI of the main picture in Settings, Output, NDI. Both can run together.
+- This is separate from the NDI of the main picture in Settings, Stream, NDI. Both can run together.
 
 ## Recording
 

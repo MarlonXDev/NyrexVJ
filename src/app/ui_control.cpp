@@ -407,57 +407,57 @@ void App::drawControlPage() {
         ImGui::EndChild();
         ImGui::Spacing();
     }
-    if (ui::section(tr("Network access"))) {
-        drawNetworkAccessSection();
+    if (ui::section("MIDI")) {
+        drawMidiSection();
     }
-    if (ui::section("OSC")) {
+    if (ui::section(tr("Mappings"))) {
+        drawBindingsSection();
+    }
+    if (ui::section(tr("Controller profiles"), false)) {
+        drawProfilesSection();
+    }
+    if (ui::section(tr("Keys on controls"), !settings_.keyBindings.empty())) {
+        drawKeyMapSection();
+    }
+    if (ui::switchSection("Stream Deck", settings_.streamDeck.enabled)) {
+        drawStreamDeckSection();
+    }
+    if (ui::switchSection(tr("Gamepad"), settings_.gamepadInput)) {
+        if (ImGui::Checkbox(tr("Use gamepads and joysticks"), &settings_.gamepadInput)) {
+            saveSettings(settings_);
+        }
+        ui::helpText(tr("Buttons and sticks of up to four gamepads become MIDI messages on channel 16, so they can be learned like a MIDI controller: buttons are notes, sticks and triggers are controllers. Gamepad 1 uses notes 0 to 14 and controllers 0 to 5, gamepad 2 starts at note 16 and controller 8, and so on."));
+        ImGui::TextDisabled("%s", gamepadStatus_.empty() ? tr("No gamepad found") : gamepadStatus_.c_str());
+    }
+    if (ui::switchSection("OSC", settings_.oscEnabled)) {
         drawOscSection();
     }
-    if (ui::section(tr("Web interface"))) {
+    if (ui::switchSection(tr("Web interface"), settings_.apiEnabled)) {
         drawApiSection();
     }
     if (ui::section(tr("OSC and body motion as sources"))) {
         drawRemoteInputsSection();
     }
-    if (ui::section(tr("OSC output"))) {
+    if (ui::switchSection(tr("OSC output"), settings_.oscOutEnabled)) {
         drawOscOutSection();
     }
-    if (ui::section("MIDI")) {
-        drawMidiSection();
-    }
-    if (ui::section(tr("Twitch chat"))) {
+    if (ui::switchSection(tr("Twitch chat"), settings_.twitchEnabled)) {
         drawTwitchSection();
     }
-    if (ui::section("Stream Deck")) {
-        drawStreamDeckSection();
-    }
-    if (ui::section(tr("Gamepad"))) {
-        if (ImGui::Checkbox(tr("Use gamepads and joysticks"), &settings_.gamepadInput)) {
-            saveSettings(settings_);
-        }
-        ImGui::TextWrapped("%s", tr("Buttons and sticks of up to four gamepads become MIDI messages on channel 16, so they can be learned like a MIDI controller: buttons are notes, sticks and triggers are controllers. Gamepad 1 uses notes 0 to 14 and controllers 0 to 5, gamepad 2 starts at note 16 and controller 8, and so on."));
-        ImGui::TextDisabled("%s", gamepadStatus_.empty() ? tr("No gamepad found") : gamepadStatus_.c_str());
-    }
-    if (ui::section(tr("Controller profiles"))) {
-        drawProfilesSection();
-    }
-    if (ui::section(tr("Mappings"))) {
-        drawBindingsSection();
-    }
-    if (ui::section(tr("DMX input"))) {
+    if (ui::switchSection(tr("DMX input"), settings_.dmxInEnabled)) {
         drawDmxInputSection();
     }
-    if (ui::section(tr("Keys on controls"))) {
-        drawKeyMapSection();
+    if (ui::section(tr("Network access"))) {
+        drawNetworkAccessSection();
     }
 }
 
 void App::drawKeyMapSection() {
     auto persist = [this]() { saveSettings(settings_); };
     std::vector<KeyBinding>& bindings = settings_.keyBindings;
-    ImGui::TextWrapped("%s", tr("Put a key on any control. Mouse X and Mouse Y move the control with the mouse while the key is held."));
+    ui::helpText(tr("Put a key on any control. Mouse X and Mouse Y move the control with the mouse while the key is held."));
     drawControlPageSwitch(true);
-    if (ImGui::Button(trId("Add a key", "keyAdd")) && bindings.size() < kMaxKeyBindings) {
+    if (ui::button(trId("Add a key", "keyAdd")) && bindings.size() < kMaxKeyBindings) {
         KeyBinding binding;
         binding.key = "K";
         binding.target = "layer/1/opacity";
@@ -660,16 +660,14 @@ void App::drawNetworkAccessSection() {
 
 void App::drawApiSection() {
     auto persist = [this]() { saveSettings(settings_); };
-    ImGui::TextWrapped("%s", tr("Control NyrexVJ from a web page in your browser. It stays off until you turn it on, and every request needs the token below."));
+    ui::helpText(tr("Control NyrexVJ from a web page in your browser. It stays off until you turn it on, and every request needs the token below."));
     if (ImGui::Checkbox(trId("Turn on the web interface", "apiEnable"), &settings_.apiEnabled)) {
         persist();
     }
     ImGui::BeginDisabled(!settings_.apiEnabled);
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Port");
-    ImGui::SameLine();
+    ui::fieldLabel("Port");
     int port = settings_.apiPort;
-    ImGui::SetNextItemWidth(ui::px(120.0f));
+    ImGui::SetNextItemWidth(ui::rowFieldWidth());
     ImGui::InputInt("##apiPort", &port, 0, 0);
     if (ImGui::IsItemDeactivatedAfterEdit()) {
         settings_.apiPort = std::clamp(port, 1024, 65535);
@@ -689,12 +687,10 @@ void App::drawApiSection() {
     }
     ImGui::Unindent();
     ImGui::EndDisabled();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(tr("Allowed web origins"));
-    ImGui::SameLine();
+    ui::fieldLabel(tr("Allowed web origins"));
     char originText[512] = {};
     utf::copyTo(originText, settings_.apiAllowedOrigins);
-    ImGui::SetNextItemWidth(ui::px(320.0f));
+    ImGui::SetNextItemWidth(ui::rowFieldWidth());
     ImGui::InputText("##apiOrigins", originText, sizeof(originText));
     if (ImGui::IsItemDeactivatedAfterEdit()) {
         settings_.apiAllowedOrigins = originText;
@@ -743,12 +739,10 @@ void App::drawApiSection() {
     ImGuiStorage* storage = ImGui::GetStateStorage();
     const ImGuiID showId = ImGui::GetID("apiShowToken");
     bool showToken = storage->GetBool(showId, false);
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(tr("Token"));
-    ImGui::SameLine();
+    ui::fieldLabel(tr("Token"));
     char tokenText[96] = {};
     utf::copyTo(tokenText, api_.token());
-    ImGui::SetNextItemWidth(ui::px(260.0f));
+    ImGui::SetNextItemWidth(std::min(ui::rowFieldWidth(), ui::px(220.0f)));
     ImGui::InputText("##apiToken", tokenText, sizeof(tokenText), ImGuiInputTextFlags_ReadOnly | (showToken ? 0 : ImGuiInputTextFlags_Password));
     ImGui::SameLine();
     if (ImGui::Button(showToken ? trId("Hide", "apiHide") : trId("Show", "apiShow"))) {
@@ -780,7 +774,7 @@ void App::drawApiSection() {
                 toast(std::string(tr("Created: ")) + userDataDir() + "/NyrexVJ.mcpb");
                 platform::openFolder(userDataDir());
             } else {
-                toast(tr("The file could not be written"));
+                warn(tr("The file could not be written"));
             }
         }
         ImGui::SetItemTooltip("%s", tr("Writes NyrexVJ.mcpb into the data folder. Open it with Claude Desktop to connect it to NyrexVJ. The file contains your token, so do not pass it on."));
@@ -806,17 +800,15 @@ void App::drawApiSection() {
 
 void App::drawOscOutSection() {
     auto persist = [this]() { saveSettings(settings_); };
-    ImGui::TextWrapped("%s", tr("OSC output sends tempo, beats, audio levels and chosen values to other programs, for example Unreal Engine. All messages start with /nyrex/out/."));
+    ui::helpText(tr("OSC output sends tempo, beats, audio levels and chosen values to other programs, for example Unreal Engine. All messages start with /nyrex/out/."));
     if (ImGui::Checkbox(trId("Send OSC data", "oscOutEnable"), &settings_.oscOutEnabled)) {
         persist();
     }
     ImGui::BeginDisabled(!settings_.oscOutEnabled);
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(tr("Address"));
-    ImGui::SameLine();
+    ui::fieldLabel(tr("Address"));
     char host[64] = {};
     utf::copyTo(host, settings_.oscOutHost);
-    ImGui::SetNextItemWidth(ui::px(150.0f));
+    ImGui::SetNextItemWidth(ui::rowFieldWidth());
     ImGui::InputText("##oscOutHost", host, sizeof(host));
     if (ImGui::IsItemDeactivatedAfterEdit()) {
         settings_.oscOutHost = host[0] ? host : "127.0.0.1";
@@ -876,7 +868,7 @@ void App::drawOscOutSection() {
     }
 
     if (ImGui::TreeNode(trId("Parameters to send", "oscOutParams"))) {
-        ImGui::TextWrapped("%s", tr("Each parameter sends the 0 to 1 value of one control as /nyrex/out/param/<name>."));
+        ui::helpText(tr("Each parameter sends the 0 to 1 value of one control as /nyrex/out/param/<name>."));
         const auto& targets = controlTargets();
         int removeIndex = -1;
         for (size_t i = 0; i < settings_.oscOutParams.size(); ++i) {
@@ -969,11 +961,9 @@ void App::drawOscSection() {
         persist();
     }
     ImGui::BeginDisabled(!settings_.oscEnabled);
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Port");
-    ImGui::SameLine();
+    ui::fieldLabel("Port");
     int port = settings_.oscPort;
-    ImGui::SetNextItemWidth(ui::px(120.0f));
+    ImGui::SetNextItemWidth(ui::rowFieldWidth());
     ImGui::InputInt("##oscPort", &port, 0, 0);
     if (ImGui::IsItemDeactivatedAfterEdit()) {
         settings_.oscPort = std::clamp(port, 1, 65535);
@@ -1034,7 +1024,7 @@ void App::drawOscSection() {
     }
 
     if (ImGui::TreeNode(trId("OSC addresses", "oscAddresses"))) {
-        ImGui::TextWrapped("%s", tr("Every address starts with /nyrex/. Send a value from 0 to 1. Click an address to copy it."));
+        ui::helpText(tr("Every address starts with /nyrex/. Send a value from 0 to 1. Click an address to copy it."));
         ImGui::SetNextItemWidth(-FLT_MIN);
         ImGui::InputTextWithHint("##oscFilter", tr("Search"), targetFilter_, sizeof(targetFilter_));
         const std::string filter = lower(targetFilter_);
@@ -1070,10 +1060,8 @@ void App::drawOscSection() {
 void App::drawMidiSection() {
     auto persist = [this]() { saveSettings(settings_); };
     const std::vector<std::string>& devices = control_.midiDevices();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(tr("Device"));
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(ui::px(280.0f));
+    ui::fieldLabel(tr("Device"));
+    ImGui::SetNextItemWidth(ui::rowFieldWidth());
     const bool anyDevice = settings_.midiDevice == ControlSystem::kAnyMidiDevice;
     const std::string current = settings_.midiDevice.empty() ? std::string(tr("None")) : (anyDevice ? std::string(tr("All devices")) : settings_.midiDevice);
     if (ui::beginCombo("##midiDevice", current.c_str())) {
@@ -1123,7 +1111,7 @@ void App::drawMidiSection() {
         int middle = settings_.midiMiddleC4 ? 1 : 0;
         const char* names[] = {tr("Middle C is C3"), tr("Middle C is C4")};
         ImGui::SetNextItemWidth(ui::px(200.0f));
-        if (ImGui::Combo(tr("Note names"), &middle, names, 2)) {
+        if (ui::combo(tr("Note names"), &middle, names, 2)) {
             settings_.midiMiddleC4 = middle == 1;
             persist();
         }
@@ -1142,10 +1130,8 @@ void App::drawMidiSection() {
         ImGui::TextDisabled("%s", tr("MIDI feedback works on Windows and macOS."));
     }
     ImGui::BeginDisabled(!settings_.midiFeedback || !control_.midiOutSupported());
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(tr("Feedback device"));
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(ui::px(280.0f));
+    ui::fieldLabel(tr("Feedback device"));
+    ImGui::SetNextItemWidth(ui::rowFieldWidth());
     const std::vector<std::string>& outputs = control_.midiOutDevices();
     const std::string currentOut = settings_.midiOutDevice.empty() ? std::string(tr("None")) : settings_.midiOutDevice;
     if (ui::beginCombo("##midiOutDevice", currentOut.c_str())) {
@@ -1183,7 +1169,7 @@ void App::drawMidiSection() {
 }
 
 void App::drawProfilesSection() {
-    ImGui::TextWrapped("%s", tr("A profile saves all your mappings under a name, so you can switch controllers or share the file. Loading a profile replaces the current mappings."));
+    ui::helpText(tr("A profile saves all your mappings under a name, so you can switch controllers or share the file. Loading a profile replaces the current mappings."));
     ImGui::SetNextItemWidth(ui::px(220.0f));
     ImGui::InputTextWithHint("##profileName", tr("Profile name"), profileName_, sizeof(profileName_));
     ImGui::SameLine();
@@ -1250,9 +1236,7 @@ void App::drawProfilesSection() {
 }
 
 void App::drawControlPageSwitch(bool keys) {
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(keys ? tr("Key page") : tr("MIDI page"));
-    ImGui::SameLine();
+    ui::fieldLabel(keys ? tr("Key page") : tr("MIDI page"));
     ImGui::PushID(keys ? "keyPages" : "midiPages");
     for (int p = 1; p <= kControlPages; ++p) {
         if (p > 1) {
@@ -1537,11 +1521,9 @@ void App::drawDmxInputSection() {
         persist();
     }
     ImGui::BeginDisabled(!settings_.dmxInEnabled);
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Port");
-    ImGui::SameLine();
+    ui::fieldLabel("Port");
     int port = settings_.dmxInPort;
-    ImGui::SetNextItemWidth(ui::px(120.0f));
+    ImGui::SetNextItemWidth(ui::rowFieldWidth());
     ImGui::InputInt("##dmxInPort", &port, 0, 0);
     if (ImGui::IsItemDeactivatedAfterEdit()) {
         settings_.dmxInPort = std::clamp(port, 1, 65535);
@@ -1655,7 +1637,7 @@ void App::drawDmxInputSection() {
                             }
                         }
                         if (!control_.addDmxBinding(binding, error)) {
-                            toast(trMessage(error));
+                            this->warn(trMessage(error));
                         }
                     } else {
                         control_.startDmxLearn(-1, id);

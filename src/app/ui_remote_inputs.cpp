@@ -143,7 +143,7 @@ void App::drawRemoteInputsSection() {
     if (config.motion) {
         int port = config.motionPort;
         ImGui::SetNextItemWidth(ui::px(120.0f));
-        ImGui::InputInt(trId("Port", "motionPort"), &port, 0, 0);
+        ui::inputInt(trId("Port", "motionPort"), &port, 0, 0);
         if (ImGui::IsItemDeactivatedAfterEdit()) {
             config.motionPort = std::clamp(port, 1, 65535);
             persist();

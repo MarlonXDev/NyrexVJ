@@ -4,7 +4,7 @@ Version 0.54.0. [ADR 0047](adr/0047-optical-flow.md) has the reasons, [KNOWN_ISS
 
 ## What this version gives you
 
-Nothing changes until you switch it on. With **Optical flow mode** on **Off** (the default) no flow object, no thread, no texture and no shader exists, and every video is drawn by the same path as in 0.53.0. The setting is under Settings, Performance, Optical flow and is marked experimental.
+Nothing changes until you switch it on. With **Optical flow mode** on **Off** (the default) no flow object, no thread, no texture and no shader exists, and every video is drawn by the same path as in 0.53.0. The setting is under Settings, Video, Optical flow and is marked experimental.
 
 | Mode | What it does |
 | --- | --- |
@@ -69,7 +69,7 @@ Each source frame is converted once for the analysis and uploaded once for the p
 
 ## Fades, flashes and changes of exposure (since 0.109.0)
 
-Until 0.108.0 a pair of pictures whose brightness changes fast was taken for a scene cut: the block match looks for the same brightness, finds nothing, and the picture is held (KI-18). The switch **Do not take a fast fade or a change of exposure for a scene cut** (Settings, Performance, Optical flow; key `flowBrightnessSafeCuts` in the settings file, written only when it is on) adds a second look. It is **off by default**, so old projects and settings behave as before.
+Until 0.108.0 a pair of pictures whose brightness changes fast was taken for a scene cut: the block match looks for the same brightness, finds nothing, and the picture is held (KI-18). The switch **Do not take a fast fade or a change of exposure for a scene cut** (Settings, Video, Optical flow; key `flowBrightnessSafeCuts` in the settings file, written only when it is on) adds a second look. It is **off by default**, so old projects and settings behave as before.
 
 The second look runs only for a pair that the normal check calls a cut (and for a pair with one black picture, see 2):
 

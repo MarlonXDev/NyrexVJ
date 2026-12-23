@@ -148,18 +148,18 @@ bool App::exportStagePlan(const std::string& path) {
     const nlohmann::json plan = stagePlanToJson(name, outputs, &pixels_.output().config(), stageEdit_, stageScene_, stageCoverageValid_ ? &stageCoverage_ : nullptr);
     const std::string text = plan.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
     if (text.size() > kStageMaxPlanBytes) {
-        toast(tr("The stage plan is too large to export"));
+        warn(tr("The stage plan is too large to export"));
         return false;
     }
     std::ofstream file(pathFromUtf8(path), std::ios::binary | std::ios::trunc);
     if (!file) {
-        toast(tr("The stage plan could not be written"));
+        warn(tr("The stage plan could not be written"));
         return false;
     }
     file << text;
     file.flush();
     if (!file) {
-        toast(tr("The stage plan could not be written"));
+        warn(tr("The stage plan could not be written"));
         return false;
     }
     toast(tr("Stage plan exported"));
@@ -171,7 +171,7 @@ bool App::importStageLayout(const std::string& path) {
     fileText(text, path, kStageMaxPlanBytes);
     StageSimConfig layout;
     if (text.empty() || !stagePlanLayout(text, layout)) {
-        toast(tr("That file is not a stage plan this version can read"));
+        warn(tr("That file is not a stage plan this version can read"));
         return false;
     }
     stageEdit_ = layout;
@@ -189,7 +189,7 @@ bool App::saveStagePicture(const std::string& path) {
     OutputPictures::straighten(rgba, stageView_.width(), stageView_.height());
     const int written = stbi_write_png(pathFromUtf8(path).string().c_str(), stageView_.width(), stageView_.height(), 4, rgba.data(), stageView_.width() * 4);
     if (written == 0) {
-        toast(tr("The picture could not be written"));
+        warn(tr("The picture could not be written"));
         return false;
     }
     toast(tr("Picture saved"));
@@ -202,7 +202,7 @@ bool App::loadStageVenue(const std::string& name, const std::string& file) {
     std::string venueName = name;
     const bool ok = file.empty() ? loadVenue(venuesDirectory(), name, loaded, error) : loadVenueFile(pathFromUtf8(file), venueName, loaded, error);
     if (!ok) {
-        toast(trMessage(error));
+        warn(trMessage(error));
         return false;
     }
     stageVenue_ = loaded;

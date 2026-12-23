@@ -81,6 +81,10 @@ bool tintedButton(const char* label, const ImVec4& tint, bool lit, const ImVec2&
     return pressed;
 }
 
+bool textFits(const char* text, float width) {
+    return ImGui::CalcTextSize(text).x + ImGui::GetStyle().FramePadding.x * 2.0f <= width;
+}
+
 const char* followLabel(FollowKind kind) {
     switch (kind) {
     case FollowKind::Next:
@@ -781,7 +785,7 @@ void App::drawCompositionStripMenu() {
             engine_.clearLayer(l);
         }
     }
-    if (ImGui::MenuItem(tr("Bypass all"), nullptr, engine_.blackout)) {
+    if (ImGui::MenuItem(tr("Blackout"), nullptr, engine_.blackout)) {
         engine_.blackout = !engine_.blackout;
     }
     if (ImGui::BeginMenu(tr("Crossfader"))) {
@@ -882,7 +886,7 @@ void App::drawCompositionStripMenu() {
             {tr("Fader A"), "sound/master/level"},
             {tr("Fader V"), "master/level"},
             {tr("Stop all clips"), "master/stop"},
-            {tr("Bypass all"), "master/blackout"},
+            {tr("Blackout"), "master/blackout"},
             {tr("Crossfader"), "mixer/crossfader"},
         };
         for (const Entry& entry : entries) {
@@ -947,23 +951,31 @@ void App::drawCompositionStrip(float height) {
     const float buttonWidth = std::floor((inner - style.gap * 2.0f) / 3.0f);
     const ImVec2 buttonSize(buttonWidth, style.rowHeight);
     ImGui::SetCursorScreenPos(ImVec2(origin.x + indent, origin.y + rowStep));
-    if (ImGui::Button("X", buttonSize)) {
+    const bool stopFits = textFits(tr("Stop"), buttonWidth);
+    if (ImGui::Button(stopFits ? trId("Stop", "compStop") : "###compStop", buttonSize)) {
         for (int l = 0; l < kLayerCount; ++l) {
             engine_.clearLayer(l);
         }
+    }
+    if (!stopFits) {
+        const ImVec2 low = ImGui::GetItemRectMin();
+        const ImVec2 high = ImGui::GetItemRectMax();
+        const float half = std::floor(std::min(high.x - low.x, high.y - low.y) * 0.24f);
+        const ImVec2 middle(std::floor((low.x + high.x) * 0.5f), std::floor((low.y + high.y) * 0.5f));
+        draw->AddRectFilled(ImVec2(middle.x - half, middle.y - half), ImVec2(middle.x + half, middle.y + half), ImGui::GetColorU32(ImGuiCol_Text));
     }
     if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
         openMenu = true;
     }
     ImGui::SetItemTooltip("%s", tr("Stop all clips"));
     ImGui::SameLine(0.0f, style.gap);
-    if (tintedButton("B", kStopTint, engine_.blackout, buttonSize)) {
+    if (tintedButton(textFits(tr("Black"), buttonWidth) ? trId("Black", "compBlack") : "BO###compBlack", kStopTint, engine_.blackout, buttonSize)) {
         engine_.blackout = !engine_.blackout;
     }
     if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
         openMenu = true;
     }
-    ImGui::SetItemTooltip("%s", tr("Bypass all: blacks out the output and keeps every clip running"));
+    ImGui::SetItemTooltip("%s", tr("Blackout: the output turns black, all clips keep running"));
     ImGui::SameLine(0.0f, style.gap);
     if (ImGui::Button("T", buttonSize)) {
         openTransition = true;

@@ -2396,7 +2396,7 @@ void App::buildInterfaceTest() {
     press(ImGuiKey_3, false, false);
     add(nullptr, 4, nullptr, [this, record]() {
         const sc::Binding& binding = shortcuts_.get(sc::Action::Tap);
-        record("a reserved key (the number keys) is refused", binding.key == "Space" && !shortcutMessage_.empty(), shortcutMessage_);
+        record("a digit that plays a column is refused with the name of the column", binding.key == "Space" && !shortcutMessage_.empty(), shortcutMessage_);
     });
     add([this]() { shortcutCapture_ = static_cast<int>(sc::Action::Tap); }, 3);
     press(ImGuiKey_Escape, false, false);
@@ -2471,9 +2471,7 @@ void App::buildInterfaceTest() {
         settings_.uiAutoScale = false;
         uiScaleEdit_ = 1.0f;
         ui::testStepUpRect = ImRect();
-        static std::string scaleLabel;
-        scaleLabel = trId("Interface size", "optScale");
-        ui::testValueCellLabel = scaleLabel.c_str();
+        ui::testValueCellLabel = "###optScale";
         openSettings(SettingsAppearance);
     }, 8);
     add([]() {
@@ -3745,10 +3743,16 @@ void App::buildInterfaceTest() {
         });
         shot("settings-shortcuts-editor-group");
         add([this]() { shortcutCapture_ = static_cast<int>(sc::Action::Blackout); }, 3);
-        press(ImGuiKey_Delete, false, false);
+        press(ImGuiKey_D, true, false);
         add(nullptr, 4, nullptr, [this, record]() {
             const sc::Binding& binding = shortcuts_.get(sc::Action::Blackout);
-            record("a global action cannot take a key that an editor uses", binding.key == "B" && !binding.ctrl && shortcutMessage_.find(tr("Timeline")) != std::string::npos, shortcutMessage_);
+            record("a global action cannot take a key combination that an editor uses", binding.key == "B" && !binding.ctrl && shortcutMessage_.find(tr("Node effect editor")) != std::string::npos, shortcutMessage_);
+        });
+        add([this]() { shortcutCapture_ = static_cast<int>(sc::Action::Blackout); }, 3);
+        press(ImGuiKey_End, false, false);
+        add(nullptr, 4, nullptr, [this, record]() {
+            const sc::Binding& binding = shortcuts_.get(sc::Action::Blackout);
+            record("a single key can belong to the main window and to an editor, because it only works in one of them at a time", binding.key == "End" && !binding.ctrl && shortcutMessage_.empty(), shortcutMessage_.empty() ? sc::format(binding) : shortcutMessage_);
         });
         add([this]() {
             shortcuts_.resetAll();
@@ -4781,6 +4785,10 @@ void App::buildInterfaceTest() {
     addAudioUiSteps([](const std::string& name) { saveShot(name); });
     const size_t audioEnd = t.steps.size();
 
+    const size_t settingsStart = t.steps.size();
+    buildSettingsTest(shot);
+    const size_t settingsEnd = t.steps.size();
+
     if (idaudit::compiledIn()) {
         add(nullptr, 1, nullptr, [record]() {
             record("no two items in one window shared an ID during the whole interface test", idaudit::duplicates().empty(), idaudit::duplicates().empty() ? std::to_string(idaudit::itemsSeen()) + " items in " + std::to_string(idaudit::framesSeen()) + " frames, none repeated" : idaudit::summary(10));
@@ -4848,6 +4856,10 @@ void App::buildInterfaceTest() {
     if (onlySection != nullptr && std::string(onlySection) == "audio") {
         t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(audioEnd), t.steps.end());
         t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(audioStart));
+    }
+    if (onlySection != nullptr && std::string(onlySection) == "settings") {
+        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(settingsEnd), t.steps.end());
+        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(settingsStart));
     }
     if (onlySection != nullptr && std::string(onlySection) == "editor-keys") {
         t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(editorKeysEnd), t.steps.end());

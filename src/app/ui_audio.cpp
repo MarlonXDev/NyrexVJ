@@ -260,8 +260,8 @@ void App::drawAudioInputState(int index) {
 
 void App::drawAudioSource() {
     ImGui::PushID("audioMainSource");
-    ImGui::TextDisabled("%s", tr("Audio source"));
-    ImGui::SetNextItemWidth(-FLT_MIN);
+    ui::fieldLabel(tr("Source"));
+    ImGui::SetNextItemWidth(ui::rowFieldWidth());
     if (ui::beginCombo("##audiosource", audioInputLabel(0).c_str(), ImGuiComboFlags_HeightLarge)) {
         drawAudioInputChoices(0);
         ImGui::EndCombo();

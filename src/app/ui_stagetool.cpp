@@ -788,7 +788,7 @@ void App::drawStageToolProfiles() {
         ImGui::SetNextItemWidth(ui::px(260.0f));
         ImGui::InputTextWithHint("##profileName", tr("Name"), tool.profileName, sizeof(tool.profileName));
         ImGui::SetNextItemWidth(ui::px(420.0f));
-        ImGui::InputTextWithHint("##profileNote", tr("Note"), tool.profileNote, sizeof(tool.profileNote));
+        ImGui::InputTextWithHint("##profileNote", tr("Your note"), tool.profileNote, sizeof(tool.profileNote));
         ImGui::Checkbox(tr("Keep addresses and ports in the profile"), &tool.withTargets);
         ImGui::SetItemTooltip("%s", tr("Off: applying a profile leaves your Art-Net and VRChat addresses alone."));
 

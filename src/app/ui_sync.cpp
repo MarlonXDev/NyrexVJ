@@ -29,9 +29,6 @@ const ImVec4 kGood(0.45f, 0.85f, 0.45f, 1.0f);
 const ImVec4 kBad(1.0f, 0.4f, 0.35f, 1.0f);
 const ImVec4 kWarn(1.0f, 0.65f, 0.2f, 1.0f);
 
-constexpr float kLabelColumn = 170.0f;
-constexpr float kFieldWidth = 220.0f;
-
 const SyncMode kModes[] = {SyncMode::Auto, SyncMode::Manual, SyncMode::Audio, SyncMode::MidiClock, SyncMode::Timecode, SyncMode::DjLink, SyncMode::Network, SyncMode::Link, SyncMode::Mixxx, SyncMode::Plugin};
 
 const SyncSource kRealSources[] = {SyncSource::Network, SyncSource::DjLink, SyncSource::Mixxx, SyncSource::Timecode, SyncSource::Plugin, SyncSource::Link, SyncSource::MidiClock, SyncSource::Audio};
@@ -120,9 +117,7 @@ void warnText(const char* text) {
 }
 
 void rowLabel(const char* label) {
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled("%s", label);
-    ImGui::SameLine(kLabelColumn);
+    ui::fieldLabel(label);
 }
 
 void valueRow(const char* label, const char* value, const ImVec4* color = nullptr) {
@@ -218,19 +213,19 @@ void App::drawSyncPage() {
         drawSyncTimecodeSection();
         ImGui::Spacing();
     }
-    if (ui::section("Pro DJ Link")) {
+    if (ui::switchSection("Pro DJ Link", settings_.djLinkEnabled)) {
         drawSyncDjLinkSection();
         ImGui::Spacing();
     }
-    if (ui::section("StageLinq")) {
+    if (ui::switchSection("StageLinq", settings_.stageLinqEnabled)) {
         drawSyncStageLinqSection();
         ImGui::Spacing();
     }
-    if (ui::section("Ableton Link")) {
+    if (ui::switchSection("Ableton Link", settings_.linkEnabled)) {
         drawSyncLinkSection();
         ImGui::Spacing();
     }
-    if (ui::section("Mixxx")) {
+    if (ui::switchSection("Mixxx", settings_.mixxxEnabled)) {
         drawSyncMixxxSection();
         ImGui::Spacing();
     }
@@ -238,7 +233,7 @@ void App::drawSyncPage() {
         drawSyncPluginSection();
         ImGui::Spacing();
     }
-    if (ui::section(tr("Network sync"))) {
+    if (ui::switchSection(tr("Network sync"), settings_.netSyncRole != "off")) {
         drawSyncNetworkSection();
         ImGui::Spacing();
     }
@@ -253,7 +248,7 @@ void App::drawSyncClockSection() {
     const SyncMode current = syncModeFromName(settings_.syncMode.c_str());
 
     rowLabel(tr("Clock source"));
-    ImGui::SetNextItemWidth(kFieldWidth);
+    ImGui::SetNextItemWidth(ui::rowFieldWidth());
     if (ui::beginCombo("##syncMode", modeLabel(current))) {
         for (SyncMode mode : kModes) {
             if (ImGui::Selectable(modeLabel(mode), mode == current)) {
@@ -265,32 +260,8 @@ void App::drawSyncClockSection() {
     }
     ImGui::SetItemTooltip("%s", tr("Automatic uses the best source that is present: Network, Pro DJ Link, Mixxx, timecode, a sync plugin, Ableton Link, MIDI clock, audio and finally manual."));
 
-    const SyncSource active = clock.active();
-    const LockState state = clock.state();
-    const ImVec4 stateColor = lockColor(state);
-    valueRow(tr("Active source"), sourceLabel(active));
-    valueRow(tr("State"), lockLabel(state), &stateColor);
-    valueRow("BPM", fixed(clock.bpm(), 2).c_str());
-    const double errorMs = clock.phaseError() * 60.0 / std::max(1.0, clock.bpm()) * 1000.0;
-    valueRow(tr("Phase error"), (fixed(errorMs, 1) + " ms").c_str());
-    rowLabel(tr("Lock quality"));
-    ImGui::ProgressBar(static_cast<float>(std::clamp(clock.lockQuality(), 0.0, 1.0)), ImVec2(kFieldWidth, 0.0f), "");
-
-    for (SyncSource source : kRealSources) {
-        const bool present = clock.present(source);
-        const std::string label = std::string(sourceLabel(source));
-        rowLabel(label.c_str());
-        if (present) {
-            const std::string text = source == active ? std::string(tr("Present")) + " (" + tr("active") + ")" : std::string(tr("Present"));
-            ImGui::TextColored(kGood, "%s", text.c_str());
-        } else {
-            ImGui::TextDisabled("%s", tr("Not present"));
-        }
-    }
-
-    ImGui::Spacing();
     rowLabel(tr("Latency"));
-    ImGui::SetNextItemWidth(kFieldWidth);
+    ImGui::SetNextItemWidth(ui::rowFieldWidth());
     ui::sliderFloat("##syncLatency", &settings_.syncLatencyMs, -500.0f, 500.0f, "%.0f ms");
     if (ui::editCommitted()) {
         settings_.syncLatencyMs = std::clamp(settings_.syncLatencyMs, -500.0f, 500.0f);
@@ -306,7 +277,7 @@ void App::drawSyncClockSection() {
     const TempoFold fold = tempoFoldFromName(settings_.syncTempoFold.c_str());
     const char* foldLabels[] = {tr("Automatic"), tr("Off"), tr("Half time"), tr("Double time")};
     rowLabel(tr("Half and double time"));
-    ImGui::SetNextItemWidth(kFieldWidth);
+    ImGui::SetNextItemWidth(ui::rowFieldWidth());
     if (ui::beginCombo("##syncTempoFold", foldLabels[static_cast<int>(fold)])) {
         for (int i = 0; i < 4; ++i) {
             const TempoFold option = static_cast<TempoFold>(i);
@@ -318,6 +289,25 @@ void App::drawSyncClockSection() {
         ImGui::EndCombo();
     }
     ImGui::SetItemTooltip("%s", tr("For Ableton Link and sync plugins. Automatic follows a session outside 40 to 240 BPM at double or half its tempo. Half time and Double time always do. Off treats such a session as not present."));
+    ImGui::Spacing();
+    const SyncSource active = clock.active();
+    const LockState state = clock.state();
+    const ImVec4 stateColor = lockColor(state);
+    valueRow(tr("Active source"), sourceLabel(active));
+    valueRow(tr("State"), lockLabel(state), &stateColor);
+    valueRow("BPM", fixed(clock.bpm(), 2).c_str());
+    const double errorMs = clock.phaseError() * 60.0 / std::max(1.0, clock.bpm()) * 1000.0;
+    valueRow(tr("Phase error"), (fixed(errorMs, 1) + " ms").c_str());
+    rowLabel(tr("Lock quality"));
+    ImGui::ProgressBar(static_cast<float>(std::clamp(clock.lockQuality(), 0.0, 1.0)), ImVec2(ui::rowFieldWidth(), 0.0f), "");
+
+    for (SyncSource source : kRealSources) {
+        if (!clock.present(source)) {
+            continue;
+        }
+        const std::string text = source == active ? std::string(tr("Present")) + " (" + tr("active") + ")" : std::string(tr("Present"));
+        valueRow(sourceLabel(source), text.c_str(), &kGood);
+    }
 }
 
 void App::drawSyncTrackerStatus(const LinkTracker& tracker, SyncSource source) {
@@ -438,7 +428,7 @@ void App::drawSyncTimecodeSection() {
         }
     }
     rowLabel(tr("LTC input"));
-    ImGui::SetNextItemWidth(kFieldWidth + 80.0f);
+    ImGui::SetNextItemWidth(ui::rowFieldWidth());
     if (ui::beginCombo("##ltcDevice", currentName.c_str())) {
         if (ImGui::Selectable(tr("Off"), settings_.ltcDevice.empty())) {
             settings_.ltcDevice.clear();
@@ -486,7 +476,7 @@ void App::drawSyncTimecodeSection() {
         if (!settings_.ltcDevice2.empty() && secondName == tr("Off")) {
             secondName = settings_.ltcDevice2;
         }
-        ImGui::SetNextItemWidth(kFieldWidth + 80.0f);
+        ImGui::SetNextItemWidth(ui::rowFieldWidth());
         if (ui::beginCombo("##ltcDevice2", secondName.c_str())) {
             if (ImGui::Selectable(tr("Off"), settings_.ltcDevice2.empty())) {
                 settings_.ltcDevice2.clear();
@@ -543,7 +533,7 @@ void App::drawSyncDjLinkSection() {
     const int selected = std::clamp(settings_.djLinkPlayer, 0, kDjLinkMaxPlayer);
     const std::string playerText = selected == 0 ? std::string(tr("Automatic")) : std::string(tr("Player ")) + std::to_string(selected);
     rowLabel(tr("Follow player"));
-    ImGui::SetNextItemWidth(kFieldWidth);
+    ImGui::SetNextItemWidth(ui::rowFieldWidth());
     if (ui::beginCombo("##djPlayer", playerText.c_str())) {
         for (int i = 0; i <= kDjLinkMaxPlayer; ++i) {
             const std::string label = i == 0 ? std::string(tr("Automatic")) : std::string(tr("Player ")) + std::to_string(i);
@@ -639,7 +629,7 @@ void App::drawSyncLinkSection() {
 
     ImGui::BeginDisabled(!settings_.linkEnabled);
     rowLabel(tr("Beats per bar"));
-    ImGui::SetNextItemWidth(kFieldWidth);
+    ImGui::SetNextItemWidth(ui::rowFieldWidth());
     if (ui::sliderInt("##linkQuantum", &settings_.linkQuantum, 1, 16, "%d beats")) {
         settings_.linkQuantum = std::clamp(settings_.linkQuantum, 1, 16);
     }
@@ -755,7 +745,7 @@ void App::drawSyncPluginSection() {
     }
 
     rowLabel(tr("Beats per bar"));
-    ImGui::SetNextItemWidth(kFieldWidth);
+    ImGui::SetNextItemWidth(ui::rowFieldWidth());
     if (ui::sliderInt("##pluginSyncQuantum", &choice.quantum, 1, 16, "%d beats")) {
         choice.quantum = std::clamp(choice.quantum, 1, 16);
     }
@@ -884,7 +874,7 @@ void App::drawSyncMixxxSection() {
     }
 
     rowLabel(tr("Deck"));
-    ImGui::SetNextItemWidth(kFieldWidth);
+    ImGui::SetNextItemWidth(ui::rowFieldWidth());
     const char* deckNames[] = {tr("Automatic"), "Deck 1", "Deck 2", "Deck 3", "Deck 4"};
     if (ui::beginCombo("##mixxxDeck", deckNames[std::clamp(settings_.mixxxDeck, 0, 4)])) {
         for (int i = 0; i <= 4; ++i) {
@@ -945,7 +935,7 @@ void App::drawSyncMixxxSection() {
     valueRow(tr("Reconnects"), number(mixxx.reconnects()).c_str());
     valueRow(tr("Phase jumps"), number(mixxx.jumps()).c_str());
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-    ImGui::TextWrapped("%s", tr("All values come from Mixxx. NyrexVJ sends nothing to Mixxx. Mixxx does not report bars, so only the beat is aligned. Mixxx gives no track name or ID to scripts."));
+    ui::helpText(tr("All values come from Mixxx. NyrexVJ sends nothing to Mixxx. Mixxx does not report bars, so only the beat is aligned. Mixxx gives no track name or ID to scripts."));
     ImGui::PopStyleColor();
     if (ui::collapsingHeader(tr("Mixxx diagnostics"))) {
         valueRow(tr("Messages on the port"), number(diagnostics.portMessages).c_str());
@@ -985,7 +975,7 @@ void App::drawSyncNetworkSection() {
         }
     }
     rowLabel(tr("Role"));
-    ImGui::SetNextItemWidth(kFieldWidth);
+    ImGui::SetNextItemWidth(ui::rowFieldWidth());
     if (ui::beginCombo("##netRole", roleLabels[selected])) {
         for (int i = 0; i < 3; ++i) {
             if (ImGui::Selectable(roleLabels[i], i == selected)) {
@@ -1003,7 +993,7 @@ void App::drawSyncNetworkSection() {
     }
 
     rowLabel(tr("Name of this PC"));
-    ImGui::SetNextItemWidth(kFieldWidth);
+    ImGui::SetNextItemWidth(ui::rowFieldWidth());
     ImGui::InputTextWithHint("##netName", "NyrexVJ", netNameText_, sizeof(netNameText_));
     if (ImGui::IsItemDeactivatedAfterEdit()) {
         settings_.netSyncName = netNameText_;
@@ -1012,7 +1002,7 @@ void App::drawSyncNetworkSection() {
 
     if (current == netsync::Role::Follower) {
         rowLabel(tr("Address of the master"));
-        ImGui::SetNextItemWidth(kFieldWidth);
+        ImGui::SetNextItemWidth(ui::rowFieldWidth());
         ImGui::InputTextWithHint("##netHost", "192.168.1.20", netHostText_, sizeof(netHostText_));
         if (ImGui::IsItemDeactivatedAfterEdit()) {
             settings_.netSyncHost = netHostText_;
@@ -1426,7 +1416,7 @@ void App::drawMediaSyncSection() {
     ImGui::InputInt("##mediaSyncPort", &mediaSyncPort_, 0, 0);
     mediaSyncPort_ = std::clamp(mediaSyncPort_, 1, 65535);
     rowLabel(tr("API key of the master"));
-    ImGui::SetNextItemWidth(kFieldWidth);
+    ImGui::SetNextItemWidth(ui::rowFieldWidth());
     ImGui::InputTextWithHint("##mediaSyncKey", tr("only when the master asks for one"), mediaSyncKey_, sizeof(mediaSyncKey_), ImGuiInputTextFlags_Password);
     int missing = 0;
     for (const ClipDef& clip : clipLibrary()) {

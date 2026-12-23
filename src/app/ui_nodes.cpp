@@ -2500,7 +2500,7 @@ bool App::importNodeGraph(const std::string& path) {
     std::string name;
     std::string error;
     if (!importGraph(graphsFolder(), pathFromUtf8(path), name, error)) {
-        toast(std::string(tr("Could not import the effect: ")) + error);
+        warn(std::string(tr("Could not import the effect: ")) + error);
         return false;
     }
     GraphDocument imported;
@@ -2511,7 +2511,7 @@ bool App::importNodeGraph(const std::string& path) {
         if (made.ok) {
             saveSourceShader(pathFromUtf8(shaderDirectory()), name, made.shaderFile, readError);
         } else {
-            toast(made.firstError());
+            warn(made.firstError());
         }
         syncNodeEffects(std::string());
     } else if (!importedFile.empty() && readGraphFile(importedFile, imported, readError) && imported.mode == GraphMode::Transition) {
@@ -2519,7 +2519,7 @@ bool App::importNodeGraph(const std::string& path) {
         if (made.ok) {
             saveTransitionShader(pathFromUtf8(shaderDirectory()), name, made.source, readError);
         } else {
-            toast(made.firstError());
+            warn(made.firstError());
         }
         syncNodeEffects(std::string());
     } else {

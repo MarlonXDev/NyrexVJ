@@ -175,6 +175,7 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
         saveSettings(settings_);
     }
     loadShortcuts();
+    connectOutputKeys(true);
     if (settings_.design < 1) {
         settings_.design = 1;
         if (settings_.theme == "orange") {
@@ -383,7 +384,7 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
             logLine("Started again after a crash, the newest autosave is loaded without asking");
             restoreAutosave(recoveryEntries_.front());
             recoveryRequested_ = false;
-            toast(tr("NyrexVJ was started again after a crash and loaded the last autosave"));
+            warn(tr("NyrexVJ was started again after a crash and loaded the last autosave"));
         }
     }
 
@@ -692,6 +693,7 @@ void App::shutdown() {
         audioHub_.input(i).select("");
     }
     outputs_.closeAll();
+    connectOutputKeys(false);
     pictures_.shutdown();
     releaseScopes();
     FrameSender::finishStopped(3.0);
@@ -761,20 +763,15 @@ void App::queueDroppedFiles(const std::vector<std::string>& paths) {
     }
 }
 
-void App::toast(const std::string& message) {
-    toastText_ = message;
-    toastUntil_ = ImGui::GetTime() + 4.0;
-}
-
 void App::openOutputWindow(bool fullscreen) {
     if (outputs_.openEnabled(window_, fullscreen) == 0) {
-        toast(tr("Could not open the output window"));
+        warn(tr("Could not open the output window"));
     }
 }
 
 void App::openOutputWindowsNormally() {
     if (outputs_.openEnabledWindowed(window_) == 0) {
-        toast(tr("Could not open the output window"));
+        warn(tr("Could not open the output window"));
     }
 }
 
@@ -1399,6 +1396,7 @@ void App::frame(double dt, bool drawUi) {
     rootDock_ = dock;
     if (needsLayout_) {
         buildLayout(dock);
+        ImGui::ClearWindowSettings("###settingsWindow");
         needsLayout_ = false;
     }
     if (!offline_.active()) {
@@ -1438,8 +1436,7 @@ void App::frame(double dt, bool drawUi) {
     }
     creatorHasFocus_ = false;
     drawCreator();
-    drawQuitConfirm();
-    drawSaveShowPopup();
+    drawMessagesWindow();
     drawControlMonitor();
     drawMonitorWindows();
     drawHoverHelp();
@@ -1473,6 +1470,9 @@ void App::frame(double dt, bool drawUi) {
     drawConversionCards();
     drawWelcome();
     drawRecovery();
+    drawSaveShowPopup();
+    drawQuitConfirm();
+    drawQuestion();
     colortools::drawOverlay();
 
     if (tabFocusFrames_ > 0 && --tabFocusFrames_ == 0) {
@@ -1665,6 +1665,7 @@ void App::applyKeyBindings() {
     const ImGuiIO& io = ImGui::GetIO();
     const float width = std::max(io.DisplaySize.x, 1.0f);
     const float height = std::max(io.DisplaySize.y, 1.0f);
+    const bool editorInFront = shortcutFocus().editor();
     std::vector<KeyEvent> events(bindings.size());
     for (size_t i = 0; i < bindings.size(); ++i) {
         const KeyBinding& binding = bindings[i];
@@ -1673,7 +1674,8 @@ void App::applyKeyBindings() {
             continue;
         }
         const ImGuiKey key = static_cast<ImGuiKey>(found->second);
-        const bool mods = io.KeyCtrl == binding.ctrl && io.KeyShift == binding.shift && io.KeyAlt == binding.alt;
+        const bool plain = !binding.ctrl && !binding.alt && !shortcuts::isFunctionKey(binding.key);
+        const bool mods = !(plain && editorInFront) && io.KeyCtrl == binding.ctrl && io.KeyShift == binding.shift && io.KeyAlt == binding.alt;
         KeyEvent& event = events[i];
         event.pressed = mods && ImGui::IsKeyPressed(key, false);
         event.released = ImGui::IsKeyReleased(key);
@@ -1685,21 +1687,25 @@ void App::applyKeyBindings() {
 }
 
 void App::handleShortcuts() {
+    using shortcuts::Action;
     ImGuiIO& io = ImGui::GetIO();
+    if (shortcutPressed(Action::BlackoutAnywhere)) {
+        engine_.blackout = !engine_.blackout;
+    }
     if (io.WantTextInput || shortcutCapture_ >= 0) {
         return;
     }
     applyKeyBindings();
-    for (int i = 0; i < 8; ++i) {
-        if (ImGui::IsKeyPressed(static_cast<ImGuiKey>(ImGuiKey_1 + i), false)) {
-            if (io.KeyCtrl) {
-                switchDeckTo(i + (io.KeyShift ? 8 : 0));
-            } else {
-                engine_.requestTriggerColumn(i);
-            }
+    for (int i = 0; i < shortcuts::kColumnKeyCount; ++i) {
+        if (shortcutPressed(shortcuts::columnAction(i))) {
+            engine_.requestTriggerColumn(i);
         }
     }
-    using shortcuts::Action;
+    for (int i = 0; i < shortcuts::kDeckKeyCount; ++i) {
+        if (shortcutPressed(shortcuts::deckAction(i))) {
+            switchDeckTo(i);
+        }
+    }
     if (shortcutAvailable(Action::Undo) && !(outputEditorFocused_ && outputFocusFrame_ >= ImGui::GetFrameCount() - 1)) {
         if (shortcutPressed(Action::Undo)) {
             undoEdit();
@@ -1736,7 +1742,7 @@ void App::handleShortcuts() {
     if (shortcutPressed(Action::PreviousDeck)) {
         switchDeckTo(nextUsedDeck(engine_.comp, engine_.comp.activeDeck, -1));
     }
-    if (shortcutAvailable(Action::Tap) && shortcutPressed(Action::Tap)) {
+    if (shortcutPressed(Action::Tap)) {
         engine_.tap();
     }
     if (shortcutPressed(Action::Blackout)) {
@@ -1793,9 +1799,8 @@ void App::handleShortcuts() {
     if (shortcutPressed(Action::OpenMediaManager)) {
         mediaManagerOpen_ = !mediaManagerOpen_;
     }
-    if (shortcutPressed(Action::CloseOutputs) && outputs_.anyOpen()) {
-        outputs_.closeAll();
-        toast(tr("All output windows closed"));
+    if (shortcutPressed(Action::CloseOutputs)) {
+        requestCloseOutputs();
     }
     if (shortcutPressed(Action::IdentifyOutputs)) {
         identifyOutputsUntil_ = steadyNowSeconds() + 5.0;
@@ -1809,7 +1814,7 @@ void App::handleShortcuts() {
     }
     if (shortcutPressed(Action::OpenOutputs)) {
         if (outputs_.anyOpen()) {
-            outputs_.closeAll();
+            requestCloseOutputs();
         } else {
             openOutputWindowsNormally();
         }
@@ -2047,6 +2052,9 @@ void App::drawMenuBar() {
             focusTab_ = 0;
         }
         ImGui::Separator();
+        if (ImGui::MenuItem(tr("Export a show overview"))) {
+            exportShowOverview();
+        }
         if (ImGui::MenuItem(tr("Export show package..."))) {
             openShowPackages(0);
         }
@@ -2090,13 +2098,17 @@ void App::drawMenuBar() {
         if (ImGui::MenuItem(tr("Paste"), shortcuts::format(shortcuts_.get(shortcuts::Action::Paste)).c_str(), false, clipboardItem != editclip::Kind::None)) {
             pasteSelection();
         }
+        ImGui::Separator();
+        if (ImGui::MenuItem(tr("Find an action..."), "Ctrl+Shift+P")) {
+            paletteRequest_ = true;
+        }
         ImGui::EndMenu();
     }
     drawViewMenu();
     if (ImGui::BeginMenu(trId("Output", "menuOutput"))) {
         if (ImGui::MenuItem(outputs_.anyOpen() ? tr("Close output windows") : tr("Open output windows"), outputs_.anyOpen() ? shortcuts::format(shortcuts_.get(shortcuts::Action::CloseOutputs)).c_str() : nullptr)) {
             if (outputs_.anyOpen()) {
-                outputs_.closeAll();
+                requestCloseOutputs();
             } else {
                 openOutputWindowsNormally();
             }
@@ -2155,7 +2167,7 @@ void App::drawMenuBar() {
             startStreamOut();
         }
         if (ImGui::MenuItem(tr("Network output settings..."))) {
-            openSettings(SettingsOutput);
+            openSettings(SettingsStream);
         }
         if (ImGui::MenuItem(tr("Snapshot into a clip"))) {
             takeSnapshot();
@@ -2183,7 +2195,7 @@ void App::drawMenuBar() {
             if (ndiActive) {
                 ndi_.stop();
             } else if (!ndi_.start(ndiName_)) {
-                toast(tr("NDI runtime not found. See Settings, Output."));
+                warn(tr("NDI runtime not found. See Settings, Stream."));
             }
         }
         ImGui::EndMenu();
@@ -2219,21 +2231,9 @@ void App::drawMenuBar() {
             }
             ImGui::EndMenu();
         }
-        if (ImGui::MenuItem(tr("Show notes..."), nullptr, notesOpen_)) {
-            notesOpen_ = !notesOpen_;
-        }
-        if (ImGui::MenuItem(tr("Clip clock..."), nullptr, clipClockOpen_)) {
-            clipClockOpen_ = !clipClockOpen_;
-        }
-        drawRound4MenuItems();
-        if (ImGui::MenuItem(tr("Dashboard..."), nullptr, dashboardOpen_)) {
-            dashboardOpen_ = !dashboardOpen_;
-        }
-        if (ImGui::MenuItem(tr("Clip sound..."), nullptr, clipAudioOpen_)) {
-            clipAudioOpen_ = !clipAudioOpen_;
-        }
-        if (ImGui::MenuItem(tr("Media manager..."), nullptr, mediaManagerOpen_)) {
-            mediaManagerOpen_ = !mediaManagerOpen_;
+        ImGui::Separator();
+        if (ImGui::MenuItem(tr("Show schedule..."), nullptr, scheduleOpen_)) {
+            scheduleOpen_ = !scheduleOpen_;
         }
         if (ImGui::MenuItem(tr("Event automation..."), nullptr, eventsOpen_)) {
             eventsOpen_ = !eventsOpen_;
@@ -2254,9 +2254,6 @@ void App::drawMenuBar() {
             timeline_.runner().releaseAll();
         }
         ImGui::EndMenu();
-    }
-    if (ImGui::MenuItem(trId("Settings", "menuSettings"))) {
-        openSettings(-1);
     }
     if (ImGui::BeginMenu(trId("Creator", "menuCreator"))) {
         if (ImGui::MenuItem(tr("Open Clip Creator"))) {
@@ -2312,6 +2309,10 @@ void App::drawMenuBar() {
         }
         ImGui::EndMenu();
     }
+    drawWindowMenu();
+    if (ImGui::MenuItem(trId("Settings", "menuSettings"))) {
+        openSettings(-1);
+    }
     if (ImGui::BeginMenu(trId("Help", "menuHelp"))) {
         if (ImGui::MenuItem(tr("Help under the mouse"), nullptr, hoverHelpOpen_)) {
             hoverHelpOpen_ = !hoverHelpOpen_;
@@ -2347,13 +2348,11 @@ void App::drawMenuBar() {
         ImGui::EndMenu();
     }
 
-    if (!toastText_.empty() && ImGui::GetTime() < toastUntil_) {
-        ImGui::TextDisabled("%s", toastText_.c_str());
-    }
     if (engine_.blackout) {
         ImGui::TextColored(ImVec4(1.0f, 0.3f, 0.3f, 1.0f), "%s", tr("BLACKOUT"));
     }
     drawWatchStatus();
+    drawNoticeInMenuBar();
     ImGui::EndMainMenuBar();
 }
 

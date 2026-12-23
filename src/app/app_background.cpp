@@ -156,7 +156,7 @@ void App::noteFrameFailure(const std::string& problem, int failedInARow) {
         if (!recoveryPending() && ownsSession_ && finishAutosave(1.0)) {
             saveSession(engine_.comp);
         }
-        toast(tr("An internal error was caught and the show was saved. Details are in the log."));
+        warn(tr("An internal error was caught and the show was saved. Details are in the log."));
     });
 }
 

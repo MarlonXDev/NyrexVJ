@@ -257,7 +257,7 @@ void App::drawTransitionDesigner() {
         if (ImGui::SmallButton(tr("Create example transition"))) {
             const std::string created = createExampleTransition();
             if (created.empty()) {
-                toast(tr("The example transition could not be created"));
+                warn(tr("The example transition could not be created"));
             } else {
                 syncNodeEffects(std::string());
                 toast(std::string(tr("Created: ")) + created);
@@ -443,7 +443,7 @@ void App::drawStatusNetwork() {
         if (ImGui::Checkbox(trId("Send via NDI", "stripNdi"), &active)) {
             if (active) {
                 if (!ndi_.start(ndiName_)) {
-                    toast(tr("NDI sender could not be started"));
+                    warn(tr("NDI sender could not be started"));
                 }
             } else {
                 ndi_.stop();

@@ -135,7 +135,7 @@ void App::drawProxySection() {
     if (!proxies_) {
         return;
     }
-    if (!ui::section(tr("Proxy copies"))) {
+    if (!ui::switchSection(tr("Proxy copies"), settings_.useProxies)) {
         return;
     }
     ImGui::PushTextWrapPos(0.0f);
@@ -146,10 +146,10 @@ void App::drawProxySection() {
         applyProxySettings();
     }
     ImGui::SetNextItemWidth(ui::px(160.0f));
-    if (ImGui::SliderInt(trId("Width of the copies", "optProxyWidth"), &settings_.proxyWidth, 320, 1920, "%d px")) {
+    if (ui::sliderInt(trId("Width of the copies", "optProxyWidth"), &settings_.proxyWidth, 320, 1920, "%d px")) {
         settings_.proxyWidth = std::clamp(settings_.proxyWidth, 320, 1920);
     }
-    if (ImGui::IsItemDeactivatedAfterEdit()) {
+    if (ui::editCommitted()) {
         saveSettings(settings_);
         applyProxySettings();
     }
@@ -167,7 +167,7 @@ void App::drawProxySection() {
     ImGui::EndDisabled();
     if (!proxies_->ready()) {
         ImGui::SameLine();
-        ImGui::TextDisabled("%s", tr("Needs FFmpeg, see below."));
+        ImGui::TextDisabled("%s", tr("Needs FFmpeg, see above."));
     }
     int done = 0;
     int running = 0;
@@ -331,7 +331,7 @@ void App::drawConversionCards() {
             if (ImGui::Button(trId("Not now", "convertDismiss"))) {
                 convert_->dismissAll();
             }
-            ImGui::SetItemTooltip("%s", tr("These videos are not offered again. You can still convert them under Settings, Performance."));
+            ImGui::SetItemTooltip("%s", tr("These videos are not offered again. You can still convert them in Settings, Video."));
             offset += ImGui::GetWindowHeight() + 10.0f;
         }
         ImGui::End();
@@ -416,7 +416,7 @@ void App::drawConversionCards() {
 }
 
 void App::drawFfmpegSection() {
-    if (ui::section("FFmpeg")) {
+    if (ui::section("FFmpeg", ffmpegCapsKnown_ && !ffmpegCaps_.ready())) {
         if (!ffmpegCapsKnown_) {
             ImGui::TextDisabled("%s", tr("Checking FFmpeg..."));
             return;
@@ -551,11 +551,11 @@ void App::drawConversionSettings() {
         saveSettings(settings_);
         applyConvertSettings();
     };
-    if (ImGui::Button(tr("Batch converter..."))) {
-        batchOpen_ = true;
-    }
-    ImGui::SetItemTooltip("%s", tr("Converts many videos to HAP at once, with size, fit, start and end."));
     if (ui::section(tr("Convert DXV videos to HAP"))) {
+        if (ImGui::Button(tr("Batch converter..."))) {
+            batchOpen_ = true;
+        }
+        ImGui::SetItemTooltip("%s", tr("Converts many videos to HAP at once, with size, fit, start and end."));
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("%s", tr("DXV videos need much more processor time than HAP videos. NyrexVJ can make a HAP copy in the background and play that copy instead. Your original files are never changed."));
         ImGui::PopTextWrapPos();
@@ -699,9 +699,6 @@ void App::drawConversionSettings() {
                 convert_->clearFinished();
             }
         }
-
-        drawProxySection();
-        drawFfmpegSection();
     }
 }
 
@@ -832,7 +829,7 @@ void App::drawBatchConverter() {
     ImGui::SameLine();
     browseButton("batchAddBrowse", batchAdd_, sizeof(batchAdd_), platform::PickKind::OpenFile, "Videos", "*.mp4;*.mov;*.m4v;*.mkv;*.avi;*.webm");
     ImGui::SameLine();
-    if (ImGui::Button(tr("Add"))) {
+    if (ImGui::Button(tr("Add to list"))) {
         int added = 0;
         addBatchSource(batchAdd_, added);
         toast(added > 0 ? std::to_string(added) + " " + tr("videos added") : std::string(tr("No video or picture sequence found there")));
@@ -885,7 +882,7 @@ void App::drawBatchConverter() {
     ImGui::DragFloat(tr("End at"), &batchTrimOut_, 0.1f, 0.0f, 36000.0f, batchTrimOut_ <= 0.0f ? tr("end") : "%.1f s", ImGuiSliderFlags_AlwaysClamp);
     ImGui::SetNextItemWidth(ui::px(160.0f));
     ImGui::DragFloat(tr("Frame rate of picture sequences"), &batchSequenceFps_, 0.1f, 1.0f, 240.0f, "%.2f fps", ImGuiSliderFlags_AlwaysClamp);
-    ImGui::TextDisabled("%s", tr("The sound of the videos is not copied. HAP files carry only the picture."));
+    ImGui::TextDisabled("%s", tr("The sound of the videos is copied too. Picture sequences have no sound."));
     if (!batchPresetsLoaded_) {
         batchPresetsLoaded_ = true;
         std::ifstream in(std::filesystem::path(userDataDir()) / "convert_presets.json", std::ios::binary);

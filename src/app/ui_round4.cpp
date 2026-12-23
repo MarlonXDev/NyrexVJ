@@ -194,7 +194,7 @@ void App::exportShowOverview() {
         ok = ok && static_cast<bool>(out);
     }
     if (!ok) {
-        toast(tr("The show overview could not be saved"));
+        warn(tr("The show overview could not be saved"));
         return;
     }
     logLine("Show overview saved to " + html.string());
@@ -345,102 +345,6 @@ void App::drawUiLock() {
     }
 }
 
-void App::drawCommandPalette() {
-    ImGuiIO& io = ImGui::GetIO();
-    if (!uiLocked_ && !io.WantTextInput && io.KeyCtrl && io.KeyShift && !io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_P, false)) {
-        paletteRequest_ = true;
-    }
-    if (paletteRequest_) {
-        paletteRequest_ = false;
-        paletteQuery_[0] = '\0';
-        paletteSelection_ = 0;
-        ImGui::OpenPopup("##commandPalette");
-    }
-    const ImGuiViewport* viewport = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x + viewport->WorkSize.x * 0.5f, viewport->WorkPos.y + viewport->WorkSize.y * 0.18f), ImGuiCond_Always, ImVec2(0.5f, 0.0f));
-    ImGui::SetNextWindowSize(ImVec2(std::min(ui::px(620.0f), viewport->WorkSize.x * 0.9f), 0.0f));
-    if (!ImGui::BeginPopup("##commandPalette")) {
-        return;
-    }
-    if (ImGui::IsWindowAppearing()) {
-        ImGui::SetKeyboardFocusHere();
-    }
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    ImGui::InputTextWithHint("##paletteQuery", tr("Type to find a window or an action"), paletteQuery_, sizeof(paletteQuery_));
-    struct Entry {
-        std::string label;
-        int target = -1;
-        bool* window = nullptr;
-    };
-    std::vector<Entry> entries;
-    const std::vector<std::pair<const char*, bool*>> windows = {
-        {"Show notes", &notesOpen_}, {"Clip clock", &clipClockOpen_}, {"Dashboard", &dashboardOpen_}, {"Timecode", &bigTimecodeOpen_},
-        {"Level meter", &levelMeterOpen_}, {"Undo steps", &undoStepsOpen_}, {"Pre-show check", &preShowOpen_}, {"Find a clip in all decks", &findInDecksOpen_}, {"Show schedule", &scheduleOpen_}, {"Scopes", &scopesOpen_}, {"Multiview", &multiviewOpen_}, {"Draw on the output", &liveDrawOpen_}, {"Make a QR code", &qrOpen_},
-    };
-    for (const auto& [name, flag] : windows) {
-        entries.push_back({std::string(tr("Window")) + ": " + tr(name), -1, flag});
-    }
-    const std::vector<ControlTarget>& targets = controlTargets();
-    for (size_t i = 0; i < targets.size(); ++i) {
-        if (targets[i].kind == ControlKind::Continuous || targets[i].layer == kSelectedLayerTarget) {
-            continue;
-        }
-        entries.push_back({targetLabel(targets[i]), static_cast<int>(i), nullptr});
-    }
-    const std::string query = lowerText(paletteQuery_);
-    std::vector<const Entry*> shown;
-    for (const Entry& entry : entries) {
-        if (query.empty() || lowerText(entry.label).find(query) != std::string::npos) {
-            shown.push_back(&entry);
-            if (shown.size() >= 40) {
-                break;
-            }
-        }
-    }
-    if (ImGui::IsKeyPressed(ImGuiKey_DownArrow)) {
-        paletteSelection_ = std::min(paletteSelection_ + 1, static_cast<int>(shown.size()) - 1);
-    }
-    if (ImGui::IsKeyPressed(ImGuiKey_UpArrow)) {
-        paletteSelection_ = std::max(paletteSelection_ - 1, 0);
-    }
-    paletteSelection_ = std::clamp(paletteSelection_, 0, std::max(static_cast<int>(shown.size()) - 1, 0));
-    const Entry* chosen = nullptr;
-    if (ImGui::IsKeyPressed(ImGuiKey_Enter, false) && !shown.empty()) {
-        chosen = shown[static_cast<size_t>(paletteSelection_)];
-    }
-    ImGui::BeginChild("##paletteList", ImVec2(0.0f, ui::px(320.0f)), ImGuiChildFlags_None);
-    for (size_t i = 0; i < shown.size(); ++i) {
-        const bool selected = static_cast<int>(i) == paletteSelection_;
-        if (ImGui::Selectable((shown[i]->label + "##palette" + std::to_string(i)).c_str(), selected)) {
-            chosen = shown[i];
-        }
-        if (selected && (ImGui::IsKeyPressed(ImGuiKey_DownArrow) || ImGui::IsKeyPressed(ImGuiKey_UpArrow))) {
-            ImGui::SetScrollHereY();
-        }
-    }
-    if (shown.empty()) {
-        ImGui::TextDisabled("%s", tr("Nothing found"));
-    }
-    ImGui::EndChild();
-    if (chosen != nullptr) {
-        if (chosen->window != nullptr) {
-            *chosen->window = true;
-        } else if (chosen->target >= 0) {
-            const ControlTarget& target = targets[static_cast<size_t>(chosen->target)];
-            if (target.kind == ControlKind::Toggle) {
-                control_.router().toggle(chosen->target);
-            } else {
-                control_.fireTarget(target.id, 1.0f);
-            }
-        }
-        ImGui::CloseCurrentPopup();
-    }
-    if (ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
-        ImGui::CloseCurrentPopup();
-    }
-    ImGui::EndPopup();
-}
-
 void App::drawUndoStepsWindow() {
     if (!undoStepsOpen_) {
         return;
@@ -519,7 +423,7 @@ void App::drawPreShowCheckWindow() {
     char frames[96];
     std::snprintf(frames, sizeof(frames), tr("Interface frame rate: %.0f fps"), static_cast<double>(fps));
     row(fps >= 50.0f, frames);
-    row(!engine_.blackout, engine_.blackout ? std::string(tr("Bypass all is on, the output is black")) : std::string(tr("Bypass all is off")));
+    row(!engine_.blackout, engine_.blackout ? std::string(tr("Blackout is on, the output is black")) : std::string(tr("Blackout is off")));
     if (sync_.timecodeActive()) {
         row(true, std::string(tr("Timecode: ")) + formatTimecode(sync_.timecode()));
     }
@@ -743,12 +647,12 @@ void App::drawTwitchSection() {
     char channel[32];
     utf::copyTo(channel, settings_.twitchChannel);
     ImGui::SetNextItemWidth(ui::px(200.0f));
-    if (ImGui::InputTextWithHint(tr("Channel"), tr("your channel name"), channel, sizeof(channel))) {
+    if (ui::inputTextWithHint(tr("Channel"), tr("your channel name"), channel, sizeof(channel))) {
         settings_.twitchChannel = channel;
         changed = true;
     }
     ImGui::SetNextItemWidth(ui::px(200.0f));
-    changed |= ImGui::SliderFloat(tr("Wait between two uses"), &settings_.twitchCooldown, 0.0f, 120.0f, tr("%.0f s"));
+    changed |= ui::sliderFloat(tr("Wait between two uses"), &settings_.twitchCooldown, 0.0f, 120.0f, tr("%.0f s"));
     ImGui::TextWrapped("%s", tr("NyrexVJ reads the chat without logging in and sends nothing. A message that starts with one of the commands below runs its action. Only controls that trigger or switch something can be used."));
     ImGui::TextDisabled("%s", twitch_.status().c_str());
     int remove = -1;
@@ -1565,54 +1469,6 @@ void App::drawSharedPlayheadWindow() {
         }
     }
     ImGui::End();
-}
-
-void App::drawRound4MenuItems() {
-    if (ImGui::MenuItem(tr("Timecode..."), nullptr, bigTimecodeOpen_)) {
-        bigTimecodeOpen_ = !bigTimecodeOpen_;
-    }
-    if (ImGui::MenuItem(tr("Level meter..."), nullptr, levelMeterOpen_)) {
-        levelMeterOpen_ = !levelMeterOpen_;
-    }
-    if (ImGui::MenuItem(tr("Undo steps..."), nullptr, undoStepsOpen_)) {
-        undoStepsOpen_ = !undoStepsOpen_;
-    }
-    if (ImGui::MenuItem(tr("Pre-show check..."), nullptr, preShowOpen_)) {
-        preShowOpen_ = !preShowOpen_;
-    }
-    if (ImGui::MenuItem(tr("Make a QR code..."), nullptr, qrOpen_)) {
-        qrOpen_ = !qrOpen_;
-    }
-    if (ImGui::MenuItem(tr("Multiview..."), nullptr, multiviewOpen_)) {
-        multiviewOpen_ = !multiviewOpen_;
-    }
-    if (ImGui::MenuItem(tr("Draw on the output..."), nullptr, liveDrawOpen_)) {
-        liveDrawOpen_ = !liveDrawOpen_;
-    }
-    if (ImGui::MenuItem(tr("Scopes..."), nullptr, scopesOpen_)) {
-        scopesOpen_ = !scopesOpen_;
-    }
-    if (ImGui::MenuItem(tr("Shared playhead..."), nullptr, sharedPlayheadOpen_)) {
-        sharedPlayheadOpen_ = !sharedPlayheadOpen_;
-    }
-    if (ImGui::MenuItem(tr("Laser output..."), nullptr, laserOpen_)) {
-        laserOpen_ = !laserOpen_;
-    }
-    if (ImGui::MenuItem(tr("Show schedule..."), nullptr, scheduleOpen_)) {
-        scheduleOpen_ = !scheduleOpen_;
-    }
-    if (ImGui::MenuItem(tr("Find a clip in all decks..."), nullptr, findInDecksOpen_)) {
-        findInDecksOpen_ = !findInDecksOpen_;
-    }
-    if (ImGui::MenuItem(tr("Find an action..."), "Ctrl+Shift+P")) {
-        paletteRequest_ = true;
-    }
-    if (ImGui::MenuItem(tr("Lock the interface..."))) {
-        uiLockSetupOpen_ = true;
-    }
-    if (ImGui::MenuItem(tr("Export a show overview"))) {
-        exportShowOverview();
-    }
 }
 
 }

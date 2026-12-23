@@ -173,6 +173,8 @@ void applyTheme(int index, const ThemeOptions& options) {
     c[ImGuiCol_WindowBg] = panel;
     c[ImGuiCol_ChildBg] = well;
     c[ImGuiCol_PopupBg] = popup;
+    c[ImGuiCol_ModalWindowDimBg] = ImVec4(0.0f, 0.0f, 0.0f, 0.55f);
+    c[ImGuiCol_NavWindowingDimBg] = ImVec4(0.0f, 0.0f, 0.0f, 0.45f);
     c[ImGuiCol_Border] = border;
     c[ImGuiCol_BorderShadow] = clear;
     c[ImGuiCol_FrameBg] = frame;

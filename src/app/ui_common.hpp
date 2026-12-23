@@ -11,11 +11,13 @@
 
 #include <algorithm>
 #include <array>
+#include <cfloat>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <vector>
 
 #ifdef NYREXVJ_ID_AUDIT_LABELS
 void ImGuiTestEngineHook_ItemInfo(ImGuiContext* context, ImGuiID id, const char* label, ImGuiItemStatusFlags flags);
@@ -31,6 +33,7 @@ inline ImVec4 kAccentHover(1.00f, 0.68f, 0.32f, 1.00f);
 inline ImVec4 kAccentDim(0.50f, 0.28f, 0.06f, 1.00f);
 inline ImVec4 kSelectionBg(0.20f, 0.12f, 0.06f, 1.00f);
 inline const ImVec4 kBlack(0.04f, 0.04f, 0.04f, 1.00f);
+inline const ImVec4 kWarn(1.00f, 0.65f, 0.20f, 1.00f);
 inline const char* const kReleasesUrl = "https://github.com/MarlonXDev/NyrexVJ/releases";
 inline const char* const kRepoUrl = "https://github.com/MarlonXDev/NyrexVJ";
 inline const char* const kObsPluginUrl = "https://github.com/Off-World-Live/obs-spout2-plugin/releases";
@@ -170,11 +173,227 @@ inline void drawFieldLabel(ImDrawList* draw, const ImVec2& origin, float column,
     }
 }
 
+inline const char* visibleEnd(const char* label) {
+    const char* hash = std::strstr(label, "##");
+    return hash ? hash : label + std::strlen(label);
+}
+
+struct LabelFinder {
+    bool here = false;
+    bool active = false;
+    bool openAll = false;
+    std::string section;
+    std::string label;
+    bool inSection = false;
+    bool inHeader = false;
+    bool found = false;
+    bool sectionFound = false;
+    ImRect rect;
+    ImRect sectionRect;
+    std::vector<std::string>* seen = nullptr;
+    std::vector<std::string>* seenSections = nullptr;
+};
+
+inline LabelFinder labelFinder;
+
+inline bool sameVisibleText(const char* label, const std::string& text) {
+    const size_t length = static_cast<size_t>(visibleEnd(label) - label);
+    return length == text.size() && std::strncmp(label, text.c_str(), length) == 0;
+}
+
+inline void reportLabel(const char* label, const ImRect& rect) {
+    LabelFinder& finder = labelFinder;
+    if (!finder.here) {
+        return;
+    }
+    if (finder.seen != nullptr && visibleEnd(label) != label) {
+        finder.seen->push_back(std::string(label, visibleEnd(label)));
+    }
+    if (finder.active && !finder.found && finder.inSection && !finder.label.empty() && sameVisibleText(label, finder.label)) {
+        finder.found = true;
+        finder.rect = rect;
+    }
+}
+
+inline void reportSection(const char* label) {
+    LabelFinder& finder = labelFinder;
+    if (!finder.here) {
+        return;
+    }
+    if (finder.openAll) {
+        ImGui::SetNextItemOpen(true, ImGuiCond_Always);
+    }
+    if (finder.seenSections != nullptr) {
+        finder.seenSections->push_back(std::string(label, visibleEnd(label)));
+    }
+    if (!finder.active || finder.section.empty()) {
+        return;
+    }
+    finder.inSection = sameVisibleText(label, finder.section);
+    if (!finder.inSection) {
+        return;
+    }
+    ImGui::SetNextItemOpen(true, ImGuiCond_Always);
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    finder.sectionFound = true;
+    finder.sectionRect = ImRect(pos, ImVec2(pos.x + ImGui::GetContentRegionAvail().x, pos.y + ImGui::GetFrameHeight()));
+    if (finder.label.empty() && !finder.found) {
+        finder.found = true;
+        finder.rect = finder.sectionRect;
+    }
+}
+
+inline bool button(const char* label, const ImVec2& size = ImVec2(0.0f, 0.0f)) {
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    const float width = ImGui::CalcTextSize(label, visibleEnd(label)).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+    reportLabel(label, ImRect(pos, ImVec2(pos.x + width, pos.y + ImGui::GetFrameHeight())));
+    return ImGui::Button(label, size);
+}
+
+inline bool rowsActive = false;
+inline bool rowPending = false;
+inline float rowWideReserve = -1.0f;
+inline ImRect rowLabelRect;
+
+struct RowScope {
+    bool before;
+    explicit RowScope(bool on = true) : before(rowsActive) {
+        rowsActive = on;
+    }
+    ~RowScope() {
+        rowsActive = before;
+    }
+    RowScope(const RowScope&) = delete;
+    RowScope& operator=(const RowScope&) = delete;
+};
+
+inline float rowWidth() {
+    return std::max(1.0f, ImGui::GetCurrentWindowRead()->WorkRect.GetWidth());
+}
+
+inline bool rowStacked() {
+    return rowWidth() < px(320.0f);
+}
+
+inline float rowColumn() {
+    return std::clamp(rowWidth() * 0.36f, px(130.0f), px(270.0f));
+}
+
+inline void nextRowWide(float reserve = 0.0f) {
+    rowWideReserve = std::max(0.0f, reserve);
+}
+
+inline float rowFieldWidth() {
+    const float room = std::max(px(40.0f), ImGui::GetCurrentWindowRead()->WorkRect.Max.x - ImGui::GetCursorScreenPos().x);
+    if (rowWideReserve >= 0.0f) {
+        const float width = std::max(px(40.0f), room - rowWideReserve);
+        rowWideReserve = -1.0f;
+        return width;
+    }
+    return std::min(room, px(320.0f));
+}
+
+inline bool startsRow(const char* label) {
+    if (!rowsActive || visibleEnd(label) == label) {
+        return false;
+    }
+    const ImGuiWindow* window = ImGui::GetCurrentWindowRead();
+    return !window->DC.IsSameLine && (window->Flags & (ImGuiWindowFlags_Popup | ImGuiWindowFlags_Tooltip)) == 0;
+}
+
+inline void beginRow(const char* label) {
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    const char* end = visibleEnd(label);
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    const float height = ImGui::GetFrameHeight();
+    const bool stacked = rowStacked();
+    const float width = std::max(px(24.0f), stacked ? window->WorkRect.Max.x - origin.x : window->WorkRect.Min.x + rowColumn() - origin.x);
+    const ImVec2 corner(origin.x + width - (stacked ? 0.0f : px(8.0f)), origin.y + height);
+    ImGui::RenderTextEllipsis(window->DrawList, ImVec2(origin.x, origin.y + ImGui::GetStyle().FramePadding.y), corner, corner.x, label, end, nullptr);
+    rowLabelRect = ImRect(origin, corner);
+    rowPending = true;
+    ImGui::Dummy(ImVec2(width, height));
+    if (!stacked) {
+        ImGui::SameLine(0.0f, 0.0f);
+    }
+    reportLabel(label, ImRect(origin, ImVec2(window->WorkRect.Max.x, corner.y)));
+}
+
+inline void endRow() {
+    if (!rowPending) {
+        return;
+    }
+    rowPending = false;
+    if (ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect(rowLabelRect.Min, rowLabelRect.Max)) {
+        ImGui::GetCurrentContext()->LastItemData.StatusFlags |= ImGuiItemStatusFlags_HoveredRect;
+    }
+}
+
+inline void rowLabel(const char* label) {
+    if (startsRow(label)) {
+        beginRow(label);
+        rowPending = false;
+        ImGui::AlignTextToFramePadding();
+        return;
+    }
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted(label, visibleEnd(label));
+    ImGui::SameLine();
+}
+
+template <typename Draw>
+inline bool rowItem(const char* label, Draw draw) {
+    if (!startsRow(label)) {
+        return draw(label);
+    }
+    beginRow(label);
+    ImGui::SetNextItemWidth(rowFieldWidth());
+    const std::string id = std::string("##") + label;
+    const bool changed = draw(id.c_str());
+    endRow();
+    return changed;
+}
+
+inline bool inputText(const char* label, char* buffer, size_t size, ImGuiInputTextFlags flags = 0) {
+    return rowItem(label, [&](const char* id) { return ImGui::InputText(id, buffer, size, flags); });
+}
+
+inline bool inputTextWithHint(const char* label, const char* hint, char* buffer, size_t size, ImGuiInputTextFlags flags = 0) {
+    return rowItem(label, [&](const char* id) { return ImGui::InputTextWithHint(id, hint, buffer, size, flags); });
+}
+
+inline bool inputInt(const char* label, int* value, int step = 1, int fastStep = 100, ImGuiInputTextFlags flags = 0) {
+    return rowItem(label, [&](const char* id) { return ImGui::InputInt(id, value, step, fastStep, flags); });
+}
+
+inline bool dragInt(const char* label, int* value, float speed, int low, int high, const char* format = "%d", ImGuiSliderFlags flags = 0) {
+    return rowItem(label, [&](const char* id) { return ImGui::DragInt(id, value, speed, low, high, format, flags); });
+}
+
+inline bool dragFloat(const char* label, float* value, float speed, float low, float high, const char* format = "%.3f", ImGuiSliderFlags flags = 0) {
+    return rowItem(label, [&](const char* id) { return ImGui::DragFloat(id, value, speed, low, high, format, flags); });
+}
+
 inline void fieldLabel(const char* label) {
-    const float column = labelColumn(label, label + std::strlen(label));
+    if (startsRow(label)) {
+        beginRow(label);
+        rowPending = false;
+        ImGui::AlignTextToFramePadding();
+        return;
+    }
+    if (rowsActive && visibleEnd(label) == label) {
+        if (!rowStacked()) {
+            const ImGuiWindow* window = ImGui::GetCurrentWindowRead();
+            ImGui::Dummy(ImVec2(std::max(1.0f, window->WorkRect.Min.x + rowColumn() - ImGui::GetCursorScreenPos().x), ImGui::GetFrameHeight()));
+            ImGui::SameLine(0.0f, 0.0f);
+        }
+        return;
+    }
+    const char* end = visibleEnd(label);
+    const float column = labelColumn(label, end);
     const float height = ImGui::GetFrameHeight();
     const ImVec2 origin = ImGui::GetCursorScreenPos();
-    drawFieldLabel(ImGui::GetWindowDrawList(), origin, column, height, label, label + std::strlen(label));
+    drawFieldLabel(ImGui::GetWindowDrawList(), origin, column, height, label, end);
     ImGui::Dummy(ImVec2(column, height));
     ImGui::SameLine(0.0f, 0.0f);
 }
@@ -214,18 +433,14 @@ inline ImGuiID testValueCellId = 0;
 
 namespace detail {
 
-inline const char* labelEnd(const char* label) {
-    const char* hash = std::strstr(label, "##");
-    return hash ? hash : label + std::strlen(label);
-}
-
 template <typename Run, typename Legacy, typename Step>
 inline bool styledSlider(const char* label, const std::string& valueText, float ratio, Run run, Legacy legacy, Step step) {
     lastSliderStepped = false;
     ImGuiContext& g = *ImGui::GetCurrentContext();
     const ImGuiStyle& style = ImGui::GetStyle();
-    const char* end = labelEnd(label);
+    const char* end = visibleEnd(label);
     const bool hasLabel = end != label;
+    const bool inRow = startsRow(label);
     const float requested = ImGui::CalcItemWidth();
     const bool explicitWidth = (g.NextItemData.HasFlags & ImGuiNextItemDataFlags_HasWidth) != 0 || ImGui::GetCurrentWindowRead()->DC.ItemWidth != ImGui::GetCurrentWindowRead()->DC.ItemWidthDefault;
     const float avail = ImGui::GetContentRegionAvail().x;
@@ -238,6 +453,10 @@ inline bool styledSlider(const char* label, const std::string& valueText, float 
             area = std::max(0.0f, avail - labelWidth);
         }
     }
+    if (inRow) {
+        beginRow(label);
+        area = rowFieldWidth();
+    }
     const bool flat = kFlatLook;
     const float valueWidth = flat ? std::max(px(52.0f), ImGui::CalcTextSize(valueText.c_str()).x + px(14.0f)) : std::max(px(46.0f), ImGui::CalcTextSize(valueText.c_str()).x + px(4.0f));
     const float gap = flat ? 0.0f : px(8.0f);
@@ -245,6 +464,10 @@ inline bool styledSlider(const char* label, const std::string& valueText, float 
     const bool steppers = flat && kSliderSteppers && area - valueWidth - gap - stepWidth >= px(72.0f);
     const float trackWidth = area - valueWidth - gap - (steppers ? stepWidth : 0.0f);
     if (trackWidth < px(56.0f)) {
+        if (inRow) {
+            ImGui::SetNextItemWidth(area);
+            return legacy((std::string("##") + label).c_str());
+        }
         return legacy(label);
     }
 
@@ -260,11 +483,11 @@ inline bool styledSlider(const char* label, const std::string& valueText, float 
                 ImGui::PopStyleVar();
             }
         }
-    } spacingGuard(flat, style.ItemSpacing.x, px(1.0f));
+    } spacingGuard(flat && !inRow, style.ItemSpacing.x, px(1.0f));
 
     ImDrawList* draw = ImGui::GetWindowDrawList();
     const ImVec2 rowPos = ImGui::GetCursorScreenPos();
-    if (hasLabel) {
+    if (hasLabel && !inRow) {
         drawFieldLabel(draw, rowPos, labelWidth, frameHeight, label, end);
         ImGui::Dummy(ImVec2(labelWidth, frameHeight));
         ImGui::SameLine(0.0f, 0.0f);
@@ -428,7 +651,7 @@ inline bool sliderFloat(const char* label, float* value, float low, float high, 
     const bool logarithmic = (flags & ImGuiSliderFlags_Logarithmic) != 0;
     char text[64];
     std::snprintf(text, sizeof(text), format, static_cast<double>(*value));
-    return detail::styledSlider(
+    const bool edited = detail::styledSlider(
         label,
         text,
         sliderRatio(*value, low, high, logarithmic),
@@ -454,13 +677,15 @@ inline bool sliderFloat(const char* label, float* value, float low, float high, 
             }
             return *value != before;
         });
+    endRow();
+    return edited;
 }
 
 inline bool sliderInt(const char* label, int* value, int low, int high, const char* format = "%d", ImGuiSliderFlags flags = 0) {
     const bool logarithmic = (flags & ImGuiSliderFlags_Logarithmic) != 0;
     char text[64];
     std::snprintf(text, sizeof(text), format, *value);
-    return detail::styledSlider(
+    const bool edited = detail::styledSlider(
         label,
         text,
         sliderRatio(*value, low, high, logarithmic),
@@ -480,6 +705,8 @@ inline bool sliderInt(const char* label, int* value, int low, int high, const ch
             *value = std::clamp(*value + direction, std::min(low, high), std::max(low, high));
             return *value != before;
         });
+    endRow();
+    return edited;
 }
 
 inline void sectionHeader(const char* label) {
@@ -508,6 +735,7 @@ inline ImGuiID sectionId(const ImGuiWindow* window, const char* label) {
 }
 
 inline bool collapsingHeader(const char* label, ImGuiTreeNodeFlags flags = 0) {
+    reportSection(label);
     if (!kFlatLook) {
         ImGui::PushID("nvjSection");
         const bool shown = ImGui::CollapsingHeader(label, flags);
@@ -529,7 +757,9 @@ inline bool collapsingHeader(const char* label, ImGuiTreeNodeFlags flags = 0) {
         return open;
     }
 #ifdef NYREXVJ_ID_AUDIT_LABELS
+    labelFinder.inHeader = true;
     ImGuiTestEngineHook_ItemInfo(ImGui::GetCurrentContext(), id, label, ImGuiItemStatusFlags_None);
+    labelFinder.inHeader = false;
 #endif
     bool hovered = false;
     bool held = false;
@@ -561,7 +791,32 @@ inline bool section(const char* label, bool open) {
     return collapsingHeader(label, open ? ImGuiTreeNodeFlags_DefaultOpen : 0);
 }
 
+inline bool switchSection(const char* label, bool on) {
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    const float right = pos.x + ImGui::GetContentRegionAvail().x;
+    const ImGuiID id = sectionId(ImGui::GetCurrentWindow(), label);
+    const bool open = section(label, on);
+    if (open) {
+        ImGui::GetStateStorage()->SetInt(id, 1);
+    }
+    const char* state = on ? tr("On") : tr("Off");
+    const ImVec4 color = on ? kAccent : ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled);
+    ImGui::GetWindowDrawList()->AddText(ImVec2(right - ImGui::CalcTextSize(state).x - px(6.0f), pos.y + ImGui::GetStyle().FramePadding.y), ImGui::GetColorU32(color), state);
+    return open;
+}
+
 inline bool beginCombo(const char* label, const char* preview, ImGuiComboFlags flags = 0) {
+    if (startsRow(label)) {
+        beginRow(label);
+        ImGui::SetNextItemWidth(rowFieldWidth());
+        const bool open = beginCombo((std::string("##") + label).c_str(), preview, flags);
+        if (open) {
+            rowPending = false;
+        } else {
+            endRow();
+        }
+        return open;
+    }
     ImGui::SetNextWindowViewport(ImGui::GetWindowViewport()->ID);
     if (!kFlatLook || (flags & (ImGuiComboFlags_NoArrowButton | ImGuiComboFlags_NoPreview)) != 0) {
         return ImGui::BeginCombo(label, preview, flags);
@@ -575,6 +830,32 @@ inline bool beginCombo(const char* label, const char* preview, ImGuiComboFlags f
     const float y = (min.y + max.y) * 0.5f;
     draw->AddTriangleFilled(ImVec2(x - size, y - size * 0.6f), ImVec2(x + size, y - size * 0.6f), ImVec2(x, y + size * 0.8f), ImGui::GetColorU32(ImVec4(0.78f, 0.78f, 0.78f, 1.00f)));
     return open;
+}
+
+inline bool combo(const char* label, int* current, const char* const items[], int count) {
+    bool changed = false;
+    if (beginCombo(label, *current >= 0 && *current < count ? items[*current] : "")) {
+        for (int i = 0; i < count; ++i) {
+            ImGui::PushID(i);
+            const bool selected = *current == i;
+            if (ImGui::Selectable(items[i], selected) && !selected) {
+                *current = i;
+                changed = true;
+            }
+            if (selected) {
+                ImGui::SetItemDefaultFocus();
+            }
+            ImGui::PopID();
+        }
+        ImGui::EndCombo();
+    }
+    return changed;
+}
+
+inline void helpText(const char* text) {
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+    ImGui::TextWrapped("%s", text);
+    ImGui::PopStyleColor();
 }
 
 inline std::string cellLabel(int layer, int column) {

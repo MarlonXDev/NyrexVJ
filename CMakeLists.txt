@@ -597,6 +597,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/settings_saver.cpp
     src/core/workspace.cpp
     src/core/shortcuts.cpp
+    src/core/text_search.cpp
     src/core/contrast.cpp
     src/core/sha256.cpp
     src/core/ed25519.cpp
@@ -804,7 +805,19 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_nodes.cpp
     src/app/node_mixers.cpp
     src/app/graph_canvas.cpp
+    src/app/settings_index.cpp
+    src/app/settings_reset.cpp
+    src/app/settings_uitest.cpp
+    src/app/ui_messages.cpp
     src/app/ui_settings.cpp
+    src/app/ui_settings_audio.cpp
+    src/app/ui_settings_general.cpp
+    src/app/ui_settings_output.cpp
+    src/app/ui_settings_performance.cpp
+    src/app/ui_settings_recording.cpp
+    src/app/ui_settings_updates.cpp
+    src/app/ui_statusbar.cpp
+    src/app/ui_windows.cpp
     src/app/ui_report.cpp
     src/app/ui_diagnostics.cpp
     src/app/ui_record.cpp
@@ -851,6 +864,7 @@ set(NYREXVJ_APP_SOURCES
     src/render/gpu_particles.cpp
     src/render/shader_passes.cpp
     src/render/output_window.cpp
+    src/render/output_keys.cpp
     src/render/window_icon.cpp
     ${NYREXVJ_WINDOW_ICON_SOURCES}
     src/render/color_gpu.cpp
@@ -1211,8 +1225,12 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_interface_tests PRIVATE nvj_core)
     target_include_directories(nvj_interface_tests PRIVATE tests)
     add_test(NAME nvj_interface_tests COMMAND nvj_interface_tests)
-    add_executable(nvj_shortcut_key_tests tests/test_shortcut_keys.cpp src/app/shortcut_keys.cpp)
-    target_link_libraries(nvj_shortcut_key_tests PRIVATE nvj_core imgui)
+    add_executable(nvj_settings_index_tests tests/test_settings_index.cpp src/app/settings_index.cpp src/app/settings_reset.cpp)
+    target_link_libraries(nvj_settings_index_tests PRIVATE nvj_core)
+    target_include_directories(nvj_settings_index_tests PRIVATE tests)
+    add_test(NAME nvj_settings_index_tests COMMAND nvj_settings_index_tests)
+    add_executable(nvj_shortcut_key_tests tests/test_shortcut_keys.cpp src/app/shortcut_keys.cpp src/render/output_keys.cpp)
+    target_link_libraries(nvj_shortcut_key_tests PRIVATE nvj_core imgui glfw)
     target_include_directories(nvj_shortcut_key_tests PRIVATE tests)
     add_test(NAME nvj_shortcut_key_tests COMMAND nvj_shortcut_key_tests)
     add_executable(nvj_theme_tests tests/test_theme.cpp src/app/theme.cpp)

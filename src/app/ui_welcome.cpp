@@ -37,7 +37,7 @@ void App::drawWelcome() {
     ImGui::SameLine();
     ImGui::TextDisabled("%s", NYREXVJ_VERSION);
 
-    ImGui::SameLine(ImGui::GetWindowWidth() - 190.0f);
+    ImGui::SameLine(ImGui::GetWindowWidth() - ui::px(160.0f) - ImGui::GetStyle().WindowPadding.x);
     ImGui::SetNextItemWidth(ui::px(160.0f));
     if (ui::beginCombo("##welcomeLanguage", languageLabel(currentLanguage()), ImGuiComboFlags_HeightLargest)) {
         drawLanguageChoices();
@@ -55,8 +55,8 @@ void App::drawWelcome() {
         ImGui::Spacing();
         if (ui::section(tr("Quick start"))) {
             ImGui::BulletText("%s", tr("Pick a preset in the Browser or press 1 - 8 to trigger a column."));
-            ImGui::BulletText("%s", tr("Choose an audio source in the Audio tab so the visuals follow your music."));
-            ImGui::BulletText("%s", tr("Send the picture to OBS with Spout in Settings, Output, or use the output window (F11)."));
+            ImGui::BulletText("%s", tr("Choose what NyrexVJ listens to in Settings, Audio, so that the visuals follow your music."));
+            ImGui::BulletText("%s", tr("Send the picture to OBS with Spout in Settings, Stream, or use the output window (F11)."));
             ImGui::BulletText("%s", tr("Press F1 any time to open the manual."));
         }
     } else {
@@ -97,7 +97,7 @@ void App::drawWelcome() {
     }
     ImGui::EndChild();
 
-    if (ui::accentButton(trId("Let's go", "welcomeClose"), true, ImVec2(120.0f, 0.0f))) {
+    if (ui::accentButton(trId("Let's go", "welcomeClose"), true, ImVec2(ui::px(120.0f), 0.0f))) {
         settings_.lastSeenVersion = baseVersionString(NYREXVJ_VERSION);
         saveSettings(settings_);
         welcomeOpen_ = false;

@@ -197,7 +197,7 @@ bool App::startRecording() {
         if (!detail.empty()) {
             recordLastNote_ += ": " + detail;
         }
-        toast(std::string(tr("Recording could not be started")) + ". " + recordLastNote_);
+        warn(std::string(tr("Recording could not be started")) + ". " + recordLastNote_);
         logLine("Recording could not be started: " + error + (detail.empty() ? std::string() : " (" + detail + ")"));
         return false;
     }
@@ -354,7 +354,7 @@ void App::serviceRecording() {
         if (status.stop == RecordStop::DiskFull) {
             recordLastFailed_ = true;
             recordLastNote_ = trMessage(status.error);
-            toast(recordLastNote_);
+            warn(recordLastNote_);
         } else {
             toast(tr("Recording saved"));
             if (settings_.recordIntoCell && !status.path.empty()) {
@@ -371,7 +371,7 @@ void App::serviceRecording() {
         if (!status.detail.empty()) {
             recordLastNote_ += ": " + status.detail;
         }
-        toast(std::string(neverStarted ? tr("Recording could not be started") : tr("Recording failed")) + ". " + recordLastNote_);
+        warn(std::string(neverStarted ? tr("Recording could not be started") : tr("Recording failed")) + ". " + recordLastNote_);
         logLine("Recording failed: " + status.error + (status.detail.empty() ? std::string() : " (" + status.detail + ")"));
     } else {
         recordLastFailed_ = false;
@@ -418,6 +418,7 @@ void App::drawRecordingPage() {
     int pictureWidth = 0;
     int pictureHeight = 0;
     pictureSizeFrom(settings_.recordFrom, pictureWidth, pictureHeight);
+    drawRecordingTransport();
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextUnformatted(tr("Records the final picture, the same one that goes to the output windows, into a video file. The picture is read from the graphics card in the background, so the show keeps its frame rate."));
     ImGui::PopTextWrapPos();
@@ -440,7 +441,7 @@ void App::drawRecordingPage() {
         const std::string path = pathToUtf8(pathFromUtf8(folder) / pathFromUtf8(std::string("Sound ") + stamp + ".wav"));
         std::string error;
         if (!soundRecorder_.start(path, error)) {
-            toast(trMessage(error));
+            warn(trMessage(error));
         }
     }
     ImGui::SetItemTooltip("%s", tr("Writes the sound that goes to the recorder into a WAV file, without a picture. The sound source is chosen under Audio."));
@@ -455,10 +456,10 @@ void App::drawRecordingPage() {
         ImGui::Spacing();
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextColored(kWarn, "%s", tr("FFmpeg is needed for recording and was not found."));
-        ImGui::TextDisabled("%s", tr("Set it up in Settings, Performance. Then check again."));
+        ImGui::TextDisabled("%s", tr("Set it up in Settings, Video. Then check again."));
         ImGui::PopTextWrapPos();
-        if (ImGui::Button(trId("Open Performance settings", "recOpenPerformance"))) {
-            openSettings(SettingsPerformance);
+        if (ImGui::Button(trId("Open Video settings", "recOpenPerformance"))) {
+            openSettings(SettingsVideo);
         }
         ImGui::SameLine();
         if (ImGui::Button(trId("Check again", "recCheckAgain"))) {
@@ -572,10 +573,9 @@ void App::drawRecordingPage() {
         }
         if (recordSizeChoice_ == kSizeCustom) {
             ImGui::SetNextItemWidth(ui::px(120.0f));
-            bool edited = ImGui::InputInt(trId("Width", "recWidth"), &recordCustomWidth_, 0, 0);
-            ImGui::SameLine();
+            bool edited = ui::inputInt(trId("Width", "recWidth"), &recordCustomWidth_, 0, 0);
             ImGui::SetNextItemWidth(ui::px(120.0f));
-            edited = ImGui::InputInt(trId("Height", "recHeight"), &recordCustomHeight_, 0, 0) || edited;
+            edited = ui::inputInt(trId("Height", "recHeight"), &recordCustomHeight_, 0, 0) || edited;
             if (edited) {
                 recordCustomWidth_ = std::clamp(recordCustomWidth_, 0, kMaxRecordDimension);
                 recordCustomHeight_ = std::clamp(recordCustomHeight_, 0, kMaxRecordDimension);
@@ -652,8 +652,8 @@ void App::drawRecordingPage() {
             ImGui::SetItemTooltip("%s", tr("If the program or the computer stops during a recording, everything recorded so far can still be played. Some programs open such files a little slower."));
         }
         const std::string folderShown = recordFolder_[0] != '\0' ? std::string(recordFolder_) : defaultRecordFolder();
-        ImGui::SetNextItemWidth(ui::px(-250.0f));
-        if (ImGui::InputTextWithHint(trId("Folder", "recFolder"), defaultRecordFolder().c_str(), recordFolder_, sizeof(recordFolder_))) {
+        ui::nextRowWide(ui::px(180.0f));
+        if (ui::inputTextWithHint(trId("Folder", "recFolder"), defaultRecordFolder().c_str(), recordFolder_, sizeof(recordFolder_))) {
             settings_.recordFolder = recordFolder_;
         }
         if (ImGui::IsItemDeactivatedAfterEdit()) {
@@ -661,14 +661,14 @@ void App::drawRecordingPage() {
         }
         ImGui::SameLine();
         ImGui::EndDisabled();
-        if (ImGui::SmallButton(trId("Open folder", "recOpenFolder"))) {
+        if (ImGui::Button(trId("Open folder", "recOpenFolder"))) {
             std::error_code ec;
             std::filesystem::create_directories(pathFromUtf8(folderShown), ec);
             platform::openFolder(folderShown);
         }
         ImGui::SameLine();
         ImGui::BeginDisabled(running);
-        if (ImGui::SmallButton(trId("Default", "recFolderDefault"))) {
+        if (ImGui::Button(trId("Default", "recFolderDefault"))) {
             recordFolder_[0] = '\0';
             persist();
         }
@@ -677,8 +677,8 @@ void App::drawRecordingPage() {
             char snapshot[1024];
             utf::copyTo(snapshot, settings_.snapshotFolder);
             const std::string snapshotDefault = pathToUtf8(std::filesystem::path(userDataDir()) / "snapshots");
-            ImGui::SetNextItemWidth(ui::px(-250.0f));
-            if (ImGui::InputTextWithHint(trId("Snapshot folder", "snapFolder"), snapshotDefault.c_str(), snapshot, sizeof(snapshot))) {
+            ui::nextRowWide(ui::px(180.0f));
+            if (ui::inputTextWithHint(trId("Snapshot folder", "snapFolder"), snapshotDefault.c_str(), snapshot, sizeof(snapshot))) {
                 settings_.snapshotFolder = snapshot;
             }
             if (ImGui::IsItemDeactivatedAfterEdit()) {
@@ -686,7 +686,7 @@ void App::drawRecordingPage() {
             }
             ImGui::SetItemTooltip("%s", tr("Where Snapshot into a clip and pasted pictures are saved. Empty uses the snapshots folder in the data folder."));
             ImGui::SameLine();
-            if (ImGui::SmallButton(trId("Default", "snapFolderDefault"))) {
+            if (ImGui::Button(trId("Default", "snapFolderDefault"))) {
                 settings_.snapshotFolder.clear();
                 persist();
             }
@@ -721,10 +721,10 @@ void App::drawRecordingPage() {
         }
         const char* starts[] = {tr("Right away"), tr("On the next beat"), tr("On the next bar"), tr("When a clip starts")};
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.5f);
-        ImGui::Combo(trId("Start", "recStartAt"), &settings_.recordStartAt, starts, 4);
+        ui::combo(trId("Start", "recStartAt"), &settings_.recordStartAt, starts, 4);
         const char* lengths[] = {tr("Until you stop it"), tr("Seconds"), tr("Beats"), tr("Until the clips have played once")};
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.5f);
-        ImGui::Combo(trId("Length", "recLengthKind"), &settings_.recordLengthKind, lengths, 4);
+        ui::combo(trId("Length", "recLengthKind"), &settings_.recordLengthKind, lengths, 4);
         if (settings_.recordLengthKind == 1 || settings_.recordLengthKind == 2) {
             ImGui::SameLine();
             ImGui::SetNextItemWidth(ui::px(90.0f));
@@ -737,38 +737,10 @@ void App::drawRecordingPage() {
         settings_.recordStartAt = std::clamp(settings_.recordStartAt, 0, 3);
         settings_.recordLengthKind = std::clamp(settings_.recordLengthKind, 0, 3);
         settings_.recordLength = std::clamp(settings_.recordLength, 0.25f, 36000.0f);
-        if (!running) {
-            ImGui::BeginDisabled(!check.valid);
-            if (recordArmed_) {
-                if (ImGui::Button(settings_.recordStartAt == 3 ? trId("Waiting for a clip, cancel", "recDisarmClip") : trId("Waiting for the beat, cancel", "recDisarm"))) {
-                    recordArmed_ = false;
-                }
-            } else if (ui::accentButton(trId("Start recording", "recStart"), true)) {
-                requestRecording();
-            }
-            ImGui::EndDisabled();
-            ImGui::SetItemTooltip("Ctrl+Shift+R");
-        } else {
-            const RecordStatus status = recorder_.status();
-            if (status.state == RecordState::Starting) {
-                ImGui::TextColored(kWarn, "%s...", tr("Starting"));
-                ImGui::SameLine();
-                if (ImGui::Button(trId("Cancel", "recCancelStart"))) {
-                    cancelRecording();
-                }
-            } else if (status.state == RecordState::Recording) {
-                if (ui::accentButton(trId("Stop recording", "recStop"), true)) {
-                    stopRecording();
-                }
-                ImGui::SetItemTooltip("Ctrl+Shift+R");
-                ImGui::SameLine();
-                if (ImGui::Button(trId("Cancel and delete", "recCancel"))) {
-                    cancelRecording();
-                }
-                ImGui::SetItemTooltip("%s", tr("Stops the recording and deletes the file."));
-            } else {
-                ImGui::TextColored(kWarn, "%s", tr("Saving the recording..."));
-            }
+        if (!check.valid) {
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextColored(kWarn, "%s", trMessage(check.problem).c_str());
+            ImGui::PopTextWrapPos();
         }
 
         const RecordStatus status = recorder_.status();

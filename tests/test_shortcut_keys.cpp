@@ -2,7 +2,9 @@
 
 #include "app/shortcut_keys.hpp"
 #include "core/shortcuts.hpp"
+#include "render/output_keys.hpp"
 
+#include <GLFW/glfw3.h>
 #include <imgui.h>
 
 #include <functional>
@@ -253,9 +255,68 @@ void testNavigationKeysStayWithTheFocusRing() {
     CHECK(navigation(sc::Binding{"Left", false, false, false}, true));
 }
 
+struct SeenKey {
+    int key;
+    bool down;
+    int mods;
+};
+
+std::vector<SeenKey> seenKeys;
+
+void seeKey(int key, int, bool down, int mods) {
+    seenKeys.push_back({key, down, mods});
+}
+
+bool sawLast(int key, bool down, int mods) {
+    return !seenKeys.empty() && seenKeys.back().key == key && seenKeys.back().down == down && seenKeys.back().mods == mods;
+}
+
+void testOutputKeys() {
+    int first = 0;
+    int second = 0;
+    GLFWwindow* one = reinterpret_cast<GLFWwindow*>(&first);
+    GLFWwindow* two = reinterpret_cast<GLFWwindow*>(&second);
+    nvj::outputKeyEvent(one, GLFW_KEY_B, 56, GLFW_PRESS, 0);
+    CHECK(seenKeys.empty());
+
+    nvj::setOutputKeyReceiver(&seeKey);
+    nvj::outputKeyEvent(one, GLFW_KEY_B, 56, GLFW_RELEASE, 0);
+    nvj::outputKeyEvent(one, GLFW_KEY_B, 56, GLFW_REPEAT, 0);
+    CHECK(seenKeys.empty());
+
+    nvj::outputKeyEvent(one, GLFW_KEY_LEFT_CONTROL, 37, GLFW_PRESS, 0);
+    CHECK(sawLast(GLFW_KEY_LEFT_CONTROL, true, GLFW_MOD_CONTROL));
+    nvj::outputKeyEvent(one, GLFW_KEY_RIGHT_SHIFT, 62, GLFW_PRESS, GLFW_MOD_CONTROL);
+    CHECK(sawLast(GLFW_KEY_RIGHT_SHIFT, true, GLFW_MOD_CONTROL | GLFW_MOD_SHIFT));
+    nvj::outputKeyEvent(one, GLFW_KEY_B, 56, GLFW_PRESS, GLFW_MOD_CONTROL | GLFW_MOD_SHIFT);
+    CHECK(sawLast(GLFW_KEY_B, true, GLFW_MOD_CONTROL | GLFW_MOD_SHIFT));
+    nvj::outputKeyEvent(one, GLFW_KEY_B, 56, GLFW_RELEASE, GLFW_MOD_CONTROL | GLFW_MOD_SHIFT);
+    CHECK(sawLast(GLFW_KEY_B, false, GLFW_MOD_CONTROL | GLFW_MOD_SHIFT));
+    nvj::outputKeyEvent(one, GLFW_KEY_LEFT_CONTROL, 37, GLFW_RELEASE, GLFW_MOD_CONTROL | GLFW_MOD_SHIFT);
+    CHECK(sawLast(GLFW_KEY_LEFT_CONTROL, false, GLFW_MOD_SHIFT));
+
+    nvj::outputKeyEvent(two, GLFW_KEY_D, 40, GLFW_PRESS, GLFW_MOD_ALT);
+    CHECK(sawLast(GLFW_KEY_D, true, GLFW_MOD_ALT | GLFW_MOD_SHIFT));
+    seenKeys.clear();
+    nvj::releaseOutputKeys(one);
+    CHECK(seenKeys.size() == 1 && sawLast(GLFW_KEY_RIGHT_SHIFT, false, 0));
+    nvj::releaseOutputKeys(one);
+    CHECK(seenKeys.size() == 1);
+    nvj::releaseOutputKeys(two);
+    CHECK(seenKeys.size() == 2 && sawLast(GLFW_KEY_D, false, 0));
+
+    nvj::outputKeyEvent(two, GLFW_KEY_D, 40, GLFW_PRESS, 0);
+    nvj::setOutputKeyReceiver(nullptr);
+    seenKeys.clear();
+    nvj::releaseOutputKeys(two);
+    nvj::outputKeyEvent(two, GLFW_KEY_D, 40, GLFW_RELEASE, 0);
+    CHECK(seenKeys.empty());
+}
+
 }
 
 int main() {
+    testOutputKeys();
     ImGuiContext* context = makeContext();
     testKeyMapping();
     testBindingPressed();

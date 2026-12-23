@@ -8,7 +8,7 @@ Nothing is changed for a composition that does not use it. A knob that has no co
 
 | Part | Where | What it does |
 | --- | --- | --- |
-| Knob | Timeline, Dashboard... | one of the eight macros with a name, a scope, a source and an input range |
+| Knob | Window, Dashboard | one of the eight macros with a name, a scope, a source and an input range |
 | Control of a knob | the knob, Moves these controls | an output range, Invert and a curve for one control |
 | Curve | the knob, a control, Curve | keys from 0 to 1 that shape how the knob maps to the control |
 | Give back | the knob or the top of the window | gives a control that you moved by hand back to the knob |

@@ -88,11 +88,11 @@ std::string megabytesText(unsigned long long bytes) {
 bool percentSlider(const char* label, int& value, const char* tooltip) {
     int edit = value;
     ImGui::SetNextItemWidth(ui::px(260.0f));
-    const bool changed = ImGui::SliderInt(label, &edit, 0, 100, "%d %%");
+    const bool changed = ui::sliderInt(label, &edit, 0, 100, "%d %%");
     if (changed) {
         value = std::clamp(edit, 0, 100);
     }
-    const bool done = ImGui::IsItemDeactivatedAfterEdit();
+    const bool done = ui::editCommitted();
     ImGui::SetItemTooltip("%s", tooltip);
     return done;
 }
@@ -166,7 +166,7 @@ void App::drawPersonModelBox() {
 void App::drawPersonSettings() {
     auto persist = [this]() { saveSettings(settings_); };
 
-    if (ui::section(tr("Person detection"))) {
+    if (ui::switchSection(tr("Person detection"), settings_.personMode != "off")) {
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("%s", tr("Finds people in front of a camera, as a mask and as modulation sources. Background difference needs no model: it learns what the empty scene looks like and reports everything that differs. The AI model finds the main object in the picture. It is experimental and off by default, while it is off nothing extra runs and nothing is created."));
         ImGui::PopTextWrapPos();
@@ -211,7 +211,7 @@ void App::drawPersonSettings() {
             }
             ImGui::EndCombo();
         }
-        ImGui::SetItemTooltip("%s", tr("The live input that is analysed. Set the camera, NDI source or stream of this slot on the Live page first. The same picture is still shown by the clips as usual."));
+        ImGui::SetItemTooltip("%s", tr("The live input that is analysed. Choose the camera, NDI source or stream of this input in the Clip panel first. The same picture is still shown by the clips as usual."));
 
         const person::Tier tier = person::tierFromName(settings_.personQuality, person::Tier::Balanced);
         ImGui::SetNextItemWidth(ui::px(300.0f));
@@ -232,10 +232,10 @@ void App::drawPersonSettings() {
 
         int rate = settings_.personRate;
         ImGui::SetNextItemWidth(ui::px(300.0f));
-        if (ImGui::SliderInt(trId("Analysis rate (per second)", "personRate"), &rate, person::kMinRate, person::kMaxRate)) {
+        if (ui::sliderInt(trId("Analysis rate (per second)", "personRate"), &rate, person::kMinRate, person::kMaxRate)) {
             settings_.personRate = person::clampRate(rate);
         }
-        if (ImGui::IsItemDeactivatedAfterEdit()) {
+        if (ui::editCommitted()) {
             persist();
         }
         ImGui::SetItemTooltip("%s", tr("How many pictures per second are analysed at most. Between two analyses the last mask and the last values stay as they are. A low rate saves processor time and makes the movement jumpier."));
@@ -317,7 +317,11 @@ void App::drawPersonSettings() {
         }
     }
 
-    if (ui::section(tr("Depth for effects"))) {
+}
+
+void App::drawDepthSettings() {
+    auto persist = [this]() { saveSettings(settings_); };
+    if (ui::switchSection(tr("Depth for effects"), settings_.depthMode == "model")) {
         depth::Estimator& estimator = depth::Estimator::instance();
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("%s", tr("The effects Depth Blur, Depth Fog, Depth Displace, Depth Mask and Depth View need to know how far away each part of the picture is. An AI model works that out from the picture itself, a few times per second, on the processor in its own thread. It is experimental and off by default."));
@@ -330,7 +334,7 @@ void App::drawPersonSettings() {
         }
         if (depthOn) {
             ImGui::SetNextItemWidth(ui::px(200.0f));
-            if (ImGui::SliderInt(trId("Depth pictures per second", "depthRate"), &settings_.depthRate, depth::kMinRate, depth::kMaxRate)) {
+            if (ui::sliderInt(trId("Depth pictures per second", "depthRate"), &settings_.depthRate, depth::kMinRate, depth::kMaxRate)) {
                 estimator.setEnabled(true, settings_.depthRate);
             }
             if (ImGui::IsItemDeactivatedAfterEdit()) {

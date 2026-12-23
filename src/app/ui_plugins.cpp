@@ -974,9 +974,7 @@ void App::drawPluginsPage() {
             ImGui::PushID(slot);
             const std::string current = host.config().modulation[static_cast<size_t>(slot)];
             std::string chosen;
-            ImGui::AlignTextToFramePadding();
-            ImGui::TextUnformatted(tr(audioBandName(BandPlugin1 + slot)));
-            ImGui::SameLine(90.0f);
+            ui::fieldLabel(tr(audioBandName(BandPlugin1 + slot)));
             if (pickSource(host, "##modulationSource", kPluginSourceKindModulation, current, chosen, 260.0f)) {
                 host.assignModulation(slot, chosen);
             }
@@ -1023,9 +1021,7 @@ void App::drawPluginsPage() {
             ImGui::PushID(100 + slot);
             const std::string current = host.config().frames[static_cast<size_t>(slot)];
             std::string chosen;
-            ImGui::AlignTextToFramePadding();
-            ImGui::Text("%s %d", tr("Source"), slot + 1);
-            ImGui::SameLine(90.0f);
+            ui::fieldLabel((std::string(tr("Source")) + " " + std::to_string(slot + 1)).c_str());
             if (pickSource(host, "##frameSource", kPluginSourceKindFrame, current, chosen, 260.0f)) {
                 host.assignFrame(slot, chosen);
             }

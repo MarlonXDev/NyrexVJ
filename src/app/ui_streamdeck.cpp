@@ -369,7 +369,7 @@ void App::drawStreamDeckSection() {
         }
     }
     ImGui::SetNextItemWidth(ui::px(260.0f));
-    if (ImGui::BeginCombo(trId("Device", "streamDeckDevice"), current.c_str())) {
+    if (ui::beginCombo(trId("Device", "streamDeckDevice"), current.c_str())) {
         if (ImGui::Selectable(tr("First one found"), deck.serial.empty())) {
             deck.serial.clear();
             changed = true;
@@ -397,13 +397,13 @@ void App::drawStreamDeckSection() {
         ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%s", message.empty() ? tr("Looking for a Stream Deck") : trMessage(message).c_str());
     }
     ImGui::SetNextItemWidth(ui::px(200.0f));
-    if (ImGui::SliderInt(trId("Brightness", "streamDeckBrightness"), &deck.brightness, 0, 100, "%d %%")) {
+    if (ui::sliderInt(trId("Brightness", "streamDeckBrightness"), &deck.brightness, 0, 100, "%d %%")) {
         changed = true;
     }
     int mode = deck.mode == StreamDeckMode::Buttons ? 1 : 0;
     const char* modes[] = {tr("Clip grid"), tr("Own buttons")};
     ImGui::SetNextItemWidth(ui::px(200.0f));
-    if (ImGui::Combo(trId("Keys show", "streamDeckMode"), &mode, modes, 2)) {
+    if (ui::combo(trId("Keys show", "streamDeckMode"), &mode, modes, 2)) {
         deck.mode = mode == 1 ? StreamDeckMode::Buttons : StreamDeckMode::ClipGrid;
         streamDeckKeySig_.fill(0);
         changed = true;
@@ -412,7 +412,7 @@ void App::drawStreamDeckSection() {
     if (deck.mode == StreamDeckMode::ClipGrid) {
         int first = deck.firstLayer + 1;
         ImGui::SetNextItemWidth(ui::px(120.0f));
-        if (ImGui::InputInt(trId("Bottom row is layer", "streamDeckLayer"), &first)) {
+        if (ui::inputInt(trId("Bottom row is layer", "streamDeckLayer"), &first)) {
             deck.firstLayer = std::clamp(first, 1, kLayerCount) - 1;
             streamDeckKeySig_.fill(0);
             changed = true;
@@ -484,20 +484,20 @@ void App::drawStreamDeckSection() {
                 char target[100] = {};
                 utf::copyTo(target, dial.target);
                 ImGui::SetNextItemWidth(ui::px(220.0f));
-                if (ImGui::InputTextWithHint(trId("Turn", "turn"), "layer/1/opacity", target, sizeof(target))) {
+                if (ui::inputTextWithHint(trId("Turn", "turn"), "layer/1/opacity", target, sizeof(target))) {
                     dial.target = target;
                     changed = true;
                 }
                 char press[100] = {};
                 utf::copyTo(press, dial.press);
                 ImGui::SetNextItemWidth(ui::px(220.0f));
-                if (ImGui::InputTextWithHint(trId("Press", "press"), "layer/1/bypass", press, sizeof(press))) {
+                if (ui::inputTextWithHint(trId("Press", "press"), "layer/1/bypass", press, sizeof(press))) {
                     dial.press = press;
                     changed = true;
                 }
                 float step = dial.step * 100.0f;
                 ImGui::SetNextItemWidth(ui::px(160.0f));
-                if (ImGui::SliderFloat(trId("Step", "step"), &step, 0.1f, 25.0f, "%.1f %%")) {
+                if (ui::sliderFloat(trId("Step", "step"), &step, 0.1f, 25.0f, "%.1f %%")) {
                     dial.step = step / 100.0f;
                     changed = true;
                 }

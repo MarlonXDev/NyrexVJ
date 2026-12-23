@@ -45,7 +45,7 @@ Each step has an expected result that comes from the code of NyrexVJ or from a p
 
 ### 1. The depth NyrexVJ reports
 
-Run `NyrexVJ --fresh --no-update-check --no-welcome --color-selftest tests/data --bench-out color.json` on the PC with the real graphics card, once with the driver setting for 10 bit or 30 bit colour off and once on. Read `windowDepth` and `tenBitRequest` in the report and the depth line in Settings, Performance, Colour.
+Run `NyrexVJ --fresh --no-update-check --no-welcome --color-selftest tests/data --bench-out color.json` on the PC with the real graphics card, once with the driver setting for 10 bit or 30 bit colour off and once on. Read `windowDepth` and `tenBitRequest` in the report and the depth line in Settings, Video, Colour.
 
 | Run | Expected | Measured | Result |
 | --- | --- | --- | --- |

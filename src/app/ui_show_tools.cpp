@@ -176,7 +176,7 @@ void App::takeSnapshot() {
     const std::filesystem::path folder = settings_.snapshotFolder.empty() ? std::filesystem::path(userDataDir()) / "snapshots" : pathFromUtf8(settings_.snapshotFolder);
     const std::string name = "Snapshot " + snapshotStamp();
     if (!pictures_.takeSnapshot(texture, width, height, folder / (name + ".png"), name)) {
-        toast(tr("The snapshot could not be saved"));
+        warn(tr("The snapshot could not be saved"));
     }
 }
 
@@ -185,7 +185,7 @@ void App::serviceOutputPictures() {
     SavedSnapshot saved;
     while (pictures_.takeSaved(saved)) {
         if (!saved.written) {
-            toast(tr("The snapshot could not be saved"));
+            warn(tr("The snapshot could not be saved"));
             continue;
         }
         snapshotName_ = saved.name;
@@ -226,7 +226,7 @@ void App::copyOutputPicture() {
     if (written && platform::copyImageToClipboard(topDown, width, height, file.string())) {
         toast(tr("Output picture copied"));
     } else {
-        toast(tr("The picture could not be copied"));
+        warn(tr("The picture could not be copied"));
     }
 }
 
@@ -283,7 +283,7 @@ void App::pastePictureIntoCell(int layerIndex, int column) {
         written = stbi_write_png(file.string().c_str(), image.width, image.height, 4, image.rgba.data(), image.width * 4) != 0;
     }
     if (!written) {
-        toast(tr("The picture in the clipboard could not be read"));
+        warn(tr("The picture in the clipboard could not be read"));
         return;
     }
     snapshotName_ = name;

@@ -6824,7 +6824,7 @@
           "title": "Dashboard with a real controller: a knob on a MIDI controller moving several controls through curves, and a control taken by hand and given back",
           "needs": "A computer with Windows and one with Linux (or one after the other), NyrexVJ, a graphics card, a MIDI controller with at least one knob or fader mapped to a macro, and a projector or a screen",
           "steps": [
-            "Map a knob of the controller to Macro 1 in Settings, Control. Open the Dashboard (Timeline, Dashboard...), name Knob 1 and add the opacity of layer 1, the master level and the crossfader as controls. Turn the knob and note whether all three move.",
+            "Map a knob of the controller to Macro 1 in Settings, Control. Open the Dashboard (Window, Dashboard), name Knob 1 and add the opacity of layer 1, the master level and the crossfader as controls. Turn the knob and note whether all three move.",
             "Give the opacity of layer 1 a curve with three points, give the master level Invert and give the crossfader an output range from 0.2 to 0.6. Turn the knob slowly and note whether the picture follows the curves without steps or jumps.",
             "Move the opacity of layer 1 with its slider by hand while the knob moves the others. Note whether the control stays with your hand and shows Moved by hand. Press Give back and note whether the knob takes it again without a jump that you did not expect.",
             "Set the scope of the knob to Layer 2 and try to add the opacity of layer 1. Note the refusal. Set the scope to Deck 2 and note that the controls only move while deck 2 is shown.",
@@ -6928,7 +6928,7 @@
           "title": "Clip sound on a real sound device: drift, seek, loop, reverse limits, dropouts, sample rates, clipping and latency",
           "needs": "A computer with Windows and one with Linux (or one after the other), NyrexVJ, the FFmpeg libraries, a graphics card, a sound card with speakers or headphones, a test video with a flash and a click at the same moment every second, a second audio channel or a microphone to record the speakers together with the screen (a phone camera at 120 frames per second also works), and audio files at 8, 22.05, 44.1, 48, 96 and 192 kHz",
           "steps": [
-            "Turn on Play sound from clips in Timeline, Clip sound..., choose the sound output of the computer and play the test video on layer 1 for ten minutes. Record the screen and the speakers together and note the offset between flash and click at the start and at the end.",
+            "Turn on Play sound from clips in Window, Clip sound, choose the sound output of the computer and play the test video on layer 1 for ten minutes. Record the screen and the speakers together and note the offset between flash and click at the start and at the end.",
             "Scrub the video back and forth, jump with the In and Out points and with a loop of two seconds. After each jump note how long the sound is wrong or silent.",
             "Play at speed 0.5, 2 and 4, backwards, paused and to the end of a clip that plays once. Note that the sound follows, is silent where it should be and returns when it should.",
             "Start four layers with sound at once, move the levels, mute and solo of every strip and the three EQ bands, and note clicks, gaps and the load of the mixer in Details.",
@@ -9340,7 +9340,7 @@
           "title": "Laser output to a real Ether Dream and a real Helios with a laser projector",
           "needs": "An Ether Dream or Helios DAC with an ILDA laser projector, a safe place with the beams above everybody, and on Windows libusb-1.0.dll and the WinUSB driver for the Helios",
           "steps": [
-            "Open Timeline, Laser output..., pick the DAC and check that it is listed and connected while the laser stays dark.",
+            "Open Window, Laser output, pick the DAC and check that it is listed and connected while the laser stays dark.",
             "Arm the laser with Shape and Circle at 30000 points per second, then with Output picture on a simple logo clip, and press Blackout and Stop the laser.",
             "Save 10 seconds as ILDA and open the file in other laser software."
           ],

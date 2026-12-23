@@ -25,6 +25,8 @@ bool compiledIn();
 void attach(ImGuiContext* context, bool on);
 void setActive(bool on);
 bool active();
+using LabelObserver = void (*)(const char* label);
+void observeLabels(LabelObserver observer);
 void reset();
 const std::vector<Duplicate>& duplicates();
 unsigned long long itemsSeen();

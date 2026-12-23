@@ -578,7 +578,7 @@ void App::drawTimelineToolbar() {
     ui::toggleButton(trId("Follow", "timelineFollow"), view.followPlayhead);
     ImGui::SetItemTooltip("%s", tr("Scrolls the view along with the playhead."));
     ImGui::SameLine();
-    if (ImGui::Button(trId("Split", "timelineSplit"))) {
+    if (ImGui::Button(trId("Split blocks", "timelineSplit"))) {
         timelineSplitSelection(timelinePosition());
     }
     ImGui::SetItemTooltip("%s", tr("Cuts the selected blocks at the playhead, or every block under it on the chosen track"));
@@ -1334,7 +1334,7 @@ void App::drawTimelineInspector() {
             timelineDuplicateSelection();
         }
         ImGui::SameLine();
-        if (ImGui::Button(tr("Split"))) {
+        if (ImGui::Button(tr("Split blocks"))) {
             timelineSplitSelection(timelinePosition());
         }
         ImGui::SameLine();
@@ -1474,7 +1474,7 @@ void App::drawTimelineInspector() {
             timelineDuplicateSelection();
         }
         ImGui::SameLine();
-        if (ImGui::Button(tr("Split"))) {
+        if (ImGui::Button(tr("Split blocks"))) {
             timelineSplitSelection(timelinePosition());
         }
         ImGui::SameLine();
@@ -1604,7 +1604,7 @@ void App::drawTimelineInspector() {
         }
         ImGui::SameLine();
         bool locked = track.locked;
-        if (ImGui::Checkbox(tr("Locked"), &locked)) {
+        if (ImGui::Checkbox(tr("Lock track"), &locked)) {
             timelineBeginEdit();
             track.locked = locked;
             timelineEndEdit();

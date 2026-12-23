@@ -1019,7 +1019,7 @@ void App::drawPixelMultiEdit(bool& changed) {
             apply(edit);
         }
         ui::sliderFloat(tr("Fixture brightness"), &pixelMulti_.brightness, 0.0f, 1.0f, "%.2f");
-        ImGui::SameLine();
+        ui::fieldLabel("");
         if (ImGui::Button(tr("Set the brightness"))) {
             PixelMultiEdit edit;
             edit.setBrightness = true;

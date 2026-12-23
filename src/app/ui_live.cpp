@@ -209,7 +209,7 @@ void App::drawStreamControls(int slot) {
     auto persistAddress = [this]() {
         std::string problem;
         if (!saveSettings(settings_, &problem) && !problem.empty()) {
-            toast(trMessage(problem));
+            warn(trMessage(problem));
         }
     };
     char* buffer = streamText_[index].data();
@@ -490,7 +490,7 @@ void App::drawLiveInputControls(const ClipDef& def) {
                 static float tilt = 0.0f;
                 static float zoom = 0.0f;
                 ImGui::SetNextItemWidth(ui::px(220.0f));
-                bool moved = ImGui::SliderFloat(tr("Pan"), &pan, -1.0f, 1.0f, "%.2f");
+                bool moved = ImGui::SliderFloat(tr("Camera pan"), &pan, -1.0f, 1.0f, "%.2f");
                 ImGui::SetNextItemWidth(ui::px(220.0f));
                 moved |= ImGui::SliderFloat(tr("Tilt"), &tilt, -1.0f, 1.0f, "%.2f");
                 if (moved) {

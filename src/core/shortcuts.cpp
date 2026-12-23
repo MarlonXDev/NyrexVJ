@@ -165,6 +165,31 @@ const ActionInfo kActions[] = {
     {Action::OpenOutputs, "window.outputs", "Open or close the output windows", Scope::Global},
     {Action::ToggleMultiview, "window.multiview", "Open or close the Multiview", Scope::Global},
     {Action::MuteMasterAudio, "audio.mute", "Mute or unmute the clip sound", Scope::Global},
+    {Action::BlackoutAnywhere, "blackout.anywhere", "Blackout, works in every window", Scope::Global},
+    {Action::TriggerColumn1, "column.1", "Column 1", Scope::Global},
+    {Action::TriggerColumn2, "column.2", "Column 2", Scope::Global},
+    {Action::TriggerColumn3, "column.3", "Column 3", Scope::Global},
+    {Action::TriggerColumn4, "column.4", "Column 4", Scope::Global},
+    {Action::TriggerColumn5, "column.5", "Column 5", Scope::Global},
+    {Action::TriggerColumn6, "column.6", "Column 6", Scope::Global},
+    {Action::TriggerColumn7, "column.7", "Column 7", Scope::Global},
+    {Action::TriggerColumn8, "column.8", "Column 8", Scope::Global},
+    {Action::GoToDeck1, "deck.1", "Deck 1", Scope::Global},
+    {Action::GoToDeck2, "deck.2", "Deck 2", Scope::Global},
+    {Action::GoToDeck3, "deck.3", "Deck 3", Scope::Global},
+    {Action::GoToDeck4, "deck.4", "Deck 4", Scope::Global},
+    {Action::GoToDeck5, "deck.5", "Deck 5", Scope::Global},
+    {Action::GoToDeck6, "deck.6", "Deck 6", Scope::Global},
+    {Action::GoToDeck7, "deck.7", "Deck 7", Scope::Global},
+    {Action::GoToDeck8, "deck.8", "Deck 8", Scope::Global},
+    {Action::GoToDeck9, "deck.9", "Deck 9", Scope::Global},
+    {Action::GoToDeck10, "deck.10", "Deck 10", Scope::Global},
+    {Action::GoToDeck11, "deck.11", "Deck 11", Scope::Global},
+    {Action::GoToDeck12, "deck.12", "Deck 12", Scope::Global},
+    {Action::GoToDeck13, "deck.13", "Deck 13", Scope::Global},
+    {Action::GoToDeck14, "deck.14", "Deck 14", Scope::Global},
+    {Action::GoToDeck15, "deck.15", "Deck 15", Scope::Global},
+    {Action::GoToDeck16, "deck.16", "Deck 16", Scope::Global},
 };
 
 static_assert(sizeof(kActions) / sizeof(kActions[0]) == static_cast<size_t>(kActionCount), "every action needs an entry");
@@ -365,6 +390,16 @@ bool parse(const std::string& text, Binding& out, std::string& error) {
 
 Binding defaultBinding(Action action) {
     Binding binding;
+    if (const int column = columnOf(action); column >= 0) {
+        binding.key = std::to_string(column + 1);
+        return binding;
+    }
+    if (const int deck = deckOf(action); deck >= 0) {
+        binding.key = std::to_string(deck % kColumnKeyCount + 1);
+        binding.ctrl = true;
+        binding.shift = deck >= kColumnKeyCount;
+        return binding;
+    }
     switch (action) {
     case Action::Tap:
         binding.key = "Space";
@@ -845,7 +880,12 @@ Binding defaultBinding(Action action) {
         binding.ctrl = true;
         binding.shift = true;
         break;
-    case Action::Count:
+    case Action::BlackoutAnywhere:
+        binding.key = "B";
+        binding.ctrl = true;
+        binding.shift = true;
+        break;
+    default:
         break;
     }
     return binding;
@@ -854,10 +894,6 @@ Binding defaultBinding(Action action) {
 std::string reservedReason(const Binding& binding, Scope scope) {
     if (!knownKey(binding.key)) {
         return "That key cannot be used for a shortcut";
-    }
-    const bool digit = binding.key.size() == 1 && binding.key[0] >= '1' && binding.key[0] <= '8';
-    if (digit && !binding.alt && (!binding.shift || binding.ctrl)) {
-        return "The number keys 1 to 8 trigger columns and switch decks and cannot be reassigned";
     }
     if (binding.key == "Z" && binding.ctrl && binding.shift && !binding.alt) {
         return "Ctrl+Shift+Z always redoes";
@@ -869,7 +905,7 @@ std::string reservedReason(const Binding& binding, Scope scope) {
         return "Ctrl+F searches in the manual";
     }
     if (scope == Scope::Shader) {
-        const bool functionKey = binding.key.size() >= 2 && binding.key[0] == 'F';
+        const bool functionKey = isFunctionKey(binding.key);
         if (!functionKey && (!binding.ctrl || binding.alt)) {
             return "In the shader editor a shortcut needs Ctrl or a function key, other keys type text";
         }
@@ -949,8 +985,56 @@ bool conflictsWith(Action first, Action second) {
     return false;
 }
 
+bool conflictsWith(Action first, Action second, const Binding& binding) {
+    if (!conflictsWith(first, second)) {
+        return false;
+    }
+    const Scope a = scopeOf(first);
+    const Scope b = scopeOf(second);
+    if (!isSingleKey(binding) || (a == Scope::Global) == (b == Scope::Global)) {
+        return true;
+    }
+    return a == Scope::Graph || b == Scope::Graph;
+}
+
 bool actsOnProject(Action action) {
     return action == Action::Undo || action == Action::Redo || action == Action::Copy || action == Action::Paste || action == Action::Cut || action == Action::ClearCells;
+}
+
+bool isFunctionKey(const std::string& key) {
+    return key.size() >= 2 && key[0] == 'F' && key[1] >= '0' && key[1] <= '9';
+}
+
+bool isSingleKey(const Binding& binding) {
+    return !binding.empty() && !binding.ctrl && !binding.alt && !isFunctionKey(binding.key);
+}
+
+Action columnAction(int index) {
+    return static_cast<Action>(static_cast<int>(Action::TriggerColumn1) + std::clamp(index, 0, kColumnKeyCount - 1));
+}
+
+Action deckAction(int index) {
+    return static_cast<Action>(static_cast<int>(Action::GoToDeck1) + std::clamp(index, 0, kDeckKeyCount - 1));
+}
+
+int columnOf(Action action) {
+    const int index = static_cast<int>(action) - static_cast<int>(Action::TriggerColumn1);
+    return index >= 0 && index < kColumnKeyCount ? index : -1;
+}
+
+int deckOf(Action action) {
+    const int index = static_cast<int>(action) - static_cast<int>(Action::GoToDeck1);
+    return index >= 0 && index < kDeckKeyCount ? index : -1;
+}
+
+bool available(Action action, const Binding& binding, const Focus& focus) {
+    if (action == Action::BlackoutAnywhere) {
+        return !focus.capturing;
+    }
+    if (!available(action, focus)) {
+        return false;
+    }
+    return scopeOf(action) != Scope::Global || !focus.editor() || !isSingleKey(binding);
 }
 
 bool available(Action action, const Focus& focus) {
@@ -958,7 +1042,7 @@ bool available(Action action, const Focus& focus) {
         return false;
     }
     if (actsOnProject(action)) {
-        return !focus.creator && !focus.nodes && !focus.timeline;
+        return !focus.editor();
     }
     if (action == Action::Tap) {
         return !focus.timeline;
@@ -988,6 +1072,10 @@ SetResult Table::set(Action action, const Binding& binding) {
     const std::string reason = reservedReason(binding, scopeOf(action));
     if (!reason.empty()) {
         result.error = reason;
+        return result;
+    }
+    if (action == Action::BlackoutAnywhere && isSingleKey(binding)) {
+        result.error = "This shortcut also works while you type, so it needs Ctrl, Alt or a function key";
         return result;
     }
     const int other = conflict(action, binding);
@@ -1050,7 +1138,7 @@ int Table::conflict(Action action, const Binding& binding) const {
         return -1;
     }
     for (int i = 0; i < kActionCount; ++i) {
-        if (i != static_cast<int>(action) && bindings_[static_cast<size_t>(i)] == binding && conflictsWith(action, static_cast<Action>(i))) {
+        if (i != static_cast<int>(action) && bindings_[static_cast<size_t>(i)] == binding && conflictsWith(action, static_cast<Action>(i), binding)) {
             return i;
         }
     }

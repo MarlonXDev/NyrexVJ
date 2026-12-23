@@ -574,7 +574,9 @@ void testJson() {
     sc::Table reservedFile;
     const sc::LoadResult reserved = reservedFile.fromJson("{\"version\":1,\"bindings\":{\"redo\":\"Ctrl+1\"}}");
     CHECK(reserved.state == sc::LoadState::Loaded);
-    CHECK(sc::format(reservedFile.get(sc::Action::Redo)) == "Ctrl+Y");
+    CHECK(sc::format(reservedFile.get(sc::Action::Redo)) == "Ctrl+1");
+    CHECK(reservedFile.get(sc::deckAction(0)).empty());
+    CHECK(!reserved.notes.empty());
 
     sc::Table keep;
     keep.set(sc::Action::Tap, sc::Binding{"T", false, false, false});
@@ -655,6 +657,76 @@ void testShortcutFocus() {
     CHECK(!sc::actsOnProject(sc::Action::Tap));
     CHECK(!sc::actsOnProject(sc::Action::Blackout));
     CHECK(!sc::actsOnProject(sc::Action::Fullscreen));
+}
+
+void testSingleKeysStayOutOfEditors() {
+    const auto focusOf = [](int which) {
+        sc::Focus focus;
+        focus.creator = which == 0;
+        focus.nodes = which == 1;
+        focus.timeline = which == 2;
+        focus.shader = which == 3;
+        focus.pixelmap = which == 4;
+        return focus;
+    };
+    const sc::Table table;
+    const sc::Focus main;
+    const sc::Action blocked[] = {sc::Action::Blackout, sc::Action::Tap, sc::Action::NextDeck, sc::Action::PreviousDeck, sc::columnAction(0), sc::columnAction(7)};
+    const sc::Action open[] = {sc::Action::BlackoutAnywhere, sc::Action::Fullscreen, sc::Action::ToggleTimeline, sc::Action::Settings, sc::Action::Record, sc::Action::NextColumn, sc::deckAction(0), sc::deckAction(15)};
+    for (const sc::Action action : blocked) {
+        CHECK(sc::isSingleKey(table.get(action)));
+        CHECK(sc::available(action, table.get(action), main));
+        for (int which = 0; which < 5; ++which) {
+            CHECK(!sc::available(action, table.get(action), focusOf(which)));
+        }
+    }
+    for (const sc::Action action : open) {
+        CHECK(!sc::isSingleKey(table.get(action)));
+        for (int which = 0; which < 5; ++which) {
+            CHECK(sc::available(action, table.get(action), focusOf(which)));
+        }
+    }
+    CHECK(sc::isSingleKey(sc::Binding{"F", false, false, false}));
+    CHECK(sc::isSingleKey(sc::Binding{"B", false, true, false}));
+    CHECK(!sc::isSingleKey(sc::Binding{"F1", false, false, false}));
+    CHECK(!sc::isSingleKey(sc::Binding{}));
+    CHECK(sc::available(sc::Action::NodeDelete, table.get(sc::Action::NodeDelete), focusOf(1)));
+    sc::Focus typing;
+    typing.textInput = true;
+    CHECK(sc::available(sc::Action::BlackoutAnywhere, table.get(sc::Action::BlackoutAnywhere), typing));
+    CHECK(!sc::available(sc::Action::Blackout, sc::Binding{"K", true, false, false}, typing));
+    sc::Focus capturing;
+    capturing.capturing = true;
+    CHECK(!sc::available(sc::Action::BlackoutAnywhere, table.get(sc::Action::BlackoutAnywhere), capturing));
+}
+
+void testColumnAndDeckKeys() {
+    sc::Table table;
+    for (int i = 0; i < sc::kColumnKeyCount; ++i) {
+        CHECK(sc::columnOf(sc::columnAction(i)) == i);
+        CHECK(sc::deckOf(sc::columnAction(i)) == -1);
+        CHECK(sc::format(table.get(sc::columnAction(i))) == std::to_string(i + 1));
+    }
+    for (int i = 0; i < sc::kDeckKeyCount; ++i) {
+        CHECK(sc::deckOf(sc::deckAction(i)) == i);
+        CHECK(sc::columnOf(sc::deckAction(i)) == -1);
+    }
+    CHECK(sc::format(table.get(sc::deckAction(7))) == "Ctrl+8");
+    CHECK(sc::format(table.get(sc::deckAction(8))) == "Ctrl+Shift+1");
+    CHECK(sc::columnOf(sc::Action::Tap) == -1 && sc::deckOf(sc::Action::Tap) == -1);
+    CHECK(table.set(sc::columnAction(0), sc::Binding{}).ok);
+    CHECK(table.get(sc::columnAction(0)).empty());
+    CHECK(table.set(sc::Action::Tap, sc::Binding{"1", false, false, false}).ok);
+    CHECK(table.set(sc::columnAction(1), sc::Binding{"W", false, false, false}).ok);
+    sc::Table back;
+    CHECK(back.fromJson(table.toJson()).state == sc::LoadState::Loaded);
+    CHECK(back.get(sc::columnAction(0)).empty());
+    CHECK(sc::format(back.get(sc::Action::Tap)) == "1");
+    CHECK(sc::format(back.get(sc::columnAction(1))) == "W");
+    CHECK(!table.set(sc::Action::BlackoutAnywhere, sc::Binding{"K", false, false, false}).ok);
+    CHECK(!table.set(sc::Action::BlackoutAnywhere, sc::Binding{"K", false, true, false}).ok);
+    CHECK(table.set(sc::Action::BlackoutAnywhere, sc::Binding{"F12", false, false, false}).ok);
+    CHECK(table.set(sc::Action::BlackoutAnywhere, sc::Binding{"K", true, true, false}).ok);
 }
 
 void testBuiltinPresets() {
@@ -781,7 +853,7 @@ void checkInvariant(const sc::Table& table) {
         reservedOk = reservedOk && sc::reservedReason(a, sc::scopeOf(first)).empty();
         for (int j = i + 1; j < sc::kActionCount; ++j) {
             const sc::Action second = static_cast<sc::Action>(j);
-            if (sc::conflictsWith(first, second) && a == table.get(second)) {
+            if (sc::conflictsWith(first, second, a) && a == table.get(second)) {
                 conflictFree = false;
             }
         }
@@ -799,7 +871,7 @@ std::string oldProgramFile(const std::string& blackout = "B") {
 void testScopes() {
     CHECK(sc::kGlobalActionCount == 18);
     CHECK(sc::kScopeCount == 7);
-    CHECK(sc::kActionCount == 145);
+    CHECK(sc::kActionCount == 170);
     const char* expected[] = {"tap", "blackout", "fullscreen", "undo", "redo", "copy", "paste", "cut", "cells.clear", "show.save", "settings", "record", "manual", "deck.next", "deck.previous", "interface.larger", "interface.smaller", "interface.reset"};
     CHECK(std::size(expected) == static_cast<size_t>(sc::kGlobalActionCount));
     for (size_t i = 0; i < std::size(expected) && i < static_cast<size_t>(sc::kGlobalActionCount); ++i) {
@@ -839,7 +911,7 @@ void testScopes() {
         }
     }
     CHECK(total == static_cast<size_t>(sc::kActionCount));
-    CHECK(sc::actionsIn(sc::Scope::Global).size() == 36);
+    CHECK(sc::actionsIn(sc::Scope::Global).size() == 61);
     CHECK(sc::actionsIn(sc::Scope::Timeline).size() == 26);
     CHECK(sc::actionsIn(sc::Scope::Node).size() == 24);
     CHECK(sc::actionsIn(sc::Scope::Graph).size() == 13);
@@ -867,6 +939,7 @@ void testEditorDefaults() {
         {"shader.save", "Ctrl+S"}, {"shader.compile", "F5"}, {"shader.compile2", "Ctrl+Enter"},
         {"pixelmap.left", "Left"}, {"pixelmap.right", "Right"}, {"pixelmap.up", "Up"}, {"pixelmap.down", "Down"}, {"pixelmap.delete", "Delete"}, {"pixelmap.selectall", "Ctrl+A"},
         {"timeline.split", "Ctrl+K"}, {"timeline.selectall", "Ctrl+A"}, {"timeline.copy", "Ctrl+C"}, {"timeline.cut", "Ctrl+X"}, {"timeline.paste", "Ctrl+V"}, {"timeline.duplicate", "Ctrl+D"}, {"timeline.zoomin", "="}, {"timeline.zoomout", "-"}, {"timeline.fit", "F"}, {"timeline.stepback", "Left"}, {"timeline.stepforward", "Right"}, {"timeline.jumpback", "Shift+Left"}, {"timeline.jumpforward", "Shift+Right"}, {"timeline.end", "End"}, {"timeline.addcue", "M"}, {"timeline.snap", "N"}, {"timeline.nudgeleft", ","}, {"timeline.nudgeright", "."}, {"timeline.nextblock", "Down"}, {"timeline.previousblock", "Up"}, {"node.selectunused", "Ctrl+Shift+A"}, {"node.comment", "Ctrl+M"}, {"node.pack", "Ctrl+P"}, {"node.arrange", "Ctrl+L"}, {"node.rename", "Alt+R"}, {"node.frame", "F"}, {"node.bypass", "Alt+B"}, {"node.find", "Ctrl+F"}, {"node.insertlink", "I"}, {"node.disconnect", "Ctrl+K"}, {"creator.view.selected", "."}, {"creator.view.front", "Alt+1"}, {"creator.view.side", "Alt+3"}, {"creator.view.top", "Alt+7"}, {"creator.view.camera", "Alt+0"}, {"creator.wire", "Shift+Z"}, {"creator.grid", "Shift+G"}, {"creator.snap", "Ctrl+Shift+S"}, {"creator.mirror", "Ctrl+M"}, {"creator.floor", "Shift+F"}, {"creator.center", "Shift+C"}, {"creator.array", "Alt+D"}, {"creator.isolate", "/"}, {"creator.add.cube", "Shift+Alt+1"}, {"creator.add.sphere", "Shift+Alt+2"}, {"creator.add.light", "Shift+Alt+L"}, {"window.nodes", "F7"}, {"window.outputs", "F8"}, {"window.multiview", "F9"}, {"audio.mute", "Ctrl+Shift+M"},
+        {"blackout.anywhere", "Ctrl+Shift+B"}, {"column.1", "1"}, {"column.2", "2"}, {"column.3", "3"}, {"column.4", "4"}, {"column.5", "5"}, {"column.6", "6"}, {"column.7", "7"}, {"column.8", "8"}, {"deck.1", "Ctrl+1"}, {"deck.2", "Ctrl+2"}, {"deck.3", "Ctrl+3"}, {"deck.4", "Ctrl+4"}, {"deck.5", "Ctrl+5"}, {"deck.6", "Ctrl+6"}, {"deck.7", "Ctrl+7"}, {"deck.8", "Ctrl+8"}, {"deck.9", "Ctrl+Shift+1"}, {"deck.10", "Ctrl+Shift+2"}, {"deck.11", "Ctrl+Shift+3"}, {"deck.12", "Ctrl+Shift+4"}, {"deck.13", "Ctrl+Shift+5"}, {"deck.14", "Ctrl+Shift+6"}, {"deck.15", "Ctrl+Shift+7"}, {"deck.16", "Ctrl+Shift+8"},
     };
     CHECK(sizeof(expected) / sizeof(expected[0]) == static_cast<size_t>(sc::kActionCount - sc::kGlobalActionCount));
     sc::Table table;
@@ -900,16 +973,23 @@ void testConflictRules() {
     CHECK(table.set(sc::Action::ClearCells, sc::Binding{}).ok);
     r = table.set(sc::Action::Blackout, sc::Binding{"Delete", false, false, false});
     CHECK(!r.ok);
-    CHECK(r.conflict == static_cast<int>(sc::Action::TimelineDelete));
-    CHECK(sc::scopeOf(static_cast<sc::Action>(r.conflict)) == sc::Scope::Timeline);
+    CHECK(r.conflict == static_cast<int>(sc::Action::GraphDelete));
+    CHECK(sc::scopeOf(static_cast<sc::Action>(r.conflict)) == sc::Scope::Graph);
+    CHECK(sc::conflictsWith(sc::Action::Blackout, sc::Action::TimelineDelete));
+    CHECK(!sc::conflictsWith(sc::Action::Blackout, sc::Action::TimelineDelete, sc::Binding{"Delete", false, false, false}));
+    CHECK(sc::conflictsWith(sc::Action::Blackout, sc::Action::TimelineDelete, sc::Binding{"Delete", true, false, false}));
+    CHECK(sc::conflictsWith(sc::Action::Blackout, sc::Action::TimelineDelete, sc::Binding{"F10", false, false, false}));
+    CHECK(sc::conflictsWith(sc::Action::Blackout, sc::Action::Tap, sc::Binding{"Delete", false, false, false}));
     r = table.set(sc::Action::Blackout, sc::Binding{"Backspace", false, false, false});
     CHECK(!r.ok);
-    r = table.set(sc::Action::NodeCopy, sc::Binding{"B", false, false, false});
+    r = table.set(sc::Action::GraphCopy, sc::Binding{"B", false, false, false});
     CHECK(!r.ok);
     CHECK(r.conflict == static_cast<int>(sc::Action::Blackout));
-    r = table.set(sc::Action::NodeZoomIn, sc::Binding{"Space", false, false, false});
+    r = table.set(sc::Action::GraphZoomIn, sc::Binding{"Space", false, false, false});
     CHECK(!r.ok);
     CHECK(r.conflict == static_cast<int>(sc::Action::Tap));
+    CHECK(table.set(sc::Action::NodeZoomIn, sc::Binding{"Space", false, false, false}).ok);
+    table.reset(sc::Action::NodeZoomIn);
     r = table.set(sc::Action::PixelmapSelectAll, sc::Binding{"C", true, false, false});
     CHECK(!r.ok);
     CHECK(r.conflict == static_cast<int>(sc::Action::Copy));
@@ -1007,7 +1087,8 @@ void testEditorReserved() {
     CHECK(table.set(sc::Action::TimelineStop, sc::Binding{"Enter", false, false, false}).ok);
     CHECK(table.set(sc::Action::PixelmapLeft, sc::Binding{"A", false, false, false}).ok);
 
-    CHECK(!table.set(sc::Action::NodeZoomIn, sc::Binding{"4", false, false, false}).ok);
+    CHECK(table.set(sc::Action::NodeZoomIn, sc::Binding{"4", false, false, false}).ok);
+    CHECK(!table.set(sc::Action::GraphZoomIn, sc::Binding{"4", false, false, false}).ok);
     CHECK(!table.set(sc::Action::PixelmapUp, sc::Binding{"1", true, false, false}).ok);
     CHECK(!table.set(sc::Action::TimelineRedo, sc::Binding{"Z", true, true, false}).ok);
     CHECK(!table.set(sc::Action::GraphFit, sc::Binding{"F4", false, false, true}).ok);
@@ -1110,14 +1191,14 @@ void testEditorFiles() {
     CHECK(sc::format(future.get(sc::Action::GraphCopy)) == "Ctrl+C");
 
     sc::Table odd;
-    result = odd.fromJson("{\"version\":1,\"bindings\":{\"node.copy\":7,\"node.cut\":\"Ctrl+Bogus\",\"shader.save\":\"S\",\"node.zoomin\":\"3\"}}");
+    result = odd.fromJson("{\"version\":1,\"bindings\":{\"node.copy\":7,\"node.cut\":\"Ctrl+Bogus\",\"shader.save\":\"S\",\"graph.zoomin\":\"Ctrl+3\"}}");
     CHECK(result.state == sc::LoadState::Loaded);
     CHECK(result.notes.size() == 4);
     CHECK(sc::format(odd.get(sc::Action::NodeCopy)) == "Ctrl+C");
     CHECK(sc::format(odd.get(sc::Action::NodeCut)) == "Ctrl+X");
     CHECK(sc::format(odd.get(sc::Action::ShaderSave)) == "Ctrl+S");
-    CHECK(sc::format(odd.get(sc::Action::NodeZoomIn)) == "=");
-    CHECK(odd.isDefault());
+    CHECK(sc::format(odd.get(sc::Action::GraphZoomIn)) == "Ctrl+3");
+    CHECK(odd.get(sc::deckAction(2)).empty());
 
     sc::Table inScope;
     result = inScope.fromJson("{\"version\":1,\"bindings\":{\"node.copy\":\"Ctrl+X\"}}");
@@ -1133,12 +1214,9 @@ void testEditorFiles() {
     CHECK(result.state == sc::LoadState::Loaded);
     CHECK(sc::format(leftHandFile.get(sc::Action::Fullscreen)) == "F");
     CHECK(leftHandFile.get(sc::Action::GraphFit).empty());
-    CHECK(leftHandFile.get(sc::Action::CreatorToolSelect).empty());
-    CHECK(result.notes.size() == 4);
-    CHECK(result.notes[0].find("graph.fit") == 0);
-    CHECK(result.notes[1].find("creator.tool.select") == 0);
-    CHECK(result.notes.size() == 4 && result.notes[2].find("timeline.fit") == 0 && result.notes[3].find("node.frame") == 0);
-    CHECK(leftHandFile.get(sc::Action::TimelineFit).empty() && leftHandFile.get(sc::Action::NodeFrame).empty());
+    CHECK(sc::format(leftHandFile.get(sc::Action::CreatorToolSelect)) == "Q");
+    CHECK(result.notes.size() == 1 && result.notes[0].find("graph.fit") == 0);
+    CHECK(sc::format(leftHandFile.get(sc::Action::TimelineFit)) == "F" && sc::format(leftHandFile.get(sc::Action::NodeFrame)) == "F");
     CHECK(sc::format(leftHandFile.get(sc::Action::GraphZoomIn)) == "=");
     checkInvariant(leftHandFile);
 
@@ -1156,7 +1234,7 @@ void testEditorFiles() {
     sc::Table both;
     result = both.fromJson("{\"version\":1,\"bindings\":{\"fullscreen\":\"F\",\"graph.fit\":\"Q\"}}");
     CHECK(result.state == sc::LoadState::Loaded);
-    CHECK(result.notes.size() == 3);
+    CHECK(result.notes.size() == 1 && result.notes[0].find("creator.") == 0);
     CHECK(both.get(sc::Action::CreatorToolSelect).empty());
     CHECK(sc::format(both.get(sc::Action::GraphFit)) == "Q");
 
@@ -1537,6 +1615,8 @@ int main() {
     testJson();
     testShortcutFiles();
     testShortcutFocus();
+    testSingleKeysStayOutOfEditors();
+    testColumnAndDeckKeys();
     testBuiltinPresets();
     testPresetNames();
     testUserPresets();

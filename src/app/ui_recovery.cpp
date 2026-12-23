@@ -18,7 +18,7 @@ void App::restoreAutosave(const AutosaveEntry& entry) {
     Composition& comp = *compStore;
     std::string error;
     if (!readWholeFile(entry.path, text) || !compositionFromJson(text, comp, error)) {
-        toast(tr("This autosave could not be read"));
+        warn(tr("This autosave could not be read"));
         return;
     }
     loadComposition(comp, std::string(tr("Restored the autosave from ")) + formatTimestamp(entry.timestamp));
@@ -29,7 +29,7 @@ void App::restoreCreatorScene() {
     SceneDoc doc;
     std::string error;
     if (!readCreatorRecovery(userDataDir(), text) || !docFromJson(text, doc, error)) {
-        toast(tr("The unsaved Creator scene could not be read"));
+        warn(tr("The unsaved Creator scene could not be read"));
         return;
     }
     restoreCreatorDoc(doc);

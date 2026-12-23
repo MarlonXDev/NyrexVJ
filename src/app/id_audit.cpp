@@ -23,6 +23,7 @@ struct Seen {
 
 struct State {
     bool active = false;
+    LabelObserver observer = nullptr;
     long long frame = -1;
     std::unordered_map<std::uint64_t, Seen> seen;
     std::string labels;
@@ -65,7 +66,7 @@ void attach(ImGuiContext* context, bool on) {
     State& s = state();
     s.active = on && compiledIn();
     if (context != nullptr) {
-        context->TestEngineHookItems = s.active;
+        context->TestEngineHookItems = s.active || s.observer != nullptr;
     }
     s.frame = -1;
     s.seen.clear();
@@ -79,6 +80,14 @@ void setActive(bool on) {
 
 bool active() {
     return state().active;
+}
+
+void observeLabels(LabelObserver observer) {
+    State& s = state();
+    s.observer = compiledIn() ? observer : nullptr;
+    if (ImGuiContext* context = ImGui::GetCurrentContext()) {
+        context->TestEngineHookItems = s.active || s.observer != nullptr;
+    }
 }
 
 void reset() {
@@ -213,6 +222,9 @@ void ImGuiTestEngineHook_ItemAdd(ImGuiContext* context, ImGuiID id, const ImRect
 void ImGuiTestEngineHook_ItemInfo(ImGuiContext*, ImGuiID id, const char* label, ImGuiItemStatusFlags) {
     using namespace nvj::idaudit;
     State& s = state();
+    if (s.observer != nullptr && label != nullptr) {
+        s.observer(label);
+    }
     if (!s.active || !s.lastValid || label == nullptr || (s.lastKey & 0xFFFFFFFFull) != id) {
         return;
     }

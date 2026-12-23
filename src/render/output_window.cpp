@@ -4,6 +4,7 @@
 #include "render/display_probe.hpp"
 #include "render/gpu_health.hpp"
 #include "render/gl_util.hpp"
+#include "render/output_keys.hpp"
 #include "render/window_icon.hpp"
 #include "core/frame_sinks.hpp"
 #include "core/log.hpp"
@@ -477,6 +478,7 @@ void OutputWindow::close() {
     destroyResources();
     glfwMakeContextCurrent(previous == window_ ? nullptr : previous);
     watchMoveLoop(window_, false);
+    releaseOutputKeys(window_);
     glfwDestroyWindow(window_);
     window_ = nullptr;
     fullscreen_ = false;
@@ -1094,7 +1096,11 @@ void OutputWindow::reconcileDisplay(bool wantFullscreen, int resolvedIndex) {
     updateRefreshRate();
 }
 
-void OutputWindow::onKey(GLFWwindow* window, int key, int, int action, int) {
+void OutputWindow::onKey(GLFWwindow* window, int key, int scancode, int action, int mods) {
+    if (key != GLFW_KEY_F11 && key != GLFW_KEY_ESCAPE) {
+        outputKeyEvent(window, key, scancode, action, mods);
+        return;
+    }
     if (action != GLFW_PRESS) {
         return;
     }

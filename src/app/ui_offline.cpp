@@ -255,7 +255,7 @@ void App::renderClipToFile(int layerIndex, int column) {
     spec.show = compositionToJson(only);
     const offline::SpecCheck check = offline::checkSpec(spec);
     if (!check.valid) {
-        toast(trMessage(check.problem));
+        warn(trMessage(check.problem));
         return;
     }
     std::string problem;
@@ -267,7 +267,7 @@ void App::renderClipToFile(int layerIndex, int column) {
         offlineMessage_ = tr("The job was added to the queue.");
         toast(std::string(tr("Clip render added to the queue: ")) + spec.name);
     } else {
-        toast(trMessage(problem));
+        warn(trMessage(problem));
     }
 }
 

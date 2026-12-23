@@ -37,7 +37,7 @@ What reduced resolution changes: sharp edges soften, and effects that work with 
 - A render target that was created for deck transitions and never used was removed (one full-size picture, 7.9 MiB at 1080p).
 - The two pictures of a transition (15.8 MiB at 1080p) are freed 300 frames (5 seconds at 60 FPS) after the last transition and created again at the next one, so a show that does not use transitions does not carry them, and one that does only creates them once per use.
 - Reduced layer resolution frees the full-size layer pictures (see above).
-- Preparing the next clip of every layer (Settings, Performance, Video playback) keeps one extra decoder and one picture per layer: about 14.5 MB for each prepared 1080p clip. Turn it off if video memory is tight. Backwards playback of video buffers up to 16 pictures per clip (about 96 MiB at most for 1080p, see [MEDIA.md](MEDIA.md)).
+- Preparing the next clip of every layer (Settings, Video, Video playback) keeps one extra decoder and one picture per layer: about 14.5 MB for each prepared 1080p clip. Turn it off if video memory is tight. Backwards playback of video buffers up to 16 pictures per clip (about 96 MiB at most for 1080p, see [MEDIA.md](MEDIA.md)).
 
 ### Seeing where the time goes (Settings, Performance, Where the GPU time goes)
 Tick **Measure every render pass**. Every pass (clip, each effect of each layer and of the master, preview, blend, the final stage, transition) gets its own GPU timer, and the table shows the average time, the share and a warning for a single pass that takes a quarter or more of the total. The setting is not saved and is off at start. The results come a few frames late so the program never waits for them, and while it is on the total GPU time of the status bar is the sum of the passes. It costs one timer query per pass, which is small, but leave it off during a show.
@@ -164,7 +164,7 @@ Command line: `--shader-selftest [FRAMES]` runs the checks and the timing (`--be
 
 - **First picture.** The time from opening a decoder to its first picture (opening the file, finding the first key frame, decoding it) is shown in the video tooltips and written as `firstPictureMs` by `--bench-video`.
 - **Upload spread.** The upload time has a 95th percentile and a largest value over the last 120 uploads (tooltip and `uploadP95Ms`, `uploadMaxMs` in the JSON), because a mean of 3 ms can hide one upload of 30 ms.
-- **HDR.** PQ and HLG files are marked in the monitor and tooltips, with the peak the file declares (MaxCLL or the mastering display) when it has one. They are not converted unless **Tone map HDR videos to SDR** is on (Settings, Performance, Colour) and the graphics card converts the video; the processor conversion and HAP videos stay as they are, and the monitor says which of the three cases a video is in. See [COLOR.md](COLOR.md).
+- **HDR.** PQ and HLG files are marked in the monitor and tooltips, with the peak the file declares (MaxCLL or the mastering display) when it has one. They are not converted unless **Tone map HDR videos to SDR** is on (Settings, Video, Colour) and the graphics card converts the video; the processor conversion and HAP videos stay as they are, and the monitor says which of the three cases a video is in. See [COLOR.md](COLOR.md).
 
 Measured with `scripts/bench_video.py --seconds 6` (Linux, 2 cores, FFmpeg 6.1, Mesa llvmpipe, 1920 x 1080 output, one run per scenario, **software renderer only, no hardware decoder**):
 

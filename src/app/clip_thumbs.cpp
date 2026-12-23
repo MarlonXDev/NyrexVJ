@@ -179,7 +179,7 @@ void App::setCustomThumbFromTexture(int clip, unsigned int texture) {
     if (written) {
         toast(tr("Thumbnail changed"));
     } else {
-        toast(tr("The thumbnail could not be saved"));
+        warn(tr("The thumbnail could not be saved"));
     }
 }
 
@@ -192,7 +192,7 @@ void App::setCustomThumbFromImage(int clip, int imageClip) {
     std::error_code ec;
     const auto size = fs::file_size(fs::u8path(image.path), ec);
     if (ec || size == 0 || size > 256u * 1024u * 1024u) {
-        toast(tr("The picture could not be read"));
+        warn(tr("The picture could not be read"));
         return;
     }
     std::ifstream file(fs::u8path(image.path), std::ios::binary);
@@ -200,7 +200,7 @@ void App::setCustomThumbFromImage(int clip, int imageClip) {
     SceneImage decoded;
     std::string error;
     if (!decodeMediaImage(bytes.data(), bytes.size(), 8192, 512u * 1024u * 1024u, decoded, error)) {
-        toast(tr("The picture could not be read"));
+        warn(tr("The picture could not be read"));
         return;
     }
     const std::string& name = library[static_cast<size_t>(clip)].name;
@@ -210,7 +210,7 @@ void App::setCustomThumbFromImage(int clip, int imageClip) {
     if (written) {
         toast(tr("Thumbnail changed"));
     } else {
-        toast(tr("The thumbnail could not be saved"));
+        warn(tr("The thumbnail could not be saved"));
     }
 }
 
@@ -268,7 +268,7 @@ void App::revealClipFile(int clip) {
     const ClipDef& def = library[static_cast<size_t>(clip)];
     std::error_code ec;
     if (def.path.empty() || !fs::exists(fs::u8path(def.path), ec) || !platform::revealFile(def.path)) {
-        toast(tr("The file could not be shown"));
+        warn(tr("The file could not be shown"));
     }
 }
 

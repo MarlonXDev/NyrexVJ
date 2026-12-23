@@ -687,7 +687,7 @@ void App::drawChainButtons(EffectChain& slots) {
     if (ImGui::SmallButton(tr("Effect chains..."))) {
         openChainLibrary(target);
     }
-    ImGui::SetItemTooltip("%s", tr("Save the four effects as a reusable chain, search saved chains, preview them and share them as a file."));
+    ImGui::SetItemTooltip("%s", tr("Save these effects as a reusable chain, search saved chains, preview them and share them as a file."));
     ImGui::PopID();
 }
 
@@ -809,7 +809,7 @@ void App::drawChainLibrary() {
                         d.status = std::string(tr("Applied to ")) + targetLabel;
                         d.statusBad = false;
                     }
-                    ImGui::SetItemTooltip("%s", tr("Replaces the four effect slots of the chosen layer. You can undo it with Ctrl+Z."));
+                    ImGui::SetItemTooltip("%s", tr("Replaces all effects of the chosen layer. You can undo it with Ctrl+Z."));
                     ImGui::SameLine();
                     if (ImGui::Button(tr("Add as a rack"))) {
                         EditHistory::Transaction batch(history_, engine_.comp);

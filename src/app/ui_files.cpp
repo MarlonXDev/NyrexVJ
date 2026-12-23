@@ -69,7 +69,7 @@ bool App::drawFolderList(const char* id, std::vector<std::string>& folders, char
         const std::string wanted = buffer;
         const bool valid = !wanted.empty() && PathFacts::instance().look(pathFromUtf8(wanted)).folder && std::find(folders.begin(), folders.end(), wanted) == folders.end();
         ImGui::BeginDisabled(!valid);
-        if (ImGui::SmallButton(tr("Add"))) {
+        if (ImGui::SmallButton(tr("Add to list"))) {
             folders.push_back(wanted);
             buffer[0] = '\0';
             changed = true;

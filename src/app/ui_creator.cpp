@@ -2339,7 +2339,7 @@ bool App::creatorSave(bool copy, bool useAsClip) {
     std::string error;
     if (!writeScenePackFile(path, pack, error)) {
         setStatus(cs, std::string(tr("Saving failed: ")) + trMessage(error));
-        toast(tr("The scene could not be saved"));
+        warn(tr("The scene could not be saved"));
         return false;
     }
     cs.file = path;
@@ -3107,7 +3107,7 @@ void App::drawCreator() {
             }
             ImGui::EndMenu();
         }
-        if (ImGui::BeginMenu(tr("Add"))) {
+        if (ImGui::BeginMenu(tr("Add to scene"))) {
             if (!addKey.empty()) {
                 ImGui::TextDisabled("%s", addKey.c_str());
             }

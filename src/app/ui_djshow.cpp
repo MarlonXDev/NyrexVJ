@@ -336,7 +336,7 @@ void App::drawDjShowLive() {
     DjShowRunner& runner = djShow_.runner();
     const DjLibrary& library = djShow_.library();
     ImGui::TextWrapped("%s", tr("Follow a DJ set with scenes and cues. You give each song a trigger you choose yourself: a MIDI note, a program change, a controller, an OSC message or a timecode window. Each song has a cue set that is played on the beat clock. Off by default. What you move by hand always wins."));
-    ImGui::TextWrapped("%s", tr("NyrexVJ does not recognise tracks. Pro DJ Link only tells it the beats, never the title, and the tempo is shown as a hint only. StageLinq and Rekordbox are not part of this build."));
+    ImGui::TextWrapped("%s", tr("NyrexVJ does not recognise tracks by their sound. Pro DJ Link and StageLinq send beats and tempo here, not the track title. Titles come from a text file or over OSC, see Track titles."));
 
     const DjMode mode = djModeFromName(settings_.djShowMode);
     if (ui::section(tr("Mode"))) {
@@ -638,7 +638,7 @@ void App::drawDjShowSets() {
                     }
                 }
                 ImGui::SetNextItemWidth(ui::px(520.0f));
-                if (ImGui::InputTextWithHint("##djSetNote", tr("Note"), view.setNote, sizeof(view.setNote)) && std::string(view.setNote).size() <= kDjMaxNote) {
+                if (ImGui::InputTextWithHint("##djSetNote", tr("Your note"), view.setNote, sizeof(view.setNote)) && std::string(view.setNote).size() <= kDjMaxNote) {
                     set.note = view.setNote;
                     changed = true;
                 }

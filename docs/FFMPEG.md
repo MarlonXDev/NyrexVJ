@@ -14,11 +14,11 @@ NyrexVJ does not contain FFmpeg. It loads the FFmpeg libraries at run time, so t
 | At least one video encoder from the recording list (`libopenh264`, `prores_ks`, `hap`, `mjpeg`, `ffv1`, `libvpx-vp9`, or `h264_nvenc`, `h264_qsv`, `h264_amf`, `hevc_nvenc`, `hevc_qsv`, `hevc_amf` on a matching graphics card), each tried with a small test picture | Recording the final picture ([RECORDING.md](RECORDING.md)) |
 | The `aac` and `pcm_s16le` encoders and the MP4, MOV and Matroska muxers | Sound in a recording (AAC for MP4 and VP9, PCM for MOV, MKV with FFV1) and the file container |
 
-The check is silent, runs on a separate thread a moment after the program started and again when you press Check again, so the window opens at the same speed with or without FFmpeg. The result is shown in Settings, Performance, in the section FFmpeg (a table with FFmpeg libraries, DXV decoder, HAP encoder and QuickTime (MOV) writer, each Works or Missing, the version, the licence and where it was loaded from). When FFmpeg is missing, or loaded but not ready for the conversion while your library contains a `.mov` video, a notice card offers the setup. Its button Set up FFmpeg only opens that section, and Not now hides the card for good.
+The check is silent, runs on a separate thread a moment after the program started and again when you press Check again, so the window opens at the same speed with or without FFmpeg. The result is shown in Settings, Video, in the section FFmpeg (a table with FFmpeg libraries, DXV decoder, HAP encoder and QuickTime (MOV) writer, each Works or Missing, the version, the licence and where it was loaded from). When FFmpeg is missing, or loaded but not ready for the conversion while your library contains a `.mov` video, a notice card offers the setup. Its button Set up FFmpeg only opens that section, and Not now hides the card for good.
 
 ## One-click setup
 
-Nothing is downloaded or installed until you press Download and set up FFmpeg in Settings, Performance. NyrexVJ never starts the download on its own, not after an update and not when it finds a DXV video.
+Nothing is downloaded or installed until you press Download and set up FFmpeg in Settings, Video. NyrexVJ never starts the download on its own, not after an update and not when it finds a DXV video.
 
 What happens after the press, in order (each step is shown with a progress bar and can be cancelled):
 
@@ -27,7 +27,7 @@ What happens after the press, in order (each step is shown with a progress bar a
 3. **Verify.** The SHA-256 of the download is compared with the published one. A different value stops the setup and nothing is installed.
 4. **Unpack.** The archive is unpacked into a temporary folder next to the target by NyrexVJ's own reader (zip and tar.xz). Unsafe paths (`..`, absolute paths, drive letters), links, encrypted entries and anything larger than the limits are refused. Only the five libraries and `LICENSE.txt` are taken out of the archive; everything else in it is skipped.
 5. **Licence.** The `LICENSE.txt` of the archive must be the LGPL text, and the configuration string that FFmpeg stores inside its `avutil` library must be present and must not contain `--enable-gpl` or `--enable-nonfree`. A GPL build, a non-free build or a build whose configuration cannot be read is not installed (see `src/media/ffmpeg_setup.cpp`). This is a check of what the build says about itself, not a legal review.
-6. **Install.** The folder is moved into the NyrexVJ data folder as `ffmpeg` (Settings, Performance shows the exact path and has an Open FFmpeg folder button). A file `NYREXVJ_FFMPEG.txt` records the version, the asset name, the address, the SHA-256 and the licence. An `ffmpeg` folder that was already there is renamed to `ffmpeg.previous` first and put back if the move fails; it stays until the next setup.
+6. **Install.** The folder is moved into the NyrexVJ data folder as `ffmpeg` (Settings, Video shows the exact path and has an Open FFmpeg folder button). A file `NYREXVJ_FFMPEG.txt` records the version, the asset name, the address, the SHA-256 and the licence. An `ffmpeg` folder that was already there is renamed to `ffmpeg.previous` first and put back if the move fails; it stays until the next setup.
 7. **Load.** The libraries are loaded and the capability check runs again, so the conversion is available without a restart.
 
 **Existing installations are never touched.** The setup writes only into the NyrexVJ data folder. A system FFmpeg (a package of your distribution, a folder on `PATH`) and a copy next to `NyrexVJ.exe` stay as they are. NyrexVJ looks into its own `ffmpeg` folder first, then at the other places listed in [MEDIA.md](MEDIA.md).
@@ -36,7 +36,7 @@ What happens after the press, in order (each step is shown with a progress bar a
 
 ## Set up by hand
 
-Press Set up by hand in Settings, Performance, FFmpeg (the Clip window of a video clip keeps its Open FFmpeg folder button) and:
+Press Set up by hand in Settings, Video, FFmpeg (the Clip window of a video clip keeps its Open FFmpeg folder button) and:
 
 1. Get a **shared LGPL build of FFmpeg** that has the five library versions NyrexVJ lists (the list shows the exact file names), the DXV decoder, the HAP encoder and the MOV muxer. The BtbN builds above have all of them; builds of your distribution usually have the decoder and the muxer, and the HAP encoder depends on how it was configured.
 2. Copy the libraries (`bin` on Windows, `lib` on Linux) into the `ffmpeg` folder shown there.

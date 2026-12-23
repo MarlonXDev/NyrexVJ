@@ -26,7 +26,7 @@ void App::startFrameWatch() {
     if (!started) {
         frameWatchFailed_ = true;
         logLine("Output watch could not start: " + frameGuard_.error());
-        toast(tr("The output watch could not start. The log says why."));
+        warn(tr("The output watch could not start. The log says why."));
         return;
     }
     logLine("Output watch is on: a 32 x 18 probe of the output picture ten times a second, it only reports");
@@ -59,7 +59,7 @@ void App::serviceFrameWatch(double dt, bool rendered) {
         if (frameGuard_.watchdog().takeResume(stalled)) {
             stallNoticeAt_ = now;
             logLine("Output watch: the program was stuck for " + oneDecimal(stalled) + " s and draws again");
-            toast(std::string(tr("The program stopped drawing for ")) + oneDecimal(stalled) + " s");
+            warn(std::string(tr("The program stopped drawing for ")) + oneDecimal(stalled) + " s");
         }
         const bool quiet = now - stallNoticeAt_ < 3.0;
         WatchState alarm = WatchState::Ok;
@@ -67,12 +67,12 @@ void App::serviceFrameWatch(double dt, bool rendered) {
             if (alarm == WatchState::Black) {
                 logLine("Output watch: the output picture is black and no blackout, master fader or empty deck explains it");
                 if (!quiet) {
-                    toast(tr("The output picture has been black without a blackout. Check the master, the layers and the sources."));
+                    warn(tr("The output picture has been black without a blackout. Check the master, the layers and the sources."), "picture");
                 }
             } else {
                 logLine("Output watch: the output picture stopped changing while moving clips play");
                 if (!quiet) {
-                    toast(tr("The output picture has stopped changing. Check the sources and the log."));
+                    warn(tr("The output picture has stopped changing. Check the sources and the log."), "picture");
                 }
             }
         }
@@ -80,7 +80,7 @@ void App::serviceFrameWatch(double dt, bool rendered) {
         while (frameGuard_.takeRecovery(back)) {
             logLine("Output watch: the output picture is back after " + oneDecimal(back) + " s");
             if (!quiet) {
-                toast(std::string(tr("The output picture is back after ")) + oneDecimal(back) + " s");
+                warningOver("picture", std::string(tr("The output picture is back after ")) + oneDecimal(back) + " s");
             }
         }
     }
@@ -102,10 +102,10 @@ void App::serviceFrameWatch(double dt, bool rendered) {
         const std::string left = std::to_string(memoryWatch_.availableBytes() / kMiB) + " MiB";
         if (level == MemoryLevel::Low) {
             logLine("Memory watch: only " + left + " of memory are free, the warning limit is " + std::to_string(memoryWatch_.limitBytes() / kMiB) + " MiB");
-            toast(std::string(tr("Free memory is low: ")) + left);
+            warn(std::string(tr("Free memory is low: ")) + left, "memory");
         } else {
             logLine("Memory watch: free memory is back to " + left);
-            toast(tr("Free memory is back to normal"));
+            warningOver("memory", tr("Free memory is back to normal"));
         }
     }
 }

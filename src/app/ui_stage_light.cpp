@@ -158,7 +158,7 @@ void App::drawStripSection() {
     const char* places[] = {tr("Top edge"), tr("Bottom edge"), tr("Left edge"), tr("Right edge")};
     int place = dmx.stripSide == StripSide::Left ? 2 : (dmx.stripSide == StripSide::Right ? 3 : (dmx.stripAtTop ? 0 : 1));
     ImGui::SetNextItemWidth(ui::px(200.0f));
-    if (ImGui::Combo(trId("Position", "dmxStripPos"), &place, places, 4)) {
+    if (ui::combo(trId("Position", "dmxStripPos"), &place, places, 4)) {
         dmx.stripSide = place == 2 ? StripSide::Left : (place == 3 ? StripSide::Right : StripSide::None);
         dmx.stripAtTop = place < 2 ? place == 0 : dmx.stripAtTop;
         persist();
@@ -168,7 +168,7 @@ void App::drawStripSection() {
     const char* sizes[] = {vertical ? "208 x 1080" : "1920 x 208", vertical ? "139 x 720" : "1280 x 139", vertical ? "92 x 480" : "852 x 92"};
     int size = static_cast<int>(dmx.stripSize);
     ImGui::SetNextItemWidth(ui::px(200.0f));
-    if (ImGui::Combo(trId("Size", "dmxStripSize"), &size, sizes, 3)) {
+    if (ui::combo(trId("Size", "dmxStripSize"), &size, sizes, 3)) {
         dmx.stripSize = static_cast<StripSize>(std::clamp(size, 0, 2));
         persist();
     }
@@ -230,7 +230,7 @@ void App::drawStageInputSection() {
     const char* kinds[] = {tr("Off"), "Art-Net", "sACN (E1.31)"};
     int kind = static_cast<int>(input.kind);
     ImGui::SetNextItemWidth(ui::px(200.0f));
-    if (ImGui::Combo(trId("Input", "stageInputKind"), &kind, kinds, 3)) {
+    if (ui::combo(trId("Input", "stageInputKind"), &kind, kinds, 3)) {
         input.kind = static_cast<DmxInputKind>(std::clamp(kind, 0, 2));
         persist();
     }
@@ -259,7 +259,7 @@ void App::drawStageInputSection() {
     } else {
         ImGui::SetNextItemWidth(ui::px(120.0f));
         int port = settings_.dmxInPort;
-        ImGui::InputInt(trId("Port", "stageInputPort"), &port, 0, 0);
+        ui::inputInt(trId("Port", "stageInputPort"), &port, 0, 0);
         if (ImGui::IsItemDeactivatedAfterEdit()) {
             settings_.dmxInPort = std::clamp(port, 1, 65535);
             persist();
@@ -271,7 +271,7 @@ void App::drawStageInputSection() {
     }
     int first = sacn ? input.sacnFirst : input.artnetFirst;
     ImGui::SetNextItemWidth(ui::px(120.0f));
-    ImGui::InputInt(trId("First universe", "stageInputFirst"), &first, 0, 0);
+    ui::inputInt(trId("First universe", "stageInputFirst"), &first, 0, 0);
     if (ImGui::IsItemDeactivatedAfterEdit()) {
         (sacn ? input.sacnFirst : input.artnetFirst) = std::clamp(first, sacn ? 1 : 0, sacn ? 63999 : 32767);
         persist();
@@ -353,7 +353,7 @@ void App::drawStageInputSection() {
     const char* losses[] = {tr("Hold the last values"), tr("Fade out")};
     int loss = static_cast<int>(input.loss);
     ImGui::SetNextItemWidth(ui::px(200.0f));
-    if (ImGui::Combo(trId("When the input stops", "stageInputLoss"), &loss, losses, 2)) {
+    if (ui::combo(trId("When the input stops", "stageInputLoss"), &loss, losses, 2)) {
         input.loss = loss == 1 ? DmxLoss::Fade : DmxLoss::Hold;
         persist();
     }
@@ -373,7 +373,7 @@ void App::drawStageInputSection() {
     char followers[kMaxFollowerText + 1] = {};
     std::snprintf(followers, sizeof(followers), "%s", input.followers.c_str());
     ImGui::SetNextItemWidth(ui::px(200.0f));
-    if (ImGui::InputTextWithHint(trId("Channels of the light master", "stageInputFollowers"), tr("All channels"), followers, sizeof(followers))) {
+    if (ui::inputTextWithHint(trId("Channels of the light master", "stageInputFollowers"), tr("All channels"), followers, sizeof(followers))) {
         input.followers = followers;
         persist();
     }

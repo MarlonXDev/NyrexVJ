@@ -347,7 +347,11 @@ void App::serviceShowSave() {
         return;
     }
     const std::string error = showSaveJob_.get();
-    toast(error.empty() ? std::string(tr("Show saved: ")) + loadedShow_ : trMessage(error));
+    if (error.empty()) {
+        warningOver("show-save", std::string(tr("Show saved: ")) + loadedShow_);
+    } else {
+        warn(trMessage(error), "show-save");
+    }
     refreshUserPresets();
     if (showSaveAgain_) {
         showSaveAgain_ = false;
@@ -402,7 +406,7 @@ void App::loadPresetByName(const std::string& name) {
     std::string error;
     std::vector<std::string> warnings;
     if (!loadUserPreset(name, *loaded, error, &warnings)) {
-        toast(trMessage(error));
+        warn(trMessage(error));
         return;
     }
     for (size_t i = 0; i < warnings.size() && i < 8; ++i) {
@@ -439,7 +443,7 @@ void App::drawPresetPopups() {
                 refreshUserPresets();
                 toast(std::string(tr("Moved to the trash: ")) + presetToDelete_);
             } else {
-                toast(tr("The preset could not be deleted"));
+                warn(tr("The preset could not be deleted"));
             }
         }
         ImGui::SameLine();

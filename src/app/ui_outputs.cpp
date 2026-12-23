@@ -809,7 +809,7 @@ void App::drawSliceLayouts(OutputSpec& spec) {
 }
 
 void App::drawOutputSlices(OutputSpec& spec) {
-    if (ui::section(tr("Slices"))) {
+    if (ui::section(tr("Slices of this output"))) {
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("%s", tr("A slice shows a part of the picture in a part of this output. Add slices to feed several surfaces from one output. Later slices are drawn on top of earlier ones."));
         ImGui::PopTextWrapPos();
@@ -1259,7 +1259,7 @@ void App::drawMaskImage(SliceMask& mask) {
             canvasMode_ = 1;
             toast(std::string(tr("Mask image imported: ")) + name);
         } else {
-            toast(trMessage(error));
+            warn(trMessage(error));
         }
     }
     ImGui::EndDisabled();
@@ -1505,7 +1505,7 @@ void App::drawOutputBudget() {
 }
 
 void App::drawOutputNdi(OutputSpec& spec, int index) {
-    if (ui::section(tr("NDI output"))) {
+    if (ui::switchSection(tr("NDI output"), spec.ndi)) {
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("%s", tr("Sends this output exactly as the window shows it, with slices, warp, masks, blending and colour, as its own NDI source. It only reads the picture back while a receiver is connected."));
         ImGui::PopTextWrapPos();
@@ -1547,7 +1547,7 @@ void App::drawOutputNdi(OutputSpec& spec, int index) {
 }
 
 void App::drawOutputOmt(OutputSpec& spec, int index) {
-    if (!ui::section(tr("OMT output"))) {
+    if (!ui::switchSection(tr("OMT output"), spec.omt)) {
         return;
     }
     ImGui::PushTextWrapPos(0.0f);
@@ -1611,7 +1611,7 @@ void App::drawOutputSpout(OutputSpec& spec, int index) {
     if (!SpoutOutput::supported()) {
         return;
     }
-    if (ui::section(tr("Spout output"))) {
+    if (ui::switchSection(tr("Spout output"), spec.spout)) {
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("%s", tr("Sends this output with all slices, warp and masks as its own Spout sender, for example to a media server or OBS on this computer."));
         ImGui::PopTextWrapPos();
@@ -1957,7 +1957,7 @@ bool App::importDroppedVenue(const std::string& path) {
     std::string imported;
     std::string error;
     if (!importVenue(venuesDirectory(), pathFromUtf8(path), imported, error)) {
-        toast(trMessage(error));
+        warn(trMessage(error));
         return false;
     }
     venueListDirty_ = true;
@@ -1998,7 +1998,7 @@ void App::drawVenueControls() {
                 applyVenue(set);
                 toast(std::string(tr("Venue setup loaded: ")) + chosen);
             } else {
-                toast(trMessage(error));
+                warn(trMessage(error));
             }
         }
         ImGui::SameLine();
@@ -2009,7 +2009,7 @@ void App::drawVenueControls() {
                 venueListDirty_ = true;
                 toast(std::string(tr("Venue setup duplicated: ")) + chosen);
             } else {
-                toast(trMessage(error));
+                warn(trMessage(error));
             }
         }
         ImGui::PopID();
@@ -2032,7 +2032,7 @@ void App::drawVenueControls() {
                     venueListDirty_ = true;
                     toast(std::string(tr("Venue setup deleted: ")) + chosen);
                 } else {
-                    toast(trMessage(error));
+                    warn(trMessage(error));
                 }
                 ImGui::CloseCurrentPopup();
             }
@@ -2062,7 +2062,7 @@ void App::drawVenueControls() {
                     }
                 }
             } else {
-                toast(trMessage(error));
+                warn(trMessage(error));
             }
         }
 
@@ -2078,7 +2078,7 @@ void App::drawVenueControls() {
             if (exportVenue(directory, chosen, pathFromUtf8(venuePath_), error)) {
                 toast(tr("Venue setup exported"));
             } else {
-                toast(trMessage(error));
+                warn(trMessage(error));
             }
         }
         ImGui::EndDisabled();
@@ -2094,11 +2094,11 @@ void App::drawVenueControls() {
 void App::serviceDisplayChanges() {
     const DisplayChanges changes = outputs_.takeDisplayChanges();
     if (changes.lost > 0) {
-        toast(tr("An output display was disconnected. The window waits for it."));
+        warn(tr("An output display was disconnected. The window waits for it."), "display");
     } else if (changes.shared > 0) {
-        toast(tr("Two outputs are on the same display. Check the display of each output."));
+        warn(tr("Two outputs are on the same display. Check the display of each output."), "display");
     } else if (changes.returned > 0) {
-        toast(tr("An output display is connected again"));
+        warningOver("display", tr("An output display is connected again"));
     }
 }
 
@@ -2106,7 +2106,7 @@ void App::drawOutputControls() {
     if (ui::section(tr("Output windows"))) {
         if (ImGui::Button(outputs_.anyOpen() ? tr("Close all") : tr("Open all"))) {
             if (outputs_.anyOpen()) {
-                outputs_.closeAll();
+                requestCloseOutputs();
             } else {
                 openOutputWindowsNormally();
             }
@@ -2180,7 +2180,7 @@ void App::drawOutputControls() {
             if (outputs_.isOpen(index)) {
                 outputs_.close(index);
             } else if (!outputs_.openWindowed(index, window_)) {
-                toast(tr("Could not open the output window"));
+                warn(tr("Could not open the output window"));
             }
         }
         ImGui::SameLine();
@@ -2212,7 +2212,8 @@ void App::drawOutputControls() {
             const MonitorResolution shown = outputs_.displayOf(index, displays);
             const std::string missingName = spec.monitorId.known() ? describeMonitorId(spec.monitorId) : std::string(tr("Display")) + " " + std::to_string(spec.monitor + 1);
             const std::string preview = shown.found() ? monitorLabel(shown.index, displays[static_cast<size_t>(shown.index)]) : missingName + " (" + tr("not connected") + ")";
-            ImGui::SetNextItemWidth(-FLT_MIN);
+            ui::fieldLabel(tr("Display"));
+            ImGui::SetNextItemWidth(ui::rowFieldWidth());
             if (ui::beginCombo("##display", preview.c_str())) {
                 for (int i = 0; i < static_cast<int>(displays.size()); ++i) {
                     const std::string label = monitorLabel(i, displays[static_cast<size_t>(i)]);
@@ -2222,6 +2223,7 @@ void App::drawOutputControls() {
                 }
                 ImGui::EndCombo();
             }
+            ui::fieldLabel("");
             if (ImGui::SmallButton(trId("Display info", "displayInfo"))) {
                 ImGui::OpenPopup("##displayInfoPopup");
             }
@@ -2244,9 +2246,7 @@ void App::drawOutputControls() {
             }
         }
 
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted(tr("Delay"));
-        ImGui::SameLine(90.0f);
+        ui::fieldLabel(tr("Delay"));
         ImGui::SetNextItemWidth(ui::px(160.0f));
         ui::sliderInt("##delayFrames", &spec.delayFrames, 0, kMaxDelayFrames, "%d");
         spec.delayFrames = clampDelay(spec.delayFrames);
@@ -2272,7 +2272,7 @@ void App::drawOutputControls() {
         ImGui::EndDisabled();
     }
 
-    if (ui::section(tr("Frame lock"))) {
+    if (ui::section(tr("Frame lock"), false)) {
         if (ImGui::Checkbox(trId("Show the same frame on all outputs", "frameLock"), &settings_.outputFrameLock)) {
             saveSettings(settings_);
         }
@@ -2380,11 +2380,11 @@ void App::drawOutputControls() {
         if (gridColumns_ * gridRows_ > kMaxOutputs) {
             gridColumns_ = std::max(1, kMaxOutputs / gridRows_);
         }
-        ImGui::TextUnformatted(tr("Overlap"));
-        ImGui::SameLine(90.0f);
+        ui::fieldLabel(tr("Overlap"));
+        ImGui::SetNextItemWidth(ui::px(160.0f));
         percentSlider("##gridOverlap", gridOverlap_, 0.0f, 0.4f);
         ImGui::SetItemTooltip("%s", tr("Overlap between neighbouring projectors, in percent of the whole picture"));
-        if (ImGui::Button(tr("Arrange outputs"))) {
+        if (ui::button(tr("Arrange outputs"))) {
             std::vector<OutputMapping> maps;
             layoutGrid(gridColumns_, gridRows_, gridOverlap_, maps);
             for (size_t i = 0; i < maps.size() && i < specs.size(); ++i) {

@@ -8,7 +8,7 @@ Nothing changes for a composition that does not use it. With Play sound from cli
 
 | Part | Where | What it does |
 | --- | --- | --- |
-| Clip sound window | Timeline, Clip sound... | switch, sound output, delay to make up, the mixer and the details |
+| Clip sound window | Window, Clip sound | switch, sound output, delay to make up, the mixer and the details |
 | Audio clip | Library, Media, `Audio: name` | an audio file as a clip: it has a sound and no picture |
 | Video with sound | any video clip | its sound plays when clip sound is on |
 | Mixer | Clip sound window | four layers, two groups and a master, each with level, mute, solo, three EQ bands and a filter |

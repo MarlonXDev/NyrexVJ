@@ -117,10 +117,10 @@ void App::drawColorSettings() {
             }
             float strength = settings_.colorLutStrength;
             ImGui::SetNextItemWidth(ui::px(220.0f));
-            if (ImGui::SliderFloat(trId("LUT strength", "optColorLutStrength"), &strength, 0.0f, 1.0f, "%.2f")) {
+            if (ui::sliderFloat(trId("LUT strength", "optColorLutStrength"), &strength, 0.0f, 1.0f, "%.2f")) {
                 settings_.colorLutStrength = std::clamp(strength, 0.0f, 1.0f);
             }
-            if (ImGui::IsItemDeactivatedAfterEdit()) {
+            if (ui::editCommitted()) {
                 persist();
             }
             ImGui::SetItemTooltip("%s", tr("0 leaves the picture as it is, 1 applies the LUT completely."));
@@ -154,19 +154,19 @@ void App::drawColorSettings() {
         if (settings_.hdrToSdr) {
             int white = settings_.hdrWhiteNits;
             ImGui::SetNextItemWidth(ui::px(220.0f));
-            if (ImGui::SliderInt(trId("Reference white (nits)", "optHdrWhite"), &white, 80, 400)) {
+            if (ui::sliderInt(trId("Reference white (nits)", "optHdrWhite"), &white, 80, 400)) {
                 settings_.hdrWhiteNits = white;
             }
-            if (ImGui::IsItemDeactivatedAfterEdit()) {
+            if (ui::editCommitted()) {
                 persist();
             }
             ImGui::SetItemTooltip("%s", tr("How bright normal white is inside the HDR video. 203 is the usual value."));
             int peak = settings_.hdrPeakNits;
             ImGui::SetNextItemWidth(ui::px(220.0f));
-            if (ImGui::SliderInt(trId("Video peak (nits)", "optHdrPeak"), &peak, 400, 4000)) {
+            if (ui::sliderInt(trId("Video peak (nits)", "optHdrPeak"), &peak, 400, 4000)) {
                 settings_.hdrPeakNits = peak;
             }
-            if (ImGui::IsItemDeactivatedAfterEdit()) {
+            if (ui::editCommitted()) {
                 persist();
             }
             ImGui::SetItemTooltip("%s", tr("The brightest value the video was mastered for. This is where the tone mapping reaches white."));
@@ -215,10 +215,10 @@ void App::drawColorSettings() {
             if (currentTone != LinearTone::Clip) {
                 float peak = settings_.linearPeak;
                 ImGui::SetNextItemWidth(ui::px(220.0f));
-                if (ImGui::SliderFloat(trId("White point (times white)", "optLinearPeak"), &peak, static_cast<float>(kLinearPeakMin), static_cast<float>(kLinearPeakMax), "%.1f")) {
+                if (ui::sliderFloat(trId("White point (times white)", "optLinearPeak"), &peak, static_cast<float>(kLinearPeakMin), static_cast<float>(kLinearPeakMax), "%.1f")) {
                     settings_.linearPeak = std::clamp(peak, static_cast<float>(kLinearPeakMin), static_cast<float>(kLinearPeakMax));
                 }
-                if (ImGui::IsItemDeactivatedAfterEdit()) {
+                if (ui::editCommitted()) {
                     persist();
                 }
                 ImGui::SetItemTooltip("%s", tr("The brightness, in times normal white, that the tone mapping brings down to white."));
@@ -240,7 +240,7 @@ void App::drawColorSettings() {
 
         const FramebufferDepth depth = engine_.outputDepth();
         ImGui::TextDisabled("%s: %s", tr("Main picture format"), depth.ok ? describeDepth(depth).c_str() : tr("unknown"));
-        ImGui::SetItemTooltip("%s", tr("What the graphics card really reports for the main picture. Real 10 bit output or HDR display are not supported, see docs/COLOR.md."));
+        ImGui::SetItemTooltip("%s", tr("What the graphics card really reports for the main picture. Single output windows can ask for 10 bits per channel and send PQ or HLG, see Settings, Output."));
     }
 }
 

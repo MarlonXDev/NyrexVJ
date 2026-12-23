@@ -975,7 +975,7 @@ void App::makeClipList(cliplist::Mode mode, const std::string& name, const std::
     }
     std::string error;
     if (!cliplist::save(name, doc, error)) {
-        toast(trMessage(error));
+        warn(trMessage(error));
         return;
     }
     rescanLibrary();
@@ -1004,7 +1004,7 @@ void App::openClipListEditor(const ClipDef& def) {
     clipListEditName_ = utf::fromPath(std::filesystem::path(pathFromUtf8(def.path)).stem());
     std::string error;
     if (!cliplist::load(clipListEditName_, clipListEdit_, error)) {
-        toast(trMessage(error));
+        warn(trMessage(error));
         return;
     }
     clipListEditOpen_ = true;
@@ -1097,7 +1097,7 @@ void App::drawClipListEditor() {
             assetsDirty_ = true;
             toast(tr("The clip list was saved."));
         } else {
-            toast(trMessage(error));
+            warn(trMessage(error));
         }
     }
     ImGui::EndDisabled();

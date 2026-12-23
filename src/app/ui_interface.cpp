@@ -10,6 +10,7 @@
 #include "core/ui_scale.hpp"
 #include "core/workspace.hpp"
 #include "platform/platform.hpp"
+#include "render/output_keys.hpp"
 #include "scene3d/scene_pack.hpp"
 
 #include <GLFW/glfw3.h>
@@ -17,6 +18,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
@@ -26,6 +28,8 @@
 #include <iterator>
 #include <sstream>
 #include <string>
+
+ImGuiKey ImGui_ImplGlfw_KeyToImGuiKey(int keycode, int scancode);
 
 namespace nvj {
 
@@ -71,7 +75,24 @@ std::string fillTwo(const std::string& text, const std::string& first, const std
 }
 
 const char* shortcutLabel(shortcuts::Action action) {
+    static std::array<std::string, shortcuts::kColumnKeyCount + shortcuts::kDeckKeyCount> numbered;
+    if (const int column = shortcuts::columnOf(action); column >= 0) {
+        std::string& text = numbered[static_cast<size_t>(column)];
+        text = std::string(tr("Column ")) + std::to_string(column + 1);
+        return text.c_str();
+    }
+    if (const int deck = shortcuts::deckOf(action); deck >= 0) {
+        std::string& text = numbered[static_cast<size_t>(shortcuts::kColumnKeyCount + deck)];
+        text = std::string(tr("Deck")) + " " + std::to_string(deck + 1);
+        return text.c_str();
+    }
     return tr(shortcuts::info(action).label);
+}
+
+bool windowInFront(const char* name) {
+    ImGuiWindow* window = ImGui::FindWindowByName(name);
+    ImGuiWindow* front = ImGui::GetCurrentContext()->NavWindow;
+    return window != nullptr && front != nullptr && window->WasActive && (front->RootWindow == window->RootWindow || ImGui::IsWindowChildOf(front, window, true, false));
 }
 
 }
@@ -139,6 +160,45 @@ void App::recoverInterfaceFiles(const StartOptions& options) {
     needsLayout_ = !std::filesystem::exists(layoutFile, ec);
 }
 
+namespace {
+
+ImGuiKey interfaceKey(int key, int scancode) {
+    if (key < GLFW_KEY_KP_0 || key > GLFW_KEY_KP_EQUAL) {
+        GLFWerrorfun previous = glfwSetErrorCallback(nullptr);
+        const char* name = glfwGetKeyName(key, scancode);
+        glfwSetErrorCallback(previous);
+        if (name != nullptr && name[0] != '\0' && name[1] == '\0') {
+            const char letter = name[0];
+            if (letter >= 'a' && letter <= 'z') {
+                key = GLFW_KEY_A + (letter - 'a');
+            } else if (letter >= 'A' && letter <= 'Z') {
+                key = GLFW_KEY_A + (letter - 'A');
+            } else if (letter >= '0' && letter <= '9') {
+                key = GLFW_KEY_0 + (letter - '0');
+            }
+        }
+    }
+    return ImGui_ImplGlfw_KeyToImGuiKey(key, scancode);
+}
+
+void outputKeyToInterface(int key, int scancode, bool down, int mods) {
+    ImGuiIO& io = ImGui::GetIO();
+    io.AddKeyEvent(ImGuiMod_Ctrl, (mods & GLFW_MOD_CONTROL) != 0);
+    io.AddKeyEvent(ImGuiMod_Shift, (mods & GLFW_MOD_SHIFT) != 0);
+    io.AddKeyEvent(ImGuiMod_Alt, (mods & GLFW_MOD_ALT) != 0);
+    io.AddKeyEvent(ImGuiMod_Super, (mods & GLFW_MOD_SUPER) != 0);
+    const ImGuiKey translated = interfaceKey(key, scancode);
+    if (translated != ImGuiKey_None) {
+        io.AddKeyEvent(translated, down);
+    }
+}
+
+}
+
+void connectOutputKeys(bool on) {
+    setOutputKeyReceiver(on ? &outputKeyToInterface : nullptr);
+}
+
 void App::loadShortcuts() {
     bindShortcutTable(&shortcuts_, &shortcutCapture_);
     shortcutsPath_ = (std::filesystem::path(userDataDir()) / "shortcuts.json").string();
@@ -169,7 +229,7 @@ void App::saveShortcuts() {
         shortcutsNewerKept_ = false;
     }
     if (!shortcuts::saveFile(shortcutsPath_, shortcuts_)) {
-        toast(tr("The shortcuts could not be saved"));
+        warn(tr("The shortcuts could not be saved"));
     }
 }
 
@@ -182,9 +242,11 @@ shortcuts::Focus App::shortcutFocus() const {
     shortcuts::Focus focus;
     focus.textInput = ImGui::GetIO().WantTextInput;
     focus.capturing = shortcutCapture_ >= 0;
-    focus.creator = creatorHasFocus_;
-    focus.nodes = nodesHasFocus_;
-    focus.timeline = timelineHasFocus_;
+    focus.creator = creatorHasFocus_ || windowInFront("###creator");
+    focus.nodes = nodesHasFocus_ || windowInFront("###nodeeditor");
+    focus.timeline = timelineHasFocus_ || windowInFront("###timeline");
+    focus.shader = windowInFront("###shaderEditorWindow");
+    focus.pixelmap = windowInFront("###pixelWindow");
     return focus;
 }
 
@@ -194,10 +256,13 @@ bool App::shortcutAvailable(shortcuts::Action action) const {
 
 bool App::shortcutPressed(shortcuts::Action action, bool repeat) {
     const shortcuts::Binding& binding = shortcuts_.get(action);
-    if (binding.empty() || shortcutBlocked()) {
+    if (binding.empty() || !bindingPressed(binding, repeat)) {
         return false;
     }
-    return bindingPressed(binding, repeat);
+    if (action == shortcuts::Action::BlackoutAnywhere) {
+        return !uiLocked_ && shortcuts::available(action, binding, shortcutFocus());
+    }
+    return !shortcutBlocked() && (shortcuts::scopeOf(action) != shortcuts::Scope::Global || shortcuts::available(action, binding, shortcutFocus()));
 }
 
 void App::updateInterfaceStyle() {
@@ -380,8 +445,7 @@ void App::applyPendingWorkspace() {
             add(tr("The window layout was reset to the default."));
         }
         recoveryFlags_ = 0;
-        toast(note);
-        toastUntil_ = ImGui::GetTime() + 12.0;
+        warn(note);
     }
 }
 
@@ -539,6 +603,43 @@ void App::resetWindowLayout() {
     toast(tr("Window layout reset"));
 }
 
+std::vector<std::pair<const char*, const char*>> App::panelNames() const {
+    std::vector<std::pair<const char*, const char*>> list;
+    for (const MainWindowEntry& window : kMainWindows) {
+        list.emplace_back(window.key, window.label);
+    }
+    return list;
+}
+
+void App::showPanel(const char* key) {
+    setWindowShown(key, true);
+    ImGui::SetWindowFocus((std::string("###") + key).c_str());
+}
+
+void App::drawPanelMenuItems() {
+    if (ImGui::BeginMenu(trId("Panels of the main window", "menuPanels"))) {
+        for (const MainWindowEntry& window : kMainWindows) {
+            bool shown = windowShown(window.key);
+            if (ImGui::MenuItem(tr(window.label), nullptr, &shown)) {
+                setWindowShown(window.key, shown);
+            }
+        }
+        ImGui::Separator();
+        if (ImGui::MenuItem(tr("Show all windows"), nullptr, false, !hiddenWindows_.empty())) {
+            showAllWindows();
+        }
+        if (ImGui::MenuItem(tr("Reset window layout"))) {
+            resetWindowLayout();
+        }
+        ImGui::EndMenu();
+    }
+    drawMonitorMenu();
+    if (ImGui::MenuItem(tr("New preview monitor"), nullptr, false, settings_.monitorWindows.size() < 4)) {
+        settings_.monitorWindows.push_back("selected");
+        saveSettings(settings_);
+    }
+}
+
 void App::drawViewMenu() {
     if (workspacesStale_) {
         refreshWorkspaces();
@@ -565,23 +666,6 @@ void App::drawViewMenu() {
             if (ImGui::MenuItem(tr("Manage workspaces..."))) {
                 openSettings(SettingsAppearance);
             }
-            ImGui::EndMenu();
-        }
-        if (ImGui::BeginMenu(trId("Windows", "menuWindows"))) {
-            for (const MainWindowEntry& window : kMainWindows) {
-                bool shown = windowShown(window.key);
-                if (ImGui::MenuItem(tr(window.label), nullptr, &shown)) {
-                    setWindowShown(window.key, shown);
-                }
-            }
-            ImGui::Separator();
-            drawMonitorMenu();
-            ImGui::MenuItem(tr("Animations"), nullptr, &animationsOpen_);
-            ImGui::BeginDisabled(hiddenWindows_.empty());
-            if (ImGui::MenuItem(tr("Show all windows"))) {
-                showAllWindows();
-            }
-            ImGui::EndDisabled();
             ImGui::EndMenu();
         }
         if (ImGui::MenuItem(tr("Reset window layout"))) {
@@ -611,6 +695,10 @@ void App::drawViewMenu() {
         }
         if (ImGui::MenuItem(tr("Show status bar"), nullptr, &settings_.showStatusBar)) {
             saveSettings(settings_);
+        }
+        ImGui::Separator();
+        if (ImGui::MenuItem(tr("Lock the interface..."))) {
+            uiLockSetupOpen_ = true;
         }
         ImGui::EndMenu();
     }
@@ -647,7 +735,7 @@ void App::drawWorkspacePanel() {
         refreshWorkspaces();
     }
     const float em = ImGui::GetFontSize();
-    ImGui::TextWrapped("%s", tr("A workspace stores where every panel sits and how big it is. Load one to switch the whole layout at once."));
+    ui::helpText(tr("A workspace stores where every panel sits and how big it is. Load one to switch the whole layout at once."));
     ImGui::SetNextItemWidth(em * 16.0f);
     ImGui::InputTextWithHint("##workspaceName", tr("Workspace name"), workspaceName_, sizeof(workspaceName_));
     ImGui::SameLine();
@@ -705,8 +793,8 @@ void App::drawWorkspacePanel() {
     ImGui::TextDisabled("%s", tr("Share a workspace: Export writes a .nyxlayout file that you can send to a friend. To use a file you received, drop it onto the window or enter its path below."));
     ImGui::PopTextWrapPos();
     const char* importLabel = tr("Import layout");
-    const float importWidth = ImGui::CalcTextSize(importLabel).x + ImGui::GetStyle().FramePadding.x * 2.0f;
-    ImGui::SetNextItemWidth(-(importWidth + ImGui::GetStyle().ItemSpacing.x));
+    const float importWidth = ImGui::CalcTextSize(importLabel).x + ImGui::CalcTextSize("...").x + ImGui::GetStyle().FramePadding.x * 4.0f + ImGui::GetStyle().ItemSpacing.x * 2.0f;
+    ImGui::SetNextItemWidth(-importWidth);
     ImGui::InputTextWithHint("##workspaceImportPath", tr("Path of a .nyxlayout file"), workspaceImportPath_, sizeof(workspaceImportPath_));
     ImGui::SameLine();
     browseButton("workspaceImportPathBrowse", workspaceImportPath_, sizeof(workspaceImportPath_), platform::PickKind::OpenFile, "Layout", "*.nyxlayout");
@@ -731,53 +819,46 @@ void App::drawWorkspacePanel() {
 }
 
 void App::drawInterfaceOptions() {
-    const float em = ImGui::GetFontSize();
-    if (ui::section(tr("Scale"))) {
-        ImGui::SetNextItemWidth(em * 18.0f);
-        ui::sliderFloat(trId("Interface size", "optScale"), &uiScaleEdit_, kMinScale, kMaxScale, "%.2f");
-        if (ui::editCommitted()) {
-            settings_.uiScale = uiScaleEdit_;
-            saveSettings(settings_);
-        }
+    ui::fieldLabel(tr("Interface size"));
+    const float reset = ImGui::CalcTextSize(tr("Reset")).x + ImGui::GetStyle().FramePadding.x * 2.0f + ImGui::GetStyle().ItemSpacing.x;
+    ImGui::SetNextItemWidth(std::max(ui::px(80.0f), std::min(ui::rowFieldWidth(), ImGui::GetContentRegionAvail().x - reset)));
+    ui::sliderFloat("###optScale", &uiScaleEdit_, kMinScale, kMaxScale, "%.2f");
+    if (ui::editCommitted()) {
+        settings_.uiScale = uiScaleEdit_;
+        saveSettings(settings_);
+    }
+    ImGui::SetItemTooltip(tr("Recommended for this screen: %d%%"), static_cast<int>(std::lround(recommendedInterfaceScale() * 100.0f)));
+    ImGui::SameLine();
+    if (ImGui::Button(trId("Reset", "optScaleReset"))) {
+        uiScaleEdit_ = recommendedInterfaceScale();
+        settings_.uiScale = uiScaleEdit_;
+        saveSettings(settings_);
+    }
+    if (ImGui::Checkbox(trId("Match the display scale", "optAutoScale"), &settings_.uiAutoScale)) {
+        saveSettings(settings_);
+    }
+    ImGui::SetItemTooltip("%s", tr("Follows the scale your operating system sets for this screen, on top of the interface size above."));
+    if (settings_.uiAutoScale) {
         ImGui::SameLine();
-        if (ImGui::SmallButton(trId("Reset", "optScaleReset"))) {
-            uiScaleEdit_ = recommendedInterfaceScale();
-            settings_.uiScale = uiScaleEdit_;
-            saveSettings(settings_);
-        }
-        ImGui::TextDisabled(tr("Recommended for this screen: %d%%"), static_cast<int>(std::lround(recommendedInterfaceScale() * 100.0f)));
-        if (ImGui::Checkbox(trId("Match the display scale", "optAutoScale"), &settings_.uiAutoScale)) {
-            saveSettings(settings_);
-        }
-        ImGui::SetItemTooltip("%s", tr("Follows the scale your operating system sets for this screen, on top of the interface size above."));
-        if (settings_.uiAutoScale) {
-            ImGui::SameLine();
-            ImGui::TextDisabled("%s: %d%%", tr("Display scale"), static_cast<int>(std::lround(dpiScale_ * 100.0f)));
-        }
+        ImGui::TextDisabled("%d%%", static_cast<int>(std::lround(dpiScale_ * 100.0f)));
     }
-    if (ui::section(tr("Window"))) {
-        if (ImGui::Checkbox(trId("Remember the window position", "optRememberWindowPosition"), &settings_.uiRememberWindowPosition)) {
-            saveSettings(settings_);
-        }
-        ImGui::SetItemTooltip("%s", tr("The size of the window is always remembered. With this on, the position is remembered as well and the window opens where you left it. It is always moved back onto a screen that is connected."));
+    bool high = settings_.uiContrast == "high";
+    if (ImGui::Checkbox(trId("High contrast", "optHighContrast"), &high)) {
+        settings_.uiContrast = high ? "high" : "standard";
+        saveSettings(settings_);
     }
-    if (ui::section(tr("Contrast"))) {
-        bool high = settings_.uiContrast == "high";
-        if (ImGui::Checkbox(trId("High contrast", "optHighContrast"), &high)) {
-            settings_.uiContrast = high ? "high" : "standard";
-            saveSettings(settings_);
-        }
-        ImGui::SetItemTooltip("%s", tr("Brighter text, stronger borders and a yellow focus ring."));
+    ImGui::SetItemTooltip("%s", tr("Brighter text, stronger borders and a yellow focus ring."));
+    if (ImGui::Checkbox(trId("Keyboard navigation", "optKeyboardNav"), &settings_.uiKeyboardNav)) {
+        saveSettings(settings_);
     }
-    if (ui::section(tr("Keyboard"))) {
-        if (ImGui::Checkbox(trId("Keyboard navigation", "optKeyboardNav"), &settings_.uiKeyboardNav)) {
-            saveSettings(settings_);
-        }
-        ImGui::SetItemTooltip("%s", tr("Move between controls with Tab and the arrow keys. The focused control gets a visible ring. Esc leaves it."));
-        if (settings_.uiKeyboardNav) {
-            ImGui::TextDisabled("%s", tr("While a control is focused, Space presses it instead of tapping the tempo."));
-        }
+    ImGui::SetItemTooltip("%s", tr("Move between controls with Tab and the arrow keys. The focused control gets a visible ring. Esc leaves it."));
+    if (settings_.uiKeyboardNav) {
+        ui::helpText(tr("While a control is focused, Space presses it instead of tapping the tempo."));
     }
+    if (ImGui::Checkbox(trId("Remember the window position", "optRememberWindowPosition"), &settings_.uiRememberWindowPosition)) {
+        saveSettings(settings_);
+    }
+    ImGui::SetItemTooltip("%s", tr("The size of the window is always remembered. With this on, the position is remembered as well and the window opens where you left it. It is always moved back onto a screen that is connected."));
 }
 
 void App::drawShortcutPresets() {
@@ -1104,7 +1185,6 @@ void App::drawKeyboardView() {
 
     const ImU32 usedColor = IM_COL32(64, 156, 255, 255);
     const ImU32 modColor = IM_COL32(48, 98, 150, 255);
-    const ImU32 fixedColor = IM_COL32(170, 100, 230, 255);
     const ImU32 freeColor = IM_COL32(52, 52, 58, 255);
     const ImU32 modifierColor = IM_COL32(36, 36, 40, 255);
     const auto legend = [](ImU32 color, const char* text) {
@@ -1118,7 +1198,6 @@ void App::drawKeyboardView() {
     };
     legend(usedColor, tr("Used as key alone"));
     legend(modColor, tr("Used with Ctrl, Shift or Alt"));
-    legend(fixedColor, tr("Fixed: columns and decks"));
     legend(freeColor, tr("Free"));
     ImGui::NewLine();
 
@@ -1146,7 +1225,6 @@ void App::drawKeyboardView() {
             name = physicalKeyName(cap.key);
         }
         const bool modifier = cap.key == GLFW_KEY_LEFT_SHIFT || cap.key == GLFW_KEY_RIGHT_SHIFT || cap.key == GLFW_KEY_LEFT_CONTROL || cap.key == GLFW_KEY_RIGHT_CONTROL || cap.key == GLFW_KEY_LEFT_ALT || cap.key == GLFW_KEY_RIGHT_ALT || cap.key == GLFW_KEY_LEFT_SUPER || cap.key == GLFW_KEY_RIGHT_SUPER || cap.key == GLFW_KEY_MENU || cap.key == GLFW_KEY_CAPS_LOCK;
-        const bool fixed = name.size() == 1 && name[0] >= '1' && name[0] <= '8';
         bool alone = false;
         bool withMods = false;
         std::vector<std::pair<int, shortcuts::Action>> found;
@@ -1171,8 +1249,6 @@ void App::drawKeyboardView() {
         ImU32 fill = freeColor;
         if (modifier) {
             fill = modifierColor;
-        } else if (fixed && (keyboardScope_ <= 0)) {
-            fill = fixedColor;
         } else if (alone) {
             fill = usedColor;
         } else if (withMods) {
@@ -1240,9 +1316,7 @@ void App::drawKeyboardView() {
         if (!keyboard::translateLayoutChar(layoutChar, name)) {
             name = physicalKeyName(hovered->key);
         }
-        if (name.size() == 1 && name[0] >= '1' && name[0] <= '8') {
-            ImGui::SetTooltip("%s", tr("1 - 8 trigger a column, Ctrl switches decks"));
-        } else if (name.empty()) {
+        if (name.empty()) {
             ImGui::SetTooltip("%s", tr("This key cannot be used for a shortcut"));
         } else {
             ImGui::SetTooltip("%s", tr("Free"));
@@ -1273,129 +1347,177 @@ void App::drawKeyboardView() {
     }
 }
 
-void App::drawShortcutsPage() {
-    ImGui::TextWrapped("%s", tr("Click a shortcut, then press the new key combination. Esc cancels."));
-    ImGui::TextWrapped("%s", tr("The keys of an editor work while that editor is in front. Two editors can use the same key."));
-    if (ui::section(tr("Keyboard"))) {
-        drawKeyboardView();
-    }
-    ImGuiIO& io = ImGui::GetIO();
+void App::drawShortcutTable(const char* id, const std::vector<shortcuts::Action>& actions, bool& captureShown) {
     const ImGuiTableFlags flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp;
-    bool captureShown = false;
-    for (int scopeIndex = 0; scopeIndex < shortcuts::kScopeCount; ++scopeIndex) {
-        const shortcuts::Scope scope = static_cast<shortcuts::Scope>(scopeIndex);
-        const shortcuts::ScopeInfo& scopeData = shortcuts::scopeInfo(scope);
-        const std::string headerText = std::string(tr(scopeData.label)) + "###shortcutScope" + scopeData.id;
-        const ImGuiTreeNodeFlags headerFlags = scope == shortcuts::Scope::Global ? ImGuiTreeNodeFlags_DefaultOpen : ImGuiTreeNodeFlags_None;
-        if (shortcutCapture_ >= 0 && shortcutCapture_ < shortcuts::kActionCount && shortcuts::scopeOf(static_cast<shortcuts::Action>(shortcutCapture_)) == scope) {
-            ImGui::SetNextItemOpen(true, ImGuiCond_Always);
+    const ImGuiIO& io = ImGui::GetIO();
+    if (!ImGui::BeginTable(id, 3, flags)) {
+        return;
+    }
+    ImGui::TableSetupColumn(tr("Action"), ImGuiTableColumnFlags_WidthStretch, 2.0f);
+    ImGui::TableSetupColumn(tr("Shortcut"), ImGuiTableColumnFlags_WidthStretch, 2.0f);
+    ImGui::TableSetupColumn("##shortcutButtons", ImGuiTableColumnFlags_WidthStretch, 1.5f);
+    ImGui::TableHeadersRow();
+    for (const shortcuts::Action action : actions) {
+        const int i = static_cast<int>(action);
+        ImGui::PushID(i);
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(shortcutLabel(action));
+        ImGui::TableSetColumnIndex(1);
+        const bool capturing = shortcutCapture_ == i;
+        captureShown = captureShown || capturing;
+        const shortcuts::Binding& binding = shortcuts_.get(action);
+        std::string text;
+        if (capturing) {
+            text = tr("Press a key combination...");
+        } else if (binding.empty()) {
+            text = tr("Not assigned");
+        } else {
+            text = shortcuts::format(binding);
         }
-        if (!ImGui::CollapsingHeader(headerText.c_str(), headerFlags)) {
-            continue;
+        text += "###shortcutButton";
+        if (ImGui::Button(text.c_str(), ImVec2(-FLT_MIN, 0.0f))) {
+            shortcutCapture_ = capturing ? -1 : i;
+            shortcutMessage_.clear();
         }
-        const std::string tableId = std::string("shortcutTable##") + scopeData.id;
-        if (!ImGui::BeginTable(tableId.c_str(), 3, flags)) {
-            continue;
-        }
-        ImGui::TableSetupColumn(tr("Action"), ImGuiTableColumnFlags_WidthStretch, 2.0f);
-        ImGui::TableSetupColumn(tr("Shortcut"), ImGuiTableColumnFlags_WidthStretch, 2.0f);
-        ImGui::TableSetupColumn("##shortcutButtons", ImGuiTableColumnFlags_WidthStretch, 1.5f);
-        ImGui::TableHeadersRow();
-        for (const shortcuts::Action action : shortcuts::actionsIn(scope)) {
-            const int i = static_cast<int>(action);
-            ImGui::PushID(i);
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(0);
-            ImGui::AlignTextToFramePadding();
-            ImGui::TextUnformatted(shortcutLabel(action));
-            ImGui::TableSetColumnIndex(1);
-            const bool capturing = shortcutCapture_ == i;
-            captureShown = captureShown || capturing;
-            const shortcuts::Binding& binding = shortcuts_.get(action);
-            std::string text;
-            if (capturing) {
-                text = tr("Press a key combination...");
-            } else if (binding.empty()) {
-                text = tr("Not assigned");
-            } else {
-                text = shortcuts::format(binding);
-            }
-            text += "###shortcutButton";
-            if (ImGui::Button(text.c_str(), ImVec2(-FLT_MIN, 0.0f))) {
-                shortcutCapture_ = capturing ? -1 : i;
-                shortcutMessage_.clear();
-            }
-            if (capturing) {
-                bool escape = false;
-                const std::string key = capturedKeyName(&escape);
-                if (escape) {
-                    shortcutCapture_ = -1;
-                } else if (!key.empty()) {
-                    shortcuts::Binding wanted;
-                    wanted.key = key;
-                    wanted.ctrl = io.KeyCtrl;
-                    wanted.shift = io.KeyShift;
-                    wanted.alt = io.KeyAlt;
-                    const shortcuts::SetResult result = shortcuts_.set(action, wanted);
-                    if (result.ok) {
-                        saveShortcuts();
-                        shortcutMessage_.clear();
-                    } else {
-                        shortcutMessage_ = translatedReason(result.error);
-                        if (result.conflict >= 0) {
-                            shortcutMessage_ += ": ";
-                            shortcutMessage_ += shortcutConflictName(result.conflict);
-                        }
-                        shortcutMessage_ += " (" + shortcuts::format(wanted) + ")";
+        if (capturing) {
+            bool escape = false;
+            const std::string key = capturedKeyName(&escape);
+            if (escape) {
+                shortcutCapture_ = -1;
+            } else if (!key.empty()) {
+                shortcuts::Binding wanted;
+                wanted.key = key;
+                wanted.ctrl = io.KeyCtrl;
+                wanted.shift = io.KeyShift;
+                wanted.alt = io.KeyAlt;
+                const shortcuts::SetResult result = shortcuts_.set(action, wanted);
+                if (result.ok) {
+                    saveShortcuts();
+                    shortcutMessage_.clear();
+                } else {
+                    shortcutMessage_ = translatedReason(result.error);
+                    if (result.conflict >= 0) {
+                        shortcutMessage_ += ": ";
+                        shortcutMessage_ += shortcutConflictName(result.conflict);
                     }
-                    shortcutCapture_ = -1;
+                    shortcutMessage_ += " (" + shortcuts::format(wanted) + ")";
                 }
+                shortcutCapture_ = -1;
             }
-            ImGui::TableSetColumnIndex(2);
-            ImGui::BeginDisabled(binding.empty());
-            if (ImGui::SmallButton(tr("Clear"))) {
-                shortcuts_.set(action, shortcuts::Binding());
+        }
+        ImGui::TableSetColumnIndex(2);
+        ImGui::BeginDisabled(binding.empty());
+        if (ImGui::SmallButton(tr("Clear"))) {
+            shortcuts_.set(action, shortcuts::Binding());
+            saveShortcuts();
+            shortcutMessage_.clear();
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(shortcuts_.isDefault(action));
+        if (ImGui::SmallButton(tr("Default"))) {
+            const shortcuts::Binding fallback = shortcuts::defaultBinding(action);
+            const int other = shortcuts_.conflict(action, fallback);
+            if (other >= 0) {
+                shortcutMessage_ = std::string(tr("That shortcut is already used")) + ": " + shortcutConflictName(other) + " (" + shortcuts::format(fallback) + ")";
+            } else {
+                shortcuts_.reset(action);
                 saveShortcuts();
                 shortcutMessage_.clear();
             }
-            ImGui::EndDisabled();
-            ImGui::SameLine();
-            ImGui::BeginDisabled(shortcuts_.isDefault(action));
-            if (ImGui::SmallButton(tr("Default"))) {
-                const shortcuts::Binding fallback = shortcuts::defaultBinding(action);
-                const int other = shortcuts_.conflict(action, fallback);
-                if (other >= 0) {
-                    shortcutMessage_ = std::string(tr("That shortcut is already used")) + ": " + shortcutConflictName(other) + " (" + shortcuts::format(fallback) + ")";
-                } else {
-                    shortcuts_.reset(action);
-                    saveShortcuts();
-                    shortcutMessage_.clear();
-                }
-            }
-            ImGui::EndDisabled();
-            ImGui::PopID();
         }
-        ImGui::EndTable();
+        ImGui::EndDisabled();
+        ImGui::PopID();
+    }
+    ImGui::EndTable();
+}
+
+void App::drawColumnKeySwitch() {
+    bool anyKey = false;
+    for (int column = 0; column < shortcuts::kColumnKeyCount; ++column) {
+        anyKey = anyKey || !shortcuts_.get(shortcuts::columnAction(column)).empty();
+    }
+    if (!ImGui::Checkbox(trId("Keys play columns", "columnKeys"), &anyKey)) {
+        ImGui::SetItemTooltip("%s", tr("Off: no key plays a column. On: the keys 1 to 8 play the columns 1 to 8."));
+        return;
+    }
+    shortcutMessage_.clear();
+    shortcutCapture_ = -1;
+    for (int column = 0; column < shortcuts::kColumnKeyCount; ++column) {
+        const shortcuts::Action action = shortcuts::columnAction(column);
+        if (!anyKey) {
+            shortcuts_.set(action, shortcuts::Binding());
+            continue;
+        }
+        const shortcuts::Binding fallback = shortcuts::defaultBinding(action);
+        const int other = shortcuts_.conflict(action, fallback);
+        if (other >= 0) {
+            shortcutMessage_ = std::string(tr("That shortcut is already used")) + ": " + shortcutConflictName(other) + " (" + shortcuts::format(fallback) + ")";
+        } else {
+            shortcuts_.reset(action);
+        }
+    }
+    saveShortcuts();
+}
+
+void App::drawShortcutsPage() {
+    ui::helpText(tr("Click a shortcut, then press the new key combination. Esc cancels."));
+    if (!shortcutMessage_.empty()) {
+        ImGui::TextColored(ui::kWarn, "%s", shortcutMessage_.c_str());
+    }
+    bool captureShown = false;
+    const auto captured = [this](bool (*belongs)(shortcuts::Action)) {
+        return shortcutCapture_ >= 0 && shortcutCapture_ < shortcuts::kActionCount && belongs(static_cast<shortcuts::Action>(shortcutCapture_));
+    };
+    const auto numbered = [](shortcuts::Action action) { return shortcuts::columnOf(action) >= 0 || shortcuts::deckOf(action) >= 0; };
+    for (int scopeIndex = 0; scopeIndex < shortcuts::kScopeCount; ++scopeIndex) {
+        const shortcuts::Scope scope = static_cast<shortcuts::Scope>(scopeIndex);
+        const shortcuts::ScopeInfo& scopeData = shortcuts::scopeInfo(scope);
+        if (scope == shortcuts::Scope::Timeline) {
+            ImGui::Spacing();
+            ui::helpText(tr("The keys of an editor work while that editor is in front. Two editors can use the same key."));
+        }
+        if (shortcutCapture_ >= 0 && shortcutCapture_ < shortcuts::kActionCount) {
+            const shortcuts::Action wanted = static_cast<shortcuts::Action>(shortcutCapture_);
+            if (shortcuts::scopeOf(wanted) == scope && !numbered(wanted)) {
+                ImGui::SetNextItemOpen(true, ImGuiCond_Always);
+            }
+        }
+        const std::string headerText = std::string(tr(scopeData.label)) + "###shortcutScope" + scopeData.id;
+        const std::string tableId = std::string("shortcutTable##") + scopeData.id;
+        if (ui::section(headerText.c_str(), scope == shortcuts::Scope::Global)) {
+            std::vector<shortcuts::Action> actions = shortcuts::actionsIn(scope);
+            actions.erase(std::remove_if(actions.begin(), actions.end(), numbered), actions.end());
+            drawShortcutTable(tableId.c_str(), actions, captureShown);
+        }
+        if (scope != shortcuts::Scope::Global) {
+            continue;
+        }
+        if (captured([](shortcuts::Action action) { return shortcuts::columnOf(action) >= 0 || shortcuts::deckOf(action) >= 0; })) {
+            ImGui::SetNextItemOpen(true, ImGuiCond_Always);
+        }
+        if (ui::section(trId("Columns and decks", "shortcutNumbers"), false)) {
+            drawColumnKeySwitch();
+            std::vector<shortcuts::Action> actions;
+            for (int column = 0; column < shortcuts::kColumnKeyCount; ++column) {
+                actions.push_back(shortcuts::columnAction(column));
+            }
+            for (int deck = 0; deck < shortcuts::kDeckKeyCount; ++deck) {
+                actions.push_back(shortcuts::deckAction(deck));
+            }
+            drawShortcutTable("shortcutTable##numbers", actions, captureShown);
+        }
     }
     if (shortcutCapture_ >= 0 && !captureShown) {
         shortcutCapture_ = -1;
     }
-    if (!shortcutMessage_.empty()) {
-        ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.45f, 1.0f), "%s", shortcutMessage_.c_str());
+    if (ui::section(tr("Keyboard"))) {
+        drawKeyboardView();
     }
-    ImGui::BeginDisabled(shortcuts_.isDefault());
-    if (ImGui::Button(trId("Reset all shortcuts", "shortcutsResetAll"))) {
-        shortcuts_.resetAll();
-        saveShortcuts();
-        shortcutMessage_.clear();
-        shortcutCapture_ = -1;
-    }
-    ImGui::EndDisabled();
     drawShortcutPresets();
-    if (ui::section(tr("Fixed shortcuts"))) {
-        ImGui::BulletText("%s", tr("1 - 8  trigger a column"));
-        ImGui::BulletText("%s", tr("Ctrl + 1 - 8  deck 1 - 8"));
-        ImGui::BulletText("%s", tr("Ctrl + Shift + 1 - 8  deck 9 - 16"));
+    if (ui::section(tr("Fixed shortcuts"), false)) {
         ImGui::BulletText("%s", tr("Ctrl + Shift + Z  redo"));
         ImGui::BulletText("%s", tr("Right click a slider  reset effect value"));
         ImGui::BulletText("%s", tr("Shader editor  the keys that edit the text (Ctrl + A, L, C, X, V, Z, Y, D, F, G, H and /, Alt + Up and Down, the arrow keys, Home, End, Tab)"));

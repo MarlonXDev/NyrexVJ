@@ -4,7 +4,7 @@ Version 0.137.0. [ADR 0087](adr/0087-network-output-srt-and-rtsp-publisher-with-
 
 ## What it does
 
-The output is off by default and never starts by itself, not from a saved address and not from a show. While it is off, no encoder, no thread, no connection and no port exist. The page is Settings, Output, **Network output (RTMP, SRT, RTSP)**; the Output menu has **Start network output**, **Stop network output** and **Network output settings...**.
+The output is off by default and never starts by itself, not from a saved address and not from a show. While it is off, no encoder, no thread, no connection and no port exist. The page is Settings, Stream, **Network output (RTMP, SRT, RTSP)**; the Output menu has **Start network output**, **Stop network output** and **Network output settings...**.
 
 One encoder makes the video once. Up to four targets send it at the same time, each on a thread of its own with a bounded queue, a status, a real bit rate, dropped frames and reconnects.
 

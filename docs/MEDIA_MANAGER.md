@@ -4,7 +4,7 @@ The media manager keeps the images, videos and audio files of a project in order
 
 Nothing is ever deleted and nothing is ever moved. Every copy goes to a temporary file first and is renamed when it is complete, an existing file is never overwritten, and a job can be cancelled at any time. Everything that touches files runs on a worker thread, so the picture does not wait for a slow drive.
 
-Open it with Timeline, Media manager.... A project that does not use it behaves as before.
+Open it with Window, Media manager. A project that does not use it behaves as before.
 
 ## What there is
 

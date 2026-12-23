@@ -743,7 +743,7 @@ void App::drawDeck() {
                             toast(std::string(tr("Column saved: ")) + savedName_);
                             ImGui::CloseCurrentPopup();
                         } else {
-                            toast(trMessage(error));
+                            warn(trMessage(error));
                         }
                     }
                     ImGui::EndMenu();
@@ -760,7 +760,7 @@ void App::drawDeck() {
                             if (cellfile::loadColumn(cellfile::columnsFolder(), name, comp, c, error)) {
                                 toast(std::string(tr("Column loaded: ")) + name);
                             } else {
-                                toast(trMessage(error));
+                                warn(trMessage(error));
                             }
                         }
                     }
@@ -1190,7 +1190,7 @@ void App::drawDeck() {
                     if (ImGui::IsWindowAppearing()) {
                         utf::copyTo(cellNote_, layer.notes[static_cast<size_t>(c)]);
                     }
-                    ImGui::TextUnformatted(tr("Note"));
+                    ImGui::TextUnformatted(tr("Your note"));
                     if (ImGui::InputTextMultiline("##cellNote", cellNote_, sizeof(cellNote_), ImVec2(ui::px(240.0f), ui::px(54.0f))) ) {
                         std::string note = cellNote_;
                         clampCellNote(note);
@@ -1215,7 +1215,7 @@ void App::drawDeck() {
                                 toast(std::string(tr("Cell saved: ")) + savedName_);
                                 ImGui::CloseCurrentPopup();
                             } else {
-                                toast(trMessage(error));
+                                warn(trMessage(error));
                             }
                         }
                         ImGui::EndMenu();
@@ -1230,7 +1230,7 @@ void App::drawDeck() {
                                 EditHistory::Transaction batch(history_, comp);
                                 std::string error;
                                 if (!cellfile::loadCell(cellfile::cellsFolder(), name, layer, c, error)) {
-                                    toast(trMessage(error));
+                                    warn(trMessage(error));
                                 }
                             }
                         }

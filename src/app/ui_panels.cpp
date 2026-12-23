@@ -563,7 +563,7 @@ void App::drawEffectRack(EffectChain& slots) {
                         toast(tr("The chain was saved."));
                         ImGui::CloseCurrentPopup();
                     } else {
-                        toast(trMessage(error));
+                        warn(trMessage(error));
                     }
                 }
                 if (ImGui::MenuItem(tr("Undo the rack, keep the effects"))) {
@@ -763,7 +763,7 @@ void App::drawEffectRack(EffectChain& slots) {
                                     editclip::pasteEffect(slot, pasted);
                                     toast(std::string(tr("Preset loaded: ")) + name);
                                 } else {
-                                    toast(tr("This preset could not be read"));
+                                    warn(tr("This preset could not be read"));
                                 }
                             }
                         }
@@ -1139,7 +1139,7 @@ void App::drawEffectRack(EffectChain& slots) {
                                             anim = loaded;
                                             toast(std::string(tr("Preset loaded: ")) + name);
                                         } else {
-                                            toast(tr("This preset could not be read"));
+                                            warn(tr("This preset could not be read"));
                                         }
                                     }
                                     if (ImGui::BeginPopupContextItem("##animPresetRow")) {
@@ -1161,7 +1161,7 @@ void App::drawEffectRack(EffectChain& slots) {
                                         toast(std::string(tr("Preset saved: ")) + animPresetName_);
                                         animPresetName_[0] = '\0';
                                     } else {
-                                        toast(trMessage(error));
+                                        warn(trMessage(error));
                                     }
                                 }
                                 ImGui::EndPopup();
@@ -1926,7 +1926,7 @@ void App::drawSpoutControls() {
             }
         }
         ImGui::SetNextItemWidth(ui::px(-90.0f));
-        if (ImGui::InputText(trId("Sender name", "spoutName"), spoutName_, sizeof(spoutName_), ImGuiInputTextFlags_EnterReturnsTrue)) {
+        if (ui::inputText(trId("Sender name", "spoutName"), spoutName_, sizeof(spoutName_), ImGuiInputTextFlags_EnterReturnsTrue)) {
             if (spout_.active()) {
                 spout_.start(spoutName_);
             }
@@ -1960,14 +1960,14 @@ void App::drawOmtControls() {
     if (ImGui::Checkbox(trId("Send via OMT", "omtToggle"), &active)) {
         if (active) {
             if (!omt_.start(omtName_[0] != '\0' ? std::string(omtName_) : std::string("NyrexVJ"))) {
-                toast(tr("OMT sender could not be started"));
+                warn(tr("OMT sender could not be started"));
             }
         } else {
             omt_.stop();
         }
     }
     ImGui::SetNextItemWidth(ui::px(-90.0f));
-    if (ImGui::InputTextWithHint(trId("OMT name", "omtName"), "NyrexVJ", omtName_, sizeof(omtName_), ImGuiInputTextFlags_EnterReturnsTrue)) {
+    if (ui::inputTextWithHint(trId("OMT name", "omtName"), "NyrexVJ", omtName_, sizeof(omtName_), ImGuiInputTextFlags_EnterReturnsTrue)) {
         if (omt_.active()) {
             omt_.start(omtName_[0] != '\0' ? std::string(omtName_) : std::string("NyrexVJ"));
         }
@@ -2001,14 +2001,14 @@ void App::drawNdiControls() {
         if (ImGui::Checkbox(trId("Send via NDI", "ndiToggle"), &active)) {
             if (active) {
                 if (!ndi_.start(ndiName_)) {
-                    toast(tr("NDI sender could not be started"));
+                    warn(tr("NDI sender could not be started"));
                 }
             } else {
                 ndi_.stop();
             }
         }
         ImGui::SetNextItemWidth(ui::px(-90.0f));
-        if (ImGui::InputText(trId("NDI name", "ndiName"), ndiName_, sizeof(ndiName_), ImGuiInputTextFlags_EnterReturnsTrue)) {
+        if (ui::inputText(trId("NDI name", "ndiName"), ndiName_, sizeof(ndiName_), ImGuiInputTextFlags_EnterReturnsTrue)) {
             if (ndi_.active()) {
                 ndi_.start(ndiName_);
             }
@@ -2167,7 +2167,7 @@ void App::drawMaster() {
     Composition& comp = engine_.comp;
     drawScopedKnobs(KnobScope::Master, 0);
     ui::sliderFloat(trId("Level", "masterLevel"), &comp.master.level, 0.0f, 1.0f, "%.2f");
-    ImGui::SameLine();
+    ui::fieldLabel("");
     ui::toggleButton(trId("Blackout", "blackout"), engine_.blackout);
     drawLightMaster();
 

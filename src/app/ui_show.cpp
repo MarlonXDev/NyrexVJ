@@ -746,7 +746,7 @@ void App::drawShowImport() {
                             if (compositionFromJson(d.imported.compositionJson, comp, error, &warnings)) {
                                 loadComposition(comp, warnings.empty() ? std::string(tr("The show was opened")) : withCount(tr("The show was opened, %zu things in it are missing"), warnings.size()));
                             } else {
-                                toast(trMessage(error));
+                                warn(trMessage(error));
                             }
                         }
                     }

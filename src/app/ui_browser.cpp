@@ -178,7 +178,11 @@ void App::drawPresetsTab() {
         for (const std::string& name : presetTrash_) {
             if (ImGui::MenuItem(name.c_str())) {
                 std::string restored;
-                toast(restoreTrashedPreset(name, restored) ? std::string(tr("Restored: ")) + restored : std::string(tr("Could not write the preset file")));
+                if (restoreTrashedPreset(name, restored)) {
+                    toast(std::string(tr("Restored: ")) + restored);
+                } else {
+                    warn(tr("Could not write the preset file"));
+                }
                 refreshUserPresets();
             }
         }
@@ -1546,7 +1550,7 @@ void App::loadLibraryMeta() {
 void App::saveLibraryMeta() {
     std::string error;
     if (!saveLibraryMetaFile(libraryMeta_, std::filesystem::path(userDataDir()) / "library_meta.json", error)) {
-        toast(tr("Library tags and favorites could not be saved"));
+        warn(tr("Library tags and favorites could not be saved"));
         logLine("Library tags and favorites could not be saved: " + error);
         return;
     }
@@ -1581,7 +1585,7 @@ void App::drawLibraryPopups() {
         ImGui::SetNextItemWidth(ui::px(180.0f));
         const bool entered = ImGui::InputTextWithHint("##newTag", tr("New tag"), tagInput_, sizeof(tagInput_), ImGuiInputTextFlags_EnterReturnsTrue);
         ImGui::SameLine();
-        if ((ImGui::Button(trId("Add", "addTag")) || entered) && tagInput_[0] != '\0') {
+        if ((ImGui::Button(trId("Add tag", "addTag")) || entered) && tagInput_[0] != '\0') {
             if (libraryMeta_.addTag(clipName, tagInput_)) {
                 saveLibraryMeta();
             } else {
@@ -1759,7 +1763,7 @@ void App::drawLibraryClips() {
     if (ImGui::SmallButton(tr("Create example shader"))) {
         const std::string created = createExampleShader();
         if (created.empty()) {
-            toast(tr("The example shader could not be created"));
+            warn(tr("The example shader could not be created"));
         } else {
             rescanModels_ = true;
             toast(std::string(tr("Created: ")) + created);
@@ -2186,12 +2190,12 @@ bool App::loadEffectPreset(EffectSlot& slot, int effect, const std::string& pres
     std::string text;
     const std::filesystem::path root = std::filesystem::path(userDataDir()) / "effect_presets";
     if (!effectpresets::load(root, library[static_cast<size_t>(effect)].name, preset, text)) {
-        toast(tr("This preset could not be read"));
+        warn(tr("This preset could not be read"));
         return false;
     }
     const editclip::Pasted pasted = editclip::parse(text);
     if (!pasted.ok() || pasted.kind != editclip::Kind::Effect || pasted.effect.effect != effect) {
-        toast(tr("This preset could not be read"));
+        warn(tr("This preset could not be read"));
         return false;
     }
     setEffect(slot, effect);

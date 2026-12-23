@@ -62,7 +62,7 @@ std::string passLabel(const ProfileRow& row) {
 }
 
 void App::drawPassProfiler() {
-    if (ui::section(tr("Where the GPU time goes"))) {
+    if (ui::section(tr("Where the GPU time goes"), false)) {
         if (!engine_.gpuTimingAvailable()) {
             ImGui::TextDisabled("%s", tr("GPU timing is not available on this graphics card."));
             return;

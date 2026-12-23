@@ -6,7 +6,7 @@ Rendering a show offline, frame by frame and faster or slower than real time, an
 
 ## What is recorded
 
-The picture that the engine renders for the composition: the same picture that goes to the preview, to Spout, to NDI and, before slices, masks, warping and edge blending, to the output windows. It is the picture at the resolution of the composition (Settings, Output, Quality), scaled to the size you choose for the file. What a single output window shows after mapping is not recorded. Use the NDI of an output or capture the window if you need that.
+The picture that the engine renders for the composition: the same picture that goes to the preview, to Spout, to NDI and, before slices, masks, warping and edge blending, to the output windows. It is the picture at the resolution of the composition (Settings, Output, Picture), scaled to the size you choose for the file. What a single output window shows after mapping is not recorded. Use the NDI of an output or capture the window if you need that.
 
 The final picture of the live show is always opaque (the last step of the engine writes alpha 1), so the live recording has no transparency. The encoders for transparent formats are built and tested, and an offline render job can use them: only while such a job runs the engine keeps the alpha of layers in the normal blend mode (see [OFFLINE.md](OFFLINE.md)). Whether the live composition should be able to hand out a transparent picture is open (see For the maintainer).
 
@@ -45,7 +45,7 @@ The hardware encoders could not be tried here (no graphics card). They are probe
 
 ## Size, frame rate and limits
 
-- **Size:** same as the output, 1280 x 720, 1920 x 1080, 2560 x 1440, 3840 x 2160 or a custom size. At most 3840 x 2160 pixels in total and 7680 on one side, at least 16. The picture is scaled on the graphics card with linear filtering; a size equal to the composition is copied one to one. If the output size changes during the recording (Settings, Output, Quality), the file keeps its size and the picture is scaled, and the number of changes is shown.
+- **Size:** same as the output, 1280 x 720, 1920 x 1080, 2560 x 1440, 3840 x 2160 or a custom size. At most 3840 x 2160 pixels in total and 7680 on one side, at least 16. The picture is scaled on the graphics card with linear filtering; a size equal to the composition is copied one to one. If the output size changes during the recording (Settings, Output, Picture), the file keeps its size and the picture is scaled, and the number of changes is shown.
 - **Frame rate:** 24, 25, 30, 48, 50, 60, 90 or 120. This is the grid of the timeline in the file. The show itself keeps its own speed.
 - **Memory:** one recording needs a pool of 5 to 10 pictures of the file size in main memory (as many as fit into 256 MiB), plus on the graphics side one picture for the scaled copy and three read buffers. Settings, Recording shows the total for the chosen size (pool plus four pictures): at 1920 x 1080 about 110 MiB (a pool of 10), at 3840 x 2160 about 380 MiB (a pool of 8). The recording does not count against the output memory budget of 384 MiB (see [OUTPUTS.md](OUTPUTS.md)).
 

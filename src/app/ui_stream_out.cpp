@@ -167,7 +167,7 @@ void App::persistStreamOut() {
     settings_.streamOut = streamout::normalize(settings_.streamOut);
     std::string problem;
     if (!saveSettings(settings_, &problem) && !problem.empty()) {
-        toast(trMessage(problem));
+        warn(trMessage(problem));
     }
 }
 
@@ -234,7 +234,7 @@ bool App::startStreamOut() {
         if (!detail.empty()) {
             streamUi_.note += ": " + detail;
         }
-        toast(std::string(tr("Network output could not be started")) + ". " + streamUi_.note);
+        warn(std::string(tr("Network output could not be started")) + ". " + streamUi_.note);
         logLine("Network output could not be started: " + error + (detail.empty() ? std::string() : " (" + detail + ")"));
         return false;
     }
@@ -280,7 +280,7 @@ void App::toggleStreamTarget(int slot, bool on) {
     }
     const streamout::Plan plan = streamout::planTargets(single);
     if (!plan.ok() || !streamOut_.startTarget(plan.targets.front())) {
-        toast(plan.error.empty() ? std::string(tr("Network output could not be started")) : trMessage(plan.error));
+        warn(plan.error.empty() ? std::string(tr("Network output could not be started")) : trMessage(plan.error));
     }
 }
 
@@ -296,7 +296,7 @@ void App::serviceStreamOut() {
         for (const StreamTargetStatus& target : now.targets) {
             LinkState& last = streamUi_.lastLink[static_cast<size_t>(std::clamp(target.slot, 0, streamout::kMaxTargets - 1))];
             if (target.link == LinkState::Refused && last != LinkState::Refused) {
-                toast(target.name + ": " + trMessage(target.lastError));
+                warn(target.name + ": " + trMessage(target.lastError));
             }
             last = target.link;
         }
@@ -312,7 +312,7 @@ void App::serviceStreamOut() {
         if (!status.detail.empty()) {
             streamUi_.note += ": " + status.detail;
         }
-        toast(std::string(tr("Network output failed")) + ". " + streamUi_.note);
+        warn(std::string(tr("Network output failed")) + ". " + streamUi_.note);
         logLine("Network output failed: " + status.error + (status.detail.empty() ? std::string() : " (" + status.detail + ")"));
     } else {
         streamUi_.failed = false;
@@ -813,7 +813,7 @@ void App::drawStreamOutControls() {
 }
 
 void App::drawVideoIoStatus() {
-    if (ui::section(tr("Video connections"))) {
+    if (ui::section(tr("Video connections"), false)) {
         ImGui::PushTextWrapPos(0.0f);
 
         ImGui::TextUnformatted(tr("Network"));
@@ -933,7 +933,7 @@ void App::drawWebcamOutput() {
     const bool running = webcam_.active();
     ImGui::BeginDisabled(running);
     ImGui::SetNextItemWidth(260.0f);
-    ImGui::InputText(tr("Webcam device"), webcamDevice_, sizeof(webcamDevice_));
+    ui::inputText(tr("Webcam device"), webcamDevice_, sizeof(webcamDevice_));
     ImGui::SetNextItemWidth(260.0f);
     if (ui::beginCombo(tr("Webcam mode"), sdi::modeAt(webcamMode_).label)) {
         for (int i = 0; i < sdi::kModeCount; ++i) {

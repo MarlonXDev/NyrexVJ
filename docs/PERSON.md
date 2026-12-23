@@ -4,7 +4,7 @@ Version 0.92.0. [ADR 0049](adr/0049-person-segmentation.md) and [ADR 0086](adr/0
 
 ## What this version gives you
 
-Nothing changes until you switch it on. With **Person detection** on **Off** (the default) no session, no thread, no texture and no uniform binding exists, the clip and effect paths are those of 0.55.0, and a live show is drawn the same way. The setting is under Settings, Performance, Person detection and is marked experimental.
+Nothing changes until you switch it on. With **Person detection** on **Off** (the default) no session, no thread, no texture and no uniform binding exists, the clip and effect paths are those of 0.55.0, and a live show is drawn the same way. The setting is under Settings, Video, Person detection and is marked experimental.
 
 **There are two methods, and no model is part of the program.** **Background difference** (the default once detection is on) learns a picture of the empty scene (the first 12 analysed pictures), compares every later picture with it, and calls everything that differs a person. It does not know what a person is. A box that is carried in, a door that opens and a shadow count as well. **AI model** (since 0.92.0, optional) uses a small segmentation network that you download once after you agreed; it needs no empty scene and works with a moving background, but it finds the most prominent objects, not only people (see "The AI model"). Without the file, or when it fails, the program uses Background difference and says so on the page.
 
@@ -30,7 +30,7 @@ What is **not** here: a model inside the program or an automatic download (the A
 
 ## The AI model (optional, since 0.92.0)
 
-**What it is.** A second method next to Background difference. You choose it under Settings, Performance, Person detection, **AI model (needs a one time download)**. It uses the segmentation network U²-Net-P: it looks at one picture at a time and marks the most prominent objects. There is no learning phase and no empty scene is needed. The result goes through the same stabiliser, blobs, tracker, sources and effect as the other method.
+**What it is.** A second method next to Background difference. You choose it under Settings, Video, Person detection, **AI model (needs a one time download)**. It uses the segmentation network U²-Net-P: it looks at one picture at a time and marks the most prominent objects. There is no learning phase and no empty scene is needed. The result goes through the same stabiliser, blobs, tracker, sources and effect as the other method.
 
 **What it is not.** It is a salient object model, not a person model. It was not trained only on people: a large prop, a chair or a plant in front of the camera can be found as well, and a person who is small, far away or at the edge of a busy picture can be missed. Hair, hands and fine edges are rough at an analysis width of 160 pixels. It was tried with computer-made pictures only (see "What was measured for the model").
 
@@ -93,7 +93,7 @@ Windows (the program was not run there; the Windows build with the processor che
 
 ## Ghosts, a person who stands still, light and shadows (since 0.109.0)
 
-**Remove ghosts and keep a person who stands still** (Settings, Performance, Person detection, under Background difference; key `personRobustBackground`, written only when on) is **off by default**, so the method and the old projects behave as before. It changes two things in `DifferenceBackend`:
+**Remove ghosts and keep a person who stands still** (Settings, Video, Person detection, under Background difference; key `personRobustBackground`, written only when on) is **off by default**, so the method and the old projects behave as before. It changes two things in `DifferenceBackend`:
 
 1. **A person is no longer faded into the background.** Without the switch a pixel that is held as foreground follows the picture with a time constant of 300 seconds, so a person who stands completely still disappears after some minutes. With the switch on, the pixels of a shape with a clear edge are not adapted at all.
 2. **A ghost is healed.** A shape of the mask (a connected area of at least 1/400 of the picture) is checked at its border: the mean strength of the edge in the current picture is compared with the edge of the same pixels in the learned background. If the shape has an edge that the learned picture does not have (at least 5 levels more), it is a real object and is held. If the learned picture has the edge and the current one does not (at least 5 levels less), the learned picture shows a person who is no longer there: after 1.5 seconds the learned picture is replaced by the current one at those pixels.

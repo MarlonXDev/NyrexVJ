@@ -14,6 +14,8 @@
 #include "app/node_editor.hpp"
 #include "app/pack_dialog.hpp"
 #include "app/resoport_dialog.hpp"
+#include "app/settings_index.hpp"
+#include "app/settings_pages.hpp"
 #include "app/show_dialog.hpp"
 #include "app/timeline_view.hpp"
 #include "audio/audio_peaks.hpp"
@@ -130,22 +132,27 @@ struct EffectPresetDrag {
     char name[48] = {};
 };
 
-enum SettingsPage {
-    SettingsGeneral = 0,
-    SettingsAppearance,
-    SettingsAudio,
-    SettingsOutput,
-    SettingsRecording,
-    SettingsControl,
-    SettingsStage,
-    SettingsSync,
-    SettingsUpdates,
-    SettingsShortcuts,
-    SettingsPerformance,
-    SettingsPlugins,
-    SettingsAbout,
-    SettingsReport,
-    SettingsPageCount
+struct Notice {
+    std::string clock;
+    std::string text;
+    bool warning = false;
+};
+
+struct Question {
+    std::string title;
+    std::string text;
+    std::string yes;
+    std::function<void()> onYes;
+    std::string no;
+};
+
+struct ToolWindow {
+    const char* group;
+    const char* label;
+    bool open;
+    bool inMenu;
+    std::function<void()> toggle;
+    std::string shortcut;
 };
 
 struct StartOptions {
@@ -265,6 +272,7 @@ private:
     using UiTestRecord = std::function<void(const std::string&, bool, const std::string&)>;
     using UiTestShot = std::function<void(const std::string&)>;
     void buildLightInterfaceTest(const UiTestAdd& add, const UiTestRecord& record, const UiTestShot& shot);
+    void buildSettingsTest(const std::function<void(const std::string&)>& shot);
     void openNodeEditorNew();
     void handleShortcuts();
     bool shortcutPressed(shortcuts::Action action, bool repeat = false);
@@ -292,6 +300,8 @@ private:
     void drawViewMenu();
     void drawWorkspacePanel();
     void drawShortcutsPage();
+    void drawShortcutTable(const char* id, const std::vector<shortcuts::Action>& actions, bool& captureShown);
+    void drawColumnKeySwitch();
     void drawNotesWindow();
     void drawClipClockWindow();
     void drawBigTimecodeWindow();
@@ -301,7 +311,11 @@ private:
     void drawUndoStepsWindow();
     void drawPreShowCheckWindow();
     void drawRound4Windows();
-    void drawRound4MenuItems();
+    std::vector<ToolWindow> toolWindows();
+    void drawWindowMenu();
+    void drawPanelMenuItems();
+    void showPanel(const char* key);
+    std::vector<std::pair<const char*, const char*>> panelNames() const;
     void exportShowOverview();
     void serviceFolderWatch();
     void refreshLibraryFolders();
@@ -476,6 +490,7 @@ private:
     void drawColorSettings();
     void drawFlowSettings();
     void drawPersonSettings();
+    void drawDepthSettings();
     void drawPersonModelBox();
     void applyColorSettings();
     void drawConversionSettings();
@@ -516,8 +531,29 @@ private:
     void drawAudioTab();
     void drawDeckBar();
     void drawSettingsWindow();
+    void drawSettingsNavigation();
+    void drawSettingsResults();
+    void drawSettingsPagePicker();
+    void drawSettingsHeader(int page);
     void drawSettingsPage(int page);
+    void serviceSettingsTarget();
+    void resetSettingsPage(int page);
+    void drawGeneralPage();
+    void drawLanguageSection();
+    void drawAppearancePage();
+    void drawAudioPage();
+    void drawAudioMeterRow();
+    void drawOutputPage();
+    void drawPictureSection();
+    void drawStreamPage();
+    void drawVideoPage();
+    void drawAboutPage();
+    void drawMeasuredSection();
+    void drawMemorySection();
+    void drawParticleSection();
+    void drawSceneSwitches();
     void drawUpdateSection();
+    void drawRestartButton(const char* id, bool accent);
     void drawVersionSection();
     void drawControlPage();
     void drawStagePage();
@@ -670,6 +706,7 @@ private:
     void drawUpdateCard();
     void drawStatusBar();
     void openSettings(int page);
+    void openSettingsAt(const SettingsHit& hit);
     std::string audioSourceLabel() const;
     void loadFactoryBank();
     void drawMonitorWindows();
@@ -761,6 +798,7 @@ private:
     void streamDeckPressTarget(const std::string& id, bool down, float value);
     std::vector<std::uint8_t> streamDeckKeyPicture(const streamdeck::Model& model, int key, std::uint64_t& signature);
     void drawRecordingPage();
+    void drawRecordingTransport();
     void drawRecordingStatusBar();
     void drawStreamOutControls();
     void drawStreamOutStatusBar();
@@ -822,6 +860,19 @@ private:
     void replaceClipInCell(int layer, int column, int clip);
     void refreshUserPresets();
     void toast(const std::string& message);
+    void warn(const std::string& message, const char* topic = "");
+    void warningOver(const char* topic, const std::string& message);
+    void keepNotice(const std::string& message, bool warning);
+    void drawNoticeInMenuBar();
+    void drawMessagesWindow();
+    void ask(Question question);
+    void drawQuestion();
+    bool liveWorkRunning() const;
+    std::string liveWorkText() const;
+    void requestCloseOutputs();
+    void requestUpdateRestart();
+    void installUpdateWhenClosing();
+    void requestCancelRecording();
     void openOutputWindow(bool fullscreen);
     void openOutputWindowsNormally();
     void updateAudio(double dt);
@@ -1688,6 +1739,13 @@ private:
     std::vector<std::string> userPresets_;
     std::string toastText_;
     double toastUntil_ = 0.0;
+    std::string warningText_;
+    std::string warningTopic_;
+    std::deque<Notice> notices_;
+    bool messagesOpen_ = false;
+    Question question_;
+    bool questionAsked_ = false;
+    bool questionOpen_ = false;
     double autosaveTimer_ = 0.0;
     double pluginEffectsAt_ = 0.0;
     std::string pluginEffectsSignature_;
@@ -1712,7 +1770,17 @@ private:
     std::string welcomeSince_;
     bool settingsOpen_ = false;
     bool settingsFocus_ = false;
-    int settingsPage_ = 0;
+    int settingsPage_ = SettingsAudio;
+    char settingsQuery_[64] = {};
+    std::string settingsQueryDone_;
+    int settingsQueryLanguage_ = -1;
+    std::vector<SettingsHit> settingsHits_;
+    int settingsHitPick_ = 0;
+    bool settingsSearchFocus_ = false;
+    bool settingsTargetScroll_ = false;
+    int settingsTargetFrames_ = 0;
+    double settingsTargetUntil_ = 0.0;
+    int settingsShownPage_ = -1;
     bool mixxxDevicesReady_ = false;
     std::unique_ptr<linkbridge::Setup> linkBridgeSetup_;
     linkbridge::Runner linkBridgeRunner_;

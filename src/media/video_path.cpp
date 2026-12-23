@@ -61,7 +61,7 @@ std::string megabytes(unsigned long long bytes) {
 
 const char* gpuFrameReason(const std::string& code) {
     if (code == "gpu-frame-not-built") {
-        return "the hand-over of the decoded picture to OpenGL is not built in this program, or it is switched off (Settings, Performance, Keep hardware pictures on the graphics card)";
+        return "the hand-over of the decoded picture to OpenGL is not built in this program, or it is switched off (Settings, Video, Keep hardware pictures on the graphics card)";
     }
     if (code == "gpu-frame-format") {
         return "only 8 bit NV12 pictures are handed over, this stream gives another format (P010 and 10 bit stay on the copy through memory)";

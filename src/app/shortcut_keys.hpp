@@ -17,5 +17,6 @@ bool editorShortcutPressed(shortcuts::Action action, bool repeat = false);
 std::string editorShortcutText(shortcuts::Action action);
 std::string editorShortcutHint(shortcuts::Action action);
 void drawChangedKeysNote(shortcuts::Scope scope);
+void connectOutputKeys(bool on);
 
 }

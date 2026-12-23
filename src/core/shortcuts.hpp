@@ -153,6 +153,31 @@ enum class Action {
     OpenOutputs,
     ToggleMultiview,
     MuteMasterAudio,
+    BlackoutAnywhere,
+    TriggerColumn1,
+    TriggerColumn2,
+    TriggerColumn3,
+    TriggerColumn4,
+    TriggerColumn5,
+    TriggerColumn6,
+    TriggerColumn7,
+    TriggerColumn8,
+    GoToDeck1,
+    GoToDeck2,
+    GoToDeck3,
+    GoToDeck4,
+    GoToDeck5,
+    GoToDeck6,
+    GoToDeck7,
+    GoToDeck8,
+    GoToDeck9,
+    GoToDeck10,
+    GoToDeck11,
+    GoToDeck12,
+    GoToDeck13,
+    GoToDeck14,
+    GoToDeck15,
+    GoToDeck16,
     Count
 };
 
@@ -171,6 +196,8 @@ constexpr int kActionCount = static_cast<int>(Action::Count);
 constexpr int kScopeCount = static_cast<int>(Scope::Count);
 constexpr int kGlobalActionCount = static_cast<int>(Action::InterfaceReset) + 1;
 constexpr int kFormat = 1;
+constexpr int kColumnKeyCount = 8;
+constexpr int kDeckKeyCount = 16;
 
 struct Binding {
     std::string key;
@@ -227,10 +254,24 @@ struct Focus {
     bool creator = false;
     bool nodes = false;
     bool timeline = false;
+    bool shader = false;
+    bool pixelmap = false;
+
+    bool editor() const {
+        return creator || nodes || timeline || shader || pixelmap;
+    }
 };
 
 bool actsOnProject(Action action);
+bool isFunctionKey(const std::string& key);
+bool isSingleKey(const Binding& binding);
 bool available(Action action, const Focus& focus);
+bool available(Action action, const Binding& binding, const Focus& focus);
+
+Action columnAction(int index);
+Action deckAction(int index);
+int columnOf(Action action);
+int deckOf(Action action);
 
 struct PresetInfo {
     const char* id;
@@ -246,6 +287,7 @@ const ScopeInfo& scopeInfo(Scope scope);
 Scope scopeOf(Action action);
 std::vector<Action> actionsIn(Scope scope);
 bool conflictsWith(Action first, Action second);
+bool conflictsWith(Action first, Action second, const Binding& binding);
 
 const std::vector<std::string>& keyNames();
 bool knownKey(const std::string& name);

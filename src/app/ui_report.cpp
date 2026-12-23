@@ -257,11 +257,11 @@ void App::drawReportPage() {
     }
 
     if (ui::section(tr("Report for GitHub"))) {
-        ImGui::TextWrapped("%s", tr("Collects the system details, the errors, a crash of the last session and the end of the log into one text file. Your user name and home folder are replaced and keys are hidden. Read the file before you upload it."));
+        ui::helpText(tr("Collects the system details, the errors, a crash of the last session and the end of the log into one text file. Your user name and home folder are replaced and keys are hidden. Read the file before you upload it."));
         ImGui::Spacing();
         ImGui::TextUnformatted(tr("What happened (optional)"));
         ImGui::InputTextMultiline("##reportNote", reportNote_, sizeof(reportNote_), ImVec2(-FLT_MIN, ui::px(70.0f)));
-        if (ImGui::Button(trId("Create report file", "reportCreate"))) {
+        if (ui::button(trId("Create report file", "reportCreate"))) {
             if (createProblemReport()) {
                 toast(tr("Report file created"));
             }

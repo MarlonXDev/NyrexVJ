@@ -80,13 +80,13 @@ void App::drawFeedbackSettings() {
     const auto megabytes = [](unsigned long long bytes) { return static_cast<double>(bytes) / (1024.0 * 1024.0); };
     const FeedbackStats stats = engine_.feedbackStats();
 
-    if (ui::section(tr("Feedback"))) {
+    if (ui::section(tr("Feedback"), false)) {
         ImGui::Text(tr("%d buffers in use: %.1f MB. %d kept for reuse: %.1f MB."), stats.live, megabytes(stats.liveBytes), stats.pooled, megabytes(stats.pooledBytes));
         ImGui::SetItemTooltip("%s", tr("Effects such as Trails, Hue Feedback and Time Echo keep the last picture in a buffer. A buffer is made when such an effect starts and released when it stops, the picture size changes or the deck changes."));
 
         int budgetMb = settings_.feedbackBudgetMb;
         ImGui::SetNextItemWidth(ui::px(220.0f));
-        if (ImGui::DragInt(trId("Feedback budget (0 = off)", "optFeedbackBudget"), &budgetMb, 16.0f, 0, 8192, "%d MB")) {
+        if (ui::dragInt(trId("Feedback budget (0 = off)", "optFeedbackBudget"), &budgetMb, 16.0f, 0, 8192, "%d MB")) {
             if (budgetMb > 0 && budgetMb < 64) {
                 budgetMb = settings_.feedbackBudgetMb >= 64 ? 0 : 64;
             }
@@ -141,7 +141,7 @@ void App::drawGraphSettings() {
     auto persist = [this]() { saveSettings(settings_); };
     const GraphStats& stats = engine_.graphStats();
 
-    if (ui::section(tr("Render graph"))) {
+    if (ui::section(tr("Render graph"), false)) {
         if (ImGui::Checkbox(trId("Skip passes that only copy", "optGraphOptimizer"), &settings_.graphOptimizer)) {
             persist();
         }
@@ -178,7 +178,7 @@ void App::drawGpuDiagnostics() {
         ImGui::Spacing();
         int budgetMb = settings_.gpuMemoryBudgetMb;
         ImGui::SetNextItemWidth(ui::px(220.0f));
-        if (ImGui::DragInt(trId("Memory budget (0 = off)", "optGpuBudget"), &budgetMb, 32.0f, 0, gpudiag::kMaxBudgetMb, "%d MB")) {
+        if (ui::dragInt(trId("Memory budget (0 = off)", "optGpuBudget"), &budgetMb, 32.0f, 0, gpudiag::kMaxBudgetMb, "%d MB")) {
             if (budgetMb > 0 && budgetMb < gpudiag::kMinBudgetMb) {
                 budgetMb = settings_.gpuMemoryBudgetMb >= gpudiag::kMinBudgetMb ? 0 : gpudiag::kMinBudgetMb;
             }
@@ -203,7 +203,7 @@ void App::drawGpuDiagnostics() {
         ImGui::BeginDisabled(!d.driver.measured() && settings_.gpuMemoryReserveMb <= 0);
         int reserveMb = settings_.gpuMemoryReserveMb;
         ImGui::SetNextItemWidth(ui::px(220.0f));
-        if (ImGui::DragInt(trId("Keep free for other programs (0 = off)", "optGpuReserve"), &reserveMb, 16.0f, 0, gpudiag::kMaxReserveMb, "%d MB")) {
+        if (ui::dragInt(trId("Keep free for other programs (0 = off)", "optGpuReserve"), &reserveMb, 16.0f, 0, gpudiag::kMaxReserveMb, "%d MB")) {
             settings_.gpuMemoryReserveMb = std::clamp(reserveMb, 0, gpudiag::kMaxReserveMb);
             persist();
         }
@@ -248,15 +248,15 @@ void App::drawGpuDiagnostics() {
         }
         if (ImGui::TreeNode(tr("Warning limits"))) {
             ImGui::SetNextItemWidth(ui::px(220.0f));
-            if (ImGui::SliderInt(tr("Slow frame limit (slowest 1 %)"), &settings_.diagP99Percent, 110, 400, "%d %% of the budget")) {
+            if (ui::sliderInt(tr("Slow frame limit (slowest 1 %)"), &settings_.diagP99Percent, 110, 400, "%d %% of the budget")) {
                 persist();
             }
             ImGui::SetNextItemWidth(ui::px(220.0f));
-            if (ImGui::SliderInt(tr("Dropped frames per minute from"), &settings_.diagDroppedPerMinute, 1, 120)) {
+            if (ui::sliderInt(tr("Dropped frames per minute from"), &settings_.diagDroppedPerMinute, 1, 120)) {
                 persist();
             }
             ImGui::SetNextItemWidth(ui::px(220.0f));
-            if (ImGui::SliderInt(tr("Memory budget used from"), &settings_.diagMemoryPercent, 50, 99, "%d %%")) {
+            if (ui::sliderInt(tr("Memory budget used from"), &settings_.diagMemoryPercent, 50, 99, "%d %%")) {
                 persist();
             }
             ImGui::TreePop();

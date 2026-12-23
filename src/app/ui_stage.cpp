@@ -95,7 +95,7 @@ void App::drawStagePage() {
             persist();
         }
         ImGui::SetItemTooltip("%s", tr("Dims the DMX light. The picture stays as it is."));
-        ImGui::SameLine();
+        ui::fieldLabel("");
         ui::toggleButton(trId("Light blackout", "stageLightBlackout"), lightBlackout_);
         if (ImGui::Checkbox(trId("Blackout also turns the light off", "stageBlackoutLight"), &dmx.blackoutLight)) {
             persist();
@@ -110,19 +110,18 @@ void App::drawStagePage() {
         drawStripSection();
     }
 
-    if (ui::section(tr("Art-Net output"))) {
-        ImGui::TextWrapped("%s", tr("Sends the channels below as Art-Net DMX, for example to HNode, QLC+ or a lighting console."));
+    if (ui::switchSection(tr("Art-Net output"), dmx.artnetEnabled)) {
+        ui::helpText(tr("Sends the channels below as Art-Net DMX, for example to HNode, QLC+ or a lighting console."));
         if (ImGui::Checkbox(trId("Send Art-Net", "dmxArtnet"), &dmx.artnetEnabled)) {
             persist();
         }
         ImGui::BeginDisabled(!dmx.artnetEnabled);
-        if (textField("##artnetHost", dmx.artnetHost, 64, 180.0f)) {
+        ui::fieldLabel(tr("Address"));
+        if (textField("##artnetHost", dmx.artnetHost, 64, ui::rowFieldWidth())) {
             persist();
         }
-        ImGui::SameLine();
-        ImGui::TextUnformatted(tr("Address"));
         ImGui::SetNextItemWidth(ui::px(110.0f));
-        if (ImGui::InputInt(trId("Port", "dmxPort"), &dmx.artnetPort, 0, 0)) {
+        if (ui::inputInt(trId("Port", "dmxPort"), &dmx.artnetPort, 0, 0)) {
             persist();
         }
         ImGui::SetNextItemWidth(ui::px(180.0f));
@@ -144,11 +143,11 @@ void App::drawStagePage() {
         }
         ImGui::SetItemTooltip("%s", tr("The network card the Art-Net packets leave from. Automatic lets the system choose."));
         ImGui::SetNextItemWidth(ui::px(110.0f));
-        if (ImGui::InputInt(trId("Net", "dmxNet"), &dmx.artnetNet, 0, 0)) {
+        if (ui::inputInt(trId("Net", "dmxNet"), &dmx.artnetNet, 0, 0)) {
             persist();
         }
         ImGui::SetNextItemWidth(ui::px(110.0f));
-        if (ImGui::InputInt(trId("First universe", "dmxFirst"), &dmx.artnetFirstUniverse, 0, 0)) {
+        if (ui::inputInt(trId("First universe", "dmxFirst"), &dmx.artnetFirstUniverse, 0, 0)) {
             persist();
         }
         ImGui::SetItemTooltip("%s", tr("Universe 1 of this program is sent as this Art-Net universe, the next ones follow."));
@@ -175,8 +174,8 @@ void App::drawStagePage() {
         }
     }
 
-    if (ui::section(tr("sACN output (E1.31)"))) {
-        ImGui::TextWrapped("%s", tr("Sends the same channels as sACN, which many lighting consoles, nodes and LED controllers use instead of Art-Net. It uses the packet rate set above."));
+    if (ui::switchSection(tr("sACN output (E1.31)"), dmx.sacnEnabled)) {
+        ui::helpText(tr("Sends the same channels as sACN, which many lighting consoles, nodes and LED controllers use instead of Art-Net. It uses the packet rate set above."));
         if (ImGui::Checkbox(trId("Send sACN", "dmxSacn"), &dmx.sacnEnabled)) {
             persist();
         }
@@ -186,14 +185,13 @@ void App::drawStagePage() {
         }
         ImGui::SetItemTooltip("%s", tr("Multicast sends each universe to its own group address (239.255.x.y). Turn it off to send everything to one address."));
         ImGui::BeginDisabled(dmx.sacnMulticast);
-        if (textField("##sacnHost", dmx.sacnHost, 64, 180.0f)) {
+        ui::fieldLabel(tr("Address"));
+        if (textField("##sacnHost", dmx.sacnHost, 64, ui::rowFieldWidth())) {
             persist();
         }
-        ImGui::SameLine();
-        ImGui::TextUnformatted(tr("Address"));
         ImGui::EndDisabled();
         ImGui::SetNextItemWidth(ui::px(110.0f));
-        if (ImGui::InputInt(trId("First universe", "dmxSacnFirst"), &dmx.sacnFirstUniverse, 0, 0)) {
+        if (ui::inputInt(trId("First universe", "dmxSacnFirst"), &dmx.sacnFirstUniverse, 0, 0)) {
             persist();
         }
         ImGui::SetItemTooltip("%s", tr("Universe 1 of this program is sent as this sACN universe, the next ones follow."));
@@ -260,7 +258,7 @@ void App::drawStagePage() {
     }
 
     if (ui::section(tr("Channels"))) {
-        ImGui::TextWrapped("%s", tr("Each row drives one DMX channel from a fixed value or a modulation source such as an audio band, an LFO, a macro or the beat."));
+        ui::helpText(tr("Each row drives one DMX channel from a fixed value or a modulation source such as an audio band, an LFO, a macro or the beat."));
         int removeLane = -1;
         if (ImGui::BeginChild("dmxLanes", ImVec2(0.0f, std::min(260.0f, 36.0f + 30.0f * static_cast<float>(dmx.lanes.size()))), ImGuiChildFlags_Borders)) {
             for (size_t i = 0; i < dmx.lanes.size(); ++i) {
@@ -326,19 +324,18 @@ void App::drawStagePage() {
         ImGui::TextDisabled("%zu / %zu", dmx.lanes.size(), kMaxDmxLanes);
     }
 
-    if (ui::section(tr("VRChat avatar parameters"))) {
+    if (ui::switchSection(tr("VRChat avatar parameters"), vrchat.enabled)) {
         ImGui::TextWrapped("%s", tr("Sends values to VRChat over OSC as /avatar/parameters/<name>, so an avatar can follow the music or the beat. VRChat must have OSC enabled."));
         if (ImGui::Checkbox(trId("Send to VRChat", "vrcSend"), &vrchat.enabled)) {
             persist();
         }
         ImGui::BeginDisabled(!vrchat.enabled);
-        if (textField("##vrcHost", vrchat.host, 64, 180.0f)) {
+        ui::fieldLabel(tr("Address"));
+        if (textField("##vrcHost", vrchat.host, 64, ui::rowFieldWidth())) {
             persist();
         }
-        ImGui::SameLine();
-        ImGui::TextUnformatted(tr("Address"));
         ImGui::SetNextItemWidth(ui::px(110.0f));
-        if (ImGui::InputInt(trId("Port", "vrcPort"), &vrchat.port, 0, 0)) {
+        if (ui::inputInt(trId("Port", "vrcPort"), &vrchat.port, 0, 0)) {
             persist();
         }
         ImGui::SetNextItemWidth(ui::px(160.0f));

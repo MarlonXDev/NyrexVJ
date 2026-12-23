@@ -54,7 +54,7 @@ std::string megabytesText(unsigned long long bytes) {
 void App::drawFlowSettings() {
     auto persist = [this]() { saveSettings(settings_); };
 
-    if (ui::section(tr("Optical flow"))) {
+    if (ui::switchSection(tr("Optical flow"), settings_.flowMode != "off")) {
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("%s", tr("Estimates how the picture moves between two video frames. It is experimental and off by default, while it is off the videos play exactly as before and nothing extra is created."));
         ImGui::PopTextWrapPos();
@@ -92,10 +92,10 @@ void App::drawFlowSettings() {
 
         int budget = settings_.flowBudgetMb;
         ImGui::SetNextItemWidth(ui::px(260.0f));
-        if (ImGui::SliderInt(trId("Graphics memory limit (MB)", "optFlowBudget"), &budget, flow::kMinBudgetMb, flow::kMaxBudgetMb)) {
+        if (ui::sliderInt(trId("Graphics memory limit (MB)", "optFlowBudget"), &budget, flow::kMinBudgetMb, flow::kMaxBudgetMb)) {
             settings_.flowBudgetMb = flow::clampBudgetMb(budget);
         }
-        if (ImGui::IsItemDeactivatedAfterEdit()) {
+        if (ui::editCommitted()) {
             persist();
         }
         ImGui::SetItemTooltip("%s", tr("All videos together may use at most this much graphics memory for optical flow. A video that would need more is shown without it and says why."));
@@ -103,10 +103,10 @@ void App::drawFlowSettings() {
         if (mode == flow::Mode::MotionBlur) {
             int shutter = settings_.flowShutterPercent;
             ImGui::SetNextItemWidth(ui::px(260.0f));
-            if (ImGui::SliderInt(trId("Shutter (%)", "optFlowShutter"), &shutter, 0, 100, "%d %%")) {
+            if (ui::sliderInt(trId("Shutter (%)", "optFlowShutter"), &shutter, 0, 100, "%d %%")) {
                 settings_.flowShutterPercent = std::clamp(shutter, 0, 100);
             }
-            if (ImGui::IsItemDeactivatedAfterEdit()) {
+            if (ui::editCommitted()) {
                 persist();
             }
             ImGui::SetItemTooltip("%s", tr("How long the virtual shutter stays open. 0 gives no blur, 100 smears over the whole time between two frames."));

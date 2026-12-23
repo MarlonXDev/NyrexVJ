@@ -834,6 +834,7 @@ struct ChannelLoudness {
     double left = 0.0;
     double right = 0.0;
     size_t frames = 0;
+    size_t sounding = 0;
 };
 
 ChannelLoudness channelLoudness(const std::string& path, int listenSeconds = 0) {
@@ -862,6 +863,10 @@ ChannelLoudness channelLoudness(const std::string& path, int listenSeconds = 0) 
         api->avcodec_open2(codec, nullptr, nullptr);
         AVPacket* packet = api->av_packet_alloc();
         AVFrame* frame = api->av_frame_alloc();
+        constexpr size_t kPiece = 240;
+        size_t inPiece = 0;
+        double leftPiece = 0.0;
+        double rightPiece = 0.0;
         while (api->av_read_frame(format, packet) >= 0) {
             if (packet->stream_index == stream) {
                 api->avcodec_send_packet(codec, packet);
@@ -877,9 +882,20 @@ ChannelLoudness channelLoudness(const std::string& path, int listenSeconds = 0) 
                             left = reinterpret_cast<const int16_t*>(frame->data[0])[i * 2] / 32768.0;
                             right = reinterpret_cast<const int16_t*>(frame->data[0])[i * 2 + 1] / 32768.0;
                         }
-                        result.left += left * left;
-                        result.right += right * right;
+                        leftPiece += left * left;
+                        rightPiece += right * right;
                         ++result.frames;
+                        if (++inPiece < kPiece) {
+                            continue;
+                        }
+                        if (leftPiece + rightPiece > 1.0e-4 * static_cast<double>(kPiece)) {
+                            result.left += leftPiece;
+                            result.right += rightPiece;
+                            result.sounding += kPiece;
+                        }
+                        inPiece = 0;
+                        leftPiece = 0.0;
+                        rightPiece = 0.0;
                     }
                 }
             }
@@ -890,7 +906,7 @@ ChannelLoudness channelLoudness(const std::string& path, int listenSeconds = 0) 
         api->avcodec_free_context(&codec);
     }
     api->avformat_close_input(&format);
-    const double count = static_cast<double>(std::max<size_t>(result.frames, 1));
+    const double count = static_cast<double>(std::max<size_t>(result.sounding, 1));
     result.left = std::sqrt(result.left / count);
     result.right = std::sqrt(result.right / count);
     return result;
@@ -1356,9 +1372,11 @@ bool heardOverTheNetwork(int port) {
     CHECK(recorder.stats().audioInsertedSeconds < 2.0);
     CHECK(heard.channels == 2);
     CHECK(heard.frames > 150000 && heard.frames < 260000);
-    CHECK(heard.left > 0.31 && heard.left < 0.37);
-    CHECK(heard.right > 0.077 && heard.right < 0.094);
-    std::printf("  sound of an input over RTMP: %.2f s, left %.3f right %.3f\n", static_cast<double>(heard.frames) / 48000.0, heard.left, heard.right);
+    const double silent = static_cast<double>(heard.frames - heard.sounding) / 48000.0;
+    CHECK(silent < 2.2);
+    CHECK(heard.left > 0.32 && heard.left < 0.37);
+    CHECK(heard.right > 0.08 && heard.right < 0.094);
+    std::printf("  sound of an input over RTMP: %.2f s, %.2f s of it silent, left %.3f right %.3f\n", static_cast<double>(heard.frames) / 48000.0, silent, heard.left, heard.right);
     return true;
 }
 

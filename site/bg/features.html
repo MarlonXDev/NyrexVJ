@@ -73,7 +73,7 @@
 <div><h3><a href="../manual/effects.html#slots">Chains and racks</a></h3><p>A chain holds up to 32 effects, each with opacity and blend mode, and a rack puts some of them under one switch. Dropped on an empty cell, an effect works on all layers below.</p></div>
 <div><h3><a href="../manual/effects.html#effect-animation">Animated values</a></h3><p>A value can also run along a curve you draw, driven by seconds, beats, the clip position or the mouse.</p></div>
 <div><h3><a href="../manual/layers.html#transform">Position, size and rotation</a></h3><p>Move, scale and turn clips, layers, groups and the whole picture while you play, by mouse, MIDI, OSC, DMX or timeline.</p></div>
-<div><h3><a href="../manual/effects.html#strobe">Strobe with a limit</a></h3><p>A new Strobe flashes at most three times per second, the usual recommendation for television. You can change the limit. It counts for one Strobe, two of them can flash more often.</p></div>
+<div><h3><a href="../manual/effects.html#strobe">Strobe with a limit</a></h3><p>All Strobes with a limit share it: together they flash at most three times in any second, the usual recommendation for television. You can raise it. Videos, transitions and other effects that flash are not counted.</p></div>
 <div><h3><a href="../manual/color.html">Colour</a></h3><p>.cube LUTs with ten built-in looks, HDR videos turned into SDR, 16 bit composition and colour settings for each output.</p></div>
 </div>
 </section>
@@ -145,7 +145,7 @@
 <div><h3><a href="../manual/stream-to-vrchat.html">Straight to a service</a></h3><p>RTMP, SRT and RTSP, with presets for VRChat, VRCDN, TopazChat and Twitch that set size, bit rate and key frame. Tested with test servers, not with these services.</p></div>
 <div><h3><a href="vrchat.html#stream">Several places at once</a></h3><p>One encoder feeds up to four targets. Each shows its bit rate, dropped frames and reconnects and can be switched on or off while the others run.</p></div>
 <div><h3><a href="../manual/stream-to-vrchat.html#direct-way">Sound in the stream</a></h3><p>Stereo sound from an input, one program, the mix or the clips, with an offset against the picture and a level meter. A test tone checks the way before the DJ starts.</p></div>
-<div><h3><a href="../manual/live-sources.html#network-output-lost">When the connection breaks</a></h3><p>The target connects again by itself, and the show and the other targets go on. A wrong stream key stops that one target with a message.</p></div>
+<div><h3><a href="../manual/live-sources.html#network-output-lost">When the connection breaks</a></h3><p>The target connects again by itself, and the show and the other targets go on. When a server refuses the stream key, the page says so, and after 90 seconds only this target stops.</p></div>
 <div><h3><a href="../manual/files.html#data-secrets">The stream key</a></h3><p>It has a field of its own and is saved in a separate file. It is not in the show, the settings file, the log or a problem report.</p></div>
 <div><h3><a href="../manual/recording.html">Recording</a></h3><p>H.264, HEVC, ProRes, HAP, FFV1 or VP9 with stereo sound, of the whole picture or one output. If the encoder is too slow, the file loses frames and not the show.</p></div>
 <div><h3><a href="../manual/recording.html#record-offline">Offline render</a></h3><p>Render a show with its timeline or one clip frame by frame into a video, with the sound of the clips, a transparent background or the VRSL strip.</p></div>
@@ -176,7 +176,7 @@
 <div><h3><a href="../manual/timeline.html#timeline-dj-show">DJ show</a></h3><p>Give a song a trigger or a part of its title, and a list of cues plays on the beat from the start of the song.</p></div>
 <div><h3><a href="../manual/timeline.html#timeline-events">Rules</a></h3><p>One sentence each: when the sound is silent, a stream drops out, a time comes or the drop hits, then start a column, show the emergency picture or move any control.</p></div>
 <div><h3><a href="../manual/show-tools.html#show-schedule">Show schedule</a></h3><p>Columns can have a planned time. A window lists them for all decks and counts down to the next one, and if you want, they ask or start by themselves.</p></div>
-<div><h3><a href="../manual/presets.html#show-packages">Show packages</a></h3><p>One .nyxshow file with the show and every file it uses, for another computer. Importing shows what will happen first.</p></div>
+<div><h3><a href="../manual/presets.html#show-packages">Show packages</a></h3><p>One .nyxshow file with the show and its videos, images, shaders and models, for another computer. Text and particle clips have to be copied by hand. Importing shows what will happen first.</p></div>
 <div><h3><a href="../manual/presets.html#resoport">Import from Resolume</a></h3><p>ResoPort takes over media clips, layers, blend modes and deck names from an .avc file and reports what it left out.</p></div>
 </div>
 </section>

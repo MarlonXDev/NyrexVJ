@@ -71,7 +71,7 @@
 <div><h3><a href="handbuch/effects.html#slots">Ketten und Racks</a></h3><p>Eine Kette fasst bis zu 32 Effekte, jeder mit Deckkraft und Mischmodus, und ein Rack legt einige davon unter einen Schalter. Auf einer leeren Zelle wirkt ein Effekt auf alle Ebenen darunter.</p></div>
 <div><h3><a href="handbuch/effects.html#effect-animation">Animierte Werte</a></h3><p>Ein Wert kann auch einer Kurve folgen, die du zeichnest, angetrieben von Sekunden, Beats, der Clip-Position oder der Maus.</p></div>
 <div><h3><a href="handbuch/layers.html#transform">Position, Größe und Drehung</a></h3><p>Verschieb, skaliere und dreh Clips, Ebenen, Gruppen und das ganze Bild während der Show, mit Maus, MIDI, OSC, DMX oder Zeitleiste.</p></div>
-<div><h3><a href="handbuch/effects.html#strobe">Strobe mit Grenze</a></h3><p>Ein neuer Strobe blitzt höchstens dreimal pro Sekunde, wie es fürs Fernsehen empfohlen wird. Die Grenze lässt sich ändern. Sie zählt für einen Strobe, zwei zusammen können öfter blitzen.</p></div>
+<div><h3><a href="handbuch/effects.html#strobe">Strobe mit Grenze</a></h3><p>Alle Strobes mit Grenze teilen sie sich: Zusammen blitzen sie in jeder Sekunde höchstens dreimal, wie es fürs Fernsehen empfohlen wird. Du kannst sie höher setzen. Videos, Übergänge und andere Effekte, die blitzen, zählen nicht mit.</p></div>
 <div><h3><a href="handbuch/color.html">Farbe</a></h3><p>.cube-LUTs mit zehn eingebauten Looks, HDR-Videos als SDR, Komposition mit 16 Bit und Farbeinstellungen je Ausgang.</p></div>
 </div>
 </section>
@@ -143,7 +143,7 @@
 <div><h3><a href="handbuch/stream-to-vrchat.html">Direkt an einen Dienst</a></h3><p>RTMP, SRT und RTSP, mit Presets für VRChat, VRCDN, TopazChat und Twitch, die Größe, Bitrate und Schlüsselbild setzen. Getestet mit Testservern, nicht mit diesen Diensten.</p></div>
 <div><h3><a href="vrchat.html#stream">Mehrere Orte gleichzeitig</a></h3><p>Ein Encoder versorgt bis zu vier Ziele. Jedes zeigt Bitrate, verworfene Bilder und Neuverbindungen und lässt sich schalten, während die anderen laufen.</p></div>
 <div><h3><a href="handbuch/stream-to-vrchat.html#direct-way">Ton im Stream</a></h3><p>Stereoton von einem Eingang, einem Programm, dem Mix oder den Clips, mit Versatz zum Bild und Pegelanzeige. Ein Testton prüft den Weg, bevor der DJ anfängt.</p></div>
-<div><h3><a href="handbuch/live-sources.html#network-output-lost">Wenn die Verbindung abbricht</a></h3><p>Das Ziel verbindet sich von selbst neu, die Show und die anderen Ziele laufen weiter. Ein falscher Streamschlüssel hält nur dieses eine Ziel mit einer Meldung an.</p></div>
+<div><h3><a href="handbuch/live-sources.html#network-output-lost">Wenn die Verbindung abbricht</a></h3><p>Das Ziel verbindet sich von selbst neu, die Show und die anderen Ziele laufen weiter. Lehnt ein Server den Streamschlüssel ab, steht es auf der Seite, und nach 90 Sekunden hält nur dieses Ziel an.</p></div>
 <div><h3><a href="handbuch/files.html#data-secrets">Der Streamschlüssel</a></h3><p>Er hat ein eigenes Feld und liegt in einer eigenen Datei. Er steht nicht in der Show, der Einstellungsdatei, dem Protokoll oder einem Fehlerbericht.</p></div>
 <div><h3><a href="handbuch/recording.html">Aufnahme</a></h3><p>H.264, HEVC, ProRes, HAP, FFV1 oder VP9 mit Stereoton, vom ganzen Bild oder einem Ausgang. Ist der Encoder zu langsam, fehlen Bilder in der Datei und nicht in der Show.</p></div>
 <div><h3><a href="handbuch/recording.html#record-offline">Offline-Render</a></h3><p>Eine Show mit ihrer Zeitleiste oder einen einzelnen Clip Bild für Bild als Video rendern, mit dem Ton der Clips, transparentem Hintergrund oder dem VRSL-Streifen.</p></div>
@@ -174,7 +174,7 @@
 <div><h3><a href="handbuch/timeline.html#timeline-dj-show">DJ-Show</a></h3><p>Gib einem Song einen Auslöser oder einen Teil seines Titels, dann spielt eine Liste von Cues ab dem Songanfang im Takt.</p></div>
 <div><h3><a href="handbuch/timeline.html#timeline-events">Regeln</a></h3><p>Jede ein Satz: Wenn der Ton still ist, ein Stream ausfällt, eine Uhrzeit kommt oder der Drop einschlägt, dann starte eine Spalte, zeig das Notfallbild oder beweg einen Regler.</p></div>
 <div><h3><a href="handbuch/show-tools.html#show-schedule">Showplan</a></h3><p>Spalten können eine geplante Zeit haben. Ein Fenster listet sie für alle Decks auf und zählt bis zur nächsten herunter, und wenn du willst, fragen sie nach oder starten von selbst.</p></div>
-<div><h3><a href="handbuch/presets.html#show-packages">Show-Pakete</a></h3><p>Eine .nyxshow-Datei mit der Show und allen Dateien, die sie braucht, für einen anderen Computer. Der Import zeigt vorher, was passiert.</p></div>
+<div><h3><a href="handbuch/presets.html#show-packages">Show-Pakete</a></h3><p>Eine .nyxshow-Datei mit der Show und ihren Videos, Bildern, Shadern und Modellen, für einen anderen Computer. Text- und Partikel-Clips kopierst du von Hand. Der Import zeigt vorher, was passiert.</p></div>
 <div><h3><a href="handbuch/presets.html#resoport">Import aus Resolume</a></h3><p>ResoPort übernimmt Medienclips, Ebenen, Mischmodi und Decknamen aus einer .avc-Datei und meldet, was fehlt.</p></div>
 </div>
 </section>

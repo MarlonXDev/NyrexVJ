@@ -198,6 +198,16 @@ void ClipAudioDriver::setTransition(const LayerAudioRequest& request, float gain
     transitionStrip_ = sanitisedStrip(strip);
 }
 
+void ClipAudioDriver::send(int layer, Lane& lane, const FeedCommand& command, double wall) {
+    feeder_.command(layer, command);
+    lane.commanded = true;
+    lane.commandedAt = wall;
+}
+
+bool ClipAudioDriver::failedShortlyBefore(int layer, const Lane& lane, double wall) const {
+    return std::fabs(wall - lane.commandedAt) < kFailedFileSeconds && feeder_.failed(layer);
+}
+
 void ClipAudioDriver::update(double wall, const std::array<LayerAudioRequest, kClipAudioLayers>& layers) {
     MixerControl control;
     control.mix = mix_;
@@ -211,13 +221,13 @@ void ClipAudioDriver::update(double wall, const std::array<LayerAudioRequest, kC
         const bool hasPath = !request.path.empty();
         lane.wanted = request.wanted && hasPath;
         if (hasPath && !request.wanted) {
-            if (lane.path != request.path || !lane.commanded) {
+            const bool again = std::fabs(wall - lane.commandedAt) >= kFailedFileSeconds && feeder_.failed(i);
+            if (lane.path != request.path || !lane.commanded || again) {
                 FeedCommand preload;
                 preload.serial = ++serialCounter_;
                 preload.path = request.path;
-                feeder_.command(i, preload);
                 lane.path = request.path;
-                lane.commanded = true;
+                send(i, lane, preload, wall);
             }
             lane.follower.reset();
             lane.last = FollowOutput{};
@@ -265,9 +275,9 @@ void ClipAudioDriver::update(double wall, const std::array<LayerAudioRequest, kC
             command.loopIn = request.rangeIn;
             command.loopOut = request.rangeOut;
             command.endAt = request.loops ? 0.0 : request.rangeOut;
-            if (out.audible || !lane.commanded) {
-                feeder_.command(i, command);
-                lane.commanded = true;
+            const bool pointless = lane.commanded && out.reason == FollowStalled && failedShortlyBefore(i, lane, wall);
+            if ((out.audible || !lane.commanded) && !pointless) {
+                send(i, lane, command, wall);
             }
         }
         VoiceControl& vc = control.voices[index];

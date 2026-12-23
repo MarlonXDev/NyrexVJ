@@ -59,6 +59,7 @@ public:
     using OutputFactory = std::function<std::unique_ptr<AudioOutput>()>;
     static constexpr double kReopenSeconds = 1.0;
     static constexpr double kRetrySeconds = 5.0;
+    static constexpr double kFailedFileSeconds = 10.0;
 
     explicit ClipAudioDriver(OutputFactory factory = &createAudioOutput);
     ~ClipAudioDriver();
@@ -118,10 +119,14 @@ private:
         std::string path;
         unsigned serial = 0;
         bool commanded = false;
+        double commandedAt = 0.0;
         FollowOutput last;
         bool wanted = false;
         double rate = 1.0;
     };
+
+    void send(int layer, Lane& lane, const FeedCommand& command, double wall);
+    bool failedShortlyBefore(int layer, const Lane& lane, double wall) const;
 
     ClipAudioMixer mixer_;
     ClipAudioFeeder feeder_;

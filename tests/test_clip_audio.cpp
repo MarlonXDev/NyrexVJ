@@ -1067,6 +1067,54 @@ void testStateBelongsToTheNewestFile() {
     feeder.stop();
 }
 
+void testFilesThatDoNotOpen() {
+    ClipAudioDriver driver;
+    int tries = 0;
+    bool there = false;
+    driver.feeder().setSourceFactory([&, tones = toneFactory()](const std::string&, std::string& error) -> std::unique_ptr<AudioFileSource> {
+        ++tries;
+        if (there) {
+            return tones("tone:48000:440:3600", error);
+        }
+        error = "the file contains no sound";
+        return nullptr;
+    });
+    std::array<LayerAudioRequest, kClipAudioLayers> layers;
+    layers[0].wanted = true;
+    layers[0].path = "loop.mp4";
+    layers[0].rangeOut = 10.0;
+    layers[0].loops = true;
+    double wall = 0.0;
+    std::vector<float> block(800 * 2);
+    const auto run = [&](double seconds) {
+        for (int i = 0; i < static_cast<int>(seconds * 60.0); ++i) {
+            wall += 1.0 / 60.0;
+            layers[0].passes = static_cast<long long>(wall / 10.0);
+            layers[0].position = wall - 10.0 * static_cast<double>(layers[0].passes);
+            driver.update(wall, layers);
+            driver.feeder().pump();
+            driver.mixer().render(block.data(), 800);
+        }
+    };
+    run(60.0);
+    std::printf("a video without sound was opened %d times in 60 s\n", tries);
+    CHECK(tries >= 2 && tries <= 7);
+    CHECK(driver.status(0).feed.failed && driver.status(0).feed.error == "the file contains no sound");
+    there = true;
+    run(12.0);
+    CHECK(driver.status(0).feed.open && driver.status(0).primed);
+
+    layers[0].wanted = false;
+    layers[0].path = "song.wav";
+    there = false;
+    tries = 0;
+    run(25.0);
+    CHECK(tries >= 2 && tries <= 4);
+    there = true;
+    run(12.0);
+    CHECK(driver.status(0).feed.open);
+}
+
 struct Sim {
     std::unique_ptr<ClipAudioDriver> driver = std::make_unique<ClipAudioDriver>();
     LayerAudioRequest request;
@@ -1748,6 +1796,7 @@ int main() {
     testFeeder();
     testSlowFilesLeaveTheOthersAlone();
     testStateBelongsToTheNewestFile();
+    testFilesThatDoNotOpen();
     testTransitionLane();
     testFollowSimulation();
     testFeedback();

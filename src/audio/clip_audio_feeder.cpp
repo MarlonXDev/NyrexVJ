@@ -379,6 +379,15 @@ FeedStatus ClipAudioFeeder::status(int layer) const {
     return lane->status;
 }
 
+bool ClipAudioFeeder::failed(int layer) const {
+    if (layer < 0 || layer >= kSoundLanes) {
+        return false;
+    }
+    const std::shared_ptr<Lane>& lane = lanes_[static_cast<size_t>(layer)];
+    const std::lock_guard<std::mutex> lock(lane->mutex);
+    return lane->status.failed;
+}
+
 bool ClipAudioFeeder::pump() {
     bool worked = false;
     for (const std::shared_ptr<Lane>& lane : lanes_) {

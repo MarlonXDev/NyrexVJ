@@ -54,6 +54,7 @@ public:
 
     void command(int layer, const FeedCommand& command);
     FeedStatus status(int layer) const;
+    bool failed(int layer) const;
     bool pump();
 
 private:

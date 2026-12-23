@@ -5770,6 +5770,15 @@ void testEffectSequenceAcrossRestart() {
     CHECK(host.waitForThreads(5.0) == 0);
 }
 
+void letIsolatedPluginsDieAtOnce() {
+#if defined(__SANITIZE_ADDRESS__) || defined(__SANITIZE_THREAD__)
+    for (const char* name : {"ASAN_OPTIONS", "TSAN_OPTIONS"}) {
+        const char* given = std::getenv(name);
+        setEnv(name, (std::string(given != nullptr ? given : "") + ":handle_segv=0").c_str());
+    }
+#endif
+}
+
 int main(int argc, char** argv) {
 #ifdef _WIN32
     SetErrorMode(SEM_NOGPFAULTERRORBOX | SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX);
@@ -5777,6 +5786,7 @@ int main(int argc, char** argv) {
     if (nvj::worker::isWorkerCommand(argc, argv)) {
         return nvj::worker::runPluginWorker(argc, argv);
     }
+    letIsolatedPluginsDieAtOnce();
     gSelf = fs::absolute(argv[0]).string();
     if (argc >= 2 && std::string(argv[1]) == "--bench") {
         benchIsolation();

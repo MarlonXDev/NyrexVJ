@@ -216,6 +216,14 @@ class Reports(unittest.TestCase):
         with open(os.path.join(ROOT, "tests", "test_record.cpp"), encoding="utf-8") as handle:
             self.assertIn("void testHangingTarget(", handle.read())
 
+    def test_a_plugin_that_failed_may_keep_its_memory_and_nothing_else_may(self):
+        plugin = LEAKS.replace("nvj::lost() /home/runner/work/NyrexVJ/NyrexVJ/src/core/lost.cpp", "create /home/runner/work/NyrexVJ/NyrexVJ/tests/plugins/broken_plugin.c")
+        self.assertEqual([(group["title"], group["own"], group["on_purpose"]) for group in self.groups(plugin)[0]], [("Direct leak", False, False), ("Direct leak", True, True)])
+        for other in ((" create ", " frame "), ("tests/plugins/broken_plugin.c", "plugins/example/example_plugin.c")):
+            self.assertFalse(any(group["on_purpose"] for group in self.groups(plugin.replace(*other))[0]), other)
+        with open(os.path.join(ROOT, "docs", "PLUGINS.md"), encoding="utf-8") as handle:
+            self.assertIn("After that NyrexVJ calls nothing of the plugin any more, not even `destroy`", handle.read())
+
     def test_a_report_inside_a_library_names_our_functions_that_led_there(self):
         groups, hidden = self.groups(IN_A_LIBRARY % 12 + IN_A_LIBRARY % 40 + IN_A_LIBRARY % 12)
         self.assertEqual([(group["own"], group["count"], group["reached"]) for group in groups], [(False, 3, ["nvj::drawKnob(float)  src/ui/knob.cpp:12", "nvj::drawKnob(float)  src/ui/knob.cpp:40"])])

@@ -47,7 +47,10 @@ SCRIPTS = {
 WITH_FFMPEG = ("test_stream_output.py", "test_stream_input.py")
 PARTS = ["tests"] + sorted(set(PROGRAM) | set(SCRIPTS))
 CRASH_TESTS = ("nvj_crash_report_tests", "nvj_crash_restart_tests")
-LEFT_BEHIND = (("tests/test_record.cpp", "testHangingTarget"),)
+LEFT_BEHIND = (
+    ("thread leak", r"tests/test_record\.cpp", "testHangingTarget"),
+    ("Direct leak", r"tests/plugins/\w+_plugin\.c", "create"),
+)
 NOISE = re.compile(r"ALSA lib|GLFW error|amfrt|\bAMF\b")
 CRASHES = ("SEGFAULT", "Subprocess aborted", "ILLEGAL", "NUMERICAL", "OTHER_FAULT", "BAD_COMMAND", "Not Run", "Timeout")
 ON_PURPOSE_FILES = (
@@ -174,10 +177,10 @@ class Report:
 
     def left_behind(self):
         frames = [frame for section in self.stacks() for frame in section["frames"]]
-        return any(frame["own"] == path and re.search(r"\b%s\b" % name, frame["name"]) for path, name in LEFT_BEHIND for frame in frames)
+        return any(self.title.startswith(title) and re.fullmatch(path, frame["own"]) and re.search(r"\b%s\b" % name, frame["name"]) for title, path, name in LEFT_BEHIND for frame in frames)
 
     def on_purpose(self):
-        if self.title.startswith("thread leak"):
+        if "leak" in self.title:
             return self.left_behind()
         places = [own_path(self.path)] + [frame["own"] for section in self.judged_stacks()[:1] for frame in section["frames"]]
         first = next((place for place in places if place), "")

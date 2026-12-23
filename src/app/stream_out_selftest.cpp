@@ -4,6 +4,7 @@
 #include "core/log.hpp"
 #include "core/preset.hpp"
 #include "core/stream_output.hpp"
+#include "core/stream_retry.hpp"
 #include "platform/platform.hpp"
 #include "render/gl_util.hpp"
 #include "render/recorder.hpp"
@@ -57,6 +58,7 @@ struct OutSpec {
     bool fullRange = false;
     bool mainProfile = false;
     bool refusal = false;
+    double patience = 0.0;
     int pictureWidth = 320;
     int pictureHeight = 180;
 };
@@ -156,6 +158,8 @@ OutSpec parseSpec(const std::string& text) {
             spec.mainProfile = value == "main";
         } else if (key == "refusal") {
             spec.refusal = value == "1";
+        } else if (key == "patience") {
+            spec.patience = std::atof(value.c_str());
         } else if (key == "picture") {
             const size_t x = value.find('x');
             if (x != std::string::npos) {
@@ -361,6 +365,11 @@ int runStreamOutSelfTest(Engine& engine, const std::string& specText, const std:
     }
     report["baselineFrameMs"] = spreadJson(spreadOf(baseline));
 
+    if (spec.patience > 0.0) {
+        streamout::RetryRules rules = streamout::retryRules();
+        rules.refusalSeconds = spec.patience;
+        streamout::setRetryRulesForTesting(rules);
+    }
     Recorder recorder;
     const RecordSettings record = streamout::toRecordSettings(settings);
     const streamout::Plan plan = streamout::planTargets(settings);
@@ -518,6 +527,7 @@ int runStreamOutSelfTest(Engine& engine, const std::string& specText, const std:
         windows[entry.first] = item;
     }
     report["windows"] = windows;
+    report["triedSeconds"] = std::chrono::duration<double>(stopBegin - wallStart).count();
     report["stopReason"] = stopReason;
     report["stopSeconds"] = stopSeconds;
     report["firstConnectSeconds"] = firstConnectSeconds;

@@ -280,63 +280,123 @@ void testServices() {
     CHECK(filled.service.empty() && filled.bitrate == before);
 }
 
-void testRetryPlan() {
-    RetryPlan wrongKey(ReconnectPolicy(), true);
-    CHECK(!wrongKey.failed(true).giveUp);
-    CHECK(!wrongKey.failed(true).giveUp);
-    CHECK(wrongKey.failed(true).giveUp);
+struct Refusals {
+    int attempts = 0;
+    double seconds = 0.0;
+    double longestPause = 0.0;
+    bool gaveUp = false;
+};
 
-    RetryPlan offline(ReconnectPolicy(), true);
+Refusals refuseFor(RetryPlan& plan, double seconds) {
+    Refusals run;
+    const double begin = 1000.0;
+    double now = begin;
+    while (!run.gaveUp && now - begin <= seconds) {
+        const RetryPlan::Step step = plan.failed(now, true);
+        CHECK(step.refused);
+        ++run.attempts;
+        run.seconds = now - begin;
+        run.longestPause = std::max(run.longestPause, step.delay);
+        run.gaveUp = step.giveUp;
+        now += std::max(step.delay, 0.01);
+    }
+    return run;
+}
+
+void testRefusedKey() {
+    RetryPlan wrongKey(RetryRules(), true);
+    const Refusals wrong = refuseFor(wrongKey, 3600.0);
+    CHECK(wrong.gaveUp);
+    CHECK(wrong.seconds >= 90.0 && wrong.seconds < 90.1);
+    CHECK(wrong.attempts == 14);
+    CHECK(wrong.longestPause >= 9.9 && wrong.longestPause <= 10.0);
+
+    RetryPlan powerCut(RetryRules(), true);
+    CHECK(!refuseFor(powerCut, 89.0).gaveUp);
+    CHECK(!powerCut.live());
+
+    RetryPlan restarted(RetryRules(), true);
+    CHECK(!restarted.failed(100.0, true).giveUp);
+    CHECK(!restarted.failed(180.0, true).giveUp);
+    const RetryPlan::Step away = restarted.failed(185.0, false);
+    CHECK(!away.refused && !away.giveUp);
+    CHECK(!restarted.failed(200.0, true).giveUp);
+    CHECK(!restarted.failed(289.0, true).giveUp);
+    CHECK(restarted.failed(290.5, true).giveUp);
+
+    RetryPlan offline(RetryRules(), true);
     double longest = 0.0;
     for (int i = 0; i < 200; ++i) {
-        const RetryPlan::Step step = offline.failed(false);
-        CHECK(!step.giveUp);
+        const RetryPlan::Step step = offline.failed(10.0 * i, false);
+        CHECK(!step.giveUp && !step.refused);
         longest = std::max(longest, step.delay);
     }
     CHECK(longest >= 9.9 && longest <= 10.0);
+}
 
-    RetryPlan mixed(ReconnectPolicy(), true);
-    mixed.failed(true);
-    mixed.failed(true);
-    mixed.failed(false);
-    CHECK(!mixed.failed(true).giveUp);
+void testRefusedAfterLive() {
+    RetryPlan live(RetryRules(), true);
+    live.connected(100.0);
+    CHECK(!live.sent(100.1) && !live.sent(105.9) && !live.live());
+    CHECK(live.sent(106.1));
+    CHECK(live.live() && !live.sent(107.0));
+    CHECK(!live.lost(108.0, Loss::Closed).refused);
+    const Refusals hour = refuseFor(live, 3600.0);
+    CHECK(!hour.gaveUp && hour.attempts > 300);
+    CHECK(hour.longestPause >= 9.9 && hour.longestPause <= 10.0);
 
-    RetryPlan closing(ReconnectPolicy(), true);
+    RetryPlan known(RetryRules(), true, true);
+    CHECK(!refuseFor(known, 3600.0).gaveUp);
+
+    RetryPlan shortly(RetryRules(), true);
+    shortly.connected(100.0);
+    CHECK(!shortly.sent(103.0));
+    CHECK(!shortly.lost(103.0, Loss::Closed).refused);
+    CHECK(refuseFor(shortly, 3600.0).gaveUp);
+}
+
+void testClosedAgainAndAgain() {
+    RetryPlan closing(RetryRules(), true);
     double now = 100.0;
-    bool stopped = false;
-    double lastDelay = 0.0;
-    for (int i = 0; i < kQuickLossLimit; ++i) {
+    double firstLoss = -1.0;
+    int losses = 0;
+    RetryPlan::Step step;
+    while (!step.giveUp && losses < 100) {
         closing.connected(now);
         now += 0.5;
-        const RetryPlan::Step step = closing.lost(now, false);
-        CHECK(step.delay > lastDelay);
-        lastDelay = step.delay;
-        stopped = step.giveUp;
-        CHECK(stopped == (i + 1 == kQuickLossLimit));
+        CHECK(!closing.sent(now));
+        firstLoss = firstLoss < 0.0 ? now : firstLoss;
+        const double lastDelay = step.delay;
+        step = closing.lost(now, Loss::Closed);
+        ++losses;
+        CHECK(step.giveUp || step.delay > lastDelay || step.delay >= 9.9 || now + step.delay - firstLoss >= 89.9);
+        CHECK(step.refused == (losses >= RetryRules().quickLosses));
+        now += step.giveUp ? 0.0 : step.delay;
     }
-    CHECK(stopped);
+    CHECK(step.giveUp);
+    CHECK(now - firstLoss >= 90.0 && now - firstLoss < 91.0);
 
-    RetryPlan plain(ReconnectPolicy(), false);
+    RetryPlan slow(RetryRules(), true);
+    for (int i = 0; i < 50; ++i) {
+        slow.connected(now);
+        now += 3.0;
+        step = slow.lost(now, Loss::Stalled);
+        CHECK(!step.refused && !step.giveUp);
+        now += step.delay;
+    }
+
+    RetryPlan plain(RetryRules(), false);
     for (int i = 0; i < 50; ++i) {
         plain.connected(now);
         now += 0.5;
-        CHECK(!plain.lost(now, false).giveUp);
+        CHECK(!plain.lost(now, Loss::Closed).giveUp);
     }
     CHECK(plain.attempt() == 50);
     plain.connected(now);
-    now += kStableSeconds + 1.0;
-    const RetryPlan::Step afterStable = plain.lost(now, false);
+    now += RetryRules().stableSeconds + 1.0;
+    const RetryPlan::Step afterStable = plain.lost(now, Loss::Closed);
     CHECK(plain.attempt() == 1);
     CHECK(afterStable.delay < 0.6);
-    CHECK(plain.proven());
-
-    RetryPlan proven(ReconnectPolicy(), true);
-    proven.connected(now);
-    now += 60.0;
-    proven.lost(now, false);
-    for (int i = 0; i < 20; ++i) {
-        CHECK(!proven.failed(true).giveUp);
-    }
 }
 
 void testRateMeter() {
@@ -784,7 +844,9 @@ int main() {
     testRtspt();
     testPlan();
     testServices();
-    testRetryPlan();
+    testRefusedKey();
+    testRefusedAfterLive();
+    testClosedAgainAndAgain();
     testRateMeter();
     testPictureSource();
     testFit();

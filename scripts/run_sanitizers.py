@@ -34,7 +34,7 @@ PROGRAM = {
 }
 SCRIPTS = {
     "media": [
-        ("stream-output", "test_stream_output.py", 1800),
+        ("stream-output", "test_stream_output.py", 2400),
         ("stream-input", "test_stream_input.py", 1200),
     ],
 }

@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cerrno>
 #include <exception>
+#include <set>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -71,10 +72,40 @@ std::vector<std::string> secretsOf(const streamout::Target& target) {
     return values;
 }
 
+class LiveBefore {
+public:
+    static LiveBefore& list() {
+        static LiveBefore& kept = *new LiveBefore();
+        return kept;
+    }
+
+    void add(const streamout::Target& target) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        marks_.insert(markOf(target));
+    }
+
+    bool has(const streamout::Target& target) const {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return marks_.count(markOf(target)) != 0;
+    }
+
+private:
+    static size_t markOf(const streamout::Target& target) {
+        std::string text = target.url;
+        for (const auto& option : target.secretOptions) {
+            text += "\n" + option.second;
+        }
+        return std::hash<std::string>{}(text);
+    }
+
+    mutable std::mutex mutex_;
+    std::set<size_t> marks_;
+};
+
 }
 
 StreamSender::StreamSender(const FfmpegApi& api, const streamout::Target& target, int sendDelayMs, int connectDelayMs)
-    : api_(api), target_(target), sendDelayMs_(sendDelayMs), connectDelayMs_(connectDelayMs), plan_(ReconnectPolicy(), target.login) {
+    : api_(api), target_(target), sendDelayMs_(sendDelayMs), connectDelayMs_(connectDelayMs), plan_(streamout::retryRules(), target.login, LiveBefore::list().has(target)) {
     status_.slot = target.slot;
     status_.role = target.role;
     status_.name = target.name;
@@ -413,7 +444,7 @@ void StreamSender::disconnect() {
     closing_ = false;
 }
 
-StreamSender::Written StreamSender::write(Item& item, std::string& problem, bool& refused) {
+StreamSender::Written StreamSender::write(Item& item, Trouble& trouble) {
     AVPacket* packet = item.packet;
     const AVRational base = item.audio ? audioTimeBase_ : videoTimeBase_;
     if (!sessionStarted_) {
@@ -445,8 +476,9 @@ StreamSender::Written StreamSender::write(Item& item, std::string& problem, bool
     const double elapsed = std::chrono::duration<double, std::milli>(Clock::now() - began).count();
     if (written < 0 || timedOut) {
         const bool stalled = timedOut || written == AVERROR_EXIT;
-        refused = !stalled && refusedByServer(target_.role, written);
-        problem = stalled ? std::string("The receiver does not take the stream (timeout)") : (refused ? streamout::refusalText(target_.role, target_.login) : (closedByPeer(written) ? std::string("The receiver closed the connection") : errorText(api_, written)));
+        const bool refused = !stalled && refusedByServer(target_.role, written);
+        trouble.loss = stalled ? streamout::Loss::Stalled : (refused ? streamout::Loss::Refused : streamout::Loss::Closed);
+        trouble.text = stalled ? std::string("The receiver does not take the stream (timeout)") : (refused ? streamout::refusalText(target_.role, target_.login) : (closedByPeer(written) ? std::string("The receiver closed the connection") : errorText(api_, written)));
         if (timedOut) {
             std::lock_guard<std::mutex> lock(mutex_);
             ++status_.sendTimeouts;
@@ -464,17 +496,13 @@ StreamSender::Written StreamSender::write(Item& item, std::string& problem, bool
     return Written::Sent;
 }
 
-void StreamSender::scheduleRetry(const streamout::RetryPlan::Step& step, bool refused) {
-    if (step.giveUp) {
-        if (!refused) {
-            noteError(streamout::refusalText(target_.role, target_.login));
-        }
-        refused_ = true;
-        setLink(LinkState::Refused);
-        return;
+void StreamSender::scheduleRetry(const streamout::RetryPlan::Step& step, bool refusalNoted) {
+    if (step.refused && !refusalNoted) {
+        noteError(streamout::refusalText(target_.role, target_.login));
     }
     nextAttempt_ = Clock::now() + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(step.delay));
-    setLink(LinkState::Retrying);
+    refused_ = step.giveUp;
+    setLink(step.refused ? LinkState::Refused : LinkState::Retrying);
 }
 
 void StreamSender::run() {
@@ -495,7 +523,9 @@ void StreamSender::run() {
                 std::lock_guard<std::mutex> lock(mutex_);
                 status_.retryInSeconds = 0.0;
                 ++status_.connectAttempts;
-                status_.link = target_.role == streamout::Role::SrtListener ? LinkState::Waiting : LinkState::Connecting;
+                if (status_.link != LinkState::Refused) {
+                    status_.link = target_.role == streamout::Role::SrtListener ? LinkState::Waiting : LinkState::Connecting;
+                }
             }
             bool refused = false;
             const bool opened = connect(refused);
@@ -503,7 +533,7 @@ void StreamSender::run() {
                 continue;
             }
             if (!opened) {
-                scheduleRetry(plan_.failed(refused), refused);
+                scheduleRetry(plan_.failed(steadyNow(), refused), refused);
                 continue;
             }
             plan_.connected(steadyNow());
@@ -546,16 +576,19 @@ void StreamSender::run() {
             }
             continue;
         }
-        std::string problem;
-        bool refused = false;
-        const Written result = write(item, problem, refused);
+        Trouble trouble;
+        const Written result = write(item, trouble);
         api_.av_packet_free(&item.packet);
+        if (result == Written::Sent && plan_.sent(steadyNow())) {
+            LiveBefore::list().add(target_);
+        }
         if (result == Written::Lost) {
+            const double now = steadyNow();
             connected_ = false;
             clearQueue();
-            noteError(problem);
+            noteError(trouble.text);
             disconnect();
-            scheduleRetry(plan_.lost(steadyNow(), refused), refused);
+            scheduleRetry(plan_.lost(now, trouble.loss), trouble.loss == streamout::Loss::Refused);
         }
     }
     connected_ = false;
@@ -570,7 +603,7 @@ void StreamSender::run() {
 StreamTargetStatus StreamSender::status() const {
     std::lock_guard<std::mutex> lock(mutex_);
     StreamTargetStatus copy = status_;
-    copy.ending = finishRequested_.load() || cancelRequested_.load();
+    copy.ending = finishRequested_.load() || cancelRequested_.load() || refused_.load();
     const bool live = status_.link == LinkState::Connected;
     copy.kilobits = live ? rate_.kilobitsPerSecond(steadyNow()) : 0.0;
     copy.connectedSeconds = live ? std::chrono::duration<double>(Clock::now() - connectedAt_).count() : 0.0;

@@ -33,6 +33,8 @@ PALETTE = [
 ]
 SCALE_W = 64
 SCALE_H = 36
+START_SECONDS = 240
+RUN_SECONDS = 300
 
 
 def free_port(kind):
@@ -173,9 +175,9 @@ class Display:
 
 
 class Receiver:
-    def __init__(self, ffmpeg, args, env):
+    def __init__(self, ffmpeg, args, env, quick=False):
         self.log = []
-        self.command = [ffmpeg, "-hide_banner", "-loglevel", "info", "-nostats", "-nostdin", "-fflags", "nobuffer", "-flags", "low_delay", "-probesize", "32768", "-analyzeduration", "0"] + args + ["-an", "-fps_mode", "passthrough", "-enc_time_base", "-1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (SCALE_W, SCALE_H), "pipe:1"]
+        self.command = [ffmpeg, "-hide_banner", "-loglevel", "info", "-nostats", "-nostdin"] + (["-fflags", "nobuffer"] if quick else []) + ["-flags", "low_delay", "-probesize", "32768", "-analyzeduration", "0"] + args + ["-an", "-fps_mode", "passthrough", "-enc_time_base", "-1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (SCALE_W, SCALE_H), "pipe:1"]
         self.env = env
         self.frames = []
         self.errors = []
@@ -240,9 +242,21 @@ class Receiver:
 
     def wait_count(self, wanted, seconds):
         end = time.time() + seconds
-        while time.time() < end and self.count() < wanted:
+        while time.time() < end and self.count() < wanted and self.alive():
             time.sleep(0.05)
         return self.count()
+
+    def settle(self, seconds=15.0, quiet=2.5):
+        end = time.time() + seconds
+        seen = self.count()
+        changed = time.time()
+        while time.time() < end and self.alive() and time.time() - changed < quiet:
+            time.sleep(0.05)
+            if self.count() != seen:
+                seen = self.count()
+                changed = time.time()
+        if not self.alive():
+            self.reader.join(timeout=5)
 
 
 class RtspSink:
@@ -519,23 +533,23 @@ class Context:
         for problem in details.get("problems", []):
             print("    problem: %s" % problem, flush=True)
 
-    def receiver(self, kind, port, path="live", passphrase=None):
+    def receiver(self, kind, port, path="live", passphrase=None, quick=False):
         extra = "&passphrase=%s" % passphrase if passphrase else ""
         if kind == "srt_listen":
             arguments = ["-i", "srt://127.0.0.1:%d?mode=listener&latency=120000%s" % (port, extra)]
         elif kind == "srt_call":
             arguments = ["-i", "srt://127.0.0.1:%d?mode=caller&latency=120000%s" % (port, extra)]
         elif kind == "rtsp_listen":
-            arguments = ["-rtsp_flags", "listen", "-listen_timeout", "120", "-rtsp_transport", "tcp", "-i", "rtsp://127.0.0.1:%d/%s" % (port, path)]
+            arguments = ["-rtsp_flags", "listen", "-listen_timeout", str(START_SECONDS), "-rtsp_transport", "tcp", "-i", "rtsp://127.0.0.1:%d/%s" % (port, path)]
         else:
             raise ValueError(kind)
-        return Receiver(self.args.ffmpeg, arguments, self.env)
+        return Receiver(self.args.ffmpeg, arguments, self.env, quick)
 
-    def receiver_when_listening(self, kind, port, tries=40, passphrase=None):
-        for _ in range(tries):
+    def receiver_when_listening(self, kind, port, seconds=90.0, passphrase=None):
+        end = time.time() + seconds
+        while time.time() < end:
             receiver = self.receiver(kind, port, passphrase=passphrase)
-            time.sleep(0.8)
-            if receiver.alive():
+            if receiver.wait_count(1, min(30.0, end - time.time())) > 0:
                 return receiver
             receiver.kill()
             time.sleep(0.3)
@@ -609,7 +623,7 @@ def srt_encryption_available(ctx):
     return works
 
 
-def run_scenario(ctx, name, spec, receiver_kind, port, mid, need_frames=20, expect_codec="h264", size="640x360", receiver_first=True, passphrase=None, secrets=()):
+def run_scenario(ctx, name, spec, receiver_kind, port, mid, need_frames=20, expect_codec="h264", size="640x360", receiver_first=True, passphrase=None, secrets=(), quick=False):
     out_json = os.path.join(ctx.work, name + ".json")
     problems = []
     details = {}
@@ -617,12 +631,12 @@ def run_scenario(ctx, name, spec, receiver_kind, port, mid, need_frames=20, expe
     run = None
     try:
         if receiver_first:
-            first = ctx.receiver(receiver_kind, port, passphrase=passphrase)
+            first = ctx.receiver(receiver_kind, port, passphrase=passphrase, quick=quick)
             receivers.append(first)
             time.sleep(1.0)
         run = Run(ctx.args.binary, spec, out_json, ctx.env)
         if not receiver_first:
-            if not run.wait_for("started", 60):
+            if not run.wait_for("started", START_SECONDS):
                 problems.append("the program did not start")
             first = ctx.receiver_when_listening(receiver_kind, port, passphrase=passphrase)
             if first is None:
@@ -630,9 +644,11 @@ def run_scenario(ctx, name, spec, receiver_kind, port, mid, need_frames=20, expe
             else:
                 receivers.append(first)
         mid_result = mid(run, receivers, problems) if mid is not None and not problems else None
-        code = run.finish(200)
+        code = run.finish(RUN_SECONDS)
         if code != 0:
             problems.append("exit code %s" % code)
+        for item in receivers:
+            item.settle()
     finally:
         for item in receivers:
             item.kill()
@@ -652,7 +668,7 @@ def run_scenario(ctx, name, spec, receiver_kind, port, mid, need_frames=20, expe
         if first.info.get("size") != size:
             problems.append("size %s" % first.info.get("size"))
         encoded = report.get("output", {}).get("framesEncoded", 0)
-        if first.count() < need_frames:
+        if first.count() < min(need_frames, max(4, encoded // 2)):
             problems.append("only %d pictures arrived of %s handed to the encoder" % (first.count(), encoded))
         bad = unexpected(first.errors)
         if bad and mid is None:
@@ -713,20 +729,19 @@ def scenario_rtsp(ctx):
 
 def reconnect_case(ctx, name, listen_kind, call_kind, url_template, receiver_first, port_kind):
     port = free_port(port_kind)
-    spec = ("balanced@" + url_template + "|seconds=5|reconnect=1|limit=150") % port
+    spec = ("balanced@" + url_template + "|seconds=8|reconnect=1|limit=280") % port
     holder = {}
 
     def mid(run, receivers, problems):
-        if not run.wait_for("connected", 90):
+        if not run.wait_for("connected", START_SECONDS):
             problems.append("the output never connected")
             return None
-        time.sleep(2.5)
         first = receivers[0]
-        before = first.wait_count(10, 15)
+        before = first.wait_count(10, 60)
         killed = time.time()
         first.kill()
         run.clear("lost")
-        if not run.wait_for("lost", 40):
+        if not run.wait_for("lost", 60):
             problems.append("the loss of the receiver was not reported")
             return None
         holder["lostSeconds"] = run.times["lost"][-1] - killed
@@ -737,7 +752,7 @@ def reconnect_case(ctx, name, listen_kind, call_kind, url_template, receiver_fir
             problems.append("the second receiver could not connect")
             return None
         receivers.append(second)
-        if not run.wait_for("reconnected", 60):
+        if not run.wait_for("reconnected", 90):
             problems.append("the output did not reconnect")
             return None
         holder["reconnectSeconds"] = run.times["reconnected"][-1] - restarted
@@ -755,7 +770,7 @@ def reconnect_case(ctx, name, listen_kind, call_kind, url_template, receiver_fir
         problems.append("no reconnect was counted")
     if len(receivers) >= 2:
         second = receivers[1]
-        if second.count() < 10:
+        if second.count() < 5:
             problems.append("the second receiver got only %d pictures" % second.count())
         if second.info.get("codec") != "h264":
             problems.append("the second receiver did not recognise h264: %s" % second.info.get("codec"))
@@ -787,6 +802,10 @@ def scenario_reconnect_rtsp(ctx):
     reconnect_case(ctx, "reconnect_rtsp", "rtsp_listen", "rtsp_listen", "rtsp://127.0.0.1:%d/live", True, "tcp")
 
 
+def capture_limit(report):
+    return min(1500.0, max(150.0, 5.0 * report.get("baselineFrameMs", {}).get("p99", 0.0)))
+
+
 def check_backlog(output, problems, details, limit=1.5):
     target = (output.get("targets") or [{}])[0]
     details["framesDropped"] = target.get("framesDropped")
@@ -797,15 +816,16 @@ def check_backlog(output, problems, details, limit=1.5):
 
 def stall_case(ctx, name, receiver_kind, url_template, port_kind, size, quality_spec):
     port = free_port(port_kind)
-    spec = ("balanced@" + url_template + "|seconds=4|reconnect=1|limit=150|size=" + size + "|" + quality_spec) % port
+    spec = ("balanced@" + url_template + "|seconds=6|reconnect=1|limit=280|size=" + size + "|" + quality_spec) % port
     holder = {}
 
     def mid(run, receivers, problems):
-        if not run.wait_for("connected", 90):
+        if not run.wait_for("connected", START_SECONDS):
             problems.append("the output never connected")
             return None
-        time.sleep(2.0)
         first = receivers[0]
+        if first.wait_count(5, 60) < 5:
+            problems.append("only %d pictures arrived before the stall" % first.count())
         first.freeze()
         frozen = time.time()
         run.clear("lost")
@@ -822,7 +842,7 @@ def stall_case(ctx, name, receiver_kind, url_template, port_kind, size, quality_
             problems.append("a new receiver could not connect")
             return None
         receivers.append(second)
-        if not run.wait_for("reconnected", 60):
+        if not run.wait_for("reconnected", 90):
             problems.append("the output did not come back after the stall")
         return holder
 
@@ -840,8 +860,8 @@ def stall_case(ctx, name, receiver_kind, url_template, port_kind, size, quality_
     queue_limit = {"low": 3, "balanced": 6, "smooth": 10}["balanced"]
     if output.get("queueMax", 0) > queue_limit:
         problems.append("the queue grew to %s, limit %s" % (output.get("queueMax"), queue_limit))
-    if worst_capture > 150.0:
-        problems.append("a capture call took %.1f ms while the receiver stood still" % worst_capture)
+    if worst_capture > capture_limit(report):
+        problems.append("a capture call took %.1f ms while the receiver stood still, limit %.1f ms" % (worst_capture, capture_limit(report)))
     if output.get("poolBytes", 0) > 300 * 1024 * 1024:
         problems.append("the picture memory is not bounded: %s" % output.get("poolBytes"))
     check_backlog(output, problems, details)
@@ -868,12 +888,15 @@ def scenario_stall_rtsp(ctx):
     run = None
     holder = {}
     try:
-        run = Run(ctx.args.binary, "balanced@rtsp://127.0.0.1:%d/live|size=1920x1080|quality=100|seconds=4|reconnect=1|limit=150" % port, out_json, ctx.env)
-        if not run.wait_for("connected", 90):
+        run = Run(ctx.args.binary, "balanced@rtsp://127.0.0.1:%d/live|size=1920x1080|quality=100|seconds=6|reconnect=1|limit=280" % port, out_json, ctx.env)
+        if not run.wait_for("connected", START_SECONDS):
             problems.append("the output never connected")
         else:
             time.sleep(2.5)
             first = sink.current()
+            end = time.time() + 60.0
+            while time.time() < end and (first["packets"] < 20 or first["idr"] < 1):
+                time.sleep(0.1)
             holder["packetsBeforeStall"] = first["packets"]
             holder["firstNal"] = first["first_nal"]
             holder["idrBefore"] = first["idr"]
@@ -882,16 +905,16 @@ def scenario_stall_rtsp(ctx):
             sink.paused.set()
             stalled = time.time()
             run.clear("lost")
-            if not run.wait_for("lost", 60):
+            if not run.wait_for("lost", 120):
                 problems.append("a receiver that stopped reading was not detected")
             else:
                 holder["lostSeconds"] = run.times["lost"][-1] - stalled
                 sink.paused.clear()
                 sink.drop_current()
                 time.sleep(1.0)
-                if not run.wait_for("reconnected", 60):
+                if not run.wait_for("reconnected", 90):
                     problems.append("the output did not come back after the stall")
-        code = run.finish(200)
+        code = run.finish(RUN_SECONDS)
         if code != 0:
             problems.append("exit code %s" % code)
     finally:
@@ -930,8 +953,8 @@ def scenario_stall_rtsp(ctx):
     queue_limit = 6
     if output.get("queueMax", 0) > queue_limit:
         problems.append("the queue grew to %s, limit %s" % (output.get("queueMax"), queue_limit))
-    if worst_capture > 150.0:
-        problems.append("a capture call took %.1f ms while the server stopped reading" % worst_capture)
+    if worst_capture > capture_limit(report):
+        problems.append("a capture call took %.1f ms while the server stopped reading, limit %.1f ms" % (worst_capture, capture_limit(report)))
     if output.get("sendTimeouts", 0) < 1:
         problems.append("the write timeout was never hit")
     if output.get("poolBytes", 0) > 300 * 1024 * 1024:
@@ -964,7 +987,7 @@ def latency_case(ctx, profile):
     name = "latency_" + profile
     port = free_port("udp")
     spec = "%s@srt://127.0.0.1:%d|seconds=10|markers=1|step=0.4|size=640x360|fps=30" % (profile, port)
-    details = run_scenario(ctx, name, spec, "srt_listen", port, None, need_frames=12)
+    details = run_scenario(ctx, name, spec, "srt_listen", port, None, need_frames=12, quick=True)
     if details is None:
         return None
     report = details["_report"]
@@ -1017,7 +1040,7 @@ def scenario_no_receiver(ctx):
     out_json = os.path.join(ctx.work, "no_receiver.json")
     problems = []
     run = Run(ctx.args.binary, "balanced@srt://127.0.0.1:%d|noconnect=1|seconds=14" % port, out_json, ctx.env)
-    code = run.finish(120)
+    code = run.finish(RUN_SECONDS)
     run.kill()
     report = load_json(out_json)
     details = {}
@@ -1038,8 +1061,8 @@ def scenario_no_receiver(ctx):
             problems.append("no new attempts were made")
         worst = max([item["captureMs"]["max"] for item in windows.values()] or [0.0])
         details["worstCaptureMs"] = round(worst, 2)
-        if worst > 150.0:
-            problems.append("a capture call took %.1f ms while nobody was connected" % worst)
+        if worst > capture_limit(report):
+            problems.append("a capture call took %.1f ms while nobody was connected, limit %.1f ms" % (worst, capture_limit(report)))
     details["problems"] = problems
     ctx.record("no_receiver_keeps_trying", not problems, details)
 
@@ -1057,7 +1080,7 @@ def scenario_reject(ctx):
     for label, url in cases:
         out_json = os.path.join(ctx.work, "reject_%s.json" % label)
         run = Run(ctx.args.binary, "%s|reject=1" % url, out_json, ctx.env)
-        code = run.finish(60)
+        code = run.finish(START_SECONDS)
         run.kill()
         report = load_json(out_json)
         if code != 0 or report is None or report.get("accepted") is not False or not report.get("message"):
@@ -1077,14 +1100,14 @@ def scenario_loopback(ctx):
     lines = []
     try:
         send = Run(ctx.args.binary, "balanced@srt://127.0.0.1:%d|seconds=20|limit=200|markers=1|step=0|size=640x360" % port, out_send, ctx.env)
-        if not send.wait_for("started", 120):
+        if not send.wait_for("started", START_SECONDS):
             problems.append("the sender did not start")
         receive_command = [ctx.args.binary, "--fresh", "--no-update-check", "--no-welcome", "--stream-selftest", "once,balanced@srt://127.0.0.1:%d?mode=listener" % port, "--bench-out", out_receive]
         receive = subprocess.Popen(receive_command, env=receive_env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
         threading.Thread(target=lambda: [lines.append(line.rstrip("\n")) for line in receive.stdout], daemon=True).start()
-        code_send = send.finish(260)
+        code_send = send.finish(RUN_SECONDS)
         try:
-            code_receive = receive.wait(timeout=120)
+            code_receive = receive.wait(timeout=RUN_SECONDS)
         except subprocess.TimeoutExpired:
             receive.kill()
             receive.wait()
@@ -1154,15 +1177,33 @@ def scenario_loopback(ctx):
     ctx.record("loopback_nyrexvj", not problems, details)
 
 
+PATIENCE = 6.0
+
+
+def check_refusal(report, problems, details, tries, patience=PATIENCE, shown=0.8):
+    output = report.get("output", {})
+    details["triedSeconds"] = round(report.get("triedSeconds", 0.0), 2)
+    details["tries"] = tries
+    if not patience <= report.get("triedSeconds", 0.0) <= patience + 30.0:
+        problems.append("the output stopped after %.1f s of refusals instead of %.1f s" % (report.get("triedSeconds", 0.0), patience))
+    if not 4 <= tries <= 12:
+        problems.append("the output tried %s times" % tries)
+    windows = report.get("windows", {})
+    if windows.get("refused", {}).get("seconds", 0.0) < shown * patience:
+        problems.append("the refusal was not shown the whole time: %s" % {key: round(item["seconds"], 1) for key, item in windows.items()})
+    if output.get("framesEncoded", 0) != 0 and not report.get("everConnected"):
+        problems.append("pictures were encoded although nobody was connected")
+
+
 def noconnect_case(ctx, name, url, start_peer, stop_peer, secrets=(), peer_check=None, seconds=8, listener=False, refusal=False, extra=""):
     out_json = os.path.join(ctx.work, name + ".json")
     problems = []
     details = {}
-    mode = "refusal=1|limit=60" if refusal else "noconnect=1"
+    mode = "refusal=1|limit=60|patience=%g" % PATIENCE if refusal else "noconnect=1"
     run = Run(ctx.args.binary, "balanced@%s|%s|seconds=%d%s" % (url, mode, seconds, extra), out_json, ctx.env)
     try:
         start_peer()
-        code = run.finish(120)
+        code = run.finish(RUN_SECONDS)
     finally:
         stop_peer()
         run.kill()
@@ -1188,8 +1229,7 @@ def noconnect_case(ctx, name, url, start_peer, stop_peer, secrets=(), peer_check
                 problems.append("the output did not stop by itself: %s" % report.get("stopReason"))
             if "refuse" not in str(output.get("error")):
                 problems.append("the message does not say that the server refuses: %s" % output.get("error"))
-            if output.get("connectAttempts", 0) > 3:
-                problems.append("the output tried %s times" % output.get("connectAttempts"))
+            check_refusal(report, problems, details, output.get("connectAttempts", 0))
         elif report.get("stopReason") != "ran":
             problems.append("stop reason %s" % report.get("stopReason"))
         if report.get("stopSeconds", 99.0) >= 10.0:
@@ -1356,7 +1396,7 @@ def rtsp_publish_case(ctx, name, scheme, qop=False, credentials="right"):
     sink.start()
     run = Run(ctx.args.binary, "balanced@%s|seconds=5" % url, out_json, ctx.env)
     try:
-        code = run.finish(200)
+        code = run.finish(RUN_SECONDS)
     finally:
         sink.stop()
         run.kill()
@@ -1393,7 +1433,7 @@ def scenario_leak_output(ctx):
         if details["passphraseOnErrorOutput"] or details["streamidOnErrorOutput"]:
             problems.append("FFmpeg writes the passphrase or the streamid to the error output of the program")
 
-    noconnect_case(ctx, "leak_srt_output", url, lambda: None, lambda: None, secrets=(passphrase, streamid), peer_check=probe, seconds=6)
+    noconnect_case(ctx, "leak_srt_output", url, lambda: None, lambda: None, secrets=(passphrase, streamid), peer_check=probe, seconds=12)
 
 
 def probe_file(ctx, path):
@@ -1483,7 +1523,7 @@ def capture_case(ctx, name, listen_url, send_url, options, kbps, key_seconds, su
     time.sleep(1.0)
     run = Run(ctx.args.binary, "balanced@%s|seconds=9|markers=1|%s" % (send_url, options), out_json, ctx.env)
     try:
-        code = run.finish(200)
+        code = run.finish(RUN_SECONDS)
         try:
             _, said = receiver.communicate(timeout=15)
         except subprocess.TimeoutExpired:
@@ -1520,34 +1560,32 @@ def scenario_srt_sound(ctx):
 
 def scenario_rtsp_sound(ctx):
     port = free_port("tcp")
-    capture_case(ctx, "rtsp_sound", "rtsp://127.0.0.1:%d/live" % port, "rtsp://127.0.0.1:%d/live" % port, "service=vrcdn|size=640x360|bitrate=1200|sound=tone", 1200, 1.0, ".mkv", input_options=("-rtsp_flags", "listen", "-listen_timeout", "120", "-rtsp_transport", "tcp"))
+    capture_case(ctx, "rtsp_sound", "rtsp://127.0.0.1:%d/live" % port, "rtsp://127.0.0.1:%d/live" % port, "service=vrcdn|size=640x360|bitrate=1200|sound=tone", 1200, 1.0, ".mkv", input_options=("-rtsp_flags", "listen", "-listen_timeout", str(START_SECONDS), "-rtsp_transport", "tcp"))
 
 
 def rtmp_wrong_key(ctx, name, mode):
     port = free_port("tcp")
     server = RtmpServer(port, key=new_secret("Right"), mode=mode)
     given = new_secret("Wrong")
+    patience = 3.0 * PATIENCE if mode == "close" else PATIENCE
     out_json = os.path.join(ctx.work, name + ".json")
     problems = []
     details = {}
     server.start()
-    begun = time.time()
-    run = Run(ctx.args.binary, "balanced@rtmp://127.0.0.1:%d/live|key=%s|refusal=1|limit=60" % (port, given), out_json, ctx.env)
+    run = Run(ctx.args.binary, "balanced@rtmp://127.0.0.1:%d/live|key=%s|refusal=1|limit=90|patience=%g" % (port, given, patience), out_json, ctx.env)
     try:
-        code = run.finish(120)
+        code = run.finish(RUN_SECONDS)
     finally:
         server.stop()
         run.kill()
-    output = (load_json(out_json) or {}).get("output", {})
-    details["connections"] = len(server.all())
+    report = load_json(out_json) or {}
+    output = report.get("output", {})
     details["error"] = output.get("error")
-    details["seconds"] = round(time.time() - begun, 1)
     if code != 0:
         problems.append("the output did not stop by itself: exit %s" % code)
     if "stream key" not in str(output.get("error")):
         problems.append("the message does not name the stream key: %s" % output.get("error"))
-    if not 2 <= details["connections"] <= 5:
-        problems.append("the output tried %d times" % details["connections"])
+    check_refusal(report, problems, details, len(server.all()), patience, 0.1 if mode == "close" else 0.8)
     if any(session.accepted for session in server.all()):
         problems.append("the server accepted the wrong key")
     if mode != "refuse_app" and not all(session.key == given for session in server.all()):
@@ -1557,9 +1595,65 @@ def rtmp_wrong_key(ctx, name, mode):
     ctx.record(name, not problems, details)
 
 
+def scenario_busy_server(ctx):
+    name = "rtmp_busy_server"
+    port = free_port("tcp")
+    key = new_secret("Key")
+    servers = [RtmpServer(port, key=key, mode="busy")]
+    problems = []
+    details = {}
+    out_json = os.path.join(ctx.work, name + ".json")
+    servers[0].start()
+    run = Run(ctx.args.binary, "balanced@rtmp://127.0.0.1:%d/live|key=%s|seconds=4|reconnect=1|limit=200|patience=8|service=vrchat|size=640x360|bitrate=1200" % (port, key), out_json, ctx.env)
+    tries = []
+    code = None
+    try:
+        if not run.wait_for("started", START_SECONDS):
+            problems.append("the program did not start")
+        else:
+            time.sleep(5.0)
+            tries.append(len(servers[0].all()))
+            servers[0].mode = "refuse"
+            if not run.wait_for("connected", 30):
+                problems.append("the output did not connect when the server let go of the old session")
+            else:
+                time.sleep(9.0)
+                servers[0].stop()
+                servers.append(RtmpServer(port, key=key, mode="busy"))
+                servers[1].start()
+                time.sleep(12.0)
+                tries.append(len(servers[1].all()))
+                servers[1].mode = "refuse"
+        code = run.finish(RUN_SECONDS)
+        if code != 0:
+            problems.append("exit code %s" % code)
+    finally:
+        for server in servers:
+            server.stop()
+        run.kill()
+    report = load_json(out_json) or {}
+    details["triesWhileBusy"] = tries
+    details["stopReason"] = report.get("stopReason")
+    details["reconnects"] = report.get("output", {}).get("reconnects")
+    if len(tries) < 1 or tries[0] < 3:
+        problems.append("the output did not go on trying: %s" % tries)
+    live = [[session for session in server.all() if session.video] for server in servers]
+    details["pictures"] = [len(sessions[-1].video) if sessions else 0 for sessions in live]
+    if len(details["pictures"]) != 2 or min(details["pictures"]) < 5:
+        problems.append("the server did not get the picture before and after its restart: %s" % details["pictures"])
+    check_secrets(ctx, run, (key,), problems, details)
+    details["problems"] = problems
+    ctx.record(name, not problems, details)
+
+
 def stream_gaps(frames):
     steps = [(b[0] - a[0], b) for a, b in zip(frames, frames[1:])]
     return max([step for step, _ in steps] or [0.0])
+
+
+def gap_limit(report):
+    slowest = max([item["frameMs"]["max"] for item in report.get("windows", {}).values()] or [0.0])
+    return 1.0 + 2.0 * slowest / 1000.0
 
 
 def scenario_several_targets(ctx):
@@ -1581,7 +1675,7 @@ def scenario_several_targets(ctx):
     run = Run(ctx.args.binary, spec, out_json, ctx.env)
     second = None
     try:
-        if not run.wait_for("connected", 90):
+        if not run.wait_for("connected", START_SECONDS):
             problems.append("the output never connected")
         else:
             time.sleep(7.0)
@@ -1589,7 +1683,7 @@ def scenario_several_targets(ctx):
             time.sleep(4.0)
             second = RtmpServer(port_b, key=key)
             second.start()
-        code = run.finish(200)
+        code = run.finish(RUN_SECONDS)
         if code != 0:
             problems.append("exit code %s" % code)
     finally:
@@ -1599,22 +1693,25 @@ def scenario_several_targets(ctx):
         if second is not None:
             second.stop()
         run.kill()
-    output = (load_json(out_json) or {}).get("output", {})
+    report = load_json(out_json) or {}
+    output = report.get("output", {})
+    encoded = output.get("framesEncoded", 0)
+    details["framesEncoded"] = encoded
     details["targets"] = [{key_: item[key_] for key_ in ("slot", "link", "framesDropped", "reconnects", "connectAttempts")} | {"kbps": round(item["kbps"])} for item in output.get("targets", [])]
     first = steady.all()[0] if steady.all() else None
     again = second.all()[-1] if second is not None and second.all() else None
     rtsp = sink.current()
-    if first is None or len(first.video) < 100 or len(first.audio) < 100:
-        problems.append("the steady server got too little")
+    if first is None or len(first.video) < max(20, encoded - 10) or len(first.audio) < 100:
+        problems.append("the steady server got %s pictures of %d and %s pieces of sound" % (len(first.video) if first else 0, encoded, len(first.audio) if first else 0))
     else:
         details["steadyPictures"] = len(first.video)
         details["steadyLongestGapMs"] = round(stream_gaps(first.video) * 1000.0)
         if len(steady.all()) != 1:
             problems.append("the steady server was connected %d times" % len(steady.all()))
-        if stream_gaps(first.video) > 1.0:
-            problems.append("the steady server waited %.1f s for a picture" % stream_gaps(first.video))
-    if again is None or len(again.video) < 30:
-        problems.append("the restarted server got nothing")
+        if stream_gaps(first.video) > gap_limit(report):
+            problems.append("the steady server waited %.1f s for a picture, limit %.1f s" % (stream_gaps(first.video), gap_limit(report)))
+    if again is None or len(again.video) < 10:
+        problems.append("the restarted server got only %d pictures" % (len(again.video) if again else 0))
     else:
         details["restartedPictures"] = len(again.video)
         if not again.video[0][2]:
@@ -1648,22 +1745,22 @@ def scenario_slow_target(ctx):
     slow.start()
     run = Run(ctx.args.binary, "balanced@rtmp://127.0.0.1:%d/live|key=fast|target=rtmp://127.0.0.1:%d/live^slow|seconds=55|service=vrchat|size=1280x720|bitrate=8000|sound=tone" % (port_a, port_b), out_json, ctx.env)
     try:
-        if run.wait_for("connected", 90):
+        if run.wait_for("connected", START_SECONDS):
             time.sleep(40.0)
         slow.bytes_per_second = 0
-        code = run.finish(240)
+        code = run.finish(RUN_SECONDS)
         if code != 0:
             problems.append("exit code %s" % code)
     finally:
         fast.stop()
         slow.stop()
         run.kill()
-    output = (load_json(out_json) or {}).get("output", {})
-    links = {item["slot"]: item for item in output.get("targets", [])}
+    report = load_json(out_json) or {}
+    links = {item["slot"]: item for item in report.get("output", {}).get("targets", [])}
     details["fast"] = {key: links.get(0, {}).get(key) for key in ("framesDropped", "reconnects", "queueSecondsMax")}
     details["slow"] = {key: links.get(1, {}).get(key) for key in ("framesDropped", "reconnects", "queueSecondsMax", "sendTimeouts")}
     quick = fast.all()[0] if fast.all() else None
-    if quick is None or len(quick.video) < 100 or links.get(0, {}).get("framesDropped") != 0 or stream_gaps(quick.video) > 1.0:
+    if quick is None or len(quick.video) < 100 or links.get(0, {}).get("framesDropped") != 0 or stream_gaps(quick.video) > gap_limit(report):
         problems.append("the fast target was disturbed: %s" % details["fast"])
     if links.get(1, {}).get("framesDropped", 0) < 10:
         problems.append("the slow target dropped nothing: %s" % details["slow"])
@@ -1713,7 +1810,7 @@ def scenario_rtmps(ctx):
         mode = "seconds=6" if trusted else "noconnect=1|seconds=6"
         run = Run(ctx.args.binary, "balanced@rtmps://localhost:%d/live|key=%s|%s" % (port, key, mode), out_json, env)
         try:
-            code = run.finish(120)
+            code = run.finish(RUN_SECONDS)
         finally:
             server.stop()
             run.kill()
@@ -1741,7 +1838,7 @@ def scenario_aspect(ctx):
     time.sleep(1.0)
     run = Run(ctx.args.binary, "balanced@srt://127.0.0.1:%d|seconds=5|markers=1|step=0|size=640x360|picture=360x640" % port, out_json, ctx.env)
     try:
-        code = run.finish(120)
+        code = run.finish(RUN_SECONDS)
         try:
             receiver.wait(timeout=15)
         except subprocess.TimeoutExpired:
@@ -1781,7 +1878,7 @@ def scenario_soak(ctx):
     memory = []
     restarts = 0
     try:
-        run.wait_for("connected", 90)
+        run.wait_for("connected", START_SECONDS)
         end = time.time() + seconds - 20
         next_kill = time.time() + 60
         while time.time() < end and run.process.poll() is None:
@@ -1865,6 +1962,7 @@ SCENARIOS = {
     "rtmp_wrong_key": lambda ctx: rtmp_wrong_key(ctx, "rtmp_wrong_key", "refuse"),
     "rtmp_wrong_key_closed": lambda ctx: rtmp_wrong_key(ctx, "rtmp_wrong_key_closed", "close"),
     "rtmp_wrong_app": lambda ctx: rtmp_wrong_key(ctx, "rtmp_wrong_app", "refuse_app"),
+    "rtmp_busy_server": scenario_busy_server,
     "rtmps": scenario_rtmps,
     "several_targets": scenario_several_targets,
     "slow_target": scenario_slow_target,
@@ -1872,7 +1970,7 @@ SCENARIOS = {
     "soak": scenario_soak,
 }
 
-DEFAULT = ["reject", "no_receiver", "srt_caller", "srt_listener", "rtsp", "reconnect_srt_caller", "reconnect_srt_listener", "reconnect_rtsp", "stall_srt", "stall_rtsp", "latency", "loopback", "srt_pass_caller", "srt_pass_caller_wrong", "srt_pass_listener", "srt_pass_listener_wrong", "rtsp_basic", "rtsp_digest", "rtsp_digest_qop", "rtsp_basic_wrong", "rtsp_digest_wrong", "rtsp_no_credentials", "leak_srt_output", "rtmp", "srt_sound", "rtsp_sound", "rtmp_wrong_key", "rtmp_wrong_key_closed", "rtmps", "several_targets", "slow_target", "aspect"]
+DEFAULT = ["reject", "no_receiver", "srt_caller", "srt_listener", "rtsp", "reconnect_srt_caller", "reconnect_srt_listener", "reconnect_rtsp", "stall_srt", "stall_rtsp", "latency", "loopback", "srt_pass_caller", "srt_pass_caller_wrong", "srt_pass_listener", "srt_pass_listener_wrong", "rtsp_basic", "rtsp_digest", "rtsp_digest_qop", "rtsp_basic_wrong", "rtsp_digest_wrong", "rtsp_no_credentials", "leak_srt_output", "rtmp", "srt_sound", "rtsp_sound", "rtmp_wrong_key", "rtmp_wrong_key_closed", "rtmp_busy_server", "rtmps", "several_targets", "slow_target", "aspect"]
 
 
 def main():

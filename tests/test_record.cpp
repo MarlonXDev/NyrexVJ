@@ -1,7 +1,9 @@
 #include "audio/stereo_tap.hpp"
 #include "check.hpp"
+#include "control/tcp_socket.hpp"
 #include "core/record_plan.hpp"
 #include "core/settings.hpp"
+#include "core/stream_retry.hpp"
 #include "media/stream_sound.hpp"
 #include "media/video_decoder.hpp"
 #include "media/video_recorder.hpp"
@@ -13,6 +15,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -21,6 +24,7 @@
 #include <filesystem>
 #include <fstream>
 #include <limits>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -1119,6 +1123,166 @@ void testHangingTarget(const RecordCapabilities& caps) {
     }
 }
 
+class RefusingServer {
+public:
+    explicit RefusingServer(int port) {
+        std::string error;
+        for (int i = 0; i < 100 && !listener_.open(port, false, error); ++i) {
+            sleepMs(50);
+        }
+        CHECK(listener_.isOpen());
+        thread_ = std::thread([this]() {
+            while (!stopped_.load()) {
+                visits_ += listener_.accept() ? 1 : 0;
+                sleepMs(5);
+            }
+        });
+    }
+
+    ~RefusingServer() {
+        stopped_ = true;
+        thread_.join();
+    }
+
+    int port() const { return listener_.port(); }
+    int visits() const { return visits_.load(); }
+
+private:
+    TcpListener listener_;
+    std::atomic<bool> stopped_{false};
+    std::atomic<int> visits_{0};
+    std::thread thread_;
+};
+
+size_t receivedPackets(const std::string& address, int listenSeconds) {
+    std::string problem;
+    const FfmpegApi* api = ffmpegApi(problem);
+    AVFormatContext* format = nullptr;
+    AVDictionary* options = nullptr;
+    api->av_dict_set(&options, "timeout", std::to_string(listenSeconds).c_str(), 0);
+    const int opened = api->avformat_open_input(&format, address.c_str(), nullptr, &options);
+    api->av_dict_free(&options);
+    if (opened < 0) {
+        return 0;
+    }
+    size_t count = 0;
+    AVPacket* packet = api->av_packet_alloc();
+    while (api->av_read_frame(format, packet) >= 0) {
+        ++count;
+        api->av_packet_unref(packet);
+    }
+    api->av_packet_free(&packet);
+    api->avformat_close_input(&format);
+    return count;
+}
+
+void testRefusingServer(const RecordCapabilities& caps) {
+    if (!caps.available(RecordProfile::H264Software)) {
+        return;
+    }
+    streamout::RetryRules rules;
+    rules.liveSeconds = 0.5;
+    rules.refusalSeconds = 2.3;
+    rules.pauses.maxDelay = 0.6;
+    streamout::setRetryRulesForTesting(rules);
+    streamout::Settings settings;
+    settings.width = 640;
+    settings.height = 360;
+    const auto now = []() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
+    const auto open = [&](VideoRecorder& recorder, const std::string& server, const std::string& key) {
+        settings.targets = {{"", server, key, true}};
+        recorder.setNetworkTargets(streamout::planTargets(settings).targets);
+        std::string error;
+        std::string detail;
+        CHECK(recorder.open(streamout::toRecordSettings(settings), "test", 0, error, detail));
+    };
+    const auto sendFor = [&](VideoRecorder& recorder, double seconds) {
+        int64_t sent = -1;
+        const double began = now();
+        while (now() - began < seconds) {
+            const int64_t index = static_cast<int64_t>(now() * settings.fps);
+            uint8_t* frame = index > sent && !recorder.suspended() ? recorder.acquireFrame() : nullptr;
+            if (frame != nullptr) {
+                fillFrame(frame, settings.width, settings.height, index, false);
+                recorder.submitFrame(frame, index);
+                sent = index;
+            }
+            sleepMs(5);
+        }
+    };
+    const auto connects = [&](VideoRecorder& recorder) {
+        const double began = now();
+        while (!recorder.stats().connected && now() - began < 10.0) {
+            sleepMs(20);
+        }
+        return recorder.stats().connected;
+    };
+    const auto refusedUntilGivenUp = [&](const std::string& server, const std::string& key) {
+        VideoRecorder recorder;
+        open(recorder, server, key);
+        const double began = now();
+        int told = 0;
+        int silent = 0;
+        while (recorder.state() == RecordState::Recording && now() - began < 10.0) {
+            const RecordStats stats = recorder.stats();
+            const bool refused = stats.link == LinkState::Refused && stats.lastError.find("stream key") != std::string::npos;
+            told += refused ? 1 : 0;
+            silent += told > 0 && !refused ? 1 : 0;
+            sleepMs(10);
+        }
+        const double seconds = now() - began;
+        CHECK(told > 50 && silent == 0);
+        CHECK(seconds >= 2.3 && seconds < 6.0);
+        CHECK(recorder.waitUntilDone(10.0));
+        const RecordStats stats = recorder.stats();
+        CHECK(stats.state == RecordState::Failed && stats.error.find("stream key") != std::string::npos);
+        CHECK(stats.targets.size() == 1 && stats.targets.front().ending);
+    };
+
+    int port = 0;
+    std::string server;
+    {
+        RefusingServer refusing(0);
+        port = refusing.port();
+        server = "rtmp://127.0.0.1:" + std::to_string(port) + "/live";
+        refusedUntilGivenUp(server, "wrong");
+        CHECK(refusing.visits() >= 4);
+    }
+    const auto received = [&](VideoRecorder& recorder) {
+        size_t packets = 0;
+        std::thread receiver([&]() { packets = receivedPackets(server + "/right", 10); });
+        CHECK(connects(recorder));
+        CHECK(recorder.stats().lastError.empty());
+        sendFor(recorder, 1.5);
+        recorder.finish(now());
+        CHECK(recorder.waitUntilDone(10.0));
+        CHECK(recorder.stats().state == RecordState::Finished);
+        receiver.join();
+        return packets;
+    };
+    {
+        VideoRecorder recorder;
+        open(recorder, server, "right");
+        CHECK(received(recorder) > 10);
+    }
+    VideoRecorder again;
+    {
+        RefusingServer refusing(port);
+        open(again, server, "right");
+        const double began = now();
+        while (now() - began < 3.5) {
+            CHECK(again.state() == RecordState::Recording);
+            sleepMs(50);
+        }
+        CHECK(again.stats().link == LinkState::Refused && !again.stats().targets.front().ending);
+        CHECK(refusing.visits() >= 5);
+        refusedUntilGivenUp(server, "another");
+        CHECK(again.state() == RecordState::Recording);
+    }
+    CHECK(received(again) > 10);
+    streamout::setRetryRulesForTesting(streamout::RetryRules());
+}
+
 bool heardOverTheNetwork(int port) {
     const std::string server = "rtmp://127.0.0.1:" + std::to_string(port) + "/live";
     ChannelLoudness heard;
@@ -1730,6 +1894,7 @@ void testRecorderSuite(const fs::path& scratch) {
     testExceptionInTheEncoder(caps, scratch);
     testDeadTargets(caps);
     testHangingTarget(caps);
+    testRefusingServer(caps);
     testSoundOverTheNetwork(caps);
     testAlpha(caps, scratch);
     std::printf("slow encoder, cancel, failures, crash safety:\n");

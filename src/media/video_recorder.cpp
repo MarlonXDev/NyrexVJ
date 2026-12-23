@@ -324,7 +324,7 @@ void summarizeTargets(RecordStats& stats) {
         if (linkRank(target.link) > linkRank(stats.link)) {
             stats.link = target.link;
         }
-        if (target.link == LinkState::Retrying) {
+        if (target.link == LinkState::Retrying || (target.link == LinkState::Refused && !target.ending)) {
             retry = retry < 0.0 ? target.retryInSeconds : std::min(retry, target.retryInSeconds);
         }
         if (stats.lastError.empty()) {

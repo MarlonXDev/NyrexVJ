@@ -1,6 +1,7 @@
 #include "core/stream_retry.hpp"
 
 #include <algorithm>
+#include <mutex>
 
 namespace nvj {
 namespace streamout {
@@ -9,38 +10,78 @@ namespace {
 
 constexpr double kSlotSeconds = 0.25;
 
+std::mutex rulesMutex;
+RetryRules currentRules;
+
 }
 
-RetryPlan::RetryPlan(const ReconnectPolicy& policy, bool judgeQuickLosses) : policy_(policy), judgeQuickLosses_(judgeQuickLosses) {}
+RetryRules retryRules() {
+    std::lock_guard<std::mutex> lock(rulesMutex);
+    return currentRules;
+}
+
+void setRetryRulesForTesting(const RetryRules& rules) {
+    std::lock_guard<std::mutex> lock(rulesMutex);
+    currentRules = rules;
+}
+
+RetryPlan::RetryPlan(const RetryRules& rules, bool judgeQuickLosses, bool liveBefore) : rules_(rules), judgeQuickLosses_(judgeQuickLosses), live_(liveBefore) {}
 
 void RetryPlan::connected(double now) {
     connectedAt_ = now;
-    refusals_ = 0;
 }
 
-RetryPlan::Step RetryPlan::next(bool refused) {
+bool RetryPlan::sent(double now) {
+    if (live_ || now - connectedAt_ < rules_.liveSeconds) {
+        return false;
+    }
+    live_ = true;
+    startOver();
+    return true;
+}
+
+void RetryPlan::startOver() {
+    refusedSince_ = -1.0;
+    quickLosses_ = 0;
+}
+
+RetryPlan::Step RetryPlan::next(double now, bool refused) {
     ++attempt_;
-    refusals_ = refused ? refusals_ + 1 : 0;
     Step step;
-    step.delay = policy_.delayFor(attempt_);
-    step.giveUp = !proven_ && (refusals_ >= kRefusalLimit || quickLosses_ >= kQuickLossLimit);
+    step.refused = refused;
+    step.delay = rules_.pauses.delayFor(attempt_);
+    if (refused && !live_) {
+        const double left = refusedSince_ + rules_.refusalSeconds - now;
+        step.giveUp = left <= 0.0;
+        step.delay = std::clamp(step.delay, 0.0, std::max(left, 0.0));
+    }
     return step;
 }
 
-RetryPlan::Step RetryPlan::failed(bool refused) {
-    return next(refused);
+RetryPlan::Step RetryPlan::failed(double now, bool refused) {
+    if (!refused) {
+        startOver();
+    } else if (refusedSince_ < 0.0) {
+        refusedSince_ = now;
+    }
+    return next(now, refused);
 }
 
-RetryPlan::Step RetryPlan::lost(double now, bool refused) {
+RetryPlan::Step RetryPlan::lost(double now, Loss loss) {
     const double held = now - connectedAt_;
-    if (held >= kStableSeconds) {
-        proven_ = true;
+    if (held >= rules_.stableSeconds) {
         attempt_ = 0;
-        quickLosses_ = 0;
-    } else if (judgeQuickLosses_ && held < kQuickLossSeconds) {
+    }
+    if (held >= rules_.liveSeconds || loss == Loss::Stalled) {
+        startOver();
+    }
+    if (loss == Loss::Closed && judgeQuickLosses_ && held < rules_.liveSeconds) {
         ++quickLosses_;
     }
-    return next(refused);
+    if (refusedSince_ < 0.0 && (loss == Loss::Refused || quickLosses_ > 0)) {
+        refusedSince_ = now;
+    }
+    return next(now, loss == Loss::Refused || quickLosses_ >= rules_.quickLosses);
 }
 
 RateMeter::RateMeter(double windowSeconds) : window_(std::max(windowSeconds, kSlotSeconds)) {}

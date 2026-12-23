@@ -190,6 +190,10 @@ class Session:
         elif name == "publish":
             self.key = values[3] if len(values) > 3 else None
             right = self.server.key is None or self.key == self.server.key
+            if self.server.mode == "busy":
+                self.status("error", "NetStream.Publish.BadName", "already publishing")
+                time.sleep(0.2)
+                raise Closed()
             if not right and self.server.mode == "refuse":
                 self.status("error", "NetStream.Publish.BadName", "wrong stream key " + str(self.key))
                 time.sleep(0.2)

@@ -7,6 +7,7 @@
 #include "app/node_editor.hpp"
 #include "app/theme.hpp"
 #include "app/ui_common.hpp"
+#include "control/tcp_socket.hpp"
 #include "control/udp_socket.hpp"
 #include "core/archive.hpp"
 #include "core/graph_clipboard.hpp"
@@ -5072,6 +5073,61 @@ void App::buildInterfaceTest() {
         });
         add([this]() { stopStreamOut(); }, 200, [this]() { return !streamOut_.active(); }, [this, record]() {
             record("the network output stops without a connection", !streamOut_.active(), "");
+        });
+        struct TurnedAway {
+            TcpListener server;
+            int visits = 0;
+            int visitsBefore = 0;
+
+            bool serve() {
+                while (server.accept()) {
+                    ++visits;
+                }
+                return visits > visitsBefore;
+            }
+        };
+        const auto away = std::make_shared<TurnedAway>();
+        const auto possible = [this]() { return recordCaps_.available(RecordProfile::H264Software); };
+        const auto keyField = []() {
+            const std::vector<idaudit::Place> places = idaudit::placesOf("##key", "settingsPage");
+            return places.empty() ? ImVec2(-100.0f, -100.0f) : ImVec2(places.front().x, places.front().y);
+        };
+        add([this, away, possible]() {
+            std::string error;
+            away->server.open(0, false, error);
+            settings_.streamOut.targets = {{"Main", "rtmp://127.0.0.1:" + std::to_string(away->server.port()) + "/live", "uitest-wrong-key", true}};
+            if (possible()) {
+                settings_.streamOut.codec = "h264";
+                startStreamOut();
+            }
+        }, 600, [this, away, possible]() {
+            away->serve();
+            return !possible() || streamOut_.status().link == LinkState::Refused;
+        });
+        add([scrollSettings]() { scrollSettings(110.0f); }, 6, nullptr, [this, record, possible]() {
+            const RecordStatus status = streamOut_.status();
+            const std::string text = trMessage(streamout::refusalText(streamout::Role::RtmpPublisher, true));
+            const bool goesOn = streamOut_.active() && status.targets.size() == 1 && status.targets.front().link == LinkState::Refused && !status.targets.front().ending;
+            record("a refused target goes on trying and the menu bar says why", !possible() || (goesOn && warningText_ == "Main: " + text), warningText_);
+        });
+        shot("stream-refused");
+        if (idaudit::compiledIn()) {
+            clickAt(keyField, false, false, false, false);
+            press(ImGuiKey_A, true, false);
+            add([away]() {
+                away->serve();
+                away->visitsBefore = away->visits;
+                ImGui::GetIO().AddInputCharactersUTF8("uitest-right-key");
+            }, 4);
+            press(ImGuiKey_Enter, false, false);
+            add(nullptr, 300, [away, possible]() { return away->serve() || !possible(); }, [this, record, away, possible]() {
+                const std::string key = settings_.streamOut.targets.front().key;
+                record("the key of a refused target can be corrected at once and is used", !possible() || (key == "uitest-right-key" && streamOut_.active() && away->visits > away->visitsBefore), std::to_string(key.size()) + " characters, " + std::to_string(away->visits - away->visitsBefore) + " new attempts");
+            });
+        }
+        add([this]() { stopStreamOut(); }, 200, [this]() { return !streamOut_.active(); }, [this, record, away]() {
+            away->server.close();
+            record("the network output stops while a server refuses it, and the message goes away", !streamOut_.active() && warningText_.empty(), warningText_);
         });
         add([this, state]() {
             settingsOpen_ = false;

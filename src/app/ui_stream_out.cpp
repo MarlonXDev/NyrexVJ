@@ -5,6 +5,7 @@
 #include "core/ndi_runtime.hpp"
 #include "core/ndi_sender.hpp"
 #include "core/stream_output.hpp"
+#include "core/stream_retry.hpp"
 #include "core/utf.hpp"
 #include "media/sdi_probe.hpp"
 #include "media/video_recorder.hpp"
@@ -45,6 +46,8 @@ constexpr int kOutRates[] = {24, 25, 30, 50, 60};
 constexpr int kSoundRates[] = {128, 160, 192, 256, 320};
 constexpr int kKeyframeChoices[] = {0, 500, 1000, 2000, 4000};
 constexpr double kQuietAfterSeconds = 3.0;
+constexpr double kSteadySeconds = streamout::RetryRules().liveSeconds;
+constexpr const char* kStreamTopic = "stream";
 constexpr const char* kVrchatProgram = "vrchat.exe";
 
 const char* profileName(int profile) {
@@ -71,37 +74,35 @@ std::string bytesText(uint64_t bytes) {
     return text;
 }
 
-std::string linkText(LinkState link, double retryInSeconds) {
-    char text[160];
-    switch (link) {
-    case LinkState::Connected:
-        std::snprintf(text, sizeof(text), "%s", tr("Sending"));
-        break;
-    case LinkState::Waiting:
-        std::snprintf(text, sizeof(text), "%s", tr("Waiting for a receiver to connect..."));
-        break;
-    case LinkState::Retrying:
-        if (retryInSeconds > 0.05) {
-            std::snprintf(text, sizeof(text), "%s %.0f s", tr("Connection failed, trying again in"), retryInSeconds);
-        } else {
-            std::snprintf(text, sizeof(text), "%s", tr("Connecting..."));
-        }
-        break;
-    case LinkState::Connecting:
-        std::snprintf(text, sizeof(text), "%s", tr("Connecting..."));
-        break;
-    case LinkState::Refused:
-        std::snprintf(text, sizeof(text), "%s", tr("Refused"));
-        break;
-    default:
-        std::snprintf(text, sizeof(text), "%s", tr("Stopped"));
-        break;
+std::string retryText(double retryInSeconds) {
+    if (retryInSeconds <= 0.05) {
+        return tr("Connecting...");
     }
+    char text[160];
+    std::snprintf(text, sizeof(text), "%s %.0f s", tr("Connection failed, trying again in"), retryInSeconds);
     return text;
 }
 
+std::string linkText(LinkState link, double retryInSeconds, bool goesOn) {
+    switch (link) {
+    case LinkState::Connected:
+        return tr("Sending");
+    case LinkState::Waiting:
+        return tr("Waiting for a receiver to connect...");
+    case LinkState::Retrying:
+        return retryText(retryInSeconds);
+    case LinkState::Connecting:
+        return tr("Connecting...");
+    case LinkState::Refused:
+        return goesOn ? std::string(tr("Refused")) + ". " + retryText(retryInSeconds) : std::string(tr("Refused"));
+    default:
+        return tr("Stopped");
+    }
+}
+
 std::string linkText(const RecordStatus& status) {
-    return linkText(status.link, status.retryInSeconds);
+    const bool goesOn = std::any_of(status.targets.begin(), status.targets.end(), [](const StreamTargetStatus& target) { return !target.ending; });
+    return linkText(status.link, status.retryInSeconds, goesOn);
 }
 
 std::string rateText(double kilobits) {
@@ -112,6 +113,48 @@ std::string rateText(double kilobits) {
         std::snprintf(text, sizeof(text), "%.0f kbit/s", kilobits);
     }
     return text;
+}
+
+size_t sendingTargets(const RecordStatus& status) {
+    return static_cast<size_t>(std::count_if(status.targets.begin(), status.targets.end(), [](const StreamTargetStatus& target) { return target.link == LinkState::Connected; }));
+}
+
+std::string networkText(const RecordStatus& status) {
+    std::string text = std::string(tr("Network")) + ": " + linkText(status);
+    if (status.targets.size() > 1) {
+        text += " " + std::to_string(sendingTargets(status)) + "/" + std::to_string(status.targets.size());
+    }
+    return text;
+}
+
+struct LinkNews {
+    std::string refusal;
+    std::string logged;
+    bool settled = false;
+};
+
+LinkNews readLinks(const std::vector<StreamTargetStatus>& targets, std::array<LinkState, streamout::kMaxTargets>& seen) {
+    LinkNews news;
+    bool refused = false;
+    for (const StreamTargetStatus& target : targets) {
+        LinkState& last = seen[static_cast<size_t>(std::clamp(target.slot, 0, streamout::kMaxTargets - 1))];
+        const bool steady = target.link == LinkState::Connected && target.connectedSeconds >= kSteadySeconds;
+        if (target.link == LinkState::Connected && !steady && last == LinkState::Refused) {
+            refused = true;
+            continue;
+        }
+        const bool stopped = target.link == LinkState::Refused && target.ending;
+        const LinkState now = stopped ? LinkState::Off : target.link;
+        if (target.link == LinkState::Refused && now != last) {
+            news.refusal = target.name + ": " + (stopped ? std::string(tr("Stopped")) + ". " : std::string()) + trMessage(target.lastError);
+            news.logged = target.display + (stopped ? " stopped: " : " is refused, trying again: ") + target.lastError;
+        }
+        refused = refused || target.link == LinkState::Refused;
+        news.settled = news.settled || steady;
+        last = now;
+    }
+    news.settled = news.settled && !refused;
+    return news;
 }
 
 std::string keyframeText(int millis) {
@@ -238,7 +281,7 @@ bool App::startStreamOut() {
         if (!detail.empty()) {
             streamUi_.note += ": " + trMessage(detail);
         }
-        warn(std::string(tr("Network output could not be started")) + ". " + streamUi_.note);
+        warn(std::string(tr("Network output could not be started")) + ". " + streamUi_.note, kStreamTopic);
         logLine("Network output could not be started: " + error + (detail.empty() ? std::string() : " (" + detail + ")"));
         return false;
     }
@@ -247,7 +290,7 @@ bool App::startStreamOut() {
     streamUi_.lastLink.fill(LinkState::Off);
     streamUi_.quietSeconds = 0.0;
     streamUi_.level = StereoPeaks{};
-    toast(tr("Network output started"));
+    warningOver(kStreamTopic, tr("Network output started"));
     for (const streamout::Target& target : plan.targets) {
         logLine("Network output started: " + target.display + " (" + streamout::roleName(target.role) + ")");
     }
@@ -274,6 +317,7 @@ void App::toggleStreamTarget(int slot, bool on) {
     if (!streamOut_.recording()) {
         return;
     }
+    streamUi_.lastLink[static_cast<size_t>(slot)] = LinkState::Off;
     if (!on) {
         streamOut_.stopTarget(slot);
         return;
@@ -301,12 +345,12 @@ void App::serviceStreamOut() {
             coverRun_.signals.push_back({now.connected ? EventKind::StreamStarted : EventKind::StreamFailed, {}});
         }
         streamUi_.quietSeconds = !now.connected || std::max(peaks.left, peaks.right) > 0.001f ? 0.0 : streamUi_.quietSeconds + dt;
-        for (const StreamTargetStatus& target : now.targets) {
-            LinkState& last = streamUi_.lastLink[static_cast<size_t>(std::clamp(target.slot, 0, streamout::kMaxTargets - 1))];
-            if (target.link == LinkState::Refused && last != LinkState::Refused) {
-                warn(target.name + ": " + trMessage(target.lastError));
-            }
-            last = target.link;
+        const LinkNews news = readLinks(now.targets, streamUi_.lastLink);
+        if (!news.refusal.empty()) {
+            warn(news.refusal, kStreamTopic);
+            logLine("Network output: " + news.logged);
+        } else if (news.settled && warningTopic_ == kStreamTopic && !warningText_.empty()) {
+            warningOver(kStreamTopic, networkText(now));
         }
     }
     const RecordEvent event = streamOut_.service();
@@ -324,11 +368,14 @@ void App::serviceStreamOut() {
         if (!status.detail.empty()) {
             streamUi_.note += ": " + status.detail;
         }
-        warn(std::string(tr("Network output failed")) + ". " + streamUi_.note);
+        warn(std::string(tr("Network output failed")) + ". " + streamUi_.note, kStreamTopic);
         logLine("Network output failed: " + status.error + (status.detail.empty() ? std::string() : " (" + status.detail + ")"));
     } else {
         streamUi_.failed = false;
         streamUi_.note.clear();
+        if (warningTopic_ == kStreamTopic) {
+            warningText_.clear();
+        }
         logLine("Network output stopped (" + std::to_string(status.frames) + " pictures, " + std::to_string(status.reconnects) + " reconnects)");
     }
 }
@@ -342,19 +389,12 @@ void App::drawStreamOutStatusBar() {
     ImGui::TextDisabled("|");
     ImGui::SameLine();
     double kilobits = 0.0;
-    size_t sending = 0;
     for (const StreamTargetStatus& target : status.targets) {
         kilobits += target.kilobits;
-        sending += target.link == LinkState::Connected ? 1u : 0u;
     }
-    std::string text = linkText(status);
-    if (status.targets.size() > 1) {
-        text += " " + std::to_string(sending) + "/" + std::to_string(status.targets.size());
-    }
-    if (sending > 0) {
-        text += ", " + rateText(kilobits);
-    }
-    ImGui::TextColored(sending == status.targets.size() && sending > 0 ? kGood : kWarn, "%s: %s", tr("Network"), text.c_str());
+    const size_t sending = sendingTargets(status);
+    const std::string text = networkText(status) + (sending > 0 ? ", " + rateText(kilobits) : std::string());
+    ImGui::TextColored(sending == status.targets.size() && sending > 0 ? kGood : (status.link == LinkState::Refused ? kBad : kWarn), "%s", text.c_str());
 }
 
 void App::drawStreamService(bool running) {
@@ -421,7 +461,8 @@ void App::drawStreamTargets(const RecordStatus& status) {
         }
         ImGui::EndDisabled();
         ImGui::SetItemTooltip("%s", tr("Sends to this target. You can switch it while the output runs, the other targets go on."));
-        ImGui::BeginDisabled(live != nullptr);
+        const bool refused = live != nullptr && (live->link == LinkState::Refused || streamUi_.lastLink[i] == LinkState::Refused);
+        ImGui::BeginDisabled(live != nullptr && !refused);
         bool typing = false;
         bool committed = false;
         const auto field = [&](const char* label, const char* hint, char* buffer, size_t size, ImGuiInputTextFlags flags) {
@@ -462,6 +503,7 @@ void App::drawStreamTargets(const RecordStatus& status) {
         }
         ImGui::EndDisabled();
         edit.typing = typing && !committed;
+        bool corrected = false;
         if (committed) {
             const std::string key = rtmp || !entry.key.empty() ? std::string(edit.key.data()) : std::string();
             streamout::TargetEntry next = entry;
@@ -473,10 +515,15 @@ void App::drawStreamTargets(const RecordStatus& status) {
                 next.url = entry.url;
                 next.key = key;
             }
+            corrected = refused && (next.url != entry.url || next.key != entry.key);
             entry = next;
             changed = true;
         }
         const streamout::Check check = streamout::checkTarget(entry.url, stream::profileFromInt(stream.profile), entry.key);
+        if (corrected && check.ok) {
+            switched = slot;
+            switchOn = true;
+        }
         ImGui::PushTextWrapPos(0.0f);
         if (!edit.problem.empty()) {
             ImGui::TextColored(kBad, "%s", trMessage(edit.problem).c_str());
@@ -490,7 +537,7 @@ void App::drawStreamTargets(const RecordStatus& status) {
         }
         ImGui::PopTextWrapPos();
         if (live != nullptr) {
-            ImGui::TextColored(linkColor(live->link), "%s", linkText(live->link, live->retryInSeconds).c_str());
+            ImGui::TextColored(linkColor(live->link), "%s", linkText(live->link, live->retryInSeconds, !live->ending).c_str());
             if (live->link == LinkState::Connected) {
                 ImGui::SameLine();
                 ImGui::Text("%s", rateText(live->kilobits).c_str());

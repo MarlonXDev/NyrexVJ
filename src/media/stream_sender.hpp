@@ -60,13 +60,18 @@ private:
 
     enum class Written { Sent, Skipped, Lost };
 
+    struct Trouble {
+        std::string text;
+        streamout::Loss loss = streamout::Loss::Closed;
+    };
+
     static int interrupted(void* opaque);
     void run();
     void abandon();
     bool connect(bool& refused);
     void disconnect();
-    Written write(Item& item, std::string& problem, bool& refused);
-    void scheduleRetry(const streamout::RetryPlan::Step& step, bool refused);
+    Written write(Item& item, Trouble& trouble);
+    void scheduleRetry(const streamout::RetryPlan::Step& step, bool refusalNoted);
     void dropVideo();
     void clearQueue();
     double queuedSeconds() const;

@@ -344,12 +344,29 @@ class SlowChecks(unittest.TestCase):
         job = load("sanitizers.yml")["jobs"]["address-program"]
         with open(os.path.join(ROOT, "scripts", "run_sanitizers.py"), encoding="utf-8") as handle:
             script = handle.read()
-        self.assertEqual(sorted(job["strategy"]["matrix"]["part"]), ["interface", "media", "stress"])
+        self.assertEqual(sorted(job["strategy"]["matrix"]["part"]), ["interface", "media", "network", "stress"])
         for part in job["strategy"]["matrix"]["part"]:
             self.assertIn('    "%s": [' % part, script)
         self.assertFalse(job["strategy"]["fail-fast"])
         self.assertEqual(job["needs"], "address")
         self.assertIn("needs.address.outputs.built == 'yes'", job["if"])
+
+    def test_the_slow_runs_do_not_depend_on_the_one_ffmpeg_file_that_is_replaced_every_day(self):
+        downloads = [("sanitizers.yml", job, name, needed) for job, name, needed in (
+            ("address", "Get the FFmpeg headers and libraries", ["include/libavcodec/avcodec.h"]),
+            ("address-program", "Get the FFmpeg program and libraries", ["bin/ffmpeg"]),
+            ("thread", "Get the FFmpeg headers and libraries", ["include/libavcodec/avcodec.h"]),
+        )] + [("soak.yml", "long-run", "Get the FFmpeg headers, libraries and program", ["include/libavcodec/avcodec.h", "bin/ffmpeg"])]
+        for name, job_name, title, needed in downloads:
+            job = load(name)["jobs"][job_name]
+            step = step_named(job, title)
+            self.assertIn("scripts/get_ffmpeg.py", step["run"], job_name)
+            self.assertIn('--env-file "$GITHUB_ENV"', step["run"], job_name)
+            self.assertEqual([word for word in step["run"].split() if "/" in word and not word.startswith("scripts/")], needed, job_name)
+            self.assertEqual(step["env"], {"GITHUB_TOKEN": "${{ github.token }}"}, job_name)
+            self.assertNotIn("FFmpeg-Builds", text_of(job), job_name)
+        for job_name in ("address", "thread"):
+            self.assertIn("video was not tested", step_named(load("sanitizers.yml")["jobs"][job_name], "Configure")["run"])
 
     def test_the_soak_and_the_long_run_are_two_ways_of_one_workflow(self):
         document = load("soak.yml")
@@ -371,7 +388,7 @@ class SlowChecks(unittest.TestCase):
 
     def test_the_build_checks_the_scripts_of_the_slow_runs(self):
         block = next(step for step in steps_of(load("build.yml")["jobs"]["linux"]) if "check_test_matrix.py" in step.get("run", ""))
-        for script in ("test_long_run.py", "test_run_sanitizers.py"):
+        for script in ("test_long_run.py", "test_run_sanitizers.py", "test_get_ffmpeg.py"):
             self.assertIn(script, block["run"])
 
 

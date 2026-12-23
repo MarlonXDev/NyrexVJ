@@ -334,6 +334,7 @@ jobs:
           python3 scripts/test_smoke_run.py
           python3 scripts/test_long_run.py
           python3 scripts/test_run_sanitizers.py
+          python3 scripts/test_get_ffmpeg.py
           python3 scripts/test_stagelinq_anonymise.py
           python3 scripts/test_archive_versions.py
           python3 scripts/test_crash_places.py

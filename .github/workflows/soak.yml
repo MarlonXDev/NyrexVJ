@@ -121,15 +121,9 @@ jobs:
           sudo apt-get install -y --no-install-recommends ninja-build xvfb xauth libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev libgl1-mesa-dev libgl1-mesa-dri libglx-mesa0 ccache
 
       - name: Get the FFmpeg headers, libraries and program
-        run: |
-          url='https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-lgpl-shared-8.1.tar.xz'
-          mkdir -p ffmpeg-sdk
-          curl -fsSL --retry 4 --retry-delay 10 "$url" -o ffmpeg.tar.xz
-          tar -xJf ffmpeg.tar.xz -C ffmpeg-sdk
-          root=$(find ffmpeg-sdk -mindepth 1 -maxdepth 1 -type d | head -1)
-          test -f "$root/include/libavcodec/avcodec.h"
-          test -x "$root/bin/ffmpeg"
-          echo "FFMPEG_SDK=$PWD/$root" >> "$GITHUB_ENV"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/get_ffmpeg.py --need include/libavcodec/avcodec.h --need bin/ffmpeg --env-file "$GITHUB_ENV"
 
       - name: Use the compiler cache of the build
         uses: actions/cache/restore@v5

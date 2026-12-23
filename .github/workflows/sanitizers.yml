@@ -26,7 +26,6 @@ env:
   DISPLAY: ":99"
   LIBGL_ALWAYS_SOFTWARE: "1"
   PACKAGES: ninja-build mold zstd xvfb xauth libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev libgl1-mesa-dev libgl1-mesa-dri libglx-mesa0 binutils
-  FFMPEG_URL: https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-lgpl-shared-8.1.tar.xz
   STRESS_SECONDS: ${{ inputs.stress_seconds || '600' }}
 
 jobs:
@@ -46,13 +45,9 @@ jobs:
 
       - name: Get the FFmpeg headers and libraries
         continue-on-error: true
-        run: |
-          mkdir -p ffmpeg-sdk
-          curl -fsSL "$FFMPEG_URL" -o ffmpeg.tar.xz
-          tar -xJf ffmpeg.tar.xz -C ffmpeg-sdk
-          root=$(find ffmpeg-sdk -mindepth 1 -maxdepth 1 -type d | head -1)
-          test -f "$root/include/libavcodec/avcodec.h"
-          echo "FFMPEG_SDK=$PWD/$root" >> "$GITHUB_ENV"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/get_ffmpeg.py --need include/libavcodec/avcodec.h --env-file "$GITHUB_ENV"
 
       - name: Configure
         run: |
@@ -61,6 +56,7 @@ jobs:
             arguments+=("-DNYREXVJ_FFMPEG_ROOT=$FFMPEG_SDK")
           else
             arguments+=(-DNYREXVJ_VIDEO=OFF)
+            echo "**FFmpeg could not be downloaded, video was not tested.**" >> "$GITHUB_STEP_SUMMARY"
           fi
           cmake "${arguments[@]}"
 
@@ -120,7 +116,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [stress, interface, media]
+        part: [stress, interface, media, network]
     steps:
       - uses: actions/checkout@v5
 
@@ -131,13 +127,9 @@ jobs:
 
       - name: Get the FFmpeg program and libraries
         continue-on-error: true
-        run: |
-          mkdir -p ffmpeg-sdk
-          curl -fsSL "$FFMPEG_URL" -o ffmpeg.tar.xz
-          tar -xJf ffmpeg.tar.xz -C ffmpeg-sdk
-          root=$(find ffmpeg-sdk -mindepth 1 -maxdepth 1 -type d | head -1)
-          test -x "$root/bin/ffmpeg"
-          echo "FFMPEG_SDK=$PWD/$root" >> "$GITHUB_ENV"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/get_ffmpeg.py --need bin/ffmpeg --env-file "$GITHUB_ENV"
 
       - uses: actions/download-artifact@v7
         with:
@@ -186,13 +178,9 @@ jobs:
 
       - name: Get the FFmpeg headers and libraries
         continue-on-error: true
-        run: |
-          mkdir -p ffmpeg-sdk
-          curl -fsSL "$FFMPEG_URL" -o ffmpeg.tar.xz
-          tar -xJf ffmpeg.tar.xz -C ffmpeg-sdk
-          root=$(find ffmpeg-sdk -mindepth 1 -maxdepth 1 -type d | head -1)
-          test -f "$root/include/libavcodec/avcodec.h"
-          echo "FFMPEG_SDK=$PWD/$root" >> "$GITHUB_ENV"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/get_ffmpeg.py --need include/libavcodec/avcodec.h --env-file "$GITHUB_ENV"
 
       - name: Configure
         run: |
@@ -201,6 +189,7 @@ jobs:
             arguments+=("-DNYREXVJ_FFMPEG_ROOT=$FFMPEG_SDK")
           else
             arguments+=(-DNYREXVJ_VIDEO=OFF)
+            echo "**FFmpeg could not be downloaded, video was not tested.**" >> "$GITHUB_STEP_SUMMARY"
           fi
           cmake "${arguments[@]}"
 

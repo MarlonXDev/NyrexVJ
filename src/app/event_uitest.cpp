@@ -505,6 +505,21 @@ void App::buildEventNightTest(const UiTestAdd& step, const UiTestRecord& write, 
     add(nullptr, 400, [this]() { return !engine_.pictureCovered(); }, [this, record, air]() {
         record("and lets the loaded show through when it is switched off", isColor(air(), kGreen), textOf(air()));
     });
+    add([this, state]() {
+        auto passing = std::make_unique<Composition>();
+        passing->name = "Passing show";
+        auto last = std::make_unique<Composition>();
+        last->name = "Last show";
+        last->layers[0].setCell(0, state->clips[0]);
+        last->layers[0].activeColumn = 0;
+        loadComposition(*passing, "Passing show");
+        settings_.softShowLoad = false;
+        loadComposition(*last, "Last show");
+        settings_.softShowLoad = true;
+    }, 1);
+    add(nullptr, 400, [this]() { return !engine_.pictureCovered(); }, [this, record, air]() {
+        record("the held picture also ends when shows no longer load with a transition", isColor(air(), kRed) && !engine_.stillPicture() && engine_.comp.name == "Last show", textOf(air()));
+    });
 
     add([this]() { openSettingsAt(SettingsHit{SettingsOutput, "Still picture and emergency picture", "Emergency picture"}); }, 40);
     both("event-settings");

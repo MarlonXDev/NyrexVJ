@@ -824,7 +824,7 @@ void App::loadComposition(const Composition& comp, const std::string& message) {
     const double seconds = static_cast<double>(transitionSeconds(settings, engine_.comp.bpm));
     const LineUp lineup = engine_.comp.lineup;
     const LineUpProgress progress = engine_.comp.lineupNow;
-    const bool held = settings_.softShowLoad && engine_.holdForNewShow();
+    const bool held = engine_.holdingForNewShow() || (settings_.softShowLoad && engine_.holdForNewShow());
     engine_.applyComposition(comp);
     engine_.startFirstClips();
     adoptLineUp(lineup, progress);

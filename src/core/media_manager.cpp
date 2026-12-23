@@ -238,11 +238,11 @@ CopyOutcome copySequence(const std::string& pattern, const fs::path& folder, Can
     const SequenceSet source = sequenceSet(pattern);
     std::error_code ec;
     if (source.files.empty()) {
-        error = "The source file cannot be read";
+        error = "The file could not be read";
         return CopyOutcome::Failed;
     }
     if (fs::exists(folder, ec)) {
-        error = "A file with this name is already there";
+        error = "A file with this name already exists";
         return CopyOutcome::Failed;
     }
     fs::path staging = folder;
@@ -250,7 +250,7 @@ CopyOutcome copySequence(const std::string& pattern, const fs::path& folder, Can
     fs::remove_all(staging, ec);
     fs::create_directories(staging, ec);
     if (ec) {
-        error = "The target file cannot be created";
+        error = "The file could not be created";
         return CopyOutcome::Failed;
     }
     unsigned long long finished = 0;
@@ -270,7 +270,7 @@ CopyOutcome copySequence(const std::string& pattern, const fs::path& folder, Can
     fs::rename(staging, folder, ec);
     if (ec) {
         fs::remove_all(staging, ec);
-        error = "The copy cannot be moved into place";
+        error = "The file could not be saved";
         return CopyOutcome::Failed;
     }
     return CopyOutcome::Done;
@@ -816,10 +816,10 @@ std::vector<MissingItem> missingItems(const Composition& comp, const std::vector
 std::string checkLink(const std::string& clipName, const std::string& file) {
     const Kind kind = kindOfClipName(clipName);
     if (kind == Kind::None) {
-        return "This is not the name of an image, video or audio clip";
+        return "The file is not the same kind of media as the clip";
     }
     if (file.empty() || file.size() > kMaxPathBytes || hasControl(file)) {
-        return "The path is not valid";
+        return "The file was not found";
     }
     if (kindOfFileName(file) != kind) {
         return "The file is not the same kind of media as the clip";
@@ -827,14 +827,14 @@ std::string checkLink(const std::string& clipName, const std::string& file) {
     std::error_code ec;
     const fs::path path = pathFromText(file);
     if (!path.is_absolute()) {
-        return "The path has to be absolute";
+        return "Enter the full path of the file";
     }
     if (!fs::is_regular_file(path, ec) || ec) {
         return "The file does not exist";
     }
     const auto size = fs::file_size(path, ec);
     if (ec || size == 0) {
-        return "The file is empty or cannot be read";
+        return "The file could not be read";
     }
     return std::string();
 }
@@ -845,7 +845,7 @@ RelinkResult relinkSequence(const std::string& clipName, const std::string& patt
     RelinkResult result;
     const std::string stem = stemOfClipName(clipName);
     if (!safeFileStem(stem)) {
-        result.error = "The name of the clip cannot be used as a file name";
+        result.error = "The name cannot be used as a file name";
         return result;
     }
     const fs::path target = mediaFolder / pathFromText(stem);
@@ -857,7 +857,7 @@ RelinkResult relinkSequence(const std::string& clipName, const std::string& patt
         result.ok = same && !result.cancelled;
         result.alreadyThere = result.ok;
         if (!result.ok) {
-            result.error = result.cancelled ? "Cancelled" : "A different file with this name is already in the media folder";
+            result.error = result.cancelled ? "Cancelled" : "A different file with this name is already in the folder";
         }
         return result;
     }
@@ -890,7 +890,7 @@ RelinkResult relinkClip(const std::string& clipName, const std::string& sourceFi
     }
     const std::string stem = stemOfClipName(clipName);
     if (!safeFileStem(stem)) {
-        result.error = "The name of the clip cannot be used as a file name";
+        result.error = "The name cannot be used as a file name";
         return result;
     }
     const fs::path source = pathFromText(sourceFile);
@@ -909,7 +909,7 @@ RelinkResult relinkClip(const std::string& clipName, const std::string& sourceFi
             result.alreadyThere = true;
             return result;
         }
-        result.error = "A different file with this name is already in the media folder";
+        result.error = "A different file with this name is already in the folder";
         return result;
     }
     const fs::path target = mediaFolder / pathFromText(stem + textFromPath(source.extension()));
@@ -934,13 +934,13 @@ FolderScan scanFolder(const fs::path& folder, int maxDepth, size_t maxEntries, s
     FolderScan scan;
     std::error_code ec;
     if (!fs::is_directory(folder, ec) || ec) {
-        scan.error = "The folder does not exist";
+        scan.error = "This folder does not exist.";
         return scan;
     }
     fs::recursive_directory_iterator it(folder, fs::directory_options::skip_permission_denied, ec);
     const fs::recursive_directory_iterator end;
     if (ec) {
-        scan.error = "The folder cannot be read";
+        scan.error = "The folder could not be read";
         return scan;
     }
     while (it != end) {
@@ -989,7 +989,7 @@ FolderScan scanFolder(const fs::path& folder, int maxDepth, size_t maxEntries, s
         }
         it.increment(ec);
         if (ec) {
-            scan.error = "A part of the folder cannot be read";
+            scan.error = "The folder could not be read";
             break;
         }
     }
@@ -1260,25 +1260,25 @@ CollectPlan planCollect(const std::vector<CollectInput>& inputs, const fs::path&
 CopyOutcome copyFileSafely(const fs::path& from, const fs::path& to, Cancel cancel, const Progress& progress, std::string& error) {
     std::error_code ec;
     if (fs::exists(to, ec)) {
-        error = "A file with this name is already there";
+        error = "A file with this name already exists";
         return CopyOutcome::Failed;
     }
     const auto total = fs::file_size(from, ec);
     if (ec) {
-        error = "The source file cannot be read";
+        error = "The file could not be read";
         return CopyOutcome::Failed;
     }
     fs::path temporary = to;
     temporary += ".nvj-part";
     std::ifstream in(from, std::ios::binary);
     if (!in) {
-        error = "The source file cannot be opened";
+        error = "The file could not be opened";
         return CopyOutcome::Failed;
     }
     {
         std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
         if (!out) {
-            error = "The target file cannot be created";
+            error = "The file could not be created";
             return CopyOutcome::Failed;
         }
         std::vector<char> buffer(1024 * 1024);
@@ -1298,7 +1298,7 @@ CopyOutcome copyFileSafely(const fs::path& from, const fs::path& to, Cancel canc
             if (!out) {
                 out.close();
                 fs::remove(temporary, ec);
-                error = "The target file cannot be written, the disk may be full";
+                error = "The file could not be written, the disk may be full";
                 return CopyOutcome::Failed;
             }
             done += static_cast<unsigned long long>(got);
@@ -1310,25 +1310,25 @@ CopyOutcome copyFileSafely(const fs::path& from, const fs::path& to, Cancel canc
         if (!out || in.bad()) {
             out.close();
             fs::remove(temporary, ec);
-            error = "The file could not be copied completely";
+            error = "the file could not be written completely";
             return CopyOutcome::Failed;
         }
     }
     const auto written = fs::file_size(temporary, ec);
     if (ec || written != total) {
         fs::remove(temporary, ec);
-        error = "The copy has the wrong size";
+        error = "the file could not be written completely";
         return CopyOutcome::Failed;
     }
     if (fs::exists(to, ec)) {
         fs::remove(temporary, ec);
-        error = "A file with this name is already there";
+        error = "A file with this name already exists";
         return CopyOutcome::Failed;
     }
     fs::rename(temporary, to, ec);
     if (ec) {
         fs::remove(temporary, ec);
-        error = "The copy cannot be moved into place";
+        error = "The file could not be saved";
         return CopyOutcome::Failed;
     }
     return CopyOutcome::Done;

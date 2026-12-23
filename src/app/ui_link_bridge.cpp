@@ -165,10 +165,10 @@ void App::updateLinkBridge(double now) {
             linkBridgeError_.clear();
             std::string error;
             if (!installLinkBridgeAdapter(error)) {
-                linkBridgeError_ = error;
+                linkBridgeError_ = trMessage(error);
             }
         } else if (state.stage == linkbridge::SetupStage::Failed) {
-            linkBridgeError_ = state.message + (state.detail.empty() ? std::string() : ": " + state.detail);
+            linkBridgeError_ = trMessage(state.message) + (state.detail.empty() ? std::string() : ": " + trMessage(state.detail));
         }
         linkBridgeSetup_.reset();
         linkBridgeCheckedAt_ = 0.0;
@@ -187,11 +187,11 @@ void App::updateLinkBridge(double now) {
             const std::string newest = linkbridge::compareVersions(linkBridgeVersion_, linkbridge::kBridgeVersion) > 0 ? linkBridgeVersion_ : std::string(linkbridge::kBridgeVersion);
             std::string reason;
             if (linkbridge::compareVersions(found.index.version, newest) <= 0) {
-                linkBridgeIndexNote_ = "No newer Link bridge. The newest signed version is " + found.index.version + ".";
+                linkBridgeIndexNote_ = std::string(tr("No newer Link bridge. The newest signed version is")) + " " + found.index.version + ".";
             } else if (!linkbridge::packageFromIndex(found.index, linkbridge::platformKey(), linkBridgeOffer_, reason)) {
                 linkBridgeIndexNote_ = reason;
             } else {
-                linkBridgeIndexNote_ = "Link bridge " + found.index.version + " is ready to install. The signature, the protocol and the checksums were checked.";
+                linkBridgeIndexNote_ = found.index.version + ": " + tr("This Link bridge is ready to install. The signature, the protocol and the checksums were checked.");
             }
         }
     }
@@ -217,7 +217,7 @@ void App::updateLinkBridge(double now) {
         const std::string line = linkBridgeRunner_.lastLine();
         linkBridgeRunner_.stop();
         ++linkBridgeFailures_;
-        linkBridgeError_ = "The Link bridge stopped" + (line.empty() ? std::string(".") : ": " + line);
+        linkBridgeError_ = tr("The Link bridge stopped") + (line.empty() ? std::string(".") : ": " + line);
         linkBridgeRetryAt_ = now + std::min(30.0, 2.0 * linkBridgeFailures_);
         linkBridgeArguments_.clear();
         std::string previous;
@@ -231,9 +231,9 @@ void App::updateLinkBridge(double now) {
                 linkBridgeFailures_ = 0;
                 linkBridgeRetryAt_ = now;
                 linkBridgeCheckedAt_ = 0.0;
-                linkBridgeError_ = "Link bridge " + failed + " did not start, NyrexVJ went back to " + restored + ".";
+                linkBridgeError_ = std::string(tr("The new Link bridge did not start, NyrexVJ went back to version")) + " " + restored + " (" + failed + ").";
             } else {
-                linkBridgeError_ += " " + error;
+                linkBridgeError_ += " " + trMessage(error);
             }
         }
     }
@@ -248,7 +248,7 @@ void App::updateLinkBridge(double now) {
             linkBridgeStartedAt_ = now;
         } else {
             ++linkBridgeFailures_;
-            linkBridgeError_ = "The Link bridge cannot be started: " + error;
+            linkBridgeError_ = std::string(tr("The Link bridge cannot be started")) + ": " + trMessage(error);
             linkBridgeRetryAt_ = now + std::min(30.0, 2.0 * linkBridgeFailures_);
         }
     }
@@ -372,7 +372,7 @@ void App::drawSyncLinkBridge() {
             }
             std::string error;
             if (!linkbridge::uninstall(linkBridgeFolder(), error)) {
-                linkBridgeError_ = error;
+                linkBridgeError_ = trMessage(error);
             }
             linkBridgeCheckedAt_ = 0.0;
             linkBridgeProgram_.clear();

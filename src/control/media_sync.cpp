@@ -99,7 +99,7 @@ bool parseResponse(const std::string& raw, Chunk& chunk, std::string& error) {
     }
     std::string body = raw.substr(end + 4);
     if (length >= 0 && static_cast<long long>(body.size()) < length) {
-        error = "The answer of the main computer was cut off";
+        error = "The main computer was too slow";
         return false;
     }
     if (length >= 0) {
@@ -110,7 +110,7 @@ bool parseResponse(const std::string& raw, Chunk& chunk, std::string& error) {
         return false;
     }
     if (chunk.total == 0 || chunk.total > kMaxFileBytes) {
-        error = "The main computer gave no file size";
+        error = "The main computer did not answer like NyrexVJ";
         return false;
     }
     chunk.data = std::move(body);
@@ -135,7 +135,7 @@ bool fetchChunk(const std::string& host, int port, const std::string& token, con
         tcpPoll(entries, 50);
         const int wrote = connection->send(request.data() + sent, static_cast<int>(request.size() - sent));
         if (wrote < 0 || std::chrono::steady_clock::now() > deadline) {
-            error = "The request could not be sent";
+            error = "The main computer cannot be reached";
             return false;
         }
         sent += static_cast<size_t>(wrote);
@@ -181,13 +181,13 @@ bool fetchFile(const Fetcher& fetcher, const std::string& clipName, const std::f
             total = chunk.total;
             fileName = chunk.fileName.empty() ? safeFileName(clipName) : chunk.fileName;
             if (fileName.empty()) {
-                error = "The file has no usable name";
+                error = "This is not a usable name";
                 return false;
             }
             part = folder / fs::u8path(fileName + ".part");
             out.open(part, std::ios::binary | std::ios::trunc);
             if (!out) {
-                error = "The file cannot be written here";
+                error = "The file could not be written";
                 return false;
             }
         } else if (chunk.total != total) {
@@ -197,7 +197,7 @@ bool fetchFile(const Fetcher& fetcher, const std::string& clipName, const std::f
             return false;
         }
         if (chunk.data.empty() && offset < total) {
-            error = "The main computer sent an empty piece";
+            error = "The main computer did not answer like NyrexVJ";
             out.close();
             fs::remove(part, ec);
             return false;
@@ -213,14 +213,14 @@ bool fetchFile(const Fetcher& fetcher, const std::string& clipName, const std::f
     } while (offset < total);
     out.close();
     if (!out || offset != total) {
-        error = "The file could not be written completely";
+        error = "the file could not be written completely";
         fs::remove(part, ec);
         return false;
     }
     saved = folder / fs::u8path(fileName);
     fs::rename(part, saved, ec);
     if (ec) {
-        error = "The finished file could not be renamed";
+        error = "the file could not be replaced";
         fs::remove(part, ec);
         return false;
     }

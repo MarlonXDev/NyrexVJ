@@ -127,7 +127,7 @@ bool loadApi(PulseApi& api, std::string& error) {
     const std::string coreName = override.empty() ? "libpulse.so.0" : override;
     api.simple = dlopen(simpleName.c_str(), RTLD_NOW | RTLD_LOCAL);
     if (!api.simple) {
-        error = "PulseAudio is not available (" + simpleName + " not found). Install PulseAudio or PipeWire with its PulseAudio server.";
+        error = "PulseAudio is not available. Install PulseAudio or PipeWire with its PulseAudio server.";
         return false;
     }
     api.simpleNew = symbol<SimpleNewFn>(api.simple, "pa_simple_new");
@@ -260,7 +260,7 @@ public:
         stream_ = api_.simpleNew(nullptr, "NyrexVJ", kStreamPlayback, device, "Clip sound", &spec, channels_ > 2 ? &map : nullptr, &attr, &code);
         if (!stream_) {
             const char* text = api_.strError ? api_.strError(code) : nullptr;
-            error = std::string("Could not open the sound output: ") + (text ? text : "unknown error");
+            error = std::string("Could not open the audio device: ") + (text ? text : "PulseAudio");
             return false;
         }
         stopFlag_.store(false);

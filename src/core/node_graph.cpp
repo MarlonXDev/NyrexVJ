@@ -186,7 +186,7 @@ std::string GraphDocument::connect(int fromNode, int fromPort, int toNode, int t
     const NodeSpec* sa = findNodeSpec(a->type);
     const NodeSpec* sb = findNodeSpec(b->type);
     if (!sa || !sb) {
-        return "The node type is unknown";
+        return "Unknown node type: " + (sa ? b->type : a->type);
     }
     if (fromPort < 0 || static_cast<size_t>(fromPort) >= sa->outputs.size()) {
         return "The output does not exist";
@@ -197,10 +197,10 @@ std::string GraphDocument::connect(int fromNode, int fromPort, int toNode, int t
     const PortSpec& source = sa->outputs[static_cast<size_t>(fromPort)];
     const PortSpec& target = sb->inputs[static_cast<size_t>(toPort)];
     if (!source.generic && !target.generic && !portTypesConnect(source.type, target.type)) {
-        return std::string(portTypeName(source.type)) + " cannot be connected to " + portTypeName(target.type);
+        return std::string("These values cannot be connected: ") + portTypeName(source.type) + ", " + portTypeName(target.type);
     }
     if (reaches(toNode, fromNode)) {
-        return "This connection would make a loop";
+        return "This connection makes a loop";
     }
     const bool replaces = linkInto(toNode, toPort) != nullptr;
     if (!replaces && links.size() >= linkLimit) {
@@ -1375,16 +1375,16 @@ bool parseNodes(const json& nodes, GraphDocument& result, std::string& error, co
         }
         GraphNode node;
         if (!readInt(item, "id", node.id) || node.id <= 0) {
-            error = "A node has no valid number";
+            error = "A node is damaged";
             return false;
         }
         if (result.find(node.id)) {
-            error = "Node number " + std::to_string(node.id) + " is used twice";
+            error = "A node number is used twice";
             return false;
         }
         const auto type = item.find("type");
         if (type == item.end() || !type->is_string()) {
-            error = "A node has no type";
+            error = "A node is damaged";
             return false;
         }
         node.type = type->get<std::string>();
@@ -1438,7 +1438,7 @@ bool parseNodes(const json& nodes, GraphDocument& result, std::string& error, co
         if (node.type == "collection") {
             const auto ref = item.find("ref");
             if (ref == item.end() || !ref->is_string() || !table) {
-                error = "A collection node has no group";
+                error = "The collection has no group";
                 return false;
             }
             node.ref = cleanLabel(ref->get<std::string>());
@@ -1447,17 +1447,17 @@ bool parseNodes(const json& nodes, GraphDocument& result, std::string& error, co
                 known = known || (table->subgraphs[i].name == node.ref && (!body || i < allowedSubgraphs));
             }
             if (!known) {
-                error = "The group of a collection does not exist";
+                error = "The collection has no group";
                 return false;
             }
         }
         const NodeSpec* spec = findNodeSpec(node.type);
         if (!spec) {
-            error = "Unknown node type '" + utf::cut(node.type, 40) + "'";
+            error = "Unknown node type: " + utf::cut(node.type, 40);
             return false;
         }
         if (spec->isOutput && ++outputs > 1) {
-            error = "The effect has more than one Output node";
+            error = "The graph has more than one Output node";
             return false;
         }
         if (body && spec->isOutput) {

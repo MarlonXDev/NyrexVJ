@@ -326,7 +326,7 @@ void App::rebuildResoPortPreview() {
     resoport::buildComposition(d.check.document, d.check.resolved, [](const std::string&) { return 0; }, d.preview, options);
     d.preview.merged = d.mode == static_cast<int>(ResoPortMode::Merge);
     d.automationLines = resoport::automationLines(d.check.document, d.preview);
-    d.conflictLines = resoport::conflictLines(d.check.document, d.preview);
+    d.conflictLines = resoport::conflictLines(d.check.document, d.preview, true);
 }
 
 void App::startResoPortCheck() {
@@ -565,7 +565,7 @@ void App::serviceResoPort() {
             d.messageGood = false;
             logLine("ResoPort did not import an archive: " + d.check.archiveError);
         } else {
-            d.message = d.check.error == "The file does not exist" ? std::string(tr("The file does not exist")) : std::string(tr("This file cannot be read as a Resolume composition")) + " (" + d.check.error + ")";
+            d.message = d.check.error == "The file does not exist" ? std::string(tr("The file does not exist")) : std::string(tr("This file cannot be read as a Resolume composition")) + " (" + trMessage(d.check.error) + ")";
             d.messageGood = false;
             logLine("ResoPort check failed: " + d.check.error);
         }
@@ -680,7 +680,7 @@ void App::serviceResoPort() {
         if (index >= 0) {
             indexes[item.first] = index;
         } else if (unmapped.insert(item.second).second) {
-            d.failures.push_back({resoport::FailureKind::Mapping, item.second, "copied, but no clip of this name was found in the library"});
+            d.failures.push_back({resoport::FailureKind::Mapping, item.second, "The file was copied, but the library has no clip of this name"});
         }
     }
     resoport::BuildOptions options;
@@ -703,7 +703,7 @@ void App::serviceResoPort() {
     d.appliedMode = modeName(d.mode);
     d.preview = report;
     d.automationLines = resoport::automationLines(d.check.document, d.preview);
-    d.conflictLines = resoport::conflictLines(d.check.document, d.preview);
+    d.conflictLines = resoport::conflictLines(d.check.document, d.preview, true);
     bool applied = true;
     if (mode == ResoPortMode::Replace) {
         d.restorePoint = std::make_shared<Composition>(engine_.comp);
@@ -720,7 +720,7 @@ void App::serviceResoPort() {
         const resoport::MergeResult merged = resoport::mergeDecks(engine_.comp, *comp, resoport::usedDecks(*comp));
         history_.checkpoint(engine_.comp);
         if (merged.decksNoRoom > 0) {
-            d.failures.push_back({resoport::FailureKind::Load, std::string(), std::to_string(merged.decksNoRoom) + " decks found no free slot"});
+            d.failures.push_back({resoport::FailureKind::Load, std::string(), "The open composition has no free deck: " + std::to_string(merged.decksNoRoom)});
         }
         toast(formatted(tr("Added %d decks from the Resolume composition"), merged.decksPlaced));
     } else {

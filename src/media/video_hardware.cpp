@@ -317,12 +317,12 @@ bool prepareHardware(const FfmpegApi& api, AVCodecID codec, const HardwareAttemp
     setup.card = attempt.card;
     const AVHWDeviceType type = api.av_hwdevice_find_type_by_name(backend.c_str());
     if (type == AV_HWDEVICE_TYPE_NONE) {
-        reason = "this FFmpeg has no " + hardwareBackendLabel(backend) + " support";
+        reason = "not part of this FFmpeg";
         return false;
     }
     const AVCodec* decoder = hardwareDecoder(api, codec, backend);
     if (decoder == nullptr) {
-        reason = hardwareBackendLabel(backend) + " has no decoder for " + api.avcodec_get_name(codec) + " in this FFmpeg";
+        reason = "not part of this FFmpeg";
         return false;
     }
     AVPixelFormat format = AV_PIX_FMT_NONE;
@@ -337,18 +337,18 @@ bool prepareHardware(const FfmpegApi& api, AVCodecID codec, const HardwareAttemp
         }
     }
     if (format == AV_PIX_FMT_NONE) {
-        reason = std::string(api.avcodec_get_name(codec)) + " is not supported by " + hardwareBackendLabel(backend) + " in this FFmpeg";
+        reason = "not part of this FFmpeg";
         return false;
     }
     const std::string missing = missingHardwareLibrary(backend);
     if (!missing.empty()) {
-        reason = hardwareBackendLabel(backend) + " is not available on this computer (" + missing + " is not installed)";
+        reason = "not available on this computer: " + missing;
         return false;
     }
     AVBufferRef* device = nullptr;
     const int created = api.av_hwdevice_ctx_create(&device, type, attempt.device.empty() ? nullptr : attempt.device.c_str(), nullptr, 0);
     if (created < 0 || device == nullptr) {
-        reason = hardwareBackendLabel(backend) + " is not available on this computer (" + ffmpegError(api, created) + ")";
+        reason = "not available on this computer: " + ffmpegError(api, created);
         return false;
     }
     noteHeld(Held::HardwareDevice, true);
@@ -382,7 +382,7 @@ bool openHardwareContext(const FfmpegApi& api, const AVCodecParameters* paramete
     context->thread_count = 1;
     const int opened = api.avcodec_open2(context, setup.decoder, nullptr);
     if (opened < 0) {
-        reason = "the hardware decoder was refused (" + ffmpegError(api, opened) + ")";
+        reason = "the graphics card refused the video: " + ffmpegError(api, opened);
         api.avcodec_free_context(&context);
         return false;
     }
@@ -402,7 +402,7 @@ bool probeHardwareStream(const FfmpegApi& api, AVFormatContext* format, int stre
     AVFrame* picture = api.av_frame_alloc();
     bool success = false;
     if (probe == nullptr || picture == nullptr) {
-        problem = "out of memory";
+        problem = "Out of memory";
     } else {
         for (int i = 0; i < packetLimit && !success; ++i) {
             const int read = api.av_read_frame(format, probe);
@@ -413,7 +413,7 @@ bool probeHardwareStream(const FfmpegApi& api, AVFormatContext* format, int stre
             if (probe->stream_index == stream) {
                 const int sent = api.avcodec_send_packet(context, probe);
                 if (sent < 0 && sent != AVERROR(EAGAIN)) {
-                    problem = "the graphics card refused the stream (" + ffmpegError(api, sent) + ")";
+                    problem = "the graphics card refused the video: " + ffmpegError(api, sent);
                     api.av_packet_unref(probe);
                     break;
                 }
@@ -439,7 +439,7 @@ bool probeHardwareStream(const FfmpegApi& api, AVFormatContext* format, int stre
                     break;
                 }
                 if (received != AVERROR(EAGAIN)) {
-                    problem = "the graphics card could not decode the stream (" + ffmpegError(api, received) + ")";
+                    problem = "the graphics card refused the video: " + ffmpegError(api, received);
                     api.av_packet_unref(probe);
                     break;
                 }
@@ -504,7 +504,7 @@ ProbeState probeStream(const FfmpegApi& api, AVCodecID codec, const HardwareAtte
         const int received = sent < 0 ? sent : api.avcodec_receive_frame(context, frame);
         if (received < 0) {
             state = ProbeState::Unsupported;
-            detail = "the graphics card cannot decode this stream (" + ffmpegError(api, received) + ")";
+            detail = "the graphics card refused the video: " + ffmpegError(api, received);
         } else if (software) {
             state = ProbeState::Supported;
         } else if (frame->format != static_cast<int>(setup.format)) {
@@ -575,7 +575,7 @@ HardwareProbeReport probeHardwareDecoding(const std::string& selectedGpu) {
             if (type == AV_HWDEVICE_TYPE_NONE) {
                 row.detail = "not part of this FFmpeg";
             } else if (!missing.empty()) {
-                row.detail = "no device (" + missing + " is not installed)";
+                row.detail = "not available on this computer: " + missing;
             } else {
                 AVBufferRef* device = nullptr;
                 const int created = api->av_hwdevice_ctx_create(&device, type, attempt.device.empty() ? nullptr : attempt.device.c_str(), nullptr, 0);
@@ -585,7 +585,7 @@ HardwareProbeReport probeHardwareDecoding(const std::string& selectedGpu) {
                     api->av_buffer_unref(&device);
                     noteHeld(Held::HardwareDevice, false);
                 } else {
-                    row.detail = "no device (" + ffmpegError(*api, created) + ")";
+                    row.detail = "not available on this computer: " + ffmpegError(*api, created);
                 }
             }
         }

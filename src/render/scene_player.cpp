@@ -136,14 +136,14 @@ ScenePlayer::LoadedScene ScenePlayer::load(const Loader& loader, const std::atom
     loaded.stats = sceneStats(scene);
     if (loaded.stats.gpuBytes > kSceneMaxGpuBytes) {
         loaded.ok = false;
-        loaded.error = "the scene needs about " + std::to_string(loaded.stats.gpuBytes / (1024 * 1024)) + " MiB of graphics memory, the limit is " + std::to_string(kSceneMaxGpuBytes / (1024 * 1024)) + " MiB";
+        loaded.error = "The scene needs too much graphics memory. Needed and limit in MiB: " + std::to_string(loaded.stats.gpuBytes / (1024 * 1024)) + " / " + std::to_string(kSceneMaxGpuBytes / (1024 * 1024));
         return loaded;
     }
     const int animation = scene.animations.empty() ? -1 : 0;
     loaded.sphere = sceneSphere(scene, animation, animation >= 0 ? 12 : 1);
     if (!loaded.sphere.valid) {
         loaded.ok = false;
-        loaded.error = "the scene has no geometry";
+        loaded.error = "the scene has no objects that can be drawn";
         return loaded;
     }
     const std::vector<bool> premultiplied = premultipliedImages(scene);

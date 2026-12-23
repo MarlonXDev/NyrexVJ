@@ -80,7 +80,7 @@ void App::drawLaserWindow() {
     if (!laserFinder_.running()) {
         std::string error;
         if (!laserFinder_.start(laser::kEtherDreamBroadcastPort, error)) {
-            laserMessage_ = error;
+            laserMessage_ = trMessage(error);
         }
     }
     std::vector<LaserDacInfo> dacs = laserFinder_.found();
@@ -148,7 +148,7 @@ void App::drawLaserWindow() {
     if (haveDac) {
         if (!status.error.empty()) {
             ImGui::PushTextWrapPos(0.0f);
-            ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f), "%s", trMessage(status.error).c_str());
+            ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f), "%s", trParts(status.error).c_str());
             ImGui::PopTextWrapPos();
         } else if (status.connected) {
             ImGui::TextDisabled("%s, %s %d / %d, %llu %s", status.playing ? tr("Playing") : tr("Connected"), tr("Buffer"), status.bufferFullness, status.bufferCapacity, status.frames, tr("frames"));
@@ -187,7 +187,7 @@ void App::drawLaserWindow() {
     ui::sliderFloat(tr("Size"), &s.size, 0.0f, 1.0f, "%.2f");
     ui::sliderFloat(tr("Position X"), &s.offsetX, -1.0f, 1.0f, "%.2f");
     ui::sliderFloat(tr("Position Y"), &s.offsetY, -1.0f, 1.0f, "%.2f");
-    ui::sliderFloat(tr("Rotation"), &s.rotation, -180.0f, 180.0f, "%.0f deg");
+    ui::sliderFloat(tr("Rotation"), &s.rotation, -180.0f, 180.0f, tr("%.0f deg"));
     ImGui::Checkbox(tr("Flip X"), &s.flipX);
     ImGui::SameLine();
     ImGui::Checkbox(tr("Flip Y"), &s.flipY);

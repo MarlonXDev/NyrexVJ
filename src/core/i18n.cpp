@@ -434,6 +434,20 @@ std::string trMessage(const std::string& english) {
     return english;
 }
 
+std::string trParts(const std::string& english) {
+    const std::string whole = trMessage(english);
+    if (whole != english) {
+        return whole;
+    }
+    for (const char* mark : {"; ", ": "}) {
+        const size_t at = english.find(mark);
+        if (at != std::string::npos) {
+            return trParts(english.substr(0, at)) + mark + trParts(english.substr(at + 2));
+        }
+    }
+    return english;
+}
+
 const char* trId(const char* english, const char* id) {
     constexpr int kSlots = 32;
     constexpr int kSize = 192;

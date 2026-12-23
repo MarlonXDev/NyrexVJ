@@ -1599,7 +1599,7 @@ void App::drawTimelineInspector() {
         }
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
-        ImGui::TextUnformatted("Shift+Click");
+        ImGui::Text("%s%s", tr("Shift+"), tr("Click"));
         ImGui::TableNextColumn();
         ImGui::TextDisabled("%s", tr("Add a block to the selection"));
         ImGui::TableNextRow();

@@ -250,7 +250,7 @@ void App::drawGpuDiagnostics() {
         }
         if (ImGui::TreeNode(tr("Warning limits"))) {
             ImGui::SetNextItemWidth(ui::px(220.0f));
-            if (ui::sliderInt(tr("Slow frame limit (slowest 1 %)"), &settings_.diagP99Percent, 110, 400, "%d %% of the budget")) {
+            if (ui::sliderInt(tr("Slow frame limit (slowest 1 %)"), &settings_.diagP99Percent, 110, 400, (std::string("%d %% ") + tr("of the frame budget")).c_str())) {
                 persist();
             }
             ImGui::SetNextItemWidth(ui::px(220.0f));

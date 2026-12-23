@@ -57,12 +57,12 @@ bool fromJson(const std::string& text, Doc& doc, std::string& error) {
     }
     const json node = json::parse(text, nullptr, false);
     if (!node.is_object() || node.value("format", std::string()) != kFormat) {
-        error = "This is not a clip list file";
+        error = "The file is damaged";
         return false;
     }
     const auto version = node.find("version");
     if (version == node.end() || !version->is_number_integer() || version->get<int>() < 1 || version->get<int>() > kVersion) {
-        error = "This clip list file is from a newer version";
+        error = "This file was made by a newer version of NyrexVJ";
         return false;
     }
     Doc result;

@@ -1717,7 +1717,7 @@ void drawNodeMenu(NodeEditorState& s) {
                 if (s.graph.linkInto(s.menuNode, static_cast<int>(i)) != nullptr || port.type != PortType::Float || port.generic) {
                     continue;
                 }
-                if (ImGui::MenuItem(tr(port.name))) {
+                if (ImGui::MenuItem(port.name)) {
                     std::array<bool, kGraphControls + 1> used{};
                     for (const GraphNode& other : s.graph.nodes) {
                         if (other.type == "control" && !other.values.empty()) {
@@ -2498,7 +2498,7 @@ void drawCanvas(NodeEditorState& s, const ImVec2& size, bool windowFocused) {
             const int nodeId = findNodeAt(s, view, mouse);
             const std::string error = nodeId >= 0 ? s.compiled.errorFor(nodeId) : std::string();
             if (!error.empty()) {
-                ImGui::SetTooltip("%s", error.c_str());
+                ImGui::SetTooltip("%s", trMessage(error).c_str());
             } else if (nodeId >= 0 && ImGui::GetIO().MouseDelta.x == 0.0f && ImGui::GetIO().MouseDelta.y == 0.0f) {
                 const GraphNode* node = s.graph.find(nodeId);
                 const char* text = node ? nodeDescription(node->type) : "";
@@ -2876,7 +2876,7 @@ void App::drawNodeEditor() {
     ImGui::SetNextItemWidth(ui::px(360.0f));
     ImGui::InputTextWithHint("##nodepath", tr("File path"), s.pathBuffer, sizeof(s.pathBuffer));
     ImGui::SameLine();
-    browseButton("nodepathBrowse", s.pathBuffer, sizeof(s.pathBuffer), platform::PickKind::OpenFile, "Node graph", "*.*");
+    browseButton("nodepathBrowse", s.pathBuffer, sizeof(s.pathBuffer), platform::PickKind::OpenFile, nullptr, "*.*");
     ImGui::SameLine();
     ImGui::BeginDisabled(!s.hasGraph || s.pathBuffer[0] == '\0');
     if (ImGui::Button(tr("Export"))) {
@@ -3168,7 +3168,7 @@ void App::drawNodeEditor() {
             const GraphNode* node = s.graph.find(item.node);
             const NodeSpec* spec = node ? findNodeSpec(node->type) : nullptr;
             if (spec) {
-                message = std::string(spec->title) + ": " + item.message;
+                message = std::string(spec->title) + ": " + trParts(item.message);
                 break;
             }
         }

@@ -1124,6 +1124,17 @@ std::vector<KeyCap> keyboardCaps(bool iso) {
     return caps;
 }
 
+std::string capText(const KeyCap& cap) {
+    const std::string name = physicalKeyName(cap.key);
+    const std::string known = name.empty() ? name : shortcuts::keyLabel(name);
+    if (known != name) {
+        return known;
+    }
+    const std::string modifier = std::string(cap.label) + "+";
+    const std::string text = tr(modifier.c_str());
+    return text != modifier && text.size() > 1 ? text.substr(0, text.size() - 1) : std::string(cap.label);
+}
+
 std::string layoutCharFor(int key) {
     if (key == GLFW_KEY_UNKNOWN) {
         return std::string();
@@ -1288,7 +1299,7 @@ void App::drawKeyboardView() {
             std::string main;
             std::string small;
             if (cap.label) {
-                main = cap.label;
+                main = capText(cap);
             } else if (!layoutChar.empty()) {
                 main = keyboard::capLabel(layoutChar);
                 const std::string bound = shortcuts::keyLabel(name);

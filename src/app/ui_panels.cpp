@@ -203,7 +203,7 @@ bool drawEnvelopeEditor(ParamAnimation& anim, int id) {
                 {"Quadratic", EaseQuadIn, EaseQuadOut, EaseQuadInOut},
                 {"Circular", EaseCircIn, EaseCircOut, EaseCircInOut},
                 {"Exponential", EaseExpoIn, EaseExpoOut, EaseExpoInOut},
-                {"Back", EaseBackIn, EaseBackOut, EaseBackInOut},
+                {"Overshoot", EaseBackIn, EaseBackOut, EaseBackInOut},
                 {"Elastic", EaseElasticIn, EaseElastic, EaseElasticInOut},
                 {"Bounce", EaseBounceIn, EaseBounce, EaseBounceInOut},
             };
@@ -1005,7 +1005,7 @@ void App::drawEffectRack(EffectChain& slots) {
             if (def.isGraph) {
                 if (!def.error.empty()) {
                     ImGui::PushTextWrapPos(0.0f);
-                    ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.45f, 1.0f), "%s", def.error.c_str());
+                    ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.45f, 1.0f), "%s", trMessage(def.error).c_str());
                     ImGui::PopTextWrapPos();
                 }
                 std::string stem;

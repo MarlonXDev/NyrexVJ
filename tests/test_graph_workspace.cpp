@@ -745,7 +745,7 @@ void testTransitions() {
     (void)mix;
     usesPicture.connect(picture, 0, 4, 0);
     const CompiledTransition refused = compileTransitionGraph(usesPicture, "Pic");
-    CHECK(!refused.ok && contains(refused.firstError(), "cannot be used in a transition"));
+    CHECK(!refused.ok && contains(refused.firstError(), "works in an effect only"));
 
     GraphDocument onlyFrom = newTransitionGraph("Half");
     onlyFrom.disconnect(4, 1);

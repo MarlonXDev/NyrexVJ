@@ -247,7 +247,7 @@ bool App::startRecording() {
         recordLastFailed_ = true;
         recordLastNote_ = trMessage(error);
         if (!detail.empty()) {
-            recordLastNote_ += ": " + detail;
+            recordLastNote_ += ": " + trParts(detail);
         }
         warn(std::string(tr("Recording could not be started")) + ". " + recordLastNote_);
         logLine("Recording could not be started: " + error + (detail.empty() ? std::string() : " (" + detail + ")"));
@@ -432,7 +432,7 @@ void App::serviceRecording() {
         recordLastFailed_ = true;
         recordLastNote_ = trMessage(status.error);
         if (!status.detail.empty()) {
-            recordLastNote_ += ": " + status.detail;
+            recordLastNote_ += ": " + trParts(status.detail);
         }
         warn(std::string(neverStarted ? tr("Recording could not be started") : tr("Recording failed")) + ". " + recordLastNote_);
         logLine("Recording failed: " + status.error + (status.detail.empty() ? std::string() : " (" + status.detail + ")"));

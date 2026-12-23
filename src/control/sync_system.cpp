@@ -83,7 +83,7 @@ void SyncSystem::configure(const SyncConfig& requested) {
                 ltcInput2_ = createAudioInput();
                 if (!ltcInput2_ || !ltcInput2_->start(config.ltcDevice2, ltcError2_)) {
                     if (ltcError2_.empty()) {
-                        ltcError2_ = "The second timecode input could not be started";
+                        ltcError2_ = "The timecode input could not be started";
                     }
                     ltcInput2_.reset();
                 }

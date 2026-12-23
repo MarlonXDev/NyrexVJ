@@ -143,7 +143,7 @@ WavReader::WavReader(const std::string& pathUtf8) {
         return;
     }
     if (wav.sampleRate < kMinSourceRate || wav.sampleRate > kMaxSourceRate || wav.mono.empty()) {
-        error_ = "the sound file has an unsupported sample rate or no samples";
+        error_ = "This sound format is not supported";
         return;
     }
     info_.sampleRate = wav.sampleRate;
@@ -272,11 +272,11 @@ private:
             return;
         }
         if (api_->avformat_open_input(&format_, path_.c_str(), nullptr, nullptr) < 0) {
-            error_ = "the sound file cannot be opened";
+            error_ = "the file could not be opened";
             return;
         }
         if (api_->avformat_find_stream_info(format_, nullptr) < 0) {
-            fail("the sound file has no readable streams");
+            fail("the file contains no sound");
             return;
         }
         stream_ = api_->av_find_best_stream(format_, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
@@ -287,28 +287,28 @@ private:
         AVStream* stream = format_->streams[stream_];
         const AVCodec* decoder = api_->avcodec_find_decoder(stream->codecpar->codec_id);
         if (decoder == nullptr) {
-            fail(std::string("this FFmpeg has no decoder for ") + api_->avcodec_get_name(stream->codecpar->codec_id));
+            fail(std::string("No decoder for this sound: ") + api_->avcodec_get_name(stream->codecpar->codec_id));
             return;
         }
         codec_ = api_->avcodec_alloc_context3(decoder);
         if (codec_ == nullptr || api_->avcodec_parameters_to_context(codec_, stream->codecpar) < 0 || api_->avcodec_open2(codec_, decoder, nullptr) < 0) {
-            fail("the sound decoder could not be started");
+            fail("the decoder could not be opened");
             return;
         }
         timeBase_ = stream->time_base.den > 0 ? static_cast<double>(stream->time_base.num) / static_cast<double>(stream->time_base.den) : 0.0;
         if (timeBase_ <= 0.0) {
-            fail("the sound has no usable clock");
+            fail("This sound format is not supported");
             return;
         }
         startTime_ = stream->start_time != AV_NOPTS_VALUE ? static_cast<double>(stream->start_time) * timeBase_ : 0.0;
         const int rate = codec_->sample_rate;
         const int channels = codec_->ch_layout.nb_channels;
         if (rate < kMinSourceRate || rate > kMaxSourceRate) {
-            fail("the sample rate of this sound is not supported");
+            fail("This sound format is not supported");
             return;
         }
         if (channels < 1 || channels > 64) {
-            fail("the channel layout of this sound is not supported");
+            fail("This sound format is not supported");
             return;
         }
         double length = 0.0;
@@ -324,7 +324,7 @@ private:
         packet_ = api_->av_packet_alloc();
         frame_ = api_->av_frame_alloc();
         if (packet_ == nullptr || frame_ == nullptr) {
-            fail("out of memory");
+            fail("Out of memory");
             return;
         }
         ok_ = true;
@@ -571,7 +571,7 @@ std::unique_ptr<NativeAudioReader> openNativeAudio(const std::string& pathUtf8, 
         }
         return reader;
     }
-    error = "this build cannot decode this sound format without FFmpeg";
+    error = "FFmpeg is not available";
     return nullptr;
 }
 

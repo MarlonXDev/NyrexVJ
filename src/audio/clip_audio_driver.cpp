@@ -104,7 +104,7 @@ void ClipAudioDriver::startJob(bool open) {
                 }
             }
         } catch (...) {
-            job->error = "Could not open the audio output device";
+            job->error = "The audio device could not be opened";
         }
         job->done.store(true);
     });

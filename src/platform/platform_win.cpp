@@ -109,13 +109,14 @@ struct Handle {
     }
 };
 
-std::string describeError(const char* step, DWORD code) {
-    return std::string(step) + " failed (error " + std::to_string(code) + ")";
+std::string failedStep(const char* message, const char* step, DWORD code) {
+    logLine(std::string(step) + " failed (error " + std::to_string(code) + ")");
+    return message + std::to_string(code);
 }
 
 std::string lastError(const char* step) {
     const DWORD code = GetLastError();
-    return describeError(step, code);
+    return failedStep("No connection to the server, error: ", step, code);
 }
 
 constexpr int kOldNameCount = 10;
@@ -456,7 +457,7 @@ bool replaceExecutable(const std::string& exePath, const std::vector<unsigned ch
         const DWORD placeCode = GetLastError();
         MoveFileExW(old.c_str(), exe.c_str(), MOVEFILE_REPLACE_EXISTING);
         fs::remove(fresh, ec);
-        error = describeError("Putting the new program in place", placeCode);
+        error = failedStep("The new program could not be put in place, error: ", "Putting the new program in place", placeCode);
         return false;
     }
 
@@ -478,7 +479,7 @@ bool startDeferredUpdate(const std::string& exePath, unsigned long waitPid, std:
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION info{};
     if (!CreateProcessW(fresh.c_str(), command.data(), nullptr, nullptr, FALSE, 0, nullptr, directory.c_str(), &startup, &info)) {
-        error = lastError("Starting the update helper");
+        error = failedStep("The update helper could not be started, error: ", "Starting the update helper", GetLastError());
         return false;
     }
     CloseHandle(info.hThread);
@@ -628,11 +629,11 @@ std::string pickPath(PickKind kind, const std::string& title, const std::string&
             CoTaskMemFree(list);
         }
     } else {
-        std::wstring filter = widen(filterName.empty() ? std::string("Files") : filterName);
+        std::wstring filter = widen(filterName.empty() ? std::string("*.*") : filterName);
         filter.push_back(L'\0');
         filter += widen(patterns.empty() ? std::string("*.*") : patterns);
         filter.push_back(L'\0');
-        filter += L"All files";
+        filter += L"*.*";
         filter.push_back(L'\0');
         filter += L"*.*";
         filter.push_back(L'\0');

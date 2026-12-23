@@ -58,7 +58,7 @@ bool UdpSocket::open(int port, bool allowRemote, std::string& error) {
 bool UdpSocket::openShared(int port, std::string& error) {
     close();
     if (port < 1 || port > 65535) {
-        error = "The network port must be between 1 and 65535";
+        error = "The port must be between 1 and 65535";
         return false;
     }
     const int handle = ::socket(AF_INET, SOCK_DGRAM, 0);
@@ -221,7 +221,7 @@ bool UdpSocket::connectFrom(const std::string& host, int port, const std::string
     local.sin_port = 0;
     if (::inet_pton(AF_INET, localIp.c_str(), &local.sin_addr) != 1 || ::bind(impl_->handle, reinterpret_cast<const sockaddr*>(&local), sizeof(local)) != 0) {
         close();
-        error = "The network card " + localIp + " cannot be used";
+        error = "This network card cannot be used: " + localIp;
         return false;
     }
     ::setsockopt(impl_->handle, IPPROTO_IP, IP_MULTICAST_IF, &local.sin_addr, sizeof(local.sin_addr));

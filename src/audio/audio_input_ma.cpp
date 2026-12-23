@@ -101,7 +101,7 @@ public:
                 }
             }
             if (!haveId) {
-                error = "Could not open the audio input: the device is not connected";
+                error = "The audio device was not found";
                 return false;
             }
         }
@@ -117,7 +117,7 @@ public:
         device_ = std::make_unique<ma_device>();
         if (ma_device_init(&context_, &config, device_.get()) != MA_SUCCESS) {
             device_.reset();
-            error = "Could not open the audio input: the device did not start";
+            error = "The audio device could not be opened";
             return false;
         }
         {
@@ -127,7 +127,7 @@ public:
         if (ma_device_start(device_.get()) != MA_SUCCESS) {
             ma_device_uninit(device_.get());
             device_.reset();
-            error = "Could not open the audio input: the device did not start";
+            error = "The audio device could not be opened";
             return false;
         }
         running_.store(true);
@@ -163,7 +163,7 @@ private:
         ma_context_config config = ma_context_config_init();
         config.threadPriority = ma_thread_priority_highest;
         if (ma_context_init(nullptr, 0, &config, &context_) != MA_SUCCESS) {
-            error = "Could not open the audio input: the sound system is not available";
+            error = "Could not open the audio system";
             return false;
         }
         contextReady_ = true;

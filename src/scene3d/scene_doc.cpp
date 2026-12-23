@@ -1716,8 +1716,8 @@ bool docFromJson(const std::string& text, SceneDoc& doc, std::string& error) {
     }
     try {
         root = json::parse(text, nullptr, true, false);
-    } catch (const std::exception& e) {
-        error = std::string("the scene file is not valid JSON: ") + e.what();
+    } catch (const std::exception&) {
+        error = "The file is damaged";
         return false;
     }
     if (!root.is_object()) {
@@ -1735,7 +1735,7 @@ bool docFromJson(const std::string& text, SceneDoc& doc, std::string& error) {
         return false;
     }
     if (version > static_cast<float>(kDocVersion)) {
-        error = "the scene was made with a newer NyrexVJ (scene version " + std::to_string(static_cast<int>(version)) + ")";
+        error = "This file was made by a newer version of NyrexVJ";
         return false;
     }
     SceneDoc out;
@@ -2073,21 +2073,21 @@ bool materialPresetsFromJson(const std::string& text, std::vector<DocMaterialPre
     presets.clear();
     const json root = json::parse(text, nullptr, false);
     if (root.is_discarded() || !root.is_object()) {
-        error = "the preset file is not valid JSON";
+        error = "The file is damaged";
         return false;
     }
     std::string format;
     if (!readString(root, "format", format) || format != "nyrexvj-material-presets") {
-        error = "the file is not a list of material presets";
+        error = "The file is damaged";
         return false;
     }
     float version = 0.0f;
     if (!readFloat(root, "version", version) || version < 1.0f) {
-        error = "the preset file has no version";
+        error = "The file is damaged";
         return false;
     }
     if (version > 1.0f) {
-        error = "the presets were saved by a newer NyrexVJ";
+        error = "This file was made by a newer version of NyrexVJ";
         return false;
     }
     const auto list = root.find("presets");

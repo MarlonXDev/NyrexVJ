@@ -135,7 +135,7 @@ CompiledGraph buildFile(const GraphDocument& flat, const std::map<int, int>& ori
     for (const GraphNode& node : flat.nodes) {
         const NodeSpec* spec = findNodeSpec(node.type);
         if (spec == nullptr) {
-            fail(shown(node.id), "Unknown node type '" + utf::cut(node.type, 40) + "'");
+            fail(shown(node.id), "Unknown node type: " + utf::cut(node.type, 40));
             return result;
         }
         if (spec->isOutput) {
@@ -144,7 +144,7 @@ CompiledGraph buildFile(const GraphDocument& flat, const std::map<int, int>& ori
         if (writesBuffer(node.type)) {
             const int buffer = bufferOf(node);
             if (writer[static_cast<size_t>(buffer)] >= 0) {
-                fail(shown(node.id), std::string("Two nodes write buffer ") + static_cast<char>('A' + buffer) + ". Give each Pass and Delay Value its own buffer");
+                fail(shown(node.id), std::string("Two nodes write into the same buffer. Give each Pass and Delay Value its own buffer: ") + static_cast<char>('A' + buffer));
                 return result;
             }
             writer[static_cast<size_t>(buffer)] = node.id;
@@ -158,12 +158,12 @@ CompiledGraph buildFile(const GraphDocument& flat, const std::map<int, int>& ori
     }
     for (const GraphNode& node : flat.nodes) {
         if (node.type == "pass_read" && writer[static_cast<size_t>(bufferOf(node))] < 0) {
-            fail(shown(node.id), std::string("No Pass node writes buffer ") + static_cast<char>('A' + bufferOf(node)));
+            fail(shown(node.id), std::string("No Pass node writes into this buffer: ") + static_cast<char>('A' + bufferOf(node)));
             return result;
         }
     }
     if (outputNode < 0) {
-        fail(-1, mode == GraphMode::Source ? "The source needs an Output node" : "The effect needs an Output node");
+        fail(-1, "The graph needs an Output node");
         return result;
     }
     int highest = 0;
@@ -245,11 +245,11 @@ CompiledGraph buildFile(const GraphDocument& flat, const std::map<int, int>& ori
         const int place = step ? -1 : (root < 0 ? -1 : shown(root));
         const bool picture = filter && made.glsl.find("uTex") != std::string::npos;
         if (static_cast<int>(reads.size()) + (picture ? 1 : 0) > 4) {
-            fail(place, where + "a pass can read four pictures at most");
+            fail(place, where + "Too many pictures are read at once, the limit is: 4");
             return false;
         }
         if (samplerCount(made.glsl, reads.size() + (picture ? 1u : 0u) + (pair ? 2u : 0u), root < 0 && !step, !memory.empty()) > kMaxPassSamplers) {
-            fail(place, where + "too many pictures are read at once, the limit is: " + std::to_string(kMaxPassSamplers));
+            fail(place, where + "Too many pictures are read at once, the limit is: " + std::to_string(kMaxPassSamplers));
             return false;
         }
         std::string text;
@@ -417,11 +417,11 @@ CompiledGraph compileGraphFile(const GraphDocument& input) {
         for (const GraphNode& node : input.nodes) {
             const NodeSpec* spec = findNodeSpec(node.type);
             if (spec != nullptr && (spec->memory || isPassNode(node.type))) {
-                result.errors.push_back({node.id, std::string(spec->title) + " remembers something from frame to frame and cannot be used in a " + graphModeName(input.mode) + ". It works in an effect or a source"});
+                result.errors.push_back({node.id, "This node remembers something from frame to frame and cannot be used in a transition or a mixer"});
                 return result;
             }
         }
-        result.errors.push_back({-1, "Passes and nodes with memory work in an effect or a source"});
+        result.errors.push_back({-1, "This node remembers something from frame to frame and cannot be used in a transition or a mixer"});
         return result;
     }
     if (!hasGroupNodes(input)) {
@@ -464,7 +464,7 @@ CompiledGraph compileMonitorFile(const GraphDocument& graph, const MonitorPlace&
         return result;
     }
     if (node < 0) {
-        return fail("The node is not there any more");
+        return fail("A selected node does not exist");
     }
     GraphDocument& doc = flat.graph;
     doc.linkLimit = kMaxFlatLinks;
@@ -492,7 +492,7 @@ CompiledGraph compileMonitorFile(const GraphDocument& graph, const MonitorPlace&
         port = next->second.second;
     }
     if (doc.find(node) == nullptr) {
-        return fail("Nothing is connected to this output");
+        return fail("Nothing is connected to this node");
     }
 
     int output = -1;

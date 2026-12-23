@@ -380,7 +380,7 @@ void App::drawGeneratorTextTab() {
         ui::sliderFloat(tr("Delay between parts"), &d.textDoc.animDelay, 0.0f, 2.0f, "%.2f s");
         ImGui::SetItemTooltip("%s", tr("Time between two characters, words or lines. 0 uses the built-in timing of the animation."));
         ImGui::EndDisabled();
-        ui::sliderFloat(tr("Rotation"), &d.textDoc.rotation, -180.0f, 180.0f, "%.0f deg");
+        ui::sliderFloat(tr("Rotation"), &d.textDoc.rotation, -180.0f, 180.0f, tr("%.0f deg"));
 
         if (ui::section(tr("Save"))) {
             ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 180.0f);
@@ -531,8 +531,8 @@ void App::drawGeneratorParticleTab() {
         if (ui::collapsingHeader(tr("Motion"), ImGuiTreeNodeFlags_DefaultOpen)) {
             ui::sliderFloat(tr("Speed"), &p.speed, 0.0f, 3.0f, "%.2f");
             ui::sliderFloat(tr("Speed variation"), &p.speedJitter, 0.0f, 1.0f, "%.2f");
-            ui::sliderFloat(tr("Direction"), &p.direction, -360.0f, 360.0f, "%.0f deg");
-            ui::sliderFloat(tr("Spread"), &p.spread, 0.0f, 360.0f, "%.0f deg");
+            ui::sliderFloat(tr("Direction"), &p.direction, -360.0f, 360.0f, tr("%.0f deg"));
+            ui::sliderFloat(tr("Spread"), &p.spread, 0.0f, 360.0f, tr("%.0f deg"));
             ui::sliderFloat(tr("Gravity"), &p.gravity, -3.0f, 3.0f, "%.2f");
             ui::sliderFloat(tr("Drag"), &p.drag, 0.0f, 5.0f, "%.2f");
             ui::sliderFloat(tr("Turbulence"), &p.turbulence, 0.0f, 1.0f, "%.2f");
@@ -934,7 +934,7 @@ void App::drawChainLibrary() {
             ImGui::SetNextItemWidth(ui::px(-130.0f));
             ImGui::InputTextWithHint("##chainImport", tr("Path of a .nyxchain file"), d.importPath, sizeof(d.importPath));
             ImGui::SameLine();
-            browseButton("chainImportBrowse", d.importPath, sizeof(d.importPath), platform::PickKind::OpenFile, "Effect chain", "*.nyxchain");
+            browseButton("chainImportBrowse", d.importPath, sizeof(d.importPath), platform::PickKind::OpenFile, "Effect chains", "*.nyxchain");
             ImGui::SameLine();
             ImGui::BeginDisabled(d.importPath[0] == '\0');
             if (ImGui::Button(tr("Import"))) {

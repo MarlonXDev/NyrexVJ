@@ -270,7 +270,7 @@ const FfmpegDeviceApi* ffmpegDeviceApi(std::string& problem) {
     static bool tried = false;
     std::string base;
     if (ffmpegApi(base) == nullptr) {
-        problem = "FFmpeg is not loaded (" + base + ")";
+        problem = base;
         return nullptr;
     }
     std::lock_guard<std::mutex> lock(loadMutex());

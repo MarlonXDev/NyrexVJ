@@ -125,7 +125,7 @@ bool loadApi(AlsaApi& api, std::string& error) {
     const std::string name = env && *env ? env : "libasound.so.2";
     api.handle = dlopen(name.c_str(), RTLD_NOW | RTLD_LOCAL);
     if (!api.handle) {
-        error = "ALSA is not available (" + name + " not found). Install the ALSA library to use MIDI devices.";
+        error = "ALSA is not available. Install the ALSA library to use MIDI devices.";
         return false;
     }
     api.open = symbol<OpenFn>(api.handle, "snd_seq_open");
@@ -319,7 +319,7 @@ public:
         }
         if (api_.open(&seq_, "default", kOpenInput, kNonBlock) < 0 || !seq_) {
             seq_ = nullptr;
-            error = "Could not open the ALSA sequencer";
+            error = "Could not open the MIDI device, another program may be using it";
             return false;
         }
         api_.setName(seq_, "NyrexVJ");
@@ -332,18 +332,18 @@ public:
             }
         }
         if (!chosen) {
-            error = "MIDI device not found: " + name;
+            error = "The MIDI device was not found";
             closeSequencer();
             return false;
         }
         port_ = api_.createPort(seq_, "Input", kCapWrite | kCapSubsWrite, kTypeMidiGeneric | kTypeApplication);
         if (port_ < 0) {
-            error = "Could not create a MIDI input port";
+            error = "Could not open the MIDI device, another program may be using it";
             closeSequencer();
             return false;
         }
         if (api_.connectFrom(seq_, port_, chosen->client, chosen->port) < 0) {
-            error = "Could not connect to " + chosen->label;
+            error = "Could not open the MIDI device, another program may be using it";
             closeSequencer();
             return false;
         }

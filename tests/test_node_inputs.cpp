@@ -175,7 +175,7 @@ void testRefusals() {
         GraphDocument graph = kindOf(mode);
         const int smooth = graph.addNode("smooth_value", 0.0f, 0.0f);
         joinIn(graph, smooth, 0);
-        CHECK(!compileGraph(graph).ok && contains(compileGraph(graph).firstError(), "effect or a source"));
+        CHECK(!compileGraph(graph).ok && contains(compileGraph(graph).firstError(), "transition or a mixer"));
     }
     GraphDocument many = newGraph("Many");
     for (int i = 0; i < 4; ++i) {
@@ -196,7 +196,7 @@ void testRefusals() {
     const int more = many.addNode("spout_picture", 0.0f, 0.0f);
     joinIn(many, more, 0);
     const CompiledGraph full = compileGraph(many);
-    CHECK(!full.ok && contains(full.firstError(), "more than 6") && full.errors.front().node == more);
+    CHECK(!full.ok && contains(full.firstError(), "the limit is: 6") && full.errors.front().node == more);
 
     GraphDocument signals = newGraph("Signals");
     for (int i = 0; i < 33; ++i) {
@@ -204,7 +204,7 @@ void testRefusals() {
         constant(signals, cc, 0, static_cast<float>(i));
         joinIn(signals, cc, 0);
     }
-    CHECK(!compileGraph(signals).ok && contains(compileGraph(signals).firstError(), "more than 32"));
+    CHECK(!compileGraph(signals).ok && contains(compileGraph(signals).firstError(), "the limit is: 32"));
 }
 
 GraphDocument memoryGraph(GraphMode mode) {

@@ -59,9 +59,11 @@ void App::applyColorSettings() {
                     colorLut_ = std::move(parsed.lut);
                     lut = &colorLut_;
                 } else {
-                    colorLutError_ = parsed.error;
+                    colorLutError_ = trMessage(parsed.error);
                     if (parsed.line > 0) {
-                        colorLutError_ += " (line " + std::to_string(parsed.line) + ")";
+                        char text[400];
+                        std::snprintf(text, sizeof(text), tr("Error on line %d: %s"), parsed.line, colorLutError_.c_str());
+                        colorLutError_ = text;
                     }
                 }
             }

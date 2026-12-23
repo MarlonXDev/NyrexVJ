@@ -1,17 +1,26 @@
 #include "core/composition.hpp"
 #include "core/i18n.hpp"
 #include "core/manual.hpp"
+#include "core/node_graph.hpp"
+#include "core/param_animation.hpp"
+#include "core/shader_editor.hpp"
+#include "core/shortcuts.hpp"
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
+#include "scene3d/geometry_graph.hpp"
+#include "scene3d/scene_look.hpp"
 #include "update/changelog.hpp"
 #include "check.hpp"
 
+#include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <set>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -436,6 +445,217 @@ void testNameTables() {
     nvj::setLanguage(nvj::Language::English);
 }
 
+bool hasGerman(const std::string& english, const std::string& where) {
+    static const std::set<std::string> keys = [] {
+        std::set<std::string> list;
+        int count = 0;
+        const nvj::Translation* table = nvj::germanTable(count);
+        for (int i = 0; i < count; ++i) {
+            list.insert(table[i].english);
+        }
+        return list;
+    }();
+    static const std::set<std::string> same = {"BPM", "Shadertoy", "3.14159..."};
+    const bool found = !english.empty() && (keys.count(english) == 1 || same.count(english) == 1);
+    if (!found) {
+        std::fprintf(stderr, "no German text for %s: \"%s\"\n", where.c_str(), english.c_str());
+    }
+    return found;
+}
+
+void testNodeTexts() {
+    for (const nvj::NodeSpec& spec : nvj::nodeCatalogue()) {
+        CHECK(hasGerman(nvj::nodeDescription(spec.id), std::string("node ") + spec.id));
+    }
+    for (int i = 0; i < nvj::kGeoNodeTypeCount; ++i) {
+        CHECK(hasGerman(nvj::geoNodeLabel(static_cast<nvj::GeoNodeType>(i)), "geometry node"));
+    }
+    for (const nvj::shaderedit::Reference& entry : nvj::shaderedit::references()) {
+        CHECK(hasGerman(entry.group, "shader reference"));
+        CHECK(hasGerman(entry.help, std::string("shader reference ") + entry.name));
+    }
+}
+
+void testSourceNames() {
+    for (int i = 0; i < nvj::AudioBandCount; ++i) {
+        CHECK(hasGerman(nvj::audioBandName(i), "modulation source"));
+    }
+    for (int i = 0; i < nvj::ModTargetCount; ++i) {
+        CHECK(hasGerman(nvj::modTargetName(i), "modulation target"));
+    }
+    for (int i = 0; i < nvj::LfoShapeCount; ++i) {
+        CHECK(hasGerman(nvj::lfoShapeName(i), "LFO shape"));
+    }
+    for (int i = 0; i < nvj::kLfoRateCount; ++i) {
+        CHECK(hasGerman(nvj::lfoRateName(i), "LFO rate"));
+    }
+    for (int i = 0; i < nvj::EffectReactModeCount; ++i) {
+        CHECK(hasGerman(nvj::reactModeName(i), "react mode"));
+    }
+    for (int i = 0; i < nvj::AnimSourceCount; ++i) {
+        CHECK(hasGerman(nvj::animSourceLabel(i), "animation source"));
+    }
+    for (int i = 0; i < nvj::AnimPlayCount; ++i) {
+        CHECK(hasGerman(nvj::animPlayLabel(i), "animation play mode"));
+    }
+    for (int i = 0; i < nvj::AnimStartCount; ++i) {
+        CHECK(hasGerman(nvj::animStartLabel(i), "animation start"));
+    }
+    for (const nvj::SceneLayerControl& control : nvj::sceneLayerControls()) {
+        const std::string label = control.label;
+        const size_t split = label.find('/');
+        CHECK(hasGerman(label.substr(0, split), "scene control"));
+        CHECK(split == std::string::npos || hasGerman(label.substr(split + 1), "scene control"));
+    }
+}
+
+std::string sourceText(const std::string& folder, const std::string& extension) {
+    std::set<std::filesystem::path> files;
+    std::error_code ec;
+    for (const auto& entry : std::filesystem::directory_iterator(std::filesystem::path(NYREXVJ_SOURCE_DIR) / "src" / folder, ec)) {
+        if (entry.path().extension() == extension) {
+            files.insert(entry.path());
+        }
+    }
+    std::string text;
+    for (const std::filesystem::path& file : files) {
+        std::ifstream stream(file, std::ios::binary);
+        text.append(std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>());
+        text += '\n';
+    }
+    text.erase(std::remove(text.begin(), text.end(), '\r'), text.end());
+    return text;
+}
+
+bool wordCharacter(char c) {
+    return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_';
+}
+
+std::vector<std::string> enumeratorsOf(const std::string& headers, const std::string& type) {
+    std::vector<std::string> names;
+    const size_t head = headers.find("enum class " + type + " {");
+    const size_t open = head == std::string::npos ? head : headers.find('{', head);
+    const size_t close = open == std::string::npos ? open : headers.find('}', open);
+    for (size_t at = open; at != std::string::npos && at < close; at = headers.find(',', at + 1)) {
+        const size_t start = headers.find_first_not_of(" \n\t", at + 1);
+        size_t end = start;
+        while (end < close && wordCharacter(headers[end])) {
+            ++end;
+        }
+        if (end > start) {
+            names.push_back(headers.substr(start, end - start));
+        }
+    }
+    return names;
+}
+
+std::vector<std::string> quotedAfter(const std::string& code, const std::string& lead) {
+    std::vector<std::string> texts;
+    for (size_t at = code.find(lead + "\""); at != std::string::npos; at = code.find(lead + "\"", at + 1)) {
+        const size_t start = at + lead.size() + 1;
+        const size_t end = code.find('"', start);
+        if ((at == 0 || !wordCharacter(code[at - 1])) && end != std::string::npos) {
+            texts.push_back(code.substr(start, end - start));
+        }
+    }
+    return texts;
+}
+
+bool allGerman(const std::vector<std::string>& texts, const std::string& where) {
+    return !texts.empty() && std::all_of(texts.begin(), texts.end(), [&where](const std::string& text) { return hasGerman(text, where); });
+}
+
+std::string bodyOfLabelFunction(const std::string& code, const std::string& statement) {
+    for (const std::string ending : {"Name(", "Label("}) {
+        const size_t call = statement.find(ending);
+        if (call == std::string::npos) {
+            continue;
+        }
+        size_t start = call;
+        while (start > 0 && wordCharacter(statement[start - 1])) {
+            --start;
+        }
+        const std::string name = statement.substr(start, call + ending.size() - start);
+        for (size_t at = code.find(" " + name); at != std::string::npos; at = code.find(" " + name, at + 1)) {
+            const size_t stop = code.find_first_of("{;", at);
+            if (stop != std::string::npos && code[stop] == '{') {
+                return code.substr(stop, code.find("\n}\n", stop) - stop);
+            }
+        }
+    }
+    return std::string();
+}
+
+bool labelledInGerman(const std::string& code, const std::string& type, const std::string& item) {
+    const std::string where = type + "::" + item;
+    const std::string label = "case " + where + ":";
+    for (size_t at = code.find(label); at != std::string::npos; at = code.find(label, at + 1)) {
+        size_t start = code.find_first_not_of(" \n", at + label.size());
+        while (code.compare(start, 5, "case ") == 0) {
+            start = code.find_first_not_of(" \n", code.find(":\n", start) + 2);
+        }
+        const std::string statement = code.substr(start, std::min(code.find("case ", start), code.find("default:", start)) - start);
+        std::vector<std::string> texts = quotedAfter(statement, "tr(");
+        if (texts.empty()) {
+            texts = quotedAfter(statement, "return ");
+        }
+        if (texts.empty()) {
+            const std::string body = bodyOfLabelFunction(code, statement);
+            texts = quotedAfter(body, "tr(");
+            if (texts.empty() && body.find("tr(") != std::string::npos) {
+                return true;
+            }
+        }
+        if (!texts.empty()) {
+            return allGerman(texts, where);
+        }
+    }
+    std::fprintf(stderr, "no label in the interface for %s\n", where.c_str());
+    return false;
+}
+
+void testControlNames() {
+    const std::string headers = sourceText("control", ".hpp");
+    const std::string code = sourceText("app", ".cpp");
+    CHECK(!headers.empty() && !code.empty());
+    for (const std::string type : {"ControlItem", "ControlKind", "EventNodeType", "EventKind", "EventSource", "CompareOp", "LogicOp", "StateMode", "ActionMode", "ActionWhen"}) {
+        const std::vector<std::string> items = enumeratorsOf(headers, type);
+        CHECK(items.size() > 2);
+        for (const std::string& item : items) {
+            CHECK(labelledInGerman(code, type, item));
+        }
+    }
+    for (int i = 0; i < nvj::shortcuts::kActionCount; ++i) {
+        const auto action = static_cast<nvj::shortcuts::Action>(i);
+        if (nvj::shortcuts::columnOf(action) < 0 && nvj::shortcuts::deckOf(action) < 0) {
+            CHECK(hasGerman(nvj::shortcuts::info(action).label, "shortcut"));
+        }
+    }
+    for (int i = 0; i < nvj::shortcuts::kScopeCount; ++i) {
+        CHECK(hasGerman(nvj::shortcuts::scopeInfo(static_cast<nvj::shortcuts::Scope>(i)).label, "shortcut scope"));
+    }
+}
+
+void testShortcutKeys() {
+    const nvj::shortcuts::Binding binding{"PageDown", true, true, false};
+    CHECK(nvj::shortcuts::format(binding) == "Ctrl+Shift+PageDown");
+    nvj::setLanguage(nvj::Language::German);
+    CHECK(nvj::shortcuts::format(binding) == "Strg+Umschalt+Bild ab");
+    CHECK(nvj::shortcuts::keyLabel("Comma") == ",");
+    nvj::shortcuts::Table table;
+    CHECK(table.set(nvj::shortcuts::Action::Settings, binding).ok);
+    CHECK(table.toJson().find("Ctrl+Shift+PageDown") != std::string::npos);
+    nvj::setLanguage(nvj::Language::English);
+}
+
+void testMessageParts() {
+    nvj::setLanguage(nvj::Language::German);
+    CHECK(nvj::trParts("RTX 4080: Out of memory; second: The file is empty") == "RTX 4080: Nicht genug Arbeitsspeicher; second: Die Datei ist leer");
+    CHECK(nvj::trParts("Could not download the checksum file: Out of memory") == "Die Prüfsummen-Datei konnte nicht geladen werden: Nicht genug Arbeitsspeicher");
+    CHECK(nvj::trParts("nothing known here") == "nothing known here");
+    nvj::setLanguage(nvj::Language::English);
+}
+
 void testChangelogs() {
     const auto& english = nvj::changelog(false);
     const auto& german = nvj::changelog(true);
@@ -584,6 +804,11 @@ int main() {
     testExtraLanguages();
     testUserLanguages();
     testNameTables();
+    testNodeTexts();
+    testSourceNames();
+    testControlNames();
+    testShortcutKeys();
+    testMessageParts();
     testChangelogs();
     testChangelogItems();
     testWelcome();

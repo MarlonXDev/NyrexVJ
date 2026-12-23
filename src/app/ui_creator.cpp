@@ -1308,7 +1308,7 @@ const MaterialShaderInfo* creatorShaderInfo(CreatorState& cs, const std::string&
     if (have) {
         info = parseMaterialShader(text);
     } else {
-        info.error = "The shader file is missing";
+        info.error = "The shader file is gone";
     }
     cs.shaderInfos[name] = {stamp, std::move(info)};
     return &cs.shaderInfos[name].second;
@@ -1446,9 +1446,9 @@ bool customShaderEditor(CreatorState& cs, DocMaterial& m) {
     } else if (!info->ok) {
         char text[400];
         if (info->errorLine > 0) {
-            std::snprintf(text, sizeof(text), tr("Error on line %d: %s"), info->errorLine, info->error.c_str());
+            std::snprintf(text, sizeof(text), tr("Error on line %d: %s"), info->errorLine, trMessage(info->error).c_str());
         } else {
-            utf::copyTo(text, info->error);
+            utf::copyTo(text, trMessage(info->error));
         }
         ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.35f, 1.0f), "%s", text);
         ImGui::TextDisabled("%s", tr("The object uses the standard material until the shader works."));

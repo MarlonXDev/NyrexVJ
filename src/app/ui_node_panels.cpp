@@ -479,7 +479,7 @@ void App::drawNodeMonitor(NodeEditorState& s) {
         request.probeY = s.monitorProbe.y;
         engine_.requestNodeMonitor(request);
     }
-    ImGui::TextDisabled("%s%s", spec != nullptr ? tr(spec->title) : "", s.monitorNode >= 0 ? (std::string("  (") + tr("pinned") + ")").c_str() : "");
+    ImGui::TextDisabled("%s%s", spec != nullptr ? spec->title : "", s.monitorNode >= 0 ? (std::string("  (") + tr("pinned") + ")").c_str() : "");
     if (s.monitorNode >= 0) {
         ImGui::SameLine();
         if (ImGui::SmallButton(tr("Unpin"))) {
@@ -492,9 +492,9 @@ void App::drawNodeMonitor(NodeEditorState& s) {
         if (spec->outputs.size() > 1) {
             ImGui::SameLine();
             ImGui::SetNextItemWidth(ui::px(120.0f));
-            if (ui::beginCombo("##monitorPort", tr(spec->outputs[static_cast<size_t>(port)].name))) {
+            if (ui::beginCombo("##monitorPort", spec->outputs[static_cast<size_t>(port)].name)) {
                 for (size_t o = 0; o < spec->outputs.size(); ++o) {
-                    if (ImGui::Selectable(tr(spec->outputs[o].name), static_cast<int>(o) == port)) {
+                    if (ImGui::Selectable(spec->outputs[o].name, static_cast<int>(o) == port)) {
                         s.monitorPort = static_cast<int>(o);
                     }
                 }

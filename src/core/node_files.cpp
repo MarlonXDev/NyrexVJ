@@ -130,7 +130,7 @@ bool readGraphFile(const fs::path& file, GraphDocument& graph, std::string& erro
     }
     std::string text;
     if (!readWholeFile(file, text)) {
-        error = "Could not read the effect file";
+        error = "The file could not be read";
         return false;
     }
     return graphFromJson(text, graph, error);
@@ -148,7 +148,7 @@ bool saveGraph(const fs::path& folder, const std::string& name, const GraphDocum
     copy.name = clean;
     const std::string text = graphToJson(copy);
     if (text.size() > kMaxGraphFileBytes) {
-        error = "The effect is larger than 256 KiB";
+        error = "The effect file is larger than 256 KiB";
         return false;
     }
     const fs::path existing = findGraphPath(folder, clean);
@@ -158,7 +158,7 @@ bool saveGraph(const fs::path& folder, const std::string& name, const GraphDocum
         return false;
     }
     if (!writeFileAtomic(target, text)) {
-        error = "Could not write the effect file";
+        error = "The file could not be written";
         return false;
     }
     return true;
@@ -171,7 +171,7 @@ bool deleteGraph(const fs::path& folder, const std::string& name, std::string& e
     }
     std::error_code ec;
     if (!fs::remove(findGraphPath(folder, name), ec) || ec) {
-        error = "Could not delete the effect file";
+        error = "The file could not be deleted";
         return false;
     }
     return true;

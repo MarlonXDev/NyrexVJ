@@ -61,7 +61,7 @@ public:
     bool start(ClipAudioMixer& mixer, const std::string& deviceId, std::string& error) override {
         stop();
         if (!context_.open()) {
-            error = "Could not open the sound output: the sound system is not available";
+            error = "Could not open the audio system";
             return false;
         }
         ma_device_id chosen{};
@@ -69,7 +69,7 @@ public:
         if (!deviceId.empty() && deviceId != kDefaultOutput) {
             haveId = findPlayback(context_, deviceId, chosen);
             if (!haveId) {
-                error = "Could not open the sound output: the device is not connected";
+                error = "The audio device was not found";
                 return false;
             }
         }
@@ -94,7 +94,7 @@ public:
         device_ = std::make_unique<ma_device>();
         if (ma_device_init(&context_.context, &config, device_.get()) != MA_SUCCESS) {
             device_.reset();
-            error = "Could not open the sound output: the device did not start";
+            error = "The audio device could not be opened";
             return false;
         }
         const ma_uint32 rate = device_->playback.internalSampleRate > 0 ? device_->playback.internalSampleRate : static_cast<ma_uint32>(deviceRate());
@@ -104,7 +104,7 @@ public:
         if (ma_device_start(device_.get()) != MA_SUCCESS) {
             ma_device_uninit(device_.get());
             device_.reset();
-            error = "Could not open the sound output: the device did not start";
+            error = "The audio device could not be opened";
             return false;
         }
         running_.store(true);

@@ -236,7 +236,7 @@ bool App::startStreamOut() {
         streamUi_.failed = true;
         streamUi_.note = trMessage(error);
         if (!detail.empty()) {
-            streamUi_.note += ": " + detail;
+            streamUi_.note += ": " + trMessage(detail);
         }
         warn(std::string(tr("Network output could not be started")) + ". " + streamUi_.note);
         logLine("Network output could not be started: " + error + (detail.empty() ? std::string() : " (" + detail + ")"));
@@ -876,7 +876,7 @@ void App::drawVideoIoStatus() {
                 }
             }
             if (!sdiDevices_.problem.empty()) {
-                ImGui::TextColored(kWarn, "%s", sdiDevices_.problem.c_str());
+                ImGui::TextColored(kWarn, "%s", trMessage(sdiDevices_.problem).c_str());
             }
             const bool running = sdi_.active();
             ImGui::BeginDisabled(running);
@@ -918,7 +918,7 @@ void App::drawVideoIoStatus() {
                 sdi_.stop();
             }
             if (!sdiError_.empty()) {
-                ImGui::TextColored(kWarn, "%s", sdiError_.c_str());
+                ImGui::TextColored(kWarn, "%s", trParts(sdiError_).c_str());
             }
             if (running) {
                 const SdiOutputStatus st = sdi_.status();
@@ -929,7 +929,7 @@ void App::drawVideoIoStatus() {
                     ImGui::TextDisabled("%s", tr("The picture is scaled to the size of the mode."));
                 }
                 if (!st.error.empty()) {
-                    ImGui::TextColored(kWarn, "%s", st.error.c_str());
+                    ImGui::TextColored(kWarn, "%s", trParts(st.error).c_str());
                 }
             }
         }
@@ -977,14 +977,14 @@ void App::drawWebcamOutput() {
         webcam_.stop();
     }
     if (!webcamError_.empty()) {
-        ImGui::TextColored(kWarn, "%s", webcamError_.c_str());
+        ImGui::TextColored(kWarn, "%s", trParts(webcamError_).c_str());
     }
     if (running) {
         const SdiOutputStatus st = webcam_.status();
         ImGui::TextDisabled("%s: %s, %s, %s", tr("Webcam"), st.device.c_str(), st.mode.c_str(), tr(sdiStateName(st.state)));
         ImGui::TextDisabled(tr("Pictures sent %llu, repeated %llu, skipped %llu, tries again %llu"), st.framesWritten, st.framesRepeated, st.framesDropped, st.reconnects);
         if (!st.error.empty()) {
-            ImGui::TextColored(kWarn, "%s", st.error.c_str());
+            ImGui::TextColored(kWarn, "%s", trParts(st.error).c_str());
         }
     }
 #else

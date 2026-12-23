@@ -223,14 +223,14 @@ void App::drawTrigger() {
         ImGui::Checkbox(trId("Beat sync", "transSync"), &settings.syncBeats);
         ImGui::SetItemTooltip("%s", tr("Transition length follows the tempo"));
         if (settings.syncBeats) {
-            ui::sliderInt(tr("Length"), &settings.beats, 1, 32, "%d beats");
+            ui::sliderInt(tr("Length"), &settings.beats, 1, 32, tr("%d beats"));
         } else {
             ui::sliderFloat(tr("Length"), &settings.seconds, 0.0f, 10.0f, "%.1f s");
         }
         ImGui::Checkbox(trId("Auto cycle", "transCycle"), &settings.autoCycle);
         ImGui::SetItemTooltip("%s", tr("Switches to the next used deck by itself"));
         if (settings.autoCycle) {
-            ui::sliderInt(tr("every"), &settings.cycleBeats, 4, 128, "%d beats");
+            ui::sliderInt(tr("every"), &settings.cycleBeats, 4, 128, tr("%d beats"));
         }
         transitionWindow_->drawDeckControls();
     }

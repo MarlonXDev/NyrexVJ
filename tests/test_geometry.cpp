@@ -844,7 +844,7 @@ void testDocument() {
     nlohmann::json future = json;
     future["version"] = kDocVersion + 1;
     CHECK(!docFromJson(future.dump(), back, error));
-    CHECK(error.find("newer NyrexVJ") != std::string::npos);
+    CHECK(error.find("newer version") != std::string::npos);
 
     nlohmann::json older = json;
     older["version"] = 4;

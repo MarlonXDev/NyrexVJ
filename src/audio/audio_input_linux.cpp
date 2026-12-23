@@ -97,7 +97,7 @@ public:
         int code = 0;
         stream_ = api_.simpleNew(nullptr, "NyrexVJ", pulse::kStreamRecord, device, "Audio analysis", &spec, nullptr, &attributes, &code);
         if (stream_ == nullptr) {
-            error = std::string("Could not open the audio input: ") + api_.text(code);
+            error = std::string("Could not open the audio device: ") + api_.text(code);
             return false;
         }
         {

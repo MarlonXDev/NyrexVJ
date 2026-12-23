@@ -215,7 +215,7 @@ int tcpPoll(std::vector<TcpPollEntry>& entries, int timeoutMs) {
 std::unique_ptr<TcpConnection> tcpConnectLoopback(int port, std::string& error) {
     const int handle = ::socket(AF_INET, SOCK_STREAM, 0);
     if (handle < 0) {
-        error = "Could not create the client socket";
+        error = "Could not create the network socket";
         return nullptr;
     }
     sockaddr_in address{};
@@ -224,7 +224,7 @@ std::unique_ptr<TcpConnection> tcpConnectLoopback(int port, std::string& error) 
     address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     if (::connect(handle, reinterpret_cast<sockaddr*>(&address), sizeof(address)) != 0) {
         ::close(handle);
-        error = "Could not connect to the port";
+        error = "Could not connect to the host";
         return nullptr;
     }
     makeNonBlocking(handle);
@@ -258,7 +258,7 @@ std::unique_ptr<TcpConnection> tcpConnect(const std::string& host, int port, int
     ::freeaddrinfo(found);
     const int handle = ::socket(AF_INET, SOCK_STREAM, 0);
     if (handle < 0) {
-        error = "Could not create the client socket";
+        error = "Could not create the network socket";
         return nullptr;
     }
     makeNonBlocking(handle);
@@ -284,7 +284,7 @@ std::unique_ptr<TcpConnection> tcpConnect(const std::string& host, int port, int
         socklen_t length = sizeof(failure);
         if (::getsockopt(handle, SOL_SOCKET, SO_ERROR, &failure, &length) != 0 || failure != 0) {
             ::close(handle);
-            error = "The host did not accept the connection";
+            error = "Could not connect to the host";
             return nullptr;
         }
     }

@@ -231,7 +231,7 @@ void TunnelSystem::update(double now) {
         return;
     }
     if (role_ == TunnelRole::Host && state_ == TunnelState::Starting && now - startedAt_ > kTunnelAddressSeconds) {
-        fail("cloudflared gave no public address within " + std::to_string(static_cast<int>(kTunnelAddressSeconds)) + " seconds. Check the internet connection.");
+        fail("cloudflared gave no public address. Check the internet connection.");
     }
 }
 

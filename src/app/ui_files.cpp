@@ -31,7 +31,7 @@ bool App::browseButton(const char* id, char* buffer, size_t size, platform::Pick
     ImGui::BeginDisabled(busy);
     if (ImGui::Button(busy ? "...##busy" : "...")) {
         const std::string title = kind == platform::PickKind::Folder ? std::string(tr("Choose a folder")) : (kind == platform::PickKind::SaveFile ? std::string(tr("Save as")) : std::string(tr("Choose a file")));
-        const std::string name = filterName != nullptr ? filterName : "";
+        const std::string name = filterName != nullptr ? tr(filterName) : "";
         const std::string wanted = patterns != nullptr ? patterns : "";
         const std::string start = buffer;
         picks_[key] = std::async(std::launch::async, [kind, title, name, wanted, start]() { return platform::pickPath(kind, title, name, wanted, start); });

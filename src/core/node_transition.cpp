@@ -257,7 +257,7 @@ bool saveSourceShader(const std::filesystem::path& folder, const std::string& st
     if (std::filesystem::exists(target, ec)) {
         std::string existing;
         if (!readWholeFile(target, existing) || !isGeneratedSource(existing, stem)) {
-            error = "A shader file with this name already exists and was not made from this source";
+            error = "A file with this name already exists";
             return false;
         }
         if (existing == source) {
@@ -265,7 +265,7 @@ bool saveSourceShader(const std::filesystem::path& folder, const std::string& st
         }
     }
     if (!writeFileAtomic(target, source)) {
-        error = "Could not write the source shader";
+        error = "The file could not be written";
         return false;
     }
     return true;

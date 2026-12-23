@@ -1,5 +1,6 @@
 #include "render/resoport_import.hpp"
 
+#include "core/i18n.hpp"
 #include "core/log.hpp"
 #include "core/preset.hpp"
 #include "core/resoport.hpp"
@@ -123,16 +124,14 @@ std::string summarizeFailures(const std::vector<Failure>& failures, size_t shown
     size_t count = 0;
     for (const Failure& failure : failures) {
         if (count >= shown) {
-            out += "\n... " + std::to_string(failures.size() - count) + " more in the report";
+            out += "\n... " + std::to_string(failures.size() - count) + " " + tr("more in the report");
             break;
         }
         if (!out.empty()) {
             out += "\n";
         }
-        out += std::string(failureKindName(failure.kind)) + ": " + failure.subject;
-        if (!failure.reason.empty()) {
-            out += " (" + failure.reason + ")";
-        }
+        const std::string reason = failure.reason.empty() ? std::string(failureKindName(failure.kind)) : trMessage(failure.reason);
+        out += failure.subject.empty() ? reason : failure.subject + ": " + reason;
         ++count;
     }
     return out;
@@ -171,7 +170,7 @@ void runStage(const StageRequest& request, Progress& progress, const FreeSpace& 
     unsigned long long available = 0;
     const FreeSpace& spaceFn = freeSpace ? freeSpace : FreeSpace(defaultFreeSpace);
     if (!work.empty() && spaceFn(mediaDirectory(), available) && available < total + kSpaceMargin) {
-        result.failures.push_back({FailureKind::Space, mediaDirectory(), "needs " + std::to_string(total / (1024 * 1024)) + " MiB, " + std::to_string(available / (1024 * 1024)) + " MiB free"});
+        result.failures.push_back({FailureKind::Space, mediaDirectory(), "There is not enough free space in that folder."});
         progress.stage.store(static_cast<int>(Stage::Done));
         return;
     }

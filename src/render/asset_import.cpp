@@ -53,12 +53,12 @@ CopyOutcome copyInChunks(const fs::path& from, const fs::path& to, const ImportC
     partial += ".nvj-part";
     std::ifstream in(from, std::ios::binary);
     if (!in) {
-        reason = "the source file cannot be opened";
+        reason = "the file could not be opened";
         return CopyOutcome::Failed;
     }
     std::ofstream out(partial, std::ios::binary | std::ios::trunc);
     if (!out) {
-        reason = "the target file cannot be created";
+        reason = "The file could not be created";
         return CopyOutcome::Failed;
     }
     std::vector<char> buffer(1024 * 1024);
@@ -74,7 +74,7 @@ CopyOutcome copyInChunks(const fs::path& from, const fs::path& to, const ImportC
         if (got > 0) {
             out.write(buffer.data(), got);
             if (!out) {
-                reason = "writing failed, the disk may be full";
+                reason = "The file could not be written, the disk may be full";
                 outcome = CopyOutcome::Failed;
                 break;
             }
@@ -87,7 +87,7 @@ CopyOutcome copyInChunks(const fs::path& from, const fs::path& to, const ImportC
             break;
         }
         if (!in) {
-            reason = "reading failed";
+            reason = "the file could not be read";
             outcome = CopyOutcome::Failed;
             break;
         }
@@ -96,14 +96,14 @@ CopyOutcome copyInChunks(const fs::path& from, const fs::path& to, const ImportC
     const bool wrote = static_cast<bool>(out);
     out.close();
     if (outcome == CopyOutcome::Done && (!wrote || total != expected)) {
-        reason = wrote ? "the copy has a different size than the original" : "writing failed, the disk may be full";
+        reason = wrote ? "the file could not be written completely" : "The file could not be written, the disk may be full";
         outcome = CopyOutcome::Failed;
     }
     std::error_code ec;
     if (outcome == CopyOutcome::Done) {
         fs::rename(partial, to, ec);
         if (ec) {
-            reason = "the copy cannot be moved into place";
+            reason = "the file could not be replaced";
             outcome = CopyOutcome::Failed;
         }
     }
@@ -122,7 +122,7 @@ ImportResult importAsset(const std::string& sourceUtf8, const ImportControl* con
     std::error_code ec;
     if (!fs::is_regular_file(source, ec) || ec) {
         result.kind = ImportKind::Missing;
-        result.reason = "not a file";
+        result.reason = "The file was not found";
         return result;
     }
     const std::string name = result.name;
@@ -142,7 +142,7 @@ ImportResult importAsset(const std::string& sourceUtf8, const ImportControl* con
         directoryText = transitionDirectory();
     } else {
         result.kind = ImportKind::Unsupported;
-        result.reason = "unsupported file type";
+        result.reason = "This kind of file is not supported";
         return result;
     }
     const auto size = fs::file_size(source, ec);
@@ -155,7 +155,7 @@ ImportResult importAsset(const std::string& sourceUtf8, const ImportControl* con
     const unsigned long long most = shaderFile ? kMaxShaderFileBytes : (streamed ? kMaxImportVideoBytes : kMaxImportPictureBytes);
     if (size > most) {
         result.kind = ImportKind::TooLarge;
-        result.reason = shaderFile ? "shader file is larger than 256 KiB" : (streamed ? "file is larger than 512 GiB" : "file is larger than 256 MiB");
+        result.reason = shaderFile ? "The shader file is larger than 256 KiB" : (streamed ? "file is larger than 512 GiB" : "file is larger than 256 MiB");
         return result;
     }
     const fs::path directory = pathFromUtf8(directoryText);
@@ -171,7 +171,7 @@ ImportResult importAsset(const std::string& sourceUtf8, const ImportControl* con
         target = freeName(directory, source.filename());
         if (target.empty()) {
             result.kind = ImportKind::Failed;
-            result.reason = "no free file name";
+            result.reason = "A file with this name already exists";
             return result;
         }
     }

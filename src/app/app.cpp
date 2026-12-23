@@ -266,7 +266,7 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
         if (!options.noPlugins && !settings_.linkBridgeConsent.empty() && !linkbridge::locate(linkbridge::installFolder(dataDir), linkBridgeVersion_).empty()) {
             std::string adapterError;
             if (!installLinkBridgeAdapter(adapterError)) {
-                linkBridgeError_ = adapterError;
+                linkBridgeError_ = trMessage(adapterError);
             }
         }
         plugins_ = std::make_unique<PluginHost>(dataDir, !options.noPlugins);
@@ -1063,7 +1063,7 @@ void App::updatePluginSync(SyncConfig& config, double now) {
                 pluginSyncFailedKey_ = choice.source;
                 pluginSyncMessage_ = pluginSyncProvider_->error();
             } else if (!changedChoice) {
-                pluginSyncMessage_ = "the plugin was switched off";
+                pluginSyncMessage_ = "The plugin was switched off";
             }
             sync_.setPluginSession(nullptr);
             pluginSyncProvider_.reset();
@@ -2192,7 +2192,7 @@ void App::drawMenuBar() {
             pasteSelection();
         }
         ImGui::Separator();
-        if (ImGui::MenuItem(tr("Find an action..."), "Ctrl+Shift+P")) {
+        if (ImGui::MenuItem(tr("Find an action..."), (std::string(tr("Ctrl+")) + tr("Shift+") + "P").c_str())) {
             paletteRequest_ = true;
         }
         ImGui::EndMenu();

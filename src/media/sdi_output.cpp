@@ -49,12 +49,12 @@ SdiDevices listSdiDevices() {
     std::string problem;
     const FfmpegApi* api = ffmpegApi(problem);
     if (api == nullptr) {
-        result.problem = "FFmpeg is not loaded (" + problem + ")";
+        result.problem = "FFmpeg is not available: " + problem;
         return result;
     }
     const FfmpegDeviceApi* devices = ffmpegDeviceApi(problem);
     if (devices == nullptr) {
-        result.problem = "The FFmpeg device library is not loaded (" + problem + ")";
+        result.problem = "FFmpeg is not available: " + problem;
         return result;
     }
     AVFormatContext* context = nullptr;
@@ -64,14 +64,14 @@ SdiDevices listSdiDevices() {
     }
     result.available = true;
     if (devices->listOutputSinks == nullptr) {
-        result.problem = "This FFmpeg cannot list output devices";
+        result.problem = "No DeckLink device was found";
         api->avformat_free_context(context);
         return result;
     }
     FfmpegDeviceInfoList* list = nullptr;
     const int listed = devices->listOutputSinks(context->oformat, nullptr, nullptr, &list);
     if (listed < 0 || list == nullptr) {
-        result.problem = "No DeckLink device answered (" + ffmpegError(*api, listed) + ")";
+        result.problem = "No DeckLink device was found";
     } else {
         for (int i = 0; i < list->count && i < 32; ++i) {
             const FfmpegDeviceInfo* info = list->devices[i];
@@ -157,13 +157,13 @@ struct SdiOutputSender::Impl {
         const sdi::Mode& m = sdi::modeAt(mode);
         const int created = api->avformat_alloc_output_context2(&format, nullptr, muxer.c_str(), device.c_str());
         if (created < 0 || format == nullptr) {
-            error = "This FFmpeg has no " + muxer + " output";
+            error = muxer + ": " + "not part of this FFmpeg";
             return false;
         }
         const bool raw = muxer == "v4l2" || muxer == "rawvideo";
         const AVCodec* encoder = api->avcodec_find_encoder_by_name(raw ? "rawvideo" : "wrapped_avframe");
         if (encoder == nullptr) {
-            error = raw ? "This FFmpeg has no rawvideo encoder" : "This FFmpeg has no wrapped_avframe encoder";
+            error = std::string(raw ? "rawvideo" : "wrapped_avframe") + ": " + "not part of this FFmpeg";
             closeDevice(false);
             return false;
         }
@@ -188,7 +188,7 @@ struct SdiOutputSender::Impl {
         codec->color_range = AVCOL_RANGE_MPEG;
         int code = api->avcodec_open2(codec, encoder, nullptr);
         if (code < 0) {
-            error = "The frame wrapper could not be opened: " + ffmpegError(*api, code);
+            error = "The device could not be opened: " + ffmpegError(*api, code);
             closeDevice(false);
             return false;
         }
@@ -207,7 +207,7 @@ struct SdiOutputSender::Impl {
         if (format->oformat != nullptr && (format->oformat->flags & AVFMT_NOFILE) == 0) {
             code = api->avio_open(&format->pb, device.c_str(), AVIO_FLAG_WRITE);
             if (code < 0) {
-                error = "Could not open " + device + ": " + ffmpegError(*api, code);
+                error = "The device could not be opened: " + device + ", " + ffmpegError(*api, code);
                 closeDevice(false);
                 return false;
             }
@@ -219,7 +219,7 @@ struct SdiOutputSender::Impl {
         code = api->avformat_write_header(format, &options);
         api->av_dict_free(&options);
         if (code < 0) {
-            error = std::string("The device did not take ") + m.label + ": " + ffmpegError(*api, code) + ". The card may not offer this mode, or it is in use";
+            error = std::string("The device does not offer this mode, or it is in use: ") + m.label + ", " + ffmpegError(*api, code);
             closeDevice(false);
             return false;
         }
@@ -263,7 +263,7 @@ struct SdiOutputSender::Impl {
         frame->pts = pts++;
         int code = api->avcodec_send_frame(codec, frame);
         if (code < 0) {
-            error = "The frame could not be handed over: " + ffmpegError(*api, code);
+            error = "The device stopped taking pictures: " + ffmpegError(*api, code);
             return false;
         }
         while ((code = api->avcodec_receive_packet(codec, packet)) >= 0) {
@@ -369,12 +369,12 @@ bool SdiOutputSender::start(const std::string& device, int modeIndex, std::strin
     std::string problem;
     d.api = ffmpegApi(problem);
     if (d.api == nullptr) {
-        error = "FFmpeg is not loaded (" + problem + ")";
+        error = "FFmpeg is not available: " + problem;
         return false;
     }
     ffmpegDeviceApi(problem);
     if (device.empty()) {
-        error = "No SDI device is chosen";
+        error = "No DeckLink device was found";
         return false;
     }
     if (modeIndex < 0 || modeIndex >= sdi::kModeCount) {

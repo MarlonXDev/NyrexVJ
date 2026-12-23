@@ -290,7 +290,7 @@ void App::drawSceneDetails(const ScenePlayer& player) {
         ImGui::TextDisabled("%s", tr("Loading..."));
         break;
     case SceneState::Failed:
-        ImGui::Text("%s: %s", tr("Load failed"), player.error().c_str());
+        ImGui::Text("%s: %s", tr("Load failed"), trMessage(player.error()).c_str());
         break;
     case SceneState::Ready:
         ImGui::Text("%s: %zu", tr("Vertices"), player.stats().vertices);
@@ -326,7 +326,7 @@ void App::drawMediaDetails(const MediaPlayer& player, bool tooltip) {
         break;
     case MediaState::Failed:
         ImGui::PushTextWrapPos(tooltip ? ImGui::GetFontSize() * 26.0f : 0.0f);
-        ImGui::Text("%s: %s", tr("Load failed"), player.error().c_str());
+        ImGui::Text("%s: %s", tr("Load failed"), trMessage(player.error()).c_str());
         ImGui::PopTextWrapPos();
         break;
     case MediaState::Ready: {
@@ -385,7 +385,7 @@ void App::drawMediaDetails(const MediaPlayer& player, bool tooltip) {
                                 end = status.fallbackDetail.size();
                             }
                             ImGui::PushTextWrapPos(0.0f);
-                            ImGui::TextDisabled("%s", status.fallbackDetail.substr(start, end - start).c_str());
+                            ImGui::TextDisabled("%s", trParts(status.fallbackDetail.substr(start, end - start)).c_str());
                             ImGui::PopTextWrapPos();
                             start = end + 2;
                         }
@@ -2037,7 +2037,7 @@ void App::drawLibraryEffects() {
         }
         if (broken) {
             ImGui::PopStyleColor();
-            ImGui::SetItemTooltip("%s", effect.error.c_str());
+            ImGui::SetItemTooltip("%s", trMessage(effect.error).c_str());
         }
         if (isNewEffect(effect.name)) {
             ui::newTag(rowStart, effect.name.c_str(), ImGui::GetTextLineHeight());

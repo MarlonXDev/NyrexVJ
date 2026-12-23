@@ -112,7 +112,7 @@ NodeChange changeNodeKind(GraphDocument& graph, int id, const std::string& type)
     const NodeSpec* before = node != nullptr ? findNodeSpec(node->type) : nullptr;
     const NodeSpec* after = findNodeSpec(type);
     if (before == nullptr || after == nullptr) {
-        change.error = "The node type is unknown";
+        change.error = "Unknown node type: " + type;
         return change;
     }
     if (!nodeKindReplaceable(*before) || !nodeKindReplaceable(*after) || !nodeScopeAllowed(*after, graph.mode)) {

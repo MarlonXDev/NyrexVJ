@@ -267,7 +267,7 @@ LutLoad loadLutIfChanged(const std::filesystem::path& file, long long knownStamp
         return load;
     }
     if (ec) {
-        load.error = "the LUT file is gone";
+        load.error = "The file is gone";
         return load;
     }
     CubeParse parsed = loadCubeFile(file);
@@ -5700,7 +5700,7 @@ std::vector<std::string> Engine::mixerNames() const {
 std::string Engine::mixerError(const std::string& name) const {
     const auto found = mixers_.find(name);
     if (found == mixers_.end()) {
-        return "The mixer file is gone";
+        return "The file is gone";
     }
     return found->second.error;
 }

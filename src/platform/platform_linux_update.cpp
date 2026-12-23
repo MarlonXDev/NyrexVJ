@@ -1,5 +1,7 @@
 #include "platform/platform.hpp"
 
+#include "core/log.hpp"
+
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -508,14 +510,16 @@ bool replaceExecutable(const std::string& exePath, const std::vector<unsigned ch
     std::filesystem::remove_all(work, ec);
     std::filesystem::create_directories(work, ec);
     if (ec) {
-        error = "Cannot write next to the program (" + ec.message() + "): " + work.string();
+        logLine("Cannot write next to the program (" + ec.message() + "): " + work.string());
+        error = "Could not write next to the program (no permission?)";
         return false;
     }
     const std::filesystem::path archive = work / "NyrexVJ-macos.zip";
     {
         const int fd = open(archive.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
         if (fd < 0) {
-            error = "Cannot write next to the program (" + std::string(std::strerror(errno)) + "): " + archive.string();
+            logLine("Cannot write next to the program (" + std::string(std::strerror(errno)) + "): " + archive.string());
+            error = "Could not write next to the program (no permission?)";
             return false;
         }
         size_t written = 0;
@@ -581,7 +585,8 @@ bool replaceExecutable(const std::string& exePath, const std::vector<unsigned ch
     }
     const int fd = open(temporary.c_str(), O_WRONLY | O_CREAT | O_TRUNC, permissions);
     if (fd < 0) {
-        error = "Cannot write next to the program (" + std::string(std::strerror(errno)) + "): " + temporary;
+        logLine("Cannot write next to the program (" + std::string(std::strerror(errno)) + "): " + temporary);
+        error = "Could not write next to the program (no permission?)";
         return false;
     }
     size_t written = 0;

@@ -43,18 +43,18 @@ bool looksLikeSvg(const uint8_t* data, size_t size) {
 bool decodeSvg(const uint8_t* data, size_t size, int maxDimension, SvgImage& out, std::string& error) {
     out = SvgImage{};
     if (!looksLikeSvg(data, size)) {
-        error = "not an SVG file";
+        error = "image could not be decoded";
         return false;
     }
     if (size > kMaxSvgBytes) {
-        error = "The SVG file is too large";
+        error = "The file is too large";
         return false;
     }
     std::vector<char> text(data, data + size);
     text.push_back('\0');
     NSVGimage* image = nsvgParse(text.data(), "px", 96.0f);
     if (image == nullptr) {
-        error = "The SVG file could not be read";
+        error = "The picture could not be read";
         return false;
     }
     float width = image->width;
@@ -71,7 +71,7 @@ bool decodeSvg(const uint8_t* data, size_t size, int maxDimension, SvgImage& out
     NSVGrasterizer* raster = nsvgCreateRasterizer();
     if (raster == nullptr) {
         nsvgDelete(image);
-        error = "The SVG file could not be drawn";
+        error = "image could not be decoded";
         return false;
     }
     out.width = pixelsWide;

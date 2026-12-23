@@ -1,5 +1,6 @@
 #include "core/shortcuts.hpp"
 
+#include "core/i18n.hpp"
 #include "core/recovery.hpp"
 #include "core/utf.hpp"
 
@@ -218,6 +219,21 @@ struct LabelPair {
     const char* label;
 };
 
+const LabelPair kNamedKeys[] = {
+    {"Space", "Space bar"},
+    {"PageUp", "PgUp"},
+    {"PageDown", "PgDn"},
+    {"Home", "Home key"},
+    {"End", "End"},
+    {"Insert", "Ins"},
+    {"Delete", "Del"},
+    {"Backspace", "Backspace"},
+    {"Left", "Left"},
+    {"Right", "Right"},
+    {"Up", "Up"},
+    {"Down", "Down"},
+};
+
 const LabelPair kSymbols[] = {
     {"Comma", ","},
     {"Period", "."},
@@ -280,6 +296,22 @@ bool canonicalKey(const std::string& text, std::string& canonical) {
     return false;
 }
 
+std::string storedLabel(const std::string& name) {
+    for (const LabelPair& symbol : kSymbols) {
+        if (name == symbol.name) {
+            return symbol.label;
+        }
+    }
+    return name;
+}
+
+std::string storedText(const Binding& binding) {
+    if (binding.empty()) {
+        return std::string();
+    }
+    return std::string(binding.ctrl ? "Ctrl+" : "") + (binding.shift ? "Shift+" : "") + (binding.alt ? "Alt+" : "") + storedLabel(binding.key);
+}
+
 bool readText(const fs::path& path, std::string& text) {
     std::error_code ec;
     const auto size = fs::file_size(path, ec);
@@ -320,12 +352,13 @@ bool knownKey(const std::string& name) {
 }
 
 std::string keyLabel(const std::string& name) {
-    for (const LabelPair& symbol : kSymbols) {
-        if (name == symbol.name) {
-            return symbol.label;
+    for (const LabelPair& key : kNamedKeys) {
+        if (name == key.name) {
+            const char* text = tr(key.label);
+            return text == key.label ? name : std::string(text);
         }
     }
-    return name;
+    return storedLabel(name);
 }
 
 std::string format(const Binding& binding) {
@@ -334,10 +367,10 @@ std::string format(const Binding& binding) {
     }
     std::string text;
     if (binding.ctrl) {
-        text += "Ctrl+";
+        text += tr("Ctrl+");
     }
     if (binding.shift) {
-        text += "Shift+";
+        text += tr("Shift+");
     }
     if (binding.alt) {
         text += "Alt+";
@@ -1198,7 +1231,7 @@ std::string Table::toJson() const {
     doc["version"] = kFormat;
     nlohmann::json map = nlohmann::json::object();
     for (int i = 0; i < kActionCount; ++i) {
-        map[kActions[i].id] = format(bindings_[static_cast<size_t>(i)]);
+        map[kActions[i].id] = storedText(bindings_[static_cast<size_t>(i)]);
     }
     doc["bindings"] = map;
     return doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace) + "\n";
@@ -1209,24 +1242,24 @@ LoadResult Table::fromJson(const std::string& text) {
     const nlohmann::json doc = nlohmann::json::parse(text, nullptr, false);
     if (doc.is_discarded() || !doc.is_object()) {
         result.state = LoadState::Damaged;
-        result.error = "The shortcut file is not valid JSON";
+        result.error = "The file is damaged";
         return result;
     }
     const auto version = doc.find("version");
     if (version == doc.end() || !version->is_number_integer()) {
         result.state = LoadState::Damaged;
-        result.error = "The shortcut file has no version";
+        result.error = "The file is damaged";
         return result;
     }
     if (version->get<int>() > kFormat) {
         result.state = LoadState::Newer;
-        result.error = "The shortcut file was written by a newer version of NyrexVJ";
+        result.error = "This file was made by a newer version of NyrexVJ";
         return result;
     }
     const auto map = doc.find("bindings");
     if (map == doc.end() || !map->is_object()) {
         result.state = LoadState::Damaged;
-        result.error = "The shortcut file has no bindings";
+        result.error = "The file is damaged";
         return result;
     }
     Table loaded;
@@ -1277,7 +1310,7 @@ LoadResult loadFile(const fs::path& path, Table& table) {
     std::string text;
     if (!readText(path, text)) {
         result.state = LoadState::Damaged;
-        result.error = "The shortcut file could not be read";
+        result.error = "The file could not be read";
         return result;
     }
     Table candidate;

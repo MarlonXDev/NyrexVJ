@@ -66,7 +66,7 @@ bool MixxxInput::tryOpen(double now) {
         openedAt_ = now;
         return true;
     }
-    error_ = error.empty() ? "The MIDI port could not be opened" : error;
+    error_ = error.empty() ? "Could not open the MIDI device, another program may be using it" : error;
     nextAttempt_ = now + backoff_;
     backoff_ = std::min(backoff_ * 2.0, kMaxBackoff);
     return false;

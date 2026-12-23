@@ -358,7 +358,7 @@ struct NdiReceiver::Impl {
                         create.receiverName = "NyrexVJ";
                         recv = api.recvCreate(&create);
                         if (recv == nullptr) {
-                            problem = "NDI receiver could not be created";
+                            problem = "NDI connection error";
                             machine.attemptFailed(now);
                         } else {
                             connected = found.name;

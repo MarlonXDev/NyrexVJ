@@ -678,7 +678,7 @@ void testNamesAndFiles() {
     if (!resizeError) {
         const CubeParse tooBig = loadCubeFile(dir / "big.cube");
         CHECK(!tooBig.ok);
-        CHECK(tooBig.error.find("64 MB") != std::string::npos);
+        CHECK(tooBig.error.find("larger than allowed") != std::string::npos);
     }
     CHECK(listCubeFiles(dir / "nothing here").empty());
     std::filesystem::remove_all(dir);

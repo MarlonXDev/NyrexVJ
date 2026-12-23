@@ -57,6 +57,7 @@ bool languageMatches(Language language, const std::string& query);
 const char* tr(const char* english);
 const char* trId(const char* english, const char* id);
 std::string trMessage(const std::string& english);
+std::string trParts(const std::string& english);
 
 struct Translation {
     const char* english;

@@ -1092,7 +1092,7 @@ void App::drawShaderEditor() {
         d.gotoFocus = d.gotoOpen;
         d.gotoLine = static_cast<int>(d.model.positionOf(d.model.cursor()).line) + 1;
     }
-    ImGui::SetItemTooltip("%s", "Ctrl + G");
+    ImGui::SetItemTooltip("%sG", tr("Ctrl+"));
     ImGui::SameLine();
     if (ImGui::Button(tr("Reference"))) {
         ImGui::OpenPopup("##shaderReference");

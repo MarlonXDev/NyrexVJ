@@ -62,7 +62,7 @@ bool computeAudioPeaks(const std::string& pathUtf8, AudioPeaks& out, std::string
     }
     const double duration = source.duration();
     if (!std::isfinite(duration) || duration <= 0.0) {
-        error = "The file has no length";
+        error = "the file contains no sound";
         return false;
     }
     out.duration = std::min(duration, kMaxPeakSeconds);
@@ -90,7 +90,7 @@ bool computeAudioPeaks(const std::string& pathUtf8, AudioPeaks& out, std::string
         }
     }
     if (out.peaks.empty()) {
-        error = "No sound was read";
+        error = "the file contains no sound";
         return false;
     }
     return true;

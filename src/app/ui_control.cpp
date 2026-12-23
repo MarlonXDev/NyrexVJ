@@ -255,20 +255,6 @@ std::string itemName(const ControlTarget& target) {
         return tr("Clip by value (0 to 127)");
     case ControlItem::ColumnSelect:
         return tr("Column by value (0 to 127)");
-    case ControlItem::BlendSelect:
-        return tr("Blend mode");
-    case ControlItem::BlendNext:
-        return std::string(tr("Blend mode")) + " / " + tr("Next");
-    case ControlItem::BlendPrevious:
-        return std::string(tr("Blend mode")) + " / " + tr("Previous");
-    case ControlItem::BlendRandom:
-        return std::string(tr("Blend mode")) + " / " + tr("Random");
-    case ControlItem::LoopSelect:
-        return tr("Loop mode");
-    case ControlItem::LoopNext:
-        return std::string(tr("Loop mode")) + " / " + tr("Next");
-    case ControlItem::Reverse:
-        return tr("Play backwards");
     case ControlItem::ColumnStop:
         return tr("Stop the column");
     case ControlItem::ColumnNext:
@@ -279,6 +265,20 @@ std::string itemName(const ControlTarget& target) {
         return tr("Clip opacity");
     case ControlItem::ClipSpeed:
         return tr("Clip speed");
+    case ControlItem::BlendSelect:
+        return tr("Blend mode by value");
+    case ControlItem::BlendNext:
+        return tr("Next blend mode");
+    case ControlItem::BlendPrevious:
+        return tr("Previous blend mode");
+    case ControlItem::BlendRandom:
+        return tr("Random blend mode");
+    case ControlItem::LoopSelect:
+        return tr("Loop mode by value");
+    case ControlItem::LoopNext:
+        return tr("Next loop mode");
+    case ControlItem::Reverse:
+        return tr("Play backwards");
     case ControlItem::LayerTransform:
     case ControlItem::GroupTransform:
     case ControlItem::MasterTransform:
@@ -560,7 +560,7 @@ void App::drawKeyMapSection() {
             ImGui::PushID(static_cast<int>(i));
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
-            std::string keyText = (binding.ctrl ? "Ctrl+" : "") + std::string(binding.shift ? "Shift+" : "") + (binding.alt ? "Alt+" : "") + binding.key;
+            const std::string keyText = shortcuts::format(shortcuts::Binding{binding.key, binding.ctrl, binding.shift, binding.alt});
             ImGui::AlignTextToFramePadding();
             ImGui::TextUnformatted(keyText.c_str());
             ImGui::TableNextColumn();

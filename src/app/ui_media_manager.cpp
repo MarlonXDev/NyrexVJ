@@ -148,7 +148,7 @@ void App::serviceMediaManager(double dt) {
         ui.picked.assign(scan->candidates.size(), 1);
         ui.message.clear();
         if (!scan->scan.error.empty()) {
-            ui.message = scan->scan.error;
+            ui.message = trMessage(scan->scan.error);
         } else if (scan->scan.cancelled) {
             ui.message = tr("Cancelled");
         }
@@ -491,7 +491,7 @@ void App::drawMediaCollect() {
             ImGui::TextUnformatted(tr("Cancelled. Files that were already copied stay in the folder."));
         }
         for (const std::string& error : result.errors) {
-            ImGui::BulletText("%s", error.c_str());
+            ImGui::BulletText("%s", trMessage(error).c_str());
         }
     }
 }
@@ -737,7 +737,7 @@ void App::drawCellBatchBar() {
             }
         } else {
             ImGui::PushStyleColor(ImGuiCol_Text, kMediaBad);
-            ImGui::TextUnformatted(tr(plan.error.c_str()));
+            ImGui::TextUnformatted(trMessage(plan.error).c_str());
             ImGui::PopStyleColor();
         }
         ImGui::BeginDisabled(!plan.ok);

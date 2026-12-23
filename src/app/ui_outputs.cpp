@@ -1140,7 +1140,7 @@ void App::drawOutputSlices(OutputSpec& spec) {
             ImGui::SetNextItemWidth(ui::px(-90.0f));
             ImGui::InputTextWithHint("##guidePath", tr("Image file path"), guideInput_, sizeof(guideInput_));
             ImGui::SameLine();
-            browseButton("guidePathBrowse", guideInput_, sizeof(guideInput_), platform::PickKind::OpenFile, "Images", "*.png;*.jpg;*.jpeg;*.bmp;*.tga");
+            browseButton("guidePathBrowse", guideInput_, sizeof(guideInput_), platform::PickKind::OpenFile, "Pictures", "*.png;*.jpg;*.jpeg;*.bmp;*.tga");
             ImGui::SameLine();
             if (ImGui::Button(trId("Use", "guideUse"))) {
                 spec.guideImage = guideInput_;
@@ -1250,7 +1250,7 @@ void App::drawMaskImage(SliceMask& mask) {
     ImGui::InputTextWithHint("##maskImagePath", tr("Image file path"), maskImagePath_, sizeof(maskImagePath_));
     ImGui::SetItemTooltip("%s", tr("Full path of a picture on this computer. It is copied into the mask folder of NyrexVJ, so the original can be moved afterwards."));
     ImGui::SameLine();
-    browseButton("maskImagePathBrowse", maskImagePath_, sizeof(maskImagePath_), platform::PickKind::OpenFile, "Images", "*.png;*.jpg;*.jpeg;*.bmp;*.tga;*.svg");
+    browseButton("maskImagePathBrowse", maskImagePath_, sizeof(maskImagePath_), platform::PickKind::OpenFile, "Pictures", "*.png;*.jpg;*.jpeg;*.bmp;*.tga;*.svg");
     ImGui::SameLine();
     ImGui::BeginDisabled(maskImagePath_[0] == '\0');
     if (ImGui::Button(tr("Use image"))) {
@@ -1695,7 +1695,7 @@ void App::drawOutputMapping(int index) {
         ImGui::TextUnformatted(tr("Rotation"));
         ImGui::SameLine(90.0f);
         ImGui::SetNextItemWidth(-FLT_MIN);
-        ui::sliderFloat("##sr", &map.inputRotation, -180.0f, 180.0f, "%.1f deg");
+        ui::sliderFloat("##sr", &map.inputRotation, -180.0f, 180.0f, tr("%.1f deg"));
         ImGui::SetItemTooltip("%s", tr("Turns the input area around its middle, for screens that hang at an angle in the stage design. You can type calculations like 90/4 in every field here."));
         ImGui::PopID();
         if (selectedSlice_ == 0) {
@@ -2088,7 +2088,7 @@ void App::drawVenueControls() {
         ImGui::InputTextWithHint("##venuePath", tr("File path"), venuePath_, sizeof(venuePath_));
         ImGui::SetItemTooltip("%s", tr("Where to export the selected venue setup to, or which venue file to import"));
         ImGui::SameLine();
-        browseButton("venuePathBrowse", venuePath_, sizeof(venuePath_), platform::PickKind::OpenFile, "NyrexVJ files", "*.*");
+        browseButton("venuePathBrowse", venuePath_, sizeof(venuePath_), platform::PickKind::OpenFile, nullptr, "*.*");
         ImGui::SameLine();
         ImGui::BeginDisabled(selectedVenue_ < 0 || venuePath_[0] == '\0');
         if (ImGui::Button(tr("Export"))) {

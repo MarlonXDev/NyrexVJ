@@ -655,7 +655,7 @@ void App::drawTwitchSection() {
     ImGui::SetNextItemWidth(ui::px(200.0f));
     changed |= ui::sliderFloat(tr("Wait between two uses"), &settings_.twitchCooldown, 0.0f, 120.0f, tr("%.0f s"));
     ImGui::TextWrapped("%s", tr("NyrexVJ reads the chat without logging in and sends nothing. A message that starts with one of the commands below runs its action. Only controls that trigger or switch something can be used."));
-    ImGui::TextDisabled("%s", twitch_.status().c_str());
+    ImGui::TextDisabled("%s", trMessage(twitch_.status()).c_str());
     int remove = -1;
     for (int i = 0; i < static_cast<int>(settings_.twitchCommands.size()); ++i) {
         ChatCommand& mapping = settings_.twitchCommands[static_cast<size_t>(i)];

@@ -789,8 +789,7 @@ void testPrepareHardwareReasons() {
             std::printf("%s was prepared on this computer, the failure reason was not checked for it\n", row.label);
             continue;
         }
-        CHECK(!reason.empty());
-        CHECK(reason.find(row.label) != std::string::npos);
+        CHECK(reason == "not part of this FFmpeg" || reason.rfind("not available on this computer: ", 0) == 0);
         CHECK(setup.device == nullptr);
     }
     CHECK(nvj::heldCount(nvj::Held::HardwareDevice).live() == devicesBefore);

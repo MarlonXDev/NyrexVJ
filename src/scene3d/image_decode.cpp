@@ -202,7 +202,7 @@ bool decodeGifFrames(const uint8_t* data, size_t size, int maxDimension, size_t 
     frames.clear();
     delaysMs.clear();
     if (data == nullptr || size < 6 || size > static_cast<size_t>(0x7fffffff) || std::memcmp(data, "GIF8", 4) != 0) {
-        error = "not a GIF file";
+        error = "image could not be decoded";
         return false;
     }
     int width = 0;

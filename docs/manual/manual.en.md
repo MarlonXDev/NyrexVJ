@@ -3195,7 +3195,7 @@ Every value of an effect can also move by itself.
 ### The curve and presets {#animation-curve}
 
 - The curve below the settings shapes the run from left to right. Without points it is a straight line.
-- Click into the curve to add a point (up to 16), drag a point to move it. A right click on a point deletes it or sets how the curve comes to it: Linear, Smooth, Sine, Elastic, Bounce, Hold, and In, Out and In/Out versions of these and of Quadratic, Circular, Exponential and Back.
+- Click into the curve to add a point (up to 16), drag a point to move it. A right click on a point deletes it or sets how the curve comes to it: Linear, Smooth, Sine, Elastic, Bounce, Hold, and In, Out and In/Out versions of these and of Quadratic, Circular, Exponential and Overshoot.
 - Straight line removes all points.
 - Presets keeps an animation under a name and puts it on any other value, also of another effect. The files are in the folder `animation_presets` of the data folder, up to 200.
 
@@ -3983,7 +3983,7 @@ An image clip is a still picture. It takes effects, blend modes and the Scale sl
 | TIFF | Uncompressed or packed with LZW, Deflate or PackBits, in grey, RGB, RGBA or with a palette, 1 to 16 bits. CMYK, YCbCr and floating point are refused |
 | WebP, SVG and others | Not listed as clips. Convert them to PNG first |
 
-A file can be at most 256 MiB and a picture at most 8192 pixels on a side. A picture with more than 4096 pixels on its longer side is scaled down to that while it loads, the file stays as it is. When one does not load, the Clip window and the tooltip in the Library say Load failed and the reason, in English in both interface languages, for example "image dimensions exceed the limit" or "image could not be decoded". Try again loads the file once more.
+A file can be at most 256 MiB and a picture at most 8192 pixels on a side. A picture with more than 4096 pixels on its longer side is scaled down to that while it loads, the file stays as it is. When one does not load, the Clip window and the tooltip in the Library say Load failed and the reason, for example "image dimensions exceed the limit" or "image could not be decoded". Try again loads the file once more.
 
 ### A folder of numbered pictures {#image-sequences}
 
@@ -4168,16 +4168,16 @@ Small copies of your videos let you prepare a show on a weak laptop. The show co
 
 ## When a file does not load or is damaged {#video-failures}
 
-A bad file never stops the show. A clip that cannot play shows nothing, and the program says why. The Clip window shows "Load failed" with a text, and the tooltip of the Library entry shows the same. Try again loads the file once more. The texts of Load failed are in English in both interface languages.
+A bad file never stops the show. A clip that cannot play shows nothing, and the program says why. The Clip window shows "Load failed" with a text, and the tooltip of the Library entry shows the same. Try again loads the file once more. Technical details about 3D files and shaders stay in English in every language.
 
 | What you see | What it means | What to do |
 | --- | --- | --- |
 | The cell shows File missing | The file of the clip is not in the media folder. The clip and the settings of its cells are kept, and playing the cell does nothing | Put a file with the same name back. NyrexVJ looks every 10 seconds. Or link a file in the media manager, see [Media manager](#video/media-manager) |
 | "FFmpeg is not available" | The FFmpeg libraries are missing | Set up FFmpeg, see [FFmpeg](#video/ffmpeg) |
-| "the video file cannot be opened" or "the video has no readable streams" | The file is empty, has lost its index or is not a file that FFmpeg can open | Copy or export the file again |
-| "the file contains no video picture" | The file has no video stream, for example it has sound only | Use an audio clip, or export the video again |
-| "this FFmpeg has no decoder for" and a codec name | Your FFmpeg build cannot decode that codec | Export the video as HAP or H.264, or use an FFmpeg build that has the decoder |
-| "the video size is not supported" | The video is larger than 16384 pixels on a side | Export it at a smaller size |
+| "The video cannot be opened" | The file is empty, has lost its index or is not a file that FFmpeg can open | Copy or export the file again |
+| "The video contains no pictures" | The file has no video stream that can be read, for example it has sound only | Use an audio clip, or export the video again |
+| "No decoder for the video codec:" and a codec name | Your FFmpeg build cannot decode that codec | Export the video as HAP or H.264, or use an FFmpeg build that has the decoder |
+| "The picture size is not usable" | The video is larger than 16384 pixels on a side | Export it at a smaller size |
 | "the file is cut short or damaged, no picture could be read" | The file ends before its first picture, for example a copy that stopped half way or a download that did not finish. With hardware decoding, the processor decoder is asked first and says the same | Copy the file again completely |
 | The video monitor says "the file is cut short or damaged, only part of it can be read" | The file gives some pictures and then ends too early. The clip plays what is there and loops over it | Copy the file again completely |
 
@@ -4287,7 +4287,7 @@ A LUT is a table that turns every colour into another one. Grading programs use 
 
 ## When a LUT is refused {#color-lut-errors}
 
-When a LUT cannot be used, the controls show a coloured line and the picture is not changed. The reason comes from the file reader. It stays in English also in the German interface, and the line number follows it in brackets when the reader knows it, for example (line 12).
+When a LUT cannot be used, the controls show a coloured line and the picture is not changed. The reason comes from the file reader. Reasons about the table itself stay in English in every language. When the reader knows the line, it stands in front, for example Error on line 12.
 
 | You see | What it means | What to do |
 | --- | --- | --- |
@@ -4295,7 +4295,7 @@ When a LUT cannot be used, the controls show a coloured line and the picture is 
 | The LUT could not be loaded: LUT_3D_SIZE must be between 2 and 65 | The table has fewer or more points per side than are allowed | Export it again with a size from 2 to 65, for example 33 |
 | The LUT could not be loaded: the table has ... lines but LUT_3D_SIZE ... needs ... | Lines are missing or too many, the file may be cut off | Copy the file again or export it again |
 | The LUT could not be loaded: a table value is outside the range of -16 to 16 | A number in the table is too large or too small | Export the table again |
-| The LUT could not be loaded: the file is larger than 64 MB | The table is too big | Export it with fewer points per side |
+| The LUT could not be loaded: the file is larger than allowed | The file is larger than 64 MB | Export it with fewer points per side |
 | The LUT could not be loaded: unknown line: ... | The file has a line that the reader does not know | Open the file in a text editor and look at the line it names, or export again |
 | Colour stage unavailable: the graphics card could not create the colour stage target | The graphics card has no room for the extra picture | Free graphics memory, for example by closing other programs that use the graphics card |
 
@@ -8871,8 +8871,8 @@ Check the licence of a model from the internet before you show it in public.
 
 | What you see | What to do |
 | --- | --- |
-| Load failed with a reason | Read the reason in the Clip window. It is in English and also stands in the log. Try again loads the file once more |
-| `vertex limit exceeded` | Reduce the triangles, in Blender with the Decimate modifier |
+| Load failed with a reason | Read the reason in the Clip window. Technical details are in English. The reason also stands in the log. Try again loads the file once more |
+| "the scene is too large" | Reduce the triangles, in Blender with the Decimate modifier |
 | `the file needs KHR_draco_mesh_compression` | Export it again without Draco compression |
 | The model is there but black | There is no light in the scene. In the Clip Creator add a light, or take one that the model brings along under Add, Light, Lights in the models |
 | The pictures are missing | They are not PNG or JPEG, or not next to the `.gltf`. Export as `.glb` |
@@ -11767,7 +11767,9 @@ Arabic, Hebrew, Persian, Hindi and Thai are not offered. The interface cannot dr
 ## What always stays English {#lang-english}
 
 - Names of clips and effects, so that they match other VJ programs
+- Names of nodes, their groups, pins and options in the node editor. Their descriptions are translated
 - Names of audio devices, MIDI ports and cameras, they come from your system
+- Technical details in messages about shaders, 3D files and plugins
 - The log file
 - OSC addresses and control names such as `layer/1/opacity`
 - The list of changes, except in German

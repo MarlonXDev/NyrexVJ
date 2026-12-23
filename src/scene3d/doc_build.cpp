@@ -193,7 +193,7 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
             scene.images.push_back(*image);
             index = static_cast<int>(scene.images.size()) - 1;
         } else {
-            result.warnings.push_back("texture '" + name + "' is missing" + (error.empty() ? std::string() : ": " + error));
+            result.warnings.push_back("This picture was not found: " + name);
         }
         imageIndex[name] = index;
         return index;
@@ -211,13 +211,13 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
         if (scene.materialShaders.size() >= static_cast<size_t>(kMaterialMaxPrograms)) {
             result.warnings.push_back("object '" + objectName + "': more than " + std::to_string(kMaterialMaxPrograms) + " material shaders, the standard material is used");
         } else if (!assets.loadShader || !assets.loadShader(name, text, error)) {
-            result.warnings.push_back("material shader '" + name + "' is missing" + (error.empty() ? std::string() : ": " + error) + ", the standard material is used");
+            result.warnings.push_back("This material shader was not found, the standard material is used: " + name);
         } else {
             SceneMaterialShader shader;
             shader.name = name;
             shader.info = parseMaterialShader(text);
             if (!shader.info.ok) {
-                result.warnings.push_back("material shader '" + name + "'" + (shader.info.errorLine > 0 ? " line " + std::to_string(shader.info.errorLine) : std::string()) + ": " + shader.info.error + ", the standard material is used");
+                result.warnings.push_back("This material shader has an error, the standard material is used: " + name + (shader.info.errorLine > 0 ? ":" + std::to_string(shader.info.errorLine) : std::string()) + ", " + shader.info.error);
             } else {
                 shader.text = std::move(text);
                 scene.materialShaders.push_back(std::move(shader));
@@ -297,17 +297,17 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
         }
         Text3dMesh built = builder->build(text::decodeUtf8(live.shown).text);
         if (built.mesh.positions.empty()) {
-            result.warnings.push_back("object '" + object.name + "' has no text that can be shown");
+            result.warnings.push_back("This object has no text that can be shown: " + object.name);
             return false;
         }
         if (builder->otherFont()) {
-            result.warnings.push_back("object '" + object.name + "': the chosen font was not found and another one is used");
+            result.warnings.push_back("The chosen font was not found, another one is used: " + object.name);
         }
         if (built.missing) {
-            result.warnings.push_back("object '" + object.name + "': some characters are not in the font and show as a question mark");
+            result.warnings.push_back("Some characters are not in the font and show as a question mark: " + object.name);
         }
         if (built.shortened) {
-            result.warnings.push_back("object '" + object.name + "': the text is too long and was cut");
+            result.warnings.push_back("The text is too long and was cut: " + object.name);
         }
         mesh = std::move(built.mesh);
         return true;
@@ -380,7 +380,7 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
         const int nodeIndex = static_cast<int>(scene.nodes.size());
         if (object.kind == PrimitiveKind::Model) {
             if (object.model.empty()) {
-                result.warnings.push_back("object '" + object.name + "' has no model");
+                result.warnings.push_back("This object has no model: " + object.name);
                 continue;
             }
             std::shared_ptr<const GltfResult> model = assets.loadModel ? assets.loadModel(object.model, limits) : nullptr;
@@ -390,7 +390,7 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
                 return result;
             }
             if (!model || !model->ok) {
-                result.warnings.push_back("model '" + object.model + "' could not be loaded" + (model && !model->error.empty() ? ": " + model->error : std::string()));
+                result.warnings.push_back("This model could not be loaded: " + object.model + (model && !model->error.empty() ? " (" + model->error + ")" : std::string()));
                 continue;
             }
             for (const std::string& warning : model->warnings) {
@@ -408,7 +408,7 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
                 return result;
             }
             if (scene.skins.size() + model->scene.skins.size() > limits.maxSkins) {
-                result.warnings.push_back("model '" + object.model + "' was skipped because the scene would have more than " + std::to_string(limits.maxSkins) + " animated figures");
+                result.warnings.push_back("This model was left out, the scene has too many animated figures: " + object.model);
                 continue;
             }
             vertices += modelVertices;
@@ -459,7 +459,7 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
                     } else {
                         wrapperNode.overrideSlot = -1;
                         if (object.material.slot >= 0) {
-                            result.warnings.push_back("object '" + object.name + "': the model has no material slot " + std::to_string(object.material.slot + 1) + ", every slot gets the material");
+                            result.warnings.push_back("The model does not have this material slot, every slot gets the material: " + object.name + ", " + std::to_string(object.material.slot + 1));
                         }
                     }
                 }
@@ -625,7 +625,7 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
     }
     const SceneStats stats = sceneStats(scene);
     if (stats.gpuBytes > limits.maxGpuBytes) {
-        result.error = "the scene needs about " + std::to_string(stats.gpuBytes / (1024 * 1024)) + " MiB of graphics memory, the limit is " + std::to_string(limits.maxGpuBytes / (1024 * 1024)) + " MiB";
+        result.error = "The scene needs too much graphics memory. Needed and limit in MiB: " + std::to_string(stats.gpuBytes / (1024 * 1024)) + " / " + std::to_string(limits.maxGpuBytes / (1024 * 1024));
         return result;
     }
     result.ok = true;

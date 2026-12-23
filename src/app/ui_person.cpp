@@ -152,7 +152,7 @@ void App::drawPersonModelBox() {
             ImGui::TextDisabled("%s", trMessage(setup.message).c_str());
         }
         if (!setup.detail.empty()) {
-            ImGui::TextDisabled("%s", setup.detail.c_str());
+            ImGui::TextDisabled("%s", trMessage(setup.detail).c_str());
         }
     }
     if (ImGui::Button(trId("Show the model folder", "personModelFolder"))) {
@@ -386,7 +386,7 @@ void App::drawDepthSettings() {
             ImGui::TextDisabled("%s", trMessage(download.message).c_str());
         }
         if (!download.detail.empty()) {
-            ImGui::TextDisabled("%s", download.detail.c_str());
+            ImGui::TextDisabled("%s", trMessage(download.detail).c_str());
         }
         if (depthOn) {
             const depth::Status status = estimator.status();

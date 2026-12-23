@@ -155,7 +155,7 @@ std::string percentDecode(const std::string& text) {
 std::vector<uint8_t> readFileLimited(const std::filesystem::path& path, size_t limit, const Budget& budget) {
     std::error_code ec;
     if (!std::filesystem::is_regular_file(path, ec) || ec) {
-        fail("file not found: " + utf::fromPath(path.filename()));
+        fail("The file was not found: " + utf::fromPath(path.filename()));
     }
     const auto size = std::filesystem::file_size(path, ec);
     if (ec) {
@@ -338,7 +338,7 @@ public:
 
     void run(const uint8_t* data, size_t size) {
         if (size > limits_.maxFileBytes) {
-            fail("file exceeds the size limit");
+            fail("the file is larger than allowed");
         }
         std::vector<uint8_t> glbBinary;
         const char* jsonText = nullptr;
@@ -380,7 +380,7 @@ public:
         }
         const SceneStats stats = sceneStats(scene());
         if (stats.gpuBytes > limits_.maxGpuBytes) {
-            fail("the scene needs about " + std::to_string(stats.gpuBytes / (1024 * 1024)) + " MiB of graphics memory, the limit is " + std::to_string(limits_.maxGpuBytes / (1024 * 1024)) + " MiB");
+            fail("The scene needs too much graphics memory. Needed and limit in MiB: " + std::to_string(stats.gpuBytes / (1024 * 1024)) + " / " + std::to_string(limits_.maxGpuBytes / (1024 * 1024)));
         }
     }
 
@@ -952,7 +952,7 @@ private:
     void loadMeshes() {
         const json& meshes = arrayOf(doc_, "meshes");
         if (meshes.size() > limits_.maxMeshes) {
-            fail("too many meshes");
+            fail("the scene is too large");
         }
         for (const json& mesh : meshes) {
             std::vector<int> produced;
@@ -1159,7 +1159,7 @@ private:
         const size_t vertexCount = data.positions.size() / 3;
         vertexTotal_ += vertexCount;
         if (vertexTotal_ > limits_.maxVertices) {
-            fail("vertex limit exceeded");
+            fail("the scene is too large");
         }
         mesh.positions.resize(vertexCount);
         for (size_t i = 0; i < vertexCount; ++i) {
@@ -1243,13 +1243,13 @@ private:
                     mesh.indices.insert(mesh.indices.end(), {source[0], source[i - 1], source[i]});
                 }
                 if (mesh.indices.size() > limits_.maxIndices) {
-                    fail("index limit exceeded");
+                    fail("the scene is too large");
                 }
             }
         }
         indexTotal_ += mesh.indices.size();
         if (indexTotal_ > limits_.maxIndices) {
-            fail("index limit exceeded");
+            fail("the scene is too large");
         }
         if (mesh.indices.empty()) {
             return -1;
@@ -1531,7 +1531,7 @@ private:
     void loadNodes() {
         const json& nodes = arrayOf(doc_, "nodes");
         if (nodes.size() > limits_.maxNodes) {
-            fail("too many nodes");
+            fail("the scene is too large");
         }
         std::vector<int> parent(nodes.size(), -1);
         for (size_t i = 0; i < nodes.size(); ++i) {
@@ -1752,7 +1752,7 @@ GltfResult loadGltfMemory(const uint8_t* data, size_t size, const std::filesyste
     GltfResult result;
     try {
         if (data == nullptr || size == 0) {
-            fail("file is empty");
+            fail("The file is empty");
         }
         Loader loader(limits, baseDirectory, result);
         loader.run(data, size);
@@ -1765,7 +1765,7 @@ GltfResult loadGltfMemory(const uint8_t* data, size_t size, const std::filesyste
     } catch (const nlohmann::json::exception& e) {
         result.error = std::string("invalid glTF JSON: ") + e.what();
     } catch (const std::bad_alloc&) {
-        result.error = "out of memory while loading";
+        result.error = "Out of memory";
     } catch (const std::exception& e) {
         result.error = e.what();
     }
@@ -1796,7 +1796,7 @@ GltfResult loadGltfFile(const std::filesystem::path& path, const GltfLimits& lim
         result.error = interrupted.message;
         result.interrupted = true;
     } catch (const std::bad_alloc&) {
-        result.error = "out of memory while loading";
+        result.error = "Out of memory";
     }
     return result;
 }

@@ -172,11 +172,11 @@ private:
         }
         HRESULT found = endpoint.empty() ? enumerator->GetDefaultAudioEndpoint(eRender, eConsole, device.put()) : enumerator->GetDevice(endpoint.c_str(), device.put());
         if (FAILED(found)) {
-            ready->set_value("Audio output device not found");
+            ready->set_value("The audio device was not found");
             return;
         }
         if (FAILED(device->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr, reinterpret_cast<void**>(client.put())))) {
-            ready->set_value("Could not open the audio output device");
+            ready->set_value("The audio device could not be opened");
             return;
         }
         WAVEFORMATEXTENSIBLE extensible = {};
@@ -198,7 +198,7 @@ private:
         const DWORD flags = AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
         if (FAILED(client->Initialize(AUDCLNT_SHAREMODE_SHARED, flags, 1000000, 0, &format, nullptr))) {
             if (channels > 2) {
-                ready->set_value("This audio device does not take " + std::to_string(channels) + " channels");
+                ready->set_value("This audio device does not accept the sound format");
                 return;
             }
             ready->set_value("This audio device does not accept the sound format");
@@ -206,11 +206,11 @@ private:
         }
         UINT32 bufferFrames = 0;
         if (FAILED(client->GetBufferSize(&bufferFrames)) || bufferFrames == 0) {
-            ready->set_value("Could not read the audio buffer size");
+            ready->set_value("The audio device could not be opened");
             return;
         }
         if (FAILED(client->GetService(__uuidof(IAudioRenderClient), reinterpret_cast<void**>(renderClient.put())))) {
-            ready->set_value("Could not start the audio output");
+            ready->set_value("The audio device could not be opened");
             return;
         }
         const int wantedMs = clipAudioBufferMs();
@@ -222,7 +222,7 @@ private:
             }
         }
         if (FAILED(client->Start())) {
-            ready->set_value("Could not start the audio output");
+            ready->set_value("The audio device could not be opened");
             return;
         }
         ready->set_value(std::string());

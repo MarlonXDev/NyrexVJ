@@ -629,7 +629,7 @@ InstallPlan planInstall(const fs::path& package, const show::Inspection& inspect
         std::string text;
         std::string error;
         if (pluginJson == nullptr) {
-            addFinding(plan, Issue::PluginIncompatible, Severity::Blocking, meta.id, "plugin.json is missing");
+            addFinding(plan, Issue::PluginIncompatible, Severity::Blocking, meta.id, "The package is damaged");
         } else if (!show::readItemData(package, *pluginJson, kMaxManifestBytes, text, error)) {
             addFinding(plan, Issue::PluginIncompatible, Severity::Blocking, meta.id, error);
         } else {
@@ -644,7 +644,7 @@ InstallPlan planInstall(const fs::path& package, const show::Inspection& inspect
                     return item.included && item.kind == show::Kind::Plugin && item.name == library;
                 });
                 if (!shipped) {
-                    addFinding(plan, Issue::PluginIncompatible, Severity::Blocking, entry.manifest.id, "The library file is not in the package", library);
+                    addFinding(plan, Issue::PluginIncompatible, Severity::Blocking, entry.manifest.id, "The package is damaged", library);
                 } else {
                     plan.pluginId = entry.manifest.id;
                     plan.pluginName = entry.manifest.name;
@@ -1337,11 +1337,11 @@ BuildResult buildPackFromFolder(const fs::path& folder, const fs::path& destinat
             std::error_code statusEc;
             const fs::file_status status = fs::symlink_status(path, statusEc);
             if (statusEc || fs::is_symlink(status)) {
-                addProblem(result, "A link was found and left out: " + name);
+                addProblem(result, "This entry was left out: " + name);
                 continue;
             }
             if (!fs::is_regular_file(status)) {
-                addProblem(result, "A folder was found and left out: " + name);
+                addProblem(result, "This entry was left out: " + name);
                 continue;
             }
             std::string reason;

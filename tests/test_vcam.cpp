@@ -533,7 +533,7 @@ void testOldFilesStayOld() {
     nlohmann::json bumped = nlohmann::json::parse(text);
     bumped["version"] = kDocVersion + 1;
     CHECK(!docFromJson(bumped.dump(), read, error));
-    CHECK(error.find("newer NyrexVJ") != std::string::npos);
+    CHECK(error.find("newer version") != std::string::npos);
     bumped["version"] = 5;
     CHECK(docFromJson(bumped.dump(), read, error));
     bumped["version"] = 3;

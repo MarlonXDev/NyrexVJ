@@ -88,7 +88,7 @@ bool ClipAudioFeeder::apply(int layer, Lane& lane, const FeedCommand& command) {
             lane.openedPath = command.path;
             lane.status = FeedStatus{};
             lane.status.failed = true;
-            lane.status.error = error.empty() ? "the sound could not be opened" : error;
+            lane.status.error = error.empty() ? "the file could not be opened" : error;
             lane.ended = true;
             return true;
         }

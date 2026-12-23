@@ -139,16 +139,16 @@ bool columnFromText(const std::string& text, Composition& comp, int column, std:
     }
     const json doc = json::parse(text, nullptr, false);
     if (doc.is_discarded() || !doc.is_object() || doc.value("format", std::string()) != "nyrexvj-column") {
-        error = "This is not a saved column";
+        error = "The file is damaged";
         return false;
     }
     if (doc.value("version", 0) > 1) {
-        error = "The column was saved with a newer version of NyrexVJ";
+        error = "This file was made by a newer version of NyrexVJ";
         return false;
     }
     const auto layers = doc.find("layers");
     if (layers == doc.end() || !layers->is_array()) {
-        error = "This is not a saved column";
+        error = "The file is damaged";
         return false;
     }
     const size_t c = static_cast<size_t>(column);
@@ -211,7 +211,7 @@ bool columnFromText(const std::string& text, Composition& comp, int column, std:
 
 bool saveCell(const fs::path& folder, const std::string& name, const Layer& layer, int column, std::string& error) {
     if (!validName(name)) {
-        error = "The name is not usable as a file name";
+        error = "This is not a usable name";
         return false;
     }
     if (column < 0 || column >= kColumnCount || !hasContent(layer, column)) {
@@ -220,7 +220,7 @@ bool saveCell(const fs::path& folder, const std::string& name, const Layer& laye
     }
     json cell = json::parse(editclip::copyCell(layer, static_cast<size_t>(column)), nullptr, false);
     if (cell.is_discarded()) {
-        error = "The cell could not be saved";
+        error = "The file could not be saved";
         return false;
     }
     if (!layer.notes[static_cast<size_t>(column)].empty()) {
@@ -231,7 +231,7 @@ bool saveCell(const fs::path& folder, const std::string& name, const Layer& laye
 
 bool loadCell(const fs::path& folder, const std::string& name, Layer& layer, int column, std::string& error) {
     if (!validName(name) || column < 0 || column >= kColumnCount) {
-        error = "The name is not usable as a file name";
+        error = "This is not a usable name";
         return false;
     }
     if (cellLocked(layer, column)) {
@@ -244,11 +244,11 @@ bool loadCell(const fs::path& folder, const std::string& name, Layer& layer, int
     }
     const editclip::Pasted pasted = editclip::parse(text);
     if (!pasted.ok() || pasted.kind != editclip::Kind::Cell) {
-        error = "This is not a saved cell";
+        error = "The file is damaged";
         return false;
     }
     if (!editclip::pasteCell(layer, static_cast<size_t>(column), pasted)) {
-        error = "This is not a saved cell";
+        error = "The file is damaged";
         return false;
     }
     const json doc = json::parse(text, nullptr, false);
@@ -262,7 +262,7 @@ bool loadCell(const fs::path& folder, const std::string& name, Layer& layer, int
 
 bool saveColumn(const fs::path& folder, const std::string& name, const Composition& comp, int column, std::string& error) {
     if (!validName(name)) {
-        error = "The name is not usable as a file name";
+        error = "This is not a usable name";
         return false;
     }
     const std::string text = columnToText(comp, column);
@@ -275,7 +275,7 @@ bool saveColumn(const fs::path& folder, const std::string& name, const Compositi
 
 bool loadColumn(const fs::path& folder, const std::string& name, Composition& comp, int column, std::string& error) {
     if (!validName(name)) {
-        error = "The name is not usable as a file name";
+        error = "This is not a usable name";
         return false;
     }
     std::string text;

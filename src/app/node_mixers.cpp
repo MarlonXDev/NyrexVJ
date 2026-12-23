@@ -75,7 +75,7 @@ bool App::drawLayerBlendCombo(const char* id, Layer& layer) {
                     changed = true;
                 }
                 if (!problem.empty()) {
-                    ImGui::SetItemTooltip("%s", problem.c_str());
+                    ImGui::SetItemTooltip("%s", trMessage(problem).c_str());
                 }
             }
         }
@@ -84,7 +84,7 @@ bool App::drawLayerBlendCombo(const char* id, Layer& layer) {
     if (!layer.mixer.empty()) {
         const std::string problem = engine_.mixerError(layer.mixer);
         if (!problem.empty()) {
-            ImGui::SetItemTooltip("%s: %s. %s", tr("The mixer does not work"), problem.c_str(), tr("The layer uses its blend mode meanwhile."));
+            ImGui::SetItemTooltip("%s: %s. %s", tr("The mixer does not work"), trMessage(problem).c_str(), tr("The layer uses its blend mode meanwhile."));
         }
     }
     return changed;

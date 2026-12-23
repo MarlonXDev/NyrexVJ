@@ -233,7 +233,7 @@ void TwitchChat::run(std::string channel, std::string host, int port) {
         connected_ = false;
         {
             std::lock_guard<std::mutex> lock(mutex_);
-            status_ = "The connection to Twitch ended, trying again";
+            status_ = "Connection lost, trying again";
         }
         if (!waitWhileRunning(running_, 5000)) {
             break;

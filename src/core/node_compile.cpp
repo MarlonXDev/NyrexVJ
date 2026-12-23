@@ -204,39 +204,35 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
     for (const GraphNode& node : graph.nodes) {
         const NodeSpec* spec = findNodeSpec(node.type);
         if (!spec) {
-            fail(node.id, "Unknown node type '" + utf::cut(node.type, 40) + "'");
+            fail(node.id, "Unknown node type: " + utf::cut(node.type, 40));
             continue;
         }
         if (info.count(node.id)) {
-            fail(node.id, "The node number is used twice");
+            fail(node.id, "A node number is used twice");
             continue;
         }
         if (spec->scope == 2 && graph.mode != GraphMode::Transition) {
-            fail(node.id, std::string(spec->title) + " works in a transition only");
-            continue;
-        }
-        if (spec->scope == 1 && graph.mode == GraphMode::Transition) {
-            fail(node.id, std::string(spec->title) + " needs the picture of an effect and cannot be used in a transition");
+            fail(node.id, "This node works in a transition only");
             continue;
         }
         if (spec->scope == 1 && graph.mode != GraphMode::Effect) {
-            fail(node.id, std::string(spec->title) + " needs the picture of an effect and works in an effect only");
+            fail(node.id, "This node needs the picture of an effect and works in an effect only");
             continue;
         }
         if (spec->scope == 5 && graph.mode != GraphMode::Mixer) {
-            fail(node.id, std::string(spec->title) + " works in a mixer only");
+            fail(node.id, "This node works in a mixer only");
             continue;
         }
         if (spec->scope == 3 && (graph.mode == GraphMode::Transition || graph.mode == GraphMode::Mixer)) {
-            fail(node.id, std::string(spec->title) + " works in an effect or a source only");
+            fail(node.id, "This node works in an effect or a source only");
             continue;
         }
         if ((isPassNode(node.type) || (spec->memory && !node.bypass)) && !options.passes) {
-            fail(node.id, std::string(spec->title) + " cannot be used inside a collection");
+            fail(node.id, "This node cannot be used inside a collection");
             continue;
         }
         if (isBoundaryInType(node.type) || isBoundaryOutType(node.type)) {
-            fail(node.id, std::string(spec->title) + " can only be used inside a group");
+            fail(node.id, "This node can only be used inside a group");
             continue;
         }
         NodeInfo item;
@@ -252,11 +248,11 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
         return result;
     }
     if (outputs == 0 && !options.step) {
-        fail(-1, "The effect needs an Output node");
+        fail(-1, "The graph needs an Output node");
         return result;
     }
     if (outputs > 1) {
-        fail(outputNode, "The effect has more than one Output node");
+        fail(outputNode, "The graph has more than one Output node");
         return result;
     }
 
@@ -265,11 +261,11 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
         const auto from = info.find(link.fromNode);
         const auto to = info.find(link.toNode);
         if (from == info.end() || to == info.end()) {
-            fail(-1, "A connection points to a node that does not exist");
+            fail(-1, "A connection is damaged");
             return result;
         }
         if (link.fromPort < 0 || static_cast<size_t>(link.fromPort) >= from->second.spec->outputs.size() || link.toPort < 0 || static_cast<size_t>(link.toPort) >= to->second.spec->inputs.size()) {
-            fail(link.toNode, "A connection points to a port that does not exist");
+            fail(link.toNode, "A connection is damaged");
             return result;
         }
         if (inputSource.count({link.toNode, link.toPort})) {
@@ -314,7 +310,7 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
             const int next = source->second.node;
             const int mark = state[next];
             if (mark == 1) {
-                fail(next, "This node is part of a loop");
+                fail(next, "This connection makes a loop");
                 loop = true;
             } else if (mark == 0) {
                 state[next] = 1;
@@ -362,7 +358,7 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
             if (generic == PortType::Float) {
                 generic = from;
             } else if (generic != from && !(portTypesConnect(from, generic) && from != PortType::Vec2 && generic != PortType::Vec2)) {
-                fail(id, std::string(portTypeName(generic)) + " and " + portTypeName(from) + " cannot be combined");
+                fail(id, std::string("These values cannot be combined: ") + portTypeName(generic) + ", " + portTypeName(from));
                 conflict = true;
             }
         }
@@ -385,7 +381,7 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
             } else if (source != inputSource.end()) {
                 const PortType from = info[source->second.node].outputTypes[static_cast<size_t>(source->second.port)];
                 if (!portTypesConnect(from, wanted)) {
-                    fail(id, std::string(portTypeName(from)) + " cannot be connected to " + portTypeName(wanted) + " (" + port.name + ")");
+                    fail(id, std::string("These values cannot be connected: ") + portTypeName(from) + ", " + portTypeName(wanted) + " (" + port.name + ")");
                     return result;
                 }
                 inputs.push_back(convertExpression(varName(source->second.node, source->second.port), from, wanted));
@@ -480,7 +476,7 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
                 }
             }
             if (outs != 1) {
-                fail(id, "The group of a collection needs exactly one Group Output (Colour with alpha)");
+                fail(id, "The group of a collection needs one Group Output (Colour with alpha)");
                 return result;
             }
             CompileOptions nested = options;
@@ -538,14 +534,14 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
         if (nodeSignalOf(*item.node, spec, signal)) {
             const int slot = taken.addSignal(signal);
             if (slot < 0) {
-                fail(id, "There are more than " + std::to_string(kMaxNodeSignals) + " different macro, MIDI, OSC and program values in one graph");
+                fail(id, "There are too many nodes of this kind in one graph, the limit is: " + std::to_string(kMaxNodeSignals));
                 return result;
             }
             extra.push_back({"s", "uSignals[" + std::to_string(slot) + "]"});
         } else if (!skipped && nodePictureOf(*item.node, spec, picture)) {
             const int slot = taken.addPicture(picture);
             if (slot < 0) {
-                fail(id, "There are more than " + std::to_string(kMaxNodePictures) + " different pictures, videos, cameras and texts in one graph");
+                fail(id, "There are too many nodes of this kind in one graph, the limit is: " + std::to_string(kMaxNodePictures));
                 return result;
             }
             extra.push_back({"pic", "uNodePicture" + std::to_string(slot)});
@@ -553,7 +549,7 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
         } else if (!skipped && item.node->type == "lut") {
             const int slot = taken.addLut(utf::cut(item.node->code, kMaxNodeInputName));
             if (slot < 0) {
-                fail(id, "There are more than " + std::to_string(kMaxNodeLuts) + " different LUTs in one graph");
+                fail(id, "There are too many nodes of this kind in one graph, the limit is: " + std::to_string(kMaxNodeLuts));
                 return result;
             }
             extra.push_back({"lut", "uNodeLut" + std::to_string(slot)});
@@ -566,7 +562,7 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
         if (remembers(item)) {
             const int slot = options.memory != nullptr ? memorySlot(*options.memory, id) : -1;
             if (slot < 0) {
-                fail(id, "There are more than " + std::to_string(kMaxNodeMemory) + " nodes with memory in one graph");
+                fail(id, "There are too many nodes of this kind in one graph, the limit is: " + std::to_string(kMaxNodeMemory));
                 return result;
             }
             const std::string now = "mem" + std::to_string(id);
@@ -642,7 +638,7 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
 
     result.textureReads = reads;
     if (reads > kMaxTextureReads) {
-        fail(-1, "The effect reads the picture " + std::to_string(reads) + " times, the limit is " + std::to_string(kMaxTextureReads));
+        fail(-1, "The effect reads the picture too often. Reads and limit: " + std::to_string(reads) + " / " + std::to_string(kMaxTextureReads));
         return result;
     }
 

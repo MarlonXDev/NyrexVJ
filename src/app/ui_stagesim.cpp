@@ -754,7 +754,7 @@ void App::drawStageSimWindow() {
         ImGui::SetNextItemWidth(ui::px(-210.0f));
         ImGui::InputTextWithHint("##stagePlan", tr("File path"), stagePlanPath_, sizeof(stagePlanPath_));
         ImGui::SameLine();
-        browseButton("stagePlanBrowse", stagePlanPath_, sizeof(stagePlanPath_), platform::PickKind::OpenFile, "Stage plan", "*.*");
+        browseButton("stagePlanBrowse", stagePlanPath_, sizeof(stagePlanPath_), platform::PickKind::OpenFile, nullptr, "*.*");
         ImGui::SameLine();
         ImGui::BeginDisabled(stagePlanPath_[0] == '\0');
         if (ImGui::Button(tr("Export plan"))) {

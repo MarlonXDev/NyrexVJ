@@ -88,7 +88,7 @@ bool choosePackage(const std::string& platform, Package& package, std::string& r
         package.sha256 = kMacHash;
         package.size = kMacSize;
     } else {
-        reason = "There is no ready made Link bridge for this system. It can be built from its source.";
+        reason = "There is no ready made Link bridge for this system.";
         return false;
     }
     package.folderName = std::string("nyrexvj-link-bridge-") + kBridgeVersion + "-" + platform;
@@ -183,12 +183,12 @@ bool parseReleaseIndex(const std::string& text, ReleaseIndex& out, std::string& 
     out = ReleaseIndex();
     error.clear();
     if (text.empty() || text.size() > kMaxIndexBytes) {
-        error = "The release index has a wrong size";
+        error = "The update information has an unexpected format";
         return false;
     }
     nlohmann::json doc = nlohmann::json::parse(text, nullptr, false);
     if (!doc.is_object() || doc.value("format", std::string()) != "nyrexvj-link-bridge-index" || doc.value("formatVersion", 0) != 1) {
-        error = "The release index cannot be read";
+        error = "The update information has an unexpected format";
         return false;
     }
     out.version = doc.value("version", std::string());
@@ -197,12 +197,12 @@ bool parseReleaseIndex(const std::string& text, ReleaseIndex& out, std::string& 
     out.minAdapterRevision = doc.value("minAdapterRevision", 0);
     out.license = doc.value("license", std::string());
     if (!plainVersion(out.version) || std::count(out.version.begin(), out.version.end(), '.') != 2) {
-        error = "The release index has no valid version";
+        error = "The update information has an unexpected format";
         return false;
     }
     const auto assets = doc.find("assets");
     if (assets == doc.end() || !assets->is_object()) {
-        error = "The release index lists no files";
+        error = "The update information has an unexpected format";
         return false;
     }
     for (auto it = assets->begin(); it != assets->end(); ++it) {
@@ -229,21 +229,17 @@ bool parseReleaseIndex(const std::string& text, ReleaseIndex& out, std::string& 
 bool checkReleaseIndex(const std::string& text, const std::string& signature, const std::string& keyHex, ReleaseIndex& out, std::string& error) {
     out = ReleaseIndex();
     if (signature.size() != 64 || !ed25519::verifyHex(signature, text, keyHex)) {
-        error = "The release index has no valid signature";
+        error = "The update information is not signed correctly";
         return false;
     }
     if (!parseReleaseIndex(text, out, error)) {
         return false;
     }
     if (out.license != kLicenseId) {
-        error = "The license of this Link bridge version is not " + std::string(kLicenseId);
+        error = "The update information has an unexpected format";
         return false;
     }
-    if (out.protocol != kProtocolVersion) {
-        error = "This Link bridge version speaks protocol " + std::to_string(out.protocol) + ", NyrexVJ speaks " + std::to_string(kProtocolVersion);
-        return false;
-    }
-    if (out.minAdapterRevision > kAdapterRevision) {
+    if (out.protocol != kProtocolVersion || out.minAdapterRevision > kAdapterRevision) {
         error = "This Link bridge version needs a newer NyrexVJ";
         return false;
     }
@@ -269,7 +265,7 @@ bool packageFromIndex(const ReleaseIndex& index, const std::string& platform, Pa
         }
         return true;
     }
-    reason = "This Link bridge version has no program for this system";
+    reason = "There is no ready made Link bridge for this system.";
     return false;
 }
 
@@ -304,7 +300,7 @@ bool rollback(const std::filesystem::path& folder, std::string& version, std::st
     const std::filesystem::path previous = previousFolder(folder);
     std::string previousVersion;
     if (locate(previous, previousVersion).empty()) {
-        error = "There is no earlier Link bridge to go back to";
+        error = "The earlier Link bridge cannot be restored";
         return false;
     }
     std::error_code ec;
@@ -313,7 +309,7 @@ bool rollback(const std::filesystem::path& folder, std::string& version, std::st
     if (std::filesystem::exists(folder, ec)) {
         std::filesystem::rename(folder, failed, ec);
         if (ec) {
-            error = "The Link bridge is in use and cannot be replaced";
+            error = "The Link bridge is in use and cannot be replaced. Stop it and try again.";
             return false;
         }
     }
@@ -436,7 +432,7 @@ struct Setup::Impl {
         if (!packageGiven) {
             std::string reason;
             if (!choosePackage(platformKey(), chosen, reason)) {
-                finish(SetupStage::Failed, "There is no ready made Link bridge for this system", reason);
+                finish(SetupStage::Failed, reason);
                 return;
             }
         }
@@ -511,7 +507,7 @@ struct Setup::Impl {
         const std::filesystem::path program = staging / programName(chosen.platform);
         if (!std::filesystem::is_regular_file(program, ec) || !std::filesystem::is_regular_file(staging / "LICENSE", ec)) {
             std::filesystem::remove_all(staging, ec);
-            finish(SetupStage::Failed, "The download does not contain the Link bridge and its license");
+            finish(SetupStage::Failed, "The downloaded file is not the expected one");
             return;
         }
 #ifndef _WIN32
@@ -522,7 +518,7 @@ struct Setup::Impl {
             out << chosen.version << "\n";
             if (!out) {
                 std::filesystem::remove_all(staging, ec);
-                finish(SetupStage::Failed, "The Link bridge cannot be saved");
+                finish(SetupStage::Failed, "The download cannot be saved");
                 return;
             }
         }
@@ -543,7 +539,7 @@ struct Setup::Impl {
                 std::filesystem::rename(previous, folder, restore);
             }
             std::filesystem::remove_all(staging, ec);
-            finish(SetupStage::Failed, "The Link bridge cannot be saved");
+            finish(SetupStage::Failed, "The download cannot be saved");
             return;
         }
         if (!hadFolder) {
@@ -611,7 +607,7 @@ struct IndexCheck::Impl {
         std::filesystem::remove(path, ec);
         platform::DownloadResult result;
         if (!fetcher(url, pathToUtf8(path), kMaxIndexBytes, [](unsigned long long, unsigned long long) { return true; }, result)) {
-            error = result.error.empty() ? std::string("The download failed") : result.error;
+            error = result.error;
             std::filesystem::remove(path, ec);
             return std::string();
         }
@@ -637,9 +633,9 @@ struct IndexCheck::Impl {
             signature = fetchSmall(kIndexSignatureUrl, scratch / "bridge-index.json.sig.part", error);
         }
         if (text.empty()) {
-            result.error = "The list of Link bridge versions cannot be loaded: " + error;
+            result.error = error.empty() ? std::string("The download failed") : "The download failed: " + error;
         } else if (signature.empty()) {
-            result.error = "The newest Link bridge version is not signed: " + error;
+            result.error = "The update information is not signed correctly";
         } else {
             result.ok = checkReleaseIndex(text, signature, keyHex, result.index, result.error);
         }

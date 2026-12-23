@@ -307,7 +307,7 @@ void testBuild() {
     for (const std::string& warning : result.warnings) {
         warnedBroken = warnedBroken || warning.find("broken.glsl") != std::string::npos;
         warnedMissing = warnedMissing || warning.find("gone.glsl") != std::string::npos;
-        warnedSlot = warnedSlot || warning.find("material slot 6") != std::string::npos;
+        warnedSlot = warnedSlot || (warning.find("this material slot") != std::string::npos && warning.ends_with(", 6"));
     }
     CHECK(warnedBroken && warnedMissing && warnedSlot);
     int overrides = 0;

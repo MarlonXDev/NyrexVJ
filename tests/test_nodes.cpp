@@ -765,12 +765,12 @@ void testPassesAndSources() {
     const int second = addAt(twice, "pass", 300.0f);
     CHECK(twice.find(second) != nullptr);
     CHECK(!compileGraph(twice).ok);
-    CHECK(contains(compileGraph(twice).firstError(), "buffer A"));
+    CHECK(contains(compileGraph(twice).firstError(), "its own buffer: A"));
 
     GraphDocument lonely = effect;
     setConst(lonely, back, 0, 2.0f);
     CHECK(!compileGraph(lonely).ok);
-    CHECK(contains(compileGraph(lonely).firstError(), "buffer C"));
+    CHECK(contains(compileGraph(lonely).firstError(), "into this buffer: C"));
 
     GraphDocument feedback = effect;
     const int previous = addAt(feedback, "previous", 100.0f);

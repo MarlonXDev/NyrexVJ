@@ -761,7 +761,7 @@ void App::drawCompositionTransitionMenu() {
     ImGui::Checkbox(trId("Beat sync", "compTransSync"), &settings.syncBeats);
     ImGui::SetNextItemWidth(ui::px(170.0f));
     if (settings.syncBeats) {
-        ImGui::SliderInt("##compTransBeats", &settings.beats, 1, 32, "%d beats");
+        ImGui::SliderInt("##compTransBeats", &settings.beats, 1, 32, tr("%d beats"));
     } else {
         ImGui::SliderFloat("##compTransSeconds", &settings.seconds, 0.0f, 10.0f, "%.1f s");
     }

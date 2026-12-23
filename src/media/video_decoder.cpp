@@ -752,7 +752,10 @@ struct VideoDecoder::Impl {
         const HapResult result = hapDecode(input.data, static_cast<size_t>(input.size), sourceWidth, sourceHeight, buffer->data(), buffer->size(), frameInfo, &problem);
         if (result != HapResult::Ok || frameInfo.format != hapFormat) {
             if (++failures > failureLimit()) {
-                fail(problem.empty() ? "the HAP video could not be read" : problem);
+                if (!problem.empty()) {
+                    logLine("Video '" + sourcePath + "': " + problem);
+                }
+                fail("the video could not be decoded");
             }
             return;
         }
@@ -1179,7 +1182,7 @@ bool VideoDecoder::open(const std::string& path, std::string& error, const Video
         if (openOptions != nullptr) {
             api.av_dict_free(&openOptions);
         }
-        error = "out of memory";
+        error = "Out of memory";
         return false;
     }
     d.format->interrupt_callback.callback = &Impl::interrupted;
@@ -1190,17 +1193,17 @@ bool VideoDecoder::open(const std::string& path, std::string& error, const Video
     }
     if (openResult < 0) {
         d.format = nullptr;
-        error = isSequencePattern(path) ? "the image sequence cannot be opened" : "the video file cannot be opened";
+        error = "The video cannot be opened";
         return false;
     }
     if (api.avformat_find_stream_info(d.format, nullptr) < 0) {
-        error = "the video has no readable streams";
+        error = "The video contains no pictures";
         d.shutdown();
         return false;
     }
     d.stream = api.av_find_best_stream(d.format, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
     if (d.stream < 0) {
-        error = "the file contains no video picture";
+        error = "The video contains no pictures";
         d.shutdown();
         return false;
     }
@@ -1208,14 +1211,14 @@ bool VideoDecoder::open(const std::string& path, std::string& error, const Video
     const AVCodecID codecId = stream->codecpar->codec_id;
     const AVCodec* decoder = api.avcodec_find_decoder(codecId);
     if (decoder == nullptr) {
-        error = std::string("this FFmpeg has no decoder for ") + api.avcodec_get_name(codecId);
+        error = std::string("No decoder for the video codec: ") + api.avcodec_get_name(codecId);
         d.shutdown();
         return false;
     }
     const int width = stream->codecpar->width;
     const int height = stream->codecpar->height;
     if (width <= 0 || height <= 0 || width > 16384 || height > 16384) {
-        error = "the video size is not supported";
+        error = "The picture size is not usable";
         d.shutdown();
         return false;
     }
@@ -1266,7 +1269,7 @@ bool VideoDecoder::open(const std::string& path, std::string& error, const Video
     d.packet = api.av_packet_alloc();
     d.frame = api.av_frame_alloc();
     if (d.packet == nullptr || d.frame == nullptr) {
-        error = "out of memory";
+        error = "Out of memory";
         d.shutdown();
         return false;
     }
@@ -1380,7 +1383,7 @@ bool VideoDecoder::open(const std::string& path, std::string& error, const Video
         if (!d.hardwareActive) {
             d.codec = api.avcodec_alloc_context3(decoder);
             if (d.codec == nullptr || api.avcodec_parameters_to_context(d.codec, stream->codecpar) < 0) {
-                error = "the decoder could not be prepared";
+                error = "the decoder could not be opened";
                 d.shutdown();
                 return false;
             }

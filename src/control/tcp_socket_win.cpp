@@ -245,7 +245,7 @@ std::unique_ptr<TcpConnection> tcpConnectLoopback(int port, std::string& error) 
     auto connection = std::make_unique<TcpConnection>();
     const SOCKET handle = ::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     if (handle == INVALID_SOCKET) {
-        error = "Could not create the client socket";
+        error = "Could not create the network socket";
         return nullptr;
     }
     sockaddr_in address{};
@@ -254,7 +254,7 @@ std::unique_ptr<TcpConnection> tcpConnectLoopback(int port, std::string& error) 
     address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     if (::connect(handle, reinterpret_cast<sockaddr*>(&address), sizeof(address)) != 0) {
         ::closesocket(handle);
-        error = "Could not connect to the port";
+        error = "Could not connect to the host";
         return nullptr;
     }
     makeNonBlocking(handle);
@@ -288,7 +288,7 @@ std::unique_ptr<TcpConnection> tcpConnect(const std::string& host, int port, int
     ::freeaddrinfo(found);
     const SOCKET handle = ::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     if (handle == INVALID_SOCKET) {
-        error = "Could not create the client socket";
+        error = "Could not create the network socket";
         return nullptr;
     }
     makeNonBlocking(handle);
@@ -307,14 +307,14 @@ std::unique_ptr<TcpConnection> tcpConnect(const std::string& host, int port, int
         }
         if (ready <= 0 || (item.revents & (POLLERR | POLLHUP | POLLNVAL)) != 0) {
             ::closesocket(handle);
-            error = ready == 0 ? "The connection timed out" : "The host did not accept the connection";
+            error = ready == 0 ? "The connection timed out" : "Could not connect to the host";
             return nullptr;
         }
         int failure = 0;
         int length = sizeof(failure);
         if (::getsockopt(handle, SOL_SOCKET, SO_ERROR, reinterpret_cast<char*>(&failure), &length) != 0 || failure != 0) {
             ::closesocket(handle);
-            error = "The host did not accept the connection";
+            error = "Could not connect to the host";
             return nullptr;
         }
     }

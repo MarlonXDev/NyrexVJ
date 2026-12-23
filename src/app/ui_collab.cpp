@@ -427,7 +427,7 @@ void App::drawCollabTunnelDownload() {
         ImGui::TextDisabled("%s", trMessage(setup.message).c_str());
     }
     if (!setup.detail.empty() && setup.stage != tunnel::SetupStage::Done) {
-        ImGui::TextDisabled("%s", setup.detail.c_str());
+        ImGui::TextDisabled("%s", trMessage(setup.detail).c_str());
     }
 }
 

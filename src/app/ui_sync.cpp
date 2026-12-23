@@ -455,7 +455,7 @@ void App::drawSyncTimecodeSection() {
     if (!settings_.ltcDevice.empty()) {
         if (!sync_.ltcError().empty()) {
             ImGui::PushStyleColor(ImGuiCol_Text, kBad);
-            ImGui::TextWrapped("%s", sync_.ltcError().c_str());
+            ImGui::TextWrapped("%s", trMessage(sync_.ltcError()).c_str());
             ImGui::PopStyleColor();
         } else if (sync_.ltcRunning()) {
             const bool signal = sync_.ltc().signalSeen();
@@ -552,7 +552,7 @@ void App::drawSyncDjLinkSection() {
     }
     if (!sync_.djLinkError().empty()) {
         ImGui::PushStyleColor(ImGuiCol_Text, kBad);
-        ImGui::TextWrapped("%s", sync_.djLinkError().c_str());
+        ImGui::TextWrapped("%s", trMessage(sync_.djLinkError()).c_str());
         ImGui::PopStyleColor();
         return;
     }
@@ -592,7 +592,7 @@ void App::drawSyncStageLinqSection() {
     }
     if (!sync_.stageLinqError().empty()) {
         ImGui::PushStyleColor(ImGuiCol_Text, kBad);
-        ImGui::TextWrapped("%s", sync_.stageLinqError().c_str());
+        ImGui::TextWrapped("%s", trMessage(sync_.stageLinqError()).c_str());
         ImGui::PopStyleColor();
         return;
     }
@@ -630,7 +630,7 @@ void App::drawSyncLinkSection() {
     ImGui::BeginDisabled(!settings_.linkEnabled);
     rowLabel(tr("Beats per bar"));
     ImGui::SetNextItemWidth(ui::rowFieldWidth());
-    if (ui::sliderInt("##linkQuantum", &settings_.linkQuantum, 1, 16, "%d beats")) {
+    if (ui::sliderInt("##linkQuantum", &settings_.linkQuantum, 1, 16, tr("%d beats"))) {
         settings_.linkQuantum = std::clamp(settings_.linkQuantum, 1, 16);
     }
     if (ui::editCommitted()) {
@@ -746,7 +746,7 @@ void App::drawSyncPluginSection() {
 
     rowLabel(tr("Beats per bar"));
     ImGui::SetNextItemWidth(ui::rowFieldWidth());
-    if (ui::sliderInt("##pluginSyncQuantum", &choice.quantum, 1, 16, "%d beats")) {
+    if (ui::sliderInt("##pluginSyncQuantum", &choice.quantum, 1, 16, tr("%d beats"))) {
         choice.quantum = std::clamp(choice.quantum, 1, 16);
     }
     if (ui::editCommitted()) {
@@ -820,7 +820,7 @@ void App::drawSyncPluginSection() {
     valueRow(tr("Tempo changes"), number(tracker.tempoChanges()).c_str());
     valueRow(tr("Phase jumps"), number(tracker.jumps()).c_str());
     if (!pluginSyncMessage_.empty()) {
-        warnText(pluginSyncMessage_.c_str());
+        warnText(trMessage(pluginSyncMessage_).c_str());
     }
     if (!pluginSyncProvider_ || !pluginSyncFailedKey_.empty()) {
         if (ImGui::SmallButton(tr("Try again"))) {
@@ -1497,7 +1497,7 @@ void App::startMediaSync() {
                 std::lock_guard<std::mutex> lock(mediaSync_.mutex);
                 mediaSync_.fetched.emplace_back(name, pathToUtf8(saved));
             } else {
-                lastError = name + ": " + error;
+                lastError = name + ": " + trMessage(error);
                 logLine("Media from the master: " + lastError);
             }
             ++mediaSync_.filesDone;

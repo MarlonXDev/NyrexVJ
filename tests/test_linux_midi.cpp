@@ -98,7 +98,7 @@ void testListFailure() {
     CHECK(input->listDevices().empty());
     std::string error;
     CHECK(!input->start("", error));
-    CHECK(error.find("sequencer") != std::string::npos);
+    CHECK(error.find("another program") != std::string::npos);
     CHECK(!input->running());
 }
 

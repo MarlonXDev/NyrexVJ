@@ -231,14 +231,14 @@ bool isTiff(const std::uint8_t* data, size_t size) {
 
 bool decodeTiff(const std::uint8_t* data, size_t size, int maxDimension, size_t maxBytes, TiffImage& out, std::string& error) {
     if (!isTiff(data, size)) {
-        error = "not a TIFF file";
+        error = "image could not be decoded";
         return false;
     }
     Reader r{data, size, data[0] == 'I'};
     std::uint32_t ifd = 0;
     std::uint32_t entries = 0;
     if (!r.u32(4, ifd) || !r.u16(ifd, entries) || entries == 0 || entries > 4096) {
-        error = "the TIFF file is damaged";
+        error = "The file is damaged";
         return false;
     }
     Entry tags[400];
@@ -247,7 +247,7 @@ bool decodeTiff(const std::uint8_t* data, size_t size, int maxDimension, size_t 
         std::uint32_t tag = 0;
         Entry entry;
         if (!r.u16(at, tag) || !r.u16(at + 2, entry.type) || !r.u32(at + 4, entry.count)) {
-            error = "the TIFF file is damaged";
+            error = "The file is damaged";
             return false;
         }
         entry.valueAt = at + 8;
@@ -286,21 +286,21 @@ bool decodeTiff(const std::uint8_t* data, size_t size, int maxDimension, size_t 
     const std::uint32_t sampleFormat = first(r, sampleFormatTag, 1);
     const std::uint32_t extra = first(r, extraTag, 0);
     if (spp < 1 || spp > 4 || !(bits == 1 || bits == 4 || bits == 8 || bits == 16) || planar != 1 || sampleFormat != 1) {
-        error = "this kind of TIFF file is not read (only 1, 4, 8 and 16 bit, one plane)";
+        error = "This kind of TIFF file is not supported. Save the picture as PNG.";
         return false;
     }
     for (std::uint32_t b : bitsList) {
         if (b != bits) {
-            error = "this kind of TIFF file is not read (only 1, 4, 8 and 16 bit, one plane)";
+            error = "This kind of TIFF file is not supported. Save the picture as PNG.";
             return false;
         }
     }
     if (!(photometric <= 3) || (photometric == 2 && spp < 3) || ((photometric == 0 || photometric == 1 || photometric == 3) && spp > 2) || (bits < 8 && spp != 1)) {
-        error = "this TIFF colour type is not read (grey, RGB and palette are read)";
+        error = "This kind of TIFF file is not supported. Save the picture as PNG.";
         return false;
     }
     if (!(compression == 1 || compression == 5 || compression == 8 || compression == 32946 || compression == 32773)) {
-        error = "this TIFF compression is not read (none, LZW, Deflate and PackBits are read)";
+        error = "This kind of TIFF file is not supported. Save the picture as PNG.";
         return false;
     }
     const size_t rowBytes = (static_cast<size_t>(width) * spp * bits + 7) / 8;
@@ -314,7 +314,7 @@ bool decodeTiff(const std::uint8_t* data, size_t size, int maxDimension, size_t 
     std::vector<std::uint32_t> offsets;
     std::vector<std::uint32_t> counts;
     if (!values(r, tiled ? tileOffsetsTag : tags[273], offsets) || !values(r, tiled ? tileCountsTag : tags[279], counts) || offsets.size() != counts.size()) {
-        error = "the TIFF file is damaged";
+        error = "The file is damaged";
         return false;
     }
     std::uint32_t chunkWidth = width;
@@ -323,7 +323,7 @@ bool decodeTiff(const std::uint8_t* data, size_t size, int maxDimension, size_t 
         chunkWidth = first(r, tileWidthTag, 0);
         chunkHeight = first(r, tileLengthTag, 0);
         if (chunkWidth == 0 || chunkHeight == 0 || chunkWidth > 65536 || chunkHeight > 65536 || (bits < 8)) {
-            error = "the TIFF file is damaged";
+            error = "The file is damaged";
             return false;
         }
     }
@@ -334,7 +334,7 @@ bool decodeTiff(const std::uint8_t* data, size_t size, int maxDimension, size_t 
     const std::uint32_t across = (width + chunkWidth - 1) / chunkWidth;
     const std::uint32_t down = (height + chunkHeight - 1) / chunkHeight;
     if (static_cast<size_t>(across) * down > offsets.size()) {
-        error = "the TIFF file is damaged";
+        error = "The file is damaged";
         return false;
     }
     const size_t chunkBytes = chunkRow * chunkHeight;
@@ -350,7 +350,7 @@ bool decodeTiff(const std::uint8_t* data, size_t size, int maxDimension, size_t 
             const size_t offset = offsets[index];
             const size_t count = counts[index];
             if (offset > size || size - offset < count) {
-                error = "the TIFF file is damaged";
+                error = "The file is damaged";
                 return false;
             }
             const std::uint32_t rows = tiled ? chunkHeight : std::min(chunkHeight, height - ty * chunkHeight);
@@ -367,7 +367,7 @@ bool decodeTiff(const std::uint8_t* data, size_t size, int maxDimension, size_t 
                 ok = inflate(data + offset, count, chunk.data(), want);
             }
             if (!ok) {
-                error = "the TIFF picture data could not be unpacked";
+                error = "The compressed data is damaged";
                 return false;
             }
             if (predictor == 2 && bits >= 8) {
@@ -413,7 +413,7 @@ bool decodeTiff(const std::uint8_t* data, size_t size, int maxDimension, size_t 
     std::vector<std::uint32_t> palette;
     if (photometric == 3) {
         if (!values(r, colorMapTag, palette) || palette.size() != 3u * (1u << bits)) {
-            error = "the TIFF palette is missing";
+            error = "The file is damaged";
             return false;
         }
     }

@@ -63,7 +63,7 @@ Under the status line the page shows one line of advice when the counters say wh
 
 | What the counters show | Advice |
 | --- | --- |
-| The MIDI port could not be opened | The port may be gone or open exclusively elsewhere; choose another one |
+| Could not open the MIDI device, another program may be using it | The port may be gone or open exclusively elsewhere; choose another one |
 | The port is open since 3 seconds and nothing arrived | Check in Mixxx that the mapping is enabled on this port and that the script loaded without an error |
 | MIDI arrives, but no heartbeat | Another device probably uses the port; choose the port that the mapping sends to |
 | A heartbeat with another version number | Install the two files of this NyrexVJ again and reload the controller |

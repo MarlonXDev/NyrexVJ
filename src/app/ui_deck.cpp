@@ -351,7 +351,7 @@ void App::drawDeckBar() {
                             cached = std::make_unique<Composition>();
                             cachedError.clear();
                             if (!loadUserPreset(name, *cached, cachedError) && cachedError.empty()) {
-                                cachedError = "This show could not be read";
+                                cachedError = "This preset could not be read";
                             }
                             cachedName = name;
                         }

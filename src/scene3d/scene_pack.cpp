@@ -302,7 +302,7 @@ DocAssets AssetSource::assets() const {
         }
         if (!found) {
             if (error.empty()) {
-                error = "the file was not found";
+                error = "The file was not found";
             }
             return false;
         }

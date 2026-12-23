@@ -215,9 +215,9 @@ bool App::drawTransformFields(Transform& transform, const TransformFields& optio
     ui::fieldLabel("");
     ImGui::Checkbox(tr("Link scale"), &transformLinkScale_);
 
-    tip(field(TransformPart::Rotation, 1.0f, -kTransformMaxRotation, kTransformMaxRotation, "%.1f deg", 0), nullptr);
-    tip(field(TransformPart::RotationX, 1.0f, -kTransformMaxRotation, kTransformMaxRotation, "%.1f deg", 0), tr("Tilts the picture backwards or forwards in perspective. Right click resets."));
-    tip(field(TransformPart::RotationY, 1.0f, -kTransformMaxRotation, kTransformMaxRotation, "%.1f deg", 0), tr("Turns the picture to the left or right in perspective. Right click resets."));
+    tip(field(TransformPart::Rotation, 1.0f, -kTransformMaxRotation, kTransformMaxRotation, tr("%.1f deg"), 0), nullptr);
+    tip(field(TransformPart::RotationX, 1.0f, -kTransformMaxRotation, kTransformMaxRotation, tr("%.1f deg"), 0), tr("Tilts the picture backwards or forwards in perspective. Right click resets."));
+    tip(field(TransformPart::RotationY, 1.0f, -kTransformMaxRotation, kTransformMaxRotation, tr("%.1f deg"), 0), tr("Turns the picture to the left or right in perspective. Right click resets."));
     ui::sliderFloat(tr("Anchor X"), &transform.anchorX, 0.0f, 1.0f, "%.2f");
     if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
         transform.anchorX = 0.5f;

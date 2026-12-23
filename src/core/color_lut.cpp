@@ -205,14 +205,14 @@ CubeParse loadCubeFile(const std::filesystem::path& path) {
     std::error_code ec;
     const auto size = std::filesystem::file_size(path, ec);
     if (ec) {
-        return fail(0, "the file cannot be read");
+        return fail(0, "the file could not be read");
     }
     if (size > kMaxCubeFileBytes) {
-        return fail(0, "the file is larger than 64 MB");
+        return fail(0, "the file is larger than allowed");
     }
     std::ifstream file(path, std::ios::binary);
     if (!file) {
-        return fail(0, "the file cannot be opened");
+        return fail(0, "the file could not be opened");
     }
     std::ostringstream buffer;
     buffer << file.rdbuf();

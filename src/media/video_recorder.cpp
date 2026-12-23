@@ -265,7 +265,7 @@ OpenedVideo openVideoEncoder(const FfmpegApi& api, const RecordSettings& setting
     for (const Candidate& candidate : videoCandidates(settings)) {
         const AVCodec* codec = api.avcodec_find_encoder_by_name(candidate.encoder);
         if (codec == nullptr) {
-            opened.detail = std::string(candidate.encoder) + " is not part of this FFmpeg";
+            opened.detail = std::string(candidate.encoder) + ": " + "not part of this FFmpeg";
             continue;
         }
         AVCodecContext* context = nullptr;

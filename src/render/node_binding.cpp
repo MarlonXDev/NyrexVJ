@@ -82,11 +82,11 @@ void loadNodeImage(NodeImageJob& job) {
     }
     const std::uintmax_t size = ec ? 0 : std::filesystem::file_size(file, ec);
     if (ec || size == 0) {
-        job.error = "the file is not there";
+        job.error = "The file is not there";
         return;
     }
     if (size > kNodeImageFileBytes) {
-        job.error = "the file is larger than 64 MiB";
+        job.error = "the file is larger than allowed";
         return;
     }
     std::ifstream stream(file, std::ios::binary);
@@ -94,7 +94,7 @@ void loadNodeImage(NodeImageJob& job) {
     if (!decodeMediaImage(bytes.data(), bytes.size(), kNodeImageSide, kNodeImageBytes, job.image, job.error) || job.image.width <= 0 || job.image.height <= 0) {
         job.image = SceneImage{};
         if (job.error.empty()) {
-            job.error = "the picture cannot be read";
+            job.error = "The picture could not be read";
         }
     }
 }

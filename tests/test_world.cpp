@@ -208,7 +208,7 @@ void testSerialization() {
     nlohmann::json future = parsed;
     future["version"] = kDocVersion + 1;
     CHECK(!docFromJson(future.dump(), back, error));
-    CHECK(error.find("newer NyrexVJ") != std::string::npos);
+    CHECK(error.find("newer version") != std::string::npos);
 
     for (const int version : {1, 2, 3}) {
         nlohmann::json old = flatJson;

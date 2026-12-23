@@ -3195,7 +3195,7 @@ Jeder Wert eines Effekts kann sich auch von selbst bewegen.
 ### Die Kurve und Presets {#animation-curve}
 
 - Die Kurve unter den Einstellungen formt den Durchlauf von links nach rechts. Ohne Punkte ist sie eine gerade Linie.
-- Klick in die Kurve, um einen Punkt hinzuzufügen (bis zu 16), und zieh einen Punkt, um ihn zu verschieben. Ein Rechtsklick auf einen Punkt löscht ihn oder legt fest, wie die Kurve zu ihm kommt: Linear, Weich, Sinus, Elastisch, Hüpfen, Halten, und In-, Out- und In/Out-Fassungen davon und von Quadratic, Circular, Exponential und Back.
+- Klick in die Kurve, um einen Punkt hinzuzufügen (bis zu 16), und zieh einen Punkt, um ihn zu verschieben. Ein Rechtsklick auf einen Punkt löscht ihn oder legt fest, wie die Kurve zu ihm kommt: Linear, Weich, Sinus, Elastisch, Hüpfen, Halten, und In-, Out- und In/Out-Fassungen davon und von Quadratisch, Kreisförmig, Exponentiell und Überschwingen.
 - Gerade Linie entfernt alle Punkte.
 - Presets hebt eine Animation unter einem Namen auf und legt sie auf jeden anderen Wert, auch eines anderen Effekts. Die Dateien liegen im Ordner `animation_presets` des Datenordners, bis zu 200.
 
@@ -3983,7 +3983,7 @@ Ein Bild-Clip ist ein Standbild. Er nimmt Effekte, Mischmodi und den Regler Skal
 | TIFF | Unkomprimiert oder mit LZW, Deflate oder PackBits gepackt, in Grau, RGB, RGBA oder mit Palette, 1 bis 16 Bit. CMYK, YCbCr und Gleitkomma werden abgelehnt |
 | WebP, SVG und andere | Werden nicht als Clips aufgelistet. Wandle sie zuerst in PNG um |
 
-Eine Datei darf höchstens 256 MiB groß sein und ein Bild höchstens 8192 Pixel an einer Seite haben. Ein Bild mit mehr als 4096 Pixeln an der längeren Seite wird beim Laden darauf verkleinert, die Datei bleibt, wie sie ist. Lädt eins nicht, sagen das Clip-Fenster und der Tooltip in der Bibliothek Laden fehlgeschlagen und den Grund, in beiden Oberflächensprachen auf Englisch, zum Beispiel "image dimensions exceed the limit" oder "image could not be decoded". Erneut versuchen lädt die Datei noch einmal.
+Eine Datei darf höchstens 256 MiB groß sein und ein Bild höchstens 8192 Pixel an einer Seite haben. Ein Bild mit mehr als 4096 Pixeln an der längeren Seite wird beim Laden darauf verkleinert, die Datei bleibt, wie sie ist. Lädt eins nicht, sagen das Clip-Fenster und der Tooltip in der Bibliothek Laden fehlgeschlagen und den Grund, zum Beispiel "Bildabmessungen überschreiten das Limit" oder "Bild konnte nicht dekodiert werden". Erneut versuchen lädt die Datei noch einmal.
 
 ### Ein Ordner mit nummerierten Bildern {#image-sequences}
 
@@ -4168,17 +4168,17 @@ Mit kleinen Kopien deiner Videos bereitest du eine Show auf einem schwachen Lapt
 
 ## Wenn eine Datei nicht lädt oder beschädigt ist {#video-failures}
 
-Eine schlechte Datei stoppt nie die Show. Ein Clip, der nicht spielen kann, zeigt nichts, und das Programm sagt, warum. Das Clip-Fenster zeigt "Laden fehlgeschlagen" mit einem Text, und der Tooltip des Bibliothekseintrags zeigt dasselbe. Erneut versuchen lädt die Datei noch einmal. Die Texte von Laden fehlgeschlagen sind in beiden Oberflächensprachen auf Englisch.
+Eine schlechte Datei stoppt nie die Show. Ein Clip, der nicht spielen kann, zeigt nichts, und das Programm sagt, warum. Das Clip-Fenster zeigt "Laden fehlgeschlagen" mit einem Text, und der Tooltip des Bibliothekseintrags zeigt dasselbe. Erneut versuchen lädt die Datei noch einmal. Technische Einzelheiten zu 3D-Dateien und Shadern bleiben dabei in jeder Sprache auf Englisch.
 
 | Was du siehst | Was es bedeutet | Was du tun kannst |
 | --- | --- | --- |
 | Die Zelle zeigt Datei fehlt | Die Datei des Clips liegt nicht im Medien-Ordner. Der Clip und die Einstellungen seiner Zellen bleiben erhalten, und das Abspielen der Zelle tut nichts | Leg eine Datei mit demselben Namen zurück. NyrexVJ schaut alle 10 Sekunden nach. Oder verknüpf eine Datei in der Medienverwaltung, siehe [Medienverwaltung](#video/media-manager) |
-| "FFmpeg is not available" | Die FFmpeg-Bibliotheken fehlen | Richte FFmpeg ein, siehe [FFmpeg](#video/ffmpeg) |
-| "the video file cannot be opened" oder "the video has no readable streams" | Die Datei ist leer, hat ihren Index verloren oder ist keine Datei, die FFmpeg öffnen kann | Kopier oder exportier die Datei neu |
-| "the file contains no video picture" | Die Datei hat keine Videospur, sie hat zum Beispiel nur Ton | Nimm einen Audioclip oder exportier das Video neu |
-| "this FFmpeg has no decoder for" und ein Codec-Name | Dein FFmpeg-Build kann diesen Codec nicht decodieren | Exportier das Video als HAP oder H.264, oder nimm ein FFmpeg-Build mit dem Decoder |
-| "the video size is not supported" | Das Video ist an einer Seite größer als 16384 Pixel | Exportier es kleiner |
-| "the file is cut short or damaged, no picture could be read" | Die Datei endet vor ihrem ersten Bild, zum Beispiel eine Kopie, die auf halbem Weg stehen blieb, oder ein Download, der nicht fertig wurde. Bei Hardware-Decodierung wird zuerst der Prozessor-Decoder gefragt und sagt dasselbe | Kopier die Datei noch einmal vollständig |
+| "FFmpeg ist nicht verfügbar" | Die FFmpeg-Bibliotheken fehlen | Richte FFmpeg ein, siehe [FFmpeg](#video/ffmpeg) |
+| "Das Video lässt sich nicht öffnen" | Die Datei ist leer, hat ihren Index verloren oder ist keine Datei, die FFmpeg öffnen kann | Kopier oder exportier die Datei neu |
+| "Das Video enthält keine Bilder" | Die Datei hat keine lesbare Videospur, sie hat zum Beispiel nur Ton | Nimm einen Audioclip oder exportier das Video neu |
+| "Kein Decoder für den Video-Codec:" und ein Codec-Name | Dein FFmpeg-Build kann diesen Codec nicht decodieren | Exportier das Video als HAP oder H.264, oder nimm ein FFmpeg-Build mit dem Decoder |
+| "Die Bildgröße ist nicht verwendbar" | Das Video ist an einer Seite größer als 16384 Pixel | Exportier es kleiner |
+| "die Datei ist abgeschnitten oder beschädigt, kein Bild ließ sich lesen" | Die Datei endet vor ihrem ersten Bild, zum Beispiel eine Kopie, die auf halbem Weg stehen blieb, oder ein Download, der nicht fertig wurde. Bei Hardware-Decodierung wird zuerst der Prozessor-Decoder gefragt und sagt dasselbe | Kopier die Datei noch einmal vollständig |
 | Der Video-Monitor sagt "die Datei ist abgeschnitten oder beschädigt, nur ein Teil lässt sich lesen" | Die Datei gibt einige Bilder und endet dann zu früh. Der Clip spielt, was da ist, und läuft darüber in einer Schleife | Kopier die Datei noch einmal vollständig |
 
 So beurteilt NyrexVJ eine Datei:
@@ -4287,15 +4287,15 @@ Eine LUT ist eine Tabelle, die jede Farbe in eine andere umrechnet. Grading-Prog
 
 ## Wenn eine LUT abgelehnt wird {#color-lut-errors}
 
-Kann eine LUT nicht benutzt werden, zeigen die Regler eine farbige Zeile, und das Bild ändert sich nicht. Der Grund kommt vom Dateileser. Er bleibt auch in der deutschen Oberfläche auf Englisch, und die Zeilennummer folgt in Klammern, wenn der Leser sie kennt, zum Beispiel (line 12).
+Kann eine LUT nicht benutzt werden, zeigen die Regler eine farbige Zeile, und das Bild ändert sich nicht. Der Grund kommt vom Dateileser. Gründe zum Aufbau der Tabelle bleiben in jeder Sprache auf Englisch. Kennt der Leser die Zeile, steht sie davor, zum Beispiel Fehler in Zeile 12.
 
 | Du siehst | Was es heißt | Was du tun kannst |
 | --- | --- | --- |
-| Die LUT konnte nicht geladen werden: 1D LUTs are not supported, use a 3D LUT | Die Datei ist eine 1D-Tabelle | Gib aus deinem Grading-Programm eine 3D-Tabelle als `.cube` aus |
+| Die LUT konnte nicht geladen werden: 1D-LUTs werden nicht unterstützt, nimm eine 3D-LUT | Die Datei ist eine 1D-Tabelle | Gib aus deinem Grading-Programm eine 3D-Tabelle als `.cube` aus |
 | Die LUT konnte nicht geladen werden: LUT_3D_SIZE must be between 2 and 65 | Die Tabelle hat weniger oder mehr Punkte pro Seite als erlaubt | Gib sie mit einer Größe von 2 bis 65 neu aus, zum Beispiel 33 |
 | Die LUT konnte nicht geladen werden: the table has ... lines but LUT_3D_SIZE ... needs ... | Es fehlen Zeilen oder es sind zu viele, die Datei ist vielleicht abgeschnitten | Kopier die Datei noch einmal oder gib sie neu aus |
 | Die LUT konnte nicht geladen werden: a table value is outside the range of -16 to 16 | Eine Zahl in der Tabelle ist zu groß oder zu klein | Gib die Tabelle neu aus |
-| Die LUT konnte nicht geladen werden: the file is larger than 64 MB | Die Tabelle ist zu groß | Gib sie mit weniger Punkten pro Seite aus |
+| Die LUT konnte nicht geladen werden: die Datei ist größer als erlaubt | Die Datei ist größer als 64 MB | Gib sie mit weniger Punkten pro Seite aus |
 | Die LUT konnte nicht geladen werden: unknown line: ... | Die Datei hat eine Zeile, die der Leser nicht kennt | Öffne die Datei in einem Texteditor und schau dir die genannte Zeile an, oder gib sie neu aus |
 | Farbstufe nicht verfügbar: die Grafikkarte konnte das Ziel für die Farbstufe nicht erzeugen | Auf der Grafikkarte ist kein Platz für das zusätzliche Bild | Gib Grafikspeicher frei, zum Beispiel indem du andere Programme schließt, die die Grafikkarte nutzen |
 
@@ -8871,8 +8871,8 @@ Prüf die Lizenz eines Modells aus dem Internet, bevor du es öffentlich zeigst.
 
 | Was du siehst | Was du tun kannst |
 | --- | --- |
-| Laden fehlgeschlagen mit einem Grund | Lies den Grund im Clip-Fenster. Er ist auf Englisch und steht auch im Protokoll. Erneut versuchen lädt die Datei noch einmal |
-| `vertex limit exceeded` | Verringere die Dreiecke, in Blender mit dem Modifier Decimate |
+| Laden fehlgeschlagen mit einem Grund | Lies den Grund im Clip-Fenster. Technische Einzelheiten sind auf Englisch. Der Grund steht auch im Protokoll. Erneut versuchen lädt die Datei noch einmal |
+| "die Szene ist zu groß" | Verringere die Dreiecke, in Blender mit dem Modifier Decimate |
 | `the file needs KHR_draco_mesh_compression` | Exportier es noch einmal ohne Draco-Kompression |
 | Das Modell ist da, aber schwarz | In der Szene ist kein Licht. Füg im Clip Creator eines hinzu, oder nimm unter Hinzufügen, Licht, Lichter in den Modellen eines, das das Modell mitbringt |
 | Die Bilder fehlen | Sie sind kein PNG oder JPEG oder liegen nicht neben der `.gltf`. Exportier als `.glb` |
@@ -9009,7 +9009,7 @@ Der Hintergrund eines Textes ist durchsichtig, die Ebene darunter bleibt um die 
 
 | Einstellung | Was sie macht |
 | --- | --- |
-| Animation | Schreibmaschine, Einblenden, Nach oben gleiten, Welle, Pulsieren, Dem Audiopegel folgen, Hüpfen, Hereindrehen, Hineinzoomen, Hereinfallen, Ticker, Neon, Fly through, Wort für Wort oder Zeile für Zeile |
+| Animation | Schreibmaschine, Einblenden, Nach oben gleiten, Welle, Pulsieren, Dem Audiopegel folgen, Hüpfen, Hereindrehen, Hineinzoomen, Hereinfallen, Laufschrift, Neon, Durchflug, Wort für Wort oder Zeile für Zeile |
 | Animationstempo, Animationsstärke | Wie schnell und wie stark |
 | Animieren | Die Bewegung läuft pro Zeichen, pro Wort, pro Zeile oder für den ganzen Text |
 | Reihenfolge | Vom Anfang, vom Ende, aus der Mitte oder zufällig |
@@ -11767,7 +11767,9 @@ Arabisch, Hebräisch, Persisch, Hindi und Thai gibt es nicht. Die Oberfläche ka
 ## Was immer englisch bleibt {#lang-english}
 
 - Namen von Clips und Effekten, damit sie zu anderen VJ-Programmen passen
+- Namen von Knoten, ihren Gruppen, Pins und Optionen im Knoten-Editor. Ihre Beschreibungen sind übersetzt
 - Namen von Audiogeräten, MIDI-Ports und Kameras, sie kommen von deinem System
+- Technische Einzelheiten in Meldungen zu Shadern, 3D-Dateien und Plugins
 - Die Protokolldatei
 - OSC-Adressen und Regler-Namen wie `layer/1/opacity`
 - Die Liste der Änderungen, außer auf Deutsch

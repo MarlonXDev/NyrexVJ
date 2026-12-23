@@ -51,6 +51,13 @@ const char* stateText(LiveState state) {
     }
 }
 
+std::string cameraLabel(const std::string& name) {
+    if (name.rfind("Window: ", 0) == 0) {
+        return tr("Window") + name.substr(6);
+    }
+    return name.rfind("Screen: ", 0) == 0 ? trMessage(name) : name;
+}
+
 ImVec4 stateColor(LiveState state) {
     switch (state) {
     case LiveState::Live:
@@ -87,7 +94,7 @@ void drawStatus(const LiveInputInfo& info) {
             ImGui::TextDisabled("%s %.1f ms, %s %llu", tr("Jitter"), status.jitterMs, tr("catch-ups"), status.resyncs);
         }
         if (!status.detail.empty()) {
-            ImGui::TextDisabled("%s", status.detail.c_str());
+            ImGui::TextDisabled("%s", trMessage(status.detail).c_str());
         }
     } else if (status.attempts > 0) {
         ImGui::TextDisabled("%s %d", tr("Attempt"), status.attempts);
@@ -380,7 +387,7 @@ void App::drawLiveInputControls(const ClipDef& def) {
                 ImGui::TextDisabled("%s", tr("Cameras need the FFmpeg libraries including the device library. See Settings, Video, for the files and the folder."));
                 ImGui::PopTextWrapPos();
                 if (!support.problem.empty()) {
-                    ImGui::TextDisabled("%s", support.problem.c_str());
+                    ImGui::TextDisabled("%s", trMessage(support.problem).c_str());
                 }
                 return;
             }
@@ -392,7 +399,7 @@ void App::drawLiveInputControls(const ClipDef& def) {
             std::string preview = tr("None");
             for (const CameraDevice& device : cameraList_) {
                 if (device.id == wanted) {
-                    preview = device.name;
+                    preview = cameraLabel(device.name);
                 }
             }
             if (!wanted.empty() && preview == tr("None")) {
@@ -405,7 +412,7 @@ void App::drawLiveInputControls(const ClipDef& def) {
                     persist();
                 }
                 for (const CameraDevice& device : cameraList_) {
-                    if (ImGui::Selectable(device.name.c_str(), wanted == device.id)) {
+                    if (ImGui::Selectable(cameraLabel(device.name).c_str(), wanted == device.id)) {
                         wanted = device.id;
                         persist();
                     }

@@ -312,7 +312,7 @@ void testConflictList() {
     const std::vector<std::string> crowdLines = conflictsOf(many, false, crowd, crowdReport);
     CHECK(crowdReport.clipsSkippedPosition == 100);
     CHECK(crowdLines.size() == rp::kMaxConflictCells + 1);
-    CHECK(anyLine(crowdLines, "36 more cells are not placed, they are all in the report"));
+    CHECK(anyLine(crowdLines, "36 more cells are not placed"));
 
     std::string tall = "<?xml version='1.0'?><Composition name=\"Tall\" numDecks=\"17\" numLayers=\"1\" numColumns=\"1\">";
     for (int deck = 0; deck < 17; ++deck) {

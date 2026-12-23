@@ -163,7 +163,7 @@ bool readPack(const uint8_t* data, size_t size, std::vector<PackEntry>& entries,
         return false;
     }
     if (version > kPackVersion) {
-        error = "the clip pack was made with a newer NyrexVJ (pack version " + std::to_string(version) + ")";
+        error = "This file was made by a newer version of NyrexVJ";
         return false;
     }
     const uint32_t count = getU32(data + 12);

@@ -198,7 +198,7 @@ void testReleaseIndex() {
     CHECK(!linkbridge::checkReleaseIndex(tampered, unhex(kGoodIndexSig), kTestKey, index, error) && !error.empty());
     CHECK(!linkbridge::checkReleaseIndex(kGoodIndex, unhex(kGoodIndexSig), linkbridge::kSigningKeyHex, index, error));
     CHECK(!linkbridge::checkReleaseIndex(kGoodIndex, std::string(), kTestKey, index, error));
-    CHECK(!linkbridge::checkReleaseIndex(kOtherProtocol, unhex(kOtherProtocolSig), kTestKey, index, error) && error.find("protocol") != std::string::npos);
+    CHECK(!linkbridge::checkReleaseIndex(kOtherProtocol, unhex(kOtherProtocolSig), kTestKey, index, error) && error.find("newer NyrexVJ") != std::string::npos);
     CHECK(!linkbridge::checkReleaseIndex(kNewAdapter, unhex(kNewAdapterSig), kTestKey, index, error) && error.find("newer NyrexVJ") != std::string::npos);
     CHECK(linkbridge::parseReleaseIndex(kGoodIndex, index, error));
     CHECK(!linkbridge::parseReleaseIndex("{}", index, error));

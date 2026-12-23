@@ -236,7 +236,7 @@ void testReplace() {
     CHECK(std::filesystem::exists(exe));
 
     CHECK(!nvj::platform::replaceExecutable((base / "missing_dir" / "program").string(), binary, mode, error));
-    CHECK(error.find("Cannot write") != std::string::npos);
+    CHECK(error.find("Could not write next to the program") != std::string::npos);
     CHECK(!nvj::platform::replaceExecutable(exe, {}, mode, error));
     CHECK(readFile(exe).size() == binary.size());
 

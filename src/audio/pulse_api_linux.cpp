@@ -37,7 +37,7 @@ bool Api::load(std::string& error) {
     const std::string coreName = chosen.empty() ? "libpulse.so.0" : chosen;
     simple = dlopen(simpleName.c_str(), RTLD_NOW | RTLD_LOCAL);
     if (simple == nullptr) {
-        error = "PulseAudio is not available (" + simpleName + " not found). Install PulseAudio or PipeWire with its PulseAudio server.";
+        error = "PulseAudio is not available. Install PulseAudio or PipeWire with its PulseAudio server.";
         return false;
     }
     resolve(simpleNew, simple, "pa_simple_new");

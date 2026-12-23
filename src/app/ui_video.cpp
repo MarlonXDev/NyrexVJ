@@ -249,7 +249,7 @@ void App::drawVideoSettings() {
                 ImGui::TableSetColumnIndex(0);
                 ImGui::TextUnformatted(row.backend == "software" ? tr("Processor (software)") : row.label.c_str());
                 if (!row.detail.empty() && ImGui::IsItemHovered()) {
-                    ImGui::SetTooltip("%s", trMessage(row.detail).c_str());
+                    ImGui::SetTooltip("%s", trParts(row.detail).c_str());
                 }
                 for (size_t i = 0; i < kProbeCodecCount; ++i) {
                     ImGui::TableSetColumnIndex(static_cast<int>(i) + 1);
@@ -320,7 +320,7 @@ void App::drawVideoMonitor() {
                         ImGui::Text("%s: %llu", tr("Pictures that stayed on the graphics card"), status.gpuFrames);
                     }
                     if (!status.gpuFrameNote.empty()) {
-                        ImGui::TextWrapped("%s: %s", tr("Why the copy through memory is used again"), status.gpuFrameNote.c_str());
+                        ImGui::TextWrapped("%s: %s", tr("Why the copy through memory is used again"), trMessage(status.gpuFrameNote).c_str());
                     }
                     if (status.copyRoute != CopyRoute::None && status.presented > 0) {
                         ImGui::Text("%s: %s", tr("Copy route"), copyRouteName(status.copyRoute));
@@ -377,7 +377,7 @@ void App::drawVideoMonitor() {
                     ImGui::PopTextWrapPos();
                     if (!status.fallbackDetail.empty() && ImGui::IsItemHovered()) {
                         ImGui::PushTextWrapPos(ImGui::GetFontSize() * 30.0f);
-                        ImGui::SetTooltip("%s", status.fallbackDetail.c_str());
+                        ImGui::SetTooltip("%s", trParts(status.fallbackDetail).c_str());
                         ImGui::PopTextWrapPos();
                     }
                 }

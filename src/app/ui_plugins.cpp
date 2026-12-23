@@ -647,7 +647,7 @@ void drawPluginEntry(PluginHost& host, const PluginInfo& info, const std::functi
     }
     if (!info.message.empty() && (info.state == PluginState::Failed || info.state == PluginState::Incompatible)) {
         ImGui::PushStyleColor(ImGuiCol_Text, kPluginWarn);
-        ImGui::TextWrapped("[%s] %s", errorKindLabel(info.errorKind), info.message.c_str());
+        ImGui::TextWrapped("[%s] %s", errorKindLabel(info.errorKind), trMessage(info.message).c_str());
         ImGui::PopStyleColor();
     }
     if (info.state == PluginState::Failed) {
@@ -672,7 +672,7 @@ void drawPluginEntry(PluginHost& host, const PluginInfo& info, const std::functi
             }
             if (stats.failed && !stats.error.empty()) {
                 ImGui::PushStyleColor(ImGuiCol_Text, kPluginWarn);
-                ImGui::TextWrapped("[%s] %s", errorKindLabel(stats.errorKind), stats.error.c_str());
+                ImGui::TextWrapped("[%s] %s", errorKindLabel(stats.errorKind), trMessage(stats.error).c_str());
                 ImGui::PopStyleColor();
             } else if (stats.running && stats.restarts > 0) {
                 ImGui::TextColored(kPluginWarn, "%s %u", tr("Restarts"), stats.restarts);
@@ -739,7 +739,7 @@ void App::drawPluginEffectRow(const PluginSourceDesc& source) {
     }
     if (!use.gpuError.empty()) {
         ImGui::PushStyleColor(ImGuiCol_Text, kPluginWarn);
-        ImGui::TextWrapped("%s", use.gpuError.c_str());
+        ImGui::TextWrapped("%s", trMessage(use.gpuError).c_str());
         ImGui::PopStyleColor();
     }
     if (!use.error.empty()) {
@@ -1004,7 +1004,7 @@ void App::drawPluginsPage() {
                 }
                 if (!stats.error.empty() && (stats.failed || stats.errorKind == PluginErrorKind::Limit)) {
                     ImGui::PushStyleColor(ImGuiCol_Text, kPluginWarn);
-                    ImGui::TextWrapped("[%s] %s", errorKindLabel(stats.errorKind), stats.error.c_str());
+                    ImGui::TextWrapped("[%s] %s", errorKindLabel(stats.errorKind), trMessage(stats.error).c_str());
                     ImGui::PopStyleColor();
                 }
                 drawParameters(host, current);
@@ -1041,7 +1041,7 @@ void App::drawPluginsPage() {
                 }
                 if (stats.failed && !stats.error.empty()) {
                     ImGui::PushStyleColor(ImGuiCol_Text, kPluginWarn);
-                    ImGui::TextWrapped("[%s] %s", errorKindLabel(stats.errorKind), stats.error.c_str());
+                    ImGui::TextWrapped("[%s] %s", errorKindLabel(stats.errorKind), trMessage(stats.error).c_str());
                     ImGui::PopStyleColor();
                 }
                 drawParameters(host, current);

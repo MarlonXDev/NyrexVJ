@@ -456,7 +456,7 @@ void LaserOutput::runEtherDream(std::string host, int port) {
         std::unique_ptr<TcpConnection> connection = tcpConnect(host, port, 2000, error, [this]() { return stop_.load(); });
         if (!connection) {
             status = LaserOutputStatus{};
-            status.error = "Ether Dream at " + host + ": " + (error.empty() ? std::string("no connection") : error);
+            status.error = "Ether Dream " + host + ": " + (error.empty() ? std::string("Could not connect to the host") : error);
             setStatus(status);
             rest(2000);
             continue;
@@ -504,7 +504,7 @@ void LaserOutput::runEtherDream(std::string host, int port) {
         const auto command = [&](const std::vector<std::uint8_t>& bytes) -> bool { return sendAll(bytes) && readResponse(2000); };
         if (!readResponse(2000)) {
             status = LaserOutputStatus{};
-            status.error = "Ether Dream at " + host + " did not answer";
+            status.error = "Ether Dream " + host + ": " + "the device does not answer";
             setStatus(status);
             rest(500);
             continue;
@@ -582,7 +582,7 @@ void LaserOutput::runEtherDream(std::string host, int port) {
         if (!stop_.load()) {
             status.connected = false;
             status.playing = false;
-            status.error = "Lost the Ether Dream at " + host;
+            status.error = "Ether Dream " + host + ": " + "Connection lost, trying again";
             setStatus(status);
             rest(500);
         }
@@ -626,7 +626,7 @@ void LaserOutput::runHelios(std::string id) {
                     api.freeList(devices, 1);
                 }
                 if (handle == nullptr && error.empty()) {
-                    error = "The Helios " + id + " is not connected";
+                    error = "Helios " + id + ": " + "not connected";
                 }
             }
         }
@@ -712,7 +712,7 @@ void LaserOutput::runHelios(std::string id) {
         if (!stop_.load()) {
             status.connected = false;
             status.playing = false;
-            status.error = "Lost the Helios " + id;
+            status.error = "Helios " + id + ": " + "Connection lost, trying again";
             setStatus(status);
             rest(500);
         }

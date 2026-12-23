@@ -51,16 +51,16 @@ bool loadMediaImage(const std::filesystem::path& file, SceneImage& out, std::str
     std::error_code ec;
     const std::uintmax_t size = std::filesystem::file_size(file, ec);
     if (ec) {
-        error = "the file cannot be read";
+        error = "the file could not be read";
         return false;
     }
     if (size == 0 || size > kMaxMediaFileBytes) {
-        error = size == 0 ? "the file is empty" : "the file is larger than 256 MiB";
+        error = size == 0 ? "The file is empty" : "the file is larger than allowed";
         return false;
     }
     std::ifstream stream(file, std::ios::binary);
     if (!stream) {
-        error = "the file cannot be opened";
+        error = "the file could not be opened";
         return false;
     }
     std::vector<uint8_t> bytes(static_cast<size_t>(size));
@@ -94,7 +94,7 @@ bool loadMediaFrames(const std::filesystem::path& file, std::vector<SceneImage>&
     std::error_code ec;
     const std::uintmax_t size = std::filesystem::file_size(file, ec);
     if (ec || size == 0 || size > kMaxMediaFileBytes) {
-        error = ec ? "the file cannot be read" : (size == 0 ? "the file is empty" : "the file is larger than 256 MiB");
+        error = ec ? "the file could not be read" : (size == 0 ? "The file is empty" : "the file is larger than allowed");
         return false;
     }
     std::ifstream stream(file, std::ios::binary);

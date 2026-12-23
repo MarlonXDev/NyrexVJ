@@ -77,8 +77,8 @@ std::vector<CameraDevice> screenDevices(const std::vector<std::string>& windowTi
 #elif defined(__APPLE__)
     (void)windowTitles;
     (void)display;
-    list.push_back({std::string(kScreenPrefix) + "Capture screen 0:none", "Screen: main display"});
-    list.push_back({std::string(kScreenPrefix) + "Capture screen 1:none", "Screen: second display"});
+    list.push_back({std::string(kScreenPrefix) + "Capture screen 0:none", "Screen: 1"});
+    list.push_back({std::string(kScreenPrefix) + "Capture screen 1:none", "Screen: 2"});
 #else
     (void)windowTitles;
     if (!display.empty() && display.size() < 64) {
@@ -371,7 +371,7 @@ struct CameraCapture::Impl {
             AVFormatContext* context = api->avformat_alloc_context();
             if (context == nullptr) {
                 api->av_dict_free(&options);
-                failure = "out of memory";
+                failure = "Out of memory";
                 return false;
             }
             context->interrupt_callback.callback = &Impl::interrupted;
@@ -399,13 +399,13 @@ struct CameraCapture::Impl {
         const AVCodecParameters* parameters = s.format->streams[s.stream]->codecpar;
         const AVCodec* decoder = api->avcodec_find_decoder(parameters->codec_id);
         if (decoder == nullptr) {
-            failure = std::string("no decoder for ") + api->avcodec_get_name(parameters->codec_id);
+            failure = std::string("No decoder for the video codec: ") + api->avcodec_get_name(parameters->codec_id);
             close(s);
             return false;
         }
         s.codec = api->avcodec_alloc_context3(decoder);
         if (s.codec == nullptr || api->avcodec_parameters_to_context(s.codec, parameters) < 0) {
-            failure = "the decoder could not be prepared";
+            failure = "the decoder could not be opened";
             close(s);
             return false;
         }
@@ -420,7 +420,7 @@ struct CameraCapture::Impl {
         s.packet = api->av_packet_alloc();
         s.frame = api->av_frame_alloc();
         if (s.packet == nullptr || s.frame == nullptr) {
-            failure = "out of memory";
+            failure = "Out of memory";
             close(s);
             return false;
         }
@@ -559,11 +559,11 @@ bool CameraCapture::start(const std::string& device, const CameraMode& mode, con
     std::string problem;
     impl_->api = ffmpegApi(problem);
     if (impl_->api == nullptr) {
-        impl_->error = "FFmpeg is not available (" + problem + ")";
+        impl_->error = "FFmpeg is not available: " + problem;
         return false;
     }
     if (ffmpegDeviceApi(problem) == nullptr) {
-        impl_->error = "Camera support is not available (" + problem + ")";
+        impl_->error = "FFmpeg is not available: " + problem;
         return false;
     }
     if (device.empty()) {

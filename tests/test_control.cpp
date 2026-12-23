@@ -1092,6 +1092,7 @@ void testLearnAndFiles() {
 #ifndef _WIN32
 void testUdp() {
     Composition comp;
+    comp.deckUsed[1] = true;
     FakeHost host;
     ControlSystem system(comp, host);
     ControlConfig config;

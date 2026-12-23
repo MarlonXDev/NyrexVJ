@@ -849,6 +849,7 @@ Menü für Menü, in der Reihenfolge des Programms. Ein Haken vor einem Eintrag 
 | Demo-Signal | Ein eingebautes Signal, das sich mit dem Beat bewegt, gut zum Bauen ohne Musik |
 | Ein Programm, zum Beispiel der Browser | Hört nur das Programm, das du wählst, unter Windows und Linux. Siehe [Nur den Ton eines Programms](#one-program-sound) |
 | Systemaudio (was dein PC abspielt) | Hört alles, was dein Computer abspielt |
+| Live-Quelle | Hört den Ton eines Netzwerk-Streams, siehe [Der Ton eines Streams](#live-sources/stream-sound) |
 | Eingänge (Mikrofon, Line-In) | Ein Mikrofon, ein Line-In oder ein Audio-Interface |
 
 Die Liste sucht von selbst nach Programmen und Geräten. Mehr unter [Eine Quelle wählen](#audio/sources).
@@ -2569,6 +2570,7 @@ Die Liste Quelle steht ganz oben im Audio-Fenster. Dieselbe Liste findest du im 
 | Ein Programm, zum Beispiel der Browser | Nur auf den Ton des Programms, das du wählst, oder auf alles außer diesem Programm. Windows und Linux, siehe [Nur den Ton eines Programms](#one-program-sound) |
 | Systemaudio (was dein PC abspielt) | Alles, was dein Computer abspielt, zum Beispiel Rekordbox, Serato, Spotify, ein Browser und jede Benachrichtigung |
 | Eingänge (Mikrofon, Line-In) | Ein Mikrofon, ein Line-In oder ein Audio-Interface |
+| Live-Quelle | Der Ton eines Streams aus dem Netzwerk, zum Beispiel von einem DJ, der zu Hause spielt. Sie steht in der Liste, sobald ein Stream-Eingang eine Adresse hat, siehe [Der Ton eines Streams](#live-sources/stream-sound) |
 | Demo-Signal | Ein eingebauter Beat, damit du Looks ohne Musik bauen kannst |
 | Aus | Nichts. Clips und Effekte folgen stattdessen dem BPM-Takt |
 
@@ -4571,7 +4573,22 @@ Alles andere, etwa eine Datei oder eine Webseite, wird mit einer Meldung abgeleh
 | Ausgewogen | 1 s | 250 ms |
 | Weich | 2 s | 800 ms |
 
-Fällt der Stream zu weit zurück, springt NyrexVJ zum nächsten Keyframe und zählt einen Aufholsprung. Hört der Sender auf, bleibt das letzte Bild stehen, und der Eingang verbindet sich von selbst neu. Ein Stream bringt hier keinen Ton mit, nur das Bild. Seine längere Seite darf bis zu 8192 Pixel haben, und er wird als 8-Bit-Video gezeigt.
+Fällt der Stream zu weit zurück, springt NyrexVJ zum nächsten Keyframe und zählt einen Aufholsprung. Hört der Sender auf, bleibt das letzte Bild stehen, und der Eingang verbindet sich von selbst neu. Seine längere Seite darf bis zu 8192 Pixel haben, und er wird als 8-Bit-Video gezeigt.
+
+### Der Ton eines Streams {#stream-sound}
+
+Öffne im Audio-Fenster die Liste Quelle und wähl den Eingang unter Live-Quelle, zum Beispiel Stream Input 1. Deine Visuals folgen dann dem Ton des Streams. Auch eine Aufnahme und die Netzwerk-Ausgabe können ihn nehmen, wie den Ton jedes anderen Audioeingangs.
+
+- In Klammern dahinter stehen die DJs, die diesen Eingang im Line-up nutzen. Der Eintrag Aktueller DJ nimmt immer die Live-Quelle des DJs, der gerade dran ist, und wechselt mit dem Line-up.
+- Der Stream bleibt verbunden, solange sein Ton gewählt ist, auch wenn keine Ebene sein Bild zeigt.
+- Du selbst hörst den Ton nicht. Zum Mithören öffnest du den Link zusätzlich in einem Player wie VLC.
+- Der Ton kommt etwa eine Viertelsekunde nach dem Bild, weil NyrexVJ für eine unruhige Verbindung eine kleine Reserve hält. Stockt die Verbindung oft, wächst die Reserve bis auf etwa eine Sekunde.
+- Fällt der Stream aus, ist es still, und der Ton kommt zusammen mit dem Stream zurück.
+- Wählst du den Ton eines Streams mit `rtsp://` oder `rtspt://`, der schon läuft, verbindet sich der Stream einmal neu. Das Bild steht dabei etwa eine Sekunde, also mach das vor der Show.
+- Unter der Liste liest du, warum nichts zu hören ist: Der Stream ist noch nicht verbunden, oder Dieser Stream hat keinen Ton, dann sendet der Sender nur ein Bild.
+- Ein Stream, der nur Ton hat, geht auch, sobald sein Ton gewählt ist.
+
+NDI, OMT und Kameras bringen hier keinen Ton mit.
 
 ### Adressen, die einen Port öffnen {#stream-ports}
 
@@ -7119,10 +7136,14 @@ Weil Bild und Ton zusammen rausgehen, passen sie, egal wie lang der Weg vom DJ z
 
 ## Den Ton holen {#remote-sound}
 
-1. Öffne den Stream des DJs in einem Player auf deinem PC, zum Beispiel in VLC.
-2. Öffne in NyrexVJ den Reiter Audio, klick auf die Liste Quelle und wähl unter Ein Programm, zum Beispiel der Browser diesen Player. Das geht unter Windows und Linux. Sonst kommt nichts in deine Visuals, weder der Voicechat noch VRChat.
-3. Auf einem Mac lässt du den Player auf ein eigenes Gerät spielen, am besten auf ein virtuelles Kabel, und wählst es als Eingang, siehe [Mit einem virtuellen Kabel](#one-program-sound/oneprog-cable).
+1. Trag den Link für Zuschauer bei Stream Input 1 ein, so wie es im nächsten Abschnitt steht. Das brauchst du auch dann, wenn niemand die Kamera sehen soll.
+2. Öffne den Reiter Audio, klick auf die Liste Quelle und wähl unter Live-Quelle Stream Input 1. Sonst kommt nichts in deine Visuals, weder der Voicechat noch VRChat.
+3. Bei mehreren DJs wählst du dort Aktueller DJ. Dann wechselt der Ton zusammen mit dem [Line-up](#line-up).
 4. Stell unter Einstellungen, Audio Beat-Verfolgung auf Verbessert und schalt BPM mit Audio synchronisieren ein. Springt das Tempo, tipp es lieber von Hand.
+
+Du selbst hörst den DJ so nicht. Zum Mithören öffnest du den Link zusätzlich in einem Player wie VLC. Was du sonst noch wissen solltest, steht unter [Der Ton eines Streams](#live-sources/stream-sound).
+
+**Kommt der Ton nur über ein Programm,** zum Beispiel von einer Webseite, wähl dieses Programm unter Ein Programm, zum Beispiel der Browser, siehe [Nur den Ton eines Programms](#one-program-sound). Das geht unter Windows und Linux. Auf einem Mac lässt du das Programm auf ein virtuelles Kabel spielen und wählst es als Eingang, siehe [Mit einem virtuellen Kabel](#one-program-sound/oneprog-cable).
 
 ## Die Kamera des DJs zeigen {#remote-picture}
 
@@ -7138,15 +7159,15 @@ Bei mehreren DJs legst du die Eingänge nicht einzeln ins Raster. Wähl Stream I
 
 ## Rausschicken {#remote-out}
 
-**Direkt aus NyrexVJ.** Wähl in der [Netzwerk-Ausgabe](#stream-to-vrchat/direct-way) bei Ton deine Audioquelle. Darin ist nur der Player des DJs, also gehen Bild und Ton zusammen raus, und niemand hört ein Echo.
+**Direkt aus NyrexVJ.** Wähl in der [Netzwerk-Ausgabe](#stream-to-vrchat/direct-way) bei Ton den Eingang 1 mit der Live-Quelle. Darin ist nur der Stream des DJs, also gehen Bild und Ton zusammen raus, und niemand hört ein Echo.
 
-**Mit OBS.** Nimm das Bild von NyrexVJ per Spout und den Ton desselben Players, den NyrexVJ hört, und schalt im Mixer alles andere stumm. Mach weiter wie unter [Mit OBS](#stream-to-vrchat/obs-way).
+**Mit OBS.** Den Ton einer Live-Quelle bekommt OBS nicht. Lass den Stream deshalb in einem Player wie VLC laufen, wähl diesen Player in NyrexVJ als Quelle und nimm seinen Ton auch in OBS. Das Bild von NyrexVJ kommt per Spout. Schalt im Mixer alles andere stumm. Mach weiter wie unter [Mit OBS](#stream-to-vrchat/obs-way).
 
 ## Der Wechsel zum nächsten DJ {#remote-change}
 
 - Gib jedem DJ einen eigenen Stream-Namen oder Schlüssel. Dann kann sich der nächste verbinden und testen, während der erste noch spielt.
 - Hör dir den neuen Ton zehn Minuten vorher über Kopfhörer an, ohne ihn rauszuschicken. Auf das Bild schaut das Line-up ab zehn Minuten vor der Zeit selbst und meldet Die Live-Quelle sendet kein Bild, wenn nichts kommt.
-- Starte beim Wechsel zuerst den Player des neuen Streams, drück Nächster DJ und schließ dann den alten. Laufen beide Streams im selben Player, bleibt deine Audioquelle, wie sie ist.
+- Mit Aktueller DJ als Audioquelle wechselt der Ton von selbst, wenn du Nächster DJ drückst. Arbeitest du mit einem Player, starte zuerst den Player des neuen Streams, drück Nächster DJ und schließ dann den alten.
 - Schalt das [Notfallbild](#master/emergency-picture) für Live-Quellen ohne Bild ein. Bricht eine Verbindung ab, kommt das Logo von selbst und geht wieder, wenn das Bild zurück ist.
 - Halt für denselben Fall einen eigenen Track bereit.
 
@@ -7156,7 +7177,8 @@ Bei mehreren DJs legst du die Eingänge nicht einzeln ins Raster. Wähl Stream I
 | --- | --- |
 | Stream Input bleibt auf Verbinde | Teste die Adresse in VLC. Prüf Port und Firewall des Servers |
 | Die Adresse wird abgelehnt | NyrexVJ nimmt `rtsp://`, `rtspt://`, `srt://`, `udp://` und Weblinks, die auf `.ts` oder `.m3u8` enden. Die Seite eines Kanals bei YouTube oder Twitch geht nicht |
-| Bild und Ton passen nicht zusammen | Beide müssen aus demselben Stream kommen. Nimmst du die Kamera in NyrexVJ und den Ton aus einem Player, ist der Player später oder früher dran. Gleich das auf dem direkten Weg mit Ton-Versatz in der Netzwerk-Ausgabe aus, in OBS mit einem Synchronisationsversatz beim Ton |
+| Die Visuals reagieren nicht auf den DJ | Lies, was unter der Liste Quelle steht. Dieser Stream hat keinen Ton heißt, dass der DJ nur ein Bild sendet. Steht da, dass der aktuelle DJ keinen Netzwerk-Stream als Live-Quelle hat, wähl für ihn im Line-up einen aus |
+| Bild und Ton passen nicht zusammen | Nimm den Ton als Live-Quelle aus demselben Stream wie die Kamera, dann liegen beide etwa eine Viertelsekunde auseinander. Ein Player daneben ist später oder früher dran. Den Rest gleichst du auf dem direkten Weg mit Ton-Versatz in der Netzwerk-Ausgabe aus, in OBS mit einem Synchronisationsversatz beim Ton |
 | Die Kamera ruckelt | Profil Weich. Bitte den DJ um 30 Bilder pro Sekunde und eine kleinere Bitrate |
 | Die Visuals reagieren auf deinen Voicechat | Siehe [Nur den Ton eines Programms](#one-program-sound) |
 | Die Verbindung zum DJ ist weg | Das letzte Bild bleibt stehen. Drück `Strg+Umschalt+E` oder wechsel die Spalte, starte deinen eigenen Track, ruf den DJ an. Der Eingang verbindet sich von selbst neu |

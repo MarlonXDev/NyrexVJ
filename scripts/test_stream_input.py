@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import http.server
 import json
+import math
 import os
 import random
 import re
@@ -185,11 +186,24 @@ def jpeg_packets(frame, sequence, stamp, ssrc, mtu=1400):
     return packets, sequence
 
 
+def mulaw(value):
+    sample = int(max(-1.0, min(1.0, value)) * 32635)
+    sign = 0x80 if sample < 0 else 0
+    size = abs(sample) + 132
+    exponent = size.bit_length() - 8
+    return ~(sign | exponent << 4 | (size >> (exponent + 3)) & 15) & 0xFF
+
+
 class RtspServer:
     AUTH_METHODS = ("DESCRIBE", "SETUP", "PLAY")
+    SOUND_RATE = 8000
+    SOUND_HERTZ = 440
+    SOUND_FRAMES = 160
 
-    def __init__(self, port, jpeg, fps=25, auth=None):
+    def __init__(self, port, jpeg, fps=25, auth=None, sound=False):
         self.port = port
+        self.sound = sound
+        self.setups = []
         self.frame = read_jpeg(jpeg)
         self.fps = fps
         self.auth = auth
@@ -258,6 +272,7 @@ class RtspServer:
     def serve(self, client):
         write_lock = threading.Lock()
         buffer = b""
+        channels = {}
         playing = threading.Event()
         client.settimeout(0.5)
         try:
@@ -311,15 +326,23 @@ class RtspServer:
                             "m=video 0 RTP/AVP 26",
                             "a=rtpmap:26 JPEG/90000",
                             "a=control:streamid=0",
-                            "",
-                        ]).encode()
+                        ] + (["m=audio 0 RTP/AVP 0", "a=rtpmap:0 PCMU/%d" % self.SOUND_RATE, "a=control:streamid=1"] if self.sound else []) + [""]).encode()
                         self.reply(client, write_lock, cseq, {"Content-Type": "application/sdp", "Content-Base": "rtsp://127.0.0.1:%d/live/" % self.port}, sdp)
                     elif method == "SETUP":
-                        self.reply(client, write_lock, cseq, {"Transport": "RTP/AVP/TCP;unicast;interleaved=0-1", "Session": "12345678;timeout=60"})
+                        track = 1 if lines[0].split(" ")[1].endswith("streamid=1") else 0
+                        asked = re.search(r"interleaved=(\d+)", fields.get("transport", ""))
+                        channel = int(asked.group(1)) if asked else 2 * track
+                        channels[track] = channel
+                        self.reply(client, write_lock, cseq, {"Transport": "RTP/AVP/TCP;unicast;interleaved=%d-%d" % (channel, channel + 1), "Session": "12345678;timeout=60"})
                     elif method == "PLAY":
                         self.reply(client, write_lock, cseq, {"Session": "12345678", "Range": "npt=0.000-"})
                         playing.set()
-                        threading.Thread(target=self.stream, args=(client, write_lock), daemon=True).start()
+                        with self.lock:
+                            self.setups.append(sorted(channels))
+                        if 0 in channels:
+                            threading.Thread(target=self.stream, args=(client, write_lock, channels[0]), daemon=True).start()
+                        if 1 in channels:
+                            threading.Thread(target=self.stream_sound, args=(client, write_lock, channels[1]), daemon=True).start()
                     elif method == "TEARDOWN":
                         self.reply(client, write_lock, cseq, {"Session": "12345678"})
                         return
@@ -330,7 +353,26 @@ class RtspServer:
         finally:
             client.close()
 
-    def stream(self, client, write_lock):
+    def stream_sound(self, client, write_lock, channel):
+        started = time.monotonic()
+        sequence = random.randint(0, 60000)
+        packet = 0
+        while self.running:
+            due = started + packet * self.SOUND_FRAMES / self.SOUND_RATE
+            delay = due - time.monotonic()
+            if delay > 0:
+                time.sleep(delay)
+            first = packet * self.SOUND_FRAMES
+            samples = bytes(mulaw(0.5 * math.sin(2 * math.pi * self.SOUND_HERTZ * (first + i) / self.SOUND_RATE)) for i in range(self.SOUND_FRAMES))
+            data = struct.pack(">BBHII", 0x80, 0, (sequence + packet) & 0xFFFF, first & 0xFFFFFFFF, 0x4E595832) + samples
+            try:
+                with write_lock:
+                    client.sendall(b"$" + bytes([channel]) + struct.pack(">H", len(data)) + data)
+            except OSError:
+                return
+            packet += 1
+
+    def stream(self, client, write_lock, channel):
         sequence = random.randint(0, 60000)
         started = time.monotonic()
         count = 0
@@ -343,7 +385,7 @@ class RtspServer:
             try:
                 with write_lock:
                     for packet in packets:
-                        client.sendall(b"$\x00" + struct.pack(">H", len(packet)) + packet)
+                        client.sendall(b"$" + bytes([channel]) + struct.pack(">H", len(packet)) + packet)
             except OSError:
                 return
             count += 1

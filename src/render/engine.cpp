@@ -1,4 +1,5 @@
 #include "render/engine.hpp"
+#include "audio/live_sound.hpp"
 #include "core/clip_list.hpp"
 #include "core/generator_files.hpp"
 #include "core/transform_control.hpp"
@@ -5287,6 +5288,12 @@ void Engine::servicePerson() {
 }
 
 void Engine::serviceLive() {
+    static_assert(kLiveSoundSlots == kLiveInputSlots);
+    for (int slot = 0; slot < kLiveInputSlots && !offline_; ++slot) {
+        if (!liveStream_[static_cast<size_t>(slot)].empty() && liveSound().wanted(slot)) {
+            prepareLiveSlot(LiveKind::Stream, slot);
+        }
+    }
     for (size_t i = 0; i < liveInputs_.size(); ++i) {
         if (liveInputs_[i] && (liveInputs_[i]->active() || liveInputs_[i]->hasPicture()) && clock_ - liveLastUse_[i] > kLiveIdleSeconds) {
             liveInputs_[i]->releaseAsync();

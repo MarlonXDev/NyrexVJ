@@ -19,6 +19,7 @@ extern bool (*GImNyrexHelpHook)(const char* fmt, va_list args);
 #include "scene3d/scene_doc.hpp"
 #include "audio/audio_clock.hpp"
 #include "audio/clip_audio_source.hpp"
+#include "audio/live_sound.hpp"
 #include "media/media_image.hpp"
 #include "app/prepared_scope.hpp"
 #include "app/shortcut_keys.hpp"
@@ -1315,6 +1316,7 @@ void App::frame(double dt, bool drawUi) {
         if (settings_.streamInputEnabled) {
             streams = settings_.streamInputs;
         }
+        liveSound().setAddresses(streams);
         engine_.streamListenAnyAddress = settings_.streamListenAnyAddress;
         NdiReceiver::setHighBitDepth(settings_.ndiReceive16);
         engine_.configureLive(settings_.ndiInputs, settings_.cameraInputs, settings_.ndiEnabled ? settings_.ndiName : std::string(), cameraMode, streams, stream::profileFromInt(settings_.streamProfile));

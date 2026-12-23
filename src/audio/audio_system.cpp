@@ -1,5 +1,6 @@
 #include "audio/audio_system.hpp"
 
+#include "audio/live_sound.hpp"
 #include "audio/sample_math.hpp"
 #include "core/guarded.hpp"
 
@@ -27,6 +28,10 @@ public:
     int sampleRate() const override { return 48000; }
     void drain(std::vector<float>& stereo) override { stereo.clear(); }
 };
+
+bool isLiveSound(const std::string& id) {
+    return liveSoundFromId(id) >= 0;
+}
 
 }
 
@@ -88,7 +93,9 @@ bool AudioSystem::select(const std::string& id) {
     }
     forget();
     input_->stop();
-    if (dynamic_cast<ClosedInput*>(input_.get()) != nullptr) {
+    if (isLiveSound(id)) {
+        input_ = createLiveSoundInput();
+    } else if (isLiveSound(selected_) || dynamic_cast<ClosedInput*>(input_.get()) != nullptr) {
         input_ = factory_();
     }
     std::string message;
@@ -281,13 +288,14 @@ void AudioSystem::startAttempt(bool open) {
             }
             job->closing.store(false);
             if (!id.empty() && !job->cancelled.load()) {
-                std::unique_ptr<AudioInput> input = factory();
+                const bool live = isLiveSound(id);
+                std::unique_ptr<AudioInput> input = live ? createLiveSoundInput() : factory();
                 if (!job->chosen) {
                     job->devices = input->listDevices();
                 }
                 const bool listed = std::any_of(job->devices.begin(), job->devices.end(), [&id](const AudioDevice& device) { return device.id == id; });
                 std::string message;
-                if ((job->chosen || listed || programSourceFromId(id).valid()) && !job->cancelled.load()) {
+                if ((job->chosen || listed || live || programSourceFromId(id).valid()) && !job->cancelled.load()) {
                     if (!input->start(id, message)) {
                         job->error = message;
                     } else if (job->cancelled.load()) {

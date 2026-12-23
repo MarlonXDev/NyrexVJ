@@ -1,11 +1,13 @@
 #include "media/stream_capture.hpp"
 
+#include "audio/live_sound.hpp"
 #include "core/log.hpp"
 #include "core/stoppable_thread.hpp"
 #include "core/stream_clock.hpp"
 #include "core/stream_secrets.hpp"
 #include "media/ffmpeg_api.hpp"
 #include "media/ffmpeg_log.hpp"
+#include "media/frame_sound.hpp"
 #include "media/live_convert.hpp"
 #include "media/tls_trust.hpp"
 
@@ -55,6 +57,7 @@ struct StreamCapture::Impl {
     std::atomic<double> deadline{0.0};
     std::atomic<unsigned long long> skipped{0};
     LiveFrameBox box;
+    std::shared_ptr<LiveSoundFeed> sound;
     mutable std::mutex statusMutex;
     LiveStatus status;
 
@@ -84,6 +87,13 @@ struct StreamCapture::Impl {
         stream::LagTracker lag;
         stream::PlayoutClock playout;
         stream::JitterMeter jitter;
+        AVCodecContext* soundCodec = nullptr;
+        int soundStream = -1;
+        unsigned searchedStreams = 0;
+        bool askedForSound = false;
+        bool hearing = false;
+        std::vector<float> planes;
+        std::vector<float> stereo;
     };
 
     static int interrupted(void* opaque) {
@@ -109,10 +119,17 @@ struct StreamCapture::Impl {
         if (s.codec != nullptr) {
             api->avcodec_free_context(&s.codec);
         }
+        if (s.soundCodec != nullptr) {
+            api->avcodec_free_context(&s.soundCodec);
+        }
         if (s.format != nullptr) {
             api->avformat_close_input(&s.format);
         }
         s.stream = -1;
+        s.soundStream = -1;
+        s.askedForSound = false;
+        s.hearing = false;
+        sound->report(this, LiveSoundState::Closed);
         s.waitKey = false;
         s.codecName.clear();
     }
@@ -126,10 +143,114 @@ struct StreamCapture::Impl {
         return stream::explainSrtOpenFailure(plan.srt, text, result == AVERROR(EIO), seconds);
     }
 
+    void findSound(Session& s) {
+        s.searchedStreams = s.format->nb_streams;
+        s.soundStream = -1;
+        if (!s.askedForSound) {
+            return;
+        }
+        const auto usable = [&](int index) { return index >= 0 && liveSoundCodecAllowed(api->avcodec_get_name(s.format->streams[index]->codecpar->codec_id)); };
+        const int best = api->av_find_best_stream(s.format, AVMEDIA_TYPE_AUDIO, -1, s.stream, nullptr, 0);
+        if (usable(best)) {
+            s.soundStream = best;
+            return;
+        }
+        for (int i = 0; i < static_cast<int>(s.searchedStreams); ++i) {
+            if (s.format->streams[i]->codecpar->codec_type == AVMEDIA_TYPE_AUDIO && usable(i)) {
+                s.soundStream = i;
+                return;
+            }
+        }
+    }
+
+    bool openSound(Session& s) {
+        const AVCodecParameters* parameters = s.format->streams[s.soundStream]->codecpar;
+        const AVCodec* decoder = api->avcodec_find_decoder(parameters->codec_id);
+        s.soundCodec = decoder != nullptr ? api->avcodec_alloc_context3(decoder) : nullptr;
+        if (s.soundCodec == nullptr || api->avcodec_parameters_to_context(s.soundCodec, parameters) < 0 || api->avcodec_open2(s.soundCodec, decoder, nullptr) < 0) {
+            logLine("Stream input sound cannot be decoded: " + shown + " (" + std::string(api->avcodec_get_name(parameters->codec_id)) + ")");
+            return false;
+        }
+        logLine("Stream input sound is used: " + shown + " (" + std::string(api->avcodec_get_name(parameters->codec_id)) + ")");
+        return true;
+    }
+
+    void serveSound(Session& s) {
+        if (s.soundStream < 0 && s.searchedStreams != s.format->nb_streams) {
+            findSound(s);
+        }
+        const bool wanted = s.soundStream >= 0 && sound->wanted();
+        if (wanted != s.hearing) {
+            const int index = s.soundStream;
+            if (s.soundCodec != nullptr) {
+                api->avcodec_free_context(&s.soundCodec);
+            }
+            s.hearing = wanted && openSound(s);
+            if (wanted && !s.hearing) {
+                s.soundStream = -1;
+            }
+            if (s.stream >= 0) {
+                s.format->streams[index]->discard = s.hearing ? AVDISCARD_DEFAULT : AVDISCARD_ALL;
+            }
+        }
+        sound->report(this, s.soundStream >= 0 ? LiveSoundState::Playing : (s.askedForSound ? LiveSoundState::NoSound : LiveSoundState::Closed));
+    }
+
+    void hear(Session& s) {
+        phase = "sound";
+        if (api->avcodec_send_packet(s.soundCodec, s.packet) < 0) {
+            return;
+        }
+        while (api->avcodec_receive_frame(s.soundCodec, s.frame) == 0) {
+            if (stereoFromFrame(*s.frame, s.planes, s.stereo)) {
+                sound->push(this, s.stereo.data(), s.stereo.size() / 2, s.frame->sample_rate);
+            }
+            api->av_frame_unref(s.frame);
+        }
+    }
+
+    bool openPicture(Session& s, std::string& failure) {
+        const AVCodecParameters* parameters = s.format->streams[s.stream]->codecpar;
+        const std::string name = api->avcodec_get_name(parameters->codec_id);
+        if (!stream::codecAllowed(name)) {
+            failure = "The video codec is not allowed for network streams: " + name.substr(0, 24);
+            return false;
+        }
+        if ((parameters->width != 0 || parameters->height != 0) && !stream::pictureSizeAllowed(parameters->width, parameters->height)) {
+            failure = "The picture size is not allowed for network streams: " + std::to_string(parameters->width) + "x" + std::to_string(parameters->height);
+            return false;
+        }
+        const AVCodec* decoder = api->avcodec_find_decoder(parameters->codec_id);
+        if (decoder == nullptr) {
+            failure = "No decoder for the video codec: " + name.substr(0, 24);
+            return false;
+        }
+        s.codec = api->avcodec_alloc_context3(decoder);
+        if (s.codec == nullptr || api->avcodec_parameters_to_context(s.codec, parameters) < 0) {
+            failure = "The decoder could not be prepared";
+            return false;
+        }
+        if (stream::profileSpec(profile).noBuffer) {
+            s.codec->flags |= AV_CODEC_FLAG_LOW_DELAY;
+        }
+        s.codec->thread_count = 2;
+        s.codec->thread_type = FF_THREAD_SLICE;
+        const int opened = api->avcodec_open2(s.codec, decoder, nullptr);
+        if (opened < 0) {
+            failure = ffmpegErrorText(*api, opened);
+            return false;
+        }
+        s.codecName = name;
+        return true;
+    }
+
     bool open(Session& s, std::string& failure) {
+        const bool rtsp = plan.url.rfind("rtsp://", 0) == 0;
+        s.askedForSound = !rtsp || sound->offered();
         AVDictionary* options = nullptr;
         for (const auto& option : plan.options) {
-            api->av_dict_set(&options, option.first.c_str(), option.second.c_str(), 0);
+            const bool media = option.first == "allowed_media_types" && s.askedForSound;
+            api->av_dict_set(&options, option.first.c_str(), media ? "video+audio" : option.second.c_str(), 0);
         }
         for (const auto& option : plan.secretOptions) {
             api->av_dict_set(&options, option.first.c_str(), option.second.c_str(), 0);
@@ -173,48 +294,20 @@ struct StreamCapture::Impl {
             return false;
         }
         s.stream = api->av_find_best_stream(s.format, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
-        if (s.stream < 0) {
+        findSound(s);
+        if (s.stream < 0 && (s.soundStream < 0 || !sound->offered())) {
             failure = "The stream has no video";
             close(s);
             return false;
         }
-        const AVCodecParameters* parameters = s.format->streams[s.stream]->codecpar;
-        const std::string name = api->avcodec_get_name(parameters->codec_id);
-        if (!stream::codecAllowed(name)) {
-            failure = "The video codec is not allowed for network streams: " + name.substr(0, 24);
-            close(s);
-            return false;
-        }
-        if ((parameters->width != 0 || parameters->height != 0) && !stream::pictureSizeAllowed(parameters->width, parameters->height)) {
-            failure = "The picture size is not allowed for network streams: " + std::to_string(parameters->width) + "x" + std::to_string(parameters->height);
-            close(s);
-            return false;
-        }
-        for (unsigned i = 0; i < s.format->nb_streams; ++i) {
-            if (static_cast<int>(i) != s.stream) {
+        for (int i = 0; i < static_cast<int>(s.format->nb_streams); ++i) {
+            if (i != (s.stream >= 0 ? s.stream : s.soundStream)) {
                 s.format->streams[i]->discard = AVDISCARD_ALL;
             }
         }
-        const AVCodec* decoder = api->avcodec_find_decoder(parameters->codec_id);
-        if (decoder == nullptr) {
-            failure = "No decoder for the video codec: " + name.substr(0, 24);
-            close(s);
-            return false;
-        }
-        s.codec = api->avcodec_alloc_context3(decoder);
-        if (s.codec == nullptr || api->avcodec_parameters_to_context(s.codec, parameters) < 0) {
-            failure = "The decoder could not be prepared";
-            close(s);
-            return false;
-        }
-        if (stream::profileSpec(profile).noBuffer) {
-            s.codec->flags |= AV_CODEC_FLAG_LOW_DELAY;
-        }
-        s.codec->thread_count = 2;
-        s.codec->thread_type = FF_THREAD_SLICE;
-        const int opened = api->avcodec_open2(s.codec, decoder, nullptr);
-        if (opened < 0) {
-            failure = ffmpegErrorText(*api, opened);
+        if (s.stream < 0) {
+            s.codecName = api->avcodec_get_name(s.format->streams[s.soundStream]->codecpar->codec_id);
+        } else if (!openPicture(s, failure)) {
             close(s);
             return false;
         }
@@ -225,7 +318,6 @@ struct StreamCapture::Impl {
             close(s);
             return false;
         }
-        s.codecName = name;
         s.lag = stream::LagTracker(stream::profileSpec(profile).lagLimitSeconds);
         s.jitter.reset();
         s.playout.reset();
@@ -300,6 +392,12 @@ struct StreamCapture::Impl {
                 }
                 continue;
             }
+            if (!session.askedForSound && sound->offered()) {
+                close(session);
+                machine.start(steadySeconds());
+                continue;
+            }
+            serveSound(session);
             deadline = steadySeconds() + readLimit;
             phase = "read";
             const int read = api->av_read_frame(session.format, session.packet);
@@ -317,24 +415,38 @@ struct StreamCapture::Impl {
                 machine.connectionLost(steadySeconds());
                 continue;
             }
-            if (session.packet->stream_index != session.stream || (session.packet->flags & AV_PKT_FLAG_CORRUPT) != 0) {
+            const bool isSound = session.soundStream >= 0 && session.packet->stream_index == session.soundStream;
+            if ((session.packet->stream_index != session.stream && !isSound) || (session.packet->flags & AV_PKT_FLAG_CORRUPT) != 0) {
                 api->av_packet_unref(session.packet);
                 continue;
             }
             double arrived = steadySeconds();
-            const AVStream* video = session.format->streams[session.stream];
+            const AVStream* part = session.format->streams[session.packet->stream_index];
             const int64_t stamp = session.packet->dts != AV_NOPTS_VALUE ? session.packet->dts : session.packet->pts;
-            if (stamp != AV_NOPTS_VALUE && video->time_base.num > 0 && video->time_base.den > 0) {
-                const double seconds = static_cast<double>(stamp) * static_cast<double>(video->time_base.num) / static_cast<double>(video->time_base.den);
-                if (session.paced) {
-                    phase = "pace";
-                    const double wait = session.playout.waitSeconds(arrived, seconds);
-                    if (wait > 0.0) {
-                        std::unique_lock<std::mutex> lock(wakeMutex);
-                        wake.wait_for(lock, std::chrono::duration<double>(wait), [this]() { return stop.load(); });
-                        arrived = steadySeconds();
-                    }
+            const bool stamped = stamp != AV_NOPTS_VALUE && part->time_base.num > 0 && part->time_base.den > 0;
+            const double seconds = stamped ? static_cast<double>(stamp) * static_cast<double>(part->time_base.num) / static_cast<double>(part->time_base.den) : 0.0;
+            const bool leads = !isSound || session.stream < 0;
+            if (stamped && leads && session.paced) {
+                phase = "pace";
+                const double wait = session.playout.waitSeconds(arrived, seconds);
+                if (wait > 0.0) {
+                    std::unique_lock<std::mutex> lock(wakeMutex);
+                    wake.wait_for(lock, std::chrono::duration<double>(wait), [this]() { return stop.load(); });
+                    arrived = steadySeconds();
                 }
+            }
+            if (isSound) {
+                if (leads) {
+                    machine.frame(arrived);
+                    problem.clear();
+                }
+                if (session.hearing) {
+                    hear(session);
+                }
+                api->av_packet_unref(session.packet);
+                continue;
+            }
+            if (stamped) {
                 session.jitter.observe(arrived, seconds);
                 if (!session.paced && session.lag.observe(arrived, seconds)) {
                     api->avcodec_flush_buffers(session.codec);
@@ -375,12 +487,12 @@ struct StreamCapture::Impl {
                         session.windowStamped = true;
                     }
                     const int64_t shown = session.frame->best_effort_timestamp;
-                    if (shown != AV_NOPTS_VALUE && video->time_base.num > 0 && video->time_base.den > 0) {
-                        const double seconds = static_cast<double>(shown) * static_cast<double>(video->time_base.num) / static_cast<double>(video->time_base.den);
+                    if (shown != AV_NOPTS_VALUE && part->time_base.num > 0 && part->time_base.den > 0) {
+                        const double at = static_cast<double>(shown) * static_cast<double>(part->time_base.num) / static_cast<double>(part->time_base.den);
                         if (session.windowFrames == 0) {
-                            session.windowFirst = seconds;
+                            session.windowFirst = at;
                         }
-                        session.windowLast = seconds;
+                        session.windowLast = at;
                     } else {
                         session.windowStamped = false;
                     }
@@ -406,6 +518,7 @@ struct StreamCapture::Impl {
         }
         phase = "close";
         close(session);
+        sound->release(this);
         phase = "ended";
         std::lock_guard<std::mutex> lock(statusMutex);
         status.state = LiveState::Idle;
@@ -441,6 +554,8 @@ bool StreamCapture::start(const std::string& url, stream::Profile profile, const
     impl_->profile = profile;
     impl_->policy = policy;
     impl_->shown = stream::maskUrl(url);
+    impl_->sound = liveSound().feedFor(url);
+    impl_->sound->takeOver(impl_.get());
     impl_->stop = false;
     impl_->deadline = 0.0;
     impl_->skipped = 0;

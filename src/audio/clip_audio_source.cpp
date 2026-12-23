@@ -11,6 +11,7 @@
 
 #ifdef NYREXVJ_HAVE_FFMPEG
 #include "media/ffmpeg_api.hpp"
+#include "media/frame_sound.hpp"
 #endif
 
 namespace nvj {
@@ -362,123 +363,6 @@ private:
         }
     }
 
-    template <class T, class F>
-    void gather(const AVFrame* f, int channels, bool planar, F convert, std::vector<float>& channelsOut) {
-        const int n = f->nb_samples;
-        for (int ch = 0; ch < channels; ++ch) {
-            float* out = channelsOut.data() + static_cast<size_t>(ch) * static_cast<size_t>(n);
-            if (planar) {
-                const T* in = reinterpret_cast<const T*>(f->extended_data[ch]);
-                for (int i = 0; i < n; ++i) {
-                    out[i] = convert(in[i]);
-                }
-            } else {
-                const T* in = reinterpret_cast<const T*>(f->extended_data[0]);
-                for (int i = 0; i < n; ++i) {
-                    out[i] = convert(in[static_cast<size_t>(i) * static_cast<size_t>(channels) + static_cast<size_t>(ch)]);
-                }
-            }
-        }
-    }
-
-    bool convertFrame(const AVFrame* f, std::vector<float>& stereo) {
-        const int n = f->nb_samples;
-        const int channels = std::min(f->ch_layout.nb_channels, 64);
-        if (n <= 0 || channels < 1 || f->extended_data == nullptr) {
-            return false;
-        }
-        std::vector<float>& planes = planes_;
-        planes.assign(static_cast<size_t>(n) * static_cast<size_t>(channels), 0.0f);
-        const int format = f->format;
-        switch (format) {
-        case AV_SAMPLE_FMT_U8:
-        case AV_SAMPLE_FMT_U8P:
-            gather<uint8_t>(f, channels, format == AV_SAMPLE_FMT_U8P, [](uint8_t v) { return (static_cast<float>(v) - 128.0f) / 128.0f; }, planes);
-            break;
-        case AV_SAMPLE_FMT_S16:
-        case AV_SAMPLE_FMT_S16P:
-            gather<int16_t>(f, channels, format == AV_SAMPLE_FMT_S16P, [](int16_t v) { return static_cast<float>(v) / 32768.0f; }, planes);
-            break;
-        case AV_SAMPLE_FMT_S32:
-        case AV_SAMPLE_FMT_S32P:
-            gather<int32_t>(f, channels, format == AV_SAMPLE_FMT_S32P, [](int32_t v) { return static_cast<float>(static_cast<double>(v) / 2147483648.0); }, planes);
-            break;
-        case AV_SAMPLE_FMT_S64:
-        case AV_SAMPLE_FMT_S64P:
-            gather<int64_t>(f, channels, format == AV_SAMPLE_FMT_S64P, [](int64_t v) { return static_cast<float>(static_cast<double>(v) / 9223372036854775808.0); }, planes);
-            break;
-        case AV_SAMPLE_FMT_FLT:
-        case AV_SAMPLE_FMT_FLTP:
-            gather<float>(f, channels, format == AV_SAMPLE_FMT_FLTP, [](float v) { return v; }, planes);
-            break;
-        case AV_SAMPLE_FMT_DBL:
-        case AV_SAMPLE_FMT_DBLP:
-            gather<double>(f, channels, format == AV_SAMPLE_FMT_DBLP, [](double v) { return static_cast<float>(v); }, planes);
-            break;
-        default:
-            return false;
-        }
-        stereo.assign(static_cast<size_t>(n) * 2, 0.0f);
-        const auto plane = [&](int ch) { return planes.data() + static_cast<size_t>(ch) * static_cast<size_t>(n); };
-        if (channels == 1) {
-            const float* m = plane(0);
-            for (int i = 0; i < n; ++i) {
-                stereo[static_cast<size_t>(2 * i)] = m[i];
-                stereo[static_cast<size_t>(2 * i + 1)] = m[i];
-            }
-        } else if (channels == 2) {
-            const float* l = plane(0);
-            const float* r = plane(1);
-            for (int i = 0; i < n; ++i) {
-                stereo[static_cast<size_t>(2 * i)] = l[i];
-                stereo[static_cast<size_t>(2 * i + 1)] = r[i];
-            }
-        } else {
-            const float side = 0.70710678f;
-            float leftWeight = 1.0f;
-            float rightWeight = 1.0f;
-            const bool hasCentre = channels > 2;
-            const bool hasBack = channels > 5;
-            const bool hasSide = channels > 7;
-            if (hasCentre) {
-                leftWeight += side;
-                rightWeight += side;
-            }
-            if (hasBack) {
-                leftWeight += side;
-                rightWeight += side;
-            }
-            if (hasSide) {
-                leftWeight += side;
-                rightWeight += side;
-            }
-            for (int i = 0; i < n; ++i) {
-                float l = plane(0)[i];
-                float r = plane(1)[i];
-                if (hasCentre) {
-                    l += side * plane(2)[i];
-                    r += side * plane(2)[i];
-                }
-                if (hasBack) {
-                    l += side * plane(4)[i];
-                    r += side * plane(5)[i];
-                }
-                if (hasSide) {
-                    l += side * plane(6)[i];
-                    r += side * plane(7)[i];
-                }
-                stereo[static_cast<size_t>(2 * i)] = l / leftWeight;
-                stereo[static_cast<size_t>(2 * i + 1)] = r / rightWeight;
-            }
-        }
-        for (float& v : stereo) {
-            if (!std::isfinite(v)) {
-                v = 0.0f;
-            }
-        }
-        return true;
-    }
-
     void handleFrame() {
         int64_t pts = frame_->best_effort_timestamp;
         if (pts == AV_NOPTS_VALUE) {
@@ -488,7 +372,7 @@ private:
         const double start = pts != AV_NOPTS_VALUE ? static_cast<double>(pts) * timeBase_ - startTime_ : cursorTime_;
         const double span = static_cast<double>(frame_->nb_samples) / rate;
         cursorTime_ = start + span;
-        if (!convertFrame(frame_, converted_)) {
+        if (!stereoFromFrame(*frame_, planes_, converted_)) {
             return;
         }
         size_t skip = 0;

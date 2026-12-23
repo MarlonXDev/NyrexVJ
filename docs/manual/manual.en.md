@@ -849,6 +849,7 @@ Menu by menu, in the order of the program. A tick in front of an item means that
 | Demo signal | A built-in signal that moves with the beat, good for building without music |
 | One program, for example the browser | Hears only the program you pick, on Windows and Linux. See [Only the sound of one program](#one-program-sound) |
 | System audio (what your PC plays) | Hears everything your computer plays |
+| Live source | Hears the sound of a network stream, see [The sound of a stream](#live-sources/stream-sound) |
 | Inputs (microphone, line-in) | A microphone, a line-in or an audio interface |
 
 The list looks for programs and devices by itself. More in [Choosing a source](#audio/sources).
@@ -2569,6 +2570,7 @@ The list Source is at the top of the Audio window. The same list is in the menu 
 | One program, for example the browser | Only the sound of the program you pick, or everything except that program. Windows and Linux, see [Only the sound of one program](#one-program-sound) |
 | System audio (what your PC plays) | Whatever your computer plays, for example Rekordbox, Serato, Spotify, a browser and every notification |
 | Inputs (microphone, line-in) | A microphone, a line-in or an audio interface |
+| Live source | The sound of a stream from the network, for example of a DJ who plays at home. It is in the list as soon as a stream input has an address, see [The sound of a stream](#live-sources/stream-sound) |
 | Demo signal | A built-in beat, so you can build looks without music |
 | Off | Nothing. Clips and effects follow the BPM clock instead |
 
@@ -4571,7 +4573,22 @@ Everything else, such as a file or a web page, is refused with a message. The li
 | Balanced | 1 s | 250 ms |
 | Smooth | 2 s | 800 ms |
 
-When the stream falls too far behind, NyrexVJ jumps to the next key frame and counts a catch-up. When the sender stops, the last picture stays and the input reconnects by itself. A stream brings no sound here, only the picture. Its longer side can have up to 8192 pixels, and it is shown as 8 bit video.
+When the stream falls too far behind, NyrexVJ jumps to the next key frame and counts a catch-up. When the sender stops, the last picture stays and the input reconnects by itself. Its longer side can have up to 8192 pixels, and it is shown as 8 bit video.
+
+### The sound of a stream {#stream-sound}
+
+Open the list Source in the Audio window and choose the input under Live source, for example Stream Input 1. Your visuals then follow the sound of the stream. A recording and the network output can use it as well, like the sound of every other audio input.
+
+- The names of the DJs who use this input in the line-up stand in brackets behind it. The entry Current DJ always takes the live source of the DJ on air and changes with the line-up.
+- The stream stays connected as long as its sound is chosen, even when no layer shows its picture.
+- You do not hear the sound yourself. To listen along, open the link in a player such as VLC as well.
+- The sound comes about a quarter of a second after the picture, because NyrexVJ keeps a small reserve for a restless connection. When the connection stutters often, the reserve grows, up to about one second.
+- When the stream drops out, it is silent, and the sound comes back together with the stream.
+- If you choose the sound of an `rtsp://` or `rtspt://` stream that already runs, the stream connects once more. The picture stands still for about a second, so do it before the show.
+- Below the list you read why nothing is heard: The stream is not connected yet, or This stream has no sound, then the sender sends only a picture.
+- A stream that has only sound works too, as soon as its sound is chosen.
+
+NDI, OMT and cameras bring no sound here.
 
 ### Addresses that open a port {#stream-ports}
 
@@ -7119,10 +7136,14 @@ Because picture and sound leave together, they fit, however long the way from th
 
 ## Get the sound {#remote-sound}
 
-1. Open the stream of the DJ in a player on your PC, for example in VLC.
-2. In NyrexVJ open the tab Audio, click the list Source and choose this player under One program, for example the browser. That works on Windows and Linux. Nothing else gets into your visuals, neither the voice chat nor VRChat.
-3. On a Mac let the player play into a device of its own, best a virtual cable, and choose it as the input, see [With a virtual cable](#one-program-sound/oneprog-cable).
+1. Enter the link for viewers at Stream Input 1, as described in the next section. You need it even if nobody is to see the camera.
+2. Open the tab Audio, click the list Source and choose Stream Input 1 under Live source. Nothing else gets into your visuals, neither the voice chat nor VRChat.
+3. With several DJs choose Current DJ there. The sound then changes together with the [line-up](#line-up).
 4. Set Beat tracking to Improved in Settings, Audio and switch on Sync BPM to audio. If the tempo jumps, tap it by hand instead.
+
+You do not hear the DJ this way. To listen along, open the link in a player such as VLC as well. What else is good to know is in [The sound of a stream](#live-sources/stream-sound).
+
+**When the sound comes only through a program,** for example from a web page, choose this program under One program, for example the browser, see [Only the sound of one program](#one-program-sound). That works on Windows and Linux. On a Mac let the program play into a virtual cable and choose it as the input, see [With a virtual cable](#one-program-sound/oneprog-cable).
 
 ## Show the camera of the DJ {#remote-picture}
 
@@ -7138,15 +7159,15 @@ With several DJs do not put the inputs into the grid one by one. Choose Stream I
 
 ## Send it out {#remote-out}
 
-**Straight from NyrexVJ.** Choose your audio source under Sound in the [network output](#stream-to-vrchat/direct-way). It carries only the player of the DJ, so picture and sound go out together and nobody hears an echo.
+**Straight from NyrexVJ.** Choose Input 1 with the live source under Sound in the [network output](#stream-to-vrchat/direct-way). It carries only the stream of the DJ, so picture and sound go out together and nobody hears an echo.
 
-**With OBS.** Take the picture of NyrexVJ with Spout and the sound of the same player that NyrexVJ hears, and mute everything else in the mixer. Go on as in [With OBS](#stream-to-vrchat/obs-way).
+**With OBS.** OBS does not get the sound of a live source. So let the stream play in a player such as VLC, choose this player as the source in NyrexVJ and take its sound in OBS too. The picture of NyrexVJ comes with Spout. Mute everything else in the mixer. Go on as in [With OBS](#stream-to-vrchat/obs-way).
 
 ## The change to the next DJ {#remote-change}
 
 - Give every DJ a separate stream name or key. Then the next one can connect and test while the first one still plays.
 - Check the new sound ten minutes before, with headphones, without sending it out. The line-up looks at the picture by itself from ten minutes before the time and says The live source sends no picture when nothing comes.
-- At the change start the player of the new stream first, press Next DJ, then close the old one. Both streams in the same player keep your audio source as it is.
+- With Current DJ as audio source the sound changes by itself when you press Next DJ. If you work with a player, start the player of the new stream first, press Next DJ, then close the old one.
 - Switch on the [emergency picture](#master/emergency-picture) for live sources without a picture. When a connection dies, the logo comes by itself and goes when the picture is back.
 - Have a track of your own ready for the same case.
 
@@ -7156,7 +7177,8 @@ With several DJs do not put the inputs into the grid one by one. Choose Stream I
 | --- | --- |
 | Stream Input stays on Connecting | Test the address in VLC. Check port and firewall of the server |
 | The address is refused | NyrexVJ takes `rtsp://`, `rtspt://`, `srt://`, `udp://` and web links that end in `.ts` or `.m3u8`. The page of a YouTube or Twitch channel does not work |
-| Picture and sound do not fit | Both must come from the same stream. If you use the camera in NyrexVJ and the sound from a player, the player is later or earlier. On the direct way make up for it with Sound offset in the network output, in OBS with a Sync Offset for the sound |
+| The visuals do not react to the DJ | Read what stands below the list Source. This stream has no sound means that the DJ sends only a picture. If it says that the current DJ has no network stream as live source, choose one for this DJ in the line-up |
+| Picture and sound do not fit | Take the sound as live source from the same stream as the camera, then they are about a quarter of a second apart. A player beside it is later or earlier. On the direct way make up for the rest with Sound offset in the network output, in OBS with a Sync Offset for the sound |
 | The camera stutters | Profile Smooth. Ask the DJ for 30 pictures a second and a lower bit rate |
 | The visuals react to your voice chat | See [Only the sound of one program](#one-program-sound) |
 | The connection of the DJ is gone | The last picture stays. Press `Ctrl+Shift+E` or change the column, start your own track, call the DJ. The input connects again by itself |

@@ -27,6 +27,8 @@ clip sound -> AudioHub::pushClipSound -> feeds, or the analysis when it drives t
 | `out:...`, `....monitor` | system sound | Windows, Linux |
 | `app:<program>` | the sound of one program | Windows, Linux |
 | `except:<program>` | everything except one program | Windows, Linux |
+| `live:1` to `live:4` | the sound of the network stream in Stream Input 1 to 4 | all, with FFmpeg |
+| `live:dj` | the sound of the stream that is the live source of the current DJ | all, with FFmpeg |
 
 The id of a program is the name of its file (`app:chrome.exe`, `app:firefox`), so the choice is still right after the program or the PC was restarted. A program that is not running is waited for and connects by itself. It is looked for again when it closes.
 
@@ -37,6 +39,8 @@ The id of a program is the name of its file (`app:chrome.exe`, `app:firefox`), s
 **macOS**: not available. A program can be sent to a virtual device such as BlackHole, which then appears as an input.
 
 A browser is always captured as a whole, never a single tab.
+
+**Network streams** (`src/audio/live_sound.cpp`): `StreamCapture` decodes the sound in the same thread that reads the picture and hands it to the `LiveSoundFeed` of its address. The decoder runs only while an audio input listens, and the picture never waits for it. `LiveSoundBoard` knows the addresses of the four inputs and the slot of the current DJ, and `Engine::serviceLive` keeps a stream open while somebody listens, even without a layer. Every listener has a `SoundCushion`: it starts with 0.22 s, keeps a reserve of 0.12 s at the lowest point of the last two seconds, changes the speed by at most 1 percent to stay there, jumps when more than 0.5 s is left over, and takes 0.1 s more reserve after every gap (at most 1 s). An RTSP stream is asked for its sound only when it is wanted, so choosing the sound later opens the stream once more. For `live:dj` the streams of all DJs of the line-up are opened with sound, and at the change the old sound goes on until the new one is ready (at most 1.5 s). `AudioSystem` never reconnects such an input by itself, because the capture does that. AAC, MP3, MP2, Opus, Vorbis, AC-3, FLAC, G.711, G.722 and PCM are accepted.
 
 Nothing here runs on the render thread. Devices are listed on a thread of their own (`BackgroundScan`). `AudioSystem::choose` opens and closes sources on a worker, one after the other. A driver that does not return within 1.5 s is set aside with its thread (at most four), so that another source can be chosen meanwhile; its thread ends when the driver lets go. A source that is lost or refuses is tried again after 1, 2, 4, 8 and then every 15 seconds, also after a program capture gave up on its own five tries. `AudioSystem::select` opens on the calling thread and is only meant for tests.
 
@@ -80,6 +84,7 @@ In processor time 4 inputs with the mix took 0.54 ms (0.136.0), 0.72 ms (before)
 - `nvj_audio_events_tests`: a synthetic club track with a breakdown, a build-up and a drop, cases without an event, the same values at 24 to 1000 frames per second, packets of 480 to 4096 samples, automatic gain, breakbeat at 174, hardcore up to 200 BPM, the beat clock through a breakdown with off-beat notes, quantised starts.
 - `nvj_audio_stereo_tests`: sides kept through hub, mix, feed and tap, the rate matcher at 12 kHz, delay, gaps, blending of several streams, opening devices without waiting.
 - `nvj_audio_hub_tests`, `nvj_audio_tracker_tests`, `nvj_audio_tests`: routes, mixing, reconnecting, the tracker.
+- `nvj_live_sound_tests`: the cushion with steady, lumpy, late and stalled deliveries and with clocks that differ by 0.3 percent, the change of the DJ, two captures of one address, and a real MPEG-TS stream from FFmpeg over UDP with picture and sound, without sound and with sound only. `nvj_live_sound_tests --listen <address> <seconds>` listens to any stream and prints what arrives.
 - `nvj_linux_audio_tests`: PulseAudio with a stand-in library, with programs that start, stop and play twice, and a server that goes away.
 
 Checked by hand against a real PulseAudio 16 and a real PipeWire 1.0.5 (with its PulseAudio server) without sound hardware, with three players and three different tones: one program alone contains no trace of the others, everything except one program follows players that come and go, a player that ends is waited for and found again on another output, and a restarted server is found again. Stopping took under 5 ms.

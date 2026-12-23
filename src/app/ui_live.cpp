@@ -306,7 +306,7 @@ void App::drawStreamControls(int slot) {
         ImGui::SetTooltip("%s", tr("Low latency keeps almost no buffer and may stutter on a bad network. Smooth buffers about a second and rides out bursts. Balanced sits between."));
     }
     ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tr("A stream has no audio here, only the picture. When the sender stops, the picture freezes and the input reconnects by itself."));
+    ImGui::TextDisabled("%s", tr("The sound of the stream can drive the visuals: choose it as Source in the Audio window, under Live source. When the sender stops, the picture freezes and the input reconnects by itself."));
     ImGui::PopTextWrapPos();
 }
 

@@ -28,7 +28,7 @@ Three profiles trade delay against smoothness (Settings of the clip, **Profile**
 
 **HLS is late by design.** A playlist is read three pieces behind its end and shown at its own speed (`stream::PlayoutClock`), because the pieces arrive in bursts. Depending on the server that is 5 to 30 seconds. MPEG-TS over HTTP is shown as it arrives, like the other addresses. A playlist may have up to 32 streams (several qualities), the other addresses 8; the best video is taken. The certificate is checked for the address itself; FFmpeg does not hand that option on to the pieces of a playlist.
 
-What is **not** here: audio from streams, a UDP **output** (SRT and RTSP output came with 0.93.0, see [STREAM_OUTPUT.md](STREAM_OUTPUT.md)), RTSP over UDP or multicast, any SDK for an SDI card, HDR or 10 bit paths, any claim that a stream is encrypted or authenticated beyond what the sender and FFmpeg do. See "Not built" below.
+What is **not** here: a UDP **output** (SRT and RTSP output came with 0.93.0, see [STREAM_OUTPUT.md](STREAM_OUTPUT.md)), RTSP over UDP or multicast, any SDK for an SDI card, HDR or 10 bit paths, any claim that a stream is encrypted or authenticated beyond what the sender and FFmpeg do. See "Not built" below.
 
 ## NDI: which version is it?
 
@@ -122,7 +122,7 @@ Tested: `nvj_stream_tests` (541 checks at 0.108.0) and the scenarios `reject-cod
 - **Clock drift.** `LagTracker` (`src/core/stream_clock.cpp:23`) compares how late the picture is against the lowest lag seen, which rises by 1 ms per second so a sender whose clock runs slow is followed. When the lag stays above the limit of the profile for 0.5 s, the decoder is flushed and the input waits for the next key frame (at most 2 s, `kKeyWaitSeconds`); the page counts these as "catch-ups". `nvj_stream_tests` shows no jump for clock errors of plus and minus 500 ppm and of plus and minus 200 ppm over one hour of simulated time, and a first jump after 4 to 6.5 s when the stream is read at 80 percent speed (wall time 1.25 times stream time). A jump in the stream time of more than 5 s starts the measurement again.
 - **Colour.** The picture is converted to 8 bit UYVY with the matrix the stream names (Rec. 709, or Rec. 601 for BT.470BG and SMPTE 170M); a stream that names none is read as Rec. 709 from 720 lines up and Rec. 601 below; full range only when the stream says so (`src/media/live_convert.cpp:43`-`:52`). HDR and 10 bit sources are converted to 8 bit without tone mapping. Whether the colours match another program's was **not checked** against a reference.
 - **Alpha.** Streams carry none; the picture is opaque. NDI with alpha is unchanged: the receiver asks for UYVY, or RGBA when the source has alpha, and keeps the alpha of an RGBA picture; the UYVA branch would drop it. This was never run with a real source with alpha (see "NDI: which version is it?" and KI-22).
-- **Audio.** Not read, for streams and for NDI.
+- **Audio.** Since 0.137.0 the sound of a stream can be chosen as an audio input (Live source), see [AUDIO.md](AUDIO.md#inputs). It is decoded only while it is chosen, and it comes about a quarter of a second after the picture because of its reserve. The sound of NDI and OMT is not read.
 - **Signal loss and reconnect.** The same state machine as NDI and cameras: after 1.5 s without a picture the state is "signal lost", the last picture or the placeholder stays, after 3 s the input reconnects, the delay between attempts starts at 0.5 s and doubles to at most 10 s, and an attempt is given up after 6 s. RTSP over TCP notices a closed connection at once (`src/media/stream_capture.cpp:272`); SRT and UDP notice it by silence. A listener waits for a sender: an SRT listener stays inside one attempt for up to an hour (`kListenSeconds`), UDP opens at once and the probe waits up to 6 s for packets.
 
 ## Tests and measurements
@@ -253,7 +253,7 @@ Levels: 0, 1, 2, 5, 10 and 20 percent loss with 20 ms delay and 5 ms jitter. Run
 
 **Delay from the picture to the screen.** Show the clock of the sender and the output window of NyrexVJ side by side on one phone picture (a video at 120 frames per second or a photo series) and read the difference of the two clocks; repeat five times and write all five values. This is the only delay measurement in this protocol, and it includes the sender's encoder, the network, the SRT latency of the profile and the output.
 
-**Audio and video together:** not part of this protocol, because NyrexVJ does not read the audio of a stream or of NDI. The network output sends sound since 0.137.0, its offset to the picture at a real receiver was not measured. There is no offset to measure. A show that needs the sound of a stream has to bring it by another path, and measuring that offset would be new work.
+**Audio and video together:** not part of this protocol. Since 0.137.0 the sound of a stream can be an audio input and the network output sends sound. By design the sound of a stream comes about a quarter of a second after its picture; neither this offset nor the one at a real receiver was measured.
 
 **Sheet.** One row per run. Leave NOT RUN where nothing was run.
 

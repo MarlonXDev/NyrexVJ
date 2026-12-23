@@ -1,6 +1,7 @@
 #include "app/app.hpp"
 
 #include "app/ui_common.hpp"
+#include "audio/live_sound.hpp"
 #include "core/composition_shape.hpp"
 #include "core/i18n.hpp"
 #include "core/log.hpp"
@@ -33,6 +34,15 @@ std::int64_t unixNow() {
 bool deckHasAnyClip(const Composition& comp, int deck) {
     const std::array<Layer, kLayerCount>& layers = deck == comp.activeDeck ? comp.layers : std::as_const(comp.decks)[static_cast<size_t>(deck)].layers;
     return (deck == comp.activeDeck || comp.deckUsed[static_cast<size_t>(deck)]) && std::any_of(layers.begin(), layers.end(), [](const Layer& layer) { return firstFilledColumn(layer) >= 0; });
+}
+
+int streamSlotOf(const std::string& source) {
+    const int clip = source.empty() ? -1 : clipIndexByName(source);
+    if (clip < 0) {
+        return -1;
+    }
+    const ClipDef& def = clipLibrary()[static_cast<size_t>(clip)];
+    return def.kind == ClipKind::StreamSource && def.sceneIndex >= 0 && def.sceneIndex < kLiveSoundSlots ? def.sceneIndex : -1;
 }
 
 std::array<float, 3> mixed(const std::array<float, 3>& from, const std::array<float, 3>& to, float share) {
@@ -364,6 +374,15 @@ void App::settleLineUp() {
     run.shownAt = now;
     const int playing = playingDj();
     engine_.setLineUpShown(lineUpShownFor(playing, true), true);
+    std::array<bool, kLiveSoundSlots> streams{};
+    int playingStream = -1;
+    for (int i = 0; i < static_cast<int>(comp.lineup.entries.size()); ++i) {
+        if (const int slot = streamSlotOf(comp.lineup.entries[static_cast<size_t>(i)].source); slot >= 0) {
+            streams[static_cast<size_t>(slot)] = true;
+            playingStream = i == playing ? slot : playingStream;
+        }
+    }
+    liveSound().setDjs(playingStream, streams);
     if (const int prepared = engine_.preparedDeck(); prepared >= 0) {
         const std::vector<LineUpEntry>& entries = comp.lineup.entries;
         int shown = playing;

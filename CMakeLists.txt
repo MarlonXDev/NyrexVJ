@@ -343,6 +343,7 @@ set(NYREXVJ_CORE_SOURCES
     src/audio/audio_input.cpp
     src/audio/sound_delay.cpp
     src/audio/stereo_tap.cpp
+    src/audio/live_sound.cpp
     src/audio/stream_blend.cpp
     src/audio/audio_rows.cpp
     src/audio/beat_tracker.cpp
@@ -612,6 +613,7 @@ set(NYREXVJ_CORE_SOURCES
     src/media/convert_presets.cpp
     src/media/video_redirect.cpp
     src/media/live_convert.cpp
+    src/media/frame_sound.cpp
     src/media/camera_capture.cpp
     src/media/stream_capture.cpp
     src/media/hap.cpp
@@ -1112,6 +1114,14 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_live_tests PRIVATE nvj_core)
     target_include_directories(nvj_live_tests PRIVATE tests)
     add_test(NAME nvj_live_tests COMMAND nvj_live_tests)
+    add_executable(nvj_live_sound_tests tests/test_live_sound.cpp)
+    target_link_libraries(nvj_live_sound_tests PRIVATE nvj_core)
+    target_include_directories(nvj_live_sound_tests PRIVATE tests)
+    if(NYREXVJ_HAVE_FFMPEG)
+        target_compile_definitions(nvj_live_sound_tests PRIVATE NYREXVJ_HAVE_FFMPEG=1)
+        target_include_directories(nvj_live_sound_tests SYSTEM PRIVATE "${NYREXVJ_FFMPEG_INCLUDE}")
+    endif()
+    add_test(NAME nvj_live_sound_tests COMMAND nvj_live_sound_tests)
     add_executable(nvj_playhead_tests tests/test_playhead.cpp)
     target_link_libraries(nvj_playhead_tests PRIVATE nvj_core)
     target_include_directories(nvj_playhead_tests PRIVATE tests)
@@ -2153,6 +2163,7 @@ if(NYREXVJ_BUILD_TESTS)
         nvj_linux_midi_tests
         nvj_linux_update_tests
         nvj_live_tests
+        nvj_live_sound_tests
         nvj_live_failure_tests
         nvj_mcp_tests
         nvj_mdns_tests

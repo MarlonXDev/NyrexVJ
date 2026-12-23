@@ -2,7 +2,9 @@
 
 #include "app/ui_common.hpp"
 #include "audio/audio_input.hpp"
+#include "audio/live_sound.hpp"
 #include "core/i18n.hpp"
+#include "core/omt_runtime.hpp"
 
 #include <algorithm>
 #include <array>
@@ -31,6 +33,40 @@ const AudioDevice* findProgram(const std::vector<AudioDevice>& devices, const st
         }
     }
     return nullptr;
+}
+
+std::string streamInputName(int slot) {
+    return "Stream Input " + std::to_string(slot + 1);
+}
+
+std::string liveSoundName(int source) {
+    return source == kLiveSoundDj ? tr("Current DJ") : streamInputName(source);
+}
+
+std::string liveSoundDjs(int source, const LineUp& lineup, int playing) {
+    std::string djs;
+    for (int i = 0; i < static_cast<int>(lineup.entries.size()); ++i) {
+        const LineUpEntry& entry = lineup.entries[static_cast<size_t>(i)];
+        if (source == kLiveSoundDj ? i == playing : entry.source == streamInputName(source)) {
+            djs += (djs.empty() ? " (" : ", ") + entry.name;
+        }
+    }
+    return djs.empty() ? djs : djs + ")";
+}
+
+std::array<bool, kLiveSoundDj + 1> liveSoundChoices(const Settings& settings, const LineUp& lineup, int chosen) {
+    std::array<bool, kLiveSoundDj + 1> offered{};
+    for (int slot = 0; slot < kLiveSoundSlots; ++slot) {
+        const std::string& address = settings.streamInputs[static_cast<size_t>(slot)];
+        if (settings.streamInputEnabled && !address.empty() && !omt::isOmtSource(address)) {
+            offered[static_cast<size_t>(slot)] = true;
+            offered[kLiveSoundDj] = offered[kLiveSoundDj] || std::any_of(lineup.entries.begin(), lineup.entries.end(), [slot](const LineUpEntry& entry) { return entry.source == streamInputName(slot); });
+        }
+    }
+    if (chosen >= 0) {
+        offered[static_cast<size_t>(chosen)] = true;
+    }
+    return offered;
 }
 
 void wrapped(const ImVec4& color, const char* text) {
@@ -126,6 +162,9 @@ std::string App::audioInputLabel(int index) const {
         const std::string name = program != nullptr ? program->name : plainProgram(source.program);
         return std::string(source.everythingElse ? tr("Everything except: ") : tr("Program: ")) + name;
     }
+    if (const int live = liveSoundFromId(selected); live >= 0) {
+        return std::string(tr("Live source")) + ": " + liveSoundName(live);
+    }
     for (const AudioDevice& device : input.devices()) {
         if (device.id == selected) {
             return audioDeviceLabel(device);
@@ -211,6 +250,23 @@ void App::drawAudioInputChoices(int index) {
         ImGui::TextDisabled("%s", tr("No program plays sound right now. Start the music, then it appears here."));
     }
 
+    const LineUp& lineup = engine_.comp.lineup;
+    const int live = liveSoundFromId(selected);
+    const std::array<bool, kLiveSoundDj + 1> offered = liveSoundChoices(settings_, lineup, live);
+    if (std::find(offered.begin(), offered.end(), true) != offered.end()) {
+        ui::sectionHeader(tr("Live source"));
+    }
+    for (const int choice : {kLiveSoundDj, 0, 1, 2, 3}) {
+        if (!offered[static_cast<size_t>(choice)]) {
+            continue;
+        }
+        ImGui::PushID(choice);
+        if (ImGui::Selectable((liveSoundName(choice) + liveSoundDjs(choice, lineup, playingDj())).c_str(), live == choice)) {
+            chooseAudioInput(index, liveSoundId(choice));
+        }
+        ImGui::PopID();
+    }
+
     for (const bool loopback : {true, false}) {
         bool header = false;
         for (const AudioDevice& device : devices) {
@@ -248,6 +304,27 @@ void App::drawAudioInputState(int index) {
     }
     if (!input.error().empty()) {
         wrapped(kBad, trMessage(input.error()).c_str());
+    }
+    if (const int live = liveSoundFromId(input.selected()); live >= 0) {
+        const int slot = live == kLiveSoundDj ? liveSound().playingDj() : live;
+        const LiveSoundState state = liveSound().state(live);
+        if (slot < 0) {
+            wrapped(kWarn, tr("The current DJ has no network stream as live source."));
+        } else if (!settings_.streamInputEnabled || settings_.streamInputs[static_cast<size_t>(slot)].empty()) {
+            wrapped(kWarn, tr("The live source is not set up"));
+        } else if (state == LiveSoundState::NoSound || omt::isOmtSource(settings_.streamInputs[static_cast<size_t>(slot)])) {
+            wrapped(kWarn, tr("This stream has no sound."));
+        } else if (state == LiveSoundState::Closed) {
+            wrapped(kWarn, tr("The stream is not connected yet. Its sound comes by itself."));
+            const LiveInputInfo info = engine_.liveInfo(LiveKind::Stream, slot);
+            const std::string& problem = info.startError.empty() ? info.status.error : info.startError;
+            if (!problem.empty()) {
+                wrapped(kWarn, trMessage(problem).c_str());
+            }
+        } else if (input.noSignal()) {
+            wrapped(kWarn, tr("This source is silent right now."));
+        }
+        return;
     }
     if (input.waiting()) {
         wrapped(kWarn, tr("Waiting for this program. The sound connects by itself when it starts."));

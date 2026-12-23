@@ -22,7 +22,7 @@ A camera is opened through the FFmpeg device library: Video4Linux2 on Linux and 
 
 ## Network streams (RTSP, SRT, UDP)
 
-Four more clips, **Stream Input 1 to 4**, receive a video stream from the network. They are **off by default**: with **Allow network stream inputs** off no connection is made, no port is opened and the clips stay empty. The addresses (`rtsp://`, `srt://` and `udp://` only), the three profiles (Low latency, Balanced, Smooth), the limits, the security rules, the measurements and what was not tested are in [STREAMS.md](STREAMS.md). A stream uses the same states, the same reconnecting and the same placeholder as the other inputs below; it has no audio.
+Four more clips, **Stream Input 1 to 4**, receive a video stream from the network. They are **off by default**: with **Allow network stream inputs** off no connection is made, no port is opened and the clips stay empty. The addresses (`rtsp://`, `srt://` and `udp://` only), the three profiles (Low latency, Balanced, Smooth), the limits, the security rules, the measurements and what was not tested are in [STREAMS.md](STREAMS.md). A stream uses the same states, the same reconnecting and the same placeholder as the other inputs below. Its sound can be chosen as an audio input, see [AUDIO.md](AUDIO.md#inputs).
 
 ## Person detection on a live picture
 

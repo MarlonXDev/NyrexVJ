@@ -1,6 +1,7 @@
 #include "app/app.hpp"
 
 #include "app/ui_common.hpp"
+#include "audio/live_sound.hpp"
 #include "core/i18n.hpp"
 #include "core/log.hpp"
 
@@ -118,6 +119,18 @@ void App::addAudioUiSteps(const std::function<void(const std::string&)>& shot) {
         record("audio: everything except a program has its own label", audioInputLabel(0) == std::string(tr("Everything except: ")) + "VRChat", audioInputLabel(0));
     });
     picture("audio-everything-except");
+    add([this]() {
+        settings_.streamInputEnabled = true;
+        settings_.streamInputs[0] = "udp://@127.0.0.1:5999";
+        chooseAudioInput(0, liveSoundId(0));
+    }, 300, [this, showDevices]() { return showDevices() || (audio_.waiting() && engine_.liveInfo(LiveKind::Stream, 0).active); }, [this, record]() {
+        record("audio: the sound of a stream input is kept with its name", audio_.selected() == "live:1" && settings_.audioDevice == "live:1" && audioInputLabel(0) == std::string(tr("Live source")) + ": Stream Input 1", audioInputLabel(0));
+        record("audio: a stream connects for its sound without a layer that shows it", audio_.waiting() && !audio_.lost() && engine_.liveInfo(LiveKind::Stream, 0).active, liveStateName(engine_.liveInfo(LiveKind::Stream, 0).status.state));
+    });
+    picture("audio-live-source");
+    add([]() { openSourceList(); }, 40, [showDevices, listIsLong]() { return showDevices() || listIsLong(); });
+    picture("audio-source-list-live");
+    add([]() { closeLists(); }, 4);
     add([this]() {
         chooseAudioInput(0, AudioSystem::demoId());
         if (ImGuiWindow* audio = ImGui::FindWindowByName("###audio")) {

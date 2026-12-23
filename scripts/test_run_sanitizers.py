@@ -117,6 +117,32 @@ ThreadSanitizer: Matched 2 suppressions (pid=8098):
 3 thread:libLLVM
 """
 
+LEFT_BEHIND = """==================
+WARNING: ThreadSanitizer: thread leak (pid=9001)
+  Thread T56 (tid=9100, running) created by main thread at:
+    #0 pthread_create ../../../../src/libsanitizer/tsan/tsan_interceptors_posix.cpp:1022 (libtsan.so.2+0x5ac1a)
+    #1 nvj::VideoRecorder::Impl::addSender(nvj::streamout::Target const&) /home/runner/work/NyrexVJ/NyrexVJ/src/media/video_recorder.cpp:868 (nvj_record_tests+0x23cc)
+    #2 testHangingTarget /home/runner/work/NyrexVJ/NyrexVJ/tests/test_record.cpp:1113 (nvj_record_tests+0x26cf)
+
+SUMMARY: ThreadSanitizer: thread leak /home/runner/work/NyrexVJ/NyrexVJ/src/media/video_recorder.cpp:868 in nvj::VideoRecorder::Impl::addSender(nvj::streamout::Target const&)
+==================
+"""
+
+IN_A_LIBRARY = """/home/runner/work/NyrexVJ/NyrexVJ/build/_deps/imgui-src/imgui.cpp:7249:71: runtime error: -nan is outside the range of representable values of type 'long long int'
+    #0 0x562b6172cf17 in ImGui::ItemSize(ImVec2 const&, float) /home/runner/work/NyrexVJ/NyrexVJ/build/_deps/imgui-src/imgui.cpp:7249
+    #1 0x562b6172cf17 in nvj::drawKnob(float) /home/runner/work/NyrexVJ/NyrexVJ/src/ui/knob.cpp:%d
+    #2 0x562b6172d945 in main /home/runner/work/NyrexVJ/NyrexVJ/src/main.cpp:25
+
+"""
+
+TWO_PROGRAMS = """import os, subprocess, sys, tempfile
+code = subprocess.run([sys.argv[1], "--netsync-role"], env=dict(os.environ, NYREXVJ_DATA_DIR=tempfile.mkdtemp())).returncode
+print(("PASS" if code == 0 else "FAIL") + " the master process ends normally (%d)" % code)
+print("FAIL the beat stays close to the master")
+open(sys.argv[sys.argv.index("--output") + 1], "w").write(tempfile.gettempdir())
+sys.exit(1)
+"""
+
 PROGRAM = """#!%s
 import os, sys
 data = os.environ["NYREXVJ_DATA_DIR"]
@@ -128,9 +154,10 @@ with open(os.path.join(folder, "calls.txt"), "a") as handle:
 if "--record-selftest" in sys.argv:
     print(open(os.path.join(folder, "report.txt")).read())
 if "--offline-selftest" in sys.argv:
+    print("ALSA lib seq_hw.c:528:(snd_seq_hw_open) open /dev/snd/seq failed: No such file or directory")
     print("offline self test the picture: FAILED (late)")
     sys.exit(1)
-if "--interface-uitest" in sys.argv:
+if "--interface-uitest" in sys.argv or "--netsync-role" in sys.argv and os.path.exists(os.path.join(folder, "crash")):
     os.kill(os.getpid(), 11)
 print("4 checks, 0 failed")
 """
@@ -182,6 +209,19 @@ class Reports(unittest.TestCase):
         self.assertFalse(self.groups(text)[0][0]["on_purpose"])
         self.assertTrue(self.groups(text.replace("heap-buffer-overflow on address 0x502000000054", "SEGV on unknown address 0x000000000000"))[0][0]["on_purpose"])
 
+    def test_only_the_thread_that_a_test_leaves_behind_is_excused(self):
+        self.assertTrue(self.groups(LEFT_BEHIND)[0][0]["on_purpose"])
+        for other in (("testHangingTarget", "testOther"), ("tests/test_record.cpp", "tests/test_media.cpp"), ("thread leak", "data race")):
+            self.assertFalse(self.groups(LEFT_BEHIND.replace(*other))[0][0]["on_purpose"], other)
+        with open(os.path.join(ROOT, "tests", "test_record.cpp"), encoding="utf-8") as handle:
+            self.assertIn("void testHangingTarget(", handle.read())
+
+    def test_a_report_inside_a_library_names_our_functions_that_led_there(self):
+        groups, hidden = self.groups(IN_A_LIBRARY % 12 + IN_A_LIBRARY % 40 + IN_A_LIBRARY % 12)
+        self.assertEqual([(group["own"], group["count"], group["reached"]) for group in groups], [(False, 3, ["nvj::drawKnob(float)  src/ui/knob.cpp:12", "nvj::drawKnob(float)  src/ui/knob.cpp:40"])])
+        self.assertIn("3 times, reached from `nvj::drawKnob(float)  src/ui/knob.cpp:12`, `nvj::drawKnob(float)  src/ui/knob.cpp:40`", run_sanitizers.markdown("address", [], groups, hidden))
+        self.assertEqual(len(groups[0]["raw"]), 5)
+
     def test_races_count_for_the_code_that_touches_the_memory(self):
         groups, hidden = self.groups(THREADS)
         self.assertEqual([(group["title"], group["own"]) for group in groups], [("data race", True), ("data race", False)])
@@ -213,6 +253,8 @@ class Reports(unittest.TestCase):
         listed = re.search(r"set\(nyrexvj_thread_tests\n(.*?)\)", build, re.DOTALL).group(1).split()
         self.assertEqual(len(listed), len(set(listed)))
         for name in listed:
+            self.assertIn("add_test(NAME %s " % name, build)
+        for name in run_sanitizers.CRASH_TESTS:
             self.assertIn("add_test(NAME %s " % name, build)
         self.assertIn("file(STRINGS ${source} starts_threads REGEX", build)
 
@@ -265,24 +307,31 @@ class Runs(unittest.TestCase):
         with open(os.path.join(self.build, "ctest.txt"), encoding="utf-8") as handle:
             call = handle.read()
         self.assertNotIn("-L", call)
+        self.assertIn("-E ^(nvj_crash_report_tests|nvj_crash_restart_tests)$", call)
         self.assertIn("detect_leaks=1", call)
 
     def test_a_crashed_unit_test_and_a_report_fail_the_run(self):
-        self.put(os.path.join(self.build, "failed.txt"), "\t  2 - nvj_clock_tests (SEGFAULT)\n")
+        self.put(os.path.join(self.build, "failed.txt"), "\t  2 - nvj_clock_tests (SEGFAULT)                 threads\n")
         code, text, _ = self.run_with("--kind", "thread", "--part", "tests")
         self.assertEqual(code, 1)
+        self.assertIn("nvj_clock_tests (SEGFAULT)", text)
         with open(os.path.join(self.build, "ctest.txt"), encoding="utf-8") as handle:
             call = handle.read()
         self.assertIn("-L ^threads$", call)
         self.assertIn("tsan.supp", call)
         self.put(os.path.join(self.build, "failed.txt"), "\t  1 - nvj_first_tests (Failed)\n\t  4 - nvj_slow_tests (Failed)\n")
         self.put(os.path.join(self.build, "log.txt"), CTEST_LOG)
-        code, text, _ = self.run_with("--kind", "address", "--part", "tests")
+        code, text, shown = self.run_with("--kind", "address", "--part", "tests")
         self.assertEqual(code, 1)
+        self.assertIn("::group::nvj_first_tests failed\n| 1/3 Testing: nvj_first_tests\n", shown)
+        self.assertIn("\n| 12 checks, 0 failed\n", shown)
+        self.assertNotIn("nvj_plugin_tests failed", shown)
+        self.assertIn("::group::undefined: 1e+20 is outside the range of representable values of type 'int'\n| /home/runner/work/NyrexVJ/NyrexVJ/src/core/cast.cpp:14:71: runtime error", shown)
+        self.assertEqual(shown.count("::group::"), shown.count("::endgroup::"))
         self.assertIn("nvj_slow_tests (Failed)", text)
         self.assertNotIn("nvj_first_tests (Failed)", text)
         self.assertIn("1 different reports with our own functions (2 in total), 1 different reports only inside libraries", text)
-        self.assertIn("1 reports come from tests that crash on purpose", text)
+        self.assertIn("1 reports come from tests that do this on purpose", text)
         self.assertIn("nvj::cast(float)  src/core/cast.cpp:14", text)
 
     def test_the_program_runs_one_after_the_other_and_a_report_in_its_output_counts(self):
@@ -291,6 +340,7 @@ class Runs(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("heap-buffer-overflow", text)
         self.assertIn("offline self test the picture: FAILED (late)", text)
+        self.assertNotIn("ALSA", text)
         self.assertIn("stream-output  not run", shown)
         with open(os.path.join(self.build, "calls.txt"), encoding="utf-8") as handle:
             calls = handle.read().splitlines()
@@ -309,6 +359,33 @@ class Runs(unittest.TestCase):
         code, text, _ = self.run_with("--part", "tests", "--part", "stress", "--stress-seconds", "5")
         self.assertEqual(code, 1)
         self.assertIn("the program was not built", text)
+
+    def test_two_programs_need_no_ffmpeg_and_only_a_crash_of_one_of_them_fails_the_run(self):
+        script = os.path.join(self.folder.name, "two.py")
+        self.put(script, TWO_PROGRAMS)
+        known = run_sanitizers.SCRIPTS
+        self.addCleanup(setattr, run_sanitizers, "SCRIPTS", known)
+        run_sanitizers.SCRIPTS = {"network": [("two-programs-1", script, 60)]}
+        code, text, shown = self.run_with("--part", "network")
+        self.assertEqual(code, 0)
+        self.assertIn("| two-programs-1 | 0 |  | FAIL the beat stays close to the master |", text)
+        self.assertIn("\n| PASS the master process ends normally (0)\n", shown)
+        with open(os.path.join(self.folder.name, "work", "files", "two-programs-1.json"), encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), os.path.join(self.folder.name, "work", "two-programs-1"))
+        self.put(os.path.join(self.build, "crash"), "")
+        code, text, _ = self.run_with("--part", "network")
+        self.assertEqual(code, 1)
+        self.assertIn("| the master process ends normally: killed by SIGSEGV | FAIL the beat stays close to the master |", text)
+
+    def test_the_scripts_with_two_programs_are_there_and_take_these_arguments(self):
+        for part, scripts in run_sanitizers.SCRIPTS.items():
+            for name, script, _ in scripts:
+                with open(os.path.join(HERE, script), encoding="utf-8") as handle:
+                    text = handle.read()
+                for argument in ("--binary", "--ffmpeg", "--work", "--out") if script in run_sanitizers.WITH_FFMPEG else ("binary", "--output"):
+                    self.assertIn('add_argument("%s"' % argument, text, name)
+                if part == "network":
+                    self.assertIn('ends normally", str(', text, name)
 
     def test_the_stress_run_gets_its_length(self):
         code, _, _ = self.run_with("--part", "stress", "--stress-seconds", "20")

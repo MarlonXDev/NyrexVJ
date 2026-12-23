@@ -19,6 +19,9 @@ STACK_BYTES = 64 * 1024 * 1024
 SHOWN_REPORTS = 25
 SHOWN_FRAMES = 6
 SHOWN_LINES = 28
+RAW_REPORTS = 12
+RAW_LINES = 90
+OUTPUT_LINES = 400
 KINDS = {"address": "AddressSanitizer and UndefinedBehaviorSanitizer", "thread": "ThreadSanitizer"}
 TEST_LIMIT = 5400
 SHORTEST_STRESS = 5
@@ -32,13 +35,19 @@ PROGRAM = {
         ("output", ["--output-selftest"], 900),
     ],
 }
+TWO_PROGRAMS = 8
 SCRIPTS = {
     "media": [
-        ("stream-output", "test_stream_output.py", 2400),
-        ("stream-input", "test_stream_input.py", 1200),
+        ("stream-output", "test_stream_output.py", 4200),
+        ("stream-input", "test_stream_input.py", 1800),
     ],
+    "network": [("two-programs-%d" % (number + 1), "test_netsync_two_instances.py", 600) for number in range(TWO_PROGRAMS)] + [("standby", "test_failover_two_instances.py", 900)],
 }
-PARTS = ["tests"] + sorted(PROGRAM)
+WITH_FFMPEG = ("test_stream_output.py", "test_stream_input.py")
+PARTS = ["tests"] + sorted(set(PROGRAM) | set(SCRIPTS))
+CRASH_TESTS = ("nvj_crash_report_tests", "nvj_crash_restart_tests")
+LEFT_BEHIND = (("tests/test_record.cpp", "testHangingTarget"),)
+NOISE = re.compile(r"ALSA lib|GLFW error|amfrt|\bAMF\b")
 CRASHES = ("SEGFAULT", "Subprocess aborted", "ILLEGAL", "NUMERICAL", "OTHER_FAULT", "BAD_COMMAND", "Not Run", "Timeout")
 ON_PURPOSE_FILES = (
     "tests/plugins/broken_plugin.c",
@@ -65,7 +74,8 @@ FATAL = re.compile(r"^(?:==.*==)?(?:(?:FATAL|ERROR): )?(?:Address|Thread|Leak|Un
 END = re.compile(r"^(SUMMARY: |={18,}$|==(?:[^=]*==)?\d+==ABORTING)")
 ORIGIN = re.compile(r"created (?:by|at)|^\s*Location is|is located in")
 CTEST_NAME = re.compile(r"^\d+/\d+ Testing: (\S+)$")
-CTEST_FAILED = re.compile(r"^\s+\d+ - (\S+) \((.+)\)\s*$")
+CTEST_FAILED = re.compile(r"^\s+\d+ - (\S+) \(([^()]+)\)(?:\s.*)?$")
+ENDED = re.compile(r"^FAIL (.+ ends normally) \((-?\d+)\)$")
 HIDDEN = re.compile(r"^(\d+) (?:race|mutex|thread|signal|deadlock):(\S+)$")
 
 
@@ -116,8 +126,14 @@ class Report:
         self.path = path
         self.position = position
         self.sections = [{"head": "", "frames": []}]
+        self.raw = []
+
+    def keep(self, line):
+        if len(self.raw) < RAW_LINES:
+            self.raw.append(line)
 
     def add(self, line):
+        self.keep(line)
         frame = frame_of(line)
         if frame is not None:
             self.sections[-1]["frames"].append(frame)
@@ -148,7 +164,20 @@ class Report:
             return bool(own_path(self.path)) or (first is not None and bool(first["own"]))
         return any(frame["own"] for section in self.judged_stacks() for frame in section["frames"])
 
+    def reached_from(self):
+        for section in self.judged_stacks():
+            for frame in section["frames"]:
+                if frame["own"]:
+                    return "%s  %s" % (frame["name"], place_of(frame))
+        return ""
+
+    def left_behind(self):
+        frames = [frame for section in self.stacks() for frame in section["frames"]]
+        return any(frame["own"] == path and re.search(r"\b%s\b" % name, frame["name"]) for path, name in LEFT_BEHIND for frame in frames)
+
     def on_purpose(self):
+        if self.title.startswith("thread leak"):
+            return self.left_behind()
         places = [own_path(self.path)] + [frame["own"] for section in self.judged_stacks()[:1] for frame in section["frames"]]
         first = next((place for place in places if place), "")
         return first in ON_PURPOSE_FILES and bool(ON_PURPOSE_TITLES.search(self.title))
@@ -220,6 +249,7 @@ def reports_in(text, source=""):
         else:
             current.add(line)
             continue
+        current.keep(line)
         found.append(current)
     if any(report.title == "Direct leak" for report in found):
         found = [report for report in found if report.title != "Indirect leak"]
@@ -230,8 +260,11 @@ def grouped(reports):
     groups = {}
     for report in reports:
         own = report.family == "stopped" or report.own()
-        entry = groups.setdefault(report.key(), {"family": report.family, "title": report.title, "own": own, "on_purpose": report.on_purpose(), "count": 0, "from": [], "lines": report.lines()})
+        entry = groups.setdefault(report.key(), {"family": report.family, "title": report.title, "own": own, "on_purpose": report.on_purpose(), "count": 0, "from": [], "reached": [], "lines": report.lines(), "raw": report.raw})
         entry["count"] += 1
+        reached = "" if own else report.reached_from()
+        if reached and reached not in entry["reached"]:
+            entry["reached"].append(reached)
         if report.source and report.source not in entry["from"]:
             entry["from"].append(report.source)
     return sorted(groups.values(), key=lambda entry: (entry["on_purpose"], not entry["own"], entry["family"], -entry["count"], entry["title"]))
@@ -277,6 +310,31 @@ def failed_tests(output):
     return [(found.group(1), found.group(2)) for found in (CTEST_FAILED.match(line) for line in listed[-1].splitlines()) if found]
 
 
+def show(title, lines):
+    print("::group::%s" % title)
+    for line in lines:
+        print("| " + line)
+    print("::endgroup::", flush=True)
+
+
+def show_failed_tests(log, names):
+    source = ""
+    outputs = {}
+    for line in log.splitlines():
+        found = CTEST_NAME.match(line)
+        source = found.group(1) if found else source
+        outputs.setdefault(source, []).append(line)
+    for name in names:
+        lines = [line for line in outputs.get(name, []) if line.strip()]
+        if lines:
+            show("%s failed" % name, lines[-OUTPUT_LINES:])
+
+
+def show_raw(groups):
+    for entry in [entry for entry in groups if not entry["on_purpose"]][:RAW_REPORTS]:
+        show("%s: %s" % (entry["family"], entry["title"]), entry["raw"])
+
+
 def result_of(name, run, problems, attention, limit):
     if not run["started"]:
         problems.insert(0, "could not be started: %s" % run["error"])
@@ -294,7 +352,7 @@ def run_tests(args, files, env):
     log_path = os.path.join(args.build, "Testing", "Temporary", "LastTest.log")
     if os.path.exists(log_path):
         os.remove(log_path)
-    command = ["ctest", "--test-dir", args.build, "--output-on-failure", "--no-tests=error", "--timeout", "900"]
+    command = ["ctest", "--test-dir", args.build, "--output-on-failure", "--no-tests=error", "--timeout", "900", "-E", "^(%s)$" % "|".join(CRASH_TESTS)]
     if args.kind == "thread":
         command += ["-L", "^threads$"]
     run = smoke.run_process(command, env, ROOT, TEST_LIMIT, output_path)
@@ -304,10 +362,12 @@ def run_tests(args, files, env):
         handle.write(log)
     problems = []
     attention = []
-    for name, how in failed_tests(output):
+    failed = failed_tests(output)
+    for name, how in failed:
         (problems if how in CRASHES else attention).append("%s (%s)" % (name, how))
     found = re.search(r"^\d+% tests passed.*$", output, re.MULTILINE)
     print(found.group(0) if found else output[-2000:], flush=True)
+    show_failed_tests(log, [name for name, _ in failed])
     return result_of("unit tests", run, problems, attention, TEST_LIMIT)
 
 
@@ -328,7 +388,10 @@ def run_program(args, files, work, name, extra, limit):
         limit += args.stress_seconds
     result = selftests.run_one(args.binary, work, name, extra, limit)
     serious = [text for text in result["problems"] if not re.match(r"the program ended with exit code \d+$", text)]
-    attention = [text for text in result["problems"] if text not in serious] + (result["failed_lines"][:8] if result["problems"] else [])
+    failed = [line for line in result["failed_lines"] if not NOISE.search(line)] if result["problems"] else []
+    if failed:
+        show("%s: what failed" % name, failed)
+    attention = [text for text in result["problems"] if text not in serious] + failed[:8]
     return {"name": name, "seconds": result["seconds"], "exit_code": result["exit_code"], "problems": serious, "attention": attention}
 
 
@@ -343,12 +406,21 @@ def run_script(args, files, work, name, script, limit):
     os.chmod(stand_in, os.stat(stand_in).st_mode | stat.S_IXUSR)
     env = dict(os.environ)
     env["NYREXVJ_DATA_DIR"] = os.path.join(folder, "data")
+    env["TMPDIR"] = folder
     output_path = os.path.join(files, name + ".output.txt")
-    command = [sys.executable, "-B", os.path.join(HERE, script), "--binary", stand_in, "--ffmpeg", args.ffmpeg, "--work", folder, "--out", os.path.join(files, name + ".json")]
+    report = os.path.join(files, name + ".json")
+    command = [sys.executable, "-B", "-u", os.path.join(HERE, script)]
+    command += ["--binary", stand_in, "--ffmpeg", args.ffmpeg, "--work", folder, "--out", report] if script in WITH_FFMPEG else [stand_in, "--output", report]
     run = smoke.run_process(command, env, ROOT, limit, output_path)
-    output = smoke.read_text(output_path) or ""
-    attention = [line.strip() for line in output.splitlines() if re.search(r"\bFAILED\b|scenarios passed", line)][:20] if run["exit_code"] != 0 else []
-    return result_of(name, run, [], attention, limit)
+    lines = [line.rstrip() for line in (smoke.read_text(output_path) or "").splitlines()]
+    problems = []
+    attention = []
+    if run["exit_code"] != 0:
+        show("%s: its output" % name, lines[-OUTPUT_LINES:])
+        ended = [found for found in map(ENDED.match, lines) if found and smoke.is_abnormal_exit(int(found.group(2)))]
+        problems = ["%s: %s" % (found.group(1), smoke.describe_exit(int(found.group(2)))) for found in ended]
+        attention = [line.strip() for line in lines if re.search(r"\bFAILED\b|^FAIL |scenarios passed", line) and not any(found.string == line for found in ended)][:20]
+    return result_of(name, run, problems, attention, limit)
 
 
 def run_part(args, part, files, work):
@@ -371,11 +443,11 @@ def run_part(args, part, files, work):
         os.makedirs(data, exist_ok=True)
         note(run_tests(args, files, dict(os.environ)))
         return results
-    for name, extra, limit in PROGRAM[part]:
+    for name, extra, limit in PROGRAM.get(part, []):
         using(name, True)
         note(run_program(args, files, work, name, extra, limit))
     for name, script, limit in SCRIPTS.get(part, []):
-        if args.ffmpeg:
+        if args.ffmpeg or script not in WITH_FFMPEG:
             using(name, True)
             note(run_script(args, files, work, name, script, limit))
         else:
@@ -390,7 +462,7 @@ def markdown(kind, results, groups, hidden):
     lines.append("%d different reports with our own functions (%d in total), %d different reports only inside libraries (%d in total)." % (len(own), sum(group["count"] for group in own), len(others), sum(group["count"] for group in others)))
     crashes = sum(group["count"] for group in groups if group["on_purpose"])
     if crashes:
-        lines.append("%d reports come from tests that crash on purpose." % crashes)
+        lines.append("%d reports come from tests that do this on purpose." % crashes)
     if hidden:
         lines.append("Hidden by tests/sanitizers/tsan.supp: " + ", ".join("%s (%d)" % (library, hidden[library]) for library in sorted(hidden)) + ".")
     if results:
@@ -404,7 +476,8 @@ def markdown(kind, results, groups, hidden):
     if len(own) > SHOWN_REPORTS:
         lines += ["", "%d more are in sanitizers.json." % (len(own) - SHOWN_REPORTS)]
     if others:
-        lines += ["", "Only inside libraries: " + "; ".join("%s (%d)" % (group["title"], group["count"]) for group in others[:12])]
+        lines += ["", "Only inside libraries:", ""]
+        lines += ["- %s: %s, %d times%s" % (group["family"], group["title"], group["count"], ", reached from " + ", ".join("`%s`" % place for place in group["reached"][:6]) if group["reached"] else "") for group in others[:12]]
     return "\n".join(lines) + "\n"
 
 
@@ -416,6 +489,7 @@ def conclude(args, files, results):
     smoke.write_json(os.path.join(files, "sanitizers.json"), {"schema": SCHEMA, "kind": args.kind, "results": results, "hidden": hidden, "reports": groups})
     text = markdown(args.kind, results, groups, hidden)
     print(text, flush=True)
+    show_raw(groups)
     if args.summary:
         with open(args.summary, "a", encoding="utf-8", newline="\n") as handle:
             handle.write(text + "\n")

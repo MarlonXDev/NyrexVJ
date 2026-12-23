@@ -117,6 +117,8 @@
 </li>
 <li><a href="several-djs.html">An evening with several DJs</a>
 </li>
+<li><a href="line-up.html">The line-up: next DJ with one press</a>
+</li>
 <li><a href="remote-djs.html">Remote DJs over a stream</a>
 </li>
 <li><a href="backup-pc.html">A backup PC for the evening</a>
@@ -261,6 +263,8 @@
 </li>
 <li><a href="several-djs.html">An evening with several DJs</a>
 </li>
+<li><a href="line-up.html">The line-up: next DJ with one press</a>
+</li>
 <li><a href="remote-djs.html">Remote DJs over a stream</a>
 </li>
 <li><a href="backup-pc.html">A backup PC for the evening</a>
@@ -321,13 +325,13 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Manual</a> / DJs and events</p>
 <h1>Show sync and timecode</h1>
-<p class="meta">Chapter 38 of 60 &middot; 25 min read</p>
+<p class="meta">Chapter 39 of 61 &middot; 25 min read</p>
 <nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#sync-clock">One beat clock</a><a href="#sync-sources">Sources and priority</a><a href="#timecode">Timecode</a><a href="#timecode-setup">Setting up timecode</a><a href="#midi-clock">MIDI clock</a><a href="#prodjlink">Pro DJ Link</a><a href="#stagelinq">StageLinq</a><a href="#ableton-link">Ableton Link</a><a href="#link-bridge">The Link bridge</a><a href="#mixxx">Mixxx</a><a href="#mixxx-help">When Mixxx does not connect</a><a href="#plugin-sync">Plugin sync</a><a href="#sync-network">Network sync: several PCs</a><a href="#sync-network-details">Network sync in detail</a><a href="#sync-drift">How well the clocks hold</a><a href="#sync-failover">Hot standby: a backup PC that takes over</a><a href="#sync-failover-numbers">Hot standby: the checks and the numbers</a><a href="#sync-collab">Collaboration: working on a project together</a><a href="#collab-limits">Collaboration: network, TLS and limits</a><a href="#unreal">The Unreal link</a><a href="#genlock">Hardware frame lock and genlock</a><a href="#measurements">The measurement protocol</a><a href="#cues">The cue list</a></nav>
 <p>Sync keeps NyrexVJ in time with something else: the DJ program, the players in the booth, a timecode, a second PC. This chapter covers every source for beat and tempo, several PCs in one show, a backup PC, working on a project together and the cue list. Related: <a href="backup-pc.html">A backup PC for the evening</a>, <a href="remote-djs.html">Remote DJs over a stream</a>, <a href="timeline.html">The show timeline</a>.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">You want</th><th scope="col">Go to</th></tr></thead><tbody><tr><td>The beat from a DJ player or DJ program</td><td><a href="sync.html#sync-sources">Sources and priority</a></td></tr><tr><td>Tempo with Ableton, Rekordbox or another Link program</td><td><a href="sync.html#link-bridge">The Link bridge</a></td></tr><tr><td>Two PCs that show the same</td><td><a href="sync.html#sync-network">Network sync</a></td></tr><tr><td>A PC that takes over when the first one dies</td><td><a href="backup-pc.html">A backup PC for the evening</a></td></tr><tr><td>Edit a show with friends</td><td><a href="sync.html#sync-collab">Collaboration</a></td></tr><tr><td>Clips at fixed times of a timecode</td><td><a href="sync.html#cues">The cue list</a></td></tr></tbody></table></div>
 <h2 id="sync-clock"><a class="anchor" href="#sync-clock" aria-label="Link">#</a>One beat clock</h2>
 <p>One beat clock drives everything that follows the beat. Settings, Sync chooses where it gets its beat from.</p>
-<ol><li>Open Settings, Sync. Under Clock source leave Automatic, or choose one source.</li><li>Look at the state. Locked means that the clock runs with the source.</li><li>Look at the picture and listen. If the picture is a little early or late, set Latency, from minus 500 to plus 500 ms. Positive values move the beat forward.</li></ol>
+<ol><li>Open Settings, Sync. Under Clock source leave Automatic, or choose one source.</li><li>Look at the state. Locked means that the clock runs with the source.</li><li>Look at the picture and listen. If the picture is a little early or late, set Latency, from minus 500 to plus 500 ms. Positive values move the beat forward.</li><li>Does the music reach the audience seconds later than you, for example through a stream? Then use the <a href="audio.html#audio-delay">Delay</a> on the page Audio. It holds the beat of Pro DJ Link, Mixxx and sync plugins back as well.</li></ol>
 <p>Automatic takes the best source that is present and goes to the next one when it disappears. The clock corrects small errors gradually, so the picture does not jerk.</p>
 <figure class="shot"><a href="../assets/manual/en/settings-sync.webp"><img src="../assets/manual/en/settings-sync.webp" width="874" height="584" loading="lazy" alt="The Sync page of the settings"></a><figcaption>The Sync page of the settings</figcaption></figure>
 <h2 id="sync-sources"><a class="anchor" href="#sync-sources" aria-label="Link">#</a>Sources and priority</h2>
@@ -345,7 +349,7 @@
 <h2 id="midi-clock"><a class="anchor" href="#midi-clock" aria-label="Link">#</a>MIDI clock</h2>
 <p>Many DJ programs, drum machines and DAWs can send MIDI clock.</p>
 <ol><li>Let the other program send MIDI clock to a port that this computer can hear.</li><li>Choose that MIDI device on the Control page of the settings.</li><li>Start the other program. The Sync page shows that the clock arrives.</li></ol>
-<p>NyrexVJ follows the tempo, and after a Start or Continue also the position in the bar. If you switch it on while the music already runs, the page says Unknown, tempo only. Then stop and start the sender once, or press Resync on the first beat of a bar.</p>
+<p>NyrexVJ follows the tempo, and after a Start or Continue also the position in the bar. If you switch it on while the music already runs, the page says Unknown, tempo only. Then stop and start the sender once, or press Resync on the first beat of a bar. When several devices send a clock, NyrexVJ counts only the first one.</p>
 <h2 id="prodjlink"><a class="anchor" href="#prodjlink" aria-label="Link">#</a>Pro DJ Link</h2>
 <p>Players such as CDJs talk to each other over Pro DJ Link. NyrexVJ can listen to their beats.</p>
 <ol><li>Connect the PC to the same network as the players.</li><li>In Settings, Sync tick Listen for Pro DJ Link beats.</li><li>Leave Follow player on Automatic, or choose the player to follow. The page shows the players it hears, the tempo and the beat in the bar.</li></ol>

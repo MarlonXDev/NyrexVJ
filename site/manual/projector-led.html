@@ -118,6 +118,8 @@
 </li>
 <li><a href="several-djs.html">An evening with several DJs</a>
 </li>
+<li><a href="line-up.html">The line-up: next DJ with one press</a>
+</li>
 <li><a href="remote-djs.html">Remote DJs over a stream</a>
 </li>
 <li><a href="backup-pc.html">A backup PC for the evening</a>
@@ -262,6 +264,8 @@
 </li>
 <li><a href="several-djs.html">An evening with several DJs</a>
 </li>
+<li><a href="line-up.html">The line-up: next DJ with one press</a>
+</li>
 <li><a href="remote-djs.html">Remote DJs over a stream</a>
 </li>
 <li><a href="backup-pc.html">A backup PC for the evening</a>
@@ -321,7 +325,7 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Manual</a> / Output and streaming</p>
 <h1>Projector or LED wall</h1>
-<p class="meta">Chapter 25 of 60 &middot; 4 min read</p>
+<p class="meta">Chapter 25 of 61 &middot; 4 min read</p>
 <nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#proj-need">What you need</a><a href="#proj-one">One screen or projector</a><a href="#proj-two">Two or more projectors for one wide picture</a><a href="#proj-led">LED wall with a processor</a><a href="#proj-check">What you should see</a><a href="#proj-trouble">If it does not work</a></nav>
 <p>This page brings the picture onto a projector, onto two projectors side by side or onto an LED wall. The first section is enough for one screen. Related: <a href="outputs.html">Outputs, mapping and OBS</a>, <a href="outputs.html#blending">Edge blending and colour</a>, <a href="stage.html#pixelmap">LED pixel mapping</a>.</p>
 <h2 id="proj-need"><a class="anchor" href="#proj-need" aria-label="Link">#</a>What you need</h2>
@@ -334,7 +338,7 @@
 <p>Up to four outputs are possible. Use screens with the same refresh rate, otherwise a moving picture tears at the seam.</p>
 <h2 id="proj-led"><a class="anchor" href="#proj-led" aria-label="Link">#</a>LED wall with a processor</h2>
 <p>An LED processor looks like a screen to the PC. The wall often shows only a part of it, starting at the top left corner.</p>
-<ol><li>Connect the processor and pick it as the display of an output.</li><li>Ask for the size of the wall in pixels, for example 1536 x 768.</li><li>Drag the slice to the top left corner and give it exactly this size. The corner fields take numbers and calculations such as <code>1536/1920</code>.</li><li>Set Picture area to the part of the picture that has the shape of the wall, so that nothing is squeezed.</li><li>Open Guide image and LED grid to see the borders of the single panels in the editor.</li><li>Set Brightness limit of the output lower than full. A white picture at full power is hard on the eyes and on the power supply.</li><li>Save the venue setup.</li></ol>
+<ol><li>Connect the processor and pick it as the display of an output.</li><li>Ask for the size of the wall in pixels, for example 1536 x 768. Give your show the same size: Master, Resolution, Own size.... Every pixel of your picture is then one lamp, and nothing is squeezed.</li><li>Tick Fill the whole window, otherwise black bars shift the numbers. Then type X 0, Y 0, Width 1536 and Height 768 under Corners as numbers. The slice now lies in the top left corner with exactly this size.</li><li>If the wall has several parts, press Add slice for each one and set its Picture area with the mouse, see <a href="outputs.html#slice-picture">Exact work in the picture area</a>.</li><li>Tick Test pattern. Every part shows its name and its size in pixels. Compare that with the plan of the wall.</li><li>Open Guide image and LED grid to see the borders of the single panels in the editor.</li><li>Set Brightness limit of the output lower than full. A white picture at full power is hard on the eyes and on the power supply.</li><li>Save the venue setup.</li></ol>
 <p>LED strips and matrices without a processor, controlled over Art-Net, belong to <a href="stage.html#pixelmap">LED pixel mapping</a>.</p>
 <h2 id="proj-check"><a class="anchor" href="#proj-check" aria-label="Link">#</a>What you should see</h2>
 <ul><li>With the test pattern all lines are straight, and the circle is round.</li><li>The status bar shows how many output windows are open.</li><li>After a restart NyrexVJ finds the same display again, even when its number changed.</li></ul>

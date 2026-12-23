@@ -117,6 +117,8 @@
 </li>
 <li><a href="several-djs.html">An evening with several DJs</a>
 </li>
+<li><a href="line-up.html">The line-up: next DJ with one press</a>
+</li>
 <li><a href="remote-djs.html">Remote DJs over a stream</a>
 </li>
 <li><a href="backup-pc.html">A backup PC for the evening</a>
@@ -261,6 +263,8 @@
 </li>
 <li><a href="several-djs.html">An evening with several DJs</a>
 </li>
+<li><a href="line-up.html">The line-up: next DJ with one press</a>
+</li>
 <li><a href="remote-djs.html">Remote DJs over a stream</a>
 </li>
 <li><a href="backup-pc.html">A backup PC for the evening</a>
@@ -321,19 +325,19 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Manual</a> / Creating own things</p>
 <h1>Move a show to another PC</h1>
-<p class="meta">Chapter 49 of 60 &middot; 2 min read</p>
+<p class="meta">Chapter 50 of 61 &middot; 3 min read</p>
 <nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#move-what">What travels and what does not</a><a href="#move-pack">Pack it</a><a href="#move-open">Open it on the other PC</a><a href="#move-check">Check it there</a><a href="#move-trouble">If it does not work</a></nav>
 <p>You built the show at home and play it on another computer. A show package carries the show with all its files in one file. This page shows how to pack, open and check it. All the details of the package are in <a href="presets.html#show-packages">Show packages</a>. Related: <a href="backup-pc.html">A backup PC for the evening</a>, <a href="files.html">Files and the data folder</a>.</p>
 <h2 id="move-what"><a class="anchor" href="#move-what" aria-label="Link">#</a>What travels and what does not</h2>
-<div class="tablewrap"><table><thead><tr><th scope="col">Travels in the package</th><th scope="col">Stays behind</th></tr></thead><tbody><tr><td>Decks, clips, effects, colours, macros</td><td>Plugins. The other PC needs them installed</td></tr><tr><td>Your images, videos, shaders, models, texts</td><td>The choice of audio device, camera, NDI sender</td></tr><tr><td>Presets and venue setups that you tick</td><td>OBS with its scenes and stream key</td></tr><tr><td>The cue list and the timeline, if you tick them</td><td>The graphics driver and FFmpeg</td></tr><tr><td>MIDI, OSC and DMX mappings and shortcuts, with Pack my controls</td><td>Spout and NDI switches</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Travels in the package</th><th scope="col">Stays behind</th></tr></thead><tbody><tr><td>Decks, clips, effects, colours, macros</td><td>Plugins. The other PC needs them installed</td></tr><tr><td>Your images, videos, shaders, models, texts, picture sequences, your own transitions and video transitions</td><td>The choice of audio device, camera, NDI sender</td></tr><tr><td>The line-up with decks and colours</td><td>The emergency picture, it belongs to the settings of the PC</td></tr><tr><td>Presets and venue setups that you tick</td><td>OBS with its scenes and stream key</td></tr><tr><td>The cue list and the timeline, if you tick them</td><td>The graphics driver and FFmpeg</td></tr><tr><td>MIDI, OSC and DMX mappings and shortcuts, with Pack my controls</td><td>Spout and NDI switches</td></tr></tbody></table></div>
 <h2 id="move-pack"><a class="anchor" href="#move-pack" aria-label="Link">#</a>Pack it</h2>
 <ol><li>Open File, Export show package....</li><li>Type a name, then press Suggest a place or type a path on your USB stick.</li><li>Open Presets to pack too and Venue setups to pack too and tick what you need.</li><li>Tick Pack the cue list, Pack the timeline and Pack my controls if you use them.</li><li>Press Check what goes in. Read the list: missing files are named here.</li><li>Press Create the package. At the end a line says Show package saved with the path.</li></ol>
 <h2 id="move-open"><a class="anchor" href="#move-open" aria-label="Link">#</a>Open it on the other PC</h2>
 <ol><li>Install NyrexVJ, best the same version, and set up FFmpeg, see <a href="install.html#install-ffmpeg">Setting up FFmpeg for video</a>.</li><li>Copy the package from the stick to the disk of the PC.</li><li>Drop the file onto the NyrexVJ window, or open File, Import show package.... Press Check package.</li><li>If files with the same names are there, choose Keep mine, Keep both or Replace mine, save it first.</li><li>Press Import, then Open the show.</li></ol>
 <h2 id="move-check"><a class="anchor" href="#move-check" aria-label="Link">#</a>Check it there</h2>
-<ul><li>Open Timeline, Pre-show check....</li><li>Choose the audio device and play music.</li><li>Pick the display of each output, or load the venue setup and look at the display list. The number of a display differs from PC to PC.</li><li>Load the controller profile and move every fader once.</li><li>Play every column once and watch the frame rate. A weaker card may need Layer resolution at Balanced.</li><li>Switch on Spout or NDI again and look into OBS.</li></ul>
+<ul><li>Open Window, Pre-show check.</li><li>Choose the audio device and play music.</li><li>Pick the display of each output, or load the venue setup and look at the display list. The number of a display differs from PC to PC.</li><li>Load the controller profile and move every fader once.</li><li>Play every column once and watch the frame rate. A weaker card may need Layer resolution at Balanced.</li><li>Switch on Spout or NDI again and look into OBS.</li></ul>
 <h2 id="move-trouble"><a class="anchor" href="#move-trouble" aria-label="Link">#</a>If it does not work</h2>
-<div class="tablewrap"><table><thead><tr><th scope="col">What you see</th><th scope="col">What to do</th></tr></thead><tbody><tr><td>Some cells are empty or say File missing</td><td>Press Find missing files and point to the drive with the originals</td></tr><tr><td>The package is refused</td><td>It comes from a newer NyrexVJ. Update this PC</td></tr><tr><td>Videos do not play</td><td>FFmpeg is missing on this PC</td></tr><tr><td>An effect is missing</td><td>It belongs to a plugin. Install it under Settings, Plugins</td></tr><tr><td>The colours of the output are different</td><td>The display settings belong to the venue setup and to the screen, see <a href="color.html#color-display">The display of an output</a></td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">What you see</th><th scope="col">What to do</th></tr></thead><tbody><tr><td>Some cells are empty or say File missing</td><td>Press Find missing files and point to the drive with the originals</td></tr><tr><td>The package is refused</td><td>It comes from a newer NyrexVJ, or it holds things that this version does not know, such as picture sequences. Update this PC</td></tr><tr><td>Videos do not play</td><td>FFmpeg is missing on this PC</td></tr><tr><td>An effect is missing</td><td>It belongs to a plugin. Install it under Settings, Plugins</td></tr><tr><td>The colours of the output are different</td><td>The display settings belong to the venue setup and to the screen, see <a href="color.html#color-display">The display of an output</a></td></tr></tbody></table></div>
 <nav class="pager" aria-label="Pager"><a class="prev" href="resolume-import.html"><small>Previous</small><span>Bring a Resolume show over</span></a><a class="next" href="troubleshooting.html"><small>Next</small><span>Troubleshooting and FAQ</span></a></nav>
 <p class="small help">Found a mistake or something missing? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Tell us on GitHub</a>. The same manual is built into the program, so you have it without internet. Open it with F1 or from the Help menu, then User manual.</p>
 </main>

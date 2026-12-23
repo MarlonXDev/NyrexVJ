@@ -117,6 +117,8 @@
 </li>
 <li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
 </li>
+<li><a href="line-up.html">Das Line-up: nächster DJ mit einem Druck</a>
+</li>
 <li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
 </li>
 <li><a href="backup-pc.html" aria-current="page">Ein Reserve-PC für den Abend</a>
@@ -261,6 +263,8 @@
 </li>
 <li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
 </li>
+<li><a href="line-up.html">Das Line-up: nächster DJ mit einem Druck</a>
+</li>
 <li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
 </li>
 <li><a href="backup-pc.html" aria-current="page">Ein Reserve-PC für den Abend</a>
@@ -321,13 +325,14 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Handbuch</a> / DJs und Events</p>
 <h1>Ein Reserve-PC für den Abend</h1>
-<p class="meta">Kapitel 37 von 60 &middot; 3 Min. Lesezeit</p>
+<p class="meta">Kapitel 38 von 61 &middot; 3 Min. Lesezeit</p>
 <nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#backup-which">Welche Stufe</a><a href="#backup-need">Das brauchst du</a><a href="#backup-sync">Den zweiten PC mitspielen lassen</a><a href="#backup-standby">Hot-Standby einschalten</a><a href="#backup-check">Das solltest du sehen</a><a href="#backup-trouble">Wenn es nicht klappt</a></nav>
 <p>Fällt ein PC aus, ist das Bild weg. Mit einem zweiten PC gibt es drei Stufen der Sicherheit, vom USB-Stick bis zum PC, der von allein übernimmt. Nimm die, die zum Abend passt. Die technische Seite steht unter <a href="sync.html#sync-failover">Hot-Standby</a>. Dazu passen: <a href="event-checklists.html">Checklisten: vor und während des Events</a>, <a href="move-show.html">Show auf einen anderen PC bringen</a>.</p>
 <h2 id="backup-which"><a class="anchor" href="#backup-which" aria-label="Link">#</a>Welche Stufe</h2>
 <div class="tablewrap"><table><thead><tr><th scope="col">Stufe</th><th scope="col">Was sie braucht</th><th scope="col">Wie lange das Bild weg ist</th></tr></thead><tbody><tr><td>Ein zweiter PC mit der Show, aus oder im Leerlauf</td><td>Ein Show-Paket, zehn Minuten Vorbereitung</td><td>Ein paar Minuten</td></tr><tr><td>Ein zweiter PC, der mitspielt, Netzwerk-Sync</td><td>Beide PCs in einem Netzwerk, dieselben Dateien</td><td>Ein paar Sekunden, du schaltest von Hand um</td></tr><tr><td>Hot-Standby</td><td>Dasselbe, dazu beide Bildwege an einem Umschalter oder als zwei Quellen in OBS</td><td>Etwa fünf Sekunden, von allein, wenn du es erlaubst</td></tr></tbody></table></div>
 <h2 id="backup-need"><a class="anchor" href="#backup-need" aria-label="Link">#</a>Das brauchst du</h2>
 <ul><li>Zwei PCs mit derselben Version von NyrexVJ und derselben Show, siehe <a href="move-show.html">Show auf einen anderen PC bringen</a>.</li><li>Ein Netzwerk mit Kabel. WLAN geht, ist aber das schwächste Glied der Kette.</li><li>Einen Weg, das Bild umzuschalten: einen Videoumschalter vor dem Projektor oder zwei Quellen in OBS.</li></ul>
+<aside class="note tip"><strong class="note-label">Tipp</strong><p>Stell auf beiden PCs auch ein <a href="master.html#emergency-picture">Notfallbild</a> ein. Meistens hakt an einem Abend ein langsamer Clip oder ein verlorener Stream und nicht der ganze PC, und dann reicht eine Taste.</p></aside>
 <h2 id="backup-sync"><a class="anchor" href="#backup-sync" aria-label="Link">#</a>Den zweiten PC mitspielen lassen</h2>
 <ol><li>Öffne auf dem Haupt-PC Einstellungen, Sync, Netzwerk-Sync und stell Rolle auf Master. Hak Andere PCs im Netzwerk zulassen an. Drück Schlüssel kopieren.</li><li>Erlaub den UDP-Port 9030 in der Firewall des Haupt-PCs.</li><li>Stell auf dem zweiten PC Rolle auf Follower, tipp die Adresse des Haupt-PCs ein, füg den Schlüssel ein und drück Diesen Schlüssel benutzen.</li><li>Vergleich den Prüfcode des Schlüssels auf beiden. Er muss gleich sein.</li><li>Warte auf Synchron. Starte auf dem Haupt-PC einen Clip: Der zweite muss ihn auch spielen.</li><li>Lies auf dem zweiten PC die Liste der Unterschiede. Ein Clip, den es dort nicht gibt, läuft nicht.</li></ol>
 <h2 id="backup-standby"><a class="anchor" href="#backup-standby" aria-label="Link">#</a>Hot-Standby einschalten</h2>

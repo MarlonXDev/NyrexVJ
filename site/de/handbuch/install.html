@@ -118,6 +118,8 @@
 </li>
 <li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
 </li>
+<li><a href="line-up.html">Das Line-up: nächster DJ mit einem Druck</a>
+</li>
 <li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
 </li>
 <li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
@@ -262,6 +264,8 @@
 </li>
 <li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
 </li>
+<li><a href="line-up.html">Das Line-up: nächster DJ mit einem Druck</a>
+</li>
 <li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
 </li>
 <li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
@@ -321,13 +325,13 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Handbuch</a> / Hier anfangen</p>
 <h1>Installation und erster Start</h1>
-<p class="meta">Kapitel 2 von 60 &middot; 7 Min. Lesezeit</p>
+<p class="meta">Kapitel 2 von 61 &middot; 7 Min. Lesezeit</p>
 <nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#windows">Windows</a><a href="#linux">Linux</a><a href="#macos">macOS</a><a href="#first-start">Der erste Start</a><a href="#install-ffmpeg">FFmpeg für Video einrichten</a><a href="#updates-intro">Updates</a><a href="#install-data">Wohin deine Dateien kommen</a><a href="#install-checksums">Prüf deinen Download</a><a href="#install-no-start">Wenn das Programm nicht startet</a></nav>
 <p>Dieses Kapitel bringt NyrexVJ auf deinen Rechner: Download, erster Start, FFmpeg für Videos und Updates. Unter Windows brauchst du dafür etwa fünf Minuten. Dazu passen: <a href="first-show.html">Schnellstart in 10 Minuten</a>, <a href="files.html">Dateien und der Datenordner</a>, <a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>.</p>
 <h2 id="windows"><a class="anchor" href="#windows" aria-label="Link">#</a>Windows</h2>
 <p>Du brauchst Windows 10 oder neuer (64 Bit) und eine Grafikkarte mit aktuellem Treiber (OpenGL 3.3).</p>
 <ol><li>Öffne die <a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases-Seite</a> auf GitHub und lad <code>NyrexVJ.exe</code> herunter.</li><li>Leg die Datei in einen eigenen Ordner, zum Beispiel <code>C:\NyrexVJ</code>. Einen Installer gibt es nicht.</li><li>Starte sie mit einem Doppelklick.</li><li>Vielleicht warnt Windows SmartScreen, weil das Programm nicht signiert ist. Klick auf Weitere Informationen und dann auf Trotzdem ausführen.</li><li>Richte <a href="install.html#install-ffmpeg">FFmpeg</a> ein, wenn du Videos abspielen, Kameras nutzen oder aufnehmen willst. Das ist ein Klick.</li></ol>
-<p>Texte zu klein oder zu groß? NyrexVJ übernimmt die Skalierung, die Windows für den Bildschirm einstellt. Unter Einstellungen, Aussehen, Skalierung gibt es dazu den Regler Oberflächengröße, und <code>Strg+=</code>, <code>Strg+-</code> und <code>Strg+0</code> tun dasselbe.</p>
+<p>Texte zu klein oder zu groß? NyrexVJ übernimmt die Skalierung, die Windows für den Bildschirm einstellt. Unter Einstellungen, Aussehen, Oberfläche gibt es dazu den Regler Oberflächengröße, und <code>Strg+=</code>, <code>Strg+-</code> und <code>Strg+0</code> tun dasselbe.</p>
 <aside class="note note"><strong class="note-label">Hinweis</strong><p>Im Release liegt auch <code>NyrexVJ-windows-x64.zip</code> mit dem Programm, den Changelogs und den Readmes. Du brauchst nur eins von beiden.</p></aside>
 <h2 id="linux"><a class="anchor" href="#linux" aria-label="Link">#</a>Linux</h2>
 <p>Du brauchst glibc 2.35 oder neuer (Ubuntu 22.04, Debian 12, ein aktuelles Fedora oder Arch), eine X11- oder XWayland-Sitzung und einen Treiber mit OpenGL 3.3.</p>
@@ -351,7 +355,7 @@
 <h2 id="install-ffmpeg"><a class="anchor" href="#install-ffmpeg" aria-label="Link">#</a>FFmpeg für Video einrichten</h2>
 <p>FFmpeg spielt Videodateien ab und nimmt sie auf. Unter macOS steckt es in der App. Unter Windows und Linux holt NyrexVJ es erst, wenn du es verlangst, weil es zu einem anderen Projekt gehört.</p>
 <p><strong>Ohne FFmpeg</strong> hast du keine Videoclips, keine Kameras, keine Netzwerk-Streams und keine Aufnahme. Bilder, Generatoren, Shader und 3D-Modelle funktionieren.</p>
-<ol><li>Öffne Einstellungen, Leistung und geh zum Abschnitt FFmpeg. Steht die Karte FFmpeg fehlt auf dem Bildschirm, klick stattdessen dort auf FFmpeg einrichten.</li><li>Drück FFmpeg herunterladen und einrichten.</li><li>Wart auf den Balken. Abbrechen stoppt jederzeit.</li><li>Der Abschnitt zeigt jetzt Funktioniert. Neu starten musst du nicht.</li></ol>
+<ol><li>Öffne Einstellungen, Video und geh zum Abschnitt FFmpeg. Steht die Karte FFmpeg fehlt auf dem Bildschirm, klick stattdessen dort auf FFmpeg einrichten.</li><li>Drück FFmpeg herunterladen und einrichten.</li><li>Wart auf den Balken. Abbrechen stoppt jederzeit.</li><li>Der Abschnitt zeigt jetzt Funktioniert. Neu starten musst du nicht.</li></ol>
 <p>NyrexVJ prüft die Datei, bevor es sie benutzt, siehe <a href="video.html#ffmpeg-checks">Was der Download prüft</a>. Ein FFmpeg, das schon auf deinem Rechner ist, bleibt unverändert.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Knopf oder Karte</th><th scope="col">Was sie tun</th></tr></thead><tbody><tr><td>Erneut prüfen</td><td>Sucht noch einmal nach den Bibliotheken</td></tr><tr><td>FFmpeg-Ordner öffnen</td><td>Öffnet den Ordner, in den sie gehören</td></tr><tr><td>Von Hand einrichten</td><td>Erklärt, wie du einen selbst gewählten Build benutzt</td></tr><tr><td>Jetzt nicht auf der Karte</td><td>Blendet die Karte für immer aus</td></tr></tbody></table></div>
 <p>Willst du FFmpeg wieder loswerden, lösch den Ordner <code>ffmpeg</code> im Datenordner. Mehr unter <a href="video.html#ffmpeg">FFmpeg</a> und in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FFMPEG.md" target="_blank" rel="noopener noreferrer">docs/FFMPEG.md</a>.</p>

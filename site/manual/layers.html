@@ -118,6 +118,8 @@
 </li>
 <li><a href="several-djs.html">An evening with several DJs</a>
 </li>
+<li><a href="line-up.html">The line-up: next DJ with one press</a>
+</li>
 <li><a href="remote-djs.html">Remote DJs over a stream</a>
 </li>
 <li><a href="backup-pc.html">A backup PC for the evening</a>
@@ -262,6 +264,8 @@
 </li>
 <li><a href="several-djs.html">An evening with several DJs</a>
 </li>
+<li><a href="line-up.html">The line-up: next DJ with one press</a>
+</li>
 <li><a href="remote-djs.html">Remote DJs over a stream</a>
 </li>
 <li><a href="backup-pc.html">A backup PC for the evening</a>
@@ -321,7 +325,7 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Manual</a> / Play live</p>
 <h1>Layers and blending</h1>
-<p class="meta">Chapter 10 of 60 &middot; 17 min read</p>
+<p class="meta">Chapter 10 of 61 &middot; 18 min read</p>
 <nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#stack">The layer stack</a><a href="#layer-window">The Layer window</a><a href="#opacity-blend">Opacity and blend mode</a><a href="#layer-mask">Masking the layers below</a><a href="#bypass-solo">Bypass, solo and stop</a><a href="#crossfader-mixer">Buses, groups and the crossfader</a><a href="#crossfader-buttons">The A, - and B buttons</a><a href="#layer-transition">The layer transition</a><a href="#layer-effects">The effect rack of a layer</a><a href="#effects-to-layers">Effects to other layers</a><a href="#transform">Moving, scaling and turning pictures</a><a href="#layer-mods">Reacting to music</a><a href="#layer-limits">Limits and cost</a></nav>
 <p>A layer is one row of the clip grid: one clip, drawn over or under the other rows. This chapter is about what a layer can do: opacity and blend mode, bypass and solo, masks, the buses and groups with the crossfader, the layer transition, moving and turning the picture, and reacting to the music.</p>
 <p>Related: <a href="clip-grid.html#cells">Cells, rows and columns</a>, <a href="effects.html">Effects</a>, <a href="master.html">The Master window</a> and <a href="modulation.html">Macros, LFOs and the beat grid</a>.</p>
@@ -364,8 +368,8 @@
 <p>The keys <code>Ctrl+Shift+Left</code>, <code>Ctrl+Shift+Down</code> and <code>Ctrl+Shift+Right</code> press A, - and B from the keyboard and follow the same choice. The choice and the fade time are saved with the composition.</p>
 <h2 id="layer-transition"><a class="anchor" href="#layer-transition" aria-label="Link">#</a>The layer transition</h2>
 <p>A layer can fade from its old clip to its new one when the clip changes. This is the layer transition, and it is not the deck transition.</p>
-<ol><li>Right click the block of the layer in the layer strip and open Transition.</li><li>Choose Off, one of the 20 transition types of the decks, or Random transition, which picks one by chance at every clip change.</li><li>Set the length, from 0 to 60 seconds. At 0 the clip changes at once.</li></ol>
-<p>Above 0, the last picture of the layer, taken after its effects, fades into the new clip with the chosen type, the same way a deck fades into the next deck. Auto Pilot starts the next clip early, in the same menu, lets the Auto Pilot of the layer start the next clip one transition length before the end of the running one.</p>
+<ol><li>Right click the block of the layer in the layer strip and open Transition.</li><li>Choose Off, one of the transitions of the decks, or Random transition, which picks one by chance at every clip change. Transitions... at the end of the list opens the <a href="decks.html#transition-window">window with all of them</a>.</li><li>Set the length, from 0 to 60 seconds. At 0 the clip changes at once.</li></ol>
+<p>Above 0, the last picture of the layer, taken after its effects, fades into the new clip with the chosen type, the same way a deck fades into the next deck. Auto Pilot starts the next clip early, in the same menu, lets the Auto Pilot of the layer start the next clip one transition length before the end of the running one. A clip that is shorter than the transition is played once in full first, so the Auto Pilot never rushes through short clips.</p>
 <p>While a layer has a length above 0, it keeps two extra pictures the size of the composition for the fade, and it releases them after 300 frames without a fade. A layer with length 0 keeps nothing and runs no extra pass. The transition is saved with the layer, so presets, decks and shows carry it. Its length can be played by MIDI, OSC and the other controls as <code>layer/N/transition-time</code>. The types are explained in <a href="decks.html#transitions">Decks and transitions</a>.</p>
 <h2 id="layer-effects"><a class="anchor" href="#layer-effects" aria-label="Link">#</a>The effect rack of a layer</h2>
 <p>Every layer has its own chain of effects. It starts with four slots and grows with the button + Effect slot up to 32. The slots run from top to bottom on the picture of the layer, after its clip transform and its layer transform.</p>
@@ -390,7 +394,13 @@
 <h3 id="transform-effects"><a class="anchor" href="#transform-effects" aria-label="Link">#</a>Transform as an effect</h3>
 <p>Three effects move the picture at their place in the chain:</p>
 <ul><li><strong>Transform</strong> moves it there, for example before a feedback effect or after a colour effect.</li><li><strong>Slice Transform</strong> puts the picture into a slice of an output, with the fit mode of the effect and cut by the mask of the slice. The effect finds the slice by a number that never changes, so it still works when you move, rename or reorder slices. If the slice is deleted, the effect shows a warning and the picture passes through unchanged.</li><li><strong>Smooth Transform</strong> works like Transform, but the picture glides to new values instead of jumping. Glide is the time it needs for half of the way: 0 follows at once, 1 is four seconds. It counts real seconds, so it looks the same at 30 or 144 frames per second, and it holds still while the show is paused. Anchor and Fit mode are not smoothed.</li></ul>
-<p>Every transform that is not neutral costs one more picture pass, about as much as a simple effect. Strong reductions can look rough. The transform values have no MIDI or OSC targets and no sound reaction.</p>
+<p>Every transform that is not neutral costs one more picture pass, about as much as a simple effect. Strong reductions can look rough.</p>
+<h3 id="transform-live"><a class="anchor" href="#transform-live" aria-label="Link">#</a>Moving it with a controller</h3>
+<p>Position X, Position Y, Scale, Scale X, Scale Y, Rotation, Rotation X and Rotation Y can be moved from outside: for the clip that plays, every layer, every group and the master.</p>
+<ol><li>Open the transform section in the Clip, Layer or Master window.</li><li>Press MIDI learn at its end and choose the value.</li><li>Move the knob on your controller.</li></ol>
+<p>The same values are in every list of controls: for OSC and DMX, for knobs of the Dashboard, for rules, for a lane of the <a href="timeline.html#timeline-lanes">timeline</a> and for <a href="show-tools.html#animations">animations</a>. Their names are in <a href="control.html#control-targets">Control ids and kinds</a>.</p>
+<ul><li>The middle of a knob is the normal position. Position goes one picture size in each direction, scale from 1/8 to 8, rotation half a turn in each direction.</li><li>Scale changes width and height together and keeps the proportions. Scale X and Scale Y change one side.</li><li>There is only one value for each control. Slider, gizmo, MIDI, OSC, timeline and animation all write the same one, and the last one wins.</li></ul>
+<aside class="note tip"><strong class="note-label">Tip</strong><p>Put the scale of your logo layer on one knob and its rotation on another. A small turn on the drop is enough.</p></aside>
 <h2 id="layer-mods"><a class="anchor" href="#layer-mods" aria-label="Link">#</a>Reacting to music</h2>
 <p>The Layer window has two modulation slots under Audio reactivity. A slot takes a source (a band of the music, a macro, an LFO, the beat), a target (opacity, scale, speed, hue, brightness or saturation) and an amount. <a href="audio.html">Audio and music</a> and <a href="modulation.html">Macros, LFOs and the beat grid</a> explain the sources.</p>
 <p>The source starts at Off, and then the slot does nothing. The amount goes from 0 to 1 and starts at 0.5. The two slots work on the layer they belong to, so every layer can react in its own way. The master has two slots of the same kind with the targets Level, Hue, Brightness and Saturation, see <a href="master.html#master-react">Reactions, macros and LFOs</a>. Each effect in a slot has its own music reaction too, see <a href="effects.html#effect-react">Reacting to the music</a>.</p>

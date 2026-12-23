@@ -117,6 +117,8 @@
 </li>
 <li><a href="several-djs.html">An evening with several DJs</a>
 </li>
+<li><a href="line-up.html">The line-up: next DJ with one press</a>
+</li>
 <li><a href="remote-djs.html">Remote DJs over a stream</a>
 </li>
 <li><a href="backup-pc.html">A backup PC for the evening</a>
@@ -144,7 +146,7 @@
 <li><a href="plugins.html">Plugins</a>
 </li>
 <li><a href="resolume-import.html" aria-current="page">Bring a Resolume show over</a>
-<ul><li><a href="#reso-what">What comes along</a></li><li><a href="#reso-need">What you need</a></li><li><a href="#reso-steps">Step by step</a></li><li><a href="#reso-after">The work after that</a></li><li><a href="#reso-trouble">If it does not work</a></li></ul>
+<ul><li><a href="#reso-what">What comes along</a></li><li><a href="#reso-need">What you need</a></li><li><a href="#reso-steps">Step by step</a></li><li><a href="#reso-after">The work after that</a></li><li><a href="#reso-words">What is called what</a></li><li><a href="#reso-trouble">If it does not work</a></li></ul>
 </li>
 <li><a href="move-show.html">Move a show to another PC</a>
 </li>
@@ -261,6 +263,8 @@
 </li>
 <li><a href="several-djs.html">An evening with several DJs</a>
 </li>
+<li><a href="line-up.html">The line-up: next DJ with one press</a>
+</li>
 <li><a href="remote-djs.html">Remote DJs over a stream</a>
 </li>
 <li><a href="backup-pc.html">A backup PC for the evening</a>
@@ -288,7 +292,7 @@
 <li><a href="plugins.html">Plugins</a>
 </li>
 <li><a href="resolume-import.html" aria-current="page">Bring a Resolume show over</a>
-<ul><li><a href="#reso-what">What comes along</a></li><li><a href="#reso-need">What you need</a></li><li><a href="#reso-steps">Step by step</a></li><li><a href="#reso-after">The work after that</a></li><li><a href="#reso-trouble">If it does not work</a></li></ul>
+<ul><li><a href="#reso-what">What comes along</a></li><li><a href="#reso-need">What you need</a></li><li><a href="#reso-steps">Step by step</a></li><li><a href="#reso-after">The work after that</a></li><li><a href="#reso-words">What is called what</a></li><li><a href="#reso-trouble">If it does not work</a></li></ul>
 </li>
 <li><a href="move-show.html">Move a show to another PC</a>
 </li>
@@ -321,17 +325,19 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Manual</a> / Creating own things</p>
 <h1>Bring a Resolume show over</h1>
-<p class="meta">Chapter 48 of 60 &middot; 2 min read</p>
-<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#reso-what">What comes along</a><a href="#reso-need">What you need</a><a href="#reso-steps">Step by step</a><a href="#reso-after">The work after that</a><a href="#reso-trouble">If it does not work</a></nav>
+<p class="meta">Chapter 49 of 61 &middot; 3 min read</p>
+<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#reso-what">What comes along</a><a href="#reso-need">What you need</a><a href="#reso-steps">Step by step</a><a href="#reso-after">The work after that</a><a href="#reso-words">What is called what</a><a href="#reso-trouble">If it does not work</a></nav>
 <p>ResoPort reads a composition that you saved in Resolume and builds a NyrexVJ show from it. Clips, names, decks and blend modes come along, effects do not. This page shows the way and the work that is left. What exactly is read is in <a href="presets.html#resoport">Importing from Resolume (ResoPort)</a>. Related: <a href="tour.html">The window at a glance</a>, <a href="presets.html">Presets and sessions</a>.</p>
 <h2 id="reso-what"><a class="anchor" href="#reso-what" aria-label="Link">#</a>What comes along</h2>
-<div class="tablewrap"><table><thead><tr><th scope="col">Comes along</th><th scope="col">Does not</th></tr></thead><tbody><tr><td>Video and picture clips at the same place in the grid</td><td>Effects and their values. They are listed in the report</td></tr><tr><td>Names of clips, decks and the composition</td><td>Generators of Resolume, except text if you tick it</td></tr><tr><td>Opacity and blend mode of the layers</td><td>Clip settings such as loop, speed, in and out</td></tr><tr><td>Up to 16 layers, 32 columns and 16 decks</td><td>Advanced Output: slices, masks, screens</td></tr><tr><td>Text blocks, only the words, if you tick it</td><td>MIDI, OSC and DMX mappings, the dashboard</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Comes along</th><th scope="col">Does not</th></tr></thead><tbody><tr><td>Video and picture clips at the same place in the grid</td><td>Effects and their values. They are listed in the report</td></tr><tr><td>Names of clips, decks and the composition</td><td>Generators of Resolume, except text if you tick it</td></tr><tr><td>Opacity and blend mode of the layers</td><td>Clip settings such as loop, speed, in and out</td></tr><tr><td>The picture size, also an unusual one for an LED wall</td><td>Transitions. Choose them again, see <a href="decks.html#transition-window">The window Transitions</a></td></tr><tr><td>Up to 16 layers, 32 columns and 16 decks</td><td>Advanced Output: slices, masks, screens</td></tr><tr><td>Text blocks, only the words, if you tick it</td><td>MIDI, OSC and DMX mappings, the dashboard</td></tr></tbody></table></div>
 <h2 id="reso-need"><a class="anchor" href="#reso-need" aria-label="Link">#</a>What you need</h2>
 <ul><li>The composition as <code>.avc</code> file. In Resolume use Composition, Save As.</li><li>The media files, best in the same folder as the <code>.avc</code> file.</li><li>FFmpeg for the videos. DXV files are converted to HAP on the way, that takes time and space on the disk.</li></ul>
 <h2 id="reso-steps"><a class="anchor" href="#reso-steps" aria-label="Link">#</a>Step by step</h2>
-<ol><li>Save your open NyrexVJ show as a preset.</li><li>Open File, Import Resolume composition (ResoPort)..., or drop the <code>.avc</code> file onto the window.</li><li>If the media are somewhere else, type that folder into the second field.</li><li>Press Check file and read the report. It names the clips that will come, the files that are missing and what is left out.</li><li>Untick decks that you do not need.</li><li>Choose the mode. Save as a new preset, keep the open composition is the safe one.</li><li>Press Import and wait until the media are copied.</li><li>Play every column once. Clips that are still being converted appear after a while.</li></ol>
+<ol><li>Save your open NyrexVJ show with <code>Ctrl+S</code>.</li><li>Open File, Import Resolume composition (ResoPort)..., or drop the <code>.avc</code> file onto the window.</li><li>If the media are somewhere else, type that folder into the second field.</li><li>Press Check file and read the report. It names the clips that will come, the files that are missing and what is left out.</li><li>Untick decks that you do not need.</li><li>Choose the mode. Save as a new preset, keep the open composition is the safe one.</li><li>Press Import and wait until the media are copied.</li><li>Play every column once. Clips that are still being converted appear after a while.</li></ol>
 <h2 id="reso-after"><a class="anchor" href="#reso-after" aria-label="Link">#</a>The work after that</h2>
 <ol><li>Save report before you go on. It lists every effect with its values, layer by layer.</li><li>Put similar effects in place. Most have a counterpart with the same or a similar name in the Library.</li><li>Set loop mode and speed for clips that need it. Several cells at once go with <a href="clip-grid.html#cell-selection">Shared settings</a>.</li><li>Build the outputs new, see <a href="projector-led.html">Projector or LED wall</a> or <a href="world-screens.html">Several world screens in one picture</a>.</li><li>Set up the controller new, see <a href="midi-controller.html">Set up a MIDI controller</a>.</li></ol>
+<h2 id="reso-words"><a class="anchor" href="#reso-words" aria-label="Link">#</a>What is called what</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">In Resolume</th><th scope="col">In NyrexVJ</th></tr></thead><tbody><tr><td>Click on the name of a clip, to select it</td><td><code>Ctrl</code> and click on the cell</td></tr><tr><td>Sources</td><td>The clips in the <a href="library.html">Library</a>, filters 2D, 3D and Generators</td></tr><tr><td>Beat Snap</td><td><a href="clip-grid.html#quantize">Quantize</a> in the Trigger window</td></tr><tr><td>Autopilot</td><td>The <a href="clip-window.html#clip-autopilot">autopilot</a> of a layer, and the one for <a href="show-tools.html#column-pilot">whole columns</a></td></tr><tr><td>Dashboard</td><td><a href="modulation.html#macros">Macros</a> and the <a href="modulation.html#dashboard">Dashboard</a></td></tr><tr><td>Envelopes</td><td><a href="show-tools.html#animations">Animations</a></td></tr><tr><td>Layer Router</td><td>The clips under the filter Routing, see <a href="outputs.html#video-routing">Video routing</a></td></tr><tr><td>Advanced Output, screens and slices</td><td>Settings, Output, Output windows, with up to four outputs and 16 slices each, see <a href="outputs.html#slices">Slices and picture area</a></td></tr></tbody></table></div>
 <h2 id="reso-trouble"><a class="anchor" href="#reso-trouble" aria-label="Link">#</a>If it does not work</h2>
 <div class="tablewrap"><table><thead><tr><th scope="col">What you see</th><th scope="col">What to do</th></tr></thead><tbody><tr><td>The file ends in .pack or .avc2</td><td>Open it in Resolume and save it as <code>.avc</code></td></tr><tr><td>Many media not found</td><td>Copy the media next to the <code>.avc</code> file, or type their folder and press Check file again</td></tr><tr><td>The video is there, but stays black</td><td>It is still being converted, or it is DXV and FFmpeg is missing. See <a href="video.html#dxv">DXV videos</a></td></tr><tr><td>You do not like the result</td><td>Restore the composition from before the import, or Edit, Undo</td></tr></tbody></table></div>
 <aside class="note note"><strong class="note-label">Note</strong><p>ResoPort was made with a small number of real Resolume files. Check your show from the first to the last column before you play it.</p></aside>

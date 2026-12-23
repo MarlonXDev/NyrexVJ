@@ -117,6 +117,8 @@
 </li>
 <li><a href="several-djs.html">An evening with several DJs</a>
 </li>
+<li><a href="line-up.html">The line-up: next DJ with one press</a>
+</li>
 <li><a href="remote-djs.html">Remote DJs over a stream</a>
 </li>
 <li><a href="backup-pc.html" aria-current="page">A backup PC for the evening</a>
@@ -261,6 +263,8 @@
 </li>
 <li><a href="several-djs.html">An evening with several DJs</a>
 </li>
+<li><a href="line-up.html">The line-up: next DJ with one press</a>
+</li>
 <li><a href="remote-djs.html">Remote DJs over a stream</a>
 </li>
 <li><a href="backup-pc.html" aria-current="page">A backup PC for the evening</a>
@@ -321,13 +325,14 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Manual</a> / DJs and events</p>
 <h1>A backup PC for the evening</h1>
-<p class="meta">Chapter 37 of 60 &middot; 3 min read</p>
+<p class="meta">Chapter 38 of 61 &middot; 3 min read</p>
 <nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#backup-which">Which level</a><a href="#backup-need">What you need</a><a href="#backup-sync">Let the second PC play along</a><a href="#backup-standby">Switch on hot standby</a><a href="#backup-check">What you should see</a><a href="#backup-trouble">If it does not work</a></nav>
 <p>If one PC fails, the picture is gone. With a second PC you have three levels of safety, from a USB stick up to a PC that takes over by itself. Take the one that fits the evening. The technical side is in <a href="sync.html#sync-failover">Hot standby</a>. Related: <a href="event-checklists.html">Checklists: before and during the event</a>, <a href="move-show.html">Move a show to another PC</a>.</p>
 <h2 id="backup-which"><a class="anchor" href="#backup-which" aria-label="Link">#</a>Which level</h2>
 <div class="tablewrap"><table><thead><tr><th scope="col">Level</th><th scope="col">What it needs</th><th scope="col">How long the picture is gone</th></tr></thead><tbody><tr><td>A second PC with the show, switched off or idle</td><td>A show package, ten minutes of preparation</td><td>Some minutes</td></tr><tr><td>A second PC that plays along, network sync</td><td>Both PCs in one network, same files</td><td>A few seconds, you switch by hand</td></tr><tr><td>Hot standby</td><td>The same, plus both picture ways on a switcher or two sources in OBS</td><td>About five seconds, by itself if you allow it</td></tr></tbody></table></div>
 <h2 id="backup-need"><a class="anchor" href="#backup-need" aria-label="Link">#</a>What you need</h2>
 <ul><li>Two PCs with the same version of NyrexVJ and the same show, see <a href="move-show.html">Move a show to another PC</a>.</li><li>A network with a cable. A wireless network works, but it is the weakest part of the chain.</li><li>A way to switch the picture: a video switcher in front of the projector, or two sources in OBS.</li></ul>
+<aside class="note tip"><strong class="note-label">Tip</strong><p>Also set an <a href="master.html#emergency-picture">emergency picture</a> on both PCs. Most trouble in an evening is a slow clip or a lost stream and not a dead PC, and then one key is enough.</p></aside>
 <h2 id="backup-sync"><a class="anchor" href="#backup-sync" aria-label="Link">#</a>Let the second PC play along</h2>
 <ol><li>On the main PC open Settings, Sync, Network sync and set Role to Master. Tick Allow other PCs in the network. Press Copy key.</li><li>Allow the UDP port 9030 in the firewall of the main PC.</li><li>On the second PC set Role to Follower, type the address of the main PC, paste the key and press Use this key.</li><li>Compare the Key check code on both. It must be the same.</li><li>Wait for In sync. Start a clip on the main PC: the second one must play it too.</li><li>Read the list of differences on the second PC. A clip that is not there does not play.</li></ol>
 <h2 id="backup-standby"><a class="anchor" href="#backup-standby" aria-label="Link">#</a>Switch on hot standby</h2>

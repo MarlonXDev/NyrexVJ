@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Das Line-up: nächster DJ mit einem Druck - NyrexVJ-Handbuch</title>
+<meta name="description" content="Das Line-up ist die Liste der DJs des Abends, mit Zeiten, Decks, Logos und Farben. Fängt der nächste an, wechselt ein einziger Druck alles, was zu ihm gehört.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1f1f1e">
+<link rel="icon" type="image/png" href="../../assets/icon.png">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../../manual/line-up.html">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menü</summary><ul><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html" aria-current="page">Handbuch</a></li><li><a href="../download.html">Download</a></li><li><a href="../../manual/line-up.html" hreflang="en" lang="en">English</a></li></ul></details>
+<nav class="nav" aria-label="Navigation">
+<a href="../features.html">Funktionen</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">Für Events</a>
+<a href="../compare.html">Vergleich</a>
+<a href="../getting-started.html">Erste Schritte</a>
+<a href="index.html" aria-current="page">Handbuch</a>
+<a href="../download.html">Download</a>
+<a class="lang" href="../../manual/line-up.html" hreflang="en" lang="en">English</a>
+</nav>
+</div>
+</header>
+<div class="manual">
+<aside class="toc" aria-label="Inhalt">
+<p class="toc-h">Hier anfangen</p><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+</ul>
+<p class="toc-h">Live spielen</p><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
+</ul>
+<p class="toc-h">Ton und Beat</p><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
+</li>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="line-up.html" aria-current="page">Das Line-up: nächster DJ mit einem Druck</a>
+<ul><li><a href="#lineup-window">Das Fenster</a></li><li><a href="#lineup-fill">Die Liste füllen</a></li><li><a href="#lineup-entry">Was zu einem DJ gehört</a></li><li><a href="#lineup-next">Der Wechsel</a></li><li><a href="#lineup-time">Start nach der Uhr</a></li><li><a href="#lineup-ready">Bereit oder nicht bereit</a></li><li><a href="#prepare-deck">Ein Deck vorbereiten, während ein anderes läuft</a></li><li><a href="#dj-clips">Name, Logo und Kamera als Clips</a></li><li><a href="#lineup-record">Eine Aufnahme für jeden DJ</a></li><li><a href="#lineup-limits">Grenzen</a></li></ul>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Knoten-Effekt-Editor</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
+</ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="versions.html">Was mit welcher Version kam</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul>
+<p class="alllink"><a href="alle.html">Das ganze Handbuch auf einer Seite lesen</a></p>
+</aside>
+<main id="main" class="doc">
+<details class="toc-m"><summary>Inhalt</summary><p class="toc-h">Hier anfangen</p><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+</ul>
+<p class="toc-h">Live spielen</p><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
+</ul>
+<p class="toc-h">Ton und Beat</p><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
+</li>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="line-up.html" aria-current="page">Das Line-up: nächster DJ mit einem Druck</a>
+<ul><li><a href="#lineup-window">Das Fenster</a></li><li><a href="#lineup-fill">Die Liste füllen</a></li><li><a href="#lineup-entry">Was zu einem DJ gehört</a></li><li><a href="#lineup-next">Der Wechsel</a></li><li><a href="#lineup-time">Start nach der Uhr</a></li><li><a href="#lineup-ready">Bereit oder nicht bereit</a></li><li><a href="#prepare-deck">Ein Deck vorbereiten, während ein anderes läuft</a></li><li><a href="#dj-clips">Name, Logo und Kamera als Clips</a></li><li><a href="#lineup-record">Eine Aufnahme für jeden DJ</a></li><li><a href="#lineup-limits">Grenzen</a></li></ul>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Knoten-Effekt-Editor</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
+</ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="versions.html">Was mit welcher Version kam</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul></details>
+<p class="crumb"><a href="index.html">Handbuch</a> / DJs und Events</p>
+<h1>Das Line-up: nächster DJ mit einem Druck</h1>
+<p class="meta">Kapitel 36 von 61 &middot; 8 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#lineup-window">Das Fenster</a><a href="#lineup-fill">Die Liste füllen</a><a href="#lineup-entry">Was zu einem DJ gehört</a><a href="#lineup-next">Der Wechsel</a><a href="#lineup-time">Start nach der Uhr</a><a href="#lineup-ready">Bereit oder nicht bereit</a><a href="#prepare-deck">Ein Deck vorbereiten, während ein anderes läuft</a><a href="#dj-clips">Name, Logo und Kamera als Clips</a><a href="#lineup-record">Eine Aufnahme für jeden DJ</a><a href="#lineup-limits">Grenzen</a></nav>
+<p>Das Line-up ist die Liste der DJs des Abends, mit Zeiten, Decks, Logos und Farben. Fängt der nächste an, wechselt ein einziger Druck alles, was zu ihm gehört. Hier geht es um das Fenster, den Wechsel, das vorbereitete Deck und die Clips, die den Namen zeigen. Wie ein ganzer Abend abläuft, steht unter <a href="several-djs.html">Ein Abend mit mehreren DJs</a>.</p>
+<p>Dazu passen: <a href="decks.html">Decks und Übergänge</a>, <a href="show-tools.html#show-schedule">Showplan</a>, <a href="master.html#cover">Standbild und Notfallbild</a></p>
+<h2 id="lineup-window"><a class="anchor" href="#lineup-window" aria-label="Link">#</a>Das Fenster</h2>
+<p>Öffne es mit Zeitleiste, Line-up, mit Fenster, Line-up oder mit <code>Strg+Umschalt+L</code>. Der obere Teil ist groß geschrieben, damit du ihn auch im Dunkeln aus einem Schritt Entfernung liest.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Teil</th><th scope="col">Was er zeigt</th></tr></thead><tbody><tr><td>ON AIR</td><td>Den DJ, der gerade spielt, und seit wann</td></tr><tr><td>DANACH</td><td>Den nächsten DJ, die geplante Zeit und wie lange es noch dauert. In den letzten zwei Minuten wird es orange, danach rot mit den Worten zu spät</td></tr><tr><td>Bereit, Nicht bereit</td><td>Ob für den nächsten DJ alles da ist, mit dem Grund, siehe <a href="line-up.html#lineup-ready">Bereit oder nicht bereit</a></td></tr><tr><td>Die Zeile darunter</td><td>Deinen Hinweis zum nächsten DJ</td></tr><tr><td>Voriger DJ, Vorbereiten, Nächster DJ</td><td>Drei große Knöpfe</td></tr></tbody></table></div>
+<p>Darunter steht die Liste mit Zeit, DJ, Spielt und Zustand. Der DJ, der spielt, hat eine rote Zeile, der nächste eine orange.</p>
+<h2 id="lineup-fill"><a class="anchor" href="#lineup-fill" aria-label="Link">#</a>Die Liste füllen</h2>
+<ol><li>Kopier den Ablauf, zum Beispiel aus Discord. In jeder Zeile steht ein DJ, etwa <code>22:00 DJ Name</code>.</li><li>Drück Liste einfügen.... Der Text aus der Zwischenablage steht schon im Feld, und die Vorschau darunter zeigt, was darin gefunden wurde.</li><li>Drück Übernehmen.</li></ol>
+<p>Diese Schreibweisen gehen: <code>22:00 Name</code>, <code>22:00 - 23:00 Name</code>, <code>Name (22:00)</code>, <code>10 PM Name</code>, Aufzählungszeichen, Nummern und die Zeitstempel von Discord. Mit Die vorhandene Liste ersetzen geht die alte Liste weg, ohne kommen die neuen Namen dazu. Ein DJ, der schon in der Liste steht, behält Deck, Logo, Farben und Live-Quelle.</p>
+<ul><li><strong>Einzeln:</strong> DJ hinzufügen legt eine Zeile an. Klick sie an und füll ihre Felder aus.</li><li><strong>Die Reihenfolge:</strong> Zieh eine Zeile an eine andere Stelle. Ein Rechtsklick auf eine Zeile hat Jetzt starten, Vorbereiten, Nach oben, Nach unten, Duplizieren und Entfernen.</li><li><strong>Mehr:</strong> Kopieren legt die Liste als Text in die Zwischenablage. Speichern und Laden bewahren sie als Datei auf, für den nächsten Abend mit denselben Leuten. Neu starten geht zurück zum Anfang des Abends, Leeren macht die Liste leer.</li></ul>
+<p>Die Liste fasst bis zu 48 DJs und wird mit der Show gespeichert. <code>Strg+Z</code> nimmt jede Änderung zurück.</p>
+<h2 id="lineup-entry"><a class="anchor" href="#lineup-entry" aria-label="Link">#</a>Was zu einem DJ gehört</h2>
+<p>Klick eine Zeile an, dann öffnen sich ihre Felder unter der Liste. Du musst nicht alle ausfüllen.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Feld</th><th scope="col">Was passiert, wenn dieser DJ anfängt</th></tr></thead><tbody><tr><td>Name</td><td>Die Text-Clips mit dem Namen wechseln, ebenso der Dateiname der Aufnahme</td></tr><tr><td>Zeit</td><td>Der geplante Anfang, zum Beispiel 22:00</td></tr><tr><td>Deck</td><td>Die Show wechselt auf dieses Deck. Das laufende Deck bleibt ändert nur Name, Logo und Farben</td></tr><tr><td>Spalte</td><td>Diese Spalte startet mit dem Deck. So wie das Deck zuletzt war behält die Clips, die du dort zuletzt gewählt hast</td></tr><tr><td>Logo</td><td>Der Clip Logo of the DJ zeigt dieses Bild, Video, diesen Text oder Partikel-Clip. Du kannst ihn aus der Bibliothek auf das Feld ziehen</td></tr><tr><td>Live-Quelle</td><td>Der Clip Live picture of the DJ zeigt diesen Stream, diese Kamera, diesen NDI- oder Spout-Eingang</td></tr><tr><td>Farben</td><td>Farbe A und Farbe B aller Ebenen</td></tr><tr><td>Hinweis</td><td>Nur für dich, zum Beispiel "will am Ende Schwarz"</td></tr></tbody></table></div>
+<h2 id="lineup-next"><a class="anchor" href="#lineup-next" aria-label="Link">#</a>Der Wechsel</h2>
+<p>Drück Nächster DJ oder <code>Strg+Bild ab</code>. NyrexVJ wechselt das Deck mit dem Übergang der Show, startet die Spalte, setzt die Farben und blendet innerhalb einer Sekunde auf den neuen Namen, das neue Logo und das neue Live-Bild um. Wenn du willst, beginnt auch eine <a href="line-up.html#lineup-record">neue Aufnahmedatei</a>.</p>
+<ul><li>Voriger DJ oder <code>Strg+Bild auf</code> geht zurück.</li><li>Ist im Fenster Trigger die <a href="clip-grid.html#quantize">Quantisierung</a> an, wartet der Wechsel auf den Beat. Bis dahin steht auf dem Knopf Wartet.</li><li>Ein zweiter Druck innerhalb einer Sekunde tut nichts, ein doppelter Druck überspringt also nie einen DJ.</li><li>Auch ein Controller, ein Stream Deck, OSC und die Webseite können ihn drücken. Die Namen sind <code>dj/next</code> und <code>dj/previous</code>, siehe <a href="control.html#control-targets">Steuerung</a>.</li></ul>
+<p>Wer spielt, wird 12 Stunden mit der Show gespeichert. Musst du NyrexVJ am Abend neu starten, geht es beim selben DJ weiter. Lädst du eine andere Show, die kein eigenes Line-up hat, bleibt das laufende, nur ohne die Decks, denn die gehören zur anderen Show.</p>
+<h2 id="lineup-time"><a class="anchor" href="#lineup-time" aria-label="Link">#</a>Start nach der Uhr</h2>
+<p>Die Liste Zur geplanten Zeit legt fest, was passiert, wenn die Zeit des nächsten DJs gekommen ist:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Auswahl</th><th scope="col">Was passiert</th></tr></thead><tbody><tr><td>Nichts tun</td><td>Nichts. So ist es am Anfang eingestellt</td></tr><tr><td>Mich fragen</td><td>Oben im Fenster erscheint eine Frage: Jetzt starten, In 5 Minuten oder Auslassen</td></tr><tr><td>Von selbst starten</td><td>Ein Countdown läuft, dann kommt der Wechsel ohne Frage. Dieselben drei Knöpfe halten ihn auf oder ziehen ihn vor</td></tr></tbody></table></div>
+<p>Hinweis vorher stellt ein, wie lang der Countdown ist, am Anfang 60 Sekunden und bis zu 600. Ein Start, der um mehr als Höchstens zu spät verpasst wurde, fällt weg, am Anfang 120 Sekunden. Beim Einschalten startet nie etwas, dessen Zeit schon vorbei ist, und ein PC, der im <a href="sync.html">Netzwerk-Sync</a> einem anderen folgt, startet nichts von selbst.</p>
+<aside class="note tip"><strong class="note-label">Tipp</strong><p>DJs sind selten auf die Sekunde pünktlich. Mich fragen ist die sichere Wahl: Du wirst erinnert und drückst, wenn der erste Track des neuen DJs wirklich kommt.</p></aside>
+<h2 id="lineup-ready"><a class="anchor" href="#lineup-ready" aria-label="Link">#</a>Bereit oder nicht bereit</h2>
+<p>NyrexVJ schaut die ganze Zeit auf den nächsten DJ und sagt, was noch fehlt:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Grund</th><th scope="col">Was du tust</th></tr></thead><tbody><tr><td>Das Deck ist leer, Spalte 3 ist leer, In diesem Deck startet kein Clip</td><td>Öffne das Deck mit Vorbereiten, füll es und klick an, was starten soll</td></tr><tr><td>Fehlende Mediendateien: 2</td><td><a href="video.html#media-manager">Verknüpf die Dateien</a> wieder</td></tr><tr><td>Das Logo fehlt</td><td>Wähl einen anderen Clip als Logo</td></tr><tr><td>Die Live-Quelle ist nicht eingerichtet</td><td>Trag die Adresse ein oder wähl die Kamera, im Clip-Fenster dieses Eingangs</td></tr><tr><td>Die Live-Quelle sendet kein Bild</td><td>Bitte den DJ, seinen Stream zu starten. Das wird ab zehn Minuten vor der geplanten Zeit geprüft</td></tr><tr><td>Lädt ...</td><td>Clips laden noch. Warte einen Moment</td></tr></tbody></table></div>
+<p>Zehn Minuten vor der geplanten Zeit zeigt auch die Statusleiste den Namen und Nicht bereit, solange etwas fehlt. Ein Klick darauf öffnet das Line-up.</p>
+<h2 id="prepare-deck"><a class="anchor" href="#prepare-deck" aria-label="Link">#</a>Ein Deck vorbereiten, während ein anderes läuft</h2>
+<p>Du kannst das Deck des nächsten DJs verändern, während das Publikum noch das laufende sieht.</p>
+<ol><li>Drück Vorbereiten am rechten Ende der Deck-Reiter oder <code>Strg+E</code>. Im Line-up öffnet derselbe Knopf das Deck des nächsten DJs. Ein Rechtsklick auf einen Deck-Reiter, Vorbereiten, öffnet jedes andere.</li><li>An den Reitern steht jetzt ON AIR in Rot und VORBEREITUNG in Blau, und eine blaue Leiste über dem Raster zeigt beide Namen. Das Raster, die Ebenen, das Clip-Fenster und die Effekte gehören zum vorbereiteten Deck.</li><li>Klick die Clips oder eine Spalte an, die mit dem Deck starten sollen. Live ändert sich nichts. Ziehen, Kopieren, Löschen, Effekte, Namen und Rückgängig gehen wie immer.</li><li>Schau in die Vorschau. Sie zeigt das ganze Deck mit allem, was du gewählt hast. Ohne den Haken bei Ganzes Deck zeigen zeigt sie nur den gewählten Clip.</li><li>Drück Live schalten oder <code>Strg+Umschalt+T</code>, wenn der Moment da ist. Die Show wechselt mit dem Übergang auf das Deck. Beim Deck des nächsten DJs heißt der Knopf Nächster DJ mit dem Namen und macht alles, was dazugehört.</li></ol>
+<p>Fertig geht zurück, ohne live etwas zu ändern. Deine Arbeit im Deck bleibt.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Während du vorbereitest</th><th scope="col">Es gehört zu</th></tr></thead><tbody><tr><td>Maus, Clip-Fenster, Ebenen-Fenster, Effekte, Rückgängig</td><td>Dem vorbereiteten Deck</td></tr><tr><td>Controller, OSC, Webseite, Zeitleiste, Regeln, die Tasten für Spalten und Decks</td><td>Dem laufenden Deck</td></tr><tr><td>Das Fenster Ausgabe</td><td>Dem laufenden Deck</td></tr></tbody></table></div>
+<p>Eine Ebene mit Beim Deckwechsel behalten gehört zum laufenden Deck. Du siehst sie im vorbereiteten Deck, sie ist dort aber gesperrt. Die Vorschau ist klein und läuft mit höchstens 30 Bildern pro Sekunde, mit weniger, wenn die Grafikkarte viel zu tun hat, und sie pausiert während eines Übergangs.</p>
+<h2 id="dj-clips"><a class="anchor" href="#dj-clips" aria-label="Link">#</a>Name, Logo und Kamera als Clips</h2>
+<p>Tipp <code>DJ</code> in das Suchfeld der Bibliothek oder wähl den Filter Routing. Diese Clips wechseln von selbst mit dem Line-up, mit einer weichen Blende von einer Sekunde. Die Namen sind in jeder Sprache englisch:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Clip</th><th scope="col">Was er zeigt</th></tr></thead><tbody><tr><td>Logo of the DJ</td><td>Das Logo des DJs, der spielt</td></tr><tr><td>Logo of the next DJ</td><td>Das Logo des nächsten</td></tr><tr><td>Live picture of the DJ</td><td>Die Live-Quelle des DJs, der spielt</td></tr><tr><td>Text: Name of the DJ</td><td>Den Namen</td></tr><tr><td>Text: Next DJ with time</td><td>Den nächsten Namen und die Zeit</td></tr></tbody></table></div>
+<p>Die zwei Text-Clips öffnest du mit Bearbeiten.... Dort änderst du Schrift, Größe und Animation und speicherst sie unter demselben oder einem anderen Namen. In einem eigenen Text-Clip kannst du <code>{dj}</code>, <code>{djtime}</code>, <code>{next}</code> und <code>{nexttime}</code> schreiben, siehe <a href="generators.html#text-live">Live-Werte in einem Text</a>.</p>
+<aside class="note tip"><strong class="note-label">Tipp</strong><p>Leg Logo of the DJ und den Namen auf Ebenen mit Beim Deckwechsel behalten. Sie bleiben den ganzen Abend an ihrem Platz, und nur der Inhalt wechselt.</p></aside>
+<h2 id="lineup-record"><a class="anchor" href="#lineup-record" aria-label="Link">#</a>Eine Aufnahme für jeden DJ</h2>
+<p>Hak unter Einstellungen, Aufnahme, Datei Eine neue Datei für jeden DJ an. Bei jedem Wechsel endet die laufende Datei, und eine neue beginnt, mit dem Namen des DJs im Dateinamen. Beide überlappen sich um eine Sekunde, es geht also nichts verloren. Wie die Namen gebaut werden, steht unter <a href="recording.html#record-names">Dateinamen</a>.</p>
+<h2 id="lineup-limits"><a class="anchor" href="#lineup-limits" aria-label="Link">#</a>Grenzen</h2>
+<ul><li>Vorbereiten kannst du ein Deck auf einmal, und nur eins aus derselben Show.</li><li>Die Farben eines DJs werden beim Wechsel einmal gesetzt. Eine Farbe, die eine Animation, die Zeitleiste oder eine Regel bewegt, geht ihren eigenen Weg.</li><li>Die Zeit ist eine Uhrzeit ohne Datum. Ein Abend über Mitternacht geht.</li><li>In einer <a href="sync.html#sync-collab">Zusammenarbeit</a> hat jeder Computer sein eigenes Line-up.</li></ul>
+<nav class="pager" aria-label="Pager"><a class="prev" href="several-djs.html"><small>Zurück</small><span>Ein Abend mit mehreren DJs</span></a><a class="next" href="remote-djs.html"><small>Weiter</small><span>DJs aus der Ferne über einen Stream</span></a></nav>
+<p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
+</main>
+</div>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Überblick</a></li><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li></ul></div>
+<div><p class="fh">Lernen</p><ul><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html">Handbuch</a></li><li><a href="recipes.html">Schritt für Schritt</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="../faq.html">Fragen und Antworten</a></li></ul></div>
+<div><p class="fh">Projekt</p><ul><li><a href="../changelog.html">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
+<div><p class="fh">Über</p><ul><li><a href="../docs.html">Alle Dokumente</a></li><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.</p>
+</div>
+</footer>
+</body>
+</html>

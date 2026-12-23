@@ -72,7 +72,7 @@
 <li><a href="audio.html">Audio and music</a>
 </li>
 <li><a href="one-program-sound.html" aria-current="page">Only the sound of one program</a>
-<ul><li><a href="#oneprog-which">Which way</a></li><li><a href="#oneprog-move">Move the other programs away</a></li><li><a href="#oneprog-cable">With a virtual cable</a></li><li><a href="#oneprog-interface">With an audio interface</a></li><li><a href="#oneprog-check">What you should see</a></li><li><a href="#oneprog-trouble">If it does not work</a></li></ul>
+<ul><li><a href="#oneprog-choose">Choose the program</a></li><li><a href="#oneprog-which">When it cannot be done directly</a></li><li><a href="#oneprog-move">Move the other programs away</a></li><li><a href="#oneprog-cable">With a virtual cable</a></li><li><a href="#oneprog-interface">With an audio interface</a></li><li><a href="#oneprog-check">What you should see</a></li><li><a href="#oneprog-trouble">If it does not work</a></li></ul>
 </li>
 <li><a href="modulation.html">Macros, LFOs and the beat grid</a>
 </li>
@@ -117,6 +117,8 @@
 <li><a href="event-checklists.html">Checklists: before and during the event</a>
 </li>
 <li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="line-up.html">The line-up: next DJ with one press</a>
 </li>
 <li><a href="remote-djs.html">Remote DJs over a stream</a>
 </li>
@@ -216,7 +218,7 @@
 <li><a href="audio.html">Audio and music</a>
 </li>
 <li><a href="one-program-sound.html" aria-current="page">Only the sound of one program</a>
-<ul><li><a href="#oneprog-which">Which way</a></li><li><a href="#oneprog-move">Move the other programs away</a></li><li><a href="#oneprog-cable">With a virtual cable</a></li><li><a href="#oneprog-interface">With an audio interface</a></li><li><a href="#oneprog-check">What you should see</a></li><li><a href="#oneprog-trouble">If it does not work</a></li></ul>
+<ul><li><a href="#oneprog-choose">Choose the program</a></li><li><a href="#oneprog-which">When it cannot be done directly</a></li><li><a href="#oneprog-move">Move the other programs away</a></li><li><a href="#oneprog-cable">With a virtual cable</a></li><li><a href="#oneprog-interface">With an audio interface</a></li><li><a href="#oneprog-check">What you should see</a></li><li><a href="#oneprog-trouble">If it does not work</a></li></ul>
 </li>
 <li><a href="modulation.html">Macros, LFOs and the beat grid</a>
 </li>
@@ -261,6 +263,8 @@
 <li><a href="event-checklists.html">Checklists: before and during the event</a>
 </li>
 <li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="line-up.html">The line-up: next DJ with one press</a>
 </li>
 <li><a href="remote-djs.html">Remote DJs over a stream</a>
 </li>
@@ -321,23 +325,39 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Manual</a> / Sound and beat</p>
 <h1>Only the sound of one program</h1>
-<p class="meta">Chapter 17 of 60 &middot; 3 min read</p>
-<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#oneprog-which">Which way</a><a href="#oneprog-move">Move the other programs away</a><a href="#oneprog-cable">With a virtual cable</a><a href="#oneprog-interface">With an audio interface</a><a href="#oneprog-check">What you should see</a><a href="#oneprog-trouble">If it does not work</a></nav>
+<p class="meta">Chapter 17 of 61 &middot; 6 min read</p>
+<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#oneprog-choose">Choose the program</a><a href="#oneprog-which">When it cannot be done directly</a><a href="#oneprog-move">Move the other programs away</a><a href="#oneprog-cable">With a virtual cable</a><a href="#oneprog-interface">With an audio interface</a><a href="#oneprog-check">What you should see</a><a href="#oneprog-trouble">If it does not work</a></nav>
 <p>System audio hears everything that your computer plays: the music, but also the voice chat, VRChat and every notification. Your visuals then jump when somebody speaks. This page shows how NyrexVJ hears only the music, for example only the browser with YouTube Music or only the DJ program. Related: <a href="audio.html">Audio and music</a>, <a href="audio.html#making-react">Making visuals react</a>.</p>
-<h2 id="oneprog-which"><a class="anchor" href="#oneprog-which" aria-label="Link">#</a>Which way</h2>
-<div class="tablewrap"><table><thead><tr><th scope="col">Way</th><th scope="col">Good when</th></tr></thead><tbody><tr><td>Move the other programs away</td><td>The music plays on your speakers and only the voice chat disturbs. Done in a minute, nothing to install</td></tr><tr><td>Virtual cable</td><td>You want exactly one program, and you want to hear it as well</td></tr><tr><td>Input of an audio interface</td><td>The DJ signal comes in as a cable. It is the cleanest way</td></tr></tbody></table></div>
+<h2 id="oneprog-choose"><a class="anchor" href="#oneprog-choose" aria-label="Link">#</a>Choose the program</h2>
+<p>This works on Windows 10 version 2004 or newer, on Windows 11, and on Linux with PulseAudio or PipeWire. You install nothing, and you go on hearing everything in your headphones as before.</p>
+<ol><li>Start the music in the program first, for example YouTube Music in the browser.</li><li>Open the Audio window, the tab next to Browser, and click the list Source. The menu Audio has the same list.</li><li>Under One program, for example the browser you see every program that has sound. Those that play right now are at the top and are marked playing, the others say Silent.</li><li>Click the program, for example Google Chrome.</li><li>Below the list, Only this program is chosen. That is what you want for music.</li><li>Look at the meters: they move with the music. Then let somebody speak in the voice chat. The meters must not react to it.</li></ol>
+<p>NyrexVJ remembers the name of the program. After a restart of the computer it is still chosen.</p>
+<h3 id="oneprog-except"><a class="anchor" href="#oneprog-except" aria-label="Link">#</a>Everything except one program</h3>
+<p>Sometimes it is easier to say what NyrexVJ should not hear. Click the program and choose <strong>Everything except this program</strong> below the list. It then takes the whole sound of the computer and leaves this one out.</p>
+<p>The typical case is a VRChat club night: choose VRChat there. The voices and the music of the world no longer move your visuals, and every music program works without another click.</p>
+<h3 id="oneprog-waiting"><a class="anchor" href="#oneprog-waiting" aria-label="Link">#</a>When the program is not running</h3>
+<p>The line below the list says Waiting for this program. The sound connects by itself when it starts. You do not have to do anything, also when you close the browser in the middle of the evening and open it again. While NyrexVJ waits, your visuals follow the BPM clock.</p>
+<h3 id="oneprog-browser"><a class="anchor" href="#oneprog-browser" aria-label="Link">#</a>One browser for the music only</h3>
+<p>A browser is always heard as a whole, never a single tab. A video in another tab or a sound in a chat page moves your visuals too.</p>
+<p>Take a second browser that does nothing but play the music, for example Edge for YouTube Music and Chrome for everything else. YouTube Music as an app only helps when you install it from that second browser, because such an app belongs to the browser it was installed with. A music program with a file of its own, such as Spotify, has its own line in the list.</p>
+<h3 id="oneprog-second"><a class="anchor" href="#oneprog-second" aria-label="Link">#</a>Two programs at once</h3>
+<p>The same list is there for the inputs 2 to 8, see <a href="audio.html#multi-input">More inputs and a mix</a>. So the browser can be input 1 and your microphone or the DJ program input 2.</p>
+<h2 id="oneprog-which"><a class="anchor" href="#oneprog-which" aria-label="Link">#</a>When it cannot be done directly</h2>
+<p>On macOS, and on a Windows older than version 2004, the list says why there are no programs. These ways lead to the same result:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Way</th><th scope="col">Good when</th></tr></thead><tbody><tr><td>Move the other programs away</td><td>The music plays on your speakers and only the voice chat disturbs. Done in a minute, nothing to install</td></tr><tr><td>Virtual cable</td><td>You want exactly one program, and you want to hear it as well. The usual way on macOS</td></tr><tr><td>Input of an audio interface</td><td>The DJ signal comes in as a cable. It is the cleanest way</td></tr></tbody></table></div>
 <h2 id="oneprog-move"><a class="anchor" href="#oneprog-move" aria-label="Link">#</a>Move the other programs away</h2>
-<ol><li>In Windows open Settings, System, Sound, Volume mixer.</li><li>Give the voice chat and VRChat another output device, for example your headset. Leave the music on the main device.</li><li>In NyrexVJ open the tab Status, section Audio input, and pick System audio with the name of the device on which the music plays.</li><li>Speak in the voice chat. The meters in the tab Audio must stand still. Then play music, now they must move.</li></ol>
+<ol><li>In Windows open Settings, System, Sound, Volume mixer.</li><li>Give the voice chat and VRChat another output device, for example your headset. Leave the music on the main device.</li><li>In NyrexVJ open the Audio window and pick, under System audio, the device on which the music plays.</li><li>Speak in the voice chat. The meters must stand still. Then play music, now they must move.</li></ol>
 <h2 id="oneprog-cable"><a class="anchor" href="#oneprog-cable" aria-label="Link">#</a>With a virtual cable</h2>
-<p>A virtual cable is a sound card that exists only in software. What a program plays into it comes out at the other end. VB-CABLE is a free one for Windows, BlackHole one for macOS. On Linux you make one with PipeWire or PulseAudio.</p>
-<ol><li>Install the virtual cable and start the computer again.</li><li>In Windows open Settings, System, Sound, Volume mixer and set the output device of the browser or of the DJ program to the cable.</li><li>In NyrexVJ press Refresh devices in the section Audio input and pick System audio with the name of the cable.</li><li>To hear the music yourself, open the sound settings of Windows, More sound settings, tab Recording, the cable, Properties, Listen, and tick Listen to this device with your headphones as the device.</li><li>Play music and look at the meters.</li></ol>
+<p>A virtual cable is a sound card that exists only in software. What a program plays into it comes out at the other end. BlackHole is a free one for macOS, VB-CABLE one for Windows. On Linux you make one with PipeWire or PulseAudio.</p>
+<ol><li>Install the virtual cable and start the computer again.</li><li>Set the output device of the browser or of the DJ program to the cable. In Windows you do that in Settings, System, Sound, Volume mixer.</li><li>In NyrexVJ press Refresh devices below the list Source and pick the cable, on Windows under System audio, on macOS under Inputs.</li><li>To hear the music yourself, open in Windows the sound settings, More sound settings, tab Recording, the cable, Properties, Listen, and tick Listen to this device with your headphones as the device. On macOS you make a device with several outputs in the program Audio MIDI Setup.</li><li>Play music and look at the meters.</li></ol>
 <aside class="note tip"><strong class="note-label">Tip</strong><p>Many DJ programs can play on two devices at once, the master on your speakers and a copy on the cable. Then you do not need step 4 and lose no sound quality.</p></aside>
 <h2 id="oneprog-interface"><a class="anchor" href="#oneprog-interface" aria-label="Link">#</a>With an audio interface</h2>
-<ol><li>Connect the record output or a free master output of the DJ mixer with a line input of your interface.</li><li>In NyrexVJ pick the entry Input with the name of the interface.</li><li>If only one side carries the music, choose Left or Right under Channel in Settings, Audio.</li><li>Set Gain so that Level reaches about three quarters on loud parts.</li></ol>
+<ol><li>Connect the record output or a free master output of the DJ mixer with a line input of your interface.</li><li>In NyrexVJ pick the interface under Inputs.</li><li>If only one side carries the music, choose Left or Right under Channel in Settings, Audio, Beat tracking.</li><li>Leave Automatic gain on, or set Gain so that Level reaches about three quarters on loud parts.</li></ol>
 <h2 id="oneprog-check"><a class="anchor" href="#oneprog-check" aria-label="Link">#</a>What you should see</h2>
-<ul><li>The meters move with the music and stand still when somebody speaks or a message comes in.</li><li>The status bar shows the name of the device you picked.</li><li>After a restart NyrexVJ takes the same device again.</li></ul>
+<ul><li>The meters move with the music and stand still when somebody speaks or a message comes in.</li><li>The status bar shows the source, for example Program: Google Chrome.</li><li>After a restart NyrexVJ takes the same source again.</li></ul>
 <h2 id="oneprog-trouble"><a class="anchor" href="#oneprog-trouble" aria-label="Link">#</a>If it does not work</h2>
-<div class="tablewrap"><table><thead><tr><th scope="col">What you see</th><th scope="col">What to do</th></tr></thead><tbody><tr><td>No meter moves after the change</td><td>The program still plays on the old device. Many browsers need a new start after you changed the volume mixer</td></tr><tr><td>The cable is not in the list</td><td>Press Refresh devices. Start the computer again if it was installed a moment ago</td></tr><tr><td>You hear nothing any more</td><td>The music now runs into the cable. Do step 4 of the cable way</td></tr><tr><td>The music crackles</td><td>Set the cable and your sound card to the same rate, 48000 Hz</td></tr><tr><td>The picture reacts late</td><td>In Settings, Audio set Beat tracking to Improved and move Audio latency until it fits</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">What you see</th><th scope="col">What to do</th></tr></thead><tbody><tr><td>No program plays sound right now</td><td>Start the music first. A program appears in the list when it plays something</td></tr><tr><td>The program is there, but no meter moves</td><td>Is the program or the tab muted? Its own volume counts too. Turning it down in the volume mixer of Windows may also turn it down for NyrexVJ</td></tr><tr><td>The visuals react to voices as well</td><td>The voices come out of the same browser, for example a web page with voice chat. Take a second browser for the music</td></tr><tr><td>Two copies of a program run</td><td>NyrexVJ takes the one that plays</td></tr><tr><td>No meter moves after a change in the volume mixer</td><td>The program still plays on the old device. Many browsers need a new start after such a change</td></tr><tr><td>The cable is not in the list</td><td>Press Refresh devices. Start the computer again if it was installed a moment ago</td></tr><tr><td>You hear nothing any more</td><td>The music now runs into the cable. Do step 4 of the cable way</td></tr><tr><td>The music crackles</td><td>Set the cable and your sound card to the same rate, 48000 Hz</td></tr><tr><td>The picture reacts late</td><td>In Settings, Audio, Beat tracking set Mode to Improved and move Audio latency until it fits</td></tr></tbody></table></div>
+<aside class="note note"><strong class="note-label">Note</strong><p>Single programs were tested on Linux with a real PulseAudio and a real PipeWire. On Windows it follows the documentation of Microsoft but was not tried with every program and every driver. Test it with your music program before the evening.</p></aside>
 <nav class="pager" aria-label="Pager"><a class="prev" href="audio.html"><small>Previous</small><span>Audio and music</span></a><a class="next" href="modulation.html"><small>Next</small><span>Macros, LFOs and the beat grid</span></a></nav>
 <p class="small help">Found a mistake or something missing? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Tell us on GitHub</a>. The same manual is built into the program, so you have it without internet. Open it with F1 or from the Help menu, then User manual.</p>
 </main>

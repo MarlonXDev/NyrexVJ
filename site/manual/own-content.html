@@ -117,6 +117,8 @@
 </li>
 <li><a href="several-djs.html">An evening with several DJs</a>
 </li>
+<li><a href="line-up.html">The line-up: next DJ with one press</a>
+</li>
 <li><a href="remote-djs.html">Remote DJs over a stream</a>
 </li>
 <li><a href="backup-pc.html">A backup PC for the evening</a>
@@ -261,6 +263,8 @@
 </li>
 <li><a href="several-djs.html">An evening with several DJs</a>
 </li>
+<li><a href="line-up.html">The line-up: next DJ with one press</a>
+</li>
 <li><a href="remote-djs.html">Remote DJs over a stream</a>
 </li>
 <li><a href="backup-pc.html">A backup PC for the evening</a>
@@ -321,14 +325,14 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Manual</a> / Creating own things</p>
 <h1>Your own clips and 3D scenes</h1>
-<p class="meta">Chapter 41 of 60 &middot; 3 min read</p>
+<p class="meta">Chapter 42 of 61 &middot; 4 min read</p>
 <nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#own-which">Which way for what</a><a href="#own-video">Bring in videos and pictures</a><a href="#own-logo">A logo with a transparent background</a><a href="#own-text">A text</a><a href="#own-scene">A 3D scene</a><a href="#own-trouble">If it does not work</a></nav>
 <p>Your own logo, your own video, a text, a model: this page brings each of them into the grid and says what to watch for so that they run smoothly. Related: <a href="video.html">Video and image clips</a>, <a href="creator.html">The Clip Creator</a>, <a href="generators.html">Text, particles and effect chains</a>.</p>
 <h2 id="own-which"><a class="anchor" href="#own-which" aria-label="Link">#</a>Which way for what</h2>
-<div class="tablewrap"><table><thead><tr><th scope="col">You have</th><th scope="col">Do this</th></tr></thead><tbody><tr><td>A video or a picture</td><td>Drag it onto the window, see below</td></tr><tr><td>A folder of pictures</td><td>Several files at once, then As a slideshow</td></tr><tr><td>A name or a title</td><td>Creator, Text and particles...</td></tr><tr><td>A .glb or .gltf model</td><td>Drag it onto the window, it becomes a clip</td></tr><tr><td>An idea in 3D</td><td><a href="creator.html">The Clip Creator</a></td></tr><tr><td>A shader from the web</td><td><a href="shaders.html">Your own shaders</a></td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">You have</th><th scope="col">Do this</th></tr></thead><tbody><tr><td>A video or a picture</td><td>Drag it onto the window, see below</td></tr><tr><td>A folder with videos</td><td>Drag the whole folder onto the window, it becomes a deck, see <a href="clip-grid.html#drop-folder">A whole folder as a deck</a></td></tr><tr><td>A folder of pictures</td><td>Several files at once, then As a slideshow</td></tr><tr><td>Numbered pictures from Blender or After Effects</td><td>Copy their folder into the media folder. It becomes one clip, see <a href="video.html#image-sequences">A folder of numbered pictures</a></td></tr><tr><td>A name or a title</td><td>Creator, Text and particles...</td></tr><tr><td>A .glb or .gltf model</td><td>Drag it onto the window, it becomes a clip</td></tr><tr><td>An idea in 3D</td><td><a href="creator.html">The Clip Creator</a></td></tr><tr><td>A short film with a logo that should cover a change</td><td><a href="decks.html#video-transitions">A video as a transition</a></td></tr><tr><td>Lyrics or a text that follows the beat</td><td><a href="generators.html#text-lyrics">Lyrics on the beat</a></td></tr><tr><td>A shader from the web</td><td><a href="shaders.html">Your own shaders</a></td></tr></tbody></table></div>
 <h2 id="own-video"><a class="anchor" href="#own-video" aria-label="Link">#</a>Bring in videos and pictures</h2>
 <p><strong>Before.</strong> Videos need the FFmpeg libraries once, see <a href="install.html#install-ffmpeg">Setting up FFmpeg for video</a>.</p>
-<ol><li>Drag the files from the file manager onto the NyrexVJ window. A message names each file that was added.</li><li>Click an empty cell with <code>Ctrl</code>, so that it is selected and nothing starts.</li><li>Open the Library, press the filter Media and click your clip.</li><li>In the Clip window set the Loop mode under Playback, and the In and Out point if you need only a part.</li><li>If the picture does not fill the output, change Fit mode under Clip transform to Fill.</li></ol>
+<ol><li>Drag the files from the file manager onto the NyrexVJ window. They are copied in the background, and a message names each file that was added.</li><li>Open the Library and press the filter Media.</li><li>Drag your clip onto a cell and click the cell to start it.</li><li>In the Clip window set the Loop mode under Playback, and the In and Out point if you need only a part.</li><li>If the picture does not fill the output, change Fit mode under Clip transform to Fill.</li></ol>
 <p><strong>So that videos run smoothly</strong></p>
 <ul><li>1920 x 1080 is enough for most screens. 4K costs four times the work.</li><li>H.264 runs on nearly everything. For many videos at once or for playing backwards HAP is better. The <a href="video.html#batch-converter">batch converter</a> makes HAP files out of a whole folder.</li><li>A loop is clean when its last picture fits the first one. If not, use Loop crossfade in the Clip window.</li></ul>
 <h2 id="own-logo"><a class="anchor" href="#own-logo" aria-label="Link">#</a>A logo with a transparent background</h2>
@@ -339,7 +343,7 @@
 <ol><li>Open Creator, Start from a template and pick a scene that is close to your idea.</li><li>Click an object. The gizmo moves, turns or scales it: <code>G</code>, <code>R</code> and <code>S</code> switch between them.</li><li>Add objects with <code>Shift+A</code>. Your own .glb models are in the list as well.</li><li>Give the object a material on the right, for example Chrome or Neon, and under Audio a reaction, for example the bass on the scale.</li><li>If other layers should be visible behind it, switch on the transparent background in the scene settings.</li><li>Save with <code>Ctrl+S</code> under a name. The scene appears in the Library under the filter Scenes and can go into any cell.</li></ol>
 <aside class="note tip"><strong class="note-label">Tip</strong><p>Keep models below about 200,000 triangles and textures at 2048 pixels. The Clip window shows both under the model information.</p></aside>
 <h2 id="own-trouble"><a class="anchor" href="#own-trouble" aria-label="Link">#</a>If it does not work</h2>
-<div class="tablewrap"><table><thead><tr><th scope="col">What you see</th><th scope="col">What to do</th></tr></thead><tbody><tr><td>Load failed on a video</td><td>FFmpeg is missing, or the file is damaged. Test it in a player</td></tr><tr><td>A file is skipped when you drop it</td><td>It is larger than 256 MiB. Put it into the media folder by hand, or add its folder in the media manager</td></tr><tr><td>The logo has a black box</td><td>The file has no transparency. Save it again as PNG with alpha</td></tr><tr><td>The model is black</td><td>It has no light. Open the scene in the Clip Creator and add one</td></tr><tr><td>It stutters with your video</td><td>Convert it to HAP or make it smaller, see <a href="stutter.html">When it stutters</a></td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">What you see</th><th scope="col">What to do</th></tr></thead><tbody><tr><td>Load failed on a video</td><td>FFmpeg is missing, or the file is damaged. Test it in a player</td></tr><tr><td>A file is skipped when you drop it</td><td>A picture or a model is larger than 256 MiB. Save it smaller. Videos may be up to 512 GiB</td></tr><tr><td>A click on the clip in the Library does nothing</td><td>One click only selects. Double click it, or drag it onto a cell</td></tr><tr><td>The logo has a black box</td><td>The file has no transparency. Save it again as PNG with alpha</td></tr><tr><td>The model is black</td><td>It has no light. Open the scene in the Clip Creator and add one</td></tr><tr><td>It stutters with your video</td><td>Convert it to HAP or make it smaller, see <a href="stutter.html">When it stutters</a></td></tr></tbody></table></div>
 <nav class="pager" aria-label="Pager"><a class="prev" href="show-tools.html"><small>Previous</small><span>More control for big shows</span></a><a class="next" href="creator.html"><small>Next</small><span>The Clip Creator</span></a></nav>
 <p class="small help">Found a mistake or something missing? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Tell us on GitHub</a>. The same manual is built into the program, so you have it without internet. Open it with F1 or from the Help menu, then User manual.</p>
 </main>

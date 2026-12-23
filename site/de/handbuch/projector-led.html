@@ -118,6 +118,8 @@
 </li>
 <li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
 </li>
+<li><a href="line-up.html">Das Line-up: nächster DJ mit einem Druck</a>
+</li>
 <li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
 </li>
 <li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
@@ -262,6 +264,8 @@
 </li>
 <li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
 </li>
+<li><a href="line-up.html">Das Line-up: nächster DJ mit einem Druck</a>
+</li>
 <li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
 </li>
 <li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
@@ -321,7 +325,7 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Handbuch</a> / Ausgabe und Streaming</p>
 <h1>Projektor oder LED-Wand</h1>
-<p class="meta">Kapitel 25 von 60 &middot; 3 Min. Lesezeit</p>
+<p class="meta">Kapitel 25 von 61 &middot; 4 Min. Lesezeit</p>
 <nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#proj-need">Das brauchst du</a><a href="#proj-one">Ein Bildschirm oder Projektor</a><a href="#proj-two">Zwei oder mehr Projektoren für ein breites Bild</a><a href="#proj-led">LED-Wand mit Prozessor</a><a href="#proj-check">Das solltest du sehen</a><a href="#proj-trouble">Wenn es nicht klappt</a></nav>
 <p>Hier kommt das Bild auf einen Projektor, auf zwei Projektoren nebeneinander oder auf eine LED-Wand. Für einen Bildschirm reicht der erste Abschnitt. Dazu passen: <a href="outputs.html">Ausgaben, Mapping und OBS</a>, <a href="outputs.html#blending">Kantenüberblendung und Farbe</a>, <a href="stage.html#pixelmap">LED-Pixel-Mapping</a>.</p>
 <h2 id="proj-need"><a class="anchor" href="#proj-need" aria-label="Link">#</a>Das brauchst du</h2>
@@ -334,7 +338,7 @@
 <p>Bis zu vier Ausgaben gehen. Nimm Bildschirme mit derselben Bildwiederholrate, sonst reißt ein bewegtes Bild an der Naht.</p>
 <h2 id="proj-led"><a class="anchor" href="#proj-led" aria-label="Link">#</a>LED-Wand mit Prozessor</h2>
 <p>Ein LED-Prozessor ist für den PC ein Bildschirm. Die Wand zeigt davon oft nur einen Teil, von der linken oberen Ecke an.</p>
-<ol><li>Schließ den Prozessor an und wähl ihn als Anzeige einer Ausgabe.</li><li>Frag nach der Größe der Wand in Pixeln, zum Beispiel 1536 x 768.</li><li>Zieh die Slice in die linke obere Ecke und gib ihr genau diese Größe. Die Felder der Ecken nehmen Zahlen und Rechnungen wie <code>1536/1920</code>.</li><li>Stell Bildausschnitt auf den Teil des Bildes, der die Form der Wand hat, damit nichts gestaucht wird.</li><li>Klapp Hilfsbild und LED-Raster auf, dann siehst du im Editor die Grenzen der einzelnen Panels.</li><li>Stell die Helligkeitsgrenze der Ausgabe unter das Maximum. Ein weißes Bild mit voller Leistung ist hart für die Augen und für das Netzteil.</li><li>Speicher das Venue-Setup.</li></ol>
+<ol><li>Schließ den Prozessor an und wähl ihn als Anzeige einer Ausgabe.</li><li>Frag nach der Größe der Wand in Pixeln, zum Beispiel 1536 x 768. Gib deiner Show dieselbe Größe: Master, Auflösung, Eigene Größe.... Dann ist jeder Pixel deines Bildes eine Lampe, und nichts wird gestaucht.</li><li>Hak Ganzes Fenster füllen an, sonst verschieben schwarze Balken die Zahlen. Tipp dann unter Ecken als Zahlen X 0, Y 0, Breite 1536 und Höhe 768 ein. Die Slice liegt jetzt genau in dieser Größe in der linken oberen Ecke.</li><li>Hat die Wand mehrere Teile, drück für jeden Slice hinzufügen und stell seinen Bildausschnitt mit der Maus ein, siehe <a href="outputs.html#slice-picture">Genau arbeiten im Bildausschnitt</a>.</li><li>Hak Testbild an. Jeder Teil zeigt seinen Namen und seine Größe in Pixeln. Vergleich das mit dem Plan der Wand.</li><li>Klapp Hilfsbild und LED-Raster auf, dann siehst du im Editor die Grenzen der einzelnen Panels.</li><li>Stell die Helligkeitsgrenze der Ausgabe unter das Maximum. Ein weißes Bild mit voller Leistung ist hart für die Augen und für das Netzteil.</li><li>Speicher das Venue-Setup.</li></ol>
 <p>LED-Streifen und Matrizen ohne Prozessor, die über Art-Net laufen, gehören zum <a href="stage.html#pixelmap">LED-Pixel-Mapping</a>.</p>
 <h2 id="proj-check"><a class="anchor" href="#proj-check" aria-label="Link">#</a>Das solltest du sehen</h2>
 <ul><li>Mit dem Testbild sind alle Linien gerade, und der Kreis ist rund.</li><li>Die Statusleiste zeigt, wie viele Ausgabefenster offen sind.</li><li>Nach einem Neustart findet NyrexVJ dieselbe Anzeige wieder, auch wenn sich ihre Nummer geändert hat.</li></ul>

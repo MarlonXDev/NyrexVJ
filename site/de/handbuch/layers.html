@@ -118,6 +118,8 @@
 </li>
 <li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
 </li>
+<li><a href="line-up.html">Das Line-up: nächster DJ mit einem Druck</a>
+</li>
 <li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
 </li>
 <li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
@@ -262,6 +264,8 @@
 </li>
 <li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
 </li>
+<li><a href="line-up.html">Das Line-up: nächster DJ mit einem Druck</a>
+</li>
 <li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
 </li>
 <li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
@@ -321,7 +325,7 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Handbuch</a> / Live spielen</p>
 <h1>Ebenen und Mischmodi</h1>
-<p class="meta">Kapitel 10 von 60 &middot; 16 Min. Lesezeit</p>
+<p class="meta">Kapitel 10 von 61 &middot; 17 Min. Lesezeit</p>
 <nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#stack">Der Ebenen-Stapel</a><a href="#layer-window">Das Fenster Ebene</a><a href="#opacity-blend">Deckkraft und Mischmodus</a><a href="#layer-mask">Die Ebenen darunter maskieren</a><a href="#bypass-solo">Bypass, Solo und Stopp</a><a href="#crossfader-mixer">Busse, Gruppen und der Crossfader</a><a href="#crossfader-buttons">Die Tasten A, - und B</a><a href="#layer-transition">Der Ebenen-Übergang</a><a href="#layer-effects">Das Effekt-Rack einer Ebene</a><a href="#effects-to-layers">Effekte auf andere Ebenen</a><a href="#transform">Bilder verschieben, skalieren und drehen</a><a href="#layer-mods">Auf Musik reagieren</a><a href="#layer-limits">Grenzen und Kosten</a></nav>
 <p>Eine Ebene ist eine Zeile des Clip-Rasters: ein Clip, der über oder unter den anderen Zeilen gezeichnet wird. In diesem Kapitel geht es darum, was eine Ebene kann: Deckkraft und Mischmodus, Bypass und Solo, Masken, die Busse und Gruppen mit dem Crossfader, den Ebenen-Übergang, das Verschieben und Drehen des Bildes und das Reagieren auf die Musik.</p>
 <p>Dazu passen: <a href="clip-grid.html#cells">Zellen, Zeilen und Spalten</a>, <a href="effects.html">Effekte</a>, <a href="master.html">Das Master-Fenster</a> und <a href="modulation.html">Makros, LFOs und das Beat-Raster</a>.</p>
@@ -364,8 +368,8 @@
 <p><code>Strg+Umschalt+Pfeil links</code>, <code>Strg+Umschalt+Pfeil runter</code> und <code>Strg+Umschalt+Pfeil rechts</code> drücken A, - und B von der Tastatur aus und folgen derselben Wahl. Wahl und Blendzeit werden mit der Komposition gespeichert.</p>
 <h2 id="layer-transition"><a class="anchor" href="#layer-transition" aria-label="Link">#</a>Der Ebenen-Übergang</h2>
 <p>Eine Ebene kann von ihrem alten Clip in den neuen überblenden, wenn der Clip wechselt. Das ist der Ebenen-Übergang, und er ist nicht der Deck-Übergang.</p>
-<ol><li>Klick mit rechts auf den Block der Ebene in der Ebenenleiste und öffne Übergang.</li><li>Wähl Aus, einen der 20 Übergangstypen der Decks oder Zufälliger Übergang, der bei jedem Clip-Wechsel einen auslost.</li><li>Stell die Dauer ein, von 0 bis 60 Sekunden. Bei 0 wechselt der Clip sofort.</li></ol>
-<p>Über 0 blendet das letzte Bild der Ebene, nach ihren Effekten aufgenommen, mit dem gewählten Typ in den neuen Clip, so wie ein Deck in das nächste überblendet. Mit Autopilot startet den nächsten Clip früher im selben Menü beginnt der nächste Clip eine Übergangsdauer vor dem Ende des laufenden.</p>
+<ol><li>Klick mit rechts auf den Block der Ebene in der Ebenenleiste und öffne Übergang.</li><li>Wähl Aus, einen der Übergänge der Decks oder Zufälliger Übergang, der bei jedem Clip-Wechsel einen auslost. Übergänge... am Ende der Liste öffnet das <a href="decks.html#transition-window">Fenster mit allen</a>.</li><li>Stell die Dauer ein, von 0 bis 60 Sekunden. Bei 0 wechselt der Clip sofort.</li></ol>
+<p>Über 0 blendet das letzte Bild der Ebene, nach ihren Effekten aufgenommen, mit dem gewählten Typ in den neuen Clip, so wie ein Deck in das nächste überblendet. Mit Autopilot startet den nächsten Clip früher im selben Menü beginnt der nächste Clip eine Übergangsdauer vor dem Ende des laufenden. Ein Clip, der kürzer ist als der Übergang, läuft erst einmal ganz durch, der Autopilot hetzt also nie durch kurze Clips.</p>
 <p>Solange eine Ebene eine Dauer über 0 hat, hält sie für die Überblendung zwei zusätzliche Bilder in der Größe der Komposition und gibt sie nach 300 Bildern ohne Überblendung wieder frei. Eine Ebene mit Dauer 0 hält nichts und kostet keinen Durchlauf. Der Übergang wird mit der Ebene gespeichert, Presets, Decks und Shows tragen ihn also mit. Seine Dauer kannst du über MIDI, OSC und die anderen Steuerungen als <code>layer/N/transition-time</code> spielen. Die Typen sind unter <a href="decks.html#transitions">Decks und Übergänge</a> erklärt.</p>
 <h2 id="layer-effects"><a class="anchor" href="#layer-effects" aria-label="Link">#</a>Das Effekt-Rack einer Ebene</h2>
 <p>Jede Ebene hat ihre eigene Kette von Effekten. Sie beginnt mit vier Slots und wächst mit dem Knopf + Effekt-Slot auf bis zu 32. Die Slots wirken von oben nach unten auf das Bild der Ebene, nach ihrer Clip-Transformation und ihrer Ebenen-Transformation.</p>
@@ -390,7 +394,13 @@
 <h3 id="transform-effects"><a class="anchor" href="#transform-effects" aria-label="Link">#</a>Transformation als Effekt</h3>
 <p>Drei Effekte bewegen das Bild an ihrer Stelle der Kette:</p>
 <ul><li><strong>Transform</strong> bewegt es genau dort, zum Beispiel vor einem Rückkopplungs-Effekt oder nach einem Farb-Effekt.</li><li><strong>Slice Transform</strong> setzt das Bild in eine Slice einer Ausgabe, mit der Anpassung des Effekts und zugeschnitten von der Maske der Slice. Der Effekt findet die Slice über eine Nummer, die sich nie ändert. Er funktioniert also weiter, wenn du Slices verschiebst, umbenennst oder umsortierst. Wird die Slice gelöscht, zeigt der Effekt eine Warnung, und das Bild läuft unverändert durch.</li><li><strong>Smooth Transform</strong> arbeitet wie Transform, aber das Bild gleitet zu neuen Werten, statt zu springen. Gleiten ist die Zeit für den halben Weg: 0 folgt sofort, 1 sind vier Sekunden. Es zählt echte Sekunden, sieht also bei 30 und 144 Bildern pro Sekunde gleich aus, und es bleibt stehen, solange die Show pausiert. Anker und Anpassung werden nicht geglättet.</li></ul>
-<p>Jede Transformation, die nicht neutral ist, kostet einen weiteren Bilddurchlauf, etwa so viel wie ein einfacher Effekt. Starke Verkleinerungen können rau aussehen. Für die Werte gibt es keine MIDI- oder OSC-Ziele und keine Reaktion auf Ton.</p>
+<p>Jede Transformation, die nicht neutral ist, kostet einen weiteren Bilddurchlauf, etwa so viel wie ein einfacher Effekt. Starke Verkleinerungen können rau aussehen.</p>
+<h3 id="transform-live"><a class="anchor" href="#transform-live" aria-label="Link">#</a>Mit einem Controller bewegen</h3>
+<p>Position X, Position Y, Skalierung, Skalierung X, Skalierung Y, Drehung, Drehung X und Drehung Y lassen sich von außen bewegen: für den Clip, der gerade läuft, für jede Ebene, jede Gruppe und den Master.</p>
+<ol><li>Öffne den Bereich Transformation im Clip-, Ebenen- oder Master-Fenster.</li><li>Drück an seinem Ende MIDI lernen und wähl den Wert.</li><li>Beweg den Regler an deinem Controller.</li></ol>
+<p>Dieselben Werte stehen in jeder Liste von Steuerungen: für OSC und DMX, für Regler des Dashboards, für Regeln, für eine Regler-Spur der <a href="timeline.html#timeline-lanes">Zeitleiste</a> und für <a href="show-tools.html#animations">Animationen</a>. Ihre Namen stehen unter <a href="control.html#control-targets">Steuer-IDs und Arten</a>.</p>
+<ul><li>Die Mitte eines Reglers ist die normale Lage. Die Position geht in jede Richtung eine Bildgröße weit, die Skalierung von 1/8 bis 8, die Drehung in jede Richtung eine halbe Umdrehung.</li><li>Skalierung ändert Breite und Höhe zusammen und behält die Proportionen. Skalierung X und Skalierung Y ändern eine Seite.</li><li>Für jede Steuerung gibt es nur einen Wert. Regler, Gizmo, MIDI, OSC, Zeitleiste und Animation schreiben alle denselben, und der letzte gewinnt.</li></ul>
+<aside class="note tip"><strong class="note-label">Tipp</strong><p>Leg die Skalierung deiner Logo-Ebene auf einen Regler und ihre Drehung auf einen anderen. Eine kleine Drehung auf den Drop reicht schon.</p></aside>
 <h2 id="layer-mods"><a class="anchor" href="#layer-mods" aria-label="Link">#</a>Auf Musik reagieren</h2>
 <p>Das Fenster Ebene hat unter Audio-Reaktivität zwei Modulations-Slots. Ein Slot nimmt eine Quelle (ein Frequenzband der Musik, ein Makro, einen LFO, den Beat), ein Ziel (Deckkraft, Skalierung, Geschwindigkeit, Farbton, Helligkeit oder Sättigung) und eine Stärke. <a href="audio.html">Audio und Musik</a> und <a href="modulation.html">Makros, LFOs und das Beat-Raster</a> erklären die Quellen.</p>
 <p>Die Quelle steht anfangs auf Aus, dann tut der Slot nichts. Die Stärke geht von 0 bis 1 und startet bei 0,5. Die beiden Slots wirken auf die Ebene, zu der sie gehören, jede Ebene kann also auf ihre eigene Weise reagieren. Der Master hat zwei Slots derselben Art mit den Zielen Pegel, Farbton, Helligkeit und Sättigung, siehe <a href="master.html#master-react">Reaktionen, Makros und LFOs</a>. Auch jeder Effekt in einem Slot hat seine eigene Reaktion auf die Musik, siehe <a href="effects.html#effect-react">Auf die Musik reagieren</a>.</p>

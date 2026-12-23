@@ -64,7 +64,7 @@
 <li><a href="presets.html">Presets and sessions</a>
 </li>
 <li><a href="master.html" aria-current="page">The Master window</a>
-<ul><li><a href="#level-blackout">Level and blackout</a></li><li><a href="#resolution">Resolution</a></li><li><a href="#master-sections">Grade, reactions and effects</a></li><li><a href="#master-mixer">Mixer</a></li><li><a href="#master-groups">Groups</a></li><li><a href="#master-react">Reactions, macros and LFOs</a></li><li><a href="#master-fx-transform">Master effects and transform</a></li></ul>
+<ul><li><a href="#level-blackout">Level and blackout</a></li><li><a href="#cover">Still picture and emergency picture</a></li><li><a href="#resolution">Resolution</a></li><li><a href="#master-sections">Grade, reactions and effects</a></li><li><a href="#master-mixer">Mixer</a></li><li><a href="#master-groups">Groups</a></li><li><a href="#master-react">Reactions, macros and LFOs</a></li><li><a href="#master-fx-transform">Master effects and transform</a></li></ul>
 </li>
 <li><a href="build-a-show.html">Build a show and save it</a>
 </li>
@@ -117,6 +117,8 @@
 <li><a href="event-checklists.html">Checklists: before and during the event</a>
 </li>
 <li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="line-up.html">The line-up: next DJ with one press</a>
 </li>
 <li><a href="remote-djs.html">Remote DJs over a stream</a>
 </li>
@@ -208,7 +210,7 @@
 <li><a href="presets.html">Presets and sessions</a>
 </li>
 <li><a href="master.html" aria-current="page">The Master window</a>
-<ul><li><a href="#level-blackout">Level and blackout</a></li><li><a href="#resolution">Resolution</a></li><li><a href="#master-sections">Grade, reactions and effects</a></li><li><a href="#master-mixer">Mixer</a></li><li><a href="#master-groups">Groups</a></li><li><a href="#master-react">Reactions, macros and LFOs</a></li><li><a href="#master-fx-transform">Master effects and transform</a></li></ul>
+<ul><li><a href="#level-blackout">Level and blackout</a></li><li><a href="#cover">Still picture and emergency picture</a></li><li><a href="#resolution">Resolution</a></li><li><a href="#master-sections">Grade, reactions and effects</a></li><li><a href="#master-mixer">Mixer</a></li><li><a href="#master-groups">Groups</a></li><li><a href="#master-react">Reactions, macros and LFOs</a></li><li><a href="#master-fx-transform">Master effects and transform</a></li></ul>
 </li>
 <li><a href="build-a-show.html">Build a show and save it</a>
 </li>
@@ -261,6 +263,8 @@
 <li><a href="event-checklists.html">Checklists: before and during the event</a>
 </li>
 <li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="line-up.html">The line-up: next DJ with one press</a>
 </li>
 <li><a href="remote-djs.html">Remote DJs over a stream</a>
 </li>
@@ -321,20 +325,36 @@
 </ul></details>
 <p class="crumb"><a href="index.html">Manual</a> / Play live</p>
 <h1>The Master window</h1>
-<p class="meta">Chapter 14 of 60 &middot; 5 min read</p>
-<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#level-blackout">Level and blackout</a><a href="#resolution">Resolution</a><a href="#master-sections">Grade, reactions and effects</a><a href="#master-mixer">Mixer</a><a href="#master-groups">Groups</a><a href="#master-react">Reactions, macros and LFOs</a><a href="#master-fx-transform">Master effects and transform</a></nav>
+<p class="meta">Chapter 14 of 61 &middot; 8 min read</p>
+<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#level-blackout">Level and blackout</a><a href="#cover">Still picture and emergency picture</a><a href="#resolution">Resolution</a><a href="#master-sections">Grade, reactions and effects</a><a href="#master-mixer">Mixer</a><a href="#master-groups">Groups</a><a href="#master-react">Reactions, macros and LFOs</a><a href="#master-fx-transform">Master effects and transform</a></nav>
 <p>The Master window holds the controls that work on the whole picture of a deck: its level and Blackout, the size of the picture, the crossfader and the layer groups, a colour grade, audio reactions, macros and LFOs, the master effects and a transform.</p>
 <p>Related: <a href="layers.html">Layers and blending</a>, <a href="effects.html">Effects</a>, <a href="modulation.html">Macros, LFOs and the beat grid</a> and <a href="outputs.html">Outputs, mapping and OBS</a>.</p>
 <h2 id="level-blackout"><a class="anchor" href="#level-blackout" aria-label="Link">#</a>Level and blackout</h2>
 <p>Level at the top is the brightness of the final picture from 0 to 1, a master fader. Blackout turns the whole picture black at once and back again, also with the key <code>B</code>. It is the emergency stop of your show and it is available by MIDI and OSC as well.</p>
+<p>Next to Blackout are Still picture and Emergency picture, see <a href="master.html#cover">below</a>.</p>
 <p>Level, the colour grade and Blackout are applied last, after the master effects. The program keeps drawing while Blackout is on, so clips and feedback trails go on running and the picture is where you left it when you switch Blackout off again.</p>
 <p>The same two controls are at other places, and they are the same values:</p>
-<ul><li>The fader <strong>V</strong> and the button <strong>B</strong> in the <strong>Comp</strong> block of the layer strip, see <a href="clip-grid.html#composition-strip">The composition block</a>. The menu of that block calls the button Bypass all.</li><li>The section <strong>Master level</strong> of the Status window: a Level slider, the value in dB (the word -inf when the level is 0) and a Blackout button.</li><li>The control ids <code>master/level</code> and <code>master/blackout</code>, for MIDI, OSC, the web interface, the timeline and the event graph.</li></ul>
+<ul><li>The fader <strong>V</strong> and the button <strong>BO</strong> in the <strong>Comp</strong> block of the layer strip, called <strong>Black</strong> when the strip is wide, see <a href="clip-grid.html#composition-strip">The composition block</a>.</li><li>The section <strong>Master level</strong> of the Status window: a Level slider, the value in dB (the word -inf when the level is 0) and a Blackout button.</li><li>The control ids <code>master/level</code> and <code>master/blackout</code>, for MIDI, OSC, the web interface, the timeline and the event graph.</li></ul>
 <p>The fader <strong>M</strong> in the Comp block is stored with the master as well. It multiplies the opacity of every layer and the level of all sound, and 1.0 changes nothing.</p>
 <figure class="shot"><a href="../assets/manual/en/master-window.webp"><img src="../assets/manual/en/master-window.webp" width="388" height="417" loading="lazy" alt="The Master window with level, blackout, resolution and the colour grade"></a><figcaption>The Master window with level, blackout, resolution and the colour grade</figcaption></figure>
+<h2 id="cover"><a class="anchor" href="#cover" aria-label="Link">#</a>Still picture and emergency picture</h2>
+<p>Three buttons in the Master window take the show off the screen, each in its own way. They work on every way out at once: output windows, stream, Spout, NDI, OMT, webcam and SDI.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Button</th><th scope="col">The audience sees</th><th scope="col">Use it for</th></tr></thead><tbody><tr><td>Blackout, <code>B</code></td><td>Black</td><td>A dark moment that belongs to the show</td></tr><tr><td>Still picture, <code>Ctrl+Shift+F</code></td><td>The last picture, frozen</td><td>Loading or rebuilding something unseen, without a hole</td></tr><tr><td>Emergency picture, <code>Ctrl+Shift+E</code></td><td>A picture that you chose beforehand</td><td>Something is broken, or a stream has died</td></tr></tbody></table></div>
+<h3 id="still-picture"><a class="anchor" href="#still-picture" aria-label="Link">#</a>Still picture</h3>
+<p>Press Still picture once. The audience goes on seeing the picture of this moment. You can load, delete and rebuild whatever you want. The window Output now shows the real picture with the words Not visible yet, and in a corner a small picture with The audience sees. Press it again, and the show goes on with a short fade.</p>
+<p>The sound goes on, and so does the strip of the <a href="vrsl-light.html">VRSL light</a>, so the lamps keep moving. To freeze a single output only, use Freeze in Settings, Output, Output windows.</p>
+<h3 id="emergency-picture"><a class="anchor" href="#emergency-picture" aria-label="Link">#</a>Emergency picture</h3>
+<p>Set it up once, best at home:</p>
+<ol><li>Open Settings, Output, Still picture and emergency picture. A right click on the button Emergency picture, Choose..., goes there too.</li><li>Choose a clip under Emergency picture, for example the logo of the club or a calm loop. You can also drag a clip from the Library onto the field. With Only the color the screen shows one colour. The clip is loaded from then on and is there without waiting.</li><li>Set Fade, the time for the way back to the show.</li><li>Press <code>Ctrl+Shift+E</code> to try it, and once more to go back.</li></ol>
+<p>It comes at once, over everything, also over Blackout and over an output with Freeze. The key works in every window, also in an output window and while you type. While it is on and a clip or an effect is much too slow, NyrexVJ draws the show only now and then. So the program stays usable, and you can switch the culprit off in peace.</p>
+<p><strong>By itself:</strong> tick Switch it on by itself when a live source on air has no picture and set After, 5 seconds at first. When the stream of a DJ or a camera drops out, the emergency picture comes, and it goes when the picture is back. If you take it away by hand, it stays away until the source was back once.</p>
+<p>With The recording shows them too off, a recording goes on with the real picture of the show behind the still or the emergency picture.</p>
+<aside class="note tip"><strong class="note-label">Tip</strong><p>Put Emergency picture on a button of your controller that you can find in the dark, but do not hit by accident. The name of the control is <code>output/emergency</code>.</p></aside>
 <h2 id="resolution"><a class="anchor" href="#resolution" aria-label="Link">#</a>Resolution</h2>
 <p>The Resolution list sets the size of the picture that NyrexVJ draws. The output windows scale it to their own size.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Size</th><th scope="col">Good for</th></tr></thead><tbody><tr><td>960 x 540 or 1280 x 720</td><td>A weak graphics card, or VRChat running next to it</td></tr><tr><td>1920 x 1080</td><td>The default. The right size for a stream into VRChat</td></tr><tr><td>2560 x 1440</td><td>A projector or a screen with that size, on a strong card</td></tr><tr><td>3840 x 2160</td><td>Four times the pixels of 1920 x 1080, and about four times the graphics memory and work. Try it before the show</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Size</th><th scope="col">Good for</th></tr></thead><tbody><tr><td>960 x 540 or 1280 x 720</td><td>A weak graphics card, or VRChat running next to it</td></tr><tr><td>1920 x 1080</td><td>The default. The right size for a stream into VRChat</td></tr><tr><td>2560 x 1440</td><td>A projector or a screen with that size, on a strong card</td></tr><tr><td>3840 x 2160</td><td>Four times the pixels of 1920 x 1080, and about four times the graphics memory and work. Try it before the show</td></tr><tr><td>1080 x 1920 and other portrait sizes</td><td>Upright screens, columns and the vertical video of phones</td></tr><tr><td>1920 x 480 up to 5120 x 1440</td><td>Wide LED walls</td></tr><tr><td>1080 x 1080, 2048 x 2048, 4096 x 4096</td><td>Square screens and a <a href="outputs.html#dome">dome</a></td></tr></tbody></table></div>
+<p>Own size... takes any width and height from 16 pixels up to the limit of your graphics card, often 16384. The window says how much graphics memory that needs and turns orange above 1 GB. The size is saved with the show. A big picture costs frame rate, because every effect counts for every pixel.</p>
+<aside class="note tip"><strong class="note-label">Tip</strong><p>For an LED wall take exactly the pixels of the wall, for example 1536 x 384. Then every pixel of your picture is one lamp, and small letters stay sharp.</p></aside>
 <h2 id="master-sections"><a class="anchor" href="#master-sections" aria-label="Link">#</a>Grade, reactions and effects</h2>
 <p>Below Level, Blackout and Resolution the window has seven sections. Click a header to open or close it. Audio reactivity and Effects are open when you first see the window.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Section</th><th scope="col">Open at first</th><th scope="col">What it holds</th></tr></thead><tbody><tr><td>Mixer</td><td>no</td><td>The crossfader between bus A and bus B, its curve and the monitor</td></tr><tr><td>Groups</td><td>no</td><td>Group 1 to Group 8 with a bus, opacity, blend mode, bypass, solo and effects of their own</td></tr><tr><td>Grade</td><td>no</td><td>Hue, Saturation, Brightness and Contrast for the whole picture, and Reset grade</td></tr><tr><td>Audio reactivity</td><td>yes</td><td>Two slots that move the master level or the grade with the music</td></tr><tr><td>Macros and LFOs</td><td>no</td><td>The macro sliders and the four LFOs</td></tr><tr><td>Effects</td><td>yes</td><td>The master effects</td></tr><tr><td>Transform</td><td>no</td><td>Move, scale and turn the whole picture</td></tr></tbody></table></div>

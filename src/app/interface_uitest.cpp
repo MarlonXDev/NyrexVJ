@@ -5164,15 +5164,17 @@ void App::buildInterfaceTest() {
         if (idaudit::compiledIn()) {
             clickAt(keyField, false, false, false, false);
             press(ImGuiKey_A, true, false);
-            add([away]() {
-                away->serve();
-                away->visitsBefore = away->visits;
-                ImGui::GetIO().AddInputCharactersUTF8("uitest-right-key");
-            }, 4);
+            add([]() { ImGui::GetIO().AddInputCharactersUTF8("uitest-right-key"); }, 4);
             press(ImGuiKey_Enter, false, false);
-            add(nullptr, 300, [away, possible]() { return away->serve() || !possible(); }, [this, record, away, possible]() {
-                const std::string key = settings_.streamOut.targets.front().key;
-                record("the key of a refused target can be corrected at once and is used", !possible() || (key == "uitest-right-key" && streamOut_.active() && away->visits > away->visitsBefore), std::to_string(key.size()) + " characters, " + std::to_string(away->visits - away->visitsBefore) + " new attempts");
+            const auto corrected = [this]() { return settings_.streamOut.targets.front().key == "uitest-right-key"; };
+            add(nullptr, 300, [this, away, possible, corrected]() {
+                const bool visited = away->serve();
+                if (!corrected()) {
+                    away->visitsBefore = away->visits;
+                }
+                return !possible() || (corrected() && visited && streamOut_.active());
+            }, [this, record, away, possible, corrected]() {
+                record("the key of a refused target can be corrected at once and is used", !possible() || (corrected() && streamOut_.active() && away->visits > away->visitsBefore), std::string(corrected() ? "new key" : "old key") + (streamOut_.active() ? ", output on, " : ", output off, ") + std::to_string(away->visits - away->visitsBefore) + " new attempts");
             });
         }
         add([this]() { stopStreamOut(); }, 200, [this]() { return !streamOut_.active(); }, [this, record, away]() {

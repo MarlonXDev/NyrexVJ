@@ -81,6 +81,8 @@ void resetRecording(Settings& s, const Settings& fresh) {
     s.recordLengthKind = fresh.recordLengthKind;
     s.recordLength = fresh.recordLength;
     s.recordIntoCell = fresh.recordIntoCell;
+    s.recordName = fresh.recordName;
+    s.recordPerDj = fresh.recordPerDj;
 }
 
 void resetVideo(Settings& s, const Settings& fresh) {

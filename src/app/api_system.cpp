@@ -81,6 +81,8 @@ const char* clipKindName(ClipKind kind) {
         return "sequence";
     case ClipKind::Stack:
         return "stack";
+    case ClipKind::LineUpSource:
+        return "lineup";
     }
     return "shader";
 }

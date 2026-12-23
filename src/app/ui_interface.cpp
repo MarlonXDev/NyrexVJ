@@ -261,7 +261,7 @@ bool App::shortcutPressed(shortcuts::Action action, bool repeat) {
     if (binding.empty() || !bindingPressed(binding, repeat)) {
         return false;
     }
-    if (action == shortcuts::Action::BlackoutAnywhere) {
+    if (shortcuts::worksEverywhere(action)) {
         return !uiLocked_ && shortcuts::available(action, binding, shortcutFocus());
     }
     return !shortcutBlocked() && (shortcuts::scopeOf(action) != shortcuts::Scope::Global || shortcuts::available(action, binding, shortcutFocus()));

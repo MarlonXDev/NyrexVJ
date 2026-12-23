@@ -419,6 +419,18 @@ void appendRouteClips(std::vector<ClipDef>& clips) {
     }
 }
 
+void appendLineUpClips(std::vector<ClipDef>& clips) {
+    int slot = 0;
+    for (const char* name : kLineUpClipNames) {
+        ClipDef def;
+        def.name = name;
+        def.body = "const int kSlot = 1;\n" + std::string(kSpoutPlaceholder);
+        def.kind = ClipKind::LineUpSource;
+        def.sceneIndex = slot++;
+        clips.push_back(std::move(def));
+    }
+}
+
 void appendSceneClips(std::vector<ClipDef>& clips) {
     const std::vector<BuiltinSceneInfo>& builtin = builtinScenes();
     for (size_t i = 0; i < builtin.size(); ++i) {
@@ -581,6 +593,18 @@ int appendGeneratorClips(std::vector<ClipDef>& clips) {
         const std::filesystem::path file = text::textDocPath(stem);
         def.path = utf8(file);
         stampOf(file, def.stamp, def.bytes);
+        clips.push_back(std::move(def));
+        ++texts;
+        ++added;
+    }
+    for (const text::ReadyText& ready : text::readyTexts()) {
+        const std::string name = textClipName(ready.name);
+        if (!taken.insert(lowerCase(name)).second) {
+            continue;
+        }
+        ClipDef def;
+        def.name = name;
+        def.kind = ClipKind::TextFile;
         clips.push_back(std::move(def));
         ++texts;
         ++added;
@@ -1329,6 +1353,7 @@ void main() {
     appendSpoutClips(clips);
     appendLiveClips(clips);
     appendRouteClips(clips);
+    appendLineUpClips(clips);
     appendSceneClips(clips);
     return clips;
 }
@@ -1469,11 +1494,24 @@ ShaderScan refreshGeneratorClips() {
     std::vector<ClipDef>& library = mutableLibrary();
     for (size_t i = 0; i < library.size(); ++i) {
         ClipDef& def = library[i];
+        std::error_code ec;
+        const bool ready = def.kind == ClipKind::TextFile && text::readyText(generatorStem(def)) != nullptr;
+        if (ready && def.path.empty()) {
+            const std::filesystem::path own = text::textDocPath(generatorStem(def));
+            def.path = std::filesystem::exists(own, ec) ? utf8(own) : std::string();
+        }
         if ((!def.isGenerator() && !def.isClipList()) || def.path.empty()) {
             continue;
         }
         const std::filesystem::path file = pathFromUtf8(def.path);
-        std::error_code ec;
+        if (ready && !std::filesystem::exists(file, ec)) {
+            def.path.clear();
+            def.stamp = 0;
+            def.bytes = 0;
+            def.error.clear();
+            scan.changed.push_back(i);
+            continue;
+        }
         if (!std::filesystem::exists(file, ec)) {
             if (def.error != "The file is gone") {
                 def.error = "The file is gone";

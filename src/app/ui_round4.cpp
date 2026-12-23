@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <ctime>
@@ -729,15 +730,12 @@ void App::drawTwitchSection() {
 
 namespace {
 
-double localDaySeconds() {
-    const std::time_t now = std::time(nullptr);
-    std::tm local{};
-#if defined(_WIN32)
-    localtime_s(&local, &now);
-#else
-    localtime_r(&now, &local);
-#endif
-    return local.tm_hour * 3600.0 + local.tm_min * 60.0 + local.tm_sec;
+constexpr double kPlanReadSeconds = 0.5;
+constexpr double kPlanEarlySeconds = 1800.0;
+constexpr std::int64_t kSameEveningSeconds = 12 * 3600;
+
+std::uint32_t plannedNumber(int deck, int column) {
+    return static_cast<std::uint32_t>(deck * kColumnCount + column + 1);
 }
 
 std::string clockText(double daySeconds) {
@@ -763,6 +761,55 @@ std::string differenceText(double seconds) {
 
 }
 
+void App::startPlannedColumn(const PlannedColumn& row) {
+    if (row.deck == engine_.comp.activeDeck) {
+        engine_.requestTriggerColumn(row.column);
+        return;
+    }
+    scheduleStart_ = row;
+    scheduleStartUntil_ = ImGui::GetTime() + 40.0;
+    switchDeckTo(row.deck);
+}
+
+void App::servicePlannedStarts() {
+    const Composition& comp = engine_.comp;
+    ScheduleRun& run = scheduleRun_;
+    const double now = steadyNowSeconds();
+    const double day = localDaySeconds();
+    const std::int64_t wall = static_cast<std::int64_t>(std::time(nullptr));
+    const bool modeChanged = run.planMode != settings_.scheduleMode;
+    if (modeChanged || now - run.startsAt >= kPlanReadSeconds) {
+        run.startsAt = now;
+        run.starts.clear();
+        run.rows = plannedColumns(comp);
+        for (const PlannedColumn& row : run.rows) {
+            const auto started = run.started.find(plannedNumber(row.deck, row.column));
+            const bool playedTonight = started != run.started.end() && wall - started->second.first < kSameEveningSeconds && planOffsetSeconds(row.minutes, started->second.second) > -kPlanEarlySeconds;
+            const bool plays = row.deck == comp.activeDeck && row.column == scheduleLastColumn_;
+            run.starts.push_back({planKey(plannedNumber(row.deck, row.column), row.minutes), row.minutes, plays || playedTonight});
+        }
+    }
+    if (modeChanged) {
+        run.planMode = settings_.scheduleMode;
+        run.plan.forget();
+        run.plan.armFromNow(run.starts, day, wall);
+    }
+    if (netSync_.suppressesAutomation()) {
+        return;
+    }
+    const std::uint64_t due = run.plan.update(run.starts, planTiming(settings_.scheduleMode), day, wall);
+    if (due == 0) {
+        return;
+    }
+    for (size_t i = 0; i < run.rows.size() && i < run.starts.size(); ++i) {
+        if (run.starts[i].key == due) {
+            startPlannedColumn(run.rows[i]);
+            run.startsAt = -10.0;
+            return;
+        }
+    }
+}
+
 void App::serviceSchedule() {
     const Composition& comp = engine_.comp;
     if (scheduleStart_.deck >= 0 && ImGui::GetTime() > scheduleStartUntil_) {
@@ -781,11 +828,14 @@ void App::serviceSchedule() {
     }
     if (playing != scheduleLastColumn_ || comp.activeDeck != scheduleLastDeck_) {
         if (playing >= 0 && comp.master.columnPlan[static_cast<size_t>(playing)] != 0) {
-            scheduleStarted_[static_cast<size_t>(comp.activeDeck)][static_cast<size_t>(playing)] = localDaySeconds();
+            const double day = localDaySeconds();
+            scheduleStarted_[static_cast<size_t>(comp.activeDeck)][static_cast<size_t>(playing)] = day;
+            scheduleRun_.started[plannedNumber(comp.activeDeck, playing)] = {static_cast<std::int64_t>(std::time(nullptr)), day};
         }
         scheduleLastColumn_ = playing;
         scheduleLastDeck_ = comp.activeDeck;
     }
+    servicePlannedStarts();
 }
 
 void App::drawScheduleWindow() {
@@ -830,16 +880,11 @@ void App::drawScheduleWindow() {
         ImGui::Text("%s %s %s %s", tr("Next:"), columnLabel(plan[static_cast<size_t>(next)].deck, plan[static_cast<size_t>(next)].column).c_str(), planTimeText(plan[static_cast<size_t>(next)].minutes).c_str(), (std::string("(") + tr("in") + " " + clockText(wait) + ")").c_str());
         ImGui::SameLine();
         const PlannedColumn& upcoming = plan[static_cast<size_t>(next)];
-        if (upcoming.deck == comp.activeDeck) {
-            if (ImGui::SmallButton(tr("Start it now"))) {
-                engine_.requestTriggerColumn(upcoming.column);
-            }
-        } else if (ImGui::SmallButton(tr("Switch the deck and start"))) {
-            scheduleStart_ = upcoming;
-            scheduleStartUntil_ = ImGui::GetTime() + 40.0;
-            switchDeckTo(upcoming.deck);
+        if (ImGui::SmallButton(upcoming.deck == comp.activeDeck ? tr("Start it now") : tr("Switch the deck and start"))) {
+            startPlannedColumn(upcoming);
         }
     }
+    drawPlanSettings(settings_.scheduleMode, "schedulePlan");
     if (ImGui::BeginTable("##schedule", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY)) {
         ImGui::TableSetupColumn(tr("Planned"), ImGuiTableColumnFlags_WidthFixed, ui::px(70.0f));
         ImGui::TableSetupColumn(tr("Column"), ImGuiTableColumnFlags_WidthStretch);

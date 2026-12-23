@@ -12,6 +12,7 @@ constexpr int kMinutesPerDay = 1440;
 int parsePlanTime(const std::string& text);
 std::string planTimeText(int minutes);
 double planOffsetSeconds(int planMinutes, double daySeconds);
+double localDaySeconds();
 
 struct PlannedColumn {
     int column = 0;

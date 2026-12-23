@@ -1,6 +1,7 @@
 #include "app/app.hpp"
 #include "app/deck_bar_probe.hpp"
 #include "app/plugin_previews.hpp"
+#include "app/prepared_scope.hpp"
 
 #include "app/transition_window.hpp"
 #include "app/ui_common.hpp"
@@ -272,7 +273,7 @@ bool matchesKind(const ClipDef& clip, int kind) {
     case 9:
         return clip.isGenerator();
     case kLibraryKindRouting:
-        return clip.isRoute();
+        return clip.isRoute() || clip.isLineUp();
     default:
         return true;
     }
@@ -1112,6 +1113,7 @@ void App::assignClipToSelectedCell(int clip) {
     }
     selectedLayer_ = std::clamp(selectedLayer_, 0, kLayerCount - 1);
     selectedColumn_ = std::clamp(selectedColumn_, 0, kColumnCount - 1);
+    const PreparedDeckScope preparedView(engine_);
     if (refuseHeldCell(engine_.comp.layers[static_cast<size_t>(selectedLayer_)], selectedColumn_)) {
         return;
     }
@@ -1125,6 +1127,7 @@ void App::assignClipToFreeCell(int clip, int layer) {
     if (clip < 0 || clip >= static_cast<int>(library.size()) || layer < 0 || layer >= kLayerCount) {
         return;
     }
+    const PreparedDeckScope preparedView(engine_);
     Layer& target = engine_.comp.layers[static_cast<size_t>(layer)];
     for (int c = 0; c < kColumnCount; ++c) {
         if (target.cells[static_cast<size_t>(c)] < 0) {
@@ -1144,6 +1147,7 @@ void App::addEffectToLayer(int effect, int layer) {
     if (effect < 0 || effect >= static_cast<int>(library.size()) || layer < 0 || layer >= kLayerCount) {
         return;
     }
+    const PreparedDeckScope preparedView(engine_);
     Layer& target = engine_.comp.layers[static_cast<size_t>(layer)];
     bool free = false;
     for (const EffectSlot& slot : target.fx) {
@@ -1247,6 +1251,12 @@ bool sourceCard(const ClipDef& clip, SourceCard& card) {
     }
     if (clip.kind == ClipKind::StreamSource) {
         card = SourceCard{tr("STREAM IN"), std::string(tr("Input")) + " " + number(), tr("Live stream from a URL"), IM_COL32(120, 160, 255, 255), 0};
+        return true;
+    }
+    if (clip.isLineUp()) {
+        static const char* const kTitles[] = {"Logo", "Logo of the next DJ", "Live picture"};
+        const size_t slot = static_cast<size_t>(std::clamp(clip.sceneIndex, 0, kLineUpPictures - 1));
+        card = SourceCard{tr("Line-up"), tr(kTitles[slot]), tr("Follows the DJ who plays"), IM_COL32(255, 170, 60, 255), 0};
         return true;
     }
     if (clip.kind != ClipKind::RouteSource) {
@@ -1949,6 +1959,7 @@ void App::drawLibraryAssets() {
 }
 
 void App::drawLibraryEffects() {
+    const PreparedDeckScope preparedView(engine_);
     const std::vector<EffectDef>& effects = effectLibrary();
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextDisabled("%s", tr("Click: add to the first free slot of the selected layer"));

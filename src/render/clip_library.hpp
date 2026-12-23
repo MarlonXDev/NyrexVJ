@@ -29,7 +29,8 @@ enum class ClipKind {
     RouteSource,
     AudioFile,
     Sequence,
-    Stack
+    Stack,
+    LineUpSource
 };
 
 struct ClipDef {
@@ -61,7 +62,10 @@ struct ClipDef {
     bool isRoute() const { return kind == ClipKind::RouteSource; }
     bool isClipList() const { return kind == ClipKind::Sequence || kind == ClipKind::Stack; }
     bool isAudio() const { return kind == ClipKind::AudioFile; }
+    bool isLineUp() const { return kind == ClipKind::LineUpSource; }
 };
+
+constexpr const char* kLineUpClipNames[] = {"Logo of the DJ", "Logo of the next DJ", "Live picture of the DJ"};
 
 constexpr size_t kMaxModelClips = 64;
 constexpr size_t kMaxPackClips = 128;

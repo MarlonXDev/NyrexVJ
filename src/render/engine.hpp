@@ -8,6 +8,8 @@
 #include "core/color_model.hpp"
 #include "core/linear_compose.hpp"
 #include "core/composition.hpp"
+#include "core/cover_settings.hpp"
+#include "core/deck_view.hpp"
 #include "core/gpu_diag.hpp"
 #include "core/graph_plan.hpp"
 #include "core/hardware_sync.hpp"
@@ -210,6 +212,15 @@ struct TransitionSound {
 
 struct ShapeChange;
 
+constexpr int kLineUpPictures = 3;
+
+struct LineUpShown {
+    LineUpTokens tokens;
+    std::array<std::string, kLineUpPictures> clips;
+    std::string waitingSource;
+    bool operator==(const LineUpShown&) const = default;
+};
+
 class Engine {
 public:
     bool init();
@@ -225,6 +236,40 @@ public:
     void clearDeck(int index);
     void removeDeck(int index);
     void loadLook(const Composition& look);
+    bool prepareDeck(int index);
+    int preparedDeck() const { return prepared_.deck; }
+    void renumberPreparedDeck(int index) { prepared_.deck = prepared_.deck >= 0 ? index : -1; }
+    bool enterPreparedDeck();
+    void leavePreparedDeck();
+    bool viewingPreparedDeck() const { return deckView_.on(); }
+    int airDeck() const { return deckView_.on() ? deckView_.air : comp.activeDeck; }
+    bool layerKeptFromAir(int layer) const;
+    bool clipOnAir(int clip) const;
+    bool takePreparedDeck();
+    bool takingDeck() const { return prepared_.taking; }
+    void requestPreparedPicture() { prepared_.wanted = true; }
+    GLuint preparedPicture() const { return prepared_.drawn ? prepared_.out.texture : 0; }
+    void setCover(const CoverSettings& settings);
+    void setStillPicture(bool on);
+    bool stillPicture() const { return cover_.still; }
+    float stillLevel() const { return cover_.stillLevel; }
+    void setEmergencyPicture(bool on);
+    bool emergencyPicture() const { return cover_.emergency; }
+    float emergencyLevel() const { return cover_.emergencyLevel; }
+    bool emergencyReady() const { return cover_.pictureDrawn; }
+    bool emergencyOverBlackout() const { return cover_.overBlack; }
+    bool pictureCovered() const { return cover_.stillLevel > 0.0f || cover_.emergencyLevel > 0.0f; }
+    bool restingUnderCover() const { return cover_.resting; }
+    GLuint livePicture() const { return pictureCovered() && cover_.behind.fbo ? cover_.behind.texture : out_.texture; }
+    GLuint stillTexture() const;
+    GLuint emergencyTexture() const { return cover_.pictureDrawn ? cover_.picture.texture : 0; }
+    bool holdForNewShow();
+    void showNewShow(int transition, double seconds);
+    bool holdingForNewShow() const { return cover_.newShow && cover_.still; }
+    void setLineUpShown(const LineUpShown& shown, bool soft);
+    void setPreparedLineUp(const LineUpShown& shown);
+    const LineUpShown& lineUpShown() const { return lineUpAir_.shown; }
+    int lineUpClipShown(int which) const { return which >= 0 && which < kLineUpPictures ? lineUpAir_.clips[static_cast<size_t>(which)] : -1; }
     bool transitioning() const { return transition_.active; }
     const std::string& activeCustomTransition() const { return transition_.custom; }
     std::string customTransitionError(const std::string& name);
@@ -513,6 +558,7 @@ public:
     const LiveInput* liveInput(LiveKind kind, int slot) const;
     bool livePtz(LiveKind kind, int slot, const PtzCommand& command);
     LiveInputInfo liveInfo(LiveKind kind, int slot) const;
+    bool livePictureArrives(const ClipDef& def) const;
     void resetLiveLatency();
     void setSenderSource(routing::SenderKind kind, const routing::Source& source);
     void setSliceSources(const std::vector<routing::Source>& sources) { sliceSources_ = sources; }
@@ -849,6 +895,84 @@ private:
         bool drawn = false;
     };
 
+    struct PreparedDeck {
+        int deck = -1;
+        bool wanted = false;
+        bool taking = false;
+        bool drawn = false;
+        bool playing = false;
+        bool mediaReady = false;
+        bool mixReady = false;
+        bool groupsReady = false;
+        bool mixFailed = false;
+        double takeSince = 0.0;
+        double drawnAt = -1.0;
+        double lastTime = 0.0;
+        unsigned long long wantedFrame = 0;
+        std::array<double, kLayerCount> clocks{};
+        std::array<double, kLayerCount> startBeats{};
+        std::array<int, kLayerCount> shownCell{};
+        std::array<int, kLayerCount> clipChainClip{};
+        std::array<Layer, kLayerCount> layers;
+        std::array<Effective, kLayerCount> effective{};
+        RenderTarget layerA;
+        RenderTarget layerB;
+        RenderTarget compA;
+        RenderTarget compB;
+        RenderTarget scaledA;
+        RenderTarget scaledB;
+        RenderTarget linearA;
+        RenderTarget linearB;
+        RenderTarget mixA;
+        RenderTarget mixB;
+        std::array<RenderTarget, 2> groups;
+        RenderTarget alpha;
+        RenderTarget out;
+    };
+
+    struct CoverWay {
+        RenderTarget frozen;
+        RenderTarget shown;
+        bool held = false;
+        unsigned long long usedFrame = 0;
+    };
+
+    struct Cover {
+        CoverSettings settings;
+        bool still = false;
+        bool grab = false;
+        bool newShow = false;
+        int newShowTransition = -1;
+        double newShowSeconds = 0.0;
+        float stillLevel = 0.0f;
+        bool emergency = false;
+        bool overBlack = false;
+        float emergencyLevel = 0.0f;
+        bool sawBlackout = false;
+        bool resting = false;
+        bool deckDrawn = false;
+        double restUntil = -1.0;
+        double frameAt = -1.0;
+        int clip = -1;
+        bool clipKnown = false;
+        std::unique_ptr<MediaPlayer> player;
+        std::string playerPath;
+        double clock = 0.0;
+        bool pictureDrawn = false;
+        RenderTarget picture;
+        RenderTarget behind;
+        std::map<int, CoverWay> ways;
+        unsigned long long idleFrames = 0;
+    };
+
+    struct LineUpPicture {
+        std::array<int, kLineUpPictures> clips{-1, -1, -1};
+        std::array<int, kLineUpPictures> from{-1, -1, -1};
+        std::array<double, kLineUpPictures> since{-1.0, -1.0, -1.0};
+        int waiting = -1;
+        LineUpShown shown;
+    };
+
     struct CustomTransitionProgram {
         unsigned long long version = 0;
         bool tried = false;
@@ -1004,6 +1128,41 @@ private:
     void releaseUnusedTransitions();
     void renderTransitionPreview();
     void renderTransitionStill();
+    void endPreparing();
+    void cuePreparedClip(int layer, int column);
+    void cuePreparedColumn(int column);
+    void servicePreparedDeck();
+    void renderPreparedDeck();
+    bool ensurePreparedTargets();
+    void swapPreparedTargets();
+    void releasePreparedTargets();
+    void keepPreparedFeedback();
+    void fillPreparedLayers();
+    bool preparedPlayingClip(int clip) const;
+    bool mediaBusyOnAir(int clip) const;
+    void drawMediaAsItIs(MediaPlayer& player, float scale, FitMode fit);
+    std::uint64_t preparedBytes() const;
+    void stepCover(double dt);
+    bool ensureCoverProgram();
+    void serviceCoverPicture();
+    void drawCoverPicture();
+    void applyCover();
+    void coverInPlace(int way, RenderTarget& target);
+    void coverBeside(int way, const RenderTarget* live);
+    void drawWithLevel(GLuint texture, const RenderTarget& target, float level, bool opaque, bool add);
+    GLuint coveredTexture(int way) const;
+    GLuint coveredBus(int which) const;
+    GLuint coveredSlice(int slot) const;
+    void releaseCoverWays();
+    void destroyCover();
+    std::uint64_t coverBytes() const;
+    bool restUnderCover();
+    void finishFrame(bool profiling, size_t slot);
+    void drawStrip();
+    int lineUpClip(const std::string& name) const;
+    void applyLineUpPicture(LineUpPicture& picture, const LineUpShown& shown, bool soft);
+    void serviceLineUpPictures();
+    void drawLineUpPicture(int which, int instance, const Layer& source, float scale, double clock, const RenderTarget& target, FitMode fit);
     void runLaunch(const LaunchRequest& request);
     void serviceAutopilot();
     void serviceColumnPilots();
@@ -1386,6 +1545,22 @@ private:
     }();
     ShaderValues previewValues_{};
     double previewStart_ = -2.0;
+    PreparedDeck prepared_;
+    const RenderTarget& airPicture() const { return preparedPass_ ? prepared_.out : out_; }
+    DeckView deckView_;
+    bool preparedPass_ = false;
+    bool sparePlayers_ = false;
+    std::vector<unsigned long long> mediaAirFrame_;
+    Cover cover_;
+    GLuint coverProgram_ = 0;
+    GLint coverTex_ = -1;
+    GLint coverLevel_ = -1;
+    GLint coverOpaque_ = -1;
+    LineUpPicture lineUpAir_;
+    LineUpPicture lineUpOut_;
+    LineUpPicture lineUpPrepared_;
+    const LineUpPicture* lineUpPass_ = &lineUpAir_;
+    int lineUpDepth_ = 0;
     std::array<Layer, kLayerCount> outLayers_;
     std::array<LayerGroup, kGroupCount> outGroups_;
     Master outMaster_;
@@ -1425,6 +1600,7 @@ private:
     int previewColumn_ = 0;
     int previewClip_ = -1;
     int previewLibraryClip_ = -1;
+    int previewDeck_ = -1;
     GLuint drawingOverlay_ = 0;
     GLuint drawingProgram_ = 0;
     void drawOverlay();

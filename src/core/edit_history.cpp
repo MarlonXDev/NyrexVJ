@@ -4,6 +4,7 @@
 #include "core/looks.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <type_traits>
 #include <utility>
 
@@ -90,6 +91,7 @@ void EditHistory::captureShared(const Composition& comp, State& state) {
     state.audioFx = comp.audioMix.fx;
     state.shape = comp.layerCount * 100 + comp.columnCount;
     state.order = comp.order;
+    state.lineup = comp.lineup;
 }
 
 void EditHistory::captureActive(const Composition& comp, State& state) {
@@ -129,7 +131,7 @@ bool EditHistory::sameActive(const State& a, const State& b, size_t active, cons
             return false;
         }
     }
-    return a.deckSettings == b.deckSettings && a.looks == b.looks && a.lfos == b.lfos && a.beatsPerBar == b.beatsPerBar && a.deckUsed == b.deckUsed && a.deckNames == b.deckNames && a.audioFx == b.audioFx && a.shape == b.shape && a.order == b.order && a.decks[active] == b.decks[active];
+    return a.deckSettings == b.deckSettings && a.looks == b.looks && a.lfos == b.lfos && a.beatsPerBar == b.beatsPerBar && a.deckUsed == b.deckUsed && a.deckNames == b.deckNames && a.audioFx == b.audioFx && a.shape == b.shape && a.order == b.order && a.lineup == b.lineup && a.decks[active] == b.decks[active];
 }
 
 std::vector<EditHistory::Change> EditHistory::difference(const State& from, const State& to) {
@@ -182,6 +184,9 @@ std::vector<EditHistory::Change> EditHistory::difference(const State& from, cons
     if (!(from.order == to.order)) {
         add(PartKind::Order, 0, 0, from.order, to.order);
     }
+    if (!(from.lineup == to.lineup)) {
+        add(PartKind::LineUp, 0, 0, from.lineup, to.lineup);
+    }
     for (int bus = 0; bus < kAudioFxBuses; ++bus) {
         if (from.audioFx.bus(bus) == to.audioFx.bus(bus)) {
             continue;
@@ -223,6 +228,8 @@ EditHistory::PartValue EditHistory::read(const State& state, const PartId& id) {
         return state.shape;
     case PartKind::Order:
         return state.order;
+    case PartKind::LineUp:
+        return state.lineup;
     case PartKind::ProjectName:
         return state.project.name;
     case PartKind::ProjectTempo:
@@ -313,6 +320,11 @@ void EditHistory::write(Composition& comp, const PartId& id, const PartValue& va
             restoreShapeOrder(comp, *order);
         }
         break;
+    case PartKind::LineUp:
+        if (const LineUp* lineup = std::get_if<LineUp>(&value)) {
+            comp.lineup = *lineup;
+        }
+        break;
     case PartKind::ProjectName:
         if (const std::string* name = std::get_if<std::string>(&value)) {
             comp.name = *name;
@@ -365,6 +377,8 @@ size_t EditHistory::stepBytes(const Step& step) {
                 total += settings->customTransition.size() + settings->transitionSetups.size() * sizeof(TransitionSetup);
             } else if (const LookBook* looks = std::get_if<LookBook>(value)) {
                 total += lookBytes(*looks);
+            } else if (const LineUp* lineup = std::get_if<LineUp>(value)) {
+                total += lineup->entries.size() * sizeof(LineUpEntry);
             }
         }
     }
@@ -700,7 +714,41 @@ void EditHistory::endTransaction(const Composition& comp) {
     }
 }
 
-bool EditHistory::step(Composition& comp, int clipCount, bool undoing) {
+bool EditHistory::deckPart(PartKind kind) {
+    return kind == PartKind::Master || kind == PartKind::Layer || kind == PartKind::Group || kind == PartKind::Name || kind == PartKind::Used;
+}
+
+bool EditHistory::takeStep(std::deque<Step>& steps, int onlyDeck, Step& taken) {
+    if (steps.empty()) {
+        return false;
+    }
+    if (onlyDeck < 0) {
+        taken = std::move(steps.back());
+        steps.pop_back();
+        return true;
+    }
+    const auto own = [onlyDeck](const Change& change) { return change.id.kind == PartKind::LineUp || (deckPart(change.id.kind) && change.id.deck == onlyDeck); };
+    for (size_t i = steps.size(); i > 0; --i) {
+        const auto place = steps.begin() + static_cast<std::ptrdiff_t>(i - 1);
+        std::vector<Change>& changes = place->changes;
+        const bool moved = std::any_of(changes.begin(), changes.end(), [](const Change& change) { return change.id.kind == PartKind::Order || change.id.kind == PartKind::Shape; });
+        if (!moved && std::none_of(changes.begin(), changes.end(), own)) {
+            continue;
+        }
+        const auto rest = moved ? changes.end() : std::stable_partition(changes.begin(), changes.end(), own);
+        taken.changes.assign(std::make_move_iterator(changes.begin()), std::make_move_iterator(rest));
+        changes.erase(changes.begin(), rest);
+        if (changes.empty()) {
+            steps.erase(place);
+        } else {
+            place->bytes = stepBytes(*place);
+        }
+        return true;
+    }
+    return false;
+}
+
+bool EditHistory::step(Composition& comp, int clipCount, bool undoing, int onlyDeck) {
     last_result_ = Result{};
     if (depth_ > 0) {
         return false;
@@ -712,11 +760,10 @@ bool EditHistory::step(Composition& comp, int clipCount, bool undoing) {
     settleAutomation();
     std::deque<Step>& from = undoing ? undo_ : redo_;
     std::deque<Step>& to = undoing ? redo_ : undo_;
-    if (from.empty()) {
+    Step taken;
+    if (!takeStep(from, onlyDeck, taken)) {
         return false;
     }
-    Step taken = std::move(from.back());
-    from.pop_back();
     capture(comp, *scratch_);
     scratchSynced_ = false;
     std::vector<KeptLayer> held = releaseKeptLayers(comp);
@@ -735,6 +782,8 @@ bool EditHistory::step(Composition& comp, int clipCount, bool undoing) {
             }
             applied.changes.push_back(change);
             ++last_result_.changed;
+            last_result_.lineup = last_result_.lineup || change.id.kind == PartKind::LineUp;
+            last_result_.deck = last_result_.deck < 0 && deckPart(change.id.kind) ? change.id.deck : last_result_.deck;
         } else if (current == target) {
             applied.changes.push_back(change);
         } else {
@@ -761,12 +810,12 @@ bool EditHistory::step(Composition& comp, int clipCount, bool undoing) {
     return consumed;
 }
 
-bool EditHistory::undo(Composition& comp, int clipCount) {
-    return step(comp, clipCount, true);
+bool EditHistory::undo(Composition& comp, int clipCount, int onlyDeck) {
+    return step(comp, clipCount, true, onlyDeck);
 }
 
-bool EditHistory::redo(Composition& comp, int clipCount) {
-    return step(comp, clipCount, false);
+bool EditHistory::redo(Composition& comp, int clipCount, int onlyDeck) {
+    return step(comp, clipCount, false, onlyDeck);
 }
 
 }

@@ -191,7 +191,7 @@ void App::buildLightInterfaceTest(const UiTestAdd& step, const UiTestRecord& rec
     }, 8, nullptr, [this, record]() {
         record("play and pause can be controlled", engine_.paused, "");
         record("starting the timeline by control switches it on", settings_.timelineEnabled, "");
-        record("all outputs can be frozen by control", outputs_.frozen(0) && outputs_.frozen(kMaxOutputs - 1), "");
+        record("the still picture for every way out can be switched on by control", engine_.stillPicture(), "");
     });
     add([this]() {
         control_.fireTarget("transport/play", 1.0f);
@@ -199,7 +199,7 @@ void App::buildLightInterfaceTest(const UiTestAdd& step, const UiTestRecord& rec
         settings_.timelineEnabled = false;
         settingsOpen_ = false;
         ImGui::SetWindowFocus("###master");
-    }, 8, nullptr, [this, record]() { record("the outputs run again", !outputs_.frozen(0) && !engine_.paused, ""); });
+    }, 8, nullptr, [this, record]() { record("the outputs run again", !engine_.stillPicture() && !engine_.paused, ""); });
     shot("light-master-panel");
     add([this]() {
         stageToolOpen_ = true;

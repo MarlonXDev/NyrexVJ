@@ -117,10 +117,30 @@ bool isVideoName(const std::string& name) {
     return extension == ".mp4" || extension == ".mov" || extension == ".m4v" || extension == ".mkv" || extension == ".avi" || extension == ".webm";
 }
 
+bool lineUpClipKey(const std::string& key) {
+    return key == "logo" || key == "source";
+}
+
+template <typename Json, typename Visit>
+void visitLineUpClips(Json& list, const Visit& visit) {
+    for (auto& entry : list) {
+        if (!entry.is_object()) {
+            continue;
+        }
+        for (auto it = entry.begin(); it != entry.end(); ++it) {
+            if (lineUpClipKey(it.key()) && it.value().is_string() && !it.value().template get<std::string>().empty()) {
+                visit(it.value());
+            }
+        }
+    }
+}
+
 void collectWalk(const nlohmann::json& node, References& out) {
     if (node.is_object()) {
         for (auto it = node.begin(); it != node.end(); ++it) {
-            if (it.key() == "cells" && it.value().is_array()) {
+            if (it.key() == "djs" && it.value().is_array()) {
+                visitLineUpClips(it.value(), [&out](const nlohmann::json& name) { out.clips.insert(name.get<std::string>()); });
+            } else if (it.key() == "cells" && it.value().is_array()) {
                 for (const nlohmann::json& cell : it.value()) {
                     if (cell.is_string() && !cell.get<std::string>().empty()) {
                         out.clips.insert(cell.get<std::string>());
@@ -148,7 +168,14 @@ void collectWalk(const nlohmann::json& node, References& out) {
 void renameWalk(nlohmann::json& node, const NameMap& clips, const NameMap& effects) {
     if (node.is_object()) {
         for (auto it = node.begin(); it != node.end(); ++it) {
-            if (it.key() == "cells" && it.value().is_array()) {
+            if (it.key() == "djs" && it.value().is_array()) {
+                visitLineUpClips(it.value(), [&clips](nlohmann::json& name) {
+                    const auto found = clips.find(name.get<std::string>());
+                    if (found != clips.end()) {
+                        name = found->second;
+                    }
+                });
+            } else if (it.key() == "cells" && it.value().is_array()) {
                 for (nlohmann::json& cell : it.value()) {
                     if (cell.is_string()) {
                         auto found = clips.find(cell.get<std::string>());
@@ -558,6 +585,7 @@ Catalogue Catalogue::fromLibraries() {
             case ClipKind::Shader:
             case ClipKind::BuiltinScene:
             case ClipKind::RouteSource:
+            case ClipKind::LineUpSource:
                 catalogue.builtInClips.insert(clip.name);
                 break;
         }

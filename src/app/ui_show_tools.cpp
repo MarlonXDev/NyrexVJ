@@ -3,6 +3,7 @@
 #include "core/utf.hpp"
 #include "scene3d/image_decode.hpp"
 
+#include "app/prepared_scope.hpp"
 #include "app/ui_common.hpp"
 #include "core/clip_clock.hpp"
 #include "core/log.hpp"
@@ -19,6 +20,7 @@
 #include <cstdio>
 #include <ctime>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <system_error>
 #include <vector>
@@ -300,6 +302,10 @@ void App::placeSnapshot() {
     const int clip = clipIndexByName(snapshotName_);
     if (clip < 0) {
         return;
+    }
+    std::optional<PreparedDeckScope> preparedView;
+    if (!placeIsRecording_) {
+        preparedView.emplace(engine_);
     }
     Layer& layer = engine_.comp.layers[static_cast<size_t>(snapshotLayer_)];
     int free = -1;

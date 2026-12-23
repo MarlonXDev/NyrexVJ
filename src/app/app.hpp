@@ -8,6 +8,7 @@
 #include "app/creator.hpp"
 #include "app/engine_host.hpp"
 #include "app/graph_canvas.hpp"
+#include "app/lineup_ui.hpp"
 #include "app/generator_dialog.hpp"
 #include "app/learn_menu.hpp"
 #include "app/shader_editor_dialog.hpp"
@@ -286,6 +287,7 @@ private:
     using UiTestRecord = std::function<void(const std::string&, bool, const std::string&)>;
     using UiTestShot = std::function<void(const std::string&)>;
     void buildLightInterfaceTest(const UiTestAdd& add, const UiTestRecord& record, const UiTestShot& shot);
+    void buildEventNightTest(const UiTestAdd& add, const UiTestRecord& record, const UiTestShot& shot);
     void buildSettingsTest(const std::function<void(const std::string&)>& shot);
     void buildNodesTest(const std::function<void(const std::string&)>& shot);
     void addTimelineUiSteps(const std::function<void(const std::string&)>& shot);
@@ -412,6 +414,7 @@ private:
     void openCreator();
     void openCreatorWith(const std::string& clipName);
     bool creatorSave(bool copy, bool useAsClip);
+    Composition shownComposition();
     void undoEdit();
     std::string showHistoryChange(const Composition& before);
     void copySelection();
@@ -748,6 +751,61 @@ private:
     bool removePickedColumns();
     void switchDeckTo(int index);
     void fillDeckFromLook(int index, const Composition& look);
+    void pickDeckTab(int index);
+    void toggleDeckPreparing();
+    void prepareDeckNumber(int index);
+    void takeDeckOnAir();
+    int deckToPrepare(int direction) const;
+    void moveDeckTo(int from, int to);
+    void insertDeckAt(int index);
+    void drawPrepareBanner();
+    void drawPreparedPreview();
+    void drawPreparedHint();
+    bool startLineUpEntry(int index);
+    void nextDj();
+    void previousDj();
+    void finishLineUpStart();
+    void updateLineUp(double dt);
+    void settleLineUp();
+    void serviceLineUpColors(double dt);
+    LineUpShown lineUpShownFor(int index, bool withWaiting) const;
+    LineUpFacts lineUpFacts();
+    void checkLineUp(double now);
+    const std::vector<LineUpIssue>& lineUpIssues(int index) const;
+    bool lineUpDue(int index) const;
+    void adoptLineUp(const LineUp& before, const LineUpProgress& progress);
+    std::string lineUpIssueText(const LineUpIssue& issue) const;
+    int playingDj() const;
+    int upcomingDj() const;
+    std::string playingDjName() const;
+    PlanTiming planTiming(const std::string& mode) const;
+    void drawLineUpWindow();
+    void drawLineUpNow(float width);
+    void drawLineUpList();
+    void drawLineUpEntry();
+    void drawLineUpPaste();
+    void drawLineUpMenu();
+    void drawPlanQuestion();
+    bool drawPlanSettings(std::string& mode, const char* id);
+    void saveLineUpFile();
+    void loadLineUpFile(const std::string& path);
+    void serviceCover(double dt);
+    void toggleStillPicture();
+    void toggleEmergencyPicture();
+    void drawCoverButtons();
+    void drawCoverSigns(bool menuBar);
+    void drawCoverSettings();
+    void drawStillInset(const ImVec2& min, const ImVec2& size);
+    bool splitRecording();
+    std::string recordFileNameNow(const RecordSettings& settings) const;
+    std::string recordPathFor(const RecordSettings& settings) const;
+    void serviceRecordParts();
+    void drawRecordNaming();
+    void serviceShowChange();
+    void drawSimpleRules(bool& changed);
+    void drawSimpleRuleAction(EventNode& node, bool& changed);
+    void drawEventKind(EventNode& node, const char* label, bool& changed);
+    bool drawEventTargetButton(const EventNode& node, float width);
     void drawWelcome();
     void drawRecovery();
     void restoreAutosave(const AutosaveEntry& entry);
@@ -988,6 +1046,13 @@ private:
     std::array<double, 2> tempoNudgeTime_{};
     bool timelinePlayPending_ = false;
     bool lightBlackout_ = false;
+    LineUpRun lineUpRun_;
+    LineUpWindow lineUpWindow_;
+    ScheduleRun scheduleRun_;
+    ShowChange showChange_;
+    CoverRun coverRun_;
+    PrepareUi prepareUi_;
+    bool coverDirty_ = false;
     bool remoteInputsDirty_ = false;
     SyncSystem sync_;
     NetSyncSystem netSync_{engine_, control_, sync_};
@@ -1065,6 +1130,8 @@ private:
     void drawControlPageSwitch(bool keys);
     bool drawBindingPage(int& page);
     void serviceSchedule();
+    void servicePlannedStarts();
+    void startPlannedColumn(const PlannedColumn& row);
     int scheduleLastColumn_ = -1;
     int scheduleLastDeck_ = -1;
     PlannedColumn scheduleStart_{-1, 0, -1};

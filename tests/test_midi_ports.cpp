@@ -471,6 +471,11 @@ void testLiveTargets() {
     CHECK(router.toggle(target("light/blackout")) && router.lit(target("light/blackout")));
     CHECK(router.set(target("output/2/freeze"), 1.0f, false) && host.liveValue(ControlItem::OutputFreeze, 2) == 1.0f && !router.state(target("output/freeze")));
     CHECK(router.set(target("timeline/position"), 0.5f, false) && router.set(target("timeline/next-cue"), 1.0f, false) && host.calls.back() == ControlItem::TimelineNextCue);
+    CHECK(router.toggle(target("output/emergency")) && router.lit(target("output/emergency")) && router.toggle(target("output/emergency")) && !router.state(target("output/emergency")));
+    CHECK(router.set(target("dj/next"), 1.0f, false) && host.calls.back() == ControlItem::DjNext);
+    CHECK(router.set(target("dj/previous"), 1.0f, false) && host.calls.back() == ControlItem::DjPrevious);
+    CHECK(router.toggle(target("deck/prepare")) && router.state(target("deck/prepare")));
+    CHECK(router.set(target("deck/take"), 1.0f, false) && host.calls.back() == ControlItem::DeckTake);
 }
 
 void testHold() {

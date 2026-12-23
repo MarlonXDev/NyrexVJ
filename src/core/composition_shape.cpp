@@ -331,6 +331,7 @@ void applyColumnOrder(Composition& comp, const std::vector<int>& from, int count
         }
     });
     applySharedColumnOrder(comp, from);
+    renumberLineUpColumns(comp.lineup, map);
     permuteIds(comp.order.columns, from);
     returnKeptLayers(comp, held);
     comp.columnCount = std::clamp(count, 1, kColumnCount);
@@ -626,6 +627,11 @@ bool insertDeck(Composition& comp, int at) {
     for (KeptLayer& item : held) {
         item.home += item.home >= at ? 1 : 0;
     }
+    std::vector<int> decks = identity(kDeckCount);
+    for (int& deck : decks) {
+        deck += deck >= at ? 1 : 0;
+    }
+    renumberLineUpDecks(comp.lineup, decks);
     returnKeptLayers(comp, held);
     return true;
 }
@@ -649,6 +655,7 @@ bool moveDeck(Composition& comp, int from, int to) {
     for (KeptLayer& item : held) {
         item.home = map[static_cast<size_t>(item.home)];
     }
+    renumberLineUpDecks(comp.lineup, map);
     returnKeptLayers(comp, held);
     return true;
 }

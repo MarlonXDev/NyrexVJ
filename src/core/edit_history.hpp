@@ -26,6 +26,8 @@ public:
         size_t changed = 0;
         size_t skipped = 0;
         int size = -1;
+        int deck = -1;
+        bool lineup = false;
     };
 
     struct Project {
@@ -60,8 +62,8 @@ public:
     void beginTransaction(const Composition& comp);
     void endTransaction(const Composition& comp);
     bool inTransaction() const { return depth_ > 0; }
-    bool undo(Composition& comp, int clipCount);
-    bool redo(Composition& comp, int clipCount);
+    bool undo(Composition& comp, int clipCount, int onlyDeck = -1);
+    bool redo(Composition& comp, int clipCount, int onlyDeck = -1);
     bool canUndo() const { return !undo_.empty() || dirty_; }
     bool canRedo() const { return !redo_.empty(); }
     size_t undoCount() const { return undo_.size(); }
@@ -82,8 +84,9 @@ private:
         AudioFxSettings audioFx;
         int shape = 0;
         ShapeOrder order;
+        LineUp lineup;
         bool operator==(const State& other) const {
-            return deckSettings == other.deckSettings && looks == other.looks && lfos == other.lfos && beatsPerBar == other.beatsPerBar && deckUsed == other.deckUsed && deckNames == other.deckNames && decks == other.decks && audioFx == other.audioFx && shape == other.shape && order == other.order;
+            return deckSettings == other.deckSettings && looks == other.looks && lfos == other.lfos && beatsPerBar == other.beatsPerBar && deckUsed == other.deckUsed && deckNames == other.deckNames && decks == other.decks && audioFx == other.audioFx && shape == other.shape && order == other.order && lineup == other.lineup;
         }
     };
 
@@ -102,7 +105,8 @@ private:
         ProjectSize,
         AudioFx,
         Shape,
-        Order
+        Order,
+        LineUp
     };
 
     struct PartId {
@@ -111,7 +115,7 @@ private:
         int index = 0;
     };
 
-    using PartValue = std::variant<Master, Layer, LayerGroup, Lfo, DeckSettings, LookBook, std::string, bool, int, float, ShapeOrder>;
+    using PartValue = std::variant<Master, Layer, LayerGroup, Lfo, DeckSettings, LookBook, std::string, bool, int, float, ShapeOrder, LineUp>;
 
     struct Change {
         PartId id;
@@ -149,7 +153,9 @@ private:
 
     void ensure();
     void commit(const State& current, std::vector<Change> extra = {});
-    bool step(Composition& comp, int clipCount, bool undoing);
+    bool step(Composition& comp, int clipCount, bool undoing, int onlyDeck);
+    static bool takeStep(std::deque<Step>& steps, int onlyDeck, Step& taken);
+    static bool deckPart(PartKind kind);
     void trim();
 
     std::deque<Step> undo_;

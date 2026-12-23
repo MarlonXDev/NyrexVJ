@@ -672,7 +672,7 @@ void testSingleKeysStayOutOfEditors() {
     const sc::Table table;
     const sc::Focus main;
     const sc::Action blocked[] = {sc::Action::Blackout, sc::Action::Tap, sc::Action::NextDeck, sc::Action::PreviousDeck, sc::columnAction(0), sc::columnAction(7)};
-    const sc::Action open[] = {sc::Action::BlackoutAnywhere, sc::Action::Fullscreen, sc::Action::ToggleTimeline, sc::Action::Settings, sc::Action::Record, sc::Action::NextColumn, sc::deckAction(0), sc::deckAction(15)};
+    const sc::Action open[] = {sc::Action::BlackoutAnywhere, sc::Action::EmergencyAnywhere, sc::Action::StillPicture, sc::Action::NextDj, sc::Action::TakeDeck, sc::Action::Fullscreen, sc::Action::ToggleTimeline, sc::Action::Settings, sc::Action::Record, sc::Action::NextColumn, sc::deckAction(0), sc::deckAction(15)};
     for (const sc::Action action : blocked) {
         CHECK(sc::isSingleKey(table.get(action)));
         CHECK(sc::available(action, table.get(action), main));
@@ -694,10 +694,13 @@ void testSingleKeysStayOutOfEditors() {
     sc::Focus typing;
     typing.textInput = true;
     CHECK(sc::available(sc::Action::BlackoutAnywhere, table.get(sc::Action::BlackoutAnywhere), typing));
+    CHECK(sc::available(sc::Action::EmergencyAnywhere, table.get(sc::Action::EmergencyAnywhere), typing));
+    CHECK(!sc::available(sc::Action::StillPicture, table.get(sc::Action::StillPicture), typing) && !sc::available(sc::Action::NextDj, table.get(sc::Action::NextDj), typing));
     CHECK(!sc::available(sc::Action::Blackout, sc::Binding{"K", true, false, false}, typing));
     sc::Focus capturing;
     capturing.capturing = true;
     CHECK(!sc::available(sc::Action::BlackoutAnywhere, table.get(sc::Action::BlackoutAnywhere), capturing));
+    CHECK(!sc::available(sc::Action::EmergencyAnywhere, table.get(sc::Action::EmergencyAnywhere), capturing));
 }
 
 void testColumnAndDeckKeys() {
@@ -725,6 +728,8 @@ void testColumnAndDeckKeys() {
     CHECK(sc::format(back.get(sc::columnAction(1))) == "W");
     CHECK(!table.set(sc::Action::BlackoutAnywhere, sc::Binding{"K", false, false, false}).ok);
     CHECK(!table.set(sc::Action::BlackoutAnywhere, sc::Binding{"K", false, true, false}).ok);
+    CHECK(!table.set(sc::Action::EmergencyAnywhere, sc::Binding{"K", false, false, false}).ok);
+    CHECK(table.set(sc::Action::EmergencyAnywhere, sc::Binding{"K", true, false, true}).ok);
     CHECK(table.set(sc::Action::BlackoutAnywhere, sc::Binding{"F12", false, false, false}).ok);
     CHECK(table.set(sc::Action::BlackoutAnywhere, sc::Binding{"K", true, true, false}).ok);
 }
@@ -871,7 +876,7 @@ std::string oldProgramFile(const std::string& blackout = "B") {
 void testScopes() {
     CHECK(sc::kGlobalActionCount == 18);
     CHECK(sc::kScopeCount == 7);
-    CHECK(sc::kActionCount == 170);
+    CHECK(sc::kActionCount == 177);
     const char* expected[] = {"tap", "blackout", "fullscreen", "undo", "redo", "copy", "paste", "cut", "cells.clear", "show.save", "settings", "record", "manual", "deck.next", "deck.previous", "interface.larger", "interface.smaller", "interface.reset"};
     CHECK(std::size(expected) == static_cast<size_t>(sc::kGlobalActionCount));
     for (size_t i = 0; i < std::size(expected) && i < static_cast<size_t>(sc::kGlobalActionCount); ++i) {
@@ -911,7 +916,7 @@ void testScopes() {
         }
     }
     CHECK(total == static_cast<size_t>(sc::kActionCount));
-    CHECK(sc::actionsIn(sc::Scope::Global).size() == 61);
+    CHECK(sc::actionsIn(sc::Scope::Global).size() == 68);
     CHECK(sc::actionsIn(sc::Scope::Timeline).size() == 26);
     CHECK(sc::actionsIn(sc::Scope::Node).size() == 24);
     CHECK(sc::actionsIn(sc::Scope::Graph).size() == 13);
@@ -939,7 +944,8 @@ void testEditorDefaults() {
         {"shader.save", "Ctrl+S"}, {"shader.compile", "F5"}, {"shader.compile2", "Ctrl+Enter"},
         {"pixelmap.left", "Left"}, {"pixelmap.right", "Right"}, {"pixelmap.up", "Up"}, {"pixelmap.down", "Down"}, {"pixelmap.delete", "Delete"}, {"pixelmap.selectall", "Ctrl+A"},
         {"timeline.split", "Ctrl+K"}, {"timeline.selectall", "Ctrl+A"}, {"timeline.copy", "Ctrl+C"}, {"timeline.cut", "Ctrl+X"}, {"timeline.paste", "Ctrl+V"}, {"timeline.duplicate", "Ctrl+D"}, {"timeline.zoomin", "="}, {"timeline.zoomout", "-"}, {"timeline.fit", "F"}, {"timeline.stepback", "Left"}, {"timeline.stepforward", "Right"}, {"timeline.jumpback", "Shift+Left"}, {"timeline.jumpforward", "Shift+Right"}, {"timeline.end", "End"}, {"timeline.addcue", "M"}, {"timeline.snap", "N"}, {"timeline.nudgeleft", ","}, {"timeline.nudgeright", "."}, {"timeline.nextblock", "Down"}, {"timeline.previousblock", "Up"}, {"node.selectunused", "Ctrl+Shift+A"}, {"node.comment", "Ctrl+M"}, {"node.pack", "Ctrl+P"}, {"node.arrange", "Ctrl+L"}, {"node.rename", "Alt+R"}, {"node.frame", "F"}, {"node.bypass", "Alt+B"}, {"node.find", "Ctrl+F"}, {"node.insertlink", "I"}, {"node.disconnect", "Ctrl+K"}, {"creator.view.selected", "."}, {"creator.view.front", "Alt+1"}, {"creator.view.side", "Alt+3"}, {"creator.view.top", "Alt+7"}, {"creator.view.camera", "Alt+0"}, {"creator.wire", "Shift+Z"}, {"creator.grid", "Shift+G"}, {"creator.snap", "Ctrl+Shift+S"}, {"creator.mirror", "Ctrl+M"}, {"creator.floor", "Shift+F"}, {"creator.center", "Shift+C"}, {"creator.array", "Alt+D"}, {"creator.isolate", "/"}, {"creator.add.cube", "Shift+Alt+1"}, {"creator.add.sphere", "Shift+Alt+2"}, {"creator.add.light", "Shift+Alt+L"}, {"window.nodes", "F7"}, {"window.outputs", "F8"}, {"window.multiview", "F9"}, {"audio.mute", "Ctrl+Shift+M"},
-        {"blackout.anywhere", "Ctrl+Shift+B"}, {"column.1", "1"}, {"column.2", "2"}, {"column.3", "3"}, {"column.4", "4"}, {"column.5", "5"}, {"column.6", "6"}, {"column.7", "7"}, {"column.8", "8"}, {"deck.1", "Ctrl+1"}, {"deck.2", "Ctrl+2"}, {"deck.3", "Ctrl+3"}, {"deck.4", "Ctrl+4"}, {"deck.5", "Ctrl+5"}, {"deck.6", "Ctrl+6"}, {"deck.7", "Ctrl+7"}, {"deck.8", "Ctrl+8"}, {"deck.9", "Ctrl+Shift+1"}, {"deck.10", "Ctrl+Shift+2"}, {"deck.11", "Ctrl+Shift+3"}, {"deck.12", "Ctrl+Shift+4"}, {"deck.13", "Ctrl+Shift+5"}, {"deck.14", "Ctrl+Shift+6"}, {"deck.15", "Ctrl+Shift+7"}, {"deck.16", "Ctrl+Shift+8"},
+        {"blackout.anywhere", "Ctrl+Shift+B"}, {"emergency.anywhere", "Ctrl+Shift+E"}, {"still", "Ctrl+Shift+F"}, {"dj.next", "Ctrl+PageDown"}, {"dj.previous", "Ctrl+PageUp"}, {"window.lineup", "Ctrl+Shift+L"}, {"deck.prepare", "Ctrl+E"}, {"deck.take", "Ctrl+Shift+T"},
+        {"column.1", "1"}, {"column.2", "2"}, {"column.3", "3"}, {"column.4", "4"}, {"column.5", "5"}, {"column.6", "6"}, {"column.7", "7"}, {"column.8", "8"}, {"deck.1", "Ctrl+1"}, {"deck.2", "Ctrl+2"}, {"deck.3", "Ctrl+3"}, {"deck.4", "Ctrl+4"}, {"deck.5", "Ctrl+5"}, {"deck.6", "Ctrl+6"}, {"deck.7", "Ctrl+7"}, {"deck.8", "Ctrl+8"}, {"deck.9", "Ctrl+Shift+1"}, {"deck.10", "Ctrl+Shift+2"}, {"deck.11", "Ctrl+Shift+3"}, {"deck.12", "Ctrl+Shift+4"}, {"deck.13", "Ctrl+Shift+5"}, {"deck.14", "Ctrl+Shift+6"}, {"deck.15", "Ctrl+Shift+7"}, {"deck.16", "Ctrl+Shift+8"},
     };
     CHECK(sizeof(expected) / sizeof(expected[0]) == static_cast<size_t>(sc::kActionCount - sc::kGlobalActionCount));
     sc::Table table;

@@ -19,7 +19,7 @@ The final picture of the live show is always opaque (the last step of the engine
 - Stop saves the file. Closing the program while it records saves the file first and waits up to 10 seconds for the encoder to finish.
 - Cancel and delete stops at once and deletes the file.
 
-Files are named `NyrexVJ_2026-11-25_20-15-00.mp4` (date and time of the start, extension of the format). A file name that exists gets `_2`, `_3` and so on. The default folder is `Recordings` inside the NyrexVJ data folder. The folder is created if it does not exist; Open folder opens it and Default goes back to the standard folder.
+Files are named `NyrexVJ_2026-11-25_20-15-00.mp4` (date and time of the start, extension of the format). Since 0.137.0 the name comes from a pattern with `{date}`, `{time}`, `{dj}` (the DJ who plays) and `{show}`; a value that is empty is left out with the sign in front of it. A file name that exists gets `_2`, `_3` and so on. The default folder is `Recordings` inside the NyrexVJ data folder. The folder is created if it does not exist; Open folder opens it and Default goes back to the standard folder.
 
 ## Formats
 
@@ -67,6 +67,12 @@ Sound and picture follow the wall clock. The encoder thread compares the number 
 ## Picture from (0.129.0)
 
 Record, Picture from chooses what is recorded: As set in Video routing (as before), Crossfader bus A or B (the bus before the crossfader mixes it), or Output 1 to 4 with mapping (as the window shows it, with slices and warp). Same as output takes the size of that output. A chosen size with another aspect ratio gets black bars. A virtual screen opens by itself; while a window output is closed the composition is recorded. Start: When a clip starts waits for the next clip start. Length: Until the clips have played once stops when every video that played at the start has run through once or was stopped.
+
+## A new file while the recording runs (0.137.0)
+
+`Recorder::split` starts the next file while the running one goes on: a second recorder opens in the background with the same settings and the same sound source, both take pictures for one second, then the first file is closed on its own thread. The next file starts at zero. When the encoder or the file cannot be opened, the first recording goes on and a message appears. At most three files close at the same time; until one of them is finished no further file is started. Settings, Recording, A new file for every DJ uses it when the line-up goes to the next DJ ([EVENT_NIGHT.md](EVENT_NIGHT.md)).
+
+With Settings, Output, The recording shows them too switched off, a recording of the composition gets the picture behind the still picture and the emergency picture.
 
 ## When something goes wrong
 

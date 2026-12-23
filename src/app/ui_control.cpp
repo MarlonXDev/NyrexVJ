@@ -318,7 +318,7 @@ std::string liveItemName(const ControlTarget& target) {
     case ControlItem::StreamToggle:
         return tr("Start the stream, hold to stop");
     case ControlItem::OutputFreeze:
-        return target.index == 0 ? std::string(tr("Freeze all outputs")) : std::string(tr("Output")) + " " + std::to_string(target.index) + " / " + tr("Freeze");
+        return target.index == 0 ? std::string(tr("Still picture")) : std::string(tr("Output")) + " " + std::to_string(target.index) + " / " + tr("Freeze");
     case ControlItem::TimelinePlay:
         return timeline + tr("Play");
     case ControlItem::TimelineStop:
@@ -345,6 +345,16 @@ std::string liveItemName(const ControlTarget& target) {
         return std::string(tr("Output")) + " " + std::to_string(target.index / kMaxSlices + 1) + " / " + tr("Slice") + " " + std::to_string(target.index % kMaxSlices + 1);
     case ControlItem::VenueRecall:
         return std::string(tr("Venue setup")) + " " + std::to_string(target.index + 1);
+    case ControlItem::EmergencyPicture:
+        return tr("Emergency picture");
+    case ControlItem::DjNext:
+        return tr("Next DJ");
+    case ControlItem::DjPrevious:
+        return tr("Previous DJ");
+    case ControlItem::DeckPrepare:
+        return tr("Prepare a deck");
+    case ControlItem::DeckTake:
+        return tr("Take on air");
     default:
         return "";
     }
@@ -353,7 +363,7 @@ std::string liveItemName(const ControlTarget& target) {
 }
 
 std::string targetLabel(const ControlTarget& target) {
-    if (target.item >= ControlItem::GroupOpacity && target.item <= ControlItem::VenueRecall) {
+    if (target.item >= ControlItem::GroupOpacity && target.item <= ControlItem::DeckTake) {
         return liveItemName(target);
     }
     if (target.item == ControlItem::AudioFx) {

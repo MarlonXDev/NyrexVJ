@@ -493,7 +493,7 @@ void OutputManager::render(GLuint texture, int width, int height) {
         window.setNdiBudget(others >= budget_ ? 0 : budget_ - others);
         window.setMarkers(markers_[static_cast<size_t>(i)], markerSelected_[static_cast<size_t>(i)]);
         GLuint source = sourceFor(i, texture);
-        if (frozen_[static_cast<size_t>(i)]) {
+        if (frozen_[static_cast<size_t>(i)] && !freezeLifted_) {
             TextureHistory& copy = frozenCopy_[static_cast<size_t>(i)];
             if (!frozenTaken_[static_cast<size_t>(i)]) {
                 copy.update(source, width, height, 0);

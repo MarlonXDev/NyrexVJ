@@ -1030,6 +1030,14 @@ bool loadSettings(Settings& settings) {
     result.timelineLost = choice("timelineLost", {"hold", "continue"}, "hold");
     result.timelineOverride = choice("timelineOverride", {"segment", "released"}, "segment");
     result.eventMode = choice("eventMode", {"off", "dry", "live"}, "off");
+    result.scheduleMode = choice("scheduleMode", {"off", "ask", "auto"}, "off");
+    result.lineUpMode = choice("lineUpMode", {"off", "ask", "auto"}, "off");
+    result.planWarnSeconds = static_cast<int>(number("planWarnSeconds", 60.0f, 0.0f, 600.0f));
+    result.planGraceSeconds = static_cast<int>(number("planGraceSeconds", 120.0f, 5.0f, 1800.0f));
+    if (doc.contains("cover")) {
+        result.cover = coverSettingsFromText(doc["cover"].dump(-1, ' ', false, nlohmann::json::error_handler_t::replace));
+    }
+    result.softShowLoad = boolean("softShowLoad", true);
     result.djShowMode = choice("djShowMode", {"off", "dry", "live"}, "off");
     result.offlineEnabled = boolean("offlineEnabled", false);
     const auto offlineTick = doc.find("offlineTickMs");
@@ -1135,6 +1143,11 @@ bool loadSettings(Settings& settings) {
     if (recordFolder != doc.end() && recordFolder->is_string()) {
         result.recordFolder = utf::cut(recordFolder->get<std::string>(), 1024);
     }
+    const auto recordName = doc.find("recordName");
+    if (recordName != doc.end() && recordName->is_string() && !recordName->get<std::string>().empty()) {
+        result.recordName = utf::cut(recordName->get<std::string>(), kMaxRecordNamePattern);
+    }
+    result.recordPerDj = boolean("recordPerDj", false);
     {
         const auto out = doc.find("streamOut");
         if (out != doc.end()) {
@@ -1629,6 +1642,24 @@ bool writeSettings(const Settings& settings, std::string* problem) {
     if (settings.eventMode != "off") {
         doc["eventMode"] = settings.eventMode;
     }
+    if (settings.scheduleMode != "off") {
+        doc["scheduleMode"] = settings.scheduleMode;
+    }
+    if (settings.lineUpMode != "off") {
+        doc["lineUpMode"] = settings.lineUpMode;
+    }
+    if (settings.planWarnSeconds != Settings{}.planWarnSeconds) {
+        doc["planWarnSeconds"] = settings.planWarnSeconds;
+    }
+    if (settings.planGraceSeconds != Settings{}.planGraceSeconds) {
+        doc["planGraceSeconds"] = settings.planGraceSeconds;
+    }
+    if (!(settings.cover == CoverSettings{})) {
+        doc["cover"] = nlohmann::json::parse(coverSettingsToText(settings.cover), nullptr, false);
+    }
+    if (!settings.softShowLoad) {
+        doc["softShowLoad"] = false;
+    }
     if (settings.djShowMode != "off") {
         doc["djShowMode"] = settings.djShowMode;
     }
@@ -1713,6 +1744,12 @@ bool writeSettings(const Settings& settings, std::string* problem) {
     doc["recordLength"] = settings.recordLength;
     doc["recordIntoCell"] = settings.recordIntoCell;
     doc["recordFolder"] = settings.recordFolder;
+    if (settings.recordName != kDefaultRecordName) {
+        doc["recordName"] = settings.recordName;
+    }
+    if (settings.recordPerDj) {
+        doc["recordPerDj"] = true;
+    }
     if (!settings.snapshotFolder.empty()) {
         doc["snapshotFolder"] = settings.snapshotFolder;
     }

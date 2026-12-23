@@ -111,6 +111,10 @@ void pushVertex(std::vector<float>& out, float x, float y, float u, float v, con
     out.push_back(alpha);
 }
 
+bool namesLineUp(const std::string& text) {
+    return text.find("{dj}") != std::string::npos || text.find("{next}") != std::string::npos;
+}
+
 }
 
 const char* particleFragmentSource() {
@@ -257,6 +261,9 @@ TokenValues liveTextValues(const GeneratorFrame& frame) {
     values.timecodeFps = frame.timecodeFps;
     values.clipSeconds = frame.clock;
     values.title = frame.title;
+    if (frame.lineup != nullptr) {
+        values.lineup = *frame.lineup;
+    }
     const double subtitleSeconds = frame.timecodeSeconds >= 0.0 ? frame.timecodeSeconds : frame.clock;
     values.resolve = [subtitleSeconds](const std::string& token, std::string& value) {
         if (token.rfind("subtitle ", 0) == 0) {
@@ -315,7 +322,9 @@ void TextPlayer::adoptText() {
     const std::string& shown = sentText_.empty() ? doc_.text : sentText_;
     decoded_ = text::decodeUtf8(shown).text;
     hasTokens_ = sentText_.empty() && textHasTokens(shown);
+    namesDj_ = namesLineUp(shown);
     liveText_.clear();
+    upcomingDj_.clear();
     extraGlyphs_.clear();
 }
 
@@ -500,9 +509,11 @@ bool TextPlayer::draw(GeneratorGl& gl, const GeneratorFrame& frame, int instance
         const long long wall = static_cast<long long>(std::time(nullptr));
         const TokenValues values = liveTextValues(frame);
         std::u32string live = text::decodeUtf8(expandTextTokens(doc_.text, values, wall)).text;
-        if (live != liveText_) {
+        const bool newNames = namesDj_ && upcomingDj_ != values.lineup.next;
+        if (live != liveText_ || newNames) {
             bool missing = false;
-            for (const char32_t c : live) {
+            upcomingDj_ = values.lineup.next;
+            for (const char32_t c : live + (namesDj_ ? text::decodeUtf8(upcomingDj_).text : std::u32string())) {
                 if (c <= U' ' || extraGlyphs_.size() >= 4000) {
                     continue;
                 }

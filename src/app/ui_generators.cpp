@@ -326,11 +326,17 @@ void App::drawGeneratorTextTab() {
             if (d.textFiles.empty()) {
                 hint("%s", tr("No saved texts yet"));
             }
+            ImGui::SeparatorText(tr("Line-up"));
+            for (const text::ReadyText& ready : text::readyTexts()) {
+                if (std::find(d.textFiles.begin(), d.textFiles.end(), ready.name) == d.textFiles.end() && ImGui::Selectable(ready.name.c_str(), ready.name == d.textName)) {
+                    openGeneratorStudio(0, ready.name);
+                }
+            }
             ImGui::EndCombo();
         }
         ImGui::SetNextItemWidth(-FLT_MIN);
         ImGui::InputTextMultiline("##textBody", d.textBody, sizeof(d.textBody), ImVec2(-FLT_MIN, ImGui::GetTextLineHeight() * 5.0f));
-        ImGui::SetItemTooltip("%s", tr("Live values: {time}, {seconds}, {date}, {bpm}, {beat}, {bar}, {timecode} and {countdown 22:00} are replaced while the clip plays. {subtitle name.srt} shows the line of a subtitle file from the subtitles folder at the clip time, or at the timecode when one runs. {web https://address} shows the text of a web address, {web https://address key} one value of a JSON answer; it is read again every 30 seconds."));
+        ImGui::SetItemTooltip("%s\n%s", tr("Live values: {time}, {seconds}, {date}, {bpm}, {beat}, {bar}, {timecode} and {countdown 22:00} are replaced while the clip plays. {subtitle name.srt} shows the line of a subtitle file from the subtitles folder at the clip time, or at the timecode when one runs. {web https://address} shows the text of a web address, {web https://address key} one value of a JSON answer; it is read again every 30 seconds."), tr("From the line-up: {dj}, {djtime}, {next} and {nexttime}. {title} is the song that plays."));
         d.textDoc.text = d.textBody;
         const text::DecodeResult decoded = text::decodeUtf8(d.textDoc.text);
         if (decoded.hadInvalid) {

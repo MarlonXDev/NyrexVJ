@@ -420,6 +420,65 @@ void testStall(Report& report, RecordProfile profile, const fs::path& directory,
     report.check(glGetError() == GL_NO_ERROR, "stall: no GL error");
 }
 
+void testNextFile(Report& report, RecordProfile profile, const fs::path& directory, const RenderTarget& source) {
+    constexpr int kFrames = 120;
+    constexpr int kSplitAt = 30;
+    constexpr double kFrameSeconds = 1.0 / 30.0;
+    Recorder recorder;
+    RecordSettings settings;
+    settings.profile = profile;
+    settings.fps = 30;
+    settings.quality = 100;
+    settings.audio = false;
+    settings.crashSafe = false;
+    const std::string extension = std::string(".") + recordProfileInfo(profile).extension;
+    const std::string first = (directory / ("next_one" + extension)).string();
+    const std::string second = (directory / ("next_two" + extension)).string();
+    std::string error;
+    std::string detail;
+    const bool started = recorder.start(settings, source.width, source.height, 0, first, error, detail);
+    report.check(started, "next file: recording starts", error);
+    if (!started) {
+        return;
+    }
+    RecordPart part;
+    bool closed = false;
+    bool split = false;
+    double time = 0.0;
+    for (int i = 0; i < kFrames; ++i) {
+        time = 0.5 + static_cast<double>(i) * kFrameSeconds;
+        split = i == kSplitAt ? recorder.split(second, error, detail) : split;
+        paintPattern(source, i);
+        recorder.capture(source.texture, source.width, source.height, time);
+        recorder.service();
+        closed = recorder.takePart(part) || closed;
+        std::this_thread::sleep_for(std::chrono::milliseconds(4));
+    }
+    report.check(split, "next file: it starts while the first one still records", error);
+    report.check(recorder.recording() && !recorder.splitting() && recorder.status().path == second, "next file: the recording goes on in it", recorder.status().path);
+    const auto deadline = Clock::now() + std::chrono::seconds(20);
+    while (!closed && Clock::now() < deadline) {
+        recorder.service();
+        closed = recorder.takePart(part);
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    report.check(closed && part.event == RecordEvent::Finished && part.status.path == first, "next file: the first one is finished on its own", part.status.path);
+    recorder.stop(time + kFrameSeconds);
+    RecordEvent event = RecordEvent::None;
+    while (event == RecordEvent::None && Clock::now() < deadline) {
+        event = recorder.service();
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    const RecordStatus last = recorder.status();
+    recorder.shutdown(5.0);
+    const double overlap = part.status.seconds + last.seconds - static_cast<double>(kFrames) * kFrameSeconds;
+    report.check(event == RecordEvent::Finished && std::fabs(overlap - kSplitOverlapSeconds) < 0.2, "next file: both overlap by about one second, nothing is missing", std::to_string(part.status.seconds) + " s and " + std::to_string(last.seconds) + " s");
+    std::error_code ec;
+    report.check(fs::file_size(first, ec) > 0 && fs::file_size(second, ec) > 0 && !ec, "next file: both files are there");
+    report.check(!recorder.split(first, error, detail), "next file: without a recording none is started", error);
+    report.check(glGetError() == GL_NO_ERROR, "next file: no GL error");
+}
+
 struct Spread {
     double avg = 0.0;
     double p50 = 0.0;
@@ -549,6 +608,7 @@ int runRecordSelfTest(Engine& engine, const std::string& outputPath) {
         testBackpressure(report, profile, directory, source);
         testSizeChange(report, profile, directory, source, small);
         testStall(report, profile, directory, source);
+        testNextFile(report, profile, directory, source);
     }
     source.destroy();
     other.destroy();

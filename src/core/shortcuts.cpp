@@ -166,6 +166,13 @@ const ActionInfo kActions[] = {
     {Action::ToggleMultiview, "window.multiview", "Open or close the Multiview", Scope::Global},
     {Action::MuteMasterAudio, "audio.mute", "Mute or unmute the clip sound", Scope::Global},
     {Action::BlackoutAnywhere, "blackout.anywhere", "Blackout, works in every window", Scope::Global},
+    {Action::EmergencyAnywhere, "emergency.anywhere", "Emergency picture, works in every window", Scope::Global},
+    {Action::StillPicture, "still", "Still picture", Scope::Global},
+    {Action::NextDj, "dj.next", "Next DJ", Scope::Global},
+    {Action::PreviousDj, "dj.previous", "Previous DJ", Scope::Global},
+    {Action::ToggleLineUp, "window.lineup", "Line-up", Scope::Global},
+    {Action::PrepareDeck, "deck.prepare", "Prepare a deck", Scope::Global},
+    {Action::TakeDeck, "deck.take", "Take on air", Scope::Global},
     {Action::TriggerColumn1, "column.1", "Column 1", Scope::Global},
     {Action::TriggerColumn2, "column.2", "Column 2", Scope::Global},
     {Action::TriggerColumn3, "column.3", "Column 3", Scope::Global},
@@ -885,6 +892,38 @@ Binding defaultBinding(Action action) {
         binding.ctrl = true;
         binding.shift = true;
         break;
+    case Action::EmergencyAnywhere:
+        binding.key = "E";
+        binding.ctrl = true;
+        binding.shift = true;
+        break;
+    case Action::StillPicture:
+        binding.key = "F";
+        binding.ctrl = true;
+        binding.shift = true;
+        break;
+    case Action::NextDj:
+        binding.key = "PageDown";
+        binding.ctrl = true;
+        break;
+    case Action::PreviousDj:
+        binding.key = "PageUp";
+        binding.ctrl = true;
+        break;
+    case Action::ToggleLineUp:
+        binding.key = "L";
+        binding.ctrl = true;
+        binding.shift = true;
+        break;
+    case Action::PrepareDeck:
+        binding.key = "E";
+        binding.ctrl = true;
+        break;
+    case Action::TakeDeck:
+        binding.key = "T";
+        binding.ctrl = true;
+        binding.shift = true;
+        break;
     default:
         break;
     }
@@ -1001,6 +1040,10 @@ bool actsOnProject(Action action) {
     return action == Action::Undo || action == Action::Redo || action == Action::Copy || action == Action::Paste || action == Action::Cut || action == Action::ClearCells;
 }
 
+bool worksEverywhere(Action action) {
+    return action == Action::BlackoutAnywhere || action == Action::EmergencyAnywhere;
+}
+
 bool isFunctionKey(const std::string& key) {
     return key.size() >= 2 && key[0] == 'F' && key[1] >= '0' && key[1] <= '9';
 }
@@ -1028,7 +1071,7 @@ int deckOf(Action action) {
 }
 
 bool available(Action action, const Binding& binding, const Focus& focus) {
-    if (action == Action::BlackoutAnywhere) {
+    if (worksEverywhere(action)) {
         return !focus.capturing;
     }
     if (!available(action, focus)) {
@@ -1074,7 +1117,7 @@ SetResult Table::set(Action action, const Binding& binding) {
         result.error = reason;
         return result;
     }
-    if (action == Action::BlackoutAnywhere && isSingleKey(binding)) {
+    if (worksEverywhere(action) && isSingleKey(binding)) {
         result.error = "This shortcut also works while you type, so it needs Ctrl, Alt or a function key";
         return result;
     }
@@ -1281,6 +1324,8 @@ bool builtinPreset(const std::string& id, Table& table) {
             {Action::NodeRedo, Binding{"R", true, false, false}},
             {Action::GraphRedo, Binding{"R", true, false, false}},
             {Action::CreatorRedo, Binding{"R", true, false, false}},
+            {Action::PrepareDeck, Binding{"W", true, false, false}},
+            {Action::EmergencyAnywhere, Binding{"X", true, true, false}},
             {Action::Settings, Binding{"E", true, false, false}},
             {Action::Fullscreen, Binding{"F", false, false, false}},
             {Action::NextDeck, Binding{"E", false, false, false}},

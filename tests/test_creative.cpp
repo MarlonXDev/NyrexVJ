@@ -817,6 +817,19 @@ void testTextDoc() {
     CHECK(deleteTextDoc("Titel") && !fs::exists(textDocPath("Titel")));
     CHECK(!deleteTextDoc("../Titel"));
 
+    CHECK(!readyTexts().empty() && readyText("Missing") == nullptr);
+    for (const ReadyText& ready : readyTexts()) {
+        TextDoc clean = ready.doc;
+        clampDoc(clean);
+        CHECK(clean.text == ready.doc.text && clean.size == ready.doc.size && gen::nameIsUsable(ready.name));
+        CHECK(loadTextDoc(ready.name, loaded, error) && loaded.text == ready.doc.text);
+    }
+    const std::string readyName = readyTexts().front().name;
+    TextDoc own = readyTexts().front().doc;
+    own.text = "Tonight {dj}";
+    CHECK(saveTextDoc(readyName, own, error) && loadTextDoc(readyName, loaded, error) && loaded.text == own.text);
+    CHECK(deleteTextDoc(readyName) && loadTextDoc(readyName, loaded, error) && loaded.text == readyTexts().front().doc.text);
+
     for (int i = 0; i < 100; ++i) {
         writeBytes(textDocPath("Bulk" + std::to_string(1000 + i)), "{}");
     }

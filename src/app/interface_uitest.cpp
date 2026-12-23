@@ -4903,6 +4903,8 @@ void App::buildInterfaceTest() {
     const size_t lightStart = t.steps.size();
     buildLightInterfaceTest(add, record, shot);
     const size_t lightEnd = t.steps.size();
+    buildEventNightTest(add, record, shot);
+    const size_t eventEnd = t.steps.size();
 
     const size_t streamStart = t.steps.size();
     {
@@ -5162,6 +5164,7 @@ void App::buildInterfaceTest() {
         }
     };
     section("light", lightStart, lightEnd);
+    section("event", lightEnd, eventEnd);
     section("scale-audit", scaleAuditStart, editorKeysStart);
     section("scale-plus", scalePlusStart, scalePlusEnd);
     section("resoport-notice", resoNoticeStart, resoNoticeEnd);

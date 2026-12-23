@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/lineup.hpp"
+
 #include <functional>
 #include <string>
 
@@ -13,6 +15,7 @@ struct TokenValues {
     double timecodeFps = 25.0;
     double clipSeconds = 0.0;
     std::string title;
+    LineUpTokens lineup;
     std::function<bool(const std::string& token, std::string& value)> resolve;
 };
 

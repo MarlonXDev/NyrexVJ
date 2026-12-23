@@ -1,5 +1,6 @@
 #include "app/app.hpp"
 
+#include "app/prepared_scope.hpp"
 #include "app/ui_common.hpp"
 #include "core/composition_shape.hpp"
 #include "core/log.hpp"
@@ -74,6 +75,10 @@ void App::followShowTargets(const ShapeChange& change) {
 }
 
 bool App::refuseHeldCell(const Layer& layer, int column) {
+    if (engine_.viewingPreparedDeck() && engine_.layerKeptFromAir(static_cast<int>(&layer - engine_.comp.layers.data()))) {
+        toast(tr("This layer plays on air and is not changed here"));
+        return true;
+    }
     if (!cellHeld(layer, column)) {
         return false;
     }
@@ -82,6 +87,7 @@ bool App::refuseHeldCell(const Layer& layer, int column) {
 }
 
 bool App::copyCells(bool announce) {
+    const PreparedDeckScope preparedView(engine_);
     selectedLayer_ = std::clamp(selectedLayer_, 0, kLayerCount - 1);
     selectedColumn_ = std::clamp(selectedColumn_, 0, kColumnCount - 1);
     std::vector<std::pair<int, int>> cells;
@@ -118,6 +124,7 @@ void App::cutSelection() {
 }
 
 void App::clearSelection() {
+    const PreparedDeckScope preparedView(engine_);
     media::CellSelection cells = cellSelection_;
     if (cells.size() < 2) {
         cells.set(selectedLayer_, selectedColumn_);
@@ -138,6 +145,7 @@ void App::pasteSelection() {
     }
     selectedLayer_ = std::clamp(selectedLayer_, 0, kLayerCount - 1);
     selectedColumn_ = std::clamp(selectedColumn_, 0, kColumnCount - 1);
+    const PreparedDeckScope preparedView(engine_);
     Layer& layer = engine_.comp.layers[static_cast<size_t>(selectedLayer_)];
     switch (pasted.kind) {
     case editclip::Kind::Cell: {
@@ -204,6 +212,7 @@ void App::replaceClipInCell(int layer, int column, int clip) {
     if (layer < 0 || layer >= kLayerCount || column < 0 || column >= kColumnCount || clip < 0 || clip >= static_cast<int>(library.size())) {
         return;
     }
+    const PreparedDeckScope preparedView(engine_);
     Layer& target = engine_.comp.layers[static_cast<size_t>(layer)];
     if (refuseHeldCell(target, column)) {
         return;

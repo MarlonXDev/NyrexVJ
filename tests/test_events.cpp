@@ -508,7 +508,15 @@ void testCompile() {
     }
     {
         Build b;
+        const int beat = b.event(EventKind::Beat);
         b.event(EventKind::Target, "");
+        b.action(beat, "", ActionMode::Value, 1.0f);
+        CHECK(compileEventGraph(b.graph).valid());
+        CHECK(eventGraphIssues(b.graph).size() == 2);
+    }
+    {
+        Build b;
+        b.event(EventKind::Target, "no/such");
         CHECK(hasError(compileEventGraph(b.graph), "Unknown control target on node: "));
     }
     {

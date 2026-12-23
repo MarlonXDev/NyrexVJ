@@ -3,6 +3,7 @@
 #include "core/param_animation.hpp"
 #include "core/clip_transport.hpp"
 #include "core/knob.hpp"
+#include "core/lineup.hpp"
 #include "audio/clip_audio_types.hpp"
 #include "core/column_pilot.hpp"
 #include "core/look_list.hpp"
@@ -829,6 +830,8 @@ struct Composition {
     HeapArray<DeckData, kDeckCount> decks;
     DeckSettings deckSettings;
     LookBook looks;
+    LineUp lineup;
+    LineUpProgress lineupNow;
     std::string notes;
     float clipSpeed = 1.0f;
     int clipDirection = 1;

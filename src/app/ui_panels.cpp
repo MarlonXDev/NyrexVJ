@@ -14,6 +14,7 @@
 #include "core/color_lut.hpp"
 
 #include "app/label_colors.hpp"
+#include "app/prepared_scope.hpp"
 #include "app/ui_common.hpp"
 #include "app/ui_scene_look.hpp"
 
@@ -1427,6 +1428,8 @@ void App::drawEffectRack(EffectChain& slots) {
 
 void App::drawLayer() {
     ImGui::Begin(trId("Layer", "layer"));
+    const PreparedDeckScope preparedView(engine_);
+    drawPreparedHint();
     Composition& comp = engine_.comp;
     selectedLayer_ = std::clamp(selectedLayer_, 0, std::clamp(comp.layerCount, 1, kLayerCount) - 1);
     Layer& layer = comp.layers[static_cast<size_t>(selectedLayer_)];
@@ -1618,6 +1621,8 @@ void drawShaderControlValues(const ShaderPlan& plan, ShaderValues& values, const
 
 void App::drawClipPanel() {
     ImGui::Begin(trId("Clip", "clip"));
+    const PreparedDeckScope preparedView(engine_);
+    drawPreparedHint();
     selectedLayer_ = std::clamp(selectedLayer_, 0, kLayerCount - 1);
     selectedColumn_ = std::clamp(selectedColumn_, 0, kColumnCount - 1);
     Layer& layer = engine_.comp.layers[static_cast<size_t>(selectedLayer_)];
@@ -2210,10 +2215,14 @@ void App::drawMaster() {
     }
     ImGui::Begin(trId("Master", "master"));
     Composition& comp = engine_.comp;
+    if (engine_.preparedDeck() >= 0) {
+        ImGui::TextColored(ui::kOnAir, "%s  %s", tr("ON AIR"), deckDisplayName(comp, comp.activeDeck).c_str());
+    }
     drawScopedKnobs(KnobScope::Master, 0);
     ui::sliderFloat(trId("Level", "masterLevel"), &comp.master.level, 0.0f, 1.0f, "%.2f");
     ui::fieldLabel("");
     ui::toggleButton(trId("Blackout", "blackout"), engine_.blackout);
+    drawCoverButtons();
     drawLightMaster();
 
     drawPictureSizeChoice(trId("Resolution", "resolution"));

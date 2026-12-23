@@ -28,6 +28,7 @@ void App::drawStatusBar() {
         const float fps = ImGui::GetIO().Framerate;
         ImGui::TextColored(fps >= static_cast<float>(settings_.perfBudgetFps) * 0.92f ? ImVec4(0.45f, 0.85f, 0.45f, 1.0f) : ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "%.0f FPS", fps);
         ImGui::SameLine();
+        drawCoverSigns(false);
         if (settings_.diagWarnings && !diagMonitor_->tracker().active().empty()) {
             drawDiagnosticsBadge();
             ImGui::SameLine();

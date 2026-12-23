@@ -67,6 +67,14 @@ struct RecordStatus {
     double load() const { return fps > 0 ? encodeMs * static_cast<double>(fps) / 1000.0 : 0.0; }
 };
 
+struct RecordPart {
+    RecordEvent event = RecordEvent::None;
+    bool neverStarted = false;
+    RecordStatus status;
+};
+
+constexpr double kSplitOverlapSeconds = 1.0;
+
 class Recorder : public AudioSink {
 public:
     Recorder();
@@ -84,6 +92,10 @@ public:
     void capture(GLuint texture, int sourceWidth, int sourceHeight, double nowSeconds);
     void stop(double nowSeconds);
     void cancel();
+    bool split(const std::string& pathUtf8, std::string& error, std::string& detail);
+    bool splitting() const { return following_ != nullptr; }
+    int partsClosing() const { return static_cast<int>(closing_.size()); }
+    bool takePart(RecordPart& part);
     RecordEvent service();
     void shutdown(double timeoutSeconds);
     void pushStereo(const float* stereo, size_t frames, int sampleRate) override;
@@ -118,6 +130,10 @@ private:
     void finishWhenHarvested();
     void releaseGl();
     void abandonSlots();
+    void swapTake(Recorder& other);
+    void passOn(double nowSeconds);
+    void dropFollowing();
+    void serviceParts();
     void readBack(GLuint texture, int sourceWidth, int sourceHeight, uint8_t* frame, int64_t index);
 
     std::unique_ptr<VideoRecorder> video_;
@@ -153,6 +169,11 @@ private:
     SoundPump pump_;
     std::vector<float> mixed_;
     std::string path_;
+    int audioRate_ = 0;
+    std::unique_ptr<Recorder> following_;
+    double overlapUntil_ = -1.0;
+    std::vector<std::unique_ptr<Recorder>> closing_;
+    std::vector<RecordPart> parts_;
 };
 
 double steadyNowSeconds();

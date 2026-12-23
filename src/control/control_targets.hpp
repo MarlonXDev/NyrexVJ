@@ -120,7 +120,12 @@ enum class ControlItem {
     LookPrevious,
     LookBlend,
     SliceEnable,
-    VenueRecall
+    VenueRecall,
+    EmergencyPicture,
+    DjNext,
+    DjPrevious,
+    DeckPrepare,
+    DeckTake
 };
 
 constexpr int kVenueTargets = 16;

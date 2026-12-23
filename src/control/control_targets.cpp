@@ -300,6 +300,11 @@ std::vector<ControlTarget> buildTargets() {
     for (int venue = 0; venue < kVenueTargets; ++venue) {
         list.push_back(make("venue/" + number(venue + 1), ControlKind::Trigger, ControlItem::VenueRecall, -1, venue));
     }
+    list.push_back(make("output/emergency", ControlKind::Toggle, ControlItem::EmergencyPicture));
+    list.push_back(make("dj/next", ControlKind::Trigger, ControlItem::DjNext));
+    list.push_back(make("dj/previous", ControlKind::Trigger, ControlItem::DjPrevious));
+    list.push_back(make("deck/prepare", ControlKind::Toggle, ControlItem::DeckPrepare));
+    list.push_back(make("deck/take", ControlKind::Trigger, ControlItem::DeckTake));
     return list;
 }
 
@@ -701,6 +706,8 @@ bool ControlRouter::state(int index) const {
     case ControlItem::TimelinePlay:
     case ControlItem::LightBlackout:
     case ControlItem::SliceEnable:
+    case ControlItem::EmergencyPicture:
+    case ControlItem::DeckPrepare:
         return host_.liveValue(target.item, target.index) >= 0.5f;
     default:
         return false;
@@ -738,6 +745,7 @@ bool ControlRouter::lit(int index) const {
     case ControlItem::StreamStart:
     case ControlItem::StreamStop:
     case ControlItem::StreamToggle:
+    case ControlItem::DeckTake:
         return host_.liveValue(target.item, target.index) >= 0.5f;
     default:
         return target.kind == ControlKind::Toggle && state(index);
@@ -939,6 +947,8 @@ void ControlRouter::setToggle(const ControlTarget& target, bool on) {
     case ControlItem::TimelinePlay:
     case ControlItem::LightBlackout:
     case ControlItem::SliceEnable:
+    case ControlItem::EmergencyPicture:
+    case ControlItem::DeckPrepare:
         host_.setLive(target.item, target.index, on ? 1.0f : 0.0f);
         break;
     default:
@@ -1178,6 +1188,9 @@ void ControlRouter::fire(const ControlTarget& target) {
     case ControlItem::LookNext:
     case ControlItem::LookPrevious:
     case ControlItem::VenueRecall:
+    case ControlItem::DjNext:
+    case ControlItem::DjPrevious:
+    case ControlItem::DeckTake:
         host_.setLive(target.item, target.index, 1.0f);
         break;
     case ControlItem::ClearLayer:

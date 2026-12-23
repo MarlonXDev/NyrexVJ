@@ -154,6 +154,13 @@ enum class Action {
     ToggleMultiview,
     MuteMasterAudio,
     BlackoutAnywhere,
+    EmergencyAnywhere,
+    StillPicture,
+    NextDj,
+    PreviousDj,
+    ToggleLineUp,
+    PrepareDeck,
+    TakeDeck,
     TriggerColumn1,
     TriggerColumn2,
     TriggerColumn3,
@@ -264,6 +271,7 @@ struct Focus {
 };
 
 bool actsOnProject(Action action);
+bool worksEverywhere(Action action);
 bool isFunctionKey(const std::string& key);
 bool isSingleKey(const Binding& binding);
 bool available(Action action, const Focus& focus);

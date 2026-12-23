@@ -267,6 +267,12 @@ GLuint Engine::sliceSourceTexture(const routing::Source& source) const {
     if (slot < 0 || slot >= routing::kSlotCount) {
         return 0;
     }
+    if (const GLuint covered = coveredSlice(slot)) {
+        return covered;
+    }
+    if (blackout || holdOutput) {
+        return blackTexture_;
+    }
     const RouteCapture& capture = routeCaptures_[0][static_cast<size_t>(slot)];
     const RenderTarget& current = capture.target[static_cast<size_t>(capture.current)];
     return current.fbo && capture.frame[static_cast<size_t>(capture.current)] + 2 >= frameId_ ? current.texture : 0;
@@ -283,7 +289,7 @@ GLuint Engine::routedTexture(routing::SenderKind kind) const {
         return 0;
     }
     if (senderSources_[index].kind == routing::SourceKind::Master) {
-        return out_.texture;
+        return kind == routing::SenderKind::Recording && !cover_.settings.inRecording ? livePicture() : out_.texture;
     }
     return senderTargets_[index].fbo ? senderTargets_[index].texture : 0;
 }

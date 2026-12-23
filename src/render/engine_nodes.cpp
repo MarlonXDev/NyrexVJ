@@ -191,7 +191,7 @@ void Engine::drawNodeText(const NodePicture& picture, NodePictureState& state, b
     }
     state.text->setExact(wait || offline_);
     state.text->touch();
-    const bool ready = state.text->poll(out_.height) == GeneratorState::Ready;
+    const bool ready = state.text->poll(airPicture().height) == GeneratorState::Ready;
     state.target.bind();
     glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
     glClear(GL_COLOR_BUFFER_BIT);
@@ -238,8 +238,8 @@ void Engine::prepareNodePicture(const NodePicture& picture, NodePictureState& st
         updateNodeImage(picture, state);
         return;
     }
-    const int width = std::max(out_.width, 1);
-    const int height = std::max(out_.height, 1);
+    const int width = std::max(airPicture().width, 1);
+    const int height = std::max(airPicture().height, 1);
     if ((state.target.fbo == 0 || state.target.width != width || state.target.height != height) && !makeTarget(state.target, width, height)) {
         state.ok = false;
         return;

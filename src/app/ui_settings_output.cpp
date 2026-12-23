@@ -48,6 +48,7 @@ void App::drawOutputPage() {
     if (ui::section(tr("Picture"))) {
         drawPictureSection();
     }
+    drawCoverSettings();
     drawOutputControls();
 }
 

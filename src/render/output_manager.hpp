@@ -63,6 +63,7 @@ public:
     void setTestPattern(int index, bool on);
     void setFrozen(int index, bool on);
     bool frozen(int index) const;
+    void liftFreeze(bool on) { freezeLifted_ = on; }
     bool testPattern(int index) const;
     void setMarkers(int index, bool on, int selected);
     void setOverlay(int index, int identify, int fps);
@@ -110,6 +111,7 @@ private:
     std::array<bool, kMaxOutputs> patterns_{};
     std::array<bool, kMaxOutputs> frozen_{};
     std::array<bool, kMaxOutputs> frozenTaken_{};
+    bool freezeLifted_ = false;
     std::array<TextureHistory, kMaxOutputs> frozenCopy_;
     std::array<bool, kMaxOutputs> markers_{};
     std::array<int, kMaxOutputs> markerSelected_{};

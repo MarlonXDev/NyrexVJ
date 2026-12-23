@@ -20,6 +20,7 @@ extern bool (*GImNyrexHelpHook)(const char* fmt, va_list args);
 #include "audio/audio_clock.hpp"
 #include "audio/clip_audio_source.hpp"
 #include "media/media_image.hpp"
+#include "app/prepared_scope.hpp"
 #include "app/shortcut_keys.hpp"
 #include "control/plugin_sync_session.hpp"
 
@@ -143,8 +144,8 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
         return static_cast<int>(accepted.size());
     });
     applyCellDefaults();
-    controlHost_.watchSelectedLayer(&selectedLayer_);
-    controlHost_.watchSelectedColumn(&selectedColumn_);
+    controlHost_.watchSelectedLayer(&prepareUi_.airLayer);
+    controlHost_.watchSelectedColumn(&prepareUi_.airColumn);
     OutputWindow::setSliceResolver([this](const std::string& name) -> GLuint {
         if (name == kPreviewSliceSource) {
             const GLuint preview = engine_.previewTexture();
@@ -813,8 +814,16 @@ void App::refreshUserPresets() {
 void App::loadComposition(const Composition& comp, const std::string& message) {
     loadedShow_.clear();
     history_.checkpoint(engine_.comp);
+    const DeckSettings settings = engine_.comp.deckSettings;
+    const double seconds = static_cast<double>(transitionSeconds(settings, engine_.comp.bpm));
+    const LineUp lineup = engine_.comp.lineup;
+    const LineUpProgress progress = engine_.comp.lineupNow;
+    const bool held = settings_.softShowLoad && engine_.holdForNewShow();
     engine_.applyComposition(comp);
     engine_.startFirstClips();
+    adoptLineUp(lineup, progress);
+    scheduleRun_ = ScheduleRun{};
+    showChange_ = ShowChange{held, steadyNowSeconds(), settings.customTransition.empty() ? settings.transition : 0, seconds, 0};
     utf::copyTo(presetName_, engine_.comp.name);
     toast(message);
 }
@@ -1098,7 +1107,11 @@ void App::frame(double dt, bool drawUi) {
     applyPendingWorkspace();
     updateInterfaceStyle();
     applyPaletteCycles();
-    engine_.selectedRouteLayer = std::clamp(selectedLayer_, 0, kLayerCount - 1);
+    if (engine_.preparedDeck() < 0) {
+        prepareUi_.airLayer = std::clamp(selectedLayer_, 0, kLayerCount - 1);
+        prepareUi_.airColumn = std::clamp(selectedColumn_, 0, kColumnCount - 1);
+    }
+    engine_.selectedRouteLayer = prepareUi_.airLayer;
     {
         const MixerStats mixStats = clipAudio_.driver().mixer().stats();
         const float keep = std::exp(-static_cast<float>(std::clamp(dt, 0.0, 0.25)) / 0.12f);
@@ -1134,7 +1147,7 @@ void App::frame(double dt, bool drawUi) {
     control.dmxSenders.push_back({"LED pixel mapping", pixelModeFromName(settings_.pixelMapMode) == PixelMode::Live, pixels_.config().host, pixels_.config().port});
     control_.configure(control);
     if (!offlineBusy) {
-        control_.setSelectedLayer(selectedLayer_);
+        control_.setSelectedLayer(prepareUi_.airLayer);
         control_.update(dt);
     }
     updateOscAnnounce(dt);
@@ -1192,8 +1205,10 @@ void App::frame(double dt, bool drawUi) {
         serviceLiveControls(dt);
         updateSync(dt);
         updateTimeline(dt);
+        serviceCover(dt);
         updateEvents(dt);
         updateDjShow(dt);
+        updateLineUp(dt);
         updateAudio(dt);
         updateKnobs(dt);
         looks_.advance(engine_.comp, dt, engine_.comp.bpm);
@@ -1245,7 +1260,7 @@ void App::frame(double dt, bool drawUi) {
         engine_.setSceneEffects(settings_.sceneEffects, settings_.sceneAntialias);
         setGeometryGraphsEnabled(settings_.sceneGeometryGraphs);
         engine_.autopilotSuspended = netSync_.suppressesClipAutopilot();
-        engine_.selectedLayer = selectedLayer_;
+        engine_.selectedLayer = prepareUi_.airLayer;
         applyTargetAnimations();
         nodeSignals_.advance(steadyNowSeconds());
         engine_.setNodeExternal(control_.nodeMidi(), control_.nodeOsc());
@@ -1258,6 +1273,8 @@ void App::frame(double dt, bool drawUi) {
             setRemoteBandMask(mask);
         }
         engine_.update(dt);
+        settleLineUp();
+        serviceShowChange();
         updateClipAudio();
         netSync_.afterEngineUpdate(steadyNowSeconds(), dt);
         updatePlugins();
@@ -1371,6 +1388,7 @@ void App::frame(double dt, bool drawUi) {
                 outputs_.setOverlay(o, identify ? o + 1 : 0, fps);
             }
         }
+        outputs_.liftFreeze(engine_.emergencyPicture());
         outputs_.render(engine_.outputTexture(), engine_.width(), engine_.height());
         serviceFrameWatch(dt, true);
     }
@@ -1467,6 +1485,8 @@ void App::frame(double dt, bool drawUi) {
     drawRoutingWindow();
     drawFailoverWindow();
     drawEventWindow();
+    drawLineUpWindow();
+    drawPlanQuestion();
     drawDashboardWindow();
     drawVisualTools();
     drawNotesWindow();
@@ -1695,6 +1715,9 @@ void App::handleShortcuts() {
     if (shortcutPressed(Action::BlackoutAnywhere)) {
         engine_.blackout = !engine_.blackout;
     }
+    if (shortcutPressed(Action::EmergencyAnywhere)) {
+        toggleEmergencyPicture();
+    }
     if (io.WantTextInput || shortcutCapture_ >= 0) {
         return;
     }
@@ -1768,9 +1791,11 @@ void App::handleShortcuts() {
         }
     }
     if (shortcutPressed(Action::ClearLayer)) {
+        const PreparedDeckScope preparedView(engine_);
         engine_.clearLayer(selectedLayer_);
     }
     if (shortcutPressed(Action::ClearAllLayers)) {
+        const PreparedDeckScope preparedView(engine_);
         for (int layer = 0; layer < kLayerCount; ++layer) {
             engine_.clearLayer(layer);
         }
@@ -1824,6 +1849,24 @@ void App::handleShortcuts() {
     }
     if (shortcutPressed(Action::ToggleMultiview)) {
         multiviewOpen_ = !multiviewOpen_;
+    }
+    if (shortcutPressed(Action::StillPicture)) {
+        toggleStillPicture();
+    }
+    if (shortcutPressed(Action::NextDj)) {
+        nextDj();
+    } else if (shortcutPressed(Action::PreviousDj)) {
+        previousDj();
+    }
+    if (shortcutPressed(Action::ToggleLineUp)) {
+        lineUpWindow_.open = !lineUpWindow_.open;
+        lineUpWindow_.focus = lineUpWindow_.open;
+    }
+    if (shortcutPressed(Action::PrepareDeck)) {
+        toggleDeckPreparing();
+    }
+    if (shortcutPressed(Action::TakeDeck)) {
+        takeDeckOnAir();
     }
     if (shortcutPressed(Action::MuteMasterAudio)) {
         engine_.comp.audioMix.master.mute = !engine_.comp.audioMix.master.mute;
@@ -1894,16 +1937,25 @@ std::string App::showHistoryChange(const Composition& before) {
     if (before.deckNames != after.deckNames) {
         return tr("deck names");
     }
+    if (!(before.lineup == after.lineup)) {
+        return tr("Line-up");
+    }
     return std::string();
+}
+
+Composition App::shownComposition() {
+    const PreparedDeckScope preparedView(engine_);
+    return engine_.comp;
 }
 
 void App::undoEdit() {
     settleLooks();
-    const Composition before = engine_.comp;
-    const bool done = history_.undo(engine_.comp, static_cast<int>(clipLibrary().size()));
+    const Composition before = shownComposition();
+    const bool done = history_.undo(engine_.comp, static_cast<int>(clipLibrary().size()), engine_.preparedDeck());
     if (history_.lastResult().size >= 0) {
         engine_.setResolutionIndex(history_.lastResult().size);
     }
+    const PreparedDeckScope preparedView(engine_);
     const std::string where = done ? showHistoryChange(before) : std::string();
     const std::string text = where.empty() ? std::string(tr("Undone")) : std::string(tr("Undone")) + ": " + where;
     reportHistory(done, text.c_str(), tr("Nothing to undo"));
@@ -1911,11 +1963,12 @@ void App::undoEdit() {
 
 void App::redoEdit() {
     settleLooks();
-    const Composition before = engine_.comp;
-    const bool done = history_.redo(engine_.comp, static_cast<int>(clipLibrary().size()));
+    const Composition before = shownComposition();
+    const bool done = history_.redo(engine_.comp, static_cast<int>(clipLibrary().size()), engine_.preparedDeck());
     if (history_.lastResult().size >= 0) {
         engine_.setResolutionIndex(history_.lastResult().size);
     }
+    const PreparedDeckScope preparedView(engine_);
     const std::string where = done ? showHistoryChange(before) : std::string();
     const std::string text = where.empty() ? std::string(tr("Redone")) : std::string(tr("Redone")) + ": " + where;
     reportHistory(done, text.c_str(), tr("Nothing to redo"));
@@ -1989,6 +2042,7 @@ void App::copyLayerAt(int layer) {
     if (layer < 0 || layer >= kLayerCount) {
         return;
     }
+    const PreparedDeckScope preparedView(engine_);
     ImGui::SetClipboardText(editclip::copyLayer(engine_.comp.layers[static_cast<size_t>(layer)]).c_str());
     clipboardKindTime_ = -1.0;
     toast(tr("Layer copied"));
@@ -2021,6 +2075,7 @@ void App::pasteLayerAt(int index) {
         toast(pasted.ok() ? tr("The clipboard holds a different kind of item") : trMessage(pasted.error));
         return;
     }
+    const PreparedDeckScope preparedView(engine_);
     EditHistory::Transaction batch(history_, engine_.comp);
     editclip::pasteLayer(engine_.comp.layers[static_cast<size_t>(index)], pasted);
     if (pasted.warnings.empty()) {
@@ -2237,6 +2292,9 @@ void App::drawMenuBar() {
             ImGui::EndMenu();
         }
         ImGui::Separator();
+        if (ImGui::MenuItem(tr("Line-up"), shortcuts::format(shortcuts_.get(shortcuts::Action::ToggleLineUp)).c_str(), lineUpWindow_.open)) {
+            lineUpWindow_.open = !lineUpWindow_.open;
+        }
         if (ImGui::MenuItem(tr("Show schedule..."), nullptr, scheduleOpen_)) {
             scheduleOpen_ = !scheduleOpen_;
         }
@@ -2356,6 +2414,7 @@ void App::drawMenuBar() {
     if (engine_.blackout) {
         ImGui::TextColored(ImVec4(1.0f, 0.3f, 0.3f, 1.0f), "%s", tr("BLACKOUT"));
     }
+    drawCoverSigns(true);
     drawWatchStatus();
     drawNoticeInMenuBar();
     ImGui::EndMainMenuBar();

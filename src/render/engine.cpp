@@ -517,9 +517,9 @@ struct MaskBelowPass {
     std::uint64_t usedFrame = 0;
 };
 
-MaskBelowPass& maskBelowPass() {
-    static MaskBelowPass pass;
-    return pass;
+MaskBelowPass& maskBelowPass(bool small = false) {
+    static std::array<MaskBelowPass, 2> passes;
+    return passes[small ? 1 : 0];
 }
 
 bool ensureMaskBelowTargets(MaskBelowPass& pass, int width, int height) {
@@ -2159,6 +2159,7 @@ GeneratorFrame Engine::generatorFrame(const Layer& source, float scale, double c
     frame.bpm = comp.bpm;
     frame.beatsPerBar = comp.beatsPerBar;
     frame.title = trackTitle_;
+    frame.lineup = &lineUpPass_->shown.tokens;
     if (clipTimecodeRunning_[0]) {
         frame.timecodeSeconds = clipTimecodeSeconds_[0];
         frame.timecodeFps = clipTimecodeFps_[0];
@@ -2177,7 +2178,7 @@ bool Engine::ensureGenerator(size_t index) {
     if (!generatorGl_.ensure(error)) {
         return false;
     }
-    if (player.poll(out_.height) != GeneratorState::Ready) {
+    if (player.poll(preparedPass_ ? prepared_.out.height : out_.height) != GeneratorState::Ready) {
         return false;
     }
     if (!player.thumbnailDone && !offline_) {
@@ -2543,7 +2544,7 @@ void Engine::prewarmMedia() {
                 playing = playing || (other.activeColumn >= 0 && other.cells[static_cast<size_t>(other.activeColumn)] == clip);
             }
             const bool taken = std::find(prepared.begin(), prepared.end(), clip) != prepared.end();
-            if (!playing && !taken && isMediaClip(clip) && media_[static_cast<size_t>(clip)]->isVideo()) {
+            if (!playing && !taken && isMediaClip(clip) && media_[static_cast<size_t>(clip)]->isVideo() && !preparedPlayingClip(clip)) {
                 prepared[static_cast<size_t>(l)] = clip;
                 MediaPlayer& player = *media_[static_cast<size_t>(clip)];
                 player.touch();
@@ -2560,8 +2561,14 @@ void Engine::prewarmMedia() {
 void Engine::prewarmNextDeck() {
     constexpr size_t kMostClips = 6;
     int deck = std::exchange(deckHint, -1);
+    if (prepared_.taking) {
+        deck = prepared_.deck;
+    }
     if (deck < 0) {
         deck = quantizer_.pendingDeck();
+    }
+    if (deck < 0) {
+        deck = prepared_.deck;
     }
     if (deck < 0) {
         deck = nextUsedDeck(comp, comp.activeDeck, 1);
@@ -2570,6 +2577,8 @@ void Engine::prewarmNextDeck() {
         return;
     }
     const std::array<Layer, kLayerCount>& layers = std::as_const(comp.decks)[static_cast<size_t>(deck)].layers;
+    const bool shownInPreview = deck == prepared_.deck && prepared_.playing;
+    bool ready = !shownInPreview;
     std::array<int, kMostClips> prepared{};
     size_t count = 0;
     for (int l = kLayerCount - 1; l >= 0 && count < kMostClips; --l) {
@@ -2585,9 +2594,15 @@ void Engine::prewarmNextDeck() {
         prepared[count++] = clip;
         MediaPlayer& player = *media_[static_cast<size_t>(clip)];
         player.touch();
-        if (player.poll() == MediaState::Ready && player.isVideo()) {
-            player.prepare(layer.playback[static_cast<size_t>(column)]);
+        const MediaState state = player.poll();
+        if (state == MediaState::Ready && player.isVideo() && !shownInPreview) {
+            ready = player.prepare(layer.playback[static_cast<size_t>(column)]) && ready;
+        } else if (state == MediaState::Loading || state == MediaState::Idle) {
+            ready = false;
         }
+    }
+    if (deck == prepared_.deck) {
+        prepared_.mediaReady = ready;
     }
 }
 
@@ -2981,6 +2996,7 @@ GpuMemory Engine::gpuMemory() const {
     memory.targets += static_cast<size_t>(colorStageBytes());
     memory.targets += static_cast<size_t>(linearBytes());
     memory.targets += sceneRenderer_.targetBytes() + scenePictureBytes();
+    memory.targets += static_cast<size_t>(preparedBytes() + coverBytes());
     for (const RenderTarget& target : clipThumbs_) {
         memory.thumbnails += target.bytes();
     }
@@ -3066,7 +3082,7 @@ bool Engine::ensureClip(size_t index) {
         }
         return offlineAwait([&]() { return ensureGenerator(index); }, [&]() { return generators_[index]->state() == GeneratorState::Failed; });
     }
-    if (clipLibrary()[index].isRoute() || clipLibrary()[index].isClipList()) {
+    if (clipLibrary()[index].isRoute() || clipLibrary()[index].isClipList() || clipLibrary()[index].isLineUp()) {
         return true;
     }
     ClipProgram& clip = clips_[index];
@@ -3359,6 +3375,8 @@ void Engine::shutdown() {
     for (RenderTarget& target : previewFeedback_) {
         target.destroy();
     }
+    releasePreparedTargets();
+    destroyCover();
     generatorPreview_.destroy();
     chainPreviewA_.destroy();
     chainPreviewB_.destroy();
@@ -3533,10 +3551,12 @@ void Engine::releaseIdleSpares(bool everything) {
             ++it;
         }
     }
-    MaskBelowPass& below = maskBelowPass();
-    if (below.heldTarget.fbo != 0 && (everything || frameId_ - below.usedFrame > kSpareIdleFrames)) {
-        below.heldTarget.destroy();
-        below.outTarget.destroy();
+    for (const bool small : {false, true}) {
+        MaskBelowPass& below = maskBelowPass(small);
+        if (below.heldTarget.fbo != 0 && (everything || frameId_ - below.usedFrame > kSpareIdleFrames)) {
+            below.heldTarget.destroy();
+            below.outTarget.destroy();
+        }
     }
 }
 
@@ -4767,6 +4787,7 @@ void Engine::applyComposition(const Composition& source) {
     const int wanted = checkedResolution(source.resolution);
     transition_ = Transition{};
     cycleSlot_ = -1;
+    endPreparing();
     destroyFeedback();
     const bool followsSync = beatClock_.active() != SyncSource::Manual;
     comp = source;
@@ -5222,6 +5243,8 @@ void Engine::update(double dt) {
     beatClock_.advance(dt, !paused);
     beat_ = beatClock_.beat();
     pullClockTempo();
+    stepCover(dt);
+    servicePreparedDeck();
     if (quantizer_.pending() > 0) {
         std::vector<LaunchRequest> due;
         quantizer_.update(quantizeClock(), clock_, due);
@@ -5243,7 +5266,11 @@ void Engine::update(double dt) {
             cycleSlot_ = slot;
         } else if (slot != cycleSlot_ && !transition_.active) {
             cycleSlot_ = slot;
-            switchDeck(nextUsedDeck(comp, comp.activeDeck, 1));
+            int next = nextUsedDeck(comp, comp.activeDeck, 1);
+            if (next == prepared_.deck) {
+                next = nextUsedDeck(comp, next, 1);
+            }
+            switchDeck(next);
         } else if (slot != cycleSlot_) {
             cycleSlot_ = slot;
         }
@@ -5289,9 +5316,10 @@ void Engine::endTransition() {
 }
 
 bool Engine::switchDeck(int index) {
-    if (index < 0 || index >= kDeckCount || index == comp.activeDeck) {
+    if (deckView_.on() || index < 0 || index >= kDeckCount || index == comp.activeDeck) {
         return false;
     }
+    lineUpOut_ = lineUpAir_;
     const std::string& ownTransition = comp.deckSettings.customTransition;
     const double ownSeconds = transitionOwnSeconds(ownTransition);
     const float duration = ownSeconds > 0.0 ? static_cast<float>(ownSeconds) : transitionSeconds(comp.deckSettings, comp.bpm);
@@ -5379,6 +5407,9 @@ bool Engine::switchDeck(int index) {
         }
     }
     selectDeck(comp, index);
+    if (prepared_.deck == index) {
+        endPreparing();
+    }
     for (const Pinned& item : pinned) {
         Layer& layer = comp.layers[static_cast<size_t>(item.layer)];
         const size_t c = static_cast<size_t>(item.column);
@@ -5462,7 +5493,7 @@ bool Engine::switchDeck(int index) {
 }
 
 void Engine::duplicateActiveDeckTo(int index) {
-    if (index < 0 || index >= kDeckCount || index == comp.activeDeck) {
+    if (deckView_.on() || index < 0 || index >= kDeckCount || index == comp.activeDeck) {
         return;
     }
     const size_t to = static_cast<size_t>(index);
@@ -5474,6 +5505,12 @@ void Engine::duplicateActiveDeckTo(int index) {
 
 void Engine::clearDeck(int index) {
     if (index < 0 || index >= kDeckCount) {
+        return;
+    }
+    if (deckView_.on()) {
+        if (index == comp.activeDeck) {
+            restoreDeck(comp, emptyDeck());
+        }
         return;
     }
     if (index == comp.activeDeck) {
@@ -5500,7 +5537,7 @@ void Engine::clearDeck(int index) {
 }
 
 void Engine::removeDeck(int index) {
-    if (index < 0 || index >= kDeckCount || usedDeckCount(comp) <= 1) {
+    if (deckView_.on() || index < 0 || index >= kDeckCount || usedDeckCount(comp) <= 1) {
         return;
     }
     if (index == comp.activeDeck) {
@@ -5519,9 +5556,19 @@ void Engine::removeDeck(int index) {
 
 void Engine::loadLook(const Composition& look) {
     const DeckData deck = captureDeck(look);
-    releaseKeptLayers(comp);
+    if (!deckView_.on()) {
+        releaseKeptLayers(comp);
+    }
     restoreDeck(comp, deck);
     numberCells(comp);
+    if (deckView_.on()) {
+        for (Layer& layer : comp.layers) {
+            if (layer.activeColumn >= kColumnCount || (layer.activeColumn >= 0 && layer.cells[static_cast<size_t>(layer.activeColumn)] < 0)) {
+                layer.activeColumn = -1;
+            }
+        }
+        return;
+    }
     autopilot_.reset();
     for (int l = 0; l < kLayerCount; ++l) {
         Layer& layer = comp.layers[static_cast<size_t>(l)];
@@ -5671,6 +5718,10 @@ void Engine::trigger(int layer, int column) {
     if (layer < 0 || layer >= kLayerCount || column < 0 || column >= kColumnCount) {
         return;
     }
+    if (deckView_.on()) {
+        cuePreparedClip(layer, column);
+        return;
+    }
     Layer& l = comp.layers[static_cast<size_t>(layer)];
     if (l.locked && l.activeColumn >= 0 && l.activeColumn != column) {
         return;
@@ -5718,7 +5769,7 @@ void Engine::trigger(int layer, int column) {
 }
 
 int Engine::playLooseClip(int layer, int clip) {
-    if (layer < 0 || layer >= kLayerCount || clip < 0 || clip >= static_cast<int>(clips_.size())) {
+    if (deckView_.on() || layer < 0 || layer >= kLayerCount || clip < 0 || clip >= static_cast<int>(clips_.size())) {
         return -1;
     }
     Layer& l = comp.layers[static_cast<size_t>(layer)];
@@ -5757,7 +5808,7 @@ void Engine::setNodeExternal(const std::array<float, 128>& midi, const std::arra
 }
 
 void Engine::setLayerClock(int layer, double clock) {
-    if (layer < 0 || layer >= kLayerCount || !std::isfinite(clock)) {
+    if (deckView_.on() || layer < 0 || layer >= kLayerCount || !std::isfinite(clock)) {
         return;
     }
     const size_t li = static_cast<size_t>(layer);
@@ -5774,7 +5825,7 @@ void Engine::setLayerClock(int layer, double clock) {
 }
 
 void Engine::stopLooseClip(int layer, int column) {
-    if (layer < 0 || layer >= kLayerCount || column < 0 || column >= kColumnCount) {
+    if (deckView_.on() || layer < 0 || layer >= kLayerCount || column < 0 || column >= kColumnCount) {
         return;
     }
     Layer& l = comp.layers[static_cast<size_t>(layer)];
@@ -5806,7 +5857,7 @@ void Engine::rememberAway(int layer) {
 }
 
 void Engine::startBeatLoop(int layer, float beats, bool catchUp) {
-    if (layer < 0 || layer >= kLayerCount) {
+    if (deckView_.on() || layer < 0 || layer >= kLayerCount) {
         return;
     }
     const size_t li = static_cast<size_t>(layer);
@@ -5830,7 +5881,7 @@ void Engine::startBeatLoop(int layer, float beats, bool catchUp) {
 }
 
 void Engine::stopBeatLoop(int layer) {
-    if (layer < 0 || layer >= kLayerCount) {
+    if (deckView_.on() || layer < 0 || layer >= kLayerCount) {
         return;
     }
     const size_t li = static_cast<size_t>(layer);
@@ -5841,7 +5892,7 @@ void Engine::stopBeatLoop(int layer) {
 }
 
 float Engine::beatLoopBeats(int layer) const {
-    return layer >= 0 && layer < kLayerCount && beatLoop_[static_cast<size_t>(layer)].active ? beatLoop_[static_cast<size_t>(layer)].beats : 0.0f;
+    return !deckView_.on() && layer >= 0 && layer < kLayerCount && beatLoop_[static_cast<size_t>(layer)].active ? beatLoop_[static_cast<size_t>(layer)].beats : 0.0f;
 }
 
 bool Engine::beatLoopCatchUp(int layer) const {
@@ -5853,6 +5904,9 @@ double Engine::shownLayerClock(int layer) const {
         return 0.0;
     }
     const size_t li = static_cast<size_t>(layer);
+    if (deckView_.on()) {
+        return prepared_.clocks[li];
+    }
     const BeatLoop& loop = beatLoop_[li];
     const double clock = layerClock_[li];
     if (!loop.active || !(loop.length > 0.0) || clock < loop.start) {
@@ -5900,6 +5954,10 @@ void Engine::triggerColumn(int column) {
     if (column < 0 || column >= kColumnCount) {
         return;
     }
+    if (deckView_.on()) {
+        cuePreparedColumn(column);
+        return;
+    }
     columnTime_ = time_;
     columnBeat_ = beat_;
     columnIndex_ = column;
@@ -5937,6 +5995,9 @@ double Engine::columnClipSeconds(int column, int group) {
 }
 
 void Engine::triggerGroupColumn(int group, int column) {
+    if (deckView_.on()) {
+        return;
+    }
     groupColumn_[static_cast<size_t>(group)] = column;
     groupTime_[static_cast<size_t>(group)] = time_;
     for (int l = 0; l < kLayerCount; ++l) {
@@ -6294,7 +6355,7 @@ bool Engine::jumpToCue(int layer, int cue) {
     }
     const double at = l.playback[static_cast<size_t>(l.activeColumn)].cues[static_cast<size_t>(cue)];
     MediaPlayer* player = mediaPlayer(l.cells[static_cast<size_t>(l.activeColumn)]);
-    if (at < 0.0 || player == nullptr || !player->controllable()) {
+    if (at < 0.0 || player == nullptr || !player->controllable() || (deckView_.on() && clipOnAir(l.cells[static_cast<size_t>(l.activeColumn)]))) {
         return false;
     }
     player->scrubTo(std::min(at, player->videoInfo().duration));
@@ -6310,7 +6371,7 @@ bool Engine::continueLayer(int layer) {
         return false;
     }
     MediaPlayer* player = mediaPlayer(l.cells[static_cast<size_t>(l.activeColumn)]);
-    if (player == nullptr || !player->heldAtPause()) {
+    if (player == nullptr || !player->heldAtPause() || (deckView_.on() && clipOnAir(l.cells[static_cast<size_t>(l.activeColumn)]))) {
         return false;
     }
     player->resumeFromPause();
@@ -6432,6 +6493,10 @@ void Engine::requestTrigger(int layer, int column) {
     if (layer < 0 || layer >= kLayerCount || column < 0 || column >= kColumnCount) {
         return;
     }
+    if (deckView_.on()) {
+        cuePreparedClip(layer, column);
+        return;
+    }
     routeClipTarget(layer, column);
     const Layer& l = comp.layers[static_cast<size_t>(layer)];
     const ClipTransport& transport = l.transport[static_cast<size_t>(column)];
@@ -6454,7 +6519,7 @@ void Engine::requestTrigger(int layer, int column) {
 }
 
 void Engine::requestRelease(int layer, int column) {
-    if (layer < 0 || layer >= kLayerCount || column < 0 || column >= kColumnCount) {
+    if (deckView_.on() || layer < 0 || layer >= kLayerCount || column < 0 || column >= kColumnCount) {
         return;
     }
     if (comp.layers[static_cast<size_t>(layer)].transport[static_cast<size_t>(column)].target != ClipTarget::Own) {
@@ -6476,6 +6541,10 @@ void Engine::requestRelease(int layer, int column) {
 }
 
 void Engine::requestTriggerColumn(int column) {
+    if (deckView_.on()) {
+        triggerColumn(column);
+        return;
+    }
     if (exactLaunch_) {
         runLaunch({LaunchKind::Column, column, 0});
         return;
@@ -6489,7 +6558,7 @@ void Engine::requestTriggerColumn(int column) {
 }
 
 bool Engine::requestSwitchDeck(int index) {
-    if (index < 0 || index >= kDeckCount || index == comp.activeDeck) {
+    if (deckView_.on() || index < 0 || index >= kDeckCount || index == comp.activeDeck) {
         return false;
     }
     if (exactLaunch_) {
@@ -6510,10 +6579,13 @@ bool Engine::requestSwitchDeck(int index) {
 }
 
 void Engine::clearLayer(int layer) {
-    if (layer < 0 || layer >= kLayerCount || comp.layers[static_cast<size_t>(layer)].locked) {
+    if (layer < 0 || layer >= kLayerCount || comp.layers[static_cast<size_t>(layer)].locked || layerKeptFromAir(layer)) {
         return;
     }
     comp.layers[static_cast<size_t>(layer)].activeColumn = -1;
+    if (deckView_.on()) {
+        return;
+    }
     quantizer_.cancelClip(layer);
     autopilot_.disarm(layer);
 }
@@ -6524,6 +6596,9 @@ void Engine::fadeCrossfaderTo(float target) {
 }
 
 int Engine::startFirstClips() {
+    if (deckView_.on()) {
+        return 0;
+    }
     int started = 0;
     for (int l = 0; l < kLayerCount; ++l) {
         const Layer& layer = comp.layers[static_cast<size_t>(l)];
@@ -6571,14 +6646,14 @@ GLuint Engine::clipThumbnail(int clip) const {
 }
 
 GLuint Engine::layerPreview(int layer) const {
-    if (layer < 0 || layer >= kLayerCount) {
+    if (deckView_.on() || layer < 0 || layer >= kLayerCount) {
         return 0;
     }
     return previews_[static_cast<size_t>(layer)].texture;
 }
 
 bool Engine::layerLive(int layer) const {
-    if (layer < 0 || layer >= kLayerCount) {
+    if (deckView_.on() || layer < 0 || layer >= kLayerCount) {
         return false;
     }
     return live_[static_cast<size_t>(layer)];
@@ -7002,7 +7077,7 @@ void Engine::renderClipThumbnails(int maxCount) {
             clipThumbs_[i].bind();
             glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
             glClear(GL_COLOR_BUFFER_BIT);
-            if (ensureClip(i) && !clipLibrary()[i].isRoute()) {
+            if (ensureClip(i) && !clipLibrary()[i].isRoute() && !clipLibrary()[i].isLineUp()) {
                 if (clipLibrary()[i].isAdvancedShader()) {
                     renderShaderThumbnail(i, clipThumbs_[i]);
                 } else {
@@ -7032,7 +7107,7 @@ void Engine::renderClipThumbnails(int maxCount) {
             continue;
         }
         clipThumbs_[i].bind();
-        if (clipLibrary()[i].isRoute()) {
+        if (clipLibrary()[i].isRoute() || clipLibrary()[i].isLineUp()) {
             glClearColor(0.05f, 0.07f, 0.10f, 1.0f);
             glClear(GL_COLOR_BUFFER_BIT);
             continue;
@@ -7078,6 +7153,10 @@ void Engine::drawLayerSource(int clipIndex, int instance, const Layer& source, c
         drawClipList(clipIndex, clipDef, instance, source, scale, clock, target, fit);
         return;
     }
+    if (clipDef.isLineUp()) {
+        drawLineUpPicture(clipDef.sceneIndex, instance, source, scale, clock, target, fit);
+        return;
+    }
     const bool spoutClip = clipDef.kind == ClipKind::SpoutSource;
     const bool liveClip = clipDef.isLive();
     if (spoutClip) {
@@ -7116,8 +7195,14 @@ void Engine::drawLayerSource(int clipIndex, int instance, const Layer& source, c
             frame.placement = {layer.worldX, layer.worldY, layer.worldZ, layer.worldYaw, layer.worldScale};
         }
         sceneRenderer_.draw(*scenes_[static_cast<size_t>(clipIndex)], frame, target);
+    } else if (media_[static_cast<size_t>(clipIndex)] && sparePlayers_ && mediaBusyOnAir(clipIndex)) {
+        drawMediaAsItIs(*media_[static_cast<size_t>(clipIndex)], scale, fit);
     } else if (media_[static_cast<size_t>(clipIndex)]) {
         mediaDrawn_[clipIndex] = frameId_;
+        if (!sparePlayers_) {
+            mediaAirFrame_.resize(media_.size(), 0);
+            mediaAirFrame_[static_cast<size_t>(clipIndex)] = frameId_;
+        }
         const float rate = globalClipRate(comp);
         const std::ptrdiff_t layerIndex = &source - comp.layers.data();
         const float stretch = layerIndex >= 0 && layerIndex < kLayerCount ? mediaStretch_[static_cast<size_t>(layerIndex)] : 1.0f;
@@ -7150,6 +7235,11 @@ bool Engine::layerSourceHasAlpha(int clipIndex) const {
     if (clipIndex < 0 || static_cast<size_t>(clipIndex) >= scenes_.size()) {
         return false;
     }
+    if (clipLibrary()[static_cast<size_t>(clipIndex)].isLineUp()) {
+        const int slot = std::clamp(clipLibrary()[static_cast<size_t>(clipIndex)].sceneIndex, 0, kLineUpPictures - 1);
+        const int shown = lineUpPass_->clips[static_cast<size_t>(slot)];
+        return shown != clipIndex && layerSourceHasAlpha(shown);
+    }
     if (scenes_[static_cast<size_t>(clipIndex)]) {
         return sceneRenderer_.lastDrawAlpha();
     }
@@ -7160,6 +7250,7 @@ bool Engine::layerSourceHasAlpha(int clipIndex) const {
 }
 
 void Engine::requestPreview(int layer, int column) {
+    previewDeck_ = deckView_.on() ? comp.activeDeck : -1;
     previewLayer_ = std::clamp(layer, 0, kLayerCount - 1);
     previewColumn_ = std::clamp(column, 0, kColumnCount - 1);
     previewRequested_ = true;
@@ -7270,15 +7361,20 @@ void Engine::renderPreview() {
         previewClock_ += std::clamp(time_ - previewLastTime_, 0.0, 0.25);
         previewLastTime_ = time_;
         static const Layer plain;
+        sparePlayers_ = true;
         drawLayerSource(clipIndex, kLayerCount * 2, plain, plain.playback[0], 1.0f, previewClock_, previewA_, false, false, plain.clipTransform[0].fit);
+        sparePlayers_ = false;
         previewResult_ = &previewA_;
         return;
     }
     const size_t layerIndex = static_cast<size_t>(previewLayer_);
-    const Layer& layer = comp.layers[layerIndex];
-    if (layer.activeColumn == previewColumn_ && live_[layerIndex]) {
+    const bool elsewhere = previewDeck_ >= 0 && previewDeck_ != comp.activeDeck;
+    const Layer& layer = elsewhere ? std::as_const(comp.decks)[static_cast<size_t>(previewDeck_)].layers[layerIndex] : comp.layers[layerIndex];
+    if (!elsewhere && layer.activeColumn == previewColumn_ && live_[layerIndex]) {
         return;
     }
+    const float previewSpeed = elsewhere ? layer.speed : effective_[layerIndex].speed;
+    const float previewScale = elsewhere ? layer.scale : effective_[layerIndex].scale;
     const int clipIndex = layer.cells[static_cast<size_t>(previewColumn_)];
     if (clipIndex < 0 || clipIndex >= static_cast<int>(clips_.size()) || !ensureClip(static_cast<size_t>(clipIndex))) {
         return;
@@ -7295,14 +7391,16 @@ void Engine::renderPreview() {
     }
     const double delta = std::clamp(time_ - previewLastTime_, 0.0, 0.25);
     previewLastTime_ = time_;
-    previewClock_ += delta * static_cast<double>(effective_[layerIndex].speed);
+    previewClock_ += delta * static_cast<double>(previewSpeed);
 
     previewFeedbackUsed_.fill(false);
     if (profiler_.enabled()) {
         profiler_.mark(PassKind::Preview, 0, -1, 0, clipLibrary()[static_cast<size_t>(clipIndex)].name);
     }
     const size_t previewCell = static_cast<size_t>(previewColumn_);
-    drawLayerSource(clipIndex, kLayerCount * 2, layer, layer.playback[previewCell], effective_[layerIndex].scale, previewClock_, previewA_, false, false, layer.clipTransform[previewCell].fit);
+    sparePlayers_ = true;
+    drawLayerSource(clipIndex, kLayerCount * 2, layer, layer.playback[previewCell], previewScale, previewClock_, previewA_, false, false, layer.clipTransform[previewCell].fit);
+    sparePlayers_ = false;
     RenderTarget* previewIn = &previewA_;
     RenderTarget* previewOut = &previewB_;
     applyTransform(layer.clipTransform[previewCell], previewIn, previewOut);
@@ -7518,7 +7616,7 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
             }
         }
 
-        if (chainDepth_ == 0 && (isDepthEffect(effectLibrary()[static_cast<size_t>(slot.effect)].name) || effectLibrary()[static_cast<size_t>(slot.effect)].node.depth)) {
+        if (chainDepth_ == 0 && !preparedPass_ && (isDepthEffect(effectLibrary()[static_cast<size_t>(slot.effect)].name) || effectLibrary()[static_cast<size_t>(slot.effect)].node.depth)) {
             captureDepthInput(*in, frameId_);
         }
         if (effectLibrary()[static_cast<size_t>(slot.effect)].isGraph) {
@@ -7898,7 +7996,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         if (!result) {
             return nullptr;
         }
-        MaskBelowPass& pass = maskBelowPass();
+        MaskBelowPass& pass = maskBelowPass(preparedPass_);
         pass.usedFrame = frameId_;
         if (!ensureMaskBelowTargets(pass, result->width, result->height)) {
             return result;
@@ -8479,6 +8577,9 @@ GLuint Engine::busTexture(int which) const {
     if (which < 0 || which > 1) {
         return 0;
     }
+    if (const GLuint covered = coveredBus(which)) {
+        return covered;
+    }
     const RenderTarget& target = busCapture_[static_cast<size_t>(which)];
     return target.fbo && busCaptureFrame_[static_cast<size_t>(which)] + 2 >= frameId_ ? target.texture : 0;
 }
@@ -8662,6 +8763,14 @@ void Engine::render() {
         flux_ = std::clamp(rise / static_cast<float>(kSpectrumBins) * 8.0f, 0.0f, 1.0f);
     }
     uploadAudio();
+    serviceLineUpPictures();
+    serviceCoverPicture();
+    if (restUnderCover()) {
+        applyCover();
+        drawStrip();
+        finishFrame(profiling, slot);
+        return;
+    }
 
     if (transitionTargetsReady_ && transitionIdle_.update(transition_.active)) {
         destroyTransitionTargets();
@@ -8691,8 +8800,10 @@ void Engine::render() {
     } else {
         if (!transition_.frozen) {
             const DeckRoute route = planDeckRoute(graphOptimizer_, finalIsNeutral(outGrade_, outLevel_, blackout, holdOutput), chainIsEmpty(outMaster_.fx, effectCount), false);
+            lineUpPass_ = &lineUpOut_;
             RenderTarget* previous = renderDeck(outLayers_, outGroups_, outMaster_, outEffective_, outClocks_, feedbackSet_ ^ 1, false, route == DeckRoute::Land ? &deckTex_[0] : nullptr);
             settleDeck(previous, outGrade_, outLevel_, deckTex_[0]);
+            lineUpPass_ = &lineUpAir_;
         }
         const DeckRoute route = planDeckRoute(graphOptimizer_, finalIsNeutral(effectiveMasterGrade_, effectiveLevel_, blackout, holdOutput), chainIsEmpty(comp.master.fx, effectCount), false);
         RenderTarget* master = renderDeck(comp.layers, comp.groups, comp.master, effective_, shownClocks(), feedbackSet_, true, route == DeckRoute::Land ? &deckTex_[1] : nullptr);
@@ -8724,6 +8835,8 @@ void Engine::render() {
         applyColorStage();
     }
 
+    renderPreparedDeck();
+
     for (size_t k = 0; k < feedback_.size(); ++k) {
         if (feedback_[k].fbo && !feedbackUsed_[k]) {
             releaseFeedback(feedback_[k]);
@@ -8737,15 +8850,16 @@ void Engine::render() {
         drawOverlay();
     }
 
-    if (stripEnabled_ && stripOnPicture_) {
-        profiler_.mark(PassKind::Other, 0, 0, 0, "strip");
-        strip_.draw(out_, stripShape_, triangle_);
-    }
+    applyCover();
+    drawStrip();
 
     renderPreview();
     renderEditorPreviews();
     renderNodeMonitor();
+    finishFrame(profiling, slot);
+}
 
+void Engine::finishFrame(bool profiling, size_t slot) {
     if (profiling) {
         profiler_.endFrame();
         if (profiler_.lastFrameMs() > 0.0) {

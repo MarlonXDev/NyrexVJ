@@ -107,8 +107,12 @@ void FrameGuard::afterRender(const Engine& engine) {
     if (useWatchdog_) {
         watchdog_.beat();
     }
+    if (engine.restingUnderCover() || engine.holdingForNewShow()) {
+        rebase();
+        return;
+    }
     if (lastCapture_ < 0.0 || stamp - lastCapture_ >= params_.intervalSeconds) {
-        if (probe_.capture(engine.outputTexture(), stamp)) {
+        if (probe_.capture(engine.livePicture(), stamp)) {
             contexts_.emplace_back(stamp, frameWatchContext(engine));
         }
         lastCapture_ = stamp;

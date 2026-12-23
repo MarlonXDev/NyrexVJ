@@ -18,6 +18,8 @@
 
 namespace nvj {
 
+struct LineUpTokens;
+
 struct GeneratorFrame {
     double clock = 0.0;
     double beat = 0.0;
@@ -33,6 +35,7 @@ struct GeneratorFrame {
     double timecodeSeconds = -1.0;
     double timecodeFps = 25.0;
     std::string title;
+    const LineUpTokens* lineup = nullptr;
 };
 
 
@@ -173,7 +176,9 @@ private:
     GLuint fieldTexture_ = 0;
     std::vector<Batch> batches_;
     std::u32string extraGlyphs_;
+    std::string upcomingDj_;
     bool hasTokens_ = false;
+    bool namesDj_ = false;
     int docVersion_ = 0;
     int bakedVersion_ = -1;
     int bakedRequest_ = 0;

@@ -6,7 +6,10 @@
   "audioChannel": "left",
   "audioCrossHigh": 2500.0,
   "audioCrossLow": 180.0,
+  "audioDelayMusicData": false,
+  "audioDelaySeconds": 2.5,
   "audioDevice": "",
+  "audioEventSensitivity": 0.75,
   "audioGain": 1.0,
   "audioInput1Mix": false,
   "audioInputs": [
@@ -52,10 +55,13 @@
   "audioRecorder": "2",
   "audioSmoothing": 0.5,
   "audioSyncBpm": false,
+  "audioTempoFold": "half",
+  "audioTempoRange": "fast",
   "audioTracking": "improved",
   "autoInstall": true,
   "autoRestart": true,
   "autoRestartDelay": 12,
+  "browserSingleClick": true,
   "cameraFps": 30,
   "cameraHeight": 720,
   "cameraInputs": [
@@ -113,6 +119,19 @@
   "convertCacheMb": 4096,
   "convertFormat": "auto",
   "convertMode": "automatic",
+  "cover": {
+    "afterSeconds": 8.0,
+    "byItself": true,
+    "clip": "Plasma",
+    "color": [
+      0.25,
+      0.5,
+      0.75
+    ],
+    "fade": 1.5,
+    "inRecording": false,
+    "stillFade": 2.0
+  },
   "cuesEnabled": true,
   "deckZoom": 1.5,
   "defaultLayerBlend": "Normal",
@@ -134,17 +153,18 @@
     "artnetNet": 0,
     "artnetPort": 6454,
     "artnetRate": 30,
+    "blackoutLight": false,
     "input": {
       "artnetFirst": 0,
       "fadeSeconds": 2.0,
       "kind": "sacn",
-      "loss": "hold",
+      "loss": "fade",
       "lossSeconds": 3.0,
       "sacnFirst": 5,
       "toOutputs": false,
       "universes": [
         "merge",
-        "merge",
+        "input",
         "merge",
         "merge",
         "merge",
@@ -158,7 +178,12 @@
     "lightLevel": 0.5,
     "stripAtTop": true,
     "stripEnabled": false,
-    "stripPadUniverses": true
+    "stripOffset": 0.25,
+    "stripOutput": 2,
+    "stripPadUniverses": true,
+    "stripRgb": true,
+    "stripSide": "right",
+    "stripSize": 1
   },
   "failoverAutoTakeover": false,
   "failoverEnabled": false,
@@ -171,6 +196,7 @@
   "generatorClips": true,
   "gpuMemoryBudgetMb": 0,
   "gpuMemoryLowerQuality": false,
+  "gpuMemoryReserveMb": 1024,
   "gpuMemoryTrim": true,
   "gpuParticleBudgetMb": 64,
   "gpuParticles": false,
@@ -219,6 +245,7 @@
   },
   "lastSeenVersion": "",
   "launchQuantize": "off",
+  "lineUpMode": "auto",
   "linkBridgeConsent": "GPL-2.0-or-later 1.0.0",
   "linkBridgeEnabled": true,
   "linkEnabled": true,
@@ -606,6 +633,8 @@
   ],
   "particleLimit": 4096,
   "perfBudgetFps": 60,
+  "planGraceSeconds": 45,
+  "planWarnSeconds": 90,
   "presetsNewestFirst": true,
   "prewarmNext": true,
   "recordAudio": true,
@@ -616,6 +645,8 @@
   "recordIntoCell": true,
   "recordLength": 16.0,
   "recordLengthKind": 2,
+  "recordName": "{date} {dj}",
+  "recordPerDj": true,
   "recordProfile": "h264",
   "recordQuality": 70,
   "recordStartAt": 2,
@@ -661,9 +692,14 @@
   },
   "renderQuality": 0,
   "restoreSession": true,
+  "sceneAntialias": 4,
+  "sceneEffects": "reduced",
+  "scheduleMode": "ask",
+  "sdiFrom": "output:2",
   "showStatusBar": false,
   "showTimings": true,
   "snapshotFolder": "fixture-snapshots",
+  "softShowLoad": false,
   "spoutEnabled": false,
   "spoutInputFlip": false,
   "spoutInputs": [
@@ -695,6 +731,31 @@
     "mode": "buttons",
     "serial": "FIXTURE1"
   },
+  "streamOut": {
+    "bitrate": 4500,
+    "codec": "h264",
+    "fps": 30,
+    "from": "output:1",
+    "height": 720,
+    "profile": 1,
+    "quality": 60,
+    "rateMode": 1,
+    "sound": "mix",
+    "targets": [
+      {
+        "name": "Fixture world",
+        "on": true,
+        "url": "rtsp://127.0.0.1:8554/fixture"
+      },
+      {
+        "name": "Backup",
+        "on": false,
+        "url": "srt://127.0.0.1:9000"
+      }
+    ],
+    "url": "rtsp://127.0.0.1:8554/fixture",
+    "width": 1280
+  },
   "swapGroupBarrier": false,
   "syncBarAlign": true,
   "syncLatencyMs": 0.0,
@@ -722,5 +783,6 @@
     "rate": 30
   },
   "vsync": false,
-  "watchMediaFolders": true
+  "watchMediaFolders": true,
+  "webcamFrom": "output:3"
 }

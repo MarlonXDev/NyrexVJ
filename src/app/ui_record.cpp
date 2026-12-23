@@ -2,6 +2,7 @@
 #include "app/ui_common.hpp"
 #include "core/i18n.hpp"
 #include "core/log.hpp"
+#include "core/record_name.hpp"
 #include "core/record_plan.hpp"
 #include "core/utf.hpp"
 #include "media/video_decoder.hpp"
@@ -152,6 +153,68 @@ RecordSettings App::recordSettingsFromConfig() const {
     return settings;
 }
 
+std::string App::recordFileNameNow(const RecordSettings& settings) const {
+    const std::time_t now = std::time(nullptr);
+    std::tm local{};
+#ifdef _WIN32
+    localtime_s(&local, &now);
+#else
+    localtime_r(&now, &local);
+#endif
+    RecordNameParts parts;
+    parts.year = local.tm_year + 1900;
+    parts.month = local.tm_mon + 1;
+    parts.day = local.tm_mday;
+    parts.hour = local.tm_hour;
+    parts.minute = local.tm_min;
+    parts.second = local.tm_sec;
+    parts.dj = playingDjName();
+    parts.show = engine_.comp.name;
+    return recordNameFromPattern(settings_.recordName, parts, recordProfileInfo(settings.profile).extension);
+}
+
+std::string App::recordPathFor(const RecordSettings& settings) const {
+    return uniqueRecordPath(settings.folder, recordFileNameNow(settings), [](const std::string& candidate) {
+        std::error_code exists;
+        return std::filesystem::exists(pathFromUtf8(candidate), exists);
+    });
+}
+
+bool App::splitRecording() {
+    if (!recorder_.recording()) {
+        return false;
+    }
+    const std::string path = recordPathFor(recordSettingsFromConfig());
+    std::string error;
+    std::string detail;
+    if (path.empty() || !recorder_.split(path, error, detail)) {
+        const std::string reason = path.empty() ? std::string(tr("No free file name was found in the recording folder")) : trMessage(error);
+        warn(std::string(tr("No new recording file, the old one goes on")) + ". " + reason, "record-split");
+        logLine("The recording was not split: " + (error.empty() ? std::string("no free name") : error) + (detail.empty() ? std::string() : " (" + detail + ")"));
+        return false;
+    }
+    recordLastPath_ = path;
+    logLine("The recording goes on in a new file: " + path);
+    return true;
+}
+
+void App::serviceRecordParts() {
+    RecordPart part;
+    while (recorder_.takePart(part)) {
+        if (part.event == RecordEvent::Finished) {
+            toast(std::string(tr("Recording saved")) + ": " + pathToUtf8(pathFromUtf8(part.status.path).filename()));
+            logLine("Recording finished: " + part.status.path + " (" + std::to_string(part.status.frames) + " frames, " + std::to_string(part.status.dropped()) + " dropped)");
+        } else if (part.event == RecordEvent::Failed && part.neverStarted) {
+            recordLastPath_ = recorder_.status().path;
+            warn(std::string(tr("No new recording file, the old one goes on")) + ". " + trMessage(part.status.error), "record-split");
+            logLine("The new recording file failed: " + part.status.error);
+        } else if (part.event == RecordEvent::Failed) {
+            warn(std::string(tr("Recording failed")) + ". " + trMessage(part.status.error));
+            logLine("Recording failed: " + part.status.error);
+        }
+    }
+}
+
 bool App::startRecording() {
     recordWatch_.fill(RecordWatch{});
     if (recorder_.active()) {
@@ -167,18 +230,7 @@ bool App::startRecording() {
         logLine("Recording folder could not be created: " + settings.folder);
         return false;
     }
-    const std::time_t now = std::time(nullptr);
-    std::tm local{};
-#ifdef _WIN32
-    localtime_s(&local, &now);
-#else
-    localtime_r(&now, &local);
-#endif
-    const std::string name = recordFileName(settings.profile, local.tm_year + 1900, local.tm_mon + 1, local.tm_mday, local.tm_hour, local.tm_min, local.tm_sec);
-    const std::string path = uniqueRecordPath(settings.folder, name, [](const std::string& candidate) {
-        std::error_code exists;
-        return std::filesystem::exists(pathFromUtf8(candidate), exists);
-    });
+    const std::string path = recordPathFor(settings);
     if (path.empty()) {
         recordLastFailed_ = true;
         recordLastNote_ = tr("No free file name was found in the recording folder");
@@ -342,9 +394,17 @@ void App::serviceRecording() {
         recordStopBeat_ = recordStopBeat_ >= 0.0 && recorder_.active() ? recordStopBeat_ : -1.0;
     }
     const RecordEvent event = recorder_.service();
+    serviceRecordParts();
+    if (const bool recording = recorder_.recording(); recording != coverRun_.wasRecording) {
+        coverRun_.wasRecording = recording;
+        if (recording) {
+            coverRun_.signals.push_back({EventKind::RecordStarted, {}});
+        }
+    }
     if (event == RecordEvent::None) {
         return;
     }
+    coverRun_.signals.push_back({event == RecordEvent::Failed ? EventKind::RecordFailed : EventKind::RecordStopped, {}});
     const RecordStatus status = recorder_.status();
     recordLastPath_ = status.path;
     const bool neverStarted = std::exchange(recordStarting_, false);
@@ -380,6 +440,30 @@ void App::serviceRecording() {
         toast(tr("Recording cancelled"));
         logLine("Recording cancelled");
     }
+}
+
+void App::drawRecordNaming() {
+    char pattern[kMaxRecordNamePattern + 1];
+    utf::copyTo(pattern, settings_.recordName);
+    ui::nextRowWide(ui::px(180.0f));
+    if (ui::inputTextWithHint(trId("File name", "recName"), kDefaultRecordName, pattern, sizeof(pattern))) {
+        settings_.recordName = pattern;
+    }
+    if (ImGui::IsItemDeactivatedAfterEdit()) {
+        settings_.recordName = settings_.recordName.empty() ? std::string(kDefaultRecordName) : settings_.recordName;
+        saveSettings(settings_);
+    }
+    ImGui::SetItemTooltip("%s", tr("{date} and {time} are the start of the file, {dj} is the DJ who plays, {show} is the name of the show. What is empty is left out."));
+    ImGui::SameLine();
+    if (ImGui::Button(trId("Default", "recNameDefault"))) {
+        settings_.recordName = kDefaultRecordName;
+        saveSettings(settings_);
+    }
+    ImGui::TextDisabled("%s", recordFileNameNow(recordSettingsFromConfig()).c_str());
+    if (ImGui::Checkbox(trId("A new file for every DJ", "recPerDj"), &settings_.recordPerDj)) {
+        saveSettings(settings_);
+    }
+    ImGui::SetItemTooltip("%s", tr("When the line-up goes to the next DJ, the running recording ends and a new file with the name of this DJ starts. Both files overlap by one second, so nothing is lost."));
 }
 
 void App::drawRecordingStatusBar() {
@@ -691,6 +775,7 @@ void App::drawRecordingPage() {
                 persist();
             }
         }
+        drawRecordNaming();
         {
             const PathFact fact = PathFacts::instance().look(pathFromUtf8(folderShown));
             if (fact.spaceKnown) {

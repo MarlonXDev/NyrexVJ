@@ -1,6 +1,7 @@
 #include "app/transition_window.hpp"
 
 #include "app/app.hpp"
+#include "app/prepared_scope.hpp"
 #include "app/ui_common.hpp"
 #include "core/generator_files.hpp"
 #include "core/log.hpp"
@@ -753,6 +754,7 @@ void TransitionWindow::draw() {
     if (!open) {
         return;
     }
+    const PreparedDeckScope preparedView(app.engine_);
     ui::setNextWindowSize(ImVec2(900.0f, 600.0f), ImGuiCond_FirstUseEver);
     const std::string title = std::string(tr("Transitions")) + "###transitionsWindow";
     if (!ui::beginTool(title.c_str(), &open)) {

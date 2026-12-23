@@ -259,7 +259,9 @@ offline::ShowInventory offlineInventory(const Composition& comp, const OfflineCo
             break;
         case ClipKind::TextFile:
             ++inv.textClips;
-            inv.assets.push_back({"Text", clip.name, clip.path});
+            if (!clip.path.empty()) {
+                inv.assets.push_back({"Text", clip.name, clip.path});
+            }
             break;
         case ClipKind::ParticleClip:
             ++inv.particleClips;
@@ -277,6 +279,9 @@ offline::ShowInventory offlineInventory(const Composition& comp, const OfflineCo
             break;
         case ClipKind::RouteSource:
             ++inv.routeClips;
+            break;
+        case ClipKind::LineUpSource:
+            ++inv.liveClips;
             break;
         case ClipKind::AudioFile:
             inv.assets.push_back({"Audio", clip.name, clip.isFilePlaceholder() ? std::string("(no file)") : clip.path});

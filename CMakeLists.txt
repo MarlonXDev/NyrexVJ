@@ -387,6 +387,14 @@ set(NYREXVJ_CORE_SOURCES
     src/core/text_tokens.cpp
     src/core/text_sources.cpp
     src/core/show_schedule.cpp
+    src/core/plan_clock.cpp
+    src/core/lineup.cpp
+    src/core/lineup_json.cpp
+    src/core/lineup_check.cpp
+    src/core/record_name.cpp
+    src/core/cover_settings.cpp
+    src/core/signal_guard.cpp
+    src/core/deck_view.cpp
     src/core/scopes.cpp
     src/core/qr_code.cpp
     src/core/live_drawing.cpp
@@ -895,6 +903,12 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_routing.cpp
     src/app/ui_failover.cpp
     src/app/ui_events.cpp
+    src/app/ui_event_rules.cpp
+    src/app/lineup_service.cpp
+    src/app/ui_lineup.cpp
+    src/app/ui_prepare.cpp
+    src/app/ui_cover.cpp
+    src/app/event_uitest.cpp
     src/app/shader_editor_uitest.cpp
     src/app/interface_uitest.cpp
     src/app/deck_uitest.cpp
@@ -945,6 +959,9 @@ set(NYREXVJ_APP_SOURCES
     src/render/engine_warmup.cpp
     src/render/engine_transitions.cpp
     src/render/transition_shader.cpp
+    src/render/engine_prepare.cpp
+    src/render/engine_cover.cpp
+    src/render/engine_lineup.cpp
     src/render/ndi_output.cpp
     src/render/omt_output.cpp
     src/app/ui_laser.cpp
@@ -1174,6 +1191,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_djshow_tests PRIVATE nvj_core)
     target_include_directories(nvj_djshow_tests PRIVATE tests)
     add_test(NAME nvj_djshow_tests COMMAND nvj_djshow_tests)
+    add_executable(nvj_lineup_tests tests/test_lineup.cpp)
+    target_link_libraries(nvj_lineup_tests PRIVATE nvj_core)
+    target_include_directories(nvj_lineup_tests PRIVATE tests)
+    add_test(NAME nvj_lineup_tests COMMAND nvj_lineup_tests)
     add_executable(nvj_offline_tests tests/test_offline.cpp)
     target_link_libraries(nvj_offline_tests PRIVATE nvj_core)
     target_include_directories(nvj_offline_tests PRIVATE tests)

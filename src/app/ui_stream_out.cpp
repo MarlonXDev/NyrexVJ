@@ -292,6 +292,10 @@ void App::serviceStreamOut() {
         streamUi_.level.left = std::max(peaks.left, streamUi_.level.left * fall);
         streamUi_.level.right = std::max(peaks.right, streamUi_.level.right * fall);
         const RecordStatus now = streamOut_.status();
+        if (now.connected != coverRun_.wasStreaming) {
+            coverRun_.wasStreaming = now.connected;
+            coverRun_.signals.push_back({now.connected ? EventKind::StreamStarted : EventKind::StreamFailed, {}});
+        }
         streamUi_.quietSeconds = !now.connected || std::max(peaks.left, peaks.right) > 0.001f ? 0.0 : streamUi_.quietSeconds + dt;
         for (const StreamTargetStatus& target : now.targets) {
             LinkState& last = streamUi_.lastLink[static_cast<size_t>(std::clamp(target.slot, 0, streamout::kMaxTargets - 1))];
@@ -306,6 +310,10 @@ void App::serviceStreamOut() {
         return;
     }
     const RecordStatus status = streamOut_.status();
+    if (event != RecordEvent::Failed || std::exchange(coverRun_.wasStreaming, false)) {
+        coverRun_.signals.push_back({event == RecordEvent::Failed ? EventKind::StreamFailed : EventKind::StreamStopped, {}});
+    }
+    coverRun_.wasStreaming = false;
     if (event == RecordEvent::Failed) {
         streamUi_.failed = true;
         streamUi_.note = trMessage(status.error);

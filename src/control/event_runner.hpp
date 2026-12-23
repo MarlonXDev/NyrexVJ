@@ -35,6 +35,11 @@ EventMode eventModeFromName(const std::string& name);
 
 enum class EventState { Off, Invalid, Paused, Tripped, DryRun, Live };
 
+struct EventSignal {
+    EventKind kind = EventKind::StreamStarted;
+    std::string input;
+};
+
 struct EventFrame {
     double dt = 0.0;
     double time = 0.0;
@@ -50,6 +55,9 @@ struct EventFrame {
     bool breakdown = false;
     bool drop = false;
     unsigned long long clockJumps = 0;
+    double daySeconds = -1.0;
+    double silentSeconds = 0.0;
+    std::vector<EventSignal> signals;
     bool allowed = true;
 };
 
@@ -155,6 +163,8 @@ private:
         bool level = false;
         bool initialized = false;
         int count = 0;
+        bool quiet = false;
+        double since = 0.0;
     };
 
     struct Pulse {
@@ -187,6 +197,9 @@ private:
     void fireKind(EventKind kind, float value);
     void detectClock(const EventFrame& frame);
     void detectSound(const EventFrame& frame);
+    void detectClockTime(const EventFrame& frame);
+    void detectTimers(const EventFrame& frame);
+    void detectSignals(const EventFrame& frame);
     void releaseDelays(const EventFrame& frame);
     void propagate(const EventFrame& frame);
     void runActions(EventHost& host);
@@ -209,6 +222,7 @@ private:
     double lastBeat_ = 0.0;
     double lastTimecode_ = 0.0;
     bool lastTimecodeValid_ = false;
+    double lastDay_ = -1.0;
     unsigned long long lastJumps_ = 0;
     double frameTime_ = 0.0;
     double frameBeat_ = 0.0;

@@ -2,6 +2,7 @@
 #include "core/cell_files.hpp"
 #include "platform/platform.hpp"
 
+#include "app/prepared_scope.hpp"
 #include "app/ui_common.hpp"
 #include "core/launch_quantizer.hpp"
 #include "core/utf.hpp"
@@ -856,6 +857,7 @@ void App::drawLibraryBatchBar() {
     if (librarySelection_.size() < 2) {
         return;
     }
+    const PreparedDeckScope preparedView(engine_);
     ImGui::Separator();
     ImGui::AlignTextToFramePadding();
     ImGui::Text("%zu %s", librarySelection_.size(), tr("clips selected"));
@@ -988,6 +990,7 @@ void App::makeClipList(cliplist::Mode mode, const std::string& name, const std::
     }
     const int layerIndex = std::clamp(selectedLayer_, 0, kLayerCount - 1);
     const int column = std::clamp(selectedColumn_, 0, kColumnCount - 1);
+    const PreparedDeckScope preparedView(engine_);
     Layer& layer = engine_.comp.layers[static_cast<size_t>(layerIndex)];
     if (!cellLocked(layer, column)) {
         EditHistory::Transaction batch(history_, engine_.comp);

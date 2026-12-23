@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
+#include <ctime>
 #include <utility>
 
 namespace nvj {
@@ -57,6 +58,17 @@ double planOffsetSeconds(int planMinutes, double daySeconds) {
         offset += 86400.0;
     }
     return offset;
+}
+
+double localDaySeconds() {
+    const std::time_t now = std::time(nullptr);
+    std::tm local{};
+#if defined(_WIN32)
+    localtime_s(&local, &now);
+#else
+    localtime_r(&now, &local);
+#endif
+    return local.tm_hour * 3600.0 + local.tm_min * 60.0 + local.tm_sec;
 }
 
 namespace {

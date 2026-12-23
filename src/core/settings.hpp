@@ -4,7 +4,9 @@
 #include "core/laser.hpp"
 #include "core/streamdeck.hpp"
 
+#include "core/cover_settings.hpp"
 #include "core/key_binding.hpp"
+#include "core/record_name.hpp"
 #include "core/color_model.hpp"
 #include "core/output_map.hpp"
 #include "core/remote_input.hpp"
@@ -293,6 +295,12 @@ struct Settings {
     std::string timelineLost = "hold";
     std::string timelineOverride = "segment";
     std::string eventMode = "off";
+    std::string scheduleMode = "off";
+    std::string lineUpMode = "off";
+    int planWarnSeconds = 60;
+    int planGraceSeconds = 120;
+    CoverSettings cover;
+    bool softShowLoad = true;
     std::string djShowMode = "off";
     bool offlineEnabled = false;
     int offlineTickMs = 24;
@@ -331,6 +339,8 @@ struct Settings {
     float recordLength = 8.0f;
     bool recordIntoCell = false;
     std::string recordFolder;
+    std::string recordName = kDefaultRecordName;
+    bool recordPerDj = false;
     std::string snapshotFolder;
     streamout::Settings streamOut;
     std::string sdiFrom;

@@ -298,6 +298,11 @@ bool loadTextDoc(const std::string& name, TextDoc& doc, std::string& error) {
         error = "The name is not valid";
         return false;
     }
+    std::error_code ec;
+    if (const TextDoc* ready = readyText(name); ready != nullptr && !fs::exists(textDocPath(name), ec)) {
+        doc = *ready;
+        return true;
+    }
     std::string text;
     if (!gen::readLimited(textDocPath(name), text, error)) {
         return false;
@@ -333,6 +338,30 @@ TextDoc exampleTextDoc() {
     doc.animation = Animation::Pulse;
     doc.animAmount = 0.4f;
     return doc;
+}
+
+const std::vector<ReadyText>& readyTexts() {
+    static const std::vector<ReadyText> kTexts = [] {
+        TextDoc playing;
+        playing.text = "{dj}";
+        playing.size = 0.16f;
+        playing.shadow = 0.5f;
+        playing.animation = Animation::Fade;
+        TextDoc next = playing;
+        next.text = "{nexttime}\n{next}";
+        next.size = 0.1f;
+        return std::vector<ReadyText>{{"Name of the DJ", playing}, {"Next DJ with time", next}};
+    }();
+    return kTexts;
+}
+
+const TextDoc* readyText(const std::string& name) {
+    for (const ReadyText& text : readyTexts()) {
+        if (text.name == name) {
+            return &text.doc;
+        }
+    }
+    return nullptr;
 }
 
 }

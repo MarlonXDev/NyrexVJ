@@ -10,6 +10,12 @@
 
 namespace nvj {
 
+namespace {
+
+constexpr size_t kMostPartsClosing = 3;
+
+}
+
 double steadyNowSeconds() {
     return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
@@ -107,6 +113,7 @@ bool Recorder::begin(const RecordSettings& requested, const std::vector<streamou
     }
     settings_ = check.settings;
     path_ = pathUtf8;
+    audioRate_ = audioRate;
     network_ = !targets.empty();
     schedule_ = FrameSchedule(settings_.fps);
     oldest_ = 0;
@@ -385,6 +392,16 @@ void Recorder::capture(GLuint texture, int sourceWidth, int sourceHeight, double
     if (!video_ || texture == 0 || sourceWidth <= 0 || sourceHeight <= 0) {
         return;
     }
+    if (following_ && following_->recording()) {
+        following_->capture(texture, sourceWidth, sourceHeight, nowSeconds);
+        if (!following_->firstFrame_) {
+            overlapUntil_ = overlapUntil_ < 0.0 ? nowSeconds + kSplitOverlapSeconds : overlapUntil_;
+            if (nowSeconds >= overlapUntil_) {
+                passOn(nowSeconds);
+                return;
+            }
+        }
+    }
     if (stopping_ || video_->state() != RecordState::Recording) {
         if (glReady_ && busy_ > 0) {
             harvest(false);
@@ -451,16 +468,115 @@ const float* Recorder::soundForFile(const float* stereo, size_t frames) {
     return mixed_.data();
 }
 
-void Recorder::pushStereo(const float* stereo, size_t frames, int) {
+void Recorder::pushStereo(const float* stereo, size_t frames, int sampleRate) {
+    if (following_) {
+        following_->pushStereo(stereo, frames, sampleRate);
+    }
     if (!video_ || firstFrame_ || stereo == nullptr || frames == 0) {
         return;
     }
     video_->submitAudio(soundForFile(stereo, frames), frames, clock_() - origin_);
 }
 
+bool Recorder::split(const std::string& pathUtf8, std::string& error, std::string& detail) {
+    if (!recording() || network_ || exact_) {
+        error = "No recording is running";
+        return false;
+    }
+    if (following_ || closing_.size() >= kMostPartsClosing) {
+        error = "The last file is still being closed";
+        return false;
+    }
+    std::unique_ptr<Recorder> following = std::make_unique<Recorder>();
+    following->clock_ = clock_;
+    following->hooks_ = hooks_;
+    following->backgroundStart_ = backgroundStart_;
+    if (!following->begin(settings_, {}, lastSourceWidth_, lastSourceHeight_, audioRate_, pathUtf8, error, detail)) {
+        return false;
+    }
+    following_ = std::move(following);
+    overlapUntil_ = -1.0;
+    return true;
+}
+
+void Recorder::swapTake(Recorder& other) {
+    std::swap(video_, other.video_);
+    std::swap(settings_, other.settings_);
+    std::swap(schedule_, other.schedule_);
+    std::swap(slots_, other.slots_);
+    std::swap(readFramebuffer_, other.readFramebuffer_);
+    std::swap(target_, other.target_);
+    std::swap(oldest_, other.oldest_);
+    std::swap(next_, other.next_);
+    std::swap(busy_, other.busy_);
+    std::swap(lastSourceWidth_, other.lastSourceWidth_);
+    std::swap(lastSourceHeight_, other.lastSourceHeight_);
+    std::swap(glReady_, other.glReady_);
+    std::swap(reported_, other.reported_);
+    std::swap(firstFrame_, other.firstFrame_);
+    std::swap(stopping_, other.stopping_);
+    std::swap(stopWall_, other.stopWall_);
+    std::swap(away_, other.away_);
+    std::swap(awaySlots_, other.awaySlots_);
+    std::swap(origin_, other.origin_);
+    std::swap(droppedPool_, other.droppedPool_);
+    std::swap(droppedReadback_, other.droppedReadback_);
+    std::swap(sizeChanges_, other.sizeChanges_);
+    std::swap(captured_, other.captured_);
+    std::swap(captureMs_, other.captureMs_);
+    std::swap(captureMsMax_, other.captureMsMax_);
+    std::swap(path_, other.path_);
+    std::swap(audioRate_, other.audioRate_);
+}
+
+void Recorder::passOn(double nowSeconds) {
+    swapTake(*following_);
+    following_->stop(nowSeconds);
+    closing_.push_back(std::move(following_));
+    overlapUntil_ = -1.0;
+}
+
+void Recorder::dropFollowing() {
+    if (following_) {
+        following_->cancel();
+        closing_.push_back(std::move(following_));
+        overlapUntil_ = -1.0;
+    }
+}
+
+void Recorder::serviceParts() {
+    if (following_ && !following_->active()) {
+        closing_.push_back(std::move(following_));
+        overlapUntil_ = -1.0;
+    }
+    for (auto it = closing_.begin(); it != closing_.end();) {
+        const RecordEvent event = (*it)->service();
+        if (event == RecordEvent::None) {
+            ++it;
+            continue;
+        }
+        parts_.push_back({event, (*it)->captured_ == 0, (*it)->status()});
+        it = closing_.erase(it);
+    }
+}
+
+bool Recorder::takePart(RecordPart& part) {
+    if (parts_.empty()) {
+        return false;
+    }
+    part = std::move(parts_.front());
+    parts_.erase(parts_.begin());
+    return true;
+}
+
 void Recorder::stop(double nowSeconds) {
     if (!video_) {
         return;
+    }
+    if (following_ && following_->recording() && !following_->firstFrame_) {
+        passOn(nowSeconds);
+    } else {
+        dropFollowing();
     }
     const RecordState state = video_->state();
     if (state == RecordState::Starting) {
@@ -490,11 +606,13 @@ void Recorder::cancel() {
     if (!video_) {
         return;
     }
+    dropFollowing();
     abandonSlots();
     video_->cancel();
 }
 
 RecordEvent Recorder::service() {
+    serviceParts();
     if (!video_ || reported_) {
         return RecordEvent::None;
     }
@@ -524,6 +642,11 @@ RecordEvent Recorder::service() {
 }
 
 void Recorder::shutdown(double timeoutSeconds) {
+    dropFollowing();
+    for (const std::unique_ptr<Recorder>& part : closing_) {
+        part->shutdown(timeoutSeconds);
+    }
+    closing_.clear();
     if (!video_) {
         return;
     }

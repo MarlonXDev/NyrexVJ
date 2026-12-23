@@ -11,6 +11,7 @@
 #include "core/look_json.hpp"
 #include "core/mixer.hpp"
 #include "core/launch_quantizer.hpp"
+#include "core/lineup_json.hpp"
 #include "core/recovery.hpp"
 #include "core/utf.hpp"
 
@@ -1712,6 +1713,9 @@ nlohmann::json compositionToJsonValue(const Composition& comp) {
     if (!comp.looks.empty()) {
         doc["looks"] = looksToJson(comp);
     }
+    if (!comp.lineup.entries.empty() || !comp.lineup.title.empty()) {
+        doc["lineup"] = lineUpToJson(comp.lineup, comp.lineupNow);
+    }
     if (!comp.notes.empty()) {
         doc["notes"] = comp.notes;
     }
@@ -1873,6 +1877,9 @@ bool compositionFromJsonValue(const nlohmann::json& doc, Composition& comp, std:
     }
     if (doc.contains("looks")) {
         looksFromJson(doc["looks"], result, warnings);
+    }
+    if (doc.contains("lineup")) {
+        lineUpFromJson(doc["lineup"], result.lineup, result.lineupNow, kDeckCount, kColumnCount);
     }
     result.notes = readString(doc, "notes");
     utf::clamp(result.notes, kMaxNotesBytes);

@@ -67,6 +67,19 @@ constexpr NameEntry kKinds[] = {
     {static_cast<int>(EventKind::BuildUp), "build-up"},
     {static_cast<int>(EventKind::Breakdown), "breakdown"},
     {static_cast<int>(EventKind::Drop), "drop"},
+    {static_cast<int>(EventKind::ClockTime), "clock-time"},
+    {static_cast<int>(EventKind::Interval), "interval"},
+    {static_cast<int>(EventKind::Silence), "silence"},
+    {static_cast<int>(EventKind::SoundBack), "sound-back"},
+    {static_cast<int>(EventKind::StreamStarted), "stream-started"},
+    {static_cast<int>(EventKind::StreamStopped), "stream-stopped"},
+    {static_cast<int>(EventKind::StreamFailed), "stream-failed"},
+    {static_cast<int>(EventKind::RecordStarted), "record-started"},
+    {static_cast<int>(EventKind::RecordStopped), "record-stopped"},
+    {static_cast<int>(EventKind::RecordFailed), "record-failed"},
+    {static_cast<int>(EventKind::InputLost), "input-lost"},
+    {static_cast<int>(EventKind::InputBack), "input-back"},
+    {static_cast<int>(EventKind::DjChange), "dj-change"},
 };
 
 constexpr NameEntry kSources[] = {
@@ -215,6 +228,22 @@ bool eventKindNeedsTarget(EventKind kind) {
     return kind == EventKind::Target;
 }
 
+bool eventKindHasSpan(EventKind kind) {
+    return kind == EventKind::Interval || kind == EventKind::Silence || kind == EventKind::SoundBack;
+}
+
+bool eventKindHasInput(EventKind kind) {
+    return kind == EventKind::InputLost || kind == EventKind::InputBack;
+}
+
+bool eventKindIsRare(EventKind kind) {
+    return kind == EventKind::Start || kind >= EventKind::ClockTime;
+}
+
+bool eventNodeWantsTarget(const EventNode& node) {
+    return node.type == EventNodeType::Event ? eventKindNeedsTarget(node.kind) : node.type == EventNodeType::Action && node.action != ActionMode::Url;
+}
+
 int eventInputCount(const EventNode& node) {
     switch (node.type) {
     case EventNodeType::Event:
@@ -297,6 +326,39 @@ bool addEventNode(EventGraph& graph, EventNodeType type) {
     }
     graph.nodes.push_back(defaultEventNode(type, nextEventNodeId(graph)));
     return true;
+}
+
+int addEventRule(EventGraph& graph, EventKind kind) {
+    if (graph.nodes.size() + 2 > kEventMaxNodes) {
+        return 0;
+    }
+    EventNode event = defaultEventNode(EventNodeType::Event, nextEventNodeId(graph));
+    event.kind = kind;
+    graph.nodes.push_back(event);
+    EventNode action = defaultEventNode(EventNodeType::Action, nextEventNodeId(graph));
+    action.in[0] = event.id;
+    graph.nodes.push_back(action);
+    return event.id;
+}
+
+int simpleRuleAction(const EventGraph& graph, size_t eventNode) {
+    if (eventNode >= graph.nodes.size() || graph.nodes[eventNode].type != EventNodeType::Event) {
+        return -1;
+    }
+    int found = -1;
+    for (size_t i = 0; i < graph.nodes.size(); ++i) {
+        const EventNode& node = graph.nodes[i];
+        for (int slot = 0; slot < eventInputCount(node); ++slot) {
+            if (node.in[static_cast<size_t>(slot)] != graph.nodes[eventNode].id) {
+                continue;
+            }
+            if (found >= 0 || node.type != EventNodeType::Action) {
+                return -1;
+            }
+            found = static_cast<int>(i);
+        }
+    }
+    return found;
 }
 
 bool removeEventNode(EventGraph& graph, int id) {
@@ -428,11 +490,10 @@ EventPlan compileEventGraph(const EventGraph& graph) {
         if (urlAction && !validActionUrl(node.target)) {
             plan.errors.push_back("The web address must start with http:// or https:// on node: " + id);
         }
-        const bool needsTarget = ((node.type == EventNodeType::Event && eventKindNeedsTarget(node.kind)) || node.type == EventNodeType::Action) && !urlAction;
-        if (needsTarget) {
+        if (eventNodeWantsTarget(node) && !node.target.empty()) {
             const int target = controlTargetIndex(node.target);
             if (target < 0) {
-                plan.errors.push_back("Unknown control target on node: " + id + ", " + (node.target.empty() ? std::string("-") : node.target));
+                plan.errors.push_back("Unknown control target on node: " + id + ", " + node.target);
             } else {
                 plan.targets[i] = target;
                 const ControlTarget& info = controlTargets()[static_cast<size_t>(target)];
@@ -571,6 +632,15 @@ std::vector<GraphIssue> eventGraphIssues(const EventGraph& graph) {
         }
         issues.push_back(std::move(issue));
     }
+    for (const EventNode& node : graph.nodes) {
+        if (eventNodeWantsTarget(node) && node.target.empty()) {
+            GraphIssue issue;
+            issue.level = IssueLevel::Warning;
+            issue.node = std::to_string(node.id);
+            issue.message = "No control chosen on node: " + issue.node;
+            issues.push_back(std::move(issue));
+        }
+    }
     return issues;
 }
 
@@ -625,6 +695,15 @@ std::string eventGraphToJson(const EventGraph& graph) {
                 item["source"] = eventSourceName(node.source);
             }
             item["interval"] = std::round(static_cast<double>(node.interval) * 1000.0) / 1000.0;
+            if (node.kind == EventKind::ClockTime) {
+                item["clock"] = node.clock;
+            }
+            if (eventKindHasSpan(node.kind)) {
+                item["span"] = std::round(static_cast<double>(node.span) * 100.0) / 100.0;
+            }
+            if (eventKindHasInput(node.kind) && !node.input.empty()) {
+                item["input"] = node.input;
+            }
             break;
         case EventNodeType::Compare:
             item["op"] = compareOpName(node.compare);
@@ -820,6 +899,19 @@ bool eventGraphFromJson(const std::string& text, EventGraph& graph) {
                 return false;
             }
             node.interval = clampFloat(number, 0.0, static_cast<double>(kEventMaxInterval));
+            number = node.clock;
+            if (!readNumber(item, "clock", number)) {
+                return false;
+            }
+            node.clock = static_cast<int>(std::clamp(number, 0.0, 1439.0));
+            number = node.span;
+            if (!readNumber(item, "span", number)) {
+                return false;
+            }
+            node.span = clampFloat(number, static_cast<double>(kEventMinSpan), static_cast<double>(kEventMaxSpan));
+            if (!readText(item, "input", node.input, kEventMaxInput)) {
+                return false;
+            }
             break;
         case EventNodeType::Compare:
             if (item.find("op") != item.end()) {

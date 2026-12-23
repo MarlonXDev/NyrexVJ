@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace nvj {
 
@@ -108,6 +109,7 @@ void EventRunner::resetRuntime() {
     tripped_ = false;
     paused_ = false;
     haveClock_ = false;
+    lastDay_ = -1.0;
     stormTime_ = 0.0;
     stormFlag_ = false;
     bucket_ = kEventBucketBurst;
@@ -375,6 +377,67 @@ void EventRunner::detectSound(const EventFrame& frame) {
     }
     if (frame.drop) {
         fireKind(EventKind::Drop, 1.0f);
+    }
+}
+
+void EventRunner::detectClockTime(const EventFrame& frame) {
+    constexpr double kDay = 86400.0;
+    const double before = std::exchange(lastDay_, frame.daySeconds);
+    if (before < 0.0 || frame.daySeconds < 0.0) {
+        return;
+    }
+    double step = frame.daySeconds - before;
+    step += step < -kDay / 2.0 ? kDay : 0.0;
+    if (step <= 0.0 || step > kEventClockGap) {
+        return;
+    }
+    for (size_t i = 0; i < graph_.nodes.size(); ++i) {
+        const EventNode& node = graph_.nodes[i];
+        if (node.type != EventNodeType::Event || node.kind != EventKind::ClockTime) {
+            continue;
+        }
+        double ahead = static_cast<double>(node.clock) * 60.0 - before;
+        ahead += ahead <= 0.0 ? kDay : 0.0;
+        if (ahead <= step && wall_ - runtime_[i].lastEmit >= kEventClockGap) {
+            emitEvent(i, 1.0f);
+        }
+    }
+}
+
+void EventRunner::detectTimers(const EventFrame& frame) {
+    for (size_t i = 0; i < graph_.nodes.size(); ++i) {
+        const EventNode& node = graph_.nodes[i];
+        NodeRuntime& runtime = runtime_[i];
+        if (node.type != EventNodeType::Event || !eventKindHasSpan(node.kind)) {
+            continue;
+        }
+        if (node.kind == EventKind::Interval) {
+            runtime.since += std::clamp(frame.dt, 0.0, 60.0);
+            const double period = static_cast<double>(std::max(node.span, kEventMinSpan)) * 60.0;
+            if (runtime.since >= period) {
+                runtime.since = std::fmod(runtime.since, period);
+                emitEvent(i, 1.0f);
+            }
+            continue;
+        }
+        const bool quiet = frame.silentSeconds >= static_cast<double>(node.span);
+        const bool changed = runtime.initialized && quiet != runtime.quiet;
+        runtime.initialized = true;
+        runtime.quiet = quiet;
+        if (changed && quiet == (node.kind == EventKind::Silence)) {
+            emitEvent(i, 1.0f);
+        }
+    }
+}
+
+void EventRunner::detectSignals(const EventFrame& frame) {
+    for (const EventSignal& signal : frame.signals) {
+        for (size_t i = 0; i < graph_.nodes.size(); ++i) {
+            const EventNode& node = graph_.nodes[i];
+            if (node.type == EventNodeType::Event && node.kind == signal.kind && (!eventKindHasInput(node.kind) || node.input.empty() || node.input == signal.input)) {
+                emitEvent(i, 1.0f);
+            }
+        }
     }
 }
 
@@ -669,6 +732,9 @@ void EventRunner::update(const EventFrame& frame, EventHost& host) {
     actions_.clear();
 
     detectClock(frame);
+    detectClockTime(frame);
+    detectTimers(frame);
+    detectSignals(frame);
 
     for (const NotedWrite& write : writes_) {
         for (const size_t watcher : watchers_[static_cast<size_t>(write.target)]) {

@@ -21,9 +21,41 @@ constexpr int kEventMinCount = 2;
 constexpr int kEventMaxCount = 64;
 constexpr float kEventMaxInterval = 5.0f;
 constexpr float kEventDefaultInterval = 0.05f;
+constexpr size_t kEventMaxInput = 240;
+constexpr float kEventMinSpan = 0.5f;
+constexpr float kEventMaxSpan = 1440.0f;
+constexpr double kEventClockGap = 120.0;
 
 enum class EventNodeType { Event = 0, Condition, Compare, Delay, Gate, State, Action };
-enum class EventKind { Target = 0, Beat, Bar, AudioBeat, Seek, TimecodeFound, TimecodeLost, Start, Snare, HiHat, BuildUp, Breakdown, Drop };
+enum class EventKind {
+    Target = 0,
+    Beat,
+    Bar,
+    AudioBeat,
+    Seek,
+    TimecodeFound,
+    TimecodeLost,
+    Start,
+    Snare,
+    HiHat,
+    BuildUp,
+    Breakdown,
+    Drop,
+    ClockTime,
+    Interval,
+    Silence,
+    SoundBack,
+    StreamStarted,
+    StreamStopped,
+    StreamFailed,
+    RecordStarted,
+    RecordStopped,
+    RecordFailed,
+    InputLost,
+    InputBack,
+    DjChange
+};
+constexpr int kEventKindCount = static_cast<int>(EventKind::DjChange) + 1;
 enum class EventSource { Any = 0, Hand, Timeline };
 enum class CompareOp { Greater = 0, GreaterEqual, Less, LessEqual, Equal, NotEqual };
 enum class LogicOp { And = 0, Or, Xor, Not };
@@ -44,6 +76,9 @@ struct EventNode {
     EventKind kind = EventKind::Target;
     EventSource source = EventSource::Any;
     float interval = kEventDefaultInterval;
+    int clock = 22 * 60;
+    float span = 10.0f;
+    std::string input;
 
     CompareOp compare = CompareOp::Greater;
     float constant = 0.5f;
@@ -105,6 +140,10 @@ const char* actionWhenName(ActionWhen when);
 ActionWhen actionWhenFromName(const std::string& name, bool& known);
 
 bool eventKindNeedsTarget(EventKind kind);
+bool eventKindHasSpan(EventKind kind);
+bool eventKindHasInput(EventKind kind);
+bool eventKindIsRare(EventKind kind);
+bool eventNodeWantsTarget(const EventNode& node);
 int eventInputCount(const EventNode& node);
 bool eventNodeGivesPulse(const EventNode& node);
 bool eventNodeGivesLevel(const EventNode& node);
@@ -115,6 +154,8 @@ EventNode defaultEventNode(EventNodeType type, int id);
 bool addEventNode(EventGraph& graph, EventNodeType type);
 bool removeEventNode(EventGraph& graph, int id);
 bool insertEventNode(EventGraph& graph, size_t node, size_t target, size_t slot);
+int addEventRule(EventGraph& graph, EventKind kind);
+int simpleRuleAction(const EventGraph& graph, size_t eventNode);
 
 struct EventPlan {
     std::vector<int> order;

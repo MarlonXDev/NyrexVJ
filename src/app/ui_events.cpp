@@ -2,9 +2,11 @@
 #include "app/canvas_tools.hpp"
 
 #include "app/ui_common.hpp"
+#include "app/ui_event_rules.hpp"
 #include "app/ui_targets.hpp"
 #include "core/graph_clipboard.hpp"
 #include "core/log.hpp"
+#include "core/show_schedule.hpp"
 #include "core/utf.hpp"
 
 #include <algorithm>
@@ -12,6 +14,7 @@
 #include <cfloat>
 #include <cstdio>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace nvj {
@@ -24,6 +27,7 @@ const ImVec4 kWarn(1.0f, 0.65f, 0.2f, 1.0f);
 
 constexpr float kLabelColumn = 210.0f;
 constexpr size_t kTraceRows = 40;
+constexpr const char* kUsualActions[] = {"dj/next", "output/emergency", "output/freeze", "master/blackout", "column/next", "deck/next", "record/start", "record/stop", "stream/start", "stream/stop"};
 
 std::string fixed(double value, int digits) {
     char buffer[48];
@@ -94,38 +98,6 @@ const char* typeHelp(EventNodeType type) {
         return tr("Remembers things: a latch stays on until it is reset, a toggle flips with every event, a counter fires on every n-th event.");
     case EventNodeType::Action:
         return tr("Moves a control. Hand moves win over the timeline, the timeline wins over this.");
-    }
-    return "";
-}
-
-const char* kindLabel(EventKind kind) {
-    switch (kind) {
-    case EventKind::Target:
-        return tr("A control changes");
-    case EventKind::Beat:
-        return tr("Every beat");
-    case EventKind::Bar:
-        return tr("Every bar");
-    case EventKind::AudioBeat:
-        return tr("A beat from the audio");
-    case EventKind::Seek:
-        return tr("A jump in time");
-    case EventKind::TimecodeFound:
-        return tr("Timecode found");
-    case EventKind::TimecodeLost:
-        return tr("Timecode lost");
-    case EventKind::Start:
-        return tr("The rules start");
-    case EventKind::Snare:
-        return tr("A snare from the audio");
-    case EventKind::HiHat:
-        return tr("A hi-hat from the audio");
-    case EventKind::BuildUp:
-        return tr("A build-up in the music");
-    case EventKind::Breakdown:
-        return tr("A breakdown in the music");
-    case EventKind::Drop:
-        return tr("The drop in the music");
     }
     return "";
 }
@@ -303,7 +275,7 @@ std::string nodeTitle(const EventNode& node) {
     if (!node.label.empty()) {
         title += "  -  " + node.label;
     } else if (node.type == EventNodeType::Event) {
-        title += "  -  " + std::string(kindLabel(node.kind));
+        title += "  -  " + std::string(eventKindLabel(node.kind));
         if (eventKindNeedsTarget(node.kind) && !node.target.empty()) {
             title += ": " + targetLabelById(node.target);
         }
@@ -339,7 +311,7 @@ std::string nodeSubtitle(const EventNode& node) {
         return text + "  " + node.label;
     }
     if (node.type == EventNodeType::Event) {
-        text += "  " + std::string(kindLabel(node.kind));
+        text += "  " + std::string(eventKindLabel(node.kind));
     } else if (node.type == EventNodeType::Action && !node.target.empty()) {
         text += "  " + targetLabelById(node.target);
     }
@@ -387,6 +359,9 @@ void App::updateEvents(double dt) {
     frame.breakdown = audio.breakdownNow;
     frame.drop = audio.dropNow;
     frame.clockJumps = engine_.beatClock().jumps();
+    frame.daySeconds = localDaySeconds();
+    frame.silentSeconds = coverRun_.silentSeconds;
+    frame.signals = std::exchange(coverRun_.signals, {});
     frame.allowed = !netSync_.suppressesAutomation();
     events_.update(frame);
 }
@@ -412,6 +387,13 @@ void App::drawEventTargetPick() {
     const std::string filter = lowerCase(eventFilter_);
     const auto& targets = controlTargets();
     std::vector<std::pair<int, std::string>> shown;
+    if (filter.empty() && node.type == EventNodeType::Action) {
+        for (const char* id : kUsualActions) {
+            if (const int usual = controlTargetIndex(id); usual >= 0) {
+                shown.emplace_back(usual, targetLabel(targets[static_cast<size_t>(usual)]));
+            }
+        }
+    }
     for (size_t i = 0; i < targets.size(); ++i) {
         std::string entry = targetLabel(targets[i]);
         if (filter.empty() || lowerCase(entry).find(filter) != std::string::npos || lowerCase(targets[i].id).find(filter) != std::string::npos) {
@@ -429,7 +411,11 @@ void App::drawEventTargetPick() {
             ImGui::PushID(row);
             ImGui::BeginDisabled(refused);
             if (ImGui::Selectable(entry.second.c_str(), info.id == node.target)) {
+                eventHistory_.record(eventEdit_);
                 node.target = info.id;
+                if (node.action == ActionMode::Toggle && info.kind != ControlKind::Toggle) {
+                    node.action = ActionMode::Value;
+                }
                 events_.setGraph(eventEdit_);
                 ImGui::CloseCurrentPopup();
             }
@@ -464,24 +450,10 @@ void App::drawEventNode(size_t index, bool& changed) {
 
     switch (node.type) {
     case EventNodeType::Event:
-        if (ui::beginCombo(tr("Fires when"), kindLabel(node.kind))) {
-            for (int i = 0; i < 8; ++i) {
-                const EventKind kind = static_cast<EventKind>(i);
-                if (ImGui::Selectable(kindLabel(kind), kind == node.kind)) {
-                    node.kind = kind;
-                    commitNow();
-                }
-            }
-            ImGui::EndCombo();
-        }
+        drawEventKind(node, tr("Fires when"), changed);
         if (eventKindNeedsTarget(node.kind)) {
             rowLabel(tr("Control"));
-            const std::string shown = node.target.empty() ? std::string(tr("Choose...")) : targetLabelById(node.target);
-            if (ImGui::Button((shown + "##eventTarget").c_str())) {
-                eventPickNode_ = node.id;
-                eventFilter_[0] = '\0';
-                eventPickRequest_ = true;
-            }
+            drawEventTargetButton(node, 0.0f);
             if (ui::beginCombo(tr("Moved"), sourceLabel(node.source))) {
                 for (int i = 0; i < 3; ++i) {
                     const EventSource source = static_cast<EventSource>(i);
@@ -577,12 +549,7 @@ void App::drawEventNode(size_t index, bool& changed) {
             ImGui::SetItemTooltip("%s", tr("Calls this address with a GET request when the action runs, for example to switch a light in a home automation system. At most four calls run at the same time."));
         } else {
             rowLabel(tr("Control"));
-            const std::string shown = node.target.empty() ? std::string(tr("Choose...")) : targetLabelById(node.target);
-            if (ImGui::Button((shown + "##eventTarget").c_str())) {
-                eventPickNode_ = node.id;
-                eventFilter_[0] = '\0';
-                eventPickRequest_ = true;
-            }
+            drawEventTargetButton(node, 0.0f);
         }
         if (ui::beginCombo(tr("It does"), actionModeLabel(node.action))) {
             for (int i = 0; i < kActionModeCount; ++i) {
@@ -1011,6 +978,8 @@ void App::drawEventWindow() {
             }
         }
         bool changed = false;
+        drawSimpleRules(changed);
+        ImGui::SeparatorText(tr("All nodes"));
         if (ImGui::RadioButton(tr("List"), !eventCanvasView_)) {
             eventCanvasView_ = false;
         }

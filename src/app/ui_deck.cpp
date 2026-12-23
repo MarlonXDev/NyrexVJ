@@ -6,6 +6,7 @@
 
 #include "app/deck_bar_probe.hpp"
 #include "app/label_colors.hpp"
+#include "app/prepared_scope.hpp"
 #include "app/ui_common.hpp"
 #include "core/composition_shape.hpp"
 #include "core/launch_quantizer.hpp"
@@ -18,6 +19,7 @@
 #include <algorithm>
 #include <cstring>
 #include <memory>
+#include <optional>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
@@ -196,6 +198,11 @@ void App::drawDeckBar() {
     const float buttonWidth = 34.0f;
 
     const bool namedTabs = ui::kFlatLook;
+    const int preparedDeck = engine_.preparedDeck();
+    const auto tabLabel = [&](int d) {
+        const std::string name = deckDisplayName(comp, d);
+        return preparedDeck < 0 || (d != comp.activeDeck && d != preparedDeck) ? name : std::string(d == preparedDeck ? tr("PREPARING") : tr("ON AIR")) + "  " + name;
+    };
     int firstFree = -1;
     float tabsWidth = 0.0f;
     int tabCount = 0;
@@ -208,14 +215,14 @@ void App::drawDeckBar() {
         if (comp.deckClosed[static_cast<size_t>(d)] && d != comp.activeDeck) {
             continue;
         }
-        tabsWidth += std::max(ui::px(112.0f), ImGui::CalcTextSize(deckDisplayName(comp, d).c_str()).x + ui::px(26.0f)) + 4.0f;
+        tabsWidth += std::max(ui::px(112.0f), ImGui::CalcTextSize(tabLabel(d).c_str()).x + ui::px(26.0f)) + 4.0f;
         ++tabCount;
     }
     if (!namedTabs) {
         ImGui::AlignTextToFramePadding();
         ImGui::TextDisabled("%s", tr("Decks"));
     }
-    const float tabRoom = ImGui::GetContentRegionAvail().x - ui::px(200.0f);
+    const float tabRoom = ImGui::GetContentRegionAvail().x - ui::px(230.0f);
     const float shrunkTab = tabCount > 0 ? (tabRoom - 4.0f * static_cast<float>(tabCount)) / static_cast<float>(tabCount) : 0.0f;
     const bool shrink = namedTabs && tabsWidth > tabRoom;
     const bool numbered = shrink && shrunkTab < ui::px(52.0f) && static_cast<float>(tabCount) * (ui::px(34.0f) + 4.0f) <= tabRoom;
@@ -231,7 +238,13 @@ void App::drawDeckBar() {
         const bool outgoing = engine_.transitioning() && engine_.transitionSource() == d && !active;
         const bool tab = namedTabs && !inPicker && !numbered;
         int colors = 0;
-        if (active) {
+        if (preparedDeck >= 0 && (active || d == preparedDeck)) {
+            const ImVec4& tone = active ? ui::kOnAir : ui::kPrepare;
+            ImGui::PushStyleColor(ImGuiCol_Button, tone);
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, tone);
+            ImGui::PushStyleColor(ImGuiCol_Text, ui::kBlack);
+            colors = 3;
+        } else if (active) {
             ImGui::PushStyleColor(ImGuiCol_Button, tab ? ui::kAccentHover : ui::kAccent);
             ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ui::kAccentHover);
             ImGui::PushStyleColor(ImGuiCol_Text, ui::kBlack);
@@ -247,8 +260,8 @@ void App::drawDeckBar() {
             ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_Tab));
             colors = 1;
         }
-        const std::string label = tab ? deckDisplayName(comp, d) : std::to_string(d + 1);
-        float width = tab ? std::max(ui::px(112.0f), ImGui::CalcTextSize(label.c_str()).x + ui::px(26.0f)) : (numbered && !inPicker ? ui::px(34.0f) : buttonWidth);
+        const std::string label = tab ? tabLabel(d) + "###deckTab" : std::to_string(d + 1);
+        float width = tab ? std::max(ui::px(112.0f), ImGui::CalcTextSize(tabLabel(d).c_str()).x + ui::px(26.0f)) : (numbered && !inPicker ? ui::px(34.0f) : buttonWidth);
         if (tab && shrink) {
             width = std::min(width, shrunkTab);
         }
@@ -257,7 +270,7 @@ void App::drawDeckBar() {
             narrowestTab = std::min(narrowestTab, width);
         }
         if (ImGui::Button(label.c_str(), ImVec2(width, 0.0f))) {
-            switchDeckTo(d);
+            pickDeckTab(d);
             if (inPicker) {
                 ImGui::CloseCurrentPopup();
             }
@@ -273,8 +286,7 @@ void App::drawDeckBar() {
                 int from = 0;
                 std::memcpy(&from, payload->Data, sizeof(int));
                 if (from != d && !engine_.transitioning()) {
-                    history_.checkpoint(comp);
-                    moveDeck(comp, from, d);
+                    moveDeckTo(from, d);
                 }
             }
             if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("NVJ_LOOK")) {
@@ -291,17 +303,22 @@ void App::drawDeckBar() {
             const ImVec2 b = ImGui::GetItemRectMax();
             ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(a.x, b.y - ui::px(3.0f)), b, cellPaletteColor(comp.deckColors[static_cast<size_t>(d)], 255));
         }
-        if (used && !active && ImGui::IsItemHovered()) {
+        if (used && !active && preparedDeck < 0 && ImGui::IsItemHovered()) {
             engine_.deckHint = d;
         }
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) {
             std::string tip = deckDisplayName(comp, d);
-            tip += used ? std::string("\n") + tr("Click to switch with a smooth transition") : std::string("\n") + tr("Empty. Click to start a new deck here");
+            tip += "\n";
+            tip += preparedDeck >= 0 && active ? tr("Goes back to the deck on air. Everything you changed stays in the prepared deck.") : preparedDeck >= 0 ? tr("Opens a deck for editing while the deck on air plays on. Clicks then only choose what will start.") : used ? tr("Click to switch with a smooth transition") : tr("Empty. Click to start a new deck here");
             ImGui::SetTooltip("%s", tip.c_str());
         }
         if (ImGui::BeginPopupContextItem("deckmenu")) {
             ImGui::TextDisabled("%s", deckDisplayName(comp, d).c_str());
             ImGui::Separator();
+            if (ImGui::MenuItem(tr("Prepare"), shortcuts::format(shortcuts_.get(shortcuts::Action::PrepareDeck)).c_str(), d == preparedDeck, used && !active)) {
+                prepareDeckNumber(d == preparedDeck ? -1 : d);
+            }
+            ImGui::SetItemTooltip("%s", tr("Opens a deck for editing while the deck on air plays on. Clicks then only choose what will start."));
             if (ImGui::MenuItem(tr("Rename..."))) {
                 renameDeck_ = d;
                 utf::copyTo(deckNameBuffer_, comp.deckNames[static_cast<size_t>(d)]);
@@ -381,16 +398,13 @@ void App::drawDeckBar() {
                 ImGui::EndMenu();
             }
             if (ImGui::MenuItem(tr("Insert an empty deck here"), nullptr, false, !comp.deckUsed[static_cast<size_t>(kDeckCount - 1)] && !engine_.transitioning())) {
-                history_.checkpoint(comp);
-                insertDeck(comp, d);
+                insertDeckAt(d);
             }
             if (ImGui::MenuItem(tr("Move left"), nullptr, false, d > 0 && !engine_.transitioning())) {
-                history_.checkpoint(comp);
-                moveDeck(comp, d, d - 1);
+                moveDeckTo(d, d - 1);
             }
             if (ImGui::MenuItem(tr("Move right"), nullptr, false, d + 1 < kDeckCount && !engine_.transitioning())) {
-                history_.checkpoint(comp);
-                moveDeck(comp, d, d + 1);
+                moveDeckTo(d, d + 1);
             }
             ImGui::Separator();
             if (ImGui::MenuItem(tr("Clear deck"))) {
@@ -505,15 +519,36 @@ void App::drawDeckBar() {
     }
 
     ImGui::SameLine(0.0f, 12.0f);
+    const auto stepDeck = [&](int direction) {
+        if (preparedDeck >= 0) {
+            const int other = deckToPrepare(direction);
+            prepareDeckNumber(other >= 0 ? other : preparedDeck);
+        } else {
+            switchDeckTo(nextUsedDeck(comp, comp.activeDeck, direction));
+        }
+    };
     if (ImGui::Button("<")) {
-        switchDeckTo(nextUsedDeck(comp, comp.activeDeck, -1));
+        stepDeck(-1);
     }
     ImGui::SetItemTooltip("%s", tr("Previous deck"));
     ImGui::SameLine(0.0f, 4.0f);
     if (ImGui::Button(">")) {
-        switchDeckTo(nextUsedDeck(comp, comp.activeDeck, 1));
+        stepDeck(1);
     }
     ImGui::SetItemTooltip("%s", tr("Next deck"));
+    ImGui::SameLine(0.0f, 10.0f);
+    if (preparedDeck >= 0) {
+        ImGui::PushStyleColor(ImGuiCol_Button, ui::kPrepare);
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ui::kPrepare);
+        ImGui::PushStyleColor(ImGuiCol_Text, ui::kBlack);
+    }
+    if (ImGui::Button(trId("Prepare", "deckPrepare"))) {
+        toggleDeckPreparing();
+    }
+    if (preparedDeck >= 0) {
+        ImGui::PopStyleColor(3);
+    }
+    ImGui::SetItemTooltip("%s  %s", tr("Opens a deck for editing while the deck on air plays on. Clicks then only choose what will start."), shortcuts::format(shortcuts_.get(shortcuts::Action::PrepareDeck)).c_str());
 }
 
 void App::drawDeck() {
@@ -537,6 +572,10 @@ void App::drawDeck() {
     }
     const std::vector<ClipDef>& library = clipLibrary();
     Composition& comp = engine_.comp;
+    drawPrepareBanner();
+    std::optional<PreparedDeckScope> preparedView(std::in_place, engine_);
+    const bool preparing = engine_.viewingPreparedDeck();
+    const ImVec4 lit = preparing ? ui::kPrepare : ui::kAccentHover;
     const bool flat = ui::kFlatLook;
     const float unit = ui::scale();
     ImGuiTableFlags flags = ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY | ImGuiTableFlags_NoSavedSettings;
@@ -606,8 +645,8 @@ void App::drawDeck() {
             }
             int headerColors = 0;
             if (playing && flat) {
-                ImGui::PushStyleColor(ImGuiCol_Button, ui::kAccentHover);
-                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ui::kAccentHover);
+                ImGui::PushStyleColor(ImGuiCol_Button, lit);
+                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, lit);
                 ImGui::PushStyleColor(ImGuiCol_Text, ui::kBlack);
                 headerColors += 3;
             } else {
@@ -650,7 +689,7 @@ void App::drawDeck() {
             if (!comp.master.columnNotes[static_cast<size_t>(c)].empty()) {
                 ImGui::SetItemTooltip("%s\n\n%s", comp.master.columnNotes[static_cast<size_t>(c)].c_str(), tr("Plays this column. Drop a clip here to put it into the selected layer. Right click to insert, duplicate, move or remove columns."));
             } else {
-                ImGui::SetItemTooltip("%s", tr("Plays this column. Drop a clip here to put it into the selected layer. Right click to insert, duplicate, move or remove columns."));
+                ImGui::SetItemTooltip("%s", preparing ? tr("Chooses what starts with this deck. Nothing changes on air.") : tr("Plays this column. Drop a clip here to put it into the selected layer. Right click to insert, duplicate, move or remove columns."));
             }
             if (ImGui::BeginPopupContextItem("##columnMenu")) {
                 const auto shape = [&](bool done, const char* text) {
@@ -863,13 +902,17 @@ void App::drawDeck() {
         if (layerStrip_.showComposition) {
             ImGui::TableNextRow(ImGuiTableRowFlags_None, compH);
             ImGui::TableSetColumnIndex(0);
+            ImGui::BeginDisabled(preparing);
             drawCompositionStrip(compH);
+            ImGui::EndDisabled();
         }
 
         for (int row = shownLayers - 1; row >= 0; --row) {
             Layer& layer = comp.layers[static_cast<size_t>(row)];
             const float foldedH = labelH + 4.0f * unit;
             const float thisRowH = layer.folded ? foldedH : rowH;
+            const bool keptOnAir = preparing && engine_.layerKeptFromAir(row);
+            ImGui::BeginDisabled(keptOnAir);
             ImGui::TableNextRow(ImGuiTableRowFlags_None, thisRowH);
             ImGui::TableSetColumnIndex(0);
             if (row == selectedLayer_) {
@@ -956,14 +999,14 @@ void App::drawDeck() {
                 if (hovered && !cellNote.empty() && !ImGui::IsMouseDown(ImGuiMouseButton_Left) && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) {
                     ImGui::SetTooltip("%s", cellNote.c_str());
                 } else if (hovered && !ImGui::IsMouseDown(ImGuiMouseButton_Left) && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-                    ImGui::SetTooltip("%s", clip >= 0 ? tr("Click to play. Ctrl+click to preview without playing. Shift+click selects a range, Ctrl+Shift+click adds one cell. Drag it to an empty cell to copy it, to a filled cell to swap both. Right click for more.") : tr("Empty cell. Drag a clip here, or double click to search for one."));
+                    ImGui::SetTooltip("%s", preparing && clip >= 0 ? tr("Chooses what starts with this deck. Nothing changes on air.") : clip >= 0 ? tr("Click to play. Ctrl+click to preview without playing. Shift+click selects a range, Ctrl+Shift+click adds one cell. Drag it to an empty cell to copy it, to a filled cell to swap both. Right click for more.") : tr("Empty cell. Drag a clip here, or double click to search for one."));
                 }
 
                 ImDrawList* draw = ImGui::GetWindowDrawList();
                 ImVec2 max(pos.x + size.x, pos.y + size.y);
                 if (clip >= 0) {
                     GLuint texture = (active && engine_.layerLive(row)) ? engine_.layerPreview(row) : clipThumbnailTexture(clip);
-                    ImU32 tint = (active && !engine_.layerLive(row)) ? IM_COL32(110, 110, 110, 255) : IM_COL32_WHITE;
+                    ImU32 tint = (active && !preparing && !engine_.layerLive(row)) ? IM_COL32(110, 110, 110, 255) : IM_COL32_WHITE;
                     const ImVec2 thumbMax = max;
                     const float barTop = max.y - labelH;
                     const float sourceAspect = engine_.height() > 0 ? static_cast<float>(engine_.width()) / static_cast<float>(engine_.height()) : 16.0f / 9.0f;
@@ -1020,7 +1063,7 @@ void App::drawDeck() {
                     draw->AddTriangleFilled(pos, ImVec2(pos.x + 14.0f * unit, pos.y), ImVec2(pos.x, pos.y + 14.0f * unit), ImGui::GetColorU32(ui::kAccentHover));
                 }
                 if (active) {
-                    draw->AddRect(pos, max, ImGui::GetColorU32(flat ? ui::kAccentHover : ui::kAccent), 0.0f, 0, 2.5f * std::max(1.0f, unit));
+                    draw->AddRect(pos, max, ImGui::GetColorU32(preparing ? lit : flat ? ui::kAccentHover : ui::kAccent), 0.0f, 0, 2.5f * std::max(1.0f, unit));
                 } else if (hovered) {
                     draw->AddRect(pos, max, IM_COL32(200, 200, 210, 255), 0.0f, 0, 1.5f);
                 } else if (!flat) {
@@ -1305,6 +1348,7 @@ void App::drawDeck() {
                 }
                 ImGui::PopID();
             }
+            ImGui::EndDisabled();
         }
         ImGui::TableNextRow();
         ImGui::TableSetColumnIndex(0);
@@ -1318,12 +1362,16 @@ void App::drawDeck() {
         ImGui::EndDisabled();
         ImGui::SetItemTooltip(tr("Add a layer on top (up to %d)"), kLayerCount);
         ImGui::EndTable();
+        if (preparing) {
+            ImGui::GetWindowDrawList()->AddRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), ImGui::GetColorU32(ui::kPrepare), 0.0f, 0, ui::px(2.0f));
+        }
     }
     drawCellBatchBar();
-    drawImportProgress();
-    drawTransportBar();
     drawCellRename();
     drawClipReplace();
+    preparedView.reset();
+    drawImportProgress();
+    drawTransportBar();
     ImGui::End();
 }
 
@@ -1331,7 +1379,7 @@ void App::drawOutput() {
     ImGui::Begin(trId("Output", "output"));
     ImVec2 avail = ImGui::GetContentRegionAvail();
     avail.y -= ImGui::GetTextLineHeightWithSpacing();
-    if (avail.x > 8.0f && avail.y > 8.0f && engine_.outputTexture()) {
+    if (avail.x > 8.0f && avail.y > 8.0f && engine_.livePicture()) {
         const float aspect = static_cast<float>(engine_.width()) / static_cast<float>(engine_.height());
         ImVec2 size = avail;
         if (size.x / size.y > aspect) {
@@ -1341,7 +1389,8 @@ void App::drawOutput() {
         }
         ImVec2 cursor = ImGui::GetCursorPos();
         ImGui::SetCursorPos(ImVec2(cursor.x + (avail.x - size.x) * 0.5f, cursor.y + (avail.y - size.y) * 0.5f));
-        ImGui::Image(ui::texId(engine_.outputTexture()), size, ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
+        ImGui::Image(ui::texId(engine_.livePicture()), size, ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
+        drawStillInset(ImGui::GetItemRectMin(), size);
     }
     ImGui::SetCursorPosY(ImGui::GetWindowHeight() - ImGui::GetTextLineHeightWithSpacing() - ImGui::GetStyle().WindowPadding.y * 0.5f);
     ImGui::TextDisabled("%d x %d   %.0f FPS   %.0f BPM", engine_.width(), engine_.height(), ImGui::GetIO().Framerate, engine_.comp.bpm);
@@ -1408,6 +1457,12 @@ void App::drawPreview() {
         ImGui::End();
         return;
     }
+    if (engine_.preparedDeck() >= 0 && prepareUi_.wholeDeck && engine_.previewEffect() < 0) {
+        drawPreparedPreview();
+        ImGui::End();
+        return;
+    }
+    const PreparedDeckScope preparedView(engine_);
     selectedLayer_ = std::clamp(selectedLayer_, 0, kLayerCount - 1);
     selectedColumn_ = std::clamp(selectedColumn_, 0, kColumnCount - 1);
     const Layer& layer = engine_.comp.layers[static_cast<size_t>(selectedLayer_)];
@@ -1466,7 +1521,7 @@ void App::drawPreview() {
         } else {
             ImGui::TextColored(ImVec4(0.55f, 0.85f, 1.0f, 1.0f), "%s", tr("Preview"));
             ImGui::SameLine();
-            if (ImGui::SmallButton(tr("Play now"))) {
+            if (!engine_.viewingPreparedDeck() && ImGui::SmallButton(tr("Play now"))) {
                 engine_.trigger(selectedLayer_, selectedColumn_);
             }
         }
@@ -1484,6 +1539,10 @@ void App::drawPreview() {
             ImGui::EndCombo();
         }
         ImGui::SetItemTooltip("%s", tr("Move, scale, turn and set the anchor of the clip or the layer by dragging in the picture. Shift snaps the rotation, a double-click on the picture resets."));
+        ImGui::SameLine();
+    }
+    if (engine_.viewingPreparedDeck()) {
+        ImGui::Checkbox(trId("Show the whole deck", "previewWholeDeck"), &prepareUi_.wholeDeck);
         ImGui::SameLine();
     }
     ImGui::TextDisabled("%s", label.c_str());

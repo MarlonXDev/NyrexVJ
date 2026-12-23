@@ -68,4 +68,12 @@ bool deleteTextDoc(const std::string& name);
 std::filesystem::path textDocPath(const std::string& name);
 TextDoc exampleTextDoc();
 
+struct ReadyText {
+    std::string name;
+    TextDoc doc;
+};
+
+const std::vector<ReadyText>& readyTexts();
+const TextDoc* readyText(const std::string& name);
+
 }

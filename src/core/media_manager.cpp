@@ -144,6 +144,17 @@ void collectPlaces(const std::array<Layer, kLayerCount>& layers, int deck, size_
     }
 }
 
+void collectLineUp(const LineUp& lineup, std::vector<Usage>& usage) {
+    for (const LineUpEntry& entry : lineup.entries) {
+        for (const std::string* name : {&entry.logo, &entry.source}) {
+            const int clip = name->empty() ? -1 : clipIndexByName(*name);
+            if (clip >= 0 && static_cast<size_t>(clip) < usage.size()) {
+                ++usage[static_cast<size_t>(clip)].count;
+            }
+        }
+    }
+}
+
 std::string quickSignature(const fs::path& file, unsigned long long size) {
     std::ifstream in(file, std::ios::binary);
     if (!in) {
@@ -762,6 +773,7 @@ size_t applyPatch(std::array<Layer, kLayerCount>& layers, const CellSelection& s
 
 std::vector<Usage> usageByClip(const Composition& comp, size_t clipCount) {
     std::vector<Usage> usage(clipCount);
+    collectLineUp(comp.lineup, usage);
     const int active = std::clamp(comp.activeDeck, 0, kDeckCount - 1);
     if (hasKeptLayers(comp)) {
         for (int d = 0; d < kDeckCount; ++d) {

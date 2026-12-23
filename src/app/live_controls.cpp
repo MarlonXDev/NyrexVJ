@@ -29,15 +29,12 @@ float App::liveControlValue(ControlItem item, int index) const {
     case ControlItem::StreamToggle:
         return flag(streamOut_.active());
     case ControlItem::OutputFreeze:
-        if (index > 0) {
-            return flag(outputs_.frozen(index - 1));
-        }
-        for (int i = 0; i < kMaxOutputs; ++i) {
-            if (!outputs_.frozen(i)) {
-                return 0.0f;
-            }
-        }
-        return 1.0f;
+        return flag(index > 0 ? outputs_.frozen(index - 1) : engine_.stillPicture() && !engine_.holdingForNewShow());
+    case ControlItem::EmergencyPicture:
+        return flag(engine_.emergencyPicture());
+    case ControlItem::DeckPrepare:
+    case ControlItem::DeckTake:
+        return flag(engine_.preparedDeck() >= 0);
     case ControlItem::TimelinePlay:
         return flag(timeline_.runner().advancing());
     case ControlItem::TimelinePosition: {
@@ -71,10 +68,15 @@ void App::setLiveControl(ControlItem item, int index, float value) {
         break;
     }
     case ControlItem::OutputFreeze:
-        for (int i = 0; i < kMaxOutputs; ++i) {
-            if (index == 0 || index == i + 1) {
-                outputs_.setFrozen(i, on);
-            }
+        if (index > 0) {
+            outputs_.setFrozen(index - 1, on);
+        } else if (on != (engine_.stillPicture() && !engine_.holdingForNewShow())) {
+            toggleStillPicture();
+        }
+        break;
+    case ControlItem::EmergencyPicture:
+        if (on != engine_.emergencyPicture()) {
+            toggleEmergencyPicture();
         }
         break;
     case ControlItem::LightMaster:
@@ -183,6 +185,20 @@ void App::serviceLiveControls(double dt) {
             break;
         case ControlItem::VenueRecall:
             requestVenue(request.index);
+            break;
+        case ControlItem::DjNext:
+            nextDj();
+            break;
+        case ControlItem::DjPrevious:
+            previousDj();
+            break;
+        case ControlItem::DeckPrepare:
+            if (on != (engine_.preparedDeck() >= 0)) {
+                toggleDeckPreparing();
+            }
+            break;
+        case ControlItem::DeckTake:
+            takeDeckOnAir();
             break;
         case ControlItem::TimelinePosition:
             timelineSeek(static_cast<double>(std::clamp(request.value, 0.0f, 1.0f)) * timelineLength(timeline_.timeline()));

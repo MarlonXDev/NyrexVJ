@@ -259,14 +259,14 @@ const char* Engine::drawScenePicture(const PictureSource& source, const Layer& l
         if (!below) {
             return "Only layers below the 3D scene can be shown on its objects";
         }
-        if (!sizeScenePicture(target, out_.width, out_.height)) {
+        if (!sizeScenePicture(target, airPicture().width, airPicture().height)) {
             return failed;
         }
         drawRouted(def.sceneIndex, instance, target);
         return nullptr;
     }
     if (MediaPlayer* player = mediaPlayer(clip)) {
-        if (!drawnInLayer(clip)) {
+        if (!drawnInLayer(clip) && !(sparePlayers_ && mediaBusyOnAir(clip))) {
             const ClipPlayback plain;
             player->setPlayback(plain);
             player->update(clock, beat_);
@@ -281,8 +281,8 @@ const char* Engine::drawScenePicture(const PictureSource& source, const Layer& l
         drawMediaQuad(*player, 1.0f, false, FitMode::Stretch);
         return nullptr;
     }
-    int width = out_.width;
-    int height = out_.height;
+    int width = airPicture().width;
+    int height = airPicture().height;
     if (def.kind == ClipKind::SpoutSource) {
         prepareSpout(def.sceneIndex);
         const SpoutInput& input = spoutSlots_[static_cast<size_t>(def.sceneIndex)];

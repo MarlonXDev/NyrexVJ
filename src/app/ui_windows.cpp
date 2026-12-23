@@ -33,6 +33,10 @@ std::vector<ToolWindow> App::toolWindows() {
         timelineOpen_ = !timelineOpen_;
         timelineFocus_ = timelineOpen_;
     }, key(Action::ToggleTimeline));
+    custom("Live", "Line-up", lineUpWindow_.open, true, [this]() {
+        lineUpWindow_.open = !lineUpWindow_.open;
+        lineUpWindow_.focus = lineUpWindow_.open;
+    }, key(Action::ToggleLineUp));
     flag("Live", "Event automation", eventsOpen_);
     flag("Live", "Looks", lookWindow_->open);
     flag("Live", "Transitions", transitionWindow_->open);

@@ -103,7 +103,7 @@ Every line starts with a word that says what kind of change it is, and inside a 
 - Change: The videos of the next deck are prepared before the switch, within the memory limits, and shows with many clips load at least twice as fast.
 - Change: Windows no longer slows NyrexVJ down to save energy when its window is covered or minimized.
 - Change: The crash report names the places in the program where a crash happened. It contains no data of the show and no stream key.
-- Change: All chapters of the manual are rewritten and grouped in ten parts. The pages New in 0.127 to New in 0.135 are gone, their text is in the chapters it belongs to.
+- Change: All chapters of the manual are rewritten and grouped in ten parts, and its pictures show the current interface. The pages New in 0.127 to New in 0.135 are gone, their text is in the chapters it belongs to.
 - Fix: A recording is kept when NyrexVJ is closed while the encoder is still behind. It used to be deleted after ten seconds.
 - Fix: A single broken value from the sound driver no longer ends a recording, recordings have sound with 176.4 and 192 kHz too, and the sound comes back as soon as a lost device is there again.
 - Fix: Sound recordings stay playable after a full disk, a crash or a power cut and go on in a second file from 4 GB.

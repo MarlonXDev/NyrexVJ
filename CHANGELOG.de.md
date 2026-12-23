@@ -103,7 +103,7 @@ Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht
 - Änderung: Die Videos des nächsten Decks werden vor dem Wechsel vorbereitet, im Rahmen der Speichergrenzen, und Shows mit vielen Clips laden mindestens doppelt so schnell.
 - Änderung: Windows bremst NyrexVJ nicht mehr zum Stromsparen, wenn sein Fenster verdeckt oder minimiert ist.
 - Änderung: Der Absturzbericht nennt die Stellen im Programm, an denen ein Absturz passiert ist. Er enthält keine Daten der Show und keinen Streamschlüssel.
-- Änderung: Alle Kapitel des Handbuchs sind neu geschrieben und in zehn Teile gegliedert. Die Seiten Neu in 0.127 bis Neu in 0.135 gibt es nicht mehr, ihr Text steht in den passenden Kapiteln.
+- Änderung: Alle Kapitel des Handbuchs sind neu geschrieben und in zehn Teile gegliedert, und seine Bilder zeigen die aktuelle Oberfläche. Die Seiten Neu in 0.127 bis Neu in 0.135 gibt es nicht mehr, ihr Text steht in den passenden Kapiteln.
 - Fix: Eine Aufnahme bleibt erhalten, wenn NyrexVJ geschlossen wird, während der Encoder noch nicht fertig ist. Bisher wurde sie nach zehn Sekunden gelöscht.
 - Fix: Ein einzelner kaputter Wert vom Soundtreiber beendet keine Aufnahme mehr, Aufnahmen haben auch bei 176,4 und 192 kHz Ton, und der Ton kommt wieder, sobald ein verlorenes Gerät zurück ist.
 - Fix: Tonaufnahmen bleiben nach voller Festplatte, Absturz oder Stromausfall abspielbar und laufen ab 4 GB in einer zweiten Datei weiter.

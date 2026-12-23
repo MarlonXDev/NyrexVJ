@@ -45,6 +45,9 @@ private:
     double bestMid_ = 0.0;
     double bestHigh_ = 0.0;
     double sensitivity_ = 0.5;
+    double paceFor_ = 0.0;
+    double forget_ = 1.0;
+    double settle_ = 0.0;
 };
 
 }

@@ -30,14 +30,18 @@ private:
 
         double step(double x) {
             const double y = b0 * x + z1;
-            z1 = b1 * x - a1 * y + z2;
+            z1 = b1 * x + z2 - a1 * y;
             z2 = b2 * x - a2 * y;
             return y;
         }
     };
 
+    class BiquadPair;
+
     static Biquad lowPass(double frequency, double q, double sampleRate);
     static Biquad highPass(double frequency, double q, double sampleRate);
+    void measureOneByOne(const float* mono, size_t count, BandPower& sum);
+    void measureInPairs(const float* mono, size_t count, BandPower& sum);
 
     std::array<Biquad, 2> low_{};
     std::array<Biquad, 4> mid_{};

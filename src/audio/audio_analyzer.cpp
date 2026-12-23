@@ -1,5 +1,7 @@
 #include "audio/audio_analyzer.hpp"
+#include "audio/lanes.hpp"
 #include "audio/pitch_detect.hpp"
+#include "audio/sample_math.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -8,7 +10,6 @@ namespace nvj {
 
 namespace {
 
-constexpr float kPi = 3.14159265358979f;
 constexpr float kLowFrequency = 30.0f;
 constexpr float kHighFrequency = 16000.0f;
 constexpr double kStepsPerSecond = 187.5;
@@ -23,10 +24,23 @@ constexpr std::uint64_t kPitchEvery = 4;
 constexpr float kClassicTrust = 0.55f;
 constexpr size_t kTrustIntervals = 4;
 constexpr double kQuickInterval = 0.33;
+constexpr float kKickTop = 200.0f;
+constexpr float kShownTop = 10000.0f;
+constexpr size_t kLevelWindow = 1024;
 
-float normalizeDb(float amplitude) {
-    float db = 20.0f * std::log10(amplitude + 1e-7f);
-    return std::clamp((db + 80.0f) / 70.0f, 0.0f, 1.0f);
+float highestIn(const float* first, const float* last) {
+    float highest = 0.0f;
+    if (last - first >= 8) {
+        Lanes4 lanes = Lanes4::load(first);
+        for (first += 4; last - first >= 4; first += 4) {
+            lanes = higher(lanes, Lanes4::load(first));
+        }
+        highest = std::max(highest, highestOf(lanes));
+    }
+    for (; first < last; ++first) {
+        highest = std::max(highest, *first);
+    }
+    return highest;
 }
 
 }
@@ -89,33 +103,6 @@ AudioFeatures virtualAudio(double beat, double time) {
 
 AudioAnalyzer::AudioAnalyzer() {
     ring_.assign(kFftSize, 0.0f);
-    window_.resize(kFftSize);
-    for (int i = 0; i < kFftSize; ++i) {
-        window_[static_cast<size_t>(i)] = 0.5f - 0.5f * std::cos(2.0f * kPi * static_cast<float>(i) / static_cast<float>(kFftSize - 1));
-    }
-    cosTable_.assign(kHalfFft, 0.0f);
-    sinTable_.assign(kHalfFft, 0.0f);
-    for (size_t half = 1; half < kHalfFft; half *= 2) {
-        for (size_t k = 0; k < half; ++k) {
-            const float angle = -kPi * static_cast<float>(k) / static_cast<float>(half);
-            cosTable_[half + k] = std::cos(angle);
-            sinTable_[half + k] = std::sin(angle);
-        }
-    }
-    splitCos_.resize(kHalfFft + 1);
-    splitSin_.resize(kHalfFft + 1);
-    for (size_t k = 0; k <= kHalfFft; ++k) {
-        const float angle = -kPi * static_cast<float>(k) / static_cast<float>(kHalfFft);
-        splitCos_[k] = std::cos(angle);
-        splitSin_[k] = std::sin(angle);
-    }
-    bitReverse_.assign(kHalfFft, 0);
-    for (size_t i = 1; i < kHalfFft; ++i) {
-        bitReverse_[i] = (bitReverse_[i / 2] / 2) + (i % 2 == 1 ? kHalfFft / 2 : 0);
-    }
-    re_.assign(kHalfFft, 0.0f);
-    im_.assign(kHalfFft, 0.0f);
-    magnitude_.assign(kHalfFft + 1, 0.0f);
     configure(48000);
 }
 
@@ -151,6 +138,55 @@ void AudioAnalyzer::configure(int sampleRate) {
     }
     for (int i = 0; i < kSpectrumBins; ++i) {
         binFrequency_[static_cast<size_t>(i)] = frequencyAt((static_cast<float>(i) + 0.5f) / static_cast<float>(kSpectrumBins));
+    }
+    narrowBins_.clear();
+    highestBin_ = 0;
+    for (size_t i = 0; i < binFrequency_.size(); ++i) {
+        highestBin_ = std::max(highestBin_, static_cast<size_t>(std::max(binEdges_[i], binEdges_[i + 1])));
+        if (binEdges_[i + 1] <= binEdges_[i]) {
+            const float position = binFrequency_[i] * static_cast<float>(kFftSize) / static_cast<float>(sampleRate_);
+            const int lower = std::clamp(static_cast<int>(std::floor(position)), 0, kFftSize / 2 - 1);
+            narrowBins_.push_back({static_cast<std::int16_t>(i), static_cast<std::int16_t>(lower), position - static_cast<float>(lower)});
+            highestBin_ = std::max(highestBin_, static_cast<size_t>(lower) + 1);
+        }
+    }
+    updateBandBins();
+    updatePaces();
+}
+
+void AudioAnalyzer::updateBandBins() {
+    const auto below = [this](float frequency) { return static_cast<size_t>(std::lower_bound(binFrequency_.begin(), binFrequency_.end(), frequency) - binFrequency_.begin()); };
+    lowBins_ = below(crossLow_);
+    midBins_ = below(crossHigh_);
+    kickBins_ = below(kKickTop);
+    shownBins_ = below(kShownTop);
+}
+
+void AudioAnalyzer::updatePaces() {
+    const double dt = hopSeconds();
+    const float seconds = static_cast<float>(dt);
+    paces_.loudStart = 1.0 - std::exp(-dt / 0.4);
+    paces_.loudUp = 1.0 - std::exp(-dt / 1.5);
+    paces_.loudDown = 1.0 - std::exp(-dt / 30.0);
+    paces_.gain = static_cast<float>(1.0 - std::exp(-dt / 0.4));
+    paces_.snare = static_cast<float>(std::exp(-dt * 6.0));
+    paces_.hat = static_cast<float>(std::exp(-dt * 10.0));
+    paces_.kick = std::exp(-seconds * 5.0f);
+    paces_.agcUp = 1.0f - std::exp(-8.0f * seconds);
+    paces_.agcDown = 1.0f - std::exp(-0.15f * seconds);
+    paces_.attack = 1.0f - std::exp(-seconds / 0.012f);
+    paces_.release = 1.0f - std::exp(-seconds / (0.04f + std::clamp(smoothing_, 0.0f, 1.0f) * 0.3f));
+    paces_.flux = 1.0f - std::exp(-seconds / 0.8f);
+    paces_.onsetPeak = std::exp(-seconds / 4.0f);
+    paces_.onsetStrength = std::exp(-seconds * 8.0f);
+    paces_.pitch = 1.0f - std::exp(-static_cast<float>(dt * static_cast<double>(kPitchEvery)) / 0.05f);
+    paces_.forgetTempo = static_cast<float>(std::exp(-dt * 1.2));
+}
+
+void AudioAnalyzer::setSmoothing(float smoothing) {
+    if (smoothing != smoothing_) {
+        smoothing_ = smoothing;
+        updatePaces();
     }
 }
 
@@ -262,41 +298,38 @@ void AudioAnalyzer::fillGaps(double dt) {
 }
 
 void AudioAnalyzer::takeHop() {
-    for (size_t i = 0; i < hop_; ++i) {
-        const float raw = pending_[pendingHead_ + i];
-        const float sample = std::isfinite(raw) ? std::clamp(raw, -8.0f, 8.0f) : 0.0f;
-        hopSamples_[i] = sample;
-        silentRun_ = sample == 0.0f ? silentRun_ + 1 : 0;
-        ring_[writeIndex_] = sample;
-        writeIndex_ = writeIndex_ + 1 < ring_.size() ? writeIndex_ + 1 : 0;
+    cleanSamples(pending_.data() + pendingHead_, hopSamples_.data(), hop_);
+    size_t silent = 0;
+    while (silent < hop_ && hopSamples_[hop_ - 1 - silent] == 0.0f) {
+        ++silent;
+    }
+    silentRun_ = silent == hop_ ? silentRun_ + hop_ : silent;
+    for (size_t done = 0; done < hop_;) {
+        const size_t part = std::min(hop_ - done, ring_.size() - writeIndex_);
+        std::copy_n(hopSamples_.data() + done, part, ring_.data() + writeIndex_);
+        writeIndex_ = (writeIndex_ + part) % ring_.size();
+        done += part;
     }
     pendingHead_ += hop_;
 }
 
-void AudioAnalyzer::trackLoudness(double dt) {
-    double sum = 0.0;
-    for (float sample : hopSamples_) {
-        sum += static_cast<double>(sample) * static_cast<double>(sample);
-    }
-    const double power = sum / static_cast<double>(hop_);
+void AudioAnalyzer::trackLoudness(double power, double dt) {
     if (power > kHeardPower) {
         heardFor_ += dt;
-        const double pace = heardFor_ < 2.0 ? 0.4 : (power > loudness_ ? 1.5 : 30.0);
-        loudness_ += (power - loudness_) * (1.0 - std::exp(-dt / pace));
+        loudness_ += (power - loudness_) * (heardFor_ < 2.0 ? paces_.loudStart : (power > loudness_ ? paces_.loudUp : paces_.loudDown));
     }
     if (heardFor_ > 0.2 && loudness_ > kHeardPower) {
         const float wanted = std::clamp(static_cast<float>(std::sqrt(kAutoTarget / loudness_)), kAutoLowest, kAutoHighest);
-        autoGain_ += (wanted - autoGain_) * static_cast<float>(1.0 - std::exp(-dt / 0.4));
+        autoGain_ += (wanted - autoGain_) * paces_.gain;
     }
     totalGain_ = gain_ * autoGain();
 }
 
-void AudioAnalyzer::trackSections(double dt) {
-    const BandPower power = powers_.measure(hopSamples_.data(), hop_);
+void AudioAnalyzer::trackSections(const BandPower& power, double dt) {
     const DrumHits hits = drums_.step(power, dt);
     const SectionState& section = sections_.step(power, hits.accent, dt);
-    features_.snare *= static_cast<float>(std::exp(-dt * 6.0));
-    features_.hat *= static_cast<float>(std::exp(-dt * 10.0));
+    features_.snare *= paces_.snare;
+    features_.hat *= paces_.hat;
     if (hits.snare > 0.0f) {
         features_.snare = std::max(features_.snare, hits.snare);
         features_.snareNow = true;
@@ -313,70 +346,27 @@ void AudioAnalyzer::trackSections(double dt) {
     features_.buildUpNow = features_.buildUpNow || section.buildUpNow;
 }
 
-void AudioAnalyzer::transform() {
-    size_t source = writeIndex_;
-    for (size_t i = 0; i < kHalfFft; ++i) {
-        const size_t target = bitReverse_[i];
-        re_[target] = ring_[source] * window_[2 * i] * totalGain_;
-        source = source + 1 < ring_.size() ? source + 1 : 0;
-        im_[target] = ring_[source] * window_[2 * i + 1] * totalGain_;
-        source = source + 1 < ring_.size() ? source + 1 : 0;
-    }
-    float* const re = re_.data();
-    float* const im = im_.data();
-    for (size_t half = 1; half < kHalfFft; half *= 2) {
-        const float* const wr = cosTable_.data() + half;
-        const float* const wi = sinTable_.data() + half;
-        for (size_t start = 0; start < kHalfFft; start += half * 2) {
-            float* const ra = re + start;
-            float* const ia = im + start;
-            float* const rb = ra + half;
-            float* const ib = ia + half;
-            for (size_t k = 0; k < half; ++k) {
-                const float tr = rb[k] * wr[k] - ib[k] * wi[k];
-                const float ti = rb[k] * wi[k] + ib[k] * wr[k];
-                rb[k] = ra[k] - tr;
-                ib[k] = ia[k] - ti;
-                ra[k] += tr;
-                ia[k] += ti;
-            }
-        }
-    }
-    const float scale = 4.0f / static_cast<float>(kFftSize);
-    for (size_t k = 0; k <= kHalfFft; ++k) {
-        const size_t a = k % kHalfFft;
-        const size_t b = (kHalfFft - k) % kHalfFft;
-        const float evenRe = 0.5f * (re[a] + re[b]);
-        const float evenIm = 0.5f * (im[a] - im[b]);
-        const float oddRe = 0.5f * (im[a] + im[b]);
-        const float oddIm = 0.5f * (re[b] - re[a]);
-        const float outRe = evenRe + oddRe * splitCos_[k] - oddIm * splitSin_[k];
-        const float outIm = evenIm + oddRe * splitSin_[k] + oddIm * splitCos_[k];
-        magnitude_[k] = std::sqrt(outRe * outRe + outIm * outIm) * scale;
-    }
-}
-
 void AudioAnalyzer::computeSpectrum() {
     if (silentRun_ >= static_cast<size_t>(kFftSize)) {
         rawSpectrum_.fill(0.0f);
         return;
     }
-    transform();
-    for (int i = 0; i < kSpectrumBins; ++i) {
-        int from = binEdges_[static_cast<size_t>(i)];
-        int to = std::max(from, binEdges_[static_cast<size_t>(i) + 1]);
-        float peak = 0.0f;
-        for (int k = from; k <= to; ++k) {
-            peak = std::max(peak, magnitude_[static_cast<size_t>(k)]);
-        }
-        if (to == from) {
-            float position = binFrequency_[static_cast<size_t>(i)] * static_cast<float>(kFftSize) / static_cast<float>(sampleRate_);
-            int lower = std::clamp(static_cast<int>(std::floor(position)), 0, kFftSize / 2 - 1);
-            float frac = position - static_cast<float>(lower);
-            peak = magnitude_[static_cast<size_t>(lower)] * (1.0f - frac) + magnitude_[static_cast<size_t>(lower) + 1] * frac;
-        }
-        rawSpectrum_[static_cast<size_t>(i)] = normalizeDb(peak);
+    const float* const power = PowerSpectrum::measure(ring_.data(), writeIndex_, totalGain_, highestBin_);
+    constexpr float kScale = 4.0f / static_cast<float>(kFftSize);
+    std::array<float, kSpectrumBins> peaks;
+    for (size_t i = 0; i < peaks.size(); ++i) {
+        peaks[i] = highestIn(power + binEdges_[i], power + binEdges_[i + 1] + 1);
     }
+    const Lanes4 scale = Lanes4::all(kScale);
+    for (size_t i = 0; i < peaks.size(); i += 4) {
+        (root(Lanes4::load(peaks.data() + i)) * scale).store(peaks.data() + i);
+    }
+    for (const BinPart& part : narrowBins_) {
+        const float below = std::sqrt(power[part.lower]) * kScale;
+        const float above = std::sqrt(power[part.lower + 1]) * kScale;
+        peaks[static_cast<size_t>(part.bin)] = below * (1.0f - part.share) + above * part.share;
+    }
+    loudnessLevels(peaks.data(), rawSpectrum_.data(), peaks.size());
 }
 
 void AudioAnalyzer::setImproved(bool improved) {
@@ -401,21 +391,20 @@ void AudioAnalyzer::setImproved(bool improved) {
 void AudioAnalyzer::setCrossovers(float low, float high) {
     crossLow_ = std::clamp(low, 60.0f, 400.0f);
     crossHigh_ = std::clamp(high, crossLow_ + 200.0f, 6000.0f);
+    updateBandBins();
 }
 
 void AudioAnalyzer::setLatency(double seconds) {
     tracker_.setLatency(std::clamp(seconds, -0.5, 0.5));
 }
 
-void AudioAnalyzer::detectBeat(double dt, float lowEnergy, bool emit) {
+void AudioAnalyzer::detectBeat(float lowEnergy, bool emit) {
     float& past = lowPast_[stepCount_ % kLag];
     const float flux = std::max(0.0f, lowEnergy - past);
     past = lowEnergy;
-    const float tau = 0.8f;
-    const float blend = 1.0f - std::exp(-static_cast<float>(dt) / tau);
     const float deviation = std::fabs(flux - fluxMean_);
-    fluxMean_ += (flux - fluxMean_) * blend;
-    fluxDeviation_ += (deviation - fluxDeviation_) * blend;
+    fluxMean_ += (flux - fluxMean_) * paces_.flux;
+    fluxDeviation_ += (deviation - fluxDeviation_) * paces_.flux;
 
     const float factor = 1.0f + (1.0f - std::clamp(sensitivity_, 0.0f, 1.0f)) * 3.0f;
     const float threshold = fluxMean_ + fluxDeviation_ * factor + 0.015f;
@@ -443,38 +432,30 @@ void AudioAnalyzer::detectBeat(double dt, float lowEnergy, bool emit) {
 }
 
 void AudioAnalyzer::detectOnsets(double dt, bool active) {
-    float flux[3] = {0.0f, 0.0f, 0.0f};
-    int bins[3] = {0, 0, 0};
     std::array<float, kSpectrumBins>& past = rawPast_[rawAt_];
     rawAt_ = (rawAt_ + 1) % kLag;
-    for (int i = 0; i < kSpectrumBins; ++i) {
-        const size_t index = static_cast<size_t>(i);
-        const float frequency = binFrequency_[index];
-        const int band = frequency < crossLow_ ? 0 : (frequency < crossHigh_ ? 1 : 2);
-        const float rise = rawSpectrum_[index] - past[index];
-        if (rise > 0.0f) {
-            flux[band] += rise;
-        }
-        bins[band] += 1;
-        past[index] = rawSpectrum_[index];
-    }
+    const size_t ends[4] = {0, lowBins_, midBins_, past.size()};
     const float weights[3] = {1.0f, 0.6f, 0.4f};
     float onset = 0.0f;
-    for (int b = 0; b < 3; ++b) {
-        if (bins[b] > 0) {
-            onset += weights[b] * flux[b] / static_cast<float>(bins[b]);
+    for (size_t band = 0; band < 3; ++band) {
+        float flux = 0.0f;
+        for (size_t i = ends[band]; i < ends[band + 1]; ++i) {
+            flux += std::max(0.0f, rawSpectrum_[i] - past[i]);
+        }
+        if (ends[band + 1] > ends[band]) {
+            onset += weights[band] * flux / static_cast<float>(ends[band + 1] - ends[band]);
         }
     }
+    past = rawSpectrum_;
     onset *= static_cast<float>(kReferenceStep / (dt * static_cast<double>(kLag)));
-    const float blend = 1.0f - std::exp(-static_cast<float>(dt) / 0.8f);
     const float deviation = std::fabs(onset - onsetMean_);
-    onsetMean_ += (onset - onsetMean_) * blend;
-    onsetDeviation_ += (deviation - onsetDeviation_) * blend;
-    onsetPeak_ = std::max(onset, onsetPeak_ * std::exp(-static_cast<float>(dt) / 4.0f));
+    onsetMean_ += (onset - onsetMean_) * paces_.flux;
+    onsetDeviation_ += (deviation - onsetDeviation_) * paces_.flux;
+    onsetPeak_ = std::max(onset, onsetPeak_ * paces_.onsetPeak);
     const float factor = 1.0f + (1.0f - std::clamp(sensitivity_, 0.0f, 1.0f)) * 3.0f;
     const float threshold = onsetMean_ + onsetDeviation_ * factor + 0.01f;
 
-    features_.onsetStrength *= std::exp(-static_cast<float>(dt) * 8.0f);
+    features_.onsetStrength *= paces_.onsetStrength;
     const double now = clock_;
     if (onset > threshold) {
         if (!inHump_) {
@@ -550,18 +531,16 @@ void AudioAnalyzer::estimateTempo() {
     features_.bpm = bpmSmoothed_ * static_cast<float>(beatFoldFactor(fold_));
 }
 
-void AudioAnalyzer::trackPitch(double dt, float levelValue) {
+void AudioAnalyzer::trackPitch(float levelValue) {
     const size_t pitchWindow = std::min(ring_.size(), static_cast<size_t>(std::max(1, sampleRate_ / 12000)) * 600u);
     pitchScratch_.resize(pitchWindow);
-    size_t source = (writeIndex_ + ring_.size() - pitchWindow) % ring_.size();
-    for (float& sample : pitchScratch_) {
-        sample = ring_[source] * totalGain_;
-        source = source + 1 < ring_.size() ? source + 1 : 0;
-    }
+    const size_t source = (writeIndex_ + ring_.size() - pitchWindow) % ring_.size();
+    const size_t beforeEnd = std::min(pitchWindow, ring_.size() - source);
+    scaleSamples(ring_.data() + source, pitchScratch_.data(), beforeEnd, totalGain_);
+    scaleSamples(ring_.data(), pitchScratch_.data() + beforeEnd, pitchWindow - beforeEnd, totalGain_);
     const PitchResult found = levelValue > 0.15f ? detectPitch(pitchScratch_.data(), pitchScratch_.size(), sampleRate_) : PitchResult{};
     if (found.hz > 0.0f && found.clarity >= 0.75f) {
-        const float blend = 1.0f - std::exp(-static_cast<float>(dt) / 0.05f);
-        features_.pitch += (pitchPosition(found.hz) - features_.pitch) * blend;
+        features_.pitch += (pitchPosition(found.hz) - features_.pitch) * paces_.pitch;
         features_.note = noteInOctave(found.hz);
     }
     features_.pitchClarity = found.clarity;
@@ -604,6 +583,7 @@ void AudioAnalyzer::advance(double dt) {
         step();
     }
     if (pendingHead_ > 0) {
+        showWave();
         pending_.erase(pending_.begin(), pending_.begin() + static_cast<std::ptrdiff_t>(std::min(pendingHead_, pending_.size())));
         pendingHead_ = 0;
     }
@@ -621,78 +601,70 @@ void AudioAnalyzer::advance(double dt) {
     }
 }
 
+void AudioAnalyzer::showWave() {
+    for (size_t i = 0; i < features_.wave.size(); ++i) {
+        const size_t source = (writeIndex_ + ring_.size() - (features_.wave.size() - i) * 4) % ring_.size();
+        features_.wave[i] = std::clamp(ring_[source] * totalGain_ * 0.5f + 0.5f, 0.0f, 1.0f);
+    }
+}
+
+float AudioAnalyzer::recentRms() const {
+    const size_t first = (writeIndex_ + ring_.size() - kLevelWindow) % ring_.size();
+    const size_t beforeEnd = std::min(kLevelWindow, ring_.size() - first);
+    const float sum = squareSum(ring_.data() + first, beforeEnd) + squareSum(ring_.data(), kLevelWindow - beforeEnd);
+    return std::sqrt(sum / static_cast<float>(kLevelWindow));
+}
+
 void AudioAnalyzer::step() {
-    const double dt = static_cast<double>(hop_) / static_cast<double>(sampleRate_);
+    const double dt = hopSeconds();
     clock_ += dt;
     ++stepCount_;
-    trackLoudness(dt);
+    const BandPower power = powers_.measure(hopSamples_.data(), hop_);
+    trackLoudness(power.full, dt);
     computeSpectrum();
 
-    float peak = 0.0f;
-    for (float value : rawSpectrum_) {
-        peak = std::max(peak, value);
-    }
-    const float agcRate = peak > agcPeak_ ? 8.0f : 0.15f;
-    agcPeak_ += (peak - agcPeak_) * (1.0f - std::exp(-agcRate * static_cast<float>(dt)));
+    const float peak = highestIn(rawSpectrum_.data(), rawSpectrum_.data() + rawSpectrum_.size());
+    agcPeak_ += (peak - agcPeak_) * (peak > agcPeak_ ? paces_.agcUp : paces_.agcDown);
     const float agc = 1.0f / std::max(0.45f, agcPeak_);
 
-    const float release = 0.04f + std::clamp(smoothing_, 0.0f, 1.0f) * 0.3f;
-    const float attackBlend = 1.0f - std::exp(-static_cast<float>(dt) / 0.012f);
-    const float releaseBlend = 1.0f - std::exp(-static_cast<float>(dt) / release);
+    const auto follow = [this](float& shown, float value) { shown += (value - shown) * (value > shown ? paces_.attack : paces_.release); };
+    std::array<float, kSpectrumBins> values;
+    const Lanes4 loud = Lanes4::all(agc);
+    const Lanes4 none = Lanes4::all(0.0f);
+    const Lanes4 full = Lanes4::all(1.0f);
+    const Lanes4 attack = Lanes4::all(paces_.attack);
+    const Lanes4 release = Lanes4::all(paces_.release);
+    for (size_t i = 0; i < values.size(); i += 4) {
+        const Lanes4 value = lower(higher(Lanes4::load(rawSpectrum_.data() + i) * loud, none), full);
+        const Lanes4 shown = Lanes4::load(features_.spectrum.data() + i);
+        (shown + (value - shown) * whereAbove(value, shown, attack, release)).store(features_.spectrum.data() + i);
+        value.store(values.data() + i);
+    }
+    const float* const lowEnd = values.data() + std::min(lowBins_, shownBins_);
+    const float* const midEnd = values.data() + std::min(midBins_, shownBins_);
+    follow(features_.bass, highestIn(values.data(), lowEnd));
+    follow(features_.mid, highestIn(lowEnd, midEnd));
+    follow(features_.high, highestIn(midEnd, values.data() + shownBins_));
 
-    float bandPeak[3] = {0.0f, 0.0f, 0.0f};
-    for (int i = 0; i < kSpectrumBins; ++i) {
-        const size_t index = static_cast<size_t>(i);
-        float value = std::clamp(rawSpectrum_[index] * agc, 0.0f, 1.0f);
-        float& shown = features_.spectrum[index];
-        shown += (value - shown) * (value > shown ? attackBlend : releaseBlend);
-        const float frequency = binFrequency_[index];
-        const int band = frequency < crossLow_ ? 0 : (frequency < crossHigh_ ? 1 : 2);
-        if (frequency < 10000.0f) {
-            bandPeak[band] = std::max(bandPeak[band], value);
-        }
-    }
-    float* targets[3] = {&features_.bass, &features_.mid, &features_.high};
-    for (int b = 0; b < 3; ++b) {
-        *targets[b] += (bandPeak[b] - *targets[b]) * (bandPeak[b] > *targets[b] ? attackBlend : releaseBlend);
-    }
-
-    float sumSquares = 0.0f;
-    const size_t windowSize = 1024;
-    size_t newest = writeIndex_;
-    for (size_t i = 0; i < windowSize; ++i) {
-        newest = newest > 0 ? newest - 1 : ring_.size() - 1;
-        const float sample = ring_[newest];
-        sumSquares += sample * sample;
-    }
-    const float rawRms = std::sqrt(sumSquares / static_cast<float>(windowSize));
+    const float rawRms = recentRms();
     const float levelValue = std::clamp((20.0f * std::log10(rawRms * totalGain_ + 1e-7f) + 60.0f) / 55.0f, 0.0f, 1.0f);
-    features_.level += (levelValue - features_.level) * (levelValue > features_.level ? attackBlend : releaseBlend);
+    follow(features_.level, levelValue);
 
-    if (stepCount_ % kPitchEvery == 0) {
-        trackPitch(dt * static_cast<double>(kPitchEvery), levelValue);
-    }
-
-    for (int i = 0; i < kWaveSamples; ++i) {
-        size_t source = (writeIndex_ + ring_.size() - static_cast<size_t>(kWaveSamples - i) * 4) % ring_.size();
-        features_.wave[static_cast<size_t>(i)] = std::clamp(ring_[source] * totalGain_ * 0.5f + 0.5f, 0.0f, 1.0f);
+    if (pitchWanted_ && stepCount_ % kPitchEvery == 0) {
+        trackPitch(levelValue);
     }
 
     float lowEnergy = 0.0f;
-    int lowCount = 0;
-    for (int i = 0; i < kSpectrumBins; ++i) {
-        if (binFrequency_[static_cast<size_t>(i)] < 200.0f) {
-            lowEnergy += rawSpectrum_[static_cast<size_t>(i)];
-            ++lowCount;
-        }
+    for (size_t i = 0; i < kickBins_; ++i) {
+        lowEnergy += rawSpectrum_[i];
     }
-    lowEnergy = lowCount > 0 ? lowEnergy / static_cast<float>(lowCount) : 0.0f;
-    features_.kick *= std::exp(-static_cast<float>(dt) * 5.0f);
-    trackSections(dt);
+    lowEnergy = kickBins_ > 0 ? lowEnergy / static_cast<float>(kickBins_) : 0.0f;
+    features_.kick *= paces_.kick;
+    trackSections(power, dt);
     if (!improved_) {
-        detectBeat(dt, lowEnergy, true);
+        detectBeat(lowEnergy, true);
         if (clock_ - lastBeatTime_ > 4.0) {
-            features_.bpmConfidence *= static_cast<float>(std::exp(-dt * 1.2));
+            features_.bpmConfidence *= paces_.forgetTempo;
         }
         updateTrust();
         return;
@@ -702,7 +674,7 @@ void AudioAnalyzer::step() {
     detectOnsets(dt, heard);
     const int grid = tracker_.advance(clock_, heard);
     const TrackerState& tracked = tracker_.state();
-    detectBeat(dt, lowEnergy, !tracked.locked);
+    detectBeat(lowEnergy, !tracked.locked);
     if (tracked.locked && grid > 0) {
         features_.beatNow = true;
         features_.kick = 1.0f;

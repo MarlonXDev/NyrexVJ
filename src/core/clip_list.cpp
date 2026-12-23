@@ -1,6 +1,7 @@
 #include "core/clip_list.hpp"
 
 #include "core/generator_files.hpp"
+#include "core/json_field.hpp"
 #include "core/recovery.hpp"
 
 #include <nlohmann/json.hpp>
@@ -56,7 +57,7 @@ bool fromJson(const std::string& text, Doc& doc, std::string& error) {
         return false;
     }
     const json node = json::parse(text, nullptr, false);
-    if (!node.is_object() || node.value("format", std::string()) != kFormat) {
+    if (!node.is_object() || field::text(node, "format") != kFormat) {
         error = "The file is damaged";
         return false;
     }
@@ -66,7 +67,7 @@ bool fromJson(const std::string& text, Doc& doc, std::string& error) {
         return false;
     }
     Doc result;
-    result.mode = node.value("mode", std::string()) == "stack" ? Mode::Stack : Mode::Sequence;
+    result.mode = field::text(node, "mode") == "stack" ? Mode::Stack : Mode::Sequence;
     const auto items = node.find("items");
     if (items != node.end() && items->is_array()) {
         for (const json& entry : *items) {

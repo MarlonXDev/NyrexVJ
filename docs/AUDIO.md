@@ -16,6 +16,7 @@ clip sound -> AudioHub::pushClipSound -> feeds, or the analysis when it drives t
 - Every input delivers interleaved stereo floats. A mono device is put on both sides. System sound with more than two channels is folded down with fixed weights. A capture device with more than two channels is folded in pairs, odd channels left, even channels right.
 - Left, Right or Mix is only a choice for the analysis. A recording always gets both sides.
 - `AudioHub` has eight inputs, the mix and the sound of the clips as routes. A feed (`SoundFeed::Recorder`, `SoundFeed::Stream`) takes one route. While a feed is locked it keeps its route and its sample rate, and sound that comes back with another rate is converted.
+- The mix is put together and analysed only while somebody uses it: it drives the show, a feed takes it, or the section More inputs and mix was open in the last 30 seconds (so that a switch to the mix finds a running analysis). Otherwise the hub only counts which inputs would be in it. The tests keep it on all the time.
 - `RateMatcher` (mix, tap) follows the drift between two clocks by a small change of the ratio and converts with a windowed sinc of 24 taps. `StereoTap` is a tap for another thread: any sample rate, silence when nothing is there, never more than 0.5 s.
 
 ## Inputs
@@ -60,6 +61,15 @@ Nothing here runs on the render thread. Devices are listed on a thread of their 
 | Drop | the bass comes back after a breakdown of at least 3 s. With a build-up at the first hit, without one at the second hit, so that a single boom does not count |
 
 These are estimates. Music without a clear bass, a build-up over a running kick, long mixes of two tracks and live bands will give wrong or no events. A track that starts after silence is not a drop.
+
+**Cost.** The loops over samples and bins work on four values at a time (`lanes.hpp`: SSE2 on 64 bit PCs, NEON on ARM, plain C++ elsewhere). `PowerSpectrum` computes the 2048 point spectrum as a complex transform of half the length, with tables that all inputs share, and only up to the highest bin that is shown. Factors that depend only on the step length are computed once. The pitch is only looked for on the route that drives the show. Processor instructions per frame at 60 frames per second (callgrind, GCC 13, `-O3`, music from memory, Improved, without the capture itself):
+
+| | 0.136.0 | before these changes | now | now, mix not used |
+| --- | --- | --- | --- | --- |
+| 1 input | 1.69 million | 2.96 million | 0.96 million | 0.60 million |
+| 4 inputs | 4.30 million | 7.02 million | 2.06 million | 1.32 million |
+
+In processor time 4 inputs with the mix took 0.54 ms (0.136.0), 0.72 ms (before) and 0.24 ms (now) per frame on a busy virtual machine with two cores, medians of three runs. The results are the same: 41,920 frames with eight combinations of sample rate, frame rate, scale and gain give the same beats, drums and sections in the same frames, and all other values differ by at most 0.0000003 (the tempo by 0.00002 BPM).
 
 ## Delay
 

@@ -277,6 +277,7 @@ void App::drawAudioInputs() {
     if (!ui::collapsingHeader(trId("More inputs and mix", "audioMoreInputs"))) {
         return;
     }
+    audioHub_.keepMixReady();
     ImGui::PushID("audioInputs");
     ui::fieldLabel(audioRouteTitle(0));
     ImGui::TextDisabled("%s", audioSourceLabel().c_str());

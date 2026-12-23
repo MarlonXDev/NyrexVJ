@@ -1,12 +1,18 @@
 #include "audio/audio_analyzer.hpp"
 #include "audio/audio_system.hpp"
+#include "audio/band_power.hpp"
 #include "audio/pitch_detect.hpp"
+#include "audio/power_spectrum.hpp"
+#include "audio/sample_math.hpp"
 #include "core/modulation.hpp"
 #include "audio/synthetic_source.hpp"
 #include "core/composition.hpp"
 #include "check.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cmath>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -181,7 +187,126 @@ void testPitch() {
     CHECK(std::string(nvj::audioBandName(nvj::BandPitch)) == "Pitch" && std::string(nvj::audioBandName(nvj::BandNote)) == "Note");
 }
 
+namespace {
+
+std::vector<float> noise(size_t count, float amplitude, unsigned seed) {
+    std::vector<float> samples(count);
+    for (float& sample : samples) {
+        seed = seed * 1664525u + 1013904223u;
+        sample = amplitude * static_cast<float>(static_cast<int>(seed)) / 2147483648.0f;
+    }
+    return samples;
+}
+
+void testPowerSpectrum() {
+    constexpr size_t kSize = nvj::PowerSpectrum::kSamples;
+    const std::vector<float> ring = noise(kSize, 0.9f, 7u);
+    for (const size_t oldest : {size_t{0}, size_t{1}, size_t{777}, kSize - 1}) {
+        const float gain = 0.75f;
+        const float* const power = nvj::PowerSpectrum::measure(ring.data(), oldest, gain, nvj::PowerSpectrum::kBins - 1);
+        double worst = 0.0;
+        for (size_t bin = 0; bin < nvj::PowerSpectrum::kBins; bin += bin < 8 || bin > nvj::PowerSpectrum::kBins - 9 ? 1 : 97) {
+            double re = 0.0;
+            double im = 0.0;
+            for (size_t i = 0; i < kSize; ++i) {
+                const double window = 0.5 - 0.5 * std::cos(2.0 * kPi * static_cast<double>(i) / static_cast<double>(kSize - 1));
+                const double value = static_cast<double>(ring[(oldest + i) % kSize]) * window * static_cast<double>(gain);
+                const double angle = 2.0 * kPi * static_cast<double>(bin * i % kSize) / static_cast<double>(kSize);
+                re += value * std::cos(angle);
+                im -= value * std::sin(angle);
+            }
+            worst = std::max(worst, std::fabs(std::sqrt(static_cast<double>(power[bin])) - std::sqrt(re * re + im * im)));
+        }
+        CHECK(worst < 2e-4);
+    }
+    const std::vector<float> all(nvj::PowerSpectrum::measure(ring.data(), 5, 1.0f, nvj::PowerSpectrum::kBins - 1), nvj::PowerSpectrum::measure(ring.data(), 5, 1.0f, nvj::PowerSpectrum::kBins - 1) + nvj::PowerSpectrum::kBins);
+    for (const size_t highest : {size_t{0}, size_t{3}, size_t{682}, size_t{1022}}) {
+        const float* const some = nvj::PowerSpectrum::measure(ring.data(), 5, 1.0f, highest);
+        CHECK(std::equal(some, some + highest + 1, all.begin()));
+    }
+}
+
+void testSampleMath() {
+    for (const size_t count : {size_t{0}, size_t{1}, size_t{3}, size_t{4}, size_t{7}, size_t{16}, size_t{37}}) {
+        std::vector<float> raw = noise(count, 20.0f, 3u + static_cast<unsigned>(count));
+        if (count > 6) {
+            raw[0] = std::numeric_limits<float>::quiet_NaN();
+            raw[2] = std::numeric_limits<float>::infinity();
+            raw[count - 1] = -std::numeric_limits<float>::infinity();
+        }
+        std::vector<float> clean(count, 99.0f);
+        const float peak = nvj::cleanSamples(raw.data(), clean.data(), count);
+        float expectedPeak = 0.0f;
+        double expectedSum = 0.0;
+        std::vector<float> scaled(count);
+        std::vector<float> added(count, 0.5f);
+        nvj::scaleSamples(clean.data(), scaled.data(), count, 1.5f);
+        nvj::addSamples(clean.data(), added.data(), count, 0.25f);
+        for (size_t i = 0; i < count; ++i) {
+            const float expected = std::isfinite(raw[i]) ? std::clamp(raw[i], -8.0f, 8.0f) : 0.0f;
+            CHECK(clean[i] == expected && scaled[i] == expected * 1.5f && added[i] == 0.5f + expected * 0.25f);
+            expectedPeak = std::max(expectedPeak, std::fabs(expected));
+            expectedSum += static_cast<double>(expected) * static_cast<double>(expected);
+        }
+        CHECK(peak == expectedPeak);
+        CHECK(std::fabs(static_cast<double>(nvj::squareSum(clean.data(), count)) - expectedSum) <= expectedSum * 1e-6);
+    }
+    std::vector<float> amplitudes = {0.0f, 1e-9f, 1e-7f, 1e-4f, 9.9e-5f, 0.01f, 0.316227766f, 0.3162f, 0.5f, 0.70710678f, 0.99999f, 1.0f, 4.0f, 100.0f};
+    for (float value = 1e-5f; value < 0.5f; value *= 1.0037f) {
+        amplitudes.push_back(value);
+    }
+    std::vector<float> levels(amplitudes.size());
+    nvj::loudnessLevels(amplitudes.data(), levels.data(), amplitudes.size());
+    float worst = 0.0f;
+    for (size_t i = 0; i < amplitudes.size(); ++i) {
+        const float expected = std::clamp((20.0f * std::log10(amplitudes[i] + 1e-7f) + 80.0f) / 70.0f, 0.0f, 1.0f);
+        worst = std::max(worst, std::fabs(levels[i] - expected));
+    }
+    CHECK(worst < 1e-6f);
+}
+
+void testBandPower() {
+    const std::vector<float> track = noise(4096, 0.5f, 21u);
+    for (const size_t block : {size_t{1}, size_t{3}, size_t{4}, size_t{5}, size_t{235}, size_t{256}}) {
+        nvj::BandPowerMeter whole;
+        nvj::BandPowerMeter single;
+        whole.configure(48000);
+        single.configure(48000);
+        for (size_t at = 0; at + block <= track.size(); at += block) {
+            const nvj::BandPower power = whole.measure(track.data() + at, block);
+            nvj::BandPower expected;
+            for (size_t i = 0; i < block; ++i) {
+                const nvj::BandPower one = single.measure(track.data() + at + i, 1);
+                expected.low += one.low;
+                expected.mid += one.mid;
+                expected.high += one.high;
+                expected.full += one.full;
+            }
+            const double scale = 1.0 / static_cast<double>(block);
+            const auto near = [scale](double a, double sum) { return std::fabs(a - sum * scale) <= 1e-12 + sum * scale * 1e-9; };
+            CHECK(near(power.low, expected.low) && near(power.mid, expected.mid) && near(power.high, expected.high) && near(power.full, expected.full));
+        }
+    }
+}
+
+void testPitchOnlyWhenWanted() {
+    nvj::AudioAnalyzer analyzer;
+    analyzer.configure(48000);
+    analyzer.setPitchWanted(false);
+    runSine(analyzer, 440.0, 0.5, 0.5, 48000);
+    CHECK(analyzer.features().level > 0.3f && analyzer.features().pitchClarity == 0.0f && analyzer.features().pitch == 0.0f);
+    analyzer.setPitchWanted(true);
+    runSine(analyzer, 440.0, 0.5, 0.5, 48000);
+    CHECK(analyzer.features().pitchClarity > 0.9f && std::fabs(analyzer.features().pitch - nvj::pitchPosition(440.0f)) < 0.02f);
+}
+
+}
+
 int main() {
+    testPowerSpectrum();
+    testSampleMath();
+    testBandPower();
+    testPitchOnlyWhenWanted();
     testPitch();
     testBands();
     testSpectrumShape();

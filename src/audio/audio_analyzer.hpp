@@ -5,6 +5,7 @@
 #include "audio/beat_tracker.hpp"
 #include "audio/drum_detector.hpp"
 #include "audio/gap_filler.hpp"
+#include "audio/power_spectrum.hpp"
 #include "audio/section_detector.hpp"
 
 #include <cstddef>
@@ -26,7 +27,7 @@ public:
     void advance(double dt);
 
     void setGain(float gain) { gain_ = gain; }
-    void setSmoothing(float smoothing) { smoothing_ = smoothing; }
+    void setSmoothing(float smoothing);
     void setBeatSensitivity(float sensitivity) { sensitivity_ = sensitivity; }
     void setEventSensitivity(float sensitivity);
     void setAutoGain(bool on) { autoGainOn_ = on; }
@@ -34,6 +35,7 @@ public:
     void setBeatFold(BeatFold fold);
     void setActive(bool active) { features_.active = active; }
     void setImproved(bool improved);
+    void setPitchWanted(bool wanted) { pitchWanted_ = wanted; }
     void setCrossovers(float low, float high);
     void setLatency(double seconds);
     bool improved() const { return improved_; }
@@ -45,21 +47,49 @@ public:
     const AudioFeatures& features() const { return features_; }
 
 private:
-    static constexpr int kFftSize = 2048;
-    static constexpr size_t kHalfFft = kFftSize / 2;
+    static constexpr int kFftSize = static_cast<int>(PowerSpectrum::kSamples);
     static constexpr size_t kLag = 3;
     static constexpr size_t kMaxSteps = 72;
+
+    struct Paces {
+        double loudStart = 0.0;
+        double loudUp = 0.0;
+        double loudDown = 0.0;
+        float gain = 0.0f;
+        float snare = 0.0f;
+        float hat = 0.0f;
+        float kick = 0.0f;
+        float agcUp = 0.0f;
+        float agcDown = 0.0f;
+        float attack = 0.0f;
+        float release = 0.0f;
+        float flux = 0.0f;
+        float onsetPeak = 0.0f;
+        float onsetStrength = 0.0f;
+        float pitch = 0.0f;
+        float forgetTempo = 0.0f;
+    };
+
+    struct BinPart {
+        std::int16_t bin = 0;
+        std::int16_t lower = 0;
+        float share = 0.0f;
+    };
 
     void step();
     void takeHop();
     void fillGaps(double dt);
-    void trackLoudness(double dt);
-    void trackSections(double dt);
-    void trackPitch(double dt, float levelValue);
+    double hopSeconds() const { return static_cast<double>(hop_) / static_cast<double>(sampleRate_); }
+    void updatePaces();
+    void updateBandBins();
+    void trackLoudness(double power, double dt);
+    void trackSections(const BandPower& power, double dt);
+    void trackPitch(float levelValue);
+    void showWave();
+    float recentRms() const;
     void updateTrust();
-    void transform();
     void computeSpectrum();
-    void detectBeat(double dt, float lowEnergy, bool emit);
+    void detectBeat(float lowEnergy, bool emit);
     void estimateTempo();
     void detectOnsets(double dt, bool active);
 
@@ -91,16 +121,15 @@ private:
     BandPowerMeter powers_;
     DrumDetector drums_;
     SectionDetector sections_;
-    std::vector<float> window_;
-    std::vector<float> cosTable_;
-    std::vector<float> sinTable_;
-    std::vector<float> splitCos_;
-    std::vector<float> splitSin_;
-    std::vector<size_t> bitReverse_;
-    std::vector<float> re_;
-    std::vector<float> im_;
-    std::vector<float> magnitude_;
     std::vector<float> pitchScratch_;
+    bool pitchWanted_ = true;
+    Paces paces_;
+    std::vector<BinPart> narrowBins_;
+    size_t highestBin_ = 0;
+    size_t lowBins_ = 0;
+    size_t midBins_ = 0;
+    size_t kickBins_ = 0;
+    size_t shownBins_ = 0;
     std::array<float, kSpectrumBins> rawSpectrum_{};
     std::array<int, kSpectrumBins + 1> binEdges_{};
     std::array<float, kSpectrumBins> binFrequency_{};

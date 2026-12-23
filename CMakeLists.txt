@@ -336,6 +336,8 @@ set(NYREXVJ_CORE_SOURCES
     src/audio/section_detector.cpp
     src/audio/gap_filler.cpp
     src/audio/pitch_detect.cpp
+    src/audio/power_spectrum.cpp
+    src/audio/sample_math.cpp
     src/audio/offline_audio.cpp
     src/audio/audio_channels.cpp
     src/audio/audio_input.cpp

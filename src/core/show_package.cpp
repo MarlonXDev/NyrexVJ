@@ -1,6 +1,7 @@
 #include "core/show_package.hpp"
 
 #include "core/archive.hpp"
+#include "core/json_field.hpp"
 #include "core/sha256.hpp"
 
 #include <nlohmann/json.hpp>
@@ -434,7 +435,7 @@ bool manifestFromJson(const std::string& text, const Limits& limits, Manifest& m
         error = "The list of files in the package cannot be read";
         return false;
     }
-    if (doc.value("format", std::string()) != formatName(expected)) {
+    if (field::text(doc, "format") != formatName(expected)) {
         error = expected == Format::Pack ? "This is not a community package" : "This is not a show package";
         return false;
     }
@@ -548,8 +549,8 @@ bool manifestFromJson(const std::string& text, const Limits& limits, Manifest& m
             return false;
         }
         item.sha256 = stringField(entry, "sha256", 64);
-        item.included = entry.value("included", true);
-        item.missing = entry.value("missing", false);
+        item.included = field::flag(entry, "included", true);
+        item.missing = field::flag(entry, "missing", false);
         item.license = stringField(entry, "license", kMaxLicenseBytes);
         if (!validUtf8(item.license)) {
             item.license.clear();

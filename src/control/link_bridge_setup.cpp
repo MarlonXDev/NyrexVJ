@@ -2,6 +2,7 @@
 
 #include "core/archive.hpp"
 #include "core/ed25519.hpp"
+#include "core/json_field.hpp"
 #include "core/log.hpp"
 #include "core/sha256.hpp"
 #include "scene3d/scene_pack.hpp"
@@ -187,15 +188,15 @@ bool parseReleaseIndex(const std::string& text, ReleaseIndex& out, std::string& 
         return false;
     }
     nlohmann::json doc = nlohmann::json::parse(text, nullptr, false);
-    if (!doc.is_object() || doc.value("format", std::string()) != "nyrexvj-link-bridge-index" || doc.value("formatVersion", 0) != 1) {
+    if (!doc.is_object() || field::text(doc, "format") != "nyrexvj-link-bridge-index" || field::whole(doc, "formatVersion", 0) != 1) {
         error = "The update information has an unexpected format";
         return false;
     }
-    out.version = doc.value("version", std::string());
-    out.protocol = doc.value("protocol", 0);
-    out.revision = doc.value("revision", 0);
-    out.minAdapterRevision = doc.value("minAdapterRevision", 0);
-    out.license = doc.value("license", std::string());
+    out.version = field::text(doc, "version");
+    out.protocol = field::whole(doc, "protocol", 0);
+    out.revision = field::whole(doc, "revision", 0);
+    out.minAdapterRevision = field::whole(doc, "minAdapterRevision", 0);
+    out.license = field::text(doc, "license");
     if (!plainVersion(out.version) || std::count(out.version.begin(), out.version.end(), '.') != 2) {
         error = "The update information has an unexpected format";
         return false;
@@ -210,9 +211,9 @@ bool parseReleaseIndex(const std::string& text, ReleaseIndex& out, std::string& 
             continue;
         }
         IndexAsset asset;
-        asset.name = it.value().value("name", std::string());
-        asset.sha256 = it.value().value("sha256", std::string());
-        asset.size = it.value().value("size", 0ull);
+        asset.name = field::text(it.value(), "name");
+        asset.sha256 = field::text(it.value(), "sha256");
+        asset.size = static_cast<unsigned long long>(std::max(0, field::whole(it.value(), "size", 0)));
         bool hexOk = asset.sha256.size() == 64;
         for (char c : asset.sha256) {
             hexOk = hexOk && ((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'));

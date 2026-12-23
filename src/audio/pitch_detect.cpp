@@ -1,10 +1,69 @@
 #include "audio/pitch_detect.hpp"
 
+#include "audio/lanes.hpp"
+
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <vector>
 
 namespace nvj {
+
+namespace {
+
+constexpr int kTogether = 4;
+
+class LagSum {
+public:
+    void add(Lanes4 low, Lanes4 high, const float* shifted) {
+        low_ = low_ + low * Lanes4::load(shifted);
+        high_ = high_ + high * Lanes4::load(shifted + 4);
+    }
+
+    float with(float rest) const {
+        float lanes[8];
+        low_.store(lanes);
+        high_.store(lanes + 4);
+        for (const float lane : lanes) {
+            rest += lane;
+        }
+        return rest;
+    }
+
+private:
+    Lanes4 low_ = Lanes4::all(0.0f);
+    Lanes4 high_ = Lanes4::all(0.0f);
+};
+
+template <int Count>
+void correlate(const float* data, int size, int lag, float* out) {
+    std::array<LagSum, Count> sums;
+    const auto addAt = [&](int i, int first, int last) {
+        const Lanes4 low = Lanes4::load(data + i);
+        const Lanes4 high = Lanes4::load(data + i + 4);
+        for (int k = first; k < last; ++k) {
+            sums[static_cast<std::size_t>(k)].add(low, high, data + lag + k + i);
+        }
+    };
+    const int shared = (size - lag - Count + 1) / 8 * 8;
+    for (int i = 0; i < shared; i += 8) {
+        addAt(i, 0, Count);
+    }
+    for (int k = 0; k < Count; ++k) {
+        const int length = size - lag - k;
+        const int whole = length / 8 * 8;
+        for (int i = shared; i < whole; i += 8) {
+            addAt(i, k, k + 1);
+        }
+        float rest = 0.0f;
+        for (int i = whole; i < length; ++i) {
+            rest += data[i] * data[lag + k + i];
+        }
+        out[k] = sums[static_cast<std::size_t>(k)].with(rest);
+    }
+}
+
+}
 
 PitchResult detectPitch(const float* samples, std::size_t count, int sampleRate) {
     PitchResult result;
@@ -48,29 +107,20 @@ PitchResult detectPitch(const float* samples, std::size_t count, int sampleRate)
     }
     thread_local std::vector<float> nsdf;
     nsdf.assign(static_cast<std::size_t>(maxLag + 2), 0.0f);
-    const float* data = x.data();
-    for (int lag = minLag - 1; lag <= maxLag + 1; ++lag) {
-        const int length = n - lag;
-        const float* const shifted = data + lag;
-        float lanes[8] = {};
-        const int whole = length - length % 8;
-        for (int i = 0; i < whole; i += 8) {
-            for (int k = 0; k < 8; ++k) {
-                lanes[k] += data[i + k] * shifted[i + k];
-            }
-        }
-        float acf = 0.0f;
-        for (int i = whole; i < length; ++i) {
-            acf += data[i] * shifted[i];
-        }
-        for (float lane : lanes) {
-            acf += lane;
-        }
-        const double m = squares[static_cast<std::size_t>(length)] + (squares[static_cast<std::size_t>(n)] - squares[static_cast<std::size_t>(lag)]);
-        nsdf[static_cast<std::size_t>(lag)] = m > 0.0 ? static_cast<float>(2.0 * static_cast<double>(acf) / m) : 0.0f;
+    int lag = minLag - 1;
+    for (; lag + kTogether <= maxLag + 2; lag += kTogether) {
+        correlate<kTogether>(x.data(), n, lag, nsdf.data() + lag);
+    }
+    for (; lag <= maxLag + 1; ++lag) {
+        correlate<1>(x.data(), n, lag, nsdf.data() + lag);
+    }
+    for (lag = minLag - 1; lag <= maxLag + 1; ++lag) {
+        const std::size_t at = static_cast<std::size_t>(lag);
+        const double m = squares[static_cast<std::size_t>(n - lag)] + (squares[static_cast<std::size_t>(n)] - squares[at]);
+        nsdf[at] = m > 0.0 ? static_cast<float>(2.0 * static_cast<double>(nsdf[at]) / m) : 0.0f;
     }
     float best = 0.0f;
-    for (int lag = minLag; lag <= maxLag; ++lag) {
+    for (lag = minLag; lag <= maxLag; ++lag) {
         best = std::max(best, nsdf[static_cast<std::size_t>(lag)]);
     }
     if (best <= 0.3f) {
@@ -78,7 +128,7 @@ PitchResult detectPitch(const float* samples, std::size_t count, int sampleRate)
     }
     const float threshold = best * 0.9f;
     int chosen = -1;
-    for (int lag = minLag; lag <= maxLag; ++lag) {
+    for (lag = minLag; lag <= maxLag; ++lag) {
         const float v = nsdf[static_cast<std::size_t>(lag)];
         if (v >= threshold && v >= nsdf[static_cast<std::size_t>(lag - 1)] && v >= nsdf[static_cast<std::size_t>(lag + 1)]) {
             chosen = lag;

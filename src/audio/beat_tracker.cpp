@@ -117,6 +117,7 @@ void BeatTracker::setRange(TempoRange range) {
         return;
     }
     range_ = range;
+    preferenceKnown_ = false;
     const TempoLimits limits = tempoLimits(range);
     if (bpm_ > 0.0 && (bpm_ < limits.low || bpm_ > limits.high)) {
         bpm_ = 0.0;
@@ -169,14 +170,12 @@ BeatTracker::Alignment BeatTracker::align(double bpm, double now, double horizon
     double cosSum = 0.0;
     double sinSum = 0.0;
     double weightSum = 0.0;
-    for (const Onset& onset : onsets_) {
-        const double age = now - onset.time;
-        if (age > horizon) {
+    for (size_t i = 0; i < onsets_.size(); ++i) {
+        if (now - onsets_[i].time > horizon) {
             continue;
         }
-        const double weight = static_cast<double>(onset.strength) * decayed(age);
-        const double squared = weight * weight;
-        const double angle = kTwoPi * (onset.time / period);
+        const double squared = weights_[i] * weights_[i];
+        const double angle = kTwoPi * (onsets_[i].time / period);
         cosSum += squared * std::cos(angle);
         sinSum += squared * std::sin(angle);
         weightSum += squared;
@@ -206,6 +205,15 @@ double BeatTracker::chooseOctave(double bpm, double now) const {
     return slowFit < kOctaveBalance && fastFit > slowFit * 1.2 ? fast : slow;
 }
 
+void BeatTracker::weighTempos() {
+    const double favourite = range_ == TempoRange::Auto ? 125.0 : rangeCentre(tempoLimits(range_));
+    for (int bin = 0; bin < kBins; ++bin) {
+        const double octave = std::log2((kFirstBpm + bin * kBinStep) / favourite) / 0.7;
+        preference_[static_cast<size_t>(bin)] = static_cast<float>(std::exp(-0.5 * octave * octave));
+    }
+    preferenceKnown_ = true;
+}
+
 void BeatTracker::evaluate(double now) {
     lastEvaluation_ = now;
     if (hold_) {
@@ -218,10 +226,9 @@ void BeatTracker::evaluate(double now) {
     }
     const size_t count = onsets_.size();
     totalWeight_ = 0.0;
-    std::array<double, kMaxOnsets> weights{};
     for (size_t i = 0; i < count; ++i) {
-        weights[i] = static_cast<double>(onsets_[i].strength) * decayed(now - onsets_[i].time);
-        totalWeight_ += weights[i];
+        weights_[i] = static_cast<double>(onsets_[i].strength) * decayed(now - onsets_[i].time);
+        totalWeight_ += weights_[i];
     }
     if (count < 4 || totalWeight_ < 0.4) {
         if (grace && locked_) {
@@ -246,7 +253,7 @@ void BeatTracker::evaluate(double now) {
             if (distance < kMinPair) {
                 continue;
             }
-            const double pairWeight = weights[i] * weights[j];
+            const double pairWeight = weights_[i] * weights_[j];
             for (int k = 1; k <= 4; ++k) {
                 const double period = distance / static_cast<double>(k);
                 if (period < 60.0 / limits.high || period > 60.0 / limits.low) {
@@ -258,20 +265,26 @@ void BeatTracker::evaluate(double now) {
                 const int radius = static_cast<int>(std::ceil(2.5 * sigma / kBinStep));
                 const int from = std::max(0, static_cast<int>(std::floor(centre)) - radius);
                 const int to = std::min(kBins - 1, static_cast<int>(std::floor(centre)) + radius);
+                const double offset = (kFirstBpm + from * kBinStep - bpm) / sigma;
+                const double stride = kBinStep / sigma;
+                const double bend = std::exp(-stride * stride);
+                double ratio = std::exp(-stride * (offset + 0.5 * stride));
+                double height = pairWeight * kPairWeights[k - 1] * std::exp(-0.5 * offset * offset);
                 for (int bin = from; bin <= to; ++bin) {
-                    const double offset = (kFirstBpm + bin * kBinStep - bpm) / sigma;
-                    histogram_[static_cast<size_t>(bin)] += static_cast<float>(pairWeight * kPairWeights[k - 1] * std::exp(-0.5 * offset * offset));
+                    histogram_[static_cast<size_t>(bin)] += static_cast<float>(height);
+                    height *= ratio;
+                    ratio *= bend;
                 }
             }
         }
     }
-    const double favourite = range_ == TempoRange::Auto ? 125.0 : rangeCentre(limits);
+    if (!preferenceKnown_) {
+        weighTempos();
+    }
     int best = -1;
     float bestValue = 0.0f;
     for (int bin = 0; bin < kBins; ++bin) {
-        const double bpm = kFirstBpm + bin * kBinStep;
-        const double octave = std::log2(bpm / favourite) / 0.7;
-        const float shaped = histogram_[static_cast<size_t>(bin)] * static_cast<float>(std::exp(-0.5 * octave * octave));
+        const float shaped = histogram_[static_cast<size_t>(bin)] * preference_[static_cast<size_t>(bin)];
         if (shaped > bestValue) {
             bestValue = shaped;
             best = bin;

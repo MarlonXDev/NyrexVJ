@@ -37,7 +37,19 @@ void SectionDetector::setSensitivity(float sensitivity) {
     sensitivity_ = std::clamp(static_cast<double>(sensitivity), 0.0, 1.0);
 }
 
+void SectionDetector::setPaces(double dt) {
+    paces_.seconds = dt;
+    paces_.fast = 1.0 - std::exp(-dt / kFastSeconds);
+    paces_.drop = static_cast<float>(std::exp(-dt * 1.5));
+    paces_.enter = 1.0 - std::exp(-dt / 0.3);
+    paces_.leave = 1.0 - std::exp(-dt / 0.12);
+    paces_.slowRelease = 1.0 - std::exp(-dt / 1.5);
+}
+
 const SectionState& SectionDetector::step(const BandPower& power, bool accent, double dt) {
+    if (dt != paces_.seconds) {
+        setPaces(dt);
+    }
     state_.breakdownNow = false;
     state_.buildUpNow = false;
     state_.dropNow = false;
@@ -48,25 +60,24 @@ const SectionState& SectionDetector::step(const BandPower& power, bool accent, d
     slotSteps_ += 1;
     slotAccents_ += accent ? 1 : 0;
     slotTime_ += dt;
-    lowFast_ += (power.low - lowFast_) * (1.0 - std::exp(-dt / kFastSeconds));
+    lowFast_ += (power.low - lowFast_) * paces_.fast;
     if (state_.inBreakdown && announced() && decibel(lowFast_) > lowReference_ - missingDecibels() * 0.5) {
         finishBreakdown();
     }
     if (slotTime_ >= kSlot) {
         closeSlot();
     }
-    state_.drop *= static_cast<float>(std::exp(-dt * 1.5));
+    state_.drop *= paces_.drop;
     if (state_.dropNow) {
         state_.drop = 1.0f;
     }
     const double breakdownTarget = state_.inBreakdown ? 1.0 : 0.0;
-    state_.breakdown += static_cast<float>((breakdownTarget - state_.breakdown) * (1.0 - std::exp(-dt / (state_.inBreakdown ? 0.3 : 0.12))));
+    state_.breakdown += static_cast<float>((breakdownTarget - state_.breakdown) * (state_.inBreakdown ? paces_.enter : paces_.leave));
     const double difference = buildTarget_ - static_cast<double>(state_.buildUp);
     if (difference > 0.0) {
         state_.buildUp += static_cast<float>(std::min(difference, dt / kBuildSeconds));
     } else {
-        const double release = state_.inBreakdown || state_.lowsMissing ? 1.5 : 0.12;
-        state_.buildUp += static_cast<float>(difference * (1.0 - std::exp(-dt / release)));
+        state_.buildUp += static_cast<float>(difference * (state_.inBreakdown || state_.lowsMissing ? paces_.slowRelease : paces_.leave));
     }
     state_.buildUp = std::clamp(state_.buildUp, 0.0f, 1.0f);
     if (state_.buildUp < 0.3f) {

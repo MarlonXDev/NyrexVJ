@@ -2,6 +2,7 @@
 
 #include "core/composition_shape.hpp"
 #include "core/edit_clipboard.hpp"
+#include "core/json_field.hpp"
 #include "core/log.hpp"
 #include "core/utf.hpp"
 
@@ -138,11 +139,11 @@ bool columnFromText(const std::string& text, Composition& comp, int column, std:
         return false;
     }
     const json doc = json::parse(text, nullptr, false);
-    if (doc.is_discarded() || !doc.is_object() || doc.value("format", std::string()) != "nyrexvj-column") {
+    if (doc.is_discarded() || !doc.is_object() || field::text(doc, "format") != "nyrexvj-column") {
         error = "The file is damaged";
         return false;
     }
-    if (doc.value("version", 0) > 1) {
+    if (field::whole(doc, "version", 0) > 1) {
         error = "This file was made by a newer version of NyrexVJ";
         return false;
     }

@@ -21,6 +21,7 @@ public:
     void feed(int input, const float* stereo, size_t frames, int sampleRate);
     void setChannel(AudioChannel channel) { channel_ = channel; }
     void setSink(AudioSink* sink) { sink_ = sink; }
+    void setAnalysed(bool analysed);
     void update(double dt);
     void reset();
 
@@ -40,6 +41,9 @@ private:
         double idle = 0.0;
     };
 
+    bool needed() const { return analysed_ || sink_ != nullptr; }
+    void rest(double dt);
+
     std::array<Slot, kAudioInputMax> slots_;
     AudioAnalyzer analyzer_;
     AudioSink* sink_ = nullptr;
@@ -50,6 +54,8 @@ private:
     double carry_ = 0.0;
     int contributing_ = 0;
     bool wasActive_ = false;
+    bool analysed_ = true;
+    bool resting_ = false;
 };
 
 class AudioMixerTap final : public AudioSink {

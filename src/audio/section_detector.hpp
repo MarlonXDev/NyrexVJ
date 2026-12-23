@@ -26,10 +26,20 @@ public:
     const SectionState& state() const { return state_; }
 
 private:
+    struct Paces {
+        double seconds = 0.0;
+        double fast = 0.0;
+        float drop = 1.0f;
+        double enter = 0.0;
+        double leave = 0.0;
+        double slowRelease = 0.0;
+    };
+
     static constexpr double kSlot = 0.1;
     static constexpr size_t kPeakSlots = 7;
     static constexpr size_t kRateSlots = 20;
 
+    void setPaces(double dt);
     void closeSlot();
     void finishBreakdown();
     bool announced() const;
@@ -37,6 +47,7 @@ private:
     void updateBuildUp(double level, double bright, double rate);
 
     SectionState state_;
+    Paces paces_;
     double sensitivity_ = 0.5;
     BandPower slotSum_;
     int slotSteps_ = 0;

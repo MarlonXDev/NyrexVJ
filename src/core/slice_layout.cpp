@@ -1,5 +1,6 @@
 #include "core/slice_layout.hpp"
 
+#include "core/json_field.hpp"
 #include "core/log.hpp"
 #include "core/recovery.hpp"
 
@@ -357,7 +358,7 @@ bool sliceLayoutsFromJson(const std::string& text, std::vector<SliceLayout>& lay
         return false;
     }
     const Json doc = Json::parse(text, nullptr, false);
-    if (doc.is_discarded() || !doc.is_object() || doc.value("format", std::string()) != kSliceLayoutFormat) {
+    if (doc.is_discarded() || !doc.is_object() || field::text(doc, "format") != kSliceLayoutFormat) {
         error = "This is not a slice layout file";
         return false;
     }

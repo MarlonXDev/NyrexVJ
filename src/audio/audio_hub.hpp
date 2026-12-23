@@ -73,6 +73,8 @@ public:
     void setLatency(double seconds);
     void setDelay(double seconds);
     void setChannel(AudioChannel channel);
+    void analyseMixOnlyWhenUsed() { mixOnDemand_ = true; }
+    void keepMixReady();
     void update(double dt, float demoBpm);
 
     int mainRoute() const { return mainRoute_; }
@@ -120,6 +122,7 @@ private:
     void eachAnalyzer(Change change);
     void applyRoutes();
     void updateClipSound(double dt);
+    void chooseAnalysis(double dt);
     bool mixAwaited() const;
     void shareDevices(const std::vector<AudioDevice>& devices);
 
@@ -132,6 +135,8 @@ private:
     std::array<bool, kAudioInputMax> inMix_{};
     std::array<float, kAudioInputMax> gain_{};
     AudioMixer mixer_;
+    bool mixOnDemand_ = false;
+    double mixReadyFor_ = 0.0;
     AudioAnalyzer clips_;
     AudioChannel channel_ = AudioChannel::Mix;
     std::vector<float> clipMono_;

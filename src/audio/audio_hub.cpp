@@ -7,6 +7,7 @@ namespace nvj {
 namespace {
 
 constexpr double kClipQuietSeconds = 0.5;
+constexpr double kMixReadySeconds = 30.0;
 constexpr int kHighestTrackRate = 96000;
 
 bool listInputs(const AudioSystem::InputFactory& factory, InputList& list) {
@@ -292,6 +293,19 @@ void AudioHub::setChannel(AudioChannel channel) {
     mixer_.setChannel(channel);
 }
 
+void AudioHub::keepMixReady() {
+    mixReadyFor_ = kMixReadySeconds;
+}
+
+void AudioHub::chooseAnalysis(double dt) {
+    mixReadyFor_ = std::max(0.0, mixReadyFor_ - dt);
+    mixer_.setAnalysed(!mixOnDemand_ || mainRoute_ == kAudioRouteMix || mixReadyFor_ > 0.0);
+    for (size_t i = 0; i < inputs_.size(); ++i) {
+        inputs_[i]->analyzer().setPitchWanted(static_cast<int>(i) == mainRoute_);
+    }
+    mixer_.analyzer().setPitchWanted(mainRoute_ == kAudioRouteMix);
+}
+
 void AudioHub::update(double dt, float demoBpm) {
     InputList found;
     if (scanner_.take(found)) {
@@ -299,6 +313,7 @@ void AudioHub::update(double dt, float demoBpm) {
         programs_ = found.programs;
         devicesKnown_ = true;
     }
+    chooseAnalysis(dt);
     for (auto& input : inputs_) {
         input->update(dt, demoBpm);
     }

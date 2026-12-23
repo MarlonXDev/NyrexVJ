@@ -1,5 +1,7 @@
 #include "core/param_animation.hpp"
 
+#include "core/json_field.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -435,7 +437,7 @@ bool animationFromJson(const std::string& text, ParamAnimation& anim) {
     out.seconds = number("seconds", 4.0f);
     out.beats = number("beats", 4.0f);
     out.gain = number("gain", 1.0f);
-    out.band = static_cast<int>(number("band", 1.0f));
+    out.band = field::whole(j, "band", 1);
     if (j.contains("play") && j["play"].is_string()) {
         out.play = animPlayFromName(j["play"].get<std::string>());
     }

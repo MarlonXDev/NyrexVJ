@@ -417,6 +417,7 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     refreshUserPresets();
 
     audioHub_.setReconnect(settings_.audioReconnect);
+    audioHub_.analyseMixOnlyWhenUsed();
     audioHub_.requestDevices();
     if (options.audioDemo) {
         audio_.choose(AudioSystem::demoId());

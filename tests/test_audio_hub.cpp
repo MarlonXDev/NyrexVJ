@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <ctime>
 #include <cmath>
 #include <cstdio>
 #include <map>
@@ -488,6 +489,10 @@ void testCancelAndShutdown() {
     }
 }
 
+double processorMicros(std::clock_t since) {
+    return static_cast<double>(std::clock() - since) * 1e6 / static_cast<double>(CLOCKS_PER_SEC);
+}
+
 void reportCost() {
     for (int inputs : {1, 4, 8}) {
         nvj::AudioHub hub;
@@ -498,12 +503,12 @@ void reportCost() {
             hub.update(1.0 / 60.0, 120.0f);
         }
         const int steps = 3000;
-        const auto start = std::chrono::steady_clock::now();
+        const std::clock_t start = std::clock();
         for (int i = 0; i < steps; ++i) {
             hub.update(1.0 / 60.0, 120.0f);
         }
-        const double micros = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - start).count() / steps;
-        std::printf("hub update with %d demo input%s: %.1f us per frame\n", inputs, inputs == 1 ? "" : "s", micros);
+        const double micros = processorMicros(start) / steps;
+        std::printf("hub update with %d demo input%s: %.1f us of processor time per frame\n", inputs, inputs == 1 ? "" : "s", micros);
         CHECK(micros < (inputs > 4 ? 8000.0 : 4000.0));
         if (inputs == 8) {
             const nvj::AudioInputBands bands = hub.bands();
@@ -511,12 +516,12 @@ void reportCost() {
         }
     }
     nvj::AudioHub idle;
-    const auto start = std::chrono::steady_clock::now();
+    const std::clock_t start = std::clock();
     for (int i = 0; i < 20000; ++i) {
         idle.update(1.0 / 60.0, 120.0f);
     }
-    const double micros = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - start).count() / 20000.0;
-    std::printf("hub update with every input off: %.3f us per frame\n", micros);
+    const double micros = processorMicros(start) / 20000.0;
+    std::printf("hub update with every input off: %.3f us of processor time per frame\n", micros);
     CHECK(micros < 1000.0);
 }
 
@@ -636,6 +641,54 @@ bool tailNear(const std::vector<float>& samples, size_t count, float expected, f
         }
     }
     return true;
+}
+
+void testMixOnlyWhenUsed() {
+    constexpr double dt = 1.0 / 60.0;
+    auto bus = std::make_shared<Bus>();
+    bus->plug("a", 48000);
+    bus->plug("b", 44100);
+    nvj::AudioHub hub(factoryFor(bus));
+    hub.analyseMixOnlyWhenUsed();
+    CHECK(hub.input(0).select("a") && hub.input(1).select("b"));
+    Tone a{bus, "a", 48000, 80.0, 0.5};
+    Tone b{bus, "b", 44100, 440.0, 0.3};
+    const auto run = [&](int frames) {
+        for (int i = 0; i < frames; ++i) {
+            a.tick(dt);
+            b.tick(dt);
+            hub.update(dt, 120.0f);
+        }
+    };
+    run(60);
+    CHECK(hub.mixActive() && hub.mixer().contributing() == 2);
+    CHECK(!hub.mixFeatures().active && hub.mixFeatures().level == 0.0f);
+    CHECK(hub.input(1).features().active && hub.input(1).features().level > 0.3f && hub.input(1).features().pitchClarity == 0.0f);
+
+    CaptureSink sink;
+    hub.setRecorderRoute(nvj::kAudioRouteMix);
+    hub.setRecorder(&sink);
+    run(30);
+    CHECK(sink.samples.size() > 40000 && sink.rate == 48000 && crossings(sink.samples) > 10);
+    CHECK(hub.mixActive() && !hub.mixFeatures().active);
+    hub.setRecorder(nullptr);
+    run(5);
+    CHECK(hub.mixActive());
+
+    hub.keepMixReady();
+    run(30);
+    CHECK(hub.mainRoute() == 0 && hub.mixFeatures().active && hub.mixFeatures().level > 0.3f);
+
+    hub.setMainRoute(nvj::kAudioRouteMix);
+    run(30 * 60 + 10);
+    CHECK(hub.mainFeatures().active && hub.mainFeatures().bass > 0.0f && hub.mainFeatures().level > 0.3f);
+    hub.setMainRoute(1);
+    run(20);
+    CHECK(!hub.mixFeatures().active && hub.mixActive() && hub.mainFeatures().pitchClarity > 0.8f);
+
+    CHECK(hub.input(0).select("") && hub.input(1).select(""));
+    run(90);
+    CHECK(!hub.mixActive() && hub.mixer().contributing() == 0);
 }
 
 void testMixer() {
@@ -882,6 +935,7 @@ void testInputBandsEdges() {
 }
 
 int main() {
+    testMixOnlyWhenUsed();
     testRateMatcher();
     testSystemLifecycle();
     testNoRenderBlock();

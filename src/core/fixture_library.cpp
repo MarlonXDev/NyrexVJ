@@ -1,5 +1,6 @@
 #include "core/fixture_library.hpp"
 
+#include "core/json_field.hpp"
 #include "core/log.hpp"
 #include "core/recovery.hpp"
 
@@ -286,7 +287,7 @@ bool libraryFromJson(const std::string& text, std::vector<Personality>& personal
         return false;
     }
     const Json doc = Json::parse(text, nullptr, false);
-    if (doc.is_discarded() || !doc.is_object() || doc.value("format", std::string()) != kLibraryFormat) {
+    if (doc.is_discarded() || !doc.is_object() || field::text(doc, "format") != kLibraryFormat) {
         error = "This is not a fixture library";
         return false;
     }

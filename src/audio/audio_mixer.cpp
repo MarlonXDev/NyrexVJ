@@ -1,9 +1,17 @@
 #include "audio/audio_mixer.hpp"
 
+#include "audio/sample_math.hpp"
+
 #include <algorithm>
 #include <cmath>
 
 namespace nvj {
+
+namespace {
+
+constexpr double kSilentAfter = 1.0;
+
+}
 
 AudioMixer::AudioMixer() {
     analyzer_.configure(kRate);
@@ -31,8 +39,10 @@ void AudioMixer::feed(int input, const float* stereo, size_t frames, int sampleR
     if (!slot.inMix) {
         return;
     }
-    slot.matcher.configure(sampleRate, kRate, 2);
-    slot.matcher.push(stereo, frames);
+    if (needed()) {
+        slot.matcher.configure(sampleRate, kRate, 2);
+        slot.matcher.push(stereo, frames);
+    }
     slot.fed = true;
     slot.idle = 0.0;
 }
@@ -50,7 +60,36 @@ void AudioMixer::reset() {
     wasActive_ = false;
 }
 
+void AudioMixer::setAnalysed(bool analysed) {
+    if (analysed == analysed_) {
+        return;
+    }
+    analysed_ = analysed;
+    analyzer_.reset();
+    analyzer_.setActive(false);
+    wasActive_ = false;
+}
+
+void AudioMixer::rest(double dt) {
+    contributing_ = 0;
+    for (Slot& slot : slots_) {
+        if (!resting_) {
+            slot.matcher.reset();
+        }
+        slot.idle += dt;
+        slot.fed = slot.fed && slot.idle <= kSilentAfter;
+        contributing_ += slot.inMix && slot.fed ? 1 : 0;
+    }
+    resting_ = true;
+    carry_ = 0.0;
+}
+
 void AudioMixer::update(double dt) {
+    if (!needed()) {
+        rest(dt);
+        return;
+    }
+    resting_ = false;
     carry_ += dt * static_cast<double>(kRate);
     size_t frames = static_cast<size_t>(carry_);
     carry_ -= static_cast<double>(frames);
@@ -62,7 +101,7 @@ void AudioMixer::update(double dt) {
             continue;
         }
         slot.idle += dt;
-        if (slot.idle > 1.0) {
+        if (slot.idle > kSilentAfter) {
             slot.matcher.reset();
             slot.fed = false;
             continue;
@@ -72,20 +111,20 @@ void AudioMixer::update(double dt) {
             continue;
         }
         ++contributing_;
-        for (size_t i = 0; i < frames * 2; ++i) {
-            mix_[i] += piece_[i] * slot.gain;
-        }
+        addSamples(piece_.data(), mix_.data(), frames * 2, slot.gain);
     }
     if (contributing_ == 0 && !wasActive_) {
         return;
     }
     wasActive_ = contributing_ > 0;
-    analyzer_.setActive(wasActive_);
-    if (frames > 0) {
-        stereoToMono(mix_.data(), frames, channel_, mono_);
-        analyzer_.push(mono_.data(), mono_.size());
+    if (analysed_) {
+        analyzer_.setActive(wasActive_);
+        if (frames > 0) {
+            stereoToMono(mix_.data(), frames, channel_, mono_);
+            analyzer_.push(mono_.data(), mono_.size());
+        }
+        analyzer_.advance(dt);
     }
-    analyzer_.advance(dt);
     if (sink_ != nullptr && contributing_ > 0 && frames > 0) {
         for (float& sample : mix_) {
             sample = std::clamp(sample, -1.0f, 1.0f);

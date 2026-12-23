@@ -63,12 +63,16 @@ private:
     };
 
     void evaluate(double now);
+    void weighTempos();
     double chooseOctave(double bpm, double now) const;
     Alignment align(double bpm, double now, double horizon) const;
     float confidenceFor(double strength, double weight) const;
 
     std::deque<Onset> onsets_;
+    std::array<double, kMaxOnsets> weights_{};
     std::array<float, kBins> histogram_{};
+    std::array<float, kBins> preference_{};
+    bool preferenceKnown_ = false;
     TrackerState state_;
     TempoRange range_ = TempoRange::Auto;
     BeatFold fold_ = BeatFold::Off;

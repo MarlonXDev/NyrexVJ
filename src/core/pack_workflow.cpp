@@ -1,5 +1,6 @@
 #include "core/pack_workflow.hpp"
 
+#include "core/json_field.hpp"
 #include "core/plugin_config.hpp"
 #include "core/plugin_manifest.hpp"
 #include "core/sha256.hpp"
@@ -307,7 +308,7 @@ std::string recordToJson(const Record& record) {
 bool recordFromJson(const std::string& text, Record& record) {
     record = Record();
     nlohmann::json doc = nlohmann::json::parse(text, nullptr, false);
-    if (doc.is_discarded() || !doc.is_object() || doc.value("format", std::string()) != "nyrexvj-installed-pack" || doc.value("version", 0) != 1) {
+    if (doc.is_discarded() || !doc.is_object() || field::text(doc, "format") != "nyrexvj-installed-pack" || field::whole(doc, "version", 0) != 1) {
         return false;
     }
     record.id = stringOf(doc, "id", 80);

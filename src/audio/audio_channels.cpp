@@ -1,5 +1,9 @@
 #include "audio/audio_channels.hpp"
 
+#include "audio/lanes.hpp"
+
+#include <algorithm>
+#include <array>
 #include <cstring>
 
 namespace nvj {
@@ -8,6 +12,26 @@ namespace {
 
 constexpr float kFoldWeight = 0.7071f;
 constexpr float kSubWeight = 0.5f;
+
+template <class Pick>
+void eachSide(const float* stereo, size_t frames, float* mono, Pick pick) {
+    const auto four = [&pick](const float* from, float* to) {
+        const Lanes4 first = Lanes4::load(from);
+        const Lanes4 second = Lanes4::load(from + 4);
+        pick(evens(first, second), odds(first, second)).store(to);
+    };
+    size_t f = 0;
+    for (; f + 4 <= frames; f += 4) {
+        four(stereo + 2 * f, mono + f);
+    }
+    if (f < frames) {
+        std::array<float, 8> last{};
+        std::array<float, 4> picked{};
+        std::copy(stereo + 2 * f, stereo + 2 * frames, last.begin());
+        four(last.data(), picked.data());
+        std::copy_n(picked.begin(), frames - f, mono + f);
+    }
+}
 
 }
 
@@ -103,8 +127,18 @@ void monoToStereo(const float* mono, size_t frames, std::vector<float>& stereo) 
 }
 
 void stereoToMono(const float* stereo, size_t frames, AudioChannel mode, std::vector<float>& mono) {
-    mono.clear();
-    appendChannel(stereo, frames, 2, mode, mono);
+    mono.resize(frames);
+    switch (mode) {
+    case AudioChannel::Left:
+        eachSide(stereo, frames, mono.data(), [](Lanes4 left, Lanes4) { return left; });
+        break;
+    case AudioChannel::Right:
+        eachSide(stereo, frames, mono.data(), [](Lanes4, Lanes4 right) { return right; });
+        break;
+    default:
+        eachSide(stereo, frames, mono.data(), [](Lanes4 left, Lanes4 right) { return (left + right) * Lanes4::all(0.5f); });
+        break;
+    }
 }
 
 }

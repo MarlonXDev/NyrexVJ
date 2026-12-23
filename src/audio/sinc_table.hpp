@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 
@@ -12,8 +13,20 @@ public:
     static constexpr int kBefore = kTaps / 2 - 1;
     static constexpr int kAfter = kTaps / 2;
 
+    struct Weights {
+        const float* near = nullptr;
+        const float* far = nullptr;
+        float share = 0.0f;
+    };
+
     void design(double sourceRate, double targetRate);
-    void weights(double fraction, float* out) const;
+
+    Weights weightsAt(double fraction) const {
+        const double position = std::clamp(fraction, 0.0, 1.0) * kPhases;
+        const int phase = std::min(static_cast<int>(position), kPhases - 1);
+        const float* const near = table_.data() + phase * kTaps;
+        return {near, near + kTaps, static_cast<float>(position - phase)};
+    }
 
 private:
     std::array<float, static_cast<size_t>((kPhases + 1) * kTaps)> table_{};

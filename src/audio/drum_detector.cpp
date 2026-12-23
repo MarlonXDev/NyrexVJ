@@ -53,11 +53,15 @@ DrumHits DrumDetector::step(const BandPower& power, double dt) {
     sinceSnare_ += dt;
     sinceHat_ += dt;
     sinceAccent_ += dt;
-    const double forget = std::exp(-dt / kPeakMemory);
-    lowPeak_ = std::max(lowPeak_ * forget, low.gain);
-    midPeak_ *= forget;
-    highPeak_ *= forget;
-    loudness_ += (power.full - loudness_) * (1.0 - std::exp(-dt / 3.0));
+    if (dt != paceFor_) {
+        paceFor_ = dt;
+        forget_ = std::exp(-dt / kPeakMemory);
+        settle_ = 1.0 - std::exp(-dt / 3.0);
+    }
+    lowPeak_ = std::max(lowPeak_ * forget_, low.gain);
+    midPeak_ *= forget_;
+    highPeak_ *= forget_;
+    loudness_ += (power.full - loudness_) * settle_;
 
     const double jump = 2.0 + (1.0 - sensitivity_) * 4.0;
     const double share = 0.12 + (1.0 - sensitivity_) * 0.36;

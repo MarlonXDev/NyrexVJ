@@ -49,15 +49,4 @@ void SincTable::design(double sourceRate, double targetRate) {
     }
 }
 
-void SincTable::weights(double fraction, float* out) const {
-    const double position = std::clamp(fraction, 0.0, 1.0) * kPhases;
-    const int phase = std::min(static_cast<int>(position), kPhases - 1);
-    const float blend = static_cast<float>(position - phase);
-    const float* a = table_.data() + phase * kTaps;
-    const float* b = a + kTaps;
-    for (int tap = 0; tap < kTaps; ++tap) {
-        out[tap] = a[tap] + (b[tap] - a[tap]) * blend;
-    }
-}
-
 }

@@ -541,6 +541,8 @@ The longest frame of the media run did not get shorter: a software renderer make
 
 A 3D layer whose scene has Glass refraction or a custom material with `background: yes` adds one copy of the opaque part of its own scene per frame (a colour blit of the scene surface into an RGBA8 texture, 8.3 MB at 1920 x 1080, created with the surface and freed with it) and up to six texture reads per pixel of glass for the three colours of dispersion, five times that with Frost. The picture of the layers below is not copied: the layer reads the texture the composition already holds. A scene without such a material takes no copy (`materials: a shader without background takes no snapshot` in the scene self test). More than 16 material programs are kept only while they are in use, and a shader that failed is not compiled again until its text changes. No frame time was measured, on software OpenGL or on a graphics card (`M-GLASS-1` in `tests/hardware/matrix.json`).
 
+**The analysis of the sound** works in steps of 5.3 ms since 0.137.0 instead of once per frame, so a frame has about three times as many spectra. It still needs less than half of the processor time of 0.136.0, see Cost in [AUDIO.md](AUDIO.md).
+
 ## What is new in 0.137.0: the look of 3D scenes
 
 [ADR 0172](adr/0172-scene-light-smooth-edges-glow-fog-spotlights-shadows-beams-pictures-and-3d-text.md), [SCENE3D.md](SCENE3D.md). A scene that uses nothing of it draws with the old shaders into the layer picture and costs what it did.

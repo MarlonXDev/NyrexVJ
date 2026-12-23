@@ -9,6 +9,7 @@
 #include "core/optical_flow.hpp"
 #include "core/person_mask.hpp"
 #include "core/frame_pacer.hpp"
+#include "core/json_field.hpp"
 #include "core/log.hpp"
 #include "core/output_map_json.hpp"
 #include "core/record_plan.hpp"
@@ -505,9 +506,9 @@ bool loadSettings(Settings& settings) {
             auto enabled = entry->find("enabled");
             deck.enabled = enabled != entry->end() && enabled->is_boolean() && enabled->get<bool>();
             deck.serial = text(*entry, "serial");
-            deck.brightness = static_cast<int>(num(*entry, "brightness", deck.brightness));
+            deck.brightness = field::whole(*entry, "brightness", deck.brightness);
             deck.mode = streamDeckModeFromName(text(*entry, "mode"));
-            deck.firstLayer = static_cast<int>(num(*entry, "firstLayer", 1.0)) - 1;
+            deck.firstLayer = field::whole(*entry, "firstLayer", 1) - 1;
             auto keys = entry->find("keys");
             if (keys != entry->end() && keys->is_array()) {
                 for (const auto& item : *keys) {

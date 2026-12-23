@@ -640,7 +640,7 @@ void App::drawPlaybackControls(MediaPlayer& player, ClipPlayback& playback) {
             if (ImGui::Combo(trId("Follow timecode", "playTimecode"), &input, inputs, kClipTimecodeInputs + 1)) {
                 playback.timecode = input;
             }
-            ImGui::SetItemTooltip("%s", tr("Timecode 1 is the timecode of the Sync window (LTC, MTC or network). Timecode 2 is the second LTC input. The clip jumps to the spot that matches the timecode and plays on from there."));
+            ImGui::SetItemTooltip("%s", tr("Timecode 1 is the timecode from Settings, Sync (LTC, MTC or network). Timecode 2 is the second LTC input. The clip jumps to the spot that matches the timecode and plays on from there."));
             if (playback.timecode > 0) {
                 const double maxOffset = kMaxTimecodeOffset;
                 const double noOffset = 0.0;

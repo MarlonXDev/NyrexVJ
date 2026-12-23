@@ -416,7 +416,7 @@ void App::drawDeckBar() {
             if (ImGui::MenuItem(tr("Close deck"), nullptr, false, used && d != comp.activeDeck)) {
                 comp.deckClosed[static_cast<size_t>(d)] = true;
             }
-            ImGui::SetItemTooltip("%s", tr("Hides the deck but keeps everything in it. Open it again from the Decks menu."));
+            ImGui::SetItemTooltip("%s", tr("Hides the deck but keeps everything in it. The button Closed beside the deck tabs opens it again."));
             if (ImGui::MenuItem(tr("Remove deck"), nullptr, false, used && usedDeckCount(comp) > 1)) {
                 comp.deckClosed[static_cast<size_t>(d)] = false;
                 engine_.removeDeck(d);

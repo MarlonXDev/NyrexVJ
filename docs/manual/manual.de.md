@@ -8315,7 +8315,7 @@ Der Clip springt an die Stelle, die zum Timecode passt, und spielt von dort weit
 
 | Einstellung im Clip-Fenster | Was sie macht |
 | --- | --- |
-| Timecode folgen | Timecode 1 ist der Timecode des Sync-Fensters (LTC, MTC oder Netzwerk). Timecode 2 ist ein zweiter LTC-Eingang, der nur solche Clips steuert |
+| Timecode folgen | Timecode 1 ist der Timecode aus den Einstellungen unter Sync (LTC, MTC oder Netzwerk). Timecode 2 ist ein zweiter LTC-Eingang, der nur solche Clips steuert |
 | Beginnt bei Timecode | Der Timecode, bei dem der Clip anfängt. Jetzt nimmt den, der gerade läuft |
 | Verzögerung in Bildern | Verschiebt den Clip gegen den Timecode, um einen Projektor oder LED-Prozessor auszugleichen |
 

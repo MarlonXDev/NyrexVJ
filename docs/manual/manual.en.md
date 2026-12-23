@@ -8315,7 +8315,7 @@ The clip jumps to the spot that matches the timecode and plays on from there.
 
 | Setting in the Clip window | What it does |
 | --- | --- |
-| Follow timecode | Timecode 1 is the timecode of the Sync window (LTC, MTC or network). Timecode 2 is a second LTC input that only drives these clips |
+| Follow timecode | Timecode 1 is the timecode from Settings, Sync (LTC, MTC or network). Timecode 2 is a second LTC input that only drives these clips |
 | Starts at timecode | The timecode at which the clip begins. Now takes the one that runs at this moment |
 | Delay in frames | Moves the clip against the timecode, to make up for a projector or an LED processor |
 

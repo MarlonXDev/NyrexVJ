@@ -218,7 +218,7 @@ void App::drawBigTimecodeWindow() {
         const char* kind = sync_.timecodeSource() == TimecodeSource::Ltc ? "LTC" : sync_.timecodeSource() == TimecodeSource::Network ? tr("Network") : "MTC";
         ImGui::TextDisabled("%s", kind);
     } else {
-        ImGui::TextDisabled("%s", tr("No timecode. Choose a source in the Sync window."));
+        ImGui::TextDisabled("%s", tr("No timecode. Choose a source in Settings, Sync."));
     }
     ImGui::End();
 }

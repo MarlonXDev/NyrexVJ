@@ -20,14 +20,18 @@ enum MonitorSource {
     MonitorMix,
     MonitorLayerFirst,
     MonitorGroupFirst = MonitorLayerFirst + kLayerCount,
-    MonitorSourceCount = MonitorGroupFirst + kGroupCount
+    MonitorOutputFirst = MonitorGroupFirst + kGroupCount,
+    MonitorSourceCount = MonitorOutputFirst + kMaxOutputs
 };
 
 std::string monitorSourceLabel(int source) {
     if (source >= MonitorLayerFirst && source < MonitorGroupFirst) {
         return tr("Layer ") + std::to_string(source - MonitorLayerFirst + 1);
     }
-    if (source >= MonitorGroupFirst && source < MonitorSourceCount) {
+    if (source >= MonitorOutputFirst && source < MonitorSourceCount) {
+        return std::string(tr("Output")) + " " + std::to_string(source - MonitorOutputFirst + 1) + " " + tr("with mapping");
+    }
+    if (source >= MonitorGroupFirst && source < MonitorOutputFirst) {
         return std::string(tr("Group")) + " " + std::to_string(source - MonitorGroupFirst + 1);
     }
     switch (source) {
@@ -51,11 +55,19 @@ std::string monitorSourceLabel(int source) {
 
 bool App::monitorsWantGroups() const {
     for (int source : settings_.monitors) {
-        if (source >= MonitorGroupFirst && source < MonitorSourceCount) {
+        if (source >= MonitorGroupFirst && source < MonitorOutputFirst) {
             return true;
         }
     }
     return false;
+}
+
+int App::monitorSourceOfOutput(int index) {
+    return static_cast<int>(MonitorOutputFirst) + index;
+}
+
+bool App::monitorsWantOutput(int index) const {
+    return std::find(settings_.monitors.begin(), settings_.monitors.end(), monitorSourceOfOutput(index)) != settings_.monitors.end();
 }
 
 bool App::monitorsWantMix() const {
@@ -116,6 +128,8 @@ void App::drawMonitors() {
             ImGui::EndCombo();
         }
         GLuint texture = 0;
+        int pictureWidth = engine_.width();
+        int pictureHeight = engine_.height();
         std::string note;
         if (source == MonitorComposition) {
             texture = engine_.outputTexture();
@@ -140,6 +154,15 @@ void App::drawMonitors() {
             if (!texture) {
                 note = tr("Nothing plays on this layer.");
             }
+        } else if (source >= MonitorOutputFirst) {
+            const PictureFrom picture = pictureFrom(std::string(kOutputSliceSourcePrefix) + std::to_string(source - MonitorOutputFirst + 1));
+            if (picture.missing) {
+                note = tr("This output is closed.");
+            } else {
+                texture = picture.texture;
+                pictureWidth = picture.width;
+                pictureHeight = picture.height;
+            }
         } else {
             const int group = source - MonitorGroupFirst;
             texture = engine_.routeSlot(routing::slotOf(routing::Source{routing::SourceKind::LayerGroup, group, false})).preview;
@@ -149,7 +172,7 @@ void App::drawMonitors() {
         }
         ImVec2 avail = ImGui::GetContentRegionAvail();
         if (texture && avail.x > 8.0f && avail.y > 8.0f) {
-            const float aspect = static_cast<float>(engine_.width()) / static_cast<float>(std::max(1, engine_.height()));
+            const float aspect = static_cast<float>(std::max(1, pictureWidth)) / static_cast<float>(std::max(1, pictureHeight));
             ImVec2 size = avail;
             if (size.x / size.y > aspect) {
                 size.x = size.y * aspect;

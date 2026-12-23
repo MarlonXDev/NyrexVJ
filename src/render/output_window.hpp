@@ -13,6 +13,7 @@
 #include "core/output_map.hpp"
 #include "core/spatial_mesh.hpp"
 #include "render/color_gpu.hpp"
+#include "render/dmx_strip.hpp"
 #include "render/readback_ring.hpp"
 
 #include <glad/gl.h>
@@ -54,10 +55,18 @@ public:
 
     bool open(GLFWwindow* share, int index, int monitorIndex, bool fullscreen, bool tenBit = false, bool hidden = false, int hiddenWidth = 1920, int hiddenHeight = 1080);
     bool hidden() const { return hidden_; }
-    void setKeepFrame(bool keep) { keepFrame_ = keep; }
-    GLuint frameTexture() const { return keepFrame_ || hidden_ ? frameTexture_ : 0; }
+    void setKeepFrame(bool keep) {
+        frameFresh_ = frameFresh_ && keep;
+        keepFrame_ = keep;
+    }
+    void setStrip(const DmxStrip* strip, const StripShape& shape) {
+        strip_ = strip;
+        stripShape_ = shape;
+    }
+    GLuint frameTexture() const { return (keepFrame_ && frameFresh_) || hidden_ ? frameTexture_ : 0; }
     int frameWidth() const { return frameTextureWidth_; }
     int frameHeight() const { return frameTextureHeight_; }
+    bool pictureSize(int& width, int& height) const;
     bool tenBitRequested() const { return tenBitRequested_; }
     void setSwapGroup(bool wanted, bool barrier) {
         swapWanted_ = wanted;
@@ -105,8 +114,12 @@ public:
 private:
     void keepFrame(int width, int height, bool copy);
     GLuint hiddenFbo_ = 0;
+    const DmxStrip* strip_ = nullptr;
+    StripShape stripShape_;
+    FullscreenTriangle stripTriangle_;
     bool hidden_ = false;
     bool keepFrame_ = false;
+    bool frameFresh_ = false;
     GLuint frameTexture_ = 0;
     int frameTextureWidth_ = 0;
     int frameTextureHeight_ = 0;

@@ -221,7 +221,7 @@ void testLogAndFilesOfTheDataFolder() {
     settings.streamInputEnabled = true;
     settings.streamInputs[0] = "srt://host:9000?mode=caller&passphrase=PassphraseNumberOne&streamid=live/main";
     settings.streamInputs[1] = "rtsp://admin:PasswordNumberTwo@192.168.1.20/live";
-    settings.streamOutUrl = "srt://203.0.113.5:9000?passphrase=PassphraseOfTheOutput";
+    settings.streamOut.setFirstUrl("srt://203.0.113.5:9000?passphrase=PassphraseOfTheOutput");
     CHECK(nvj::saveSettings(settings));
 
     const std::vector<std::string> planted = {"PassphraseNumberOne", "PasswordNumberTwo", "PassphraseOfTheOutput", kToken, kKey.substr(0, 64), "s3cret", "abc123"};

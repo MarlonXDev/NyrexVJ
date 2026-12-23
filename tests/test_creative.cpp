@@ -1470,6 +1470,10 @@ void testTextTokens() {
     CHECK(nvj::expandTextTokens("TC {timecode}", values, 0) == "TC 01:02:05:12");
     values.timecodeSeconds = -1.0;
     CHECK(nvj::expandTextTokens("{timecode}", values, 0) == "--:--:--:--");
+    CHECK(nvj::textHasTokens("Now {title}"));
+    CHECK(nvj::expandTextTokens("Now: {title}!", values, 0) == "Now: !");
+    values.title = "Artist - {bpm} T\xc3\xa4nk";
+    CHECK(nvj::expandTextTokens("Now: {title}!", values, 0) == "Now: Artist - {bpm} T\xc3\xa4nk!");
     CHECK(nvj::expandTextTokens("{unknown} {", values, 0) == "{unknown} {");
     const std::string clock = nvj::expandTextTokens("{seconds}", values, 1700000000);
     CHECK(clock.size() == 8 && clock[2] == ':' && clock[5] == ':');

@@ -692,6 +692,17 @@ api::Result ApiSystem::execute(const api::Command& command) {
         result.status = 200;
         return result;
     }
+    case api::CommandType::Title: {
+        if (!title_) {
+            return result;
+        }
+        const std::string now = title_(command.value > 0.5f ? &command.text : nullptr);
+        result.data = nlohmann::json{{"title", now}}.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
+        result.value = 1.0f;
+        result.ok = true;
+        result.status = 200;
+        return result;
+    }
     case api::CommandType::CheckFiles: {
         nlohmann::json list = nlohmann::json::array();
         size_t start = 0;

@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
+#include <iterator>
 
 namespace nvj {
 namespace stream {
@@ -336,8 +337,24 @@ const char* schemeName(Scheme scheme) {
         return "srt";
     case Scheme::Udp:
         return "udp";
+    case Scheme::Http:
+        return "http";
+    case Scheme::Https:
+        return "https";
+    case Scheme::Rtmp:
+        return "rtmp";
+    case Scheme::Rtmps:
+        return "rtmps";
     }
     return "rtsp";
+}
+
+bool isHttp(Scheme scheme) {
+    return scheme == Scheme::Http || scheme == Scheme::Https;
+}
+
+bool isRtmp(Scheme scheme) {
+    return scheme == Scheme::Rtmp || scheme == Scheme::Rtmps;
 }
 
 const ProfileSpec& profileSpec(Profile profile) {
@@ -349,7 +366,20 @@ Profile profileFromInt(int value) {
     return static_cast<Profile>(std::clamp(value, 0, 2));
 }
 
-ParseResult parseUrl(const std::string& input) {
+namespace {
+
+struct SchemeName {
+    const char* text;
+    Scheme scheme;
+};
+
+constexpr SchemeName kInputSchemes[] = {{"rtsp", Scheme::Rtsp}, {"rtspt", Scheme::Rtsp}, {"srt", Scheme::Srt}, {"udp", Scheme::Udp}, {"http", Scheme::Http}, {"https", Scheme::Https}};
+constexpr SchemeName kOutputSchemes[] = {{"rtsp", Scheme::Rtsp}, {"rtspt", Scheme::Rtsp}, {"srt", Scheme::Srt}, {"rtmp", Scheme::Rtmp}, {"rtmps", Scheme::Rtmps}};
+constexpr const char* kInputSchemeError = "The address must start with rtsp://, rtspt://, srt://, udp://, http:// or https://";
+constexpr const char* kOutputSchemeError = "The address of a network output must start with rtmp://, rtmps://, srt:// or rtsp://";
+constexpr const char* kLoginError = "Only an RTSP or web address can have a user name and password. SRT uses the passphrase option";
+
+ParseResult parseWith(const std::string& input, const SchemeName* schemes, size_t schemeCount, const char* schemeError) {
     size_t first = 0;
     size_t last = input.size();
     while (first < last && (input[first] == ' ' || input[first] == '\t')) {
@@ -376,18 +406,19 @@ ParseResult parseUrl(const std::string& input) {
     }
     const size_t colon = text.find("://");
     if (colon == std::string::npos) {
-        return fail("The address must start with rtsp://, srt:// or udp://");
+        return fail(schemeError);
     }
     const std::string schemeText = lower(text.substr(0, colon));
     ParsedUrl url;
-    if (schemeText == "rtsp") {
-        url.scheme = Scheme::Rtsp;
-    } else if (schemeText == "srt") {
-        url.scheme = Scheme::Srt;
-    } else if (schemeText == "udp") {
-        url.scheme = Scheme::Udp;
-    } else {
-        return fail("The address must start with rtsp://, srt:// or udp://");
+    bool known = false;
+    for (size_t i = 0; i < schemeCount && !known; ++i) {
+        if (schemeText == schemes[i].text) {
+            url.scheme = schemes[i].scheme;
+            known = true;
+        }
+    }
+    if (!known) {
+        return fail(schemeError);
     }
     const std::string rest = text.substr(colon + 3);
     size_t authorityEnd = rest.find_first_of("/?");
@@ -402,12 +433,12 @@ ParseResult parseUrl(const std::string& input) {
     if (at != std::string::npos) {
         const std::string userInfo = authority.substr(0, at);
         hostPort = authority.substr(at + 1);
-        if (url.scheme == Scheme::Srt) {
-            return fail("Only an RTSP address can have a user name and password. SRT uses the passphrase option");
+        if (url.scheme == Scheme::Srt || isRtmp(url.scheme)) {
+            return fail(kLoginError);
         }
         if (url.scheme == Scheme::Udp) {
             if (!userInfo.empty()) {
-                return fail("Only an RTSP address can have a user name and password. SRT uses the passphrase option");
+                return fail(kLoginError);
             }
         } else if (!userInfo.empty()) {
             if (userInfo.find('@') != std::string::npos) {
@@ -480,7 +511,7 @@ ParseResult parseUrl(const std::string& input) {
     }
 
     std::string error;
-    if (url.scheme == Scheme::Rtsp) {
+    if (url.scheme == Scheme::Rtsp || isHttp(url.scheme) || isRtmp(url.scheme)) {
         if (url.host.empty()) {
             return fail("The name or address of the computer is not valid");
         }
@@ -516,6 +547,16 @@ ParseResult parseUrl(const std::string& input) {
     return ParseResult{true, std::string(), url};
 }
 
+}
+
+ParseResult parseUrl(const std::string& text) {
+    return parseWith(text, kInputSchemes, std::size(kInputSchemes), kInputSchemeError);
+}
+
+ParseResult parseOutputUrl(const std::string& text) {
+    return parseWith(text, kOutputSchemes, std::size(kOutputSchemes), kOutputSchemeError);
+}
+
 std::string maskUrl(const std::string& text) {
     std::string clean;
     for (char c : text) {
@@ -548,6 +589,13 @@ std::string maskUrl(const std::string& text) {
         std::string query = tail.substr(question + 1);
         sensitiveMask(query);
         tail = tail.substr(0, question + 1) + query;
+    }
+    if (lower(head) == "rtmp://" || lower(head) == "rtmps://") {
+        const size_t end = std::min(tail.find('?'), tail.size());
+        const size_t slash = end > 0 ? tail.rfind('/', end - 1) : std::string::npos;
+        if (slash != std::string::npos && slash > 0 && slash + 1 < end) {
+            tail = tail.substr(0, slash + 1) + "****";
+        }
     }
     return head + authority + tail;
 }
@@ -609,7 +657,11 @@ std::string withLoopbackHost(const std::string& text) {
 
 OpenPlan makeOpenPlan(const ParsedUrl& url, Profile profile) {
     const ProfileSpec& spec = profileSpec(profile);
+    const bool http = isHttp(url.scheme);
     OpenPlan plan;
+    plan.paced = http;
+    plan.tls = url.scheme == Scheme::Https || url.scheme == Scheme::Rtmps;
+    plan.maxStreams = http ? kMaxHttpStreams : kMaxStreams;
     plan.listener = url.listener;
     plan.waitsForPeer = url.scheme == Scheme::Srt && url.listener;
     std::string address = std::string(schemeName(url.scheme)) + "://";
@@ -628,7 +680,7 @@ OpenPlan makeOpenPlan(const ParsedUrl& url, Profile profile) {
     if (url.port > 0) {
         address += ":" + std::to_string(url.port);
     }
-    if (url.scheme == Scheme::Rtsp) {
+    if (url.scheme == Scheme::Rtsp || http || isRtmp(url.scheme)) {
         address += url.path;
     } else {
         std::vector<Query> query = url.query;
@@ -670,13 +722,13 @@ OpenPlan makeOpenPlan(const ParsedUrl& url, Profile profile) {
         }
     }
     plan.url = address;
-    const char* whitelist = url.scheme == Scheme::Rtsp ? "rtsp,rtp,udp,tcp" : (url.scheme == Scheme::Srt ? "srt" : "udp");
+    const char* whitelist = url.scheme == Scheme::Rtsp ? "rtsp,rtp,udp,tcp" : (url.scheme == Scheme::Srt ? "srt" : (http ? "http,https,tls,tcp,crypto" : "udp"));
     plan.options.emplace_back("protocol_whitelist", whitelist);
-    plan.options.emplace_back("max_streams", std::to_string(kMaxStreams));
+    plan.options.emplace_back("max_streams", std::to_string(plan.maxStreams));
     plan.options.emplace_back("probesize", std::to_string(spec.probeBytes));
     plan.options.emplace_back("analyzeduration", std::to_string(spec.analyzeMicros));
     plan.options.emplace_back("max_delay", std::to_string(spec.maxDelayMicros));
-    if (spec.noBuffer) {
+    if (spec.noBuffer && !http) {
         plan.options.emplace_back("fflags", "nobuffer");
         plan.options.emplace_back("flags", "low_delay");
     }
@@ -685,7 +737,22 @@ OpenPlan makeOpenPlan(const ParsedUrl& url, Profile profile) {
         plan.options.emplace_back("allowed_media_types", "video");
         plan.options.emplace_back("timeout", "5000000");
     }
+    if (http) {
+        plan.options.emplace_back("format_whitelist", "hls,mpegts,mov,aac");
+        plan.options.emplace_back("rw_timeout", "5000000");
+        plan.options.emplace_back("tls_verify", "1");
+    }
     return plan;
+}
+
+std::string explainServerOpenFailure(const std::string& ffmpegText, bool noVideoStream, bool timedOut) {
+    if (timedOut) {
+        return "The server cannot be reached. Check the address and the network";
+    }
+    if (!noVideoStream) {
+        return ffmpegText;
+    }
+    return "This address has no HLS or MPEG-TS video stream. The page of a video portal cannot be opened here";
 }
 
 std::string explainSrtOpenFailure(const SrtFacts& facts, const std::string& ffmpegText, bool inputOutputError, double elapsedSeconds) {

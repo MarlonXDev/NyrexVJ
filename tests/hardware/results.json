@@ -5733,6 +5733,58 @@
       "test": "A-COL-12",
       "command": "ctest -R nvj_tunnel_tests",
       "notes": "211 checks, 0 failed; the real collaboration host and guest ran through the bridge and a stand-in for cloudflared that is the test program itself; the real cloudflared and the real Cloudflare network took no part; the Windows files were only checked for syntax with mingw-w64"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-23",
+      "build": "0.137.0-dev (working tree of the network output work on ff016e1d, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores shared with nine other build and test jobs (load average 5 to 8), 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, loopback network 127.0.0.1",
+      "area": "network-output",
+      "test": "A-STREAMOUT-1",
+      "command": "build/nvj_stream_output_tests",
+      "notes": "765 checks passed, 0 failed; the new ones cover RTMP and RTMPS addresses and keys, the presets, several targets, the retry plan, the bit rate meter, the settings file with old and new keys, the fitted picture, the sound pump and the filter for the messages of FFmpeg. No OpenGL"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-23",
+      "build": "0.137.0-dev (working tree of the network output work on ff016e1d, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores shared with nine other build and test jobs (load average 5 to 8), 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, loopback network 127.0.0.1",
+      "area": "network-output",
+      "test": "A-STREAMOUT-4",
+      "command": "python3 -B scripts/test_stream_output.py --binary build/NyrexVJ --ffmpeg $FFMPEG_SDK/bin/ffmpeg --scenario ... (the eleven scenarios, in three runs)",
+      "notes": "11 of 11 passed. A wrong or missing login and a wrong SRT passphrase as the caller now end the target after three attempts with a message, nothing was encoded and no secret was in the log, in a file or on the console"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-23",
+      "build": "0.137.0-dev (working tree of the network output work on ff016e1d, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores shared with nine other build and test jobs (load average 5 to 8), 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, loopback network 127.0.0.1",
+      "area": "network-output",
+      "test": "A-STREAMOUT-2",
+      "command": "python3 -B scripts/test_stream_output.py --binary build/NyrexVJ --ffmpeg $FFMPEG_SDK/bin/ffmpeg --scenario ... (the scenarios of the first version, in four runs)",
+      "notes": "all fifteen results passed with the new sender, some in a second run: the machine was busy and the script depended on its speed, which it no longer does. A receiver that stops reading: the queue of the target reached 1.6 s, 12 pictures were dropped, the write deadline closed the connection once and the picture came back at a key frame. Delay with about 5 pictures per second: 901, 1025 and 1504 ms in the three profiles, no statement about a real computer"
+    },
+    {
+      "platform": "linux",
+      "gpu": "software",
+      "state": "automated",
+      "outcome": "passed",
+      "date": "2026-12-23",
+      "build": "0.137.0-dev (working tree of the network output work on ff016e1d, release build)",
+      "environment": "Linux x86-64 cloud container, 2 cores shared with nine other build and test jobs (load average 5 to 8), 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), no graphics card, loopback network 127.0.0.1",
+      "area": "network-output",
+      "test": "A-STREAMOUT-5",
+      "command": "python3 -B scripts/test_stream_output.py --binary build/NyrexVJ --ffmpeg $FFMPEG_SDK/bin/ffmpeg --scenario ... (the ten scenarios, in several runs)",
+      "notes": "all ten passed, one run each on 5 to 8 pictures per second: H.264 High without B-frames, limited and full range marked as chosen, key frames 1.0 to 1.2 s apart for 1 s, AAC 48 kHz stereo without gaps and the test tone in the right channels over RTMP, SRT and RTSP; a wrong stream key ends the target after 3 or 4 connections with a message and appears nowhere; RTMPS sends nothing to a server without a trusted certificate; with four targets the undisturbed ones dropped nothing while one was killed, came back at a key frame and one did not exist; a server that reads 60 kB per second lost 77 pictures and went on at key frames while the other got all. An RTMP server written for the test, no real service. The scenario soak was not run"
     }
   ]
 }

@@ -145,6 +145,7 @@ RecordSettings App::recordSettingsFromConfig() const {
     settings.fps = settings_.recordFps;
     settings.quality = settings_.recordQuality;
     settings.audio = settings_.recordAudio;
+    settings.audioChannels = 2;
     settings.alpha = false;
     settings.crashSafe = settings_.recordCrashSafe;
     settings.folder = recordFolder_[0] != '\0' ? std::string(recordFolder_) : defaultRecordFolder();
@@ -187,7 +188,10 @@ bool App::startRecording() {
     const int audioRate = settings.audio ? audioHub_.recorderRate() : 0;
     std::string error;
     std::string detail;
-    if (!recorder_.start(settings, engine_.width(), engine_.height(), audioRate, path, error, detail)) {
+    int pictureWidth = 0;
+    int pictureHeight = 0;
+    pictureSizeFrom(settings_.recordFrom, pictureWidth, pictureHeight);
+    if (!recorder_.start(settings, pictureWidth, pictureHeight, audioRate, path, error, detail)) {
         recordLastFailed_ = true;
         recordLastNote_ = trMessage(error);
         if (!detail.empty()) {
@@ -411,6 +415,9 @@ void App::drawRecordingPage() {
     };
 
     const bool running = recorder_.active();
+    int pictureWidth = 0;
+    int pictureHeight = 0;
+    pictureSizeFrom(settings_.recordFrom, pictureWidth, pictureHeight);
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextUnformatted(tr("Records the final picture, the same one that goes to the output windows, into a video file. The picture is read from the graphics card in the background, so the show keeps its frame rate."));
     ImGui::PopTextWrapPos();
@@ -532,7 +539,7 @@ void App::drawRecordingPage() {
             }
         }
         char outputLabel[64];
-        std::snprintf(outputLabel, sizeof(outputLabel), "%s (%d x %d)", tr("Same as output"), engine_.width(), engine_.height());
+        std::snprintf(outputLabel, sizeof(outputLabel), "%s (%d x %d)", tr("Same as output"), pictureWidth, pictureHeight);
         const char* sizeLabel = outputLabel;
         if (recordSizeChoice_ == kSizeCustom) {
             sizeLabel = tr("Custom");
@@ -691,7 +698,7 @@ void App::drawRecordingPage() {
             }
         }
 
-        const RecordCheck check = checkRecordSettings(recordSettingsFromConfig(), engine_.width(), engine_.height());
+        const RecordCheck check = checkRecordSettings(recordSettingsFromConfig(), pictureWidth, pictureHeight);
         RecordSettings effective = check.settings;
         effective.profile = current;
         if (check.valid) {
@@ -705,30 +712,12 @@ void App::drawRecordingPage() {
         }
     }
 
-    const RecordCheck check = checkRecordSettings(recordSettingsFromConfig(), engine_.width(), engine_.height());
+    const RecordCheck check = checkRecordSettings(recordSettingsFromConfig(), pictureWidth, pictureHeight);
     if (ui::section(tr("Recording"))) {
         ImGui::BeginDisabled(running || recordArmed_);
         {
-            std::vector<std::pair<std::string, std::string>> froms = {{"", tr("As set in Video routing")}, {"bus:a", tr("Crossfader bus A")}, {"bus:b", tr("Crossfader bus B")}};
-            for (int o = 0; o < kMaxOutputs; ++o) {
-                froms.push_back({"output:" + std::to_string(o + 1), std::string(tr("Output")) + " " + std::to_string(o + 1) + " " + tr("with mapping")});
-            }
-            std::string current = froms.front().second;
-            for (const auto& item : froms) {
-                if (item.first == settings_.recordFrom) {
-                    current = item.second;
-                }
-            }
             ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.5f);
-            if (ui::beginCombo(trId("Picture from", "recFrom"), current.c_str())) {
-                for (const auto& item : froms) {
-                    if (ImGui::Selectable(item.second.c_str(), item.first == settings_.recordFrom)) {
-                        settings_.recordFrom = item.first;
-                    }
-                }
-                ImGui::EndCombo();
-            }
-            ImGui::SetItemTooltip("%s", tr("An output is recorded as its window shows it, with slices and warp. The output must be open."));
+            pictureFromCombo(trId("Picture from", "recFrom"), settings_.recordFrom, tr("As set in Video routing"));
         }
         const char* starts[] = {tr("Right away"), tr("On the next beat"), tr("On the next bar"), tr("When a clip starts")};
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.5f);

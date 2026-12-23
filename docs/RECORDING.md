@@ -60,13 +60,13 @@ Stop does not wait on the render thread either: pictures the graphics card has n
 
 ## Sound
 
-The sound comes from the audio source in Settings, Audio, as the mono signal that the beat analysis also uses, and only when that source is a real input or system audio. The demo signal is not recorded, and a recording without a real source has no sound track (a note says so). The sample rate of the source is used for the file; if a format cannot hold that rate, the sound is left out and the note says why.
+The sound comes from the audio source in Settings, Audio, and is written in stereo (since 0.137.0), only when that source is a real input or system audio. The demo signal is not recorded, and a recording without a real source has no sound track (a note says so). The sample rate of the source is used for the file; if a format cannot hold that rate, the sound is left out and the note says why.
 
 Sound and picture follow the wall clock. The encoder thread compares the number of samples it wrote with the time that has passed, inserts silence when the sound is more than 40 ms behind and drops samples when it is more than 40 ms ahead, so a stalled or restarted audio device does not make the file drift. The numbers Sound recorded and Sound corrected show how much was added or dropped. The audio buffer holds about 11 seconds; if the encoder falls behind further, samples are lost and counted.
 
 ## Picture from (0.129.0)
 
-Record, Picture from chooses what is recorded: As set in Video routing (as before), Crossfader bus A or B (the bus before the crossfader mixes it), or Output 1 to 4 with mapping (as the window shows it, with slices and warp, at the size of the window; the output must be open). Start: When a clip starts waits for the next clip start. Length: Until the clips have played once stops when every video that played at the start has run through once or was stopped.
+Record, Picture from chooses what is recorded: As set in Video routing (as before), Crossfader bus A or B (the bus before the crossfader mixes it), or Output 1 to 4 with mapping (as the window shows it, with slices and warp). Same as output takes the size of that output. A chosen size with another aspect ratio gets black bars. A virtual screen opens by itself; while a window output is closed the composition is recorded. Start: When a clip starts waits for the next clip start. Length: Until the clips have played once stops when every video that played at the start has run through once or was stopped.
 
 ## When something goes wrong
 
@@ -121,7 +121,5 @@ Not tested: any real graphics card (so the fences, the read buffers and the cost
 
 - **Transparency:** to record live with alpha, the engine would have to render the composition with an alpha that means something and not write 1 at the end (`kFinalBody`). That changes what Spout, NDI and the output windows receive and is not done for the live show. An offline job switches it on for its own run only. The recording code handles alpha (ProRes 4444, HAP Alpha, FFV1 and VP9 are tested with it).
 - **Offline rendering and render queues:** built in 0.77.0, see [OFFLINE.md](OFFLINE.md) and [ADR 0071](adr/0071-offline-render-and-render-queue-on-the-existing-recorder.md). A job can ask for a transparent picture (normal blend mode only); the live recording still has none.
-- **Stereo sound:** the analysis hands out a mono signal. A stereo recording needs a second path from the audio input.
-- **Recording one output with its mapping:** not built. NDI of an output already sends that picture.
 - **Hardware encoders:** no settings beyond quality. Which presets (low latency, B-frames) a show wants has to be decided with real cards.
 - **Disk space threshold:** 256 MiB is a proposal.

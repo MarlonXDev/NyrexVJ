@@ -83,7 +83,7 @@ void DmxStrip::draw(const RenderTarget& target, const StripShape& shape, const F
 }
 
 void DmxStrip::drawOn(GLuint framebuffer, int width, int height, const StripShape& shape, const FullscreenTriangle& triangle) const {
-    if (!program_ || !texture_) {
+    if (!program_ || !texture_ || width <= 0 || height <= 0) {
         return;
     }
     const StripArea area = stripArea(shape, width, height);

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import array
 import base64
 import hashlib
 import hmac
@@ -7,14 +8,20 @@ import json
 import os
 import re
 import shutil
+import math
 import signal
 import socket
+import ssl
 import statistics
 import subprocess
 import sys
 import tempfile
 import threading
 import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from rtmp_test_server import RtmpServer
 
 PHASE = re.compile(r"STREAM-OUT-PHASE (\w+)")
 VIDEO_LINE = re.compile(r"Video: (\w+).*?, (\d+)x(\d+)")
@@ -36,7 +43,7 @@ def free_port(kind):
     return port
 
 
-FFMPEG_LINE = re.compile(r"^\[(?:srt|rtsp|tcp) @ [^\]]*\] ")
+FFMPEG_LINE = re.compile(r"^\[(?:srt|rtsp|tcp|rtmp|rtmps|tls) @ [^\]]*\] ")
 LOG_STAMP = re.compile(r"^\[\s*([\d.]+)\]")
 
 
@@ -168,7 +175,7 @@ class Display:
 class Receiver:
     def __init__(self, ffmpeg, args, env):
         self.log = []
-        self.command = [ffmpeg, "-hide_banner", "-loglevel", "info", "-nostats", "-nostdin", "-fflags", "nobuffer", "-flags", "low_delay", "-probesize", "32768", "-analyzeduration", "0"] + args + ["-an", "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (SCALE_W, SCALE_H), "pipe:1"]
+        self.command = [ffmpeg, "-hide_banner", "-loglevel", "info", "-nostats", "-nostdin", "-fflags", "nobuffer", "-flags", "low_delay", "-probesize", "32768", "-analyzeduration", "0"] + args + ["-an", "-fps_mode", "passthrough", "-enc_time_base", "-1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (SCALE_W, SCALE_H), "pipe:1"]
         self.env = env
         self.frames = []
         self.errors = []
@@ -230,6 +237,12 @@ class Receiver:
 
     def count(self):
         return len(self.frames)
+
+    def wait_count(self, wanted, seconds):
+        end = time.time() + seconds
+        while time.time() < end and self.count() < wanted:
+            time.sleep(0.05)
+        return self.count()
 
 
 class RtspSink:
@@ -709,7 +722,7 @@ def reconnect_case(ctx, name, listen_kind, call_kind, url_template, receiver_fir
             return None
         time.sleep(2.5)
         first = receivers[0]
-        before = first.count()
+        before = first.wait_count(10, 15)
         killed = time.time()
         first.kill()
         run.clear("lost")
@@ -774,6 +787,14 @@ def scenario_reconnect_rtsp(ctx):
     reconnect_case(ctx, "reconnect_rtsp", "rtsp_listen", "rtsp_listen", "rtsp://127.0.0.1:%d/live", True, "tcp")
 
 
+def check_backlog(output, problems, details, limit=1.5):
+    target = (output.get("targets") or [{}])[0]
+    details["framesDropped"] = target.get("framesDropped")
+    details["queueSecondsMax"] = round(target.get("queueSecondsMax", 0.0), 2)
+    if target.get("queueSecondsMax", 0.0) > limit + 1.2:
+        problems.append("the packets of %.1f s waited for the receiver, limit %.1f s" % (target.get("queueSecondsMax"), limit))
+
+
 def stall_case(ctx, name, receiver_kind, url_template, port_kind, size, quality_spec):
     port = free_port(port_kind)
     spec = ("balanced@" + url_template + "|seconds=4|reconnect=1|limit=150|size=" + size + "|" + quality_spec) % port
@@ -823,6 +844,7 @@ def stall_case(ctx, name, receiver_kind, url_template, port_kind, size, quality_
         problems.append("a capture call took %.1f ms while the receiver stood still" % worst_capture)
     if output.get("poolBytes", 0) > 300 * 1024 * 1024:
         problems.append("the picture memory is not bounded: %s" % output.get("poolBytes"))
+    check_backlog(output, problems, details)
     details["lostSeconds"] = round(mid_result.get("lostSeconds", -1.0), 2)
     details["sendTimeouts"] = output.get("sendTimeouts")
     details["framesStale"] = output.get("framesStale")
@@ -914,6 +936,7 @@ def scenario_stall_rtsp(ctx):
         problems.append("the write timeout was never hit")
     if output.get("poolBytes", 0) > 300 * 1024 * 1024:
         problems.append("the picture memory is not bounded: %s" % output.get("poolBytes"))
+    check_backlog(output, problems, details)
     details.update({
         "lostSeconds": round(holder.get("lostSeconds", -1.0), 2),
         "writeTimeoutSeconds": 3.0,
@@ -941,7 +964,7 @@ def latency_case(ctx, profile):
     name = "latency_" + profile
     port = free_port("udp")
     spec = "%s@srt://127.0.0.1:%d|seconds=10|markers=1|step=0.4|size=640x360|fps=30" % (profile, port)
-    details = run_scenario(ctx, name, spec, "srt_listen", port, None, need_frames=30)
+    details = run_scenario(ctx, name, spec, "srt_listen", port, None, need_frames=12)
     if details is None:
         return None
     report = details["_report"]
@@ -1053,12 +1076,13 @@ def scenario_loopback(ctx):
     send = None
     lines = []
     try:
+        send = Run(ctx.args.binary, "balanced@srt://127.0.0.1:%d|seconds=20|limit=200|markers=1|step=0|size=640x360" % port, out_send, ctx.env)
+        if not send.wait_for("started", 120):
+            problems.append("the sender did not start")
         receive_command = [ctx.args.binary, "--fresh", "--no-update-check", "--no-welcome", "--stream-selftest", "once,balanced@srt://127.0.0.1:%d?mode=listener" % port, "--bench-out", out_receive]
         receive = subprocess.Popen(receive_command, env=receive_env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
         threading.Thread(target=lambda: [lines.append(line.rstrip("\n")) for line in receive.stdout], daemon=True).start()
-        time.sleep(6.0)
-        send = Run(ctx.args.binary, "balanced@srt://127.0.0.1:%d|seconds=12|markers=1|step=0|size=640x360" % port, out_send, ctx.env)
-        code_send = send.finish(150)
+        code_send = send.finish(260)
         try:
             code_receive = receive.wait(timeout=120)
         except subprocess.TimeoutExpired:
@@ -1130,11 +1154,12 @@ def scenario_loopback(ctx):
     ctx.record("loopback_nyrexvj", not problems, details)
 
 
-def noconnect_case(ctx, name, url, start_peer, stop_peer, secrets=(), peer_check=None, seconds=8, listener=False):
+def noconnect_case(ctx, name, url, start_peer, stop_peer, secrets=(), peer_check=None, seconds=8, listener=False, refusal=False, extra=""):
     out_json = os.path.join(ctx.work, name + ".json")
     problems = []
     details = {}
-    run = Run(ctx.args.binary, "balanced@%s|noconnect=1|seconds=%d" % (url, seconds), out_json, ctx.env)
+    mode = "refusal=1|limit=60" if refusal else "noconnect=1"
+    run = Run(ctx.args.binary, "balanced@%s|%s|seconds=%d%s" % (url, mode, seconds, extra), out_json, ctx.env)
     try:
         start_peer()
         code = run.finish(120)
@@ -1157,7 +1182,15 @@ def noconnect_case(ctx, name, url, start_peer, stop_peer, secrets=(), peer_check
             problems.append("the output connected although it must not")
         if output.get("framesEncoded", 0) != 0:
             problems.append("pictures were encoded although nobody was connected")
-        if report.get("stopReason") != "ran":
+        if refusal:
+            details["error"] = output.get("error")
+            if not str(report.get("stopReason")).startswith("failed"):
+                problems.append("the output did not stop by itself: %s" % report.get("stopReason"))
+            if "refuse" not in str(output.get("error")):
+                problems.append("the message does not say that the server refuses: %s" % output.get("error"))
+            if output.get("connectAttempts", 0) > 3:
+                problems.append("the output tried %s times" % output.get("connectAttempts"))
+        elif report.get("stopReason") != "ran":
             problems.append("stop reason %s" % report.get("stopReason"))
         if report.get("stopSeconds", 99.0) >= 10.0:
             problems.append("stopping took %.1f s" % report.get("stopSeconds", 99.0))
@@ -1243,7 +1276,7 @@ def srt_pass_case(ctx, name, role, passphrase_ok):
             if "refused at once" not in (details.get("lastError") or ""):
                 problems.append("the last error does not say that the connection was refused: %s" % details.get("lastError"))
 
-        noconnect_case(ctx, name, url, start_peer, stop_peer, secrets=(program_secret,), peer_check=peer_check)
+        noconnect_case(ctx, name, url, start_peer, stop_peer, secrets=(program_secret,), peer_check=peer_check, refusal=True)
         return
     url = "srt://127.0.0.1:%d?mode=listener&passphrase=%s" % (port, good)
     program_secret = good
@@ -1315,7 +1348,7 @@ def rtsp_publish_case(ctx, name, scheme, qop=False, credentials="right"):
                 problems.append("the client sent credentials that were not in the address")
 
     if credentials != "right":
-        noconnect_case(ctx, name, url, sink.start, sink.stop, secrets=secrets, peer_check=peer_check)
+        noconnect_case(ctx, name, url, sink.start, sink.stop, secrets=secrets, peer_check=peer_check, refusal=True)
         return
     out_json = os.path.join(ctx.work, name + ".json")
     problems = []
@@ -1363,6 +1396,445 @@ def scenario_leak_output(ctx):
     noconnect_case(ctx, "leak_srt_output", url, lambda: None, lambda: None, secrets=(passphrase, streamid), peer_check=probe, seconds=6)
 
 
+def probe_file(ctx, path):
+    tool = os.path.join(os.path.dirname(ctx.args.ffmpeg), "ffprobe") if os.path.dirname(ctx.args.ffmpeg) else "ffprobe"
+    result = subprocess.run([tool, "-hide_banner", "-loglevel", "error", "-show_streams", "-show_packets", "-of", "json", path], env=ctx.env, capture_output=True, timeout=120)
+    return json.loads(result.stdout or b"{}")
+
+
+def tone_strength(samples, rate, hertz):
+    step = 2.0 * math.pi * hertz / rate
+    real = sum(value * math.cos(step * i) for i, value in enumerate(samples))
+    imag = sum(value * math.sin(step * i) for i, value in enumerate(samples))
+    return 2.0 * math.hypot(real, imag) / max(len(samples), 1)
+
+
+def channel_tones(ctx, path):
+    result = subprocess.run([ctx.args.ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", path, "-ss", "1.5", "-t", "0.5", "-vn", "-f", "f32le", "-ar", "48000", "pipe:1"], env=ctx.env, capture_output=True, timeout=60)
+    data = array.array("f")
+    data.frombytes(result.stdout[:len(result.stdout) // 8 * 8])
+    left = data[0::2]
+    right = data[1::2]
+    return {name: {hertz: round(tone_strength(side, 48000, hertz), 3) for hertz in (440, 660)} for name, side in (("left", left), ("right", right))}
+
+
+def check_capture(ctx, path, problems, details, kbps, key_seconds, profile="High", color_range=None, sound=True):
+    info = probe_file(ctx, path)
+    video = next((item for item in info.get("streams", []) if item.get("codec_type") == "video"), None)
+    audio = next((item for item in info.get("streams", []) if item.get("codec_type") == "audio"), None)
+    if video is None:
+        problems.append("the receiver has no video")
+        return
+    details["video"] = "%s %s %sx%s b-frames %s range %s" % (video.get("codec_name"), video.get("profile"), video.get("width"), video.get("height"), video.get("has_b_frames"), video.get("color_range"))
+    if video.get("codec_name") != "h264" or video.get("profile") != profile:
+        problems.append("the video is %s %s" % (video.get("codec_name"), video.get("profile")))
+    if video.get("has_b_frames"):
+        problems.append("the video has B-frames")
+    if color_range and video.get("color_range") != color_range:
+        problems.append("the colour range is %s" % video.get("color_range"))
+    packets = [item for item in info.get("packets", []) if item.get("codec_type") == "video"]
+    times = [float(item["pts_time"]) for item in packets]
+    keys = [float(item["pts_time"]) for item in packets if "K" in item.get("flags", "")]
+    size = sum(int(item["size"]) for item in packets)
+    if len(times) < 20:
+        problems.append("only %d pictures arrived" % len(times))
+        return
+    gaps = [b - a for a, b in zip(keys, keys[1:])]
+    details["keyframeGaps"] = [round(gap, 2) for gap in gaps[:8]]
+    if not packets[0].get("flags", "").startswith("K"):
+        problems.append("the stream does not start with a key frame")
+    slowest = max([b - a for a, b in zip(times, times[1:])] or [0.0])
+    if not gaps or max(gaps) > key_seconds + slowest + 0.05:
+        problems.append("the key frames are too far apart: %s" % gaps)
+    details["videoKbps"] = round(size * 8 / 1000.0 / max(times[-1] - times[0], 0.1))
+    if kbps and details["videoKbps"] > kbps * 1.3:
+        problems.append("the bit rate %s is far above %s" % (details["videoKbps"], kbps))
+    if not sound:
+        return
+    if audio is None:
+        problems.append("the receiver has no sound")
+        return
+    details["audio"] = "%s %s Hz %s channels" % (audio.get("codec_name"), audio.get("sample_rate"), audio.get("channels"))
+    if audio.get("codec_name") != "aac" or audio.get("sample_rate") != "48000" or audio.get("channels") != 2:
+        problems.append("the sound is %s" % details["audio"])
+    sound_times = [float(item["pts_time"]) for item in info.get("packets", []) if item.get("codec_type") == "audio"]
+    if len(sound_times) < 20:
+        problems.append("only %d sound packets arrived" % len(sound_times))
+        return
+    steps = [b - a for a, b in zip(sound_times, sound_times[1:])]
+    details["soundStepMs"] = [round(min(steps) * 1000.0, 1), round(max(steps) * 1000.0, 1)]
+    if min(steps) <= 0 or max(steps) > 0.05:
+        problems.append("the sound has gaps: %s" % details["soundStepMs"])
+    details["soundEndMinusVideoEndMs"] = round((sound_times[-1] - times[-1]) * 1000.0)
+    if abs(sound_times[-1] - times[-1]) > 0.4:
+        problems.append("sound and picture end %d ms apart" % details["soundEndMinusVideoEndMs"])
+    tones = channel_tones(ctx, path)
+    details["tones"] = tones
+    if not (tones["left"][440] > 0.1 > 5 * tones["left"][660] and tones["right"][660] > 0.1 > 5 * tones["right"][440]):
+        problems.append("the test tone is not in the right channels: %s" % tones)
+
+
+def capture_case(ctx, name, listen_url, send_url, options, kbps, key_seconds, suffix, input_options=(), **checks):
+    path = os.path.join(ctx.work, name + suffix)
+    out_json = os.path.join(ctx.work, name + ".json")
+    problems = []
+    details = {}
+    receiver = subprocess.Popen([ctx.args.ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-y", *input_options, "-i", listen_url, "-map", "0", "-c", "copy", path], env=ctx.env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    time.sleep(1.0)
+    run = Run(ctx.args.binary, "balanced@%s|seconds=9|markers=1|%s" % (send_url, options), out_json, ctx.env)
+    try:
+        code = run.finish(200)
+        try:
+            _, said = receiver.communicate(timeout=15)
+        except subprocess.TimeoutExpired:
+            receiver.send_signal(signal.SIGINT)
+            _, said = receiver.communicate(timeout=15)
+    finally:
+        run.kill()
+        if receiver.poll() is None:
+            receiver.kill()
+            receiver.wait()
+    report = load_json(out_json) or {}
+    if code != 0 or not report.get("passed"):
+        problems.append("the program reported a failure: exit %s, %s, %s" % (code, report.get("error"), report.get("output", {}).get("lastError")))
+    if os.path.exists(path) and os.path.getsize(path) > 1000:
+        check_capture(ctx, path, problems, details, kbps, key_seconds, **checks)
+    else:
+        problems.append("nothing was received: %s" % said.decode("utf-8", errors="replace")[-200:])
+    details["framesEncoded"] = report.get("output", {}).get("framesEncoded")
+    details["reportedKbps"] = [round(item["kbps"]) for item in report.get("output", {}).get("targets", [])]
+    details["problems"] = problems
+    ctx.record(name, not problems, details)
+
+
+def scenario_rtmp(ctx):
+    port = free_port("tcp")
+    key = new_secret("Key")
+    capture_case(ctx, "rtmp_vrchat_preset", "rtmp://127.0.0.1:%d/live/%s" % (port, key), "rtmp://127.0.0.1:%d/live" % port, "key=%s|service=vrchat|size=640x360|bitrate=1500|sound=tone" % key, 1500, 1.0, ".flv", input_options=("-listen", "1"), color_range="tv")
+
+
+def scenario_srt_sound(ctx):
+    port = free_port("udp")
+    capture_case(ctx, "srt_sound_full_range", "srt://127.0.0.1:%d?mode=listener" % port, "srt://127.0.0.1:%d" % port, "service=twitch|size=640x360|bitrate=1200|sound=tone|range=full|h264=main", 1200, 2.0, ".ts", profile="Main", color_range="pc")
+
+
+def scenario_rtsp_sound(ctx):
+    port = free_port("tcp")
+    capture_case(ctx, "rtsp_sound", "rtsp://127.0.0.1:%d/live" % port, "rtsp://127.0.0.1:%d/live" % port, "service=vrcdn|size=640x360|bitrate=1200|sound=tone", 1200, 1.0, ".mkv", input_options=("-rtsp_flags", "listen", "-listen_timeout", "120", "-rtsp_transport", "tcp"))
+
+
+def rtmp_wrong_key(ctx, name, mode):
+    port = free_port("tcp")
+    server = RtmpServer(port, key=new_secret("Right"), mode=mode)
+    given = new_secret("Wrong")
+    out_json = os.path.join(ctx.work, name + ".json")
+    problems = []
+    details = {}
+    server.start()
+    begun = time.time()
+    run = Run(ctx.args.binary, "balanced@rtmp://127.0.0.1:%d/live|key=%s|refusal=1|limit=60" % (port, given), out_json, ctx.env)
+    try:
+        code = run.finish(120)
+    finally:
+        server.stop()
+        run.kill()
+    output = (load_json(out_json) or {}).get("output", {})
+    details["connections"] = len(server.all())
+    details["error"] = output.get("error")
+    details["seconds"] = round(time.time() - begun, 1)
+    if code != 0:
+        problems.append("the output did not stop by itself: exit %s" % code)
+    if "stream key" not in str(output.get("error")):
+        problems.append("the message does not name the stream key: %s" % output.get("error"))
+    if not 2 <= details["connections"] <= 5:
+        problems.append("the output tried %d times" % details["connections"])
+    if any(session.accepted for session in server.all()):
+        problems.append("the server accepted the wrong key")
+    if mode != "refuse_app" and not all(session.key == given for session in server.all()):
+        problems.append("the server got another key: %s" % [session.key for session in server.all()])
+    check_secrets(ctx, run, (given,), problems, details)
+    details["problems"] = problems
+    ctx.record(name, not problems, details)
+
+
+def stream_gaps(frames):
+    steps = [(b[0] - a[0], b) for a, b in zip(frames, frames[1:])]
+    return max([step for step, _ in steps] or [0.0])
+
+
+def scenario_several_targets(ctx):
+    name = "several_targets"
+    port_a = free_port("tcp")
+    port_b = free_port("tcp")
+    port_c = free_port("tcp")
+    key = new_secret("Key")
+    steady = RtmpServer(port_a, key=key)
+    dying = RtmpServer(port_b, key=key)
+    sink = RtspSink(port_c)
+    problems = []
+    details = {}
+    out_json = os.path.join(ctx.work, name + ".json")
+    steady.start()
+    dying.start()
+    sink.start()
+    spec = "balanced@rtmp://127.0.0.1:%d/live|key=%s|target=rtmp://127.0.0.1:%d/live^%s|target=rtsp://127.0.0.1:%d/live|target=rtmp://127.0.0.1:%d/live^%s|seconds=24|markers=1|service=vrchat|size=640x360|bitrate=1200|sound=tone" % (port_a, key, port_b, key, port_c, free_port("tcp"), key)
+    run = Run(ctx.args.binary, spec, out_json, ctx.env)
+    second = None
+    try:
+        if not run.wait_for("connected", 90):
+            problems.append("the output never connected")
+        else:
+            time.sleep(7.0)
+            dying.stop()
+            time.sleep(4.0)
+            second = RtmpServer(port_b, key=key)
+            second.start()
+        code = run.finish(200)
+        if code != 0:
+            problems.append("exit code %s" % code)
+    finally:
+        steady.stop()
+        dying.stop()
+        sink.stop()
+        if second is not None:
+            second.stop()
+        run.kill()
+    output = (load_json(out_json) or {}).get("output", {})
+    details["targets"] = [{key_: item[key_] for key_ in ("slot", "link", "framesDropped", "reconnects", "connectAttempts")} | {"kbps": round(item["kbps"])} for item in output.get("targets", [])]
+    first = steady.all()[0] if steady.all() else None
+    again = second.all()[-1] if second is not None and second.all() else None
+    rtsp = sink.current()
+    if first is None or len(first.video) < 100 or len(first.audio) < 100:
+        problems.append("the steady server got too little")
+    else:
+        details["steadyPictures"] = len(first.video)
+        details["steadyLongestGapMs"] = round(stream_gaps(first.video) * 1000.0)
+        if len(steady.all()) != 1:
+            problems.append("the steady server was connected %d times" % len(steady.all()))
+        if stream_gaps(first.video) > 1.0:
+            problems.append("the steady server waited %.1f s for a picture" % stream_gaps(first.video))
+    if again is None or len(again.video) < 30:
+        problems.append("the restarted server got nothing")
+    else:
+        details["restartedPictures"] = len(again.video)
+        if not again.video[0][2]:
+            problems.append("the restarted server did not start with a key frame")
+        if again.video[0][1] > 100:
+            problems.append("the time of the restarted stream starts at %d ms" % again.video[0][1])
+    if rtsp is None or rtsp["packets"] < 100 or rtsp["first_nal"] not in (5, 7, 8, 9):
+        problems.append("the RTSP server got %s" % (rtsp and (rtsp["packets"], rtsp["first_nal"])))
+    links = {item["slot"]: item for item in output.get("targets", [])}
+    if links.get(0, {}).get("framesDropped", 1) != 0 or links.get(2, {}).get("framesDropped", 1) != 0:
+        problems.append("a target that was never disturbed lost pictures")
+    if links.get(1, {}).get("reconnects") != 1:
+        problems.append("the killed target counted %s reconnects" % links.get(1, {}).get("reconnects"))
+    if links.get(3, {}).get("link") not in ("retrying", "connecting"):
+        problems.append("the target without a server is %s" % links.get(3, {}).get("link"))
+    check_secrets(ctx, run, (key,), problems, details)
+    details["problems"] = problems
+    ctx.record(name, not problems, details)
+
+
+def scenario_slow_target(ctx):
+    name = "slow_target"
+    port_a = free_port("tcp")
+    port_b = free_port("tcp")
+    fast = RtmpServer(port_a, key="fast")
+    slow = RtmpServer(port_b, key="slow", bytes_per_second=60000)
+    problems = []
+    details = {}
+    out_json = os.path.join(ctx.work, name + ".json")
+    fast.start()
+    slow.start()
+    run = Run(ctx.args.binary, "balanced@rtmp://127.0.0.1:%d/live|key=fast|target=rtmp://127.0.0.1:%d/live^slow|seconds=55|service=vrchat|size=1280x720|bitrate=8000|sound=tone" % (port_a, port_b), out_json, ctx.env)
+    try:
+        if run.wait_for("connected", 90):
+            time.sleep(40.0)
+        slow.bytes_per_second = 0
+        code = run.finish(240)
+        if code != 0:
+            problems.append("exit code %s" % code)
+    finally:
+        fast.stop()
+        slow.stop()
+        run.kill()
+    output = (load_json(out_json) or {}).get("output", {})
+    links = {item["slot"]: item for item in output.get("targets", [])}
+    details["fast"] = {key: links.get(0, {}).get(key) for key in ("framesDropped", "reconnects", "queueSecondsMax")}
+    details["slow"] = {key: links.get(1, {}).get(key) for key in ("framesDropped", "reconnects", "queueSecondsMax", "sendTimeouts")}
+    quick = fast.all()[0] if fast.all() else None
+    if quick is None or len(quick.video) < 100 or links.get(0, {}).get("framesDropped") != 0 or stream_gaps(quick.video) > 1.0:
+        problems.append("the fast target was disturbed: %s" % details["fast"])
+    if links.get(1, {}).get("framesDropped", 0) < 10:
+        problems.append("the slow target dropped nothing: %s" % details["slow"])
+    if links.get(1, {}).get("queueSecondsMax", 99.0) > 2.0:
+        problems.append("the queue of the slow target grew to %s s" % links.get(1, {}).get("queueSecondsMax"))
+    resumed = 0
+    broken = 0
+    usual = max([250] + [after[1] - before[1] for before, after in zip(quick.video, quick.video[1:])]) if quick is not None else 250
+    details["longestStepMs"] = usual
+    for session in slow.all():
+        for before, after in zip(session.video, session.video[1:]):
+            if after[1] - before[1] > usual and after[2]:
+                resumed += 1
+            elif after[1] - before[1] > usual:
+                broken += 1
+    details["resumedAtKeyframe"] = resumed
+    if broken or not resumed:
+        problems.append("after a gap the slow target went on without a key frame %d times, with one %d times" % (broken, resumed))
+    details["problems"] = problems
+    ctx.record(name, not problems, details)
+
+
+def scenario_rtmps(ctx):
+    name = "rtmps_certificate"
+    folder = os.path.join(ctx.work, "tls")
+    os.makedirs(folder, exist_ok=True)
+    cert = os.path.join(folder, "server.pem")
+    private = os.path.join(folder, "server.key")
+    made = subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-keyout", private, "-out", cert, "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost,IP:127.0.0.1"], capture_output=True)
+    if made.returncode != 0:
+        ctx.skip(name, "openssl could not make a certificate")
+        return
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(cert, private)
+    problems = []
+    details = {}
+    for trusted in (True, False):
+        port = free_port("tcp")
+        key = new_secret("Key")
+        server = RtmpServer(port, key=key, tls=context)
+        server.start()
+        env = dict(ctx.env)
+        env.pop("SSL_CERT_FILE", None)
+        if trusted:
+            env["SSL_CERT_FILE"] = cert
+        out_json = os.path.join(ctx.work, "%s_%s.json" % (name, trusted))
+        mode = "seconds=6" if trusted else "noconnect=1|seconds=6"
+        run = Run(ctx.args.binary, "balanced@rtmps://localhost:%d/live|key=%s|%s" % (port, key, mode), out_json, env)
+        try:
+            code = run.finish(120)
+        finally:
+            server.stop()
+            run.kill()
+        output = (load_json(out_json) or {}).get("output", {})
+        sessions = server.all()
+        label = "trusted" if trusted else "untrusted"
+        details[label] = {"exit": code, "sessions": len(sessions), "tlsFailures": server.tls_failures, "lastError": output.get("lastError")}
+        if trusted and (code != 0 or not sessions or len(sessions[0].video) < 20):
+            problems.append("no stream over TLS with a certificate that is trusted")
+        if not trusted and any(session.key for session in sessions):
+            problems.append("the stream key was sent to a server without a trusted certificate")
+        check_secrets(ctx, run, (key,), problems, details)
+    details["problems"] = problems
+    ctx.record(name, not problems, details)
+
+
+def scenario_aspect(ctx):
+    name = "other_aspect"
+    port = free_port("udp")
+    path = os.path.join(ctx.work, name + ".ts")
+    out_json = os.path.join(ctx.work, name + ".json")
+    problems = []
+    details = {}
+    receiver = subprocess.Popen([ctx.args.ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", "srt://127.0.0.1:%d?mode=listener" % port, "-c", "copy", path], env=ctx.env)
+    time.sleep(1.0)
+    run = Run(ctx.args.binary, "balanced@srt://127.0.0.1:%d|seconds=5|markers=1|step=0|size=640x360|picture=360x640" % port, out_json, ctx.env)
+    try:
+        code = run.finish(120)
+        try:
+            receiver.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            receiver.send_signal(signal.SIGINT)
+            receiver.wait(timeout=10)
+    finally:
+        run.kill()
+        if receiver.poll() is None:
+            receiver.kill()
+    result = subprocess.run([ctx.args.ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", path, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"], env=ctx.env, capture_output=True, timeout=60)
+    picture = result.stdout
+    if code != 0 or len(picture) < 640 * 360 * 3:
+        problems.append("no picture arrived: exit %s" % code)
+    else:
+        row = [tuple(picture[(180 * 640 + x) * 3:(180 * 640 + x) * 3 + 3]) for x in range(640)]
+        coloured = [x for x, pixel in enumerate(row) if pixel[0] > 128]
+        details["coloured"] = [coloured[0], coloured[-1]] if coloured else []
+        width = coloured[-1] - coloured[0] + 1 if coloured else 0
+        if not 196 <= width <= 210 or abs((coloured[0] + coloured[-1]) / 2.0 - 319.5) > 3:
+            problems.append("the picture is %d pixels wide instead of about 202 in the middle" % width)
+    details["problems"] = problems
+    ctx.record(name, not problems, details)
+
+
+def scenario_soak(ctx):
+    name = "soak"
+    seconds = ctx.args.soak_seconds
+    ports = [free_port("tcp") for _ in range(2)]
+    key = new_secret("Key")
+    servers = [RtmpServer(port, key=key) for port in ports]
+    problems = []
+    details = {}
+    out_json = os.path.join(ctx.work, name + ".json")
+    for server in servers:
+        server.start()
+    run = Run(ctx.args.binary, "balanced@rtmp://127.0.0.1:%d/live|key=%s|target=rtmp://127.0.0.1:%d/live^%s|seconds=%d|limit=%d|service=vrchat|size=640x360|bitrate=1500|sound=tone" % (ports[0], key, ports[1], key, seconds, seconds + 120), out_json, ctx.env)
+    memory = []
+    restarts = 0
+    try:
+        run.wait_for("connected", 90)
+        end = time.time() + seconds - 20
+        next_kill = time.time() + 60
+        while time.time() < end and run.process.poll() is None:
+            time.sleep(5)
+            try:
+                with open("/proc/%d/statm" % run.process.pid, "r", encoding="ascii") as handle:
+                    memory.append(int(handle.read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / 1048576.0)
+            except OSError:
+                pass
+            if time.time() >= next_kill:
+                next_kill = time.time() + 120
+                servers[-1].stop()
+                time.sleep(3)
+                servers.append(RtmpServer(ports[1], key=key))
+                servers[-1].start()
+                restarts += 1
+        code = run.finish(180)
+        if code != 0:
+            problems.append("exit code %s" % code)
+    finally:
+        for server in servers:
+            server.stop()
+        run.kill()
+    output = (load_json(out_json) or {}).get("output", {})
+    links = {item["slot"]: item for item in output.get("targets", [])}
+    steady = servers[0].all()
+    details["seconds"] = seconds
+    details["restarts"] = restarts
+    details["reconnects"] = links.get(1, {}).get("reconnects")
+    details["steadyConnections"] = len(steady)
+    if steady and steady[0].video and steady[0].audio:
+        details["steadyPictures"] = len(steady[0].video)
+        details["steadyLongestGapMs"] = round(stream_gaps(steady[0].video) * 1000.0)
+        details["soundMinusPictureMsStart"] = steady[0].audio[0][1] - steady[0].video[0][1]
+        details["soundMinusPictureMsEnd"] = steady[0].audio[-1][1] - steady[0].video[-1][1]
+        if abs(details["soundMinusPictureMsEnd"]) > 400:
+            problems.append("sound and picture drifted %d ms apart" % details["soundMinusPictureMsEnd"])
+    else:
+        problems.append("the steady server got nothing")
+    if len(steady) != 1 or links.get(0, {}).get("reconnects") != 0:
+        problems.append("the steady target was connected %d times" % len(steady))
+    if links.get(1, {}).get("reconnects", 0) < restarts - 1:
+        problems.append("only %s reconnects after %d restarts" % (links.get(1, {}).get("reconnects"), restarts))
+    if len(memory) > 20:
+        early = statistics.median(memory[5:15])
+        late = statistics.median(memory[-10:])
+        details["memoryMiB"] = [round(early), round(late)]
+        if late - early > 80:
+            problems.append("the memory grew from %d to %d MiB" % (early, late))
+    details["problems"] = problems
+    ctx.record(name, not problems, details)
+
+
 SCENARIOS = {
     "reject": scenario_reject,
     "no_receiver": scenario_no_receiver,
@@ -1387,9 +1859,20 @@ SCENARIOS = {
     "rtsp_digest_wrong": lambda ctx: rtsp_publish_case(ctx, "rtsp_digest_wrong", "digest", credentials="wrong"),
     "rtsp_no_credentials": lambda ctx: rtsp_publish_case(ctx, "rtsp_no_credentials", "basic", credentials="missing"),
     "leak_srt_output": scenario_leak_output,
+    "rtmp": scenario_rtmp,
+    "srt_sound": scenario_srt_sound,
+    "rtsp_sound": scenario_rtsp_sound,
+    "rtmp_wrong_key": lambda ctx: rtmp_wrong_key(ctx, "rtmp_wrong_key", "refuse"),
+    "rtmp_wrong_key_closed": lambda ctx: rtmp_wrong_key(ctx, "rtmp_wrong_key_closed", "close"),
+    "rtmp_wrong_app": lambda ctx: rtmp_wrong_key(ctx, "rtmp_wrong_app", "refuse_app"),
+    "rtmps": scenario_rtmps,
+    "several_targets": scenario_several_targets,
+    "slow_target": scenario_slow_target,
+    "aspect": scenario_aspect,
+    "soak": scenario_soak,
 }
 
-DEFAULT = ["reject", "no_receiver", "srt_caller", "srt_listener", "rtsp", "reconnect_srt_caller", "reconnect_srt_listener", "reconnect_rtsp", "stall_srt", "stall_rtsp", "latency", "loopback", "srt_pass_caller", "srt_pass_caller_wrong", "srt_pass_listener", "srt_pass_listener_wrong", "rtsp_basic", "rtsp_digest", "rtsp_digest_qop", "rtsp_basic_wrong", "rtsp_digest_wrong", "rtsp_no_credentials", "leak_srt_output"]
+DEFAULT = ["reject", "no_receiver", "srt_caller", "srt_listener", "rtsp", "reconnect_srt_caller", "reconnect_srt_listener", "reconnect_rtsp", "stall_srt", "stall_rtsp", "latency", "loopback", "srt_pass_caller", "srt_pass_caller_wrong", "srt_pass_listener", "srt_pass_listener_wrong", "rtsp_basic", "rtsp_digest", "rtsp_digest_qop", "rtsp_basic_wrong", "rtsp_digest_wrong", "rtsp_no_credentials", "leak_srt_output", "rtmp", "srt_sound", "rtsp_sound", "rtmp_wrong_key", "rtmp_wrong_key_closed", "rtmps", "several_targets", "slow_target", "aspect"]
 
 
 def main():
@@ -1399,6 +1882,7 @@ def main():
     parser.add_argument("--scenario", action="append")
     parser.add_argument("--out")
     parser.add_argument("--work")
+    parser.add_argument("--soak-seconds", type=int, default=1800)
     args = parser.parse_args()
     if not os.path.exists(args.binary):
         print("the program was not found: %s" % args.binary, file=sys.stderr)

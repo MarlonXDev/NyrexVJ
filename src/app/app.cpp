@@ -114,6 +114,14 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     colortools::setPaletteSetStorage(&settings_.paletteSets);
     api_.setThumbnailSource([this](int clip) { return clipThumbnailPng(clip); });
     api_.setMonitorSource([this](bool preview, bool jpeg) { return monitorImage(preview, jpeg); });
+    api_.setTitleHandler([this](const std::string* title) {
+        if (title != nullptr && title->empty()) {
+            djShow_.clearTitle();
+        } else if (title != nullptr) {
+            djShow_.title(*title);
+        }
+        return djShow_.lastTitle();
+    });
     api_.setImporter([this](const std::vector<std::string>& paths) {
         std::vector<std::string> accepted;
         for (const std::string& path : paths) {
@@ -416,7 +424,6 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     }
 
     utf::copyTo(recordFolder_, settings_.recordFolder);
-    utf::copyTo(streamOutUrl_, settings_.streamOutUrl);
     recordSplit_ = AudioSplit(&recorder_, &soundRecorder_);
     audioHub_.setRecorder(&recordSplit_);
     recorder_.setBackgroundStart(true);
@@ -650,7 +657,6 @@ void App::shutdown() {
     settings_.omtEnabled = omt_.active();
     settings_.omtName = omtName_;
     settings_.recordFolder = recordFolder_;
-    settings_.streamOutUrl = streamOutUrl_;
     saveSettings(settings_);
     settingsSaver().finish(5.0);
     clipAudio_.shutdown();
@@ -1329,17 +1335,7 @@ void App::frame(double dt, bool drawUi) {
         updateStage(dt);
         applySenderSources();
         syncSlices();
-        engine_.wantBusCapture(recorder_.recording() && (settings_.recordFrom == "bus:a" || settings_.recordFrom == "bus:b"));
-        for (int o = 0; o < kMaxOutputs; ++o) {
-            const std::string name = std::string(kOutputSliceSourcePrefix) + std::to_string(o + 1);
-            bool keep = recorder_.recording() && settings_.recordFrom == name;
-            for (const OutputSpec& spec : outputs_.specs()) {
-                for (int s = 0; s < sliceCount(spec) && !keep; ++s) {
-                    keep = sliceMapping(spec, s).source == name;
-                }
-            }
-            outputs_.setKeepFrame(o, keep);
-        }
+        openWantedOutputs(ImGui::GetTime());
         engine_.render();
         serviceOutputPictures();
         if (spout_.active()) {
@@ -1354,27 +1350,26 @@ void App::frame(double dt, bool drawUi) {
         updateLaser(steadyNowSeconds());
         updateStreamDeck(steadyNowSeconds());
         if (recorder_.recording()) {
-            if (settings_.recordFrom.rfind("output:", 0) == 0) {
-                const int index = std::atoi(settings_.recordFrom.c_str() + 7) - 1;
-                const GLuint frame = outputs_.frameTexture(index);
-                if (frame != 0) {
-                    recorder_.capture(frame, outputs_.frameWidth(index), outputs_.frameHeight(index), steadyNowSeconds());
-                }
-            } else if (settings_.recordFrom == "bus:a" || settings_.recordFrom == "bus:b") {
-                const GLuint bus = engine_.busTexture(settings_.recordFrom == "bus:a" ? 0 : 1);
-                recorder_.capture(bus != 0 ? bus : engine_.outputTexture(), engine_.width(), engine_.height(), steadyNowSeconds());
-            } else {
+            if (settings_.recordFrom.empty()) {
                 recorder_.capture(engine_.routedTexture(routing::SenderKind::Recording), engine_.width(), engine_.height(), steadyNowSeconds());
+            } else {
+                const PictureFrom picture = pictureFrom(settings_.recordFrom);
+                recorder_.capture(picture.texture, picture.width, picture.height, steadyNowSeconds());
             }
         }
         if (streamOut_.recording()) {
-            streamOut_.capture(engine_.outputTexture(), engine_.width(), engine_.height(), steadyNowSeconds());
+            const PictureFrom picture = pictureFrom(settings_.streamOut.from);
+            streamOut_.setSoundOffset(static_cast<double>(settings_.streamOut.soundOffsetMs) / 1000.0);
+            streamOut_.pullSound(streamSoundSource(settings_.streamOut.sound));
+            streamOut_.capture(picture.texture, picture.width, picture.height, steadyNowSeconds());
         }
         if (sdi_.active()) {
-            sdi_.send(engine_.outputTexture(), engine_.width(), engine_.height());
+            const PictureFrom picture = pictureFrom(settings_.sdiFrom);
+            sdi_.send(picture.texture, picture.width, picture.height);
         }
         if (webcam_.active()) {
-            webcam_.send(engine_.outputTexture(), engine_.width(), engine_.height());
+            const PictureFrom picture = pictureFrom(settings_.webcamFrom);
+            webcam_.send(picture.texture, picture.width, picture.height);
         }
         serviceRecording();
         serviceStreamOut();
@@ -2179,7 +2174,7 @@ void App::drawMenuBar() {
             if (ImGui::MenuItem(tr("Stop network output"))) {
                 stopStreamOut();
             }
-        } else if (ImGui::MenuItem(tr("Start network output"), nullptr, false, !settings_.streamOutUrl.empty())) {
+        } else if (ImGui::MenuItem(tr("Start network output"), nullptr, false, settings_.streamOut.anyAddress())) {
             startStreamOut();
         }
         if (ImGui::MenuItem(tr("Network output settings..."))) {

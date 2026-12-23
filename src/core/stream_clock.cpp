@@ -9,6 +9,7 @@ namespace stream {
 namespace {
 
 constexpr double kJumpSeconds = 5.0;
+constexpr double kLateSeconds = 0.25;
 
 }
 
@@ -55,6 +56,28 @@ bool LagTracker::observe(double wall, double stream) {
     overSince_ = -1.0;
     lag_ = 0.0;
     return true;
+}
+
+void PlayoutClock::reset() {
+    started_ = false;
+}
+
+double PlayoutClock::waitSeconds(double wall, double stream) {
+    const bool jumped = started_ && std::fabs(stream - lastStream_) > kJumpSeconds;
+    lastStream_ = stream;
+    if (!started_ || jumped) {
+        started_ = true;
+        base_ = wall - stream;
+        restarts_ += jumped ? 1 : 0;
+        return 0.0;
+    }
+    const double wait = base_ + stream - wall;
+    if (wait < -kLateSeconds) {
+        base_ = wall - stream;
+        ++restarts_;
+        return 0.0;
+    }
+    return std::clamp(wait, 0.0, kJumpSeconds);
 }
 
 void JitterMeter::reset() {

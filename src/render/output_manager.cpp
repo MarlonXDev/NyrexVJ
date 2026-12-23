@@ -117,7 +117,7 @@ int OutputManager::openEnabled(GLFWwindow* share, bool fullscreen) {
         if (!spec.enabled && i != 0) {
             continue;
         }
-        if (fullscreen) {
+        if (fullscreen && !spec.virtualScreen) {
             spec.fullscreen = true;
         }
         if (open(i, share)) {

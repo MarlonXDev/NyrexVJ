@@ -26,9 +26,15 @@ public:
             keepFrames_[static_cast<size_t>(index)] = keep;
         }
     }
+    void setStrip(int index, const DmxStrip* strip, const StripShape& shape) {
+        if (index >= 0 && index < kMaxOutputs) {
+            windows_[static_cast<size_t>(index)].setStrip(strip, shape);
+        }
+    }
     GLuint frameTexture(int index) const { return index >= 0 && index < kMaxOutputs ? windows_[static_cast<size_t>(index)].frameTexture() : 0; }
     int frameWidth(int index) const { return index >= 0 && index < kMaxOutputs ? windows_[static_cast<size_t>(index)].frameWidth() : 0; }
     int frameHeight(int index) const { return index >= 0 && index < kMaxOutputs ? windows_[static_cast<size_t>(index)].frameHeight() : 0; }
+    bool pictureSize(int index, int& width, int& height) const { return index >= 0 && index < kMaxOutputs && windows_[static_cast<size_t>(index)].pictureSize(width, height); }
     static void watchDisplays();
     static void stopWatchingDisplays();
     OutputManager() { markerSelected_.fill(-1); }

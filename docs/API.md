@@ -48,6 +48,7 @@ Everything is under `/api/v1/`. Every address needs the header `Authorization: B
 | `GET /api/v1/clips`, `GET /api/v1/effects` | The clip and effect library |
 | `GET /api/v1/clips/{n}/thumbnail` | The thumbnail of library clip n as a PNG picture (since 0.126.0) |
 | `POST /api/v1/clips/import` | Import files into the library: `{"paths": ["/path/a.mp4", ...]}`. 400 for an empty list or a path that is not text (since 0.126.0) |
+| `GET` or `PUT /api/v1/title` | The title of the running track. Set it with `{"title": "...", "artist": "..."}`, `artist` is optional and put in front with a dash, each text has at most 200 bytes. An empty title clears it. It is shown by `{title}` in a text clip and starts songs of the DJ show with a title trigger, like the title file and `/nyrexvj/dj/title` over OSC (since 0.137.0) |
 | `GET /api/v1/presets` | `factory` and `user` preset names |
 | `POST /api/v1/presets/load` | `{"source":"factory"\|"user","name":"..."}` |
 | `GET /api/v1/outputs` | The four outputs: name, enabled, open, fullscreen, monitor, NDI |
@@ -116,6 +117,7 @@ Every message is one JSON object in a text frame, at most 8192 bytes, nested at 
 | `{"type":"subscribe","topics":["status","controls:layer/1/"],"rate":10}` | Follow topics. Answered by `ack` and then one `state` per topic. `rate` is optional, 1 to 30 updates a second, default 10, and counts for the whole connection |
 | `{"type":"unsubscribe","topics":["status"]}` | Stop following topics. Unknown names are ignored |
 | `{"type":"control","control":"layer/1/opacity","value":0.5}` | Set a control. Needs the right to change. A trigger needs no `value` |
+| `{"type":"title","title":"...","artist":"..."}` | Set the title of the running track, as `PUT /api/v1/title`. Needs the right to change. Answered by `result` with `control` `title` (since 0.137.0) |
 | `{"type":"resync"}` | Send `state` again for every topic that is followed |
 | `{"type":"ping"}` | Answered by `pong` |
 

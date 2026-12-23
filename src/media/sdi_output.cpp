@@ -2,6 +2,7 @@
 
 #include "core/guarded.hpp"
 #include "core/log.hpp"
+#include "core/record_plan.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -116,6 +117,7 @@ struct SdiOutputSender::Impl {
     AVPacket* packet = nullptr;
     SwsContext* scaler = nullptr;
     std::vector<std::uint8_t> scaled;
+    FitRect fitted;
     std::int64_t pts = 0;
 
     void setState(SdiState state, const std::string& error) {
@@ -234,14 +236,19 @@ struct SdiOutputSender::Impl {
             sdi::rgbaToUyvy(rgba.data(), width, height, static_cast<std::ptrdiff_t>(width) * 4, true, frame->data[0], frame->linesize[0]);
             return true;
         }
-        scaler = api->sws_getCachedContext(scaler, width, height, AV_PIX_FMT_RGBA, m.width, m.height, AV_PIX_FMT_RGBA, SWS_BILINEAR, nullptr, nullptr, nullptr);
+        const FitRect fit = fitPicture(width, height, m.width, m.height);
+        scaler = api->sws_getCachedContext(scaler, width, height, AV_PIX_FMT_RGBA, fit.width, fit.height, AV_PIX_FMT_RGBA, SWS_BILINEAR, nullptr, nullptr, nullptr);
         if (scaler == nullptr) {
             return false;
         }
-        scaled.resize(static_cast<size_t>(m.width) * static_cast<size_t>(m.height) * 4u);
+        const size_t needed = static_cast<size_t>(m.width) * static_cast<size_t>(m.height) * 4u;
+        if (scaled.size() != needed || fitted.width != fit.width || fitted.height != fit.height) {
+            scaled.assign(needed, 0);
+            fitted = fit;
+        }
         const std::uint8_t* source[1] = {rgba.data() + static_cast<size_t>(height - 1) * static_cast<size_t>(width) * 4u};
         const int sourceStride[1] = {-width * 4};
-        std::uint8_t* target[1] = {scaled.data()};
+        std::uint8_t* target[1] = {scaled.data() + (static_cast<size_t>(fit.y) * static_cast<size_t>(m.width) + static_cast<size_t>(fit.x)) * 4u};
         const int targetStride[1] = {m.width * 4};
         api->sws_scale(scaler, source, sourceStride, 0, height, target, targetStride);
         sdi::rgbaToUyvy(scaled.data(), m.width, m.height, static_cast<std::ptrdiff_t>(m.width) * 4, false, frame->data[0], frame->linesize[0]);

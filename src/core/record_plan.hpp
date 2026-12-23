@@ -48,6 +48,8 @@ constexpr int kMinRecordDimension = 16;
 constexpr int kRecordFrameRates[] = {24, 25, 30, 48, 50, 60, 90, 120};
 constexpr int kRecordFrameRateCount = 8;
 
+enum class LiveTuning { Off, Quality, Latency };
+
 struct RecordSettings {
     RecordProfile profile = RecordProfile::H264Software;
     int width = 0;
@@ -55,9 +57,15 @@ struct RecordSettings {
     int fps = 60;
     int quality = 70;
     bool audio = true;
+    int audioChannels = 1;
+    int audioBitrate = 0;
     bool alpha = false;
     bool crashSafe = true;
     int keyframeInterval = 0;
+    LiveTuning live = LiveTuning::Off;
+    int constantBitrate = 0;
+    bool mainProfile = false;
+    bool fullRange = false;
     std::string folder;
 };
 
@@ -69,6 +77,14 @@ struct RecordCheck {
 
 RecordCheck checkRecordSettings(const RecordSettings& requested, int sourceWidth, int sourceHeight);
 
+struct FitRect {
+    int x = 0;
+    int y = 0;
+    int width = 0;
+    int height = 0;
+};
+
+FitRect fitPicture(int sourceWidth, int sourceHeight, int width, int height);
 size_t recordFrameBytes(const RecordSettings& settings);
 int64_t recordTargetBitrate(const RecordSettings& settings, double factor);
 int recordPoolSize(size_t frameBytes);
@@ -110,6 +126,7 @@ public:
     explicit AudioSync(int sampleRate, double toleranceSeconds = 0.04);
 
     int64_t adjust(double wallSeconds, size_t samples);
+    int64_t fill(double wallSeconds);
     int64_t finish(double wallSeconds) const;
     int64_t writtenSamples() const { return written_; }
     int64_t insertedSamples() const { return inserted_; }

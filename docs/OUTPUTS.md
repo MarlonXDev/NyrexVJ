@@ -184,7 +184,7 @@ Every output tab has NDI output with Send this output as NDI and a name (empty u
 
 ## Recording
 
-Recording ([RECORDING.md](RECORDING.md)) saves the picture of the composition into a video file. Like the NDI source of the main picture it does not use the mapping: slices, corners, warp, masks, edge blending and the colour of an output are not in the file. What an output shows after mapping can be recorded from its NDI source with another program. The recording has its own memory (a pool of pictures in main memory and four pictures on the graphics side) and does not count against the output memory budget below.
+Recording ([RECORDING.md](RECORDING.md)) saves the picture of the composition into a video file. With **Picture from** in Settings, Recording it can also take an output with its slices, corners, warp, masks, edge blending and colour, or a crossfader bus. The network output, SDI and the virtual webcam have the same list ([STREAM_OUTPUT.md](STREAM_OUTPUT.md)). The recording has its own memory (a pool of pictures in main memory and four pictures on the graphics side) and does not count against the output memory budget below.
 
 ## Video routing: layers, groups and the master as sources
 
@@ -205,7 +205,9 @@ Output, Video routing ([ADR 0040](adr/0040-video-routing.md)) shows what can be 
 
 ## Virtual screens, outputs as sources and polygon slices (0.129.0)
 
-- **Virtual screen** (output 2 to 4): the output opens without a window and renders its slices into a picture of its own size (16 to 8192 pixels each side). Virtual screens are drawn before the windows in every frame, so a window that takes a virtual screen with Picture from, Output N gets it in the same frame. A window that takes another window gets it one frame later when that window is drawn after it.
+- **Virtual screen** (output 1 to 4, output 1 since 0.137.0): the output opens without a window and renders its slices into a picture of its own size (16 to 8192 pixels each side). Virtual screens are drawn before the windows in every frame, so a window that takes a virtual screen with Picture from, Output N gets it in the same frame. A window that takes another window gets it one frame later when that window is drawn after it.
+- **Finished picture of an output** (0.137.0): the recording, the network output, SDI, the virtual webcam, the monitors (Output menu, Monitors) and the multiview can show or take output 1 to 4 with mapping. A virtual screen that is used that way opens by itself. A closed window output is replaced by the composition until it is open. A picture with another aspect ratio gets black bars. The identify number, the frame rate number and the calibration marks are not part of that picture.
+- **DMX strip on an output** (0.137.0): the VRSL strip can be drawn last on one output, see [DMX.md](DMX.md).
 - **Picture from, Output N**: a slice shows the finished picture of another open output, with its slices, warp, masks and blending. The other output keeps a copy of its picture only while something uses it.
 - **Polygon slice**: up to 32 points, each with an input point on the picture and an output point on the output, cut into triangles by ear clipping. Presets Triangle, Pentagon, Hexagon, Star and Circle, Back to a rectangle, Output like input and Add a point. Warp, the bezier corners and edge blending do not apply to a polygon slice; masks do. The points are edited as numbers, not dragged on the canvas.
 - **Move to output...** moves a slice with mapping, masks and source to another output. **Preview** can be the picture of a slice.

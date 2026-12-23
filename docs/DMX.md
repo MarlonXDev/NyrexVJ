@@ -66,6 +66,8 @@ With Draw the strip into the video switched on, the output picture (the one Spou
 | Top or bottom edge | 120 x 13 | 1920 x 208 px, 16 px blocks | 3 universes |
 | Left or right edge | 13 x 67 | 208 x 1072 px, 16 px blocks | universe 1 and channels 1 to 351 of universe 2 |
 
+**Draw into** (since 0.137.0) chooses where the strip goes. *Composition* is the behaviour described above: every output, Spout, NDI and the recording carry it, and an output with slices, warp, a gamma or a brightness changes it like the rest of the picture. *Output 1 to 4 with mapping* draws the strip last on that one output, after slices, warp, masks and colour correction, at the size of the output, so its values stay exact; the composition and the other outputs stay free of it. NDI, Spout, the recording and the network output of that output carry the strip. Give that output 1920 x 1080 pixels (a virtual screen can have any size) and send it without scaling. The setting is `stripOutput` in the object `dmx` (0 for the composition, 1 to 4).
+
 Size gives the two smaller strips that the camera of VRSL knows (1280 x 139 and 852 x 92, vertical 139 x 720 and 92 x 480, measured in a 1920 x 1080 picture). They can be shifted along their edge. A 1280 x 720 output with the full size gives 1280 x 139 as well.
 
 ### Order of the blocks

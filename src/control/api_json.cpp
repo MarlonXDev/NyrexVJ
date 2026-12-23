@@ -148,4 +148,26 @@ json statusJson(const Snapshot& snapshot) {
     return node;
 }
 
+bool titleFromJson(const json& body, std::string& title, std::string& error) {
+    const auto text = [&](const char* key, std::string& out) {
+        const auto it = body.find(key);
+        if (it == body.end() || it->is_null()) {
+            return true;
+        }
+        if (!it->is_string() || it->get_ref<const std::string&>().size() > kMaxTitleBytes) {
+            return false;
+        }
+        out = it->get<std::string>();
+        return true;
+    };
+    std::string artist;
+    std::string name;
+    if (!body.is_object() || !body.contains("title") || !text("title", name) || !text("artist", artist)) {
+        error = "Send {\"title\": \"...\"} and optionally \"artist\", each a text of at most " + std::to_string(kMaxTitleBytes) + " bytes";
+        return false;
+    }
+    title = artist.empty() || name.empty() ? name : artist + " - " + name;
+    return true;
+}
+
 }

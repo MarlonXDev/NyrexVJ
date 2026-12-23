@@ -1567,6 +1567,12 @@ void testLiveBasics() {
     CHECK(readType(client, message, "error") && message["code"] == "value_out_of_range");
     CHECK(live.applied.load() == 1);
 
+    CHECK(client.sendText("{\"type\":\"title\",\"id\":\"t\",\"title\":\"Track\",\"artist\":\"DJ\"}"));
+    CHECK(readType(client, message, "result") && message["id"] == "t" && message["control"] == "title");
+    CHECK(live.applied.load() == 2);
+    CHECK(client.sendText("{\"type\":\"title\",\"id\":\"u\",\"title\":7}"));
+    CHECK(readType(client, message, "error") && message["code"] == "bad_message");
+
     CHECK(client.sendText("{\"type\":\"ping\",\"id\":\"p\"}"));
     CHECK(readType(client, message, "pong") && message["id"] == "p");
 

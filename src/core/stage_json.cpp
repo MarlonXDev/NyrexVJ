@@ -188,6 +188,9 @@ nlohmann::json dmxToJson(const DmxConfig& config) {
     if (config.input != DmxInputConfig{}) {
         doc["input"] = inputToJson(config.input);
     }
+    if (config.stripOutput != 0) {
+        doc["stripOutput"] = config.stripOutput;
+    }
     if (config.artSync) {
         doc["artSync"] = true;
     }
@@ -254,6 +257,7 @@ void dmxFromJson(const nlohmann::json& doc, DmxConfig& config) {
     if (input != doc.end()) {
         inputFromJson(*input, config.input);
     }
+    integer(doc, "stripOutput", config.stripOutput);
     boolean(doc, "artSync", config.artSync);
     boolean(doc, "sacnEnabled", config.sacnEnabled);
     boolean(doc, "sacnMulticast", config.sacnMulticast);

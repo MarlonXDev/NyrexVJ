@@ -2,20 +2,20 @@
 
 #include "core/record_plan.hpp"
 #include "core/stream_output.hpp"
+#include "media/stream_status.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace nvj {
 
 enum class RecordState { Idle, Starting, Recording, Finishing, Finished, Failed, Cancelled };
 
 enum class RecordStop { None, User, DiskFull, Error };
-
-enum class LinkState { Off, Connecting, Waiting, Connected, Retrying };
 
 struct RecordStats {
     RecordState state = RecordState::Idle;
@@ -53,6 +53,7 @@ struct RecordStats {
     double retryInSeconds = 0.0;
     double sendMsAverage = 0.0;
     double sendMsMax = 0.0;
+    std::vector<StreamTargetStatus> targets;
 };
 
 struct RecorderTestHooks {
@@ -88,19 +89,26 @@ public:
     VideoRecorder& operator=(const VideoRecorder&) = delete;
 
     void setTestHooks(const RecorderTestHooks& hooks);
-    void setNetworkTarget(const streamout::Target& target);
+    void setNetworkTargets(const std::vector<streamout::Target>& targets);
+    bool startTarget(const streamout::Target& target);
+    void stopTarget(int slot);
+    void setSoundOffset(double seconds);
     bool suspended() const;
+    bool hasSound() const;
+    int soundChannels() const;
     bool open(const RecordSettings& checked, const std::string& pathUtf8, int audioRate, std::string& error, std::string& detail);
     bool openInBackground(const RecordSettings& checked, const std::string& pathUtf8, int audioRate);
     uint8_t* acquireFrame();
     void submitFrame(uint8_t* frame, int64_t index);
     void discardFrame(uint8_t* frame);
-    void submitAudio(const float* samples, size_t count, double wallSeconds);
-    bool submitAudioWaiting(const float* samples, size_t count, double wallSeconds, double timeoutSeconds);
+    void submitAudio(const float* samples, size_t frames, double wallSeconds);
+    bool submitAudioWaiting(const float* samples, size_t frames, double wallSeconds, double timeoutSeconds);
     void finish(double wallSeconds);
     void cancel();
     bool waitUntilDone(double timeoutSeconds);
     RecordStats stats() const;
+    RecordState state() const;
+    bool settled() const;
     size_t frameBytes() const;
 
 private:

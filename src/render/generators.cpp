@@ -397,6 +397,7 @@ bool TextPlayer::draw(GeneratorGl& gl, const GeneratorFrame& frame, int) {
         values.timecodeSeconds = frame.timecodeSeconds;
         values.timecodeFps = frame.timecodeFps;
         values.clipSeconds = frame.clock;
+        values.title = frame.title;
         const double subtitleSeconds = frame.timecodeSeconds >= 0.0 ? frame.timecodeSeconds : frame.clock;
         values.resolve = [subtitleSeconds](const std::string& token, std::string& value) {
             if (token.rfind("subtitle ", 0) == 0) {

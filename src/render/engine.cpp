@@ -2368,6 +2368,7 @@ GeneratorFrame Engine::generatorFrame(const Layer& source, float scale, double c
     frame.height = height;
     frame.bpm = comp.bpm;
     frame.beatsPerBar = comp.beatsPerBar;
+    frame.title = trackTitle_;
     if (clipTimecodeRunning_[0]) {
         frame.timecodeSeconds = clipTimecodeSeconds_[0];
         frame.timecodeFps = clipTimecodeFps_[0];
@@ -9040,7 +9041,7 @@ void Engine::render() {
         drawOverlay();
     }
 
-    if (stripEnabled_) {
+    if (stripEnabled_ && stripOnPicture_) {
         profiler_.mark(PassKind::Other, 0, 0, 0, "strip");
         strip_.draw(out_, stripShape_, triangle_);
     }

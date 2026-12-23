@@ -284,6 +284,8 @@ public:
     void setRemoteInputs(const std::array<float, 8>& values) { remoteInputs_ = values; }
     void setDmxStrip(bool enabled, const StripShape& shape, const std::uint8_t* pixels);
     bool dmxStripActive() const { return stripEnabled_; }
+    void setDmxStripOnPicture(bool on) { stripOnPicture_ = on; }
+    const DmxStrip& dmxStrip() const { return strip_; }
     int prepareAll(std::string& report);
     bool thumbnailsReady() const { return nextThumb_ >= clips_.size() && deferredThumbs_.empty() && reloadThumbs_.empty(); }
     void reloadShaderClips(const std::vector<size_t>& indices);
@@ -352,6 +354,11 @@ public:
     BeatClock& beatClock() { return beatClock_; }
     const BeatClock& beatClock() const { return beatClock_; }
     void setTimecode(bool valid, double seconds);
+    void setTrackTitle(const std::string& title) {
+        if (trackTitle_ != title) {
+            trackTitle_ = title;
+        }
+    }
     void setClipTimecode(int input, bool running, double seconds, double fps);
     void followClipTimecode();
     bool timecodeValid() const { return timecodeValid_; }
@@ -1331,6 +1338,7 @@ private:
     DmxStrip strip_;
     bool stripEnabled_ = false;
     StripShape stripShape_;
+    bool stripOnPicture_ = true;
     std::array<float, 8> remoteInputs_{};
     int currentResolution_ = -1;
     double time_ = 0.0;
@@ -1372,6 +1380,7 @@ private:
     bool clockStarted_ = false;
     bool timecodeValid_ = false;
     double timecodeSeconds_ = 0.0;
+    std::string trackTitle_;
     AudioFeatures audioInput_;
     AudioInputBands audioInputs_;
     MixxxSignals mixxx_;

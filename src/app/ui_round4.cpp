@@ -1139,6 +1139,8 @@ void App::drawMultiviewWindow() {
         GLuint texture = 0;
         bool live = false;
         bool program = false;
+        int width = 0;
+        int height = 0;
     };
     std::vector<Tile> tiles;
     tiles.push_back({tr("Program"), engine_.outputTexture(), true, true});
@@ -1156,6 +1158,13 @@ void App::drawMultiviewWindow() {
         }
         const bool live = engine_.layerLive(l);
         tiles.push_back({label, live ? engine_.layerPreview(l) : 0, live, false});
+    }
+    for (int o = 0; o < kMaxOutputs; ++o) {
+        if (outputs_.isOpen(o)) {
+            const std::string source = std::string(kOutputSliceSourcePrefix) + std::to_string(o + 1);
+            const PictureFrom picture = pictureFrom(source);
+            tiles.push_back({pictureFromLabel(source, ""), picture.texture, true, false, picture.width, picture.height});
+        }
     }
     const ImVec2 avail = ImGui::GetContentRegionAvail();
     const int count = static_cast<int>(tiles.size());
@@ -1181,7 +1190,15 @@ void App::drawMultiviewWindow() {
         const ImVec2 max(pos.x + tileW, pos.y + tileH);
         draw->AddRectFilled(pos, max, IM_COL32(8, 8, 10, 255));
         if (tile.texture != 0) {
-            draw->AddImage(ui::texId(tile.texture), pos, max, ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
+            ImVec2 size(tileW, tileH);
+            const float shape = tile.width > 0 && tile.height > 0 ? static_cast<float>(tile.width) / static_cast<float>(tile.height) : aspect;
+            if (shape > aspect) {
+                size.y = tileW / shape;
+            } else {
+                size.x = tileH * shape;
+            }
+            const ImVec2 corner(pos.x + (tileW - size.x) * 0.5f, pos.y + (tileH - size.y) * 0.5f);
+            draw->AddImage(ui::texId(tile.texture), corner, ImVec2(corner.x + size.x, corner.y + size.y), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
         }
         const float labelH = ImGui::GetFontSize() + ui::px(4.0f);
         draw->AddRectFilled(ImVec2(pos.x, max.y - labelH), max, IM_COL32(0, 0, 0, 190));

@@ -77,14 +77,51 @@ std::filesystem::path storePath() {
     return std::filesystem::path(userDataDir()) / kFileName;
 }
 
+bool knownToOlderVersions(const std::string& slot) {
+    return slot == "out" || slot.rfind("in", 0) == 0;
+}
+
+bool readEntries(const nlohmann::json& list, size_t limit, std::map<std::string, Entry>& out) {
+    if (!list.is_object() || list.size() > limit) {
+        return false;
+    }
+    for (auto item = list.begin(); item != list.end(); ++item) {
+        if (!item.value().is_object()) {
+            return false;
+        }
+        const auto address = item.value().find("address");
+        const auto values = item.value().find("values");
+        if (address == item.value().end() || !address->is_string() || values == item.value().end() || !values->is_array() || values->size() > kMaxValues) {
+            return false;
+        }
+        Entry entry;
+        entry.address = address->get<std::string>();
+        if (entry.address.size() > kMaxValueBytes) {
+            return false;
+        }
+        for (const nlohmann::json& value : *values) {
+            if (!value.is_string() || value.get<std::string>().size() > kMaxValueBytes) {
+                return false;
+            }
+            entry.values.push_back(value.get<std::string>());
+        }
+        out[item.key()] = entry;
+    }
+    return true;
+}
+
 }
 
 std::string inputSlot(int index) {
     return "in" + std::to_string(index);
 }
 
-const char* outputSlot() {
-    return "out";
+std::string outputSlot(int index) {
+    return index <= 0 ? std::string("out") : "out" + std::to_string(index + 1);
+}
+
+std::string keySlot(int index) {
+    return "key" + std::to_string(index + 1);
 }
 
 std::string filePath() {
@@ -167,10 +204,15 @@ std::string toText(const std::map<std::string, Entry>& entries) {
     doc["format"] = kFormatName;
     doc["version"] = kFormatVersion;
     nlohmann::json list = nlohmann::json::object();
+    nlohmann::json extra = nlohmann::json::object();
     for (const auto& item : entries) {
-        list[item.first] = {{"address", item.second.address}, {"values", item.second.values}};
+        nlohmann::json& place = knownToOlderVersions(item.first) ? list : extra;
+        place[item.first] = {{"address", item.second.address}, {"values", item.second.values}};
     }
     doc["entries"] = list;
+    if (!extra.empty()) {
+        doc["output"] = extra;
+    }
     return doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
@@ -191,31 +233,13 @@ bool fromText(const std::string& text, std::map<std::string, Entry>& entries) {
     if (version == doc.end() || !version->is_number_integer() || version->get<int>() != kFormatVersion) {
         return false;
     }
-    if (list == doc.end() || !list->is_object() || list->size() > kMaxEntries) {
+    std::map<std::string, Entry> parsed;
+    if (list == doc.end() || !readEntries(*list, kMaxEntries, parsed)) {
         return false;
     }
-    std::map<std::string, Entry> parsed;
-    for (auto item = list->begin(); item != list->end(); ++item) {
-        if (!item.value().is_object()) {
-            return false;
-        }
-        const auto address = item.value().find("address");
-        const auto values = item.value().find("values");
-        if (address == item.value().end() || !address->is_string() || values == item.value().end() || !values->is_array() || values->size() > kMaxValues) {
-            return false;
-        }
-        Entry entry;
-        entry.address = address->get<std::string>();
-        if (entry.address.size() > kMaxValueBytes) {
-            return false;
-        }
-        for (const nlohmann::json& value : *values) {
-            if (!value.is_string() || value.get<std::string>().size() > kMaxValueBytes) {
-                return false;
-            }
-            entry.values.push_back(value.get<std::string>());
-        }
-        parsed[item.key()] = entry;
+    const auto extra = doc.find("output");
+    if (extra != doc.end() && !readEntries(*extra, kMaxExtraEntries, parsed)) {
+        return false;
     }
     entries = parsed;
     return true;
@@ -265,7 +289,15 @@ std::string restore(const Store& store, const std::string& slot, const std::stri
     return stripped;
 }
 
-SaveResult save(std::map<std::string, std::string>& addresses) {
+std::string restoreKey(const Store& store, int index, const std::string& cleanAddress) {
+    const auto found = store.entries.find(keySlot(index));
+    if (found == store.entries.end() || found->second.address != cleanAddress || found->second.values.empty()) {
+        return std::string();
+    }
+    return found->second.values.front();
+}
+
+SaveResult save(std::map<std::string, std::string>& addresses, const std::map<int, std::string>& keys) {
     SaveResult result;
     std::map<std::string, Entry> entries;
     for (auto& item : addresses) {
@@ -284,6 +316,14 @@ SaveResult save(std::map<std::string, std::string>& addresses) {
             entries[item.first] = entry;
             item.second = parts.clean;
         }
+    }
+    for (const auto& item : keys) {
+        if (item.second.empty()) {
+            continue;
+        }
+        redact::registerSecret(item.second);
+        const auto address = addresses.find(outputSlot(item.first));
+        entries[keySlot(item.first)] = Entry{address == addresses.end() ? std::string() : address->second, {item.second}};
     }
     const std::filesystem::path path = storePath();
     std::error_code ec;

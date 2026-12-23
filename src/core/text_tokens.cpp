@@ -9,7 +9,7 @@
 namespace nvj {
 
 bool textHasTokens(const std::string& text) {
-    static const char* const kTokens[] = {"{time}", "{seconds}", "{date}", "{bpm}", "{beat}", "{bar}", "{timecode}", "{countdown ", "{subtitle ", "{web "};
+    static const char* const kTokens[] = {"{time}", "{seconds}", "{date}", "{bpm}", "{beat}", "{bar}", "{timecode}", "{title}", "{countdown ", "{subtitle ", "{web "};
     for (const char* token : kTokens) {
         if (text.find(token) != std::string::npos) {
             return true;
@@ -75,6 +75,8 @@ std::string expandTextTokens(const std::string& text, const TokenValues& frame, 
                 const int frames = static_cast<int>(std::floor((frame.timecodeSeconds - static_cast<double>(total)) * fps));
                 value = two(static_cast<int>(total / 3600 % 100)) + ":" + two(static_cast<int>(total / 60 % 60)) + ":" + two(static_cast<int>(total % 60)) + ":" + two(frames);
             }
+        } else if (token == "title") {
+            value = frame.title;
         } else if (token.rfind("countdown ", 0) == 0 && token.size() == 15 && token[12] == ':') {
             const int hour = std::atoi(token.substr(10, 2).c_str());
             const int minute = std::atoi(token.substr(13, 2).c_str());

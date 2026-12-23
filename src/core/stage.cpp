@@ -1,6 +1,7 @@
 #include "core/stage.hpp"
 
 #include "core/composition.hpp"
+#include "core/output_map.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -80,6 +81,7 @@ void normalizeDmx(DmxConfig& config) {
     config.artnetNet = std::clamp(config.artnetNet, 0, 127);
     config.artnetFirstUniverse = std::clamp(config.artnetFirstUniverse, 0, 255);
     config.artnetRate = std::clamp(config.artnetRate, 1, 44);
+    config.stripOutput = config.stripOutput >= 1 && config.stripOutput <= kMaxOutputs ? config.stripOutput : 0;
     if (config.artnetHost.empty()) {
         config.artnetHost = "127.0.0.1";
     }

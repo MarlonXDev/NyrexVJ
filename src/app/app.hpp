@@ -47,6 +47,7 @@
 #include "core/layer_strip.hpp"
 #include "control/pixel_system.hpp"
 #include "app/stagetool_ui.hpp"
+#include "app/stream_ui.hpp"
 #include "app/djshow_ui.hpp"
 #include "app/offline_system.hpp"
 #include "app/output_pictures.hpp"
@@ -323,6 +324,8 @@ private:
     void drawMonitors();
     void drawMonitorMenu();
     bool monitorsWantGroups() const;
+    bool monitorsWantOutput(int index) const;
+    static int monitorSourceOfOutput(int index);
     bool monitorsWantMix() const;
     void drawClipPanel();
     void drawTransportBar();
@@ -748,6 +751,21 @@ private:
     void drawStreamOutControls();
     void drawStreamOutStatusBar();
     void drawVideoIoStatus();
+    void drawStreamService(bool running);
+    void drawStreamTargets(const RecordStatus& status);
+    void drawStreamPicture(bool running);
+    void drawStreamSound(bool running);
+    void drawStreamStatus(const RecordStatus& status);
+    void persistStreamOut();
+    void toggleStreamTarget(int slot, bool on);
+    std::vector<StreamSoundChoice> streamSoundChoices() const;
+    StereoSource* streamSoundSource(const std::string& id);
+    PictureFrom pictureFrom(const std::string& from) const;
+    void pictureSizeFrom(const std::string& from, int& width, int& height) const;
+    std::string pictureFromLabel(const std::string& from, const char* first) const;
+    bool pictureFromCombo(const char* label, std::string& from, const char* first);
+    bool outputPictureWanted(int index) const;
+    void openWantedOutputs(double now);
     bool startStreamOut();
     void stopStreamOut();
     void serviceStreamOut();
@@ -1637,11 +1655,7 @@ private:
     std::string recordLastNote_;
     bool recordLastFailed_ = false;
     int recordSizeChoice_ = -1;
-    char streamOutUrl_[1024] = {};
-    std::string streamOutNote_;
-    std::string streamOutProblem_;
-    bool streamOutFailed_ = false;
-    bool streamOutTyping_ = false;
+    StreamOutUi streamUi_;
     int recordCustomWidth_ = 1920;
     int recordCustomHeight_ = 1080;
     char oscOutFilter_[64] = {};

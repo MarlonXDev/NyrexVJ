@@ -93,6 +93,31 @@ int64_t recordTargetBitrate(const RecordSettings& settings, double factor) {
     return static_cast<int64_t>(std::clamp(bits, 1.0e6, 4.0e8));
 }
 
+FitRect fitPicture(int sourceWidth, int sourceHeight, int width, int height) {
+    FitRect rect{0, 0, std::max(width, 0), std::max(height, 0)};
+    if (sourceWidth <= 0 || sourceHeight <= 0 || width <= 0 || height <= 0) {
+        return rect;
+    }
+    const long long wide = static_cast<long long>(sourceWidth) * height;
+    const long long tall = static_cast<long long>(sourceHeight) * width;
+    if (wide > tall) {
+        const int fitted = std::max(1, static_cast<int>((static_cast<long long>(width) * sourceHeight + sourceWidth / 2) / sourceWidth));
+        if (height - fitted >= 4) {
+            rect.height = std::max(2, fitted - fitted % 2);
+            rect.y = (height - rect.height) / 2;
+            rect.y -= rect.y % 2;
+        }
+    } else if (tall > wide) {
+        const int fitted = std::max(1, static_cast<int>((static_cast<long long>(height) * sourceWidth + sourceHeight / 2) / sourceHeight));
+        if (width - fitted >= 4) {
+            rect.width = std::max(2, fitted - fitted % 2);
+            rect.x = (width - rect.width) / 2;
+            rect.x -= rect.x % 2;
+        }
+    }
+    return rect;
+}
+
 size_t recordFrameBytes(const RecordSettings& settings) {
     return static_cast<size_t>(std::max(settings.width, 0)) * static_cast<size_t>(std::max(settings.height, 0)) * 4u;
 }
@@ -208,6 +233,16 @@ int64_t AudioSync::adjust(double wallSeconds, size_t samples) {
     }
     written_ += count + delta;
     return delta;
+}
+
+int64_t AudioSync::fill(double wallSeconds) {
+    const int64_t missing = finish(wallSeconds);
+    if (missing > 0) {
+        started_ = true;
+        inserted_ += missing;
+        written_ += missing;
+    }
+    return missing;
 }
 
 int64_t AudioSync::finish(double wallSeconds) const {

@@ -471,7 +471,7 @@ Reply Router::route(const std::string& method, const std::vector<std::string>& s
         json node;
         node["name"] = "NyrexVJ";
         node["apiVersion"] = kApiVersion;
-        node["endpoints"] = json::array({"status", "controls", "decks", "columns", "layers", "clips", "effects", "presets", "outputs", "monitors", "audio-effects", "files", "media", "mcp"});
+        node["endpoints"] = json::array({"status", "controls", "decks", "columns", "layers", "clips", "effects", "presets", "outputs", "monitors", "audio-effects", "files", "media", "title", "mcp"});
         return ready(jsonResponse(200, jsonText(node)));
     }
     const std::string& head = segments[0];
@@ -534,6 +534,26 @@ Reply Router::route(const std::string& method, const std::vector<std::string>& s
         command.type = CommandType::AudioEffects;
         command.text = method == "PUT" ? request.body : std::string();
         command.value = method == "PUT" ? 1.0f : 0.0f;
+        return submit(command, jsonData);
+    }
+    if (head == "title" && rest.empty()) {
+        if (method != "GET" && method != "PUT") {
+            return methodNotAllowed("GET, PUT");
+        }
+        Command command;
+        command.type = CommandType::Title;
+        if (method == "PUT") {
+            json body;
+            HttpResponse problem;
+            if (!readBody(request, body, problem)) {
+                return ready(problem);
+            }
+            std::string error;
+            if (!titleFromJson(body, command.text, error)) {
+                return ready(errorResponse(400, "bad_request", error));
+            }
+            command.value = 1.0f;
+        }
         return submit(command, jsonData);
     }
     if (head == "files" && rest.size() == 1 && rest[0] == "check") {

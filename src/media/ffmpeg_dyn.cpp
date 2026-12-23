@@ -6,10 +6,14 @@
 
 #include "core/log.hpp"
 #include "core/settings.hpp"
+#include "media/ffmpeg_log.hpp"
 #include "platform/platform.hpp"
 
 #include <algorithm>
+#include <cstdarg>
+#include <cstdio>
 #include <cstdlib>
+#include <exception>
 #include <filesystem>
 #include <mutex>
 #include <vector>
@@ -202,6 +206,28 @@ std::mutex& loadMutex() {
     return mutex;
 }
 
+av_log_format_line2_fn& lineFormatter() {
+    static av_log_format_line2_fn formatter = nullptr;
+    return formatter;
+}
+
+void writeWithoutSecrets(void* context, int level, const char* format, va_list arguments) {
+    if ((level & 0xff) > AV_LOG_ERROR || lineFormatter() == nullptr) {
+        return;
+    }
+    static std::mutex mutex;
+    static int prefix = 1;
+    try {
+        std::lock_guard<std::mutex> lock(mutex);
+        char line[2048] = {0};
+        const int length = lineFormatter()(context, level, format, arguments, line, sizeof(line), &prefix);
+        const bool whole = length >= 0 && length < static_cast<int>(sizeof(line));
+        std::fputs(whole ? cleanFfmpegLine(line, FfmpegLogSecrets::current()).c_str() : "A long message of FFmpeg was left out\n", stderr);
+    } catch (const std::exception&) {
+        return;
+    }
+}
+
 bool& retryRequested() {
     static bool requested = false;
     return requested;
@@ -223,6 +249,8 @@ const FfmpegApi* ffmpegApi(std::string& problem) {
         if (load(fresh, failure)) {
             api = fresh;
             api.av_log_set_level(AV_LOG_ERROR);
+            lineFormatter() = api.av_log_format_line2;
+            api.av_log_set_callback(&writeWithoutSecrets);
             ok = true;
             error.clear();
             logLine("FFmpeg libraries loaded, video clips are available");

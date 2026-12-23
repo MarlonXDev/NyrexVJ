@@ -789,6 +789,27 @@ void testCustomPage() {
     fs::remove_all(root, ec);
 }
 
+void testRouterTitle() {
+    Fixture f;
+    const std::string auth = f.auth();
+    CHECK(f.send(post("/api/v1/title", "{\"title\":\"x\"}", "", "PUT")).response.status == 401);
+    CHECK(f.send(post("/api/v1/title", "{}", auth, "PUT")).response.status == 400);
+    CHECK(f.send(post("/api/v1/title", "{\"title\":5}", auth, "PUT")).response.status == 400);
+    CHECK(f.send(post("/api/v1/title", "{\"title\":\"" + std::string(300, 'a') + "\"}", auth, "PUT")).response.status == 400);
+    CHECK(f.send(post("/api/v1/title", "[]", auth, "PUT")).response.status == 400);
+    CHECK(f.hub.queued() == 0);
+    f.send(post("/api/v1/title", "{\"title\":\"Track\",\"artist\":\"DJ\"}", auth, "PUT"));
+    f.send(post("/api/v1/title", "{\"title\":\"\"}", auth, "PUT"));
+    std::vector<Command> seen;
+    f.hub.drain(16, [&](const Command& command) {
+        seen.push_back(command);
+        return okResult(command.value);
+    });
+    CHECK(seen.size() == 2);
+    CHECK(seen[0].type == CommandType::Title && seen[0].text == "DJ - Track" && seen[0].value == 1.0f);
+    CHECK(seen[1].type == CommandType::Title && seen[1].text.empty() && seen[1].value == 1.0f);
+}
+
 void testRouterWrites() {
     Fixture f;
     const std::string auth = f.auth();
@@ -1633,6 +1654,7 @@ int main() {
     testRouterReads();
     testRouterBuild();
     testCustomPage();
+    testRouterTitle();
     testRouterWrites();
     testHubQueue();
     testHubThreads();

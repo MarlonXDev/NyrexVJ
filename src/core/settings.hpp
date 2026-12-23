@@ -9,6 +9,7 @@
 #include "core/output_map.hpp"
 #include "core/remote_input.hpp"
 #include "core/stage.hpp"
+#include "core/stream_output.hpp"
 #include "core/window_geometry.hpp"
 #include "update/update_logic.hpp"
 
@@ -323,13 +324,9 @@ struct Settings {
     bool recordIntoCell = false;
     std::string recordFolder;
     std::string snapshotFolder;
-    std::string streamOutUrl;
-    int streamOutProfile = 1;
-    std::string streamOutCodec = "h264";
-    int streamOutWidth = 1280;
-    int streamOutHeight = 720;
-    int streamOutFps = 30;
-    int streamOutQuality = 60;
+    streamout::Settings streamOut;
+    std::string sdiFrom;
+    std::string webcamFrom;
 };
 
 struct SettingsFileNote {

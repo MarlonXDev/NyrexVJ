@@ -39,6 +39,8 @@ public:
     void setImporter(ImportFn importer) { import_ = std::move(importer); }
     using MonitorFn = std::function<std::string(bool preview, bool jpeg)>;
     void setMonitorSource(MonitorFn source) { monitor_ = std::move(source); }
+    using TitleFn = std::function<std::string(const std::string* title)>;
+    void setTitleHandler(TitleFn handler) { title_ = std::move(handler); }
     void configure(const ApiConfig& config);
     void update(double dt, float fps);
     void shutdown();
@@ -74,6 +76,7 @@ private:
     ThumbnailFn thumbnail_;
     ImportFn import_;
     MonitorFn monitor_;
+    TitleFn title_;
     api::Hub hub_;
     std::unique_ptr<api::Router> router_;
     api::Server server_;

@@ -58,6 +58,8 @@ extern "C" {
     X(av_strerror) \
     X(av_get_pix_fmt_name) \
     X(av_log_set_level) \
+    X(av_log_set_callback) \
+    X(av_log_format_line2) \
     X(av_pix_fmt_desc_get) \
     X(sws_getCachedContext) \
     X(sws_scale) \
@@ -80,12 +82,16 @@ extern "C" {
     X(avformat_new_stream) \
     X(avformat_write_header) \
     X(av_interleaved_write_frame) \
+    X(av_write_frame) \
     X(av_write_trailer) \
     X(avio_open) \
     X(avio_open2) \
     X(avio_closep) \
     X(avformat_free_context) \
     X(avcodec_parameters_copy) \
+    X(avcodec_parameters_alloc) \
+    X(avcodec_parameters_free) \
+    X(av_packet_clone) \
     X(avformat_query_codec)
 
 namespace nvj {

@@ -196,7 +196,7 @@ void App::drawStreamControls(int slot) {
         ImGui::PopTextWrapPos();
         return;
     }
-    ImGui::TextDisabled("%s", tr("Streams from the network are untrusted data. Only open addresses you know. Allowed: rtsp://, srt:// and udp://."));
+    ImGui::TextDisabled("%s", tr("Streams from the network are untrusted data. Only open addresses you know. Allowed: rtsp://, rtspt://, srt://, udp://, http:// and https:// (HLS or MPEG-TS)."));
     ImGui::PopTextWrapPos();
     if (ImGui::Checkbox(trId("Listen on all network addresses", "streamAnyAddress"), &settings_.streamListenAnyAddress)) {
         persist();
@@ -228,7 +228,7 @@ void App::drawStreamControls(int slot) {
     const bool finished = entered || ImGui::IsItemDeactivatedAfterEdit();
     streamTyping_[index] = active && !finished;
     if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("%s", tr("Examples: rtsp://192.168.1.20:8554/live, srt://host:9000, srt://192.168.1.5:9000?mode=listener, udp://@192.168.1.5:5000"));
+        ImGui::SetTooltip("%s", tr("Examples: rtspt://server/live/name, rtsp://192.168.1.20:8554/live, https://server/live/name.ts, srt://host:9000, udp://@192.168.1.5:5000"));
     }
     if (finished) {
         const std::string text = buffer;

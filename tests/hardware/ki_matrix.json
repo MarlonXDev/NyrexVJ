@@ -1389,6 +1389,7 @@
           "A-STREAMOUT-1",
           "A-STREAMOUT-2",
           "A-STREAMOUT-4",
+          "A-STREAMOUT-5",
           "A-WS-5"
         ],
         "manual": [
@@ -1417,11 +1418,11 @@
           "docs/TESTING.md"
         ],
         "automatedResults": {
-          "tests": 10,
-          "withPassed": 10,
+          "tests": 11,
+          "withPassed": 11,
           "withFailed": 0,
-          "latestDate": "2026-12-04",
-          "latestBuild": "0.107.0 (working tree of the settings stamp, stream secrets and listener rule work, ADR 0116, release build, no release)"
+          "latestDate": "2026-12-23",
+          "latestBuild": "0.137.0-dev (working tree of the network output work on ff016e1d, release build)"
         },
         "hardwareResults": {
           "tests": 1,
@@ -2244,7 +2245,8 @@
           "A-STREAM-8",
           "A-STREAMOUT-1",
           "A-STREAMOUT-2",
-          "A-STREAMOUT-4"
+          "A-STREAMOUT-4",
+          "A-STREAMOUT-5"
         ],
         "manual": [
           "M-STREAMOUT-1",
@@ -2258,6 +2260,7 @@
       "hardware": {
         "tags": [
           "display",
+          "external-software",
           "graphics-card",
           "second-computer"
         ],
@@ -2267,7 +2270,7 @@
           "A Windows PC with the release build and the Windows FFmpeg libraries, and a receiver",
           "A second PC or a server on the same network with a streaming server such as MediaMTX (RTSP publish) and a player such as OBS, VLC or ffplay for SRT, the release build with FFmpeg, and optionally a way to add loss and delay to the link",
           "A second PC with OBS, vMix or ffplay as the SRT receiver, and a streaming server that asks for a login on publishing (MediaMTX with a user and password set, or a router or camera with an RTSP server) and says whether it uses Basic or Digest",
-          "For NDI: a PC with the NDI Tools and a second NDI receiver. For SDI: a Blackmagic DeckLink card, its driver and an FFmpeg built with DeckLink support (this version has no SDI output)",
+          "For NDI: a PC with the NDI Tools and a second NDI receiver. For SDI: a Blackmagic DeckLink card, its driver and an FFmpeg built with DeckLink support",
           "Two computers on one switch (NyrexVJ on A, a receiver on B with ffplay, OBS or srt-live-transmit), a way to add loss and delay (Linux tc netem as root, Clumsy on Windows, or a router), MediaMTX on B for RTSP, and the release build with FFmpeg. Not run by anyone yet"
         ]
       },
@@ -2286,11 +2289,11 @@
           "docs/TESTING.md"
         ],
         "automatedResults": {
-          "tests": 4,
-          "withPassed": 4,
+          "tests": 5,
+          "withPassed": 5,
           "withFailed": 0,
-          "latestDate": "2026-12-04",
-          "latestBuild": "0.107.0 (working tree of the settings stamp, stream secrets and listener rule work, ADR 0116, release build, no release)"
+          "latestDate": "2026-12-23",
+          "latestBuild": "0.137.0-dev (working tree of the network output work on ff016e1d, release build)"
         },
         "hardwareResults": {
           "tests": 6,
@@ -3693,7 +3696,8 @@
           "A-STREAM-7",
           "A-STREAM-8",
           "A-STREAMOUT-2",
-          "A-STREAMOUT-4"
+          "A-STREAMOUT-4",
+          "A-STREAMOUT-5"
         ],
         "manual": [
           "M-STREAM-8"
@@ -3718,11 +3722,11 @@
           "docs/STREAM_OUTPUT.md"
         ],
         "automatedResults": {
-          "tests": 7,
-          "withPassed": 7,
+          "tests": 8,
+          "withPassed": 8,
           "withFailed": 0,
-          "latestDate": "2026-12-04",
-          "latestBuild": "0.107.0 (working tree of the settings stamp, stream secrets and listener rule work, ADR 0116, release build, no release)"
+          "latestDate": "2026-12-23",
+          "latestBuild": "0.137.0-dev (working tree of the network output work on ff016e1d, release build)"
         },
         "hardwareResults": {
           "tests": 1,

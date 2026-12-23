@@ -3,8 +3,11 @@
 #include "core/log.hpp"
 #include "core/stoppable_thread.hpp"
 #include "core/stream_clock.hpp"
+#include "core/stream_secrets.hpp"
 #include "media/ffmpeg_api.hpp"
+#include "media/ffmpeg_log.hpp"
 #include "media/live_convert.hpp"
+#include "media/tls_trust.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -21,6 +24,8 @@ namespace nvj {
 namespace {
 
 constexpr double kProbeSeconds = 6.0;
+constexpr double kHttpOpenSeconds = 12.0;
+constexpr double kHttpReadSeconds = 8.0;
 constexpr double kListenSeconds = 3600.0;
 constexpr double kKeyWaitSeconds = 2.0;
 constexpr double kStopWaitSeconds = 3.0;
@@ -75,7 +80,9 @@ struct StreamCapture::Impl {
         int width = 0;
         int height = 0;
         std::string codecName;
+        bool paced = false;
         stream::LagTracker lag;
+        stream::PlayoutClock playout;
         stream::JitterMeter jitter;
     };
 
@@ -110,6 +117,15 @@ struct StreamCapture::Impl {
         s.codecName.clear();
     }
 
+    std::string openFailure(int result, double seconds) const {
+        const std::string text = ffmpegErrorText(*api, result);
+        const bool rtsp = plan.url.rfind("rtsp://", 0) == 0;
+        if (plan.paced || rtsp) {
+            return stream::explainServerOpenFailure(text, plan.paced && result == AVERROR_INVALIDDATA, result == AVERROR_EXIT);
+        }
+        return stream::explainSrtOpenFailure(plan.srt, text, result == AVERROR(EIO), seconds);
+    }
+
     bool open(Session& s, std::string& failure) {
         AVDictionary* options = nullptr;
         for (const auto& option : plan.options) {
@@ -117,6 +133,10 @@ struct StreamCapture::Impl {
         }
         for (const auto& option : plan.secretOptions) {
             api->av_dict_set(&options, option.first.c_str(), option.second.c_str(), 0);
+        }
+        const std::string trust = plan.tls ? tlsTrustFile() : std::string();
+        if (!trust.empty()) {
+            api->av_dict_set(&options, "ca_file", trust.c_str(), 0);
         }
         AVFormatContext* context = api->avformat_alloc_context();
         if (context == nullptr) {
@@ -126,18 +146,19 @@ struct StreamCapture::Impl {
         }
         context->interrupt_callback.callback = &Impl::interrupted;
         context->interrupt_callback.opaque = this;
-        deadline = steadySeconds() + (plan.waitsForPeer ? kListenSeconds : std::max(policy.connectTimeout, 4.0));
+        deadline = steadySeconds() + (plan.waitsForPeer ? kListenSeconds : std::max(policy.connectTimeout, plan.paced ? kHttpOpenSeconds : 4.0));
         phase = "open";
         const double openStarted = steadySeconds();
         int result = api->avformat_open_input(&context, plan.url.c_str(), nullptr, &options);
         api->av_dict_free(&options);
         if (result < 0) {
             deadline = 0.0;
-            failure = stop.load() ? std::string("stopped") : stream::explainSrtOpenFailure(plan.srt, ffmpegErrorText(*api, result), result == AVERROR(EIO), steadySeconds() - openStarted);
+            failure = stop.load() ? std::string("stopped") : openFailure(result, steadySeconds() - openStarted);
             return false;
         }
         s.format = context;
-        deadline = steadySeconds() + kProbeSeconds;
+        s.paced = plan.paced && context->iformat != nullptr && std::string(context->iformat->name).find("hls") != std::string::npos;
+        deadline = steadySeconds() + (plan.paced ? kHttpOpenSeconds : kProbeSeconds);
         phase = "probe";
         result = api->avformat_find_stream_info(s.format, nullptr);
         deadline = 0.0;
@@ -146,7 +167,7 @@ struct StreamCapture::Impl {
             close(s);
             return false;
         }
-        if (s.format->nb_streams > static_cast<unsigned>(stream::kMaxStreams)) {
+        if (s.format->nb_streams > static_cast<unsigned>(plan.maxStreams)) {
             failure = "The stream has too many parts";
             close(s);
             return false;
@@ -207,6 +228,7 @@ struct StreamCapture::Impl {
         s.codecName = name;
         s.lag = stream::LagTracker(stream::profileSpec(profile).lagLimitSeconds);
         s.jitter.reset();
+        s.playout.reset();
         s.fps = 0.0;
         s.windowStart = 0.0;
         s.windowFirst = 0.0;
@@ -234,13 +256,22 @@ struct StreamCapture::Impl {
         status.detail = s.codecName;
     }
 
+    std::vector<std::string> secretsOfAddress() const {
+        std::vector<std::string> values = streamsecrets::split(plan.url).values;
+        for (const auto& option : plan.secretOptions) {
+            values.push_back(option.second);
+        }
+        return values;
+    }
+
     void run() {
+        const FfmpegLogSecrets hidden(secretsOfAddress());
         LiveStateMachine machine(policy);
         machine.start(steadySeconds());
         Session session;
         std::string problem;
         LiveFrame frame;
-        const double readLimit = std::max(2.0, policy.lostAfter);
+        const double readLimit = std::max(plan.paced ? kHttpReadSeconds : 2.0, policy.lostAfter);
         while (!stop.load()) {
             const double now = steadySeconds();
             if (machine.update(now) == LiveStateMachine::Action::Reset) {
@@ -290,13 +321,22 @@ struct StreamCapture::Impl {
                 api->av_packet_unref(session.packet);
                 continue;
             }
-            const double arrived = steadySeconds();
+            double arrived = steadySeconds();
             const AVStream* video = session.format->streams[session.stream];
             const int64_t stamp = session.packet->dts != AV_NOPTS_VALUE ? session.packet->dts : session.packet->pts;
             if (stamp != AV_NOPTS_VALUE && video->time_base.num > 0 && video->time_base.den > 0) {
                 const double seconds = static_cast<double>(stamp) * static_cast<double>(video->time_base.num) / static_cast<double>(video->time_base.den);
+                if (session.paced) {
+                    phase = "pace";
+                    const double wait = session.playout.waitSeconds(arrived, seconds);
+                    if (wait > 0.0) {
+                        std::unique_lock<std::mutex> lock(wakeMutex);
+                        wake.wait_for(lock, std::chrono::duration<double>(wait), [this]() { return stop.load(); });
+                        arrived = steadySeconds();
+                    }
+                }
                 session.jitter.observe(arrived, seconds);
-                if (session.lag.observe(arrived, seconds)) {
+                if (!session.paced && session.lag.observe(arrived, seconds)) {
                     api->avcodec_flush_buffers(session.codec);
                     session.waitKey = true;
                     session.waitKeySince = arrived;

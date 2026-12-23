@@ -31,6 +31,7 @@ struct GeneratorFrame {
     int beatsPerBar = 4;
     double timecodeSeconds = -1.0;
     double timecodeFps = 25.0;
+    std::string title;
 };
 
 

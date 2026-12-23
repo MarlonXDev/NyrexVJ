@@ -18,6 +18,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <vector>
@@ -821,6 +822,226 @@ void testEveryProfile(const RecordCapabilities& caps, const fs::path& scratch) {
     }
 }
 
+struct ChannelLoudness {
+    int channels = 0;
+    double left = 0.0;
+    double right = 0.0;
+    size_t frames = 0;
+};
+
+ChannelLoudness channelLoudness(const std::string& path) {
+    ChannelLoudness result;
+    std::string problem;
+    const FfmpegApi* api = ffmpegApi(problem);
+    AVFormatContext* format = nullptr;
+    if (api == nullptr || api->avformat_open_input(&format, path.c_str(), nullptr, nullptr) < 0) {
+        return result;
+    }
+    api->avformat_find_stream_info(format, nullptr);
+    const int stream = api->av_find_best_stream(format, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
+    if (stream >= 0) {
+        const AVCodecParameters* parameters = format->streams[stream]->codecpar;
+        AVCodecContext* codec = api->avcodec_alloc_context3(api->avcodec_find_decoder(parameters->codec_id));
+        api->avcodec_parameters_to_context(codec, parameters);
+        api->avcodec_open2(codec, nullptr, nullptr);
+        AVPacket* packet = api->av_packet_alloc();
+        AVFrame* frame = api->av_frame_alloc();
+        while (api->av_read_frame(format, packet) >= 0) {
+            if (packet->stream_index == stream) {
+                api->avcodec_send_packet(codec, packet);
+                while (api->avcodec_receive_frame(codec, frame) == 0) {
+                    result.channels = frame->ch_layout.nb_channels;
+                    for (int i = 0; result.channels == 2 && i < frame->nb_samples; ++i) {
+                        double left = 0.0;
+                        double right = 0.0;
+                        if (frame->format == AV_SAMPLE_FMT_FLTP) {
+                            left = reinterpret_cast<const float*>(frame->data[0])[i];
+                            right = reinterpret_cast<const float*>(frame->data[1])[i];
+                        } else if (frame->format == AV_SAMPLE_FMT_S16) {
+                            left = reinterpret_cast<const int16_t*>(frame->data[0])[i * 2] / 32768.0;
+                            right = reinterpret_cast<const int16_t*>(frame->data[0])[i * 2 + 1] / 32768.0;
+                        }
+                        result.left += left * left;
+                        result.right += right * right;
+                        ++result.frames;
+                    }
+                }
+            }
+            api->av_packet_unref(packet);
+        }
+        api->av_packet_free(&packet);
+        api->av_frame_free(&frame);
+        api->avcodec_free_context(&codec);
+    }
+    api->avformat_close_input(&format);
+    const double count = static_cast<double>(std::max<size_t>(result.frames, 1));
+    result.left = std::sqrt(result.left / count);
+    result.right = std::sqrt(result.right / count);
+    return result;
+}
+
+void testStereo(const RecordCapabilities& caps, const fs::path& scratch) {
+    for (RecordProfile profile : {RecordProfile::H264Software, RecordProfile::MotionJpeg}) {
+        if (!caps.available(profile)) {
+            continue;
+        }
+        const RecordProfileInfo& info = recordProfileInfo(profile);
+        const std::string path = (scratch / (std::string("stereo.") + info.extension)).string();
+        RecordSettings settings = testSettings(profile, false);
+        settings.audioChannels = 2;
+        VideoRecorder recorder;
+        std::string error;
+        std::string detail;
+        CHECK(recorder.open(settings, path, 48000, error, detail));
+        CHECK(recorder.hasSound() && recorder.soundChannels() == 2);
+        std::vector<float> chunk(3200, 0.0f);
+        for (int64_t index = 0; index < 60; ++index) {
+            submitIndex(recorder, settings.width, settings.height, index, false);
+            const std::vector<float> left = sine(1600, static_cast<size_t>(index) * 1600, 48000.0);
+            for (size_t i = 0; i < left.size(); ++i) {
+                chunk[i * 2] = left[i];
+                chunk[i * 2 + 1] = left[i] * 0.25f;
+            }
+            recorder.submitAudio(chunk.data(), 1600, static_cast<double>(index + 1) / 30.0);
+        }
+        recorder.finish(2.0);
+        CHECK(recorder.waitUntilDone(60.0));
+        CHECK(recorder.stats().state == RecordState::Finished);
+        CHECK(std::fabs(recorder.stats().audioSeconds - 2.0) < 0.05);
+        const ChannelLoudness loudness = channelLoudness(path);
+        CHECK(loudness.channels == 2);
+        CHECK(loudness.frames > 94000 && loudness.frames < 98500);
+        CHECK(std::fabs(loudness.left - 0.3535) < 0.02);
+        CHECK(std::fabs(loudness.right - 0.0884) < 0.01);
+        std::printf("  %-11s stereo ok: left %.3f right %.3f\n", info.id, loudness.left, loudness.right);
+    }
+}
+
+void testSoundOffset(const RecordCapabilities& caps) {
+    CHECK(AudioSync(48000).fill(0.5) == 24000);
+    AudioSync sync(48000);
+    CHECK(sync.fill(-1.0) == 0);
+    CHECK(sync.adjust(0.1, 4800) == 0);
+    CHECK(sync.fill(0.05) == 0);
+    CHECK(sync.fill(0.3) == 9600);
+    CHECK(sync.writtenSamples() == 14400);
+    CHECK(sync.adjust(0.4, 4800) == 0);
+    (void)caps;
+}
+
+void testLongSoundBlocks(const RecordCapabilities& caps, const fs::path& scratch) {
+    if (!caps.available(RecordProfile::MotionJpeg)) {
+        return;
+    }
+    for (int channels : {1, 2}) {
+        const std::string path = (scratch / ("blocks" + std::to_string(channels) + ".mov")).string();
+        RecordSettings settings = testSettings(RecordProfile::MotionJpeg, false);
+        settings.audioChannels = channels;
+        VideoRecorder recorder;
+        std::string error;
+        std::string detail;
+        CHECK(recorder.open(settings, path, 48000, error, detail));
+        for (int block = 0; block < 5; ++block) {
+            for (int64_t index = 0; index < 6; ++index) {
+                submitIndex(recorder, settings.width, settings.height, block * 6 + index, false);
+            }
+            const std::vector<float> samples(9600u * static_cast<size_t>(channels), 0.5f);
+            recorder.submitAudio(samples.data(), 9600, 0.2 * static_cast<double>(block + 1));
+        }
+        recorder.finish(1.0);
+        CHECK(recorder.waitUntilDone(60.0));
+        const RecordStats stats = recorder.stats();
+        CHECK(stats.audioInsertedSeconds < 0.001);
+        CHECK(stats.audioDroppedSeconds < 0.001);
+        CHECK(std::fabs(stats.audioSeconds - 1.0) < 0.001);
+    }
+}
+
+void failingTap(void*, const uint8_t*, int, int, int64_t index) {
+    if (index == 3) {
+        throw std::runtime_error("no memory left");
+    }
+}
+
+void testExceptionInTheEncoder(const RecordCapabilities& caps, const fs::path& scratch) {
+    if (!caps.available(RecordProfile::MotionJpeg)) {
+        return;
+    }
+    RecorderTestHooks hooks;
+    hooks.frameTap = &failingTap;
+    VideoRecorder recorder;
+    recorder.setTestHooks(hooks);
+    CHECK(!recorder.settled());
+    std::string error;
+    std::string detail;
+    CHECK(recorder.open(testSettings(RecordProfile::MotionJpeg, false), (scratch / "exception.mov").string(), 48000, error, detail));
+    for (int64_t index = 0; index < 6 && recorder.state() == RecordState::Recording; ++index) {
+        uint8_t* frame = recorder.acquireFrame();
+        if (frame != nullptr) {
+            fillFrame(frame, 640, 360, index, false);
+            recorder.submitFrame(frame, index);
+        }
+        sleepMs(20);
+    }
+    CHECK(recorder.waitUntilDone(10.0));
+    CHECK(recorder.settled());
+    CHECK(recorder.stats().state == RecordState::Failed);
+    CHECK(recorder.stats().error == "The encoder failed" && recorder.stats().detail == "no memory left");
+    CHECK(recorder.acquireFrame() == nullptr);
+}
+
+void testDeadTargets(const RecordCapabilities& caps) {
+    if (!caps.available(RecordProfile::H264Software)) {
+        return;
+    }
+    streamout::Settings settings;
+    settings.targets.push_back({"", "rtmp://127.0.0.1:1/live", "nobody", true});
+    settings.targets.push_back({"", "rtsp://127.0.0.1:1/live", "", true});
+    settings.sound = "tone";
+    settings.width = 640;
+    settings.height = 360;
+    const streamout::Plan plan = streamout::planTargets(settings);
+    CHECK(plan.ok() && plan.targets.size() == 2);
+    VideoRecorder recorder;
+    recorder.setNetworkTargets(plan.targets);
+    std::string error;
+    std::string detail;
+    CHECK(recorder.open(streamout::toRecordSettings(settings), "test", streamout::kSoundRate, error, detail));
+    CHECK(recorder.hasSound() && recorder.soundChannels() == 2);
+    for (int i = 0; i < 60 && recorder.stats().connectAttempts < 4; ++i) {
+        CHECK(recorder.suspended());
+        sleepMs(50);
+    }
+    RecordStats stats = recorder.stats();
+    CHECK(stats.network && !stats.connected);
+    CHECK(stats.targets.size() == 2);
+    CHECK(stats.connectAttempts >= 4);
+    CHECK(stats.framesEncoded == 0);
+    for (const StreamTargetStatus& target : stats.targets) {
+        CHECK(target.lastError.find("cannot be reached") != std::string::npos);
+    }
+    recorder.stopTarget(0);
+    for (int i = 0; i < 100 && recorder.stats().targets.size() != 1; ++i) {
+        sleepMs(20);
+    }
+    CHECK(recorder.stats().targets.size() == 1);
+    CHECK(recorder.startTarget(plan.targets[0]));
+    CHECK(recorder.stats().targets.size() == 2);
+    const auto began = std::chrono::steady_clock::now();
+    recorder.finish(0.0);
+    CHECK(recorder.waitUntilDone(10.0));
+    CHECK(std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count() < 2.0);
+    CHECK(recorder.stats().state == RecordState::Finished);
+
+    VideoRecorder ended;
+    ended.setNetworkTargets(plan.targets);
+    CHECK(ended.open(streamout::toRecordSettings(settings), "test", streamout::kSoundRate, error, detail));
+    ended.stopTarget(0);
+    ended.stopTarget(1);
+    CHECK(ended.waitUntilDone(10.0));
+    CHECK(ended.stats().state == RecordState::Finished);
+}
+
 void testAlpha(const RecordCapabilities& caps, const fs::path& scratch) {
     for (RecordProfile profile : {RecordProfile::ProRes4444, RecordProfile::HapAlpha, RecordProfile::Ffv1, RecordProfile::Vp9}) {
         if (!caps.available(profile)) {
@@ -1311,6 +1532,11 @@ void testRecorderSuite(const fs::path& scratch) {
     std::printf("every working profile, with gaps in the frame numbers and audio:\n");
     testEveryProfile(caps, scratch);
     std::printf("alpha channel round trip:\n");
+    testStereo(caps, scratch);
+    testSoundOffset(caps);
+    testLongSoundBlocks(caps, scratch);
+    testExceptionInTheEncoder(caps, scratch);
+    testDeadTargets(caps);
     testAlpha(caps, scratch);
     std::printf("slow encoder, cancel, failures, crash safety:\n");
     testBackpressure(caps, scratch);

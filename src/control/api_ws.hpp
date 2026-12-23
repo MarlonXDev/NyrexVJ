@@ -114,6 +114,8 @@ private:
     void handleSubscribe(const json& message, const json& id);
     void handleUnsubscribe(const json& message, const json& id);
     void handleControl(const json& message, const json& id, double now);
+    void handleTitle(const json& message, const json& id, double now);
+    void submitCommand(const Command& command, const std::string& name, const json& id, double now);
     void handleResync(const json& id);
     bool admit(double now);
     void queueJson(const json& message);

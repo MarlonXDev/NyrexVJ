@@ -79,8 +79,14 @@ void testRefusedAddresses() {
     CHECK(refused("concat:a.ts|b.ts"));
     CHECK(refused("subfile,,start,0,end,0,,:/etc/passwd"));
     CHECK(refused("pipe:0"));
-    CHECK(refused("http://example.org/live.m3u8"));
-    CHECK(refused("https://example.org/live.m3u8"));
+    CHECK(accepted("http://example.org/live.m3u8"));
+    CHECK(accepted("https://stream.example.org/live/name.live.ts?token=abc"));
+    CHECK(accepted("https://user:pw@example.org:8443/a.m3u8"));
+    CHECK(refused("https:///a.m3u8"));
+    CHECK(refused("https://host/../a.m3u8"));
+    CHECK(refused("ftp://example.org/live.ts"));
+    CHECK(refused("rtmp://example.org/live/key"));
+    CHECK(accepted("rtspt://stream.example.org/live/name"));
     CHECK(refused("tcp://127.0.0.1:5000"));
     CHECK(refused("rtmp://example.org/live/stream"));
     CHECK(refused("rtsps://example.org/stream"));
@@ -205,6 +211,26 @@ void testPlans() {
     CHECK(std::stoll(optionValue(low, "probesize")) < std::stoll(optionValue(smooth, "probesize")));
     CHECK(std::stoll(optionValue(low, "analyzeduration")) < std::stoll(optionValue(smooth, "analyzeduration")));
     CHECK(std::stoll(optionValue(low, "max_delay")) < std::stoll(optionValue(smooth, "max_delay")));
+
+    const ParseResult rtspt = parseUrl("rtspt://stream.example.org/live/name");
+    CHECK(rtspt.ok && rtspt.url.scheme == Scheme::Rtsp);
+    CHECK(makeOpenPlan(rtspt.url, Profile::Balanced).url == "rtsp://stream.example.org/live/name");
+    CHECK(optionValue(makeOpenPlan(rtspt.url, Profile::Balanced), "rtsp_transport") == "tcp");
+
+    const ParseResult web = parseUrl("https://stream.example.org:8443/live/name.live.ts?token=abc");
+    CHECK(web.ok && web.url.scheme == Scheme::Https);
+    const OpenPlan webPlan = makeOpenPlan(web.url, Profile::LowLatency);
+    CHECK(webPlan.url == "https://stream.example.org:8443/live/name.live.ts?token=abc");
+    CHECK(webPlan.paced && webPlan.tls && !webPlan.listener);
+    CHECK(webPlan.maxStreams == kMaxHttpStreams && optionValue(webPlan, "max_streams") == std::to_string(kMaxHttpStreams));
+    CHECK(optionValue(webPlan, "protocol_whitelist") == "http,https,tls,tcp,crypto");
+    CHECK(optionValue(webPlan, "format_whitelist").find("hls") != std::string::npos);
+    CHECK(optionValue(webPlan, "tls_verify") == "1");
+    CHECK(optionValue(webPlan, "fflags") == "<none>");
+    CHECK(!rtspPlan.paced && !rtspPlan.tls && rtspPlan.maxStreams == kMaxStreams);
+    CHECK(explainServerOpenFailure("Invalid data", true, false).find("HLS") != std::string::npos);
+    CHECK(explainServerOpenFailure("Server returned 404 Not Found", false, false) == "Server returned 404 Not Found");
+    CHECK(explainServerOpenFailure("Immediate exit requested", false, true).find("cannot be reached") != std::string::npos);
 
     const ParseResult own = parseUrl("srt://host:9000?latency=300000&passphrase=0123456789ab");
     const OpenPlan ownPlan = makeOpenPlan(own.url, Profile::LowLatency);
@@ -656,12 +682,13 @@ nvj::Settings secretSettings() {
     value.streamInputs[0] = "srt://host:9000?mode=caller&passphrase=0123456789ab&streamid=live";
     value.streamInputs[1] = "udp://@192.168.1.5:5000";
     value.streamInputs[3] = "rtsp://user:secret@192.168.1.20/live?token=abcdef";
-    value.streamOutUrl = "srt://192.168.1.9:9000?mode=caller&passphrase=OutPassphrase-9";
+    value.streamOut.setFirstUrl("srt://192.168.1.9:9000?mode=caller&passphrase=OutPassphrase-9");
+    value.streamOut.targets.push_back({"Service", "rtmp://live.example.tv/app", "OutStreamKey-77", true});
     return value;
 }
 
 bool leaksAny(const std::string& text) {
-    for (const char* secret : {"0123456789ab", "streamid=live", "secret", "abcdef", "OutPassphrase-9"}) {
+    for (const char* secret : {"0123456789ab", "streamid=live", "secret", "abcdef", "OutPassphrase-9", "OutStreamKey-77"}) {
         if (text.find(secret) != std::string::npos) {
             return true;
         }
@@ -692,6 +719,11 @@ void testSecretsFile() {
     const std::string secretText = readText(secretFile);
     CHECK(secretText.find("0123456789ab") != std::string::npos);
     CHECK(secretText.find("OutPassphrase-9") != std::string::npos);
+    CHECK(secretText.find("OutStreamKey-77") != std::string::npos);
+    const nlohmann::json secretDoc = nlohmann::json::parse(secretText);
+    CHECK(secretDoc["entries"].size() <= 5);
+    CHECK(secretDoc["entries"].contains("out") && !secretDoc["entries"].contains("key2"));
+    CHECK(secretDoc["output"].contains("key2"));
     CHECK(secretText.find("secret") != std::string::npos);
     CHECK(secretText.find("192.168.1.5") == std::string::npos);
 #ifndef _WIN32
@@ -708,8 +740,9 @@ void testSecretsFile() {
     CHECK(loaded.streamInputs[1] == original.streamInputs[1]);
     CHECK(loaded.streamInputs[2].empty());
     CHECK(loaded.streamInputs[3] == original.streamInputs[3]);
-    CHECK(loaded.streamOutUrl == original.streamOutUrl);
+    CHECK(loaded.streamOut.firstUrl() == original.streamOut.firstUrl());
     CHECK(accepted(loaded.streamInputs[0]) && accepted(loaded.streamInputs[3]));
+    CHECK(loaded.streamOut == original.streamOut);
 
     CHECK(nvj::saveSettings(loaded));
     CHECK(readText(secretFile) == secretText);
@@ -727,14 +760,14 @@ void testSecretsFile() {
     nvj::Settings withoutSecrets = original;
     withoutSecrets.streamInputs[0] = "srt://host:9000?mode=caller";
     withoutSecrets.streamInputs[3] = "rtsp://user@192.168.1.20/live";
-    withoutSecrets.streamOutUrl = "srt://192.168.1.9:9000?mode=caller";
+    withoutSecrets.streamOut.targets = {{"", "srt://192.168.1.9:9000?mode=caller", "", true}};
     CHECK(nvj::saveSettings(withoutSecrets));
     CHECK(!fs::exists(secretFile));
     nvj::Settings plainBack;
     CHECK(nvj::loadSettings(plainBack));
     CHECK(plainBack.streamInputs[0] == "srt://host:9000?mode=caller");
     CHECK(plainBack.streamInputs[3] == "rtsp://user@192.168.1.20/live");
-    CHECK(plainBack.streamOutUrl == "srt://192.168.1.9:9000?mode=caller");
+    CHECK(plainBack.streamOut.firstUrl() == "srt://192.168.1.9:9000?mode=caller");
 
     std::filesystem::remove_all(dir, ec);
 }
@@ -751,7 +784,7 @@ void testSecretsLegacyFile() {
     nlohmann::json legacy;
     legacy["streamInputEnabled"] = true;
     legacy["streamInputs"] = nlohmann::json(original.streamInputs);
-    legacy["streamOut"] = {{"url", original.streamOutUrl}, {"profile", 1}};
+    legacy["streamOut"] = {{"url", original.streamOut.firstUrl()}, {"profile", 1}};
     writeText(dir / "settings.json", legacy.dump(2));
     CHECK(!fs::exists(dir / "stream_secrets.json"));
 
@@ -759,7 +792,7 @@ void testSecretsLegacyFile() {
     CHECK(nvj::loadSettings(loaded));
     CHECK(loaded.streamInputs[0] == original.streamInputs[0]);
     CHECK(loaded.streamInputs[3] == original.streamInputs[3]);
-    CHECK(loaded.streamOutUrl == original.streamOutUrl);
+    CHECK(loaded.streamOut.firstUrl() == original.streamOut.firstUrl());
     CHECK(readText(dir / "settings.json").find("0123456789ab") != std::string::npos);
 
     CHECK(nvj::saveSettings(loaded));
@@ -769,7 +802,7 @@ void testSecretsLegacyFile() {
     CHECK(nvj::loadSettings(migrated));
     CHECK(migrated.streamInputs[0] == original.streamInputs[0]);
     CHECK(migrated.streamInputs[3] == original.streamInputs[3]);
-    CHECK(migrated.streamOutUrl == original.streamOutUrl);
+    CHECK(migrated.streamOut.firstUrl() == original.streamOut.firstUrl());
 
     std::filesystem::remove_all(dir, ec);
 }
@@ -793,15 +826,15 @@ void testSecretsMissingAndDamaged() {
     CHECK(missing.streamInputs[0] == "srt://host:9000?mode=caller");
     CHECK(missing.streamInputs[1] == original.streamInputs[1]);
     CHECK(missing.streamInputs[3] == "rtsp://user@192.168.1.20/live");
-    CHECK(missing.streamOutUrl == "srt://192.168.1.9:9000?mode=caller");
+    CHECK(missing.streamOut.firstUrl() == "srt://192.168.1.9:9000?mode=caller");
     CHECK(accepted(missing.streamInputs[0]) && accepted(missing.streamInputs[3]));
-    CHECK(!missing.streamOutUrl.empty());
+    CHECK(!missing.streamOut.firstUrl().empty());
 
     writeText(secretFile, "{ this is not json");
     nvj::Settings damaged;
     CHECK(nvj::loadSettings(damaged));
     CHECK(damaged.streamInputs[0] == "srt://host:9000?mode=caller");
-    CHECK(damaged.streamOutUrl == "srt://192.168.1.9:9000?mode=caller");
+    CHECK(damaged.streamOut.firstUrl() == "srt://192.168.1.9:9000?mode=caller");
     CHECK(!fs::exists(secretFile));
     CHECK(fs::exists(dir / "stream_secrets.json.bad"));
     CHECK(readText(dir / "stream_secrets.json.bad") == "{ this is not json");
@@ -1139,7 +1172,37 @@ void testSrtHintsAreTranslated() {
     CHECK(nvj::trMessage(texts[0]) == texts[0]);
 }
 
+void testPlayoutClock() {
+    PlayoutClock clock;
+    CHECK(clock.waitSeconds(100.0, 7.0) == 0.0);
+    double wall = 100.0;
+    double stream = 7.0;
+    double longest = 0.0;
+    for (int i = 0; i < 180; ++i) {
+        stream += 1.0 / 30.0;
+        const double wait = clock.waitSeconds(wall, stream);
+        longest = std::max(longest, wait);
+        wall += wait;
+    }
+    CHECK(std::fabs((wall - 100.0) - 6.0) < 0.001);
+    CHECK(longest < 0.05);
+    wall += 0.1;
+    stream += 1.0 / 30.0;
+    CHECK(clock.waitSeconds(wall, stream) == 0.0);
+    CHECK(clock.restarts() == 0);
+    wall += 3.0;
+    stream += 1.0 / 30.0;
+    CHECK(clock.waitSeconds(wall, stream) == 0.0);
+    CHECK(clock.restarts() == 1);
+    stream += 1.0 / 30.0;
+    CHECK(std::fabs(clock.waitSeconds(wall, stream) - 1.0 / 30.0) < 0.001);
+    CHECK(clock.waitSeconds(wall, stream + 90000.0) == 0.0);
+    CHECK(clock.waitSeconds(wall, 1.0) == 0.0);
+    CHECK(clock.restarts() == 3);
+}
+
 int main() {
+    testPlayoutClock();
     testAllowedAddresses();
     testRefusedAddresses();
     testFields();

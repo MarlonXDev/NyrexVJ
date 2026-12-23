@@ -12,6 +12,7 @@ struct TokenValues {
     double timecodeSeconds = -1.0;
     double timecodeFps = 25.0;
     double clipSeconds = 0.0;
+    std::string title;
     std::function<bool(const std::string& token, std::string& value)> resolve;
 };
 

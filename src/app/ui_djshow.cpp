@@ -286,6 +286,7 @@ void App::updateDjShow(double dt) {
     frame.allowed = !netSync_.suppressesAutomation();
     djShow_.pollTitleFile(settings_.djTitleFile, dt);
     djShow_.update(frame);
+    engine_.setTrackTitle(djShow_.lastTitle());
 }
 
 void App::closeDjShow() {

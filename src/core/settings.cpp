@@ -16,7 +16,7 @@
 #include "core/routing.hpp"
 #include "core/settings_saver.hpp"
 #include "core/recovery.hpp"
-#include "core/stream_output.hpp"
+#include "core/stream_output_json.hpp"
 #include "core/stream_secrets.hpp"
 #include "core/stream_url.hpp"
 #include "core/stage_json.hpp"
@@ -1102,7 +1102,7 @@ bool loadSettings(Settings& settings) {
         auto from = doc.find("recordFrom");
         if (from != doc.end() && from->is_string()) {
             const std::string value = from->get<std::string>();
-            if (value == "bus:a" || value == "bus:b" || (value.rfind("output:", 0) == 0 && value.size() == 8 && value[7] >= '1' && value[7] <= '4')) {
+            if (streamout::pictureSourceValid(value)) {
                 result.recordFrom = value;
             }
         }
@@ -1119,36 +1119,17 @@ bool loadSettings(Settings& settings) {
         result.recordFolder = utf::cut(recordFolder->get<std::string>(), 1024);
     }
     {
-        auto out = doc.find("streamOut");
-        if (out != doc.end() && out->is_object()) {
-            streamout::Settings loaded;
-            const auto text = [&out](const char* key, const std::string& fallback) {
-                auto it = out->find(key);
-                return it != out->end() && it->is_string() ? it->get<std::string>() : fallback;
-            };
-            const auto number = [&out](const char* key, int fallback) {
-                auto it = out->find(key);
-                return it != out->end() && it->is_number_integer() ? it->get<int>() : fallback;
-            };
-            loaded.url = streamsecrets::restore(secretStore, streamsecrets::outputSlot(), text("url", std::string()));
-            loaded.profile = number("profile", loaded.profile);
-            loaded.codec = text("codec", loaded.codec);
-            loaded.width = number("width", loaded.width);
-            loaded.height = number("height", loaded.height);
-            loaded.fps = number("fps", loaded.fps);
-            loaded.quality = number("quality", loaded.quality);
-            loaded = streamout::normalize(loaded);
-            if (!loaded.url.empty() && !streamout::checkTarget(loaded.url, stream::profileFromInt(loaded.profile)).ok) {
-                loaded.url.clear();
-            }
-            result.streamOutUrl = loaded.url;
-            result.streamOutProfile = loaded.profile;
-            result.streamOutCodec = loaded.codec;
-            result.streamOutWidth = loaded.width;
-            result.streamOutHeight = loaded.height;
-            result.streamOutFps = loaded.fps;
-            result.streamOutQuality = loaded.quality;
+        const auto out = doc.find("streamOut");
+        if (out != doc.end()) {
+            result.streamOut = streamout::settingsFromJson(*out, secretStore);
         }
+        const auto from = [&doc](const char* key) {
+            const auto it = doc.find(key);
+            const std::string value = it != doc.end() && it->is_string() ? it->get<std::string>() : std::string();
+            return streamout::pictureSourceValid(value) ? value : std::string();
+        };
+        result.sdiFrom = from("sdiFrom");
+        result.webcamFrom = from("webcamFrom");
     }
     result.outputs = defaultOutputs();
     result.outputs[0].monitor = legacyMonitor;
@@ -1180,13 +1161,14 @@ bool writeSettings(const Settings& settings, std::string* problem) {
     for (size_t i = 0; i < settings.streamInputs.size(); ++i) {
         secretAddresses[streamsecrets::inputSlot(static_cast<int>(i))] = settings.streamInputs[i];
     }
-    secretAddresses[streamsecrets::outputSlot()] = settings.streamOutUrl;
-    const streamsecrets::SaveResult secretResult = streamsecrets::save(secretAddresses);
+    const streamout::Settings streamOut = streamout::normalize(settings.streamOut);
+    std::map<int, std::string> streamKeys;
+    streamout::collectSecrets(streamOut, secretAddresses, streamKeys);
+    const streamsecrets::SaveResult secretResult = streamsecrets::save(secretAddresses, streamKeys);
     std::array<std::string, kLiveInputSlots> savedStreams = settings.streamInputs;
     for (size_t i = 0; i < savedStreams.size(); ++i) {
         savedStreams[i] = secretAddresses[streamsecrets::inputSlot(static_cast<int>(i))];
     }
-    const std::string savedStreamOut = secretAddresses[streamsecrets::outputSlot()];
     doc["checkUpdates"] = settings.checkUpdates;
     doc["restoreSession"] = settings.restoreSession;
     doc["autoInstall"] = settings.autoInstall;
@@ -1693,8 +1675,14 @@ bool writeSettings(const Settings& settings, std::string* problem) {
     if (!settings.snapshotFolder.empty()) {
         doc["snapshotFolder"] = settings.snapshotFolder;
     }
-    if (!savedStreamOut.empty()) {
-        doc["streamOut"] = {{"url", savedStreamOut}, {"profile", settings.streamOutProfile}, {"codec", settings.streamOutCodec}, {"width", settings.streamOutWidth}, {"height", settings.streamOutHeight}, {"fps", settings.streamOutFps}, {"quality", settings.streamOutQuality}};
+    if (!streamout::untouched(streamOut)) {
+        doc["streamOut"] = streamout::settingsToJson(streamOut, secretAddresses);
+    }
+    if (!settings.sdiFrom.empty()) {
+        doc["sdiFrom"] = settings.sdiFrom;
+    }
+    if (!settings.webcamFrom.empty()) {
+        doc["webcamFrom"] = settings.webcamFrom;
     }
     doc["oscOutEnabled"] = settings.oscOutEnabled;
     doc["oscOutHost"] = settings.oscOutHost;

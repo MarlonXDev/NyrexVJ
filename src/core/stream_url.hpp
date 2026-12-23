@@ -8,7 +8,7 @@
 namespace nvj {
 namespace stream {
 
-enum class Scheme { Rtsp, Srt, Udp };
+enum class Scheme { Rtsp, Srt, Udp, Http, Https, Rtmp, Rtmps };
 
 enum class Profile { LowLatency = 0, Balanced = 1, Smooth = 2 };
 
@@ -16,6 +16,7 @@ enum class ListenScope { None, Loopback, Address, Wildcard };
 
 constexpr size_t kMaxUrlBytes = 1024;
 constexpr int kMaxStreams = 8;
+constexpr int kMaxHttpStreams = 32;
 constexpr int kMinPictureSide = 16;
 constexpr int kMaxPictureSide = 8192;
 constexpr long long kMaxPicturePixels = 8192LL * 4608LL;
@@ -56,6 +57,9 @@ struct OpenPlan {
     std::vector<std::pair<std::string, std::string>> secretOptions;
     bool listener = false;
     bool waitsForPeer = false;
+    bool paced = false;
+    bool tls = false;
+    int maxStreams = kMaxStreams;
     SrtFacts srt;
 };
 
@@ -71,12 +75,16 @@ struct ProfileSpec {
 };
 
 ParseResult parseUrl(const std::string& text);
+ParseResult parseOutputUrl(const std::string& text);
+bool isHttp(Scheme scheme);
+bool isRtmp(Scheme scheme);
 std::string maskUrl(const std::string& text);
 const char* schemeName(Scheme scheme);
 const ProfileSpec& profileSpec(Profile profile);
 Profile profileFromInt(int value);
 OpenPlan makeOpenPlan(const ParsedUrl& url, Profile profile);
 bool isSecretKey(const std::string& key);
+std::string explainServerOpenFailure(const std::string& ffmpegText, bool noVideoStream, bool timedOut);
 std::string explainSrtOpenFailure(const SrtFacts& facts, const std::string& ffmpegText, bool inputOutputError, double elapsedSeconds);
 ListenScope listenerScope(const ParsedUrl& url);
 const char* listenScopeName(ListenScope scope);

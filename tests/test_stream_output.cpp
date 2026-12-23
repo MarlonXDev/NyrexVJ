@@ -1,7 +1,12 @@
 #include "check.hpp"
 
 #include "core/i18n.hpp"
+#include "core/output_map.hpp"
 #include "core/stream_output.hpp"
+#include "core/stream_output_json.hpp"
+#include "core/stream_retry.hpp"
+#include "media/ffmpeg_log.hpp"
+#include "media/stream_sound.hpp"
 #include "media/sdi_probe.hpp"
 #include "core/sdi_format.hpp"
 #include "media/sdi_output.hpp"
@@ -13,6 +18,8 @@
 #include <thread>
 #include <set>
 #include <string>
+#include <algorithm>
+#include <map>
 
 namespace {
 
@@ -21,6 +28,15 @@ using namespace nvj::streamout;
 
 bool hasOption(const Target& target, const std::string& key, const std::string& value) {
     for (const auto& option : target.headerOptions) {
+        if (option.first == key && option.second == value) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool hasIoOption(const Target& target, const std::string& key, const std::string& value) {
+    for (const auto& option : target.ioOptions) {
         if (option.first == key && option.second == value) {
             return true;
         }
@@ -53,7 +69,7 @@ void testRefusals() {
     CHECK(!checkTarget("rtsp://server/../etc", stream::Profile::Balanced).ok);
     CHECK(!checkTarget("srt://host:9000?foo=bar", stream::Profile::Balanced).ok);
     const Check udp = checkTarget("udp://239.1.1.1:5000", stream::Profile::Balanced);
-    CHECK(udp.error == "The address of a network output must start with srt:// or rtsp://");
+    CHECK(udp.error == "The address of a network output must start with rtmp://, rtmps://, srt:// or rtsp://");
     const Check bare = checkTarget("rtsp://server:8554/", stream::Profile::Balanced);
     CHECK(bare.error.find("needs a path") != std::string::npos);
     const Check options = checkTarget("rtsp://server:8554/live?x=1", stream::Profile::Balanced);
@@ -119,6 +135,318 @@ void testSrtSecretOptions() {
     const Check rtsp = checkTarget("rtsp://user:secret@media.example:8554/live", stream::Profile::Balanced);
     CHECK(rtsp.ok);
     CHECK(rtsp.target.secretOptions.empty());
+    CHECK(rtsp.target.login);
+    CHECK(caller.target.login);
+    CHECK(!plain.target.login);
+}
+
+void testRtmp() {
+    const Check twitch = checkTarget("rtmps://live.example.tv/app", stream::Profile::Balanced, "live_123_abc?bandwidthtest=true");
+    CHECK(twitch.ok);
+    CHECK(twitch.target.role == Role::RtmpPublisher);
+    CHECK(std::string(roleName(twitch.target.role)) == "rtmp-publisher");
+    CHECK(twitch.target.muxer == "flv");
+    CHECK(twitch.target.tls);
+    CHECK(twitch.target.login);
+    CHECK(!twitch.target.opensPort);
+    CHECK(twitch.target.url == "rtmps://live.example.tv/app");
+    CHECK(hasIoOption(twitch.target, "rtmp_app", "app"));
+    CHECK(hasIoOption(twitch.target, "tls_verify", "1"));
+    CHECK(hasSecretOption(twitch.target, "rtmp_playpath", "live_123_abc?bandwidthtest=true"));
+    CHECK(twitch.target.display.find("live_123") == std::string::npos);
+    CHECK(twitch.target.protocolWhitelist.find("file") == std::string::npos);
+
+    const Check pasted = checkTarget("rtmp://topaz.example:1935/live/mykey", stream::Profile::Balanced);
+    CHECK(pasted.ok);
+    CHECK(pasted.target.url == "rtmp://topaz.example:1935/live");
+    CHECK(!pasted.target.tls);
+    CHECK(!hasIoOption(pasted.target, "tls_verify", "1"));
+    CHECK(hasSecretOption(pasted.target, "rtmp_playpath", "mykey"));
+    CHECK(pasted.target.display.find("mykey") == std::string::npos);
+
+    const Check nested = checkTarget("rtmp://host/app/room", stream::Profile::Balanced, "key");
+    CHECK(nested.ok);
+    CHECK(hasIoOption(nested.target, "rtmp_app", "app/room"));
+    CHECK(hasSecretOption(nested.target, "rtmp_playpath", "key"));
+
+    const Check backup = checkTarget("rtmp://b.example.com/live2?backup=1", stream::Profile::Balanced, "abcd-efgh");
+    CHECK(backup.ok);
+    CHECK(hasIoOption(backup.target, "rtmp_app", "live2?backup=1"));
+
+    CHECK(checkTarget("rtmp://host/live", stream::Profile::Balanced).error == "Enter the stream key of the server");
+    CHECK(!checkTarget("rtmp://host", stream::Profile::Balanced, "key").ok);
+    CHECK(!checkTarget("rtmp://host/", stream::Profile::Balanced, "key").ok);
+    CHECK(!checkTarget("rtmp:///live", stream::Profile::Balanced, "key").ok);
+    CHECK(!checkTarget("rtmp://user:pw@host/live", stream::Profile::Balanced, "key").ok);
+    CHECK(!checkTarget("rtmp://host/live", stream::Profile::Balanced, "a key").ok);
+    CHECK(!checkTarget("rtmp://host/live", stream::Profile::Balanced, std::string(600, 'a')).ok);
+    CHECK(!checkTarget("rtmpt://host/live", stream::Profile::Balanced, "key").ok);
+
+    std::string url = "rtmp://host/live/secretkey?x=a/b";
+    std::string key;
+    CHECK(splitRtmpKey(url, key));
+    CHECK(url == "rtmp://host/live" && key == "secretkey?x=a/b");
+    url = "rtmp://host/live2?backup=1";
+    key.clear();
+    CHECK(!splitRtmpKey(url, key) && key.empty());
+    url = "srt://host:9000";
+    CHECK(!splitRtmpKey(url, key));
+    CHECK(stream::maskUrl("rtmp://host/live/secretkey?x=1").find("secretkey") == std::string::npos);
+    CHECK(stream::maskUrl("rtmp://host/live") == "rtmp://host/live");
+}
+
+void testRtspt() {
+    const Check check = checkTarget("rtspt://media.example:8554/live", stream::Profile::Balanced);
+    CHECK(check.ok);
+    CHECK(check.target.url == "rtsp://media.example:8554/live");
+    CHECK(hasOption(check.target, "rtsp_transport", "tcp"));
+}
+
+void testPlan() {
+    Settings settings;
+    CHECK(!planTargets(settings).ok());
+    CHECK(planTargets(settings).error == "No address is entered");
+    CHECK(!settings.anyAddress());
+    settings.targets.push_back({"Main", "srt://host:9000", "", true});
+    settings.targets.push_back({"", "rtmp://live.example.tv/app", "abc", true});
+    settings.targets.push_back({"", "rtsp://server/live", "", false});
+    settings.targets.push_back({"", "", "", true});
+    CHECK(settings.anyAddress());
+    Plan plan = planTargets(settings);
+    CHECK(plan.ok());
+    CHECK(plan.targets.size() == 2);
+    CHECK(plan.targets[0].slot == 0 && plan.targets[0].name == "Main");
+    CHECK(plan.targets[1].slot == 1 && plan.targets[1].name == "live.example.tv");
+    settings.codec = "hevc-gpu";
+    CHECK(planTargets(settings).error == "An RTMP server takes H.264 only. Choose another codec");
+    settings.targets[1].on = false;
+    CHECK(planTargets(settings).ok());
+    settings.targets[0].url = "srt://host";
+    CHECK(!planTargets(settings).ok());
+}
+
+void testServices() {
+    for (const Service& service : services()) {
+        Settings settings;
+        applyService(settings, service.id);
+        CHECK(settings.service == service.id);
+        CHECK(settings.rateMode == static_cast<int>(RateMode::Constant));
+        CHECK(service.maxBitrate == 0 || settings.bitrate <= service.maxBitrate);
+        CHECK(settings.fps == 30);
+        CHECK(!settings.fullRange && !settings.mainProfile);
+        CHECK(normalize(settings) == settings);
+        const RecordSettings record = toRecordSettings(settings);
+        CHECK(record.constantBitrate == settings.bitrate);
+        CHECK(record.live == LiveTuning::Quality);
+        CHECK(record.keyframeInterval == settings.fps * settings.keyframeMillis / 1000);
+        CHECK(settings.firstUrl() == service.server);
+    }
+    const Service* topaz = findService("topazchat");
+    CHECK(topaz != nullptr && topaz->maxBitrate == 2000);
+    CHECK(findService("vrchat")->keyframeMillis == 1000);
+    CHECK(findService("twitch")->keyframeMillis == 2000);
+    Settings filled;
+    filled.setFirstUrl("srt://host:9000");
+    filled.codec = "hevc-gpu";
+    applyService(filled, "twitch");
+    CHECK(filled.firstUrl() == "srt://host:9000");
+    CHECK(filled.codec == "h264-gpu");
+    const int before = filled.bitrate;
+    applyService(filled, "");
+    CHECK(filled.service.empty() && filled.bitrate == before);
+}
+
+void testRetryPlan() {
+    RetryPlan wrongKey(ReconnectPolicy(), true);
+    CHECK(!wrongKey.failed(true).giveUp);
+    CHECK(!wrongKey.failed(true).giveUp);
+    CHECK(wrongKey.failed(true).giveUp);
+
+    RetryPlan offline(ReconnectPolicy(), true);
+    double longest = 0.0;
+    for (int i = 0; i < 200; ++i) {
+        const RetryPlan::Step step = offline.failed(false);
+        CHECK(!step.giveUp);
+        longest = std::max(longest, step.delay);
+    }
+    CHECK(longest >= 9.9 && longest <= 10.0);
+
+    RetryPlan mixed(ReconnectPolicy(), true);
+    mixed.failed(true);
+    mixed.failed(true);
+    mixed.failed(false);
+    CHECK(!mixed.failed(true).giveUp);
+
+    RetryPlan closing(ReconnectPolicy(), true);
+    double now = 100.0;
+    bool stopped = false;
+    double lastDelay = 0.0;
+    for (int i = 0; i < kQuickLossLimit; ++i) {
+        closing.connected(now);
+        now += 0.5;
+        const RetryPlan::Step step = closing.lost(now, false);
+        CHECK(step.delay > lastDelay);
+        lastDelay = step.delay;
+        stopped = step.giveUp;
+        CHECK(stopped == (i + 1 == kQuickLossLimit));
+    }
+    CHECK(stopped);
+
+    RetryPlan plain(ReconnectPolicy(), false);
+    for (int i = 0; i < 50; ++i) {
+        plain.connected(now);
+        now += 0.5;
+        CHECK(!plain.lost(now, false).giveUp);
+    }
+    CHECK(plain.attempt() == 50);
+    plain.connected(now);
+    now += kStableSeconds + 1.0;
+    const RetryPlan::Step afterStable = plain.lost(now, false);
+    CHECK(plain.attempt() == 1);
+    CHECK(afterStable.delay < 0.6);
+    CHECK(plain.proven());
+
+    RetryPlan proven(ReconnectPolicy(), true);
+    proven.connected(now);
+    now += 60.0;
+    proven.lost(now, false);
+    for (int i = 0; i < 20; ++i) {
+        CHECK(!proven.failed(true).giveUp);
+    }
+}
+
+void testRateMeter() {
+    RateMeter meter;
+    CHECK(meter.kilobitsPerSecond(5.0) == 0.0);
+    double now = 10.0;
+    for (int i = 0; i < 300; ++i) {
+        meter.add(now, 12500);
+        now += 1.0 / 30.0;
+    }
+    const double measured = meter.kilobitsPerSecond(now);
+    CHECK(measured > 2700.0 && measured < 3300.0);
+    CHECK(meter.kilobitsPerSecond(now + 10.0) == 0.0);
+    meter.reset();
+    CHECK(meter.kilobitsPerSecond(now) == 0.0);
+}
+
+void testPictureSource() {
+    CHECK(pictureSourceValid(""));
+    CHECK(pictureSourceValid("bus:a") && pictureSourceValid("bus:b") && !pictureSourceValid("bus:c"));
+    CHECK(pictureSourceOutput("output:1") == 0);
+    CHECK(pictureSourceOutput("output:4") == kMaxOutputs - 1);
+    CHECK(pictureSourceOutput("output:0") == -1 && pictureSourceOutput("output:9") == -1);
+    CHECK(pictureSourceOutput("output:11") == -1 && pictureSourceOutput("output:") == -1);
+    CHECK(!pictureSourceValid("layer:1"));
+}
+
+void testFit() {
+    const FitRect same = fitPicture(1920, 1080, 1280, 720);
+    CHECK(same.x == 0 && same.y == 0 && same.width == 1280 && same.height == 720);
+    const FitRect wide = fitPicture(3840, 1080, 1920, 1080);
+    CHECK(wide.x == 0 && wide.width == 1920 && wide.height == 540 && wide.y == 270);
+    const FitRect tall = fitPicture(1080, 1920, 1920, 1080);
+    CHECK(tall.height == 1080 && tall.y == 0 && tall.width == 608 && tall.x == 656);
+    const FitRect nearly = fitPicture(1366, 768, 1280, 720);
+    CHECK(nearly.width == 1280 && nearly.height == 720);
+    const FitRect odd = fitPicture(0, 0, 640, 360);
+    CHECK(odd.width == 640 && odd.height == 360);
+    const FitRect strip = fitPicture(8000, 16, 64, 64);
+    CHECK(strip.height >= 2 && strip.y + strip.height <= 64);
+}
+
+void testStreamJson() {
+    Settings settings;
+    applyService(settings, "topazchat");
+    settings.targets[0].key = "roomkey";
+    settings.targets.push_back({"Backup", "srt://host:9000?passphrase=0123456789ab", "", false});
+    settings.from = "output:2";
+    settings.fullRange = true;
+    settings.mainProfile = true;
+    settings.sound = "tone";
+    settings.soundOffsetMs = -120;
+    settings.fps = 60;
+    settings = normalize(settings);
+    std::map<std::string, std::string> addresses;
+    std::map<int, std::string> keys;
+    collectSecrets(settings, addresses, keys);
+    CHECK(addresses.size() == 2 && keys.at(0) == "roomkey" && keys.at(1).empty());
+    streamsecrets::Store store;
+    for (auto& item : addresses) {
+        const streamsecrets::Split parts = streamsecrets::split(item.second);
+        item.second = parts.clean;
+        store.entries[item.first] = {parts.clean, parts.values};
+    }
+    store.entries[streamsecrets::keySlot(0)] = {addresses[streamsecrets::outputSlot(0)], {"roomkey"}};
+    const nlohmann::json doc = settingsToJson(settings, addresses);
+    const std::string text = doc.dump();
+    CHECK(text.find("roomkey") == std::string::npos);
+    CHECK(text.find("0123456789ab") == std::string::npos);
+    CHECK(settingsFromJson(doc, store) == settings);
+
+    streamsecrets::Store moved = store;
+    moved.entries[streamsecrets::keySlot(0)].address = "rtmp://other.example/live";
+    CHECK(settingsFromJson(doc, moved).targets[0].key.empty());
+
+    const nlohmann::json older = {{"url", "srt://host:9000"}, {"profile", 2}, {"codec", "h264-gpu"}, {"width", 1920}, {"height", 1080}, {"fps", 60}, {"quality", 80}};
+    const Settings fromOlder = settingsFromJson(older, streamsecrets::Store());
+    CHECK(fromOlder.targets.size() == 1 && fromOlder.targets[0].on && fromOlder.firstUrl() == "srt://host:9000");
+    CHECK(fromOlder.rateMode == 0 && fromOlder.keyframeMillis == 0 && fromOlder.sound.empty() && !fromOlder.fullRange);
+    CHECK(keyframeSeconds(fromOlder) == 2.0);
+    CHECK(toRecordSettings(fromOlder).constantBitrate == 0);
+
+    const nlohmann::json hostile = {{"url", 5}, {"targets", nlohmann::json::array({1, "x", {{"url", "file:///etc/passwd"}}, {{"url", "rtsp://a/b"}}, {{"url", "rtsp://a/b"}}, {{"url", "rtsp://a/b"}}, {{"url", "rtsp://a/b"}}, {{"url", "rtsp://a/b"}}})}, {"bitrate", 1e300}, {"fps", "x"}, {"from", "layer:1"}};
+    const Settings safe = settingsFromJson(hostile, streamsecrets::Store());
+    CHECK(safe.targets.size() == static_cast<size_t>(kMaxTargets));
+    CHECK(safe.targets[0].url.empty());
+    CHECK(safe.from.empty());
+    CHECK(settingsFromJson(nlohmann::json(3), streamsecrets::Store()) == Settings());
+}
+
+void testSoundPump() {
+    SoundPump pump;
+    ToneSource tone(440.0, 660.0, 0.5f);
+    CHECK(pump.pull(&tone, 5.0, 48000).empty());
+    size_t frames = 0;
+    for (int i = 1; i <= 100; ++i) {
+        frames += pump.pull(&tone, 5.0 + static_cast<double>(i) / 30.0, 48000).size() / 2u;
+    }
+    CHECK(frames == 160000);
+    const StereoPeaks peaks = pump.takePeaks();
+    CHECK(peaks.left > 0.45f && peaks.left <= 0.5f && peaks.right > 0.45f && peaks.right <= 0.5f);
+    CHECK(pump.takePeaks().left == 0.0f);
+    CHECK(pump.silentFrames() == 0);
+    const std::vector<float>& quiet = pump.pull(nullptr, 8.5, 48000);
+    CHECK(!quiet.empty());
+    CHECK(pump.silentFrames() == quiet.size() / 2u);
+    CHECK(pump.pull(&tone, 30.0, 48000).empty());
+    CHECK(pump.pull(&tone, 30.1, 48000).size() == 9600);
+    CHECK(pump.pull(&tone, 30.1, 48000).empty());
+}
+
+void testFfmpegLines() {
+    const std::string key = "live_9f8e7d6c5b4a";
+    CHECK(cleanFfmpegLine("[rtmp @ 0x1] Server error: wrong stream key " + key + "\n", {key}) == "[rtmp @ 0x1] Server error: wrong stream key [hidden]\n");
+    CHECK(cleanFfmpegLine("wrong stream key abc abc", {"abc", ""}) == "wrong stream key [hidden] [hidden]");
+    CHECK(cleanFfmpegLine("Failed to open rtmp://server:1935/live/" + key + ": refused", {}) == "Failed to open rtmp://server:1935/... refused");
+    CHECK(cleanFfmpegLine("'https://ada:secret@host/path/token/index.m3u8?token=1' failed", {}) == "'https://host/...' failed");
+    CHECK(cleanFfmpegLine("tcp://127.0.0.1:1935?tcp_nodelay=0 and srt://host:9000", {}) == "tcp://127.0.0.1:1935/... and srt://host:9000");
+    CHECK(cleanFfmpegLine("Connection to rtsp://[::1]:8554/live lost\n", {}) == "Connection to rtsp://[::1]:8554/... lost\n");
+    CHECK(cleanFfmpegLine("bad \x1b[31mred\x07 text\n", {}) == "bad ?[31mred? text\n");
+    CHECK(cleanFfmpegLine("moov atom not found\n", {}) == "moov atom not found\n");
+    CHECK(cleanFfmpegLine("", {key}).empty());
+    CHECK(FfmpegLogSecrets::current().empty());
+    {
+        const FfmpegLogSecrets outer({"short", "much longer"});
+        CHECK(FfmpegLogSecrets::current().size() == 2 && FfmpegLogSecrets::current().front() == "much longer");
+        {
+            const FfmpegLogSecrets inner({"other"});
+            CHECK(FfmpegLogSecrets::current().front() == "other");
+        }
+        CHECK(FfmpegLogSecrets::current().front() == "much longer");
+        std::thread([] { CHECK(FfmpegLogSecrets::current().empty()); }).join();
+    }
+    CHECK(FfmpegLogSecrets::current().empty());
 }
 
 void testRtsp() {
@@ -153,7 +481,13 @@ void testProfiles() {
 
 void testNormalize() {
     Settings broken;
-    broken.url = "  srt://host:9000  ";
+    broken.setFirstUrl("  srt://host:9000  ");
+    broken.bitrate = 5;
+    broken.keyframeMillis = 20;
+    broken.soundBitrate = 5000;
+    broken.soundOffsetMs = -99999;
+    broken.service = "unknown";
+    broken.from = "output:9";
     broken.profile = 9;
     broken.codec = "prores";
     broken.width = 99999;
@@ -161,7 +495,10 @@ void testNormalize() {
     broken.fps = 33;
     broken.quality = 500;
     const Settings clean = normalize(broken);
-    CHECK(clean.url == "srt://host:9000");
+    CHECK(clean.firstUrl() == "srt://host:9000");
+    CHECK(clean.bitrate == kMinBitrate && clean.keyframeMillis == kMinKeyframeMillis);
+    CHECK(clean.soundBitrate == kMaxSoundBitrate && clean.soundOffsetMs == -kMaxSoundOffsetMs);
+    CHECK(clean.service.empty() && clean.from.empty());
     CHECK(clean.profile == 2);
     CHECK(clean.codec == "h264");
     CHECK(clean.width == 1280 && clean.height == 720);
@@ -179,8 +516,14 @@ void testNormalize() {
     const Settings even = normalize(odd);
     CHECK(even.width == 1280 && even.height == 720);
     Settings longText;
-    longText.url = std::string(5000, 'x');
-    CHECK(normalize(longText).url.empty());
+    longText.setFirstUrl(std::string(5000, 'x'));
+    CHECK(normalize(longText).firstUrl().empty());
+    Settings pasted;
+    pasted.setFirstUrl("rtmp://host/live/pastedkey");
+    CHECK(normalize(pasted).firstUrl() == "rtmp://host/live" && normalize(pasted).targets[0].key == "pastedkey");
+    Settings many;
+    many.targets.resize(9);
+    CHECK(normalize(many).targets.size() == static_cast<size_t>(kMaxTargets));
     CHECK(normalize(normalize(broken)) == normalize(broken));
 }
 
@@ -206,20 +549,32 @@ void testRecordSettings() {
     Settings settings;
     settings.fps = 60;
     settings.codec = "h264-gpu";
-    const Check check = checkTarget("srt://host:9000", stream::Profile::LowLatency);
-    CHECK(check.ok);
-    const RecordSettings record = toRecordSettings(settings, check.target);
+    settings.profile = 0;
+    const RecordSettings record = toRecordSettings(settings);
     CHECK(record.profile == RecordProfile::H264Hardware);
     CHECK(!record.audio);
     CHECK(!record.alpha);
     CHECK(!record.crashSafe);
     CHECK(record.fps == 60);
     CHECK(record.keyframeInterval == 30);
-    const Check smooth = checkTarget("srt://host:9000", stream::Profile::Smooth);
-    CHECK(toRecordSettings(settings, smooth.target).keyframeInterval == 120);
+    CHECK(record.live == LiveTuning::Latency);
+    CHECK(record.constantBitrate == 0);
+    settings.profile = 2;
+    CHECK(toRecordSettings(settings).keyframeInterval == 120);
+    CHECK(toRecordSettings(settings).live == LiveTuning::Quality);
+    settings.keyframeMillis = 1000;
+    settings.rateMode = 1;
+    settings.bitrate = 4200;
+    settings.sound = "tone";
+    settings.soundBitrate = 320;
+    const RecordSettings constant = toRecordSettings(settings);
+    CHECK(constant.keyframeInterval == 60 && constant.constantBitrate == 4200);
+    CHECK(constant.audio && constant.audioChannels == 2 && constant.audioBitrate == 320);
+    CHECK(estimatedBitrate(settings) == 4200000);
     Settings slow;
     slow.fps = 24;
-    CHECK(toRecordSettings(slow, check.target).keyframeInterval == 12);
+    slow.profile = 0;
+    CHECK(toRecordSettings(slow).keyframeInterval == 12);
     const RecordCheck planned = checkRecordSettings(record, 1920, 1080);
     CHECK(planned.valid);
     CHECK(planned.settings.keyframeInterval == 30);
@@ -260,7 +615,7 @@ void testRecordTargetBitrate() {
 
 void testSettingsKeys() {
     Settings defaults;
-    CHECK(defaults.url.empty());
+    CHECK(defaults.targets.empty() && defaults.firstUrl().empty());
     CHECK(defaults.profile == 1);
     CHECK(defaults.codec == "h264");
     CHECK(defaults.fps == 30);
@@ -398,7 +753,18 @@ int main() {
     testSrtCaller();
     testSrtListener();
     testSrtSecretOptions();
+    testFfmpegLines();
     testRtsp();
+    testRtmp();
+    testRtspt();
+    testPlan();
+    testServices();
+    testRetryPlan();
+    testRateMeter();
+    testPictureSource();
+    testFit();
+    testStreamJson();
+    testSoundPump();
     testProfiles();
     testNormalize();
     testCodecs();

@@ -12,6 +12,7 @@ namespace nvj::api {
 using json = nlohmann::json;
 
 constexpr int kMaxJsonDepth = 12;
+constexpr size_t kMaxTitleBytes = 200;
 
 double num(float value);
 bool jsonDepthOk(const std::string& text);
@@ -22,5 +23,6 @@ json layerJson(const Snapshot& snapshot, int index);
 json deckJson(const Snapshot& snapshot, int deck);
 json outputJson(const OutputInfo& output, int number);
 json statusJson(const Snapshot& snapshot);
+bool titleFromJson(const json& body, std::string& title, std::string& error);
 
 }

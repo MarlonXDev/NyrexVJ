@@ -1,6 +1,6 @@
-# Network streams: RTSP, SRT and UDP input, and the NDI runtime
+# Network streams: RTSP, SRT, UDP and web (HLS, MPEG-TS) input, and the NDI runtime
 
-Version 0.55.0. [ADR 0048](adr/0048-network-stream-inputs.md) has the reasons, [KNOWN_ISSUES.md](KNOWN_ISSUES.md) the open problems (KI-19 to KI-22, KI-53), [TESTING.md](TESTING.md) the tests, [LIVE.md](LIVE.md) the other live inputs.
+Version 0.55.0, `rtspt://`, `http://` and `https://` since 0.137.0. [ADR 0048](adr/0048-network-stream-inputs.md) has the reasons, [KNOWN_ISSUES.md](KNOWN_ISSUES.md) the open problems (KI-19 to KI-22, KI-53), [TESTING.md](TESTING.md) the tests, [LIVE.md](LIVE.md) the other live inputs.
 
 ## What this version gives you
 
@@ -9,6 +9,8 @@ Nothing changes until you switch it on. With **Allow network stream inputs** off
 | Scheme | Example | What it does |
 | --- | --- | --- |
 | `rtsp://` | `rtsp://192.168.1.20:8554/live` | Connects to a camera or server and reads the video over TCP (interleaved). User name and password go in the address (`rtsp://user:pass@host/path`). |
+| `rtspt://` | `rtspt://stream.example.org/live/name` | The form that VRChat worlds use for RTSP over TCP. Read exactly like `rtsp://`. |
+| `http://`, `https://` | `https://stream.example.org/live/name.live.ts`, `https://host/live.m3u8` | Reads an MPEG-TS stream or an HLS playlist. Only the formats HLS, MPEG-TS, fragmented MP4 and AAC segments are opened (`format_whitelist`), and only over HTTP, HTTPS, TLS and TCP, so a playlist cannot point to a file on this computer. The certificate of the address is checked. The page of a video portal (YouTube, Twitch) is not a stream and gives a message that says so. |
 | `srt://` | `srt://host:9000` or `srt://192.168.1.5:9000?mode=listener` | Connects to a sender (caller), or opens a port and waits for a sender (listener). Options: `latency`, `rcvlatency`, `peerlatency`, `connect_timeout`, `timeout`, `pkt_size`, `passphrase`, `streamid`, `mode`. |
 | `udp://` | `udp://@192.168.1.5:5000` | Opens a port and receives MPEG-TS packets. Options: `fifo_size`, `buffer_size`, `overrun_nonfatal`, `reuse`, `pkt_size`, `timeout`, `localaddr`. |
 
@@ -23,6 +25,8 @@ Three profiles trade delay against smoothness (Settings of the clip, **Profile**
 | Smooth | 2.0 s | 800 ms | 5,000,000 bytes | 3.0 s | 0.5 s | 28672 | no |
 
 (`kProfiles` in `src/core/stream_url.cpp:12`.)
+
+**HLS is late by design.** A playlist is read three pieces behind its end and shown at its own speed (`stream::PlayoutClock`), because the pieces arrive in bursts. Depending on the server that is 5 to 30 seconds. MPEG-TS over HTTP is shown as it arrives, like the other addresses. A playlist may have up to 32 streams (several qualities), the other addresses 8; the best video is taken. The certificate is checked for the address itself; FFmpeg does not hand that option on to the pieces of a playlist.
 
 What is **not** here: audio from streams, a UDP **output** (SRT and RTSP output came with 0.93.0, see [STREAM_OUTPUT.md](STREAM_OUTPUT.md)), RTSP over UDP or multicast, any SDK for an SDI card, HDR or 10 bit paths, any claim that a stream is encrypted or authenticated beyond what the sender and FFmpeg do. See "Not built" below.
 
@@ -81,7 +85,7 @@ Two findings from reading the sender and the receiver for the real-world check, 
 | UDP MPEG-TS, unicast | input | tested on loopback with `ffmpeg` (MPEG-2, Balanced); multicast was **not** tested | as above | no real network |
 | HEVC, AV1, VP8, VP9 | input | allowed by the codec list; the decoders exist in the test SDK; none of them was run through a stream | - | - |
 | Audio of a stream | input | discarded (`AVDISCARD_ALL`, `src/media/stream_capture.cpp:166`) | - | - |
-| RTSP, SRT, UDP | output | **not built** | - | - |
+| RTMP, SRT, RTSP | output | since 0.93.0 and 0.137.0, see [STREAM_OUTPUT.md](STREAM_OUTPUT.md) | built only | - |
 | NDI input and output | both | tested only against the stand-in library; the layout of the structures is checked at compile time against this repository's own numbers, not against the official header | not run | real runtime never loaded (KI-22) |
 | Spout | both | - | not run here | - |
 | SDI | input | no SDK, no claim | - | only through a card that shows up as a camera (DirectShow or Video4Linux2); no card was ever used |
@@ -249,7 +253,7 @@ Levels: 0, 1, 2, 5, 10 and 20 percent loss with 20 ms delay and 5 ms jitter. Run
 
 **Delay from the picture to the screen.** Show the clock of the sender and the output window of NyrexVJ side by side on one phone picture (a video at 120 frames per second or a photo series) and read the difference of the two clocks; repeat five times and write all five values. This is the only delay measurement in this protocol, and it includes the sender's encoder, the network, the SRT latency of the profile and the output.
 
-**Audio and video together:** not part of this protocol, because NyrexVJ does not read the audio of a stream or of NDI and sends no audio in the network output. There is no offset to measure. A show that needs the sound of a stream has to bring it by another path, and measuring that offset would be new work.
+**Audio and video together:** not part of this protocol, because NyrexVJ does not read the audio of a stream or of NDI. The network output sends sound since 0.137.0, its offset to the picture at a real receiver was not measured. There is no offset to measure. A show that needs the sound of a stream has to bring it by another path, and measuring that offset would be new work.
 
 **Sheet.** One row per run. Leave NOT RUN where nothing was run.
 
@@ -272,7 +276,7 @@ A real RTSP camera or server (the login scenarios use a test server written for 
 
 ## Not built
 
-- A UDP **output**. SRT and RTSP output exist since 0.93.0, see [STREAM_OUTPUT.md](STREAM_OUTPUT.md); the RTSP output publishes to a server and NyrexVJ runs no RTSP server.
+- A UDP **output**. SRT, RTSP and RTMP output exist, see [STREAM_OUTPUT.md](STREAM_OUTPUT.md); the RTSP output publishes to a server and NyrexVJ runs no RTSP server.
 - RTSP over UDP and multicast.
 - Audio from streams and from NDI.
 - A promise for SDI. A card only counts as a camera.

@@ -90,6 +90,7 @@ struct DmxConfig {
     bool stripEnabled = false;
     bool stripAtTop = true;
     bool stripPadUniverses = true;
+    int stripOutput = 0;
     StripSide stripSide = StripSide::None;
     StripSize stripSize = StripSize::Full;
     float stripOffset = 0.0f;

@@ -2158,20 +2158,18 @@ void App::drawOutputControls() {
         } else {
             spec.enabled = true;
         }
-        if (index > 0) {
-            if (ImGui::Checkbox(tr("Virtual screen"), &spec.virtualScreen)) {
+        if (ImGui::Checkbox(tr("Virtual screen"), &spec.virtualScreen)) {
+            outputs_.close(index);
+        }
+        ImGui::SetItemTooltip("%s", tr("A virtual screen has no window. The recording, the stream, SDI, the monitors and other outputs can take its picture with Picture from."));
+        if (spec.virtualScreen) {
+            ImGui::SameLine();
+            int size[2] = {spec.virtualWidth, spec.virtualHeight};
+            ImGui::SetNextItemWidth(ui::px(150.0f));
+            if (ImGui::InputInt2("##virtualSize", size, ImGuiInputTextFlags_EnterReturnsTrue)) {
+                spec.virtualWidth = std::clamp(size[0], 16, 8192);
+                spec.virtualHeight = std::clamp(size[1], 16, 8192);
                 outputs_.close(index);
-            }
-            ImGui::SetItemTooltip("%s", tr("A virtual screen has no window. Other outputs can take its picture with Picture from."));
-            if (spec.virtualScreen) {
-                ImGui::SameLine();
-                int size[2] = {spec.virtualWidth, spec.virtualHeight};
-                ImGui::SetNextItemWidth(ui::px(150.0f));
-                if (ImGui::InputInt2("##virtualSize", size, ImGuiInputTextFlags_EnterReturnsTrue)) {
-                    spec.virtualWidth = std::clamp(size[0], 16, 8192);
-                    spec.virtualHeight = std::clamp(size[1], 16, 8192);
-                    outputs_.close(index);
-                }
             }
         }
         const bool used = spec.enabled || index == 0;

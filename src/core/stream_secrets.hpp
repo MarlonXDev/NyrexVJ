@@ -11,6 +11,7 @@ constexpr int kInputSlots = 4;
 constexpr const char* kFileName = "stream_secrets.json";
 constexpr size_t kMaxFileBytes = 65536;
 constexpr size_t kMaxEntries = 8;
+constexpr size_t kMaxExtraEntries = 64;
 constexpr size_t kMaxValues = 16;
 constexpr size_t kMaxValueBytes = 1024;
 
@@ -36,7 +37,8 @@ struct SaveResult {
 };
 
 std::string inputSlot(int index);
-const char* outputSlot();
+std::string outputSlot(int index = 0);
+std::string keySlot(int index);
 std::string filePath();
 
 Split split(const std::string& address);
@@ -49,7 +51,8 @@ bool fromText(const std::string& text, std::map<std::string, Entry>& entries);
 
 Store loadStore();
 std::string restore(const Store& store, const std::string& slot, const std::string& cleanAddress);
-SaveResult save(std::map<std::string, std::string>& addresses);
+std::string restoreKey(const Store& store, int index, const std::string& cleanAddress);
+SaveResult save(std::map<std::string, std::string>& addresses, const std::map<int, std::string>& keys = {});
 
 }
 }

@@ -7459,7 +7459,7 @@
     },
     {
       "id": "network-output",
-      "title": "Network output (SRT caller and listener, RTSP publisher) of the main picture with the recording encoder, reconnecting, bounded queues, delay per profile, and the separate status of NDI and SDI: real networks, real streaming servers, real graphics cards, Windows, a real NDI runtime and an SDI card",
+      "title": "Network output (RTMP, SRT caller and listener, RTSP publisher) to several targets with sound, from the recording encoder, reconnecting, bounded queues, delay per profile, and the separate status of NDI and SDI: real networks, real streaming servers, real graphics cards, Windows, a real NDI runtime and an SDI card",
       "platforms": {
         "windows": true,
         "linux": true
@@ -7476,9 +7476,14 @@
       ],
       "sources": [
         "src/core/stream_output.cpp",
+        "src/core/stream_output_json.cpp",
+        "src/core/stream_retry.cpp",
         "src/core/record_plan.cpp",
         "src/core/settings.cpp",
         "src/media/video_recorder.cpp",
+        "src/media/stream_sender.cpp",
+        "src/media/stream_sound.cpp",
+        "src/media/ffmpeg_log.cpp",
         "src/media/sdi_probe.cpp",
         "src/media/sdi_probe.hpp",
         "src/render/recorder.cpp",
@@ -7486,7 +7491,8 @@
         "src/app/ui_stream_out.cpp",
         "src/app/stream_out_selftest.cpp",
         "tests/test_stream_output.cpp",
-        "scripts/test_stream_output.py"
+        "scripts/test_stream_output.py",
+        "scripts/rtmp_test_server.py"
       ],
       "automated": [
         {
@@ -7512,6 +7518,12 @@
           "kind": "script",
           "command": "LD_LIBRARY_PATH=$FFMPEG_SDK/lib python3 scripts/test_stream_output.py --binary build/NyrexVJ --ffmpeg $FFMPEG_SDK/bin/ffmpeg --scenario srt_pass_caller --scenario srt_pass_caller_wrong --scenario srt_pass_listener --scenario srt_pass_listener_wrong --scenario rtsp_basic --scenario rtsp_digest --scenario rtsp_digest_qop --scenario rtsp_basic_wrong --scenario rtsp_digest_wrong --scenario rtsp_no_credentials --scenario leak_srt_output --out stream-out-peers.json",
           "note": "eleven scenarios in the default list: an encrypted SRT stream with the right and with a wrong passphrase in both roles (the receiver is ffmpeg, the wrong passphrase must give no picture and a message), RTSP publishing against a record server written for the test that answers 401 with Basic, Digest and Digest with qop (right login: the stream arrives; wrong or missing login: nothing is accepted, the message and the number of tries are read), and a check, since ADR 0116 one that fails, of whether a passphrase of a dead SRT address reaches the console output of the program; the 401 server tests the FFmpeg client and the way the program passes the login on, it is not a real streaming server; the encrypted SRT scenarios need an ffmpeg with libsrt and are reported as not run when it has none; on the system ffmpeg 6.1.1 of the test machine the listener role with a sending listener failed against another SRT library build (KI-53), so CI uses the ffmpeg 8.1 SDK for both sides"
+        },
+        {
+          "id": "A-STREAMOUT-5",
+          "kind": "script",
+          "command": "LD_LIBRARY_PATH=$FFMPEG_SDK/lib python3 scripts/test_stream_output.py --binary build/NyrexVJ --ffmpeg $FFMPEG_SDK/bin/ffmpeg --scenario rtmp --scenario srt_sound --scenario rtsp_sound --scenario rtmp_wrong_key --scenario rtmp_wrong_key_closed --scenario rtmp_wrong_app --scenario rtmps --scenario several_targets --scenario slow_target --scenario aspect --out stream-out-targets.json",
+          "note": "since 0.137.0: RTMP, SRT and RTSP with sound recorded by ffmpeg and checked for codec, profile, B-frames, colour range, key frame distance, the 48 kHz stereo sound and the test tone in the right channel; a wrong stream key in the two ways servers refuse it and a wrong application, with the number of attempts, the message and a search for the key in the log, the data folder and the console; RTMPS with a trusted and an untrusted certificate; four targets of which one is killed and started again and one does not exist; a target that reads too slowly; a picture of another aspect ratio. The RTMP server is written for the test (scripts/rtmp_test_server.py), it is not a real service. The scenario soak (two targets, one restarted every two minutes, memory and the offset of sound and picture) is not in the default list and takes --soak-seconds"
         }
       ],
       "manual": [
@@ -7556,14 +7568,14 @@
         {
           "id": "M-STREAMOUT-4",
           "title": "The real NDI runtime and an SDI card, each on its own",
-          "needs": "For NDI: a PC with the NDI Tools and a second NDI receiver. For SDI: a Blackmagic DeckLink card, its driver and an FFmpeg built with DeckLink support (this version has no SDI output)",
+          "needs": "For NDI: a PC with the NDI Tools and a second NDI receiver. For SDI: a Blackmagic DeckLink card, its driver and an FFmpeg built with DeckLink support",
           "steps": [
             "Open Settings, Output and read the Video connections block: NDI runtime and version, and the SDI line.",
             "Send the output over NDI and receive it in another program; note version, rate and delay. This is the NDI result only.",
-            "On a PC with a DeckLink card and a DeckLink FFmpeg, note what the SDI line says. It must say \"No SDI output in this version\" with a reason under it (no DeckLink support in FFmpeg and no Blackmagic SDK in NyrexVJ, or support in FFmpeg but no SDI path and never tested with a card), whatever the card and the FFmpeg are; no SDI output exists to test."
+            "On a PC with a DeckLink card and a DeckLink FFmpeg, note what the SDI line says, choose the card and a mode, start the SDI output and look at the picture on a monitor. Choose an output with mapping under Picture from and repeat. Without DeckLink support the line must say so."
           ],
           "measure": "the NDI version text, whether NDI output arrives and at what rate and delay, and what the SDI line shows with and without DeckLink support in FFmpeg",
-          "criteria": "Proposed: the NDI and SDI lines are separate and honest: NDI is reported as run only when a real runtime was run, and SDI is reported as not built. No SDI claim is made for any card."
+          "criteria": "Proposed: the NDI and SDI lines are separate and honest: NDI is reported as run only when a real runtime was run, and the SDI line names what the FFmpeg can do. No SDI claim is made for any card before a run."
         },
         {
           "id": "M-STREAMOUT-5",
@@ -7587,10 +7599,24 @@
             "Add loss and delay on A with sudo tc qdisc add dev eth0 root netem loss 2% delay 20ms 5ms, change it to 5, 10 and 20 percent with tc qdisc change, run each level for 120 seconds in each profile, and take the rule away with sudo tc qdisc del dev eth0 root.",
             "At each level write the numbers of the output page (state, pictures sent, pictures not sent, reconnects) and the receiver's statistics (lost, retransmitted and dropped packets, bit rate) into the sheet of the section Measurement protocol for two computers in docs/STREAMS.md.",
             "Read the delay from the picture to the screen five times by filming a running clock in the NyrexVJ picture next to the receiver window.",
-            "Repeat with RTSP publishing to MediaMTX on B at both sizes. There is no sound in the output, so no audio and video offset exists to measure."
+            "Repeat with RTSP publishing to MediaMTX on B at both sizes. Switch the sound on and measure the offset between a flash and a click at the start and after ten minutes."
           ],
           "measure": "per run: the time to the first picture, the count of pictures not sent, the state and reconnects, the receiver's lost, retransmitted and dropped packets, the bit rate on the wire, the processor and graphics use of A, the delay by marker (five values), and the picture damage",
           "criteria": "Proposed: at 0 percent loss the picture arrives at both sizes; with loss the output goes on without a growing delay, pictures are skipped and counted instead of queued, and the page says so. The maintainer sets the limits after the first runs. Nothing about 4K output on a real machine is known (KI-31)."
+        },
+        {
+          "id": "M-STREAMOUT-7",
+          "title": "A real streaming service and a VRChat world",
+          "needs": "A Windows PC with a graphics card, the release build with FFmpeg, an account with VRCDN, TopazChat or Twitch and a VRChat world with a video player",
+          "steps": [
+            "Choose the preset of the service in Settings, Output, Network output, enter the stream key, start the output and open the link of the service in the world.",
+            "Look at the picture for ten minutes, once with limited and once with full color range, and compare black and white with the preview. With a VRSL strip check that the fixtures follow.",
+            "Switch the sound on with an input or a virtual cable and listen in the world.",
+            "Enter a wrong stream key and note the message and how long it takes.",
+            "Add a second target, pull the network cable for ten seconds and note what each target shows."
+          ],
+          "measure": "the time until the picture appears, the delay from NyrexVJ to the world, the bit rate the page shows, dropped frames and reconnects, whether the sound arrives, the message for a wrong key, and the frame rate of VRChat with and without the output",
+          "criteria": "Proposed: picture and sound arrive with the preset as it is, a wrong key stops the target with a message within a minute, both targets come back by themselves after the cable is plugged in again. The maintainer sets the real limits after the first runs."
         }
       ]
     },

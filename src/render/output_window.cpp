@@ -613,6 +613,7 @@ void OutputWindow::releaseSlice(SliceGpu& slice) {
 }
 
 void OutputWindow::destroyResources() {
+    stripTriangle_.destroy();
     if (hiddenFbo_ != 0) {
         glDeleteFramebuffers(1, &hiddenFbo_);
         hiddenFbo_ = 0;
@@ -787,6 +788,19 @@ void OutputWindow::uploadMask(SliceGpu& slice, const SliceMask& mask, const std:
 
 size_t OutputWindow::ndiBytes() const {
     return readback_.gpuBytes();
+}
+
+bool OutputWindow::pictureSize(int& width, int& height) const {
+    if (window_ == nullptr) {
+        return false;
+    }
+    if (hidden_) {
+        width = windowedWidth_;
+        height = windowedHeight_;
+    } else {
+        glfwGetFramebufferSize(window_, &width, &height);
+    }
+    return width > 0 && height > 0;
 }
 
 size_t OutputWindow::gpuBytes() const {
@@ -1545,16 +1559,22 @@ bool OutputWindow::draw(GLuint texture, int textureWidth, int textureHeight, con
         glBindTexture(GL_TEXTURE_2D, 0);
         glUseProgram(0);
 
+        if (strip_ != nullptr) {
+            stripTriangle_.create();
+            strip_->drawOn(hidden_ ? hiddenFbo_ : 0, frameWidth, frameHeight, stripShape_, stripTriangle_);
+        }
+
         updateNdi(spec, frameWidth, frameHeight);
         updateSpout(spec, frameWidth, frameHeight);
         if (keepFrame_ && !hidden_) {
             keepFrame(frameWidth, frameHeight, true);
+            frameFresh_ = true;
         }
 
-        if (markersOn_) {
+        if (markersOn_ && !hidden_) {
             drawMarkers(spec, frameWidth, frameHeight);
         }
-        if (overlayIdentify_ > 0 || overlayFps_ >= 0) {
+        if (!hidden_ && (overlayIdentify_ > 0 || overlayFps_ >= 0)) {
             drawOverlay(frameWidth, frameHeight);
         }
 

@@ -47,6 +47,7 @@ const std::string kPassphraseOne = "FixturePassphraseOne";
 const std::string kStreamId = "fixture-stream-id-live";
 const std::string kPasswordTwo = "FixturePasswordTwo";
 const std::string kOutPassphrase = "FixtureOutputPassphrase";
+const std::string kStreamKey = "live_FixtureStreamKey";
 
 fs::path gLogDir;
 
@@ -297,19 +298,24 @@ void testPlantedEverywhere() {
     settings.streamInputEnabled = true;
     settings.streamInputs[0] = "rtsp://admin:" + kPasswordOne + "@192.168.1.20/live";
     settings.streamInputs[1] = "srt://203.0.113.5:9000?mode=caller&passphrase=" + kPassphraseOne + "&streamid=" + kStreamId;
-    settings.streamOutUrl = "srt://203.0.113.9:9000?passphrase=" + kOutPassphrase;
+    settings.streamOut.setFirstUrl("srt://203.0.113.9:9000?passphrase=" + kOutPassphrase);
+    settings.streamOut.targets.push_back({"Second", "rtmp://203.0.113.9/live/" + kStreamKey, "", true});
     CHECK(nvj::saveSettings(settings));
+    nvj::logLine("The server said: unknown key " + kStreamKey);
+    nvj::Settings loadedAgain;
+    CHECK(nvj::loadSettings(loadedAgain));
+    CHECK(loadedAgain.streamOut.targets.size() == 2 && loadedAgain.streamOut.targets[1].url == "rtmp://203.0.113.9/live" && loadedAgain.streamOut.targets[1].key == kStreamKey);
 
     std::string clipboard = nvj::videoPathReportText("0.0.0-test", "Linux", nvj::RendererIdentity{}, {{settings.streamInputs[0], nvj::VideoPathReport{}}, {settings.streamInputs[1], nvj::VideoPathReport{}}});
     clipboard += nvj::mixxxDiagnosticsText([&] {
         nvj::MixxxDiagnostics d;
         d.portChosen = true;
-        d.port = settings.streamOutUrl;
+        d.port = settings.streamOut.firstUrl();
         d.openError = invite;
         return d;
     }(), "0.0.0-test", "Linux");
 
-    const std::vector<std::string> planted = {kApiToken, keyHex, kPasswordOne, kPasswordTwo, kPassphraseOne, kStreamId, kOutPassphrase};
+    const std::vector<std::string> planted = {kApiToken, keyHex, kPasswordOne, kPasswordTwo, kPassphraseOne, kStreamId, kOutPassphrase, kStreamKey};
     CHECK(contains(logText(), "Collaboration hosting started on port 9040 on this computer only"));
     CHECK(contains(logText(), "nvjc1-"));
     CHECK(contains(logText(), "[hidden]"));
@@ -468,7 +474,7 @@ void testOldNetworkSettingsKeepTheirBehaviour() {
     CHECK(settings.streamInputs[0] == "rtsp://admin:" + kPasswordOne + "@192.168.1.20/live");
     CHECK(settings.streamInputs[1] == "srt://203.0.113.5:9000?mode=caller&passphrase=" + kPassphraseOne + "&streamid=" + kStreamId);
     CHECK(settings.streamInputs[2] == "udp://@:5000");
-    CHECK(settings.streamOutUrl == "srt://203.0.113.9:9000?passphrase=" + kOutPassphrase);
+    CHECK(settings.streamOut.firstUrl() == "srt://203.0.113.9:9000?passphrase=" + kOutPassphrase);
 
     CHECK(nvj::saveSettings(settings));
     const std::string saved = readText(dir / "settings.json");
@@ -484,7 +490,7 @@ void testOldNetworkSettingsKeepTheirBehaviour() {
     CHECK(nvj::loadSettings(reloaded));
     CHECK(reloaded.apiAllowRemote && reloaded.collabAllowRemote && reloaded.streamListenAnyAddress);
     CHECK(reloaded.streamInputs[0] == settings.streamInputs[0] && reloaded.streamInputs[1] == settings.streamInputs[1]);
-    CHECK(reloaded.streamOutUrl == settings.streamOutUrl);
+    CHECK(reloaded.streamOut.firstUrl() == settings.streamOut.firstUrl());
 
     nvj::Settings explicitOff = settings;
     explicitOff.streamListenAnyAddress = false;
@@ -553,7 +559,7 @@ void testFrozenNetworkSettingsRoundTrip() {
     CHECK(withoutSecrets.streamInputs[0] == "rtsp://admin@192.168.1.20/live");
     CHECK(withoutSecrets.streamInputs[1] == "srt://203.0.113.5:9000?mode=caller");
     CHECK(withoutSecrets.streamInputs[2] == "udp://@:5000");
-    CHECK(withoutSecrets.streamOutUrl == "srt://203.0.113.9:9000");
+    CHECK(withoutSecrets.streamOut.firstUrl() == "srt://203.0.113.9:9000");
     CHECK(!fs::exists(dir / "stream_secrets.json"));
 
     nvj::Settings settings = loadFrom(dir, withoutCarriageReturns(frozen), ok);
@@ -562,7 +568,7 @@ void testFrozenNetworkSettingsRoundTrip() {
     CHECK(nvj::loadSettings(settings));
     CHECK(settings.streamInputs[0] == "rtsp://admin:" + kPasswordOne + "@192.168.1.20/live");
     CHECK(settings.streamInputs[1] == "srt://203.0.113.5:9000?mode=caller&passphrase=" + kPassphraseOne + "&streamid=" + kStreamId);
-    CHECK(settings.streamOutUrl == "srt://203.0.113.9:9000?passphrase=" + kOutPassphrase);
+    CHECK(settings.streamOut.firstUrl() == "srt://203.0.113.9:9000?passphrase=" + kOutPassphrase);
     CHECK(nvj::saveSettings(settings));
     const nlohmann::json written = withoutSavedBy(parsed(readText(dir / "settings.json")));
     if (written != withoutSavedBy(expected)) {
@@ -634,7 +640,7 @@ int writeFixtures(const fs::path& target) {
     settings.streamInputs[0] = "rtsp://admin:" + kPasswordOne + "@192.168.1.20/live";
     settings.streamInputs[1] = "srt://203.0.113.5:9000?mode=caller&passphrase=" + kPassphraseOne + "&streamid=" + kStreamId;
     settings.streamInputs[2] = "udp://@:5000";
-    settings.streamOutUrl = "srt://203.0.113.9:9000?passphrase=" + kOutPassphrase;
+    settings.streamOut.setFirstUrl("srt://203.0.113.9:9000?passphrase=" + kOutPassphrase);
     settings.oscQueryEnabled = true;
     settings.oscQueryPort = 9111;
     settings.twitchEnabled = true;

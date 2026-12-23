@@ -461,6 +461,8 @@ set(NYREXVJ_CORE_SOURCES
     src/core/exposure.cpp
     src/core/stream_secrets.cpp
     src/core/stream_output.cpp
+    src/core/stream_output_json.cpp
+    src/core/stream_retry.cpp
     src/core/sdi_format.cpp
     src/core/stream_clock.cpp
     src/core/stoppable_thread.cpp
@@ -548,6 +550,9 @@ set(NYREXVJ_CORE_SOURCES
     src/media/video_decoder.cpp
     src/media/d3d11_frames.cpp
     src/media/video_recorder.cpp
+    src/media/ffmpeg_log.cpp
+    src/media/stream_sender.cpp
+    src/media/stream_sound.cpp
     src/media/sdi_probe.cpp
     src/media/sdi_output.cpp
     src/media/video_hardware.cpp
@@ -659,6 +664,12 @@ else()
     list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_other.cpp src/platform/power_other.cpp src/audio/audio_input_other.cpp src/audio/clip_audio_output_other.cpp src/core/hid_device_other.cpp src/control/midi_input_other.cpp src/control/midi_output_other.cpp src/control/udp_socket_posix.cpp src/control/tcp_socket_posix.cpp src/core/plugin_worker_process_other.cpp src/core/child_process_posix.cpp src/media/gpu_adapters_other.cpp)
 endif()
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    list(APPEND NYREXVJ_CORE_SOURCES src/media/tls_trust_linux.cpp)
+else()
+    list(APPEND NYREXVJ_CORE_SOURCES src/media/tls_trust_other.cpp)
+endif()
+
 add_library(nvj_core STATIC ${NYREXVJ_CORE_SOURCES})
 if(WIN32)
     target_link_libraries(nvj_core PUBLIC d3d11 hid setupapi)
@@ -748,6 +759,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/record_selftest.cpp
     src/app/stream_out_selftest.cpp
     src/app/ui_stream_out.cpp
+    src/app/picture_from.cpp
     src/app/shader_selftest.cpp
     src/app/generator_selftest.cpp
     src/app/gpu_particle_selftest.cpp

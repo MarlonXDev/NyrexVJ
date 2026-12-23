@@ -30,23 +30,59 @@ bool Recorder::active() const {
     if (!video_) {
         return false;
     }
-    const RecordState state = video_->stats().state;
+    const RecordState state = video_->state();
     return state == RecordState::Starting || state == RecordState::Recording || state == RecordState::Finishing;
 }
 
 bool Recorder::recording() const {
-    return video_ && !stopping_ && video_->stats().state == RecordState::Recording;
+    return video_ && !stopping_ && video_->state() == RecordState::Recording;
 }
 
 bool Recorder::start(const RecordSettings& requested, int sourceWidth, int sourceHeight, int audioRate, const std::string& pathUtf8, std::string& error, std::string& detail) {
-    return begin(requested, nullptr, sourceWidth, sourceHeight, audioRate, pathUtf8, error, detail);
+    return begin(requested, {}, sourceWidth, sourceHeight, audioRate, pathUtf8, error, detail);
 }
 
-bool Recorder::startNetwork(const RecordSettings& requested, const streamout::Target& target, int sourceWidth, int sourceHeight, std::string& error, std::string& detail) {
-    return begin(requested, &target, sourceWidth, sourceHeight, 0, target.display, error, detail);
+bool Recorder::startNetwork(const RecordSettings& requested, const std::vector<streamout::Target>& targets, int sourceWidth, int sourceHeight, std::string& error, std::string& detail) {
+    if (targets.empty()) {
+        error = "No address is entered";
+        return false;
+    }
+    std::string shown;
+    for (const streamout::Target& target : targets) {
+        shown += (shown.empty() ? "" : ", ") + target.display;
+    }
+    pump_.reset();
+    return begin(requested, targets, sourceWidth, sourceHeight, streamout::kSoundRate, shown, error, detail);
 }
 
-bool Recorder::begin(const RecordSettings& requested, const streamout::Target* target, int sourceWidth, int sourceHeight, int audioRate, const std::string& pathUtf8, std::string& error, std::string& detail) {
+bool Recorder::startTarget(const streamout::Target& target) {
+    return video_ && video_->startTarget(target);
+}
+
+void Recorder::stopTarget(int slot) {
+    if (video_) {
+        video_->stopTarget(slot);
+    }
+}
+
+void Recorder::setSoundOffset(double seconds) {
+    if (video_) {
+        video_->setSoundOffset(seconds);
+    }
+}
+
+void Recorder::pullSound(StereoSource* source) {
+    if (!video_ || firstFrame_ || !video_->hasSound() || video_->suspended()) {
+        return;
+    }
+    const double wall = clock_() - origin_;
+    const std::vector<float>& chunk = pump_.pull(source, wall, streamout::kSoundRate);
+    if (!chunk.empty()) {
+        video_->submitAudio(chunk.data(), chunk.size() / 2u, wall);
+    }
+}
+
+bool Recorder::begin(const RecordSettings& requested, const std::vector<streamout::Target>& targets, int sourceWidth, int sourceHeight, int audioRate, const std::string& pathUtf8, std::string& error, std::string& detail) {
     if (active() || !reported_) {
         error = "A recording is already running";
         return false;
@@ -58,8 +94,8 @@ bool Recorder::begin(const RecordSettings& requested, const streamout::Target* t
     }
     video_ = std::make_unique<VideoRecorder>();
     video_->setTestHooks(hooks_);
-    if (target != nullptr) {
-        video_->setNetworkTarget(*target);
+    if (!targets.empty()) {
+        video_->setNetworkTargets(targets);
     }
     const int rate = check.settings.audio && audioRate > 0 ? audioRate : 0;
     const bool opened = backgroundStart_ ? video_->openInBackground(check.settings, pathUtf8, rate) : video_->open(check.settings, pathUtf8, rate, error, detail);
@@ -69,6 +105,7 @@ bool Recorder::begin(const RecordSettings& requested, const streamout::Target* t
     }
     settings_ = check.settings;
     path_ = pathUtf8;
+    network_ = !targets.empty();
     schedule_ = FrameSchedule(settings_.fps);
     oldest_ = 0;
     next_ = 0;
@@ -152,44 +189,7 @@ bool Recorder::captureExact(GLuint texture, int sourceWidth, int sourceHeight, i
         lastSourceHeight_ = sourceHeight;
     }
 
-    GLint previousRead = 0;
-    GLint previousDraw = 0;
-    GLint previousPack = 0;
-    GLint previousAlignment = 4;
-    const GLboolean scissor = glIsEnabled(GL_SCISSOR_TEST);
-    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousRead);
-    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &previousDraw);
-    glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &previousPack);
-    glGetIntegerv(GL_PACK_ALIGNMENT, &previousAlignment);
-    if (scissor) {
-        glDisable(GL_SCISSOR_TEST);
-    }
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, readFramebuffer_);
-    glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0);
-    glReadBuffer(GL_COLOR_ATTACHMENT0);
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target_.fbo);
-    const bool same = sourceWidth == settings_.width && sourceHeight == settings_.height;
-    glBlitFramebuffer(0, 0, sourceWidth, sourceHeight, 0, settings_.height, settings_.width, 0, GL_COLOR_BUFFER_BIT, same ? GL_NEAREST : GL_LINEAR);
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, target_.fbo);
-    glReadBuffer(GL_COLOR_ATTACHMENT0);
-    Slot& slot = slots_[next_];
-    glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    glBindBuffer(GL_PIXEL_PACK_BUFFER, slot.buffer);
-    glReadPixels(0, 0, settings_.width, settings_.height, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-    slot.fence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
-    slot.frame = frame;
-    slot.index = index;
-    slot.busy = true;
-    next_ = (next_ + 1) % kSlots;
-    ++busy_;
-    ++captured_;
-    glPixelStorei(GL_PACK_ALIGNMENT, previousAlignment);
-    glBindBuffer(GL_PIXEL_PACK_BUFFER, static_cast<GLuint>(previousPack));
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previousRead));
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(previousDraw));
-    if (scissor) {
-        glEnable(GL_SCISSOR_TEST);
-    }
+    readBack(texture, sourceWidth, sourceHeight, frame, index);
     harvest(false);
     const double elapsed = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count();
     captureMs_ = captured_ == 1 ? elapsed : captureMs_ * 0.95 + elapsed * 0.05;
@@ -330,11 +330,60 @@ void Recorder::harvest(bool wait) {
     glBindBuffer(GL_PIXEL_PACK_BUFFER, static_cast<GLuint>(previousPack));
 }
 
+void Recorder::readBack(GLuint texture, int sourceWidth, int sourceHeight, uint8_t* frame, int64_t index) {
+    GLint previousRead = 0;
+    GLint previousDraw = 0;
+    GLint previousPack = 0;
+    GLint previousAlignment = 4;
+    const GLboolean scissor = glIsEnabled(GL_SCISSOR_TEST);
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousRead);
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &previousDraw);
+    glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &previousPack);
+    glGetIntegerv(GL_PACK_ALIGNMENT, &previousAlignment);
+    if (scissor) {
+        glDisable(GL_SCISSOR_TEST);
+    }
+
+    const FitRect fit = fitPicture(sourceWidth, sourceHeight, settings_.width, settings_.height);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, readFramebuffer_);
+    glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0);
+    glReadBuffer(GL_COLOR_ATTACHMENT0);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target_.fbo);
+    if (fit.width != settings_.width || fit.height != settings_.height) {
+        const GLfloat black[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+        glClearBufferfv(GL_COLOR, 0, black);
+    }
+    const bool same = sourceWidth == fit.width && sourceHeight == fit.height;
+    glBlitFramebuffer(0, 0, sourceWidth, sourceHeight, fit.x, fit.y + fit.height, fit.x + fit.width, fit.y, GL_COLOR_BUFFER_BIT, same ? GL_NEAREST : GL_LINEAR);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, target_.fbo);
+    glReadBuffer(GL_COLOR_ATTACHMENT0);
+
+    Slot& slot = slots_[next_];
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, slot.buffer);
+    glReadPixels(0, 0, settings_.width, settings_.height, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    slot.fence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+    slot.frame = frame;
+    slot.index = index;
+    slot.busy = true;
+    next_ = (next_ + 1) % kSlots;
+    ++busy_;
+    ++captured_;
+
+    glPixelStorei(GL_PACK_ALIGNMENT, previousAlignment);
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, static_cast<GLuint>(previousPack));
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previousRead));
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(previousDraw));
+    if (scissor) {
+        glEnable(GL_SCISSOR_TEST);
+    }
+}
+
 void Recorder::capture(GLuint texture, int sourceWidth, int sourceHeight, double nowSeconds) {
     if (!video_ || texture == 0 || sourceWidth <= 0 || sourceHeight <= 0) {
         return;
     }
-    if (stopping_ || video_->stats().state != RecordState::Recording) {
+    if (stopping_ || video_->state() != RecordState::Recording) {
         if (glReady_ && busy_ > 0) {
             harvest(false);
         }
@@ -385,47 +434,7 @@ void Recorder::capture(GLuint texture, int sourceWidth, int sourceHeight, double
         lastSourceHeight_ = sourceHeight;
     }
 
-    GLint previousRead = 0;
-    GLint previousDraw = 0;
-    GLint previousPack = 0;
-    GLint previousAlignment = 4;
-    const GLboolean scissor = glIsEnabled(GL_SCISSOR_TEST);
-    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousRead);
-    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &previousDraw);
-    glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &previousPack);
-    glGetIntegerv(GL_PACK_ALIGNMENT, &previousAlignment);
-    if (scissor) {
-        glDisable(GL_SCISSOR_TEST);
-    }
-
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, readFramebuffer_);
-    glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0);
-    glReadBuffer(GL_COLOR_ATTACHMENT0);
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target_.fbo);
-    const bool same = sourceWidth == settings_.width && sourceHeight == settings_.height;
-    glBlitFramebuffer(0, 0, sourceWidth, sourceHeight, 0, settings_.height, settings_.width, 0, GL_COLOR_BUFFER_BIT, same ? GL_NEAREST : GL_LINEAR);
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, target_.fbo);
-    glReadBuffer(GL_COLOR_ATTACHMENT0);
-
-    Slot& slot = slots_[next_];
-    glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    glBindBuffer(GL_PIXEL_PACK_BUFFER, slot.buffer);
-    glReadPixels(0, 0, settings_.width, settings_.height, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-    slot.fence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
-    slot.frame = frame;
-    slot.index = decision.index;
-    slot.busy = true;
-    next_ = (next_ + 1) % kSlots;
-    ++busy_;
-    ++captured_;
-
-    glPixelStorei(GL_PACK_ALIGNMENT, previousAlignment);
-    glBindBuffer(GL_PIXEL_PACK_BUFFER, static_cast<GLuint>(previousPack));
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previousRead));
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(previousDraw));
-    if (scissor) {
-        glEnable(GL_SCISSOR_TEST);
-    }
+    readBack(texture, sourceWidth, sourceHeight, frame, decision.index);
 
     const double elapsed = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count();
     captureMs_ = captured_ == 1 ? elapsed : captureMs_ * 0.95 + elapsed * 0.05;
@@ -437,14 +446,39 @@ void Recorder::pushSamples(const float* samples, size_t count, int sampleRate) {
     if (!video_ || firstFrame_ || samples == nullptr || count == 0) {
         return;
     }
-    video_->submitAudio(samples, count, clock_() - origin_);
+    if (video_->soundChannels() < 2) {
+        video_->submitAudio(samples, count, clock_() - origin_);
+        return;
+    }
+    mixed_.resize(count * 2u);
+    for (size_t i = 0; i < count; ++i) {
+        mixed_[i * 2u] = samples[i];
+        mixed_[i * 2u + 1u] = samples[i];
+    }
+    video_->submitAudio(mixed_.data(), count, clock_() - origin_);
+}
+
+void Recorder::pushStereo(const float* stereo, size_t frames, int sampleRate) {
+    (void)sampleRate;
+    if (!video_ || firstFrame_ || stereo == nullptr || frames == 0) {
+        return;
+    }
+    if (video_->soundChannels() >= 2) {
+        video_->submitAudio(stereo, frames, clock_() - origin_);
+        return;
+    }
+    mixed_.resize(frames);
+    for (size_t i = 0; i < frames; ++i) {
+        mixed_[i] = (stereo[i * 2u] + stereo[i * 2u + 1u]) * 0.5f;
+    }
+    video_->submitAudio(mixed_.data(), frames, clock_() - origin_);
 }
 
 void Recorder::stop(double nowSeconds) {
     if (!video_) {
         return;
     }
-    const RecordState state = video_->stats().state;
+    const RecordState state = video_->state();
     if (state == RecordState::Starting) {
         video_->cancel();
         return;
@@ -480,7 +514,7 @@ RecordEvent Recorder::service() {
     if (!video_ || reported_) {
         return RecordEvent::None;
     }
-    const RecordState state = video_->stats().state;
+    const RecordState state = video_->state();
     if (state == RecordState::Starting) {
         return RecordEvent::None;
     }
@@ -493,7 +527,7 @@ RecordEvent Recorder::service() {
         harvest(false);
         return RecordEvent::None;
     }
-    if (state != RecordState::Finished && state != RecordState::Failed && state != RecordState::Cancelled) {
+    if (!video_->settled()) {
         return RecordEvent::None;
     }
     video_->waitUntilDone(5.0);
@@ -509,17 +543,15 @@ void Recorder::shutdown(double timeoutSeconds) {
     if (!video_) {
         return;
     }
-    if (video_->stats().state == RecordState::Recording) {
-        harvest(true);
+    if (video_->state() == RecordState::Recording) {
+        harvest(!network_);
         stop(clock_());
         if (stopping_) {
             abandonSlots();
             finishWhenHarvested();
         }
     }
-    video_->waitUntilDone(timeoutSeconds);
-    const RecordState left = video_->stats().state;
-    if (left == RecordState::Starting || left == RecordState::Recording || left == RecordState::Finishing) {
+    if (!video_->waitUntilDone(timeoutSeconds)) {
         video_->cancel();
         video_->waitUntilDone(5.0);
     }
@@ -577,6 +609,7 @@ RecordStatus Recorder::status() const {
     status.retryInSeconds = stats.retryInSeconds;
     status.sendMs = stats.sendMsAverage;
     status.sendMsMax = stats.sendMsMax;
+    status.targets = stats.targets;
     return status;
 }
 

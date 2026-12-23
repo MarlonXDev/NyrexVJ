@@ -47,6 +47,18 @@ struct OutSpec {
     double markerStep = 0.25;
     int resolution = 0;
     std::string stopFile;
+    std::vector<streamout::TargetEntry> targets;
+    std::string key;
+    std::string service;
+    std::string sound;
+    int bitrate = 0;
+    int keyMillis = 0;
+    int soundOffset = 0;
+    bool fullRange = false;
+    bool mainProfile = false;
+    bool refusal = false;
+    int pictureWidth = 320;
+    int pictureHeight = 180;
 };
 
 double secondsSince(Clock::time_point start) {
@@ -120,6 +132,36 @@ OutSpec parseSpec(const std::string& text) {
             spec.markerStep = std::atof(value.c_str());
         } else if (key == "stopfile") {
             spec.stopFile = value;
+        } else if (key == "key") {
+            spec.key = value;
+        } else if (key == "target") {
+            const size_t mark = value.find('^');
+            streamout::TargetEntry entry;
+            entry.url = value.substr(0, mark);
+            entry.key = mark == std::string::npos ? std::string() : value.substr(mark + 1);
+            spec.targets.push_back(entry);
+        } else if (key == "service") {
+            spec.service = value;
+        } else if (key == "sound") {
+            spec.sound = value;
+        } else if (key == "soundoffset") {
+            spec.soundOffset = std::atoi(value.c_str());
+        } else if (key == "bitrate") {
+            spec.bitrate = std::atoi(value.c_str());
+        } else if (key == "keyms") {
+            spec.keyMillis = std::atoi(value.c_str());
+        } else if (key == "range") {
+            spec.fullRange = value == "full";
+        } else if (key == "h264") {
+            spec.mainProfile = value == "main";
+        } else if (key == "refusal") {
+            spec.refusal = value == "1";
+        } else if (key == "picture") {
+            const size_t x = value.find('x');
+            if (x != std::string::npos) {
+                spec.pictureWidth = std::clamp(std::atoi(value.substr(0, x).c_str()), 16, 4096);
+                spec.pictureHeight = std::clamp(std::atoi(value.substr(x + 1).c_str()), 16, 4096);
+            }
         }
     }
     return spec;
@@ -180,6 +222,8 @@ const char* linkName(LinkState link) {
         return "connected";
     case LinkState::Retrying:
         return "retrying";
+    case LinkState::Refused:
+        return "refused";
     }
     return "off";
 }
@@ -222,7 +266,7 @@ int runStreamOutSelfTest(Engine& engine, const std::string& specText, const std:
         logLine("STREAM-OUT-PHASE " + event);
     };
 
-    const streamout::Check check = streamout::checkTarget(spec.url, spec.profile);
+    const streamout::Check check = streamout::checkTarget(spec.url, spec.profile, spec.key);
     report["accepted"] = check.ok;
     if (!check.ok) {
         report["message"] = check.error;
@@ -239,8 +283,23 @@ int runStreamOutSelfTest(Engine& engine, const std::string& specText, const std:
 
     const RecordCapabilities caps = probeRecordCapabilities();
     streamout::Settings settings;
-    settings.url = spec.url;
+    if (!spec.service.empty()) {
+        streamout::applyService(settings, spec.service);
+    }
+    settings.targets = {{"", spec.url, spec.key, true}};
+    settings.targets.insert(settings.targets.end(), spec.targets.begin(), spec.targets.end());
     settings.profile = static_cast<int>(spec.profile);
+    settings.sound = spec.sound;
+    settings.soundOffsetMs = spec.soundOffset;
+    settings.fullRange = spec.fullRange;
+    settings.mainProfile = spec.mainProfile;
+    if (spec.bitrate > 0) {
+        settings.rateMode = static_cast<int>(streamout::RateMode::Constant);
+        settings.bitrate = spec.bitrate;
+    }
+    if (spec.keyMillis > 0) {
+        settings.keyframeMillis = spec.keyMillis;
+    }
     settings.codec = spec.codec;
     settings.width = spec.width;
     settings.height = spec.height;
@@ -267,7 +326,7 @@ int runStreamOutSelfTest(Engine& engine, const std::string& specText, const std:
     report["sourceResolution"] = std::to_string(engine.width()) + "x" + std::to_string(engine.height());
 
     RenderTarget marker;
-    if (spec.markers && !marker.create(320, 180)) {
+    if (spec.markers && !marker.create(spec.pictureWidth, spec.pictureHeight)) {
         report["error"] = "the marker picture cannot be created";
         return finish(false);
     }
@@ -303,12 +362,18 @@ int runStreamOutSelfTest(Engine& engine, const std::string& specText, const std:
     report["baselineFrameMs"] = spreadJson(spreadOf(baseline));
 
     Recorder recorder;
-    const RecordSettings record = streamout::toRecordSettings(settings, check.target);
+    const RecordSettings record = streamout::toRecordSettings(settings);
+    const streamout::Plan plan = streamout::planTargets(settings);
+    if (!plan.ok()) {
+        report["error"] = plan.error;
+        return finish(false);
+    }
+    ToneSource tone;
     std::string error;
     std::string detail;
     const double cpuStart = platform::processCpuSeconds();
     const auto wallStart = Clock::now();
-    if (!recorder.startNetwork(record, check.target, engine.width(), engine.height(), error, detail)) {
+    if (!recorder.startNetwork(record, plan.targets, engine.width(), engine.height(), error, detail)) {
         report["error"] = error + (detail.empty() ? std::string() : ": " + detail);
         return finish(false);
     }
@@ -333,6 +398,7 @@ int runStreamOutSelfTest(Engine& engine, const std::string& specText, const std:
     auto lastWall = wallStart;
     uint64_t reconnectsBefore = 0;
     bool done = false;
+    RecordEvent event = RecordEvent::None;
     std::string stopReason;
     while (!done) {
         const auto begin = Clock::now();
@@ -340,6 +406,8 @@ int runStreamOutSelfTest(Engine& engine, const std::string& specText, const std:
         const RecordStatus before = recorder.status();
         const std::string linkNow = linkName(before.link);
         const auto captureBegin = Clock::now();
+        recorder.setSoundOffset(static_cast<double>(settings.soundOffsetMs) / 1000.0);
+        recorder.pullSound(settings.sound == "tone" ? &tone : nullptr);
         if (spec.markers) {
             if (secondsSince(lastMarker) >= std::max(spec.markerStep, 0.0) && (spec.markerStep > 0.0 || markerLog.empty())) {
                 lastMarker = Clock::now();
@@ -355,7 +423,7 @@ int runStreamOutSelfTest(Engine& engine, const std::string& specText, const std:
             recorder.capture(engine.outputTexture(), engine.width(), engine.height(), steadyNowSeconds());
         }
         const double captureMs = std::chrono::duration<double, std::milli>(Clock::now() - captureBegin).count();
-        recorder.service();
+        event = recorder.service();
         glFinish();
         const double frameMs = std::chrono::duration<double, std::milli>(Clock::now() - begin).count();
         frameByLink[linkNow].push_back(frameMs);
@@ -368,6 +436,10 @@ int runStreamOutSelfTest(Engine& engine, const std::string& specText, const std:
         lastWall = wallNow;
 
         const RecordStatus status = recorder.status();
+        if (event != RecordEvent::None && status.state != RecordState::Failed) {
+            stopReason = "ended by itself";
+            done = true;
+        }
         const bool connectedNow = status.connected;
         if (connectedNow && !wasConnected) {
             if (!everConnected) {
@@ -398,6 +470,7 @@ int runStreamOutSelfTest(Engine& engine, const std::string& specText, const std:
         } else if (secondsSince(wallStart) >= spec.limit) {
             stopReason = "time limit";
             done = true;
+        } else if (spec.refusal) {
         } else if (spec.noConnect) {
             if (secondsSince(wallStart) >= spec.seconds) {
                 stopReason = "ran";
@@ -423,7 +496,6 @@ int runStreamOutSelfTest(Engine& engine, const std::string& specText, const std:
     const RecordStatus last = recorder.status();
     const auto stopBegin = Clock::now();
     recorder.stop(steadyNowSeconds());
-    RecordEvent event = RecordEvent::None;
     const auto deadline = Clock::now() + std::chrono::seconds(30);
     while (Clock::now() < deadline && event == RecordEvent::None) {
         event = recorder.service();
@@ -474,6 +546,29 @@ int runStreamOutSelfTest(Engine& engine, const std::string& specText, const std:
     link["lastError"] = final.lastError;
     link["error"] = final.error;
     link["detail"] = final.detail;
+    link["audioSeconds"] = last.audioSeconds;
+    link["audioInsertedSeconds"] = last.audioInsertedSeconds;
+    link["audioDroppedSeconds"] = last.audioDroppedSeconds;
+    link["missedSlots"] = last.missedSlots;
+    json targets = json::array();
+    for (const StreamTargetStatus& target : last.targets) {
+        json item;
+        item["slot"] = target.slot;
+        item["name"] = target.name;
+        item["display"] = target.display;
+        item["link"] = linkName(target.link);
+        item["kbps"] = target.kilobits;
+        item["bytes"] = target.bytes;
+        item["packets"] = target.packets;
+        item["framesDropped"] = target.framesDropped;
+        item["reconnects"] = target.reconnects;
+        item["connectAttempts"] = target.connectAttempts;
+        item["sendTimeouts"] = target.sendTimeouts;
+        item["queueSecondsMax"] = target.queueSecondsMax;
+        item["lastError"] = target.lastError;
+        targets.push_back(item);
+    }
+    link["targets"] = targets;
     report["output"] = link;
     report["lastStatusBeforeStop"] = {{"connected", last.connected}, {"link", linkName(last.link)}};
     report["lostSeen"] = lostSeen;
@@ -483,6 +578,9 @@ int runStreamOutSelfTest(Engine& engine, const std::string& specText, const std:
     bool ok = everConnected && stopReason != "time limit" && event != RecordEvent::Failed && stopSeconds < 10.0;
     if (spec.noConnect) {
         ok = !everConnected && stopReason == "ran" && final.connectAttempts >= 2 && event != RecordEvent::Failed && stopSeconds < 10.0;
+    }
+    if (spec.refusal) {
+        ok = event == RecordEvent::Failed && !final.error.empty() && stopReason != "time limit";
     }
     if (spec.reconnect) {
         ok = ok && lostSeen && reconnectedSeen && final.reconnects >= 1;

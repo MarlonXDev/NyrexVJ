@@ -1,30 +1,69 @@
-# Network output: SRT and RTSP, and the separate status of NDI and SDI
+# Network output: RTMP, SRT and RTSP, and the separate status of NDI and SDI
 
-Version 0.93.0. [ADR 0087](adr/0087-network-output-srt-and-rtsp-publisher-with-the-recording-encoder.md) has the reasons and the open questions, [KNOWN_ISSUES.md](KNOWN_ISSUES.md) the open problems (KI-31), [TESTING.md](TESTING.md) the tests, [STREAMS.md](STREAMS.md) the stream inputs and the NDI runtime, [MEDIA.md](MEDIA.md) the recording that shares the encoder.
+Version 0.137.0. [ADR 0087](adr/0087-network-output-srt-and-rtsp-publisher-with-the-recording-encoder.md) has the reasons for the first version (SRT and RTSP, one target, no sound), [KNOWN_ISSUES.md](KNOWN_ISSUES.md) the open problems (KI-31), [TESTING.md](TESTING.md) the tests, [STREAMS.md](STREAMS.md) the stream inputs and the NDI runtime, [MEDIA.md](MEDIA.md) the recording that shares the encoder.
 
-## What this version gives you
+## What it does
 
-Nothing changes until you start it. The output is off by default, it never starts from a saved address and it never starts by itself. While it is off, no encoder, no thread, no connection and no port exist. The page is Settings, Output, **Network output (SRT, RTSP)**; the Output menu has **Start network output**, **Stop network output** and **Network output settings...**.
+The output is off by default and never starts by itself, not from a saved address and not from a show. While it is off, no encoder, no thread, no connection and no port exist. The page is Settings, Output, **Network output (RTMP, SRT, RTSP)**; the Output menu has **Start network output**, **Stop network output** and **Network output settings...**.
+
+One encoder makes the video once. Up to four targets send it at the same time, each on a thread of its own with a bounded queue, a status, a real bit rate, dropped frames and reconnects.
 
 | Address | Role | What NyrexVJ does |
 | --- | --- | --- |
+| `rtmp://server/live` and a stream key | RTMP publisher | Connects to a streaming service or server and publishes with the key (FLV, H.264 and AAC). The part after the host is the application of the server (`live`, `app`, `live2?backup=1`). |
+| `rtmps://server/app` and a stream key | RTMP over TLS | The same, encrypted. The certificate of the server is checked (`tls_verify`), a server without a trusted certificate gets neither the key nor the picture. |
 | `srt://host:9000` | SRT caller | Connects to a receiver that already waits and sends MPEG-TS over SRT. |
-| `srt://:9000?mode=listener` | SRT listener | Opens the port and waits until a receiver connects. This opens a port on this computer. Since 0.108.0 ([ADR 0116](adr/0116-settings-version-stamp-stream-secrets-file-and-listener-scope.md)) the output page marks a listener that is not on `127.0.0.1` in orange with the port and a text that says who can connect; the behaviour is unchanged, an address without a host still listens on every network card and the output is **not** refused as the input is (KI-21). |
-| `rtsp://server:8554/live` | RTSP publisher | Connects to an RTSP server that is already running (for example MediaMTX) and publishes to the path, over TCP. The address needs a path and takes no options. A login goes in the address (`rtsp://user:pass@server:8554/live`); it was tested against a small test server that answers `401` with Basic and Digest, see "Peer scenarios" below. |
+| `srt://:9000?mode=listener` | SRT listener | Opens the port and waits until a receiver connects. The page marks a listener that is not on `127.0.0.1` in orange with the port and says who can connect (KI-21). |
+| `rtsp://server:8554/live`, `rtspt://...` | RTSP publisher | Connects to an RTSP server that is already running (for example MediaMTX) and publishes to the path, always over TCP. The address needs a path and takes no options. A login goes in the address (`rtsp://user:pass@server:8554/live`). |
 
-Everything else is refused with a message before anything starts: `udp://`, `http://`, `file://`, `rtmp://`, an SRT address without a port, an RTSP address without a path or with options, and any option that the SRT input does not allow either. The address is checked with the same rules as a stream input (`src/core/stream_url.cpp`, `makeOpenPlan`), and a password in it is hidden in the window and in the log. Since 0.108.0 the password and the SRT `passphrase` and `streamid` are saved in `stream_secrets.json` and not in `settings.json`, and FFmpeg gets the SRT ones as options and not in the address ([STREAMS.md](STREAMS.md), [ADR 0116](adr/0116-settings-version-stamp-stream-secrets-file-and-listener-scope.md), KI-20).
+Everything else is refused with a message before anything starts: `udp://`, `http://`, `file://`, an RTMP address without an application or without a key, a login in an RTMP or SRT address, HEVC together with an RTMP target, an SRT address without a port, an RTSP address without a path or with options, and any option that the SRT input does not allow either (`streamout::checkTarget` on top of `stream::parseOutputUrl`).
 
-The picture is the main picture (`engine_.outputTexture()`, the same picture as the recording takes), scaled to the size you choose, without transparency. There is **no sound**. The encoder and the converter are the ones of the recording ([MEDIA.md](MEDIA.md)): H.264 on the processor (`libopenh264`, the only software H.264 encoder that the recorder uses), and H.264 and HEVC on the graphics card (NVENC, Quick Sync, AMF) where the computer and the FFmpeg that was found have them. A codec that does not work on this computer is not offered.
+**Stream key.** The key has a field of its own. When a whole address with the key at its end is pasted (`rtmp://server/live/KEY`), the last part moves into the key field. The key is handed to FFmpeg as the option `rtmp_playpath` and never as part of the address. It is saved only in `stream_secrets.json`, together with the address it belongs to: when the address in `settings.json` was changed by hand, the key is not used for the other server. The passwords, SRT passphrases and stream ids of all addresses are kept there too. Entries that older versions know stay in `entries`, the new ones are in `output`, so an older program still reads its own.
 
-| Profile | SRT latency | Key frame every | Queue | A receiver may stop taking data for | Pool of pictures |
+**Messages of FFmpeg.** FFmpeg writes its errors to the console of the program, and some servers repeat the wrong key in their answer. One filter (`src/media/ffmpeg_log.*`) handles these lines for every use of FFmpeg in the program: it hides the key, the passphrase and the password of the connection that writes the line, hides every registered secret, cuts each address to its host and drops control characters. The log file of the program never holds lines of FFmpeg.
+
+## Settings
+
+| Setting | What it does |
+| --- | --- |
+| Preset | Sets size, 30 pictures per second, constant bit rate, key frame interval and sound for a service and can be changed afterwards. See the table below. |
+| Picture from | Composition, crossfader bus A or B, or output 1 to 4 with mapping. An output is taken as its window shows it, with slices, warp, masks and color correction. A virtual screen opens by itself. While a window output is closed the composition is sent and the page says so. It can be changed while the output runs. |
+| Size, Frame rate | The picture is scaled to the size. A picture with another aspect ratio gets black bars. |
+| Codec | H.264 on the processor (`libopenh264`), H.264 or HEVC on the graphics card (NVENC, Quick Sync, AMF), as far as the computer has them. |
+| Bit rate | *Constant* with a value in kbit/s, or *By quality* as before (a target that follows size, frame rate and quality, with peaks of one and a half times on a graphics card). |
+| Advanced: Profile | Low latency, Balanced or Smooth, see the next table. |
+| Advanced: Key frame every | Automatic takes the value of the profile. |
+| Advanced: H.264 profile | High or Main. |
+| Advanced: Color range | Limited (16 to 235, usual for video) or full (0 to 255). The stream is marked accordingly. |
+| Sound | Off or a source. AAC, 48 kHz, stereo, 128 to 320 kbit/s. Missing sound is filled with silence, so receivers that wait for both tracks do not stall. |
+| Sound offset | -2000 to 2000 ms, also while the output runs. |
+
+| Preset | Size | Bit rate | Key frame | Sound | Where the values come from |
 | --- | --- | --- | --- | --- | --- |
-| Low latency | 120 ms | 0.5 s | 3 pictures | 1.5 s | 6 |
-| Balanced (default) | 250 ms | 1 s | 6 pictures | 3 s | 9 |
-| Smooth | 800 ms | 2 s | 10 pictures | 6 s | 10 |
+| VRChat | 1920 x 1080 | 4000 kbit/s | 1 s | 192 kbit/s | A suggestion. The [HNode streaming guide](https://www.mintlify.com/Happyrobot33/HNode/guides/streaming) names 30 pictures per second, constant bit rate, a key frame every second, profile High, high quality tuning and 5000 kbit/s or more for a light grid |
+| VRCDN | 1920 x 1080 | 3500 kbit/s | 1 s | 192 kbit/s | A suggestion, no official limit was found. The [VRCDN wiki](https://wiki.vrcdn.live/en/stream/troubleshooting) asks for a key frame interval of 1 |
+| TopazChat | 1280 x 720 | 2000 kbit/s | 1 s | 320 kbit/s | Video up to 2 Mbit/s and AAC with 320 kbit/s are named in the [VRChat forum](https://ask.vrchat.com/t/topaz-chat-documentation/45955), the server address and the `rtspt://` link on the [page of the author](https://booth.pm/en/items/1756789) |
+| Twitch | 1920 x 1080 | 6000 kbit/s | 2 s | 160 kbit/s | [Restream](https://support.restream.io/en/articles/73108-best-settings-for-streaming-software) names 6000 kbit/s, 2 seconds and 160 kbit/s for the sound |
 
-(`kProfiles` in `src/core/stream_output.cpp`. The pool is the queue plus 3, between 4 and the pool size of the recording, and it is memory on the processor side: width times height times 4 bytes per picture, for example 7.9 MiB at 640x360 and 71.2 MiB at 1920x1080 with the Balanced profile.)
+The page warns when the bit rate is above the limit of the chosen service. No service was used in a test, see "Not tested".
 
-**RTSP: which role.** NyrexVJ is only a publisher (the RTSP `ANNOUNCE` and `RECORD` side of a client). It runs **no RTSP server**, so a viewer cannot open `rtsp://` on the NyrexVJ computer. To give viewers an RTSP address, publish to a server and let them open the server. A server inside NyrexVJ would open a port, need authentication, sessions and a second set of limits, and would be code that nobody has run against a real client; it was not built (ADR 0087, open question 1).
+| Profile | SRT latency | Key frame every | Pictures before the encoder | Seconds that a target may lag | A receiver may stop taking data for |
+| --- | --- | --- | --- | --- | --- |
+| Low latency | 120 ms | 0.5 s | 3 | 0.6 s | 1.5 s |
+| Balanced (default) | 250 ms | 1 s | 6 | 1.5 s | 3 s |
+| Smooth | 800 ms | 2 s | 10 | 4 s | 6 s |
+
+(`kProfiles` in `src/core/stream_output.cpp`. The pool of pictures is the third column plus 3 and is memory on the processor side: width times height times 4 bytes per picture.)
+
+**Encoder.** No B-frames in any mode. With *Constant* the target, the peak and one second of buffer are the same value. NVENC runs with the preset p5, the tuning `hq`, two passes in quarter resolution, `cbr`, `forced-idr` and no output delay; when a card refuses that, it is opened with p4 and one pass. The profile Low latency keeps the tuning `ll`. AMF and Quick Sync get the matching options. A key frame is forced when the show renders slower than the stream, so the interval holds in time and not only in pictures.
+
+**RTSP: which role.** NyrexVJ is only a publisher. It runs no RTSP server, so a viewer cannot open `rtsp://` on the NyrexVJ computer. Publish to a server and let the viewers open that server.
+
+## Sound
+
+`StereoSource` (`src/media/stream_sound.hpp`) is asked once per picture for exactly the sound that belongs to the time since the last picture, so sound and picture share one clock. Off is the default. The test tone (440 Hz left, 660 Hz right) checks the way to the receiver without any music. A source that holds the whole system sound gets a warning, because with VRChat on the same computer the stream would send its own sound back as an echo.
+
+The encoder thread keeps the sound within 40 ms of the time of the pictures and fills silence when a source gives nothing for more than 250 ms. After a time without any connection sound and picture start together again.
 
 ## SDI and NDI: separate status
 
@@ -32,7 +71,7 @@ The block **Video connections** on the same page shows three lines on purpose, b
 
 | Connection | State in this version | Evidence |
 | --- | --- | --- |
-| Network (SRT, RTSP) | Built and run against FFmpeg and a test server on loopback | `nvj_stream_output_tests`, `scripts/test_stream_output.py` |
+| Network (RTMP, SRT, RTSP) | Built and run against FFmpeg and test servers on loopback | `nvj_stream_output_tests`, `scripts/test_stream_output.py` |
 | NDI | Output and input exist since earlier versions ([CHANGELOG.md](../CHANGELOG.md), [STREAMS.md](STREAMS.md)). The runtime and the version it reports are shown. Checked **only against a stand-in library** and, for the layout of the structures handed to the runtime, by compile-time checks against this repository's own numbers (not against the official header), never against the real NDI runtime, never with a second NDI computer, so **NDI 6 stays not verified** (KI-22). The sender declares 60/1 frames per second whatever the show renders and sends one picture per rendered picture without a pacing of its own ([STREAMS.md](STREAMS.md)); how a real receiver reacts was not run. The NDI SDK licence was not evaluated here: NyrexVJ does not ship, link or include the SDK, it loads the runtime that the person installed | `nvj_ndi_tests`, `nvj_ndi_v3_tests`, `--output-selftest` with `tests/fake_ndi.cpp` |
 | SDI (Blackmagic DeckLink) | **Output through FFmpeg's DeckLink device, since 0.121.0, only with an FFmpeg that has it** ([ADR 0159](adr/0159-sdi-output-through-the-decklink-device-of-a-user-supplied-ffmpeg.md)). It needs an FFmpeg that was built with DeckLink support (FFmpeg's `configure` allows it only together with `--enable-nonfree`, and such a build cannot be redistributed, so the FFmpeg that NyrexVJ downloads or ships cannot have it) and a DeckLink card. NyrexVJ contains no part of the Blackmagic SDK. `src/media/sdi_output.*` lists the devices with `avdevice_list_output_sinks`, opens the `decklink` muxer with a fixed mode (1080p 23.98 to 60, 1080i 50 and 59.94, 720p 50 and 59.94, 2160p 25 and 50), sends 8 bit UYVY (Rec. 709, limited range, converted by `src/core/sdi_format.*`) through the `wrapped_avframe` encoder on a thread of its own, repeats the last picture when none is new, scales a picture of another size, and on an error reports it and opens again every two seconds. No sound. The page shows the device, the mode, the state and the counters. | `nvj_stream_output_tests`: the mode table, the colour conversion with fixed values, and the whole sender against FFmpeg's `null` muxer (pictures paced at the mode rate, repeated, scaled, a muxer that is missing reported as lost); no DeckLink FFmpeg and no card were available |
 
@@ -40,14 +79,42 @@ An SDI **input** card that the system shows as a camera works as a camera input 
 
 ## What happens when the connection is bad
 
-- **No receiver yet, or the receiver is gone.** NyrexVJ keeps going. It tries again after 0.5 s, 1 s, 2 s, 4 s, 8 s and then every 10 s (`ReconnectPolicy` of the live inputs). Every attempt that fails is counted (`connectAttempts`). A connect attempt gets the write deadline of the profile plus 5 s. An SRT listener waits without a deadline until a receiver comes, a stop is pressed, or the output is finished.
-- **No pictures are taken while there is no connection.** The render thread asks the recorder whether it is suspended and returns at once when it is, so nothing piles up and no encoder runs for nothing. Pictures that were read back at the moment of the loss are counted as `framesAway`.
-- **A receiver that is connected but does not take data.** Every write has a deadline (1.5, 3 or 6 s by profile, `AVIOInterruptCB`). A write that takes longer than that counts as lost even when it returns without an error (`sendTimeouts`), the connection is closed and the retry starts. Until then the queue is bounded (3, 6 or 10 pictures): when it is full the **oldest** picture is dropped (`framesStale`) and the render thread is never blocked.
-- **After every (re)connect** the muxer is opened new, the next picture is forced to be a key frame, the times of the pictures start again from zero and pictures with a negative time are dropped, so a receiver can show a picture at once and the stream has no jump back. With RTSP every session started with an IDR picture in the measurement below.
-- **A receiver that vanishes without closing the connection (SRT).** The SRT library notices that only after its own idle time of about 5 seconds. FFmpeg has no option to shorten it (the `timeout` option of the URL does not change it), so the page shows "Sending" for about 5 s after a pulled cable or a killed receiver. RTSP over TCP notices a closed connection at once.
-- **Stopping.** Stop flushes the encoder, writes the end of the stream and closes the connection (0.0 to 0.23 s in the measurements). A stop while a connect attempt or a retry is under way cancels it (0.0 s in the run without a receiver). A stop while an SRT listener waits is meant to interrupt the wait, but that case was not run on its own. If the program is closed while the output runs, it is stopped in the shutdown.
+- **Every target for itself.** A target that is slow, frozen or gone changes nothing for the others and nothing for the show. The encoder hands each packet to the queues of the connected targets and goes on.
+- **No receiver yet, or the receiver is gone.** NyrexVJ tries again after 0.5 s, 1 s, 2 s, 4 s, 8 s and then every 10 s. The pause goes back to 0.5 s only after a connection that held for 20 seconds, so a server that accepts and closes at once is not asked twice a second. A connect attempt gets the write deadline of the profile plus 5 s. An SRT listener waits without a deadline until a receiver comes or a stop is pressed.
+- **Refused.** A server that refuses the stream key or the login three times in a row stops that target with a message that names what to check. The same happens when a server with a key or a login closes the connection within 6 seconds four times in a row, which is how some services answer a wrong key. A target that has already held for 20 seconds in this run is never given up, because a refusal then usually means that the server still holds the old session. **Try again** starts a refused target anew. When all targets are refused the output ends.
+- **Nobody connected.** No pictures are read back and no encoder runs.
+- **A target that is too slow.** Its queue holds at most the seconds of the table above. When it is full, the waiting pictures are dropped and counted, the sound stays, and the target goes on at the next key frame. The stream keeps its time stamps, so the receiver shows the last picture during the gap and stays in sync.
+- **A receiver that takes nothing.** A write that takes longer than the deadline closes the connection (`sendTimeouts`) and the retry starts.
+- **After every connect** the encoder makes a key frame, and the times of picture and sound start at zero for this target.
+- **A receiver that vanishes without closing the connection (SRT).** The SRT library notices that only after its own idle time of about 5 seconds, so the page shows "Sending" that long. RTMP and RTSP over TCP notice a closed connection at once.
+- **Stopping.** Stop flushes the encoder, writes the end of the stream to every target and closes the connections, at most the write deadline later. A stop during a connect attempt or a pause ends it at once. If the program is closed while the output runs, it is stopped in the shutdown.
 
 ## Tests and measurements
+
+### 0.137.0: RTMP, several targets, sound
+
+Environment: Linux x86-64 cloud container, 2 cores that nine other build and test jobs used at the same time (load average 5 to 8), software OpenGL, so the show ran at only 5 to 8 pictures per second; loopback network; FFmpeg 8.1 LGPL (`libopenh264`, `aac`) for the program and for the receivers; the RTMP server is `scripts/rtmp_test_server.py`. One run per row, **not a statistic**. The numbers say how the logic behaves and nothing about speed.
+
+| Scenario | What it does | Result |
+| --- | --- | --- |
+| `rtmp` | `ffmpeg -listen 1` records what the preset VRChat sends with the test tone | H.264 High, no B-frames, limited range, first picture a key frame, key frames 1.0 to 1.17 s apart (the pictures were 0.1 to 0.2 s apart), AAC 48 kHz stereo without a gap, sound and picture end within 30 ms of each other, 440 Hz only on the left and 660 Hz only on the right |
+| `srt_sound` | the same over SRT with H.264 Main and full range | Main, marked as full range, the same checks of the sound passed |
+| `rtsp_sound` | the same over RTSP with the preset VRCDN | passed |
+| `rtmp_wrong_key` | the server answers `NetStream.Publish.BadName` and repeats the wrong key in its text | 3 connections, then the target stops with "The server refuses the stream. Check the stream key and the address"; the key was not in the log, not in a file of the data folder and not on the console |
+| `rtmp_wrong_key_closed` | the server accepts and closes at the first picture, as some services do | 4 connections, the same message |
+| `rtmp_wrong_app` | the server refuses the application | 3 connections, the same message |
+| `rtmps` | a TLS server with a certificate that the program trusts, and one that it does not trust | the stream arrives; without trust no RTMP session starts and the key is not sent |
+| `several_targets` | one encoder, four targets: RTMP, RTMP that is killed after 7 s and started again 4 s later, RTSP, and an address without a server | the first and the third got every picture (longest pause 0.22 to 0.27 s, 0 dropped); the killed one came back by itself, started with a key frame and with its time at zero; the last one was tried 6 times and nobody noticed |
+| `slow_target` | two RTMP servers, one reads only 60 kB per second | the fast one got every picture; the slow one dropped 77 waiting pictures, its queue never held more than 1.7 s, it went on at a key frame each of the 4 times and was not disconnected |
+| `aspect` | a picture of 360x640 in a stream of 640x360 | the picture is 202 pixels wide in the middle with black bars |
+
+The older scenarios ran again with the new code: the refused addresses, no receiver, SRT caller and listener, RTSP, a receiver that is killed and started again in all three roles, a receiver that stands still (SRT and RTSP; the queue of the RTSP target reached 1.6 s and 12 pictures were dropped, the picture came back at a key frame), encrypted SRT in both roles with the right and a wrong passphrase, the RTSP login with Basic and Digest, right, wrong and missing. All passed. Several needed a second run because the machine was busy (a rounding of time stamps in the receiving `ffmpeg`, too few pictures before the receiver was killed, a program that needed more than 45 seconds to start); the script no longer depends on that. The delay was 0.90 s with Low latency, 1.03 s with Balanced and 1.50 s with Smooth at about 5 pictures per second, which says nothing about a real computer; the numbers below were measured at 20 to 25 pictures per second. NyrexVJ to NyrexVJ worked too.
+
+Not run: the scenario `soak` (30 minutes, two targets, one of them restarted every two minutes, with a look at memory and at the offset of sound and picture).
+
+### Measurements of the first version (0.93.0 to 0.107.0)
+
+The numbers below belong to the first version: one target, no sound, bit rate by quality. The wrong login scenarios now end after three attempts.
 
 Environment of all numbers: Linux x86-64 cloud container, 2 cores, 8 GB, Xvfb, Mesa llvmpipe (software OpenGL 4.5), **no graphics card**, loopback network (127.0.0.1), FFmpeg 8.1 LGPL shared SDK (`srt`, `mpegts`, `rtsp` muxers, `libopenh264`) for the program and the receivers, release build of the branch `feature/stream-output`, the composition `Neon Club` at 960x540. One run per row (**not a statistic**); the processor of the container is shared and the program and the encoder compete for the same two cores.
 
@@ -120,23 +187,25 @@ These are the numbers of a machine whose two cores render the show with software
 
 ## Not tested (so far)
 
-A real network with loss, reordering or jitter; a real streaming server (MediaMTX, OBS, vMix, a camera server) as the receiver, with its own transport and authentication rules (the login scenarios use a test server written for them); SRT encryption (`passphrase`) with another SRT implementation than `ffmpeg` as the receiver (the second implementation of ADR 0139, `scripts/test_srt_peers.py`, covers the stream **input** only; the output was not run against a receiver that uses libsrt directly); 1080p and 4K over two computers with loss, which has a protocol and a sheet in [STREAMS.md](STREAMS.md) ("Measurement protocol for two computers") and is not run; a firewall; Windows (built and unit tested in the continuous build only); the hardware encoders of a graphics card (NVENC, AMF, Quick Sync) and HEVC, which the container does not have; the output together with a recording at the same time (two encoders); running next to VRChat; the delay with a real graphics card; the real NDI runtime and NDI 6; any SDI card; sound. These are in [TESTING.md](TESTING.md) as manual tests `M-STREAMOUT-1` to `M-STREAMOUT-6`.
+Any real streaming service (VRCDN, TopazChat, Twitch) and any real server such as MediaMTX, OBS or vMix as the receiver; VRChat as the viewer, and with it the choice between limited and full range and AAC sound over `rtspt://`; the hardware encoders (NVENC, AMF, Quick Sync) with their new options and HEVC, which the container does not have (only that FFmpeg knows the options was checked); Windows at run time; a real network with loss, reordering or jitter; a firewall; SRT encryption with another SRT implementation than `ffmpeg` as the receiver; the output together with a recording at the same time; the delay with a real graphics card; the real NDI runtime and NDI 6; any SDI card. These are in [TESTING.md](TESTING.md) as manual tests `M-STREAMOUT-1` to `M-STREAMOUT-6`.
 
 ## Not built
 
-- An RTSP server (see above), RTSP over UDP and multicast, a UDP output, RTMP output.
-- Sound in the stream.
+- An RTSP or RTMP server (see above), RTSP over UDP and multicast, a UDP output, SRT over the bonding modes.
+- HEVC or AV1 over RTMP.
+- Uncompressed sound over RTSP for players that cannot read AAC there.
 - The Blackmagic SDK itself, sound over SDI, 10 bit over SDI, and a DeckLink FFmpeg in the release.
-- A choice of what is sent. Only the main picture is sent; a layer or an output as a source would be a new sender kind in the video routing ([OUTPUTS.md](OUTPUTS.md)).
-- A saved list of several outputs. There is one output, one address.
-- Keeping `stream_secrets.json` in the credential store of the operating system; the secrets of this address are out of `settings.json` and in a file of mode 0600 on Linux, nothing more (KI-20).
+- A layer as the picture of the stream. An output with a slice that takes the layer does that.
+- Keeping `stream_secrets.json` in the credential store of the operating system; it is a file of mode 0600 on Linux, nothing more (KI-20).
 
 ## For developers
 
-- `src/core/stream_output.hpp/.cpp`: the roles, the profile table, the address check (`checkTarget`, on top of `stream::makeOpenPlan`), `normalize`, the codec ids, `toRecordSettings`, the bit rate estimate. No FFmpeg, no OpenGL; `nvj_stream_output_tests` (118 checks).
-- `src/media/video_recorder.hpp/.cpp`: the network mode of the recorder. `setNetworkTarget`, `LinkState`, the thread `runNetwork` (connect, send, deadline, reconnect), `writeNetworkPacket`, the counters in `RecordStats`. The file mode is unchanged.
-- `src/render/recorder.hpp/.cpp`: `startNetwork`, the suspended state and the status fields.
-- `src/media/sdi_probe.hpp/.cpp`: the status of DeckLink support in the FFmpeg that was found.
-- `src/media/sdi_output.hpp/.cpp`, `src/core/sdi_format.hpp/.cpp`, `src/render/sdi_readback.hpp/.cpp`: the SDI output.
+- `src/core/stream_output.hpp/.cpp`: the settings, the service presets, the address and key checks (`checkTarget`, `planTargets`, on top of `stream::parseOutputUrl`), `toRecordSettings`. `src/core/stream_output_json.*`: reading and writing the object `streamOut`. `src/core/stream_retry.*`: the retry plan and the bit rate meter. No FFmpeg, no OpenGL; `nvj_stream_output_tests`.
+- `src/media/stream_sender.hpp/.cpp`: one target: thread, bounded packet queue, connect, deadline, retry, status.
+- `src/media/video_recorder.hpp/.cpp`: the encoder thread of the network mode (`runNetwork`), key frames, sound, `startTarget` and `stopTarget` for a target while the output runs. The file mode uses the same encoder set-up; stereo sound is `RecordSettings::audioChannels`.
+- `src/media/stream_sound.hpp/.cpp`: the pull interface for the sound, the test tone. `src/media/ffmpeg_log.hpp/.cpp`: the filter for the messages of FFmpeg.
+- `src/render/recorder.hpp/.cpp`: `startNetwork`, the readback with black bars, the status fields.
+- `src/app/picture_from.cpp`: the picture sources that the recording, the stream, SDI, the webcam and the monitors share.
+- `src/media/sdi_probe.hpp/.cpp`: the status of DeckLink support in the FFmpeg that was found. `src/media/sdi_output.hpp/.cpp`, `src/core/sdi_format.hpp/.cpp`, `src/render/sdi_readback.hpp/.cpp`: the SDI output.
 - `src/app/ui_stream_out.cpp`: the page, the menu actions, the status bar. `src/app/stream_out_selftest.cpp`: `--stream-out-selftest`.
-- `scripts/test_stream_output.py`: the scenario driver; no extra Python packages.
+- `scripts/test_stream_output.py`: the scenario driver, `scripts/rtmp_test_server.py`: an RTMP server for the tests that checks the key, can be slow and can speak TLS; no extra Python packages.

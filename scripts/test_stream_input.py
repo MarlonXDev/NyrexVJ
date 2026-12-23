@@ -3,6 +3,7 @@ import argparse
 import base64
 import hashlib
 import hmac
+import http.server
 import json
 import os
 import random
@@ -1156,6 +1157,97 @@ def scenario_profiles(ctx):
     ctx.record("profiles", passed, {"rows": rows, "problems": [] if passed else ["a profile did not reach live"]})
 
 
+class HttpPeer:
+    def __init__(self, ctx, kind):
+        self.ctx = ctx
+        self.kind = kind
+        self.port = free_port("tcp")
+        self.folder = os.path.join(ctx.work, "http_" + kind)
+        os.makedirs(self.folder, exist_ok=True)
+        self.server = None
+        self.sender = None
+        self.requests = []
+
+    def source(self, extra):
+        return [self.ctx.args.ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-re", "-f", "lavfi", "-i", "color=c=red:size=640x360:rate=25", "-c:v", "libopenh264", "-b:v", "800k", "-g", "25", *extra]
+
+    def start(self):
+        peer = self
+
+        class Handler(http.server.SimpleHTTPRequestHandler):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, directory=peer.folder, **kwargs)
+
+            def log_message(self, *args):
+                pass
+
+            def do_GET(self):
+                peer.requests.append(self.path)
+                if peer.kind == "ts":
+                    self.send_response(200)
+                    self.send_header("Content-Type", "video/mp2t")
+                    self.end_headers()
+                    process = subprocess.Popen(peer.source(["-f", "mpegts", "pipe:1"]), env=peer.ctx.env, stdout=subprocess.PIPE)
+                    try:
+                        while True:
+                            data = process.stdout.read1(65536)
+                            if not data:
+                                break
+                            self.wfile.write(data)
+                    except OSError:
+                        pass
+                    finally:
+                        process.kill()
+                        process.wait()
+                elif peer.kind == "page":
+                    body = b"<!DOCTYPE html><html><body>a page, not a stream</body></html>"
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                else:
+                    super().do_GET()
+
+        if self.kind == "hls":
+            self.sender = subprocess.Popen(self.source(["-f", "hls", "-hls_time", "2", "-hls_list_size", "5", "-hls_flags", "delete_segments", os.path.join(self.folder, "live.m3u8")]), env=self.ctx.env)
+            deadline = time.time() + 40
+            while time.time() < deadline and not os.path.exists(os.path.join(self.folder, "live3.ts")):
+                time.sleep(0.2)
+        if self.kind == "local":
+            with open(os.path.join(self.folder, "live.m3u8"), "w", encoding="ascii") as handle:
+                handle.write("#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXTINF:4,\nfile:///etc/hostname.ts\n")
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", self.port), Handler)
+        self.server.daemon_threads = True
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def stop(self):
+        if self.server is not None:
+            self.server.shutdown()
+            self.server.server_close()
+            self.server = None
+        if self.sender is not None:
+            self.sender.kill()
+            self.sender.wait()
+            self.sender = None
+
+
+def scenario_http(ctx, kind, path):
+    peer = HttpPeer(ctx, kind)
+    once_scenario(ctx, "http-" + kind, "http://127.0.0.1:%d/%s" % (peer.port, path), peer.start, peer.stop)
+
+
+def scenario_http_blocked(ctx, kind, path, text):
+    peer = HttpPeer(ctx, kind)
+    blocked_scenario(ctx, "http-" + kind, "http://127.0.0.1:%d/%s" % (peer.port, path), peer.start, peer.stop, attempts=1, expect_text=text)
+
+
+def scenario_rtspt(ctx):
+    port = free_port("tcp")
+    server = RtspServer(port, make_jpeg(ctx))
+    once_scenario(ctx, "rtspt", "rtspt://127.0.0.1:%d/live" % port, server.start, server.stop)
+
+
 SCENARIOS = {
     "srt-caller": scenario_srt_caller,
     "srt-listener": scenario_srt_listener,
@@ -1185,9 +1277,14 @@ SCENARIOS = {
     "listen-refused-srt": scenario_listen_refused_srt,
     "listen-any-udp": scenario_listen_any_udp,
     "listen-any-srt": scenario_listen_any_srt,
+    "rtspt": scenario_rtspt,
+    "http-ts": lambda ctx: scenario_http(ctx, "ts", "live/name.live.ts"),
+    "http-hls": lambda ctx: scenario_http(ctx, "hls", "live.m3u8"),
+    "http-page": lambda ctx: scenario_http_blocked(ctx, "page", "watch?v=abc", "no HLS or MPEG-TS"),
+    "http-local-file": lambda ctx: scenario_http_blocked(ctx, "local", "live.m3u8", ""),
 }
 
-DEFAULT = ["srt-caller", "srt-listener", "udp", "rtsp", "reject-codec", "reject-size", "garbage", "corruption", "profiles", "rtsp-basic", "rtsp-digest", "rtsp-digest-qop", "rtsp-basic-wrong", "rtsp-digest-wrong", "rtsp-no-credentials", "srt-pass-caller", "srt-pass-caller-wrong", "srt-pass-listener", "srt-pass-listener-wrong", "no-server-rtsp", "leak-srt-input", "listen-refused-udp", "listen-refused-srt", "listen-any-udp", "listen-any-srt"]
+DEFAULT = ["srt-caller", "srt-listener", "udp", "rtsp", "reject-codec", "reject-size", "garbage", "corruption", "profiles", "rtsp-basic", "rtsp-digest", "rtsp-digest-qop", "rtsp-basic-wrong", "rtsp-digest-wrong", "rtsp-no-credentials", "srt-pass-caller", "srt-pass-caller-wrong", "srt-pass-listener", "srt-pass-listener-wrong", "no-server-rtsp", "leak-srt-input", "listen-refused-udp", "listen-refused-srt", "listen-any-udp", "listen-any-srt", "rtspt", "http-ts", "http-hls", "http-page", "http-local-file"]
 
 
 def main():

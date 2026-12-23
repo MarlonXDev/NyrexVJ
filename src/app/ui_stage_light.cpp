@@ -106,7 +106,12 @@ void App::updateStage(double dt) {
         stageTool_.probe.update(dt);
         stageTool_.profiles.update(dt);
     }
-    engine_.setDmxStrip(settings_.dmx.stripEnabled, stripShape(settings_.dmx), stage_.strip());
+    const StripShape shape = stripShape(settings_.dmx);
+    engine_.setDmxStrip(settings_.dmx.stripEnabled, shape, stage_.strip());
+    engine_.setDmxStripOnPicture(settings_.dmx.stripOutput == 0);
+    for (int output = 0; output < kMaxOutputs; ++output) {
+        outputs_.setStrip(output, settings_.dmx.stripEnabled && settings_.dmx.stripOutput == output + 1 ? &engine_.dmxStrip() : nullptr, shape);
+    }
 }
 
 void App::drawLightMaster() {
@@ -135,6 +140,21 @@ void App::drawStripSection() {
         ImGui::SetItemTooltip("%s", tr("Universe 1 stays where it is. Universe 2 and 3 move to the place where VRSL looks for them."));
     }
     ImGui::BeginDisabled(!dmx.stripEnabled);
+    const auto stripPlace = [this](int output) { return output == 0 ? std::string(tr("Composition")) : pictureFromLabel(std::string(kOutputSliceSourcePrefix) + std::to_string(output), ""); };
+    ImGui::SetNextItemWidth(ui::px(200.0f));
+    if (ui::beginCombo(trId("Draw into", "dmxStripOutput"), stripPlace(dmx.stripOutput).c_str())) {
+        for (int output = 0; output <= kMaxOutputs; ++output) {
+            if (ImGui::Selectable(stripPlace(output).c_str(), output == dmx.stripOutput)) {
+                dmx.stripOutput = output;
+                persist();
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("%s", tr("On an output the strip is drawn last, on top of slices, warp and color correction, so its values stay exact. The other outputs do not show it."));
+    if (dmx.stripEnabled && dmx.stripOutput > 0 && !outputs_.isOpen(dmx.stripOutput - 1)) {
+        warnText(tr("This output is closed."));
+    }
     const char* places[] = {tr("Top edge"), tr("Bottom edge"), tr("Left edge"), tr("Right edge")};
     int place = dmx.stripSide == StripSide::Left ? 2 : (dmx.stripSide == StripSide::Right ? 3 : (dmx.stripAtTop ? 0 : 1));
     ImGui::SetNextItemWidth(ui::px(200.0f));
@@ -166,7 +186,12 @@ void App::drawStripSection() {
     ImGui::EndDisabled();
 
     const StripShape shape = stripShape(dmx);
-    const StripArea area = stripArea(shape, engine_.width(), engine_.height());
+    int pictureWidth = engine_.width();
+    int pictureHeight = engine_.height();
+    if (dmx.stripOutput > 0) {
+        outputs_.pictureSize(dmx.stripOutput - 1, pictureWidth, pictureHeight);
+    }
+    const StripArea area = stripArea(shape, pictureWidth, pictureHeight);
     ImGui::TextDisabled("%s %.0f x %.0f px, %s %.1f px", tr("Strip size:"), static_cast<double>(area.width), static_cast<double>(area.height), tr("Block"), static_cast<double>(area.block));
     if (dmx.stripEnabled && area.block < 7.0f) {
         warnText(tr("The blocks are smaller than 7 pixels. Video compression can change their values."));

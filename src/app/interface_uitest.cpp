@@ -4645,6 +4645,139 @@ void App::buildInterfaceTest() {
     buildLightInterfaceTest(add, record, shot);
     const size_t lightEnd = t.steps.size();
 
+    const size_t streamStart = t.steps.size();
+    {
+        struct StreamState {
+            Settings saved;
+            std::array<OutputSpec, kMaxOutputs> specs;
+            std::unique_ptr<Composition> comp;
+        };
+        const auto state = std::make_shared<StreamState>();
+        const auto scrollSettings = [](float aboveEnd) {
+            for (ImGuiWindow* window : GImGui->Windows) {
+                if (window->WasActive && std::string(window->Name).find("settingsPage") != std::string::npos) {
+                    ImGui::SetScrollY(window, std::max(0.0f, window->ScrollMax.y - ui::px(aboveEnd)));
+                }
+            }
+        };
+        const auto readTexture = [](GLuint texture, int width, int height) {
+            std::vector<unsigned char> pixels(static_cast<size_t>(std::max(width, 0)) * static_cast<size_t>(std::max(height, 0)) * 4u);
+            if (texture != 0 && !pixels.empty()) {
+                glBindTexture(GL_TEXTURE_2D, texture);
+                glPixelStorei(GL_PACK_ALIGNMENT, 1);
+                glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+                glBindTexture(GL_TEXTURE_2D, 0);
+            }
+            return pixels;
+        };
+        add([this, state]() {
+            state->saved = settings_;
+            state->specs = outputs_.specs();
+            state->comp = std::make_unique<Composition>(engine_.comp);
+            welcomeOpen_ = false;
+            outputs_.closeAll();
+            outputs_.specs() = defaultOutputs();
+            OutputSpec& first = outputs_.specs()[0];
+            first.virtualScreen = true;
+            first.virtualWidth = 1200;
+            first.virtualHeight = 1200;
+            first.color.contrast = 0.4f;
+            first.color.gamma = 1.8f;
+            first.map.fill = true;
+            settings_.dmx.stripEnabled = true;
+            settings_.dmx.stripAtTop = true;
+            settings_.dmx.stripOutput = 1;
+            stage_.setTest(StageTest::Ramp);
+            settings_.monitors = {0, -1, -1, -1};
+            settings_.monitors[0] = monitorSourceOfOutput(0);
+            multiviewOpen_ = true;
+        }, 60, [this]() { return outputs_.isOpen(0) && outputs_.frameTexture(0) != 0; }, [this, record, readTexture]() {
+            const PictureFrom picture = pictureFrom("output:1");
+            record("output 1 can be a virtual screen and opens by itself for a monitor", outputs_.isOpen(0) && !picture.missing && picture.width == 1200 && picture.height == 1200, std::to_string(picture.width) + "x" + std::to_string(picture.height));
+        });
+        shot("stream-virtual-output-monitor");
+        add(nullptr, 10, nullptr, [this, record, readTexture]() {
+            const PictureFrom picture = pictureFrom("output:1");
+            const std::vector<unsigned char> output = readTexture(picture.texture, picture.width, picture.height);
+            const std::uint8_t* grid = stage_.vrslGrid();
+            const int strip = DmxStrip::stripHeight(picture.width, picture.height);
+            int wrong = 0;
+            int bright = 0;
+            for (int row = 0; row < kVrslRows && !output.empty(); ++row) {
+                for (int column = 0; column < kVrslColumns; ++column) {
+                    const int x = (column * 2 + 1) * picture.width / (kVrslColumns * 2);
+                    const int y = picture.height - 1 - (row * 2 + 1) * strip / (kVrslRows * 2);
+                    const int shown = output[(static_cast<size_t>(y) * static_cast<size_t>(picture.width) + static_cast<size_t>(x)) * 4u];
+                    const int wanted = grid[row * kVrslColumns + column];
+                    wrong += std::abs(shown - wanted) > 1 ? 1 : 0;
+                    bright += wanted > 60 ? 1 : 0;
+                }
+            }
+            record("the strip on an output keeps its exact values below a color correction", !output.empty() && wrong == 0 && bright > 100, std::to_string(wrong) + " wrong cells, " + std::to_string(bright) + " bright cells");
+            const std::vector<unsigned char> main = readTexture(engine_.outputTexture(), engine_.width(), engine_.height());
+            const int mainStrip = DmxStrip::stripHeight(engine_.width(), engine_.height());
+            int same = 0;
+            for (int column = 0; column < kVrslColumns && !main.empty(); ++column) {
+                const int x = (column * 2 + 1) * engine_.width() / (kVrslColumns * 2);
+                const int y = engine_.height() - 1 - mainStrip / (kVrslRows * 2);
+                const unsigned char* pixel = &main[(static_cast<size_t>(y) * static_cast<size_t>(engine_.width()) + static_cast<size_t>(x)) * 4u];
+                same += std::abs(static_cast<int>(pixel[0]) - static_cast<int>(grid[column])) <= 1 && pixel[0] == pixel[1] && pixel[1] == pixel[2] ? 1 : 0;
+            }
+            record("the composition stays free of a strip that belongs to an output", same < kVrslColumns / 2, std::to_string(same) + " of 120 cells look like the strip");
+        });
+        add([this]() {
+            multiviewOpen_ = false;
+            settings_.monitors = {-1, -1, -1, -1};
+            settings_.streamOut = streamout::Settings{};
+            streamout::applyService(settings_.streamOut, "topazchat");
+            settings_.streamOut.targets.push_back({"Backup", "srt://127.0.0.1:9", "", true});
+            settings_.streamOut.targets[0].url = "rtmp://127.0.0.1:1/live";
+            settings_.streamOut.targets[0].key = "uitest-stream-key";
+            settings_.streamOut.from = "output:1";
+            settings_.streamOut.sound = "tone";
+            settings_.streamOut.bitrate = 2500;
+            openSettings(SettingsOutput);
+        }, 120, [this]() { return recordCapsKnown_; }, [this, record]() {
+            record("the stream page knows the formats of this computer", recordCapsKnown_, "");
+        });
+        for (const float aboveEnd : {0.0f, 260.0f}) {
+            add([scrollSettings, aboveEnd]() { scrollSettings(aboveEnd); }, 6);
+            shot(("stream-page-" + std::to_string(static_cast<int>(aboveEnd))).c_str());
+        }
+        add([this]() {
+            if (recordCaps_.available(RecordProfile::H264Software)) {
+                settings_.streamOut.codec = "h264";
+                startStreamOut();
+            }
+        }, 60, nullptr, [this, record]() {
+            const RecordStatus status = streamOut_.status();
+            const bool possible = recordCaps_.available(RecordProfile::H264Software);
+            record("two targets are tried at the same time and nothing is encoded without a connection", !possible || (streamOut_.active() && status.targets.size() == 2 && status.frames == 0), std::to_string(status.targets.size()) + " targets, " + std::to_string(status.frames) + " pictures");
+        });
+        add([scrollSettings]() { scrollSettings(330.0f); }, 6);
+        shot("stream-running");
+        add([this]() { toggleStreamTarget(1, false); }, 120, [this]() { return !streamOut_.active() || streamOut_.status().targets.size() == 1; }, [this, record]() {
+            const bool possible = recordCaps_.available(RecordProfile::H264Software);
+            record("a target can be switched off while the output runs", !possible || (streamOut_.active() && streamOut_.status().targets.size() == 1 && !settings_.streamOut.targets[1].on), std::to_string(streamOut_.status().targets.size()));
+        });
+        add([this]() { stopStreamOut(); }, 200, [this]() { return !streamOut_.active(); }, [this, record]() {
+            record("the network output stops without a connection", !streamOut_.active(), "");
+        });
+        add([this, state]() {
+            settingsOpen_ = false;
+            stage_.setTest(StageTest::Off);
+            outputs_.closeAll();
+            outputs_.specs() = state->specs;
+            settings_ = state->saved;
+            for (StreamTargetEdit& edit : streamUi_.edits) {
+                edit = StreamTargetEdit{};
+            }
+            engine_.applyComposition(*state->comp);
+            saveSettings(settings_);
+        }, 10);
+    }
+    const size_t streamEnd = t.steps.size();
+
     if (idaudit::compiledIn()) {
         add(nullptr, 1, nullptr, [record]() {
             record("no two items in one window shared an ID during the whole interface test", idaudit::duplicates().empty(), idaudit::duplicates().empty() ? std::to_string(idaudit::itemsSeen()) + " items in " + std::to_string(idaudit::framesSeen()) + " frames, none repeated" : idaudit::summary(10));
@@ -4704,6 +4837,10 @@ void App::buildInterfaceTest() {
     if (onlySection != nullptr && std::string(onlySection) == "deck-cells") {
         t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(deckCellsEnd), t.steps.end());
         t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(materialsEnd));
+    }
+    if (onlySection != nullptr && std::string(onlySection) == "stream-out") {
+        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(streamEnd), t.steps.end());
+        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(streamStart));
     }
     if (onlySection != nullptr && std::string(onlySection) == "editor-keys") {
         t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(editorKeysEnd), t.steps.end());

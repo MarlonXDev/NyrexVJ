@@ -349,6 +349,8 @@ void WsSession::handleText(const std::string& text, double now) {
         handleUnsubscribe(message, id);
     } else if (name == "control") {
         handleControl(message, id, now);
+    } else if (name == "title") {
+        handleTitle(message, id, now);
     } else if (name == "resync") {
         handleResync(id);
     } else if (name == "ping") {
@@ -692,6 +694,10 @@ void WsSession::handleControl(const json& message, const json& id, double now) {
     command.type = CommandType::Control;
     command.control = index;
     command.value = value;
+    submitCommand(command, controlId, id, now);
+}
+
+void WsSession::submitCommand(const Command& command, const std::string& name, const json& id, double now) {
     std::shared_ptr<Ticket> ticket = hub_.submit(command);
     if (!ticket) {
         queueError(id, "busy", "Too many commands are waiting");
@@ -701,9 +707,29 @@ void WsSession::handleControl(const json& message, const json& id, double now) {
     Pending item;
     item.ticket = std::move(ticket);
     item.id = id;
-    item.control = controlId;
+    item.control = name;
     item.started = now;
     pending_.push_back(std::move(item));
+}
+
+void WsSession::handleTitle(const json& message, const json& id, double now) {
+    if (!config_.allowWrite) {
+        queueError(id, "forbidden", "This connection is read only. Allow changes in Settings, Control, Web interface");
+        return;
+    }
+    Command command;
+    command.type = CommandType::Title;
+    command.value = 1.0f;
+    std::string error;
+    if (!titleFromJson(message, command.text, error)) {
+        queueError(id, "bad_message", error);
+        return;
+    }
+    if (pending_.size() >= config_.limits.maxPending) {
+        queueError(id, "too_many_pending", "Wait for the answers to the commands that are still open");
+        return;
+    }
+    submitCommand(command, "title", id, now);
 }
 
 void WsSession::pollPending(double now) {

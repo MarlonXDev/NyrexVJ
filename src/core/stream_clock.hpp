@@ -25,6 +25,19 @@ private:
     unsigned long long resyncs_ = 0;
 };
 
+class PlayoutClock {
+public:
+    void reset();
+    double waitSeconds(double wall, double stream);
+    unsigned long long restarts() const { return restarts_; }
+
+private:
+    bool started_ = false;
+    double base_ = 0.0;
+    double lastStream_ = 0.0;
+    unsigned long long restarts_ = 0;
+};
+
 class JitterMeter {
 public:
     void reset();

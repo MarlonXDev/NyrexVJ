@@ -730,7 +730,7 @@ void App::drawKeyMapSection() {
             if (ImGui::SmallButton(trId("Learn", "keyLearn"))) {
                 keyLearn_ = static_cast<int>(i);
             }
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::buttonWidth(trId("Remove", "keyRemove")));
             if (ImGui::SmallButton(trId("Remove", "keyRemove"))) {
                 remove = static_cast<int>(i);
             }
@@ -915,11 +915,11 @@ void App::drawApiSection() {
     utf::copyTo(tokenText, api_.token());
     ImGui::SetNextItemWidth(std::min(ui::rowFieldWidth(), ui::px(220.0f)));
     ImGui::InputText("##apiToken", tokenText, sizeof(tokenText), ImGuiInputTextFlags_ReadOnly | (showToken ? 0 : ImGuiInputTextFlags_Password));
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(showToken ? trId("Hide", "apiHide") : trId("Show", "apiShow")));
     if (ImGui::Button(showToken ? trId("Hide", "apiHide") : trId("Show", "apiShow"))) {
         storage->SetBool(showId, !showToken);
     }
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(trId("Copy token", "apiCopy")));
     if (ImGui::Button(trId("Copy token", "apiCopy"))) {
         ImGui::SetClipboardText(api_.token().c_str());
         toast(tr("Copied"));
@@ -927,7 +927,7 @@ void App::drawApiSection() {
     if (ImGui::Button(trId("Open web interface", "apiOpen"))) {
         platform::openUrl(api_.browserUrl());
     }
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(trId("New token", "apiNewToken")));
     if (ImGui::Button(trId("New token", "apiNewToken"))) {
         api_.regenerateToken();
     }
@@ -949,13 +949,13 @@ void App::drawApiSection() {
             }
         }
         ImGui::SetItemTooltip("%s", tr("Writes NyrexVJ.mcpb into the data folder. Open it with Claude Desktop to connect it to NyrexVJ. The file contains your token, so do not pass it on."));
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(trId("Copy command for Codex", "mcpCodex")));
         if (ImGui::Button(trId("Copy command for Codex", "mcpCodex"))) {
             ImGui::SetClipboardText(mcpbundle::codexCommand(mcpUrl, api_.token()).c_str());
             toast(tr("Copied"));
         }
         ImGui::SetItemTooltip("%s", tr("Copies a codex mcp add command. It uses npx and mcp-remote, so Node.js has to be installed."));
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(trId("Copy settings for other apps", "mcpJson")));
         if (ImGui::Button(trId("Copy settings for other apps", "mcpJson"))) {
             ImGui::SetClipboardText(mcpbundle::desktopConfig(mcpUrl, api_.token()).c_str());
             toast(tr("Copied"));
@@ -1068,7 +1068,7 @@ void App::drawOscOutSection() {
                 oscOutFilter_[0] = '\0';
                 ImGui::OpenPopup("##pickOutTarget");
             }
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::buttonWidth(tr("Remove")));
             if (ImGui::SmallButton(tr("Remove"))) {
                 removeIndex = static_cast<int>(i);
             }
@@ -1145,7 +1145,7 @@ void App::drawOscSection() {
         persist();
     }
     ImGui::SetItemTooltip("%s", tr("Apps like TouchOSC, Chataigne or Vezér read the list of all controls with their names and values from this port and can then build their controls by themselves. Other computers can only reach it while messages from other computers are accepted."));
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::px(90.0f));
     ImGui::SetNextItemWidth(ui::px(90.0f));
     if (ImGui::InputInt("##oscQueryPort", &settings_.oscQueryPort, 0, 0)) {
         settings_.oscQueryPort = std::clamp(settings_.oscQueryPort, 1024, 65535);
@@ -1157,7 +1157,6 @@ void App::drawOscSection() {
         ImGui::TextColored(kBad, "%s", trMessage(oscQueryError_).c_str());
     }
     if (oscAnnounce_.running()) {
-        ImGui::SameLine();
         ImGui::TextColored(kGood, "%s %s", tr("Announced as"), oscAnnounce_.service().instance.c_str());
     } else if (settings_.oscZeroconf && !oscAnnounceError_.empty()) {
         ImGui::TextColored(kBad, "%s", trMessage(oscAnnounceError_).c_str());
@@ -1330,7 +1329,7 @@ void App::drawProfilesSection() {
     ui::helpText(tr("A profile saves all your mappings under a name, so you can switch controllers or share the file. Loading a profile replaces the current mappings."));
     ImGui::SetNextItemWidth(ui::px(220.0f));
     ImGui::InputTextWithHint("##profileName", tr("Profile name"), profileName_, sizeof(profileName_));
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(trId("Save profile", "profileSave")));
     bool saved = false;
     if (ImGui::Button(trId("Save profile", "profileSave"))) {
         std::string error;
@@ -1481,11 +1480,11 @@ void App::drawBindingsSection() {
     ImGui::Spacing();
     int removeIndex = -1;
     if (ImGui::BeginTable("bindings", 7, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
-        ImGui::TableSetupColumn(tr("Source"), ImGuiTableColumnFlags_WidthFixed, ui::px(130.0f));
+        ImGui::TableSetupColumn(tr("Source"), ImGuiTableColumnFlags_WidthFixed, ui::px(120.0f));
         ImGui::TableSetupColumn(tr("Controls"), ImGuiTableColumnFlags_WidthStretch);
-        ImGui::TableSetupColumn(tr("Mode"), ImGuiTableColumnFlags_WidthFixed, ui::px(120.0f));
-        ImGui::TableSetupColumn(tr("Range"), ImGuiTableColumnFlags_WidthFixed, ui::px(130.0f));
-        ImGui::TableSetupColumn(tr("Invert"), ImGuiTableColumnFlags_WidthFixed, ui::px(64.0f));
+        ImGui::TableSetupColumn(tr("Mode"), ImGuiTableColumnFlags_WidthFixed, ui::px(108.0f));
+        ImGui::TableSetupColumn(tr("Range"), ImGuiTableColumnFlags_WidthFixed, ui::px(112.0f));
+        ImGui::TableSetupColumn(tr("Invert"), ImGuiTableColumnFlags_WidthFixed, ui::px(58.0f));
         ImGui::TableSetupColumn("##learn", ImGuiTableColumnFlags_WidthFixed, ui::px(64.0f));
         ImGui::TableSetupColumn("##remove", ImGuiTableColumnFlags_WidthFixed, ui::px(80.0f));
         ImGui::TableHeadersRow();
@@ -1576,7 +1575,7 @@ void App::drawBindingsSection() {
                         for (size_t o = 0; o < binding.options.size(); ++o) {
                             ImGui::PushID(static_cast<int>(o));
                             ImGui::TextUnformatted(targetLabelById(binding.options[o]).c_str());
-                            ImGui::SameLine();
+                            ui::sameLineIfRoom(ui::buttonWidth(tr("Remove")));
                             if (ImGui::SmallButton(tr("Remove"))) {
                                 dropOption = static_cast<int>(o);
                             }
@@ -1727,7 +1726,7 @@ void App::drawDmxInputSection() {
     }
     if (!control_.dmxLearnMessage().empty()) {
         ImGui::TextColored(warn, "%s", trMessage(control_.dmxLearnMessage()).c_str());
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(trId("OK", "dmxLearnOk")));
         if (ImGui::SmallButton(trId("OK", "dmxLearnOk"))) {
             control_.clearDmxLearnMessage();
         }
@@ -1739,7 +1738,7 @@ void App::drawDmxInputSection() {
         targetFilter_[0] = '\0';
         ImGui::OpenPopup("##pickDmxTarget");
     }
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(trId("Add by number", "dmxAddByHand")));
     if (ImGui::Button(trId("Add by number", "dmxAddByHand"))) {
         dmxPickByHand_ = true;
         targetFilter_[0] = '\0';
@@ -1805,12 +1804,12 @@ void App::drawDmxInputSection() {
     int removeIndex = -1;
     bool edited = false;
     if (ImGui::BeginTable("dmxBindings", 8, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
-        ImGui::TableSetupColumn(tr("Universe"), ImGuiTableColumnFlags_WidthFixed, ui::px(90.0f));
-        ImGui::TableSetupColumn(tr("Channel"), ImGuiTableColumnFlags_WidthFixed, ui::px(90.0f));
-        ImGui::TableSetupColumn(tr("16 bit"), ImGuiTableColumnFlags_WidthFixed, ui::px(60.0f));
+        ImGui::TableSetupColumn(tr("Universe"), ImGuiTableColumnFlags_WidthFixed, ui::px(68.0f));
+        ImGui::TableSetupColumn(tr("Channel"), ImGuiTableColumnFlags_WidthFixed, ui::px(62.0f));
+        ImGui::TableSetupColumn(tr("16 bit"), ImGuiTableColumnFlags_WidthFixed, ui::px(48.0f));
         ImGui::TableSetupColumn(tr("Controls"), ImGuiTableColumnFlags_WidthStretch);
-        ImGui::TableSetupColumn(tr("Range"), ImGuiTableColumnFlags_WidthFixed, ui::px(150.0f));
-        ImGui::TableSetupColumn(tr("Invert"), ImGuiTableColumnFlags_WidthFixed, ui::px(64.0f));
+        ImGui::TableSetupColumn(tr("Range"), ImGuiTableColumnFlags_WidthFixed, ui::px(116.0f));
+        ImGui::TableSetupColumn(tr("Invert"), ImGuiTableColumnFlags_WidthFixed, ui::px(58.0f));
         ImGui::TableSetupColumn("##dmxLearn", ImGuiTableColumnFlags_WidthFixed, ui::px(64.0f));
         ImGui::TableSetupColumn("##dmxRemove", ImGuiTableColumnFlags_WidthFixed, ui::px(80.0f));
         ImGui::TableHeadersRow();

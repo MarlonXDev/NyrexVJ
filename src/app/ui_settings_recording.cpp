@@ -46,7 +46,7 @@ void App::drawRecordingTransport() {
     }
     if (status.state == RecordState::Starting) {
         ImGui::TextColored(kRecordingWarn, "%s...", tr("Starting"));
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(trId("Cancel", "recCancelStart")));
         if (ImGui::Button(trId("Cancel", "recCancelStart"))) {
             cancelRecording();
         }
@@ -60,7 +60,7 @@ void App::drawRecordingTransport() {
         if (!shortcut.empty()) {
             ImGui::SetItemTooltip("%s", shortcut.c_str());
         }
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(trId("Cancel and delete", "recCancel")));
         if (ImGui::Button(trId("Cancel and delete", "recCancel"), ImVec2(0.0f, size.y))) {
             requestCancelRecording();
         }

@@ -60,6 +60,10 @@ Rect onPixels(const Rect& rect, int width, int height) {
     return sliceedit::fromPixels(pixels, width, height);
 }
 
+float pixelFieldWidth(const char* label) {
+    return ImGui::CalcTextSize(label).x + ui::px(76.0f);
+}
+
 bool pixelField(const char* id, const char* label, double& value, double low, double high) {
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(label);
@@ -226,17 +230,17 @@ void SliceView::removeSlices(OutputSpec& spec) {
 void SliceView::drawTools(OutputSpec& spec, const Picture& picture) {
     ImGui::Checkbox(trId("Snap", "sliceSnap"), &snap);
     ImGui::SetItemTooltip("%s", tr("Edges stop at the edges and middles of other slices and of the picture. Hold Alt to place freely."));
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(trId("Copy", "sliceCopy")));
     if (ImGui::SmallButton(trId("Copy", "sliceCopy"))) {
         copySlices(spec);
     }
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(trId("Paste", "slicePaste")));
     ImGui::BeginDisabled(copied.empty() || sliceCount(spec) >= kMaxSlices);
     if (ImGui::SmallButton(trId("Paste", "slicePaste"))) {
         pasteSlices(spec);
     }
     ImGui::EndDisabled();
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(tr("Align...")));
     ImGui::BeginDisabled(selection.size() < 2);
     if (ImGui::SmallButton(tr("Align..."))) {
         ImGui::OpenPopup("alignSlices");
@@ -271,7 +275,7 @@ void SliceView::drawTools(OutputSpec& spec, const Picture& picture) {
         }
         ImGui::EndPopup();
     }
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(tr("Show all")));
     if (ImGui::SmallButton(tr("Show all"))) {
         zoom = 1.0f;
         middle = {0.5f, 0.5f};
@@ -499,13 +503,13 @@ void SliceView::drawPixels(OutputSpec& spec, const Picture& picture) {
     const double width = static_cast<double>(picture.width);
     const double height = static_cast<double>(picture.height);
     bool changed = pixelField("##pixelX", "X", pixels.x, 0.0, width - 1.0);
-    ImGui::SameLine();
+    ui::sameLineIfRoom(pixelFieldWidth("Y"));
     changed = pixelField("##pixelY", "Y", pixels.y, 0.0, height - 1.0) || changed;
-    ImGui::SameLine();
+    ui::sameLineIfRoom(pixelFieldWidth(tr("Width")));
     changed = pixelField("##pixelW", tr("Width"), pixels.width, 1.0, width) || changed;
-    ImGui::SameLine();
+    ui::sameLineIfRoom(pixelFieldWidth(tr("Height")));
     changed = pixelField("##pixelH", tr("Height"), pixels.height, 1.0, height) || changed;
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ImGui::CalcTextSize(tr("Pixels")).x);
     ImGui::TextDisabled("%s", tr("Pixels"));
     if (changed) {
         place(spec, selection, sliceedit::stretched(rects, box, sliceedit::fitted(sliceedit::fromPixels(pixels, picture.width, picture.height))), picture, false);
@@ -567,13 +571,13 @@ void SliceView::drawOutputPixels(OutputMapping& map, int index) {
     const double wide = static_cast<double>(width);
     const double high = static_cast<double>(height);
     bool changed = pixelField("##outX", "X", pixels.x, -wide * 0.5, wide * 1.5);
-    ImGui::SameLine();
+    ui::sameLineIfRoom(pixelFieldWidth("Y"));
     changed = pixelField("##outY", "Y", pixels.y, -high * 0.5, high * 1.5) || changed;
-    ImGui::SameLine();
+    ui::sameLineIfRoom(pixelFieldWidth(tr("Width")));
     changed = pixelField("##outW", tr("Width"), pixels.width, 1.0, wide * 2.0) || changed;
-    ImGui::SameLine();
+    ui::sameLineIfRoom(pixelFieldWidth(tr("Height")));
     changed = pixelField("##outH", tr("Height"), pixels.height, 1.0, high * 2.0) || changed;
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::px(110.0f));
     ImGui::TextDisabled("%s %d x %d", tr("Pixels"), width, height);
     ImGui::PopID();
     if (changed) {

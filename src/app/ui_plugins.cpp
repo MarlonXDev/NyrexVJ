@@ -72,7 +72,7 @@ bool pickSource(PluginHost& host, const char* id, int kind, const std::string& c
         }
     }
     bool changed = false;
-    ImGui::SetNextItemWidth(width);
+    ImGui::SetNextItemWidth(std::min(width, ui::rowFieldWidth()));
     if (ui::beginCombo(id, preview.c_str())) {
         if (ImGui::Selectable(tr("None"), current.empty())) {
             chosen.clear();
@@ -499,7 +499,7 @@ void drawOfficialPlugins(PluginHost& host) {
         loadOfficialList();
     }
     ImGui::EndDisabled();
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(tr("Open on GitHub")));
     if (ImGui::Button(tr("Open on GitHub"))) {
         platform::openUrl(official::kRepositoryUrl);
     }
@@ -640,7 +640,7 @@ void drawPluginEntry(PluginHost& host, const PluginInfo& info, const std::functi
     ImGui::EndDisabled();
     ImGui::SetItemTooltip("%s", host.isolationAvailable() ? tr("The plugin runs in a separate process. If it crashes or hangs, only that process is stopped and NyrexVJ keeps running. This protects against crashes, it is not a sandbox: the plugin keeps the same rights as NyrexVJ.") : tr("Plugin processes are not available on this system."));
     if (info.state == PluginState::SafeMode) {
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Enable again")));
         if (ImGui::SmallButton(tr("Enable again"))) {
             host.clearSafeMode(id);
         }
@@ -751,7 +751,7 @@ void App::drawPluginEffectRow(const PluginSourceDesc& source) {
     if (ImGui::SmallButton(tr("Add to the selected layer"))) {
         addEffectToLayer(index, selectedLayer_);
     }
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(tr("Add to master")));
     if (ImGui::SmallButton(tr("Add to master"))) {
         addEffectToMaster(index);
     }
@@ -814,14 +814,14 @@ void App::drawPluginsPage() {
                 assetsDirty_ = true;
             }
         }
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Open FFGL folder")));
         if (ImGui::Button(tr("Open FFGL folder"))) {
             std::error_code ec;
             std::filesystem::create_directories(ffglHost.folder(), ec);
             platform::openFolder(pathToUtf8(ffglHost.folder()));
         }
         if (ffglHost.enabled()) {
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::buttonWidth(trId("Rescan", "ffglRescan")));
             if (ImGui::Button(trId("Rescan", "ffglRescan"))) {
                 ffgl::refreshFfglEffects(ffgl::ffglMessage());
                 engine_.syncEffects();
@@ -878,13 +878,13 @@ void App::drawPluginsPage() {
                 audioHost.scan(audioPluginMessage());
             }
         }
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Open CLAP folder")));
         if (ImGui::Button(tr("Open CLAP folder"))) {
             std::error_code ec;
             std::filesystem::create_directories(audioHost.folder(), ec);
             platform::openFolder(pathToUtf8(audioHost.folder()));
         }
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Open VST3 folder")));
         if (ImGui::Button(tr("Open VST3 folder"))) {
             std::error_code ec;
             std::filesystem::create_directories(audioHost.vst3Folder(), ec);
@@ -892,7 +892,7 @@ void App::drawPluginsPage() {
         }
         ImGui::SetItemTooltip("%s", tr("Copy whole .vst3 bundles (folders) or single .vst3 files into this folder. 64 bit only."));
         if (audioHost.enabled()) {
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::buttonWidth(trId("Rescan", "clapRescan")));
             if (ImGui::Button(trId("Rescan", "clapRescan"))) {
                 audioHost.scan(audioPluginMessage());
             }
@@ -952,7 +952,7 @@ void App::drawPluginsPage() {
             std::filesystem::create_directories(folder, ec);
             platform::openFolder(folder.string());
         }
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Rescan")));
         if (ImGui::Button(tr("Rescan"))) {
             host.rescan();
         }

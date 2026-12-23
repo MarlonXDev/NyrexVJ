@@ -750,7 +750,7 @@ void App::drawWorkspacePanel() {
     ui::helpText(tr("A workspace stores where every panel sits and how big it is. Load one to switch the whole layout at once."));
     ImGui::SetNextItemWidth(em * 16.0f);
     ImGui::InputTextWithHint("##workspaceName", tr("Workspace name"), workspaceName_, sizeof(workspaceName_));
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(trId("Save current layout", "workspaceSave")));
     ImGui::BeginDisabled(workspaceName_[0] == '\0');
     if (ImGui::Button(trId("Save current layout", "workspaceSave"))) {
         saveWorkspaceAs(workspaceName_);
@@ -779,14 +779,14 @@ void App::drawWorkspacePanel() {
             requestWorkspace(entry.name);
         }
         ImGui::EndDisabled();
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Export")));
         ImGui::BeginDisabled(!entry.valid);
         if (ImGui::Button(tr("Export"))) {
             exportWorkspace(entry.name, true);
         }
         ImGui::EndDisabled();
-        ImGui::SameLine();
         const bool armed = workspaceDeleteArmed_ == entry.name;
+        ui::sameLineIfRoom(ui::buttonWidth(armed ? tr("Really delete?") : tr("Delete")));
         if (ImGui::Button(armed ? tr("Really delete?") : tr("Delete"))) {
             if (armed) {
                 deleteWorkspace(entry.name);
@@ -919,7 +919,7 @@ void App::drawShortcutPresets() {
             }
             ImGui::EndCombo();
         }
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Apply preset")));
         if (ImGui::Button(tr("Apply preset"))) {
             shortcutPresetMessage_.clear();
             shortcutPresetMessageBad_ = false;
@@ -946,7 +946,7 @@ void App::drawShortcutPresets() {
         }
         ImGui::SetItemTooltip("%s", tr("Replaces all shortcuts with the ones of the preset. Your current shortcuts are only kept if you saved them as a preset."));
         if (shortcutPresetPick_.rfind("user:", 0) == 0) {
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::buttonWidth(shortcutPresetConfirmRemove_ ? tr("Really delete?") : tr("Delete preset")));
             if (!shortcutPresetConfirmRemove_) {
                 if (ImGui::Button(tr("Delete preset"))) {
                     shortcutPresetConfirmRemove_ = true;
@@ -960,7 +960,7 @@ void App::drawShortcutPresets() {
                     shortcutPresetConfirmRemove_ = false;
                     shortcutPresetsStale_ = true;
                 }
-                ImGui::SameLine();
+                ui::sameLineIfRoom(ui::buttonWidth(tr("Cancel")));
                 if (ImGui::Button(tr("Cancel"))) {
                     shortcutPresetConfirmRemove_ = false;
                 }
@@ -969,7 +969,7 @@ void App::drawShortcutPresets() {
         }
         ImGui::SetNextItemWidth(ui::px(220.0f));
         ImGui::InputTextWithHint("##shortcutPresetName", tr("Name for a new preset"), shortcutPresetNameBuf_, sizeof(shortcutPresetNameBuf_));
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Save current shortcuts as preset")));
         if (ImGui::Button(tr("Save current shortcuts as preset"))) {
             std::string error;
             const std::string name = shortcutPresetNameBuf_;
@@ -1194,7 +1194,7 @@ void App::drawKeyboardView() {
         }
         ImGui::EndCombo();
     }
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::px(130.0f));
     const char* modNames[] = {tr("Any keys"), tr("Key alone"), "Ctrl", "Shift", "Ctrl+Shift", "Alt"};
     ImGui::SetNextItemWidth(ui::px(130.0f));
     if (ui::beginCombo("##keyboardMods", modNames[std::clamp(keyboardMods_, 0, 5)])) {
@@ -1210,19 +1210,20 @@ void App::drawKeyboardView() {
     const ImU32 modColor = IM_COL32(48, 98, 150, 255);
     const ImU32 freeColor = IM_COL32(52, 52, 58, 255);
     const ImU32 modifierColor = IM_COL32(36, 36, 40, 255);
-    const auto legend = [](ImU32 color, const char* text) {
-        const ImVec2 p = ImGui::GetCursorScreenPos();
+    const auto legend = [](ImU32 color, const char* text, bool first = false) {
         const float size = ImGui::GetTextLineHeight();
+        if (!first) {
+            ui::sameLineIfRoom(size + ImGui::GetStyle().ItemSpacing.x + ImGui::CalcTextSize(text).x);
+        }
+        const ImVec2 p = ImGui::GetCursorScreenPos();
         ImGui::GetWindowDrawList()->AddRectFilled(p, ImVec2(p.x + size, p.y + size), color, ui::px(3.0f));
         ImGui::Dummy(ImVec2(size, size));
         ImGui::SameLine();
         ImGui::TextUnformatted(text);
-        ImGui::SameLine(0.0f, ui::px(14.0f));
     };
-    legend(usedColor, tr("Used as key alone"));
+    legend(usedColor, tr("Used as key alone"), true);
     legend(modColor, tr("Used with Ctrl, Shift or Alt"));
     legend(freeColor, tr("Free"));
-    ImGui::NewLine();
 
     const std::vector<KeyCap> caps = keyboardCaps(iso);
     const float width = ImGui::GetContentRegionAvail().x;
@@ -1438,7 +1439,7 @@ void App::drawShortcutTable(const char* id, const std::vector<shortcuts::Action>
             shortcutMessage_.clear();
         }
         ImGui::EndDisabled();
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Default")));
         ImGui::BeginDisabled(shortcuts_.isDefault(action));
         if (ImGui::SmallButton(tr("Default"))) {
             const shortcuts::Binding fallback = shortcuts::defaultBinding(action);

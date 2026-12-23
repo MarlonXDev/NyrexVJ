@@ -53,7 +53,7 @@ bool sourceCombo(const char* id, int& source) {
 bool bindingEditor(SourceBinding& binding) {
     bool changed = false;
     changed |= sourceCombo("##source", binding.source);
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::px(binding.source == 0 ? 150.0f : 70.0f));
     if (binding.source == 0) {
         ImGui::SetNextItemWidth(ui::px(150.0f));
         changed |= ui::sliderFloat("##fixed", &binding.fixed, 0.0f, 1.0f, "%.2f");
@@ -61,11 +61,11 @@ bool bindingEditor(SourceBinding& binding) {
         ImGui::SetNextItemWidth(ui::px(70.0f));
         changed |= ImGui::DragFloat("##low", &binding.low, 0.005f, 0.0f, 1.0f, "%.2f");
         ImGui::SetItemTooltip("%s", tr("Value when the source is at 0"));
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::px(70.0f));
         ImGui::SetNextItemWidth(ui::px(70.0f));
         changed |= ImGui::DragFloat("##high", &binding.high, 0.005f, 0.0f, 1.0f, "%.2f");
         ImGui::SetItemTooltip("%s", tr("Value when the source is at 1"));
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::checkboxWidth(tr("Invert")));
         changed |= ImGui::Checkbox(tr("Invert"), &binding.invert);
     }
     return changed;
@@ -242,7 +242,7 @@ void App::drawStagePage() {
         } tests[] = {{StageTest::Off, "Off"}, {StageTest::Full, "All 255"}, {StageTest::Ramp, "Ramp"}, {StageTest::Chase, "Chase"}};
         for (size_t i = 0; i < 4; ++i) {
             if (i > 0) {
-                ImGui::SameLine();
+                ui::sameLineIfRoom(ui::buttonWidth(tr(tests[i].label)));
             }
             const bool active = current == tests[i].test;
             if (active) {
@@ -285,7 +285,7 @@ void App::drawStagePage() {
                 ImGui::SameLine();
                 changed |= ImGui::Checkbox("M##light", &lane.followsLight);
                 ImGui::SetItemTooltip("%s", tr("Follows the light master. Turn it off for channels that move a light or choose a color wheel."));
-                ImGui::SameLine();
+                ui::sameLineIfRoom(ui::px(110.0f));
                 changed |= bindingEditor(lane.binding);
                 ImGui::SameLine();
                 const StripShape shape = stripShape(dmx);
@@ -293,7 +293,7 @@ void App::drawStagePage() {
                 const bool lost = dmx.stripEnabled && shape.pad && !place.empty() && vrslUnreadable(lane.universe, lane.channel, shape.rgb);
                 ImGui::TextColored(lost ? kWarn : ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "%s", place.empty() ? "-" : place.c_str());
                 ImGui::SetItemTooltip("%s", lost ? tr("VRSL cannot read this channel") : tr("Block in the strip (column / row)"));
-                ImGui::SameLine();
+                ui::sameLineIfRoom(ui::buttonWidth("X"));
                 if (ImGui::SmallButton("X")) {
                     removeLane = static_cast<int>(i);
                 }
@@ -319,7 +319,7 @@ void App::drawStagePage() {
             dmx.lanes.push_back(lane);
             persist();
         }
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(trId("Remove all", "dmxClear")));
         if (ImGui::Button(trId("Remove all", "dmxClear")) && !dmx.lanes.empty()) {
             ask({tr("Remove all"), std::string(tr("Channels")) + ": " + std::to_string(dmx.lanes.size()), tr("Remove all"), [this]() {
                      settings_.dmx.lanes.clear();
@@ -378,9 +378,9 @@ void App::drawStagePage() {
                     param.type = static_cast<VrchatType>(type);
                     changed = true;
                 }
-                ImGui::SameLine();
+                ui::sameLineIfRoom(ui::px(110.0f));
                 changed |= bindingEditor(param.binding);
-                ImGui::SameLine();
+                ui::sameLineIfRoom(ui::buttonWidth("X"));
                 if (ImGui::SmallButton("X")) {
                     removeParam = static_cast<int>(i);
                 }

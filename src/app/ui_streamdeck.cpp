@@ -385,7 +385,7 @@ void App::drawStreamDeckSection() {
         }
         ImGui::EndCombo();
     }
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(tr("Look again")));
     if (ImGui::SmallButton(tr("Look again"))) {
         streamDeck_.rescan(steadyNowSeconds());
     }

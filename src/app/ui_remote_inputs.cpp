@@ -53,7 +53,7 @@ bool sourceFields(RemoteInput& input, const BodyMotion& body) {
             input.address = address;
             changed = true;
         }
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::px(60.0f));
         int argument = input.argument + 1;
         ImGui::SetNextItemWidth(ui::px(60.0f));
         if (ImGui::DragInt("##argument", &argument, 0.1f, 1, 32, "#%d", ImGuiSliderFlags_AlwaysClamp)) {
@@ -77,7 +77,7 @@ bool sourceFields(RemoteInput& input, const BodyMotion& body) {
         }
         ImGui::EndCombo();
     }
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::px(160.0f));
     ImGui::SetNextItemWidth(ui::px(160.0f));
     if (ui::beginCombo("##value", valueName(input.value))) {
         for (int v = 0; v < kBodyValueCount; ++v) {
@@ -184,7 +184,7 @@ void App::drawRemoteInputsSection() {
             ImGui::PopID();
             continue;
         }
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::px(input.kind == RemoteKind::Osc ? 250.0f : 150.0f));
         changed |= sourceFields(input, remote.body());
         ImGui::Dummy(ImVec2(0.0f, 0.0f));
         ImGui::SameLine(ui::px(70.0f));
@@ -196,7 +196,7 @@ void App::drawRemoteInputsSection() {
             changed = true;
         }
         ImGui::SetItemTooltip("%s", tr("The incoming values that count as 0 and as 1. Swap them to turn the direction around."));
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(remote.learnSlot() == i ? trId("Done", "remoteDone") : trId("Learn", "remoteLearn")));
         if (remote.learnSlot() == i) {
             RemoteLearned best;
             const bool found = remote.learned(best);
@@ -212,7 +212,7 @@ void App::drawRemoteInputsSection() {
                 changed = true;
             }
             ImGui::EndDisabled();
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::buttonWidth(trId("Cancel", "remoteCancel")));
             if (ImGui::Button(trId("Cancel", "remoteCancel"))) {
                 remote.cancelLearn();
             }
@@ -227,12 +227,12 @@ void App::drawRemoteInputsSection() {
                 remote.startLearn(i);
             }
             ImGui::SetItemTooltip("%s", tr("Move the control or the body part from one end to the other, then press Done. Address and range are filled in."));
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::px(110.0f));
             ImGui::SetNextItemWidth(ui::px(110.0f));
             changed |= ImGui::SliderFloat("##smooth", &input.smooth, 0.0f, 1.0f, tr("Smooth %.2f s"));
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::px(220.0f));
             changed |= targetField(input);
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::px(110.0f));
             float raw = 0.0f;
             char text[32] = "-";
             if (remote.raw(i, raw)) {

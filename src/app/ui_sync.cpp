@@ -1050,16 +1050,16 @@ void App::drawSyncNetworkSection() {
         utf::copyTo(keyText, netSync_.keyHex());
         ImGui::SetNextItemWidth(ui::px(260.0f));
         ImGui::InputText("##netKey", keyText, sizeof(keyText), ImGuiInputTextFlags_ReadOnly | (showKey ? 0 : ImGuiInputTextFlags_Password));
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(showKey ? trId("Hide", "netKeyHide") : trId("Show", "netKeyShow")));
         if (ImGui::Button(showKey ? trId("Hide", "netKeyHide") : trId("Show", "netKeyShow"))) {
             storage->SetBool(showId, !showKey);
         }
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(trId("Copy key", "netKeyCopy")));
         if (ImGui::Button(trId("Copy key", "netKeyCopy"))) {
             ImGui::SetClipboardText(netSync_.keyHex().c_str());
             toast(tr("Copied"));
         }
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(trId("New key", "netKeyNew")));
         if (ImGui::Button(trId("New key", "netKeyNew"))) {
             netSync_.regenerateKey();
         }
@@ -1068,7 +1068,7 @@ void App::drawSyncNetworkSection() {
     } else {
         ImGui::SetNextItemWidth(ui::px(260.0f));
         ImGui::InputTextWithHint("##netKeyPaste", tr("Paste the key of the master"), netKeyText_, sizeof(netKeyText_), ImGuiInputTextFlags_Password);
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(trId("Use this key", "netKeyUse")));
         if (ImGui::Button(trId("Use this key", "netKeyUse"))) {
             if (netSync_.importKey(netKeyText_)) {
                 toast(tr("Key saved"));
@@ -1309,7 +1309,7 @@ void App::drawSyncCueSection() {
                 if (ImGui::SmallButton(trId("Test", "cueTest"))) {
                     control_.fireTarget(cue.target, cue.value);
                 }
-                ImGui::SameLine();
+                ui::sameLineIfRoom(ui::buttonWidth(trId("Delete", "cueDelete")));
                 if (ImGui::SmallButton(trId("Delete", "cueDelete"))) {
                     removeRow = row;
                 }

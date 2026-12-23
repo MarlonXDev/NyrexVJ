@@ -302,6 +302,24 @@ inline float buttonWidth(const char* label) {
     return ImGui::CalcTextSize(label, nullptr, true).x + ImGui::GetStyle().FramePadding.x * 2.0f;
 }
 
+inline float checkboxWidth(const char* label) {
+    return ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(label, nullptr, true).x;
+}
+
+inline float labelledWidth(float field, const char* label) {
+    return field + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(label, nullptr, true).x;
+}
+
+inline void sameLineIfRoom(float width) {
+    const ImGuiWindow* window = ImGui::GetCurrentWindowRead();
+    const ImGuiTable* table = ImGui::GetCurrentTable();
+    const ImGuiTableColumn* column = table != nullptr && table->CurrentColumn >= 0 ? &table->Columns[table->CurrentColumn] : nullptr;
+    const bool grows = (window->Flags & ImGuiWindowFlags_AlwaysAutoResize) != 0 || (column != nullptr && (column->Flags & ImGuiTableColumnFlags_WidthFixed) != 0 && column->InitStretchWeightOrWidth <= 0.0f);
+    if (grows || ImGui::GetItemRectMax().x + ImGui::GetStyle().ItemSpacing.x + width <= window->WorkRect.Max.x + 1.0f) {
+        ImGui::SameLine();
+    }
+}
+
 inline float rowFieldWidthBeside(float width) {
     const float room = std::max(px(40.0f), ImGui::GetCurrentWindowRead()->WorkRect.Max.x - ImGui::GetCursorScreenPos().x);
     const float rest = room - width - ImGui::GetStyle().ItemSpacing.x;

@@ -16,6 +16,7 @@ namespace {
 
 constexpr float kNavigationWidth = 210.0f;
 constexpr float kNarrowWindow = 640.0f;
+constexpr float kLowestWidth = 420.0f;
 constexpr float kWindowMargin = 8.0f;
 constexpr size_t kMaxHits = 40;
 constexpr double kTargetSeconds = 2.6;
@@ -235,7 +236,7 @@ void App::drawSettingsWindow() {
     ui::setNextWindowSize(ImVec2(980.0f, height), ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x + viewport->WorkSize.x - ui::px(16.0f), viewport->WorkPos.y + viewport->WorkSize.y - ui::px(16.0f)), ImGuiCond_FirstUseEver, ImVec2(1.0f, 1.0f));
     const float room = viewport->WorkSize.y / ui::scale() - kWindowMargin * 2.0f;
-    ui::setNextWindowSizeConstraints(ImVec2(360.0f, std::clamp(room, 60.0f, 300.0f)), ImVec2(FLT_MAX, FLT_MAX));
+    ui::setNextWindowSizeConstraints(ImVec2(kLowestWidth, std::clamp(room, 60.0f, 300.0f)), ImVec2(FLT_MAX, FLT_MAX));
     if (settingsFocus_) {
         ImGui::SetNextWindowFocus();
         settingsFocus_ = false;

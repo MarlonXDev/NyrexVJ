@@ -138,10 +138,13 @@ std::vector<Place> placesOf(const std::string& label, const std::string& window)
 
 std::vector<std::string> labelsPast(unsigned int window, float right) {
     const State& s = state();
+    ImGuiWindow* owner = ImGui::FindWindowByID(window);
+    const std::uint64_t bar = owner != nullptr ? keyOf(window, ImGui::GetWindowScrollbarID(owner, ImGuiAxis_Y)) : 0;
     std::vector<std::string> labels;
     for (const auto& [key, seen] : s.seen) {
-        if (static_cast<unsigned int>(key >> 32) == window && seen.right > right) {
-            labels.push_back(labelOf(s, seen) + " (" + std::to_string(static_cast<int>(seen.right - right)) + ")");
+        if (static_cast<unsigned int>(key >> 32) == window && key != bar && seen.right > right) {
+            const std::string label = seen.labelLength > 0 ? labelOf(s, seen) : "the item at " + std::to_string(seen.x) + "," + std::to_string(seen.y);
+            labels.push_back(label + " (" + std::to_string(static_cast<int>(seen.right - right)) + ")");
         }
     }
     std::sort(labels.begin(), labels.end());

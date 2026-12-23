@@ -60,7 +60,7 @@ void App::drawUpdateSection() {
         }
         ImGui::EndDisabled();
         if (update.state == UpdateState::Available) {
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::buttonWidth(trId("Download and install", "updInstall")));
             if (ImGui::Button(trId("Download and install", "updInstall"))) {
                 updater_.installAsync();
             }
@@ -323,7 +323,7 @@ void App::drawUpdateCard() {
             ImGui::TextUnformatted(tr("Update ready"));
             ImGui::SameLine();
             drawRestartButton("cardRestartMini", false);
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::buttonWidth(trId("Details", "cardExpand")));
             if (ImGui::SmallButton(trId("Details", "cardExpand"))) {
                 updateCardCollapsed_ = false;
             }
@@ -342,7 +342,7 @@ void App::drawUpdateCard() {
                 ImGui::TextUnformatted(live ? tr("The new version starts the next time you open NyrexVJ.") : tr("Restart to start the new version."));
                 drawRestartButton("cardRestart", true);
                 if (!live) {
-                    ImGui::SameLine();
+                    ui::sameLineIfRoom(ui::buttonWidth(trId("Later", "cardLater")));
                     if (ImGui::Button(trId("Later", "cardLater"))) {
                         updateCardCollapsed_ = true;
                     }
@@ -352,7 +352,7 @@ void App::drawUpdateCard() {
                 if (ui::accentButton(trId("Download and install", "cardInstall"), true)) {
                     updater_.installAsync();
                 }
-                ImGui::SameLine();
+                ui::sameLineIfRoom(ui::buttonWidth(trId("Later", "cardLater")));
                 if (ImGui::Button(trId("Later", "cardLater"))) {
                     updateCardCollapsed_ = true;
                 }

@@ -481,7 +481,7 @@ void App::drawStreamTargets(const RecordStatus& status) {
         field("##url", tr("Address"), edit.url.data(), edit.url.size(), stream::maskUrl(edit.url.data()) != edit.url.data() ? ImGuiInputTextFlags_Password : 0);
         ImGui::SetItemTooltip("%s", tr("Examples: rtmp://server/live with a stream key, srt://receiver:9000 (NyrexVJ connects to the receiver), srt://:9000?mode=listener (a receiver connects to NyrexVJ), rtsp://server:8554/live (NyrexVJ publishes to an RTSP server)"));
         if (removable) {
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::buttonWidth(tr("Remove")));
             ImGui::BeginDisabled(running);
             if (ImGui::Button(tr("Remove"))) {
                 removed = slot;
@@ -496,7 +496,7 @@ void App::drawStreamTargets(const RecordStatus& status) {
             ImGui::SetNextItemWidth(ui::px(300.0f));
             field("##key", tr("Stream key"), edit.key.data(), edit.key.size(), edit.showKey ? 0 : ImGuiInputTextFlags_Password);
             ImGui::SetItemTooltip("%s", tr("The stream key is saved apart from the settings and never written into logs or reports."));
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::buttonWidth(edit.showKey ? trId("Hide", "showKey") : trId("Show", "showKey")));
             if (ImGui::SmallButton(edit.showKey ? trId("Hide", "showKey") : trId("Show", "showKey"))) {
                 edit.showKey = !edit.showKey;
             }
@@ -545,7 +545,7 @@ void App::drawStreamTargets(const RecordStatus& status) {
             ImGui::SameLine();
             ImGui::TextDisabled("%s: %llu  %s: %llu", tr("Dropped frames"), static_cast<unsigned long long>(live->framesDropped), tr("Reconnects"), static_cast<unsigned long long>(live->reconnects));
             if (live->link == LinkState::Refused) {
-                ImGui::SameLine();
+                ui::sameLineIfRoom(ui::buttonWidth(tr("Try again")));
                 if (ImGui::SmallButton(tr("Try again"))) {
                     switched = slot;
                     switchOn = true;

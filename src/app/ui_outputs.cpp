@@ -754,7 +754,7 @@ void App::drawSliceLayouts(OutputSpec& spec) {
         selectedSlice_ = std::clamp(selectedSlice_, 0, sliceCount(spec) - 1);
     }
     ImGui::SetItemTooltip("%s", tr("Slices that the layout does not reach stay as they are."));
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(tr("Use and remove other slices")));
     if (ImGui::Button(tr("Use and remove other slices"))) {
         const SliceApplyResult result = applySliceLayout(spec, toApply, SliceApplyMode::RemoveOthers);
         sliceLayoutMessage_ = result.ok ? std::string() : std::string(tr("The layout could not be used."));
@@ -762,7 +762,7 @@ void App::drawSliceLayouts(OutputSpec& spec) {
     }
     ImGui::SetItemTooltip("%s", tr("Slices after the last one of the layout are removed, with their warp, mask and colour."));
     if (fromLibrary) {
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Delete from the library")));
         if (ImGui::Button(tr("Delete from the library"))) {
             sliceLayouts_.erase(sliceLayouts_.begin() + (sliceLayoutPick_ - builtinCount));
             saveSliceLayoutsLater();
@@ -771,7 +771,7 @@ void App::drawSliceLayouts(OutputSpec& spec) {
 
     ImGui::SetNextItemWidth(ui::px(240.0f));
     ImGui::InputText(tr("Name of the layout"), sliceLayoutName_, sizeof(sliceLayoutName_));
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(tr("Save the slices as a layout")));
     ImGui::BeginDisabled(!sliceLayoutReady_ || sliceLayouts_.size() >= kSliceLayoutMaxLibrary);
     if (ImGui::Button(tr("Save the slices as a layout"))) {
         const std::string name = uniqueSliceLayoutName(sliceLayouts_, sliceLayoutName_[0] != '\0' ? std::string(sliceLayoutName_) : std::string(tr("Slice layout")));
@@ -834,17 +834,17 @@ void App::drawOutputSlices(OutputSpec& spec) {
         if (ImGui::SmallButton(tr("Add slice")) && addSlice(spec)) {
             selectedSlice_ = sliceCount(spec) - 1;
         }
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Duplicate")));
         if (ImGui::SmallButton(tr("Duplicate")) && duplicateSlice(spec, selectedSlice_)) {
             selectedSlice_ = sliceCount(spec) - 1;
         }
         ImGui::EndDisabled();
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Remove")));
         ImGui::BeginDisabled(count <= 1);
         if (ImGui::SmallButton(tr("Remove")) && removeSlice(spec, selectedSlice_)) {
             selectedSlice_ = std::clamp(selectedSlice_, 0, sliceCount(spec) - 1);
         }
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Move to output...")));
         if (ImGui::SmallButton(tr("Move to output..."))) {
             ImGui::OpenPopup("##sliceToOutput");
         }
@@ -892,16 +892,16 @@ void App::drawOutputSlices(OutputSpec& spec) {
                 centerSlice(active);
             }
             ImGui::SetItemTooltip("%s", tr("Moves the slice to the middle of the output without changing its size or shape"));
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::buttonWidth(trId("Mirror left/right", "sliceMirrorX")));
             if (ImGui::SmallButton(trId("Mirror left/right", "sliceMirrorX"))) {
                 mirrorSlicePosition(active, true);
             }
             ImGui::SetItemTooltip("%s", tr("Moves the slice to the mirrored place on the output. The picture itself is not flipped."));
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::buttonWidth(trId("Mirror up/down", "sliceMirrorY")));
             if (ImGui::SmallButton(trId("Mirror up/down", "sliceMirrorY"))) {
                 mirrorSlicePosition(active, false);
             }
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::buttonWidth(tr("Match input")));
             if (ImGui::SmallButton(tr("Match input"))) {
                 fitSliceToInput(active);
             }
@@ -911,7 +911,7 @@ void App::drawOutputSlices(OutputSpec& spec) {
                 turnSlice(active, false);
             }
             ImGui::SetItemTooltip("%s", tr("Turns the picture of this slice by 90 degrees, for a screen that hangs on its side. With a portrait composition, also turn on Fill the whole window."));
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::buttonWidth(tr("Turn right")));
             if (ImGui::SmallButton(tr("Turn right"))) {
                 turnSlice(active, true);
             }
@@ -929,7 +929,7 @@ void App::drawOutputSlices(OutputSpec& spec) {
             if (ImGui::InputText("##slicename", buffer, sizeof(buffer))) {
                 slice.name = buffer;
             }
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::checkboxWidth(tr("Show this slice")));
             ImGui::Checkbox(tr("Show this slice"), &slice.enabled);
         }
         if (ImGui::TreeNode(tr("Slice groups"))) {
@@ -955,20 +955,20 @@ void App::drawOutputSlices(OutputSpec& spec) {
                 }
                 ImGui::SameLine();
                 ImGui::Text("%zu", group.ids.size());
-                ImGui::SameLine();
+                ui::sameLineIfRoom(ui::buttonWidth(tr("On")));
                 if (ImGui::SmallButton(tr("On"))) {
                     setGroupEnabled(spec, g, true);
                 }
-                ImGui::SameLine();
+                ui::sameLineIfRoom(ui::buttonWidth(tr("Off")));
                 if (ImGui::SmallButton(tr("Off"))) {
                     setGroupEnabled(spec, g, false);
                 }
-                ImGui::SameLine();
+                ui::sameLineIfRoom(ui::buttonWidth(tr("Same colour")));
                 if (ImGui::SmallButton(tr("Same colour"))) {
                     setGroupColor(spec, g, sliceMapping(spec, selectedSlice_).sliceColor);
                 }
                 ImGui::SetItemTooltip("%s", tr("Gives every slice of the group the colour settings of the selected slice"));
-                ImGui::SameLine();
+                ui::sameLineIfRoom(ui::buttonWidth(tr("Delete")));
                 if (ImGui::SmallButton(tr("Delete"))) {
                     removeGroup = g;
                 }
@@ -1036,7 +1036,7 @@ void App::drawOutputSlices(OutputSpec& spec) {
             const Shape shapes[] = {{tr("Triangle"), 3, false}, {tr("Pentagon"), 5, false}, {tr("Hexagon"), 6, false}, {tr("Star"), 5, true}, {tr("Circle"), 24, false}};
             for (size_t k = 0; k < sizeof(shapes) / sizeof(shapes[0]); ++k) {
                 if (k > 0) {
-                    ImGui::SameLine();
+                    ui::sameLineIfRoom(ui::buttonWidth(shapes[k].label));
                 }
                 if (ImGui::SmallButton(shapes[k].label)) {
                     makePolySlice(poly, shapes[k].corners, shapes[k].star);
@@ -1047,11 +1047,11 @@ void App::drawOutputSlices(OutputSpec& spec) {
                     poly.polyIn.clear();
                     poly.polyOut.clear();
                 }
-                ImGui::SameLine();
+                ui::sameLineIfRoom(ui::buttonWidth(tr("Output like input")));
                 if (ImGui::SmallButton(tr("Output like input"))) {
                     poly.polyOut = poly.polyIn;
                 }
-                ImGui::SameLine();
+                ui::sameLineIfRoom(ui::buttonWidth(tr("Add a point")));
                 ImGui::BeginDisabled(poly.polyOut.size() >= static_cast<size_t>(kMaxPolyPoints));
                 if (ImGui::SmallButton(tr("Add a point"))) {
                     const Vec2f a = poly.polyIn.back();
@@ -1098,7 +1098,7 @@ void App::drawOutputSlices(OutputSpec& spec) {
         if (ImGui::TreeNode(tr("Slice grid"))) {
             ImGui::SetNextItemWidth(ui::px(70.0f));
             ImGui::InputInt(trId("Columns", "sliceGridC"), &sliceGridColumns_);
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::labelledWidth(ui::px(70.0f), trId("Rows", "sliceGridR")));
             ImGui::SetNextItemWidth(ui::px(70.0f));
             ImGui::InputInt(trId("Rows", "sliceGridR"), &sliceGridRows_);
             sliceGridColumns_ = std::clamp(sliceGridColumns_, 1, kMaxSlices);
@@ -1126,7 +1126,7 @@ void App::drawOutputSlices(OutputSpec& spec) {
             ImGui::InputTextWithHint("##guidePath", tr("Image file path"), guideInput_, sizeof(guideInput_));
             ImGui::SameLine();
             browseButton("guidePathBrowse", guideInput_, sizeof(guideInput_), platform::PickKind::OpenFile, "Pictures", "*.png;*.jpg;*.jpeg;*.bmp;*.tga");
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::buttonWidth(trId("Use", "guideUse")));
             if (ImGui::Button(trId("Use", "guideUse"))) {
                 spec.guideImage = guideInput_;
             }
@@ -1136,7 +1136,7 @@ void App::drawOutputSlices(OutputSpec& spec) {
                 if (ImGui::SliderFloat(tr("Guide opacity"), &opacity, 0.0f, 1.0f, "%.2f")) {
                     spec.guideOpacity = opacity;
                 }
-                ImGui::SameLine();
+                ui::sameLineIfRoom(ui::buttonWidth(trId("Remove", "guideRemove")));
                 if (ImGui::SmallButton(trId("Remove", "guideRemove"))) {
                     spec.guideImage.clear();
                     guideInput_[0] = '\0';
@@ -1149,7 +1149,7 @@ void App::drawOutputSlices(OutputSpec& spec) {
             ImGui::SameLine();
             ImGui::SetNextItemWidth(ui::px(70.0f));
             ImGui::InputInt(trId("Across", "ledC"), &spec.ledColumns);
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::labelledWidth(ui::px(70.0f), trId("Down", "ledR")));
             ImGui::SetNextItemWidth(ui::px(70.0f));
             ImGui::InputInt(trId("Down", "ledR"), &spec.ledRows);
             spec.ledColumns = std::clamp(spec.ledColumns, 0, 64);
@@ -1225,7 +1225,7 @@ void App::drawMaskImage(SliceMask& mask) {
         if (ImGui::SmallButton(tr("Reload image"))) {
             images.reload(mask.image);
         }
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Remove image")));
         if (ImGui::SmallButton(tr("Remove image"))) {
             mask.image.clear();
             mask.enabled = mask.points.size() >= static_cast<size_t>(kMinMaskPoints) && mask.enabled;
@@ -1236,7 +1236,7 @@ void App::drawMaskImage(SliceMask& mask) {
     ImGui::SetItemTooltip("%s", tr("Full path of a picture on this computer. It is copied into the mask folder of NyrexVJ, so the original can be moved afterwards."));
     ImGui::SameLine();
     browseButton("maskImagePathBrowse", maskImagePath_, sizeof(maskImagePath_), platform::PickKind::OpenFile, "Pictures", "*.png;*.jpg;*.jpeg;*.bmp;*.tga;*.svg");
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(tr("Use image")));
     ImGui::BeginDisabled(maskImagePath_[0] == '\0');
     if (ImGui::Button(tr("Use image"))) {
         std::string name;
@@ -1266,7 +1266,7 @@ void App::drawSliceMask(OutputMapping& map) {
         ImGui::SameLine();
         ImGui::TextDisabled("1/%d", total);
         ImGui::SetItemTooltip("%s", tr("The mask you edit is always number 1. Next swaps it with the next mask. All masks cut the slice together, so an inverted mask makes a hole."));
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(trId("Next", "maskNext")));
         ImGui::BeginDisabled(total < 2);
         if (ImGui::SmallButton(trId("Next", "maskNext"))) {
             std::rotate(map.extraMasks.begin(), map.extraMasks.begin() + 1, map.extraMasks.end());
@@ -1275,7 +1275,7 @@ void App::drawSliceMask(OutputMapping& map) {
             draggedHandle_ = -1;
         }
         ImGui::EndDisabled();
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(trId("Add mask", "maskAdd")));
         ImGui::BeginDisabled(map.extraMasks.size() >= kMaxExtraMasks);
         if (ImGui::SmallButton(trId("Add mask", "maskAdd"))) {
             map.extraMasks.push_back(map.mask);
@@ -1285,7 +1285,7 @@ void App::drawSliceMask(OutputMapping& map) {
             draggedMask_ = -1;
         }
         ImGui::EndDisabled();
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(trId("Remove this mask", "maskRemove")));
         ImGui::BeginDisabled(total < 2);
         if (ImGui::SmallButton(trId("Remove this mask", "maskRemove"))) {
             map.mask = map.extraMasks.back();
@@ -1314,25 +1314,25 @@ void App::drawSliceMask(OutputMapping& map) {
             canvasMode_ = 1;
         }
     }
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::checkboxWidth(tr("Invert")));
     ImGui::Checkbox(tr("Invert"), &mask.invert);
     ImGui::SetItemTooltip("%s", tr("Hides the inside of the shape and shows the rest"));
     if (ImGui::SmallButton(tr("Rectangle"))) {
         preset(maskRectangle(0.1f, 0.1f, 0.9f, 0.9f));
     }
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(tr("Ellipse")));
     if (ImGui::SmallButton(tr("Ellipse"))) {
         preset(maskEllipse(0.5f, 0.5f, 0.45f, 0.45f, 32));
     }
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(tr("Triangle")));
     if (ImGui::SmallButton(tr("Triangle"))) {
         preset(maskPolygon(0.5f, 0.55f, 0.45f, 0.45f, 3));
     }
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(tr("Hexagon")));
     if (ImGui::SmallButton(tr("Hexagon"))) {
         preset(maskPolygon(0.5f, 0.5f, 0.45f, 0.45f, 6));
     }
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(tr("Freehand")));
     ImGui::PushID("maskFreehand");
     if (ImGui::SmallButton(tr("Freehand"))) {
         mask.image.clear();
@@ -1340,14 +1340,14 @@ void App::drawSliceMask(OutputMapping& map) {
     }
     ImGui::PopID();
     ImGui::SetItemTooltip("%s", tr("Draw the shape with the mouse on the canvas. It is simplified to at most 32 points that you can edit afterwards."));
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(tr("Add point")));
     ImGui::BeginDisabled(maskIsImage(mask) || mask.points.size() >= static_cast<size_t>(kMaxMaskPoints));
     if (ImGui::SmallButton(tr("Add point"))) {
         maskInsertPoint(mask);
         canvasMode_ = 1;
     }
     ImGui::EndDisabled();
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(tr("Clear")));
     if (ImGui::SmallButton(tr("Clear"))) {
         mask.points.clear();
         mask.handles.clear();
@@ -1364,7 +1364,7 @@ void App::drawSliceMask(OutputMapping& map) {
         }
         ImGui::SetItemTooltip("%s", tr("Turns the corners into curves. Drag the blue squares to bend each edge. Hold Alt to move one handle on its own."));
         ImGui::EndDisabled();
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Straight edges")));
         ImGui::BeginDisabled(!maskHasCurves(mask));
         if (ImGui::SmallButton(tr("Straight edges"))) {
             maskClearCurves(mask);
@@ -1389,8 +1389,7 @@ void App::drawOutputColor(OutputSpec& spec, int index) {
         ImGui::TextDisabled("%s", tr("Tells NyrexVJ what this screen or projector expects. The default is sRGB with Rec.709 colours and changes nothing. Other settings convert the picture for this output only. PQ and HLG write an HDR signal into this window, the operating system and the screen are not told about it."));
         ImGui::PopTextWrapPos();
         ImGui::PushID("outputDisplay");
-        ImGui::TextUnformatted(tr("Colour gamut"));
-        ImGui::SameLine(110.0f);
+        ui::rowLabel(tr("Colour gamut"));
         ImGui::SetNextItemWidth(-FLT_MIN);
         if (ui::beginCombo("##gamut", tr(primariesLabel(spec.display.gamut)))) {
             const Primaries choices[] = {Primaries::Rec709, Primaries::DisplayP3, Primaries::Rec2020};
@@ -1402,8 +1401,7 @@ void App::drawOutputColor(OutputSpec& spec, int index) {
             ImGui::EndCombo();
         }
         ImGui::SetItemTooltip("%s", tr("The colours the screen can show. Pick Display P3 or Rec.2020 only if the screen really is set to that gamut, otherwise colours look too dull."));
-        ImGui::TextUnformatted(tr("Transfer"));
-        ImGui::SameLine(110.0f);
+        ui::rowLabel(tr("Transfer"));
         ImGui::SetNextItemWidth(-FLT_MIN);
         if (ui::beginCombo("##transfer", tr(transferLabel(spec.display.transfer)))) {
             for (int i = 0; i < kOutputTransferCount; ++i) {
@@ -1635,28 +1633,28 @@ void App::drawOutputMapping(int index) {
         if (ImGui::SmallButton(tr("Whole picture"))) {
             map.slice = {0.0f, 0.0f, 1.0f, 1.0f};
         }
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Left half")));
         if (ImGui::SmallButton(tr("Left half"))) {
             map.slice = {0.0f, 0.0f, 0.5f, 1.0f};
             if (selectedSlice_ == 0) {
                 map.fill = true;
             }
         }
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Right half")));
         if (ImGui::SmallButton(tr("Right half"))) {
             map.slice = {0.5f, 0.0f, 0.5f, 1.0f};
             if (selectedSlice_ == 0) {
                 map.fill = true;
             }
         }
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Top half")));
         if (ImGui::SmallButton(tr("Top half"))) {
             map.slice = {0.0f, 0.0f, 1.0f, 0.5f};
             if (selectedSlice_ == 0) {
                 map.fill = true;
             }
         }
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Bottom half")));
         if (ImGui::SmallButton(tr("Bottom half"))) {
             map.slice = {0.0f, 0.5f, 1.0f, 0.5f};
             if (selectedSlice_ == 0) {
@@ -1678,15 +1676,15 @@ void App::drawOutputMapping(int index) {
         if (selectedSlice_ == 0) {
             ImGui::Checkbox(tr("Fill the whole window"), &map.fill);
             ImGui::SetItemTooltip("%s", tr("Off: the picture keeps its proportions and gets black bars. On: it is stretched over the whole window, which is right for projectors."));
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::checkboxWidth(tr("Mirror horizontally")));
         }
         ImGui::Checkbox(tr("Mirror horizontally"), &map.flipX);
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::checkboxWidth(tr("Mirror vertically")));
         ImGui::Checkbox(tr("Mirror vertically"), &map.flipY);
         if (selectedSlice_ > 0) {
             ImGui::Checkbox(tr("Black background"), &map.blackBackground);
             ImGui::SetItemTooltip("%s", tr("The slice covers what lies under it, also where its picture is transparent."));
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::checkboxWidth(tr("Is key")));
             ImGui::Checkbox(tr("Is key"), &map.isKey);
             ImGui::SetItemTooltip("%s", tr("The slice is not shown. Its picture works as a mask for the slices under it: white keeps them, black hides them."));
         }
@@ -1707,10 +1705,10 @@ void App::drawOutputMapping(int index) {
         ImGui::PopTextWrapPos();
         if (!map.spatial.enabled) {
             ImGui::RadioButton(tr("Corners and warp"), &canvasMode_, 0);
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::checkboxWidth(tr("Mask")));
         }
         ImGui::RadioButton(tr("Mask"), &canvasMode_, 1);
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::checkboxWidth(tr("Freehand")));
         ImGui::RadioButton(tr("Freehand"), &canvasMode_, 2);
         drawMappingCanvas(spec, index);
         {
@@ -1724,7 +1722,7 @@ void App::drawOutputMapping(int index) {
             if (ImGui::Combo(tr("Snap to grid"), &grid, grids, 5)) {
                 snapGrid_ = values[std::clamp(grid, 0, 4)];
             }
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::checkboxWidth(tr("Snap to other slices")));
             ImGui::Checkbox(tr("Snap to other slices"), &snapToSlices_);
             ImGui::SetItemTooltip("%s", tr("Hold Shift while dragging to place a point freely. In Mask mode, drag on an empty spot to select several points, then drag them together, move them with the arrow keys or remove them with Delete."));
         }
@@ -1742,7 +1740,7 @@ void App::drawOutputMapping(int index) {
                 map.corners = {{{map.slice[0], map.slice[1]}, {map.slice[0] + map.slice[2], map.slice[1]}, {map.slice[0] + map.slice[2], map.slice[1] + map.slice[3]}, {map.slice[0], map.slice[1] + map.slice[3]}}};
             }
             ImGui::SetItemTooltip("%s", tr("The output shape gets the same place and size as the input area, like Match Output Shape."));
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::buttonWidth(tr("Input area from the corners")));
             if (ImGui::SmallButton(tr("Input area from the corners"))) {
                 float x0 = 1.0f;
                 float y0 = 1.0f;
@@ -1772,11 +1770,11 @@ void App::drawOutputMapping(int index) {
                 }
                 ImGui::EndCombo();
             }
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::buttonWidth(tr("Reset corners")));
             if (ImGui::SmallButton(tr("Reset corners"))) {
                 resetCorners(map);
             }
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::buttonWidth(tr("Reset warp")));
             if (ImGui::SmallButton(tr("Reset warp"))) {
                 resetWarp(map);
                 if (warpHasHandles(map)) {
@@ -1812,8 +1810,7 @@ void App::drawOutputMapping(int index) {
         ui::sliderFloat(trId("Gamma", "bg"), &map.blend.gamma, 1.0f, 3.0f, "%.2f");
         percentSlider(trId("Luminance", "blum"), map.blend.luminance, 0.05f, 0.95f);
         ImGui::SetItemTooltip("%s", tr("Brightness in the middle of the overlap. Neutral at 50%. Raise it if the middle of the overlap looks too dark."));
-        ImGui::TextUnformatted(tr("Gamma R/G/B"));
-        ImGui::SameLine(90.0f);
+        ui::rowLabel(tr("Gamma R/G/B"));
         {
             float rgb[3] = {map.blend.gammaRed, map.blend.gammaGreen, map.blend.gammaBlue};
             ImGui::SetNextItemWidth(-FLT_MIN);
@@ -1885,7 +1882,7 @@ void App::trackOutputUndo(bool focused) {
     }
     ImGui::EndDisabled();
     ImGui::SetItemTooltip("%s", tr("Ctrl+Z while this window is in front. The output editor keeps its own list of 64 steps, separate from the show."));
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(trId("Redo", "outputRedo")));
     ImGui::BeginDisabled(outputRedo_.empty());
     if ((ImGui::SmallButton(trId("Redo", "outputRedo")) || (redoKey && !outputRedo_.empty())) && settled && !outputRedo_.empty()) {
         outputUndo_.push_back(specs);
@@ -1978,7 +1975,7 @@ void App::drawVenueControls() {
                 warn(trMessage(error));
             }
         }
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Duplicate")));
         ImGui::PushID("venueDuplicate");
         if (ImGui::Button(tr("Duplicate"))) {
             std::string error;
@@ -1990,12 +1987,12 @@ void App::drawVenueControls() {
             }
         }
         ImGui::PopID();
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Delete")));
         if (ImGui::Button(tr("Delete"))) {
             ImGui::OpenPopup("deleteVenue");
         }
         ImGui::EndDisabled();
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Open folder")));
         if (ImGui::Button(tr("Open folder"))) {
             platform::openFolder(pathToUtf8(directory));
         }
@@ -2013,7 +2010,7 @@ void App::drawVenueControls() {
                 }
                 ImGui::CloseCurrentPopup();
             }
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::buttonWidth(tr("Cancel")));
             if (ImGui::Button(tr("Cancel"))) {
                 ImGui::CloseCurrentPopup();
             }
@@ -2022,8 +2019,8 @@ void App::drawVenueControls() {
 
         ImGui::SetNextItemWidth(ui::px(220.0f));
         ImGui::InputTextWithHint("##venueName", tr("Name"), venueName_, sizeof(venueName_));
-        ImGui::SameLine();
         const bool exists = venueExists(directory, venueName_);
+        ui::sameLineIfRoom(ui::buttonWidth(exists ? tr("Overwrite") : tr("Save as")));
         if (ImGui::Button(exists ? tr("Overwrite") : tr("Save as"))) {
             std::string error;
             if (saveVenue(directory, venueName_, outputs_.specs(), error)) {
@@ -2048,7 +2045,7 @@ void App::drawVenueControls() {
         ImGui::SetItemTooltip("%s", tr("Where to export the selected venue setup to, or which venue file to import"));
         ImGui::SameLine();
         browseButton("venuePathBrowse", venuePath_, sizeof(venuePath_), platform::PickKind::OpenFile, nullptr, "*.*");
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Export")));
         ImGui::BeginDisabled(selectedVenue_ < 0 || venuePath_[0] == '\0');
         if (ImGui::Button(tr("Export"))) {
             std::string error;
@@ -2059,7 +2056,7 @@ void App::drawVenueControls() {
             }
         }
         ImGui::EndDisabled();
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(tr("Import")));
         ImGui::BeginDisabled(venuePath_[0] == '\0');
         if (ImGui::Button(tr("Import"))) {
             importDroppedVenue(venuePath_);
@@ -2088,7 +2085,7 @@ void App::drawOutputControls() {
                 openOutputWindowsNormally();
             }
         }
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(outputs_.anyFullscreen() ? tr("Windowed") : tr("Fullscreen")));
         ImGui::BeginDisabled(!outputs_.anyOpen());
         ImGui::PushID("allOutputsFullscreen");
         if (ImGui::Button(outputs_.anyFullscreen() ? tr("Windowed") : tr("Fullscreen"))) {
@@ -2096,7 +2093,7 @@ void App::drawOutputControls() {
         }
         ImGui::PopID();
         ImGui::EndDisabled();
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ImGui::CalcTextSize(tr("F11 fullscreen, Esc leaves it")).x);
         ImGui::TextDisabled("%s", tr("F11 fullscreen, Esc leaves it"));
 
         trackOutputUndo(ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows));
@@ -2140,7 +2137,7 @@ void App::drawOutputControls() {
         }
         ImGui::SetItemTooltip("%s", tr("A virtual screen has no window. The recording, the stream, SDI, the monitors and other outputs can take its picture with Picture from."));
         if (spec.virtualScreen) {
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::px(150.0f));
             int size[2] = {spec.virtualWidth, spec.virtualHeight};
             ImGui::SetNextItemWidth(ui::px(150.0f));
             if (ImGui::InputInt2("##virtualSize", size, ImGuiInputTextFlags_EnterReturnsTrue)) {
@@ -2160,7 +2157,7 @@ void App::drawOutputControls() {
                 warn(tr("Could not open the output window"));
             }
         }
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::buttonWidth(outputs_.isFullscreen(index) ? tr("Windowed") : tr("Fullscreen")));
         ImGui::BeginDisabled(!outputs_.isOpen(index));
         ImGui::PushID("selectedOutputFullscreen");
         if (ImGui::Button(outputs_.isFullscreen(index) ? tr("Windowed") : tr("Fullscreen"))) {
@@ -2168,13 +2165,13 @@ void App::drawOutputControls() {
         }
         ImGui::PopID();
         ImGui::EndDisabled();
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::checkboxWidth(tr("Test pattern")));
         bool pattern = outputs_.testPattern(index);
         if (ImGui::Checkbox(tr("Test pattern"), &pattern)) {
             outputs_.setTestPattern(index, pattern);
         }
         ImGui::SetItemTooltip("%s", tr("Shows a grid instead of the picture to line up projectors and see the corners, warp and blending"));
-        ImGui::SameLine();
+        ui::sameLineIfRoom(ui::checkboxWidth(tr("Freeze")));
         bool frozenOutput = outputs_.frozen(index);
         if (ImGui::Checkbox(tr("Freeze"), &frozenOutput)) {
             outputs_.setFrozen(index, frozenOutput);
@@ -2351,7 +2348,6 @@ void App::drawOutputControls() {
         if (gridColumns_ * gridRows_ > kMaxOutputs) {
             gridRows_ = std::max(1, kMaxOutputs / gridColumns_);
         }
-        ImGui::SameLine();
         ImGui::SetNextItemWidth(ui::px(80.0f));
         ui::sliderInt(tr("Rows"), &gridRows_, 1, kMaxOutputs);
         if (gridColumns_ * gridRows_ > kMaxOutputs) {

@@ -137,7 +137,7 @@ void App::drawPersonModelBox() {
         }
         ImGui::EndDisabled();
         if (busy) {
-            ImGui::SameLine();
+            ui::sameLineIfRoom(ui::buttonWidth(trId("Cancel", "personModelCancel")));
             if (ImGui::Button(trId("Cancel", "personModelCancel"))) {
                 personModelSetup_->cancel();
             }
@@ -374,7 +374,7 @@ void App::drawDepthSettings() {
             }
             ImGui::EndDisabled();
             if (busy) {
-                ImGui::SameLine();
+                ui::sameLineIfRoom(ui::buttonWidth(trId("Cancel", "depthModelCancel")));
                 if (ImGui::Button(trId("Cancel", "depthModelCancel"))) {
                     estimator.cancelDownload();
                 }

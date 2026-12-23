@@ -663,8 +663,8 @@ void App::drawTwitchSection() {
             mapping.command = normalizeTwitchCommand(text);
             changed = true;
         }
-        ImGui::SameLine();
         const std::string shown = mapping.target.empty() ? std::string(tr("Choose...")) : targetLabelById(mapping.target);
+        ui::sameLineIfRoom(ui::buttonWidth(shown.c_str()));
         if (ImGui::Button((shown + "##twitchTarget").c_str())) {
             twitchPickRow_ = i;
             twitchPickFilter_[0] = '\0';

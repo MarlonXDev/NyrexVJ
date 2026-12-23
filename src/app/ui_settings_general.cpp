@@ -45,7 +45,7 @@ void App::drawLanguageSection() {
         platform::openFolder(userLanguageDirectory());
     }
     ImGui::SetItemTooltip("%s", tr("Your own languages: put .json files into this folder and press Reload languages. docs/LANGUAGES.md explains the format."));
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(tr("Export translation template")));
     if (ImGui::Button(tr("Export translation template"))) {
         std::string written;
         if (writeLanguageTemplate(userLanguageDirectory(), written)) {
@@ -55,7 +55,7 @@ void App::drawLanguageSection() {
         }
     }
     ImGui::SetItemTooltip("%s", tr("Writes template.json into the languages folder. Copy it, set a code and a name, then translate the texts."));
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(tr("Reload languages")));
     if (ImGui::Button(tr("Reload languages"))) {
         const UserLanguageReport report = loadUserLanguages(userLanguageDirectory());
         forgetTargetNames();
@@ -226,19 +226,19 @@ void App::drawAboutPage() {
     if (ImGui::Button(trId("What's new", "linkNews"))) {
         openWelcome(false);
     }
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(trId("User manual", "linkManual")));
     if (ImGui::Button(trId("User manual", "linkManual"))) {
         openManual(std::string());
     }
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth("GitHub"));
     if (ImGui::Button("GitHub")) {
         platform::openUrl(ui::kRepoUrl);
     }
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(trId("Releases", "linkReleases")));
     if (ImGui::Button(trId("Releases", "linkReleases"))) {
         platform::openUrl(ui::kReleasesUrl);
     }
-    ImGui::SameLine();
+    ui::sameLineIfRoom(ui::buttonWidth(trId("Data folder", "linkData")));
     if (ImGui::Button(trId("Data folder", "linkData"))) {
         platform::openFolder(userDataDir());
     }

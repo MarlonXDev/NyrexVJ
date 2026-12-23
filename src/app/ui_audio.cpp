@@ -424,7 +424,7 @@ void App::drawAudioTempoOptions() {
 void App::drawAudioDelay() {
     ui::sliderFloat(trId("Delay", "audioDelay"), &settings_.audioDelaySeconds, 0.0f, 30.0f, "%.1f s");
     const bool committed = ui::editCommitted();
-    ImGui::SetItemTooltip("%s", tr("Holds the sound back before the analysis, so that the visuals fit a stream that arrives later. A recording gets the delayed sound too."));
+    ImGui::SetItemTooltip("%s", tr("Holds the sound back before the analysis, so that the visuals fit a stream that arrives later. A recording and the network output get the delayed sound too."));
     if (committed) {
         settings_.audioDelaySeconds = std::clamp(settings_.audioDelaySeconds, 0.0f, 30.0f);
         saveSettings(settings_);

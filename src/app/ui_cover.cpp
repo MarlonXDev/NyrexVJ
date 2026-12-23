@@ -301,7 +301,7 @@ void App::drawCoverSettings() {
     }
     ui::sliderFloat(trId("Fade after the still picture", "coverStillFade"), &cover.stillFade, 0.0f, kMaxCoverFade, "%.1f s");
     ImGui::Checkbox(trId("The recording shows them too", "coverRecording"), &cover.inRecording);
-    ImGui::SetItemTooltip("%s", tr("Off: the recording goes on with the real picture of the show."));
+    ImGui::SetItemTooltip("%s", tr("Off: a recording of the whole picture goes on with the real picture of the show. A recording of one output or of a bus always shows what the audience sees."));
     if (ImGui::Checkbox(trId("Load a show with its transition", "softShowLoad"), &settings_.softShowLoad)) {
         saveSettings(settings_);
     }

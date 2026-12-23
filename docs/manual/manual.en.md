@@ -6962,7 +6962,7 @@ These ways of writing are understood: `22:00 Name`, `22:00 - 23:00 Name`, `Name 
 
 - **One by one:** Add a DJ adds a line. Click it and fill in its fields.
 - **The order:** drag a row to another place. A right click on a row has Start now, Prepare, Move up, Move down, Duplicate and Remove. The DJ on air cannot be removed.
-- **More:** Copy puts the list as text on the clipboard. Save and Load keep it as a file, for the next evening with the same people. Start again goes back to the start of the evening, Clear empties the list.
+- **More:** Copy puts the list as text on the clipboard. Save and Load keep it as a file, for the next evening with the same people. If there is a file with this name already, NyrexVJ asks before it replaces it. Start again goes back to the start of the evening, Clear empties the list.
 
 The list holds up to 48 DJs and is saved with the show. `Ctrl+Z` takes every change back.
 

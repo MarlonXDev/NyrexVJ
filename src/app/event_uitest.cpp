@@ -4,6 +4,8 @@
 #include "app/prepared_scope.hpp"
 #include "app/ui_common.hpp"
 #include "core/i18n.hpp"
+#include "core/lineup_json.hpp"
+#include "core/log.hpp"
 #include "core/preset.hpp"
 #include "core/record_plan.hpp"
 #include "core/show_schedule.hpp"
@@ -23,7 +25,9 @@
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <functional>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <vector>
@@ -41,6 +45,7 @@ constexpr Pixel kGreen{30, 200, 40};
 constexpr Pixel kBlue{40, 60, 220};
 constexpr Pixel kGrey{120, 120, 120};
 constexpr const char* kNames[] = {"Event Red", "Event Green", "Event Blue", "Event Grey"};
+constexpr const char* kListName = "Event Uitest";
 constexpr const char* kList = "21:00 Warm-up Crew\n22:00 DJ Nachtlicht\n23:30 Süße Bässe b2b Ærø\nClosing";
 
 struct EventTestState {
@@ -57,6 +62,10 @@ struct EventTestState {
 
 fs::path stageFile() {
     return pathFromUtf8(clipsDirectory()) / "Event Stage.nyxclip";
+}
+
+fs::path listFile() {
+    return fs::path(userDataDir()) / "lineups" / (std::string(kListName) + kLineUpExtension);
 }
 
 fs::path pictureFile(const char* name) {
@@ -242,6 +251,37 @@ void App::buildEventNightTest(const UiTestAdd& step, const UiTestRecord& write, 
             entries[3].deck = 5;
         }
     }, 40);
+    const auto savedList = []() {
+        std::ifstream in(listFile(), std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    };
+    const auto saveWithNote = [this](const char* note) {
+        engine_.comp.lineup.entries.back().note = note;
+        utf::copyTo(lineUpWindow_.search, kListName);
+        saveLineUpFile();
+    };
+    add([saveWithNote]() {
+        std::error_code ec;
+        fs::remove(listFile(), ec);
+        saveWithNote("first");
+    }, 400, [savedList]() { return savedList().find("first") != std::string::npos; });
+    add(nullptr, 4);
+    add([saveWithNote]() { saveWithNote("second"); }, 400, [this]() { return questionOpen_; }, [this, record, savedList]() {
+        record("saving a line-up under a name that exists asks first", questionOpen_ && question_.text == kListName && savedList().find("first") != std::string::npos, question_.title);
+    });
+    both("event-lineup-replace");
+    press(ImGuiKey_Escape, false, false);
+    add(nullptr, 20, nullptr, [this, record, savedList]() { record("Cancel keeps the file as it was", !questionOpen_ && savedList().find("first") != std::string::npos, ""); });
+    add([saveWithNote]() { saveWithNote("second"); }, 400, [this]() { return questionOpen_; });
+    add(nullptr, 3);
+    press(ImGuiKey_Enter, false, false);
+    add(nullptr, 400, [savedList]() { return savedList().find("second") != std::string::npos; }, [this, record, savedList]() {
+        record("a yes replaces it", !questionOpen_ && savedList().find("second") != std::string::npos, "");
+        std::error_code ec;
+        fs::remove(listFile(), ec);
+        engine_.comp.lineup.entries.back().note.clear();
+        ImGui::SetWindowFocus("###deck");
+    });
     press(ImGuiKey_PageDown, true, false);
     add(nullptr, 80, [this, playing]() { return playing() == "Warm-up Crew"; }, [this, record, playing, air]() {
         record("the key for the next DJ starts the first one", playing() == "Warm-up Crew" && engine_.comp.activeDeck == 0 && isColor(air(), kRed), playing() + ", " + textOf(air()));

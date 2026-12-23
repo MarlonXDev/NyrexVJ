@@ -116,17 +116,38 @@ std::string columnLabel(const Master& master, int column) {
     return name.empty() ? std::string(tr("Column ")) + std::to_string(column + 1) : name;
 }
 
+enum class Written { Failed, Done, NameTaken };
+
 struct LineUpFiles {
     BackgroundValue<std::vector<std::string>> names;
-    BackgroundValue<bool> written;
+    BackgroundValue<Written> written;
     BackgroundValue<std::string> text;
     std::string writing;
+    std::string content;
     std::string reading;
 };
 
 LineUpFiles& lineUpFiles() {
     static LineUpFiles files;
     return files;
+}
+
+bool writeLineUpFile(const std::string& name, const std::string& text, bool replace) {
+    LineUpFiles& files = lineUpFiles();
+    const std::filesystem::path file = lineUpFolder() / pathFromUtf8(name + kLineUpExtension);
+    const bool begun = files.written.refresh(steadyNowSeconds(), 0.0, [file, text, replace]() {
+        std::error_code ec;
+        std::filesystem::create_directories(file.parent_path(), ec);
+        if (!replace && std::filesystem::exists(file, ec)) {
+            return Written::NameTaken;
+        }
+        return writeFileAtomic(file, text) ? Written::Done : Written::Failed;
+    });
+    if (begun) {
+        files.writing = name;
+        files.content = text;
+    }
+    return begun;
 }
 
 std::string readLineUpFile(const std::filesystem::path& file) {
@@ -354,17 +375,8 @@ void App::saveLineUpFile() {
         return;
     }
     const Composition& comp = engine_.comp;
-    const std::filesystem::path file = lineUpFolder() / pathFromUtf8(name + kLineUpExtension);
     const std::string text = lineUpFileText(comp.lineup, [&comp](int deck) { return deck >= 0 && deck < kDeckCount ? deckDisplayName(comp, deck) : std::string(); });
-    LineUpFiles& files = lineUpFiles();
-    const bool begun = files.written.refresh(steadyNowSeconds(), 0.0, [file, text]() {
-        std::error_code ec;
-        std::filesystem::create_directories(file.parent_path(), ec);
-        return writeFileAtomic(file, text);
-    });
-    if (begun) {
-        files.writing = name;
-    } else {
+    if (!writeLineUpFile(name, text, false)) {
         warn(tr("The file could not be saved"));
     }
 }
@@ -765,23 +777,19 @@ void App::drawLineUpPaste() {
 
 void App::drawLineUpWindow() {
     LineUpWindow& view = lineUpWindow_;
-    if (!view.open) {
-        return;
-    }
-    ui::setNextWindowSize(ImVec2(780.0f, 700.0f), ImGuiCond_FirstUseEver);
-    if (std::exchange(view.focus, false)) {
-        ImGui::SetNextWindowFocus();
-    }
-    const std::string title = std::string(tr("Line-up")) + "###lineUpWindow";
-    if (!ui::beginTool(title.c_str(), &view.open)) {
-        ImGui::End();
-        return;
-    }
     LineUpFiles& files = lineUpFiles();
     if (!files.writing.empty() && !files.written.busy()) {
         const std::string name = std::exchange(files.writing, std::string());
-        if (files.written.value()) {
+        const std::string text = std::exchange(files.content, std::string());
+        const Written result = files.written.value();
+        if (result == Written::Done) {
             toast(std::string(tr("Saved: ")) + name);
+        } else if (result == Written::NameTaken) {
+            ask({tr("A file with this name already exists"), name, tr("Overwrite"), [this, name, text]() {
+                     if (!writeLineUpFile(name, text, true)) {
+                         warn(tr("The file could not be saved"));
+                     }
+                 }, std::string()});
         } else {
             warn(tr("The file could not be saved"));
         }
@@ -800,6 +808,18 @@ void App::drawLineUpWindow() {
         } else {
             warn(trMessage(error));
         }
+    }
+    if (!view.open) {
+        return;
+    }
+    ui::setNextWindowSize(ImVec2(780.0f, 700.0f), ImGuiCond_FirstUseEver);
+    if (std::exchange(view.focus, false)) {
+        ImGui::SetNextWindowFocus();
+    }
+    const std::string title = std::string(tr("Line-up")) + "###lineUpWindow";
+    if (!ui::beginTool(title.c_str(), &view.open)) {
+        ImGui::End();
+        return;
     }
     drawLineUpNow(ImGui::GetContentRegionAvail().x);
     ImGui::Spacing();

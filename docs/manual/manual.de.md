@@ -6962,7 +6962,7 @@ Diese Schreibweisen gehen: `22:00 Name`, `22:00 - 23:00 Name`, `Name (22:00)`, `
 
 - **Einzeln:** DJ hinzufügen legt eine Zeile an. Klick sie an und füll ihre Felder aus.
 - **Die Reihenfolge:** Zieh eine Zeile an eine andere Stelle. Ein Rechtsklick auf eine Zeile hat Jetzt starten, Vorbereiten, Nach oben, Nach unten, Duplizieren und Entfernen. Der DJ auf Sendung lässt sich nicht entfernen.
-- **Mehr:** Kopieren legt die Liste als Text in die Zwischenablage. Speichern und Laden bewahren sie als Datei auf, für den nächsten Abend mit denselben Leuten. Neu starten geht zurück zum Anfang des Abends, Leeren macht die Liste leer.
+- **Mehr:** Kopieren legt die Liste als Text in die Zwischenablage. Speichern und Laden bewahren sie als Datei auf, für den nächsten Abend mit denselben Leuten. Gibt es schon eine Datei mit diesem Namen, fragt NyrexVJ, bevor es sie ersetzt. Neu starten geht zurück zum Anfang des Abends, Leeren macht die Liste leer.
 
 Die Liste fasst bis zu 48 DJs und wird mit der Show gespeichert. `Strg+Z` nimmt jede Änderung zurück.
 

@@ -24,6 +24,7 @@ void drawOverview(ImDrawList* list, const std::vector<OverviewItem>& items, ImVe
 int drawFindList(const char* hint, char* text, size_t size, const std::vector<std::string>& names);
 void drawBypassMark(ImDrawList* list, const ImVec2& a, const ImVec2& b, float k, float titleHeight, float fontSize, float right);
 void drawCanvasToggles(bool& snap, bool& overview, bool& find);
+void checkPaste(const char* kind, double& checked, bool& ready);
 float buttonWidth(const char* label);
 float checkWidth(const char* label);
 void nextTool(float width);

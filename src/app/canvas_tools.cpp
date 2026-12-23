@@ -1,6 +1,7 @@
 #include "app/canvas_tools.hpp"
 
 #include "app/ui_common.hpp"
+#include "core/graph_clipboard.hpp"
 #include "core/i18n.hpp"
 
 #include <algorithm>
@@ -167,6 +168,19 @@ void drawCanvasToggles(bool& snap, bool& overview, bool& find) {
         find = true;
     }
     ImGui::SetItemTooltip("%s", tr("Finds a node by its name and shows it"));
+}
+
+void checkPaste(const char* kind, double& checked, bool& ready) {
+    if (!ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel)) {
+        checked = -1.0e9;
+        return;
+    }
+    if (checked >= 0.0) {
+        return;
+    }
+    checked = ImGui::GetTime();
+    const char* clip = ImGui::GetClipboardText();
+    ready = clip && fragmentKind(clip) == kind;
 }
 
 }

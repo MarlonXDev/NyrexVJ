@@ -734,11 +734,7 @@ bool geoCanvasWindow(GeometryGraph& graph) {
     }
     bool changed = false;
     const double now = ImGui::GetTime();
-    if (now - state.pasteCheck > 0.5) {
-        state.pasteCheck = now;
-        const char* clip = ImGui::GetClipboardText();
-        state.pasteReady = clip && fragmentKind(clip) == "geometry";
-    }
+    checkPaste("geometry", state.pasteCheck, state.pasteReady);
     GeometryGraph shown = graph;
     const bool anyUnplaced = std::any_of(shown.nodes.begin(), shown.nodes.end(), [](const GeoNode& n) { return !n.placed; });
     if (anyUnplaced) {

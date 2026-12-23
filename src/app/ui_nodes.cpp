@@ -2526,12 +2526,7 @@ void drawCanvas(NodeEditorState& s, const ImVec2& size, bool windowFocused) {
         ImGui::OpenPopup("##commentmenu");
         s.openCommentMenu = false;
     }
-    const double clipNow = ImGui::GetTime();
-    if (clipNow - s.pasteCheck > 0.5) {
-        s.pasteCheck = clipNow;
-        const char* clip = ImGui::GetClipboardText();
-        s.pasteReady = clip && fragmentKind(clip) == "effect";
-    }
+    checkPaste("effect", s.pasteCheck, s.pasteReady);
     if (s.openTypedValue) {
         ImGui::OpenPopup("##nodevalue");
         s.openTypedValue = false;

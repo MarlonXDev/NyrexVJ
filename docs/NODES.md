@@ -69,7 +69,7 @@ A **comment** is a coloured box with up to 200 characters of text that you place
 
 **Search** in the add menu finds a node by parts of its name, in any order. **Arrange** puts the nodes in columns from the inputs to the output.
 
-**Copy and paste** use the clipboard of the system as plain text that starts with `nyrexvj-graph-fragment`. The text says which kind of graph it comes from, and a fragment of an effect cannot be pasted into an event graph. Text from another program, a fragment from a newer program, a fragment over 256 KiB and a damaged fragment are refused with a message and change nothing. A paste follows every limit of the graph, leaves out what does not fit and says how many parts were skipped. The pasted nodes are picked, so they can be moved right away.
+**Copy and paste** use the clipboard of the system as plain text that starts with `nyrexvj-graph-fragment`. The text says which kind of graph it comes from, and a fragment of an effect cannot be pasted into an event graph. Text from another program, a fragment from a newer program, a fragment over 256 KiB and a damaged fragment are refused with a message and change nothing. A paste follows every limit of the graph, leaves out what does not fit and says how many parts were skipped. The pasted nodes are picked, so they can be moved right away. The program reads the clipboard when you paste and when a menu opens, not all the time.
 
 ## Examples
 

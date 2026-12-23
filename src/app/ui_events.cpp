@@ -612,11 +612,7 @@ void App::drawEventCanvas(bool& changed) {
         eventCanvas_.fitRequest = true;
     }
     const double now = ImGui::GetTime();
-    if (now - eventPasteCheck_ > 0.5) {
-        eventPasteCheck_ = now;
-        const char* clip = ImGui::GetClipboardText();
-        eventPasteReady_ = clip && fragmentKind(clip) == "event";
-    }
+    checkPaste("event", eventPasteCheck_, eventPasteReady_);
     const std::vector<GraphIssue> issues = eventGraphIssues(eventEdit_);
     CanvasModel model;
     for (size_t i = 0; i < eventEdit_.nodes.size(); ++i) {

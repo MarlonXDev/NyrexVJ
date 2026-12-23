@@ -80,7 +80,7 @@ bool App::startLineUpEntry(int index) {
     int deck = deckOfLineUpEntry(entry, comp);
     int column = entry.column;
     if (deck != comp.activeDeck && !deckHasAnyClip(comp, deck)) {
-        warn(entry.name + ": " + tr("The deck is empty"), "lineup");
+        warn(entry.name + ": " + (comp.deckUsed[static_cast<size_t>(deck)] ? tr("The deck is empty") : tr("The deck is missing")), "lineup");
         deck = comp.activeDeck;
         column = -1;
     }
@@ -276,6 +276,8 @@ std::string App::lineUpIssueText(const LineUpIssue& issue) const {
     switch (issue.problem) {
     case LineUpProblem::NoDeck:
         return tr("The deck on air stays");
+    case LineUpProblem::DeckMissing:
+        return tr("The deck is missing");
     case LineUpProblem::DeckEmpty:
         return tr("The deck is empty");
     case LineUpProblem::ColumnEmpty:

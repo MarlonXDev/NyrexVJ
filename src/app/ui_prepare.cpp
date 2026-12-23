@@ -110,7 +110,7 @@ void App::takeDeckOnAir() {
 void App::pickDeckTab(int index) {
     Composition& comp = engine_.comp;
     if (engine_.preparedDeck() < 0) {
-        switchDeckTo(index);
+        engine_.requestSwitchDeck(index);
         return;
     }
     if (index == comp.activeDeck) {

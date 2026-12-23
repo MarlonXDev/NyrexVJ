@@ -73,7 +73,9 @@ std::vector<LineUpIssue> checkLineUpEntry(const LineUpEntry& entry, const Compos
     const std::array<LayerGroup, kGroupCount>& groups = active ? comp.groups : stored.groups;
     const bool used = active || comp.deckUsed[static_cast<size_t>(deck)];
     const bool anyClip = used && std::any_of(layers.begin(), layers.end(), [](const Layer& layer) { return firstFilledColumn(layer) >= 0; });
-    if (!anyClip) {
+    if (!used) {
+        add(LineUpProblem::DeckMissing);
+    } else if (!anyClip) {
         add(LineUpProblem::DeckEmpty);
     } else {
         const bool columnFilled = entry.column < 0 || std::any_of(layers.begin(), layers.end(), [&](const Layer& layer) { return followsColumns(layer, groups, entry.column); });

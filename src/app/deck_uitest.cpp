@@ -448,6 +448,13 @@ void App::buildDeckTest(const std::function<void(const std::string&)>& shot) {
         record("undo of the move takes both back", !entries.empty() && entries.back().deck == 1 && engine_.preparedDeck() == 1, "line-up " + std::to_string(entries.empty() ? -1 : entries.back().deck + 1) + ", prepared " + std::to_string(engine_.preparedDeck() + 1));
         prepareDeckNumber(-1);
     });
+    const auto onAir = std::make_shared<int>(0);
+    add([this, onAir]() {
+        *onAir = engine_.comp.activeDeck;
+        control_.fireTarget("deck/16", 1.0f);
+    }, 4, nullptr, [this, record, onAir]() {
+        record("a control for a deck that does not exist leaves the picture alone and says so", engine_.comp.activeDeck == *onAir && !engine_.comp.deckUsed[15] && toastText_.rfind(tr("The deck is missing"), 0) == 0, "deck " + std::to_string(engine_.comp.activeDeck + 1) + " on air, " + toastText_);
+    });
 
     const auto loading = std::make_shared<std::pair<double, double>>();
     add([this, loading]() {

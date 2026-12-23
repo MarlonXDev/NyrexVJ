@@ -257,7 +257,11 @@ void testReadiness() {
     issues = checkLineUpEntry(entry, *comp, facts);
     CHECK(has(issues, LineUpProblem::LogoMissing) && !has(issues, LineUpProblem::SourceNoPicture));
     entry.deck = 4;
-    CHECK(has(checkLineUpEntry(entry, *comp, facts), LineUpProblem::DeckEmpty));
+    issues = checkLineUpEntry(entry, *comp, facts);
+    CHECK(has(issues, LineUpProblem::DeckMissing) && !has(issues, LineUpProblem::DeckEmpty) && lineUpIssueBlocks(LineUpProblem::DeckMissing));
+    comp->deckUsed[4] = true;
+    issues = checkLineUpEntry(entry, *comp, facts);
+    CHECK(has(issues, LineUpProblem::DeckEmpty) && !has(issues, LineUpProblem::DeckMissing));
     entry.deck = -1;
     CHECK(has(checkLineUpEntry(entry, *comp, facts), LineUpProblem::NoDeck));
     CHECK(!lineUpIssueBlocks(LineUpProblem::Loading) && !lineUpIssueBlocks(LineUpProblem::NoDeck) && lineUpIssueBlocks(LineUpProblem::SourceNoPicture));

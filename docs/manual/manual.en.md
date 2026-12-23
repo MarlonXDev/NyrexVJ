@@ -1418,7 +1418,7 @@ Right click a deck button or tab. The menu shows the name of the deck. These are
 - **Copy the current deck here** copies everything of the deck you are on, with its name, into this deck. It is greyed out on the deck you are on.
 - **Fill with factory look** lists the factory looks. A click puts that look into this deck. A look that came with the current version is marked new in the list.
 - **Clear deck** empties the deck but keeps it. When it is the deck you are on, it is emptied at once, without a transition.
-- **Remove deck** takes the deck out of use, so its tab goes away. It is greyed out for the last deck in use. When you remove the deck you are on, NyrexVJ first switches to the next used deck.
+- **Remove deck** takes the deck out of use, so its tab goes away. It is greyed out for the last deck in use. When you remove the deck you are on, NyrexVJ first switches to the next used deck. A cue, a rule, a key or a controller that names a removed deck does nothing, and a message says The deck is missing. That way an empty deck never comes on the screen.
 
 In the Presets tab a double click on a factory look loads it into the current deck, and you can drag a look onto the tab of any deck. The button Fill the decks with factory looks puts 16 looks into the 16 decks in one go. It asks first.
 

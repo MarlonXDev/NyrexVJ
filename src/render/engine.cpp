@@ -6263,7 +6263,9 @@ void Engine::runLaunch(const LaunchRequest& request) {
         triggerColumn(request.a);
         break;
     case LaunchKind::Deck:
-        switchDeck(request.a);
+        if (request.b != 0 || comp.deckUsed[static_cast<size_t>(request.a)]) {
+            switchDeck(request.a);
+        }
         break;
     }
 }
@@ -6650,12 +6652,13 @@ bool Engine::requestSwitchDeck(int index) {
     if (deckView_.on() || index < 0 || index >= kDeckCount || index == comp.activeDeck) {
         return false;
     }
+    const LaunchRequest wanted{LaunchKind::Deck, index, comp.deckUsed[static_cast<size_t>(index)] ? 0 : 1};
     if (exactLaunch_) {
-        runLaunch({LaunchKind::Deck, index, 0});
+        runLaunch(wanted);
         return true;
     }
     std::vector<LaunchRequest> now;
-    const bool queued = quantizer_.request({LaunchKind::Deck, index, 0}, quantizeClock(), clock_, now);
+    const bool queued = quantizer_.request(wanted, quantizeClock(), clock_, now);
     if (queued) {
         return true;
     }

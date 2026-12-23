@@ -777,8 +777,10 @@ void App::startPlannedColumn(const PlannedColumn& row) {
         engine_.requestTriggerColumn(row.column);
         return;
     }
-    scheduleStart_ = row;
-    scheduleStartUntil_ = ImGui::GetTime() + 40.0;
+    if (engine_.comp.deckUsed[static_cast<size_t>(row.deck)]) {
+        scheduleStart_ = row;
+        scheduleStartUntil_ = ImGui::GetTime() + 40.0;
+    }
     switchDeckTo(row.deck);
 }
 

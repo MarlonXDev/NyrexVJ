@@ -95,6 +95,9 @@ void App::setLiveControl(ControlItem item, int index, float value) {
     case ControlItem::LookBlend:
         blendLooks(value);
         break;
+    case ControlItem::DeckSelect:
+        switchDeckTo(index);
+        break;
     default:
         liveRequests_.push_back({item, index, value});
         break;

@@ -143,6 +143,11 @@ bool App::pushCellsAside(int row, int column) {
 }
 
 void App::switchDeckTo(int index) {
+    const Composition& comp = engine_.comp;
+    if (index >= 0 && index < kDeckCount && index != comp.activeDeck && !comp.deckUsed[static_cast<size_t>(index)]) {
+        toast(std::string(tr("The deck is missing")) + ": " + deckDisplayName(comp, index));
+        return;
+    }
     engine_.requestSwitchDeck(index);
 }
 

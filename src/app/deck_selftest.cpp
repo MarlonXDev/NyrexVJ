@@ -215,6 +215,29 @@ void testLoadingAShow(Rig& rig) {
     rig.check(pickedUp > 0.8 && engine.layerClock(0) < 0.2, "a clip starts at its beginning after loading a show", std::to_string(pickedUp) + " before, " + std::to_string(engine.layerClock(0)) + " after");
 }
 
+void testDecksThatWaitForTheBeat(Rig& rig) {
+    Engine& engine = rig.engine();
+    const auto show = rig.emptyShow();
+    show->bpm = 120.0f;
+    show->layers[0].setCell(0, rig.red);
+    show->layers[0].activeColumn = 0;
+    show->deckUsed[1] = true;
+    show->decks[1].layers[0].setCell(0, rig.green);
+    show->decks[1].layers[0].activeColumn = 0;
+    engine.setQuantizeGrid(QuantizeGrid::Off);
+    engine.applyComposition(*show);
+    rig.run(0.2);
+    engine.setQuantizeGrid(QuantizeGrid::Bar);
+    const bool waits = engine.requestSwitchDeck(1) && engine.quantizer().pendingDeck() == 1;
+    engine.removeDeck(1);
+    rig.run(3.0);
+    rig.check(waits && engine.quantizer().pending() == 0 && rig.comp().activeDeck == 0 && !rig.comp().deckUsed[1], "a deck that is removed while it waits for the beat does not come on air empty", "deck " + std::to_string(rig.comp().activeDeck + 1));
+    const bool asked = engine.requestSwitchDeck(2) && engine.quantizer().pendingDeck() == 2;
+    rig.run(3.0);
+    rig.check(asked && rig.comp().activeDeck == 2 && rig.comp().deckUsed[2], "a new deck that is asked for opens on the beat", "deck " + std::to_string(rig.comp().activeDeck + 1));
+    engine.setQuantizeGrid(QuantizeGrid::Off);
+}
+
 void testTempoOfASync(Rig& rig) {
     Engine& engine = rig.engine();
     const auto first = rig.emptyShow();
@@ -504,6 +527,7 @@ void runDeckChecks(Engine& engine, const DeckCheck& check) {
         return;
     }
     testLoadingAShow(rig);
+    testDecksThatWaitForTheBeat(rig);
     testTempoOfASync(rig);
     testKeptLayer(rig);
     testKeptLayerInATransition(rig);

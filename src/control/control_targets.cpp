@@ -1242,7 +1242,11 @@ void ControlRouter::fire(const ControlTarget& target) {
         break;
     }
     case ControlItem::DeckSelect:
-        host_.switchDeck(target.index);
+        if (target.index == comp_.activeDeck || comp_.deckUsed[static_cast<size_t>(target.index)]) {
+            host_.switchDeck(target.index);
+        } else {
+            host_.setLive(target.item, target.index, 1.0f);
+        }
         break;
     case ControlItem::DeckNext:
         host_.switchDeck(nextUsedDeck(comp_, comp_.activeDeck, 1));

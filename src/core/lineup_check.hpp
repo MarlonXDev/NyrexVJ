@@ -11,6 +11,7 @@ namespace nvj {
 
 enum class LineUpProblem {
     NoDeck,
+    DeckMissing,
     DeckEmpty,
     ColumnEmpty,
     NothingStarts,

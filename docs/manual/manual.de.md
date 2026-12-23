@@ -1418,7 +1418,7 @@ Klick mit rechts auf einen Deck-Knopf oder Reiter. Das Menü zeigt den Namen des
 - **Aktuelles Deck hierher kopieren** kopiert alles vom Deck, auf dem du bist, mit seinem Namen in dieses Deck. Beim aktuellen Deck ist der Eintrag ausgegraut.
 - **Mit Werks-Look füllen** listet die Werks-Looks. Ein Klick legt diesen Look in dieses Deck. Ein Look, der mit der aktuellen Version gekommen ist, ist in der Liste mit neu markiert.
 - **Deck leeren** leert das Deck, behält es aber. Ist es das Deck, auf dem du bist, wird es sofort und ohne Übergang geleert.
-- **Deck entfernen** nimmt das Deck aus der Benutzung, sein Reiter verschwindet also. Beim letzten benutzten Deck ist der Eintrag ausgegraut. Entfernst du das Deck, auf dem du bist, wechselt NyrexVJ zuerst zum nächsten benutzten Deck.
+- **Deck entfernen** nimmt das Deck aus der Benutzung, sein Reiter verschwindet also. Beim letzten benutzten Deck ist der Eintrag ausgegraut. Entfernst du das Deck, auf dem du bist, wechselt NyrexVJ zuerst zum nächsten benutzten Deck. Ein Cue, eine Regel, eine Taste oder ein Controller, der ein entferntes Deck nennt, tut nichts, und eine Meldung sagt Das Deck fehlt. Ein leeres Deck kommt so nie auf die Leinwand.
 
 Im Reiter Presets lädt ein Doppelklick auf einen Werks-Look ihn ins aktuelle Deck, und du kannst einen Look auf den Reiter eines beliebigen Decks ziehen. Der Knopf Decks mit Werks-Looks füllen legt 16 Looks auf einen Schlag in die 16 Decks. Er fragt vorher nach.
 

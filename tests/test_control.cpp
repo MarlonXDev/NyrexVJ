@@ -42,6 +42,11 @@ public:
     void jumpToCue(int layer, int cue) override { cues.emplace_back(layer, cue); }
     void jumpRandom(int layer, bool onBeat) override { jumps.emplace_back(layer, onBeat); }
     void continueLayer(int layer) override { continued.push_back(layer); }
+    void setLive(ControlItem item, int index, float) override {
+        if (item == ControlItem::DeckSelect) {
+            missingDecks.push_back(index);
+        }
+    }
     int controlPage(bool keys) const override { return keys ? keyPage : midiPage; }
     void changeControlPage(bool keys, int how) override {
         int& page = keys ? keyPage : midiPage;
@@ -59,6 +64,7 @@ public:
     std::vector<int> columns;
     std::vector<int> cleared;
     std::vector<int> decks;
+    std::vector<int> missingDecks;
     int taps = 0;
     int resyncs = 0;
     bool blackoutOn = false;
@@ -789,7 +795,10 @@ void testRouter() {
     router.set(index("master/resync"), 1.0f, false);
     CHECK(host.taps == 1 && host.resyncs == 1);
     router.set(index("deck/7"), 1.0f, false);
-    CHECK(host.decks.size() == 1 && host.decks[0] == 6);
+    CHECK(host.decks.empty() && host.missingDecks == std::vector<int>{6});
+    comp.deckUsed[6] = true;
+    router.set(index("deck/7"), 1.0f, false);
+    CHECK(host.decks.size() == 1 && host.decks[0] == 6 && host.missingDecks.size() == 1);
 
     comp.deckUsed.fill(false);
     comp.deckUsed[0] = true;

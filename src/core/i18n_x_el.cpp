@@ -8164,8 +8164,6 @@ extern const Translation kGreek[] = {
     {"The VRSL strip needs a picture in 16:9.", "Η λωρίδα VRSL χρειάζεται εικόνα 16:9."},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "Η ώρα της ημέρας και η ημερομηνία σε κόμβους και shader μετρούν από τη στιγμή που ξεκινά η εργασία, οπότε δύο αρχεία δεν είναι ίδια."},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "Οι κόμβοι MIDI και OSC κρατούν τις τιμές που έχουν όταν ξεκινά η εργασία."},
-    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
-    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 extern const int kGreekSize = static_cast<int>(sizeof(kGreek) / sizeof(kGreek[0]));

@@ -8164,8 +8164,6 @@ extern const Translation kIndonesian[] = {
     {"The VRSL strip needs a picture in 16:9.", "Strip VRSL butuh gambar 16:9."},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "Jam dan tanggal di node dan shader dihitung sejak pekerjaan dimulai, jadi dua file tidak sama."},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "Node MIDI dan OSC mempertahankan nilai yang dimilikinya saat pekerjaan dimulai."},
-    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
-    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 extern const int kIndonesianSize = static_cast<int>(sizeof(kIndonesian) / sizeof(kIndonesian[0]));

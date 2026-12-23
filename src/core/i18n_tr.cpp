@@ -8166,8 +8166,6 @@ const Translation kTurkish[] = {
     {"The VRSL strip needs a picture in 16:9.", "VRSL şeridi 16:9 bir görüntü gerektirir."},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "Node'lardaki ve shader'lardaki saat ve tarih işin başladığı andan itibaren sayılır, bu yüzden iki dosya aynı olmaz."},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "MIDI ve OSC node'ları, iş başladığında sahip oldukları değerleri korur."},
-    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
-    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 }

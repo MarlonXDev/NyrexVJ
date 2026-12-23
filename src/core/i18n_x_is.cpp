@@ -8164,8 +8164,6 @@ extern const Translation kIcelandic[] = {
     {"The VRSL strip needs a picture in 16:9.", "VRSL-ræman þarf mynd í 16:9."},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "Klukkan og dagsetningin í hnútum og skyggingum telja frá því andartaki þegar verkið byrjar, svo tvær skrár eru ekki eins."},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "MIDI- og OSC-hnútar halda þeim gildum sem þeir hafa þegar verkið byrjar."},
-    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
-    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 extern const int kIcelandicSize = static_cast<int>(sizeof(kIcelandic) / sizeof(kIcelandic[0]));

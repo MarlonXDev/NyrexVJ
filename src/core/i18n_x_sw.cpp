@@ -8164,8 +8164,6 @@ extern const Translation kSwahili[] = {
     {"The VRSL strip needs a picture in 16:9.", "Ukanda wa VRSL unahitaji picha ya 16:9."},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "Saa na tarehe katika nodi na shader huhesabiwa tangu kazi inapoanza, hivyo faili mbili hazifanani."},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "Nodi za MIDI na OSC huweka thamani zilizonazo kazi inapoanza."},
-    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
-    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 extern const int kSwahiliSize = static_cast<int>(sizeof(kSwahili) / sizeof(kSwahili[0]));

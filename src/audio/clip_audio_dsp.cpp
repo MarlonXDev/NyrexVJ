@@ -398,7 +398,9 @@ size_t StreamResampler::pull(float* stereo, size_t frames) {
         const size_t have = input_.size() / 2;
         const size_t base = static_cast<size_t>(position_);
         const size_t count = std::min(frames, have - std::min(have, base));
-        std::memcpy(stereo, input_.data() + base * 2, count * 2 * sizeof(float));
+        if (count > 0) {
+            std::copy_n(input_.data() + base * 2, count * 2, stereo);
+        }
         position_ += static_cast<double>(count);
         compact();
         return count;

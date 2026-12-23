@@ -862,7 +862,7 @@ float numberOr(const json& object, const char* key, float fallback) {
 
 int intOr(const json& object, const char* key, int fallback) {
     const auto found = object.find(key);
-    return found != object.end() && found->is_number() ? static_cast<int>(std::lround(found->get<double>())) : fallback;
+    return found != object.end() && found->is_number() ? static_cast<int>(std::lround(std::clamp(found->get<double>(), -1.0e9, 1.0e9))) : fallback;
 }
 
 std::string textOr(const json& object, const char* key, const std::string& fallback) {

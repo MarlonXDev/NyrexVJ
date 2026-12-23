@@ -462,14 +462,15 @@ bool loadSettings(Settings& settings) {
                 auto it = entry->find(key);
                 return it != entry->end() && it->is_string() ? utf::cut(it->get<std::string>(), 256) : std::string();
             };
+            const auto whole = [&](const char* key, int fallback) { return static_cast<int>(std::clamp(num(key, static_cast<float>(fallback)), -1000000.0f, 1000000.0f)); };
             l.source = text("source") == "shape" ? laser::Source::Shape : laser::Source::Picture;
             l.shape = laser::shapeFromName(text("shape"));
             l.threshold = num("threshold", l.threshold);
-            l.pictureWidth = static_cast<int>(num("pictureWidth", static_cast<float>(l.pictureWidth)));
+            l.pictureWidth = whole("pictureWidth", l.pictureWidth);
             l.simplify = num("simplify", l.simplify);
             l.minLength = num("minLength", l.minLength);
-            l.pps = static_cast<int>(num("pps", static_cast<float>(l.pps)));
-            l.fps = static_cast<int>(num("fps", static_cast<float>(l.fps)));
+            l.pps = whole("pps", l.pps);
+            l.fps = whole("fps", l.fps);
             l.size = num("size", l.size);
             l.offsetX = num("offsetX", l.offsetX);
             l.offsetY = num("offsetY", l.offsetY);
@@ -477,9 +478,9 @@ bool loadSettings(Settings& settings) {
             l.flipX = flag("flipX", l.flipX);
             l.flipY = flag("flipY", l.flipY);
             l.brightness = num("brightness", l.brightness);
-            l.blankPoints = static_cast<int>(num("blankPoints", static_cast<float>(l.blankPoints)));
-            l.dwellPoints = static_cast<int>(num("dwellPoints", static_cast<float>(l.dwellPoints)));
-            l.cornerDwell = static_cast<int>(num("cornerDwell", static_cast<float>(l.cornerDwell)));
+            l.blankPoints = whole("blankPoints", l.blankPoints);
+            l.dwellPoints = whole("dwellPoints", l.dwellPoints);
+            l.cornerDwell = whole("cornerDwell", l.cornerDwell);
             l.maxStep = num("maxStep", l.maxStep);
             l.pictureColour = flag("pictureColour", l.pictureColour);
             l.colour = {num("red", l.colour[0]), num("green", l.colour[1]), num("blue", l.colour[2])};
@@ -1042,11 +1043,11 @@ bool loadSettings(Settings& settings) {
     result.offlineEnabled = boolean("offlineEnabled", false);
     const auto offlineTick = doc.find("offlineTickMs");
     if (offlineTick != doc.end() && offlineTick->is_number()) {
-        result.offlineTickMs = std::clamp(static_cast<int>(offlineTick->get<double>()), 4, 200);
+        result.offlineTickMs = static_cast<int>(std::clamp(offlineTick->get<double>(), 4.0, 200.0));
     }
     const auto offlineMemory = doc.find("offlineMemoryMb");
     if (offlineMemory != doc.end() && offlineMemory->is_number()) {
-        result.offlineMemoryMb = std::clamp(static_cast<int>(offlineMemory->get<double>()), 512, 65536);
+        result.offlineMemoryMb = static_cast<int>(std::clamp(offlineMemory->get<double>(), 512.0, 65536.0));
     }
     const auto offlineFolder = doc.find("offlineFolder");
     if (offlineFolder != doc.end() && offlineFolder->is_string()) {
@@ -1055,7 +1056,7 @@ bool loadSettings(Settings& settings) {
     result.collabEnabled = boolean("collabEnabled", false);
     const auto collabPort = doc.find("collabPort");
     if (collabPort != doc.end() && collabPort->is_number()) {
-        result.collabPort = std::clamp(static_cast<int>(collabPort->get<double>()), 1024, 65535);
+        result.collabPort = static_cast<int>(std::clamp(collabPort->get<double>(), 1024.0, 65535.0));
     }
     result.collabAllowRemote = boolean("collabAllowRemote", false);
     const auto collabHost = doc.find("collabHost");

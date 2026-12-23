@@ -183,6 +183,7 @@ The table is generated from `tests/hardware/matrix.json` and `tests/hardware/res
 | Laser output, OMT, the Stream Deck without the Elgato software and more sound outputs: real DACs, a real laser, the real libomt, real Stream Decks and sound cards with many channels | implemented | implemented | 4 | M-LASER-1 open; M-OMT-1 open; M-SDECK-1 open; M-SOUND-1 open |
 | Timeline sound tracks, clip sound at 44.1 kHz, deinterlacing and the colour settings of capture cards, and the five new official plugins: real sound files and sound cards, an interlaced capture card, the plugins inside the program | implemented | implemented | 4 | M-TLSOUND-1 open; M-RATE-1 open; M-DEINT-1 open; M-PLUG8-1 open |
 | 3D material shaders: glass refraction with dispersion over the layers below, custom GLSL materials, material overrides on glTF models, material presets and the glass controls of a layer | implemented | implemented | 3 | M-GLASS-1 open; M-GLASS-2 open |
+| The look of 3D scenes: smooth edges, glow, fog, visible sky, spotlights, shadows, light beams, pictures on objects and 3D text, with the automatic quality of the 3D effects | implemented | implemented | 4 | M-LOOK-1 open; M-LOOK-2 open |
 <!-- matrix:end -->
 
 Each area in `matrix.json` lists its automatic tests (`A-...`) and its manual tests (`M-...`) with the steps, what to measure and a proposed pass criterion. The pass criteria are proposals: the maintainer decides the real limits.

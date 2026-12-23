@@ -46,6 +46,7 @@ routing::Plan Engine::planRouting(const std::array<int, kLayerCount>& clipOf, in
             consumers.push_back(routing::Consumer{routing::ConsumerKind::Layer, l, routing::resolveSelected(routing::resolveBelow(sources[static_cast<size_t>(index)], l), l, selectedRouteLayer)});
         }
     }
+    addSceneRoutes(clipOf, consumers);
     if (deck == 0) {
         for (size_t k = 0; k < sliceSources_.size() && k < 32; ++k) {
             if (sliceSources_[k].kind != routing::SourceKind::Master && routing::validSource(sliceSources_[k]) && !sliceSources_[k].previousFrame) {

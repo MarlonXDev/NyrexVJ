@@ -6,6 +6,7 @@
 #include "app/graph_canvas.hpp"
 #include "app/shortcut_keys.hpp"
 #include "app/ui_common.hpp"
+#include "app/ui_scene_look.hpp"
 
 #include "audio/audio_features.hpp"
 #include "core/graph_clipboard.hpp"
@@ -491,7 +492,8 @@ bool animationEditor(std::array<DocAnimation, 2>& animations) {
         if (a.enabled) {
             ImGui::Indent(24.0f);
             ImGui::SetNextItemWidth(-FLT_MIN);
-            changed |= ImGui::DragFloat("##speed", &a.speed, 0.005f, -8.0f, 8.0f, tr("Speed %.2f turns/s"));
+            changed |= ImGui::DragFloat("##speed", &a.speed, 0.005f, -8.0f, 8.0f, a.beats ? tr("Speed %.3f turns per beat") : tr("Speed %.2f turns/s"));
+            changed |= ImGui::Checkbox(trId("In time with the beat", "motionBeats"), &a.beats);
             if (a.kind != MotionKind::Spin) {
                 const char* format = a.kind == MotionKind::Bob ? tr("Height %.2f") : (a.kind == MotionKind::Orbit ? tr("Radius %.2f") : (a.kind == MotionKind::Pulse ? tr("Strength %.2f") : tr("Angle %.0f deg")));
                 ImGui::SetNextItemWidth(-FLT_MIN);
@@ -1538,6 +1540,14 @@ bool materialPresetsEditor(CreatorState& cs, DocMaterial& m) {
     return changed;
 }
 
+bool wireEditor(DocMaterial& m) {
+    bool changed = ImGui::Checkbox(trId("Wireframe", "docWire"), &m.wireframe);
+    if (m.wireframe) {
+        changed |= ui::sliderFloat(trId("Line width", "docWireWidth"), &m.wireWidth, 1.0f, kWireMaxWidth, "%.1f");
+    }
+    return changed;
+}
+
 bool shadingEditor(CreatorState& cs, DocObject& o) {
     bool changed = false;
     DocMaterial& m = o.material;
@@ -1574,6 +1584,9 @@ bool shadingEditor(CreatorState& cs, DocObject& o) {
         ImGui::SetItemTooltip("%s", tr("A model with several materials can get the new material on one slot only. Slot 1 is the first material in the file."));
     }
     if (m.shading == MaterialShading::Standard) {
+        if (model) {
+            changed |= wireEditor(m);
+        }
         return changed;
     }
     bool needsBackground = m.shading == MaterialShading::Glass;
@@ -1739,6 +1752,7 @@ bool materialEditor(CreatorState& cs, DocObject& o) {
     changed |= ImGui::Checkbox(tr("Follow the layer colors"), &m.followPalette);
     ImGui::SetItemTooltip("%s", tr("The object takes the colors of the layer it plays on"));
     changed |= ImGui::Checkbox(tr("Double sided"), &m.doubleSided);
+    changed |= wireEditor(m);
     if (!graphMaterial) {
         changed |= ui::sliderFloat(tr("Opacity"), &m.opacity, 0.0f, 1.0f, "%.2f");
         ImGui::SetItemTooltip("%s", tr("Below 1 the object is drawn translucent, after the solid objects and sorted by distance. Two translucent objects that cut through each other can show in the wrong order."));
@@ -1757,6 +1771,9 @@ bool objectInspector(CreatorState& cs, DocObject& o) {
     }
     if (o.kind == PrimitiveKind::Graph) {
         changed |= graphObjectSection(cs, o);
+    }
+    if (o.kind == PrimitiveKind::Text) {
+        changed |= sceneui::textEditor(o.text);
     }
     changed |= ImGui::Checkbox(tr("Visible"), &o.visible);
     ImGui::SameLine();
@@ -1788,6 +1805,10 @@ bool objectInspector(CreatorState& cs, DocObject& o) {
     }
     if (ui::collapsingHeader(tr("Material"), ImGuiTreeNodeFlags_DefaultOpen)) {
         changed |= o.kind == PrimitiveKind::Model ? shadingEditor(cs, o) : materialEditor(cs, o);
+        if (o.material.shading != MaterialShading::Glass) {
+            const DocPicture& picture = o.material.picture;
+            changed |= sceneui::pictureEditor(o.material.picture, cs.pictureProblem ? cs.pictureProblem({picture.kind, picture.clip}) : nullptr);
+        }
     }
     if (ui::collapsingHeader(tr("Animation"), ImGuiTreeNodeFlags_DefaultOpen)) {
         changed |= animationEditor(o.animations);
@@ -1803,16 +1824,29 @@ bool objectInspector(CreatorState& cs, DocObject& o) {
 
 bool lightInspector(DocLight& l) {
     bool changed = false;
-    const char* types[] = {tr("Directional"), tr("Point")};
+    const char* types[] = {tr("Directional"), tr("Point"), tr("Spotlight")};
     changed |= inputString(tr("Name"), l.name, kDocMaxNameBytes);
-    int type = l.point ? 1 : 0;
-    if (comboList(tr("Type"), type, types, 2)) {
-        l.point = type == 1;
+    int type = static_cast<int>(l.kind);
+    if (comboList(tr("Type"), type, types, kLightKindCount)) {
+        l.kind = static_cast<LightKind>(type);
         changed = true;
     }
-    changed |= dragVec3(l.point ? tr("Position") : tr("Direction (towards the light)"), l.position, 0.02f, -500.0f, 500.0f);
+    changed |= dragVec3(l.kind == LightKind::Directional ? tr("Direction (towards the light)") : tr("Position"), l.position, 0.02f, -500.0f, 500.0f);
+    if (l.kind == LightKind::Spot) {
+        changed |= dragVec3(tr("Points at"), l.target, 0.02f, -500.0f, 500.0f);
+        changed |= ImGui::SliderFloat(tr("Angle"), &l.angle, kSpotMinAngle, kSpotMaxAngle, "%.0f", ImGuiSliderFlags_AlwaysClamp);
+        changed |= ImGui::SliderFloat(tr("Softness"), &l.softness, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+    }
     changed |= colorEdit(tr("Color"), l.color);
-    changed |= ImGui::DragFloat(tr("Intensity"), &l.intensity, 0.05f, 0.0f, 100.0f, "%.2f");
+    changed |= ImGui::DragFloat(tr("Intensity"), &l.intensity, l.kind == LightKind::Directional ? 0.05f : 0.5f, 0.0f, kDocMaxLightIntensity, "%.2f");
+    if (l.kind != LightKind::Point) {
+        changed |= ImGui::Checkbox(tr("Casts shadows"), &l.shadow);
+        ImGui::SetItemTooltip("%s", tr("One directional light and two spotlights can cast shadows at the same time. Glass and see-through objects cast none."));
+    }
+    if (l.kind == LightKind::Spot) {
+        changed |= ImGui::SliderFloat(tr("Light beam"), &l.beam, 0.0f, kBeamMaxStrength, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SetItemTooltip("%s", tr("Shows the light in the air, also without fog. Four beams at most."));
+    }
     if (ui::collapsingHeader(tr("Audio"), ImGuiTreeNodeFlags_DefaultOpen)) {
         changed |= bindingEditor(l.bindings, true, false);
     }
@@ -1933,10 +1967,9 @@ bool sceneInspector(SceneDoc& doc, int& cameraSelect, const ScenePlayer* shown) 
         changed |= colorEdit(tr("Ground"), doc.sky.ground);
         changed |= ui::sliderFloat(tr("Sky brightness"), &doc.sky.intensity, 0.0f, 3.0f, "%.2f");
         changed |= ui::sliderFloat(tr("Exposure"), &doc.exposure, 0.2f, 3.0f, "%.2f");
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("%s", tr("The sky lights the scene and is reflected by shiny objects. It is not drawn as the background."));
-        ImGui::PopTextWrapPos();
+        changed |= sceneui::skySwitch(doc);
     }
+    changed |= sceneui::lookSections(doc);
     if (ui::collapsingHeader(tr("Background"), ImGuiTreeNodeFlags_DefaultOpen)) {
         changed |= ImGui::Checkbox(tr("Transparent background"), &doc.background.transparent);
         ImGui::SetItemTooltip("%s", tr("Switch on to draw the scene without a background, so the layers below show through. Off fills the background with the color below."));
@@ -2172,6 +2205,35 @@ void drawGrid(const CreatorState& cs, const SceneRenderer& renderer, ImVec2 pos,
     list->PopClipRect();
 }
 
+void drawSpotCone(const DocLight& light, const Mat4& viewProj, const gizmo::Viewport& view, ImU32 color, bool whole, ImDrawList* list) {
+    const auto line = [&](Vec3 from, Vec3 to) {
+        const gizmo::Screen a = gizmo::project(viewProj, view, from);
+        const gizmo::Screen b = gizmo::project(viewProj, view, to);
+        if (a.visible && b.visible) {
+            list->AddLine(ImVec2(a.x, a.y), ImVec2(b.x, b.y), color, ui::px(1.2f));
+        }
+    };
+    line(light.position, light.target);
+    if (!whole) {
+        return;
+    }
+    const Vec3 aim = normalize(light.target - light.position);
+    const Vec3 side = normalize(cross(aim, std::fabs(aim.y) > 0.95f ? Vec3{1.0f, 0.0f, 0.0f} : Vec3{0.0f, 1.0f, 0.0f}));
+    const Vec3 up = cross(side, aim);
+    const float reach = length(light.target - light.position) * std::tan(std::min(light.angle, 140.0f) * 0.5f * kSceneRadians);
+    constexpr int pieces = 32;
+    const auto rim = [&](int step) {
+        const float t = static_cast<float>(step) / pieces * 6.2831853f;
+        return light.target + side * (std::cos(t) * reach) + up * (std::sin(t) * reach);
+    };
+    for (int i = 0; i < pieces; ++i) {
+        line(rim(i), rim(i + 1));
+        if (i % 8 == 0) {
+            line(light.position, rim(i));
+        }
+    }
+}
+
 void drawMarkers(const CreatorState& cs, const SceneRenderer& renderer, ImVec2 pos, ImVec2 size, ImDrawList* list) {
     if (!renderer.lastEditorValid()) {
         return;
@@ -2199,6 +2261,9 @@ void drawMarkers(const CreatorState& cs, const SceneRenderer& renderer, ImVec2 p
         for (int r = 0; r < 8; ++r) {
             const float t = static_cast<float>(r) / 8.0f * 6.2831853f;
             list->AddLine(ImVec2(c.x + std::cos(t) * ui::px(8.0f), c.y + std::sin(t) * ui::px(8.0f)), ImVec2(c.x + std::cos(t) * ui::px(11.0f), c.y + std::sin(t) * ui::px(11.0f)), color, ui::px(1.2f));
+        }
+        if (cs.doc.lights[static_cast<size_t>(i)].kind == LightKind::Spot) {
+            drawSpotCone(cs.doc.lights[static_cast<size_t>(i)], viewProj, view, selected ? color : IM_COL32(255, 230, 120, 90), selected, list);
         }
     }
     list->PopClipRect();
@@ -2337,7 +2402,7 @@ CanvasState& geometryCanvas() {
 }
 
 CreatorState::CreatorState() : source(AssetFolders{pathFromUtf8(modelDirectory()), pathFromUtf8(texturesDirectory()), pathFromUtf8(shaderDirectory())}) {
-    doc = makeDefaultDoc();
+    doc = makeFreshDoc();
 }
 
 void App::openCreator() {
@@ -2355,7 +2420,7 @@ void App::openCreatorWith(const std::string& name) {
     openCreator();
     CreatorState& cs = *creator_;
     if (name.empty()) {
-        loadInto(cs, makeDefaultDoc(), nullptr, std::filesystem::path());
+        loadInto(cs, makeFreshDoc(), nullptr, std::filesystem::path());
         return;
     }
     for (const BuiltinDocInfo& info : builtinDocs()) {
@@ -2536,6 +2601,7 @@ void App::drawCreator() {
         ImGui::SetNextWindowFocus();
         creatorFocus_ = false;
     }
+    cs.pictureProblem = [this](const PictureSource& source) { return engine_.scenePictureProblem(source, -1); };
     const std::string title = std::string(tr("Clip Creator")) + (cs.dirty ? " *" : "") + "###creator";
     if (!ui::beginTool(title.c_str(), &creatorOpen_, ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_MenuBar)) {
         ImGui::End();
@@ -2682,7 +2748,7 @@ void App::drawCreator() {
             markChanged(cs);
         } else if (!clipboard.lights.empty()) {
             if (cs.doc.lights.size() >= kDocMaxLights) {
-                setStatus(cs, tr("At most 4 lights"));
+                setStatus(cs, tr("At most 8 lights"));
                 return;
             }
             snapshot();
@@ -2707,15 +2773,14 @@ void App::drawCreator() {
         selectObjects(cs, {last}, last);
         markChanged(cs);
     };
-    const auto addLight = [&](bool point) {
+    const auto addLight = [&](LightKind kind) {
         if (cs.doc.lights.size() >= kDocMaxLights) {
-            setStatus(cs, tr("At most 4 lights"));
+            setStatus(cs, tr("At most 8 lights"));
             return;
         }
         snapshot();
-        DocLight light;
-        light.point = point;
-        light.name = point ? tr("Point light") : tr("Directional light");
+        DocLight light = makeDefaultLight(kind);
+        light.name = kind == LightKind::Spot ? tr("Spotlight") : (kind == LightKind::Point ? tr("Point light") : tr("Directional light"));
         cs.doc.lights.push_back(light);
         cs.selectedIds.clear();
         cs.selectKind = CreatorSelect::Light;
@@ -2982,6 +3047,9 @@ void App::drawCreator() {
             }
             ImGui::EndMenu();
         }
+        if (ImGui::MenuItem(trId("Text", "addText3d"), nullptr, false, roomForObject)) {
+            addPrimitive(PrimitiveKind::Text, tr("Text"));
+        }
         if (ImGui::MenuItem(tr("Geometry graph"), nullptr, false, roomForObject)) {
             snapshot();
             if (cs.doc.graphs.empty()) {
@@ -3060,21 +3128,34 @@ void App::drawCreator() {
         if (ImGui::BeginMenu(tr("Light"))) {
             const bool full = cs.doc.lights.size() >= kDocMaxLights;
             if (ImGui::MenuItem(tr("Directional light"), nullptr, false, !full)) {
-                snapshot();
-                cs.doc.lights.push_back(makeDefaultLight(false));
-                cs.selectKind = CreatorSelect::Light;
-                cs.selectIndex = static_cast<int>(cs.doc.lights.size()) - 1;
-                markChanged(cs);
+                addLight(LightKind::Directional);
             }
             if (ImGui::MenuItem(tr("Point light"), nullptr, false, !full)) {
-                snapshot();
-                cs.doc.lights.push_back(makeDefaultLight(true));
-                cs.selectKind = CreatorSelect::Light;
-                cs.selectIndex = static_cast<int>(cs.doc.lights.size()) - 1;
-                markChanged(cs);
+                addLight(LightKind::Point);
+            }
+            if (ImGui::MenuItem(tr("Spotlight"), nullptr, false, !full)) {
+                addLight(LightKind::Spot);
+            }
+            if (cs.shown && cs.shown->state() == SceneState::Ready && !cs.shown->scene().fileLights.empty()) {
+                const std::vector<SceneLight>& lights = cs.shown->scene().fileLights;
+                ImGui::Separator();
+                ImGui::TextDisabled("%s", tr("Lights in the models"));
+                for (size_t i = 0; i < lights.size(); ++i) {
+                    ImGui::PushID(static_cast<int>(i));
+                    const std::string name = lights[i].name.empty() ? std::string(tr("Light")) + " " + std::to_string(i + 1) : lights[i].name;
+                    if (ImGui::MenuItem(name.c_str(), nullptr, false, !full)) {
+                        snapshot();
+                        cs.doc.lights.push_back(docLightFromScene(lights[i], cs.shown->fitCenter(), fileLightScale(lights, cs.shown->fitCenter())));
+                        cs.selectedIds.clear();
+                        cs.selectKind = CreatorSelect::Light;
+                        cs.selectIndex = static_cast<int>(cs.doc.lights.size()) - 1;
+                        markChanged(cs);
+                    }
+                    ImGui::PopID();
+                }
             }
             if (full) {
-                ImGui::TextDisabled("%s", tr("At most 4 lights"));
+                ImGui::TextDisabled("%s", tr("At most 8 lights"));
             }
             ImGui::EndMenu();
         }
@@ -3655,6 +3736,7 @@ void App::drawCreator() {
             frame.colorA = layer.colorA;
             frame.colorB = layer.colorB;
             frame.rainbow = layer.rainbow;
+            engine_.prepareScenePreview(*shown, frame);
             engine_.sceneRenderer().draw(*shown, frame, cs.target);
         }
         const ImVec2 imagePos = ImGui::GetCursorScreenPos();
@@ -4089,7 +4171,7 @@ void App::drawCreator() {
         } else if (shortcutPressed(shortcuts::Action::CreatorAddSphere)) {
             addPrimitive(PrimitiveKind::Sphere, tr("Sphere"));
         } else if (shortcutPressed(shortcuts::Action::CreatorAddLight)) {
-            addLight(true);
+            addLight(LightKind::Point);
         }
     }
     if (cs.openArray) {

@@ -469,7 +469,7 @@ void testDocRoundTrip() {
     const SceneDoc doc = cameraDoc();
     CHECK(docRequiredVersion(doc) == kDocCameraVersion);
     CHECK(kDocCameraVersion == 3);
-    CHECK(kDocVersion == 6);
+    CHECK(kDocVersion == 7);
     const std::string text = docToJson(doc);
     const nlohmann::json parsed = nlohmann::json::parse(text);
     CHECK(parsed["version"] == 3);
@@ -531,7 +531,7 @@ void testOldFilesStayOld() {
     SceneDoc read;
     std::string future = text;
     nlohmann::json bumped = nlohmann::json::parse(text);
-    bumped["version"] = 7;
+    bumped["version"] = kDocVersion + 1;
     CHECK(!docFromJson(bumped.dump(), read, error));
     CHECK(error.find("newer NyrexVJ") != std::string::npos);
     bumped["version"] = 5;

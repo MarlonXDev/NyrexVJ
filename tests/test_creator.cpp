@@ -174,8 +174,8 @@ SceneDoc richDoc() {
     b.framing = false;
     b.visible = false;
     doc.objects.push_back(b);
-    doc.lights.push_back(makeDefaultLight(false));
-    DocLight p = makeDefaultLight(true);
+    doc.lights.push_back(makeDefaultLight(LightKind::Directional));
+    DocLight p = makeDefaultLight(LightKind::Point);
     p.bindings[0] = {true, BindSource::Bass, BindTarget::Light, 0.7f};
     doc.lights.push_back(p);
     return doc;
@@ -193,7 +193,7 @@ void testDocRoundTrip() {
     CHECK(back.objects[0].animations[0].kind == MotionKind::Sway && back.objects[0].animations[0].axis == 2);
     CHECK(back.objects[0].bindings[0].target == BindTarget::Emissive);
     CHECK(back.objects[1].model == "robot.glb" && !back.objects[1].visible && !back.objects[1].framing);
-    CHECK(back.lights.size() == 2 && back.lights[1].point);
+    CHECK(back.lights.size() == 2 && back.lights[1].kind == LightKind::Point);
     CHECK(back.lights[1].bindings[0].enabled && back.lights[1].bindings[0].target == BindTarget::Light);
     CHECK(back.camera.bindings[0].target == BindTarget::Zoom);
     CHECK(near(back.camera.fovDegrees, 52.0f));
@@ -341,7 +341,7 @@ void testDocRejections() {
 
     SceneDoc huge;
     huge.objects.assign(kDocMaxObjects + 30, makeDefaultObject(PrimitiveKind::Cube));
-    huge.lights.assign(9, makeDefaultLight(true));
+    huge.lights.assign(9, makeDefaultLight(LightKind::Point));
     sanitizeDoc(huge);
     CHECK(huge.objects.size() == kDocMaxObjects && huge.lights.size() == kDocMaxLights);
 
@@ -372,7 +372,7 @@ void testAssetNames() {
 void testPrimitives() {
     for (int i = 0; i < kPrimitiveKindCount; ++i) {
         const PrimitiveKind kind = static_cast<PrimitiveKind>(i);
-        if (kind == PrimitiveKind::Model || kind == PrimitiveKind::Graph) {
+        if (kind == PrimitiveKind::Model || kind == PrimitiveKind::Graph || kind == PrimitiveKind::Text) {
             continue;
         }
         const SceneMesh mesh = primitiveMesh(kind);

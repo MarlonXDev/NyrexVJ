@@ -6,6 +6,7 @@
 #include "control/mcp_bundle.hpp"
 
 #include "app/ui_common.hpp"
+#include "app/ui_scene_look.hpp"
 #include "app/ui_targets.hpp"
 #include "control/api_security.hpp"
 #include "core/exposure.hpp"
@@ -160,6 +161,8 @@ std::string itemName(const ControlTarget& target) {
         return tr("Glass refraction");
     case ControlItem::GlassDispersion:
         return tr("Glass dispersion");
+    case ControlItem::SceneLook:
+        return sceneui::layerControlLabel(sceneLayerControls()[static_cast<size_t>(target.index)]);
     case ControlItem::WorldX:
         return tr("World position X");
     case ControlItem::WorldY:

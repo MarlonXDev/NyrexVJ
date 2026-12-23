@@ -10,6 +10,7 @@
 #include "core/heap_array.hpp"
 #include "core/sparse_array.hpp"
 #include "core/utf.hpp"
+#include "scene3d/scene_look.hpp"
 #include "scene3d/scene_world.hpp"
 
 #include <algorithm>
@@ -608,6 +609,7 @@ struct Layer {
     float cameraFov = 0.0f;
     float glassRefraction = 1.0f;
     float glassDispersion = 1.0f;
+    SceneLayerLook sceneLook;
     int world = 0;
     float worldX = 0.0f;
     float worldY = 0.0f;

@@ -8,6 +8,7 @@
 
 #include <deque>
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <memory>
 #include <set>
@@ -57,6 +58,7 @@ struct CreatorState {
     bool materialPresetsLoaded = false;
     std::string materialPresetName;
     std::string materialError;
+    std::function<const char*(const PictureSource&)> pictureProblem;
     std::string requestShaderEditor;
     std::map<std::string, std::pair<long long, MaterialShaderInfo>> shaderInfos;
     std::map<std::string, double> shaderCheckedAt;

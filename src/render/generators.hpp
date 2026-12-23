@@ -4,6 +4,7 @@
 #include "core/text_doc.hpp"
 #include "core/text_font.hpp"
 #include "core/text_layout.hpp"
+#include "core/text_tokens.hpp"
 #include "render/gl_util.hpp"
 #include "render/gpu_particles.hpp"
 
@@ -34,6 +35,8 @@ struct GeneratorFrame {
     std::string title;
 };
 
+
+TokenValues liveTextValues(const GeneratorFrame& frame);
 
 enum class GeneratorState { Idle, Loading, Ready, Failed };
 

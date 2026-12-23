@@ -14,6 +14,7 @@
 
 #include "app/label_colors.hpp"
 #include "app/ui_common.hpp"
+#include "app/ui_scene_look.hpp"
 
 #include "core/ndi_runtime.hpp"
 #include "core/node_graph.hpp"
@@ -1782,6 +1783,13 @@ void App::drawClipPanel() {
     if (engine_.isSceneClip(clip)) {
         ImGui::Spacing();
         drawSceneControls(*engine_.scenePlayer(clip));
+        for (const PictureSource& source : engine_.scenePlayer(clip)->scene().pictures) {
+            if (const char* problem = engine_.scenePictureProblem(source, selectedLayer_)) {
+                ImGui::PushTextWrapPos(0.0f);
+                ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "%s: %s", source.kind == PictureKind::Below ? tr("Layers below") : source.clip.c_str(), trMessage(problem).c_str());
+                ImGui::PopTextWrapPos();
+            }
+        }
         if (ui::section(tr("Camera"))) {
             const char* cameraHint = tr("Moves the camera of the 3D scene on top of its own camera. Zero leaves it alone. Turn the switch Camera moves in 3D scenes off in the settings to ignore these.");
             ui::sliderFloat(trId("Camera orbit", "layerCameraOrbit"), &layer.cameraOrbit, -180.0f, 180.0f, "%.0f");
@@ -1797,6 +1805,9 @@ void App::drawClipPanel() {
             ImGui::SetItemTooltip("%s", glassHint);
             ui::sliderFloat(trId("Glass dispersion", "layerGlassDispersion"), &layer.glassDispersion, 0.0f, kLayerGlassMax, "%.2f");
             ImGui::SetItemTooltip("%s", glassHint);
+        }
+        if (ui::section(tr("Light, glow and fog"))) {
+            sceneui::layerLook(layer.sceneLook);
         }
 
         if (ui::section(tr("Shared 3D world"))) {

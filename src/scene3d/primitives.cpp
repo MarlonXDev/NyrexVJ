@@ -312,14 +312,156 @@ SceneMesh icosphereMesh() {
 
 }
 
+MaterialPicture pictureOn(PrimitiveKind kind) {
+    MaterialPicture picture;
+    switch (kind) {
+    case PrimitiveKind::Plane:
+    case PrimitiveKind::Disc:
+    case PrimitiveKind::Model:
+        picture.flip = kPictureUpsideDown;
+        break;
+    case PrimitiveKind::Prism:
+    case PrimitiveKind::Pyramid:
+        picture.flip = kPictureMirrored;
+        break;
+    case PrimitiveKind::Cylinder:
+    case PrimitiveKind::Ring:
+    case PrimitiveKind::Tube:
+        picture.flip = kPictureMirrored | kPictureWrapsAcross;
+        break;
+    case PrimitiveKind::Cone:
+        picture.flip = kPictureMirrored | kPictureWrapsAcross;
+        picture.aspect = 1.4f;
+        break;
+    case PrimitiveKind::Torus:
+        picture.flip = kPictureMirrored | kPictureWrapsAcross | kPictureWrapsUp;
+        picture.aspect = 2.78f;
+        break;
+    case PrimitiveKind::TorusKnot:
+        picture.flip = kPictureWrapsAcross | kPictureWrapsUp;
+        picture.aspect = 7.0f;
+        break;
+    case PrimitiveKind::Sphere:
+    case PrimitiveKind::Icosphere:
+        picture.flip = kPictureMirrored | kPictureUpsideDown | kPictureWrapsAcross;
+        picture.aspect = 2.0f;
+        break;
+    case PrimitiveKind::Capsule:
+        picture.flip = kPictureMirrored | kPictureUpsideDown | kPictureWrapsAcross;
+        picture.aspect = 1.22f;
+        break;
+    case PrimitiveKind::Cube:
+    case PrimitiveKind::Graph:
+    case PrimitiveKind::Text:
+        break;
+    }
+    return picture;
+}
+
+void turnPictureToFront(SceneMesh& mesh, bool caps) {
+    const auto turns = [&](size_t i) { return !caps || std::fabs(mesh.normals[i].y) < 0.99f; };
+    size_t front = 0;
+    float best = -std::numeric_limits<float>::max();
+    for (size_t i = 0; i < mesh.positions.size(); ++i) {
+        const Vec3& p = mesh.positions[i];
+        const float forward = p.z - std::fabs(p.x);
+        if (turns(i) && forward > best) {
+            best = forward;
+            front = i;
+        }
+    }
+    const float across = mesh.uvs[front * 2];
+    const float shift = 0.5f - (across - std::floor(across));
+    for (size_t i = 0; i < mesh.positions.size(); ++i) {
+        mesh.uvs[i * 2] += turns(i) ? shift : 0.0f;
+    }
+}
+
+void fitPictureUvs(SceneMesh& mesh, PrimitiveKind kind) {
+    if (mesh.positions.empty()) {
+        return;
+    }
+    const auto grid = [&mesh](size_t columns, bool columnsFirst, float shift, const auto& along) {
+        mesh.uvs.resize(mesh.positions.size() * 2);
+        const size_t rows = mesh.positions.size() / columns;
+        for (size_t i = 0; i < mesh.positions.size(); ++i) {
+            const float inner = static_cast<float>(i % columns) / static_cast<float>(std::max<size_t>(columns - 1, 1));
+            const float outer = along(i / columns, rows);
+            mesh.uvs[i * 2] = columnsFirst ? inner + shift : outer;
+            mesh.uvs[i * 2 + 1] = columnsFirst ? outer : inner + shift;
+        }
+    };
+    const auto evenly = [](size_t row, size_t rows) { return static_cast<float>(row) / static_cast<float>(std::max<size_t>(rows - 1, 1)); };
+    if (kind == PrimitiveKind::Sphere) {
+        grid(49, true, 0.5f, evenly);
+    } else if (kind == PrimitiveKind::Torus) {
+        grid(33, false, 0.5f, evenly);
+    } else if (kind == PrimitiveKind::TorusKnot) {
+        grid(21, false, 0.0f, evenly);
+    } else if (kind == PrimitiveKind::Capsule) {
+        grid(41, true, 0.0f, [](size_t row, size_t rows) {
+            const size_t rings = (rows - 3) / 2;
+            const float arc = 0.25f * kPi * 0.5f;
+            const float upper = arc * static_cast<float>(std::min(row, rings)) / static_cast<float>(rings);
+            const float middle = row > rings ? 0.5f : 0.0f;
+            const float lower = row > rings + 2 ? arc * static_cast<float>(row - rings - 2) / static_cast<float>(rings) : 0.0f;
+            return (upper + middle + lower) / (arc * 2.0f + 0.5f);
+        });
+    } else if (kind == PrimitiveKind::Icosphere) {
+        for (size_t i = 0; i + 2 < mesh.positions.size(); i += 3) {
+            float highest = 0.0f;
+            for (size_t k = 0; k < 3; ++k) {
+                highest = std::max(highest, mesh.uvs[(i + k) * 2]);
+            }
+            for (size_t k = 0; k < 3; ++k) {
+                float& u = mesh.uvs[(i + k) * 2];
+                u += highest - u > 0.5f ? 1.0f : 0.0f;
+            }
+            for (size_t k = 0; k < 3; ++k) {
+                const Vec3& p = mesh.positions[i + k];
+                if (std::fabs(p.x) < 1e-4f && std::fabs(p.z) < 1e-4f) {
+                    float a = mesh.uvs[(i + (k + 1) % 3) * 2];
+                    const float b = mesh.uvs[(i + (k + 2) % 3) * 2];
+                    a += a - b > 0.5f ? -1.0f : (b - a > 0.5f ? 1.0f : 0.0f);
+                    mesh.uvs[(i + (k + 1) % 3) * 2] = a;
+                    mesh.uvs[(i + k) * 2] = 0.5f * (a + b);
+                }
+            }
+        }
+    } else if (mesh.uvs.size() != mesh.positions.size() * 2) {
+        constexpr float big = std::numeric_limits<float>::max();
+        Vec3 lo{big, big, big};
+        Vec3 hi{-big, -big, -big};
+        for (const Vec3& p : mesh.positions) {
+            lo = {std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z)};
+            hi = {std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z)};
+        }
+        const Vec3 size{std::max(hi.x - lo.x, 1e-6f), std::max(hi.y - lo.y, 1e-6f), std::max(hi.z - lo.z, 1e-6f)};
+        mesh.uvs.clear();
+        mesh.uvs.reserve(mesh.positions.size() * 2);
+        for (size_t i = 0; i < mesh.positions.size(); ++i) {
+            const Vec3 at{(mesh.positions[i].x - lo.x) / size.x, (mesh.positions[i].y - lo.y) / size.y, (mesh.positions[i].z - lo.z) / size.z};
+            const Vec3 n = i < mesh.normals.size() ? mesh.normals[i] : Vec3{0.0f, 0.0f, 1.0f};
+            const Vec3 a{std::fabs(n.x), std::fabs(n.y), std::fabs(n.z)};
+            const bool side = a.x > a.z && a.x >= a.y;
+            const bool top = a.y > a.x && a.y > a.z;
+            mesh.uvs.push_back(side ? (n.x > 0.0f ? 1.0f - at.z : at.z) : (top || n.z >= 0.0f ? at.x : 1.0f - at.x));
+            mesh.uvs.push_back(top ? at.z : 1.0f - at.y);
+        }
+    }
+    if ((pictureOn(kind).flip & kPictureWrapsAcross) != 0 && kind != PrimitiveKind::TorusKnot) {
+        turnPictureToFront(mesh, kind == PrimitiveKind::Cylinder || kind == PrimitiveKind::Cone);
+    }
+}
+
 const char* primitiveKey(PrimitiveKind kind) {
-    static const char* const keys[kPrimitiveKindCount] = {"sphere", "cube", "cylinder", "cone", "plane", "torus", "torusknot", "model", "graph", "capsule", "pyramid", "ring", "tube", "disc", "prism", "icosphere"};
+    static const char* const keys[kPrimitiveKindCount] = {"sphere", "cube", "cylinder", "cone", "plane", "torus", "torusknot", "model", "graph", "capsule", "pyramid", "ring", "tube", "disc", "prism", "icosphere", "text"};
     const int index = static_cast<int>(kind);
     return index >= 0 && index < kPrimitiveKindCount ? keys[index] : "sphere";
 }
 
 const char* primitiveLabel(PrimitiveKind kind) {
-    static const char* const labels[kPrimitiveKindCount] = {"Sphere", "Cube", "Cylinder", "Cone", "Plane", "Torus", "Torus Knot", "Model", "Geometry graph", "Capsule", "Pyramid", "Ring", "Tube", "Disc", "Prism", "Icosphere"};
+    static const char* const labels[kPrimitiveKindCount] = {"Sphere", "Cube", "Cylinder", "Cone", "Plane", "Torus", "Torus Knot", "Model", "Geometry graph", "Capsule", "Pyramid", "Ring", "Tube", "Disc", "Prism", "Icosphere", "Text"};
     const int index = static_cast<int>(kind);
     return index >= 0 && index < kPrimitiveKindCount ? labels[index] : "Sphere";
 }
@@ -387,6 +529,7 @@ SceneMesh primitiveMesh(PrimitiveKind kind) {
         break;
     case PrimitiveKind::Model:
     case PrimitiveKind::Graph:
+    case PrimitiveKind::Text:
         break;
     }
     if (kind == PrimitiveKind::Sphere) {

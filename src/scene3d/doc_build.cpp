@@ -1,9 +1,15 @@
 #include "scene3d/doc_build.hpp"
 
+#include "core/text_layout.hpp"
+#include "core/text_tokens.hpp"
+#include "scene3d/text_mesh.hpp"
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <ctime>
 #include <map>
+#include <memory>
 
 namespace nvj {
 
@@ -46,6 +52,16 @@ SceneCamera convertCamera(const DocCamera& source) {
     camera.beats = source.beats;
     camera.bindings = convertBindings(source.bindings);
     return camera;
+}
+
+float wireOf(const DocMaterial& material) {
+    return material.wireframe && material.shading == MaterialShading::Standard ? material.wireWidth : 0.0f;
+}
+
+std::string shownText(const std::string& text) {
+    std::string shown = textHasTokens(text) ? expandTextTokens(text, TokenValues{}, static_cast<long long>(std::time(nullptr))) : text;
+    const bool blank = shown.find_first_not_of(" \t\n") == std::string::npos;
+    return blank && textHasTokens(text) ? "00:00" : shown;
 }
 
 bool cancelled(const GltfLimits& limits) {
@@ -135,6 +151,7 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
     scene.background.color = doc.background.color;
     scene.background.opacity = doc.background.opacity;
     scene.translucency = doc.translucency;
+    scene.look = doc.look;
     scene.camera = convertCamera(docCameraAt(doc, doc.activeCamera));
     if (doc.cutBeats > 0.0f && docCameraCount(doc) > 1) {
         scene.cameraCutBeats = doc.cutBeats;
@@ -146,10 +163,16 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
     }
     for (const DocLight& l : doc.lights) {
         SceneLight light;
-        light.point = l.point;
+        light.name = l.name;
+        light.kind = l.kind;
         light.position = l.position;
+        light.direction = normalize(l.target - l.position);
         light.color = {linear(l.color[0]), linear(l.color[1]), linear(l.color[2])};
         light.intensity = l.intensity;
+        light.angle = l.angle;
+        light.softness = l.softness;
+        light.shadow = l.shadow;
+        light.beam = l.beam;
         light.bindings = convertBindings(l.bindings);
         scene.lights.push_back(std::move(light));
     }
@@ -233,6 +256,63 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
         }
     };
 
+    const auto applyPicture = [&](SceneMaterial& material, const DocPicture& wanted, PrimitiveKind kind, const std::string& objectName) {
+        if (wanted.kind == PictureKind::None) {
+            return;
+        }
+        const PictureSource source{wanted.kind, wanted.clip};
+        auto known = std::find(scene.pictures.begin(), scene.pictures.end(), source);
+        if (known == scene.pictures.end()) {
+            if (scene.pictures.size() >= kSceneMaxPictures) {
+                result.warnings.push_back("object '" + objectName + "': more than " + std::to_string(kSceneMaxPictures) + " different pictures in one scene, this one is left out");
+                return;
+            }
+            known = scene.pictures.insert(scene.pictures.end(), source);
+        }
+        material.picture = pictureOn(kind);
+        material.picture.source = static_cast<int>(known - scene.pictures.begin());
+        material.picture.use = wanted.use;
+        material.picture.fit = wanted.fit;
+        material.picture.light = wanted.light;
+        material.picture.flip ^= (wanted.upsideDown ? kPictureUpsideDown : 0) | (wanted.mirror ? kPictureMirrored : 0);
+    };
+    std::vector<std::unique_ptr<Text3dBuilder>> textBuilders;
+    const auto textMesh = [&](const DocObject& object, SceneText& live, SceneMesh& mesh) {
+        live.text = object.text.text;
+        live.style = object.text.style;
+        live.shown = shownText(object.text.text);
+        Text3dBuilder* builder = nullptr;
+        for (const std::unique_ptr<Text3dBuilder>& candidate : textBuilders) {
+            builder = candidate->style() == object.text.style ? candidate.get() : builder;
+        }
+        if (builder == nullptr) {
+            auto fresh = std::make_unique<Text3dBuilder>();
+            std::string problem;
+            if (!fresh->open(object.text.style, problem)) {
+                result.warnings.push_back("object '" + object.name + "': " + problem);
+                return false;
+            }
+            builder = fresh.get();
+            textBuilders.push_back(std::move(fresh));
+        }
+        Text3dMesh built = builder->build(text::decodeUtf8(live.shown).text);
+        if (built.mesh.positions.empty()) {
+            result.warnings.push_back("object '" + object.name + "' has no text that can be shown");
+            return false;
+        }
+        if (builder->otherFont()) {
+            result.warnings.push_back("object '" + object.name + "': the chosen font was not found and another one is used");
+        }
+        if (built.missing) {
+            result.warnings.push_back("object '" + object.name + "': some characters are not in the font and show as a question mark");
+        }
+        if (built.shortened) {
+            result.warnings.push_back("object '" + object.name + "': the text is too long and was cut");
+        }
+        mesh = std::move(built.mesh);
+        return true;
+    };
+
     size_t vertices = 0;
     std::vector<bool> shown(doc.objects.size(), true);
     for (size_t i = 0; i < doc.objects.size(); ++i) {
@@ -293,6 +373,7 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
             motion.amount = a.kind == MotionKind::Sway ? a.amount * kDegrees : a.amount;
             motion.axis = a.axis;
             motion.phase = a.phase;
+            motion.beats = a.beats;
             node.motions.push_back(motion);
         }
         node.bindings = convertBindings(object.bindings);
@@ -341,6 +422,16 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
                 camera.name = camera.name.empty() ? object.name : object.name + ": " + camera.name;
                 scene.fileCameras.push_back(std::move(camera));
             }
+            for (SceneLight light : model->scene.fileLights) {
+                if (scene.fileLights.size() >= kSceneMaxFileLights) {
+                    break;
+                }
+                const Vec3 origin = transformPoint(wrapper, {0.0f, 0.0f, 0.0f});
+                light.position = light.kind == LightKind::Directional ? normalize(transformPoint(wrapper, light.position) - origin) : transformPoint(wrapper, light.position);
+                light.direction = normalize(transformPoint(wrapper, light.direction) - origin);
+                light.name = light.name.empty() ? object.name : object.name + ": " + light.name;
+                scene.fileLights.push_back(std::move(light));
+            }
             scene.nodes.push_back(std::move(node));
             MergedModel offsets;
             if (addGeometry) {
@@ -350,10 +441,15 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
                 offsets = reused->second;
             }
             mergeModel(scene, model->scene, nodeIndex, nodeOffset, offsets.meshOffset, offsets.materialOffset, offsets.imageOffset, addGeometry);
-            if (object.material.shading != MaterialShading::Standard) {
+            if (object.material.shading != MaterialShading::Standard || object.material.picture.kind != PictureKind::None || object.material.wireframe) {
                 SceneMaterial overrideMaterial;
                 applyShading(overrideMaterial, object.material, object.name);
-                if (overrideMaterial.shading != MaterialShading::Standard) {
+                applyPicture(overrideMaterial, object.material.picture, object.kind, object.name);
+                overrideMaterial.wire = wireOf(object.material);
+                if (overrideMaterial.shading != MaterialShading::Standard || overrideMaterial.picture.source >= 0 || overrideMaterial.wire > 0.0f) {
+                    for (size_t m = 0; overrideMaterial.picture.source >= 0 && m < model->scene.meshes.size(); ++m) {
+                        fitPictureUvs(scene.meshes[static_cast<size_t>(offsets.meshOffset) + m], object.kind);
+                    }
                     scene.materials.push_back(overrideMaterial);
                     SceneNode& wrapperNode = scene.nodes[static_cast<size_t>(nodeIndex)];
                     wrapperNode.materialOverride = static_cast<int>(scene.materials.size()) - 1;
@@ -394,7 +490,7 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
                 result.warnings.push_back(note);
             }
             const size_t copies = std::max<size_t>(built->instances.size(), 1);
-            const bool shareable = built->hasMaterial && object.material.shading == MaterialShading::Standard;
+            const bool shareable = built->hasMaterial && object.material.shading == MaterialShading::Standard && object.material.picture.kind == PictureKind::None && !object.material.wireframe;
             const auto shared = shareable ? graphMeshes.find(built->hash) : graphMeshes.end();
             const size_t newVertices = shared == graphMeshes.end() ? built->vertices : 0;
             if (vertices + newVertices > limits.maxVertices || scene.nodes.size() + copies + 1 > limits.maxNodes || scene.meshes.size() + (shared == graphMeshes.end() ? 1 : 0) > limits.maxMeshes) {
@@ -427,6 +523,11 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
                 }
                 material.doubleSided = object.material.doubleSided;
                 applyShading(material, object.material, object.name);
+                applyPicture(material, object.material.picture, object.kind, object.name);
+                if (material.picture.source >= 0) {
+                    fitPictureUvs(mesh, object.kind);
+                }
+                material.wire = wireOf(object.material);
                 scene.materials.push_back(material);
                 mesh.material = static_cast<int>(scene.materials.size()) - 1;
                 meshIndex = static_cast<int>(scene.meshes.size());
@@ -463,6 +564,10 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
             continue;
         }
         SceneMesh mesh = primitiveMesh(object.kind);
+        SceneText live;
+        if (object.kind == PrimitiveKind::Text && !textMesh(object, live, mesh)) {
+            continue;
+        }
         vertices += mesh.positions.size();
         if (vertices > limits.maxVertices || scene.nodes.size() + 1 > limits.maxNodes || scene.meshes.size() + 1 > limits.maxMeshes) {
             result.error = "the scene is too large";
@@ -481,9 +586,18 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
         material.normalTexture = imageFor(object.material.normalTexture);
         material.emissiveTexture = imageFor(object.material.emissiveTexture);
         applyShading(material, object.material, object.name);
+        applyPicture(material, object.material.picture, object.kind, object.name);
+        if (material.picture.source >= 0) {
+            fitPictureUvs(mesh, object.kind);
+        }
+        material.wire = wireOf(object.material);
         scene.materials.push_back(material);
         mesh.material = static_cast<int>(scene.materials.size()) - 1;
         node.meshes = {static_cast<int>(scene.meshes.size())};
+        if (object.kind == PrimitiveKind::Text && textHasTokens(object.text.text)) {
+            live.mesh = static_cast<int>(scene.meshes.size());
+            scene.texts.push_back(std::move(live));
+        }
         scene.meshes.push_back(std::move(mesh));
         scene.nodes.push_back(std::move(node));
         addRoot(object, nodeIndex);
@@ -505,6 +619,9 @@ GltfResult buildSceneFromDoc(const SceneDoc& source, const DocAssets& assets, co
     if (!validateScene(scene, error)) {
         result.error = error;
         return result;
+    }
+    if (scene.look.fog.enabled) {
+        scene.floor = sceneFloor(scene);
     }
     const SceneStats stats = sceneStats(scene);
     if (stats.gpuBytes > limits.maxGpuBytes) {

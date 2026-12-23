@@ -4469,6 +4469,257 @@ void App::buildInterfaceTest() {
     add([this]() { creatorOpen_ = false; }, 4);
     const size_t round6End = t.steps.size();
 
+    const size_t sceneStageStart = t.steps.size();
+    {
+        struct StageState {
+            std::unique_ptr<Composition> saved;
+            int picture = -1;
+            int scene = -1;
+            std::vector<unsigned char> clear;
+            std::vector<unsigned char> foggy;
+        };
+        const auto state = std::make_shared<StageState>();
+        const auto packPath = []() { return pathFromUtf8(clipsDirectory()) / "Interface Stage.nyxclip"; };
+        const auto readOutput = [this]() {
+            std::vector<unsigned char> pixels(static_cast<size_t>(engine_.width()) * static_cast<size_t>(engine_.height()) * 4u);
+            glBindTexture(GL_TEXTURE_2D, engine_.outputTexture());
+            glPixelStorei(GL_PACK_ALIGNMENT, 1);
+            glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+            glBindTexture(GL_TEXTURE_2D, 0);
+            return pixels;
+        };
+        const auto pixelAt = [this](const std::vector<unsigned char>& pixels, float x, float y) {
+            const size_t px = static_cast<size_t>(x * static_cast<float>(engine_.width()));
+            const size_t py = static_cast<size_t>(y * static_cast<float>(engine_.height()));
+            const size_t at = (py * static_cast<size_t>(engine_.width()) + px) * 4u;
+            return at + 2 < pixels.size() ? std::array<int, 3>{pixels[at], pixels[at + 1], pixels[at + 2]} : std::array<int, 3>{-1, -1, -1};
+        };
+        const auto shown = [](const std::array<int, 3>& c) { return std::to_string(c[0]) + "," + std::to_string(c[1]) + "," + std::to_string(c[2]); };
+        const auto savePicture = [this](const char* name, const std::vector<unsigned char>& pixels) {
+            const char* folder = std::getenv("NYREXVJ_UITEST_SHOTS");
+            if (folder != nullptr && *folder) {
+                stbi_flip_vertically_on_write(1);
+                stbi_write_png(pathToUtf8(pathFromUtf8(folder) / name).c_str(), engine_.width(), engine_.height(), 4, pixels.data(), engine_.width() * 4);
+                stbi_flip_vertically_on_write(0);
+            }
+        };
+        add([this, state, packPath]() {
+            state->saved = std::make_unique<Composition>(engine_.comp);
+            settings_.sceneEffects = sceneEffectsKey(SceneEffects::Full);
+            const fs::path file = pathFromUtf8(mediaDirectory()) / "Stage Picture.png";
+            std::error_code ec;
+            fs::create_directories(file.parent_path(), ec);
+            const int w = 160;
+            const int h = 90;
+            std::vector<unsigned char> pixels(static_cast<size_t>(w) * h * 3);
+            for (int y = 0; y < h; ++y) {
+                for (int x = 0; x < w; ++x) {
+                    unsigned char* p = &pixels[(static_cast<size_t>(y) * w + static_cast<size_t>(x)) * 3];
+                    p[0] = x < w / 2 ? 210 : 40;
+                    p[1] = y < h / 2 ? 180 : 40;
+                    p[2] = 60;
+                }
+            }
+            stbi_write_png(pathToUtf8(file).c_str(), w, h, 3, pixels.data(), w * 3);
+            ScenePack pack;
+            pack.doc = makeFreshDoc();
+            pack.doc.name = "Interface Stage";
+            pack.doc.objects.clear();
+            for (int i = 0; i < 3; ++i) {
+                DocObject wall = makeDefaultObject(PrimitiveKind::Cube);
+                wall.name = "Wall " + std::to_string(i + 1);
+                wall.position = {static_cast<float>(i - 1) * 1.75f, 0.0f, 0.0f};
+                wall.scale = {1.6f, 0.9f, 0.05f};
+                wall.material.picture.kind = i == 0 ? PictureKind::Below : PictureKind::Clip;
+                wall.material.picture.clip = i == 0 ? std::string() : (i == 1 ? imageClipName("Stage Picture") : std::string("Not There.mp4"));
+                pack.doc.objects.push_back(wall);
+            }
+            pack.doc.camera.orbitSpeed = 0.0f;
+            pack.doc.camera.pitchDegrees = 0.0f;
+            pack.doc.look.fog.enabled = false;
+            fs::create_directories(packPath().parent_path(), ec);
+            std::string error;
+            writeScenePackFile(packPath(), pack, error);
+            rescanLibrary();
+            engine_.syncLibrary();
+            state->picture = clipIndexByName(imageClipName("Stage Picture"));
+            state->scene = clipIndexByName(packClipName("Interface Stage"));
+            Composition& comp = engine_.comp;
+            for (int l = 0; l < kLayerCount; ++l) {
+                Layer& layer = comp.layers[static_cast<size_t>(l)];
+                layer.bypass = l > 1;
+                layer.solo = false;
+                layer.blend = BlendNormal;
+                layer.opacity = 1.0f;
+                layer.group = 0;
+                layer.fx = EffectChain{};
+                layer.transform = Transform{};
+                layer.sceneLook = SceneLayerLook{};
+            }
+            comp.master.fx = EffectChain{};
+            comp.master.grade = ColorGrade{};
+            comp.master.transform = Transform{};
+            comp.layers[0].cells[0] = state->picture;
+            comp.layers[1].cells[0] = state->scene;
+            engine_.trigger(0, 0);
+            engine_.trigger(1, 0);
+            selectedLayer_ = 1;
+            selectedColumn_ = 0;
+        }, 30, [this, state]() {
+            ScenePlayer* player = state->scene >= 0 ? engine_.scenePlayer(state->scene) : nullptr;
+            return player != nullptr && player->state() == SceneState::Ready;
+        }, [this, state, record]() {
+            record("scene-stage: the stage scene and its picture are in the library", state->picture >= 0 && state->scene >= 0 && engine_.isSceneClip(state->scene), std::to_string(state->picture) + " " + std::to_string(state->scene));
+        });
+        add(nullptr, 20, nullptr, [this, state, readOutput, savePicture, pixelAt, shown, record]() {
+            state->clear = readOutput();
+            const auto below = pixelAt(state->clear, 0.33f, 0.54f);
+            const auto clip = pixelAt(state->clear, 0.47f, 0.54f);
+            const auto missing = pixelAt(state->clear, 0.64f, 0.5f);
+            record("scene-stage: an LED wall shows the layer below", below[0] > 150 && below[1] > 120, shown(below));
+            record("scene-stage: an LED wall shows a clip from the library", clip[0] > 150 && clip[1] > 120, shown(clip));
+            record("scene-stage: a wall without its clip stays dark", missing[0] < 40 && missing[1] < 40, shown(missing));
+            const char* problem = engine_.scenePictureProblem({PictureKind::Clip, "Not There.mp4"}, 1);
+            record("scene-stage: the missing clip is named", problem != nullptr && engine_.scenePictureProblem({PictureKind::Clip, imageClipName("Stage Picture")}, 1) == nullptr, problem ? problem : "no message");
+            savePicture("scene-stage-output.png", state->clear);
+        });
+        add([]() {
+            if (ImGuiWindow* clip = ImGui::FindWindowByName("###clip")) {
+                ImGui::SetScrollY(clip, clip->ScrollMax.y > 0.0f ? clip->ScrollMax.y : 100000.0f);
+            }
+        }, 3);
+        shot("scene-stage-clip-window");
+        add([this]() {
+            Layer& layer = engine_.comp.layers[1];
+            layer.sceneLook.fog = 1.0f;
+            layer.sceneLook.fogStart = -2.0f;
+            layer.sceneLook.fogColor = 1.0f;
+            layer.colorA = {0.1f, 0.5f, 0.9f};
+        }, 12, nullptr, [this, state, readOutput, pixelAt, shown, record]() {
+            state->foggy = readOutput();
+            const auto distant = pixelAt(state->foggy, 0.02f, 0.95f);
+            record("scene-stage: the layer control Fog fills the scene with color A", std::abs(distant[0] - 26) < 12 && std::abs(distant[1] - 128) < 12 && std::abs(distant[2] - 230) < 12, shown(distant));
+            engine_.comp.layers[1].sceneLook = SceneLayerLook{};
+        });
+        add([this]() {
+            setEffect(engine_.comp.layers[1].fx[0], effectIndexByName("Depth View"));
+        }, 12, nullptr, [this, readOutput, pixelAt, shown, record]() {
+            const std::vector<unsigned char> depth = readOutput();
+            const auto wall = pixelAt(depth, 0.47f, 0.54f);
+            const auto empty = pixelAt(depth, 0.02f, 0.95f);
+            const bool gray = std::abs(wall[0] - wall[1]) < 4 && std::abs(wall[1] - wall[2]) < 4;
+            record("scene-stage: a depth effect uses the depth of the 3D scene", gray && wall[0] > 90 && empty[0] < 10, shown(wall) + " against " + shown(empty));
+            engine_.comp.layers[1].fx = EffectChain{};
+        });
+        add([this]() {
+            engine_.comp.layers[0].cells[1] = clipIndexByName("Synthwave");
+            engine_.comp.layers[1].cells[1] = clipIndexByName("Club Stage Mesh");
+            engine_.trigger(0, 1);
+            engine_.trigger(1, 1);
+            selectedColumn_ = 1;
+        }, 25, [this]() {
+            const int clip = clipIndexByName("Club Stage Mesh");
+            ScenePlayer* player = clip >= 0 ? engine_.scenePlayer(clip) : nullptr;
+            return player != nullptr && player->state() == SceneState::Ready;
+        }, [this, readOutput, savePicture, record]() {
+            const DrawReport& drawn = engine_.sceneRenderer().lastDraw();
+            record("scene-stage: the built-in stage shows the layer below on its walls", drawn.pictures == 3 && drawn.missingPictures == 0 && drawn.beams == 4 && drawn.shadows == 2, std::to_string(drawn.pictures) + " pictures, " + std::to_string(drawn.beams) + " beams, " + std::to_string(drawn.shadows) + " shadows");
+            savePicture("scene-stage-club.png", readOutput());
+        });
+        add([this]() {
+            openCreatorWith("");
+            CreatorState& cs = *creator_;
+            const ImGuiViewport* main = ImGui::GetMainViewport();
+            ImGui::SetWindowPos("###creator", ImVec2(main->Pos.x + 30.0f, main->Pos.y + 40.0f));
+            ImGui::SetWindowSize("###creator", ImVec2(main->Size.x - 60.0f, main->Size.y - 80.0f));
+            cs.selectKind = CreatorSelect::Scene;
+            cs.selectIndex = -1;
+            cs.selectedIds.clear();
+        }, 30, nullptr, [this, record]() {
+            const SceneDoc& doc = creator_->doc;
+            record("scene-stage: a new scene starts with smooth edges, glow, fog and a shadow", doc.look.antialias == 4 && doc.look.glow.enabled && doc.look.fog.enabled && !doc.lights.empty() && doc.lights[0].shadow, "");
+            const DrawReport& drawn = engine_.sceneRenderer().lastDraw();
+            record("scene-stage: the preview draws them", drawn.samples > 0 && drawn.glow && drawn.fog && drawn.shadows == 1, "samples " + std::to_string(drawn.samples) + ", shadows " + std::to_string(drawn.shadows));
+        });
+        shot("scene-stage-scene");
+        add([this]() {
+            CreatorState& cs = *creator_;
+            DocObject floor = makeDefaultObject(PrimitiveKind::Plane);
+            floor.id = docNewObjectId(cs.doc);
+            cs.doc.objects.push_back(floor);
+            DocObject text = makeDefaultObject(PrimitiveKind::Text);
+            text.id = docNewObjectId(cs.doc);
+            text.name = "Clock";
+            text.text.text = "{time}";
+            text.position = {0.0f, 1.0f, 0.0f};
+            cs.doc.objects.push_back(text);
+            DocLight spot = makeDefaultLight(LightKind::Spot);
+            cs.doc.lights.push_back(spot);
+            cs.selectKind = CreatorSelect::Light;
+            cs.selectIndex = 1;
+            cs.rebuild = true;
+        }, 40, nullptr, [this, record]() {
+            const DrawReport& drawn = engine_.sceneRenderer().lastDraw();
+            record("scene-stage: a spotlight casts a shadow and shows its beam", drawn.shadows == 2 && drawn.beams == 1, "shadows " + std::to_string(drawn.shadows) + ", beams " + std::to_string(drawn.beams));
+            ScenePlayer* player = creator_->shown.get();
+            record("scene-stage: a text with a live value is part of the scene", player != nullptr && player->state() == SceneState::Ready && player->scene().texts.size() == 1, "");
+        });
+        shot("scene-stage-spotlight");
+        add([this]() {
+            CreatorState& cs = *creator_;
+            cs.selectKind = CreatorSelect::Object;
+            cs.selectIndex = static_cast<int>(cs.doc.objects.size()) - 1;
+            cs.selectedIds = {cs.doc.objects.back().id};
+        }, 6);
+        shot("scene-stage-text");
+        add([this]() {
+            CreatorState& cs = *creator_;
+            DocObject wall = makeDefaultObject(PrimitiveKind::Cube);
+            wall.id = docNewObjectId(cs.doc);
+            wall.name = "Wall";
+            wall.position = {0.0f, 0.6f, -1.2f};
+            wall.scale = {3.2f, 1.8f, 0.1f};
+            wall.material.picture.kind = PictureKind::Below;
+            cs.doc.objects.push_back(wall);
+            cs.selectKind = CreatorSelect::Object;
+            cs.selectIndex = static_cast<int>(cs.doc.objects.size()) - 1;
+            cs.selectedIds = {wall.id};
+            cs.rebuild = true;
+        }, 40, nullptr, [this, record]() {
+            const DrawReport& drawn = engine_.sceneRenderer().lastDraw();
+            record("scene-stage: the preview shows a test pattern for the layers below", drawn.pictures >= 1 && drawn.missingPictures == 0, std::to_string(drawn.pictures));
+        });
+        shot("scene-stage-wall");
+        add(nullptr, 2, nullptr, [record]() {
+            record("scene-stage: no two items in one window shared an ID", idaudit::duplicates().empty(), idaudit::duplicates().empty() ? std::to_string(idaudit::itemsSeen()) + " items" : idaudit::summary(10));
+        });
+        add([this]() {
+            creatorOpen_ = false;
+            settings_.sceneEffects = sceneEffectsKey(SceneEffects::Automatic);
+            SettingsHit hit;
+            hit.page = SettingsPerformance;
+            hit.section = tr("3D scenes");
+            hit.label = tr("Smooth 3D edges");
+            openSettingsAt(hit);
+        }, 40, nullptr, [record]() {
+            record("scene-stage: the settings show the smooth edges of 3D scenes", ui::labelFinder.active && ui::labelFinder.rect.GetHeight() > 1.0f, "");
+        });
+        shot("scene-stage-settings");
+        add([this, state, packPath]() {
+            settingsOpen_ = false;
+            settingsTargetUntil_ = 0.0;
+            if (state->saved) {
+                engine_.comp = *state->saved;
+            }
+            std::error_code ec;
+            fs::remove(pathFromUtf8(mediaDirectory()) / "Stage Picture.png", ec);
+            fs::remove(packPath(), ec);
+            rescanLibrary();
+            engine_.syncLibrary();
+        }, 6);
+    }
+    const size_t sceneStageEnd = t.steps.size();
+
     const size_t materialsStart = t.steps.size();
     {
         struct MaterialState {
@@ -4922,6 +5173,7 @@ void App::buildInterfaceTest() {
     section("settings", settingsStart, settingsEnd);
     section("background", backgroundStart, backgroundEnd);
     section("nodes", nodesStart, nodesEnd);
+    section("scene-stage", sceneStageStart, sceneStageEnd);
     section("editor-keys", editorKeysStart, round4Start);
 }
 

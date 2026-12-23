@@ -1232,6 +1232,7 @@ void App::frame(double dt, bool drawUi) {
         engine_.setSceneMaterialBindings(settings_.sceneMaterialBindings);
         engine_.setSceneCameraMoves(settings_.sceneCameraMoves);
         engine_.setSceneWorlds(settings_.sceneWorlds);
+        engine_.setSceneEffects(settings_.sceneEffects, settings_.sceneAntialias);
         setGeometryGraphsEnabled(settings_.sceneGeometryGraphs);
         engine_.autopilotSuspended = netSync_.suppressesClipAutopilot();
         engine_.selectedLayer = selectedLayer_;

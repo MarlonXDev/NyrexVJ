@@ -162,7 +162,7 @@ void testMath() {
 }
 
 void testProcedural() {
-    CHECK(builtinScenes().size() == 8);
+    CHECK(builtinScenes().size() == 9);
     size_t sceneIndex = 0;
     for (const BuiltinSceneInfo& info : builtinScenes()) {
         const bool classic = sceneIndex++ < 3;
@@ -1104,11 +1104,12 @@ void testBlendAndFileLights() {
         const Scene& scene = lights.scene;
         CHECK(scene.lights.empty() && !scene.camera.authored && scene.cameras.empty());
         CHECK(scene.fileLights.size() == 3 && scene.fileCameras.size() == 2);
-        CHECK(!scene.fileLights[0].point && nearVec(scene.fileLights[0].position, {0, 1, 0}, 1e-4f) && near(scene.fileLights[0].intensity, 3.0f));
+        CHECK(scene.fileLights[0].kind == LightKind::Directional && nearVec(scene.fileLights[0].position, {0, 1, 0}, 1e-4f) && near(scene.fileLights[0].intensity, 3.0f));
         CHECK(near(scene.fileLights[0].color[1], 0.95f));
-        CHECK(scene.fileLights[1].point && nearVec(scene.fileLights[1].position, {1, 2, 3}, 1e-4f) && near(scene.fileLights[1].intensity, 5.0f));
-        CHECK(scene.fileLights[2].point && nearVec(scene.fileLights[2].position, {-1, 1, 0}, 1e-4f));
-        CHECK(hasWarning(lights, "spot"));
+        CHECK(scene.fileLights[1].kind == LightKind::Point && nearVec(scene.fileLights[1].position, {1, 2, 3}, 1e-4f) && near(scene.fileLights[1].intensity, 5.0f));
+        CHECK(scene.fileLights[2].kind == LightKind::Spot && nearVec(scene.fileLights[2].position, {-1, 1, 0}, 1e-4f));
+        CHECK(scene.fileLights[2].angle >= kSpotMinAngle && scene.fileLights[2].angle <= kSpotMaxAngle && near(length(scene.fileLights[2].direction), 1.0f));
+        CHECK(!hasWarning(lights, "spot"));
         CHECK(!scene.fileCameras[0].orthographic && near(scene.fileCameras[0].yfov, 0.6f) && near(scene.fileCameras[0].world.m[14], 5.0f));
         CHECK(scene.fileCameras[1].orthographic && near(scene.fileCameras[1].xmag, 5.0f) && near(scene.fileCameras[1].ymag, 3.0f) && near(scene.fileCameras[1].world.m[13], 10.0f));
         CHECK(scene.fileCameras[0].name == "main");

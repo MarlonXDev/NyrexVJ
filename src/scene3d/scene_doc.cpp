@@ -119,7 +119,11 @@ json animationsToJson(const std::array<DocAnimation, 2>& animations) {
     json out = json::array();
     for (const DocAnimation& a : animations) {
         if (a.enabled) {
-            out.push_back({{"kind", motionKey(a.kind)}, {"speed", a.speed}, {"amount", a.amount}, {"axis", a.axis}, {"phase", a.phase}});
+            json entry = {{"kind", motionKey(a.kind)}, {"speed", a.speed}, {"amount", a.amount}, {"axis", a.axis}, {"phase", a.phase}};
+            if (a.beats) {
+                entry["beats"] = true;
+            }
+            out.push_back(std::move(entry));
         }
     }
     return out;
@@ -314,6 +318,7 @@ void readAnimations(const json& object, std::array<DocAnimation, 2>& out) {
             motionFromKey(text, a.kind);
         }
         readFloat(entry, "speed", a.speed);
+        readBool(entry, "beats", a.beats);
         readFloat(entry, "amount", a.amount);
         readFloat(entry, "phase", a.phase);
         float axis = 1.0f;
@@ -364,6 +369,188 @@ void sanitizeCamera(DocCamera& cam, const std::string& fallback) {
     cam.rollDegrees = clampFinite(cam.rollDegrees, -180.0f, 180.0f, 0.0f);
     cam.beats = clampFinite(cam.beats, 0.0f, kDocMaxCutBeats, 0.0f);
     sanitizeBindings(cam.bindings, false, true);
+}
+
+std::string cutText(std::string text, size_t limit) {
+    if (text.size() <= limit) {
+        return text;
+    }
+    size_t end = limit;
+    while (end > 0 && (static_cast<unsigned char>(text[end]) & 0xC0) == 0x80) {
+        --end;
+    }
+    text.resize(end);
+    return text;
+}
+
+const char* pictureKindKey(PictureKind kind) {
+    static const char* const keys[kPictureKindCount] = {"none", "below", "clip"};
+    const int i = static_cast<int>(kind);
+    return i >= 0 && i < kPictureKindCount ? keys[i] : "none";
+}
+
+const char* pictureUseKey(PictureUse use) {
+    return use == PictureUse::Color ? "color" : (use == PictureUse::Both ? "both" : "light");
+}
+
+const char* pictureFitKey(PictureFit fit) {
+    static const char* const keys[kPictureFitCount] = {"stretch", "whole", "fill"};
+    const int i = static_cast<int>(fit);
+    return i >= 0 && i < kPictureFitCount ? keys[i] : "fill";
+}
+
+json pictureToJson(const DocPicture& picture) {
+    json out = {{"source", pictureKindKey(picture.kind)}, {"use", pictureUseKey(picture.use)}, {"fit", pictureFitKey(picture.fit)}, {"light", picture.light}};
+    if (picture.kind == PictureKind::Clip) {
+        out["clip"] = picture.clip;
+    }
+    if (picture.mirror) {
+        out["mirror"] = true;
+    }
+    if (picture.upsideDown) {
+        out["upsideDown"] = true;
+    }
+    return out;
+}
+
+void readPicture(const json& node, DocPicture& picture) {
+    std::string key;
+    if (readString(node, "source", key)) {
+        for (int i = 0; i < kPictureKindCount; ++i) {
+            if (key == pictureKindKey(static_cast<PictureKind>(i))) {
+                picture.kind = static_cast<PictureKind>(i);
+            }
+        }
+    }
+    if (readString(node, "use", key)) {
+        for (const PictureUse use : {PictureUse::Color, PictureUse::Light, PictureUse::Both}) {
+            if (key == pictureUseKey(use)) {
+                picture.use = use;
+            }
+        }
+    }
+    if (readString(node, "fit", key)) {
+        for (int i = 0; i < kPictureFitCount; ++i) {
+            if (key == pictureFitKey(static_cast<PictureFit>(i))) {
+                picture.fit = static_cast<PictureFit>(i);
+            }
+        }
+    }
+    readString(node, "clip", picture.clip);
+    readFloat(node, "light", picture.light);
+    readBool(node, "mirror", picture.mirror);
+    readBool(node, "upsideDown", picture.upsideDown);
+}
+
+void sanitizePicture(DocPicture& picture) {
+    const int kind = static_cast<int>(picture.kind);
+    picture.kind = kind >= 0 && kind < kPictureKindCount ? picture.kind : PictureKind::None;
+    const int use = static_cast<int>(picture.use);
+    picture.use = use >= 1 && use <= 3 ? picture.use : PictureUse::Light;
+    picture.fit = static_cast<PictureFit>(std::clamp(static_cast<int>(picture.fit), 0, kPictureFitCount - 1));
+    picture.light = clampFinite(picture.light, 0.0f, kPictureMaxLight, 1.0f);
+    picture.clip = picture.kind == PictureKind::Clip ? cutText(picture.clip, kDocMaxClipNameBytes) : std::string();
+    if (picture.kind == PictureKind::None) {
+        picture = DocPicture{};
+    }
+}
+
+json textToJson(const DocText& text) {
+    const Text3dStyle& style = text.style;
+    return {{"text", text.text}, {"font", style.font}, {"depth", style.depth}, {"bevel", style.bevel}, {"align", textAlignKey(style.align)}, {"lineSpacing", style.lineSpacing}, {"spacing", style.spacing}};
+}
+
+void readText(const json& node, DocText& text) {
+    readString(node, "text", text.text);
+    readString(node, "font", text.style.font);
+    readFloat(node, "depth", text.style.depth);
+    readFloat(node, "bevel", text.style.bevel);
+    std::string align;
+    if (readString(node, "align", align)) {
+        textAlignFromKey(align, text.style.align);
+    }
+    readFloat(node, "lineSpacing", text.style.lineSpacing);
+    readFloat(node, "spacing", text.style.spacing);
+}
+
+void sanitizeText(DocText& text) {
+    std::string clean;
+    clean.reserve(text.text.size());
+    for (const char c : text.text) {
+        const unsigned char u = static_cast<unsigned char>(c);
+        if (u >= 0x20 || c == '\n' || c == '\t') {
+            clean.push_back(c);
+        }
+    }
+    text.text = cutText(std::move(clean), kText3dMaxBytes);
+    text.style.font = cleanName(text.style.font, "Sans");
+    clampTextStyle(text.style);
+}
+
+const char* lightKindKey(LightKind kind) {
+    static const char* const keys[kLightKindCount] = {"directional", "point", "spot"};
+    const int i = static_cast<int>(kind);
+    return i >= 0 && i < kLightKindCount ? keys[i] : "directional";
+}
+
+void lightKindFromKey(const std::string& key, LightKind& kind) {
+    for (int i = 0; i < kLightKindCount; ++i) {
+        if (key == lightKindKey(static_cast<LightKind>(i))) {
+            kind = static_cast<LightKind>(i);
+        }
+    }
+}
+
+json lookToJson(const SceneLook& look) {
+    const SceneLook defaults;
+    json out = json::object();
+    if (look.fog != defaults.fog) {
+        out["fog"] = {{"on", look.fog.enabled}, {"color", arrayOf3(look.fog.color)}, {"start", look.fog.start}, {"density", look.fog.density}, {"height", look.fog.height}};
+    }
+    if (look.glow != defaults.glow) {
+        out["glow"] = {{"on", look.glow.enabled}, {"threshold", look.glow.threshold}, {"strength", look.glow.strength}, {"radius", look.glow.radius}};
+    }
+    if (look.shadow != defaults.shadow) {
+        out["shadows"] = {{"size", look.shadow.size}, {"softness", look.shadow.softness}};
+    }
+    if (look.sky) {
+        out["sky"] = true;
+    }
+    if (look.antialias != 0) {
+        out["antialias"] = look.antialias;
+    }
+    return out;
+}
+
+void readLook(const json& node, SceneLook& look) {
+    const auto fog = node.find("fog");
+    if (fog != node.end() && fog->is_object()) {
+        readBool(*fog, "on", look.fog.enabled);
+        readColor(*fog, "color", look.fog.color);
+        readFloat(*fog, "start", look.fog.start);
+        readFloat(*fog, "density", look.fog.density);
+        readFloat(*fog, "height", look.fog.height);
+    }
+    const auto glow = node.find("glow");
+    if (glow != node.end() && glow->is_object()) {
+        readBool(*glow, "on", look.glow.enabled);
+        readFloat(*glow, "threshold", look.glow.threshold);
+        readFloat(*glow, "strength", look.glow.strength);
+        readFloat(*glow, "radius", look.glow.radius);
+    }
+    const auto shadows = node.find("shadows");
+    if (shadows != node.end() && shadows->is_object()) {
+        float size = static_cast<float>(look.shadow.size);
+        if (readFloat(*shadows, "size", size) && std::isfinite(size)) {
+            look.shadow.size = static_cast<int>(std::clamp(size, 0.0f, 65536.0f));
+        }
+        readFloat(*shadows, "softness", look.shadow.softness);
+    }
+    readBool(node, "sky", look.sky);
+    float samples = 0.0f;
+    if (readFloat(node, "antialias", samples) && std::isfinite(samples)) {
+        look.antialias = static_cast<int>(std::clamp(samples, 0.0f, 64.0f));
+    }
 }
 
 bool cameraHasMoves(const DocCamera& cam) {
@@ -513,13 +700,25 @@ DocObject makeDefaultObject(PrimitiveKind kind) {
     return object;
 }
 
-DocLight makeDefaultLight(bool point) {
+DocLight makeDefaultLight(LightKind kind) {
     DocLight light;
-    light.point = point;
-    light.name = point ? "Point light" : "Directional light";
-    if (point) {
+    light.kind = kind;
+    switch (kind) {
+    case LightKind::Directional:
+        light.name = "Directional light";
+        break;
+    case LightKind::Point:
+        light.name = "Point light";
         light.position = {1.8f, 1.6f, 1.4f};
         light.intensity = 12.0f;
+        break;
+    case LightKind::Spot:
+        light.name = "Spotlight";
+        light.position = {1.6f, 2.6f, 1.6f};
+        light.intensity = 40.0f;
+        light.shadow = true;
+        light.beam = 1.0f;
+        break;
     }
     return light;
 }
@@ -535,7 +734,20 @@ SceneDoc makeDefaultDoc() {
     sphere.animations[0].kind = MotionKind::Spin;
     sphere.animations[0].speed = 0.12f;
     doc.objects.push_back(sphere);
-    doc.lights.push_back(makeDefaultLight(false));
+    doc.lights.push_back(makeDefaultLight(LightKind::Directional));
+    return doc;
+}
+
+SceneDoc makeFreshDoc() {
+    SceneDoc doc = makeDefaultDoc();
+    doc.look.antialias = 4;
+    doc.look.glow.enabled = true;
+    doc.look.glow.strength = 0.4f;
+    doc.look.fog.enabled = true;
+    doc.look.fog.color = {0.0f, 0.0f, 0.0f};
+    doc.look.fog.start = 3.0f;
+    doc.look.fog.density = 0.25f;
+    doc.lights.front().shadow = true;
     return doc;
 }
 
@@ -1076,6 +1288,7 @@ void sanitizeDoc(SceneDoc& doc) {
         c = clampFinite(c, 0.0f, 1.0f, 0.0f);
     }
     doc.background.opacity = clampFinite(doc.background.opacity, 0.0f, 1.0f, 1.0f);
+    clampLook(doc.look);
     sanitizeCamera(doc.camera, "Camera 1");
     if (doc.extraCameras.size() + 1 > kDocMaxCameras) {
         doc.extraCameras.resize(kDocMaxCameras - 1);
@@ -1146,6 +1359,8 @@ void sanitizeDoc(SceneDoc& doc) {
             cleanValues.push_back(value);
         }
         m.shaderValues = std::move(cleanValues);
+        sanitizePicture(m.picture);
+        m.wireWidth = clampFinite(m.wireWidth, 1.0f, kWireMaxWidth, 1.5f);
         m.slot = std::clamp(m.slot, -1, kDocMaxMaterialSlots - 1);
         if (o.kind == PrimitiveKind::Model) {
             if (!isModelAssetName(o.model)) {
@@ -1158,6 +1373,11 @@ void sanitizeDoc(SceneDoc& doc) {
             o.graph = cleanName(o.graph, "");
         } else {
             o.graph.clear();
+        }
+        if (o.kind == PrimitiveKind::Text) {
+            sanitizeText(o.text);
+        } else {
+            o.text = DocText{};
         }
         for (DocAnimation& a : o.animations) {
             a.speed = clampFinite(a.speed, -8.0f, 8.0f, 0.25f);
@@ -1185,12 +1405,20 @@ void sanitizeDoc(SceneDoc& doc) {
     }
     for (DocLight& l : doc.lights) {
         l.name = cleanName(l.name, "Light");
+        l.kind = static_cast<LightKind>(std::clamp(static_cast<int>(l.kind), 0, kLightKindCount - 1));
         sanitizeVec(l.position, 500.0f);
-        if (!l.point && length(l.position) < 1e-3f) {
+        sanitizeVec(l.target, 500.0f);
+        if (l.kind == LightKind::Directional && length(l.position) < 1e-3f) {
             l.position = {0.0f, 1.0f, 0.0f};
         }
+        if (l.kind == LightKind::Spot && length(l.target - l.position) < 1e-3f) {
+            l.target = l.position + Vec3{0.0f, -1.0f, 0.0f};
+        }
         sanitizeColor(l.color);
-        l.intensity = clampFinite(l.intensity, 0.0f, 100.0f, 3.0f);
+        l.intensity = clampFinite(l.intensity, 0.0f, l.kind == LightKind::Directional ? 100.0f : kDocMaxLightIntensity, 3.0f);
+        l.angle = clampFinite(l.angle, kSpotMinAngle, kSpotMaxAngle, 40.0f);
+        l.softness = clampFinite(l.softness, 0.0f, 1.0f, 0.3f);
+        l.beam = clampFinite(l.beam, 0.0f, kBeamMaxStrength, 0.0f);
         sanitizeBindings(l.bindings, true, false);
     }
 }
@@ -1242,6 +1470,33 @@ DocCamera docCameraFromScene(const SceneCamera& camera, const std::string& name)
     return out;
 }
 
+float fileLightScale(const std::vector<SceneLight>& lights, Vec3 center) {
+    float strongest = 0.0f;
+    for (const SceneLight& light : lights) {
+        const Vec3 way = light.position - center;
+        const float falloff = light.kind == LightKind::Directional ? 1.0f : 1.0f / std::max(dot(way, way), 0.01f);
+        const float brightest = std::max({light.color[0], light.color[1], light.color[2]});
+        strongest = std::max(strongest, light.intensity * brightest * falloff);
+    }
+    return std::isfinite(strongest) && (strongest > 12.0f || (strongest > 0.0f && strongest < 0.2f)) ? 4.0f / strongest : 1.0f;
+}
+
+DocLight docLightFromScene(const SceneLight& light, Vec3 center, float scale) {
+    DocLight out = makeDefaultLight(light.kind);
+    out.name = cleanName(light.name, out.name);
+    out.position = light.position;
+    out.target = light.position + normalize(light.direction) * std::max(length(center - light.position), 0.1f);
+    for (size_t c = 0; c < 3; ++c) {
+        out.color[c] = std::pow(std::clamp(light.color[c], 0.0f, 1.0f), 1.0f / 2.2f);
+    }
+    out.intensity = std::clamp(light.intensity * scale, 0.0f, kDocMaxLightIntensity);
+    out.angle = light.angle;
+    out.softness = light.softness;
+    out.shadow = light.kind != LightKind::Point;
+    out.beam = 0.0f;
+    return out;
+}
+
 bool docUsesMaterials(const SceneDoc& doc) {
     for (const DocObject& o : doc.objects) {
         if (o.material.shading != MaterialShading::Standard) {
@@ -1256,9 +1511,29 @@ bool docUsesMaterials(const SceneDoc& doc) {
     return false;
 }
 
+bool docUsesStage(const SceneDoc& doc) {
+    if (doc.lights.size() > kScenePlainLights) {
+        return true;
+    }
+    for (const DocLight& l : doc.lights) {
+        if (l.kind == LightKind::Spot) {
+            return true;
+        }
+    }
+    for (const DocObject& o : doc.objects) {
+        if (o.kind == PrimitiveKind::Text || o.material.picture.kind != PictureKind::None) {
+            return true;
+        }
+    }
+    return false;
+}
+
 int docRequiredVersion(const SceneDoc& source) {
     SceneDoc doc = source;
     sanitizeDoc(doc);
+    if (docUsesStage(doc)) {
+        return kDocStageVersion;
+    }
     if (docUsesMaterials(doc)) {
         return kDocMaterialVersion;
     }
@@ -1306,6 +1581,9 @@ std::string docToJson(const SceneDoc& source) {
     if (doc.translucency != TranslucentOrder::Sorted) {
         root["translucency"] = translucentOrderKey(doc.translucency);
     }
+    if (doc.look != SceneLook{}) {
+        root["look"] = lookToJson(doc.look);
+    }
     root["camera"] = cameraToJson(doc.camera);
     if (!doc.extraCameras.empty()) {
         json cameras = json::array();
@@ -1339,6 +1617,9 @@ std::string docToJson(const SceneDoc& source) {
         }
         if (o.kind == PrimitiveKind::Graph) {
             entry["graph"] = o.graph;
+        }
+        if (o.kind == PrimitiveKind::Text) {
+            entry["text"] = textToJson(o.text);
         }
         entry["visible"] = o.visible;
         entry["framing"] = o.framing;
@@ -1383,6 +1664,12 @@ std::string docToJson(const SceneDoc& source) {
             }
             material["values"] = std::move(values);
         }
+        if (o.material.picture.kind != PictureKind::None) {
+            material["picture"] = pictureToJson(o.material.picture);
+        }
+        if (o.material.wireframe) {
+            material["wireframe"] = o.material.wireWidth;
+        }
         if (o.material.slot >= 0) {
             material["slot"] = o.material.slot;
         }
@@ -1394,7 +1681,19 @@ std::string docToJson(const SceneDoc& source) {
     root["objects"] = std::move(objects);
     json lights = json::array();
     for (const DocLight& l : doc.lights) {
-        lights.push_back({{"name", l.name}, {"type", l.point ? "point" : "directional"}, {"position", vecOf(l.position)}, {"color", arrayOf3(l.color)}, {"intensity", l.intensity}, {"bindings", bindingsToJson(l.bindings)}});
+        json entry = {{"name", l.name}, {"type", lightKindKey(l.kind)}, {"position", vecOf(l.position)}, {"color", arrayOf3(l.color)}, {"intensity", l.intensity}, {"bindings", bindingsToJson(l.bindings)}};
+        if (l.kind == LightKind::Spot) {
+            entry["target"] = vecOf(l.target);
+            entry["angle"] = l.angle;
+            entry["softness"] = l.softness;
+        }
+        if (l.shadow) {
+            entry["shadow"] = true;
+        }
+        if (l.beam > 0.0f) {
+            entry["beam"] = l.beam;
+        }
+        lights.push_back(std::move(entry));
     }
     root["lights"] = std::move(lights);
     if (!doc.graphs.empty()) {
@@ -1459,6 +1758,10 @@ bool docFromJson(const std::string& text, SceneDoc& doc, std::string& error) {
     if (readString(root, "translucency", translucency)) {
         translucentOrderFromKey(translucency, out.translucency);
     }
+    const auto look = root.find("look");
+    if (look != root.end() && look->is_object()) {
+        readLook(*look, out.look);
+    }
     const auto camera = root.find("camera");
     if (camera != root.end() && camera->is_object()) {
         readCamera(*camera, out.camera, out.notes);
@@ -1504,6 +1807,10 @@ bool docFromJson(const std::string& text, SceneDoc& doc, std::string& error) {
             }
             readString(entry, "model", o.model);
             readString(entry, "graph", o.graph);
+            const auto letters = entry.find("text");
+            if (letters != entry.end() && letters->is_object()) {
+                readText(*letters, o.text);
+            }
             readBool(entry, "visible", o.visible);
             readBool(entry, "framing", o.framing);
             readVec(entry, "position", o.position);
@@ -1570,6 +1877,11 @@ bool docFromJson(const std::string& text, SceneDoc& doc, std::string& error) {
                         o.material.shaderValues.push_back(std::move(value));
                     }
                 }
+                o.material.wireframe = readFloat(*material, "wireframe", o.material.wireWidth);
+                const auto picture = material->find("picture");
+                if (picture != material->end() && picture->is_object()) {
+                    readPicture(*picture, o.material.picture);
+                }
                 float slot = -1.0f;
                 if (readFloat(*material, "slot", slot) && std::isfinite(slot)) {
                     o.material.slot = static_cast<int>(slot);
@@ -1590,9 +1902,14 @@ bool docFromJson(const std::string& text, SceneDoc& doc, std::string& error) {
             readString(entry, "name", l.name);
             std::string type;
             if (readString(entry, "type", type)) {
-                l.point = type == "point";
+                lightKindFromKey(type, l.kind);
             }
             readVec(entry, "position", l.position);
+            readVec(entry, "target", l.target);
+            readFloat(entry, "angle", l.angle);
+            readFloat(entry, "softness", l.softness);
+            readBool(entry, "shadow", l.shadow);
+            readFloat(entry, "beam", l.beam);
             readColor(entry, "color", l.color);
             readFloat(entry, "intensity", l.intensity);
             readBindings(entry, l.bindings, BindingOwner::Light, "light '" + l.name + "'", out.notes);

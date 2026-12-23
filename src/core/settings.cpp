@@ -23,6 +23,7 @@
 #include "core/utf.hpp"
 #include "core/window_geometry.hpp"
 #include "media/video_types.hpp"
+#include "scene3d/scene_look.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -236,6 +237,16 @@ bool loadSettings(Settings& settings) {
     result.sceneMaterialBindings = boolean("sceneMaterialBindings", true);
     result.sceneCameraMoves = boolean("sceneCameraMoves", true);
     result.sceneWorlds = boolean("sceneWorlds", true);
+    auto sceneEffects = doc.find("sceneEffects");
+    SceneEffects effects = SceneEffects::Automatic;
+    if (sceneEffects != doc.end() && sceneEffects->is_string() && sceneEffectsFromKey(sceneEffects->get<std::string>().c_str(), effects)) {
+        result.sceneEffects = sceneEffectsKey(effects);
+    }
+    auto sceneAntialias = doc.find("sceneAntialias");
+    if (sceneAntialias != doc.end() && sceneAntialias->is_number_integer()) {
+        const int samples = sceneAntialias->get<int>();
+        result.sceneAntialias = samples < 0 ? -1 : clampSamples(samples);
+    }
     result.sceneGeometryGraphs = boolean("sceneGeometryGraphs", true);
     result.diagWarnings = boolean("diagWarnings", true);
     auto diagP99 = doc.find("diagP99Percent");
@@ -1239,6 +1250,12 @@ bool writeSettings(const Settings& settings, std::string* problem) {
     }
     if (!settings.sceneWorlds) {
         doc["sceneWorlds"] = false;
+    }
+    if (settings.sceneEffects != sceneEffectsKey(SceneEffects::Automatic)) {
+        doc["sceneEffects"] = settings.sceneEffects;
+    }
+    if (settings.sceneAntialias >= 0) {
+        doc["sceneAntialias"] = clampSamples(settings.sceneAntialias);
     }
     if (!settings.sceneGeometryGraphs) {
         doc["sceneGeometryGraphs"] = false;

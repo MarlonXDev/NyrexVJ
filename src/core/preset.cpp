@@ -1043,6 +1043,11 @@ json layersToJsonFull(const std::array<Layer, kLayerCount>& source) {
         if (layer.glassDispersion != 1.0f) {
             entry["glassDispersion"] = layer.glassDispersion;
         }
+        for (const SceneLayerControl& control : sceneLayerControls()) {
+            if (layer.sceneLook.*control.value != control.neutral) {
+                entry[control.key] = layer.sceneLook.*control.value;
+            }
+        }
         if (layer.cameraFov != 0.0f) {
             entry["cameraFov"] = layer.cameraFov;
         }
@@ -1294,6 +1299,9 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
         layer.cameraFov = readNumber(entry, "cameraFov", 0.0f, -30.0f, 30.0f);
         layer.glassRefraction = readNumber(entry, "glassRefraction", 1.0f, 0.0f, kLayerGlassMax);
         layer.glassDispersion = readNumber(entry, "glassDispersion", 1.0f, 0.0f, kLayerGlassMax);
+        for (const SceneLayerControl& control : sceneLayerControls()) {
+            layer.sceneLook.*control.value = readNumber(entry, control.key, control.neutral, control.low, control.high);
+        }
         layer.world = static_cast<int>(readNumber(entry, "world", 0.0f, 0.0f, static_cast<float>(kWorldCount)));
         layer.worldX = readNumber(entry, "worldX", 0.0f, -4.0f, 4.0f);
         layer.worldY = readNumber(entry, "worldY", 0.0f, -4.0f, 4.0f);

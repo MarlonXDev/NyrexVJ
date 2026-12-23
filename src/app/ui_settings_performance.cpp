@@ -278,6 +278,7 @@ void App::drawPerformancePage() {
         drawParticleSection();
     }
     if (ui::section(tr("3D scenes"), false)) {
+        drawSceneQualitySettings();
         drawSceneSwitches();
     }
     drawFeedbackSettings();

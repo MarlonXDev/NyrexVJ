@@ -254,6 +254,8 @@ const SettingsEntry kEntries[] = {
     {SettingsPerformance, "Text and particles", "Particle limit per layer", "fast", true},
     {SettingsPerformance, "Text and particles", "Experimental GPU particles", "million", true},
     {SettingsPerformance, "Text and particles", "Show text and particle clips in the library", "generators", true},
+    {SettingsPerformance, "3D scenes", "3D effects", "shadow glow beam quality", true},
+    {SettingsPerformance, "3D scenes", "Smooth 3D edges", "antialiasing msaa jagged", true},
     {SettingsPerformance, "3D scenes", "Music moves 3D materials", "audio", true},
     {SettingsPerformance, "3D scenes", "Camera moves in 3D scenes", "zoom", true},
     {SettingsPerformance, "3D scenes", "Shared 3D worlds", "depth", true},

@@ -1,7 +1,9 @@
 #pragma once
 
 #include "scene3d/material.hpp"
+#include "scene3d/scene_look.hpp"
 #include "scene3d/scene_math.hpp"
+#include "scene3d/text_style.hpp"
 #include "scene3d/translucent_order.hpp"
 
 #include <algorithm>
@@ -61,6 +63,34 @@ constexpr bool bindTargetIsCamera(BindTarget target) {
 }
 enum class RepeatKind { None, Ring, Line };
 
+enum class PictureKind { None = 0, Below = 1, Clip = 2 };
+constexpr int kPictureKindCount = 3;
+enum class PictureUse { Color = 1, Light = 2, Both = 3 };
+enum class PictureFit { Stretch = 0, Whole = 1, Fill = 2 };
+constexpr int kPictureFitCount = 3;
+constexpr int kPictureUpsideDown = 1;
+constexpr int kPictureMirrored = 2;
+constexpr int kPictureWrapsAcross = 4;
+constexpr int kPictureWrapsUp = 8;
+constexpr size_t kSceneMaxPictures = 4;
+constexpr float kPictureMaxLight = 8.0f;
+constexpr float kWireMaxWidth = 8.0f;
+
+struct PictureSource {
+    PictureKind kind = PictureKind::None;
+    std::string clip;
+    bool operator==(const PictureSource&) const = default;
+};
+
+struct MaterialPicture {
+    int source = -1;
+    PictureUse use = PictureUse::Light;
+    PictureFit fit = PictureFit::Fill;
+    float light = 1.0f;
+    float aspect = 0.0f;
+    int flip = 0;
+};
+
 struct SceneMaterial {
     std::array<float, 4> baseColor{1.0f, 1.0f, 1.0f, 1.0f};
     int baseTexture = -1;
@@ -79,6 +109,8 @@ struct SceneMaterial {
     MaterialShading shading = MaterialShading::Standard;
     int shader = -1;
     MaterialValues values{};
+    MaterialPicture picture;
+    float wire = 0.0f;
 };
 
 struct NodeMotion {
@@ -87,6 +119,7 @@ struct NodeMotion {
     float amount = 1.0f;
     int axis = 1;
     float phase = 0.0f;
+    bool beats = false;
 };
 
 struct NodeBinding {
@@ -111,6 +144,7 @@ struct SceneAudio {
     float beat = 0.0f;
     std::array<float, kSceneBands> bands{};
     bool materials = true;
+    double beatPosition = 0.0;
 };
 
 struct SceneMorphTarget {
@@ -239,11 +273,20 @@ struct SceneStats {
     size_t blendMaterials = 0;
 };
 
+enum class LightKind { Directional, Point, Spot };
+constexpr int kLightKindCount = 3;
+
 struct SceneLight {
-    bool point = false;
+    std::string name;
+    LightKind kind = LightKind::Directional;
     Vec3 position{0.5f, 0.8f, 0.6f};
+    Vec3 direction{0.0f, -1.0f, 0.0f};
     std::array<float, 3> color{1.0f, 1.0f, 1.0f};
     float intensity = 1.0f;
+    float angle = 40.0f;
+    float softness = 0.3f;
+    bool shadow = false;
+    float beam = 0.0f;
     std::vector<NodeBinding> bindings;
 };
 
@@ -310,6 +353,13 @@ struct SceneBackground {
     bool isDefault() const { return !transparent && color[0] == 0.0f && color[1] == 0.0f && color[2] == 0.0f && opacity == 1.0f; }
 };
 
+struct SceneText {
+    int mesh = -1;
+    std::string text;
+    std::string shown;
+    Text3dStyle style;
+};
+
 struct SceneMaterialShader {
     std::string name;
     std::string text;
@@ -330,6 +380,8 @@ struct Scene {
     float cameraGlide = 0.0f;
     CameraGlide cameraGlideShape = CameraGlide::Smooth;
     float exposure = 1.0f;
+    SceneLook look;
+    float floor = 0.0f;
     std::vector<SceneImage> images;
     std::vector<SceneMaterial> materials;
     std::vector<SceneMesh> meshes;
@@ -340,13 +392,16 @@ struct Scene {
     std::vector<SceneLight> fileLights;
     std::vector<SceneFileCamera> fileCameras;
     std::vector<SceneMaterialShader> materialShaders;
+    std::vector<PictureSource> pictures;
+    std::vector<SceneText> texts;
 };
 
 constexpr int kSceneMaxDepth = 64;
 constexpr int kSceneVertexFloats = 12;
 constexpr int kSceneMaxRepeat = 64;
 constexpr size_t kSceneMaxInstances = 8192;
-constexpr size_t kSceneMaxLights = 4;
+constexpr size_t kSceneMaxLights = 8;
+constexpr size_t kScenePlainLights = 4;
 constexpr size_t kSceneMaxSkins = 64;
 constexpr size_t kSceneMaxBones = 128;
 constexpr size_t kSceneMaxMorphTargets = 32;
@@ -365,6 +420,7 @@ std::vector<Vec3> posedPositions(const Scene& scene, const SceneMesh& mesh, cons
 constexpr size_t kSceneMaxGpuBytes = 640u * 1024u * 1024u;
 SceneBounds sceneBounds(const Scene& scene, int animation, float time);
 SceneSphere sceneSphere(const Scene& scene, int animation, int samples);
+float sceneFloor(const Scene& scene);
 SceneStats sceneStats(const Scene& scene);
 bool validateScene(const Scene& scene, std::string& error);
 const SceneCamera& activeSceneCamera(const Scene& scene, double beat);

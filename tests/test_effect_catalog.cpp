@@ -203,11 +203,11 @@ void testSourceCounts() {
         live += (clip.isLive() || clip.kind == ClipKind::SpoutSource) ? 1 : 0;
     }
     CHECK(generators == 162);
-    CHECK(meshes == 8);
+    CHECK(meshes == 9);
     CHECK(particles == 9);
     CHECK(live == 20);
     CHECK(routes == 71);
-    CHECK(names.size() == 270);
+    CHECK(names.size() == 271);
 }
 
 void testCatalogPage() {
@@ -242,7 +242,7 @@ void testCatalogPage() {
     }
 
     CHECK(text.find("237 effects") != std::string::npos);
-    CHECK(text.find("270 built-in source entries") != std::string::npos);
+    CHECK(text.find("271 built-in source entries") != std::string::npos);
 }
 
 

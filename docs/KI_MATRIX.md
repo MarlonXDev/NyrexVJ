@@ -18,17 +18,17 @@ python3 scripts/check_test_matrix.py --write  rewrites TESTING.md, COMPATIBILITY
 ## The table
 
 <!-- ki-matrix:start -->
-59 known issues, the numbers are read from `docs/KNOWN_ISSUES.md` when this table is made.
+60 known issues, the numbers are read from `docs/KNOWN_ISSUES.md` when this table is made.
 
 | Status | Entries |
 | --- | ---: |
-| open | 41 |
+| open | 42 |
 | partly fixed | 13 |
 | fixed, unconfirmed | 5 |
 | confirmed | 0 |
 | unclear | 0 |
 
-Without any test: 4. Without an owner: 59. With a hardware or software environment named as never tried: 50. Warnings: 4.
+Without any test: 4. Without an owner: 60. With a hardware or software environment named as never tried: 51. Warnings: 4.
 
 Numbers not in use: 47, 50-52, 54-56, 59, 62, 64-65, 68-71.
 
@@ -93,6 +93,7 @@ Numbers not in use: 47, 50-52, 54-56, 59, 62, 64-65, 68-71.
 | KI-72 | A Link or plugin sync peer outside 40 to 240 BPM is followed at half or double tempo since 0.134.0; this was ... | open | ctest nvj_dj_sync_tests, nvj_link_tests; script link_real_peer.py | none found |  | 0.134.0, 2026-12-16; ADR 0138, ADR 0169; automated 4 of 4 tests have a result |
 | KI-73 | With 16 layers a full comparison of a filled sixteen deck show in a shared session takes 60 to 75 ms, the ... | open | option --collab-selftest | none found |  | 0.127.0, 2026-12-11; ADR 0168 |
 | KI-74 | Glass in a 3D scene bends a picture of the screen, so it does not see other layers of a shared world, other ... | open | ctest nvj_material_tests; option --scene-selftest; manual M-GLASS-1, M-GLASS-2 | none found |  | 0.135.0, 2026-12-17; ADR 0170; automated 0 of 1 tests have a result |
+| KI-75 | The new look of 3D scenes was only seen with software OpenGL, its cost on a graphics card is not known, and ... | open | ctest nvj_scene_look_tests, nvj_text_mesh_tests; option --scene-selftest | graphics-card |  | 0.50.0, 2026-11-25; ADR 0172; automated 0 of 2 tests have a result |
 
 ### Warnings
 

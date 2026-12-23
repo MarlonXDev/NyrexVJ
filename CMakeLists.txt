@@ -409,8 +409,10 @@ set(NYREXVJ_CORE_SOURCES
     src/scene3d/primitives.cpp
     src/scene3d/procedural.cpp
     src/scene3d/scene_doc.cpp
+    src/scene3d/scene_look.cpp
     src/scene3d/scene_model.cpp
     src/scene3d/scene_pack.cpp
+    src/scene3d/text_mesh.cpp
     src/scene3d/translucent_order.cpp
     src/core/composition.cpp
     src/core/modulation.cpp
@@ -790,6 +792,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/transform_selftest.cpp
     src/app/routing_selftest.cpp
     src/app/shader_editor_selftest.cpp
+    src/app/scene_look_selftest.cpp
     src/app/scene_selftest.cpp
     src/app/theme.cpp
     src/app/shortcut_keys.cpp
@@ -932,7 +935,15 @@ set(NYREXVJ_APP_SOURCES
 
     src/app/ui_timeline.cpp
     src/app/ui_manual.cpp
+    src/app/ui_scene_look.cpp
+    src/render/scene_pictures_engine.cpp
     src/render/scene_player.cpp
+    src/render/scene_post.cpp
+    src/render/scene_renderer.cpp
+    src/render/scene_shaders.cpp
+    src/render/scene_shadows.cpp
+    src/render/scene_targets.cpp
+    src/render/scene_texts.cpp
     src/render/media_player.cpp
     src/render/video_gpu.cpp
     src/render/gl_dx_interop.cpp
@@ -1076,6 +1087,15 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_material_tests PRIVATE nvj_core)
     target_include_directories(nvj_material_tests PRIVATE tests)
     add_test(NAME nvj_material_tests COMMAND nvj_material_tests)
+    add_executable(nvj_scene_look_tests tests/test_scene_look.cpp)
+    target_link_libraries(nvj_scene_look_tests PRIVATE nvj_core)
+    target_include_directories(nvj_scene_look_tests PRIVATE tests)
+    add_test(NAME nvj_scene_look_tests COMMAND nvj_scene_look_tests)
+    add_executable(nvj_text_mesh_tests tests/test_text_mesh.cpp)
+    target_link_libraries(nvj_text_mesh_tests PRIVATE nvj_core)
+    target_include_directories(nvj_text_mesh_tests PRIVATE tests)
+    target_compile_definitions(nvj_text_mesh_tests PRIVATE NVJ_TEST_FONT_DIR="${imgui_SOURCE_DIR}/misc/fonts")
+    add_test(NAME nvj_text_mesh_tests COMMAND nvj_text_mesh_tests)
 
     add_executable(nvj_geometry_tests tests/test_geometry.cpp)
     target_link_libraries(nvj_geometry_tests PRIVATE nvj_core)

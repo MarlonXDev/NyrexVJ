@@ -4,17 +4,17 @@
   "source": "docs/KNOWN_ISSUES.md",
   "pageCheckedAtVersion": "0.50.0",
   "counts": {
-    "total": 59,
+    "total": 60,
     "byStatus": {
-      "open": 41,
+      "open": 42,
       "partly-fixed": 13,
       "fixed-unconfirmed": 5,
       "confirmed": 0,
       "unclear": 0
     },
     "withoutTest": 4,
-    "withoutOwner": 59,
-    "needHardware": 50,
+    "withoutOwner": 60,
+    "needHardware": 51,
     "warnings": 4
   },
   "numbersNotInUse": [
@@ -4375,7 +4375,7 @@
       "id": "KI-74",
       "title": "Glass in a 3D scene bends a picture of the screen, so it does not see other layers of a shared world, other glass, groups outside its own, or the right place of a moved layer, and it was only seen with software OpenGL",
       "section": "Open",
-      "area": "3D material shaders (`src/render/scene_player.cpp`, `src/scene3d/material.cpp`), the picture behind a layer (`src/render/engine.cpp`)",
+      "area": "3D material shaders (`src/render/scene_renderer.cpp`, `src/scene3d/material.cpp`), the picture behind a layer (`src/render/engine.cpp`)",
       "status": "open",
       "statusSource": "text",
       "statusBasis": "no marker of a fix or a change in the title",
@@ -4425,6 +4425,67 @@
         },
         "hardwareResults": {
           "tests": 2,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null
+        },
+        "confirmedBy": null
+      },
+      "findings": []
+    },
+    {
+      "number": 75,
+      "id": "KI-75",
+      "title": "The new look of 3D scenes was only seen with software OpenGL, its cost on a graphics card is not known, and shadows have limits",
+      "section": "Open",
+      "area": "3D scenes: smooth edges, glow, fog, spotlights, shadows, light beams, pictures on objects, 3D text (`src/render/scene_renderer.cpp`, `src/render/scene_*.cpp`)",
+      "status": "open",
+      "statusSource": "text",
+      "statusBasis": "no marker of a fix or a change in the title",
+      "statusReason": null,
+      "fixedAt": null,
+      "addedAt": null,
+      "changedAt": [],
+      "tests": {
+        "ctest": [
+          "nvj_scene_look_tests",
+          "nvj_text_mesh_tests"
+        ],
+        "scripts": [],
+        "options": [
+          "--scene-selftest"
+        ],
+        "automated": [
+          "A-LOOK-1",
+          "A-LOOK-2"
+        ],
+        "manual": []
+      },
+      "hardware": {
+        "tags": [
+          "graphics-card"
+        ],
+        "tagsSource": "text",
+        "needs": []
+      },
+      "owner": "",
+      "blocksRelease": false,
+      "evidence": {
+        "version": "0.50.0",
+        "versionSource": "page",
+        "date": "2026-11-25",
+        "references": [
+          "ADR 0172"
+        ],
+        "automatedResults": {
+          "tests": 2,
+          "withPassed": 0,
+          "withFailed": 0,
+          "latestDate": null,
+          "latestBuild": null
+        },
+        "hardwareResults": {
+          "tests": 0,
           "withPassed": 0,
           "withFailed": 0,
           "latestDate": null

@@ -159,7 +159,7 @@ void testNames() {
     CHECK(geoInputCount(GeoNodeType::Output) == 1);
     PrimitiveKind kind = PrimitiveKind::Sphere;
     CHECK(primitiveFromKey("graph", kind) && kind == PrimitiveKind::Graph);
-    CHECK(std::string(primitiveKey(PrimitiveKind::Graph)) == "graph" && kPrimitiveKindCount == 16);
+    CHECK(std::string(primitiveKey(PrimitiveKind::Graph)) == "graph" && kPrimitiveKindCount == 17);
     CHECK(primitiveFromKey("icosphere", kind) && kind == PrimitiveKind::Icosphere);
     CHECK(primitiveFromKey("capsule", kind) && kind == PrimitiveKind::Capsule);
     CHECK(primitiveMesh(PrimitiveKind::Graph).positions.empty());
@@ -824,7 +824,7 @@ void testDocument() {
     CHECK(!docUsesGraphs(plain));
     CHECK(docRequiredVersion(plain) == kDocBaseVersion);
     CHECK(!nlohmann::json::parse(plainText).contains("graphs"));
-    CHECK(kDocVersion == 6 && kDocGraphVersion == 5 && kDocMaterialVersion == 6);
+    CHECK(kDocVersion == 7 && kDocGraphVersion == 5 && kDocMaterialVersion == 6 && kDocStageVersion == 7);
 
     SceneDoc doc = docWith(makeDefaultGeometryGraph());
     CHECK(docUsesGraphs(doc));
@@ -842,7 +842,7 @@ void testDocument() {
     CHECK(geometryGraphHash(back.graphs[0]) == geometryGraphHash(doc.graphs[0]));
 
     nlohmann::json future = json;
-    future["version"] = 7;
+    future["version"] = kDocVersion + 1;
     CHECK(!docFromJson(future.dump(), back, error));
     CHECK(error.find("newer NyrexVJ") != std::string::npos);
 

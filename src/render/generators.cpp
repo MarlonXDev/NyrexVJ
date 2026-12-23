@@ -229,6 +229,32 @@ TextBakeOutput bakeText(const TextBakeInput& input) {
     return out;
 }
 
+TokenValues liveTextValues(const GeneratorFrame& frame) {
+    TokenValues values;
+    values.bpm = frame.bpm;
+    values.beat = frame.beat;
+    values.beatsPerBar = frame.beatsPerBar;
+    values.timecodeSeconds = frame.timecodeSeconds;
+    values.timecodeFps = frame.timecodeFps;
+    values.clipSeconds = frame.clock;
+    values.title = frame.title;
+    const double subtitleSeconds = frame.timecodeSeconds >= 0.0 ? frame.timecodeSeconds : frame.clock;
+    values.resolve = [subtitleSeconds](const std::string& token, std::string& value) {
+        if (token.rfind("subtitle ", 0) == 0) {
+            value = SubtitleFiles::instance().textAt(token.substr(9), subtitleSeconds);
+            return true;
+        }
+        if (token.rfind("web ", 0) == 0) {
+            const std::string rest = token.substr(4);
+            const size_t space = rest.find(' ');
+            value = WebTexts::instance().text(rest.substr(0, space), space == std::string::npos ? std::string() : rest.substr(space + 1));
+            return true;
+        }
+        return false;
+    };
+    return values;
+}
+
 TextPlayer::TextPlayer(std::string label, std::string name) : name_(std::move(name)) {
     label_ = std::move(label);
 }
@@ -390,28 +416,7 @@ bool TextPlayer::draw(GeneratorGl& gl, const GeneratorFrame& frame, int) {
     const float blockWidth = (doc_.wrap > 0.0f ? doc_.wrap : 1.0f) * static_cast<float>(frame.width);
     if (hasTokens_) {
         const long long wall = static_cast<long long>(std::time(nullptr));
-        TokenValues values;
-        values.bpm = frame.bpm;
-        values.beat = frame.beat;
-        values.beatsPerBar = frame.beatsPerBar;
-        values.timecodeSeconds = frame.timecodeSeconds;
-        values.timecodeFps = frame.timecodeFps;
-        values.clipSeconds = frame.clock;
-        values.title = frame.title;
-        const double subtitleSeconds = frame.timecodeSeconds >= 0.0 ? frame.timecodeSeconds : frame.clock;
-        values.resolve = [subtitleSeconds](const std::string& token, std::string& value) {
-            if (token.rfind("subtitle ", 0) == 0) {
-                value = SubtitleFiles::instance().textAt(token.substr(9), subtitleSeconds);
-                return true;
-            }
-            if (token.rfind("web ", 0) == 0) {
-                const std::string rest = token.substr(4);
-                const size_t space = rest.find(' ');
-                value = WebTexts::instance().text(rest.substr(0, space), space == std::string::npos ? std::string() : rest.substr(space + 1));
-                return true;
-            }
-            return false;
-        };
+        const TokenValues values = liveTextValues(frame);
         std::u32string live = text::decodeUtf8(expandTextTokens(doc_.text, values, wall)).text;
         if (live != liveText_) {
             bool missing = false;

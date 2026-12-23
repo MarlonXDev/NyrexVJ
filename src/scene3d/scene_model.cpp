@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <limits>
 
 namespace nvj {
@@ -107,7 +108,8 @@ Mat4 localMatrix(const SceneNode& node, const Pose& pose, const EvalContext& ctx
     Quat r = pose.rotation;
     Vec3 s = pose.scale;
     for (const NodeMotion& m : node.motions) {
-        const float cycle = kTau * (m.speed * ctx.time + m.phase * static_cast<float>(copy));
+        const float turns = m.beats ? static_cast<float>(std::fmod(static_cast<double>(m.speed) * ctx.audio.beatPosition, 1.0)) : m.speed * ctx.time;
+        const float cycle = kTau * (turns + m.phase * static_cast<float>(copy));
         switch (m.kind) {
         case MotionKind::Spin:
             r = r * axisAngle(axisVector(m.axis), cycle);
@@ -632,6 +634,25 @@ SceneSphere sceneSphere(const Scene& scene, int animation, int samples) {
     return result;
 }
 
+float sceneFloor(const Scene& scene) {
+    std::vector<LocalSphere> locals(scene.meshes.size());
+    for (size_t i = 0; i < scene.meshes.size(); ++i) {
+        locals[i] = makeLocal(scene.meshes[i].positions, poseStride(scene.meshes[i].positions.size()));
+    }
+    float lowest = std::numeric_limits<float>::max();
+    for (const SceneInstance& instance : evaluateScene(scene, -1, 0.0f)) {
+        if (instance.mesh < 0 || instance.mesh >= static_cast<int>(locals.size()) || !locals[static_cast<size_t>(instance.mesh)].valid) {
+            continue;
+        }
+        const LocalSphere& local = locals[static_cast<size_t>(instance.mesh)];
+        for (int corner = 0; corner < 8; ++corner) {
+            const Vec3 p{(corner & 1) ? local.hi.x : local.lo.x, (corner & 2) ? local.hi.y : local.lo.y, (corner & 4) ? local.hi.z : local.lo.z};
+            lowest = std::min(lowest, transformPoint(instance.world, p).y);
+        }
+    }
+    return lowest < std::numeric_limits<float>::max() ? lowest : 0.0f;
+}
+
 SceneStats sceneStats(const Scene& scene) {
     SceneStats stats;
     stats.meshes = scene.meshes.size();
@@ -717,7 +738,8 @@ bool validateScene(const Scene& scene, std::string& error) {
         return false;
     }
     for (const SceneLight& light : scene.lights) {
-        if (!std::isfinite(light.position.x) || !std::isfinite(light.position.y) || !std::isfinite(light.position.z) || !std::isfinite(light.intensity)) {
+        const float values[] = {light.position.x, light.position.y, light.position.z, light.direction.x, light.direction.y, light.direction.z, light.intensity, light.angle, light.softness, light.beam};
+        if (std::any_of(std::begin(values), std::end(values), [](float v) { return !std::isfinite(v); })) {
             error = "a light has a non-finite value";
             return false;
         }

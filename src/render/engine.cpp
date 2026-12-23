@@ -449,7 +449,10 @@ void captureDepthInput(const RenderTarget& input, std::uint64_t frame) {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-GLuint latestDepthTexture() {
+GLuint latestDepthTexture(GLuint sceneDepth) {
+    if (sceneDepth != 0) {
+        return sceneDepth;
+    }
     depth::Estimator& estimator = depth::Estimator::instance();
     DepthGpu& gpu = depthGpu();
     if (estimator.enabled() && estimator.latest(gpu.values, gpu.sequence) && gpu.values.size() == static_cast<std::size_t>(depth::kInputSize) * static_cast<std::size_t>(depth::kInputSize)) {
@@ -474,8 +477,8 @@ GLuint latestDepthTexture() {
     return estimator.enabled() ? gpu.texture : 0;
 }
 
-void bindEffectDepth(GLuint program) {
-    const GLuint texture = latestDepthTexture();
+void bindEffectDepth(GLuint program, GLuint sceneDepth) {
+    const GLuint texture = latestDepthTexture(sceneDepth);
     const bool ready = texture != 0;
     const GLint sampler = glGetUniformLocation(program, "uDepth");
     const GLint on = glGetUniformLocation(program, "uDepthOn");
@@ -492,6 +495,13 @@ void bindEffectDepth(GLuint program) {
 
 bool isDepthEffect(const std::string& name) {
     return name.rfind("Depth ", 0) == 0;
+}
+
+bool chainReadsDepth(const EffectChain& slots) {
+    const std::vector<EffectDef>& library = effectLibrary();
+    return std::any_of(slots.begin(), slots.end(), [&library](const EffectSlot& slot) {
+        return slot.enabled && slot.effect >= 0 && slot.effect < static_cast<int>(library.size()) && (isDepthEffect(library[static_cast<size_t>(slot.effect)].name) || library[static_cast<size_t>(slot.effect)].node.depth);
+    });
 }
 
 struct MaskBelowPass {
@@ -1406,6 +1416,7 @@ bool Engine::buildPrograms() {
     for (size_t i = 0; i < scenes_.size(); ++i) {
         scenes_[i] = makeScene(clipLibrary()[i]);
     }
+    initScenePictures();
     if (!sceneRenderer_.init()) {
         logLine("3D clips are unavailable");
     }
@@ -2926,6 +2937,7 @@ void Engine::renderSceneThumbnail(size_t index) {
     frame.colorA = defaults.colorA;
     frame.colorB = defaults.colorB;
     frame.solidBackground = true;
+    prepareScene(player, frame, defaults, -1, 2.6, SceneView::Thumbnail);
     sceneRenderer_.draw(player, frame, clipThumbs_[index]);
 }
 
@@ -3196,6 +3208,7 @@ GpuMemory Engine::gpuMemory() const {
     memory.feedback = feedbackBytes();
     memory.targets += static_cast<size_t>(colorStageBytes());
     memory.targets += static_cast<size_t>(linearBytes());
+    memory.targets += sceneRenderer_.targetBytes() + scenePictureBytes();
     for (const RenderTarget& target : clipThumbs_) {
         memory.thumbnails += target.bytes();
     }
@@ -3227,7 +3240,7 @@ GpuMemory Engine::gpuMemory() const {
     }
     for (const std::unique_ptr<ScenePlayer>& player : scenes_) {
         if (player && player->state() == SceneState::Ready) {
-            memory.sceneGeometry += player->stats().gpuBytes;
+            memory.sceneGeometry += player->stats().gpuBytes + player->texts().bytes();
         }
     }
     for (const std::unique_ptr<GeneratorPlayer>& player : generators_) {
@@ -3632,6 +3645,7 @@ void Engine::shutdown() {
     colorScratch_.destroy();
     destroyLinear();
     deferredMediaThumbs_.clear();
+    releaseScenePictures();
     sceneRenderer_.shutdown();
     for (EffectProgram& effect : effects_) {
         if (effect.id) {
@@ -3927,10 +3941,41 @@ void Engine::setQuality(int mode, double budgetMs) {
     }
 }
 
+void Engine::setSceneEffects(const std::string& key, int antialias) {
+    SceneEffects effects = SceneEffects::Automatic;
+    sceneEffectsFromKey(key.c_str(), effects);
+    sceneRenderer_.setEffects(effects);
+    sceneRenderer_.setAntialias(antialias);
+}
+
+bool Engine::adaptSceneEffects() {
+    const bool automatic = sceneRenderer_.effects() == SceneEffects::Automatic && !offline_;
+    if (!automatic) {
+        sceneQuality_.reset();
+        sceneRenderer_.setQualityLevel(0);
+        return false;
+    }
+    if (!sceneRenderer_.looksInUse()) {
+        return false;
+    }
+    const int last = kSceneQualityLevels - 1;
+    const bool layersFirst = qualityMode_ == QualityAuto && qualityController_.steps() > 0;
+    if (!layersFirst) {
+        const int before = sceneQuality_.steps();
+        sceneQuality_.update(gpuMs_, qualityBudgetMs_);
+        if (sceneQuality_.steps() != before) {
+            logLine("3D effects at quality step " + std::to_string(sceneQuality_.steps()) + " of " + std::to_string(last));
+        }
+        sceneRenderer_.setQualityLevel(sceneQuality_.steps());
+    }
+    return sceneQuality_.steps() < last && !layersFirst;
+}
+
 void Engine::updateQuality() {
     float scale = fixedQualityScale(qualityMode_);
+    const bool effectsHandleLoad = adaptSceneEffects();
     if (qualityMode_ == QualityAuto) {
-        scale = qualityController_.update(gpuMs_, qualityBudgetMs_);
+        scale = effectsHandleLoad ? qualityController_.scale() : qualityController_.update(gpuMs_, qualityBudgetMs_);
     }
     if (effectiveBudget_ > 0 && memoryPolicy_.lowerQuality) {
         scale = std::min(scale, gpudiag::layerScaleCap(pressure_.level()));
@@ -5803,7 +5848,7 @@ NodeLut Engine::nodeLut(const std::string& name) {
 }
 
 GLuint Engine::nodeDepthTexture() {
-    return latestDepthTexture();
+    return latestDepthTexture(chainDepth_);
 }
 
 void Engine::captureNodeDepth(const RenderTarget& picture) {
@@ -7250,7 +7295,10 @@ void Engine::drawLayerSource(int clipIndex, int instance, const Layer& source, c
         frame.backdropLinear = sceneBackdrop_.linear;
         frame.glassRefraction = layer.glassRefraction;
         frame.glassDispersion = layer.glassDispersion;
+        frame.look = layer.sceneLook;
+        frame.wantsDepth = sceneDepthWanted_;
         frame.bpm = static_cast<float>(comp.bpm);
+        prepareScene(*scenes_[static_cast<size_t>(clipIndex)], frame, layer, instance, clock, SceneView::Layer);
         if (inWorld) {
             frame.world = layer.world;
             frame.worldOwner = worldOwner;
@@ -7258,6 +7306,7 @@ void Engine::drawLayerSource(int clipIndex, int instance, const Layer& source, c
         }
         sceneRenderer_.draw(*scenes_[static_cast<size_t>(clipIndex)], frame, target);
     } else if (media_[static_cast<size_t>(clipIndex)]) {
+        mediaDrawn_[clipIndex] = frameId_;
         const float rate = globalClipRate(comp);
         const std::ptrdiff_t layerIndex = &source - comp.layers.data();
         const float stretch = layerIndex >= 0 && layerIndex < kLayerCount ? mediaStretch_[static_cast<size_t>(layerIndex)] : 1.0f;
@@ -7641,7 +7690,7 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
             }
         }
 
-        if (isDepthEffect(effectLibrary()[static_cast<size_t>(slot.effect)].name) || effectLibrary()[static_cast<size_t>(slot.effect)].node.depth) {
+        if (chainDepth_ == 0 && (isDepthEffect(effectLibrary()[static_cast<size_t>(slot.effect)].name) || effectLibrary()[static_cast<size_t>(slot.effect)].node.depth)) {
             captureDepthInput(*in, frameId_);
         }
         if (effectLibrary()[static_cast<size_t>(slot.effect)].isGraph) {
@@ -7697,7 +7746,7 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
         } else if (usesEffectImage(effectLibrary()[static_cast<size_t>(slot.effect)].name)) {
             bindEffectMaskImage(effect.id, slot.resource);
         } else if (isDepthEffect(effectLibrary()[static_cast<size_t>(slot.effect)].name)) {
-            bindEffectDepth(effect.id);
+            bindEffectDepth(effect.id, chainDepth_);
         } else if (effectLibrary()[static_cast<size_t>(slot.effect)].isGraph) {
             bindNodeInputs(effect.node, effectLibrary()[static_cast<size_t>(slot.effect)].node, nullptr, width / height, false);
         }
@@ -7939,7 +7988,10 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
             }
         }
         const size_t activeColumn = static_cast<size_t>(layer.activeColumn);
+        sceneDepthWanted_ = isSceneClip(clipIndex) && transformIsIdentity(layer.clipTransform[activeColumn]) && transformIsIdentity(layer.transform) && (chainReadsDepth(layer.clipFx[activeColumn]) || chainReadsDepth(layer.fx));
         drawLayerSource(clipIndex, deck * kLayerCount + l, layer, layer.playback[activeColumn], effective[li].scale, clocks[li], *layerSource, worldOwner, inWorld, layer.clipTransform[activeColumn].fit);
+        chainDepth_ = sceneDepthWanted_ ? sceneRenderer_.depthPicture() : 0;
+        sceneDepthWanted_ = false;
         RenderTarget* scopeIn = layerSource;
         RenderTarget* scopeOut = layerScratch;
         applyTransform(layer.clipTransform[activeColumn], scopeIn, scopeOut);
@@ -7980,6 +8032,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         }
         const bool skipLayerFx = layer.activeColumn >= 0 && layer.activeColumn < kColumnCount && layer.transport[static_cast<size_t>(layer.activeColumn)].skipLayerFx;
         RenderTarget* result = skipLayerFx ? scopeIn : runChain(layer.fx, chainFeedback(chainBase + l), chainUsed(chainBase + l), scopeIn, scopeOut, deck, l + 1);
+        chainDepth_ = 0;
         chainAlphaAware_ = false;
         chainSeconds_ = -1.0;
         chainStartBeat_ = -1.0;
@@ -8877,6 +8930,7 @@ void Engine::render() {
     }
     sceneRenderer_.setBackgroundPrograms(asyncPrograms_ && !offline_);
     sceneRenderer_.beginFrame();
+    serviceScenePictures();
     worldLayers_ = 0;
     renderClipThumbnails(2);
     serviceScenes();

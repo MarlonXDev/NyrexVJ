@@ -8,7 +8,7 @@
 - `src/app`: user interface and application orchestration.
 - `src/audio`: capture of devices, system sound and single programs, analysis (spectrum, beat, drums, sections), mix and clip sound, see [AUDIO.md](AUDIO.md).
 - `src/core`: shared application logic and state.
-- `src/render`: rendering, clips, and effects, including the 3D scene player (`scene_player.*`).
+- `src/render`: rendering, clips, and effects, including the 3D scene player (`scene_player.*`) and the 3D renderer (`scene_renderer.*`, `scene_shaders.*`, `scene_targets.*`, `scene_shadows.*`, `scene_post.*`).
 - `src/scene3d`: glTF/GLB loader with safety limits, scene model, built-in 3D scenes (no OpenGL, unit tested).
 - `src/platform`: platform-specific integration.
 - `src/update`: updater.

@@ -3,7 +3,7 @@
 - **Status:** Accepted (2026-11-18, approved by MarlonXDev)
 - **Date:** 2026-11-18
 - **Owners:** Maintainers (pending assignment)
-- **Related:** [ADR 0001](0001-native-3d-runtime.md), [ADR 0004](0004-scene-document-and-clip-pack.md), [SCENE3D.md](../SCENE3D.md)
+- **Related:** [ADR 0001](0001-native-3d-runtime.md), [ADR 0004](0004-scene-document-and-clip-pack.md), [SCENE3D.md](../SCENE3D.md), [ADR 0172](0172-scene-light-smooth-edges-glow-fog-spotlights-shadows-beams-pictures-and-3d-text.md) (eight lights, spotlights and shadows since 0.137.0)
 
 ## Context
 ADR 0001 left a physically based shading model open because the prototype used a fixed, cheap model and nothing was measured. MarlonXDev asked for ADR 0001 to be finished completely.

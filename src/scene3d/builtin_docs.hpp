@@ -17,6 +17,7 @@ constexpr const char* kGlassPrismModelName = "glass_prism.glb";
 const std::vector<BuiltinDocInfo>& builtinDocs();
 std::vector<uint8_t> glassPrismGlb();
 Scene makeGlassPrismScene();
+Scene makeClubStageScene();
 Scene makeChromeOrbsScene();
 Scene makeNeonCubesScene();
 Scene makeGoldKnotScene();

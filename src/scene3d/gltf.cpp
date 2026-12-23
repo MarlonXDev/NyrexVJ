@@ -1351,6 +1351,20 @@ private:
         }
     }
 
+    void readSpotCone(const json& source, SceneLight& light) {
+        float outer = 0.7853982f;
+        float inner = 0.0f;
+        const auto spot = source.find("spot");
+        if (spot != source.end() && spot->is_object()) {
+            outer = finiteOr(spot->value("outerConeAngle", json(outer)), outer);
+            inner = finiteOr(spot->value("innerConeAngle", json(inner)), inner);
+        }
+        outer = std::clamp(outer, 0.001f, 1.5707963f);
+        inner = std::clamp(inner, 0.0f, outer);
+        light.angle = std::clamp(outer * 2.0f / kSceneRadians, kSpotMinAngle, kSpotMaxAngle);
+        light.softness = std::clamp(1.0f - inner / outer, 0.0f, 1.0f);
+    }
+
     void loadFileLightsAndCameras() {
         const json* lightList = nullptr;
         if (doc_.contains("extensions") && doc_["extensions"].is_object()) {
@@ -1373,7 +1387,6 @@ private:
             stack.emplace_back(*root, 0);
         }
         std::vector<char> visited(scene().nodes.size(), 0);
-        bool spotWarned = false;
         while (!stack.empty()) {
             const auto [index, depth] = stack.back();
             stack.pop_back();
@@ -1393,17 +1406,23 @@ private:
                         const json& l = (*lightList)[static_cast<size_t>(lightIndex)];
                         const std::string type = l.value("type", std::string());
                         SceneLight light;
+                        const auto lightName = l.find("name");
+                        if (lightName != l.end() && lightName->is_string()) {
+                            light.name = lightName->get<std::string>();
+                        }
                         const Mat4& w = world[static_cast<size_t>(index)];
+                        const Vec3 back = normalize(Vec3{w.m[8], w.m[9], w.m[10]});
+                        light.direction = back * -1.0f;
                         if (type == "directional") {
-                            light.point = false;
-                            light.position = normalize(Vec3{w.m[8], w.m[9], w.m[10]});
-                        } else if (type == "point" || type == "spot") {
-                            if (type == "spot" && !spotWarned) {
-                                warn("a spot light from the file is stored as a point light");
-                                spotWarned = true;
-                            }
-                            light.point = true;
+                            light.kind = LightKind::Directional;
+                            light.position = back;
+                        } else if (type == "point") {
+                            light.kind = LightKind::Point;
                             light.position = {w.m[12], w.m[13], w.m[14]};
+                        } else if (type == "spot") {
+                            light.kind = LightKind::Spot;
+                            light.position = {w.m[12], w.m[13], w.m[14]};
+                            readSpotCone(l, light);
                         } else {
                             warn("a light of type '" + type + "' is skipped");
                             light.intensity = -1.0f;

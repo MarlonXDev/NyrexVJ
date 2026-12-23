@@ -21,7 +21,7 @@ ShowLayout buildLayout() {
         if (target.item == ControlItem::Macro && target.index >= kKnobPage) {
             continue;
         }
-        if (target.kind == ControlKind::Trigger || target.item == ControlItem::Bpm || target.item == ControlItem::AudioFx || target.item == ControlItem::GlassRefraction || target.item == ControlItem::GlassDispersion || target.layer == kSelectedLayerTarget || target.layer >= netsync::kLayers || ((target.item == ControlItem::SoundLevel || target.item == ControlItem::SoundMute || target.item == ControlItem::SoundSolo) && target.index >= netsync::kLayers && target.index < kClipAudioLayers)) {
+        if (target.kind == ControlKind::Trigger || target.item == ControlItem::Bpm || target.item == ControlItem::AudioFx || target.item == ControlItem::GlassRefraction || target.item == ControlItem::GlassDispersion || target.item == ControlItem::SceneLook || target.layer == kSelectedLayerTarget || target.layer >= netsync::kLayers || ((target.item == ControlItem::SoundLevel || target.item == ControlItem::SoundMute || target.item == ControlItem::SoundSolo) && target.index >= netsync::kLayers && target.index < kClipAudioLayers)) {
             continue;
         }
         result.indexOfTarget[i] = static_cast<int>(result.targets.size());

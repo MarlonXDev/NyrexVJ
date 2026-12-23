@@ -108,7 +108,8 @@ enum class ControlItem {
     TimelinePreviousCue,
     TimelinePosition,
     LightMaster,
-    LightBlackout
+    LightBlackout,
+    SceneLook
 };
 
 constexpr int kSelectedLayerTarget = -2;

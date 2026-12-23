@@ -78,6 +78,8 @@ struct Settings {
     bool sceneMaterialBindings = true;
     bool sceneCameraMoves = true;
     bool sceneWorlds = true;
+    std::string sceneEffects = "auto";
+    int sceneAntialias = -1;
     bool sceneGeometryGraphs = true;
     bool diagWarnings = true;
     int diagP99Percent = 150;

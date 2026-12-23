@@ -14,6 +14,18 @@ constexpr int kMaxPixelHeight = 320;
 constexpr int kMaxAtlasSide = 2048;
 constexpr size_t kMaxGlyphs = 1024;
 
+struct OutlinePoint {
+    float x = 0.0f;
+    float y = 0.0f;
+};
+
+using OutlineContour = std::vector<OutlinePoint>;
+
+struct GlyphOutline {
+    std::vector<OutlineContour> contours;
+    float advance = 0.0f;
+};
+
 class FontFace {
 public:
     FontFace();
@@ -29,6 +41,7 @@ public:
     bool boxSane(char32_t codepoint, float pixelHeight) const;
     float kerning(char32_t left, char32_t right, float pixelHeight) const;
     void metrics(float pixelHeight, float& ascent, float& descent, float& lineGap) const;
+    bool outline(char32_t codepoint, float tolerance, GlyphOutline& outline) const;
 
     struct Impl;
 

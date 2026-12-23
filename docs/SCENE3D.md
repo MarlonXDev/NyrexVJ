@@ -9,12 +9,13 @@ This is the 3D scene player that [ADR 0001](adr/0001-native-3d-runtime.md) asked
     -> gltf.cpp / procedural.cpp          (src/scene3d, no OpenGL, loads on a worker thread)
     -> Scene (nodes, meshes, materials, images, animations)
     -> ScenePlayer                         (src/render/scene_player.*, uploads to the GPU on the render thread)
-    -> SceneRenderer                       (draws into the layer's own texture; the depth buffer is one per world since 0.70.0)
+    -> SceneRenderer                       (src/render/scene_renderer.*, draws into the layer's own texture; the depth buffer is one per world since 0.70.0;
+                                            a scene with the look of 0.137.0 goes through a target of its own first)
     -> layer effect chain -> composite     (unchanged)
 ```
 
 - A scene clip is a `ClipDef` with `kind` `BuiltinScene`, `ModelFile` or `ScenePack` (a `.nyxclip` file) instead of a fragment shader body. Presets store it by name like any other clip, an unknown name stays an empty cell.
-- `SceneRenderer` attaches the layer texture (`layerA_`) to its own framebuffer together with one depth renderbuffer. There is no extra colour target, no blit and no per-clip framebuffer. There is one depth renderbuffer that every scene clip uses, and it is cleared before each draw, so it is one resource and not a depth that the layers share. Since 0.70.0 layers in a shared world use a depth buffer of their own that is kept between the layers of the world (see Shared 3D scene).
+- `SceneRenderer` attaches the layer texture (`layerA_`) to its own framebuffer together with one depth renderbuffer. For a scene without the look of 0.137.0 there is no extra colour target, no blit and no per-clip framebuffer. There is one depth renderbuffer that every scene clip uses, and it is cleared before each draw, so it is one resource and not a depth that the layers share. Since 0.70.0 layers in a shared world use a depth buffer of their own that is kept between the layers of the world (see Shared 3D scene).
 - `Engine::renderDeck` draws a scene clip and a shader clip through the same code path afterwards: effects, blend mode, opacity and master chain are untouched.
 - Scene data is loaded by `std::async`, so file reading, parsing and image decoding never run on the render thread. The upload to the GPU is done on the render thread the first time the clip is in a deck cell. Until it is ready the layer is simply empty.
 - After the upload the CPU copy of the geometry and images is released. Several layers (and several decks) that play the same scene share one set of GPU buffers.
@@ -26,7 +27,7 @@ This is the 3D scene player that [ADR 0001](adr/0001-native-3d-runtime.md) asked
 | Container | `.glb` and `.gltf` (external `.bin`, `data:` URIs, relative image files), `EXT_meshopt_compression` (the decoder of meshoptimizer, on by default), `KHR_draco_mesh_compression` (Draco, off by default, see "Compressed files") | any other required extension |
 | Geometry | triangles, triangle strips, triangle fans, indexed or not, `POSITION`, `NORMAL` (computed when missing), `TEXCOORD_0`, `COLOR_0`, normalized and quantized integer attributes, sparse accessors, `JOINTS_0` and `WEIGHTS_0`, morph targets with `POSITION` and `NORMAL` deltas | points, lines, second UV set, tangents, morph target tangents and colours |
 | Materials | base colour factor and texture (PNG and JPEG), metallic-roughness factors and texture, normal texture, emissive factor, texture and `KHR_materials_emissive_strength`, alpha mode opaque, mask and blend, double sided | occlusion, texture transforms, other material extensions |
-| Hierarchy | node tree with translation, rotation, scale or matrix, mesh sharing between nodes, skins (joints with inverse bind matrices), default morph weights per mesh and per node | lights from the file are read and counted but **not applied**; perspective cameras can be added to a scene by hand since 0.69.0 (see "Lights and cameras in a file") |
+| Hierarchy | node tree with translation, rotation, scale or matrix, mesh sharing between nodes, skins (joints with inverse bind matrices), default morph weights per mesh and per node | lights from the file are not applied by themselves; perspective cameras (since 0.69.0) and lights (since 0.137.0) can be added to a scene by hand (see "Lights and cameras in a file") |
 | Animation | translation, rotation and scale channels, weights channels (morph targets), skeletal animation through the joints of a skin, linear and step, cubic spline approximated as linear, looping | none that was asked for |
 
 Shading is a fixed, cheap model: two directional lights, a little ambient light and a rim light. Built-in scenes are drawn in the layer palette (Color A to Color B, or the rainbow switch); models keep their own colours. The camera orbits the scene automatically, is fitted to its bounding sphere and zooms with the layer Scale. Layer Speed drives both the orbit and the animation, Bass pulses the scale and Kick adds a small punch and a stronger rim.
@@ -52,7 +53,7 @@ The meshoptimizer decoder (v1.3, MIT) is a few small C++ files that are compiled
 
 ## Lights and cameras in a file
 
-Lights (`KHR_lights_punctual`) and cameras of a `.glb` are read and counted (up to 16 each; the library details show the numbers), a spot light is stored as a point light with a note, but **they are not applied automatically**. The scene keeps its own lights, sky and automatic or authored camera, so a model that brings its own lights looks like it did before, and a scene made in the Clip Creator is not changed by a model that is added to it. The data is in `Scene::fileLights` and `Scene::fileCameras`. Since 0.69.0 a perspective camera can be added to a scene as a choice, see "Virtual camera (0.69.0)"; the lights are still not offered. A test renders a model with lights and cameras and compares it with the same model without them.
+Lights (`KHR_lights_punctual`) and cameras of a `.glb` are read and counted (up to 16 each; the library details show the numbers), but **they are not applied automatically**. Since 0.137.0 a spot light stays a spot light with its cone (outer angle doubled to the full angle, the inner angle becomes the softness); before it was stored as a point light with a note. The scene keeps its own lights, sky and automatic or authored camera, so a model that brings its own lights looks like it did before, and a scene made in the Clip Creator is not changed by a model that is added to it. The data is in `Scene::fileLights` and `Scene::fileCameras`. Since 0.69.0 a perspective camera can be added to a scene as a choice, see "Virtual camera (0.69.0)". Since 0.137.0 a light can be added too: Add, Light, Lights in the models. It becomes an ordinary light of the scene with the transform of the object applied. glTF gives candela and lux, which can be thousands of times too bright here, so all lights of the file are scaled by one factor that brings the strongest one to 4 at the middle of the scene when it is above 12 or below 0.2 there. A test renders a model with lights and cameras and compares it with the same model without them.
 
 ## Loading safety
 
@@ -395,17 +396,70 @@ The geometry graph editor in the scene creator has **Open the canvas**, a window
 - `NyrexVJ --interface-uitest` section `materials`, 9 checks (5 more in 0.136.0: a glass preset and a saved preset from the Browser reach the selected object with one undo step, nothing happens with the Clip Creator closed, and no item of the Clip Creator shares an ID while a glass and a custom material are shown): a video below and Glass Prism Mesh above in the real program; the centre of the prism differs from the picture below by 40.2, a corner without glass by 0.0, and moving the two layer controls changes the prism by 32.2 (26.6 and 21.5 in an earlier run at another moment of the video).
 - Not measured: a graphics card, Windows, macOS, frame times with glass, the linear compositing path, groups, buses, moved layers, and a person looking at it on a projector.
 
+## The look of a scene: smooth edges, glow, fog, spotlights, shadows, beams, pictures and text (0.137.0)
+
+[ADR 0172](adr/0172-scene-light-smooth-edges-glow-fog-spotlights-shadows-beams-pictures-and-3d-text.md). Everything here is off in scenes that were saved before, and such a scene draws the same bytes as before. A new scene in the Clip Creator starts with smooth edges 4x, glow, a shadow of its light and a black fog.
+
+**Two paths.** `SceneRenderer::draw` decides per frame (`chooseLook`):
+
+| Path | When | Where it draws |
+| --- | --- | --- |
+| Plain | nothing new is used | the old shaders, straight into the layer picture |
+| Extended shaders | fog, visible sky, shadows, spotlights, more than four lights or pictures | the same place, with the shaders that know these things |
+| Stage | smooth edges | a multisampled target in the format of the layer picture, then a resolve blit |
+| Stage with scene light | glow or light beams | a 16 bit float target (multisampled or not) with the light after the exposure and before the tone curve, then beams, glow and the tone curve per sample |
+
+The parts are in `scene_shaders.*` (all GLSL), `scene_targets.*` (targets and their sizes), `scene_shadows.*` (shadow maps), `scene_post.*` (glow, beams, tone curve, depth picture) and `scene_look.*` in `src/scene3d` (the values and all formulas without OpenGL, covered by `nvj_scene_look_tests`).
+
+**Smooth edges.** 2, 4 or 8 samples, limited by what the driver gives for colour and depth textures and by 320 MiB for one stage. Mask materials use alpha to coverage, so cut-out edges get smooth too. Weighted transparency uses multisampled float targets, the copy for glass is a resolved picture. With a transparent background the edge pixels are premultiplied.
+
+**Glow.** Light above Threshold (soft knee of a quarter of the threshold) goes through up to 7 halved pictures and back and is added before the tone curve. Radius mixes the wide levels in. LED walls, glass, own shaders, the plain background and classic shading carry a weight that keeps their display values from glowing on their own; an LED wall with Brightness above 1 glows by the part above 1.
+
+**Fog.** `1 - exp(-density * way through the fog)`, with start, density and height in radii of the scene and the height measured from the lowest point of the geometry. The colour is a display value, so the background and far things end exactly in it. With a transparent background only objects get fog. **Sky as background** draws the analytic sky behind the scene, with fog in front of it; fog without a height covers a visible sky only near the horizon, as if it were as high as the radius of the scene, otherwise it would hide the sky completely.
+
+**Lights.** Up to 8 (4 before). A spotlight has a position, a target, an angle (4 to 150 degrees), a softness, an intensity that falls with the square of the distance, a shadow switch and a beam. **Shadows** come from the first directional light and the first two spotlights with the switch on: one depth array per scene, 512 to 4096 texels, a tent filter of 5 x 5 (3 x 3 when reduced), polygon offset, an offset along the normal that follows the width of the filter, and depth clamping. Softness is a width in the map and not in texels, so it looks the same at every resolution; a wide edge is drawn with a smaller map. Glass, see-through and wireframe objects cast none. More than 4,000,000 triangles for all maps of a frame are not drawn into the shadows. A **light beam** is marched in half resolution through the cone of the light (24 steps, fewer when reduced), with the shadow map of the light, at most four per scene.
+
+**Pictures on objects.** The material of an object names a source: the layers below, or a clip that is not a 3D scene, a sequence, a stack or a sound. `Engine::prepareScene` (`scene_pictures_engine.cpp`) draws every source into its own picture with mip levels (at most 1920 x 1080, at most 12 at a time, freed after 180 frames) before the scene is drawn. The layers below are the composition so far, the same picture glass gets. A clip that is a route is only allowed when its layer lies below, and the routing plan then renders that layer even when it is hidden. A video that plays in a layer is not driven twice, the wall shows the frame of the layer. A missing source is black, and the clip window and the Clip Creator name the reason. Thumbnails and the preview use a test pattern for the layers below.
+
+The shape of the surface is measured per pixel from the derivatives of position and texture coordinates, so Fit and Fill are right on a stretched cube, on a cylinder and on a model with even texture coordinates. Spheres, tori, cones and capsules have fixed values and get texture coordinates without a seam when they show a picture. The middle of the picture faces the front (positive Z) on every round shape. An object that is shown as an LED wall has no colour of its own and almost no reflection, so its black is black and its colours are those of the picture; the music target Glow makes it brighter. A model without texture coordinates gets some from its bounding box.
+
+**3D text.** `src/scene3d/text_mesh.*` turns the outlines of the font (`FontFace::outline`, with the same checks as the text clips) into a mesh: contours are cleaned, holes are found by their direction and joined to the outside, an own ear clipping fills the faces, walls follow with split normals at corners above about 35 degrees, and the bevel runs outwards in three steps, limited to 45 percent of the free space. Limits: 1,000 bytes of text, 256 letters, 20 lines, 200,000 triangles (80,000 for live text); up to 24 letters curves are finer, above 80 letters curves and bevels get coarser. Text with live values is a `SceneText` of the scene: `SceneTexts` expands it every frame, builds a new mesh on a worker only when the text changed (at most about 30 times a second) and swaps it in on the render thread. An offline render waits for it.
+
+**Motions, wireframe, depth.** A motion can count turns per beat instead of per second. A material can be drawn as a wireframe, with the line width the driver allows. Depth effects on a layer that shows a 3D scene get the real depth of the scene (near is 1, the far side 0.1, empty 0) as long as neither the clip nor the layer is moved, scaled or turned.
+
+**Controls.** `layer/N/scene-light`, `scene-sky`, `scene-beams`, `scene-fog-height` (0 to 2, 1 is the scene), `scene-glow`, `scene-fog` (minus 1 to 1, 0 is the scene; above 0 adds glow or fog also to scenes and models without it), `scene-fog-start` (minus 3 to 3), `scene-fog-color` (0 to 1, towards color A of the layer) and `scene-sky-background` (0 to 1, fades the sky in as the background of a scene that does not show it). They are in the clip window under Light, glow and fog, are saved in presets when changed and are not shared over the network show sync.
+
+**Cost and quality.** Settings, Performance, Render quality, **3D effects**: Automatic, Full quality, Reduced, Off. Automatic has five steps:
+
+| Step | Samples at most | Shadow map at most | Shadow filter | Beam steps |
+| --- | --- | --- | --- | --- |
+| 0 | 8 | 4096 | 5 x 5 | 24 |
+| 1 | 4 | 2048 | 5 x 5 | 18 |
+| 2 (Reduced) | 2 | 1024 | 3 x 3 | 14 |
+| 3 | off | 1024 | 3 x 3 | 10 |
+| 4 | off | 512 | 3 x 3 | no beams |
+
+It uses the same rule as the automatic layer resolution (above 92 percent of the budget for 20 frames down, below 60 percent for 180 frames up) and goes first; the layer resolution is only lowered when the last step is reached. **Smooth 3D edges** overrides the choice of the scenes, also for models and built-in scenes. An offline render always draws step 0. The targets, shadow maps and pictures count in the graphics memory estimate.
+
+**Shared worlds.** The owner decides edges, light target, fog, sky, glow, lights, shadows and beams. Members draw into the same stage, get the shadows and the fog, and cast no shadows of their own.
+
+**Files.** The scene document has the optional keys `look` (`fog`, `glow`, `shadows`, `sky`, `antialias`), `type: "spot"` with `target`, `angle` and `softness`, `shadow` and `beam` on lights, `picture` and `wireframe` in a material, `text` on an object of the kind `text` and `beats` on a motion. The version is 7 when a scene has a spotlight, more than four lights, a picture or a text, otherwise it stays as it was; older programs ignore the other new keys and draw the scene without them.
+
+**Limits.** Point lights cast no shadows. Glass and own material shaders get fog but no shadows, and a material shader that moves vertices casts the shadow of the mesh as it was. A round shape shows a picture with a fixed aspect, so an uneven scale stretches it.
+
+**Tested.** `nvj_scene_look_tests` and `nvj_text_mesh_tests` (all formulas and meshes without OpenGL), the group `look:` of `NyrexVJ --scene-selftest tests/data/models` (58 checks on pictures: edges, glow, fog, sky, shadows, spotlights, beams, glass, LED walls, all shapes, text, wireframe, depth, shared worlds, quality steps, memory) and the section `scene-stage` of `NyrexVJ --interface-uitest` in the real program. `NyrexVJ --scene-selftest look=FOLDER` runs only the group and writes its pictures into the folder. The 331 pictures that the self test made before this version are the same byte for byte. Everything on Linux with a software renderer; not on a graphics card, not on Windows, not on macOS and not next to VRChat.
+
 ## Decisions
 
 ADR 0001 said to benchmark before committing. The decisions that followed are recorded in the ADRs and implemented in v0.9.0:
 
 - A scene graph of our own: the scene runtime evaluates node motions, repeats, framing and audio bindings itself ([ADR 0004](adr/0004-scene-document-and-clip-pack.md)).
 - Scene file and asset packaging: a JSON scene document inside a `.nyxclip` container with embedded `.glb` models and textures; a missing asset gives a warning and the rest of the scene still plays.
-- Physically based shading with an analytic sky and up to four lights, next to the unchanged classic shading ([ADR 0005](adr/0005-pbr-shading.md)).
+- Physically based shading with an analytic sky and up to four lights (eight since 0.137.0), next to the unchanged classic shading ([ADR 0005](adr/0005-pbr-shading.md)).
 - The Clip Creator as a floating window with a live preview ([ADR 0006](adr/0006-clip-creator.md)).
 - Unloading: a scene that is in no cell and was not used for 120 seconds releases its GPU memory and loads again on demand; the models folder is rescanned without a restart.
 - glTF breadth (v0.9.0): materials and textures as listed above.
-- 3D Engine 2.0 (v0.32.0): skinning, morph targets, blended transparency, Meshopt and Draco import and the limits above, see [ADR 0025](adr/0025-3d-engine-2.md). glTF lights and cameras are read but not applied (cameras can be chosen by hand since v0.69.0).
+- 3D Engine 2.0 (v0.32.0): skinning, morph targets, blended transparency, Meshopt and Draco import and the limits above, see [ADR 0025](adr/0025-3d-engine-2.md). glTF lights and cameras are read but not applied (cameras can be chosen by hand since v0.69.0, lights since v0.137.0).
 - Music on materials (v0.68.0): eight spectrum bands and the beat as new sources, six material targets, four rows, see [ADR 0062](adr/0062-audio-reactive-3d-materials-sources-and-targets-for-scene-bindings.md).
 - Virtual camera (v0.69.0): roll, look-at offset, shot lengths and a glide between cameras, seven camera targets, three layer controls, model cameras as a choice, see [ADR 0063](adr/0063-virtual-camera-glide-roll-offsets-and-gltf-cameras-for-3d-scenes.md).
 - Shared 3D scene (v0.70.0): a parent for objects, a model used twice is built once, shared worlds with one depth buffer across layers, culling, four layer controls, see [ADR 0064](adr/0064-shared-3d-scene-hierarchy-model-reuse-and-shared-worlds-across-layers.md).
@@ -414,4 +468,6 @@ ADR 0001 said to benchmark before committing. The decisions that followed are re
 - Translucent surfaces (v0.111.0): a per-scene choice Translucent objects (Sorted per object as before, stable order that does not depend on the list, weighted blended without sorting, off by default), the table of the draw order and the blending of every path that draws 3D or additive light, the depth range checked at several camera distances, Mask and halo measured over distance, the additive passes of the Stage simulator compared with a CPU sum in every list order; nothing was run on a graphics card, see [ADR 0142](adr/0142-transparent-3d-surfaces-stable-order-weighted-blending-depth-range-and-draw-order-evidence.md) and [KNOWN_ISSUES.md](KNOWN_ISSUES.md) KI-13, KI-14, KI-40 and KI-67.
 
 - Glass and material shaders (v0.135.0): Standard, Glass refraction and Custom GLSL per object, one material shader format for the built-in glass and files of one's own, the layers below as the picture behind without a copy, the opaque scene copied once only when needed, overrides on glTF models per slot, presets, six audio targets and two layer controls, document version 6 only when used; screen space only and nothing run on a graphics card, see [ADR 0170](adr/0170-3d-material-shaders-glass-refraction-and-the-picture-behind-a-layer.md) and [KNOWN_ISSUES.md](KNOWN_ISSUES.md) KI-74.
+- The look of 0.137.0: smooth edges, glow, fog, a visible sky, spotlights, shadows, light beams, pictures on objects, 3D text, motions in beats, wireframe and the real depth for depth effects, all off in saved scenes, a target of its own only when a scene needs it, a cost ladder before the layer resolution, document version 7 only when used; nothing run on a graphics card, see [ADR 0172](adr/0172-scene-light-smooth-edges-glow-fog-spotlights-shadows-beams-pictures-and-3d-text.md) and [KNOWN_ISSUES.md](KNOWN_ISSUES.md) KI-75.
+
 Still open: frame times on a real GPU. Run `NyrexVJ --bench-scene 4:300:"Torus Knot Mesh" --bench-out result.json` and the same with `Chrome Orbs Mesh` on the target PC and on a weaker one.

@@ -303,7 +303,7 @@ void App::drawSceneDetails(const ScenePlayer& player) {
             ImGui::Text("%s: %zu", tr("Blended materials"), player.stats().blendMaterials);
         }
         if (!player.scene().fileLights.empty()) {
-            ImGui::TextDisabled("%s: %zu", tr("Lights in the file (not used)"), player.scene().fileLights.size());
+            ImGui::TextDisabled("%s: %zu", tr("Lights in the file (usable in the Clip Creator)"), player.scene().fileLights.size());
         }
         if (!player.scene().fileCameras.empty()) {
             ImGui::TextDisabled("%s: %zu", tr("Cameras in the file (usable in the Clip Creator)"), player.scene().fileCameras.size());

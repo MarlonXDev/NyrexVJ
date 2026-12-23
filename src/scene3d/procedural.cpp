@@ -320,6 +320,7 @@ const std::vector<BuiltinSceneInfo>& builtinScenes() {
         {"Gold Knot Mesh", &makeGoldKnotScene},
         {"Pulse Columns Mesh", &makePulseColumnsScene},
         {"Glass Prism Mesh", &makeGlassPrismScene},
+        {"Club Stage Mesh", &makeClubStageScene},
     };
     return scenes;
 }

@@ -10,22 +10,25 @@
 
 namespace nvj {
 
-constexpr int kDocVersion = 6;
+constexpr int kDocVersion = 7;
 constexpr int kDocBaseVersion = 1;
 constexpr int kDocBindingsVersion = 2;
 constexpr int kDocCameraVersion = 3;
 constexpr int kDocHierarchyVersion = 4;
 constexpr int kDocGraphVersion = 5;
 constexpr int kDocMaterialVersion = 6;
+constexpr int kDocStageVersion = 7;
 constexpr int kDocMaxMaterialSlots = 16;
 constexpr size_t kDocMaxObjects = 256;
-constexpr size_t kDocMaxLights = 4;
+constexpr size_t kDocMaxLights = kSceneMaxLights;
+constexpr float kDocMaxLightIntensity = 1000.0f;
 constexpr size_t kDocMaxCameras = 8;
 constexpr float kDocMaxCutBeats = 64.0f;
 constexpr size_t kDocMaxNameBytes = 64;
 constexpr size_t kDocMaxBindings = 4;
 constexpr size_t kDocMaxNotes = 16;
 constexpr size_t kDocMaxAssetNameBytes = 96;
+constexpr size_t kDocMaxClipNameBytes = 240;
 constexpr size_t kDocMaxIdBytes = 24;
 constexpr int kDocMaxDepth = 8;
 
@@ -36,6 +39,7 @@ struct DocAnimation {
     float amount = 1.0f;
     int axis = 1;
     float phase = 0.0f;
+    bool beats = false;
 };
 
 struct DocBinding {
@@ -50,6 +54,21 @@ using DocBindings = std::array<DocBinding, kDocMaxBindings>;
 struct DocShaderValue {
     std::string name;
     std::array<float, 4> value{0.0f, 0.0f, 0.0f, 0.0f};
+};
+
+struct DocPicture {
+    PictureKind kind = PictureKind::None;
+    std::string clip;
+    PictureUse use = PictureUse::Light;
+    PictureFit fit = PictureFit::Fill;
+    float light = 1.0f;
+    bool mirror = false;
+    bool upsideDown = false;
+};
+
+struct DocText {
+    std::string text = "NyrexVJ";
+    Text3dStyle style;
 };
 
 struct DocMaterial {
@@ -68,6 +87,9 @@ struct DocMaterial {
     GlassSettings glass;
     std::string shader;
     std::vector<DocShaderValue> shaderValues;
+    DocPicture picture;
+    bool wireframe = false;
+    float wireWidth = 1.5f;
     int slot = -1;
 };
 
@@ -78,6 +100,7 @@ struct DocObject {
     PrimitiveKind kind = PrimitiveKind::Sphere;
     std::string model;
     std::string graph;
+    DocText text;
     Vec3 position;
     Vec3 rotation;
     Vec3 scale{1.0f, 1.0f, 1.0f};
@@ -91,10 +114,15 @@ struct DocObject {
 
 struct DocLight {
     std::string name = "Light";
-    bool point = false;
+    LightKind kind = LightKind::Directional;
     Vec3 position{0.5f, 0.8f, 0.6f};
+    Vec3 target{0.0f, 0.0f, 0.0f};
     std::array<float, 3> color{1.0f, 1.0f, 1.0f};
     float intensity = 3.0f;
+    float angle = 40.0f;
+    float softness = 0.3f;
+    bool shadow = false;
+    float beam = 0.0f;
     DocBindings bindings;
 };
 
@@ -139,6 +167,7 @@ struct SceneDoc {
     DocBackground background;
     TranslucentOrder translucency = TranslucentOrder::Sorted;
     float exposure = 1.0f;
+    SceneLook look;
     std::vector<GeometryGraph> graphs;
     std::vector<std::string> notes;
 };
@@ -147,8 +176,9 @@ bool isSafeAssetName(const std::string& name);
 bool isModelAssetName(const std::string& name);
 bool isTextureAssetName(const std::string& name);
 DocObject makeDefaultObject(PrimitiveKind kind);
-DocLight makeDefaultLight(bool point);
+DocLight makeDefaultLight(LightKind kind);
 SceneDoc makeDefaultDoc();
+SceneDoc makeFreshDoc();
 int docCameraCount(const SceneDoc& doc);
 DocCamera& docCameraAt(SceneDoc& doc, int index);
 const DocCamera& docCameraAt(const SceneDoc& doc, int index);
@@ -181,6 +211,8 @@ std::vector<int> docPasteObjects(SceneDoc& doc, const std::vector<DocObject>& ob
 std::vector<int> docDuplicateObjects(SceneDoc& doc, const std::vector<int>& indexes);
 void docRemoveObjects(SceneDoc& doc, std::vector<int> indexes);
 DocCamera docCameraFromScene(const SceneCamera& camera, const std::string& name);
+float fileLightScale(const std::vector<SceneLight>& lights, Vec3 center);
+DocLight docLightFromScene(const SceneLight& light, Vec3 center, float scale);
 std::string docToJson(const SceneDoc& doc);
 bool docFromJson(const std::string& text, SceneDoc& doc, std::string& error);
 std::vector<std::string> docModelNames(const SceneDoc& doc);
@@ -188,6 +220,7 @@ std::vector<std::string> docTextureNames(const SceneDoc& doc);
 std::vector<std::string> docShaderNames(const SceneDoc& doc);
 bool isShaderAssetName(const std::string& name);
 bool docUsesMaterials(const SceneDoc& doc);
+bool docUsesStage(const SceneDoc& doc);
 void setShaderValue(DocMaterial& material, const std::string& name, const std::array<float, 4>& value);
 const DocShaderValue* findShaderValue(const DocMaterial& material, const std::string& name);
 

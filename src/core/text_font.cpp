@@ -27,6 +27,8 @@ constexpr size_t kGuardBytes = 1u << 18;
 constexpr std::uint32_t kMaxPoints = 16384;
 constexpr int kMaxCompositeDepth = 6;
 constexpr int kMaxCompositeParts = 128;
+constexpr size_t kMaxOutlinePoints = 4096;
+constexpr int kMaxCurveSteps = 16;
 
 std::uint32_t be32(const unsigned char* p) {
     return (static_cast<std::uint32_t>(p[0]) << 24) | (static_cast<std::uint32_t>(p[1]) << 16) | (static_cast<std::uint32_t>(p[2]) << 8) | static_cast<std::uint32_t>(p[3]);
@@ -454,6 +456,71 @@ void FontFace::metrics(float pixelHeight, float& ascent, float& descent, float& 
     ascent = static_cast<float>(a) * scale;
     descent = static_cast<float>(d) * scale;
     lineGap = static_cast<float>(g) * scale;
+}
+
+bool FontFace::outline(char32_t codepoint, float tolerance, GlyphOutline& outline) const {
+    outline = GlyphOutline{};
+    if (!hasGlyph(codepoint) || !boxSane(codepoint, 1.0f)) {
+        return false;
+    }
+    const float scale = stbtt_ScaleForPixelHeight(&impl_->info, 1.0f);
+    const int glyph = stbtt_FindGlyphIndex(&impl_->info, static_cast<int>(codepoint));
+    int advance = 0;
+    int bearing = 0;
+    stbtt_GetGlyphHMetrics(&impl_->info, glyph, &advance, &bearing);
+    outline.advance = std::clamp(static_cast<float>(advance) * scale, 0.0f, 8.0f);
+    stbtt_vertex* shape = nullptr;
+    const int count = stbtt_GetGlyphShape(&impl_->info, glyph, &shape);
+    const float fine = std::max(tolerance, 1e-4f);
+    size_t points = 0;
+    bool complete = true;
+    OutlinePoint at;
+    const auto pointOf = [scale](int x, int y) { return OutlinePoint{static_cast<float>(x) * scale, static_cast<float>(y) * scale}; };
+    const auto add = [&](OutlinePoint p) {
+        if (outline.contours.empty() || ++points > kMaxOutlinePoints || !std::isfinite(p.x) || !std::isfinite(p.y)) {
+            complete = false;
+            return;
+        }
+        outline.contours.back().push_back(p);
+        at = p;
+    };
+    const auto stepsFor = [fine](float bend) { return std::clamp(static_cast<int>(std::ceil(std::sqrt(bend / fine))), 1, kMaxCurveSteps); };
+    for (int i = 0; i < count && complete; ++i) {
+        const stbtt_vertex& v = shape[i];
+        const OutlinePoint end = pointOf(v.x, v.y);
+        if (v.type == STBTT_vmove) {
+            outline.contours.emplace_back();
+            add(end);
+        } else if (v.type == STBTT_vline) {
+            add(end);
+        } else if (v.type == STBTT_vcurve) {
+            const OutlinePoint from = at;
+            const OutlinePoint c = pointOf(v.cx, v.cy);
+            const int steps = stepsFor(0.25f * std::hypot(from.x - 2.0f * c.x + end.x, from.y - 2.0f * c.y + end.y));
+            for (int k = 1; k <= steps; ++k) {
+                const float t = static_cast<float>(k) / static_cast<float>(steps);
+                const float s = 1.0f - t;
+                add({s * s * from.x + 2.0f * s * t * c.x + t * t * end.x, s * s * from.y + 2.0f * s * t * c.y + t * t * end.y});
+            }
+        } else if (v.type == STBTT_vcubic) {
+            const OutlinePoint from = at;
+            const OutlinePoint a = pointOf(v.cx, v.cy);
+            const OutlinePoint b = pointOf(v.cx1, v.cy1);
+            const float first = std::hypot(from.x - 2.0f * a.x + b.x, from.y - 2.0f * a.y + b.y);
+            const float second = std::hypot(a.x - 2.0f * b.x + end.x, a.y - 2.0f * b.y + end.y);
+            const int steps = stepsFor(0.75f * std::max(first, second));
+            for (int k = 1; k <= steps; ++k) {
+                const float t = static_cast<float>(k) / static_cast<float>(steps);
+                const float s = 1.0f - t;
+                add({s * s * s * from.x + 3.0f * s * s * t * a.x + 3.0f * s * t * t * b.x + t * t * t * end.x, s * s * s * from.y + 3.0f * s * s * t * a.y + 3.0f * s * t * t * b.y + t * t * t * end.y});
+            }
+        }
+    }
+    stbtt_FreeShape(&impl_->info, shape);
+    if (!complete) {
+        outline.contours.clear();
+    }
+    return complete;
 }
 
 bool readFontFile(const fs::path& path, std::vector<unsigned char>& bytes, std::string& error) {

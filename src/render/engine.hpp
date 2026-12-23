@@ -35,6 +35,7 @@
 #include "render/node_binding.hpp"
 #include "render/node_monitor.hpp"
 #include "render/scene_player.hpp"
+#include "render/scene_renderer.hpp"
 #include "render/shader_passes.hpp"
 #include "render/spout_input.hpp"
 #include "render/transition_library.hpp"
@@ -413,6 +414,10 @@ public:
     bool sceneCameraMoves() const { return sceneCameraMoves_; }
     void setSceneWorlds(bool on) { sceneWorlds_ = on; }
     bool sceneWorlds() const { return sceneWorlds_; }
+    void setSceneEffects(const std::string& key, int antialias);
+    void prepareScenePreview(ScenePlayer& player, SceneFrame& frame);
+    const char* scenePictureProblem(const PictureSource& source, int layer) const;
+    int sceneEffectsStep() const { return sceneQuality_.steps(); }
     int sceneWorldLayers() const { return worldLayers_; }
     const GraphStats& graphStats() const { return graphStats_; }
     void resetGraphStats() { graphStats_ = GraphStats{}; }
@@ -893,6 +898,7 @@ private:
     void computeEffectiveFor(const std::array<Layer, kLayerCount>& layers, const Master& master, std::array<Effective, kLayerCount>& effective, float& level, ColorGrade& grade) const;
     bool ensureTransitionTargets();
     void updateQuality();
+    bool adaptSceneEffects();
     void destroyTransitionTargets();
     void endTransition();
     bool ensureCustomTransition(const std::string& name);
@@ -1165,6 +1171,35 @@ private:
         bool linear = false;
     };
     SceneBackdrop sceneBackdrop_;
+    bool sceneDepthWanted_ = false;
+    GLuint chainDepth_ = 0;
+    struct ScenePictureTarget {
+        RenderTarget target;
+        unsigned long long drawn = 0;
+        unsigned long long used = 0;
+        bool shown = false;
+        const char* problem = nullptr;
+    };
+    enum class SceneView { Layer, Editor, Thumbnail };
+    void prepareScene(ScenePlayer& player, SceneFrame& frame, const Layer& layer, int instance, double clock, SceneView view);
+    ScenePicture scenePicture(const PictureSource& source, const Layer& layer, int instance, double clock, SceneView view);
+    const char* drawScenePicture(const PictureSource& source, const Layer& layer, int instance, double clock, RenderTarget& target);
+    const char* scenePictureClip(const std::string& name, int& clip) const;
+    bool sizeScenePicture(RenderTarget& target, int width, int height);
+    void copyBackdrop(const RenderTarget& target);
+    void initScenePictures();
+    bool drawnInLayer(int clip) const;
+    void addSceneRoutes(const std::array<int, kLayerCount>& clipOf, std::vector<routing::Consumer>& consumers) const;
+    void serviceScenePictures();
+    void releaseScenePictures();
+    size_t scenePictureBytes() const;
+    std::map<std::string, ScenePictureTarget> scenePictures_;
+    std::map<int, unsigned long long> mediaDrawn_;
+    GLuint pictureProgram_ = 0;
+    GLint pictureTexture_ = -1;
+    GLint pictureLinear_ = -1;
+    GLint pictureSize_ = -1;
+    RenderTarget testPicture_;
     void addAnimExtras(const ParamAnimation& anim, AnimInput& input);
     float chainClipPosition_ = -1.0f;
     RenderTarget chainPreviewB_;
@@ -1220,6 +1255,7 @@ private:
     int qualityMode_ = QualityFull;
     double qualityBudgetMs_ = 1000.0 / 60.0;
     QualityController qualityController_;
+    QualityController sceneQuality_;
     float layerScale_ = 1.0f;
     std::map<std::pair<int, int>, std::pair<RenderTarget, RenderTarget>> ownLayerTargets_;
     unsigned long long ownLayerTargetsFrame_ = 0;

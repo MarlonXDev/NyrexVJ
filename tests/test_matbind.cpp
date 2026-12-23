@@ -315,7 +315,7 @@ void testOldFilesStayOld() {
     CHECK(docRequiredVersion(docWith({{true, BindSource::Kick, BindTarget::Scale, 0.5f}, {true, BindSource::Kick, BindTarget::Lift, 0.5f}, {true, BindSource::Kick, BindTarget::Twist, 0.5f}})) == kDocBindingsVersion);
     CHECK(docRequiredVersion(docWith({{false, BindSource::Band3, BindTarget::Hue, 0.5f}})) == kDocBaseVersion);
 
-    const std::string future = "{\"format\":\"nyxscene\",\"version\":7,\"name\":\"x\",\"objects\":[]}";
+    const std::string future = "{\"format\":\"nyxscene\",\"version\":8,\"name\":\"x\",\"objects\":[]}";
     CHECK(!docFromJson(future, back, error));
     CHECK(error.find("newer") != std::string::npos);
 
@@ -328,7 +328,10 @@ void testTemplatesStayOld() {
     for (const BuiltinDocInfo& info : builtinDocs()) {
         const SceneDoc doc = info.make();
         const std::string text = docToJson(doc);
-        if (docUsesMaterials(doc)) {
+        if (docUsesStage(doc)) {
+            CHECK(docRequiredVersion(doc) == kDocStageVersion);
+            CHECK(std::string(info.name) == "Club Stage Mesh");
+        } else if (docUsesMaterials(doc)) {
             CHECK(docRequiredVersion(doc) == kDocMaterialVersion);
             CHECK(text.find("\"version\":6") != std::string::npos || text.find("\"version\": 6") != std::string::npos);
             CHECK(std::string(info.name) == "Glass Prism Mesh");
@@ -409,7 +412,7 @@ void testOwnerCoercion() {
 
     SceneDoc light = makeDefaultDoc();
     light.lights.clear();
-    DocLight lamp = makeDefaultLight(true);
+    DocLight lamp = makeDefaultLight(LightKind::Point);
     lamp.bindings[0] = {true, BindSource::Band1, BindTarget::Hue, 1.0f};
     light.lights.push_back(lamp);
     SceneDoc round;

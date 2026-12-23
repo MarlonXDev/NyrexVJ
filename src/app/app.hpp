@@ -423,6 +423,7 @@ private:
     void drawPerformancePage();
     void drawGpuDiagnostics();
     void drawFeedbackSettings();
+    void drawSceneQualitySettings();
     void drawGraphSettings();
     void drawRoutingWindow();
     void drawFailoverWindow();

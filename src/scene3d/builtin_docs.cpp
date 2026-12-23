@@ -40,7 +40,7 @@ DocObject floorPlane(std::array<float, 3> color, float metallic, float roughness
 }
 
 DocLight light(bool point, Vec3 position, std::array<float, 3> color, float intensity) {
-    DocLight l = makeDefaultLight(point);
+    DocLight l = makeDefaultLight(point ? LightKind::Point : LightKind::Directional);
     l.position = position;
     l.color = color;
     l.intensity = intensity;
@@ -289,6 +289,74 @@ SceneDoc glassPrism() {
     return doc;
 }
 
+SceneDoc clubStage() {
+    SceneDoc doc;
+    doc.name = "Club Stage";
+    doc.sky = {{0.10f, 0.12f, 0.24f}, {0.20f, 0.18f, 0.32f}, {0.03f, 0.03f, 0.05f}, 0.8f};
+    doc.camera.distance = 0.56f;
+    doc.camera.pitchDegrees = 8.0f;
+    doc.camera.orbitSpeed = 0.0f;
+    doc.look.antialias = 4;
+    doc.look.glow.enabled = true;
+    doc.look.glow.strength = 0.5f;
+
+    const auto block = [](const char* name, Vec3 position, Vec3 scale) {
+        DocObject object = makeDefaultObject(PrimitiveKind::Cube);
+        object.name = name;
+        object.position = position;
+        object.scale = scale;
+        object.material.color = {0.12f, 0.12f, 0.14f};
+        object.material.metallic = 0.1f;
+        object.material.roughness = 0.5f;
+        return object;
+    };
+    const auto wall = [&](const char* name, Vec3 position, Vec3 scale, float brightness) {
+        DocObject object = block(name, position, scale);
+        object.material.picture.kind = PictureKind::Below;
+        object.material.picture.light = brightness;
+        return object;
+    };
+    doc.objects.push_back(wall("LED wall", {0.0f, 0.75f, -1.7f}, {5.6f, 3.15f, 0.12f}, 1.2f));
+    doc.objects.push_back(wall("LED column left", {-3.5f, 0.35f, -1.1f}, {0.55f, 2.6f, 0.55f}, 1.2f));
+    doc.objects.push_back(wall("LED column right", {3.5f, 0.35f, -1.1f}, {0.55f, 2.6f, 0.55f}, 1.2f));
+    doc.objects.push_back(block("Stage", {0.0f, -1.15f, -0.7f}, {8.0f, 0.4f, 2.8f}));
+    doc.objects.back().framing = false;
+    doc.objects.push_back(block("Desk", {0.0f, -0.6f, 0.0f}, {1.7f, 0.7f, 0.55f}));
+    DocObject truss = makeDefaultObject(PrimitiveKind::Cylinder);
+    truss.name = "Truss";
+    truss.position = {0.0f, 2.75f, 0.3f};
+    truss.rotation = {0.0f, 0.0f, 90.0f};
+    truss.scale = {0.12f, 8.0f, 0.12f};
+    truss.material.color = {0.30f, 0.30f, 0.33f};
+    truss.material.metallic = 0.0f;
+    truss.material.roughness = 0.8f;
+    truss.framing = false;
+    doc.objects.push_back(truss);
+    DocObject floor = floorPlane({0.14f, 0.14f, 0.16f}, 0.1f, 0.35f, -1.36f);
+    floor.framing = false;
+    doc.objects.push_back(floor);
+
+    const auto spot = [](const char* name, float x, float aim, std::array<float, 3> color, bool shadow, BindSource source) {
+        DocLight l = makeDefaultLight(LightKind::Spot);
+        l.name = name;
+        l.position = {x, 2.5f, 0.55f};
+        l.target = {aim, -1.0f, 0.6f};
+        l.color = color;
+        l.angle = 24.0f;
+        l.softness = 0.4f;
+        l.intensity = 90.0f;
+        l.shadow = shadow;
+        l.beam = 1.6f;
+        l.bindings[0] = bind(source, BindTarget::Light, 1.2f);
+        return l;
+    };
+    doc.lights.push_back(spot("Spotlight 1", -3.0f, -1.4f, {0.15f, 0.55f, 1.0f}, true, BindSource::Bass));
+    doc.lights.push_back(spot("Spotlight 2", 3.0f, 1.4f, {0.15f, 0.55f, 1.0f}, true, BindSource::Bass));
+    doc.lights.push_back(spot("Spotlight 3", -1.2f, -2.6f, {1.0f, 0.2f, 0.65f}, false, BindSource::Kick));
+    doc.lights.push_back(spot("Spotlight 4", 1.2f, 2.6f, {1.0f, 0.2f, 0.65f}, false, BindSource::Kick));
+    return doc;
+}
+
 Scene build(SceneDoc (*make)()) {
     GltfResult result = buildSceneFromDoc(make(), DocAssets{});
     return std::move(result.scene);
@@ -303,6 +371,7 @@ const std::vector<BuiltinDocInfo>& builtinDocs() {
         {"Gold Knot Mesh", &goldKnot},
         {"Pulse Columns Mesh", &pulseColumns},
         {"Glass Prism Mesh", &glassPrism},
+        {"Club Stage Mesh", &clubStage},
     };
     return docs;
 }
@@ -331,6 +400,10 @@ std::vector<uint8_t> glassPrismGlb() {
 
 Scene makeGlassPrismScene() {
     return build(&glassPrism);
+}
+
+Scene makeClubStageScene() {
+    return build(&clubStage);
 }
 
 Scene makeChromeOrbsScene() {

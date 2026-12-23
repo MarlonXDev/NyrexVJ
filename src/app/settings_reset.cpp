@@ -224,6 +224,8 @@ void resetPerformance(Settings& s, const Settings& fresh) {
     s.feedbackRateIndependent = fresh.feedbackRateIndependent;
     s.feedbackExactFade = fresh.feedbackExactFade;
     s.graphOptimizer = fresh.graphOptimizer;
+    s.sceneEffects = fresh.sceneEffects;
+    s.sceneAntialias = fresh.sceneAntialias;
     s.sceneMaterialBindings = fresh.sceneMaterialBindings;
     s.sceneCameraMoves = fresh.sceneCameraMoves;
     s.sceneWorlds = fresh.sceneWorlds;

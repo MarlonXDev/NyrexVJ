@@ -79,6 +79,9 @@ std::vector<ControlTarget> buildTargets() {
         list.push_back(make(prefix + "camera-fov", ControlKind::Continuous, ControlItem::CameraFov, layer));
         list.push_back(make(prefix + "glass-refraction", ControlKind::Continuous, ControlItem::GlassRefraction, layer));
         list.push_back(make(prefix + "glass-dispersion", ControlKind::Continuous, ControlItem::GlassDispersion, layer));
+        for (int look = 0; look < kSceneLayerControls; ++look) {
+            list.push_back(make(prefix + sceneLayerControls()[static_cast<size_t>(look)].target, ControlKind::Continuous, ControlItem::SceneLook, layer, look));
+        }
         list.push_back(make(prefix + "world-x", ControlKind::Continuous, ControlItem::WorldX, layer));
         list.push_back(make(prefix + "world-y", ControlKind::Continuous, ControlItem::WorldY, layer));
         list.push_back(make(prefix + "world-z", ControlKind::Continuous, ControlItem::WorldZ, layer));
@@ -672,6 +675,10 @@ float ControlRouter::value(int index) const {
         return unlerp(0.0f, kLayerGlassMax, comp_.layers[static_cast<size_t>(target.layer)].glassRefraction);
     case ControlItem::GlassDispersion:
         return unlerp(0.0f, kLayerGlassMax, comp_.layers[static_cast<size_t>(target.layer)].glassDispersion);
+    case ControlItem::SceneLook: {
+        const SceneLayerControl& control = sceneLayerControls()[static_cast<size_t>(target.index)];
+        return unlerp(control.low, control.high, comp_.layers[static_cast<size_t>(target.layer)].sceneLook.*control.value);
+    }
     case ControlItem::WorldX:
         return unlerp(-4.0f, 4.0f, comp_.layers[static_cast<size_t>(target.layer)].worldX);
     case ControlItem::WorldY:
@@ -882,6 +889,11 @@ void ControlRouter::setContinuous(const ControlTarget& target, float value) {
     case ControlItem::GlassDispersion:
         comp_.layers[static_cast<size_t>(target.layer)].glassDispersion = lerp(0.0f, kLayerGlassMax, value);
         break;
+    case ControlItem::SceneLook: {
+        const SceneLayerControl& control = sceneLayerControls()[static_cast<size_t>(target.index)];
+        comp_.layers[static_cast<size_t>(target.layer)].sceneLook.*control.value = lerp(control.low, control.high, value);
+        break;
+    }
     case ControlItem::WorldX:
         comp_.layers[static_cast<size_t>(target.layer)].worldX = lerp(-4.0f, 4.0f, value);
         break;

@@ -576,12 +576,21 @@ Before a release, walk through the list ([RELEASE.md](RELEASE.md), step 12): try
 
 ### KI-74 Glass in a 3D scene bends a picture of the screen, so it does not see other layers of a shared world, other glass, groups outside its own, or the right place of a moved layer, and it was only seen with software OpenGL
 
-- **Area:** 3D material shaders (`src/render/scene_player.cpp`, `src/scene3d/material.cpp`), the picture behind a layer (`src/render/engine.cpp`)
+- **Area:** 3D material shaders (`src/render/scene_renderer.cpp`, `src/scene3d/material.cpp`), the picture behind a layer (`src/render/engine.cpp`)
 - **Known by:** [ADR 0170](adr/0170-3d-material-shaders-glass-refraction-and-the-picture-behind-a-layer.md), `nvj_material_tests`, the group `materials:` of `NyrexVJ --scene-selftest tests/data/models` and the section `materials` of the interface test, all on Linux with software OpenGL; the limits below are read from the design, not seen in a show.
 - **What happens:** Glass refraction and material shaders with `background: yes` read the layers below as one picture of the screen and the opaque parts of their own scene. Inside a group they see only the layers of the group, on a bus only the bus. Objects of other layers in the same shared 3D world, other glass and custom objects, and blended objects behind the glass are not seen through it. The picture is mapped as if the layer fills the composition, so a moved, scaled or cropped layer shows the picture behind at a slightly wrong place. A ray that leaves the screen takes the colour at the edge; one surface bends once, back faces and the inside of a closed object are not traced. A blend mode other than Normal mixes the picture behind in a second time. On the linear compositing path the picture behind is converted back for the glass; that path was not looked at.
 - **Steps:** put a video on layer 1 and Glass Prism Mesh on layer 2; then put both into a group, move layer 2 with its transform, or set its blend mode to Add, and look at the prism.
 - **Impact:** the glass looks right for the usual case of a full-size 3D layer with blend mode Normal over the layers below. In the other cases the picture inside the glass is from the wrong place or misses things that are behind it in the world.
 - **Workaround:** keep the glass layer full size with blend mode Normal and put it above the layers it should bend, outside groups and buses; put objects that must be seen through the glass into the same scene as opaque objects. Nothing was measured on a graphics card, on Windows or on macOS (`M-GLASS-1` and `M-GLASS-2` in `tests/hardware/matrix.json`).
+
+### KI-75 The new look of 3D scenes was only seen with software OpenGL, its cost on a graphics card is not known, and shadows have limits
+
+- **Area:** 3D scenes: smooth edges, glow, fog, spotlights, shadows, light beams, pictures on objects, 3D text (`src/render/scene_renderer.cpp`, `src/render/scene_*.cpp`)
+- **Known by:** [ADR 0172](adr/0172-scene-light-smooth-edges-glow-fog-spotlights-shadows-beams-pictures-and-3d-text.md), `nvj_scene_look_tests`, `nvj_text_mesh_tests`, the group `look:` of `NyrexVJ --scene-selftest tests/data/models` and the section `scene-stage` of the interface test, all on Linux with software OpenGL.
+- **What happens:** the frame times on a graphics card were not measured, so the steps of 3D effects, Automatic were chosen by reading. Only the first directional light and the first two spotlights with a shadow cast one, point lights cast none. Glass and own material shaders get fog but no shadows. In a shared 3D world the objects of the layers above the lowest one get shadows and cast none. Text of right-to-left and joined scripts is drawn letter by letter, as in text clips. The software driver gives at most 4 samples, so 8x was not seen.
+- **Steps:** make a new scene in the Clip Creator, add a floor, a spotlight with a beam and an object with Picture, Layers below, put it above a video and watch the graphics time with 3D effects on Full quality, Reduced and Off.
+- **Impact:** unknown frame time next to VRChat until it was tried on the real computer.
+- **Workaround:** leave 3D effects on Automatic, or set Reduced or Off in Settings, Performance, Render quality.
 
 ### KI-42 The calmer default layout was only seen on a virtual screen
 

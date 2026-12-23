@@ -9546,6 +9546,88 @@
           "criteria": "Proposed: both templates compile on every driver, the message names the right line, the show keeps running with the last working version."
         }
       ]
+    },
+    {
+      "id": "scene-look-137",
+      "title": "The look of 3D scenes: smooth edges, glow, fog, visible sky, spotlights, shadows, light beams, pictures on objects and 3D text, with the automatic quality of the 3D effects",
+      "platforms": {
+        "windows": true,
+        "linux": true
+      },
+      "docs": [
+        "docs/SCENE3D.md",
+        "docs/PERFORMANCE.md",
+        "docs/KNOWN_ISSUES.md",
+        "docs/adr/0172-scene-light-smooth-edges-glow-fog-spotlights-shadows-beams-pictures-and-3d-text.md"
+      ],
+      "sources": [
+        "src/scene3d/scene_look.cpp",
+        "src/scene3d/text_mesh.cpp",
+        "src/scene3d/scene_doc.cpp",
+        "src/scene3d/doc_build.cpp",
+        "src/render/scene_renderer.cpp",
+        "src/render/scene_shaders.cpp",
+        "src/render/scene_targets.cpp",
+        "src/render/scene_shadows.cpp",
+        "src/render/scene_post.cpp",
+        "src/render/scene_texts.cpp",
+        "src/render/scene_pictures_engine.cpp",
+        "src/app/ui_scene_look.cpp",
+        "src/app/scene_look_selftest.cpp",
+        "tests/test_scene_look.cpp",
+        "tests/test_text_mesh.cpp"
+      ],
+      "automated": [
+        {
+          "id": "A-LOOK-1",
+          "kind": "ctest",
+          "name": "nvj_scene_look_tests",
+          "note": "the tone curve and its inverse, fog against a numeric integral, the cone of a light beam against samples, the views of the shadow maps, limits, layer controls, the document keys, versions and lights"
+        },
+        {
+          "id": "A-LOOK-2",
+          "kind": "ctest",
+          "name": "nvj_text_mesh_tests",
+          "note": "filled letters with holes against the area of their outlines, closed meshes with and without bevel, limits, alignment, the document keys of text and pictures and the picture coordinates of every shape"
+        },
+        {
+          "id": "A-LOOK-3",
+          "kind": "cli",
+          "command": "NyrexVJ --scene-selftest tests/data/models",
+          "note": "the group look: edges at 0, 2, 4 and 8 samples, glow, fog, sky, shadows, spotlights, beams, glass in the stage, LED walls, fit modes, missing pictures, text, the quality steps and the freeing of the buffers"
+        },
+        {
+          "id": "A-LOOK-4",
+          "kind": "cli",
+          "command": "NYREXVJ_UITEST_SECTION=scene-stage NyrexVJ --interface-uitest",
+          "note": "LED walls with the layer below and with a clip in the real program, the message for a missing clip, the fog control of the layer, a new scene, a spotlight, a live text and a wall in the Clip Creator"
+        }
+      ],
+      "manual": [
+        {
+          "id": "M-LOOK-1",
+          "title": "3D stage with LED walls next to VRChat",
+          "needs": "A PC with a real graphics card and VRChat, a release build of this version, a video clip",
+          "steps": [
+            "Make a scene in the Clip Creator with a floor, two spotlights with beams and shadows and a wall with Picture, Layers below, and play it on layer 2 above a video on layer 1 at 1920 x 1080.",
+            "Write down the graphics time in Settings, Performance with 3D effects on Full quality, Reduced and Off, with Smooth 3D edges on 0, 2x, 4x and 8x.",
+            "Start VRChat in a full world, set 3D effects to Automatic and watch for ten minutes whether the steps go up and down without flicker."
+          ],
+          "measure": "graphics time per setting, graphics memory, the steps Automatic takes, dropped frames of VRChat, visible jumps when a step changes",
+          "criteria": "Proposed: Full quality with 4x stays below 6 ms at 1920 x 1080 on the target graphics card, Automatic settles within ten seconds and does not go up and down all the time."
+        },
+        {
+          "id": "M-LOOK-2",
+          "title": "Look of edges, shadows and text on a big screen",
+          "needs": "A real graphics card, a projector or a large screen",
+          "steps": [
+            "Run NyrexVJ --scene-selftest tests/data/models and note every check beginning with look: that fails.",
+            "Look at the edges, the shadow of a slowly turning object, a light beam with an object in it and a 3D text with {seconds} for one minute each."
+          ],
+          "measure": "stripes or gaps in shadows, noise in the beams, holes in letters, a jump when the text changes, colour steps in fog",
+          "criteria": "Proposed: no look check fails, no stripes, no holes, no visible jump when the text changes."
+        }
+      ]
     }
   ]
 }

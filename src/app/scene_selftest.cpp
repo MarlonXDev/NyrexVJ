@@ -1,5 +1,7 @@
 #include "app/scene_selftest.hpp"
 
+#include "app/scene_look_selftest.hpp"
+
 #include "audio/audio_features.hpp"
 #include "core/composition.hpp"
 #include "core/log.hpp"
@@ -2663,6 +2665,10 @@ void runMaterialChecks(Engine& engine, RenderTarget& target, Checker& check, jso
 }
 
 int runSceneSelfTest(Engine& engine, const std::string& modelDirectory, const std::string& outputPath) {
+    const std::string lookOnly = "look=";
+    if (modelDirectory.rfind(lookOnly, 0) == 0) {
+        return runSceneLookSelfTest(engine, modelDirectory.substr(lookOnly.size()), outputPath);
+    }
     Checker check;
     json report;
     report["renderer"] = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
@@ -3276,6 +3282,7 @@ int runSceneSelfTest(Engine& engine, const std::string& modelDirectory, const st
     runMaterialChecks(engine, target, check, report);
     target.destroy();
 
+    check.passed = runSceneLookChecks(engine, check.items, report, std::string()) && check.passed;
     report["checks"] = std::move(check.items);
     report["passed"] = check.passed;
     const std::string text = report.dump(2);

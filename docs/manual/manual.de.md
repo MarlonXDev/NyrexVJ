@@ -10786,6 +10786,16 @@ Mit Version 0.137 sind ein paar Dinge umgezogen, und ein Klick tut an manchen St
 | Im Menü Zeitleiste fehlt ein Fenster | Alle Werkzeug-Fenster stehen jetzt im Menü [Fenster](#tour/menu-window) |
 | Die Visuals reagieren auf laute und leise Musik anders als auf einem anderen PC | Die automatische Verstärkung ist bei neuen Installationen an und bei älteren Einstellungen aus, siehe [Automatische Verstärkung](#audio/analysis-gain) |
 | Ein Preset, das du gelöscht hast, liegt noch auf der Festplatte | Es wartet im [Papierkorb](#presets/preset-trash) des Reiters Presets, und du kannst es zurückholen |
+| Eine Taste ohne `Strg` tut nichts an der Show | Ein Editor ist vorn, zum Beispiel die Zeitleiste oder der Clip Creator. So startest du beim Bauen nichts aus Versehen, siehe [Sicher während der Show](#interface/live-safety) |
+| Vor dem Schließen der Ausgaben oder dem Löschen kommt eine Frage | Ein falscher Klick macht die Leinwand nicht mehr dunkel. Mit `Enter` sagst du Ja, mit `Esc` Nein |
+| Beim Laden einer Show steht kurz das alte Bild | Es bleibt, bis die ersten Clips der neuen Show bereit sind, dann läuft der Übergang. Der Schalter heißt Eine Show mit Übergang laden, siehe [Einstellungen, Ausgabe](#settings) |
+| Ein neuer Strobe blitzt langsamer, als seine Rate sagt | Alle Strobes zusammen blitzen höchstens dreimal pro Sekunde, siehe [Blitzlicht](#effects/strobe). Der Effekt Strobe in alten Shows behält sein Tempo |
+| Die Visuals schlagen mit Voicemeeter oder einem 7.1-Headset stärker aus | Geräte mit mehr als zwei Kanälen werden unter Windows jetzt lauter gehört. Dreh die Verstärkung zurück, wenn du sie früher hochgedreht hast, siehe [Automatische Verstärkung](#audio/analysis-gain) |
+| Eine Taste oder ein Cue für ein Deck tut nichts, und eine Meldung sagt Das Deck fehlt | Dieses Deck gibt es nicht mehr. Früher kam dann ein leeres Deck auf die Leinwand |
+| Der Laser bleibt nach einem Not-Aus aus | Er wartet, bis ihn jemand wieder scharf schaltet, siehe [Nach einem Not-Aus](#stage/laser-stop) |
+| Der Reserve-PC sendet kein Licht | Er schweigt, solange er wartet, und beginnt in dem Moment, in dem er übernimmt, siehe [Hot-Standby](#sync/sync-failover) |
+| Die Netzwerk-Ausgabe hört nach 90 Sekunden auf | Der Server hat Schlüssel, Name oder Passwort abgelehnt. Ein Ziel, das schon gesendet hat, wird nie aufgegeben, siehe [Netzwerk-Ausgabe](#live-sources/network-output) |
+| Auf Knöpfen steht Ebene, Knoten oder Zeitleiste | Die deutsche Oberfläche sagt überall Ebene statt Layer, Knoten statt Node und Zeitleiste statt Timeline |
 
 Du findest eine Funktion gar nicht? Drück `Strg+Umschalt+P` und tipp ein, was du tun willst.
 

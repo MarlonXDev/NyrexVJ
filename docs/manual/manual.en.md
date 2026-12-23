@@ -10786,6 +10786,16 @@ Version 0.137 moved a few things and changed what a click does. This is on purpo
 | A window is missing in the menu Timeline | All tool windows are in the menu [Window](#tour/menu-window) now |
 | The visuals react differently to loud and quiet music than on another PC | Automatic gain is on in new installations and off in older settings, see [Automatic gain](#audio/analysis-gain) |
 | A preset that you deleted is not gone from the disk | It waits in the [trash](#presets/preset-trash) of the tab Presets, and you can bring it back |
+| A key without `Ctrl` does nothing to the show | An editor is in front, for example the timeline or the Clip Creator. That way you start nothing by mistake while you build, see [Safe during the show](#interface/live-safety) |
+| A question comes before the outputs close or something is deleted | A wrong click no longer turns the screen dark. `Enter` is a yes, `Esc` is a no |
+| The old picture stays for a moment while a show loads | It stays until the first clips of the new show are ready, then the transition runs. The switch is called Load a show with its transition, see [Settings, Output](#settings) |
+| A new Strobe flashes more slowly than its rate says | All Strobes together flash at most 3 times a second, see [Flashing light](#effects/strobe). The effect Strobe in old shows keeps its speed |
+| The visuals react more strongly with Voicemeeter or a 7.1 headset | Devices with more than two channels are heard louder on Windows now. Turn the gain down if you had turned it up before, see [Automatic gain](#audio/analysis-gain) |
+| A key or a cue for a deck does nothing, and a message says The deck is missing | This deck does not exist any more. Before, an empty deck went on the screen |
+| The laser stays off after an emergency stop | It waits until somebody arms it again, see [After an emergency stop](#stage/laser-stop) |
+| The standby PC sends no light | It is silent while it waits and starts in the moment it takes over, see [Hot standby](#sync/sync-failover) |
+| The network output stops after 90 seconds | The server refused the key, the name or the password. A target that was already live is never given up, see [Network output](#live-sources/network-output) |
+| Buttons in German say Ebene, Knoten or Zeitleiste | The German interface says Ebene instead of Layer, Knoten instead of Node and Zeitleiste instead of Timeline everywhere |
 
 You do not find a function at all? Press `Ctrl+Shift+P` and type what you want to do.
 

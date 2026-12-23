@@ -133,7 +133,9 @@ void testNames() {
     std::string reason;
     CHECK(isSafeItemName(Kind::Media, "Intro loop.mp4", &reason));
     CHECK(isSafeItemName(Kind::Media, "cover.PNG"));
-    CHECK(isSafeItemName(Kind::Media, "Flight/frame_0001.png"));
+    CHECK(isSafeItemName(Kind::Frame, "Flight/frame_0001.png"));
+    CHECK(isSafeItemName(Kind::NodePicture, "Glow files/logo.png"));
+    CHECK(!isSafeItemName(Kind::Media, "Flight/frame_0001.png"));
     CHECK(!isSafeItemName(Kind::Model, "Flight/robot.glb") && !isSafeItemName(Kind::Preset, "Flight/a.json"));
     CHECK(isSafeItemName(Kind::Media, "B\xC3\xA4r.mp4"));
     CHECK(isSafeItemName(Kind::Composition, "composition.json"));
@@ -151,7 +153,9 @@ void testNames() {
 
     const char* hostile[] = {"", ".", "..", "../x.mp4", "..\\x.mp4", "a/b/c.mp4", "a//b.mp4", "../../x.png", "a/../x.png", "a./x.png", "a /x.png", "con/x.png", "/x.png", "a/", "a\\b.mp4", "/etc/passwd.mp4", "C:\\x.mp4", "C:x.mp4", "x.mp4:stream", "con.mp4", "NUL.mp4", "Com1.mp4", "lpt9.png", "aux", "x.mp4.", "x.mp4 ", " x.mp4", "x*.mp4", "x?.mp4", "x<.mp4", "x|.mp4", "x\".mp4", "x\n.mp4", "x\t.mp4", "x\x7F.mp4", ".mp4", "noextension", "tool.exe", "tool.dll", "tool.so", "tool.bat", "tool.ps1", "tool.mp4.exe", "x\xE2\x80\xAE" "4pm.mp4", "x\xE2\x80\x8B.mp4", "x\xFF.mp4", "x\xC0\x80.mp4", "x\xED\xA0\x80.mp4"};
     for (const char* name : hostile) {
-        CHECK(!isSafeItemName(Kind::Media, name));
+        for (Kind kind : {Kind::Media, Kind::Frame, Kind::NodePicture, Kind::Text, Kind::Lut}) {
+            CHECK(!isSafeItemName(kind, name));
+        }
     }
     CHECK(!isSafeItemName(Kind::Media, std::string(121, 'a') + ".mp4"));
     CHECK(isSafeItemName(Kind::Media, std::string(116, 'a') + ".mp4"));

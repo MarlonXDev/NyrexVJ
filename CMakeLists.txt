@@ -428,6 +428,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/routing.cpp
     src/core/effect_json.cpp
     src/core/effect_chain.cpp
+    src/core/show_references.cpp
     src/core/show_workflow.cpp
     src/core/media_manager.cpp
     src/core/resoport.cpp

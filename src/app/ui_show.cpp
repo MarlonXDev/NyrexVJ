@@ -1,5 +1,6 @@
 #include "app/app.hpp"
 #include "core/key_binding.hpp"
+#include "core/node_graph.hpp"
 #include "core/utf.hpp"
 #include "nyrexvj_build_info.h"
 
@@ -108,7 +109,13 @@ void copyText(char* target, size_t size, const std::string& text) {
     utf::copyTo(target, size, text);
 }
 
-const char* kindLabel(show::Kind kind) {
+const char* graphLabel(const std::string& name) {
+    GraphMode mode = GraphMode::Effect;
+    graphFileModeOf(name, mode);
+    return mode == GraphMode::Mixer ? tr("Mixer") : mode == GraphMode::Transition ? tr("Transition") : tr("Source");
+}
+
+const char* kindLabel(show::Kind kind, const std::string& name) {
     switch (kind) {
         case show::Kind::Composition: return tr("The show");
         case show::Kind::Preset: return tr("Preset");
@@ -123,6 +130,16 @@ const char* kindLabel(show::Kind kind) {
         case show::Kind::Timeline: return tr("Timeline");
         case show::Kind::Controls: return tr("MIDI, OSC and DMX controls");
         case show::Kind::Keys: return tr("Keyboard shortcuts");
+        case show::Kind::Frame: return tr("Picture");
+        case show::Kind::Text: return tr("Text clip");
+        case show::Kind::Particles: return tr("Particle clip");
+        case show::Kind::ClipList: return tr("Clip list");
+        case show::Kind::Wipe: return tr("Transition");
+        case show::Kind::Graph: return graphLabel(name);
+        case show::Kind::NodePicture: return tr("Picture of the node");
+        case show::Kind::Lut: return tr("LUT file");
+        case show::Kind::Font: return tr("Font");
+        case show::Kind::Subtitles: return tr("Subtitles");
         case show::Kind::Plugin:
         case show::Kind::Preview:
         case show::Kind::License: break;
@@ -131,7 +148,16 @@ const char* kindLabel(show::Kind kind) {
 }
 
 bool canLeaveOut(show::Kind kind) {
-    return kind == show::Kind::Media || kind == show::Kind::Model || kind == show::Kind::ScenePack;
+    switch (kind) {
+        case show::Kind::Media:
+        case show::Kind::Frame:
+        case show::Kind::Model:
+        case show::Kind::ScenePack:
+        case show::Kind::Font:
+            return true;
+        default:
+            return false;
+    }
 }
 
 std::string warningText(const show::Warning& warning) {
@@ -168,15 +194,15 @@ std::string actionText(const show::ImportEntry& entry) {
     if (entry.item.kind == show::Kind::Composition) {
         return entry.action == Action::Apply ? tr("Opens as the current show") : tr("Not in the package");
     }
+    if (entry.action == Action::CopyRenamed) {
+        return withText(tr("Added as %s"), entry.finalName);
+    }
     switch (entry.state) {
         case State::New:
             return tr("Will be added");
         case State::Identical:
             return tr("Already here, same file");
         case State::Different:
-            if (entry.action == Action::CopyRenamed) {
-                return withText(tr("Added as %s"), entry.finalName);
-            }
             if (entry.action == Action::ReplaceFile) {
                 return tr("Replaces yours, yours is saved first");
             }
@@ -265,6 +291,11 @@ void App::serviceShowJob() {
     ShowJobResult result = d.job.get();
     d.running = ShowJobKind::None;
     switch (result.kind) {
+        case ShowJobKind::List:
+            d.exportPlan = std::move(result.exportPlan);
+            d.licenses.assign(d.exportPlan.items.size(), std::array<char, 200>{});
+            d.planValid = true;
+            break;
         case ShowJobKind::Write:
             if (result.written.ok) {
                 d.exportMessage = std::string(tr("Show package saved: ")) + result.destination + " (" + sizeText(result.written.bytes) + ")";
@@ -392,10 +423,10 @@ void App::buildShowPlan() {
         std::ofstream keys(show::Layout::standard().keys, std::ios::binary | std::ios::trunc);
         keys << keyBindingsToJson(settings_.keyBindings);
     }
-    d.exportPlan = show::planExport(request, show::Catalogue::fromLibraries(), show::Layout::standard());
-    d.licenses.assign(d.exportPlan.items.size(), std::array<char, 200>{});
-    d.planValid = true;
     d.exportMessage.clear();
+    startShowJob(ShowJobKind::List, [request, catalogue = show::Catalogue::fromLibraries(), layout = show::Layout::standard()](ShowJobResult& result, const show::ProgressFn&) {
+        result.exportPlan = show::planExport(request, catalogue, layout);
+    });
 }
 
 void App::drawShowExport() {
@@ -529,7 +560,7 @@ void App::drawShowExport() {
                     ImGui::TextDisabled("-");
                 }
                 ImGui::TableSetColumnIndex(1);
-                ImGui::TextUnformatted(kindLabel(item.source.kind));
+                ImGui::TextUnformatted(kindLabel(item.source.kind, item.source.name));
                 ImGui::TableSetColumnIndex(2);
                 ImGui::TextUnformatted(item.source.name.c_str());
                 if (item.problem != show::Problem::None) {
@@ -664,7 +695,7 @@ void App::drawShowImport() {
                 for (const show::ImportEntry& entry : d.importPlan.entries) {
                     ImGui::TableNextRow();
                     ImGui::TableSetColumnIndex(0);
-                    ImGui::TextUnformatted(kindLabel(entry.item.kind));
+                    ImGui::TextUnformatted(kindLabel(entry.item.kind, entry.item.name));
                     ImGui::TableSetColumnIndex(1);
                     ImGui::TextUnformatted(entry.item.name.c_str());
                     if (!entry.item.license.empty() && ImGui::IsItemHovered()) {

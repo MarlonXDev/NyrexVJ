@@ -2187,7 +2187,7 @@ Ein Show-Paket ist eine einzelne Datei mit deiner aktuellen Show und allen Datei
 5. Drück Prüfen, was hineinkommt. NyrexVJ listet jede Datei, die die Show benutzt, mit Art und Größe.
 6. Drück Paket erstellen. Abbrechen stoppt und lässt keine halbe Datei zurück.
 
-Dateien, die fehlen, zu groß sind oder einen unbrauchbaren Namen haben, werden aufgelistet und weggelassen, und du siehst, warum. Eingebaute Clips und Effekte werden nicht eingepackt, weil jedes NyrexVJ sie hat. Plugins kommen nie hinein, nur ihre Namen stehen in der Liste. Live-Quellen wie Spout, NDI und Kameras kommen vom anderen Computer. Text-Clips, Partikel-Clips und Clip-Listen kopierst du von Hand, siehe [Was mitkommt und was nicht](#move-show/move-what).
+Dateien, die fehlen, zu groß sind oder einen unbrauchbaren Namen haben, werden aufgelistet und weggelassen, und du siehst, warum. Eingebaute Clips und Effekte werden nicht eingepackt, weil jedes NyrexVJ sie hat. Plugins kommen nie hinein, nur ihre Namen stehen in der Liste. Live-Quellen wie Spout, NDI und Kameras kommen vom anderen Computer. Die ganze Liste steht unter [Was mitkommt und was nicht](#move-show/move-what).
 
 NyrexVJ kann nicht wissen, ob du eine Datei weitergeben darfst. Schreib in die letzte Spalte, woher sie stammt oder welche Lizenz sie hat. Wer das Paket importiert, sieht das.
 
@@ -9280,7 +9280,7 @@ Exportieren schreibt die Kette in einen Ordner oder eine Datei mit der Endung `.
 | `.nyxchain` | `chains` | Eine Effektkette |
 | `.ttf`, `.otf`, `.ttc` | `fonts` | Deine eigenen Schriften |
 
-> Hinweis: Ein Show-Paket enthält diese Dateien nicht. Kopier sie von Hand auf den anderen Rechner, siehe [Show auf einen anderen PC bringen](#move-show).
+> Hinweis: Ein Show-Paket nimmt die Text-Clips und Partikel-Clips der Show mit, auch die Schriften aus dem Ordner `fonts`, die ein Text-Clip benutzt. Effektketten kopierst du von Hand. Siehe [Show auf einen anderen PC bringen](#move-show).
 
 # Deine eigenen Shader {#shaders}
 
@@ -10618,14 +10618,15 @@ Du hast die Show zu Hause gebaut und spielst sie auf einem anderen Rechner. Ein 
 | Kommt im Paket mit | Bleibt zurück |
 | --- | --- |
 | Decks, Clips, Effekte, Farben, Makros | Plugins. Der andere PC braucht sie installiert |
-| Deine Bilder, Videos, Shader, Modelle, Bildfolgen, eigenen Übergänge und Video-Übergänge | Text-Clips, Partikel-Clips, Clip-Listen und eigene Schriften, siehe unten |
+| Deine Bilder, Videos, Shader, Modelle, Bildfolgen, eigenen Übergänge und Video-Übergänge | Live-Quellen: Spout, NDI, Kameras und Streams |
+| Text-Clips, Partikel-Clips und Clip-Listen, auch mit den Videos, die nur in einer Liste stehen | Die [Event-Regeln](#timeline/timeline-events) und die Sets der [DJ-Show-Automation](#timeline/timeline-dj-show) |
+| Knoten-Effekte, eigene Quellen, Übergänge und Mixer aus Knoten, mit ihren Bildern, LUTs und Schriften | Gespeicherte Effektketten im Ordner `chains`. Die Effekte im Deck kommen mit |
 | Das Line-up mit Decks, Logos und Farben | Das Notfallbild, es gehört zu den Einstellungen des PCs |
-| Deine eigenen Knoten-Effekte | Die Bilder und LUTs in ihnen und Mixer aus Knoten, siehe [Einen Effekt weitergeben](#nodes/nodes-files) |
 | Presets und Venue-Setups, die du anhakst | OBS mit seinen Szenen und dem Stream-Schlüssel |
 | Cue-Liste und Zeitleiste, wenn du sie anhakst | Grafiktreiber und FFmpeg |
 | MIDI-, OSC- und DMX-Zuordnungen und Tastenkürzel, mit Meine Steuerung einpacken | Die Wahl von Audiogerät, Kamera und NDI-Sender und die Schalter für Spout und NDI |
 
-Text-Clips, Partikel-Clips und Clip-Listen kopierst du von Hand, sonst bleiben ihre Zellen auf dem anderen PC leer. Nimm dafür die Ordner `texts`, `particles`, `cliplists` und `fonts` aus deinem [Datenordner](#files/data-where) und leg sie in den Datenordner des anderen PCs. Auch Videos, die nur in einer Clip-Liste stehen, fehlen im Paket. Prüfen, was hineinkommt nennt diese Clips bei den Live-Quellen, mit dem Wort Generator davor.
+Eine Version vor 0.137.0 kennt Text-Clips, Partikel-Clips, Clip-Listen, Bildfolgen, Video-Übergänge und Knoten-Mixer im Paket noch nicht. Sie öffnet das Paket trotzdem, lässt diese Dinge aber weg. Nimm auf beiden PCs dieselbe Version.
 
 ## Packen {#move-pack}
 
@@ -10658,7 +10659,8 @@ Text-Clips, Partikel-Clips und Clip-Listen kopierst du von Hand, sonst bleiben i
 | Was du siehst | Was du tust |
 | --- | --- |
 | Einige Zellen sind leer oder sagen Datei fehlt | Drück Fehlende Dateien suchen und zeig auf die Platte mit den Originalen |
-| Das Paket wird abgelehnt | Es kommt von einem neueren NyrexVJ, oder darin sind Dinge, die diese Version nicht kennt, zum Beispiel Bildfolgen. Aktualisier diesen PC |
+| Das Paket wird abgelehnt | Es kommt von einem neueren NyrexVJ oder ist beschädigt. Aktualisier diesen PC und kopier das Paket noch einmal |
+| Eine Zeile sagt, dass Einträge einer unbekannten Art ignoriert wurden | Diese Version ist älter als das Paket. Aktualisier diesen PC und importier es noch einmal |
 | Videos laufen nicht | Auf diesem PC fehlt FFmpeg |
 | Ein Effekt fehlt | Er gehört zu einem Plugin. Installier es unter Einstellungen, Plugins |
 | Die Farben der Ausgabe sind anders | Die Einstellungen der Anzeige gehören zum Venue-Setup und zum Bildschirm, siehe [Die Anzeige einer Ausgabe](#color/color-display) |

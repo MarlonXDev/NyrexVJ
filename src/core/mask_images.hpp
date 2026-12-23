@@ -43,5 +43,6 @@ private:
 };
 
 bool loadMaskFile(const std::filesystem::path& path, MaskBitmap& out, std::string& error);
+bool effectReadsMaskImage(const std::string& effect);
 
 }

@@ -50,10 +50,6 @@ namespace nvj {
 
 namespace {
 
-bool usesEffectImage(const std::string& name) {
-    return name == "Mask Blend" || name == "Strokes" || name == "Displace Map" || name == "Colour Match" || name == "Image Mosaic";
-}
-
 constexpr int kThumbWidth = 160;
 constexpr int kThumbHeight = 90;
 constexpr int kPreviewWidth = 320;
@@ -7782,7 +7778,7 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
             bindEffectLut(effect.id, slot.resource, offline_ || !asyncPrograms_);
         } else if (effectLibrary()[static_cast<size_t>(slot.effect)].name == "Text") {
             bindEffectText(effect.id, slot.resource);
-        } else if (usesEffectImage(effectLibrary()[static_cast<size_t>(slot.effect)].name)) {
+        } else if (effectReadsMaskImage(effectLibrary()[static_cast<size_t>(slot.effect)].name)) {
             bindEffectMaskImage(effect.id, slot.resource);
         } else if (isDepthEffect(effectLibrary()[static_cast<size_t>(slot.effect)].name)) {
             bindEffectDepth(effect.id, chainDepth_);

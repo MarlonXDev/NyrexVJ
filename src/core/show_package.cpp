@@ -44,7 +44,7 @@ const std::vector<KindInfo>& kindTable() {
         {Kind::Media, "media", "", {".png", ".jpg", ".jpeg", ".bmp", ".tga", ".gif", ".tif", ".tiff", ".mp4", ".mov", ".m4v", ".mkv", ".avi", ".webm", ".wav", ".mp3", ".flac", ".ogg", ".opus", ".m4a", ".aac"}, 4096ull * 1024 * 1024, kInShow},
         {Kind::Model, "model", "", {".glb", ".gltf", ".bin", ".png", ".jpg", ".jpeg"}, 512ull * 1024 * 1024, kInShow},
         {Kind::ScenePack, "scenepack", "", {".nyxclip"}, 256ull * 1024 * 1024, kInShow},
-        {Kind::Shader, "shader", "", {".glsl", ".frag", ".fs", ".nyxwipe"}, 256ull * 1024, kInShow | kInPack},
+        {Kind::Shader, "shader", "", {".glsl", ".frag", ".fs"}, 256ull * 1024, kInShow | kInPack},
         {Kind::Node, "node", "", {".nyxfx"}, 256ull * 1024, kInShow | kInPack},
         {Kind::Venue, "venue", "", {".json"}, 2ull * 1024 * 1024, kInShow | kInPack},
         {Kind::Mask, "mask", "", {".png", ".jpg", ".jpeg", ".bmp", ".tga", ".svg"}, 16ull * 1024 * 1024, kInShow | kInPack},
@@ -55,6 +55,16 @@ const std::vector<KindInfo>& kindTable() {
         {Kind::License, "license", "LICENSE.txt", {}, 64ull * 1024, kInPack},
         {Kind::Controls, "controls", "controls.json", {}, 4ull * 1024 * 1024, kInShow},
         {Kind::Keys, "keys", "keys.json", {}, 1ull * 1024 * 1024, kInShow},
+        {Kind::Frame, "frame", "", {".png", ".jpg", ".jpeg", ".bmp", ".tga", ".gif", ".tif", ".tiff"}, 1024ull * 1024 * 1024, kInShow},
+        {Kind::Text, "text", "", {".nyxtext"}, 256ull * 1024, kInShow},
+        {Kind::Particles, "particles", "", {".nyxpart"}, 256ull * 1024, kInShow},
+        {Kind::ClipList, "cliplist", "", {".nyxlist"}, 256ull * 1024, kInShow},
+        {Kind::Wipe, "wipe", "", {".nyxwipe"}, 256ull * 1024, kInShow},
+        {Kind::Graph, "graph", "", {".nyxtr", ".nyxsrc", ".nyxmix"}, 256ull * 1024, kInShow},
+        {Kind::NodePicture, "nodepicture", "", {".png", ".jpg", ".jpeg", ".bmp", ".tga", ".gif", ".tif", ".tiff", ".webp"}, 64ull * 1024 * 1024, kInShow},
+        {Kind::Lut, "lut", "", {".cube"}, 64ull * 1024 * 1024, kInShow},
+        {Kind::Font, "font", "", {".ttf", ".otf", ".ttc"}, 64ull * 1024 * 1024, kInShow},
+        {Kind::Subtitles, "subtitles", "", {".srt"}, 4ull * 1024 * 1024, kInShow},
     };
     return table;
 }
@@ -229,6 +239,10 @@ bool kindAllowedIn(Format format, Kind kind) {
     return (infoFor(kind).formats & mask) != 0;
 }
 
+bool kindUsesFolder(Kind kind) {
+    return kind == Kind::Frame || kind == Kind::NodePicture;
+}
+
 Limits Limits::forPack() {
     Limits limits;
     limits.maxTotalBytes = 256ull * 1024ull * 1024ull;
@@ -279,7 +293,7 @@ bool isSafeItemName(Kind kind, const std::string& name, std::string* reason) {
     if (name.size() > kMaxNameBytes) {
         return fail("The name is too long");
     }
-    const size_t slash = kind == Kind::Media ? name.find('/') : std::string::npos;
+    const size_t slash = kindUsesFolder(kind) ? name.find('/') : std::string::npos;
     if (slash != std::string::npos) {
         const std::string folder = name.substr(0, slash);
         const std::string file = name.substr(slash + 1);

@@ -39,6 +39,7 @@ struct ShowJobShared {
 
 enum class ShowJobKind {
     None,
+    List,
     Write,
     Plan,
     Apply,
@@ -48,6 +49,7 @@ enum class ShowJobKind {
 
 struct ShowJobResult {
     ShowJobKind kind = ShowJobKind::None;
+    show::ExportPlan exportPlan;
     show::WriteResult written;
     show::Inspection inspection;
     show::ImportPlan plan;

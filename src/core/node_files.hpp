@@ -27,6 +27,7 @@ std::string uniqueGraphName(const std::filesystem::path& folder, const std::stri
 bool readGraphFile(const std::filesystem::path& file, GraphDocument& graph, std::string& error);
 bool saveGraph(const std::filesystem::path& folder, const std::string& name, const GraphDocument& graph, std::string& error);
 bool deleteGraph(const std::filesystem::path& folder, const std::string& name, std::string& error);
+std::string graphFilesFolder(const std::string& name);
 std::filesystem::path pictureBeside(const std::filesystem::path& folder, const std::string& picture);
 int keepGraphFiles(GraphDocument& graph, const std::filesystem::path& folder, const std::string& name, const std::filesystem::path& luts);
 bool exportGraph(const std::filesystem::path& folder, const std::string& name, const std::filesystem::path& destination, std::string& error, const std::filesystem::path& luts = {});

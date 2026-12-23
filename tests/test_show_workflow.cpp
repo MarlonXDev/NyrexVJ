@@ -1,14 +1,20 @@
 #include "check.hpp"
 
+#include "core/clip_list.hpp"
 #include "core/log.hpp"
+#include "core/node_files.hpp"
+#include "core/node_transition.hpp"
+#include "core/particles.hpp"
 #include "core/preset.hpp"
 #include "core/sha256.hpp"
 #include "core/show_package.hpp"
 #include "core/show_workflow.hpp"
+#include "core/text_doc.hpp"
 #include "core/video_transition.hpp"
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
 #include "render/shader_source.hpp"
+#include "render/transition_library.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -608,7 +614,7 @@ void testConflicts(const fs::path& base) {
         const ImportPlan plan = planImport(package, inspection, layout, catalogueFor(layout), options);
         const ImportEntry* loop = findEntry(plan, Kind::Media, "loop.mp4");
         CHECK(loop && loop->action == Action::CopyRenamed && loop->finalName == "loop (3).mp4");
-        CHECK(plan.clipRenames.at(loopClip()) == "Video: loop (3)");
+        CHECK(plan.renames.clips.at(loopClip()) == "Video: loop (3)");
         const ImportEntry* preset = findEntry(plan, Kind::Preset, "Warm.json");
         CHECK(preset && preset->finalName == "Warm (2).json");
         const ImportResult result = applyImport(package, plan, layout, "s");
@@ -799,7 +805,7 @@ void testShaderRename(const fs::path& base) {
     ImportOptions options;
     options.policy = Policy::KeepBoth;
     const ImportPlan plan = planImport(package, inspectPackage(package), layout, catalogueFor(layout), options);
-    CHECK(plan.clipRenames.count("Video: extra") == 1);
+    CHECK(plan.renames.clips.count("Video: extra") == 1);
     CHECK(hasWarning(plan.warnings, Warn::UnsafeExternalFile, "tunnel.frag"));
     CHECK(plan.unresolved.empty());
 }
@@ -947,12 +953,10 @@ void testTransitionsTravel(const fs::path& base) {
     doc.cut = 0.25f;
     writeBytes(from.media / "logo.mov", pattern(800, 3));
     writeBytes(from.shaders / "swipe.glsl", "#pragma nyrexvj transition\nvoid main(){}\n");
-    writeBytes(from.shaders / "logo.nyxwipe", nvj::videotrans::toJson(doc));
+    writeBytes(from.transitions / "logo.nyxwipe", nvj::videotrans::toJson(doc));
     Catalogue catalogue = catalogueFor(from);
-    for (const char* file : {"swipe.glsl", "logo.nyxwipe"}) {
-        catalogue.transitions[transitionNameForFile(Kind::Shader, file)] = {Kind::Shader, file, from.shaders / file};
-    }
-    catalogue.transitionClips["Transition: video/logo"] = doc.clip;
+    catalogue.transitions["Transition: swipe"] = {Kind::Shader, "swipe.glsl", from.shaders / "swipe.glsl"};
+    catalogue.transitions["Transition: video/logo"] = {Kind::Wipe, "logo.nyxwipe", from.transitions / "logo.nyxwipe"};
     nlohmann::json show;
     show["deckSettings"]["customTransition"] = "Transition: video/logo";
     show["layers"] = nlohmann::json::array({{{"transition", "Transition: swipe"}}, {{"transition", "Transition: gl/Directional"}}, {{"transition", "Transition: lost"}}, {{"transition", "Fade"}}});
@@ -960,7 +964,7 @@ void testTransitionsTravel(const fs::path& base) {
     request.name = "Transitions";
     request.compositionJson = show.dump();
     const ExportPlan exported = planExport(request, catalogue, from);
-    CHECK(findPlan(exported, Kind::Shader, "swipe.glsl") && findPlan(exported, Kind::Shader, "logo.nyxwipe") && findPlan(exported, Kind::Media, "logo.mov"));
+    CHECK(findPlan(exported, Kind::Shader, "swipe.glsl") && findPlan(exported, Kind::Wipe, "logo.nyxwipe") && findPlan(exported, Kind::Media, "logo.mov"));
     CHECK(exported.warnings.size() == 1 && hasWarning(exported.warnings, Warn::UnknownEffect, "Transition: lost"));
     const fs::path package = base / "show.nyxshow";
     CHECK(exportTo({from.root, from, {}}, request, package, nullptr, &catalogue));
@@ -968,7 +972,7 @@ void testTransitionsTravel(const fs::path& base) {
     const Layout to = Layout::underRoot(base / "pc-b");
     writeBytes(to.media / "logo.mov", "another logo");
     writeBytes(to.shaders / "swipe.glsl", "another swipe");
-    writeBytes(to.shaders / "logo.nyxwipe", "another wipe");
+    writeBytes(to.transitions / "logo.nyxwipe", "another wipe");
     ImportOptions options;
     options.policy = Policy::KeepBoth;
     const ImportPlan plan = planImport(package, inspectPackage(package), to, catalogueFor(to), options);
@@ -979,7 +983,7 @@ void testTransitionsTravel(const fs::path& base) {
     CHECK(result.ok && collectReferences(result.compositionJson, references, error));
     CHECK(references.transitions == (std::set<std::string>{"Transition: gl/Directional", "Transition: lost", "Transition: swipe (2)", "Transition: video/logo (2)"}));
     nvj::videotrans::Doc moved;
-    CHECK(nvj::videotrans::fromJson(readBytes(to.shaders / "logo (2).nyxwipe"), moved, error) && moved.clip == "Video: logo (2)" && moved.cut == 0.25f);
+    CHECK(nvj::videotrans::fromJson(readBytes(to.transitions / "logo (2).nyxwipe"), moved, error) && moved.clip == "Video: logo (2)" && moved.cut == 0.25f);
 }
 
 void testImageSequences(const fs::path& base) {
@@ -1032,7 +1036,371 @@ void testImageSequences(const fs::path& base) {
     replace.policy = Policy::Replace;
     const ImportResult replaced = applyImport(package, planImport(package, inspection, target, Catalogue{}, replace), target, "d");
     CHECK(replaced.ok && readBytes(target.media / asPath(names.front())) == readBytes(source.media / asPath(names.front())));
-    CHECK(readBytes(replaced.backupFolder / "media" / asPath(names.front())) == "mine");
+    CHECK(readBytes(replaced.backupFolder / "frame" / asPath(names.front())) == "mine");
+}
+
+namespace {
+
+struct DataFolder {
+    explicit DataFolder(const fs::path& root) {
+        const char* before = std::getenv("NYREXVJ_DATA_DIR");
+        before_ = before != nullptr ? before : "";
+        use(root.string());
+    }
+    ~DataFolder() { use(before_); }
+
+    static void use(const std::string& folder) {
+#ifdef _WIN32
+        _putenv_s("NYREXVJ_DATA_DIR", folder.c_str());
+#else
+        setenv("NYREXVJ_DATA_DIR", folder.c_str(), 1);
+#endif
+    }
+
+private:
+    std::string before_;
+};
+
+std::string asText(const fs::path& path) {
+    const std::u8string text = path.u8string();
+    return std::string(text.begin(), text.end());
+}
+
+nvj::GraphDocument graphWithFiles(nvj::GraphMode mode, const std::string& name, const fs::path& picture) {
+    using nvj::GraphMode;
+    nvj::GraphDocument graph = mode == GraphMode::Transition ? nvj::newTransitionGraph(name) : mode == GraphMode::Mixer ? nvj::newMixerGraph(name) : mode == GraphMode::Source ? nvj::newSourceGraph(name) : nvj::newGraph(name);
+    const auto output = std::find_if(graph.nodes.begin(), graph.nodes.end(), [](const nvj::GraphNode& node) { return node.type == "output"; });
+    const int out = output->id;
+    const auto mixIn = [&graph, out](const char* type, const std::string& code, const std::string& font) {
+        const int id = graph.addNode(type, 0.0f, 0.0f);
+        graph.find(id)->code = code;
+        graph.find(id)->font = font;
+        const nvj::GraphLink before = *graph.linkInto(out, 0);
+        const int add = graph.addNode("add", 700.0f, 0.0f);
+        CHECK(graph.connect(before.fromNode, before.fromPort, add, 0).empty() && graph.connect(id, 0, add, 1).empty() && graph.connect(add, 0, out, 0).empty());
+    };
+    mixIn("image", asText(picture), "");
+    mixIn("video_picture", "Video: node " + name, "");
+    mixIn("text_picture", "Hello", name + ".ttf");
+    const int lut = graph.addNode("lut", 0.0f, 0.0f);
+    graph.find(lut)->code = name + ".cube";
+    const nvj::GraphLink before = *graph.linkInto(out, 0);
+    CHECK(graph.connect(before.fromNode, before.fromPort, lut, 0).empty() && graph.connect(lut, 0, out, 0).empty());
+    return graph;
+}
+
+void saveOneGraph(nvj::GraphMode mode, const std::string& name, const fs::path& desk) {
+    const Layout here = Layout::standard();
+    writeBytes(desk / name / "logo.png", "picture of " + name);
+    writeBytes(here.media / ("node " + name + ".mp4"), pattern(700, 51));
+    writeBytes(here.fonts / (name + ".ttf"), pattern(300, 52));
+    writeBytes(here.luts / (name + ".cube"), "LUT_3D_SIZE 2 " + name);
+    const nvj::GraphDocument graph = graphWithFiles(mode, name, desk / name / "logo.png");
+    std::string error;
+    CHECK(nvj::saveGraph(here.nodes, name, graph, error));
+    if (mode == nvj::GraphMode::Source || mode == nvj::GraphMode::Transition) {
+        CHECK(nvj::saveGraphShader(here.shaders, name, graph, error));
+    }
+}
+
+void saveOneOfEach(const fs::path& desk) {
+    using nvj::GraphMode;
+    const Layout here = Layout::standard();
+    writeBytes(here.media / "only in the list.mp4", pattern(5000, 61));
+    writeBytes(here.media / "only in the stack.mp4", pattern(4000, 62));
+    writeBytes(here.media / "wipe.mp4", pattern(3000, 63));
+    writeBytes(here.media / "only on the timeline.mp4", pattern(2000, 64));
+    writeBytes(here.fonts / "Party.ttf", pattern(600, 65));
+    writeBytes(here.subtitles / "words.srt", "1\n00:00:00,000 --> 00:00:09,000\nHello\n");
+    writeBytes(here.luts / "Cold.cube", "LUT_3D_SIZE 2 cold");
+    writeBytes(here.masks / "brush.png", pattern(200, 66));
+    writeBytes(here.masks / "wall.png", pattern(210, 67));
+    writeBytes(here.venues / "Hall.json", R"({"outputs":[{"slices":[{"mask":{"image":"wall.png"}}]}]})");
+    writeBytes(here.timeline, R"({"tracks":[{"kind":"clip","blocks":[{"source":"Video: only on the timeline"}]},{"kind":"effect","blocks":[{"source":"Blur"}]},{"kind":"column","blocks":[{"source":"2"}]}]})");
+    std::string error;
+    nvj::text::TextDoc words;
+    words.text = "Now: {subtitle words.srt}";
+    words.font = "Party.ttf";
+    CHECK(nvj::text::saveTextDoc("Welcome", words, error));
+    CHECK(nvj::particles::saveParticleDoc("My sparks", nvj::particles::Params{}, error));
+    nvj::cliplist::Doc list;
+    list.items = {{"Video: only in the list"}, {"Text: Welcome"}};
+    CHECK(nvj::cliplist::save("Set", list, error));
+    list.mode = nvj::cliplist::Mode::Stack;
+    list.items = {{"Video: only in the stack"}, {"Sequence: Set"}};
+    CHECK(nvj::cliplist::save("Pile", list, error));
+    nvj::videotrans::Doc wipe;
+    wipe.clip = "Video: wipe";
+    CHECK(nvj::videotrans::saveDoc(here.transitions, "Logo", wipe, error));
+    saveOneGraph(GraphMode::Effect, "Glow", desk);
+    saveOneGraph(GraphMode::Source, "Waves", desk);
+    saveOneGraph(GraphMode::Transition, "Melt", desk);
+    saveOneGraph(GraphMode::Mixer, "Burn", desk);
+}
+
+std::string showWithOneOfEach() {
+    const auto effect = [](const char* name, const char* resource) { return nlohmann::json{{"effect", name}, {"resource", resource}}; };
+    nlohmann::json layer;
+    layer["cells"] = {"Text: Welcome", "Particles: My sparks", "Stack: Pile", "Shader: Waves"};
+    layer["mixer"] = "Burn";
+    layer["transition"] = "Transition: Melt";
+    layer["transitionSeconds"] = 1.0;
+    layer["fx"] = nlohmann::json::array({effect("Node: Glow", ""), effect("LUT", "Cold.cube"), effect("Strokes", "brush.png")});
+    nlohmann::json show;
+    show["name"] = "One of each";
+    show["layers"] = nlohmann::json::array({layer});
+    show["deckSettings"]["customTransition"] = "Transition: video/Logo";
+    nlohmann::json look;
+    look["fx"] = nlohmann::json::array({{{"slot", 0}, {"name", "Node: Glow"}, {"params", {0.5}}}});
+    show["looks"]["list"][0]["layers"][0] = look;
+    return show.dump(2);
+}
+
+Catalogue readLibraries() {
+    nvj::rescanLibrary();
+    nvj::refreshCustomTransitions();
+    Catalogue catalogue = Catalogue::fromLibraries();
+    const Layout here = Layout::standard();
+    const auto notHere = [&here](auto& entry) {
+        entry.second.path = here.placeOf(entry.second.kind, entry.second.fileName);
+        return !fs::exists(entry.second.path);
+    };
+    std::erase_if(catalogue.clips, notHere);
+    std::erase_if(catalogue.transitions, notHere);
+    for (const nvj::GraphFileInfo& file : nvj::scanGraphFiles(here.nodes)) {
+        catalogue.effects[nvj::graphEffectName(file.stem)] = {Kind::Node, file.stem + ".nyxfx", file.path};
+    }
+    return catalogue;
+}
+
+const std::vector<std::string>& filesOfOneOfEach() {
+    static const std::vector<std::string> files = {
+        "cliplists/Pile.nyxlist", "cliplists/Set.nyxlist", "fonts/Burn.ttf", "fonts/Glow.ttf", "fonts/Melt.ttf", "fonts/Party.ttf", "fonts/Waves.ttf",
+        "luts/Burn.cube", "luts/Cold.cube", "luts/Glow.cube", "luts/Melt.cube", "luts/Waves.cube", "masks/brush.png", "masks/wall.png",
+        "media/node Burn.mp4", "media/node Glow.mp4", "media/node Melt.mp4", "media/node Waves.mp4", "media/only in the list.mp4", "media/only in the stack.mp4", "media/only on the timeline.mp4", "media/wipe.mp4",
+        "nodes/Burn files/logo.png", "nodes/Burn.nyxmix", "nodes/Glow files/logo.png", "nodes/Glow.nyxfx", "nodes/Melt files/logo.png", "nodes/Melt.nyxtr", "nodes/Waves files/logo.png", "nodes/Waves.nyxsrc",
+        "particles/My sparks.nyxpart", "shaders/Melt.glsl", "shaders/Waves.glsl", "subtitles/words.srt", "texts/Welcome.nyxtext", "timeline.json", "transitions/Logo.nyxwipe", "venues/Hall.json"};
+    return files;
+}
+
+fs::path pictureOf(const std::string& graphFile) {
+    const Layout here = Layout::standard();
+    nvj::GraphDocument graph;
+    std::string error;
+    CHECK(nvj::readGraphFile(here.nodes / graphFile, graph, error));
+    const auto image = std::find_if(graph.nodes.begin(), graph.nodes.end(), [](const nvj::GraphNode& node) { return node.type == "image"; });
+    return image == graph.nodes.end() ? fs::path() : nvj::pictureBeside(here.nodes, image->code);
+}
+
+ExportRequest requestForOneOfEach() {
+    ExportRequest request;
+    request.name = "One of each";
+    request.compositionJson = showWithOneOfEach();
+    request.venues = {"Hall"};
+    request.includeTimeline = true;
+    return request;
+}
+
+void testOneOfEachTravels(const fs::path& base) {
+    const fs::path package = base / "each.nyxshow";
+    const ExportRequest request = requestForOneOfEach();
+    {
+        const DataFolder data(base / "pc" / "Data");
+        saveOneOfEach(base / "desk");
+        const Catalogue catalogue = readLibraries();
+        const ExportPlan plan = planExport(request, catalogue, Layout::standard());
+        CHECK(plan.missingCount() == 0 && plan.blockedCount() == 0 && plan.warnings.empty() && plan.live.empty());
+        CHECK(plan.items.size() == filesOfOneOfEach().size() + 1);
+        CHECK(writePackage(plan.toRequest(request.name, "", "0.137.0", "2026-12-23T12:00:00Z"), package, true).ok);
+        const std::string bytes = readBytes(package);
+        CHECK(bytes.find(asText(base)) == std::string::npos && bytes.find("desk") == std::string::npos);
+    }
+    fs::remove_all(base / "desk");
+    fs::rename(base / "pc" / "Data", base / "old computer");
+
+    const DataFolder data(base / "pc" / "Data");
+    const Layout here = Layout::standard();
+    const Inspection inspection = inspectPackage(package);
+    CHECK(inspection.ok && inspection.warnings.empty());
+    ImportOptions options;
+    options.applyTimeline = true;
+    const ImportPlan plan = planImport(package, inspection, here, readLibraries(), options);
+    CHECK(plan.ok && plan.unresolved.empty() && plan.warnings.empty() && plan.renames.empty());
+    const ImportResult result = applyImport(package, plan, here, "one");
+    CHECK(result.ok && result.compositionJson == request.compositionJson);
+    std::vector<std::string> written = filesUnder(here.root);
+    CHECK(written == filesOfOneOfEach());
+
+    const Catalogue catalogue = readLibraries();
+    for (const char* clip : {"Text: Welcome", "Particles: My sparks", "Sequence: Set", "Stack: Pile", "Shader: Waves", "Video: only in the list", "Video: only in the stack", "Video: only on the timeline", "Video: node Glow"}) {
+        CHECK(catalogue.clips.count(clip) == 1);
+    }
+    CHECK(catalogue.transitions.count("Transition: Melt") == 1 && catalogue.transitions.count("Transition: video/Logo") == 1);
+    for (const char* graph : {"Glow.nyxfx", "Waves.nyxsrc", "Melt.nyxtr", "Burn.nyxmix"}) {
+        CHECK(readBytes(pictureOf(graph)) == "picture of " + std::string(graph, 4 + (graph[0] == 'W' ? 1 : 0)));
+    }
+    std::string error;
+    for (const char* name : {"Waves", "Melt"}) {
+        nvj::GraphDocument graph;
+        CHECK(nvj::readGraphFile(nvj::findGraphPath(here.nodes, name), graph, error));
+        const fs::path shader = here.shaders / (std::string(name) + ".glsl");
+        const std::string before = readBytes(shader);
+        CHECK(nvj::saveGraphShader(here.shaders, name, graph, error) && readBytes(shader) == before);
+    }
+    nvj::Composition composition;
+    std::vector<std::string> warnings;
+    CHECK(nvj::compositionFromJson(result.compositionJson, composition, error, &warnings));
+    warnings.erase(std::remove_if(warnings.begin(), warnings.end(), [](const std::string& warning) { return warning.find("Node: Glow") != std::string::npos; }), warnings.end());
+    CHECK(warnings.empty());
+    CHECK(composition.layers[0].mixer == "Burn" && composition.layers[0].fx[1].resource == "Cold.cube" && composition.layers[0].fx[2].resource == "brush.png");
+
+    const ImportPlan again = planImport(package, inspection, here, catalogue, options);
+    CHECK(again.count(State::Identical) == filesOfOneOfEach().size() && again.copyBytes == 0);
+}
+
+std::map<std::string, std::string> contentOf(const fs::path& root) {
+    std::map<std::string, std::string> content;
+    for (const std::string& name : filesUnder(root)) {
+        content[name] = readBytes(root / name);
+    }
+    return content;
+}
+
+fs::path packageWithOneOfEach(const fs::path& base, const ExportRequest& request) {
+    const DataFolder data(base / "pc" / "Data");
+    saveOneOfEach(base / "desk");
+    const fs::path package = base / "each.nyxshow";
+    const ExportPlan plan = planExport(request, readLibraries(), Layout::standard());
+    CHECK(writePackage(plan.toRequest(request.name, "", "0.137.0", "2026-12-23T12:00:00Z"), package, true).ok);
+    fs::remove_all(base / "desk");
+    fs::rename(base / "pc" / "Data", base / "old computer");
+    return package;
+}
+
+void testNamesakesOfOneOfEach(const fs::path& base) {
+    const fs::path package = packageWithOneOfEach(base, requestForOneOfEach());
+    const Inspection inspection = inspectPackage(package);
+    const DataFolder data(base / "pc" / "Data");
+    const Layout here = Layout::standard();
+    for (const std::string& name : filesOfOneOfEach()) {
+        writeBytes(here.root / name, "mine: " + name);
+    }
+    const std::map<std::string, std::string> mine = contentOf(here.root);
+    const auto mineIsUntouched = [&mine, &here]() {
+        return std::all_of(mine.begin(), mine.end(), [&here](const auto& file) { return file.first == "timeline.json" || readBytes(here.root / file.first) == file.second; });
+    };
+
+    ImportOptions options;
+    const ImportResult kept = applyImport(package, planImport(package, inspection, here, readLibraries(), options), here, "keep");
+    CHECK(kept.ok && kept.copied == 0 && kept.kept == mine.size() - 1 && contentOf(here.root) == mine);
+
+    options.policy = Policy::KeepBoth;
+    options.applyTimeline = true;
+    const ImportPlan plan = planImport(package, inspection, here, readLibraries(), options);
+    CHECK(plan.ok && plan.unresolved.empty() && plan.warnings.empty());
+    CHECK(plan.count(Action::CopyRenamed) == mine.size() - 1 && plan.count(Action::ReplaceFile) == 1);
+    const ImportResult both = applyImport(package, plan, here, "both");
+    CHECK(both.ok && both.renamed == mine.size() - 1 && mineIsUntouched());
+
+    References used;
+    std::string error;
+    CHECK(collectReferences(both.compositionJson, used, error));
+    CHECK(used.clips == (std::set<std::string>{"Particles: My sparks (2)", "Shader: Waves (2)", "Stack: Pile (2)", "Text: Welcome (2)"}));
+    CHECK(used.effects == (std::set<std::string>{"LUT", "Node: Glow (2)", "Strokes"}) && both.compositionJson.find("\"Node: Glow\"") == std::string::npos);
+    CHECK(used.transitions == (std::set<std::string>{"Transition: Melt (2)", "Transition: video/Logo (2)"}));
+    CHECK(used.mixers == std::set<std::string>{"Burn (2)"} && used.luts == std::set<std::string>{"Cold (2).cube"} && used.masks == std::set<std::string>{"brush (2).png"});
+    CHECK(readBytes(here.timeline).find("Video: only on the timeline (2)") != std::string::npos);
+    CHECK(readBytes(here.venues / "Hall (2).json").find("wall (2).png") != std::string::npos);
+    nvj::text::TextDoc words;
+    CHECK(nvj::text::loadTextDoc("Welcome (2)", words, error) && words.font == "Party (2).ttf" && words.text == "Now: {subtitle words (2).srt}");
+    nvj::cliplist::Doc list;
+    CHECK(nvj::cliplist::load("Pile (2)", list, error) && list.items[0].clip == "Video: only in the stack (2)" && list.items[1].clip == "Sequence: Set (2)");
+    for (const char* name : {"Waves", "Melt"}) {
+        const std::string renamed = std::string(name) + " (2)";
+        nvj::GraphDocument graph;
+        CHECK(nvj::readGraphFile(nvj::findGraphPath(here.nodes, renamed), graph, error) && graph.name == renamed);
+        const std::string before = readBytes(here.shaders / (renamed + ".glsl"));
+        CHECK(nvj::saveGraphShader(here.shaders, renamed, graph, error) && readBytes(here.shaders / (renamed + ".glsl")) == before);
+    }
+    for (const char* graph : {"Glow (2).nyxfx", "Waves (2).nyxsrc", "Melt (2).nyxtr", "Burn (2).nyxmix"}) {
+        CHECK(readBytes(pictureOf(graph)).rfind("picture of ", 0) == 0);
+    }
+
+    ExportRequest again = requestForOneOfEach();
+    again.compositionJson = both.compositionJson;
+    again.venues = {"Hall (2)"};
+    const ExportPlan complete = planExport(again, readLibraries(), here);
+    CHECK(complete.items.size() == mine.size() + 1 && complete.missingCount() == 0 && complete.blockedCount() == 0 && complete.warnings.empty());
+
+    options.policy = Policy::Replace;
+    const ImportResult replaced = applyImport(package, planImport(package, inspection, here, readLibraries(), options), here, "replace");
+    CHECK(replaced.ok && replaced.replaced == mine.size());
+    CHECK(readBytes(replaced.backupFolder / "text" / "Welcome.nyxtext") == "mine: texts/Welcome.nyxtext");
+    CHECK(readBytes(replaced.backupFolder / "nodepicture" / "Glow files" / "logo.png") == "mine: nodes/Glow files/logo.png");
+    CHECK(readBytes(here.nodes / "Glow files" / "logo.png") == "picture of Glow");
+}
+
+void testGraphNameOfAnotherKind(const fs::path& base) {
+    ExportRequest request;
+    request.name = "Mixer";
+    request.compositionJson = R"({"layers":[{"cells":[],"mixer":"Burn"}]})";
+    const fs::path package = packageWithOneOfEach(base, request);
+    const DataFolder data(base / "pc" / "Data");
+    const Layout here = Layout::standard();
+    std::string error;
+    CHECK(nvj::saveGraph(here.nodes, "Burn", nvj::newGraph("Burn"), error));
+    const ImportPlan plan = planImport(package, inspectPackage(package), here, readLibraries(), {});
+    const ImportEntry* mixer = findEntry(plan, Kind::Graph, "Burn.nyxmix");
+    CHECK(mixer != nullptr && mixer->action == Action::CopyRenamed && mixer->finalName == "Burn (2).nyxmix");
+    const ImportResult result = applyImport(package, plan, here, "mixer");
+    CHECK(result.ok && result.compositionJson.find("Burn (2)") != std::string::npos);
+    CHECK(fs::exists(here.nodes / "Burn.nyxfx") && fs::exists(here.nodes / "Burn (2).nyxmix"));
+}
+
+void testWhatCannotComeAlong(const fs::path& base) {
+    const DataFolder data(base / "pc" / "Data");
+    const Layout here = Layout::standard();
+    nvj::GraphDocument graph = nvj::newGraph("Sign");
+    const int far = graph.addNode("image", 0.0f, 0.0f);
+    graph.find(far)->code = "C:\\Users\\Somebody\\Pictures\\far away.png";
+    graph.addNode("camera_picture", 0.0f, 0.0f);
+    std::string error;
+    CHECK(nvj::saveGraph(here.nodes, "Sign", graph, error));
+    writeBytes(here.texts / "Broken.nyxtext", "{");
+    nvj::cliplist::Doc list;
+    list.items = {{"Video: long gone"}, {"NDI: Cam"}};
+    CHECK(nvj::cliplist::save("Loose", list, error));
+    ExportRequest request;
+    request.name = "Loose ends";
+    request.compositionJson = R"({"layers":[{"cells":["Sequence: Loose","Text: Broken"],"mixer":"No mixer","effects":[{"effect":"Node: Sign"},{"effect":"LUT","resource":"none.cube"}]}]})";
+    Catalogue catalogue;
+    catalogue.clips["Sequence: Loose"] = {Kind::ClipList, "Loose.nyxlist", here.clipLists / "Loose.nyxlist"};
+    catalogue.clips["Text: Broken"] = {Kind::Text, "Broken.nyxtext", here.texts / "Broken.nyxtext"};
+    catalogue.effects["Node: Sign"] = {Kind::Node, "Sign.nyxfx", here.nodes / "Sign.nyxfx"};
+    catalogue.builtInEffects.insert("LUT");
+    catalogue.liveClips["NDI: Cam"] = "NDI";
+    const ExportPlan plan = planExport(request, catalogue, here);
+    const auto missing = [&plan](Kind kind, const char* name) {
+        const PlanItem* item = findPlan(plan, kind, name);
+        return item != nullptr && item->problem == Problem::Missing && !item->source.include;
+    };
+    CHECK(plan.missingCount() == 3 && missing(Kind::NodePicture, "Sign files/far away.png") && missing(Kind::Graph, "No mixer.nyxmix") && missing(Kind::Lut, "none.cube"));
+    CHECK(hasWarning(plan.warnings, Warn::UnknownClip, "Video: long gone") && hasWarning(plan.warnings, Warn::UnreadableFile, "Broken.nyxtext") && plan.warnings.size() == 2);
+    CHECK(plan.live == (std::vector<std::string>{"Camera: node Sign.nyxfx", "NDI: NDI: Cam"}));
+    const fs::path package = base / "loose.nyxshow";
+    CHECK(writePackage(plan.toRequest(request.name, "", "0.137.0", "2026-12-23T12:00:00Z"), package, true).ok);
+    CHECK(readBytes(package).find("Somebody") == std::string::npos);
+
+    const Layout there = Layout::underRoot(base / "other" / "Data");
+    ImportPlan opened = planImport(package, inspectPackage(package), there, Catalogue{}, {});
+    CHECK(opened.ok && std::find(opened.unresolved.begin(), opened.unresolved.end(), "Sign files/far away.png") != opened.unresolved.end());
+    writeBytes(base / "usb" / "far away.png", "found again");
+    const RepairScan scan = findMissingFiles(opened, base / "usb");
+    CHECK(scan.candidates.size() == 1 && !scan.candidates[0].verified);
+    std::vector<std::string> copied;
+    CHECK(applyRepair(opened, scan.candidates, copied, error) && readBytes(there.nodes / "Sign files" / "far away.png") == "found again");
+}
+
 }
 
 int main() {
@@ -1058,6 +1426,10 @@ int main() {
     testControlsTravel(base / "controls");
     testTransitionsTravel(base / "transitions");
     testImageSequences(base / "sequences");
+    testOneOfEachTravels(base / "each");
+    testNamesakesOfOneOfEach(base / "namesakes");
+    testGraphNameOfAnotherKind(base / "graph names");
+    testWhatCannotComeAlong(base / "loose ends");
     std::error_code ec;
     fs::remove_all(base, ec);
     return testing::finish();

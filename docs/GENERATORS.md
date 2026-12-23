@@ -70,7 +70,7 @@ An effect chain is the four effect slots of a layer or of the master, written to
 - **Search and preview.** The search field looks in the name, the description and the effect names. The preview draws the selected chain, or the current slots, over a fixed clip (Plasma) in 480 x 270 using the same effect code that the layers use.
 - **Export and import.** Export copies the chain file to a path you give, import reads a `.nyxchain` file from a path. An import names every effect that does not exist on this computer (for example a node effect you do not have) and keeps the rest; a chain with more than four effects is shortened with a notice; a damaged file, a file over 32 KiB or another format is refused and changes nothing.
 
-Chains are not part of show packages or community packages yet. Copy the files by hand or ask for it in [ADR 0036](adr/0036-text-particles-chains.md). A show package does not pack text and particle files either: the plan of an export lists the text and particle clips of the show as clips that the other computer needs to have (as it does for Spout, NDI and cameras).
+Chains are not part of show packages or community packages yet. Copy the files by hand or ask for it in [ADR 0036](adr/0036-text-particles-chains.md). A show package brings the text and particle files of the clips it uses since 0.137.0, with their own fonts and subtitle files, see [SHOWS.md](SHOWS.md). A chain is not needed for that: its effects are saved in the show itself.
 
 ## GPU particles (experimental)
 

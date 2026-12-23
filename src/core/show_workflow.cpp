@@ -1,7 +1,10 @@
 #include "core/show_workflow.hpp"
 
+#include "core/clip_list.hpp"
 #include "core/log.hpp"
+#include "core/node_files.hpp"
 #include "core/node_graph.hpp"
+#include "core/node_transition.hpp"
 #include "core/preset.hpp"
 #include "core/sha256.hpp"
 #include "core/utf.hpp"
@@ -10,13 +13,11 @@
 #include "render/effect_library.hpp"
 #include "render/shader_source.hpp"
 #include "render/transition_library.hpp"
-
-#include <nlohmann/json.hpp>
+#include "scene3d/scene_pack.hpp"
 
 #include <algorithm>
 #include <cctype>
 #include <fstream>
-#include <regex>
 #include <sstream>
 
 namespace nvj::show {
@@ -27,8 +28,9 @@ namespace {
 
 constexpr size_t kMaxJsonText = 8u * 1024u * 1024u;
 constexpr size_t kMaxShaderText = 256u * 1024u;
-constexpr int kJsonDepth = 32;
-constexpr int kMaxShaderDepth = 4;
+constexpr int kMaxReferenceDepth = 8;
+constexpr size_t kMaxGraphNameBytes = 60;
+constexpr size_t kMaxClipNameBytes = 64;
 
 fs::path u8path(const std::string& text) {
     return fs::path(std::u8string(text.begin(), text.end()));
@@ -58,7 +60,7 @@ std::string stemOf(const std::string& name) {
 }
 
 std::string folderOfItem(Kind kind, const std::string& name) {
-    const size_t slash = kind == Kind::Media ? name.find('/') : std::string::npos;
+    const size_t slash = kindUsesFolder(kind) ? name.find('/') : std::string::npos;
     return slash == std::string::npos ? std::string() : name.substr(0, slash);
 }
 
@@ -99,139 +101,42 @@ std::string pairKey(Kind kind, const std::string& name) {
     return std::string(kindName(kind)) + ":" + lower(name);
 }
 
-std::string percentDecode(const std::string& text) {
-    std::string out;
-    for (size_t i = 0; i < text.size(); ++i) {
-        if (text[i] == '%' && i + 2 < text.size() && std::isxdigit(static_cast<unsigned char>(text[i + 1])) && std::isxdigit(static_cast<unsigned char>(text[i + 2]))) {
-            out.push_back(static_cast<char>(std::stoi(text.substr(i + 1, 2), nullptr, 16)));
-            i += 2;
-        } else {
-            out.push_back(text[i]);
-        }
-    }
-    return out;
-}
-
 bool isVideoName(const std::string& name) {
     const std::string extension = extensionOf(name);
     return extension == ".mp4" || extension == ".mov" || extension == ".m4v" || extension == ".mkv" || extension == ".avi" || extension == ".webm";
 }
 
-bool lineUpClipKey(const std::string& key) {
-    return key == "logo" || key == "source";
-}
-
-template <typename Json, typename Visit>
-void visitLineUpClips(Json& list, const Visit& visit) {
-    for (auto& entry : list) {
-        if (!entry.is_object()) {
-            continue;
-        }
-        for (auto it = entry.begin(); it != entry.end(); ++it) {
-            if (lineUpClipKey(it.key()) && it.value().is_string() && !it.value().template get<std::string>().empty()) {
-                visit(it.value());
-            }
-        }
+bool namesOtherFiles(Kind kind) {
+    switch (kind) {
+        case Kind::Preset:
+        case Kind::Shader:
+        case Kind::Node:
+        case Kind::Venue:
+        case Kind::Timeline:
+        case Kind::Text:
+        case Kind::ClipList:
+        case Kind::Wipe:
+        case Kind::Graph:
+            return true;
+        default:
+            return false;
     }
-}
-
-void collectWalk(const nlohmann::json& node, References& out) {
-    if (node.is_object()) {
-        for (auto it = node.begin(); it != node.end(); ++it) {
-            if (it.key() == "djs" && it.value().is_array()) {
-                visitLineUpClips(it.value(), [&out](const nlohmann::json& name) { out.clips.insert(name.get<std::string>()); });
-            } else if (it.key() == "cells" && it.value().is_array()) {
-                for (const nlohmann::json& cell : it.value()) {
-                    if (cell.is_string() && !cell.get<std::string>().empty()) {
-                        out.clips.insert(cell.get<std::string>());
-                    }
-                }
-            } else if (it.key() == "effect" && it.value().is_string()) {
-                if (!it.value().get<std::string>().empty()) {
-                    out.effects.insert(it.value().get<std::string>());
-                }
-            } else if ((it.key() == "transition" || it.key() == "customTransition") && it.value().is_string()) {
-                if (isTransitionLibraryName(it.value().get<std::string>())) {
-                    out.transitions.insert(it.value().get<std::string>());
-                }
-            } else {
-                collectWalk(it.value(), out);
-            }
-        }
-    } else if (node.is_array()) {
-        for (const nlohmann::json& item : node) {
-            collectWalk(item, out);
-        }
-    }
-}
-
-void renameWalk(nlohmann::json& node, const NameMap& clips, const NameMap& effects) {
-    if (node.is_object()) {
-        for (auto it = node.begin(); it != node.end(); ++it) {
-            if (it.key() == "djs" && it.value().is_array()) {
-                visitLineUpClips(it.value(), [&clips](nlohmann::json& name) {
-                    const auto found = clips.find(name.get<std::string>());
-                    if (found != clips.end()) {
-                        name = found->second;
-                    }
-                });
-            } else if (it.key() == "cells" && it.value().is_array()) {
-                for (nlohmann::json& cell : it.value()) {
-                    if (cell.is_string()) {
-                        auto found = clips.find(cell.get<std::string>());
-                        if (found != clips.end()) {
-                            cell = found->second;
-                        }
-                    }
-                }
-            } else if (it.value().is_string() && (it.key() == "effect" || isTransitionLibraryName(it.value().get<std::string>()))) {
-                auto found = effects.find(it.value().get<std::string>());
-                if (found != effects.end()) {
-                    it.value() = found->second;
-                }
-            } else {
-                renameWalk(it.value(), clips, effects);
-            }
-        }
-    } else if (node.is_array()) {
-        for (nlohmann::json& item : node) {
-            renameWalk(item, clips, effects);
-        }
-    }
-}
-
-void collectMaskImages(const nlohmann::json& node, std::vector<std::string>& out) {
-    if (node.is_object()) {
-        for (auto it = node.begin(); it != node.end(); ++it) {
-            if (it.key() == "image" && it.value().is_string()) {
-                const std::string name = it.value().get<std::string>();
-                if (!name.empty() && std::find(out.begin(), out.end(), name) == out.end()) {
-                    out.push_back(name);
-                }
-            } else {
-                collectMaskImages(it.value(), out);
-            }
-        }
-    } else if (node.is_array()) {
-        for (const nlohmann::json& item : node) {
-            collectMaskImages(item, out);
-        }
-    }
-}
-
-bool renameWipeClip(const std::string& text, const NameMap& clips, std::string& out, std::string& error) {
-    videotrans::Doc doc;
-    if (!videotrans::fromJson(text, doc, error)) {
-        return false;
-    }
-    const auto found = clips.find(doc.clip);
-    doc.clip = found == clips.end() ? doc.clip : found->second;
-    out = videotrans::toJson(doc);
-    return true;
 }
 
 bool shippedTransition(const std::string& name) {
     return name.rfind(transitionClipName(kCollectionFolder), 0) == 0;
+}
+
+References textsOfScene(const fs::path& file) {
+    ScenePack pack;
+    std::string error;
+    References scene;
+    References texts;
+    if (readScenePackFile(file, pack, error) && collectReferences(docToJson(pack.doc), scene, error)) {
+        texts.fonts = scene.fonts;
+        texts.subtitles = scene.subtitles;
+    }
+    return texts;
 }
 
 class PlanBuilder {
@@ -242,48 +147,30 @@ public:
     ExportPlan plan;
 
     void addFile(Kind kind, const std::string& name, const fs::path& file, const std::string& neededBy) {
-        const std::string key = pairKey(kind, name);
-        auto found = index_.find(key);
-        if (found != index_.end()) {
-            plan.items[found->second].neededBy.insert(neededBy);
+        if (alreadyPlanned(kind, name, neededBy)) {
             return;
         }
         PlanItem item;
         item.source.kind = kind;
         item.source.name = name;
         item.source.file = file;
-        item.neededBy.insert(neededBy);
+        std::error_code ec;
         std::string reason;
         if (!isSafeItemName(kind, name, &reason)) {
             item.problem = Problem::UnsafeName;
             item.detail = reason;
-            item.source.include = false;
+        } else if (!fs::is_regular_file(file, ec) || ec) {
+            item.problem = Problem::Missing;
         } else {
-            std::error_code ec;
-            if (!fs::is_regular_file(file, ec) || ec) {
-                item.problem = Problem::Missing;
-                item.source.include = false;
-            } else {
-                const auto size = fs::file_size(file, ec);
-                if (ec) {
-                    item.problem = Problem::Missing;
-                    item.source.include = false;
-                } else {
-                    item.size = static_cast<unsigned long long>(size);
-                    if (item.size > limits_.maxBytesFor(kind)) {
-                        item.problem = Problem::TooLarge;
-                        item.source.include = false;
-                    }
-                }
-            }
+            const auto size = fs::file_size(file, ec);
+            item.size = ec ? 0 : static_cast<unsigned long long>(size);
+            item.problem = ec ? Problem::Missing : Problem::None;
         }
-        index_[key] = plan.items.size();
-        plan.items.push_back(std::move(item));
+        place(std::move(item), neededBy);
     }
 
     void addData(Kind kind, const std::string& name, const std::string& data, const std::string& neededBy) {
-        const std::string key = pairKey(kind, name);
-        if (index_.count(key) != 0) {
+        if (alreadyPlanned(kind, name, neededBy)) {
             return;
         }
         PlanItem item;
@@ -292,24 +179,62 @@ public:
         item.source.data = data;
         item.source.fromData = true;
         item.size = data.size();
-        item.neededBy.insert(neededBy);
-        if (item.size > limits_.maxBytesFor(kind)) {
-            item.problem = Problem::TooLarge;
-            item.source.include = false;
-        }
-        index_[key] = plan.items.size();
-        plan.items.push_back(std::move(item));
+        place(std::move(item), neededBy);
     }
 
-    void addReferences(const References& references, const std::string& neededBy) {
+    void addDocument(Kind kind, const std::string& name, const fs::path& file, const std::string& neededBy, const std::string& owner, int depth = 0) {
+        if (alreadyPlanned(kind, name, neededBy)) {
+            return;
+        }
+        std::string text;
+        std::string error;
+        References references;
+        if (!readText(file, kMaxJsonText, text) || !collectReferencesOf(kind, text, references, error)) {
+            std::error_code ec;
+            if (fs::exists(file, ec)) {
+                plan.warnings.push_back({Warn::UnreadableFile, name});
+            }
+            addFile(kind, name, file, neededBy);
+            return;
+        }
+        Renames inPackage;
+        for (const std::string& picture : references.nodePictures) {
+            inPackage.nodePictures[picture] = pictureInPackage(stemOf(name), picture);
+        }
+        std::string portable;
+        if (renameReferencesOf(kind, text, inPackage, portable, error) && portable != text) {
+            addData(kind, name, portable, neededBy);
+        } else {
+            addFile(kind, name, file, neededBy);
+        }
+        for (const auto& [picture, packed] : inPackage.nodePictures) {
+            addFile(Kind::NodePicture, packed, pictureFile(picture), owner);
+        }
+        addReferences(references, owner, depth + 1);
+    }
+
+    void addReferences(const References& references, const std::string& neededBy, int depth = 0) {
+        if (depth > kMaxReferenceDepth) {
+            return;
+        }
         for (const std::string& clip : references.clips) {
-            addClip(clip, neededBy, 0);
+            addClip(clip, neededBy, depth);
         }
         for (const std::string& effect : references.effects) {
-            addEffect(effect, neededBy);
+            addEffect(effect, neededBy, depth);
         }
         for (const std::string& transition : references.transitions) {
-            addTransition(transition, neededBy);
+            addTransition(transition, neededBy, depth);
+        }
+        for (const std::string& mixer : references.mixers) {
+            addGraph(graphFileNameFor(mixer, GraphMode::Mixer), neededBy, depth);
+        }
+        addNamedFiles(Kind::Lut, references.luts, neededBy);
+        addNamedFiles(Kind::Mask, references.masks, neededBy);
+        addNamedFiles(Kind::Font, references.fonts, neededBy);
+        addNamedFiles(Kind::Subtitles, references.subtitles, neededBy);
+        for (const std::string& source : references.live) {
+            plan.live.push_back(source + ": " + neededBy);
         }
     }
 
@@ -321,33 +246,107 @@ public:
     }
 
 private:
+    bool alreadyPlanned(Kind kind, const std::string& name, const std::string& neededBy) {
+        const auto found = index_.find(pairKey(kind, name));
+        if (found == index_.end()) {
+            return false;
+        }
+        plan.items[found->second].neededBy.insert(neededBy);
+        return true;
+    }
+
+    void place(PlanItem item, const std::string& neededBy) {
+        if (item.problem == Problem::None && item.size > limits_.maxBytesFor(item.source.kind)) {
+            item.problem = Problem::TooLarge;
+        }
+        item.source.include = item.problem == Problem::None;
+        item.neededBy.insert(neededBy);
+        index_[pairKey(item.source.kind, item.source.name)] = plan.items.size();
+        plan.items.push_back(std::move(item));
+    }
+
+    void addNamedFiles(Kind kind, const std::set<std::string>& names, const std::string& neededBy) {
+        for (const std::string& name : names) {
+            addFile(kind, name, layout_.pathFor(kind, name), neededBy);
+        }
+    }
+
+    fs::path pictureFile(const std::string& picture) const {
+        const fs::path known = u8path(picture);
+        std::error_code ec;
+        if (known.is_absolute() && fs::is_regular_file(known, ec)) {
+            return known;
+        }
+        const fs::path beside = pictureBeside(layout_.nodes, picture);
+        return beside.empty() ? known : beside;
+    }
+
+    std::string pictureInPackage(const std::string& stem, const std::string& picture) {
+        const fs::path file = pictureFile(picture);
+        std::string& name = pictureNames_[{stem, file}];
+        if (!name.empty()) {
+            return name;
+        }
+        const std::string folder = graphFilesFolder(stem) + "/";
+        const std::string fileName = picture.substr(picture.find_last_of("/\\") + 1);
+        const std::string extension = fileName.substr(stemOf(fileName).size());
+        const size_t room = kMaxNameBytes - std::min(folder.size() + extension.size() + 4, kMaxNameBytes - 8);
+        const std::string clean = sanitizeGraphName(utf::cut(stemOf(fileName), std::min(room, kMaxGraphNameBytes)));
+        const std::string base = clean.empty() ? "picture" : clean;
+        name = folder + base + extension;
+        for (int number = 2; !takenPictures_.insert(lower(name)).second; ++number) {
+            name = folder + base + " " + std::to_string(number) + extension;
+        }
+        return name;
+    }
+
+    void addGraph(const std::string& fileName, const std::string& neededBy, int depth) {
+        GraphMode mode = GraphMode::Effect;
+        graphFileModeOf(fileName, mode);
+        const Kind kind = mode == GraphMode::Effect ? Kind::Node : Kind::Graph;
+        addDocument(kind, fileName, layout_.nodes / u8path(fileName), neededBy, std::string(kindName(kind)) + " " + fileName, depth);
+    }
+
+    void addShader(const CatalogueEntry& shader, const std::string& neededBy, int depth) {
+        addDocument(shader.kind, shader.fileName, shader.path, neededBy, "shader " + shader.fileName, depth);
+        std::string text;
+        if (!readText(shader.path, kMaxShaderText, text)) {
+            return;
+        }
+        const std::string stem = stemOf(shader.fileName);
+        const GraphMode mode = isGeneratedSource(text, stem) ? GraphMode::Source : isGeneratedTransition(text, stem) ? GraphMode::Transition : GraphMode::Effect;
+        const std::string graph = graphFileNameFor(stem, mode);
+        std::error_code ec;
+        if (mode != GraphMode::Effect && fs::is_regular_file(layout_.nodes / u8path(graph), ec)) {
+            addGraph(graph, neededBy, depth);
+        }
+    }
+
+    void addClipFile(const std::string& clip, const CatalogueEntry& entry, const std::string& neededBy, int depth) {
+        if (entry.kind == Kind::Media && isSequencePattern(u8text(entry.path))) {
+            addSequence(clip, entry, neededBy);
+        } else if (entry.kind == Kind::Shader) {
+            addShader(entry, neededBy, depth);
+        } else if (namesOtherFiles(entry.kind)) {
+            addDocument(entry.kind, entry.fileName, entry.path, neededBy, std::string(kindName(entry.kind)) + " " + entry.fileName, depth);
+        } else {
+            addFile(entry.kind, entry.fileName, entry.path, neededBy);
+        }
+        if (entry.kind == Kind::ScenePack) {
+            addReferences(textsOfScene(entry.path), "scene " + entry.fileName, depth + 1);
+        }
+        std::string text;
+        if (entry.kind == Kind::Model && extensionOf(entry.fileName) == ".gltf" && readText(entry.path, kMaxJsonText, text)) {
+            for (const std::string& external : gltfExternalFiles(text)) {
+                addFile(Kind::Model, external, entry.path.parent_path() / u8path(external), neededBy);
+            }
+        }
+    }
+
     void addClip(const std::string& clip, const std::string& neededBy, int depth) {
-        auto entry = catalogue_.clips.find(clip);
+        const auto entry = catalogue_.clips.find(clip);
         if (entry != catalogue_.clips.end()) {
-            const CatalogueEntry& found = entry->second;
-            if (found.kind == Kind::Media && isSequencePattern(u8text(found.path))) {
-                addSequence(clip, found, neededBy);
-                return;
-            }
-            addFile(found.kind, found.fileName, found.path, neededBy);
-            if (found.kind == Kind::Model && extensionOf(found.fileName) == ".gltf") {
-                std::string text;
-                if (readText(found.path, kMaxJsonText, text)) {
-                    for (const std::string& external : gltfExternalFiles(text)) {
-                        addFile(Kind::Model, external, found.path.parent_path() / u8path(external), neededBy);
-                    }
-                }
-            }
-            if (found.kind == Kind::Shader && depth < kMaxShaderDepth && visited_.insert(clip).second) {
-                std::string text;
-                if (readText(found.path, kMaxShaderText, text)) {
-                    std::set<std::string> nested;
-                    collectShaderMediaReferences(text, nested);
-                    for (const std::string& name : nested) {
-                        addClip(name, "shader " + found.fileName, depth + 1);
-                    }
-                }
-            }
+            addClipFile(clip, entry->second, neededBy, depth);
             return;
         }
         if (catalogue_.builtInClips.count(clip) != 0) {
@@ -371,7 +370,7 @@ private:
         const std::vector<fs::path> frames = sequenceFiles(u8text(entry.path), kMaxSequenceFrames);
         if (frames.size() > limits_.maxEntries / 2) {
             PlanItem item;
-            item.source.kind = Kind::Media;
+            item.source.kind = Kind::Frame;
             item.source.name = folder;
             item.source.file = entry.path;
             item.source.include = false;
@@ -381,36 +380,34 @@ private:
             return;
         }
         if (frames.empty()) {
-            addFile(Kind::Media, folder + "/" + entry.fileName, entry.path, neededBy);
+            addFile(Kind::Frame, folder + "/" + entry.fileName, entry.path, neededBy);
             return;
         }
         for (const fs::path& frame : frames) {
-            addFile(Kind::Media, folder + "/" + u8text(frame.filename()), frame, neededBy);
+            addFile(Kind::Frame, folder + "/" + u8text(frame.filename()), frame, neededBy);
         }
     }
 
-    void addEffect(const std::string& effect, const std::string& neededBy) {
-        auto entry = catalogue_.effects.find(effect);
+    void addEffect(const std::string& effect, const std::string& neededBy, int depth) {
+        const auto entry = catalogue_.effects.find(effect);
         if (entry != catalogue_.effects.end()) {
-            addFile(entry->second.kind, entry->second.fileName, entry->second.path, neededBy);
-            return;
+            const CatalogueEntry& found = entry->second;
+            addDocument(found.kind, found.fileName, found.path, neededBy, std::string(kindName(found.kind)) + " " + found.fileName, depth);
+        } else if (catalogue_.builtInEffects.count(effect) == 0) {
+            plan.warnings.push_back({Warn::UnknownEffect, effect});
         }
-        if (catalogue_.builtInEffects.count(effect) != 0) {
-            return;
-        }
-        plan.warnings.push_back({Warn::UnknownEffect, effect});
     }
 
-    void addTransition(const std::string& transition, const std::string& neededBy) {
+    void addTransition(const std::string& transition, const std::string& neededBy, int depth) {
         const auto entry = catalogue_.transitions.find(transition);
-        if (entry != catalogue_.transitions.end()) {
-            addFile(entry->second.kind, entry->second.fileName, entry->second.path, neededBy);
-            const auto clip = catalogue_.transitionClips.find(transition);
-            if (clip != catalogue_.transitionClips.end()) {
-                addClip(clip->second, "transition " + entry->second.fileName, 0);
+        if (entry == catalogue_.transitions.end()) {
+            if (!shippedTransition(transition)) {
+                plan.warnings.push_back({Warn::UnknownEffect, transition});
             }
-        } else if (!shippedTransition(transition)) {
-            plan.warnings.push_back({Warn::UnknownEffect, transition});
+        } else if (entry->second.kind == Kind::Shader) {
+            addShader(entry->second, neededBy, depth);
+        } else {
+            addDocument(entry->second.kind, entry->second.fileName, entry->second.path, neededBy, "transition " + entry->second.fileName, depth);
         }
     }
 
@@ -418,7 +415,8 @@ private:
     const Layout& layout_;
     const Limits& limits_;
     std::map<std::string, size_t> index_;
-    std::set<std::string> visited_;
+    std::map<std::pair<std::string, fs::path>, std::string> pictureNames_;
+    std::set<std::string> takenPictures_;
 };
 
 bool movePath(const fs::path& from, const fs::path& to) {
@@ -449,11 +447,24 @@ bool sameFile(const fs::path& file, unsigned long long size, const std::string& 
     return sha256FileHex(file, hex) && hex == sha;
 }
 
-std::string numberedName(const std::string& name, int number) {
-    const size_t dot = name.find_last_of('.');
-    const std::string stem = dot == std::string::npos || dot == 0 ? name : name.substr(0, dot);
-    const std::string extension = dot == std::string::npos || dot == 0 ? std::string() : name.substr(dot);
-    return stem + " (" + std::to_string(number) + ")" + extension;
+size_t stemLimit(Kind kind) {
+    switch (kind) {
+        case Kind::Node:
+        case Kind::Graph:
+            return kMaxGraphNameBytes;
+        case Kind::Text:
+        case Kind::Particles:
+        case Kind::ClipList:
+            return kMaxClipNameBytes;
+        default:
+            return kMaxNameBytes;
+    }
+}
+
+std::string numberedName(Kind kind, const std::string& name, int number) {
+    const std::string stem = stemOf(name);
+    const std::string mark = " (" + std::to_string(number) + ")";
+    return utf::cut(stem, stemLimit(kind) - mark.size()) + mark + name.substr(stem.size());
 }
 
 }
@@ -468,6 +479,13 @@ Layout Layout::underRoot(const fs::path& root) {
     layout.nodes = root / "nodes";
     layout.venues = root / "venues";
     layout.masks = root / "masks";
+    layout.texts = root / "texts";
+    layout.particles = root / "particles";
+    layout.clipLists = root / "cliplists";
+    layout.transitions = root / "transitions";
+    layout.luts = root / "luts";
+    layout.fonts = root / "fonts";
+    layout.subtitles = root / "subtitles";
     layout.presets = root / "presets";
     layout.cues = root / "cues.json";
     layout.timeline = root / "timeline.json";
@@ -493,19 +511,32 @@ bool Layout::placesFile(Kind kind) const {
 
 fs::path Layout::folderFor(Kind kind) const {
     switch (kind) {
-        case Kind::Media: return media;
+        case Kind::Media:
+        case Kind::Frame: return media;
         case Kind::Model: return models;
         case Kind::ScenePack: return scenePacks;
         case Kind::Shader: return shaders;
-        case Kind::Node: return nodes;
+        case Kind::Node:
+        case Kind::Graph:
+        case Kind::NodePicture: return nodes;
         case Kind::Venue: return venues;
         case Kind::Mask: return masks;
+        case Kind::Text: return texts;
+        case Kind::Particles: return particles;
+        case Kind::ClipList: return clipLists;
+        case Kind::Wipe: return transitions;
+        case Kind::Lut: return luts;
+        case Kind::Font: return fonts;
+        case Kind::Subtitles: return subtitles;
         case Kind::Preset: return presets;
         case Kind::Cues: return cues.parent_path();
         case Kind::Timeline: return timeline.parent_path();
         case Kind::Controls: return controls.parent_path();
         case Kind::Keys: return keys.parent_path();
-        case Kind::Composition: break;
+        case Kind::Composition:
+        case Kind::Plugin:
+        case Kind::Preview:
+        case Kind::License: break;
     }
     return fs::path();
 }
@@ -527,6 +558,16 @@ fs::path Layout::pathFor(Kind kind, const std::string& name) const {
         return fs::path();
     }
     return folderFor(kind) / u8path(name);
+}
+
+fs::path Layout::placeOf(Kind kind, const std::string& name) const {
+    const fs::path usual = pathFor(kind, name);
+    std::error_code ec;
+    if ((kind != Kind::Shader && kind != Kind::Wipe) || fs::exists(usual, ec)) {
+        return usual;
+    }
+    const fs::path other = (kind == Kind::Wipe ? shaders : transitions) / u8path(name);
+    return fs::exists(other, ec) ? other : usual;
 }
 
 Catalogue Catalogue::fromLibraries() {
@@ -579,7 +620,8 @@ Catalogue Catalogue::fromLibraries() {
                 if (clip.path.empty()) {
                     catalogue.builtInClips.insert(clip.name);
                 } else {
-                    catalogue.liveClips[clip.name] = "Generator";
+                    entry.kind = clip.kind == ClipKind::TextFile ? Kind::Text : clip.kind == ClipKind::ParticleClip ? Kind::Particles : Kind::ClipList;
+                    catalogue.clips[clip.name] = entry;
                 }
                 break;
             case ClipKind::Shader:
@@ -606,67 +648,19 @@ Catalogue Catalogue::fromLibraries() {
             continue;
         }
         CatalogueEntry entry;
-        entry.kind = Kind::Shader;
+        entry.kind = transition.video ? Kind::Wipe : Kind::Shader;
         entry.path = u8path(transition.path);
         entry.fileName = u8text(entry.path.filename());
         catalogue.transitions[transition.name] = entry;
-        if (transition.video) {
-            catalogue.transitionClips[transition.name] = transition.video->clip;
-        }
     }
     return catalogue;
 }
 
-bool collectReferences(const std::string& jsonText, References& out, std::string& error) {
-    if (jsonText.size() > kMaxJsonText || !jsonNestingOk(jsonText, kJsonDepth)) {
-        error = "The file is too large or nested too deeply";
-        return false;
-    }
-    const nlohmann::json doc = nlohmann::json::parse(jsonText, nullptr, false);
-    if (doc.is_discarded()) {
-        error = "The file cannot be read";
-        return false;
-    }
-    collectWalk(doc, out);
-    return true;
-}
-
-bool renameReferences(const std::string& jsonText, const NameMap& clips, const NameMap& effects, std::string& out, std::string& error) {
-    if (clips.empty() && effects.empty()) {
-        out = jsonText;
-        return true;
-    }
-    if (jsonText.size() > kMaxJsonText || !jsonNestingOk(jsonText, kJsonDepth)) {
-        error = "The file is too large or nested too deeply";
-        return false;
-    }
-    nlohmann::json doc = nlohmann::json::parse(jsonText, nullptr, false);
-    if (doc.is_discarded()) {
-        error = "The file cannot be read";
-        return false;
-    }
-    renameWalk(doc, clips, effects);
-    out = doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
-    return true;
-}
-
-void collectShaderMediaReferences(const std::string& shaderText, std::set<std::string>& clips) {
-    if (shaderText.size() > kMaxShaderText) {
-        return;
-    }
-    static const std::regex pattern("channel[ \\t]+[0-9]+[ \\t]+media[ \\t]+\"([^\"\\r\\n]{1,200})\"");
-    for (std::sregex_iterator it(shaderText.begin(), shaderText.end(), pattern), end; it != end; ++it) {
-        clips.insert((*it)[1].str());
-    }
-}
-
 std::string clipNameForFile(Kind kind, const std::string& fileName) {
-    const std::string folder = folderOfItem(kind, fileName);
-    if (!folder.empty()) {
-        return videoClipName(stemOf(folder));
-    }
     const std::string stem = stemOf(fileName);
     switch (kind) {
+        case Kind::Frame:
+            return videoClipName(stemOf(folderOfItem(kind, fileName)));
         case Kind::Media:
             return isVideoName(fileName) ? videoClipName(stem) : imageClipName(stem);
         case Kind::Model: {
@@ -676,7 +670,11 @@ std::string clipNameForFile(Kind kind, const std::string& fileName) {
         case Kind::ScenePack:
             return packClipName(stem);
         case Kind::Shader:
-            return extensionOf(fileName) == videotrans::kExtension ? std::string() : shaderClipName(stem);
+            return shaderClipName(stem);
+        case Kind::Text:
+            return textClipName(stem);
+        case Kind::Particles:
+            return particleClipName(stem);
         default:
             break;
     }
@@ -687,64 +685,17 @@ std::string effectNameForFile(Kind kind, const std::string& fileName) {
     if (kind == Kind::Node) {
         return graphEffectName(stemOf(fileName));
     }
-    if (kind == Kind::Shader && extensionOf(fileName) != videotrans::kExtension) {
+    if (kind == Kind::Shader) {
         return isfEffectName(stemOf(fileName));
     }
     return std::string();
 }
 
 std::string transitionNameForFile(Kind kind, const std::string& fileName) {
-    if (kind != Kind::Shader) {
-        return std::string();
+    if (kind == Kind::Wipe) {
+        return videoTransitionName(stemOf(fileName));
     }
-    return extensionOf(fileName) == videotrans::kExtension ? videoTransitionName(stemOf(fileName)) : transitionClipName(stemOf(fileName));
-}
-
-std::vector<std::string> gltfExternalFiles(const std::string& gltfText) {
-    std::vector<std::string> files;
-    if (gltfText.size() > kMaxJsonText || !jsonNestingOk(gltfText, kJsonDepth)) {
-        return files;
-    }
-    const nlohmann::json doc = nlohmann::json::parse(gltfText, nullptr, false);
-    if (doc.is_discarded() || !doc.is_object()) {
-        return files;
-    }
-    for (const char* key : {"buffers", "images"}) {
-        auto list = doc.find(key);
-        if (list == doc.end() || !list->is_array()) {
-            continue;
-        }
-        for (const nlohmann::json& entry : *list) {
-            if (!entry.is_object()) {
-                continue;
-            }
-            auto uri = entry.find("uri");
-            if (uri == entry.end() || !uri->is_string()) {
-                continue;
-            }
-            const std::string text = uri->get<std::string>();
-            if (text.compare(0, 5, "data:") == 0 || text.empty()) {
-                continue;
-            }
-            const std::string decoded = percentDecode(text);
-            if (std::find(files.begin(), files.end(), decoded) == files.end()) {
-                files.push_back(decoded);
-            }
-        }
-    }
-    return files;
-}
-
-std::vector<std::string> venueMaskImages(const std::string& venueText) {
-    std::vector<std::string> images;
-    if (venueText.size() > kMaxJsonText || !jsonNestingOk(venueText, kJsonDepth)) {
-        return images;
-    }
-    const nlohmann::json doc = nlohmann::json::parse(venueText, nullptr, false);
-    if (!doc.is_discarded()) {
-        collectMaskImages(doc, images);
-    }
-    return images;
+    return kind == Kind::Shader ? transitionClipName(stemOf(fileName)) : std::string();
 }
 
 int compareVersions(const std::string& left, const std::string& right) {
@@ -804,7 +755,8 @@ size_t ExportPlan::blockedCount() const {
 
 size_t ExportPlan::withoutLicenseCount() const {
     return static_cast<size_t>(std::count_if(items.begin(), items.end(), [](const PlanItem& item) {
-        return item.problem == Problem::None && item.source.include && item.source.kind == Kind::Media && item.source.license.empty();
+        const bool media = item.source.kind == Kind::Media || item.source.kind == Kind::Frame;
+        return item.problem == Problem::None && item.source.include && media && item.source.license.empty();
     }));
 }
 
@@ -839,33 +791,17 @@ ExportPlan planExport(const ExportRequest& request, const Catalogue& catalogue, 
     }
     for (const std::string& preset : request.presets) {
         const std::string fileName = preset + ".json";
-        const fs::path file = layout.presets / u8path(fileName);
-        builder.addFile(Kind::Preset, fileName, file, "show");
-        std::string text;
-        References references;
-        std::string error;
-        if (readText(file, kMaxJsonText, text) && collectReferences(text, references, error)) {
-            builder.addReferences(references, "preset " + preset);
-        } else if (fs::exists(file)) {
-            builder.plan.warnings.push_back({Warn::UnreadableFile, fileName});
-        }
+        builder.addDocument(Kind::Preset, fileName, layout.presets / u8path(fileName), "show", "preset " + preset);
     }
     for (const std::string& venue : request.venues) {
         const std::string fileName = venue + ".json";
-        const fs::path file = layout.venues / u8path(fileName);
-        builder.addFile(Kind::Venue, fileName, file, "show");
-        std::string text;
-        if (readText(file, kMaxJsonText, text)) {
-            for (const std::string& image : venueMaskImages(text)) {
-                builder.addFile(Kind::Mask, image, layout.masks / u8path(image), "venue " + venue);
-            }
-        }
+        builder.addDocument(Kind::Venue, fileName, layout.venues / u8path(fileName), "show", "venue " + venue);
     }
     if (request.includeCues) {
         builder.addFile(Kind::Cues, "cues.json", layout.cues, "show");
     }
     if (request.includeTimeline) {
-        builder.addFile(Kind::Timeline, "timeline.json", layout.timeline, "show");
+        builder.addDocument(Kind::Timeline, "timeline.json", layout.timeline, "show", "timeline");
     }
     if (request.includeControls) {
         std::error_code ec;
@@ -886,6 +822,253 @@ size_t ImportPlan::count(Action action) const {
     return static_cast<size_t>(std::count_if(entries.begin(), entries.end(), [&](const ImportEntry& entry) { return entry.action == action; }));
 }
 
+namespace {
+
+struct FolderChoice {
+    bool different = false;
+    std::string renamed;
+};
+
+bool isWritten(const ImportEntry& entry) {
+    return entry.action == Action::Copy || entry.action == Action::CopyRenamed || entry.action == Action::ReplaceFile;
+}
+
+bool isGraphKind(Kind kind) {
+    return kind == Kind::Node || kind == Kind::Graph;
+}
+
+std::map<std::string, FolderChoice> chooseFolders(const Manifest& manifest, const Layout& layout) {
+    std::map<std::string, FolderChoice> folders;
+    for (const Item& item : manifest.items) {
+        if (item.kind != Kind::Frame || !item.included) {
+            continue;
+        }
+        const std::string folder = folderOfItem(item.kind, item.name);
+        std::error_code ec;
+        const fs::path target = layout.media / u8path(folder);
+        FolderChoice& choice = folders[folder];
+        if (!choice.different && fs::exists(target, ec) && !fs::is_empty(target, ec) && !sameFile(layout.pathFor(item.kind, item.name), item.size, item.sha256)) {
+            choice.different = true;
+            for (int number = 2; number < 1000 && choice.renamed.empty(); ++number) {
+                const std::string candidate = folder + " (" + std::to_string(number) + ")";
+                if (!fs::exists(layout.media / u8path(candidate), ec) && isSafeItemName(Kind::Frame, candidate + "/1.png")) {
+                    choice.renamed = candidate;
+                }
+            }
+        }
+    }
+    return folders;
+}
+
+class FreeNames {
+public:
+    FreeNames(const Manifest& manifest, const Layout& layout) : layout_(layout) {
+        for (const Item& item : manifest.items) {
+            taken_.insert(keyOf(item.kind, item.name));
+        }
+    }
+
+    bool graphOfAnotherKind(const Item& item) const {
+        if (!isGraphKind(item.kind)) {
+            return false;
+        }
+        const fs::path other = findGraphPath(layout_.nodes, stemOf(item.name));
+        return !other.empty() && lower(u8text(other.filename())) != lower(item.name);
+    }
+
+    bool rename(ImportEntry& entry) {
+        return rename({&entry});
+    }
+
+    bool rename(const std::vector<ImportEntry*>& together) {
+        for (const ImportEntry* entry : together) {
+            if (entry->action == Action::CopyRenamed) {
+                taken_.erase(keyOf(entry->item.kind, entry->finalName));
+            }
+        }
+        for (int number = 2; number < 10000; ++number) {
+            bool safe = true;
+            bool free = true;
+            for (const ImportEntry* entry : together) {
+                const std::string candidate = numberedName(entry->item.kind, entry->item.name, number);
+                safe = safe && isSafeItemName(entry->item.kind, candidate);
+                free = free && isFree(entry->item.kind, candidate);
+            }
+            if (!safe) {
+                return false;
+            }
+            if (!free) {
+                continue;
+            }
+            for (ImportEntry* entry : together) {
+                entry->finalName = numberedName(entry->item.kind, entry->item.name, number);
+                entry->target = layout_.pathFor(entry->item.kind, entry->finalName);
+                entry->action = Action::CopyRenamed;
+                taken_.insert(keyOf(entry->item.kind, entry->finalName));
+            }
+            return true;
+        }
+        return false;
+    }
+
+private:
+    static std::string keyOf(Kind kind, const std::string& name) {
+        return isGraphKind(kind) ? pairKey(Kind::Graph, stemOf(name)) : pairKey(kind, name);
+    }
+
+    bool isFree(Kind kind, const std::string& name) const {
+        std::error_code ec;
+        const bool onDisk = isGraphKind(kind) ? !findGraphPath(layout_.nodes, stemOf(name)).empty() : fs::exists(layout_.placeOf(kind, name), ec);
+        return !onDisk && taken_.count(keyOf(kind, name)) == 0;
+    }
+
+    const Layout& layout_;
+    std::set<std::string> taken_;
+};
+
+void renameGraphsWithTheirShaders(ImportPlan& plan, FreeNames& names) {
+    std::map<std::string, ImportEntry*> shaders;
+    for (ImportEntry& entry : plan.entries) {
+        if (entry.item.kind == Kind::Shader && entry.item.included) {
+            shaders[entry.item.name] = &entry;
+        }
+    }
+    for (ImportEntry& graph : plan.entries) {
+        const auto shader = shaders.find(transitionShaderFileName(stemOf(graph.item.name)));
+        const bool pair = graph.item.kind == Kind::Graph && graph.item.included && shader != shaders.end();
+        if (pair && (graph.action == Action::CopyRenamed || shader->second->action == Action::CopyRenamed)) {
+            names.rename({&graph, shader->second});
+        }
+    }
+}
+
+std::string clipListName(const fs::path& package, const Item& item, const std::string& fileName) {
+    std::string text;
+    std::string error;
+    cliplist::Doc doc;
+    const bool readable = item.included && readItemData(package, item, kMaxJsonText, text, error) && cliplist::fromJson(text, doc, error);
+    return readable ? cliplist::clipName(doc.mode, stemOf(fileName)) : std::string();
+}
+
+void noteRename(Renames& renames, const fs::path& package, const ImportEntry& entry) {
+    const Kind kind = entry.item.kind;
+    const std::string& from = entry.item.name;
+    const std::string& to = entry.finalName;
+    const auto note = [](NameMap& names, const std::string& before, const std::string& after) {
+        if (!before.empty() && !after.empty()) {
+            names[before] = after;
+        }
+    };
+    const bool list = kind == Kind::ClipList;
+    note(renames.clips, list ? clipListName(package, entry.item, from) : clipNameForFile(kind, from), list ? clipListName(package, entry.item, to) : clipNameForFile(kind, to));
+    note(renames.effects, effectNameForFile(kind, from), effectNameForFile(kind, to));
+    note(renames.effects, transitionNameForFile(kind, from), transitionNameForFile(kind, to));
+    switch (kind) {
+        case Kind::Graph:
+            if (extensionOf(from) == graphFileExtension(GraphMode::Mixer)) {
+                note(renames.mixers, stemOf(from), stemOf(to));
+            }
+            break;
+        case Kind::Lut:
+            note(renames.luts, from, to);
+            break;
+        case Kind::Mask:
+            note(renames.masks, from, to);
+            break;
+        case Kind::Font:
+            note(renames.fonts, from, to);
+            break;
+        case Kind::Subtitles:
+            note(renames.subtitles, from, to);
+            break;
+        case Kind::NodePicture:
+            note(renames.nodePictures, from, to);
+            break;
+        default:
+            break;
+    }
+}
+
+class KnownNames {
+public:
+    KnownNames(const fs::path& package, const ImportPlan& plan, const Layout& layout, const Catalogue& catalogue)
+        : renames_(plan.renames), layout_(layout), catalogue_(catalogue) {
+        for (const ImportEntry& entry : plan.entries) {
+            const Item& item = entry.item;
+            std::error_code ec;
+            const bool here = entry.state == State::Identical || entry.state == State::Different || (entry.state == State::NotIncluded && fs::exists(entry.target, ec));
+            if (item.kind == Kind::Composition || (!isWritten(entry) && !here)) {
+                continue;
+            }
+            if (item.kind != Kind::ClipList) {
+                clips_.insert(clipNameForFile(item.kind, entry.finalName));
+            } else if (isWritten(entry)) {
+                clips_.insert(clipListName(package, item, entry.finalName));
+            }
+            effects_.insert(effectNameForFile(item.kind, entry.finalName));
+            effects_.insert(transitionNameForFile(item.kind, entry.finalName));
+            files_.insert(pairKey(item.kind, entry.finalName));
+        }
+    }
+
+    void findMissing(const References& references, std::set<std::string>& missing) const {
+        for (const std::string& clip : references.clips) {
+            const std::string name = newName(renames_.clips, clip);
+            if (catalogue_.clips.count(name) == 0 && catalogue_.builtInClips.count(name) == 0 && catalogue_.liveClips.count(name) == 0 && catalogue_.pluginClips.count(name) == 0 && clips_.count(name) == 0) {
+                missing.insert(name);
+            }
+        }
+        for (const std::string& effect : references.effects) {
+            const std::string name = newName(renames_.effects, effect);
+            if (catalogue_.effects.count(name) == 0 && catalogue_.builtInEffects.count(name) == 0 && effects_.count(name) == 0) {
+                missing.insert(name);
+            }
+        }
+        for (const std::string& transition : references.transitions) {
+            const std::string name = newName(renames_.effects, transition);
+            if (!shippedTransition(name) && catalogue_.transitions.count(name) == 0 && effects_.count(name) == 0) {
+                missing.insert(name);
+            }
+        }
+        for (const std::string& mixer : references.mixers) {
+            findMissingFile(Kind::Graph, graphFileNameFor(newName(renames_.mixers, mixer), GraphMode::Mixer), missing);
+        }
+        findMissingFiles(Kind::Lut, references.luts, renames_.luts, missing);
+        findMissingFiles(Kind::Mask, references.masks, renames_.masks, missing);
+        findMissingFiles(Kind::Font, references.fonts, renames_.fonts, missing);
+        findMissingFiles(Kind::Subtitles, references.subtitles, renames_.subtitles, missing);
+        findMissingFiles(Kind::NodePicture, references.nodePictures, renames_.nodePictures, missing);
+    }
+
+private:
+    static std::string newName(const NameMap& names, const std::string& name) {
+        const auto found = names.find(name);
+        return found == names.end() ? name : found->second;
+    }
+
+    void findMissingFile(Kind kind, const std::string& name, std::set<std::string>& missing) const {
+        std::error_code ec;
+        if (files_.count(pairKey(kind, name)) == 0 && !fs::exists(layout_.pathFor(kind, name), ec)) {
+            missing.insert(name);
+        }
+    }
+
+    void findMissingFiles(Kind kind, const std::set<std::string>& names, const NameMap& renames, std::set<std::string>& missing) const {
+        for (const std::string& name : names) {
+            findMissingFile(kind, newName(renames, name), missing);
+        }
+    }
+
+    const Renames& renames_;
+    const Layout& layout_;
+    const Catalogue& catalogue_;
+    std::set<std::string> clips_;
+    std::set<std::string> effects_;
+    std::set<std::string> files_;
+};
+
+}
+
 ImportPlan planImport(const fs::path& package, const Inspection& inspection, const Layout& layout, const Catalogue& catalogue, const ImportOptions& options, const ProgressFn& progress) {
     ImportPlan plan;
     if (!inspection.ok) {
@@ -894,35 +1077,8 @@ ImportPlan planImport(const fs::path& package, const Inspection& inspection, con
     }
     plan.manifest = inspection.manifest;
     const Manifest& manifest = plan.manifest;
-
-    std::set<std::string> taken;
-    for (const Item& item : manifest.items) {
-        taken.insert(pairKey(item.kind, item.name));
-    }
-
-    struct FolderChoice {
-        bool different = false;
-        std::string renamed;
-    };
-    std::map<std::string, FolderChoice> folders;
-    for (const Item& item : manifest.items) {
-        const std::string folder = folderOfItem(item.kind, item.name);
-        if (folder.empty() || !item.included) {
-            continue;
-        }
-        std::error_code ec;
-        const fs::path target = layout.media / u8path(folder);
-        FolderChoice& choice = folders[folder];
-        if (!choice.different && fs::exists(target, ec) && !fs::is_empty(target, ec) && !sameFile(layout.pathFor(item.kind, item.name), item.size, item.sha256)) {
-            choice.different = true;
-            for (int number = 2; number < 1000 && choice.renamed.empty(); ++number) {
-                const std::string candidate = folder + " (" + std::to_string(number) + ")";
-                if (!fs::exists(layout.media / u8path(candidate), ec) && isSafeItemName(Kind::Media, candidate + "/1.png")) {
-                    choice.renamed = candidate;
-                }
-            }
-        }
-    }
+    const std::map<std::string, FolderChoice> folders = chooseFolders(manifest, layout);
+    FreeNames names(manifest, layout);
 
     Progress state;
     state.total = manifest.items.size();
@@ -947,7 +1103,7 @@ ImportPlan planImport(const fs::path& package, const Inspection& inspection, con
             plan.entries.push_back(std::move(entry));
             continue;
         }
-        entry.target = layout.pathFor(item.kind, item.name);
+        entry.target = layout.placeOf(item.kind, item.name);
         const bool controlKind = item.kind == Kind::Controls || item.kind == Kind::Keys;
         const bool stateKind = item.kind == Kind::Cues || item.kind == Kind::Timeline || controlKind;
         const bool wanted = !stateKind || (controlKind ? options.applyControls : item.kind == Kind::Cues ? options.applyCues : options.applyTimeline);
@@ -965,7 +1121,7 @@ ImportPlan planImport(const fs::path& package, const Inspection& inspection, con
             plan.entries.push_back(std::move(entry));
             continue;
         }
-        const auto folder = folders.find(folderOfItem(item.kind, item.name));
+        const auto folder = item.kind == Kind::Frame ? folders.find(folderOfItem(item.kind, item.name)) : folders.end();
         if (item.included && folder != folders.end() && folder->second.different) {
             entry.state = State::Different;
             entry.action = options.policy == Policy::Replace ? Action::ReplaceFile : Action::Skip;
@@ -990,137 +1146,50 @@ ImportPlan planImport(const fs::path& package, const Inspection& inspection, con
         if (!exists) {
             entry.state = State::New;
             entry.action = Action::Copy;
+            if (names.graphOfAnotherKind(item) && !names.rename(entry)) {
+                entry.action = Action::Skip;
+            }
         } else if (sameFile(entry.target, item.size, item.sha256)) {
             entry.state = State::Identical;
             entry.action = Action::Skip;
         } else {
             entry.state = State::Different;
-            if (stateKind) {
-                entry.action = Action::ReplaceFile;
-            } else if (options.policy == Policy::Replace) {
-                entry.action = Action::ReplaceFile;
-            } else if (options.policy == Policy::KeepBoth) {
-                entry.action = Action::CopyRenamed;
-                int number = 2;
-                std::string candidate;
-                for (;; ++number) {
-                    candidate = numberedName(item.name, number);
-                    std::string reason;
-                    if (!isSafeItemName(item.kind, candidate, &reason)) {
-                        candidate.clear();
-                        break;
-                    }
-                    if (taken.count(pairKey(item.kind, candidate)) != 0 || fs::exists(layout.pathFor(item.kind, candidate), ec)) {
-                        continue;
-                    }
-                    break;
-                }
-                if (candidate.empty()) {
-                    entry.action = Action::Skip;
-                } else {
-                    taken.insert(pairKey(item.kind, candidate));
-                    entry.finalName = candidate;
-                    entry.target = layout.pathFor(item.kind, candidate);
-                }
-            } else {
-                entry.action = Action::Skip;
+            entry.action = stateKind || options.policy == Policy::Replace ? Action::ReplaceFile : Action::Skip;
+            if (!stateKind && options.policy == Policy::KeepBoth) {
+                names.rename(entry);
             }
         }
         plan.entries.push_back(std::move(entry));
     }
-
-    std::set<std::string> presentClips;
-    std::set<std::string> presentEffects;
+    renameGraphsWithTheirShaders(plan, names);
     for (const ImportEntry& entry : plan.entries) {
-        const Item& item = entry.item;
-        if (item.kind == Kind::Composition) {
-            continue;
-        }
         if (entry.action == Action::CopyRenamed) {
-            const std::string from = clipNameForFile(item.kind, item.name);
-            const std::string to = clipNameForFile(item.kind, entry.finalName);
-            if (!from.empty() && !to.empty()) {
-                plan.clipRenames[from] = to;
-            }
-            const std::string fromEffect = effectNameForFile(item.kind, item.name);
-            const std::string toEffect = effectNameForFile(item.kind, entry.finalName);
-            if (!fromEffect.empty() && !toEffect.empty()) {
-                plan.effectRenames[fromEffect] = toEffect;
-            }
-            const std::string fromTransition = transitionNameForFile(item.kind, item.name);
-            if (!fromTransition.empty()) {
-                plan.effectRenames[fromTransition] = transitionNameForFile(item.kind, entry.finalName);
-            }
-        }
-        if (entry.action == Action::Skip && entry.state != State::Identical && entry.state != State::Different) {
-            std::error_code ec;
-            if (!(entry.state == State::NotIncluded && fs::exists(entry.target, ec))) {
-                continue;
-            }
-        }
-        const std::string clip = clipNameForFile(item.kind, entry.finalName);
-        if (!clip.empty()) {
-            presentClips.insert(clip);
-        }
-        const std::string effect = effectNameForFile(item.kind, entry.finalName);
-        if (!effect.empty()) {
-            presentEffects.insert(effect);
-        }
-        const std::string transition = transitionNameForFile(item.kind, entry.finalName);
-        if (!transition.empty()) {
-            presentEffects.insert(transition);
+            noteRename(plan.renames, package, entry);
         }
     }
 
+    const KnownNames known(package, plan, layout, catalogue);
     std::set<std::string> unresolved;
     std::set<std::string> renamedShaders;
     for (const ImportEntry& entry : plan.entries) {
         const Item& item = entry.item;
-        const bool scansReferences = item.kind == Kind::Composition || (item.kind == Kind::Preset && (entry.action == Action::Copy || entry.action == Action::CopyRenamed || entry.action == Action::ReplaceFile));
-        if (scansReferences && item.included) {
-            std::string text;
-            std::string error;
-            References references;
-            if (!readItemData(package, item, kMaxJsonText, text, error) || !collectReferences(text, references, error)) {
-                plan.warnings.push_back({Warn::UnreadableFile, item.name});
-                continue;
-            }
-            for (const std::string& clip : references.clips) {
-                auto renamed = plan.clipRenames.find(clip);
-                const std::string name = renamed != plan.clipRenames.end() ? renamed->second : clip;
-                const bool known = catalogue.clips.count(name) != 0 || catalogue.builtInClips.count(name) != 0 || catalogue.liveClips.count(name) != 0 || catalogue.pluginClips.count(name) != 0 || presentClips.count(name) != 0;
-                if (!known) {
-                    unresolved.insert(name);
-                }
-            }
-            for (const std::string& effect : references.effects) {
-                auto renamed = plan.effectRenames.find(effect);
-                const std::string name = renamed != plan.effectRenames.end() ? renamed->second : effect;
-                const bool known = catalogue.effects.count(name) != 0 || catalogue.builtInEffects.count(name) != 0 || presentEffects.count(name) != 0;
-                if (!known) {
-                    unresolved.insert(name);
-                }
-            }
-            for (const std::string& transition : references.transitions) {
-                const auto renamed = plan.effectRenames.find(transition);
-                const std::string name = renamed != plan.effectRenames.end() ? renamed->second : transition;
-                if (!shippedTransition(name) && catalogue.transitions.count(name) == 0 && presentEffects.count(name) == 0) {
-                    unresolved.insert(name);
-                }
-            }
+        if (!item.included || (item.kind != Kind::Composition && !(namesOtherFiles(item.kind) && isWritten(entry)))) {
+            continue;
         }
-        if (item.kind == Kind::Shader && item.included && !plan.clipRenames.empty() && (entry.action == Action::Copy || entry.action == Action::CopyRenamed || entry.action == Action::ReplaceFile)) {
-            std::string text;
-            std::string error;
-            if (readItemData(package, item, kMaxShaderText, text, error)) {
-                std::set<std::string> media;
-                collectShaderMediaReferences(text, media);
-                for (const std::string& name : media) {
-                    if (plan.clipRenames.count(name) != 0) {
-                        renamedShaders.insert(entry.finalName);
-                    }
-                }
-            }
+        std::string text;
+        std::string error;
+        References references;
+        if (!readItemData(package, item, kMaxJsonText, text, error) || !collectReferencesOf(item.kind, text, references, error)) {
+            plan.warnings.push_back({Warn::UnreadableFile, item.name});
+            continue;
+        }
+        known.findMissing(references, unresolved);
+        std::set<std::string> media;
+        if (item.kind == Kind::Shader) {
+            collectShaderMediaReferences(text, media);
+        }
+        if (std::any_of(media.begin(), media.end(), [&plan](const std::string& name) { return plan.renames.clips.count(name) != 0; })) {
+            renamedShaders.insert(entry.finalName);
         }
     }
     plan.unresolved.assign(unresolved.begin(), unresolved.end());
@@ -1138,7 +1207,7 @@ ImportPlan planImport(const fs::path& package, const Inspection& inspection, con
     }
 
     for (const ImportEntry& entry : plan.entries) {
-        if (entry.action == Action::Copy || entry.action == Action::CopyRenamed || entry.action == Action::ReplaceFile) {
+        if (isWritten(entry)) {
             plan.copyBytes += entry.item.size;
         }
     }
@@ -1177,6 +1246,15 @@ void discard(std::vector<Staged>& staged) {
         }
     }
     staged.clear();
+}
+
+std::string withNewNames(const ImportEntry& entry, const Renames& renames, const std::string& text) {
+    std::string renamed;
+    std::string error;
+    if (!renameReferencesOf(entry.item.kind, text, renames, renamed, error)) {
+        return text;
+    }
+    return renamedOwnName(entry.item.kind, renamed, stemOf(entry.item.name), stemOf(entry.finalName));
 }
 
 void rollBack(std::vector<Committed>& done) {
@@ -1222,35 +1300,39 @@ ImportResult applyImport(const fs::path& package, const ImportPlan& plan, const 
         if (item.kind == Kind::Composition && entry.action == Action::Apply) {
             std::string text;
             std::string error;
-            if (!readItemData(package, item, kMaxJsonText, text, error) || !renameReferences(text, plan.clipRenames, plan.effectRenames, result.compositionJson, error)) {
+            if (!readItemData(package, item, kMaxJsonText, text, error) || !renameReferencesOf(item.kind, text, plan.renames, result.compositionJson, error)) {
                 discard(staged);
                 result.error = error;
                 return result;
             }
             continue;
         }
-        const bool writes = entry.action == Action::Copy || entry.action == Action::CopyRenamed || entry.action == Action::ReplaceFile;
-        if (!writes) {
+        if (!isWritten(entry)) {
             continue;
         }
         fs::path temporary = entry.target;
         temporary += ".nyxshow-new";
         std::string error;
-        const bool wipe = item.kind == Kind::Shader && extensionOf(item.name) == videotrans::kExtension;
-        if ((item.kind == Kind::Preset || wipe) && (!plan.clipRenames.empty() || !plan.effectRenames.empty())) {
-            std::string text;
-            std::string renamed;
-            const auto rename = [&]() { return wipe ? renameWipeClip(text, plan.clipRenames, renamed, error) : renameReferences(text, plan.clipRenames, plan.effectRenames, renamed, error); };
-            if (!readItemData(package, item, kMaxJsonText, text, error) || !rename() || !writeBinary(temporary, renamed)) {
+        std::string text;
+        if (namesOtherFiles(item.kind) && !plan.renames.empty()) {
+            if (!readItemData(package, item, kMaxJsonText, text, error)) {
                 discard(staged);
-                std::error_code ec;
-                fs::remove(temporary, ec);
-                result.error = error.empty() ? "The file could not be written" : error;
+                result.error = error;
                 return result;
             }
-            staged.push_back({&entry, temporary});
-            base += item.size;
-            continue;
+            const std::string renamed = withNewNames(entry, plan.renames, text);
+            if (renamed != text) {
+                if (!writeBinary(temporary, renamed)) {
+                    discard(staged);
+                    std::error_code ec;
+                    fs::remove(temporary, ec);
+                    result.error = "The file could not be written";
+                    return result;
+                }
+                staged.push_back({&entry, temporary});
+                base += item.size;
+                continue;
+            }
         }
         if (!extractItem(package, item, temporary, true, relay, error)) {
             discard(staged);
@@ -1346,6 +1428,9 @@ RepairScan findMissingFiles(const ImportPlan& plan, const fs::path& folder, cons
         const ImportEntry& entry = plan.entries[i];
         if (entry.state == State::NotIncluded && entry.item.kind != Kind::Composition) {
             wanted[lower(entry.item.name)].push_back(i);
+            if (entry.item.kind == Kind::NodePicture) {
+                wanted[lower(entry.item.name.substr(entry.item.name.find('/') + 1))].push_back(i);
+            }
         }
     }
     if (wanted.empty()) {

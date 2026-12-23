@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/show_package.hpp"
+#include "core/show_references.hpp"
 
 #include <filesystem>
 #include <map>
@@ -19,6 +20,13 @@ struct Layout {
     std::filesystem::path nodes;
     std::filesystem::path venues;
     std::filesystem::path masks;
+    std::filesystem::path texts;
+    std::filesystem::path particles;
+    std::filesystem::path clipLists;
+    std::filesystem::path transitions;
+    std::filesystem::path luts;
+    std::filesystem::path fonts;
+    std::filesystem::path subtitles;
     std::filesystem::path presets;
     std::filesystem::path cues;
     std::filesystem::path timeline;
@@ -30,6 +38,7 @@ struct Layout {
     bool placesFile(Kind kind) const;
     std::filesystem::path folderFor(Kind kind) const;
     std::filesystem::path pathFor(Kind kind, const std::string& name) const;
+    std::filesystem::path placeOf(Kind kind, const std::string& name) const;
 };
 
 struct CatalogueEntry {
@@ -42,7 +51,6 @@ struct Catalogue {
     std::map<std::string, CatalogueEntry> clips;
     std::map<std::string, CatalogueEntry> effects;
     std::map<std::string, CatalogueEntry> transitions;
-    std::map<std::string, std::string> transitionClips;
     std::set<std::string> builtInClips;
     std::set<std::string> builtInEffects;
     std::map<std::string, std::string> liveClips;
@@ -51,22 +59,9 @@ struct Catalogue {
     static Catalogue fromLibraries();
 };
 
-struct References {
-    std::set<std::string> clips;
-    std::set<std::string> effects;
-    std::set<std::string> transitions;
-};
-
-using NameMap = std::map<std::string, std::string>;
-
-bool collectReferences(const std::string& jsonText, References& out, std::string& error);
-bool renameReferences(const std::string& jsonText, const NameMap& clips, const NameMap& effects, std::string& out, std::string& error);
-void collectShaderMediaReferences(const std::string& shaderText, std::set<std::string>& clips);
 std::string clipNameForFile(Kind kind, const std::string& fileName);
 std::string effectNameForFile(Kind kind, const std::string& fileName);
 std::string transitionNameForFile(Kind kind, const std::string& fileName);
-std::vector<std::string> gltfExternalFiles(const std::string& gltfText);
-std::vector<std::string> venueMaskImages(const std::string& venueText);
 int compareVersions(const std::string& left, const std::string& right);
 
 enum class Warn {
@@ -173,8 +168,7 @@ struct ImportPlan {
     unsigned long long copyBytes = 0;
     unsigned long long freeBytes = 0;
     bool enoughSpace = true;
-    NameMap clipRenames;
-    NameMap effectRenames;
+    Renames renames;
     std::vector<std::string> unresolved;
     std::vector<Warning> warnings;
 

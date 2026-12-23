@@ -113,10 +113,10 @@ int carryLuts(GraphDocument& graph, const fs::path& from, const fs::path& to, bo
     return carried;
 }
 
-std::string filesFolderName(const std::string& name) {
-    return name + " files";
 }
 
+std::string graphFilesFolder(const std::string& name) {
+    return name + " files";
 }
 
 fs::path graphsFolder() {
@@ -279,7 +279,7 @@ fs::path pictureBeside(const fs::path& folder, const std::string& picture) {
 }
 
 int keepGraphFiles(GraphDocument& graph, const fs::path& folder, const std::string& name, const fs::path& luts) {
-    const fs::path own = folder / utf8Path(filesFolderName(name));
+    const fs::path own = folder / utf8Path(graphFilesFolder(name));
     const int pictures = carryPictures(graph, own, std::string(), false, [&own](const std::string& picture) {
         const fs::path from = utf8Path(picture);
         return from.parent_path() == own ? fs::path() : from;
@@ -307,7 +307,7 @@ bool exportGraph(const fs::path& folder, const std::string& name, const fs::path
     if (!target.parent_path().empty()) {
         fs::create_directories(target.parent_path(), ec);
     }
-    const std::string files = filesFolderName(utf8String(target.stem()));
+    const std::string files = graphFilesFolder(utf8String(target.stem()));
     carryPictures(graph, target.parent_path() / utf8Path(files), files + "/", true, [&folder](const std::string& picture) {
         const fs::path from = utf8Path(picture);
         return isFile(from) ? from : pictureBeside(folder, picture);
@@ -330,13 +330,13 @@ bool importGraph(const fs::path& folder, const fs::path& source, std::string& im
     std::string wanted = graph.name.empty() ? utf8String(source.stem()) : graph.name;
     importedName = uniqueGraphName(folder, wanted);
     const fs::path beside = source.parent_path();
-    carryPictures(graph, folder / utf8Path(filesFolderName(importedName)), std::string(), false, [&beside](const std::string& picture) {
+    carryPictures(graph, folder / utf8Path(graphFilesFolder(importedName)), std::string(), false, [&beside](const std::string& picture) {
         const fs::path known = utf8Path(picture);
         return known.is_absolute() && isFile(known) ? fs::path() : pictureBeside(beside, picture);
     });
     if (!luts.empty()) {
-        carryLuts(graph, beside / utf8Path(filesFolderName(utf8String(source.stem()))), luts, false);
-        carryLuts(graph, beside / utf8Path(filesFolderName(sanitizeGraphName(graph.name))), luts, false);
+        carryLuts(graph, beside / utf8Path(graphFilesFolder(utf8String(source.stem()))), luts, false);
+        carryLuts(graph, beside / utf8Path(graphFilesFolder(sanitizeGraphName(graph.name))), luts, false);
     }
     return saveGraph(folder, importedName, graph, error);
 }

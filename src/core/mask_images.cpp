@@ -257,4 +257,8 @@ bool MaskImages::importFile(const std::string& sourcePath, std::string& nameOut,
     return true;
 }
 
+bool effectReadsMaskImage(const std::string& effect) {
+    return effect == "Mask Blend" || effect == "Strokes" || effect == "Displace Map" || effect == "Colour Match" || effect == "Image Mosaic";
+}
+
 }

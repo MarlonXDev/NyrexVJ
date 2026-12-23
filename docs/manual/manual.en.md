@@ -2187,7 +2187,7 @@ A show package is one file that holds your current show and every file it uses. 
 5. Press Check what goes in. NyrexVJ lists every file the show uses, with its kind and size.
 6. Press Create the package. Cancel stops it and leaves no half written file.
 
-Files that are missing, too large or have a name that cannot be used are listed and left out, and you see why. Built-in clips and effects are not packed, because every NyrexVJ has them. Plugins are never packed, only their names are listed. Live sources such as Spout, NDI and cameras come from the other computer. Text clips, particle clips and clip lists have to be copied by hand, see [What travels and what does not](#move-show/move-what).
+Files that are missing, too large or have a name that cannot be used are listed and left out, and you see why. Built-in clips and effects are not packed, because every NyrexVJ has them. Plugins are never packed, only their names are listed. Live sources such as Spout, NDI and cameras come from the other computer. The whole list is under [What travels and what does not](#move-show/move-what).
 
 NyrexVJ cannot know whether you may pass a file on. Write in the last column where a file comes from or its licence. Whoever imports the package sees it.
 
@@ -9280,7 +9280,7 @@ Export writes the chain to a folder or a file ending in `.nyxchain`. Import a ch
 | `.nyxchain` | `chains` | An effect chain |
 | `.ttf`, `.otf`, `.ttc` | `fonts` | Your own fonts |
 
-> Note: A show package does not contain these files. Copy them to the other computer by hand, see [Move a show to another PC](#move-show).
+> Note: A show package brings the text clips and particle clips of the show, and the fonts from the folder `fonts` that a text clip uses. Effect chains have to be copied by hand. See [Move a show to another PC](#move-show).
 
 # Your own shaders {#shaders}
 
@@ -10618,14 +10618,15 @@ You built the show at home and play it on another computer. A show package carri
 | Travels in the package | Stays behind |
 | --- | --- |
 | Decks, clips, effects, colours, macros | Plugins. The other PC needs them installed |
-| Your images, videos, shaders, models, picture sequences, your own transitions and video transitions | Text clips, particle clips, clip lists and your own fonts, see below |
+| Your images, videos, shaders, models, picture sequences, your own transitions and video transitions | Live sources: Spout, NDI, cameras and streams |
+| Text clips, particle clips and clip lists, also with the videos that are only in a list | The [event rules](#timeline/timeline-events) and the sets of the [DJ show automation](#timeline/timeline-dj-show) |
+| Node effects, your own sources, transitions and mixers made of nodes, with their pictures, LUTs and fonts | Saved effect chains in the folder `chains`. The effects in the deck do travel |
 | The line-up with decks, logos and colours | The emergency picture, it belongs to the settings of the PC |
-| Your own node effects | The pictures and LUTs inside them and mixers made from nodes, see [Give an effect to others](#nodes/nodes-files) |
 | Presets and venue setups that you tick | OBS with its scenes and stream key |
 | The cue list and the timeline, if you tick them | The graphics driver and FFmpeg |
 | MIDI, OSC and DMX mappings and shortcuts, with Pack my controls | The choice of audio device, camera and NDI sender, and the switches for Spout and NDI |
 
-Text clips, particle clips and clip lists have to be copied by hand, otherwise their cells stay empty on the other PC. Take the folders `texts`, `particles`, `cliplists` and `fonts` from your [data folder](#files/data-where) and put them into the data folder of the other PC. Videos that are only in a clip list are missing in the package as well. Check what goes in names these clips with the live sources, with the word Generator before them.
+A version before 0.137.0 does not know text clips, particle clips, clip lists, picture sequences, video transitions and node mixers in a package yet. It opens the package anyway but leaves these things out. Use the same version on both PCs.
 
 ## Pack it {#move-pack}
 
@@ -10658,7 +10659,8 @@ Text clips, particle clips and clip lists have to be copied by hand, otherwise t
 | What you see | What to do |
 | --- | --- |
 | Some cells are empty or say File missing | Press Find missing files and point to the drive with the originals |
-| The package is refused | It comes from a newer NyrexVJ, or it holds things that this version does not know, such as picture sequences. Update this PC |
+| The package is refused | It comes from a newer NyrexVJ or it is damaged. Update this PC and copy the package once more |
+| A line says that entries of an unknown kind were ignored | This version is older than the package. Update this PC and import it again |
 | Videos do not play | FFmpeg is missing on this PC |
 | An effect is missing | It belongs to a plugin. Install it under Settings, Plugins |
 | The colours of the output are different | The display settings belong to the venue setup and to the screen, see [The display of an output](#color/color-display) |

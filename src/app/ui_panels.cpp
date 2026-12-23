@@ -945,7 +945,7 @@ void App::drawEffectRack(EffectChain& slots) {
                     ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.45f, 1.0f), "%s", tr("This .cube file is not in the LUT folder"));
                 }
             }
-            if (def.name == "Mask Blend" || def.name == "Strokes" || def.name == "Displace Map" || def.name == "Colour Match" || def.name == "Image Mosaic") {
+            if (effectReadsMaskImage(def.name)) {
                 const bool brush = def.name == "Strokes";
                 const bool picture = def.name == "Displace Map" || def.name == "Colour Match" || def.name == "Image Mosaic";
                 static BackgroundValue<std::vector<std::string>> maskImages;

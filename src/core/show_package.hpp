@@ -48,12 +48,23 @@ enum class Kind {
     Preview,
     License,
     Controls,
-    Keys
+    Keys,
+    Frame,
+    Text,
+    Particles,
+    ClipList,
+    Wipe,
+    Graph,
+    NodePicture,
+    Lut,
+    Font,
+    Subtitles
 };
 
-constexpr int kKindCount = 16;
+constexpr int kKindCount = 26;
 
 bool kindAllowedIn(Format format, Kind kind);
+bool kindUsesFolder(Kind kind);
 
 const char* kindName(Kind kind);
 bool kindFromName(const std::string& name, Kind& kind);

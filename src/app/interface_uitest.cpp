@@ -3433,7 +3433,9 @@ void App::buildInterfaceTest() {
             record("typing in the search of the effect list keeps its right edge and keeps it inside the window" + label, popupSamples->size() >= 6 && right - left < 0.6f && !ownWindow && inside, std::to_string(popupSamples->size()) + " frames, right edge between " + std::to_string(left) + " and " + std::to_string(right));
         });
         add([]() {
-            ImGui::ClosePopupToLevel(0, false);
+            if (ImGui::GetCurrentContext()->OpenPopupStack.Size > 0) {
+                ImGui::ClosePopupToLevel(0, false);
+            }
             ImGuiWindow* master = ImGui::FindWindowByName("###master");
             if (master) {
                 ImGui::SetScrollY(master, 0.0f);
@@ -3658,12 +3660,16 @@ void App::buildInterfaceTest() {
         record("the welcome window stays open on the first start, while the tabs get their places", welcomeOpen_ && ImGui::GetTopMostPopupModal() != nullptr, "");
     });
     add([this]() {
-        ImGui::ClosePopupToLevel(0, false);
+        if (ImGui::GetCurrentContext()->OpenPopupStack.Size > 0) {
+            ImGui::ClosePopupToLevel(0, false);
+        }
         welcomeOpen_ = false;
     }, 4);
     add([this]() { openWelcome(false); }, 8);
     add([this]() {
-        ImGui::ClosePopupToLevel(0, false);
+        if (ImGui::GetCurrentContext()->OpenPopupStack.Size > 0) {
+            ImGui::ClosePopupToLevel(0, false);
+        }
         welcomeOpen_ = false;
     }, 4);
     if (idaudit::compiledIn()) {

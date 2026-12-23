@@ -223,7 +223,9 @@ void App::buildEventNightTest(const UiTestAdd& step, const UiTestRecord& write, 
     }, 8);
     both("event-lineup-paste");
     add([this]() {
-        ImGui::ClosePopupToLevel(0, false);
+        if (ImGui::GetCurrentContext()->OpenPopupStack.Size > 0) {
+            ImGui::ClosePopupToLevel(0, false);
+        }
         EditHistory::Transaction batch(history_, engine_.comp);
         takeLineUpText(engine_.comp.lineup, parseLineUpText(kList), false);
     }, 4, nullptr, [this, record]() {

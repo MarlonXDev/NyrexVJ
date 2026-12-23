@@ -224,7 +224,9 @@ void App::buildDeckTest(const std::function<void(const std::string&)>& shot) {
     click([]() { return cellAt(2, 3); }, 1, 1, false, false);
     shot("deck-cell-menu");
     add([this]() {
-        ImGui::ClosePopupToLevel(0, false);
+        if (ImGui::GetCurrentContext()->OpenPopupStack.Size > 0) {
+            ImGui::ClosePopupToLevel(0, false);
+        }
         renameCell_ = media::Cell{2, 3};
         utf::copyTo(cellName_, "Übergang für die Bühne");
         renameCellRequested_ = true;

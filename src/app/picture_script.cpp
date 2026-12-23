@@ -249,7 +249,9 @@ void App::buildPictureScript(const std::string& path, const std::function<void(c
             }, kSettleFrames);
         } else if (verb == "closeall") {
             add([this]() {
-                ImGui::ClosePopupToLevel(0, true);
+                if (ImGui::GetCurrentContext()->OpenPopupStack.Size > 0) {
+                    ImGui::ClosePopupToLevel(0, true);
+                }
                 for (const ToolWindow& window : toolWindows()) {
                     if (window.open) {
                         window.toggle();

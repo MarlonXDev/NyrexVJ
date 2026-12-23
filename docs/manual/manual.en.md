@@ -8518,11 +8518,11 @@ Your own logo, your own video, a text, a model: this page brings each of them in
 ## A 3D scene {#own-scene}
 
 1. Open Creator, Start from a template and pick a scene that is close to your idea.
-2. Click an object. The gizmo moves, turns or scales it: `G`, `R` and `S` switch between them.
+2. Click an object. The coloured handles move, turn or scale it: `G`, `R` and `S` switch between them.
 3. Add objects with `Shift+A`. Your own .glb models are in the list as well.
 4. Give the object a material on the right, for example Chrome or Neon, and under Audio a reaction, for example the bass on the scale.
-5. If other layers should be visible behind it, switch on the transparent background in the scene settings.
-6. Save with `Ctrl+S` under a name. The scene appears in the Library under the filter Scenes and can go into any cell.
+5. Click Scene, camera and sky in the list on the left and type a name into Scene name. If other layers should be visible behind the scene, tick Transparent background there.
+6. Save with `Ctrl+S`. The scene appears in the Library under the filter Scenes and can go into any cell.
 
 > Tip: Keep models below about 200,000 triangles and textures at 2048 pixels. The Clip window shows both under the model information.
 
@@ -8554,9 +8554,9 @@ Related: [3D models](#models), [Your own clips and 3D scenes](#own-content), [Th
 3. Drag one of its arrows to move it. `R` gives you rings to turn it, `S` handles to scale it.
 4. On the right under Material pick a Preset, for example Chrome or Neon.
 5. Under Animation tick the first row. The ring spins.
-6. Under Audio set a row to Kick and Size. With Simulate audio ticked the ring now jumps with a demo beat.
-7. Under Scene, camera and sky tick Transparent background when layers below should show through.
-8. Choose File, Save, then File, Use as clip. The scene lands in the selected cell of the grid.
+6. Under Audio tick the first row and set it to Kick and Size. With Simulate audio ticked the ring now jumps with a demo beat.
+7. Click Scene, camera and sky in the list on the left and tick Transparent background when layers below should show through.
+8. Type a name into Scene name there and choose File, Use as clip. That saves the scene and puts it into the selected cell of the grid.
 
 Creator, Start from a template opens one of the built-in scenes instead. That is the quickest way to something good looking.
 
@@ -8565,10 +8565,10 @@ Creator, Start from a template opens one of the built-in scenes instead. That is
 | Part | What is there |
 | --- | --- |
 | File | New, Open with the templates and your scenes, Save, Save copy, Use as clip |
-| Edit | Undo, Redo, Duplicate, Delete, Delete with everything inside |
+| Edit | Undo, Redo, Copy, Paste, Duplicate, Rename, Delete, Delete with everything inside |
 | Add | Mesh with 14 shapes, Text, Geometry graph, Model from the library, Glass prism model, Light. `Shift+A` opens the same menu at the mouse |
 | Select | All, None, Invert, Children, Parent |
-| Object | Put the selection into the active object and Take out of the parent, Hide selected, Reset position, Reset rotation and Reset scale, Put on the floor, Move to the middle, Mirrored copy on X, Row of copies..., Show only the selection |
+| Object | Put the selection into the active object and Take out of the parent, Hide selected and Show all, Reset position, Reset rotation and Reset scale, Put on the floor, Move to the middle, Mirrored copy on X, Row of copies..., Show only the selection |
 | View | Grid, Snap, Wireframe, Snap steps, the fixed views, playback, Simulate audio, Free camera, Use this view as the clip camera |
 
 Two workspaces sit next to the menus:
@@ -8582,12 +8582,12 @@ Under the preview are the playback buttons, the time, the vertices, triangles an
 
 ## Moving, turning and scaling in the preview {#creator-gizmos}
 
-The four buttons at the top left of the preview pick the tool. They work while Free camera is on.
+The four buttons at the top left of the preview pick the tool. Leave Free camera on for it, or the picture circles with the camera of the scene.
 
 | Tool | Key | How to use it |
 | --- | --- | --- |
 | Select | `Q` | Click an object or a light. Drag on empty space to orbit |
-| Move | `G` | Drag the red (X), green (Y) or blue (Z) arrow. A point light can be moved too |
+| Move | `G` | Drag the red (X), green (Y) or blue (Z) arrow. A point light and a spotlight can be moved too |
 | Rotate | `R` | Drag along the red, green or blue ring |
 | Scale | `S` | Drag a handle for one axis, or the white box in the middle for all |
 
@@ -8634,14 +8634,14 @@ Speed runs from -8 to 8 turns per second. With **In time with the beat** it coun
 
 ### Copies {#creator-copies}
 
-- **Repeat** under Transform makes 2 to 64 copies of an object. In a ring you set the Ring radius, in a line the Spacing. The copies belong to the object and share its values. Offset per copy lets them move one after another.
+- **Repeat** under Transform makes 2 to 64 copies of an object. For a Ring you set the Ring radius, for a Line the Spacing. The copies belong to the object and share its values. Offset per copy lets them move one after another.
 - **Row of copies...** in the menu Object makes up to 32 separate objects. Set Copies and the Step from one to the next, then press Make the copies.
 
 Take the tick from Counts for camera framing for a large floor or background, so that the camera frames only the objects that matter.
 
 ### Reactions to the music {#creator-music}
 
-Under Audio each object has four rows with a source, a target and an amount.
+Under Audio each object has four rows. Tick a row and choose its source, its target and the amount.
 
 - **Sources:** Bass, Mid, High, Level, Kick, Beat, or one of eight bands from deep to high. Beat follows the beat clock, so it also works with tap tempo and without sound.
 - **Targets that move the shape:** Size, Twist, Lift, Inflate and Ripple.
@@ -8679,7 +8679,7 @@ A **spotlight** has more:
 
 ## Look of the scene: edges, glow, shadows and fog {#creator-look}
 
-Click the scene at the top of the object list to see these values. New scenes start with smooth edges, glow, a shadow and a little dark fog. Scenes from older versions keep their look, everything is off there until you switch it on.
+Click Scene, camera and sky at the top of the object list to see these values. New scenes start with smooth edges, glow, a shadow and a little dark fog. Scenes from older versions keep their look, everything is off there until you switch it on.
 
 | Setting | What it does |
 | --- | --- |
@@ -8724,7 +8724,7 @@ The Library has the 3D scene **Club Stage Mesh**: a stage with LED walls and fou
 
 1. Play a video on layer 1.
 2. Play Club Stage Mesh on layer 2, with the blend mode Normal. The walls show your video.
-3. To make it yours, choose Creator, Start from a template, Club Stage Mesh, move things around and save it under a new name.
+3. To make it yours, choose Creator, Start from a template, Club Stage Mesh, move things around, give it a new Scene name and save it.
 
 Without a layer below the walls stay dark.
 
@@ -8734,7 +8734,7 @@ Choose Add, Text. The name of your event can stand on the stage as a solid objec
 
 | Setting | What it does |
 | --- | --- |
-| The text field | Up to 256 letters in several lines. Live values work as in [text clips](#generators/text-live), for example `{time}`, `{title}` or `{countdown 22:00}` |
+| The text field | Up to 256 letters in several lines. Live values work as in [text clips](#generators/text-live), for example `{time}`, `{countdown 22:00}`, `{title}` or `{dj}` for the DJ of the [line-up](#line-up). While such a value is empty, nothing is shown |
 | Font | The same list as for text clips |
 | Depth, Bevel | How thick the letters are and how much their edges are cut |
 | Horizontal alignment, Line spacing, Letter spacing | The layout. Left, Center and Right also decide in which direction a text grows that changes |
@@ -8846,7 +8846,7 @@ A camera has audio rows as well. A value of 1.00 means:
 
 ### Cameras from a model {#creator-model-cameras}
 
-When a model in the scene has cameras, they are listed under Cameras in the models. Use camera and the name adds one with its field of view. It keeps the place it has at rest: an animation of that camera is not played, and it does not follow the model.
+When a model in the scene has cameras, they are listed under Cameras in the models. Each has a button with its name, for example Use camera Front. It adds the camera with its field of view. It keeps the place it has at rest: an animation of that camera is not played, and it does not follow the model.
 
 ### Sky, background and transparency {#creator-background}
 
@@ -8933,8 +8933,8 @@ Settings, Performance, 3D scenes, Geometry graphs turns them off for scenes that
 
 | Command | What it does |
 | --- | --- |
-| Save (`Ctrl+S`) | Writes a `.nyxclip` file into the clips folder. The scene shows up in the Library under Scenes as Scene: name |
-| Save copy | Saves it under a new name |
+| Save (`Ctrl+S`) | Writes a `.nyxclip` file into the clips folder. The first time it gets the name that stands in Scene name, under Scene, camera and sky. The scene shows up in the Library under Scenes as Scene: name |
+| Save copy | Writes a new file with the Scene name. When that name is taken, NyrexVJ adds a number |
 | Use as clip | Also puts it into the selected cell |
 | Open | Your scenes and the templates |
 
@@ -8973,7 +8973,7 @@ Related: [The Clip Creator](#creator), [Your own clips and 3D scenes](#own-conte
 
 ## Built-in 3D clips {#builtin-3d}
 
-The Library has ready 3D clips: Torus Knot Mesh, Crystal Cluster Mesh, Orbit Rings Mesh, Chrome Orbs Mesh, Neon Cubes Mesh, Gold Knot Mesh, Pulse Columns Mesh and Glass Prism Mesh. You use them like every other clip.
+The Library has ready 3D clips: Torus Knot Mesh, Crystal Cluster Mesh, Orbit Rings Mesh, Chrome Orbs Mesh, Neon Cubes Mesh, Gold Knot Mesh, Pulse Columns Mesh, Glass Prism Mesh and the stage Club Stage Mesh, see [The ready-made stage](#creator/creator-club-stage). You use them like every other clip.
 
 - They follow the colours of the layer and pulse with bass and kick.
 - The camera circles the scene by itself. Scale of the layer zooms, Speed drives the camera and the animation.
@@ -9029,7 +9029,7 @@ Compressed files have the same limits as plain ones.
 
 Models are drawn with physically based light, so metal looks like metal. A model that plays as a clip of its own has a light set of NyrexVJ. In the Clip Creator you can take over the [lights](#creator/creator-lights) and the [cameras](#creator/creator-model-cameras) of the file one by one.
 
-The edges of models can be smoothed in Settings, Performance, Render quality, Smooth 3D edges, and glow and fog are in the Clip window under [Light, glow and fog](#clip-window/scene-look).
+The edges of models can be smoothed in Settings, Performance, 3D scenes, Smooth 3D edges, and glow and fog are in the Clip window under [Light, glow and fog](#clip-window/scene-look).
 
 To give a model another material, open the Clip Creator, add it with Add, Model from the library and choose a Material type.
 
@@ -9040,10 +9040,10 @@ A file from the internet must not stop your show. NyrexVJ checks every model bef
 | What | Limit | What happens |
 | --- | --- | --- |
 | Files in the list | 64 models and 128 scenes (`.nyxclip`) | The rest is not listed, the log says so |
-| Size | 256 MiB for a dragged file, 192 MiB for the shape data | The file is refused |
+| Size | 256 MiB when you drag it in, 192 MiB when it loads. What counts is the whole `.glb`, or the `.bin` of a `.gltf` | The file is refused |
 | Vertices and indices | 2,000,000 and 6,000,000 | The file is refused |
 | Nodes, meshes, animation keys | 10,000, 4,096 and 200,000 | The file is refused |
-| Pictures | 8192 pixels on each side, 192 MiB together | A larger picture is made smaller. One that does not fit into the memory is left out, and the model loads without it |
+| Pictures | 4096 pixels on each side, 192 MiB together | A larger picture is made smaller. One above 8192 pixels, or one that does not fit into the memory, is left out, and the model loads without it |
 | Skeletons | 64 with up to 128 joints each | The file is refused |
 | Animated figures | 1024 joints per frame together | Figures that do not fit are not drawn, the log counts them |
 | Morph targets | 32 per mesh, the eight strongest are used | A face with more looks nearly right |

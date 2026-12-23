@@ -8518,11 +8518,11 @@ Dein Logo, dein Video, ein Text, ein Modell: Hier kommt alles davon ins Raster, 
 ## Eine 3D-Szene {#own-scene}
 
 1. Öffne Creator, Mit einer Vorlage starten und nimm eine Szene, die deiner Idee nahekommt.
-2. Klick auf ein Objekt. Das Gizmo verschiebt, dreht oder skaliert es: `G`, `R` und `S` wechseln dazwischen.
+2. Klick auf ein Objekt. Mit den farbigen Griffen verschiebst, drehst oder skalierst du es: `G`, `R` und `S` wechseln dazwischen.
 3. Füg mit `Umschalt+A` Objekte hinzu. Deine eigenen .glb-Modelle stehen auch in der Liste.
 4. Gib dem Objekt rechts ein Material, zum Beispiel Chrom oder Neon, und unter Audio eine Reaktion, zum Beispiel den Bass auf die Größe.
-5. Sollen dahinter andere Ebenen zu sehen sein, schalt in den Szenen-Einstellungen den durchsichtigen Hintergrund ein.
-6. Speicher mit `Strg+S` unter einem Namen. Die Szene steht in der Bibliothek unter dem Filter Szenen und passt in jede Zelle.
+5. Klick in der Liste links auf Szene, Kamera und Himmel und tipp bei Szenenname einen Namen ein. Sollen dahinter andere Ebenen zu sehen sein, setz dort das Häkchen Transparenter Hintergrund.
+6. Speicher mit `Strg+S`. Die Szene steht in der Bibliothek unter dem Filter Szenen und passt in jede Zelle.
 
 > Tipp: Bleib bei Modellen unter etwa 200.000 Dreiecken und bei Texturen auf 2048 Pixeln. Das Clip-Fenster zeigt beides in den Angaben zum Modell.
 
@@ -8554,9 +8554,9 @@ Dazu passen: [3D-Modelle](#models), [Eigene Clips und 3D-Szenen](#own-content), 
 3. Zieh an einem seiner Pfeile, um ihn zu bewegen. `R` gibt dir Ringe zum Drehen, `S` Griffe zum Skalieren.
 4. Such rechts unter Material ein Preset aus, zum Beispiel Chrom oder Neon.
 5. Setz unter Animation das Häkchen in der ersten Zeile. Der Ring dreht sich.
-6. Stell unter Audio eine Zeile auf Kick und Größe. Mit Audio simulieren springt der Ring jetzt zu einem Demo-Beat.
-7. Setz unter Szene, Kamera und Himmel das Häkchen Transparenter Hintergrund, wenn die Ebenen darunter durchscheinen sollen.
-8. Wähl Datei, Speichern und dann Datei, Als Clip nutzen. Die Szene landet in der gewählten Zelle im Raster.
+6. Setz unter Audio in der ersten Zeile das Häkchen und stell sie auf Kick und Größe. Mit Audio simulieren springt der Ring jetzt zu einem Demo-Beat.
+7. Klick in der Liste links auf Szene, Kamera und Himmel und setz das Häkchen Transparenter Hintergrund, wenn die Ebenen darunter durchscheinen sollen.
+8. Tipp dort bei Szenenname einen Namen ein und wähl Datei, Als Clip nutzen. Das speichert die Szene und legt sie in die gewählte Zelle im Raster.
 
 Creator, Mit einer Vorlage starten öffnet stattdessen eine der eingebauten Szenen. So kommst du am schnellsten zu etwas, das gut aussieht.
 
@@ -8565,10 +8565,10 @@ Creator, Mit einer Vorlage starten öffnet stattdessen eine der eingebauten Szen
 | Teil | Was dort ist |
 | --- | --- |
 | Datei | Neu, Öffnen mit den Vorlagen und deinen Szenen, Speichern, Kopie speichern, Als Clip nutzen |
-| Bearbeiten | Rückgängig, Wiederherstellen, Duplizieren, Löschen, Mit allem darin löschen |
+| Bearbeiten | Rückgängig, Wiederherstellen, Kopieren, Einfügen, Duplizieren, Umbenennen, Löschen, Mit allem darin löschen |
 | Hinzufügen | Netz mit 14 Formen, Text, Geometrie-Graph, Modell aus der Bibliothek, Glasprisma-Modell, Licht. `Umschalt+A` öffnet dasselbe Menü an der Maus |
 | Auswählen | Alle, Keine, Invertieren, Untergeordnete, Eltern |
-| Objekt | Auswahl in das aktive Objekt legen und Aus dem Übergeordneten herausnehmen, Ausgewählte verbergen, Position zurücksetzen, Drehung zurücksetzen und Skalierung zurücksetzen, Auf den Boden stellen, In die Mitte schieben, Gespiegelte Kopie auf X, Reihe von Kopien..., Nur die Auswahl zeigen |
+| Objekt | Auswahl in das aktive Objekt legen und Aus dem Übergeordneten herausnehmen, Ausgewählte verbergen und Alle anzeigen, Position zurücksetzen, Drehung zurücksetzen und Skalierung zurücksetzen, Auf den Boden stellen, In die Mitte schieben, Gespiegelte Kopie auf X, Reihe von Kopien..., Nur die Auswahl zeigen |
 | Ansicht | Raster, Einrasten, Drahtgitter, Einraststufen, die festen Ansichten, Abspielen, Audio simulieren, Freie Kamera, Diese Ansicht als Clip-Kamera nehmen |
 
 Neben den Menüs liegen zwei Arbeitsbereiche:
@@ -8580,14 +8580,14 @@ Zieh die Linien zwischen den Flächen, um ihre Größe zu ändern. Die Vorschau 
 
 Unter der Vorschau liegen die Knöpfe zum Abspielen, die Zeit, die Eckpunkte, Dreiecke und der Grafikspeicher der Szene und Warnungen. Mit Freie Kamera schaust du dich frei um. Ohne sie spielt die Vorschau mit der Kamera der Szene, so wie dein Publikum sie sieht. Ist Audio simulieren aus, nimmt die Vorschau den Ton des Programms.
 
-## Bewegen, Drehen und Skalieren in der Vorschau {#creator-gizmos}
+## Verschieben, Drehen und Skalieren in der Vorschau {#creator-gizmos}
 
-Die vier Knöpfe oben links in der Vorschau wählen das Werkzeug. Sie wirken, solange Freie Kamera an ist.
+Die vier Knöpfe oben links in der Vorschau wählen das Werkzeug. Lass dabei Freie Kamera an, sonst kreist das Bild mit der Kamera der Szene.
 
 | Werkzeug | Taste | So benutzt du es |
 | --- | --- | --- |
 | Auswählen | `Q` | Klick ein Objekt oder ein Licht an. Ziehen auf einer leeren Stelle dreht die Kamera um die Szene |
-| Bewegen | `G` | Zieh am roten (X), grünen (Y) oder blauen (Z) Pfeil. Auch ein Punktlicht lässt sich so verschieben |
+| Verschieben | `G` | Zieh am roten (X), grünen (Y) oder blauen (Z) Pfeil. Auch ein Punktlicht und ein Scheinwerfer lassen sich so verschieben |
 | Drehen | `R` | Zieh entlang des roten, grünen oder blauen Rings |
 | Skalieren | `S` | Zieh an einem Griff für eine Achse oder am weißen Kästchen in der Mitte für alle |
 
@@ -8634,14 +8634,14 @@ Das Tempo geht von -8 bis 8 Umdrehungen pro Sekunde. Mit **Im Takt** zählt es s
 
 ### Kopien {#creator-copies}
 
-- **Wiederholen** unter Transformation macht 2 bis 64 Kopien eines Objekts. Im Ring stellst du den Ring-Radius ein, in einer Linie den Abstand. Die Kopien gehören zum Objekt und haben dieselben Werte. Mit Versatz pro Kopie bewegen sie sich nacheinander.
+- **Wiederholen** unter Transformation macht 2 bis 64 Kopien eines Objekts. Beim Ring stellst du den Ring-Radius ein, bei der Reihe den Abstand. Die Kopien gehören zum Objekt und haben dieselben Werte. Mit Versatz pro Kopie bewegen sie sich nacheinander.
 - **Reihe von Kopien...** im Menü Objekt macht bis zu 32 einzelne Objekte. Stell Kopien und den Schritt von einer zur nächsten ein und drück Kopien erstellen.
 
 Nimm bei einem großen Boden oder Hintergrund das Häkchen bei Zählt für den Kamera-Ausschnitt weg, dann rahmt die Kamera nur die Objekte ein, auf die es ankommt.
 
 ### Reaktionen auf die Musik {#creator-music}
 
-Unter Audio hat jedes Objekt vier Zeilen mit einer Quelle, einem Ziel und einer Stärke.
+Unter Audio hat jedes Objekt vier Zeilen. Setz das Häkchen einer Zeile und wähl ihre Quelle, ihr Ziel und die Stärke.
 
 - **Quellen:** Bass, Mitten, Höhen, Pegel, Kick, Beat oder eines von acht Bändern von tief bis hoch. Beat folgt der Beat-Clock und läuft deshalb auch mit Tap-Tempo und ohne Ton.
 - **Ziele, die die Form bewegen:** Größe, Verdrehung, Anheben, Aufblasen und Wellen.
@@ -8662,7 +8662,7 @@ Eine Szene hat bis zu acht Lichter. Hinzufügen, Licht bietet drei Arten an, und
 | Art | Wofür sie gut ist |
 | --- | --- |
 | Gerichtetes Licht | Beleuchtet alles von einer Seite, wie die Sonne. Richtung (zum Licht hin) sagt, woher es kommt |
-| Punktlicht | Eine Lampe an einer Stelle. Beweg sie mit Position oder mit einem Pfeil des Werkzeugs Bewegen |
+| Punktlicht | Eine Lampe an einer Stelle. Beweg sie mit Position oder mit einem Pfeil des Werkzeugs Verschieben |
 | Scheinwerfer | Ein Bühnenlicht mit einem Kegel. Zeigt auf sagt, wohin es leuchtet |
 
 Farbe und Intensität legen fest, wie es aussieht. Unter Audio bekommt ein Licht bis zu vier Reaktionen auf die Musik, es kann also mit der Kick aufblitzen. Der Himmel gibt weiches Licht von allen Seiten dazu, siehe [Himmel, Hintergrund und Transparenz](#creator/creator-background).
@@ -8679,7 +8679,7 @@ Ein **Scheinwerfer** kann mehr:
 
 ## Look der Szene: Kanten, Glühen, Schatten und Nebel {#creator-look}
 
-Klick die Szene ganz oben in der Objektliste an, um diese Werte zu sehen. Neue Szenen beginnen mit glatten Kanten, Glühen, einem Schatten und etwas dunklem Nebel. Szenen aus älteren Versionen behalten ihr Aussehen, dort ist alles aus, bis du es einschaltest.
+Klick ganz oben in der Objektliste auf Szene, Kamera und Himmel, um diese Werte zu sehen. Neue Szenen beginnen mit glatten Kanten, Glühen, einem Schatten und etwas dunklem Nebel. Szenen aus älteren Versionen behalten ihr Aussehen, dort ist alles aus, bis du es einschaltest.
 
 | Einstellung | Was sie macht |
 | --- | --- |
@@ -8724,7 +8724,7 @@ In der Bibliothek liegt die 3D-Szene **Club Stage Mesh**: eine Bühne mit LED-W�
 
 1. Spiel ein Video auf Ebene 1.
 2. Spiel Club Stage Mesh auf Ebene 2, mit dem Mischmodus Normal. Die Wände zeigen dein Video.
-3. Willst du deine eigene daraus machen, wähl Creator, Mit einer Vorlage starten, Club Stage Mesh, schieb Dinge herum und speicher sie unter einem neuen Namen.
+3. Willst du deine eigene daraus machen, wähl Creator, Mit einer Vorlage starten, Club Stage Mesh, schieb Dinge herum, gib ihr einen neuen Szenennamen und speicher sie.
 
 Ohne eine Ebene darunter bleiben die Wände dunkel.
 
@@ -8734,7 +8734,7 @@ Wähl Hinzufügen, Text. Der Name deines Events kann als festes Objekt auf der B
 
 | Einstellung | Was sie macht |
 | --- | --- |
-| Das Textfeld | Bis zu 256 Zeichen in mehreren Zeilen. Live-Werte gehen wie in [Text-Clips](#generators/text-live), zum Beispiel `{time}`, `{title}` oder `{countdown 22:00}` |
+| Das Textfeld | Bis zu 256 Zeichen in mehreren Zeilen. Live-Werte gehen wie in [Text-Clips](#generators/text-live), zum Beispiel `{time}`, `{countdown 22:00}`, `{title}` oder `{dj}` für den DJ aus dem [Line-up](#line-up). Ist so ein Wert leer, steht dort nichts |
 | Schrift | Dieselbe Liste wie bei Text-Clips |
 | Tiefe, Fase | Wie dick die Buchstaben sind und wie stark ihre Kanten angeschrägt sind |
 | Waagerechte Ausrichtung, Zeilenabstand, Buchstabenabstand | Die Anordnung. Links, Mitte und Rechts bestimmen auch, in welche Richtung ein Text wächst, der sich ändert |
@@ -8747,7 +8747,7 @@ Die Tasten wirken, solange der Clip Creator den Fokus hat und du nichts eintipps
 
 | Taste | Was passiert |
 | --- | --- |
-| `Q`, `G`, `R`, `S` | Auswählen, Bewegen, Drehen, Skalieren |
+| `Q`, `G`, `R`, `S` | Auswählen, Verschieben, Drehen, Skalieren |
 | `Umschalt+A` | Menü Hinzufügen an der Maus |
 | `Umschalt+Alt+1`, `Umschalt+Alt+2`, `Umschalt+Alt+L` | Würfel, Kugel, Licht hinzufügen |
 | Strg oder Umschalt und Klick | Mehrere Objekte auswählen |
@@ -8846,7 +8846,7 @@ Auch eine Kamera hat Audio-Zeilen. Ein Wert von 1,00 bedeutet:
 
 ### Kameras aus einem Modell {#creator-model-cameras}
 
-Hat ein Modell in der Szene Kameras, stehen sie unter Kameras in den Modellen. Der Knopf Kamera verwenden mit dem Namen übernimmt eine davon samt Sichtfeld. Sie behält den Platz, den sie in Ruhe hat: Eine Animation dieser Kamera wird nicht abgespielt, und sie folgt dem Modell nicht.
+Hat ein Modell in der Szene Kameras, stehen sie unter Kameras in den Modellen. Jede hat einen Knopf mit ihrem Namen, zum Beispiel Kamera Vorne verwenden. Er übernimmt sie samt Sichtfeld. Sie behält den Platz, den sie in Ruhe hat: Eine Animation dieser Kamera wird nicht abgespielt, und sie folgt dem Modell nicht.
 
 ### Himmel, Hintergrund und Transparenz {#creator-background}
 
@@ -8933,8 +8933,8 @@ Einstellungen, Leistung, 3D-Szenen, Geometrie-Graphen schaltet sie für alle Sze
 
 | Befehl | Was er macht |
 | --- | --- |
-| Speichern (`Strg+S`) | Schreibt eine `.nyxclip`-Datei in den Ordner clips. Die Szene steht dann in der Bibliothek unter Szenen als Scene: Name |
-| Kopie speichern | Speichert sie unter einem neuen Namen |
+| Speichern (`Strg+S`) | Schreibt eine `.nyxclip`-Datei in den Ordner clips. Beim ersten Mal heißt sie so, wie es unter Szene, Kamera und Himmel bei Szenenname steht. In der Bibliothek findest du sie unter Szenen als Scene: Name |
+| Kopie speichern | Schreibt eine neue Datei mit dem Szenennamen. Gibt es den Namen schon, hängt NyrexVJ eine Zahl an |
 | Als Clip nutzen | Legt sie außerdem in die gewählte Zelle |
 | Öffnen | Deine Szenen und die Vorlagen |
 
@@ -8973,7 +8973,7 @@ Dazu passen: [Der Clip Creator](#creator), [Eigene Clips und 3D-Szenen](#own-con
 
 ## Eingebaute 3D-Clips {#builtin-3d}
 
-In der Bibliothek liegen fertige 3D-Clips: Torus Knot Mesh, Crystal Cluster Mesh, Orbit Rings Mesh, Chrome Orbs Mesh, Neon Cubes Mesh, Gold Knot Mesh, Pulse Columns Mesh und Glass Prism Mesh. Du benutzt sie wie jeden anderen Clip.
+In der Bibliothek liegen fertige 3D-Clips: Torus Knot Mesh, Crystal Cluster Mesh, Orbit Rings Mesh, Chrome Orbs Mesh, Neon Cubes Mesh, Gold Knot Mesh, Pulse Columns Mesh, Glass Prism Mesh und die Bühne Club Stage Mesh, siehe [Die fertige Bühne](#creator/creator-club-stage). Du benutzt sie wie jeden anderen Clip.
 
 - Sie nehmen die Farben der Ebene an und pulsieren mit Bass und Kick.
 - Die Kamera kreist von selbst um die Szene. Die Skalierung der Ebene zoomt, das Tempo treibt Kamera und Animation an.
@@ -9029,7 +9029,7 @@ Für komprimierte Dateien gelten dieselben Grenzen wie für andere.
 
 Modelle werden mit physikalisch basiertem Licht gezeichnet, Metall sieht also nach Metall aus. Ein Modell, das als eigener Clip läuft, hat ein Licht von NyrexVJ. Im Clip Creator kannst du die [Lichter](#creator/creator-lights) und die [Kameras](#creator/creator-model-cameras) der Datei einzeln übernehmen.
 
-Die Kanten von Modellen glättest du unter Einstellungen, Leistung, Renderqualität, 3D-Kanten glätten, und Glühen und Nebel stehen im Clip-Fenster unter [Licht, Glühen und Nebel](#clip-window/scene-look).
+Die Kanten von Modellen glättest du unter Einstellungen, Leistung, 3D-Szenen, 3D-Kanten glätten, und Glühen und Nebel stehen im Clip-Fenster unter [Licht, Glühen und Nebel](#clip-window/scene-look).
 
 Soll ein Modell ein anderes Material bekommen, öffne den Clip Creator, füg es mit Hinzufügen, Modell aus der Bibliothek ein und wähl eine Materialart.
 
@@ -9040,10 +9040,10 @@ Eine Datei aus dem Internet darf deine Show nicht anhalten. NyrexVJ prüft jedes
 | Was | Grenze | Was passiert |
 | --- | --- | --- |
 | Dateien in der Liste | 64 Modelle und 128 Szenen (`.nyxclip`) | Der Rest steht nicht in der Liste, das Protokoll sagt es |
-| Größe | 256 MiB für eine gezogene Datei, 192 MiB für die Formdaten | Die Datei wird abgelehnt |
+| Größe | 256 MiB beim Hineinziehen, 192 MiB beim Laden. Gezählt wird die ganze `.glb` oder die `.bin` einer `.gltf` | Die Datei wird abgelehnt |
 | Eckpunkte und Indizes | 2.000.000 und 6.000.000 | Die Datei wird abgelehnt |
 | Knoten, Meshes, Animations-Keys | 10.000, 4.096 und 200.000 | Die Datei wird abgelehnt |
-| Bilder | 8192 Pixel an jeder Seite, zusammen 192 MiB | Ein größeres Bild wird verkleinert. Eines, das nicht in den Speicher passt, fehlt, und das Modell lädt ohne es |
+| Bilder | 4096 Pixel an jeder Seite, zusammen 192 MiB | Ein größeres Bild wird verkleinert. Eines über 8192 Pixel oder eines, das nicht in den Speicher passt, fehlt, und das Modell lädt ohne es |
 | Skelette | 64 mit je bis zu 128 Gelenken | Die Datei wird abgelehnt |
 | Animierte Figuren | 1024 Gelenke pro Bild zusammen | Figuren, die nicht passen, werden nicht gezeichnet, das Protokoll zählt sie |
 | Morph-Ziele | 32 pro Mesh, die acht stärksten zählen | Ein Gesicht mit mehr sieht fast richtig aus |

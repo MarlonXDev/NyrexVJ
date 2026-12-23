@@ -7086,6 +7086,10 @@ If you need a new deck during the show, press Prepare first and then **+** behin
 | While you prepare | It belongs to |
 | --- | --- |
 | Mouse, Clip window, Layer window, effects, undo | The prepared deck |
+| In the Master window Groups, Grade, Audio reactivity, Effects and Transform | The prepared deck |
+| In the Master window everything above them: Level, Blackout, Still picture, Emergency picture, light and Mixer | The deck on air |
+| The window Looks | The deck on air |
+| Macros, LFOs and animations | The whole show |
 | Controllers, OSC, web page, timeline, rules, the keys for columns and decks | The deck on air |
 | The Output window | The deck on air |
 

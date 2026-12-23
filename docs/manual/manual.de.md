@@ -7086,6 +7086,10 @@ Brauchst du während der Show ein neues Deck, drück zuerst Vorbereiten und dann
 | Während du vorbereitest | Es gehört zu |
 | --- | --- |
 | Maus, Clip-Fenster, Ebenen-Fenster, Effekte, Rückgängig | Dem vorbereiteten Deck |
+| Im Master-Fenster Gruppen, Farbkorrektur, Audio-Reaktivität, Effekte und Transformation | Dem vorbereiteten Deck |
+| Im Master-Fenster alles darüber: Pegel, Blackout, Standbild, Notfallbild, Licht und Mixer | Dem laufenden Deck |
+| Das Fenster Looks | Dem laufenden Deck |
+| Makros, LFOs und Animationen | Der ganzen Show |
 | Controller, OSC, Webseite, Zeitleiste, Regeln, die Tasten für Spalten und Decks | Dem laufenden Deck |
 | Das Fenster Ausgabe | Dem laufenden Deck |
 

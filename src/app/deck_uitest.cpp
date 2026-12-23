@@ -39,7 +39,12 @@ struct DeckTestState {
     int clipBefore = -1;
     std::string filter;
     float doubleClickTime = 0.3f;
+    std::pair<int, int> masterEffects{0, 0};
 };
+
+int effectsIn(const EffectChain& chain) {
+    return static_cast<int>(std::count_if(chain.begin(), chain.end(), [](const EffectSlot& slot) { return slot.effect >= 0; }));
+}
 
 ImVec2 cellAt(int layer, int column) {
     const float pitch = g_deckGridProbe.cellW + 3.0f * ui::scale();
@@ -298,6 +303,13 @@ void App::buildDeckTest(const std::function<void(const std::string&)>& shot) {
         const std::array<Layer, kLayerCount>& prepared = engine_.comp.decks[2].layers;
         const bool filled = std::any_of(prepared.begin(), prepared.end(), [](const Layer& layer) { return std::any_of(layer.cells.begin(), layer.cells.end(), [](int cell) { return cell >= 0; }); });
         record("a double click on a look fills the prepared deck, not the one on air", filled && engine_.comp.activeDeck == 1 && engine_.comp.layers[0].opacity == 0.9f && engine_.comp.layers[3].cells[2] == 1, cells());
+    });
+    add([this, state]() {
+        state->masterEffects = {effectsIn(engine_.comp.master.fx), effectsIn(engine_.comp.decks[2].master.fx)};
+        addEffectToMaster(0);
+    }, 4, nullptr, [this, state, record]() {
+        const std::pair<int, int> now{effectsIn(engine_.comp.master.fx), effectsIn(engine_.comp.decks[2].master.fx)};
+        record("an effect for the master goes to the prepared deck", now.first == state->masterEffects.first && now.second == state->masterEffects.second + 1, std::to_string(now.first) + " on air, " + std::to_string(now.second) + " prepared");
     });
     shot("deck-look-while-preparing");
     add([this]() {

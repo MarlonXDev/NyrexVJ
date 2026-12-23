@@ -32,6 +32,7 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <optional>
 #include <random>
 #include <string>
 #include <utility>
@@ -2190,6 +2191,7 @@ void App::drawGroups() {
             ImGui::Checkbox(trId("Ignore column triggers", "groupIgnoreColumn"), &group.ignoreColumn);
             ImGui::SetItemTooltip("%s", tr("A column button of the deck does not start clips in this group. The Play column buttons here still do."));
             ImGui::TextUnformatted(tr("Play column"));
+            ImGui::BeginDisabled(engine_.viewingPreparedDeck());
             for (int c = 0; c < std::clamp(comp.columnCount, 1, kColumnCount); ++c) {
                 ImGui::SameLine();
                 ImGui::PushID(c);
@@ -2198,6 +2200,7 @@ void App::drawGroups() {
                 }
                 ImGui::PopID();
             }
+            ImGui::EndDisabled();
             drawEffectRack(group.fx);
             drawTransformSection(group.transform, trId("Transform", "hdrGroupTransform"), "groupTransform", {false, 0, groupTransformLearn(g)});
             drawScopedKnobs(KnobScope::Group, g);
@@ -2232,6 +2235,8 @@ void App::drawMaster() {
     if (ui::collapsingHeader(trId("Mixer", "hdrMixer"))) {
         drawMixer();
     }
+    std::optional<PreparedDeckScope> preparedView(std::in_place, engine_);
+    drawPreparedHint();
     if (ui::collapsingHeader(trId("Groups", "hdrGroups"))) {
         drawGroups();
     }
@@ -2241,9 +2246,11 @@ void App::drawMaster() {
     if (ui::collapsingHeader(trId("Audio reactivity", "hdrMods"), ImGuiTreeNodeFlags_DefaultOpen)) {
         drawMods(comp.master.mods, true);
     }
+    preparedView.reset();
     if (ui::collapsingHeader(trId("Macros and LFOs", "hdrModulators"))) {
         drawModulators(comp.modulators);
     }
+    preparedView.emplace(engine_);
     if (ui::collapsingHeader(trId("Effects", "hdrEffects"), ImGuiTreeNodeFlags_DefaultOpen)) {
         drawEffectRack(comp.master.fx);
     }

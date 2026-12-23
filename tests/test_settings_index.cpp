@@ -79,7 +79,7 @@ void testSearch() {
     CHECK(nvj::searchSettings("qqqqzzzz", 20).empty());
     CHECK(found("vsync", nvj::SettingsOutput, "Sync to display refresh (VSync)"));
     CHECK(found("youtube", nvj::SettingsAudio, "Audio source"));
-    CHECK(found("obs", nvj::SettingsStream, "Spout (OBS)"));
+    CHECK(found("obs", nvj::SettingsStream, nvj::tr("Spout (OBS)")));
     CHECK(found("beamer", nvj::SettingsOutput, "Output windows"));
     CHECK(found("gain", nvj::SettingsAudio, "Gain", 1));
     CHECK(nvj::searchSettings("e", 7).size() == 7);

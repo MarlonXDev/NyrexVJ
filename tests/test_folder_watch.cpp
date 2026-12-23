@@ -63,7 +63,9 @@ void testWatching(const fs::path& root) {
     const int id = watch.add(watched);
     CHECK(waitForChange(watch, id));
     CHECK(!waitForChange(watch, id, 200));
-    writeFile(root / "new.glsl", "text");
+    const fs::path arriving = root.parent_path() / (root.filename().string() + " arriving");
+    writeFile(arriving, "text");
+    fs::rename(arriving, root / "new.glsl");
     CHECK(waitForChange(watch, id));
     CHECK(!waitForChange(watch, id, 200));
     watch.setEnabled(id, false);

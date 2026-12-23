@@ -393,9 +393,11 @@ void testEtherDreamClient() {
         CHECK(dac.points == 0 && dac.begins == 0);
     }
     CHECK(output.status().connected);
+    output.submit(frame);
     output.setArmed(true);
     bool playing = false;
     for (int i = 0; i < 300 && !playing; ++i) {
+        output.submit(frame);
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
         std::lock_guard<std::mutex> lock(dac.mutex);
         playing = dac.begins >= 1 && dac.points >= 2000;

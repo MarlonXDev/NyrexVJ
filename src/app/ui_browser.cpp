@@ -1799,6 +1799,7 @@ void App::drawLibraryClips() {
     ImGui::SetItemTooltip("%s", tr("Looks for new model files without restarting. Removed files stay in the list until the next start."));
     sameLineIfRoom(checkboxWidth(tr("Watch the folders")), rowEdge);
     if (ImGui::Checkbox(tr("Watch the folders"), &settings_.watchMediaFolders)) {
+        rescanModels_ = rescanModels_ || settings_.watchMediaFolders;
         saveSettings(settings_);
     }
     ImGui::SetItemTooltip("%s", tr("Checks the media and model folders every few seconds. New files appear in the Library by themselves."));

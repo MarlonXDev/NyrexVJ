@@ -2084,7 +2084,7 @@ Die Bibliothek listet bis zu 512 Bilder und Videos und 128 Sounds. Unten in der 
 
 - **Modellordner öffnen**, **Medien-Ordner öffnen** und **Shader-Ordner öffnen**.
 - **Beispiel-Shader erstellen**, das einen kleinen Shader schreibt, den du in jedem Texteditor öffnen kannst.
-- **Neu einlesen**, das ohne Neustart nach neuen Modelldateien sucht. Entfernte Dateien bleiben bis zum nächsten Start in der Liste.
+- **Neu einlesen**, das ohne Neustart nach neuen Modellen, Bildern und Videos sucht. Entfernte Dateien bleiben bis zum nächsten Start in der Liste.
 - **Clip Creator öffnen**, womit du eigene 3D-Szenen aus Formen, Modellen, Lichtern und Audio-Reaktionen baust.
 
 ### Dateien auf das Fenster ziehen {#library-drop}

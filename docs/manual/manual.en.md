@@ -2084,7 +2084,7 @@ The Library lists up to 512 pictures and videos and 128 sounds. The bottom of th
 
 - **Open models folder**, **Open media folder** and **Open shaders folder**.
 - **Create example shader**, which writes a small shader that you can open in any text editor.
-- **Scan again**, which looks for new model files without a restart. Removed files stay in the list until the next start.
+- **Scan again**, which looks for new models, pictures and videos without a restart. Removed files stay in the list until the next start.
 - **Open Clip Creator**, which builds your own 3D scenes from shapes, models, lights and audio reactions.
 
 ### Dropping files onto the window {#library-drop}

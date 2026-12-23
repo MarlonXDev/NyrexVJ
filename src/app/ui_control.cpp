@@ -11,13 +11,15 @@
 #include "app/ui_targets.hpp"
 #include "control/api_security.hpp"
 #include "core/exposure.hpp"
+#include "core/i18n.hpp"
+#include "core/text_search.hpp"
 #include "core/transform_control.hpp"
 #include "core/utf.hpp"
 #include "platform/platform.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstdio>
-#include <cctype>
 #include <cfloat>
 #include <string>
 #include <utility>
@@ -29,11 +31,6 @@ namespace {
 
 const ImVec4 kGood(0.45f, 0.85f, 0.45f, 1.0f);
 const ImVec4 kBad(1.0f, 0.45f, 0.35f, 1.0f);
-
-std::string lower(std::string text) {
-    std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return text;
-}
 
 bool isGlobalItem(ControlItem item) {
     return item == ControlItem::DeckSelect || item == ControlItem::DeckNext || item == ControlItem::DeckPrevious || item == ControlItem::ColumnTrigger || item == ControlItem::Macro || item == ControlItem::Crossfader || item == ControlItem::CrossfaderToA || item == ControlItem::CrossfaderToB;
@@ -424,6 +421,75 @@ std::string targetLabelById(const std::string& id) {
 
 namespace {
 
+struct TargetSearch {
+    std::string query;
+    std::vector<int> found;
+    bool filled = false;
+};
+
+struct TargetNames {
+    Language language = Language::English;
+    std::vector<std::string> names;
+    std::vector<textsearch::Haystack> texts;
+    std::array<TargetSearch, 4> searches;
+    size_t next = 0;
+};
+
+TargetNames& targetNameCache() {
+    static TargetNames cache;
+    return cache;
+}
+
+TargetNames& targetNames() {
+    TargetNames& cache = targetNameCache();
+    const std::vector<ControlTarget>& targets = controlTargets();
+    if (cache.names.size() == targets.size() && cache.language == currentLanguage()) {
+        return cache;
+    }
+    cache = TargetNames{};
+    cache.language = currentLanguage();
+    cache.names.reserve(targets.size());
+    cache.texts.reserve(targets.size());
+    for (const ControlTarget& target : targets) {
+        cache.names.push_back(targetLabel(target));
+        cache.texts.emplace_back(cache.names.back() + " " + target.id);
+    }
+    return cache;
+}
+
+}
+
+void forgetTargetNames() {
+    targetNameCache() = TargetNames{};
+}
+
+const std::string& targetName(int index) {
+    return targetNames().names[static_cast<size_t>(index)];
+}
+
+const std::vector<int>& targetsMatching(const char* query) {
+    TargetNames& cache = targetNames();
+    for (const TargetSearch& search : cache.searches) {
+        if (search.filled && search.query == query) {
+            return search.found;
+        }
+    }
+    TargetSearch& search = cache.searches[cache.next];
+    cache.next = (cache.next + 1) % cache.searches.size();
+    search = TargetSearch{query, {}, true};
+    const std::vector<std::string> words = textsearch::words(query);
+    for (size_t i = 0; i < cache.texts.size(); ++i) {
+        if (textsearch::matchesAll(cache.texts[i], words)) {
+            search.found.push_back(static_cast<int>(i));
+        }
+    }
+    const std::string phrase = textsearch::fold(query);
+    std::stable_partition(search.found.begin(), search.found.end(), [&cache, &phrase](int index) { return cache.texts[static_cast<size_t>(index)].contains(phrase); });
+    return search.found;
+}
+
+namespace {
+
 bool drawRange(const char* id, float& low, float& high) {
     const bool flipped = low > high;
     float from = std::min(low, high) * 100.0f;
@@ -576,15 +642,11 @@ void App::drawKeyMapSection() {
                 static char filter[64] = {};
                 ImGui::SetNextItemWidth(-FLT_MIN);
                 ImGui::InputTextWithHint("##keyFilter", tr("Search"), filter, sizeof(filter));
-                int shown = 0;
-                for (const ControlTarget& candidate : controlTargets()) {
-                    const std::string label = targetLabel(candidate);
-                    if (shown >= 200 || (filter[0] != '\0' && label.find(filter) == std::string::npos)) {
-                        continue;
-                    }
-                    ++shown;
-                    if (ImGui::Selectable(label.c_str(), candidate.id == binding.target)) {
-                        binding.target = candidate.id;
+                const std::vector<int>& shown = targetsMatching(filter);
+                for (size_t row = 0; row < shown.size() && row < 200; ++row) {
+                    const std::string& candidate = controlTargets()[static_cast<size_t>(shown[row])].id;
+                    if (ImGui::Selectable(targetName(shown[row]).c_str(), candidate == binding.target)) {
+                        binding.target = candidate;
                         persist();
                     }
                 }
@@ -988,26 +1050,17 @@ void App::drawOscOutSection() {
                 ImGui::SetKeyboardFocusHere();
             }
             ImGui::InputTextWithHint("##pickOutFilter", tr("Search"), oscOutFilter_, sizeof(oscOutFilter_));
-            const std::string filter = lower(oscOutFilter_);
-            std::vector<std::pair<int, std::string>> shown;
-            for (size_t i = 0; i < targets.size(); ++i) {
-                if (targets[i].kind == ControlKind::Trigger) {
-                    continue;
-                }
-                std::string entry = targetLabel(targets[i]);
-                if (filter.empty() || lower(entry).find(filter) != std::string::npos || lower(targets[i].id).find(filter) != std::string::npos) {
-                    shown.emplace_back(static_cast<int>(i), std::move(entry));
-                }
-            }
+            std::vector<int> shown = targetsMatching(oscOutFilter_);
+            std::erase_if(shown, [&targets](int index) { return targets[static_cast<size_t>(index)].kind == ControlKind::Trigger; });
             ImGui::BeginChild("pickOutList", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
             ImGuiListClipper clipper;
             clipper.Begin(static_cast<int>(shown.size()));
             while (clipper.Step()) {
                 for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row) {
-                    const auto& entry = shown[static_cast<size_t>(row)];
+                    const int index = shown[static_cast<size_t>(row)];
                     ImGui::PushID(row);
-                    if (ImGui::Selectable(entry.second.c_str()) && oscOutPick_ >= 0 && oscOutPick_ < static_cast<int>(settings_.oscOutParams.size())) {
-                        settings_.oscOutParams[static_cast<size_t>(oscOutPick_)].target = targets[static_cast<size_t>(entry.first)].id;
+                    if (ImGui::Selectable(targetName(index).c_str()) && oscOutPick_ >= 0 && oscOutPick_ < static_cast<int>(settings_.oscOutParams.size())) {
+                        settings_.oscOutParams[static_cast<size_t>(oscOutPick_)].target = targets[static_cast<size_t>(index)].id;
                         persist();
                         ImGui::CloseCurrentPopup();
                     }
@@ -1093,14 +1146,8 @@ void App::drawOscSection() {
         ui::helpText(tr("Every address starts with /nyrex/. Send a value from 0 to 1. Click an address to copy it."));
         ImGui::SetNextItemWidth(-FLT_MIN);
         ImGui::InputTextWithHint("##oscFilter", tr("Search"), targetFilter_, sizeof(targetFilter_));
-        const std::string filter = lower(targetFilter_);
-        std::vector<int> shown;
         const auto& targets = controlTargets();
-        for (size_t i = 0; i < targets.size(); ++i) {
-            if (filter.empty() || lower(targets[i].id).find(filter) != std::string::npos || lower(targetLabel(targets[i])).find(filter) != std::string::npos) {
-                shown.push_back(static_cast<int>(i));
-            }
-        }
+        const std::vector<int>& shown = targetsMatching(targetFilter_);
         ImGui::BeginChild("oscList", ImVec2(0.0f, ui::px(190.0f)), ImGuiChildFlags_Borders);
         ImGuiListClipper clipper;
         clipper.Begin(static_cast<int>(shown.size()));
@@ -1358,28 +1405,21 @@ void App::drawBindingsSection() {
             ImGui::SetKeyboardFocusHere();
         }
         ImGui::InputTextWithHint("##pickFilter", tr("Search"), targetFilter_, sizeof(targetFilter_));
-        const std::string filter = lower(targetFilter_);
         const auto& targets = controlTargets();
-        std::vector<std::pair<int, std::string>> shown;
-        for (size_t i = 0; i < targets.size(); ++i) {
-            std::string label = targetLabel(targets[i]);
-            if (filter.empty() || lower(label).find(filter) != std::string::npos || lower(targets[i].id).find(filter) != std::string::npos) {
-                shown.emplace_back(static_cast<int>(i), std::move(label));
-            }
-        }
+        const std::vector<int>& shown = targetsMatching(targetFilter_);
         ImGui::BeginChild("pickList", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
         ImGuiListClipper clipper;
         clipper.Begin(static_cast<int>(shown.size()));
         while (clipper.Step()) {
             for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row) {
-                const auto& entry = shown[static_cast<size_t>(row)];
+                const int index = shown[static_cast<size_t>(row)];
                 ImGui::PushID(row);
-                if (ImGui::Selectable(entry.second.c_str())) {
-                    control_.startLearn(-1, targets[static_cast<size_t>(entry.first)].id);
+                if (ImGui::Selectable(targetName(index).c_str())) {
+                    control_.startLearn(-1, targets[static_cast<size_t>(index)].id);
                     ImGui::CloseCurrentPopup();
                 }
                 ImGui::SameLine(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - 70.0f);
-                ImGui::TextDisabled("%s", kindLabel(targets[static_cast<size_t>(entry.first)].kind));
+                ImGui::TextDisabled("%s", kindLabel(targets[static_cast<size_t>(index)].kind));
                 ImGui::PopID();
             }
         }
@@ -1506,15 +1546,10 @@ void App::drawBindingsSection() {
                         ImGui::SetNextItemWidth(ui::px(200.0f));
                         ImGui::InputTextWithHint("##optionFilter", tr("Add a target..."), optionFilter, sizeof(optionFilter));
                         if (optionFilter[0] != '\0' && binding.options.size() < kMaxMidiCycleOptions) {
-                            int shown = 0;
-                            for (const ControlTarget& candidate : controlTargets()) {
-                                const std::string label = targetLabel(candidate);
-                                if (shown >= 12 || label.find(optionFilter) == std::string::npos) {
-                                    continue;
-                                }
-                                ++shown;
-                                if (ImGui::Selectable(label.c_str())) {
-                                    binding.options.push_back(candidate.id);
+                            const std::vector<int>& shown = targetsMatching(optionFilter);
+                            for (size_t row = 0; row < shown.size() && row < 12; ++row) {
+                                if (ImGui::Selectable(targetName(shown[row]).c_str())) {
+                                    binding.options.push_back(controlTargets()[static_cast<size_t>(shown[row])].id);
                                     optionFilter[0] = '\0';
                                     control_.markDirty();
                                 }
@@ -1676,24 +1711,17 @@ void App::drawDmxInputSection() {
             ImGui::SetKeyboardFocusHere();
         }
         ImGui::InputTextWithHint("##pickDmxFilter", tr("Search"), targetFilter_, sizeof(targetFilter_));
-        const std::string filter = lower(targetFilter_);
         const auto& targets = controlTargets();
-        std::vector<std::pair<int, std::string>> shown;
-        for (size_t i = 0; i < targets.size(); ++i) {
-            std::string label = targetLabel(targets[i]);
-            if (filter.empty() || lower(label).find(filter) != std::string::npos || lower(targets[i].id).find(filter) != std::string::npos) {
-                shown.emplace_back(static_cast<int>(i), std::move(label));
-            }
-        }
+        const std::vector<int>& shown = targetsMatching(targetFilter_);
         ImGui::BeginChild("pickDmxList", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
         ImGuiListClipper clipper;
         clipper.Begin(static_cast<int>(shown.size()));
         while (clipper.Step()) {
             for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row) {
-                const auto& entry = shown[static_cast<size_t>(row)];
+                const int index = shown[static_cast<size_t>(row)];
                 ImGui::PushID(row);
-                if (ImGui::Selectable(entry.second.c_str())) {
-                    const std::string& id = targets[static_cast<size_t>(entry.first)].id;
+                if (ImGui::Selectable(targetName(index).c_str())) {
+                    const std::string& id = targets[static_cast<size_t>(index)].id;
                     if (dmxPickByHand_) {
                         DmxBinding binding;
                         binding.target = id;
@@ -1713,7 +1741,7 @@ void App::drawDmxInputSection() {
                     ImGui::CloseCurrentPopup();
                 }
                 ImGui::SameLine(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - 70.0f);
-                ImGui::TextDisabled("%s", kindLabel(targets[static_cast<size_t>(entry.first)].kind));
+                ImGui::TextDisabled("%s", kindLabel(targets[static_cast<size_t>(index)].kind));
                 ImGui::PopID();
             }
         }

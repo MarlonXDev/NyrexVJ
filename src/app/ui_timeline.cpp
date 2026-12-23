@@ -757,29 +757,22 @@ void App::drawTimelineTargetPicker() {
         ImGui::SetKeyboardFocusHere();
     }
     ImGui::InputTextWithHint("##tlFilter", tr("Search"), view.filter, sizeof(view.filter));
-    const std::string filter = lowerText(view.filter);
     const auto& targets = controlTargets();
-    std::vector<std::pair<int, std::string>> shown;
-    for (size_t i = 0; i < targets.size(); ++i) {
-        if (laneMode && host.laneKind(targets[i].id) == LaneKind::Refused) {
-            continue;
-        }
-        std::string entry = targetLabel(targets[i]);
-        if (filter.empty() || lowerText(entry).find(filter) != std::string::npos || lowerText(targets[i].id).find(filter) != std::string::npos) {
-            shown.emplace_back(static_cast<int>(i), std::move(entry));
-        }
+    std::vector<int> shown = targetsMatching(view.filter);
+    if (laneMode) {
+        std::erase_if(shown, [&](int index) { return host.laneKind(targets[static_cast<size_t>(index)].id) == LaneKind::Refused; });
     }
     ImGui::BeginChild("##tlPickList", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
     ImGuiListClipper clipper;
     clipper.Begin(static_cast<int>(shown.size()));
     while (clipper.Step()) {
         for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row) {
-            const auto& entry = shown[static_cast<size_t>(row)];
-            const std::string& id = targets[static_cast<size_t>(entry.first)].id;
+            const int index = shown[static_cast<size_t>(row)];
+            const std::string& id = targets[static_cast<size_t>(index)].id;
             const bool taken = laneMode && findLane(tl, id) >= 0;
             ImGui::PushID(row);
             ImGui::BeginDisabled(taken);
-            if (ImGui::Selectable(entry.second.c_str())) {
+            if (ImGui::Selectable(targetName(index).c_str())) {
                 timelineBeginEdit();
                 if (laneMode) {
                     const int lane = addLane(tl, id);

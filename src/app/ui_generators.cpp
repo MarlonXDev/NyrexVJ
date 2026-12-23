@@ -1,6 +1,7 @@
 #include "app/app.hpp"
 
 #include "app/color_tools.hpp"
+#include "app/prepared_scope.hpp"
 #include "app/ui_common.hpp"
 #include "core/log.hpp"
 #include "core/utf.hpp"
@@ -14,6 +15,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <system_error>
 #include <vector>
@@ -748,6 +750,11 @@ void App::drawChainLibrary() {
         d.dirty = false;
     }
 
+    std::optional<PreparedDeckScope> preparedView;
+    if (d.target < kLayerCount) {
+        preparedView.emplace(engine_);
+        drawPreparedHint();
+    }
     EffectChain& slots = d.target >= kLayerCount ? engine_.comp.master.fx : engine_.comp.layers[static_cast<size_t>(d.target)].fx;
 
     char targetLabel[64];

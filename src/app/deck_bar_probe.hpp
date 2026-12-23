@@ -10,6 +10,8 @@ struct DeckBarProbe {
     bool plus = false;
     float narrowest = 0.0f;
     bool numbered = false;
+    float plusX = 0.0f;
+    float plusY = 0.0f;
 };
 
 inline DeckBarProbe g_deckBarProbe;

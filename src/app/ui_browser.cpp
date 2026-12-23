@@ -71,6 +71,7 @@ void App::drawPresetsTab() {
     ImGui::TextDisabled("%s", tr("Factory looks"));
     ImGui::SetItemTooltip("%s", settings_.browserSingleClick ? tr("A click loads the look into the current deck. Right click for more.") : tr("A double click loads the look into the current deck. Drag it onto a deck tab to load it there. Right click for more."));
     const std::vector<Composition>& factory = factoryPresets();
+    const int shownDeck = engine_.preparedDeck() >= 0 ? engine_.preparedDeck() : engine_.comp.activeDeck;
     for (int i = 0; i < static_cast<int>(factory.size()); ++i) {
         const Composition& preset = factory[static_cast<size_t>(i)];
         ImGui::PushID(i);
@@ -79,7 +80,7 @@ void App::drawPresetsTab() {
         if (ImGui::Selectable(preset.name.c_str(), factoryPicked_ == i, ImGuiSelectableFlags_AllowDoubleClick)) {
             factoryPicked_ = i;
             if (settings_.browserSingleClick || ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
-                fillDeckFromLook(engine_.comp.activeDeck, preset);
+                fillDeckFromLook(shownDeck, preset);
                 toast(std::string(tr("Loaded ")) + preset.name);
             }
         }
@@ -93,13 +94,13 @@ void App::drawPresetsTab() {
         }
         if (ImGui::BeginPopupContextItem("factorymenu")) {
             if (ImGui::MenuItem(tr("Load into current deck"))) {
-                fillDeckFromLook(engine_.comp.activeDeck, preset);
+                fillDeckFromLook(shownDeck, preset);
                 toast(std::string(tr("Loaded ")) + preset.name);
             }
             if (ImGui::BeginMenu(tr("Load into deck"))) {
                 for (int d = 0; d < kDeckCount; ++d) {
                     const std::string label = std::string(tr("Deck")) + " " + std::to_string(d + 1);
-                    if (ImGui::MenuItem(label.c_str(), nullptr, d == engine_.comp.activeDeck)) {
+                    if (ImGui::MenuItem(label.c_str(), nullptr, d == shownDeck)) {
                         fillDeckFromLook(d, preset);
                         toast(std::string(tr("Loaded ")) + preset.name);
                     }

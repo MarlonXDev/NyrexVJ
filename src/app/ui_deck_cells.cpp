@@ -553,7 +553,7 @@ void App::placeFolderDeck(const FolderImport& folder) {
         deck = !comp.deckUsed[static_cast<size_t>(d)] ? d : -1;
     }
     if (deck < 0) {
-        toast(tr("All 16 decks are in use. Remove one and drop the folder again."));
+        warn(tr("All 16 decks are in use. Remove one and drop the folder again."));
         return;
     }
     EditHistory::Transaction batch(history_, comp);
@@ -578,6 +578,8 @@ void App::placeFolderDeck(const FolderImport& folder) {
     const size_t skipped = folder.failed + folder.clips.size() - std::min(folder.clips.size(), placed);
     if (skipped > 0) {
         message += ", " + std::to_string(skipped) + " " + tr("files skipped");
+        warn(message);
+        return;
     }
     toast(message);
 }
@@ -625,7 +627,9 @@ void App::serviceImports() {
         if (batch->cancelled) {
             message += (message.empty() ? "" : "  |  ") + std::string(tr("Cancelled"));
         }
-        if (!message.empty()) {
+        if (rejected > 0) {
+            warn(message);
+        } else if (!message.empty()) {
             toast(message);
         }
         for (const FolderImport& folder : batch->folders) {

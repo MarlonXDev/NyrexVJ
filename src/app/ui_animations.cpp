@@ -101,16 +101,15 @@ void App::drawAnimationsWindow() {
     ImGui::InputTextWithHint("##animTargetFilter", tr("Add an animation: search a control"), filter, sizeof(filter));
     if (filter[0] != '\0' && list.size() < kMaxTargetAnimations) {
         int shown = 0;
-        for (const ControlTarget& target : controlTargets()) {
+        for (const int index : targetsMatching(filter)) {
+            const ControlTarget& target = controlTargets()[static_cast<size_t>(index)];
             if (target.kind == ControlKind::Trigger) {
                 continue;
             }
-            const std::string label = targetLabel(target);
-            if (shown >= 15 || label.find(filter) == std::string::npos) {
-                continue;
+            if (++shown > 15) {
+                break;
             }
-            ++shown;
-            if (ImGui::Selectable(label.c_str())) {
+            if (ImGui::Selectable(targetName(index).c_str())) {
                 EditHistory::Transaction batch(history_, engine_.comp);
                 TargetAnimation item;
                 item.target = target.id;

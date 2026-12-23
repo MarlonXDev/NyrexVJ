@@ -228,6 +228,7 @@ void App::drawDeckBar() {
     int drawnTabs = 0;
     float narrowestTab = 1.0e9f;
     bool plusDrawn = false;
+    ImVec2 plusAt(0.0f, 0.0f);
     auto drawDeckButton = [&](int d, bool inPicker) {
         ImGui::PushID(d);
         const bool used = comp.deckUsed[static_cast<size_t>(d)];
@@ -437,8 +438,9 @@ void App::drawDeckBar() {
             ImGui::SameLine(0.0f, 4.0f);
             plusDrawn = true;
             if (ImGui::Button("+##newDeck", ImVec2(ui::px(28.0f), 0.0f))) {
-                switchDeckTo(firstFree);
+                pickDeckTab(firstFree);
             }
+            plusAt = ImGui::GetItemRectMin();
             ImGui::SetItemTooltip("%s", tr("Empty. Click to start a new deck here"));
         }
         int closedCount = 0;
@@ -487,13 +489,14 @@ void App::drawDeckBar() {
             ImGui::SameLine(0.0f, 4.0f);
             plusDrawn = true;
             if (ImGui::Button("+##newDeck", ImVec2(ui::px(28.0f), 0.0f))) {
-                switchDeckTo(firstFree);
+                pickDeckTab(firstFree);
             }
+            plusAt = ImGui::GetItemRectMin();
             ImGui::SetItemTooltip("%s", tr("Empty. Click to start a new deck here"));
         }
     }
     if (interfaceTest_.active) {
-        g_deckBarProbe = {drawnTabs, compact, plusDrawn, narrowestTab, numbered};
+        g_deckBarProbe = {drawnTabs, compact, plusDrawn, narrowestTab, numbered, plusAt.x, plusAt.y};
     }
 
     if (renameRequested_) {

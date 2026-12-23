@@ -228,7 +228,7 @@ bool App::startRecording() {
     if (ec) {
         recordLastFailed_ = true;
         recordLastNote_ = tr("The recording folder cannot be created");
-        toast(recordLastNote_);
+        warn(std::string(tr("Recording could not be started")) + ". " + recordLastNote_);
         logLine("Recording folder could not be created: " + settings.folder);
         return false;
     }
@@ -236,7 +236,7 @@ bool App::startRecording() {
     if (path.empty()) {
         recordLastFailed_ = true;
         recordLastNote_ = tr("No free file name was found in the recording folder");
-        toast(recordLastNote_);
+        warn(std::string(tr("Recording could not be started")) + ". " + recordLastNote_);
         return false;
     }
     const int audioRate = settings.audio ? audioHub_.recorderRate() : 0;

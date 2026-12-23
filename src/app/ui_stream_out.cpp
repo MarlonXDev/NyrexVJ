@@ -266,7 +266,7 @@ bool App::startStreamOut() {
     if (!plan.ok()) {
         streamUi_.failed = true;
         streamUi_.note = trMessage(plan.error);
-        toast(streamUi_.note);
+        warn(std::string(tr("Network output could not be started")) + ". " + streamUi_.note);
         return false;
     }
     const RecordSettings record = streamout::toRecordSettings(settings_.streamOut);

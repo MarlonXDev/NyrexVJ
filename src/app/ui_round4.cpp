@@ -7,6 +7,7 @@
 #include "core/log.hpp"
 #include "core/qr_code.hpp"
 #include "core/show_schedule.hpp"
+#include "core/text_search.hpp"
 #include "core/timecode.hpp"
 #include "core/utf.hpp"
 #include "platform/platform.hpp"
@@ -83,16 +84,6 @@ std::string safeFileStem(const std::string& name) {
         out.pop_back();
     }
     return out.empty() ? std::string("Show") : utf::cut(out, 80);
-}
-
-std::string lowerText(const std::string& text) {
-    std::string out = text;
-    for (char& c : out) {
-        if (c >= 'A' && c <= 'Z') {
-            c = static_cast<char>(c - 'A' + 'a');
-        }
-    }
-    return out;
 }
 
 float fitFont(float width, float height, size_t glyphs, float minimum, float maximum) {
@@ -482,7 +473,7 @@ void App::drawFindInDecksWindow() {
         ImGui::SetKeyboardFocusHere();
     }
     ImGui::InputTextWithHint("##findInDecks", tr("Part of the clip name"), findInDecksQuery_, sizeof(findInDecksQuery_));
-    const std::string query = lowerText(findInDecksQuery_);
+    const std::vector<std::string> words = textsearch::words(findInDecksQuery_);
     const std::vector<ClipDef>& library = clipLibrary();
     Composition& comp = engine_.comp;
     int found = 0;
@@ -497,7 +488,7 @@ void App::drawFindInDecksWindow() {
     }
     ImGui::EndDisabled();
     ImGui::BeginChild("##findInDecksList", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
-    if (!query.empty()) {
+    if (!words.empty()) {
         for (int d = 0; d < kDeckCount && found < 200; ++d) {
             if (!comp.deckUsed[static_cast<size_t>(d)]) {
                 continue;
@@ -511,11 +502,13 @@ void App::drawFindInDecksWindow() {
                         continue;
                     }
                     const std::string& name = library[static_cast<size_t>(clip)].name;
-                    if (lowerText(name).find(query) == std::string::npos) {
+                    const std::string& ownName = layer.labelFor(static_cast<size_t>(c), name);
+                    const bool renamed = !ownName.empty() && ownName != name;
+                    if (!textsearch::matchesAll(textsearch::Haystack(renamed ? ownName + " " + name : name), words)) {
                         continue;
                     }
                     ++found;
-                    const std::string label = deckDisplayName(comp, d) + " / " + tr("Layer ") + std::to_string(l + 1) + " / " + tr("Column") + " " + std::to_string(c + 1) + ":  " + name + "##found" + std::to_string(d) + "_" + std::to_string(l) + "_" + std::to_string(c);
+                    const std::string label = deckDisplayName(comp, d) + " / " + tr("Layer ") + std::to_string(l + 1) + " / " + tr("Column") + " " + std::to_string(c + 1) + ":  " + (renamed ? ownName + "  (" + name + ")" : name) + "##found" + std::to_string(d) + "_" + std::to_string(l) + "_" + std::to_string(c);
                     const bool picked = findInDecksPick_.deck == d && findInDecksPick_.layer == l && findInDecksPick_.column == c;
                     if (ImGui::Selectable(label.c_str(), picked)) {
                         findInDecksPick_ = {d, l, c};
@@ -683,22 +676,18 @@ void App::drawTwitchSection() {
                 ImGui::SetKeyboardFocusHere();
             }
             ImGui::InputTextWithHint("##twitchPickFilter", tr("Search"), twitchPickFilter_, sizeof(twitchPickFilter_));
-            const std::string query = lowerText(twitchPickFilter_);
             ImGui::BeginChild("##twitchPickList", ImVec2(ui::px(360.0f), ui::px(260.0f)));
             const std::vector<ControlTarget>& targets = controlTargets();
             int shownCount = 0;
-            for (const ControlTarget& target : targets) {
+            for (const int index : targetsMatching(twitchPickFilter_)) {
+                const ControlTarget& target = targets[static_cast<size_t>(index)];
                 if (target.kind == ControlKind::Continuous || target.layer == kSelectedLayerTarget) {
-                    continue;
-                }
-                const std::string label = targetLabel(target);
-                if (!query.empty() && lowerText(label).find(query) == std::string::npos) {
                     continue;
                 }
                 if (++shownCount > 300) {
                     break;
                 }
-                if (ImGui::Selectable((label + "##" + target.id).c_str()) && twitchPickRow_ >= 0 && twitchPickRow_ < static_cast<int>(settings_.twitchCommands.size())) {
+                if (ImGui::Selectable((targetName(index) + "##" + target.id).c_str()) && twitchPickRow_ >= 0 && twitchPickRow_ < static_cast<int>(settings_.twitchCommands.size())) {
                     settings_.twitchCommands[static_cast<size_t>(twitchPickRow_)].target = target.id;
                     changed = true;
                     ImGui::CloseCurrentPopup();

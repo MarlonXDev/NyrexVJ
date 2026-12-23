@@ -8,7 +8,6 @@
 #include "core/utf.hpp"
 
 #include <algorithm>
-#include <cctype>
 #include <cfloat>
 #include <chrono>
 #include <cmath>
@@ -1013,22 +1012,19 @@ void App::drawDjShowSets() {
                 ImGui::SetKeyboardFocusHere();
             }
             ImGui::InputTextWithHint("##djFilter", tr("Search"), view.filter, sizeof(view.filter));
-            std::string filter = view.filter;
-            std::transform(filter.begin(), filter.end(), filter.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            std::vector<int> shown = targetsMatching(view.filter);
+            std::erase_if(shown, [](int index) { return djTargetKindOf(controlTargets()[static_cast<size_t>(index)].id) == DjTargetKind::Unknown; });
             if (ImGui::BeginChild("##djTargets", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders)) {
-                for (const ControlTarget& target : controlTargets()) {
-                    if (djTargetKindOf(target.id) == DjTargetKind::Unknown) {
-                        continue;
-                    }
-                    const std::string entry = targetLabel(target);
-                    std::string lowered = entry + " " + target.id;
-                    std::transform(lowered.begin(), lowered.end(), lowered.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-                    if (!filter.empty() && lowered.find(filter) == std::string::npos) {
-                        continue;
-                    }
-                    if (ImGui::Selectable((entry + "###" + target.id).c_str())) {
-                        pickedTarget = target.id;
-                        ImGui::CloseCurrentPopup();
+                ImGuiListClipper clipper;
+                clipper.Begin(static_cast<int>(shown.size()));
+                while (clipper.Step()) {
+                    for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row) {
+                        const int index = shown[static_cast<size_t>(row)];
+                        const std::string& id = controlTargets()[static_cast<size_t>(index)].id;
+                        if (ImGui::Selectable((targetName(index) + "###" + id).c_str())) {
+                            pickedTarget = id;
+                            ImGui::CloseCurrentPopup();
+                        }
                     }
                 }
             }

@@ -729,13 +729,15 @@ void TransitionWindow::drawVideo(const Entry& entry) {
         saveVideo(entry.name, doc);
     }
     if (ImGui::SmallButton(tr("Delete"))) {
-        files.post([file = pathFromUtf8(transitionLibrary()[entry.def].path)]() {
-            std::error_code ec;
-            std::filesystem::remove(file, ec);
-        });
-        saveWaits = false;
-        selected.clear();
-        app.adoptTransitions(forgetTransition(entry.name));
+        app.ask({tr("Delete for good?"), entry.title, tr("Delete"), [this, name = entry.name, file = pathFromUtf8(transitionLibrary()[entry.def].path)]() {
+                     files.post([file]() {
+                         std::error_code ec;
+                         std::filesystem::remove(file, ec);
+                     });
+                     saveWaits = false;
+                     selected.clear();
+                     app.adoptTransitions(forgetTransition(name));
+                 }, std::string()});
     }
 }
 

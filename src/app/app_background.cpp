@@ -182,13 +182,13 @@ void App::noteFrameFailure(const std::string& problem, int failedInARow) {
 }
 
 void App::serviceKeepAwake() {
-    const bool wanted = outputs_.anyOpen() || recorder_.active() || streamOut_.active() || offline_.active() || sdi_.active() || webcam_.active() || ndi_.connections() > 0 || omt_.connections() > 0;
+    const bool wanted = outputs_.anyOpen() || recorder_.active() || streamOut_.active() || offline_.active() || sdi_.active() || webcam_.active() || ndi_.connections() > 0 || omt_.connections() > 0 || failover_.standby();
     if (wanted == awake_) {
         return;
     }
     awake_ = wanted;
     const bool done = platform::keepAwake(wanted);
-    logLine(wanted ? (done ? "Sleep and screen saver are held off while an output, a stream or a recording runs" : "Sleep could not be held off, set the energy options by hand for an event") : "Sleep and screen saver are allowed again");
+    logLine(wanted ? (done ? "Sleep and screen saver are held off while an output, a stream or a recording runs or this computer stands by" : "Sleep could not be held off, set the energy options by hand for an event") : "Sleep and screen saver are allowed again");
 }
 
 }

@@ -12,7 +12,6 @@
 #include "core/utf.hpp"
 
 #include <algorithm>
-#include <cctype>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
@@ -103,11 +102,6 @@ const char* rateText(FrameRate rate) {
     default:
         return "30 fps";
     }
-}
-
-std::string lower(std::string text) {
-    std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return text;
 }
 
 void warnText(const char* text) {
@@ -1359,24 +1353,17 @@ void App::drawSyncCueSection() {
             ImGui::SetKeyboardFocusHere();
         }
         ImGui::InputTextWithHint("##cueFilter", tr("Search"), cueFilter_, sizeof(cueFilter_));
-        const std::string filter = lower(cueFilter_);
         const auto& targets = controlTargets();
-        std::vector<std::pair<int, std::string>> shown;
-        for (size_t i = 0; i < targets.size(); ++i) {
-            std::string entry = targetLabel(targets[i]);
-            if (filter.empty() || lower(entry).find(filter) != std::string::npos || lower(targets[i].id).find(filter) != std::string::npos) {
-                shown.emplace_back(static_cast<int>(i), std::move(entry));
-            }
-        }
+        const std::vector<int>& shown = targetsMatching(cueFilter_);
         ImGui::BeginChild("##cuePickList", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
         ImGuiListClipper clipper;
         clipper.Begin(static_cast<int>(shown.size()));
         while (clipper.Step()) {
             for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row) {
-                const auto& entry = shown[static_cast<size_t>(row)];
+                const int index = shown[static_cast<size_t>(row)];
                 ImGui::PushID(row);
-                if (ImGui::Selectable(entry.second.c_str())) {
-                    const std::string& id = targets[static_cast<size_t>(entry.first)].id;
+                if (ImGui::Selectable(targetName(index).c_str())) {
+                    const std::string& id = targets[static_cast<size_t>(index)].id;
                     if (cueTargetPick_ >= 0 && cueTargetPick_ < static_cast<int>(cues.size())) {
                         cues[static_cast<size_t>(cueTargetPick_)].target = id;
                     } else if (cues.size() < kMaxCues) {

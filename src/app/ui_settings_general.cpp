@@ -4,6 +4,7 @@
 #include "app/settings_reset.hpp"
 #include "app/theme.hpp"
 #include "app/ui_common.hpp"
+#include "app/ui_targets.hpp"
 #include "core/log.hpp"
 #include "platform/platform.hpp"
 #include "media/depth_model.hpp"
@@ -57,6 +58,7 @@ void App::drawLanguageSection() {
     ImGui::SameLine();
     if (ImGui::Button(tr("Reload languages"))) {
         const UserLanguageReport report = loadUserLanguages(userLanguageDirectory());
+        forgetTargetNames();
         std::string message = std::string(tr("Languages loaded: ")) + std::to_string(report.loaded);
         if (report.skipped > 0) {
             message += "  " + std::string(tr("Skipped: ")) + report.firstProblem;

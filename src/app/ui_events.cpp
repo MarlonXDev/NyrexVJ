@@ -10,7 +10,6 @@
 #include "core/utf.hpp"
 
 #include <algorithm>
-#include <cctype>
 #include <cfloat>
 #include <cstdio>
 #include <string>
@@ -33,11 +32,6 @@ std::string fixed(double value, int digits) {
     char buffer[48];
     std::snprintf(buffer, sizeof(buffer), "%.*f", digits, value);
     return buffer;
-}
-
-std::string lowerCase(std::string text) {
-    std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return text;
 }
 
 void rowLabel(const char* label) {
@@ -384,33 +378,28 @@ void App::drawEventTargetPick() {
         ImGui::SetKeyboardFocusHere();
     }
     ImGui::InputTextWithHint("##eventFilter", tr("Search"), eventFilter_, sizeof(eventFilter_));
-    const std::string filter = lowerCase(eventFilter_);
     const auto& targets = controlTargets();
-    std::vector<std::pair<int, std::string>> shown;
-    if (filter.empty() && node.type == EventNodeType::Action) {
+    std::vector<int> shown;
+    if (eventFilter_[0] == '\0' && node.type == EventNodeType::Action) {
         for (const char* id : kUsualActions) {
             if (const int usual = controlTargetIndex(id); usual >= 0) {
-                shown.emplace_back(usual, targetLabel(targets[static_cast<size_t>(usual)]));
+                shown.push_back(usual);
             }
         }
     }
-    for (size_t i = 0; i < targets.size(); ++i) {
-        std::string entry = targetLabel(targets[i]);
-        if (filter.empty() || lowerCase(entry).find(filter) != std::string::npos || lowerCase(targets[i].id).find(filter) != std::string::npos) {
-            shown.emplace_back(static_cast<int>(i), std::move(entry));
-        }
-    }
+    const std::vector<int>& matching = targetsMatching(eventFilter_);
+    shown.insert(shown.end(), matching.begin(), matching.end());
     ImGui::BeginChild("##eventPickList", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
     ImGuiListClipper clipper;
     clipper.Begin(static_cast<int>(shown.size()));
     while (clipper.Step()) {
         for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row) {
-            const auto& entry = shown[static_cast<size_t>(row)];
-            const ControlTarget& info = targets[static_cast<size_t>(entry.first)];
+            const int index = shown[static_cast<size_t>(row)];
+            const ControlTarget& info = targets[static_cast<size_t>(index)];
             const bool refused = node.type == EventNodeType::Action && info.item == ControlItem::Bpm;
             ImGui::PushID(row);
             ImGui::BeginDisabled(refused);
-            if (ImGui::Selectable(entry.second.c_str(), info.id == node.target)) {
+            if (ImGui::Selectable(targetName(index).c_str(), info.id == node.target)) {
                 eventHistory_.record(eventEdit_);
                 node.target = info.id;
                 if (node.action == ActionMode::Toggle && info.kind != ControlKind::Toggle) {

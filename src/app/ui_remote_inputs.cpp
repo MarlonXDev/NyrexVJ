@@ -109,18 +109,11 @@ bool targetField(RemoteInput& input) {
         input.target.clear();
         changed = true;
     }
-    int listed = 0;
-    for (const ControlTarget& target : controlTargets()) {
-        if (listed >= 200) {
-            break;
-        }
-        const std::string label = targetLabel(target);
-        if (filter[0] != '\0' && label.find(filter) == std::string::npos && target.id.find(filter) == std::string::npos) {
-            continue;
-        }
-        ++listed;
+    const std::vector<int>& listed = targetsMatching(filter);
+    for (size_t row = 0; row < listed.size() && row < 200; ++row) {
+        const ControlTarget& target = controlTargets()[static_cast<size_t>(listed[row])];
         ImGui::PushID(target.id.c_str());
-        if (ImGui::Selectable(label.c_str(), input.target == target.id)) {
+        if (ImGui::Selectable(targetName(listed[row]).c_str(), input.target == target.id)) {
             input.target = target.id;
             changed = true;
         }

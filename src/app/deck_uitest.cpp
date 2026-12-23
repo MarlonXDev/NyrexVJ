@@ -14,6 +14,7 @@
 #include <stb_image_write.h>
 
 #include <algorithm>
+#include <array>
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -285,6 +286,25 @@ void App::buildDeckTest(const std::function<void(const std::string&)>& shot) {
     add(nullptr, 2, nullptr, [this, record]() {
         record("one click on a look only selects it", factoryPicked_ == 0 && engine_.comp.layers[0].opacity == 0.9f, "look " + std::to_string(factoryPicked_) + ", opacity " + std::to_string(engine_.comp.layers[0].opacity) + ", row at " + std::to_string(g_browserProbe.factoryRow));
     });
+    add([this]() { prepareDeckNumber(0); }, 20);
+    click([]() { return ImVec2(g_deckBarProbe.plusX + 8.0f, g_deckBarProbe.plusY + 8.0f); }, 0, 1, false, false);
+    add(nullptr, 20, nullptr, [this, record]() {
+        record("the plus button makes a new deck to prepare and leaves the deck on air", engine_.comp.activeDeck == 1 && engine_.preparedDeck() == 2 && engine_.comp.layers[0].opacity == 0.9f, "deck " + std::to_string(engine_.comp.activeDeck + 1) + " on air, deck " + std::to_string(engine_.preparedDeck() + 1) + " prepared");
+        ImGui::SetWindowFocus("###browser");
+    });
+    add([]() { scrollBrowserTo(g_browserProbe.factoryRow); }, 6);
+    click([]() { return browserRow(g_browserProbe.factoryRow); }, 0, 2, false, false);
+    add(nullptr, 6, nullptr, [this, record, cells]() {
+        const std::array<Layer, kLayerCount>& prepared = engine_.comp.decks[2].layers;
+        const bool filled = std::any_of(prepared.begin(), prepared.end(), [](const Layer& layer) { return std::any_of(layer.cells.begin(), layer.cells.end(), [](int cell) { return cell >= 0; }); });
+        record("a double click on a look fills the prepared deck, not the one on air", filled && engine_.comp.activeDeck == 1 && engine_.comp.layers[0].opacity == 0.9f && engine_.comp.layers[3].cells[2] == 1, cells());
+    });
+    shot("deck-look-while-preparing");
+    add([this]() {
+        engine_.prepareDeck(-1);
+        engine_.removeDeck(2);
+        history_.reset(engine_.comp);
+    }, 6);
     add([]() { scrollBrowserTo(g_browserProbe.presetRow); }, 6);
     click([]() { return browserRow(g_browserProbe.presetRow); }, 0, 1, false, false);
     add(nullptr, 2, nullptr, [this, record]() {
@@ -349,6 +369,18 @@ void App::buildDeckTest(const std::function<void(const std::string&)>& shot) {
         record("finding a clip in another deck selects it and leaves the live deck alone", findInDecksPick_.deck == 0 && engine_.comp.activeDeck == 1, "found in deck " + std::to_string(findInDecksPick_.deck + 1) + ", live deck " + std::to_string(engine_.comp.activeDeck + 1));
     });
     shot("deck-find-and-schedule");
+    add([this]() {
+        Layer& layer = engine_.comp.layers[2];
+        layer.labels.set(3, "Übergang für die Bühne", clipLibrary()[static_cast<size_t>(layer.cells[3])].name);
+        utf::copyTo(findInDecksQuery_, "ubergang buhne");
+    }, 6);
+    click([]() {
+        const ImGuiWindow* list = windowNamed("findInDecksList");
+        return list != nullptr ? ImVec2(list->Pos.x + 60.0f, list->Pos.y + ImGui::GetTextLineHeight() * 0.6f) : ImVec2(0.0f, 0.0f);
+    }, 0, 1, false, false);
+    add(nullptr, 4, nullptr, [this, record]() {
+        record("a clip is found by the name that its cell got", findInDecksPick_.deck == 1 && findInDecksPick_.layer == 2 && findInDecksPick_.column == 3, "deck " + std::to_string(findInDecksPick_.deck + 1) + ", layer " + std::to_string(findInDecksPick_.layer + 1) + ", column " + std::to_string(findInDecksPick_.column + 1));
+    });
     add([this]() {
         findInDecksOpen_ = false;
         findInDecksQuery_[0] = '\0';

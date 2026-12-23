@@ -7,7 +7,6 @@
 #include "core/utf.hpp"
 
 #include <algorithm>
-#include <cctype>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
@@ -20,11 +19,6 @@ namespace {
 
 const ImVec4 kKnobWarn(1.0f, 0.65f, 0.2f, 1.0f);
 const ImVec4 kKnobBad(1.0f, 0.4f, 0.35f, 1.0f);
-
-std::string lowerText(std::string text) {
-    std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return text;
-}
 
 const char* scopeLabel(KnobScope scope) {
     switch (scope) {
@@ -276,28 +270,21 @@ void App::drawKnobTargetPick() {
         ImGui::SetKeyboardFocusHere();
     }
     ImGui::InputTextWithHint("##knobFilter", tr("Search"), knobFilter_, sizeof(knobFilter_));
-    const std::string filter = lowerText(knobFilter_);
     const auto& targets = controlTargets();
-    std::vector<std::pair<int, std::string>> shown;
-    for (size_t i = 0; i < targets.size(); ++i) {
-        std::string entry = targetLabel(targets[i]);
-        if (filter.empty() || lowerText(entry).find(filter) != std::string::npos || lowerText(targets[i].id).find(filter) != std::string::npos) {
-            shown.emplace_back(static_cast<int>(i), std::move(entry));
-        }
-    }
+    const std::vector<int>& shown = targetsMatching(knobFilter_);
     ImGui::BeginChild("##knobPickList", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
     ImGuiListClipper clipper;
     clipper.Begin(static_cast<int>(shown.size()));
     while (clipper.Step()) {
         for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row) {
-            const auto& entry = shown[static_cast<size_t>(row)];
-            const ControlTarget& info = targets[static_cast<size_t>(entry.first)];
+            const int index = shown[static_cast<size_t>(row)];
+            const ControlTarget& info = targets[static_cast<size_t>(index)];
             const bool usable = knobTargetUsable(info.id);
             const BindingRefusal refusal = usable ? checkNewBinding(knobs, knob, info.id) : BindingRefusal::None;
             const bool blocked = !usable || refusal != BindingRefusal::None;
             ImGui::PushID(row);
             ImGui::BeginDisabled(blocked);
-            if (ImGui::Selectable(entry.second.c_str(), false)) {
+            if (ImGui::Selectable(targetName(index).c_str(), false)) {
                 BindingRefusal why = BindingRefusal::None;
                 if (addBinding(knobs, knob, info.id, &why)) {
                     ImGui::CloseCurrentPopup();

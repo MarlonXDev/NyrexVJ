@@ -87,8 +87,9 @@ void App::toggleDeckPreparing() {
         deck = deckToPrepare(1);
     }
     if (deck < 0) {
-        toast(tr("There is no other deck to prepare. The plus button makes a new one."));
-        return;
+        deck = (comp.activeDeck + 1) % kDeckCount;
+        history_.checkpoint(comp);
+        engine_.clearDeck(deck);
     }
     prepareDeckNumber(deck);
 }

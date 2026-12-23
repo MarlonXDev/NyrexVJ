@@ -321,8 +321,10 @@ void App::drawStagePage() {
         }
         ImGui::SameLine();
         if (ImGui::Button(trId("Remove all", "dmxClear")) && !dmx.lanes.empty()) {
-            dmx.lanes.clear();
-            persist();
+            ask({tr("Remove all"), std::string(tr("Channels")) + ": " + std::to_string(dmx.lanes.size()), tr("Remove all"), [this]() {
+                     settings_.dmx.lanes.clear();
+                     stageDirty_ = true;
+                 }, std::string()});
         }
         ImGui::SameLine();
         ImGui::TextDisabled("%zu / %zu", dmx.lanes.size(), kMaxDmxLanes);

@@ -276,7 +276,7 @@ void App::drawCommandPalette() {
             if (targets[i].kind == ControlKind::Continuous || targets[i].layer == kSelectedLayerTarget) {
                 continue;
             }
-            add(targetLabel(targets[i]), std::string(), std::function<void()>());
+            add(targetName(static_cast<int>(i)), std::string(), std::function<void()>());
             state.entries.back().target = static_cast<int>(i);
         }
         for (const SettingsEntry& entry : settingsIndex()) {

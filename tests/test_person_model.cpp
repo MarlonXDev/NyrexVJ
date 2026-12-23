@@ -597,7 +597,7 @@ void testRefusals() {
     Bytes junk(300);
     Lcg rng;
     for (std::uint8_t& byte : junk) {
-        byte = static_cast<std::uint8_t>(rng.next() * 512.0f + 128.0f);
+        byte = static_cast<std::uint8_t>(static_cast<int>(rng.next() * 512.0f + 128.0f) & 0xff);
     }
     CHECK(loadModel(junk, error) == nullptr);
     CHECK(!error.empty());

@@ -283,16 +283,28 @@ void testKillDuringTheWrite() {
     int rounds = 0;
     unsigned seed = 12345u;
     for (int round = 0; round < 40; ++round) {
+        int started[2] = {-1, -1};
+        CHECK(pipe(started) == 0);
         const pid_t child = fork();
         if (child < 0) {
             CHECK(false);
             break;
         }
         if (child == 0) {
-            for (int number = 1;; ++number) {
+            const std::string first = killDocument(1, bytes);
+            const char ready = 1;
+            if (write(started[1], &ready, 1) != 1) {
+                _exit(1);
+            }
+            nvj::writeFileAtomic(file, first);
+            for (int number = 2;; ++number) {
                 nvj::writeFileAtomic(file, killDocument(number, bytes));
             }
         }
+        close(started[1]);
+        char ready = 0;
+        CHECK(read(started[0], &ready, 1) == 1);
+        close(started[0]);
         seed = seed * 1103515245u + 12345u;
         const int waitMs = 3 + static_cast<int>((seed >> 16) % 45u);
         std::this_thread::sleep_for(std::chrono::milliseconds(waitMs));

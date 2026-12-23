@@ -20,6 +20,21 @@ bool videoRequired() {
 constexpr size_t kCanaryBytes = 512;
 constexpr unsigned char kCanary = 0xab;
 
+#if defined(_MSC_VER) && !defined(__clang__)
+__declspec(no_sanitize_address)
+#else
+__attribute__((no_sanitize_address))
+#endif
+size_t reachedBehind(const unsigned char* behind, size_t count) {
+    size_t reached = 0;
+    for (size_t i = 0; i < count; ++i) {
+        if (behind[i] != kCanary) {
+            reached = i + 1;
+        }
+    }
+    return reached;
+}
+
 struct Counters {
     int converted = 0;
     int refused = 0;
@@ -79,13 +94,7 @@ void runCase(const nvj::FfmpegApi& api, SwsContext*& sws, AVPixelFormat format, 
     CHECK(out.height == height);
     CHECK(out.stride == evenWidth * 2);
     CHECK(out.data.size() == frameBytes);
-    const unsigned char* behind = out.data.data() + frameBytes;
-    size_t reached = 0;
-    for (size_t i = 0; i < nvj::kConvertPadding + kCanaryBytes; ++i) {
-        if (behind[i] != kCanary) {
-            reached = i + 1;
-        }
-    }
+    const size_t reached = reachedBehind(out.data.data() + frameBytes, nvj::kConvertPadding + kCanaryBytes);
     if (reached > counters.overshoot) {
         counters.overshoot = reached;
         counters.widthOfOvershoot = width;

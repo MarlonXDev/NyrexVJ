@@ -669,6 +669,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/library_meta.cpp
     src/core/launch_quantizer.cpp
     src/core/clip_transport.cpp
+    src/core/deck_handover.cpp
     src/core/layer_fade.cpp
     src/core/layer_strip.cpp
     src/core/mixer.cpp
@@ -980,6 +981,7 @@ set(NYREXVJ_APP_SOURCES
     src/render/transition_shader.cpp
     src/render/engine_prepare.cpp
     src/render/engine_cover.cpp
+    src/render/engine_handover.cpp
     src/render/engine_lineup.cpp
     src/render/ndi_output.cpp
     src/render/omt_output.cpp
@@ -1210,6 +1212,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_djshow_tests PRIVATE nvj_core)
     target_include_directories(nvj_djshow_tests PRIVATE tests)
     add_test(NAME nvj_djshow_tests COMMAND nvj_djshow_tests)
+    add_executable(nvj_deck_handover_tests tests/test_deck_handover.cpp)
+    target_link_libraries(nvj_deck_handover_tests PRIVATE nvj_core)
+    target_include_directories(nvj_deck_handover_tests PRIVATE tests)
+    add_test(NAME nvj_deck_handover_tests COMMAND nvj_deck_handover_tests)
     add_executable(nvj_lineup_tests tests/test_lineup.cpp)
     target_link_libraries(nvj_lineup_tests PRIVATE nvj_core)
     target_include_directories(nvj_lineup_tests PRIVATE tests)

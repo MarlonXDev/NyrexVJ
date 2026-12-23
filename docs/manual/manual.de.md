@@ -1315,7 +1315,7 @@ Die Deck-Leiste wechselt die Decks. Sie ist die erste Zeile der Transportleiste 
 
 Ein Deck-Wechsel ist ein Start wie jeder andere. Ist im Trigger-Fenster ein Raster unter Quantisierung an, wartet ein Klick auf ein Deck bis zum nächsten Beat oder Takt. Decks und Spalten benutzen immer dieses eine Raster. Siehe [Auf den Takt starten](#clip-grid/quantize).
 
-Während des Übergangs spielt das alte Deck weiter, und das neue blendet darüber ein. Die Ebenen des neuen Decks starten ihre Uhren bei null, der Ebenen-Autopilot beginnt von vorn, und Rückkopplungs-Effekte starten mit einem sauberen Bild. Ein Übergang unter 0,05 Sekunden ist ein Schnitt.
+Während des Übergangs spielt das alte Deck weiter, und das neue blendet darüber ein. Die Ebenen des neuen Decks starten ihre Uhren bei null, der Ebenen-Autopilot beginnt von vorn, und Rückkopplungs-Effekte starten mit einem sauberen Bild. Ein Video, das im alten Deck zu sehen ist und im neuen mit derselben Schleife und demselben Start- und Endpunkt liegt, läuft ohne Sprung weiter. Ein Übergang unter 0,05 Sekunden ist ein Schnitt.
 
 NyrexVJ bereitet die ersten Videos des nächsten Decks schon vor, bevor du wechselst, bis zu sechs, solange der Speicher reicht. Zuerst kommt das Deck unter der Maus, dann eines, das auf den Beat wartet, dann das nächste in der Reihe. Effekte und Übergänge aller Decks werden im Hintergrund gebaut, sobald eine Show geladen ist.
 
@@ -3892,7 +3892,7 @@ Jede Video-Zelle hat ihren eigenen Abspielkopf. Die Einstellungen gehören zur Z
 
 ### Dasselbe Video zweimal {#playback-twice}
 
-Ein Clip, der auf mehreren Ebenen gleichzeitig läuft, teilt sich einen Decoder. Bei gleichen Einstellungen und gleicher Startzeit schadet das nicht. Bei verschiedenen Positionen oder Richtungen können die Bilder springen. Für zwei Positionen gleichzeitig leg zwei Kopien der Datei mit verschiedenen Namen in den Medien-Ordner.
+Ein Clip, der auf mehreren Ebenen gleichzeitig läuft, teilt sich einen Decoder. Alle diese Ebenen zeigen deshalb dieselbe Stelle, und zwar die der Ebene, auf der er zuletzt gestartet wurde. Für zwei Positionen gleichzeitig leg zwei Kopien der Datei mit verschiedenen Namen in den Medien-Ordner.
 
 ## Clip-Ton {#clip-sound}
 

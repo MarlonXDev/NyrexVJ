@@ -9,6 +9,7 @@
 #include "core/linear_compose.hpp"
 #include "core/composition.hpp"
 #include "core/cover_settings.hpp"
+#include "core/deck_handover.hpp"
 #include "core/deck_view.hpp"
 #include "core/gpu_diag.hpp"
 #include "core/graph_plan.hpp"
@@ -1031,6 +1032,7 @@ private:
     bool drawMedia(MediaPlayer& player, float scale, bool backdrop, double clock, const ClipPlayback* playback = nullptr, FitMode fit = FitMode::Fit);
     void drawMediaQuad(MediaPlayer& player, float scale, bool backdrop, FitMode fit);
     bool drawMediaOver(MediaPlayer& player, float scale, double clock, const ClipPlayback& playback, FitMode fit, float weight);
+    void blendMediaQuad(MediaPlayer& player, float scale, FitMode fit, float weight);
     void drawLoopFade(int clipIndex, const ClipDef& def, const ClipPlayback& playback, float scale, double clock, FitMode fit);
     void releaseIdleLoopTwins();
     void followLeadLayer();
@@ -1053,6 +1055,8 @@ private:
         std::unique_ptr<MediaPlayer> player;
         LoopFadeState state;
         double lastUsed = 0.0;
+        float weight = 0.0f;
+        unsigned long long frame = 0;
     };
     std::map<int, LoopTwin> loopTwins_;
     unsigned long long loopFadeSwaps_ = 0;
@@ -1151,6 +1155,19 @@ private:
     bool preparedPlayingClip(int clip) const;
     bool mediaBusyOnAir(int clip) const;
     void drawMediaAsItIs(MediaPlayer& player, float scale, FitMode fit);
+    struct RunningVideo {
+        int clip = -1;
+        int layer = 0;
+        double clock = 0.0;
+        double startBeat = 0.0;
+        ClipPlayback playback;
+    };
+    std::vector<RunningVideo> runningVideos() const;
+    void letVideosRunOn(const std::vector<RunningVideo>& running, const std::array<bool, kLayerCount>& settled);
+    bool sharesMedia(int clip, int instance, double clock);
+    void drawMediaAgain(int clip, float scale, FitMode fit);
+    void keepStills(int clip);
+    bool drawStill(int clip, int instance, const RenderTarget& target);
     std::uint64_t preparedBytes() const;
     void stepCover(double dt);
     bool ensureCoverProgram();
@@ -1471,7 +1488,7 @@ private:
     void releaseScenePictures();
     size_t scenePictureBytes() const;
     std::map<std::string, ScenePictureTarget> scenePictures_;
-    std::map<int, unsigned long long> mediaDrawn_;
+    std::map<int, MediaTurn> mediaDrawn_;
     std::map<int, unsigned long long> sharedMedia_;
     GLuint pictureProgram_ = 0;
     GLint pictureTexture_ = -1;
@@ -1584,6 +1601,11 @@ private:
     std::array<Effective, kLayerCount> outEffective_{};
     float outLevel_ = 1.0f;
     ColorGrade outGrade_;
+    struct OutStill {
+        int clip = -1;
+        RenderTarget target;
+    };
+    std::array<OutStill, kLayerCount> outStills_;
     long long cycleSlot_ = -1;
     int feedbackSet_ = 0;
     std::vector<RenderTarget> clipThumbs_;

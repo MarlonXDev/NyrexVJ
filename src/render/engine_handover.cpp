@@ -1,0 +1,127 @@
+#include "render/engine.hpp"
+
+#include "core/render_policy.hpp"
+
+#include <algorithm>
+
+namespace nvj {
+
+namespace {
+
+constexpr double kJustStartedSeconds = 0.25;
+
+int activeClip(const Layer& layer) {
+    return layer.activeColumn >= 0 && layer.activeColumn < kColumnCount ? layer.cells[static_cast<size_t>(layer.activeColumn)] : -1;
+}
+
+}
+
+std::vector<Engine::RunningVideo> Engine::runningVideos() const {
+    const std::array<double, kLayerCount> clocks = shownClocks();
+    std::vector<RunningVideo> running;
+    for (int l = 0; l < kLayerCount; ++l) {
+        const size_t li = static_cast<size_t>(l);
+        const Layer& layer = comp.layers[li];
+        const int clip = activeClip(layer);
+        if (!isMediaClip(clip) || !media_[static_cast<size_t>(clip)]->controllable() || layer.bypass || !layerVisible(effective_[li].opacity)) {
+            continue;
+        }
+        const RunningVideo item{clip, l, clocks[li], layerStartBeat_[li], layer.playback[static_cast<size_t>(layer.activeColumn)]};
+        const auto turn = mediaDrawn_.find(clip);
+        const auto known = std::find_if(running.begin(), running.end(), [clip](const RunningVideo& other) { return other.clip == clip; });
+        if (known == running.end()) {
+            running.push_back(item);
+        } else if (turn != mediaDrawn_.end() && turn->second.instance == l) {
+            *known = item;
+        }
+    }
+    return running;
+}
+
+void Engine::letVideosRunOn(const std::vector<RunningVideo>& running, const std::array<bool, kLayerCount>& settled) {
+    for (int l = 0; l < kLayerCount; ++l) {
+        const size_t li = static_cast<size_t>(l);
+        const Layer& layer = comp.layers[li];
+        const int clip = activeClip(layer);
+        const auto known = std::find_if(running.begin(), running.end(), [clip](const RunningVideo& item) { return item.clip == clip; });
+        if (settled[li]) {
+            const auto turn = mediaDrawn_.find(clip);
+            if (turn != mediaDrawn_.end() && turn->second.instance == l + kLayerCount) {
+                turn->second.instance = l;
+            }
+            continue;
+        }
+        if (clip < 0 || known == running.end() || !videoRunsOn(known->playback, layer.playback[static_cast<size_t>(layer.activeColumn)])) {
+            continue;
+        }
+        layerClock_[li] = known->clock;
+        layerStartBeat_[li] = known->startBeat;
+        if (!comp.layers[static_cast<size_t>(known->layer)].keepOnDeckSwitch) {
+            mediaDrawn_[clip].instance = l;
+        }
+        armAutopilot(l, false);
+    }
+}
+
+bool Engine::sharesMedia(int clip, int instance, double clock) {
+    MediaTurn& turn = mediaDrawn_[clip];
+    if (offline_ || !media_[static_cast<size_t>(clip)]->isVideo()) {
+        turn = MediaTurn{frameId_, instance, clock};
+        return false;
+    }
+    const MediaTurnStep step = takeMediaTurn(turn, instance, clock, frameId_, std::max(kJustStartedSeconds, 4.0 * static_cast<double>(frameDelta_)));
+    if (step == MediaTurnStep::Start) {
+        keepStills(clip);
+    }
+    return step == MediaTurnStep::Share;
+}
+
+void Engine::drawMediaAgain(int clip, float scale, FitMode fit) {
+    MediaPlayer& player = *media_[static_cast<size_t>(clip)];
+    if (player.controllable() && !player.playhead().visible()) {
+        glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+        glClear(GL_COLOR_BUFFER_BIT);
+        return;
+    }
+    drawMediaAsItIs(player, scale, fit);
+    const auto twin = loopTwins_.find(clip);
+    if (twin != loopTwins_.end() && twin->second.player && twin->second.weight > 0.0f && twin->second.frame + 1 >= frameId_ && twin->second.player->texture() != 0) {
+        blendMediaQuad(*twin->second.player, scale, fit, twin->second.weight);
+    }
+}
+
+void Engine::keepStills(int clip) {
+    if (!transition_.active || transition_.frozen || preparedPass_ || sparePlayers_) {
+        return;
+    }
+    for (size_t l = 0; l < outStills_.size(); ++l) {
+        const Layer& layer = outLayers_[l];
+        OutStill& still = outStills_[l];
+        if (activeClip(layer) != clip || still.clip == clip) {
+            continue;
+        }
+        if (still.target.fbo && (still.target.width != out_.width || still.target.height != out_.height)) {
+            still.target.destroy();
+        }
+        if (!still.target.fbo && !makeTarget(still.target, out_.width, out_.height)) {
+            still.target.destroy();
+            continue;
+        }
+        still.clip = clip;
+        still.target.bind();
+        glDisable(GL_BLEND);
+        drawMediaAgain(clip, outEffective_[l].scale, layer.clipTransform[static_cast<size_t>(layer.activeColumn)].fit);
+    }
+}
+
+bool Engine::drawStill(int clip, int instance, const RenderTarget& target) {
+    const int layer = instance - kLayerCount;
+    if (layer < 0 || layer >= kLayerCount || preparedPass_ || !transition_.active || outStills_[static_cast<size_t>(layer)].clip != clip) {
+        return false;
+    }
+    const RenderTarget& still = outStills_[static_cast<size_t>(layer)].target;
+    blitFiltered(still, target, still.width != target.width || still.height != target.height);
+    return true;
+}
+
+}

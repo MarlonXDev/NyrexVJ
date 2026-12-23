@@ -1315,7 +1315,7 @@ The deck bar switches decks. It is the first row of the transport bar, right bel
 
 A deck switch is a launch like any other. With a Quantize grid on in the Trigger window, a click on a deck waits for the next beat or bar. Decks and columns always use that one grid. See [Starting on the beat](#clip-grid/quantize).
 
-During the transition the old deck goes on playing and the new one fades in over it. The layers of the new deck start their clocks at zero, the layer autopilot starts over, and feedback effects start with a clean picture. A transition shorter than 0.05 seconds is a cut.
+During the transition the old deck goes on playing and the new one fades in over it. The layers of the new deck start their clocks at zero, the layer autopilot starts over, and feedback effects start with a clean picture. A video that you see in the old deck and that lies in the new one with the same loop and the same In and Out point runs on without a jump. A transition shorter than 0.05 seconds is a cut.
 
 NyrexVJ prepares the first videos of the next deck before you switch, up to six, as long as the memory allows. The deck under the mouse comes first, then a deck that waits for the beat, then the next one in the row. Effects and transitions of all decks are built in the background after a show was loaded.
 
@@ -3892,7 +3892,7 @@ Every video cell has its own play head. The settings belong to the cell, so the 
 
 ### The same video twice {#playback-twice}
 
-A clip that plays in several layers at once shares one decoder. With the same settings and the same trigger time this does no harm. With different positions or directions the pictures can jump. For two positions at once put two copies of the file with different names into the media folder.
+A clip that plays in several layers at once shares one decoder. All of these layers therefore show the same spot, the one of the layer where it was started last. For two positions at once put two copies of the file with different names into the media folder.
 
 ## Clip sound {#clip-sound}
 

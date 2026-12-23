@@ -138,6 +138,23 @@ public:
         return wait([this, &color]() { return sameColor(centre(), color); });
     }
 
+    std::vector<unsigned char> output() {
+        std::vector<unsigned char> pixels;
+        int width = 0;
+        int height = 0;
+        if (!engine_.readOutput(pixels, width, height)) {
+            pixels.clear();
+        }
+        return pixels;
+    }
+
+    void settle(int frames = 60) {
+        for (int i = 0; i < frames; ++i) {
+            frame();
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+    }
+
     std::unique_ptr<Composition> emptyShow() {
         auto comp = std::make_unique<Composition>();
         comp->resolution = 0;
@@ -472,6 +489,80 @@ bool videoWorks(Rig& rig, int clip) {
     return player != nullptr && rig.wait([player]() { player->touch(); return player->poll() != MediaState::Loading; }) && player->state() == MediaState::Ready;
 }
 
+double difference(const std::vector<unsigned char>& a, const std::vector<unsigned char>& b) {
+    if (a.empty() || a.size() != b.size()) {
+        return 255.0;
+    }
+    double sum = 0.0;
+    for (size_t i = 0; i < a.size(); ++i) {
+        sum += std::abs(static_cast<int>(a[i]) - static_cast<int>(b[i]));
+    }
+    return sum / static_cast<double>(a.size());
+}
+
+int videoJumps(Rig& rig, int video, int frames) {
+    const MediaPlayer* player = rig.engine().mediaPlayer(video);
+    const double length = player->playhead().length();
+    double last = player->position();
+    int jumps = 0;
+    for (int i = 0; i < frames; ++i) {
+        rig.frame();
+        const double now = rig.engine().mediaPlayer(video)->position();
+        const double step = now >= last ? now - last : now + length - last;
+        jumps += step > 0.0 && step < 0.1 ? 0 : 1;
+        last = now;
+    }
+    return jumps;
+}
+
+void testOneVideoInTwoPlaces(Rig& rig, int video) {
+    Engine& engine = rig.engine();
+    const auto show = rig.emptyShow();
+    show->deckSettings.transition = TransitionFade;
+    show->deckSettings.seconds = 4.0f;
+    show->deckUsed[1] = true;
+    show->layers[0].setCell(0, video);
+    show->decks[1].layers[2].setCell(0, video);
+    show->decks[1].layers[2].activeColumn = 0;
+    const auto play = [&]() {
+        engine.applyComposition(*show);
+        engine.trigger(0, 0);
+        const MediaPlayer* player = engine.mediaPlayer(video);
+        return rig.wait([player]() { return player->ready(); });
+    };
+    const bool looping = play();
+    rig.run(0.7);
+    engine.switchDeck(1);
+    const int jumps = videoJumps(rig, video, 60);
+    rig.check(looping && engine.transitioning() && jumps == 0, "a video that is in both decks runs on while the deck changes", std::to_string(jumps) + " jumps");
+
+    show->layers[0].playback[0].loop = LoopMode::OnceHold;
+    show->decks[1].layers[2].playback[0].loop = LoopMode::OnceHold;
+    const bool once = play();
+    engine.trigger(0, 0);
+    rig.settle(6);
+    const auto early = rig.output();
+    rig.run(1.5);
+    rig.settle();
+    const auto held = rig.output();
+    engine.switchDeck(1);
+    rig.frame();
+    const double moved = difference(early, held);
+    const double left = difference(held, rig.output());
+    const double position = engine.mediaPlayer(video)->position();
+    rig.check(once && moved > 4.0 && left < moved * 0.25 && position < 0.2, "a video that plays once starts over in the new deck while the old deck keeps its last picture",
+              std::to_string(moved) + " before, " + std::to_string(left) + " at the change, position " + std::to_string(position));
+
+    show->layers[0].playback[0].loop = LoopMode::Loop;
+    show->layers[3].setCell(0, video);
+    const bool twice = play();
+    rig.run(0.4);
+    engine.trigger(3, 0);
+    rig.run(0.1);
+    const int pulls = videoJumps(rig, video, 60);
+    rig.check(twice && pulls == 0, "one video on two layers is not pulled to two places", std::to_string(pulls) + " jumps");
+}
+
 void testVideos(Rig& rig) {
     std::error_code ec;
     const fs::path first = "tests/data/test_flow_30.mp4";
@@ -488,6 +579,7 @@ void testVideos(Rig& rig) {
         rig.check(true, "videos: skipped, no video libraries on this computer");
         return;
     }
+    testOneVideoInTwoPlaces(rig, video);
     Engine& engine = rig.engine();
     const auto show = rig.emptyShow();
     show->deckUsed[1] = true;

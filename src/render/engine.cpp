@@ -836,9 +836,6 @@ const char* kBlendMain = R"glsl(void main() {
 }
 )glsl";
 
-constexpr int kClipListInstanceBase = 1 << 20;
-constexpr int kClipListInstanceStride = 64;
-
 const char* kRackMain = R"glsl(uniform float uTopAlpha;
 vec3 nyrexRackBlend(vec3 b, vec3 s, float a) {
     float k = clamp(uOpacity, 0.0, 1.0) * a;
@@ -1672,6 +1669,11 @@ bool Engine::drawMediaOver(MediaPlayer& player, float scale, double clock, const
     if (!player.update(clock, mediaBeat_ >= 0.0 ? mediaBeat_ : beat_) || player.texture() == 0 || player.width() <= 0 || player.height() <= 0) {
         return false;
     }
+    blendMediaQuad(player, scale, fit, weight);
+    return true;
+}
+
+void Engine::blendMediaQuad(MediaPlayer& player, float scale, FitMode fit, float weight) {
     GLint srcRgb = GL_ONE;
     GLint dstRgb = GL_ZERO;
     GLint srcAlpha = GL_ONE;
@@ -1689,7 +1691,6 @@ bool Engine::drawMediaOver(MediaPlayer& player, float scale, double clock, const
     if (!wasBlending) {
         glDisable(GL_BLEND);
     }
-    return true;
 }
 
 void Engine::drawLoopFade(int clipIndex, const ClipDef& def, const ClipPlayback& playback, float scale, double clock, FitMode fit) {
@@ -1699,6 +1700,8 @@ void Engine::drawLoopFade(int clipIndex, const ClipDef& def, const ClipPlayback&
     }
     LoopTwin& twin = loopTwins_[clipIndex];
     twin.lastUsed = time_;
+    twin.weight = 0.0f;
+    twin.frame = frameId_;
     if (twin.player && twin.player->path() != primary->path()) {
         twin.player.reset();
         twin.state = LoopFadeState{};
@@ -1733,8 +1736,8 @@ void Engine::drawLoopFade(int clipIndex, const ClipDef& def, const ClipPlayback&
         }
         return;
     }
-    if (twin.state.twinActive) {
-        drawMediaOver(*twin.player, scale, clock, playback, fit, step.weight);
+    if (twin.state.twinActive && drawMediaOver(*twin.player, scale, clock, playback, fit, step.weight)) {
+        twin.weight = step.weight;
     }
 }
 
@@ -3028,6 +3031,9 @@ GpuMemory Engine::gpuMemory() const {
     for (const RenderTarget& preview : mixPreviews_) {
         memory.targets += preview.bytes();
     }
+    for (const OutStill& still : outStills_) {
+        memory.targets += still.target.bytes();
+    }
     memory.targets += static_cast<size_t>(layerFadeBytes() + transitionBytes()) + spareBytes();
     memory.feedback = feedbackBytes();
     memory.targets += static_cast<size_t>(colorStageBytes());
@@ -3677,6 +3683,10 @@ bool Engine::createTargets(int width, int height) {
 void Engine::destroyTransitionTargets() {
     for (RenderTarget& target : deckTex_) {
         target.destroy();
+    }
+    for (OutStill& still : outStills_) {
+        still.target.destroy();
+        still.clip = -1;
     }
     transitionTargetsReady_ = false;
     transition_ = Transition{};
@@ -5399,6 +5409,10 @@ bool Engine::switchDeck(int index) {
     const int previousDeck = comp.activeDeck;
     const bool smooth = duration >= 0.05f && out_.fbo && ensureTransitionTargets();
     const bool carryShaders = smooth && !transition_.active;
+    const std::vector<RunningVideo> running = runningVideos();
+    for (OutStill& still : outStills_) {
+        still.clip = -1;
+    }
     if (smooth) {
         if (transition_.active) {
             blit(pictureCovered() && cover_.behind.fbo ? cover_.behind : out_, deckTex_[0]);
@@ -5409,6 +5423,9 @@ bool Engine::switchDeck(int index) {
             outMaster_ = comp.master;
             outClocks_ = layerClock_;
             transition_.frozen = false;
+            for (auto& [clip, turn] : mediaDrawn_) {
+                turn.instance = outgoingInstance(turn.instance);
+            }
         }
     }
     feedbackSet_ ^= 1;
@@ -5505,7 +5522,9 @@ bool Engine::switchDeck(int index) {
     loadBeat_ = beat_;
     restartShaders(carryShaders);
     startFirstClips();
+    std::array<bool, kLayerCount> settled{};
     for (int l = 0; l < kLayerCount; ++l) {
+        settled[static_cast<size_t>(l)] = comp.layers[static_cast<size_t>(l)].keepOnDeckSwitch;
         const Carry& item = carry[static_cast<size_t>(l)];
         if (!item.on) {
             continue;
@@ -5533,6 +5552,7 @@ bool Engine::switchDeck(int index) {
             guestPlaced_[static_cast<size_t>(l)][c] = clock_;
             guestStarted_[static_cast<size_t>(l)][c] = true;
         }
+        settled[static_cast<size_t>(l)] = true;
         layer.activeColumn = column;
         layerClock_[static_cast<size_t>(l)] = item.clock;
         ++triggerCounts_[static_cast<size_t>(l)];
@@ -5556,6 +5576,7 @@ bool Engine::switchDeck(int index) {
     } else {
         endTransition();
     }
+    letVideosRunOn(running, settled);
     computeEffective();
     return true;
 }
@@ -7294,10 +7315,14 @@ void Engine::drawLayerSource(int clipIndex, int instance, const Layer& source, c
             frame.placement = {layer.worldX, layer.worldY, layer.worldZ, layer.worldYaw, layer.worldScale};
         }
         sceneRenderer_.draw(*scenes_[static_cast<size_t>(clipIndex)], frame, target);
+    } else if (media_[static_cast<size_t>(clipIndex)] && drawStill(clipIndex, instance, target)) {
     } else if (media_[static_cast<size_t>(clipIndex)] && sparePlayers_ && mediaBusyOnAir(clipIndex)) {
         drawMediaAsItIs(*media_[static_cast<size_t>(clipIndex)], scale, fit);
+    } else if (media_[static_cast<size_t>(clipIndex)] && sharesMedia(clipIndex, instance, clock)) {
+        drawMediaAgain(clipIndex, scale, fit);
     } else if (media_[static_cast<size_t>(clipIndex)]) {
-        mediaDrawn_[clipIndex] = frameId_;
+        target.bind();
+        glDisable(GL_BLEND);
         if (!sparePlayers_) {
             mediaAirFrame_.resize(media_.size(), 0);
             mediaAirFrame_[static_cast<size_t>(clipIndex)] = frameId_;
@@ -8909,16 +8934,16 @@ void Engine::render() {
             settleDeck(master, effectiveMasterGrade_, effectiveLevel_, out_);
         }
     } else {
-        if (!transition_.frozen) {
-            const DeckRoute route = planDeckRoute(graphOptimizer_, finalIsNeutral(outGrade_, outLevel_, blackout, holdOutput), chainIsEmpty(outMaster_.fx, effectCount), false);
-            lineUpPass_ = &lineUpOut_;
-            RenderTarget* previous = renderDeck(outLayers_, outGroups_, outMaster_, outEffective_, outClocks_, feedbackSet_ ^ 1, false, route == DeckRoute::Land ? &deckTex_[0] : nullptr);
-            settleDeck(previous, outGrade_, outLevel_, deckTex_[0]);
-            lineUpPass_ = &lineUpAir_;
-        }
         const DeckRoute route = planDeckRoute(graphOptimizer_, finalIsNeutral(effectiveMasterGrade_, effectiveLevel_, blackout, holdOutput), chainIsEmpty(comp.master.fx, effectCount), false);
         RenderTarget* master = renderDeck(comp.layers, comp.groups, comp.master, effective_, shownClocks(), feedbackSet_, true, route == DeckRoute::Land ? &deckTex_[1] : nullptr);
         settleDeck(master, effectiveMasterGrade_, effectiveLevel_, deckTex_[1]);
+        if (!transition_.frozen) {
+            const DeckRoute leaving = planDeckRoute(graphOptimizer_, finalIsNeutral(outGrade_, outLevel_, blackout, holdOutput), chainIsEmpty(outMaster_.fx, effectCount), false);
+            lineUpPass_ = &lineUpOut_;
+            RenderTarget* previous = renderDeck(outLayers_, outGroups_, outMaster_, outEffective_, outClocks_, feedbackSet_ ^ 1, false, leaving == DeckRoute::Land ? &deckTex_[0] : nullptr);
+            settleDeck(previous, outGrade_, outLevel_, deckTex_[0]);
+            lineUpPass_ = &lineUpAir_;
+        }
         RenderTarget* mixed = colour && graphOptimizer_ ? &compA_ : &out_;
         PictureMix mix;
         mix.name = transition_.custom;

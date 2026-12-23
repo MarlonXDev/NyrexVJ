@@ -7,8 +7,6 @@ namespace nvj {
 namespace {
 
 constexpr double kLineUpFadeSeconds = 1.0;
-constexpr int kLineUpInstanceBase = 1 << 24;
-constexpr int kLineUpInstanceStride = 64;
 constexpr unsigned long long kLineUpCheckFrames = 300;
 constexpr unsigned long long kLineUpThumbFrames = 30;
 

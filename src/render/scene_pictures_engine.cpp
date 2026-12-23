@@ -138,7 +138,7 @@ void Engine::initScenePictures() {
 
 bool Engine::drawnInLayer(int clip) const {
     const auto known = mediaDrawn_.find(clip);
-    return known != mediaDrawn_.end() && known->second + 2 >= frameId_;
+    return known != mediaDrawn_.end() && known->second.frame + 2 >= frameId_;
 }
 
 void Engine::playShared(int clip, MediaPlayer& player, double clock) {

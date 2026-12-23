@@ -388,6 +388,7 @@ struct DepthGpu {
     std::vector<float> values;
     std::vector<float> flipped;
     std::uint64_t capturedFrame = 0;
+    std::uint64_t outputFrame = 0;
 };
 
 DepthGpu& depthGpu() {
@@ -424,9 +425,12 @@ void serviceDepth() {
     }
 }
 
-void captureDepthInput(const RenderTarget& input, std::uint64_t frame) {
+void captureDepthInput(const RenderTarget& input, std::uint64_t frame, bool output = true) {
     depth::Estimator& estimator = depth::Estimator::instance();
     DepthGpu& gpu = depthGpu();
+    if (output) {
+        gpu.outputFrame = frame;
+    }
     if (!estimator.enabled() || gpu.capturedFrame == frame || input.fbo == 0) {
         return;
     }
@@ -5757,7 +5761,11 @@ GLuint Engine::nodeDepthTexture() {
 }
 
 void Engine::captureNodeDepth(const RenderTarget& picture) {
-    captureDepthInput(picture, frameId_);
+    constexpr std::uint64_t kOutputFirstFrames = 30;
+    const std::uint64_t used = depthGpu().outputFrame;
+    if (used == 0 || frameId_ - used > kOutputFirstFrames) {
+        captureDepthInput(picture, frameId_, false);
+    }
 }
 
 void Engine::uploadAudio() {

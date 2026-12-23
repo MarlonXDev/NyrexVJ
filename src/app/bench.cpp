@@ -6,6 +6,7 @@
 #include "core/live_source.hpp"
 #include "core/log.hpp"
 #include "core/node_compile.hpp"
+#include "core/node_files.hpp"
 #include "core/node_graph.hpp"
 #include "core/plugin_host.hpp"
 #include "core/plugin_table.hpp"
@@ -1316,16 +1317,24 @@ int runNodeBenchmark(Engine& engine, int frames, const std::string& outputPath) 
         const int hueId = graph.addNode("hue", 0.0f, 0.0f);
         const int macroId = graph.addNode("macro", 0.0f, 0.0f);
         graph.disconnect(outputId, 0);
-        const std::string linkError = graph.connect(pictureId, 0, hueId, 0) + graph.connect(macroId, 0, hueId, 1) + graph.connect(hueId, 0, outputId, 0);
-        const CompiledGraph compiled = compileGraph(graph);
+        std::string problem = graph.connect(pictureId, 0, hueId, 0) + graph.connect(macroId, 0, hueId, 1) + graph.connect(hueId, 0, outputId, 0);
+        const std::string stem = uniqueGraphName(graphsFolder(), graph.name);
+        const std::string name = graphEffectName(stem);
+        int effect = -1;
+        if (problem.empty() && saveGraph(graphsFolder(), stem, graph, problem)) {
+            const NodeScan scan = refreshNodeEffects(name);
+            engine.syncEffects();
+            engine.reloadNodeEffects(scan.changed);
+            effect = effectIndexByName(name);
+            problem = effect >= 0 ? engine.effectError(effect) : std::string("the effect is not in the library");
+        }
         json check;
-        if (!linkError.empty() || !compiled.ok || !compiled.usesMacros) {
+        if (!problem.empty()) {
             ++failed;
             check["ok"] = false;
-            logLine("Node benchmark: the macro check graph is not valid");
+            check["problem"] = problem;
+            logLine("Node benchmark: the macro check graph does not work: " + problem);
         } else {
-            const int effect = registerEffect("Bench macro check", compiled.glsl, false, {0.5f, 0.5f, 0.5f, 0.5f}, true);
-            engine.syncEffects();
             const float savedMacro = engine.comp.modulators.macros[0];
             const auto difference = [](const std::vector<unsigned char>& a, const std::vector<unsigned char>& b) {
                 int most = 0;
@@ -1356,6 +1365,13 @@ int runNodeBenchmark(Engine& engine, int frames, const std::string& outputPath) 
                 ++failed;
             }
         }
+        layer.fx = {};
+        std::string leftover;
+        if (graphExists(graphsFolder(), stem) && !deleteGraph(graphsFolder(), stem, leftover)) {
+            logLine("Node benchmark: the file of the macro check is still there: " + leftover);
+        }
+        refreshNodeEffects();
+        engine.syncEffects();
         report["macroCheck"] = std::move(check);
     }
     engine.setProfiling(false);

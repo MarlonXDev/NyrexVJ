@@ -319,8 +319,15 @@ bool Engine::nodeInputsLoaded(const NodeInputs& inputs) {
 }
 
 void Engine::releaseNodePictures(bool all) {
+    constexpr size_t kDrawnBudget = 256u * 1024u * 1024u;
+    size_t drawn = 0;
+    for (const auto& entry : nodePictures_) {
+        drawn += entry.second.target.bytes();
+    }
+    const bool heavy = nodePictures_.size() > kManyNodePictures && drawn > kDrawnBudget;
     for (auto it = nodePictures_.begin(); it != nodePictures_.end();) {
-        const unsigned long long idle = nodePictures_.size() >= kMaxOpenNodePictures ? 2 : (nodePictures_.size() > kManyNodePictures ? kNodePictureShortIdle : kNodePictureIdleFrames);
+        const unsigned long long usual = heavy && it->second.target.fbo != 0 ? kNodePictureShortIdle : kNodePictureIdleFrames;
+        const unsigned long long idle = nodePictures_.size() >= kMaxOpenNodePictures ? 2 : usual;
         if (all || (frameId_ > it->second.used && frameId_ - it->second.used > idle)) {
             it->second.release();
             it = nodePictures_.erase(it);

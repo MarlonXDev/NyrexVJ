@@ -687,6 +687,42 @@ void testChangesWhileRunning(NodeRun& run, int red, int black) {
     run.clear();
 }
 
+void testPicturesInTurns(NodeRun& run, int black) {
+    constexpr int kTitles = 10;
+    constexpr int kPatience = 40;
+    run.clear();
+    run.place(0, black);
+    const auto slot = [&run]() -> EffectSlot& { return run.engine().comp.layers[0].fx[0]; };
+    std::vector<int> effects;
+    for (int i = 0; i < kTitles; ++i) {
+        const std::string name = "nt turn " + std::to_string(i);
+        GraphDocument graph = newGraph(name);
+        const int node = graph.addNode("text_picture", 0.0f, 0.0f);
+        graph.find(node)->code = "MM" + std::to_string(i) + "MM";
+        setConstant(graph, node, 0, 0.5f);
+        graph.connect(node, 0, outputNode(graph), 0);
+        effects.push_back(run.addEffect(name, graph));
+    }
+    int shown = 0;
+    for (const int effect : effects) {
+        setEffect(slot(), effect);
+        int lit = 0;
+        for (int i = 0; i < kPatience && lit < 1000; ++i) {
+            run.step(1);
+            std::this_thread::sleep_for(std::chrono::milliseconds(3));
+            lit = litPixels(run);
+        }
+        shown += lit >= 1000 ? 1 : 0;
+    }
+    slot() = EffectSlot{};
+    run.step(45);
+    setEffect(slot(), effects.front());
+    run.step(1);
+    const int back = litPixels(run);
+    run.check("a text that takes turns with nine others is there at once when it comes back", shown == kTitles && back >= 1000, std::to_string(shown) + " texts shown, " + std::to_string(back) + " lit pixels in the first frame");
+    run.clear();
+}
+
 void testMonitor(NodeRun& run, int red) {
     int looked = 0;
     std::string broken;
@@ -944,6 +980,7 @@ void runNodeSelfTest(Engine& engine, const fs::path& root, const NodeTestRecord&
     testTextNode(run, black);
     testMemory(run, red, black);
     testChangesWhileRunning(run, red, black);
+    testPicturesInTurns(run, black);
     testMonitor(run, red);
     testNumbersAgainstTheCard(run, red);
     const char* folder = std::getenv("NYREXVJ_NODE_PICTURES");

@@ -1,6 +1,7 @@
 #include "media/ffmpeg_setup.hpp"
 
 #include "core/archive.hpp"
+#include "core/guarded.hpp"
 #include "core/log.hpp"
 #include "core/sha256.hpp"
 #include "media/ffmpeg_api.hpp"
@@ -715,7 +716,7 @@ bool Installer::start(const Package& package, const fs::path& target) {
     }
     state_->cancel = false;
     std::shared_ptr<State> state = state_;
-    thread_ = std::thread([state, package, target]() {
+    thread_ = std::thread(guarded("FFmpeg setup", [state, package, target]() {
         platform::setCurrentThreadBackground(true);
         auto weightOf = [](Stage stage, unsigned long long done, unsigned long long total) {
             const double fraction = total > 0 ? std::min(1.0, static_cast<double>(done) / static_cast<double>(total)) : 0.0;
@@ -770,7 +771,7 @@ bool Installer::start(const Package& package, const fs::path& target) {
         } else {
             logLine("FFmpeg setup ended: " + result.error);
         }
-    });
+    }));
     return true;
 }
 

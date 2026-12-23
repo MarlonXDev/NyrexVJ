@@ -200,7 +200,16 @@ void App::drawGpuDiagnostics() {
                 ImGui::PopStyleColor();
             }
         }
-        ImGui::BeginDisabled(settings_.gpuMemoryBudgetMb <= 0);
+        ImGui::BeginDisabled(!d.driver.measured() && settings_.gpuMemoryReserveMb <= 0);
+        int reserveMb = settings_.gpuMemoryReserveMb;
+        ImGui::SetNextItemWidth(ui::px(220.0f));
+        if (ImGui::DragInt(trId("Keep free for other programs (0 = off)", "optGpuReserve"), &reserveMb, 16.0f, 0, gpudiag::kMaxReserveMb, "%d MB")) {
+            settings_.gpuMemoryReserveMb = std::clamp(reserveMb, 0, gpudiag::kMaxReserveMb);
+            persist();
+        }
+        ImGui::SetItemTooltip("%s", tr("NyrexVJ reads the free graphics memory that the driver reports. When less than this is free, for example because VRChat takes a lot, NyrexVJ releases clips that are not playing, as it does over the budget. It needs a driver that reports the free memory."));
+        ImGui::EndDisabled();
+        ImGui::BeginDisabled(settings_.gpuMemoryBudgetMb <= 0 && settings_.gpuMemoryReserveMb <= 0);
         if (ImGui::Checkbox(trId("Release clips that are not in use when over the budget", "optGpuTrim"), &settings_.gpuMemoryTrim)) {
             persist();
         }
@@ -210,7 +219,7 @@ void App::drawGpuDiagnostics() {
         }
         ImGui::SetItemTooltip("%s", tr("If releasing is not enough, NyrexVJ first stops preparing the next clips, then unloads sooner, then draws layers at 75 % (and then 50 %) of the resolution. It steps back up when there is room again."));
         ImGui::EndDisabled();
-        if (settings_.gpuMemoryBudgetMb > 0) {
+        if (settings_.gpuMemoryBudgetMb > 0 || settings_.gpuMemoryReserveMb > 0) {
             ImGui::TextDisabled(tr("Released because of the budget: %d, %.0f MB. Pressure step %d of %d."), static_cast<int>(d.releasedCount), megabytes(d.releasedBytes), d.pressureLevel, gpudiag::kMaxPressureLevel);
         }
 

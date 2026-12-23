@@ -14,6 +14,7 @@ The final picture of the live show is always opaque (the last step of the engine
 
 - Menu Output, Start recording, or `Ctrl+Shift+R`. The same keys stop it again.
 - Settings, Recording has the format, the size, the frame rate, the quality, the sound, the folder and the buttons Start recording, Stop recording and Cancel and delete, and shows live numbers while it records.
+- A recording starts in the background: the encoder of a graphics card can take a second to open, and the show goes on while it does. Until then the page says that the recording is starting, Cancel gives up, and nothing is in the file yet. If the encoder cannot be opened, the message comes at that moment.
 - The status bar shows `REC`, the recorded time and, in orange, the number of dropped frames.
 - Stop saves the file. Closing the program while it records saves the file first and waits up to 10 seconds for the encoder to finish.
 - Cancel and delete stops at once and deletes the file.
@@ -55,7 +56,7 @@ The hardware encoders could not be tried here (no graphics card). They are probe
 3. **No waiting, only dropping.** If the pool is full because the encoder is slower than the show, the new frame is dropped and counted, and the render thread does not wait. The queue can never be longer than the pool. The same holds when all three read buffers are still busy.
 4. **The file keeps real time.** Every frame gets a slot of the frame rate grid from the time it was rendered. A second frame in a slot is skipped. If the show stalls, the slots in between stay empty and the file shows the previous picture during the gap (a variable frame rate timeline, not duplicated frames), so the video is as long as the real time and sound stays in sync. The numbers Repeated frames (slots without a new picture) and Dropped frames (pictures lost because the encoder or the read buffers could not keep up) are shown separately, because the first is a slow show and the second a slow encoder.
 
-Stop waits for the three read buffers (at most 200 ms each), lets the encoder empty its queue and writes the end of the file.
+Stop does not wait on the render thread either: pictures the graphics card has not finished yet are collected in the next frames, then the encoder empties its queue and writes the end of the file. Only closing the program waits for the file, at most 10 seconds.
 
 ## Sound
 

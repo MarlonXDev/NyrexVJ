@@ -174,6 +174,7 @@ struct RouteSlotStatus {
 
 struct MemoryPolicy {
     std::uint64_t budgetBytes = 0;
+    std::uint64_t reserveBytes = 0;
     bool trim = true;
     bool lowerQuality = false;
 };
@@ -367,7 +368,7 @@ public:
     const Diagnostics& diagnostics() const { return diagnostics_; }
     gpudiag::DriverMemory measureDriverMemory();
     const HardwareSyncStatus& hardwareSync() const { return hardwareSync_; }
-    bool memoryTrimming() const { return memoryPolicy_.budgetBytes > 0 && memoryPolicy_.trim; }
+    bool memoryTrimming() const { return memoryPolicy_.trim && (memoryPolicy_.budgetBytes > 0 || (memoryPolicy_.reserveBytes > 0 && appliedPressure_ > 0)); }
     void refreshDiagnostics();
     std::string shaderNote(int clip) const;
     std::string shaderRuntimeError(int clip) const;
@@ -510,6 +511,7 @@ public:
     bool holdOutput = false;
     bool paused = false;
     bool prewarmNext = true;
+    void setAsyncPrograms(bool on);
     bool streamListenAnyAddress = false;
 
     struct OfflineOptions {
@@ -760,14 +762,17 @@ private:
     void releasePluginEffects(bool everything);
     void renderClipThumbnails(int maxCount);
     bool ensureClip(size_t index);
-    bool ensureScene(size_t index);
+    bool ensureScene(size_t index, bool urgent = true);
     std::unique_ptr<ScenePlayer> makeScene(const ClipDef& def) const;
     void renderSceneThumbnail(size_t index);
     void serviceScenes();
-    bool ensureMedia(size_t index);
+    bool ensureMedia(size_t index, bool urgent = true);
     std::unique_ptr<MediaPlayer> makeMedia(const ClipDef& def);
     void renderMediaThumbnail(size_t index);
     void serviceMedia();
+    void preloadImages();
+    bool imagesOverLimit_ = false;
+    std::uint64_t imagePreloadLimit() const;
     bool ensureGenerator(size_t index);
     std::unique_ptr<GeneratorPlayer> makeGenerator(const ClipDef& def) const;
     void renderGeneratorThumbnail(size_t index);
@@ -804,6 +809,19 @@ private:
     unsigned long long loopFadeSwaps_ = 0;
     void prewarmMedia();
     bool ensureEffect(size_t index);
+    enum class ProgramKind { Clip, Effect, Transition, Mixer };
+    bool programsPrepared(ProgramKind kind, const std::string& name, const std::function<void(std::vector<std::pair<std::string, std::string>>&)>& sources);
+    void forgetPrepared(ProgramKind kind, const std::string& name);
+    bool clipPrepared(size_t index);
+    bool effectPrepared(size_t index);
+    bool transitionPrepared(const std::string& name);
+    bool mixerPrepared(const std::string& name, const std::string& body);
+    bool thumbnailPrograms(size_t index);
+    int nextColdEffect() const;
+    void warmPrograms();
+    std::map<std::pair<ProgramKind, std::string>, std::vector<std::uint64_t>> preparing_;
+    bool asyncPrograms_ = false;
+    int warmEffect_ = -1;
     void uploadAudio();
     struct MixerProgram {
         std::string body;
@@ -961,6 +979,7 @@ private:
     GLuint blackTexture_ = 0;
     unsigned long long shaderBudget_ = kShaderBufferBudgetBytes;
     MemoryPolicy memoryPolicy_;
+    std::uint64_t effectiveBudget_ = 0;
     Diagnostics diagnostics_;
     HardwareSyncStatus hardwareSync_;
     gpudiag::PressureLadder pressure_;
@@ -979,6 +998,10 @@ private:
     BlendProgram blend_;
     BlendProgram rack_;
     std::map<std::pair<int, int>, RenderTarget> rackTargets_;
+    std::map<const RenderTarget*, std::uint64_t> spareUse_;
+    void noteSpareUse(const RenderTarget& target);
+    void releaseIdleSpares(bool everything);
+    std::size_t spareBytes() const;
     int rackDepth_ = 0;
     MixProgram mix_;
     TransformProgram transform_;

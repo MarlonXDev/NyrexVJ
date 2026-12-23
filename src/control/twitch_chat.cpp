@@ -1,5 +1,6 @@
 #include "control/twitch_chat.hpp"
 
+#include "core/guarded.hpp"
 #include "control/tcp_socket.hpp"
 #include "core/log.hpp"
 
@@ -148,7 +149,7 @@ void TwitchChat::configure(bool enabled, const std::string& channel, const std::
         return;
     }
     running_ = true;
-    thread_ = std::thread([this, lowered, host, port]() { run(lowered, host, port); });
+    thread_ = std::thread(guarded("Twitch chat", [this, lowered, host, port]() { run(lowered, host, port); }));
 }
 
 void TwitchChat::take(std::vector<TwitchLine>& out) {

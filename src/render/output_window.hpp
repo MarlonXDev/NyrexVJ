@@ -9,11 +9,11 @@
 #include "render/swap_group_link.hpp"
 #include "core/monitor_id.hpp"
 #include "core/mask_images.hpp"
-#include "core/ndi_sender.hpp"
-#include "core/omt_sender.hpp"
+#include "core/frame_sender.hpp"
 #include "core/output_map.hpp"
 #include "core/spatial_mesh.hpp"
 #include "render/color_gpu.hpp"
+#include "render/readback_ring.hpp"
 
 #include <glad/gl.h>
 
@@ -96,7 +96,7 @@ public:
     bool depthAvailable() const { return depthBits_ > 0; }
     const OutputNdiStatus& ndiStatus() const { return ndiStatus_; }
     const OutputNdiStatus& omtStatus() const { return omtStatus_; }
-    std::string omtAddress() const { return omt_.address(); }
+    std::string omtAddress() const { return omt_.status().address; }
 
     static std::vector<MonitorInfo> monitors();
     static std::vector<MonitorDetails> monitorDetails();
@@ -105,7 +105,6 @@ public:
 private:
     void keepFrame(int width, int height, bool copy);
     GLuint hiddenFbo_ = 0;
-    bool ndi16_ = false;
     bool hidden_ = false;
     bool keepFrame_ = false;
     GLuint frameTexture_ = 0;
@@ -189,7 +188,7 @@ private:
     bool serviceOmt(const OutputSpec& spec);
     void updateNdi(const OutputSpec& spec, int width, int height);
     void updateSpout(const OutputSpec& spec, int width, int height);
-    void releaseNdiBuffers();
+    bool serviceNdi(const OutputSpec& spec);
 
     GLFWwindow* window_ = nullptr;
     MeshProgram flat_;
@@ -202,26 +201,21 @@ private:
     bool markersOn_ = false;
     int markerSelected_ = -1;
     int index_ = 0;
-    NdiSender ndi_;
+    FrameSender ndi_;
     std::unique_ptr<SpoutOutput> spout_;
     GLuint spoutTexture_ = 0;
     int spoutWidth_ = 0;
     float sourceAspect_ = 16.0f / 9.0f;
     int spoutHeight_ = 0;
     std::string ndiName_;
-    GLuint ndiBuffers_[2] = {0, 0};
-    int ndiWidth_ = 0;
-    int ndiHeight_ = 0;
-    int ndiIndex_ = 0;
-    bool ndiPrimed_ = false;
+    ReadbackRing readback_;
     size_t ndiBudget_ = kOutputGpuBudgetBytes;
     OutputNdiStatus ndiStatus_;
-    OmtSender omt_;
+    FrameSender omt_;
     std::string omtName_;
     int omtQuality_ = 0;
     OutputNdiStatus omtStatus_;
     std::chrono::steady_clock::time_point omtRetryAt_{};
-    std::vector<uint8_t> omtScratch_;
     std::chrono::steady_clock::time_point ndiRetryAt_{};
     bool pendingSwap_ = false;
     bool fullscreen_ = false;

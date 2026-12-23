@@ -19,6 +19,7 @@
 #include <filesystem>
 #include <string>
 #include <system_error>
+#include <utility>
 
 namespace nvj {
 
@@ -198,8 +199,7 @@ bool App::startRecording() {
     recordLastPath_ = path;
     recordLastFailed_ = false;
     recordLastNote_.clear();
-    toast(tr("Recording started"));
-    logLine("Recording started: " + path);
+    recordStarting_ = true;
     return true;
 }
 
@@ -279,6 +279,10 @@ bool App::layerNothingPlays() const {
 }
 
 void App::stopRecording() {
+    if (recorder_.status().state == RecordState::Starting) {
+        cancelRecording();
+        return;
+    }
     if (!recorder_.recording()) {
         return;
     }
@@ -299,6 +303,14 @@ void App::serviceRecording() {
         recordCapsKnown_ = true;
     }
     const double beatNow = engine_.beat();
+    if (recordStarting_ && recorder_.recording()) {
+        recordStarting_ = false;
+        if (settings_.recordStartAt == 0 && settings_.recordLengthKind == 2) {
+            recordStopBeat_ = beatNow + static_cast<double>(settings_.recordLength);
+        }
+        toast(tr("Recording started"));
+        logLine("Recording started: " + recordLastPath_);
+    }
     if (recordArmed_ && !recorder_.active() && settings_.recordStartAt == 3) {
         if (triggerSum() != recordTriggerSum_) {
             recordArmed_ = false;
@@ -330,6 +342,7 @@ void App::serviceRecording() {
     }
     const RecordStatus status = recorder_.status();
     recordLastPath_ = status.path;
+    const bool neverStarted = std::exchange(recordStarting_, false);
     if (event == RecordEvent::Finished) {
         recordLastFailed_ = false;
         recordLastNote_.clear();
@@ -353,7 +366,7 @@ void App::serviceRecording() {
         if (!status.detail.empty()) {
             recordLastNote_ += ": " + status.detail;
         }
-        toast(std::string(tr("Recording failed")) + ". " + recordLastNote_);
+        toast(std::string(neverStarted ? tr("Recording could not be started") : tr("Recording failed")) + ". " + recordLastNote_);
         logLine("Recording failed: " + status.error + (status.detail.empty() ? std::string() : " (" + status.detail + ")"));
     } else {
         recordLastFailed_ = false;
@@ -374,6 +387,10 @@ void App::drawRecordingStatusBar() {
     ImGui::SameLine();
     if (status.state == RecordState::Finishing) {
         ImGui::TextColored(kWarn, "%s", tr("Saving the recording..."));
+        return;
+    }
+    if (status.state == RecordState::Starting) {
+        ImGui::TextColored(kWarn, "REC %s...", tr("Starting"));
         return;
     }
     ImGui::TextColored(kRec, "REC %s", clockText(status.seconds).c_str());
@@ -667,17 +684,9 @@ void App::drawRecordingPage() {
             }
         }
         {
-            std::error_code ec;
-            const std::filesystem::space_info space = std::filesystem::space(pathFromUtf8(folderShown), ec);
-            if (ec) {
-                std::error_code parentEc;
-                const std::filesystem::path parent = pathFromUtf8(folderShown).parent_path();
-                const std::filesystem::space_info parentSpace = std::filesystem::space(parent.empty() ? std::filesystem::path(".") : parent, parentEc);
-                if (!parentEc) {
-                    ImGui::TextDisabled("%s: %s", tr("Free space"), bytesText(parentSpace.available).c_str());
-                }
-            } else {
-                ImGui::TextDisabled("%s: %s", tr("Free space"), bytesText(space.available).c_str());
+            const PathFact fact = PathFacts::instance().look(pathFromUtf8(folderShown));
+            if (fact.spaceKnown) {
+                ImGui::TextDisabled("%s: %s", tr("Free space"), bytesText(fact.freeBytes).c_str());
             }
         }
 
@@ -751,7 +760,13 @@ void App::drawRecordingPage() {
             ImGui::SetItemTooltip("Ctrl+Shift+R");
         } else {
             const RecordStatus status = recorder_.status();
-            if (status.state == RecordState::Recording) {
+            if (status.state == RecordState::Starting) {
+                ImGui::TextColored(kWarn, "%s...", tr("Starting"));
+                ImGui::SameLine();
+                if (ImGui::Button(trId("Cancel", "recCancelStart"))) {
+                    cancelRecording();
+                }
+            } else if (status.state == RecordState::Recording) {
                 if (ui::accentButton(trId("Stop recording", "recStop"), true)) {
                     stopRecording();
                 }

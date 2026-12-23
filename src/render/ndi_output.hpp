@@ -1,8 +1,8 @@
 #pragma once
 
+#include "core/frame_sender.hpp"
 #include "core/ndi_sender.hpp"
-
-#include <glad/gl.h>
+#include "render/readback_ring.hpp"
 
 #include <string>
 
@@ -24,16 +24,10 @@ public:
     const std::string& error() const;
 
 private:
-    void releaseBuffers();
-
-    NdiSender sender_;
-    GLuint framebuffer_ = 0;
-    GLuint buffers_[2] = {0, 0};
-    int width_ = 0;
-    int height_ = 0;
-    int index_ = 0;
-    bool primed_ = false;
-    int receivers_ = 0;
+    FrameSender sender_;
+    ReadbackRing readback_;
+    std::string name_;
+    mutable std::string error_;
 };
 
 }

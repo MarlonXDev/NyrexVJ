@@ -58,6 +58,8 @@ struct State {
     int connections = 1;
     std::string name;
     std::vector<uint8_t> last;
+    int sendDelayMs = 0;
+    std::mutex mutex;
 };
 
 struct Source {
@@ -150,6 +152,7 @@ FAKE_EXPORT void* NDIlib_send_create(const SendCreate* create) {
     if (!state.initialized || !create || !create->name) {
         return nullptr;
     }
+    std::lock_guard<std::mutex> lock(state.mutex);
     state.name = create->name;
     ++state.created;
     return &token;
@@ -157,6 +160,7 @@ FAKE_EXPORT void* NDIlib_send_create(const SendCreate* create) {
 
 FAKE_EXPORT void NDIlib_send_destroy(void* sender) {
     if (sender == &token) {
+        std::lock_guard<std::mutex> lock(state.mutex);
         ++state.destroyed;
         const char* path = std::getenv("FAKE_NDI_DUMP");
         if (path && *path && !state.last.empty()) {
@@ -175,6 +179,15 @@ FAKE_EXPORT void NDIlib_send_send_video_v2(void* sender, const VideoFrame* frame
     if (sender != &token || !frame || !frame->data) {
         return;
     }
+    int delay = 0;
+    {
+        std::lock_guard<std::mutex> lock(state.mutex);
+        delay = state.sendDelayMs;
+    }
+    if (delay > 0) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(delay));
+    }
+    std::lock_guard<std::mutex> lock(state.mutex);
     ++state.frames;
     state.width = frame->xres;
     state.height = frame->yres;
@@ -188,34 +201,47 @@ FAKE_EXPORT void NDIlib_send_send_video_v2(void* sender, const VideoFrame* frame
 }
 
 FAKE_EXPORT int NDIlib_send_get_no_connections(void* sender, uint32_t) {
+    std::lock_guard<std::mutex> lock(state.mutex);
     return sender == &token ? state.connections : 0;
 }
 
+FAKE_EXPORT void fake_ndi_set_send_delay(int milliseconds) {
+    std::lock_guard<std::mutex> lock(state.mutex);
+    state.sendDelayMs = milliseconds;
+}
+
 FAKE_EXPORT void fake_ndi_set_connections(int value) {
+    std::lock_guard<std::mutex> lock(state.mutex);
     state.connections = value;
 }
 
 FAKE_EXPORT int fake_ndi_frames() {
+    std::lock_guard<std::mutex> lock(state.mutex);
     return state.frames;
 }
 
 FAKE_EXPORT int fake_ndi_created() {
+    std::lock_guard<std::mutex> lock(state.mutex);
     return state.created;
 }
 
 FAKE_EXPORT int fake_ndi_destroyed() {
+    std::lock_guard<std::mutex> lock(state.mutex);
     return state.destroyed;
 }
 
 FAKE_EXPORT int fake_ndi_width() {
+    std::lock_guard<std::mutex> lock(state.mutex);
     return state.width;
 }
 
 FAKE_EXPORT int fake_ndi_height() {
+    std::lock_guard<std::mutex> lock(state.mutex);
     return state.height;
 }
 
 FAKE_EXPORT int fake_ndi_stride() {
+    std::lock_guard<std::mutex> lock(state.mutex);
     return state.stride;
 }
 

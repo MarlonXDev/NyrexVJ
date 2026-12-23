@@ -513,22 +513,23 @@ void App::drawOfflineNewJob() {
             valueRow(tr("File size about"), sizeText(offline::estimateFileBytes(check.spec)));
             std::string folder = check.spec.folder;
             if (!folder.empty()) {
-                std::error_code ec;
-                const auto space = std::filesystem::space(std::filesystem::u8path(folder), ec);
-                if (!ec && space.available < offline::estimateFileBytes(check.spec) + offline::kReserveBytes) {
+                const PathFact fact = PathFacts::instance().look(std::filesystem::u8path(folder));
+                if (fact.spaceKnown && fact.freeBytes < offline::estimateFileBytes(check.spec) + offline::kReserveBytes) {
                     ImGui::TextColored(kWarn, "%s", tr("There may not be enough free space in this folder."));
                 }
             }
-            static std::vector<offline::Finding> findings;
+            static BackgroundValue<std::vector<offline::Finding>> findings;
             static double findingsAt = -10.0;
             if (ImGui::GetTime() - findingsAt > 1.0) {
-                findings = offline::auditShow(offlineInventory(engine_.comp, offlineContext()), check.spec, [](const std::string& path) {
-                    std::error_code ec;
-                    return std::filesystem::exists(std::filesystem::u8path(path), ec);
-                });
                 findingsAt = ImGui::GetTime();
+                findings.refresh(findingsAt, 0.0, [inventory = offlineInventory(engine_.comp, offlineContext()), spec = check.spec]() {
+                    return offline::auditShow(inventory, spec, [](const std::string& path) {
+                        std::error_code ec;
+                        return std::filesystem::exists(std::filesystem::u8path(path), ec);
+                    });
+                });
             }
-            drawFindings(findings);
+            drawFindings(findings.value());
         }
         ImGui::BeginDisabled(!check.valid);
         if (ui::accentButton(tr("Add to the queue"), false)) {

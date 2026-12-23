@@ -513,8 +513,7 @@ void App::drawMediaFolders() {
     browseButton("externalFolderBrowse", ui.externalFolder, sizeof(ui.externalFolder), platform::PickKind::Folder, nullptr, nullptr);
     ImGui::SameLine();
     const std::string path = cleanedPath(ui.externalFolder);
-    std::error_code ec;
-    const bool exists = !path.empty() && std::filesystem::is_directory(media::pathFromText(path), ec);
+    const bool exists = !path.empty() && PathFacts::instance().look(media::pathFromText(path)).folder;
     const bool known = std::find(settings_.mediaFolders.begin(), settings_.mediaFolders.end(), path) != settings_.mediaFolders.end();
     ImGui::BeginDisabled(!exists || known || settings_.mediaFolders.size() >= media::kMaxFolders || !mediaManager_.idle());
     if (ImGui::Button(tr("Add folder"))) {

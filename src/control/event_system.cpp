@@ -1,5 +1,6 @@
 #include "control/event_system.hpp"
 
+#include "core/guarded.hpp"
 #include "core/log.hpp"
 #include "platform/platform.hpp"
 
@@ -40,12 +41,12 @@ bool ControlEventHost::callUrl(const std::string& url) {
         return false;
     }
     ++running;
-    std::thread([url]() {
+    std::thread(guarded("Event web request", [url]() {
         platform::HttpResult result;
         const bool ok = platform::httpGet(url, result);
         logLine(std::string("Event action called a web address: ") + (ok ? "answered " : "failed ") + std::to_string(result.status));
         --running;
-    }).detach();
+    })).detach();
     return true;
 }
 

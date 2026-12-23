@@ -962,6 +962,82 @@ void testCancel(const RecordCapabilities& caps, const fs::path& scratch) {
     }
 }
 
+bool leaveStarting(const VideoRecorder& recorder, double seconds) {
+    const auto began = std::chrono::steady_clock::now();
+    while (recorder.stats().state == RecordState::Starting) {
+        if (std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count() > seconds) {
+            return false;
+        }
+        sleepMs(2);
+    }
+    return true;
+}
+
+void testBackgroundOpen(const RecordCapabilities& caps, const fs::path& scratch) {
+    for (int i = 0; i < kRecordProfileCount; ++i) {
+        const RecordProfile profile = static_cast<RecordProfile>(i);
+        if (!caps.available(profile) || recordProfileInfo(profile).hardware) {
+            continue;
+        }
+        const std::string extension = recordProfileInfo(profile).extension;
+        {
+            const std::string path = (scratch / ("background." + extension)).string();
+            VideoRecorder recorder;
+            const auto began = std::chrono::steady_clock::now();
+            CHECK(recorder.openInBackground(testSettings(profile, false), path, 48000));
+            const double spent = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count();
+            CHECK(spent < 50.0);
+            CHECK(!recorder.openInBackground(testSettings(profile, false), path, 48000));
+            CHECK(leaveStarting(recorder, 60.0));
+            CHECK(recorder.stats().state == RecordState::Recording);
+            for (int64_t k = 0; k < 6; ++k) {
+                submitIndex(recorder, 640, 360, k, false);
+            }
+            recorder.finish(6.0 / 30.0);
+            CHECK(recorder.waitUntilDone(30.0));
+            CHECK(recorder.stats().state == RecordState::Finished);
+            const Probe probe = probeFile(path, 30);
+            CHECK(probe.ok && probe.pts.size() == 6);
+        }
+        {
+            const std::string path = (scratch / ("backgroundCancelled." + extension)).string();
+            VideoRecorder recorder;
+            CHECK(recorder.openInBackground(testSettings(profile, false), path, 48000));
+            recorder.cancel();
+            CHECK(recorder.waitUntilDone(60.0));
+            CHECK(recorder.stats().state == RecordState::Cancelled);
+            CHECK(!fs::exists(fs::path(path)));
+        }
+        {
+            const std::string blocker = (scratch / "backgroundBlocker").string();
+            {
+                std::ofstream file(blocker);
+                file << "not a folder";
+            }
+            VideoRecorder recorder;
+            CHECK(recorder.openInBackground(testSettings(profile, false), blocker + "/inside." + extension, 48000));
+            CHECK(leaveStarting(recorder, 60.0));
+            CHECK(recorder.stats().state == RecordState::Failed);
+            CHECK(recorder.stats().error == "The file cannot be created");
+            CHECK(recorder.acquireFrame() == nullptr);
+            CHECK(recorder.waitUntilDone(1.0));
+        }
+        for (int waitMs = 0; waitMs < 40; waitMs += 4) {
+            const std::string path = (scratch / ("backgroundDropped" + std::to_string(waitMs) + "." + extension)).string();
+            VideoRecorder recorder;
+            CHECK(recorder.openInBackground(testSettings(profile, false), path, 48000));
+            sleepMs(waitMs);
+            if (waitMs % 8 == 0) {
+                recorder.finish(0.0);
+                CHECK(recorder.waitUntilDone(30.0));
+                const RecordState state = recorder.stats().state;
+                CHECK(state == RecordState::Cancelled || state == RecordState::Finished);
+            }
+        }
+        break;
+    }
+}
+
 void testEmptyAndEarlyStop(const RecordCapabilities& caps, const fs::path& scratch) {
     for (int i = 0; i < kRecordProfileCount; ++i) {
         const RecordProfile profile = static_cast<RecordProfile>(i);
@@ -1239,6 +1315,7 @@ void testRecorderSuite(const fs::path& scratch) {
     std::printf("slow encoder, cancel, failures, crash safety:\n");
     testBackpressure(caps, scratch);
     testCancel(caps, scratch);
+    testBackgroundOpen(caps, scratch);
     testEmptyAndEarlyStop(caps, scratch);
     testWriteFailure(caps, scratch);
     testDiskLow(caps, scratch);

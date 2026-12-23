@@ -1,5 +1,7 @@
 #include "core/stall_watchdog.hpp"
 
+#include "core/guarded.hpp"
+
 #include <algorithm>
 #include <chrono>
 
@@ -24,7 +26,7 @@ void StallWatchdog::start(double stallSeconds, double pollSeconds, Notice onStal
     resumeNanoseconds_.store(0);
     lastBeat_.store(nowNanoseconds());
     running_.store(true);
-    thread_ = std::thread([this]() { run(); });
+    thread_ = std::thread(guarded("Stall watch", [this]() { run(); }));
 }
 
 void StallWatchdog::stop() {

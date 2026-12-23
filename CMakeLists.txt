@@ -462,6 +462,12 @@ set(NYREXVJ_CORE_SOURCES
     src/core/stream_clock.cpp
     src/core/stoppable_thread.cpp
     src/core/ndi_receiver.cpp
+    src/core/folder_watch.cpp
+    src/core/path_facts.cpp
+    src/core/job_pool.cpp
+    src/core/frame_lease.cpp
+    src/core/frame_sender.cpp
+    src/core/frame_sinks.cpp
     src/core/ndi_sender.cpp
     src/core/omt_runtime.cpp
     src/core/omt_sender.cpp
@@ -525,6 +531,7 @@ set(NYREXVJ_CORE_SOURCES
     src/media/stream_capture.cpp
     src/media/hap.cpp
     src/media/media_image.cpp
+    src/media/media_jobs.cpp
     src/media/playback_driver.cpp
     src/media/frame_luma.cpp
     src/media/flow_worker.cpp
@@ -564,6 +571,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/playhead.cpp
     src/core/live_source.cpp
     src/core/settings.cpp
+    src/core/settings_saver.cpp
     src/core/workspace.cpp
     src/core/shortcuts.cpp
     src/core/contrast.cpp
@@ -631,13 +639,13 @@ set(NYREXVJ_CORE_SOURCES
 )
 
 if(WIN32)
-    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_win.cpp src/audio/audio_input_win.cpp src/audio/clip_audio_output_win.cpp src/core/hid_device_win.cpp src/control/midi_input_win.cpp src/control/midi_output_win.cpp src/control/udp_socket_win.cpp src/control/tcp_socket_win.cpp src/core/plugin_worker_process_win.cpp src/core/child_process_win.cpp src/media/gpu_adapters_win.cpp)
+    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_win.cpp src/platform/power_win.cpp src/audio/audio_input_win.cpp src/audio/clip_audio_output_win.cpp src/core/hid_device_win.cpp src/control/midi_input_win.cpp src/control/midi_output_win.cpp src/control/udp_socket_win.cpp src/control/tcp_socket_win.cpp src/core/plugin_worker_process_win.cpp src/core/child_process_win.cpp src/media/gpu_adapters_win.cpp)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_other.cpp src/platform/platform_linux_update.cpp src/audio/audio_input_linux.cpp src/audio/clip_audio_output_linux.cpp src/core/hid_device_linux.cpp src/control/midi_input_linux.cpp src/control/midi_output_other.cpp src/control/udp_socket_posix.cpp src/control/tcp_socket_posix.cpp src/core/plugin_worker_process_linux.cpp src/core/child_process_posix.cpp src/media/gpu_adapters_linux.cpp)
+    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_other.cpp src/platform/power_linux.cpp src/platform/platform_linux_update.cpp src/audio/audio_input_linux.cpp src/audio/clip_audio_output_linux.cpp src/core/hid_device_linux.cpp src/control/midi_input_linux.cpp src/control/midi_output_other.cpp src/control/udp_socket_posix.cpp src/control/tcp_socket_posix.cpp src/core/plugin_worker_process_linux.cpp src/core/child_process_posix.cpp src/media/gpu_adapters_linux.cpp)
 elseif(APPLE)
-    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_other.cpp src/platform/platform_linux_update.cpp src/platform/platform_mac.mm src/audio/miniaudio_impl.cpp src/audio/audio_input_ma.cpp src/audio/clip_audio_output_ma.cpp src/core/hid_device_mac.cpp src/control/midi_mac.cpp src/media/camera_list_mac.mm src/control/udp_socket_posix.cpp src/control/tcp_socket_posix.cpp src/core/plugin_worker_process_linux.cpp src/core/child_process_posix.cpp src/media/gpu_adapters_other.cpp)
+    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_other.cpp src/platform/platform_linux_update.cpp src/platform/platform_mac.mm src/platform/power_mac.mm src/audio/miniaudio_impl.cpp src/audio/audio_input_ma.cpp src/audio/clip_audio_output_ma.cpp src/core/hid_device_mac.cpp src/control/midi_mac.cpp src/media/camera_list_mac.mm src/control/udp_socket_posix.cpp src/control/tcp_socket_posix.cpp src/core/plugin_worker_process_linux.cpp src/core/child_process_posix.cpp src/media/gpu_adapters_other.cpp)
 else()
-    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_other.cpp src/audio/audio_input_other.cpp src/audio/clip_audio_output_other.cpp src/core/hid_device_other.cpp src/control/midi_input_other.cpp src/control/midi_output_other.cpp src/control/udp_socket_posix.cpp src/control/tcp_socket_posix.cpp src/core/plugin_worker_process_other.cpp src/core/child_process_posix.cpp src/media/gpu_adapters_other.cpp)
+    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_other.cpp src/platform/power_other.cpp src/audio/audio_input_other.cpp src/audio/clip_audio_output_other.cpp src/core/hid_device_other.cpp src/control/midi_input_other.cpp src/control/midi_output_other.cpp src/control/udp_socket_posix.cpp src/control/tcp_socket_posix.cpp src/core/plugin_worker_process_other.cpp src/core/child_process_posix.cpp src/media/gpu_adapters_other.cpp)
 endif()
 
 add_library(nvj_core STATIC ${NYREXVJ_CORE_SOURCES})
@@ -646,7 +654,7 @@ if(WIN32)
 endif()
 if(APPLE)
     target_include_directories(nvj_core SYSTEM PRIVATE ${miniaudio_SOURCE_DIR})
-    set_source_files_properties(src/platform/platform_mac.mm src/media/camera_list_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    set_source_files_properties(src/platform/platform_mac.mm src/platform/power_mac.mm src/media/camera_list_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
     target_link_libraries(nvj_core PUBLIC "-framework CoreFoundation" "-framework Foundation" "-framework AppKit" "-framework CoreAudio" "-framework AudioToolbox" "-framework AudioUnit" "-framework CoreMIDI" "-framework IOKit" "-framework AVFoundation" "-framework CoreMedia")
 endif()
 if(NOT WIN32)
@@ -818,7 +826,14 @@ set(NYREXVJ_APP_SOURCES
     src/render/frame_probe.cpp
     src/app/app_gpu_health.cpp
     src/app/app_frame_watch.cpp
+    src/app/app_background.cpp
+    src/app/output_pictures.cpp
+    src/app/stress_run.cpp
     src/render/output_manager.cpp
+    src/render/readback_ring.cpp
+    src/render/texture_upload.cpp
+    src/render/program_builder.cpp
+    src/render/engine_warmup.cpp
     src/render/ndi_output.cpp
     src/render/omt_output.cpp
     src/app/ui_laser.cpp
@@ -1259,6 +1274,27 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_swap_group_tests PRIVATE nvj_core)
     target_include_directories(nvj_swap_group_tests PRIVATE tests)
     add_test(NAME nvj_swap_group_tests COMMAND nvj_swap_group_tests)
+    add_executable(nvj_folder_watch_tests tests/test_folder_watch.cpp)
+    target_link_libraries(nvj_folder_watch_tests PRIVATE nvj_core)
+    target_include_directories(nvj_folder_watch_tests PRIVATE tests)
+    add_test(NAME nvj_folder_watch_tests COMMAND nvj_folder_watch_tests)
+    add_executable(nvj_settings_saver_tests tests/test_settings_saver.cpp)
+    target_link_libraries(nvj_settings_saver_tests PRIVATE nvj_core)
+    target_include_directories(nvj_settings_saver_tests PRIVATE tests)
+    add_test(NAME nvj_settings_saver_tests COMMAND nvj_settings_saver_tests)
+    add_executable(nvj_damaged_files_tests tests/test_damaged_files.cpp)
+    target_link_libraries(nvj_damaged_files_tests PRIVATE nvj_core)
+    target_include_directories(nvj_damaged_files_tests PRIVATE tests)
+    target_compile_definitions(nvj_damaged_files_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
+    add_test(NAME nvj_damaged_files_tests COMMAND nvj_damaged_files_tests)
+    add_executable(nvj_job_pool_tests tests/test_job_pool.cpp)
+    target_link_libraries(nvj_job_pool_tests PRIVATE nvj_core)
+    target_include_directories(nvj_job_pool_tests PRIVATE tests)
+    add_test(NAME nvj_job_pool_tests COMMAND nvj_job_pool_tests)
+    add_executable(nvj_frame_sender_tests tests/test_frame_sender.cpp)
+    target_link_libraries(nvj_frame_sender_tests PRIVATE nvj_core)
+    target_include_directories(nvj_frame_sender_tests PRIVATE tests)
+    add_test(NAME nvj_frame_sender_tests COMMAND nvj_frame_sender_tests)
     add_executable(nvj_soak_tests tests/test_soak.cpp)
     target_link_libraries(nvj_soak_tests PRIVATE nvj_core)
     target_include_directories(nvj_soak_tests PRIVATE tests)

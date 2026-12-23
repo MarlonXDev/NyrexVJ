@@ -7,7 +7,7 @@ Any fragment shader you write, or copy from a site like Shadertoy, can become a 
 - Library, Open shaders folder opens the folder (it is `shaders` inside the NyrexVJ data folder, shown at the bottom of the Library). Files ending in `.glsl`, `.frag` or `.fs` are used, up to 128 of them and up to 256 KiB each. An ISF file (see [ISF files](#isf-files-v0370)) is recognised by its header and works from the same folder.
 - Dragging a shader file onto the NyrexVJ window copies it into that folder.
 - Library, Create example shader writes a small working shader there as a starting point.
-- NyrexVJ looks at the folder once a second while it runs. A new file appears in the Library, a saved change reloads the shader and its thumbnail, so you can edit in any text editor with the clip playing. A deleted file stays in the list with the note that the file is gone.
+- NyrexVJ looks at the folder once a second while it runs, on a background thread. A new file appears in the Library, a saved change reloads the shader and its thumbnail, so you can edit in any text editor with the clip playing. A deleted file stays in the list with the note that the file is gone.
 - Presets and sessions remember the clip by its name, so keep the file name when you move to another PC.
 
 ## Two styles, found automatically

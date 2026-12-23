@@ -185,9 +185,8 @@ bool App::saveStagePicture(const std::string& path) {
         toast(tr("The preview is not running"));
         return false;
     }
-    stbi_flip_vertically_on_write(1);
+    OutputPictures::straighten(rgba, stageView_.width(), stageView_.height());
     const int written = stbi_write_png(pathFromUtf8(path).string().c_str(), stageView_.width(), stageView_.height(), 4, rgba.data(), stageView_.width() * 4);
-    stbi_flip_vertically_on_write(0);
     if (written == 0) {
         toast(tr("The picture could not be written"));
         return false;

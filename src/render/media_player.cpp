@@ -2,6 +2,7 @@
 
 #include "core/log.hpp"
 #include "media/media_image.hpp"
+#include "media/media_jobs.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -71,18 +72,23 @@ bool MediaPlayer::presentFlow(const std::shared_ptr<const VideoFrame>& frame, do
 }
 
 MediaPlayer::~MediaPlayer() {
-    if (imageLoad_.valid()) {
-        imageLoad_.wait();
-    }
-    if (videoLoad_.valid()) {
-        videoLoad_.wait();
-    }
-    if (upgradeLoad_.valid()) {
-        upgradeLoad_.wait();
-    }
-    decoder_.reset();
+    dropLoads();
+    dropDecoder();
     uploader_.reset();
     destroyTexture();
+}
+
+void MediaPlayer::dropLoads() {
+    imageLoad_.drop(mediajobs::closing());
+    videoLoad_.drop(mediajobs::closing());
+    upgradeLoad_.drop(mediajobs::closing());
+    upgradePath_.clear();
+    upload_.cancel();
+}
+
+void MediaPlayer::dropDecoder() {
+    mediajobs::closeLater(std::move(decoder_));
+    decoder_.reset();
 }
 
 bool MediaPlayer::hasPicture() const {
@@ -119,25 +125,6 @@ void MediaPlayer::destroyTexture() {
     hasPicture_ = false;
 }
 
-void MediaPlayer::createTexture(int width, int height, const uint8_t* pixels, bool mipmaps) {
-    destroyTexture();
-    glGenTextures(1, &texture_);
-    glBindTexture(GL_TEXTURE_2D, texture_);
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
-    if (mipmaps) {
-        glGenerateMipmap(GL_TEXTURE_2D);
-    }
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, mipmaps ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glBindTexture(GL_TEXTURE_2D, 0);
-    width_ = width;
-    height_ = height;
-    mipmaps_ = mipmaps;
-}
-
 VideoOptions MediaPlayer::effectiveOptions() const {
     VideoOptions options = options_;
     if (hardwareRetired_) {
@@ -164,6 +151,7 @@ void MediaPlayer::retireConverted(const std::string& reason) {
 }
 
 void MediaPlayer::installDecoder(std::unique_ptr<VideoDecoder> decoder) {
+    dropDecoder();
     decoder_ = std::move(decoder);
     if (decoder_) {
         decoder_->setGpuFramesAllowed(flowSettings_.mode == flow::Mode::Off);
@@ -183,107 +171,143 @@ bool MediaPlayer::noteShown(bool shown) {
     return shown;
 }
 
-void MediaPlayer::start() {
-    state_ = MediaState::Loading;
-    error_.clear();
-    openPending_ = false;
-    openMemory_ = OpenMemory{};
-    if (video_ && memoryProbe_) {
-        openBefore_ = memoryProbe_();
-        openPending_ = openBefore_.measured();
+void MediaPlayer::start(bool urgent) {
+    if (state_ != MediaState::Loading) {
+        state_ = MediaState::Loading;
+        error_.clear();
+        openPending_ = false;
+        openMemory_ = OpenMemory{};
     }
-    std::string path = path_;
-    openPath_ = path_;
-    convertedActive_ = false;
-    if (video_ && !convertedRetired_ && redirect::installed()) {
-        const std::string converted = redirect::lookup(path_);
-        if (!converted.empty()) {
-            path = converted;
-            openPath_ = converted;
-            convertedActive_ = true;
-        }
-    }
-    redirectGeneration_ = redirect::generation();
-    if (video_) {
-        if (!uploader_) {
-            error_ = "Video playback is not available because the video renderer is missing";
-            state_ = MediaState::Failed;
-            return;
-        }
-        const VideoOptions options = effectiveOptions();
-        videoLoad_ = std::async(std::launch::async, [path, options] {
-            VideoLoad load;
-            load.decoder = std::make_unique<VideoDecoder>();
-            load.ok = load.decoder->open(path, load.error, options);
-            return load;
-        });
-    } else {
-        imageLoad_ = std::async(std::launch::async, [path] {
+    if (!video_) {
+        const std::string path = path_;
+        imageLoad_.start(mediajobs::pictures(), [path](const std::atomic<bool>& cancelled) {
             ImageLoad load;
-            load.ok = loadMediaFrames(std::filesystem::path(std::u8string(path.begin(), path.end())), load.frames, load.delays, load.error);
+            load.ok = loadMediaFrames(std::filesystem::path(std::u8string(path.begin(), path.end())), load.frames, load.delays, load.error, &cancelled);
             if (load.ok && !load.frames.empty()) {
-                load.image = load.frames.size() == 1 ? std::move(load.frames.front()) : load.frames.front();
                 if (load.frames.size() == 1) {
+                    load.image = std::move(load.frames.front());
                     load.frames.clear();
                     load.delays.clear();
+                } else {
+                    load.image = load.frames.front();
                 }
             }
             return load;
-        });
+        }, urgent);
+        return;
+    }
+    if (!uploader_) {
+        error_ = "Video playback is not available because the video renderer is missing";
+        state_ = MediaState::Failed;
+        return;
+    }
+    std::string path = path_;
+    bool converted = false;
+    if (!convertedRetired_ && redirect::installed()) {
+        const std::string copy = redirect::lookup(path_);
+        if (!copy.empty()) {
+            path = copy;
+            converted = true;
+        }
+    }
+    const VideoOptions options = effectiveOptions();
+    const bool posted = videoLoad_.start(mediajobs::videos(), [path, options](const std::atomic<bool>&) {
+        VideoLoad load;
+        load.decoder = std::make_unique<VideoDecoder>();
+        load.ok = load.decoder->open(path, load.error, options);
+        return load;
+    }, urgent);
+    if (!posted) {
+        return;
+    }
+    openPath_ = path;
+    convertedActive_ = converted;
+    redirectGeneration_ = redirect::generation();
+    if (memoryProbe_) {
+        openBefore_ = memoryProbe_();
+        openPending_ = openBefore_.measured();
     }
 }
 
-MediaState MediaPlayer::poll() {
+void MediaPlayer::fail(const std::string& reason, const char* what) {
+    error_ = reason;
+    state_ = MediaState::Failed;
+    logLine(std::string(what) + " clip '" + label_ + "' failed: " + error_);
+}
+
+MediaState MediaPlayer::poll(bool urgent) {
     if (state_ == MediaState::Idle) {
-        start();
+        start(urgent);
     }
     if (state_ != MediaState::Loading) {
         return state_;
     }
     if (video_) {
-        if (!videoLoad_.valid() || videoLoad_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
-            return state_;
-        }
-        VideoLoad load = videoLoad_.get();
-        if (!load.ok && convertedActive_) {
-            retireConverted("it cannot be opened: " + load.error);
-            start();
-            return state_;
-        }
-        if (!load.ok) {
-            error_ = load.error;
-            state_ = MediaState::Failed;
-            logLine("Video clip '" + label_ + "' failed: " + error_);
-            return state_;
-        }
-        installDecoder(std::move(load.decoder));
-        info_ = decoder_->info();
-        forgetFrames();
-        driver_.reset();
-        state_ = MediaState::Ready;
-        return state_;
+        pollVideo();
+    } else {
+        pollImage();
     }
-    if (!imageLoad_.valid() || imageLoad_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
-        return state_;
+    if (state_ == MediaState::Loading && !videoLoad_.valid() && !imageLoad_.valid() && !upload_.active()) {
+        start(urgent);
     }
-    ImageLoad load = imageLoad_.get();
+    return state_;
+}
+
+void MediaPlayer::pollVideo() {
+    if (!videoLoad_.ready()) {
+        return;
+    }
+    VideoLoad load = videoLoad_.take();
+    if (!load.ok && convertedActive_) {
+        mediajobs::closeLater(std::move(load.decoder));
+        retireConverted("it cannot be opened: " + load.error);
+        return;
+    }
     if (!load.ok) {
-        error_ = load.error;
-        state_ = MediaState::Failed;
-        logLine("Image clip '" + label_ + "' failed: " + error_);
-        return state_;
+        mediajobs::closeLater(std::move(load.decoder));
+        fail(load.error, "Video");
+        return;
     }
-    gifFrames_ = std::move(load.frames);
-    gifDelays_ = std::move(load.delays);
-    gifTotalMs_ = 0;
-    for (const int delay : gifDelays_) {
-        gifTotalMs_ += delay;
+    installDecoder(std::move(load.decoder));
+    info_ = decoder_->info();
+    forgetFrames();
+    driver_.reset();
+    state_ = MediaState::Ready;
+}
+
+void MediaPlayer::pollImage() {
+    if (imageLoad_.ready()) {
+        ImageLoad load = imageLoad_.take();
+        if (!load.ok) {
+            fail(load.error, "Image");
+            return;
+        }
+        gifFrames_ = std::move(load.frames);
+        gifDelays_ = std::move(load.delays);
+        gifTotalMs_ = 0;
+        for (const int delay : gifDelays_) {
+            gifTotalMs_ += delay;
+        }
+        gifShown_ = gifFrames_.empty() ? -1 : 0;
+        uploadMipmaps_ = gifFrames_.empty();
+        std::string problem;
+        if (!upload_.begin(std::move(load.image), uploadMipmaps_, GL_CLAMP_TO_EDGE, problem)) {
+            std::vector<SceneImage>().swap(gifFrames_);
+            fail(problem, "Image");
+            return;
+        }
     }
-    gifShown_ = gifFrames_.empty() ? -1 : 0;
-    createTexture(load.image.width, load.image.height, load.image.rgba.data(), gifFrames_.empty());
+    if (!upload_.active() || !upload_.step(UploadBudget::instance())) {
+        return;
+    }
+    destroyTexture();
+    width_ = upload_.width();
+    height_ = upload_.height();
+    mipmaps_ = uploadMipmaps_;
+    texture_ = upload_.take();
     hasPicture_ = true;
     state_ = MediaState::Ready;
-    return state_;
+    lastGpuBytes_ = gpuBytes();
 }
 
 bool MediaPlayer::update(double clock) {
@@ -325,7 +349,7 @@ bool MediaPlayer::present(double seconds) {
             logLine("Video clip '" + label_ + "': the GPU upload failed, switching to the safe CPU path");
             safeUpload_ = true;
             uploader_->release();
-            decoder_.reset();
+            dropDecoder();
             driver_.reset();
             state_ = MediaState::Idle;
             forgetFrames();
@@ -385,7 +409,7 @@ bool MediaPlayer::update(double clock, double beat) {
         if (convertedActive_) {
             retireConverted(decoder_->failure());
             uploader_->release();
-            decoder_.reset();
+            dropDecoder();
             driver_.reset();
             state_ = MediaState::Idle;
             forgetFrames();
@@ -396,7 +420,7 @@ bool MediaPlayer::update(double clock, double beat) {
             hardwareFailure_ = decoder_->failure();
             logLine("Video clip '" + label_ + "': the hardware decoder stopped (" + hardwareFailure_ + "), switching to the CPU decoder");
             uploader_->release();
-            decoder_.reset();
+            dropDecoder();
             driver_.reset();
             state_ = MediaState::Idle;
             forgetFrames();
@@ -418,19 +442,21 @@ bool MediaPlayer::update(double clock, double beat) {
 
 void MediaPlayer::serviceUpgrade() {
     if (upgradeLoad_.valid()) {
-        if (upgradeLoad_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+        if (!upgradeLoad_.ready()) {
             return;
         }
-        VideoLoad load = upgradeLoad_.get();
+        VideoLoad load = upgradeLoad_.take();
         const std::string path = upgradePath_;
         upgradePath_.clear();
         if (!load.ok) {
+            mediajobs::closeLater(std::move(load.decoder));
             retireConverted("it cannot be opened: " + load.error);
             return;
         }
         const VideoInfo next = load.decoder->info();
         const double tolerance = std::max(0.1, framePeriod() * 2.0);
         if (next.width != info_.width || next.height != info_.height || std::abs(next.duration - info_.duration) > tolerance) {
+            mediajobs::closeLater(std::move(load.decoder));
             retireConverted("its size or length differs from the original");
             return;
         }
@@ -449,19 +475,22 @@ void MediaPlayer::serviceUpgrade() {
     if (generation == redirectGeneration_) {
         return;
     }
-    redirectGeneration_ = generation;
     const std::string converted = redirect::lookup(path_);
     if (converted.empty() || converted == openPath_) {
+        redirectGeneration_ = generation;
         return;
     }
-    upgradePath_ = converted;
     const VideoOptions options = effectiveOptions();
-    upgradeLoad_ = std::async(std::launch::async, [converted, options] {
+    const bool posted = upgradeLoad_.start(mediajobs::videos(), [converted, options](const std::atomic<bool>&) {
         VideoLoad load;
         load.decoder = std::make_unique<VideoDecoder>();
         load.ok = load.decoder->open(converted, load.error, options);
         return load;
-    });
+    }, false);
+    if (posted) {
+        upgradePath_ = converted;
+        redirectGeneration_ = generation;
+    }
 }
 
 void MediaPlayer::touch() {
@@ -473,24 +502,14 @@ double MediaPlayer::idleSeconds() const {
 }
 
 void MediaPlayer::release() {
-    if (imageLoad_.valid()) {
-        imageLoad_.wait();
-        imageLoad_ = std::future<ImageLoad>();
-    }
-    if (videoLoad_.valid()) {
-        videoLoad_.wait();
-        videoLoad_ = std::future<VideoLoad>();
-    }
-    if (upgradeLoad_.valid()) {
-        upgradeLoad_.wait();
-        upgradeLoad_ = std::future<VideoLoad>();
-        upgradePath_.clear();
-    }
-    decoder_.reset();
+    dropLoads();
+    dropDecoder();
     if (uploader_) {
         uploader_->release();
     }
     destroyTexture();
+    std::vector<SceneImage>().swap(gifFrames_);
+    gifShown_ = -1;
     state_ = MediaState::Idle;
     forgetFrames();
     driver_.reset();
@@ -537,7 +556,7 @@ unsigned long long MediaPlayer::gpuBytes() const {
         return uploader_->memory().total() + (flow_ ? flow_->gpuBytes() : 0ull);
     }
     if (texture_ == 0) {
-        return 0;
+        return static_cast<unsigned long long>(upload_.width()) * static_cast<unsigned long long>(upload_.height()) * 4ull;
     }
     const unsigned long long base = static_cast<unsigned long long>(width_) * static_cast<unsigned long long>(height_) * 4ull;
     return mipmaps_ ? base + base / 3ull : base;

@@ -57,6 +57,7 @@ struct CreatorState {
     std::string materialError;
     std::string requestShaderEditor;
     std::map<std::string, std::pair<long long, MaterialShaderInfo>> shaderInfos;
+    std::map<std::string, double> shaderCheckedAt;
     CreatorAction action = CreatorAction::None;
     int actionIndex = -1;
     bool confirmOpen = false;

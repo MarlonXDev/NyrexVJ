@@ -932,15 +932,10 @@ void App::drawEffectRack(EffectChain& slots) {
             if (def.name == "Mask Blend" || def.name == "Strokes" || def.name == "Displace Map" || def.name == "Colour Match" || def.name == "Image Mosaic") {
                 const bool brush = def.name == "Strokes";
                 const bool picture = def.name == "Displace Map" || def.name == "Colour Match" || def.name == "Image Mosaic";
-                static std::vector<std::string> cachedImages;
-                static double imagesAt = -10.0;
-                std::vector<std::string> images;
-                if (ImGui::GetTime() - imagesAt < 2.0) {
-                    images = cachedImages;
-                } else {
-                    imagesAt = ImGui::GetTime();
+                static BackgroundValue<std::vector<std::string>> maskImages;
+                maskImages.refresh(ImGui::GetTime(), 2.0, [folder = MaskImages::instance().folder()]() {
+                    std::vector<std::string> images;
                     std::error_code listError;
-                    const std::filesystem::path folder = MaskImages::instance().folder();
                     for (std::filesystem::directory_iterator it(folder, listError), end; !listError && it != end; it.increment(listError)) {
                         if (!it->is_regular_file(listError)) {
                             continue;
@@ -955,8 +950,9 @@ void App::drawEffectRack(EffectChain& slots) {
                         }
                     }
                     std::sort(images.begin(), images.end());
-                    cachedImages = images;
-                }
+                    return images;
+                });
+                const std::vector<std::string> images = maskImages.value();
                 ImGui::SetNextItemWidth(ui::px(200.0f));
                 if (ui::beginCombo("##maskBlendImage", slot.resource.empty() ? (brush ? tr("Built-in brush") : (picture ? tr("Choose an image") : tr("Choose a mask image"))) : slot.resource.c_str())) {
                     if (brush && ImGui::Selectable(tr("Built-in brush"), slot.resource.empty())) {

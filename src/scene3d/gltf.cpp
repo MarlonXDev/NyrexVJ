@@ -26,6 +26,7 @@ constexpr uint32_t kGlbMagic = 0x46546C67u;
 constexpr uint32_t kChunkJson = 0x4E4F534Au;
 constexpr uint32_t kChunkBin = 0x004E4942u;
 constexpr uint64_t kMaxAccessorCount = 1u << 26;
+constexpr int kMinShrunkTexture = 256;
 
 struct Failure {
     std::string message;
@@ -835,8 +836,20 @@ private:
             const size_t remaining = limits_.maxImageBytes > imageBytes_ ? limits_.maxImageBytes - imageBytes_ : 0;
             SceneImage decoded;
             std::string error;
-            if (!decodeSceneImage(bytes.data(), bytes.size(), limits_.maxImageDimension, remaining, decoded, error)) {
+            if (!decodeSceneImage(bytes.data(), bytes.size(), std::max(limits_.maxDecodedImageDimension, limits_.maxImageDimension), limits_.maxDecodedImageBytes, decoded, error)) {
                 fail(error);
+            }
+            const int originalSide = std::max(decoded.width, decoded.height);
+            shrinkImage(decoded, limits_.maxImageDimension);
+            while (decoded.rgba.size() > remaining && std::max(decoded.width, decoded.height) > kMinShrunkTexture) {
+                shrinkImage(decoded, std::max(decoded.width, decoded.height) / 2);
+            }
+            if (decoded.rgba.size() > remaining) {
+                fail("image memory budget exceeded");
+            }
+            const int side = std::max(decoded.width, decoded.height);
+            if (side < originalSide) {
+                warn("texture reduced from " + std::to_string(originalSide) + " to " + std::to_string(side) + " pixels to save graphics memory");
             }
             imageBytes_ += decoded.rgba.size();
             scene().images.push_back(std::move(decoded));

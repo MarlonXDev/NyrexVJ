@@ -174,31 +174,28 @@ void App::takeSnapshot() {
         toast(tr("There is no picture to take a snapshot of"));
         return;
     }
-    std::vector<unsigned char> pixels(static_cast<size_t>(width) * static_cast<size_t>(height) * 4u);
-    glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    glBindTexture(GL_TEXTURE_2D, texture);
-    glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-    glBindTexture(GL_TEXTURE_2D, 0);
-    for (size_t i = 3; i < pixels.size(); i += 4) {
-        pixels[i] = 255;
-    }
-    std::error_code ec;
     const std::filesystem::path folder = settings_.snapshotFolder.empty() ? std::filesystem::path(userDataDir()) / "snapshots" : pathFromUtf8(settings_.snapshotFolder);
-    std::filesystem::create_directories(folder, ec);
     const std::string name = "Snapshot " + snapshotStamp();
-    const std::filesystem::path file = folder / (name + ".png");
-    stbi_flip_vertically_on_write(1);
-    const bool written = stbi_write_png(file.string().c_str(), width, height, 4, pixels.data(), width * 4) != 0;
-    stbi_flip_vertically_on_write(0);
-    if (!written) {
+    if (!pictures_.takeSnapshot(texture, width, height, folder / (name + ".png"), name)) {
         toast(tr("The snapshot could not be saved"));
-        return;
     }
-    snapshotName_ = name;
-    snapshotLayer_ = std::clamp(selectedLayer_, 0, kLayerCount - 1);
-    placeIsRecording_ = false;
-    queueDroppedFiles({file.string()});
-    logLine("Snapshot saved to " + file.string());
+}
+
+void App::serviceOutputPictures() {
+    pictures_.service(engine_.outputTexture(), engine_.previewTexture(), steadyNowSeconds());
+    SavedSnapshot saved;
+    while (pictures_.takeSaved(saved)) {
+        if (!saved.written) {
+            toast(tr("The snapshot could not be saved"));
+            continue;
+        }
+        snapshotName_ = saved.name;
+        snapshotLayer_ = std::clamp(selectedLayer_, 0, kLayerCount - 1);
+        placeIsRecording_ = false;
+        const std::string file = pathToUtf8(saved.file);
+        queueDroppedFiles({file});
+        logLine("Snapshot saved to " + file);
+    }
 }
 
 void App::copyOutputPicture() {
@@ -235,6 +232,11 @@ void App::copyOutputPicture() {
 }
 
 std::string App::monitorImage(bool preview, bool jpeg) {
+    const bool usePreview = preview && engine_.previewTexture() != 0;
+    const std::string recent = pictures_.monitor(usePreview, jpeg, steadyNowSeconds());
+    if (!recent.empty()) {
+        return recent;
+    }
     const GLuint texture = preview && engine_.previewTexture() != 0 ? engine_.previewTexture() : engine_.outputTexture();
     const int width = engine_.width();
     const int height = engine_.height();
@@ -254,20 +256,8 @@ std::string App::monitorImage(bool preview, bool jpeg) {
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
     glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
     glBindTexture(GL_TEXTURE_2D, 0);
-    const size_t row = static_cast<size_t>(texWidth) * 4u;
-    std::vector<unsigned char> topDown(pixels.size());
-    for (int y = 0; y < texHeight; ++y) {
-        std::copy_n(pixels.data() + static_cast<size_t>(texHeight - 1 - y) * row, row, topDown.data() + static_cast<size_t>(y) * row);
-    }
-    for (size_t i = 3; i < topDown.size(); i += 4) {
-        topDown[i] = 255;
-    }
-    std::string out;
-    const auto sink = [](void* context, void* data, int size) {
-        static_cast<std::string*>(context)->append(static_cast<const char*>(data), static_cast<size_t>(size));
-    };
-    const int ok = jpeg ? stbi_write_jpg_to_func(sink, &out, texWidth, texHeight, 4, topDown.data(), 88) : stbi_write_png_to_func(sink, &out, texWidth, texHeight, 4, topDown.data(), texWidth * 4);
-    return ok ? out : std::string();
+    OutputPictures::straighten(pixels, texWidth, texHeight);
+    return OutputPictures::encode(pixels, texWidth, texHeight, jpeg);
 }
 
 void App::pastePictureIntoCell(int layerIndex, int column) {

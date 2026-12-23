@@ -1,5 +1,7 @@
 #include "audio/audio_system.hpp"
 
+#include "core/guarded.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -147,7 +149,7 @@ void AudioSystem::startAttempt() {
     const std::string id = selected_;
     const AudioChannel channel = channel_;
     const InputFactory factory = factory_;
-    worker_ = std::thread([job, id, channel, factory]() {
+    worker_ = std::thread(guarded("Audio device change", [job, id, channel, factory]() {
         try {
             std::unique_ptr<AudioInput> input = factory();
             job->devices = input->listDevices();
@@ -169,7 +171,7 @@ void AudioSystem::startAttempt() {
             job->input.reset();
         }
         job->done.store(true);
-    });
+    }));
 }
 
 void AudioSystem::finishAttempt() {

@@ -42,7 +42,9 @@
 #include "core/plugin_worker.hpp"
 #include "core/resoport_pack.hpp"
 #include "platform/platform.hpp"
+#include "platform/power.hpp"
 #include "core/settings.hpp"
+#include "core/settings_saver.hpp"
 #include "render/gpu_health.hpp"
 #include "render/spout_input.hpp"
 #include "render/window_icon.hpp"
@@ -65,6 +67,7 @@
 #endif
 
 #include <imgui.h>
+#include <imgui_internal.h>
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
 
@@ -134,6 +137,8 @@ struct Options {
     double runSeconds = 0.0;
     std::string netSyncReport;
     bool routingDemo = false;
+    double stressSeconds = 0.0;
+    unsigned stressSeed = 1;
     int routingSelfTestBench = 0;
     int gpuDiagSelfTestBench = 0;
     bool shaderEditorSelfTest = false;
@@ -277,6 +282,18 @@ Options parseOptions(int argc, char** argv) {
             options.netSyncReport = argv[++i];
         } else if (arg == "--run-seconds" && hasValue) {
             options.runSeconds = std::max(0.0, std::atof(argv[++i]));
+        } else if (arg == "--stress" && hasValue) {
+            const std::string spec = argv[++i];
+            options.stressSeconds = std::max(0.0, std::atof(spec.c_str()));
+            const size_t comma = spec.find(',');
+            if (comma != std::string::npos) {
+                options.stressSeed = static_cast<unsigned>(std::strtoul(spec.c_str() + comma + 1, nullptr, 10));
+            }
+            if (!(options.stressSeconds > 0.0)) {
+                options.invalidArgument = "--stress needs a number of seconds, for example 600 or 600,7";
+            } else if (std::string(std::getenv("NYREXVJ_DATA_DIR") ? std::getenv("NYREXVJ_DATA_DIR") : "").empty()) {
+                options.invalidArgument = "--stress changes the show and the settings, so it needs NYREXVJ_DATA_DIR to point at a scratch folder";
+            }
         } else if (arg == "--routing-demo") {
             options.routingDemo = true;
         } else if (arg == "--routing-selftest") {
@@ -703,6 +720,7 @@ int main(int argc, char** argv) {
         nvj::logLine("link bridge: no random access token could be made, the bridge runs without an access check");
     }
     nvj::logLine(std::string("NyrexVJ ") + NYREXVJ_VERSION);
+    nvj::platform::tuneProcessForLive();
 
     if (options.idAudit && !nvj::idaudit::compiledIn()) {
         options.invalidArgument = "--id-audit needs a build with NYREXVJ_IMGUI_TEST_ENGINE_HOOKS on";
@@ -975,6 +993,9 @@ int main(int argc, char** argv) {
         }
     }
 
+    app.engine().setAsyncPrograms(options.frames <= 0);
+    nvj::settingsSaver().start();
+
     nvj::FramePacer pacer;
     nvj::FrameStats reportStats(200000);
     const double reportStart = glfwGetTime();
@@ -1004,6 +1025,30 @@ int main(int argc, char** argv) {
         std::filesystem::rename(temporary, options.failoverReport, renameError);
     };
     bool frameBusy = true;
+    int failedFrames = 0;
+    const auto guardedFrame = [&](double step, bool drawUi) {
+        ImGuiErrorRecoveryState before;
+        if (drawUi) {
+            ImGui::ErrorRecoveryStoreState(&before);
+        }
+        std::string problem;
+        try {
+            app.frame(step, drawUi);
+            failedFrames = 0;
+            return;
+        } catch (const std::exception& error) {
+            problem = error.what();
+        } catch (...) {
+            problem = "unknown error";
+        }
+        glfwMakeContextCurrent(window);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        if (drawUi) {
+            ImGui::ErrorRecoveryTryToRecoverState(&before);
+        }
+        ++failedFrames;
+        app.noteFrameFailure(problem, failedFrames);
+    };
     const auto drawMainFrame = [&](double step, int& framebufferWidth, int& framebufferHeight) {
         app.applyPendingFonts();
 
@@ -1011,7 +1056,7 @@ int main(int argc, char** argv) {
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
 
-        app.frame(step);
+        guardedFrame(step, true);
 
         ImGui::Render();
 
@@ -1041,7 +1086,8 @@ int main(int argc, char** argv) {
         const double step = std::clamp(stamp - last, 0.0, 0.25);
         last = stamp;
         if (glfwGetWindowAttrib(window, GLFW_ICONIFIED)) {
-            app.frame(step, false);
+            guardedFrame(step, false);
+            glFlush();
         } else {
             int width = 0;
             int height = 0;
@@ -1065,11 +1111,13 @@ int main(int argc, char** argv) {
         if (windowTracker) {
             windowTracker->tick(glfwGetTime());
         }
-        if (glfwGetWindowAttrib(window, GLFW_ICONIFIED)) {
+        const bool minimised = glfwGetWindowAttrib(window, GLFW_ICONIFIED) || app.stressMinimised();
+        if (minimised) {
             const double stamp = glfwGetTime();
             const double step = std::clamp(stamp - last, 0.0, 0.25);
             last = stamp;
-            app.frame(step, false);
+            guardedFrame(step, false);
+            glFlush();
             const GLFWvidmode* mode = glfwGetVideoMode(glfwGetPrimaryMonitor());
             const int refresh = mode != nullptr && mode->refreshRate >= 24 && mode->refreshRate <= 240 ? mode->refreshRate : 60;
             pacer.setTargetFps(app.fpsLimit() > 0 ? app.fpsLimit() : refresh);
@@ -1077,6 +1125,9 @@ int main(int argc, char** argv) {
             const double deadline = pacer.nextDeadline(finished);
             if (deadline > finished) {
                 nvj::platform::sleepPrecise(deadline - finished);
+            }
+            if (options.stressSeconds > 0.0) {
+                app.tickStressTest(step);
             }
             if (options.runSeconds > 0.0 && glfwGetTime() - loopStart >= options.runSeconds) {
                 break;
@@ -1096,6 +1147,20 @@ int main(int argc, char** argv) {
         ++frameCount;
         if (options.routingDemo && frameCount == 2) {
             app.startRoutingDemo();
+        }
+        if (options.stressSeconds > 0.0) {
+            if (frameCount == 2) {
+                app.startStressTest(options.stressSeconds, options.stressSeed);
+            }
+            const int state = app.tickStressTest(dt);
+            if (state != 0) {
+                exitCode = state == 1 ? 0 : 1;
+                if (!options.benchOut.empty()) {
+                    std::ofstream out(options.benchOut);
+                    out << app.stressReport() << '\n';
+                }
+                glfwSetWindowShouldClose(window, GLFW_TRUE);
+            }
         }
         if (options.interfaceUiTest) {
             if (frameCount == 1) {

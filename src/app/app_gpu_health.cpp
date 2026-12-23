@@ -20,7 +20,7 @@ void App::checkGpuHealth(long long frame) {
 void App::handleGpuReset(const GpuResetReport& report) {
     GpuResetActions actions;
     actions.saveSession = [this]() {
-        return !recoveryPending() && saveSession(engine_.comp);
+        return !recoveryPending() && finishAutosave(1.0) && saveSession(engine_.comp);
     };
     actions.writeAutosave = [this]() {
         if (recoveryPending() || !ownsSession_) {

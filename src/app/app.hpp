@@ -20,6 +20,8 @@
 #include "app/clip_audio_system.hpp"
 #include "app/media_manager_system.hpp"
 #include "core/fixture_library.hpp"
+#include "core/folder_watch.hpp"
+#include "core/path_facts.hpp"
 #include "core/media_manager.hpp"
 #include "core/pixel_edit.hpp"
 #include "core/slice_layout.hpp"
@@ -46,6 +48,7 @@
 #include "app/stagetool_ui.hpp"
 #include "app/djshow_ui.hpp"
 #include "app/offline_system.hpp"
+#include "app/output_pictures.hpp"
 #include "app/collab_system.hpp"
 #include "control/link_bridge_runner.hpp"
 #include "control/link_bridge_setup.hpp"
@@ -81,6 +84,7 @@
 #include "media/convert_presets.hpp"
 #include "media/ffmpeg_setup.hpp"
 #include "media/person_model_setup.hpp"
+#include "media/sdi_probe.hpp"
 #include "media/video_hardware.hpp"
 #include "render/asset_import.hpp"
 #include "render/engine.hpp"
@@ -101,6 +105,7 @@
 #include <imgui.h>
 
 #include <array>
+#include <chrono>
 #include <deque>
 #include <functional>
 #include <future>
@@ -108,6 +113,7 @@
 #include <mutex>
 #include <thread>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -199,6 +205,11 @@ class App {
 public:
     bool init(GLFWwindow* window, const StartOptions& options);
     void frame(double dt, bool drawUi = true);
+    void noteFrameFailure(const std::string& problem, int failedInARow);
+    void startStressTest(double seconds, unsigned seed);
+    int tickStressTest(double frameSeconds);
+    bool stressMinimised() const;
+    std::string stressReport() const;
     void startShaderEditorTest();
     void startInterfaceTest();
     int tickInterfaceTest();
@@ -279,11 +290,18 @@ private:
     void drawRound4Windows();
     void drawRound4MenuItems();
     void exportShowOverview();
-    std::uint64_t mediaFolderSignature() const;
+    void serviceFolderWatch();
+    void refreshLibraryFolders();
+    void serviceKeepAwake();
+    struct StressState;
+    std::shared_ptr<StressState> stress_;
+    void runStressAction();
+    void noteStressFailure(const std::string& problem);
     void takeSnapshot();
     void renderClipToFile(int layer, int column);
     void placeSnapshot();
     std::string monitorImage(bool preview, bool jpeg);
+    void serviceOutputPictures();
     void copyOutputPicture();
     void pastePictureIntoCell(int layer, int column);
     void crossfaderJump(float target);
@@ -780,9 +798,13 @@ private:
     std::string convertCacheText_;
     std::unique_ptr<PersonModelSetup> personModelSetup_;
     bool personModelConsent_ = false;
-    double personModelCheckedAt_ = -1.0e9;
-    person::ModelStatus personModelStatus_ = person::ModelStatus::Missing;
-    std::string personModelProblem_;
+    struct ModelFileCheck {
+        int status = 0;
+        std::string problem;
+    };
+    BackgroundValue<ModelFileCheck> personModelCheck_;
+    std::optional<std::chrono::steady_clock::time_point> frameFailureSaved_;
+    BackgroundValue<ModelFileCheck> depthModelCheck_;
     Engine engine_;
     EngineControlHost controlHost_{engine_};
     ControlSystem control_{engine_.comp, controlHost_};
@@ -855,6 +877,7 @@ private:
     unsigned int scopesReadFbo_ = 0;
     unsigned int scopesTexture_ = 0;
     std::vector<unsigned char> scopesPixels_;
+    ReadbackRing scopesReadback_;
     ScopeData scopes_;
     void drawScopesWindow();
     void releaseScopes();
@@ -898,8 +921,19 @@ private:
     void drawFindInDecksWindow();
     bool findInDecksOpen_ = false;
     char findInDecksQuery_[96] = {};
-    double mediaWatchTimer_ = 0.0;
-    std::uint64_t mediaWatchSignature_ = 0;
+    struct ThumbPixels {
+        std::vector<std::uint8_t> rgba;
+        int width = 0;
+        int height = 0;
+        double readAt = 0.0;
+    };
+    std::map<unsigned int, ThumbPixels> thumbPixels_;
+    OutputPictures pictures_;
+    FolderWatch folderWatch_;
+    int libraryWatchId_ = -1;
+    int mediaWatchId_ = -1;
+    bool mediaWatchPrimed_ = false;
+    bool awake_ = false;
     bool rescanQuiet_ = false;
     bool levelMeterOpen_ = false;
     std::array<float, 4> levelPeaks_{};
@@ -966,6 +1000,10 @@ private:
     std::set<int> librarySelection_;
     int libraryAnchor_ = -1;
     std::vector<int> libraryShown_;
+    int libraryTotal_ = 0;
+    std::string libraryShownKey_;
+    double libraryShownAt_ = -1.0;
+    void refreshLibraryShown(const std::vector<ClipDef>& library);
     char libraryBatchTag_[32] = {};
     struct CellBatchUi {
         int layer = 0;
@@ -1178,6 +1216,9 @@ private:
     char omtName_[64] = {};
     SdiOutput sdi_;
     SdiDevices sdiDevices_;
+    BackgroundValue<SdiStatus> sdiStatus_;
+    BackgroundValue<SdiDevices> sdiLookup_;
+    bool sdiLooking_ = false;
     bool sdiListed_ = false;
     int sdiDevice_ = -1;
     int sdiMode_ = 3;
@@ -1279,6 +1320,8 @@ private:
     bool creatorFocus_ = false;
     bool creatorHasFocus_ = false;
     EditHistory history_;
+    double historyWait_ = 0.0;
+    bool historyInteracting_ = false;
     FrameStats perfFrame_{240};
     FrameStats perfCpu_{240};
     FrameStats perfGpu_{240};
@@ -1526,6 +1569,7 @@ private:
     bool recordCapsKnown_ = false;
     char recordFolder_[512] = {};
     std::string recordLastPath_;
+    bool recordStarting_ = false;
     std::string recordLastNote_;
     bool recordLastFailed_ = false;
     int recordSizeChoice_ = -1;
@@ -1546,8 +1590,9 @@ private:
     double pluginEffectsAt_ = 0.0;
     std::string pluginEffectsSignature_;
     double rotatingTimer_ = 0.0;
-    std::string lastSessionText_;
-    std::string lastRotatingText_;
+    struct AutosaveState;
+    std::shared_ptr<AutosaveState> autosave_;
+    bool finishAutosave(double timeoutSeconds);
     bool ownsSession_ = false;
     double crashTestAt_ = -1.0;
     unsigned long processId_ = 0;

@@ -29,8 +29,10 @@ extern bool (*GImNyrexHelpHook)(const char* fmt, va_list args);
 #include "core/log.hpp"
 #include "core/node_files.hpp"
 #include "core/preset.hpp"
+#include "core/settings_saver.hpp"
 #include "core/venue_setup.hpp"
 #include "platform/platform.hpp"
+#include "platform/power.hpp"
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
 #include "scene3d/builtin_docs.hpp"
@@ -414,6 +416,8 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     std::snprintf(streamOutUrl_, sizeof(streamOutUrl_), "%s", settings_.streamOutUrl.c_str());
     recordSplit_ = AudioSplit(&recorder_, &soundRecorder_);
     audioHub_.setRecorder(&recordSplit_);
+    recorder_.setBackgroundStart(true);
+    streamOut_.setBackgroundStart(true);
 
     std::snprintf(ndiName_, sizeof(ndiName_), "%s", settings_.ndiName.c_str());
     if (!options.ndiName.empty()) {
@@ -616,6 +620,9 @@ void App::shutdown() {
         return;
     }
     shutDown_ = true;
+    folderWatch_.stop(1.0);
+    diskJobs().stop(1.0);
+    platform::keepAwake(false);
     bindShortcutTable(nullptr, nullptr);
     frameGuard_.stop();
     offline_.shutdown();
@@ -625,6 +632,7 @@ void App::shutdown() {
     failover_.shutdown();
     netSync_.shutdown(steadyNowSeconds());
     api_.shutdown();
+    finishAutosave(3.0);
     if (!recoveryPending()) {
         saveSession(engine_.comp);
     }
@@ -641,6 +649,7 @@ void App::shutdown() {
     settings_.recordFolder = recordFolder_;
     settings_.streamOutUrl = streamOutUrl_;
     saveSettings(settings_);
+    settingsSaver().finish(5.0);
     clipAudio_.shutdown();
     mediaManager_.shutdown();
     audioHub_.setRecorder(nullptr);
@@ -670,6 +679,9 @@ void App::shutdown() {
         audioHub_.input(i).select("");
     }
     outputs_.closeAll();
+    pictures_.shutdown();
+    releaseScopes();
+    FrameSender::finishStopped(3.0);
     OutputManager::stopWatchingDisplays();
     shutdownCreator();
     engine_.shutdown();
@@ -683,36 +695,6 @@ void App::shutdown() {
             clearCreatorRecovery(userDataDir());
         }
         endSession(userDataDir(), processId_);
-    }
-}
-
-void App::autosaveTick(double dt) {
-    if (recoveryPending() || !ownsSession_ || offline_.active()) {
-        return;
-    }
-    autosaveTimer_ += dt;
-    rotatingTimer_ += dt;
-    if (autosaveTimer_ > 30.0) {
-        autosaveTimer_ = 0.0;
-        const std::string text = compositionToJson(engine_.comp);
-        if (text != lastSessionText_ && saveSession(engine_.comp)) {
-            lastSessionText_ = text;
-            snapshotAt_ = steadyNowSeconds();
-        } else if (text == lastSessionText_) {
-            snapshotAt_ = steadyNowSeconds();
-        }
-        const std::filesystem::path dataDir = userDataDir();
-        if (creatorUnsaved()) {
-            writeCreatorRecovery(dataDir, creatorDocJson());
-        } else {
-            clearCreatorRecovery(dataDir);
-        }
-        if (rotatingTimer_ > 120.0 && text != lastRotatingText_) {
-            rotatingTimer_ = 0.0;
-            if (writeRotatingAutosave(dataDir, text, static_cast<long long>(std::time(nullptr)))) {
-                lastRotatingText_ = text;
-            }
-        }
     }
 }
 
@@ -1321,6 +1303,7 @@ void App::frame(double dt, bool drawUi) {
         engine_.setQuality(settings_.renderQuality, budgetMilliseconds(settings_.perfBudgetFps));
         MemoryPolicy memoryPolicy;
         memoryPolicy.budgetBytes = static_cast<std::uint64_t>(std::max(settings_.gpuMemoryBudgetMb, 0)) * gpudiag::kMiB;
+        memoryPolicy.reserveBytes = static_cast<std::uint64_t>(std::max(settings_.gpuMemoryReserveMb, 0)) * gpudiag::kMiB;
         memoryPolicy.trim = settings_.gpuMemoryTrim;
         memoryPolicy.lowerQuality = settings_.gpuMemoryLowerQuality;
         engine_.setMemoryPolicy(memoryPolicy);
@@ -1425,6 +1408,7 @@ void App::frame(double dt, bool drawUi) {
             outputs_.setKeepFrame(o, keep);
         }
         engine_.render();
+        serviceOutputPictures();
         if (spout_.active()) {
             spout_.send(engine_.routedTexture(routing::SenderKind::Spout), engine_.width(), engine_.height());
         }
@@ -1480,18 +1464,7 @@ void App::frame(double dt, bool drawUi) {
     updatePixelMap(dt);
     stageStore_.update(dt);
 
-    if (settings_.watchMediaFolders) {
-        mediaWatchTimer_ += dt;
-        if (mediaWatchTimer_ >= 4.0) {
-            mediaWatchTimer_ = 0.0;
-            const std::uint64_t signature = mediaFolderSignature();
-            if (mediaWatchSignature_ != 0 && signature != mediaWatchSignature_ && !rescanModels_) {
-                rescanModels_ = true;
-                rescanQuiet_ = true;
-            }
-            mediaWatchSignature_ = signature;
-        }
-    }
+    serviceFolderWatch();
     if (rescanModels_) {
         rescanModels_ = false;
         const int added = rescanLibrary();
@@ -1506,24 +1479,7 @@ void App::frame(double dt, bool drawUi) {
     serviceImports();
     serviceMediaManager(dt);
     serviceConversion();
-    shaderPoll_ += dt;
-    if (shaderPoll_ >= 1.0) {
-        shaderPoll_ = 0.0;
-        const ShaderScan scan = refreshShaderClips();
-        const ShaderScan generatorScan = refreshGeneratorClips();
-        if (scan.added > 0 || generatorScan.added > 0) {
-            engine_.syncLibrary();
-            assetsDirty_ = true;
-        }
-        if (!scan.changed.empty()) {
-            engine_.reloadShaderClips(scan.changed);
-        }
-        if (!generatorScan.changed.empty()) {
-            engine_.reloadGeneratorClips(generatorScan.changed);
-            assetsDirty_ = true;
-        }
-        syncNodeEffects();
-    }
+    serviceKeepAwake();
 
     if (!drawUi) {
         autosaveTick(dt);
@@ -1620,7 +1576,16 @@ void App::frame(double dt, bool drawUi) {
         }
     }
 
-    history_.observe(engine_.comp, dt, ImGui::IsMouseDown(ImGuiMouseButton_Left) || ImGui::IsAnyItemActive());
+    {
+        constexpr double kObserveSeconds = 0.05;
+        const bool interacting = ImGui::IsMouseDown(ImGuiMouseButton_Left) || ImGui::IsAnyItemActive();
+        historyWait_ += dt;
+        if (historyWait_ >= kObserveSeconds || interacting != historyInteracting_) {
+            history_.observe(engine_.comp, historyWait_, interacting);
+            historyWait_ = 0.0;
+            historyInteracting_ = interacting;
+        }
+    }
 
     autosaveTick(dt);
     if (crashTestAt_ > 0.0) {

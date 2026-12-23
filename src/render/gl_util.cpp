@@ -1,6 +1,7 @@
 #include "render/gl_util.hpp"
 
 #include "core/log.hpp"
+#include "render/program_builder.hpp"
 
 #include <vector>
 
@@ -29,9 +30,48 @@ GLuint compileStage(GLenum type, const std::string& source, std::string& error) 
 
 }
 
+GLuint finishProgram(GLuint vertexShader, GLuint fragmentShader, GLuint program, std::string& error) {
+    const auto shaderLog = [](GLuint shader) {
+        GLint length = 0;
+        glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &length);
+        std::vector<char> log(static_cast<size_t>(length > 1 ? length : 1), '\0');
+        glGetShaderInfoLog(shader, length, nullptr, log.data());
+        return std::string(log.data());
+    };
+    GLint linked = 0;
+    glGetProgramiv(program, GL_LINK_STATUS, &linked);
+    if (!linked) {
+        bool compiled = true;
+        for (const GLuint shader : {vertexShader, fragmentShader}) {
+            GLint ok = 0;
+            glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
+            if (!ok) {
+                compiled = false;
+                error += shaderLog(shader);
+            }
+        }
+        if (compiled) {
+            GLint length = 0;
+            glGetProgramiv(program, GL_INFO_LOG_LENGTH, &length);
+            std::vector<char> log(static_cast<size_t>(length > 1 ? length : 1), '\0');
+            glGetProgramInfoLog(program, length, nullptr, log.data());
+            error += log.data();
+        }
+        glDeleteProgram(program);
+        program = 0;
+    }
+    glDeleteShader(vertexShader);
+    glDeleteShader(fragmentShader);
+    return program;
+}
+
 GLuint buildProgram(const std::string& vertexSource, const std::string& fragmentSource, std::string* error) {
     std::string localError;
     std::string& sink = error ? *error : localError;
+    GLuint prepared = 0;
+    if (programs::take(vertexSource, fragmentSource, prepared, sink)) {
+        return prepared;
+    }
     GLuint vs = compileStage(GL_VERTEX_SHADER, vertexSource, sink);
     GLuint fs = compileStage(GL_FRAGMENT_SHADER, fragmentSource, sink);
     if (!vs || !fs) {
@@ -60,6 +100,11 @@ GLuint buildProgram(const std::string& vertexSource, const std::string& fragment
 }
 
 GLuint buildProgramStages(const std::string& vertexSource, const std::string& fragmentSource, StageLogs& logs) {
+    GLuint prepared = 0;
+    std::string preparedLog;
+    if (programs::take(vertexSource, fragmentSource, prepared, preparedLog) && prepared != 0) {
+        return prepared;
+    }
     GLuint vs = compileStage(GL_VERTEX_SHADER, vertexSource, logs.vertex);
     GLuint fs = compileStage(GL_FRAGMENT_SHADER, fragmentSource, logs.fragment);
     if (!vs || !fs) {

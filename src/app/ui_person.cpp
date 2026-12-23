@@ -102,23 +102,26 @@ bool percentSlider(const char* label, int& value, const char* tooltip) {
 void App::drawPersonModelBox() {
     const person::ModelInfo& info = person::modelInfo();
     const double now = ImGui::GetTime();
-    if (now - personModelCheckedAt_ > 1.0) {
-        personModelCheckedAt_ = now;
-        personModelStatus_ = person::checkModelFile(person::modelFile(), personModelProblem_);
-    }
+    personModelCheck_.refresh(now, 1.0, []() {
+        ModelFileCheck check;
+        check.status = static_cast<int>(person::checkModelFile(person::modelFile(), check.problem));
+        return check;
+    });
+    const ModelFileCheck personCheck = personModelCheck_.value();
+    const person::ModelStatus personModelStatus = static_cast<person::ModelStatus>(personCheck.status);
     ImGui::PushTextWrapPos(0.0f);
     ImGui::SeparatorText(tr("AI model"));
     ImGui::TextDisabled("%s: %s", tr("Model"), info.title.c_str());
     ImGui::TextDisabled("%s: %s, %s", tr("Licence"), info.licence.c_str(), sizeText(info.sizeBytes).c_str());
     ImGui::TextDisabled("%s: %s", tr("Source"), info.downloadUrl.c_str());
     ImGui::TextDisabled("%s", tr("The model finds the main object in the picture, it was not trained only on people. It runs on the processor of this computer in its own thread and works at 160 pixels width or more, a few times per second. If the file is missing or does not work, the background difference is used instead."));
-    const bool ready = personModelStatus_ == person::ModelStatus::Ready;
+    const bool ready = personModelStatus == person::ModelStatus::Ready;
     const ModelSetupState setup = personModelSetup_ ? personModelSetup_->state() : ModelSetupState();
     const bool busy = personModelSetup_ && personModelSetup_->running();
     if (ready) {
         ImGui::TextColored(kPersonGood, "%s", tr("The model file is there and has the expected checksum."));
-    } else if (personModelStatus_ == person::ModelStatus::Damaged) {
-        ImGui::TextColored(kPersonWarn, "%s: %s", tr("The model file cannot be used"), trMessage(personModelProblem_).c_str());
+    } else if (personModelStatus == person::ModelStatus::Damaged) {
+        ImGui::TextColored(kPersonWarn, "%s: %s", tr("The model file cannot be used"), trMessage(personCheck.problem).c_str());
     } else {
         ImGui::TextColored(kPersonWarn, "%s", tr("The model file is not on this computer yet."));
     }
@@ -336,8 +339,14 @@ void App::drawPersonSettings() {
             ImGui::SetItemTooltip("%s", tr("How often a new depth picture is worked out. Between two pictures the last one stays, so moving objects lag behind a little. If the processor is too slow, the rate is lower than set."));
         }
         const depth::ModelInfo& info = depth::modelInfo();
-        std::string problem;
-        const depth::FileStatus fileStatus = depth::checkModelFile(depth::modelFile(), problem);
+        depthModelCheck_.refresh(ImGui::GetTime(), 1.0, []() {
+            ModelFileCheck check;
+            check.status = static_cast<int>(depth::checkModelFile(depth::modelFile(), check.problem));
+            return check;
+        });
+        const ModelFileCheck depthCheck = depthModelCheck_.value();
+        const std::string& problem = depthCheck.problem;
+        const depth::FileStatus fileStatus = static_cast<depth::FileStatus>(depthCheck.status);
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("%s: %s", tr("Model"), info.title.c_str());
         ImGui::TextDisabled("%s: %s, %s", tr("Licence"), info.licence.c_str(), sizeText(info.sizeBytes).c_str());

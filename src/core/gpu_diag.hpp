@@ -11,6 +11,7 @@ namespace nvj::gpudiag {
 constexpr std::uint64_t kMiB = 1024ull * 1024ull;
 constexpr int kMinBudgetMb = 256;
 constexpr int kMaxBudgetMb = 65536;
+constexpr int kMaxReserveMb = 16384;
 constexpr int kMinSamplesForPercentile = 120;
 constexpr int kMaxPressureLevel = 4;
 
@@ -278,6 +279,8 @@ struct EvictionRequest {
 std::uint64_t lowWater(std::uint64_t budgetBytes);
 std::uint64_t recoveryWater(std::uint64_t budgetBytes);
 std::uint64_t clampBudgetBytes(std::uint64_t bytes);
+std::uint64_t clampReserveBytes(std::uint64_t bytes);
+std::uint64_t effectiveBudget(std::uint64_t budgetBytes, std::uint64_t reserveBytes, std::uint64_t estimateBytes, const DriverMemory& driver);
 std::vector<std::size_t> planEviction(const std::vector<Candidate>& candidates, const EvictionRequest& request);
 
 class PressureLadder {

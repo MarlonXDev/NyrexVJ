@@ -1,5 +1,6 @@
 #include "core/omt_receiver.hpp"
 
+#include "core/guarded.hpp"
 #include "core/omt_runtime.hpp"
 
 #include <atomic>
@@ -187,7 +188,7 @@ bool OmtReceiver::start(const std::string& source, const ReconnectPolicy& policy
     }
     impl_->policy = policy;
     impl_->stop = false;
-    impl_->thread = std::thread([this]() { impl_->run(); });
+    impl_->thread = std::thread(guarded("OMT receiver", [this]() { impl_->run(); }));
     return true;
 }
 

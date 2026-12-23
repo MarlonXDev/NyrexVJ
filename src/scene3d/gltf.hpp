@@ -22,6 +22,8 @@ struct GltfLimits {
     size_t maxAnimationKeys = 200000;
     int maxImageDimension = 4096;
     size_t maxImageBytes = 192u * 1024u * 1024u;
+    int maxDecodedImageDimension = 8192;
+    size_t maxDecodedImageBytes = 320u * 1024u * 1024u;
     int maxJsonDepth = 64;
     size_t maxSkins = kSceneMaxSkins;
     size_t maxBones = kSceneMaxBones;

@@ -1,6 +1,7 @@
 #include "media/video_decoder.hpp"
 #include "media/d3d11_frames.hpp"
 
+#include "core/guarded.hpp"
 #include "core/log.hpp"
 #include "core/video_color.hpp"
 #include "media/copy_ledger.hpp"
@@ -102,6 +103,7 @@ constexpr int kMaxFailures = 200;
 constexpr int kMaxHardwareFailures = 24;
 constexpr int kEmptyPassWaitMs = 50;
 constexpr int kProbePackets = 160;
+constexpr int kOpenTimeoutSeconds = 20;
 constexpr unsigned long long kReverseBudget = 96ull * 1024ull * 1024ull;
 constexpr int kMinReverseFrames = 6;
 constexpr int kMaxReverseFrames = 16;
@@ -374,11 +376,21 @@ struct VideoDecoder::Impl {
     std::string lastReadProblem;
     std::atomic<unsigned long long> readErrors{0};
 
+    std::chrono::steady_clock::time_point openDeadline{};
+
     Impl() { noteHeld(Held::Decoder, true); }
 
     ~Impl() {
         shutdown();
         noteHeld(Held::Decoder, false);
+    }
+
+    static int interrupted(void* self) {
+        const Impl* decoder = static_cast<const Impl*>(self);
+        if (decoder->stop.load()) {
+            return 1;
+        }
+        return !decoder->opened && decoder->openDeadline != std::chrono::steady_clock::time_point{} && std::chrono::steady_clock::now() > decoder->openDeadline ? 1 : 0;
     }
 
     int failureLimit() const {
@@ -1161,11 +1173,23 @@ bool VideoDecoder::open(const std::string& path, std::string& error, const Video
         api.av_dict_set(&openOptions, "start_number", std::to_string(sequenceStartFor(path)).c_str(), 0);
         api.av_dict_set(&openOptions, "framerate", "30", 0);
     }
+    d.openDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(kOpenTimeoutSeconds);
+    d.format = api.avformat_alloc_context();
+    if (d.format == nullptr) {
+        if (openOptions != nullptr) {
+            api.av_dict_free(&openOptions);
+        }
+        error = "out of memory";
+        return false;
+    }
+    d.format->interrupt_callback.callback = &Impl::interrupted;
+    d.format->interrupt_callback.opaque = &d;
     const int openResult = api.avformat_open_input(&d.format, path.c_str(), nullptr, openOptions != nullptr ? &openOptions : nullptr);
     if (openOptions != nullptr) {
         api.av_dict_free(&openOptions);
     }
     if (openResult < 0) {
+        d.format = nullptr;
         error = isSequencePattern(path) ? "the image sequence cannot be opened" : "the video file cannot be opened";
         return false;
     }
@@ -1394,10 +1418,28 @@ bool VideoDecoder::open(const std::string& path, std::string& error, const Video
     if (!d.status.fallbackReason.empty()) {
         logLine("Video '" + path + "': " + d.status.fallbackReason + (d.status.fallbackDetail.empty() ? std::string() : " (" + d.status.fallbackDetail + ")"));
     }
+    if (d.stop.load()) {
+        error = "opening the video was cancelled";
+        d.shutdown();
+        return false;
+    }
+    d.openDeadline = {};
     d.opened = true;
     Impl* impl = &d;
-    d.worker = std::thread([impl] { impl->run(); });
+    d.worker = std::thread([impl] {
+        if (!runGuarded("Video decoder", [impl] { impl->run(); })) {
+            impl->fail("the decoder stopped after an internal error");
+        }
+    });
     return true;
+}
+
+void VideoDecoder::requestStop() {
+    if (impl_) {
+        impl_->stop.store(true);
+        impl_->wake.notify_all();
+        impl_->ready.notify_all();
+    }
 }
 
 void VideoDecoder::close() {
@@ -1637,6 +1679,8 @@ bool VideoDecoder::open(const std::string&, std::string& error, const VideoOptio
     error = "this build was made without video support";
     return false;
 }
+
+void VideoDecoder::requestStop() {}
 
 void VideoDecoder::close() {}
 

@@ -6,6 +6,7 @@
 #include "core/text_doc.hpp"
 #include "core/clip_list.hpp"
 #include "core/generator_files.hpp"
+#include "core/library_gate.hpp"
 #include "scene3d/material.hpp"
 
 #include <algorithm>
@@ -1390,12 +1391,14 @@ const std::vector<ClipDef>& clipLibrary() {
 }
 
 int rescanLibrary() {
+    const LibraryHold hold(libraryGate());
     return appendModelClips(mutableLibrary()) + appendPackClips(mutableLibrary()) + appendMediaClips(mutableLibrary()) + appendShaderClips(mutableLibrary()) + appendGeneratorClips(mutableLibrary()) + appendClipLists(mutableLibrary());
 }
 
 ShaderScan refreshShaderClips() {
     namespace fs = std::filesystem;
     ShaderScan scan;
+    const LibraryHold hold(libraryGate());
     std::vector<ClipDef>& library = mutableLibrary();
     for (size_t i = 0; i < library.size(); ++i) {
         ClipDef& def = library[i];
@@ -1451,6 +1454,7 @@ bool generatorClipsEnabled() {
 
 ShaderScan refreshGeneratorClips() {
     ShaderScan scan;
+    const LibraryHold hold(libraryGate());
     std::vector<ClipDef>& library = mutableLibrary();
     for (size_t i = 0; i < library.size(); ++i) {
         ClipDef& def = library[i];
@@ -1543,6 +1547,7 @@ int clipIndexOrMissing(const std::string& name) {
     } else {
         def.kind = ClipKind::ImageFile;
     }
+    const LibraryHold hold(libraryGate());
     std::vector<ClipDef>& library = mutableLibrary();
     library.push_back(std::move(def));
     return static_cast<int>(library.size() - 1);
@@ -1561,6 +1566,7 @@ std::vector<MediaFileRef> mediaFileRefs() {
 }
 
 size_t applyMediaPresence(const std::vector<std::pair<size_t, bool>>& present) {
+    const LibraryHold hold(libraryGate());
     std::vector<ClipDef>& library = mutableLibrary();
     size_t changed = 0;
     for (const auto& item : present) {

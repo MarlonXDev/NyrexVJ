@@ -1,5 +1,6 @@
 #include "audio/audio_peaks.hpp"
 
+#include "core/guarded.hpp"
 #include "audio/clip_audio_source.hpp"
 
 #include <algorithm>
@@ -134,7 +135,7 @@ std::shared_ptr<AudioPeakCache::Entry> AudioPeakCache::find(const std::string& p
     std::shared_ptr<std::atomic<bool>> cancel = cancel_;
     std::shared_ptr<std::atomic<int>> running = running_;
     running->fetch_add(1);
-    std::thread([entry, path, cancel, running]() {
+    std::thread(guarded("Audio waveform", [entry, path, cancel, running]() {
         auto data = std::make_shared<AudioPeaks>();
         std::string error;
         const bool ok = computeAudioPeaks(path, *data, error, cancel.get());
@@ -146,7 +147,7 @@ std::shared_ptr<AudioPeakCache::Entry> AudioPeakCache::find(const std::string& p
             entry->state.store(3);
         }
         running->fetch_sub(1);
-    }).detach();
+    })).detach();
     return entry;
 }
 

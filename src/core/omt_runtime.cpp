@@ -4,6 +4,7 @@
 #include "platform/platform.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdlib>
 #include <filesystem>
 #include <mutex>
@@ -73,6 +74,9 @@ std::string loadedPath;
 std::string errorText;
 std::string overridePath;
 std::string lastLogged;
+std::vector<std::string> failedCandidates;
+std::chrono::steady_clock::time_point failedAt;
+constexpr auto kFailedLoadPause = std::chrono::seconds(3);
 
 #ifdef _WIN32
 constexpr const char* kLibraryFile = "libomt.dll";
@@ -86,9 +90,12 @@ bool loadLocked() {
     if (loaded) {
         return true;
     }
+    const std::vector<std::string> names = libraryCandidates();
+    if (!failedCandidates.empty() && names == failedCandidates && std::chrono::steady_clock::now() - failedAt < kFailedLoadPause) {
+        return false;
+    }
     errorText.clear();
     std::string reasons;
-    const std::vector<std::string> names = libraryCandidates();
     for (const std::string& candidate : names) {
         Handle handle = openLibrary(candidate);
         if (!handle) {
@@ -131,6 +138,8 @@ bool loadLocked() {
         lastLogged = logged;
         logLine("OMT: " + logged);
     }
+    failedCandidates = names;
+    failedAt = std::chrono::steady_clock::now();
     return false;
 }
 
@@ -174,6 +183,7 @@ bool available() {
 void recheck() {
     std::lock_guard<std::mutex> lock(stateMutex);
     if (!loaded) {
+        failedCandidates.clear();
         loadLocked();
     }
 }

@@ -2608,6 +2608,29 @@ void runMaterialChecks(Engine& engine, RenderTarget& target, Checker& check, jso
     check.expect("materials: a shader that does not compile falls back to the standard material", broken.ok && broken.lit > 200 && renderer.materialFallbacks() == 1 && renderer.materialDraws() == 0, "fallbacks " + std::to_string(renderer.materialFallbacks()));
     check.expect("materials: the compile error names the line in the shader file", error.find("0:4:") != std::string::npos, error.substr(0, 200));
 
+    {
+        std::map<std::string, std::string> many;
+        SceneDoc doc = materialDoc(MaterialShading::Glass, crystal, "", false);
+        for (int i = 0; i < kMaterialMaxPrograms; ++i) {
+            const std::string file = "many" + std::to_string(i) + ".glsl";
+            many[file] = "// nyrexvj-material 1\nvec4 materialFragment(MaterialInput m) {\n    return vec4(" + std::to_string(i + 1) + ".0 / 16.0, 0.5, 0.25, 1.0);\n}\n";
+            DocObject object = makeDefaultObject(PrimitiveKind::Sphere);
+            object.id = "many" + std::to_string(i);
+            object.position = {static_cast<float>(i % 4) - 1.5f, static_cast<float>(i / 4) - 1.5f, 0.0f};
+            object.scale = {0.4f, 0.4f, 0.4f};
+            object.material.shading = MaterialShading::Custom;
+            object.material.shader = file;
+            doc.objects.push_back(object);
+        }
+        const Shot first = shoot(doc, many, true, "many materials");
+        const size_t draws = renderer.materialDraws();
+        const size_t builds = renderer.materialBuilds();
+        const Shot second = shoot(doc, many, true, "many materials again");
+        const std::string counts = std::to_string(draws) + " draws, " + std::to_string(builds) + " then " + std::to_string(renderer.materialBuilds()) + " builds";
+        check.expect("materials: as many shaders as a scene may have and the glass are drawn together", first.ok && draws == static_cast<size_t>(kMaterialMaxPrograms) + 1, counts);
+        check.expect("materials: programs in use are kept and not built again for the next picture", second.ok && builds == renderer.materialBuilds() && meanDifference(first, second) < 0.01, counts);
+    }
+
     const std::map<std::string, std::string> goodFirst = {{"swap.glsl", exampleMaterialShaderText()}};
     const std::map<std::string, std::string> badLater = {{"swap.glsl", "// nyrexvj-material 1\nvec4 materialFragment(MaterialInput m) {\n    return nothingHere;\n}\n"}};
     shoot(materialDoc(MaterialShading::Custom, GlassSettings{}, "swap.glsl", false), goodFirst, true, "swap good");

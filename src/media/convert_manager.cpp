@@ -1,5 +1,6 @@
 #include "media/convert_manager.hpp"
 
+#include "core/guarded.hpp"
 #include "core/log.hpp"
 #include "platform/platform.hpp"
 
@@ -114,7 +115,7 @@ Manager::Manager(fs::path cacheDirectory) : cache_(std::move(cacheDirectory)) {
         indexEntry(item.first, item.second);
     }
     loadDismissed();
-    worker_ = std::thread([this] { run(); });
+    worker_ = std::thread(guarded("Video converter", [this] { run(); }));
 }
 
 Manager::~Manager() {

@@ -1,5 +1,6 @@
 #include "media/flow_worker.hpp"
 
+#include "core/guarded.hpp"
 #include "media/frame_luma.hpp"
 #include "platform/platform.hpp"
 
@@ -89,7 +90,7 @@ struct FlowWorker::Impl {
     std::thread thread;
 
     Impl() {
-        thread = std::thread([this] { run(); });
+        thread = std::thread(guarded("Frame interpolation", [this] { run(); }));
     }
 
     ~Impl() {

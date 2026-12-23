@@ -1,5 +1,6 @@
 #include "core/text_sources.hpp"
 
+#include "core/guarded.hpp"
 #include "core/log.hpp"
 #include "platform/platform.hpp"
 
@@ -339,7 +340,7 @@ std::string WebTexts::text(const std::string& url, const std::string& key) {
         entry.running = true;
         entry.fetched = now;
         ++running_;
-        std::thread([this, id, url, key]() {
+        std::thread(guarded("Text source", [this, id, url, key]() {
             platform::HttpResult result;
             const bool ok = platform::httpGet(url, result);
             std::string value;
@@ -358,7 +359,7 @@ std::string WebTexts::text(const std::string& url, const std::string& key) {
                 found->second.fetched = nowSeconds();
             }
             --running_;
-        }).detach();
+        })).detach();
     }
     return entry.text;
 }

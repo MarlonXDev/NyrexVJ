@@ -1,5 +1,6 @@
 #include "update/updater.hpp"
 
+#include "core/guarded.hpp"
 #include "core/log.hpp"
 #include "platform/platform.hpp"
 #include "core/sha256.hpp"
@@ -94,7 +95,7 @@ void Updater::checkAsync() {
     joinWorker();
     busy_.store(true);
     set(UpdateState::Checking, "Checking for updates");
-    worker_ = std::thread([this, channel, backend]() { runCheck(channel, backend); });
+    worker_ = std::thread(guarded("Updater", [this, channel, backend]() { runCheck(channel, backend); }));
 }
 
 void Updater::installAsync() {
@@ -114,7 +115,7 @@ void Updater::installAsync() {
     busy_.store(true);
     set(UpdateState::Downloading, "Downloading update");
     ReleaseInfo release = current.release;
-    worker_ = std::thread([this, release, backend]() { runInstall(release, backend, "Update installed. Restart to use the new version"); });
+    worker_ = std::thread(guarded("Updater", [this, release, backend]() { runInstall(release, backend, "Update installed. Restart to use the new version"); }));
 }
 
 VersionList Updater::versions() const {
@@ -144,7 +145,7 @@ void Updater::listVersionsAsync() {
         versions_.state = VersionListState::Loading;
         versions_.message.clear();
     }
-    worker_ = std::thread([this, backend]() { runListVersions(backend); });
+    worker_ = std::thread(guarded("Updater", [this, backend]() { runListVersions(backend); }));
 }
 
 void Updater::installVersionAsync(const std::string& tag) {
@@ -175,7 +176,7 @@ void Updater::installVersionAsync(const std::string& tag) {
         status_.release = release;
     }
     set(UpdateState::Downloading, "Downloading version");
-    worker_ = std::thread([this, release, backend]() { runInstall(release, backend, "Version installed. Restart to use it"); });
+    worker_ = std::thread(guarded("Updater", [this, release, backend]() { runInstall(release, backend, "Version installed. Restart to use it"); }));
 }
 
 void Updater::runListVersions(UpdaterBackend backend) {

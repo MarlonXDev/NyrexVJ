@@ -10,7 +10,7 @@ namespace nvj {
 
 namespace {
 
-std::mutex sendMutex;
+std::mutex lifetimeMutex;
 
 }
 
@@ -21,6 +21,8 @@ struct NdiSender::Impl {
     std::string error;
     std::vector<uint8_t> frame;
     std::vector<uint16_t> frame16;
+    ndi::VideoFrame loaded{};
+    bool hasLoaded = false;
 };
 
 NdiSender::NdiSender() : impl_(std::make_unique<Impl>()) {}
@@ -63,7 +65,7 @@ bool NdiSender::start(const std::string& name) {
     create.groups = nullptr;
     create.clockVideo = false;
     create.clockAudio = false;
-    std::lock_guard<std::mutex> lock(sendMutex);
+    std::lock_guard<std::mutex> lock(lifetimeMutex);
     impl_->sender = impl_->api.sendCreate(&create);
     if (!impl_->sender) {
         impl_->error = "NDI sender could not be created";
@@ -76,9 +78,10 @@ void NdiSender::stop() {
     if (!impl_->sender) {
         return;
     }
-    std::lock_guard<std::mutex> lock(sendMutex);
+    std::lock_guard<std::mutex> lock(lifetimeMutex);
     impl_->api.sendDestroy(impl_->sender);
     impl_->sender = nullptr;
+    impl_->hasLoaded = false;
 }
 
 bool NdiSender::active() const {
@@ -89,7 +92,6 @@ int NdiSender::connections() const {
     if (!impl_->sender) {
         return 0;
     }
-    std::lock_guard<std::mutex> lock(sendMutex);
     if (!impl_->api.sendConnections) {
         return 1;
     }
@@ -98,15 +100,39 @@ int NdiSender::connections() const {
 }
 
 bool NdiSender::sendRgbaBottomUp(const uint8_t* rgba, int width, int height, bool alpha) {
+    if (!loadRgbaBottomUp(rgba, width, height, alpha)) {
+        return false;
+    }
+    sendLoaded();
+    return true;
+}
+
+bool NdiSender::sendRgba16BottomUp(const uint16_t* rgba, int width, int height, bool alpha) {
+    if (!loadRgba16BottomUp(rgba, width, height, alpha)) {
+        return false;
+    }
+    sendLoaded();
+    return true;
+}
+
+void NdiSender::sendLoaded() {
+    if (impl_->sender && impl_->hasLoaded) {
+        impl_->api.sendVideo(impl_->sender, &impl_->loaded);
+    }
+}
+
+bool NdiSender::loadRgbaBottomUp(const uint8_t* rgba, int width, int height, bool alpha) {
     if (!impl_->sender || !rgba || width <= 0 || height <= 0) {
         return false;
     }
+    impl_->hasLoaded = false;
     const size_t stride = static_cast<size_t>(width) * 4u;
     impl_->frame.resize(stride * static_cast<size_t>(height));
     for (int y = 0; y < height; ++y) {
         std::memcpy(impl_->frame.data() + static_cast<size_t>(y) * stride, rgba + static_cast<size_t>(height - 1 - y) * stride, stride);
     }
-    ndi::VideoFrame frame{};
+    ndi::VideoFrame& frame = impl_->loaded;
+    frame = ndi::VideoFrame{};
     frame.xres = width;
     frame.yres = height;
     frame.fourCC = alpha ? ndi::kFourCCRgba : ndi::kFourCCRgbx;
@@ -119,15 +145,15 @@ bool NdiSender::sendRgbaBottomUp(const uint8_t* rgba, int width, int height, boo
     frame.stride = static_cast<int>(stride);
     frame.metadata = nullptr;
     frame.timestamp = ndi::kTimestampUndefined;
-    std::lock_guard<std::mutex> lock(sendMutex);
-    impl_->api.sendVideo(impl_->sender, &frame);
+    impl_->hasLoaded = true;
     return true;
 }
 
-bool NdiSender::sendRgba16BottomUp(const uint16_t* rgba, int width, int height, bool alpha) {
+bool NdiSender::loadRgba16BottomUp(const uint16_t* rgba, int width, int height, bool alpha) {
     if (!impl_->sender || !rgba || width <= 1 || height <= 0) {
         return false;
     }
+    impl_->hasLoaded = false;
     const int even = width & ~1;
     const size_t plane = static_cast<size_t>(even) * static_cast<size_t>(height);
     impl_->frame16.resize(plane * (alpha ? 3u : 2u));
@@ -161,7 +187,8 @@ bool NdiSender::sendRgba16BottomUp(const uint16_t* rgba, int width, int height, 
             cRow[x + 1] = clamp16(32768.0 + cr * 0.5 * 57344.0);
         }
     }
-    ndi::VideoFrame frame{};
+    ndi::VideoFrame& frame = impl_->loaded;
+    frame = ndi::VideoFrame{};
     frame.xres = even;
     frame.yres = height;
     frame.fourCC = alpha ? ndi::kFourCCPa16 : ndi::kFourCCP216;
@@ -174,8 +201,7 @@ bool NdiSender::sendRgba16BottomUp(const uint16_t* rgba, int width, int height, 
     frame.stride = even * 2;
     frame.metadata = nullptr;
     frame.timestamp = ndi::kTimestampUndefined;
-    std::lock_guard<std::mutex> lock(sendMutex);
-    impl_->api.sendVideo(impl_->sender, &frame);
+    impl_->hasLoaded = true;
     return true;
 }
 

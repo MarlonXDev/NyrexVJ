@@ -201,41 +201,6 @@ void App::exportShowOverview() {
     platform::openFolder(folder.string());
 }
 
-std::uint64_t App::mediaFolderSignature() const {
-    std::uint64_t hash = 1469598103934665603ull;
-    const auto mix = [&hash](std::uint64_t value) {
-        hash ^= value;
-        hash *= 1099511628211ull;
-    };
-    for (const std::string& folder : {mediaDirectory(), modelDirectory()}) {
-        std::error_code ec;
-        std::filesystem::recursive_directory_iterator it(pathFromUtf8(folder), std::filesystem::directory_options::skip_permission_denied, ec);
-        int seen = 0;
-        for (; !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec)) {
-            if (++seen > 20000 || it.depth() > 3) {
-                if (it.depth() > 3) {
-                    it.disable_recursion_pending();
-                }
-                if (seen > 20000) {
-                    break;
-                }
-                continue;
-            }
-            std::error_code fileError;
-            if (!it->is_regular_file(fileError)) {
-                continue;
-            }
-            const std::string name = it->path().filename().string();
-            for (const char c : name) {
-                mix(static_cast<unsigned char>(c));
-            }
-            mix(static_cast<std::uint64_t>(it->file_size(fileError)));
-            mix(static_cast<std::uint64_t>(it->last_write_time(fileError).time_since_epoch().count()));
-        }
-    }
-    return hash == 0 ? 1 : hash;
-}
-
 void App::drawBigTimecodeWindow() {
     if (!bigTimecodeOpen_) {
         return;
@@ -542,10 +507,9 @@ void App::drawPreShowCheckWindow() {
     const int outputs = outputs_.openCount();
     row(outputs > 0, outputs > 0 ? std::string(tr("Output windows open: ")) + std::to_string(outputs) : std::string(tr("No output window is open")));
     row(engine_.audio().active, engine_.audio().active ? std::string(tr("Audio input is active")) : std::string(tr("No audio input is active")));
-    std::error_code ec;
-    const std::filesystem::space_info space = std::filesystem::space(std::filesystem::path(userDataDir()), ec);
-    if (!ec) {
-        const double gigabytes = static_cast<double>(space.available) / (1024.0 * 1024.0 * 1024.0);
+    const PathFact disk = PathFacts::instance().look(std::filesystem::path(userDataDir()));
+    if (disk.spaceKnown) {
+        const double gigabytes = static_cast<double>(disk.freeBytes) / (1024.0 * 1024.0 * 1024.0);
         char text[96];
         std::snprintf(text, sizeof(text), tr("Free disk space: %.1f GB"), gigabytes);
         row(gigabytes >= 5.0, text);
@@ -980,6 +944,7 @@ void App::drawScheduleWindow() {
 }
 
 void App::releaseScopes() {
+    scopesReadback_.release();
     if (scopesFbo_ != 0) {
         glDeleteFramebuffers(1, &scopesFbo_);
         scopesFbo_ = 0;
@@ -1033,13 +998,15 @@ void App::drawScopesWindow() {
             glBindFramebuffer(GL_DRAW_FRAMEBUFFER, scopesFbo_);
             glBlitFramebuffer(0, 0, sourceWidth, sourceHeight, 0, 0, kWidth, kHeight, GL_COLOR_BUFFER_BIT, GL_LINEAR);
             glBindFramebuffer(GL_READ_FRAMEBUFFER, scopesFbo_);
-            scopesPixels_.resize(static_cast<size_t>(kWidth) * kHeight * 4);
-            glPixelStorei(GL_PACK_ALIGNMENT, 1);
-            glReadPixels(0, 0, kWidth, kHeight, GL_RGBA, GL_UNSIGNED_BYTE, scopesPixels_.data());
-            computeScopes(scopesPixels_.data(), kWidth, kHeight, scopes_);
+            if (scopesReadback_.prepare(kWidth, kHeight, false)) {
+                scopesReadback_.readBoundFramebuffer(false);
+            }
         }
         glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previousRead));
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(previousDraw));
+    }
+    if (scopesReadback_.copyNext(scopesPixels_)) {
+        computeScopes(scopesPixels_.data(), kWidth, kHeight, scopes_);
     }
     ui::setNextWindowSize(ImVec2(560.0f, 420.0f), ImGuiCond_FirstUseEver);
     const std::string title = std::string(tr("Scopes")) + "###scopesWindow";

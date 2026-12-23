@@ -1014,8 +1014,9 @@ void testMaskImageCache() {
 }
 
 void testBudget() {
-    CHECK(nvj::ndiReadbackBytes(1920, 1080) == 2u * 1920u * 1080u * 4u);
-    CHECK(nvj::ndiReadbackBytes(nvj::kMaxNdiFrameSize, nvj::kMaxNdiFrameSize) == 2u * 4096u * 4096u * 4u);
+    CHECK(nvj::ndiReadbackBytes(1920, 1080) == 3u * 1920u * 1080u * 4u);
+    CHECK(nvj::ndiReadbackBytes(1920, 1080, true) == 3u * 1920u * 1080u * 8u);
+    CHECK(nvj::ndiReadbackBytes(nvj::kMaxNdiFrameSize, nvj::kMaxNdiFrameSize) == 3u * 4096u * 4096u * 4u);
     CHECK(nvj::ndiReadbackBytes(nvj::kMaxNdiFrameSize + 1, 100) == 0 && nvj::ndiReadbackBytes(100, nvj::kMaxNdiFrameSize + 1) == 0);
     CHECK(nvj::ndiReadbackBytes(0, 100) == 0 && nvj::ndiReadbackBytes(100, -4) == 0);
     CHECK(nvj::defaultNdiName(0) == "NyrexVJ Output 1" && nvj::defaultNdiName(3) == "NyrexVJ Output 4");
@@ -1044,6 +1045,11 @@ void testBudget() {
     CHECK(second.ndiBytes == nvj::ndiReadbackBytes(1280, 720));
     CHECK(second.delayBytes == 4u * 1920u * 1080u * 4u);
     CHECK(second.total() == second.meshBytes + second.maskBytes + second.delayBytes + second.ndiBytes);
+    specs[1].ndi16 = true;
+    CHECK(nvj::estimateOutputBudget(specs, 1920, 1080, 1280, 720).ndiBytes == nvj::ndiReadbackBytes(1280, 720, true));
+    specs[1].ndi = false;
+    specs[1].omt = true;
+    CHECK(nvj::estimateOutputBudget(specs, 1920, 1080, 1280, 720).ndiBytes == nvj::ndiReadbackBytes(1280, 720));
     specs[1].enabled = false;
     CHECK(nvj::estimateOutputBudget(specs, 1920, 1080, 1280, 720).ndiBytes == 0);
     CHECK(nvj::estimateOutputBudget(specs, 1920, 1080, 1280, 720).delayBytes == 0);

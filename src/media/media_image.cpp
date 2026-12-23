@@ -73,11 +73,12 @@ bool loadMediaImage(const std::filesystem::path& file, SceneImage& out, std::str
         return false;
     }
     premultiplyAlpha(image.rgba);
+    shrinkImage(image, kMaxShownImageSide);
     out = std::move(image);
     return true;
 }
 
-bool loadMediaFrames(const std::filesystem::path& file, std::vector<SceneImage>& frames, std::vector<int>& delaysMs, std::string& error) {
+bool loadMediaFrames(const std::filesystem::path& file, std::vector<SceneImage>& frames, std::vector<int>& delaysMs, std::string& error, const std::atomic<bool>* cancelled) {
     frames.clear();
     delaysMs.clear();
     const std::u8string nameText = file.filename().u8string();
@@ -103,11 +104,16 @@ bool loadMediaFrames(const std::filesystem::path& file, std::vector<SceneImage>&
         error = "the file could not be read completely";
         return false;
     }
-    if (!decodeGifFrames(bytes.data(), bytes.size(), kMaxMediaImageDimension, kMaxMediaImageBytes, frames, delaysMs, error)) {
+    if (cancelled != nullptr && cancelled->load()) {
+        error = "loading was cancelled";
+        return false;
+    }
+    if (!decodeGifFrames(bytes.data(), bytes.size(), kMaxMediaImageDimension, kMaxGifBytes, frames, delaysMs, error)) {
         return false;
     }
     for (SceneImage& frame : frames) {
         premultiplyAlpha(frame.rgba);
+        shrinkImage(frame, kMaxShownImageSide);
     }
     return true;
 }

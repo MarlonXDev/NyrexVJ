@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "core/guarded.hpp"
 #include "app/plugin_previews.hpp"
 
 #include "app/ui_common.hpp"
@@ -362,7 +363,7 @@ struct OfficialPlugins {
         if (worker.joinable()) {
             worker.join();
         }
-        worker = std::thread(std::move(job));
+        worker = std::thread(guarded("Plugin files", std::move(job)));
     }
 };
 

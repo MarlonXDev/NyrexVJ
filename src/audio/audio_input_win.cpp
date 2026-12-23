@@ -1,5 +1,7 @@
 #include "audio/audio_input.hpp"
 
+#include "core/guarded.hpp"
+
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -173,7 +175,7 @@ public:
         std::future<std::string> result = ready->get_future();
         stopRequested_ = false;
         failed_ = false;
-        thread_ = std::thread([this, endpoint, loopback, ready]() { capture(widen(endpoint), loopback, ready); });
+        thread_ = std::thread(guarded("Audio input", [this, endpoint, loopback, ready]() { capture(widen(endpoint), loopback, ready); }));
         std::string message = result.get();
         if (!message.empty()) {
             if (thread_.joinable()) {

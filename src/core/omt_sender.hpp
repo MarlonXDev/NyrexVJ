@@ -22,6 +22,9 @@ public:
     int connections() const;
     std::string address() const;
     bool sendRgbaBottomUp(const uint8_t* rgba, int width, int height, bool alpha = false);
+    bool loadRgbaBottomUp(const uint8_t* rgba, int width, int height, bool alpha = false);
+    bool loadRgba16BottomUp(const uint16_t* rgba, int width, int height, bool alpha = false);
+    void sendLoaded();
     unsigned long long framesSent() const;
     const std::string& name() const;
     const std::string& error() const;

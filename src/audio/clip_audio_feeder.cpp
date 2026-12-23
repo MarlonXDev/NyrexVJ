@@ -1,5 +1,7 @@
 #include "audio/clip_audio_feeder.hpp"
 
+#include "core/guarded.hpp"
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -26,7 +28,7 @@ void ClipAudioFeeder::start() {
     }
     stopFlag_.store(false);
     threaded_ = true;
-    thread_ = std::thread([this]() { run(); });
+    thread_ = std::thread(guarded("Clip sound decoder", [this]() { run(); }));
 }
 
 void ClipAudioFeeder::stop() {

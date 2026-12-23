@@ -1,9 +1,10 @@
 #pragma once
 
+#include "core/frame_sender.hpp"
 #include "media/sdi_output.hpp"
+#include "render/readback_ring.hpp"
 
-#include <glad/gl.h>
-
+#include <memory>
 #include <string>
 
 namespace nvj {
@@ -18,19 +19,13 @@ public:
     bool start(const std::string& device, int modeIndex, std::string& error, const std::string& muxer = std::string());
     void stop();
     void send(unsigned int texture, int width, int height);
-    bool active() const { return sender_.running(); }
-    SdiOutputStatus status() const { return sender_.status(); }
+    bool active() const { return card_ != nullptr && card_->running(); }
+    SdiOutputStatus status() const { return card_ ? card_->status() : SdiOutputStatus{}; }
 
 private:
-    void releaseBuffers();
-
-    SdiOutputSender sender_;
-    GLuint framebuffer_ = 0;
-    GLuint buffers_[2] = {0, 0};
-    int width_ = 0;
-    int height_ = 0;
-    int index_ = 0;
-    bool primed_ = false;
+    std::shared_ptr<SdiOutputSender> card_;
+    FrameSender sender_;
+    ReadbackRing readback_;
 };
 
 }

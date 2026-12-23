@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cstring>
 #include <thread>
+#include <utility>
 
 namespace nvj {
 
@@ -30,11 +31,11 @@ bool Recorder::active() const {
         return false;
     }
     const RecordState state = video_->stats().state;
-    return state == RecordState::Recording || state == RecordState::Finishing;
+    return state == RecordState::Starting || state == RecordState::Recording || state == RecordState::Finishing;
 }
 
 bool Recorder::recording() const {
-    return video_ && video_->stats().state == RecordState::Recording;
+    return video_ && !stopping_ && video_->stats().state == RecordState::Recording;
 }
 
 bool Recorder::start(const RecordSettings& requested, int sourceWidth, int sourceHeight, int audioRate, const std::string& pathUtf8, std::string& error, std::string& detail) {
@@ -61,7 +62,8 @@ bool Recorder::begin(const RecordSettings& requested, const streamout::Target* t
         video_->setNetworkTarget(*target);
     }
     const int rate = check.settings.audio && audioRate > 0 ? audioRate : 0;
-    if (!video_->open(check.settings, pathUtf8, rate, error, detail)) {
+    const bool opened = backgroundStart_ ? video_->openInBackground(check.settings, pathUtf8, rate) : video_->open(check.settings, pathUtf8, rate, error, detail);
+    if (!opened) {
         video_.reset();
         return false;
     }
@@ -83,13 +85,17 @@ bool Recorder::begin(const RecordSettings& requested, const streamout::Target* t
     origin_ = 0.0;
     reported_ = false;
     exact_ = false;
+    stopping_ = false;
     away_ = false;
     awaySlots_ = 0;
     return true;
 }
 
 bool Recorder::startExact(const RecordSettings& requested, int sourceWidth, int sourceHeight, int audioRate, const std::string& pathUtf8, std::string& error, std::string& detail) {
-    if (!start(requested, sourceWidth, sourceHeight, audioRate, pathUtf8, error, detail)) {
+    const bool background = std::exchange(backgroundStart_, false);
+    const bool started = start(requested, sourceWidth, sourceHeight, audioRate, pathUtf8, error, detail);
+    backgroundStart_ = background;
+    if (!started) {
         return false;
     }
     exact_ = true;
@@ -294,7 +300,7 @@ void Recorder::harvest(bool wait) {
     while (busy_ > 0) {
         Slot& slot = slots_[oldest_];
         const GLuint64 timeout = wait ? 200000000ull : 0ull;
-        const GLenum result = glClientWaitSync(slot.fence, 0, timeout);
+        const GLenum result = glClientWaitSync(slot.fence, GL_SYNC_FLUSH_COMMANDS_BIT, timeout);
         if (result == GL_TIMEOUT_EXPIRED) {
             break;
         }
@@ -328,7 +334,7 @@ void Recorder::capture(GLuint texture, int sourceWidth, int sourceHeight, double
     if (!video_ || texture == 0 || sourceWidth <= 0 || sourceHeight <= 0) {
         return;
     }
-    if (video_->stats().state != RecordState::Recording) {
+    if (stopping_ || video_->stats().state != RecordState::Recording) {
         if (glReady_ && busy_ > 0) {
             harvest(false);
         }
@@ -439,11 +445,27 @@ void Recorder::stop(double nowSeconds) {
         return;
     }
     const RecordState state = video_->stats().state;
-    if (state != RecordState::Recording) {
+    if (state == RecordState::Starting) {
+        video_->cancel();
         return;
     }
-    harvest(true);
-    video_->finish(firstFrame_ ? 0.0 : std::max(nowSeconds - origin_, 0.0));
+    if (state != RecordState::Recording || stopping_) {
+        return;
+    }
+    stopping_ = true;
+    stopWall_ = firstFrame_ ? 0.0 : std::max(nowSeconds - origin_, 0.0);
+    finishWhenHarvested();
+}
+
+void Recorder::finishWhenHarvested() {
+    if (!stopping_) {
+        return;
+    }
+    harvest(false);
+    if (busy_ == 0) {
+        stopping_ = false;
+        video_->finish(stopWall_);
+    }
 }
 
 void Recorder::cancel() {
@@ -459,9 +481,14 @@ RecordEvent Recorder::service() {
         return RecordEvent::None;
     }
     const RecordState state = video_->stats().state;
-    if (state == RecordState::Recording) {
+    if (state == RecordState::Starting) {
         return RecordEvent::None;
     }
+    if (state == RecordState::Recording) {
+        finishWhenHarvested();
+        return RecordEvent::None;
+    }
+    stopping_ = false;
     if (state == RecordState::Finishing) {
         harvest(false);
         return RecordEvent::None;
@@ -483,10 +510,16 @@ void Recorder::shutdown(double timeoutSeconds) {
         return;
     }
     if (video_->stats().state == RecordState::Recording) {
+        harvest(true);
         stop(clock_());
+        if (stopping_) {
+            abandonSlots();
+            finishWhenHarvested();
+        }
     }
     video_->waitUntilDone(timeoutSeconds);
-    if (video_->stats().state == RecordState::Recording || video_->stats().state == RecordState::Finishing) {
+    const RecordState left = video_->stats().state;
+    if (left == RecordState::Starting || left == RecordState::Recording || left == RecordState::Finishing) {
         video_->cancel();
         video_->waitUntilDone(5.0);
     }

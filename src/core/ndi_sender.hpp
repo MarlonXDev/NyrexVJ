@@ -26,6 +26,9 @@ public:
     int connections() const;
     bool sendRgbaBottomUp(const uint8_t* rgba, int width, int height, bool alpha = false);
     bool sendRgba16BottomUp(const uint16_t* rgba, int width, int height, bool alpha = false);
+    bool loadRgbaBottomUp(const uint8_t* rgba, int width, int height, bool alpha = false);
+    bool loadRgba16BottomUp(const uint16_t* rgba, int width, int height, bool alpha = false);
+    void sendLoaded();
     const std::string& name() const;
     const std::string& error() const;
 

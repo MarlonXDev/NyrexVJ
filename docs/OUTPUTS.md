@@ -166,7 +166,9 @@ Settings, Output, NDI sends the picture of the main output as an NDI source, a v
 
 - The NDI library is not part of NyrexVJ and is not shipped. Install the free NDI Tools or the NDI Runtime from ndi.video; NyrexVJ finds `Processing.NDI.Lib.x64.dll` (Windows), `libndi.so.6`/`.5` (Linux) or `libndi.dylib` (macOS) at run time. Without it the setting stays off and says so. The licence of the NDI SDK is the maintainer's decision, see below.
 - Only when at least one receiver is connected NyrexVJ reads the picture back from the graphics card, so an NDI source nobody watches costs nothing.
-- The picture is sent in the size of the composition, 8 bit, without audio and with a delay of one frame. This sender does not use the mapping of the output windows; for that see the next section.
+- The picture is sent in the size of the composition, 8 bit, without audio and with a delay of one to two frames. This sender does not use the mapping of the output windows; for that see the next section.
+- **The show never waits for the sender.** The picture goes through three read buffers with a fence each: a buffer the graphics card has not finished is simply looked at again in the next frame. A thread of its own converts the picture and hands it to NDI. When the receiver or the network is slower than the show, only the newest picture waits and older ones are left out, so the sender loses pictures and the show does not lose time. OMT works the same way; the SDI output and the virtual webcam already had a thread and now take their pictures from the same three buffers.
+- Spout is different: it shares a texture of the graphics card with other programs. No picture is read back, and the copy has to run on the render thread because it needs its OpenGL context.
 - `NyrexVJ --ndi NAME` starts the sender from the command line.
 
 ### NDI of an output (mapped)
@@ -174,7 +176,7 @@ Settings, Output, NDI sends the picture of the main output as an NDI source, a v
 Every output tab has NDI output with Send this output as NDI and a name (empty uses `NyrexVJ Output 1` to `4`). That source carries the picture exactly as the output window shows it, with slices, corners, warp, masks, edge blending, black level, colour and delay, in the size of the window, so a mapped wall can be recorded, streamed or checked in OBS without a camera.
 
 - The sender starts when the window is open and the setting is on, and restarts when the name changes. Turning it off or closing the window stops it and frees its memory.
-- The picture is read back from the back buffer of the window after the slices are drawn, through two pixel buffers, so the graphics card is not stalled; it arrives one frame later (the first frame after a connect only starts the read). Nothing is read back and no memory is used while no receiver is connected.
+- The picture is read back from the back buffer of the window after the slices are drawn, through three pixel buffers with fences, so neither the graphics card nor the render thread waits; it arrives one or two frames later (the first frame after a connect only starts the read) and is sent from a thread of its own. Nothing is read back and no memory is used while no receiver is connected.
 - The window may be at most 4096 pixels wide and high. A larger window sends no NDI picture and the tab says so.
 - The readback counts against the output memory budget (below). When it would not fit, it is not started and the tab says so; the output itself keeps drawing.
 - Without the NDI runtime the output works as before and the tab says `The NDI runtime is not installed`; NyrexVJ looks again every three seconds. With the runtime but a failing sender it shows the error.
@@ -211,7 +213,7 @@ Output, Video routing ([ADR 0040](adr/0040-video-routing.md)) shows what can be 
 
 ## Output memory budget
 
-Masks, vertex and index buffers, the delay ring and the NDI readback buffers of all outputs share one budget of 384 MiB of video memory. The tab shows `used / 384 MiB`, and a line in orange when the current setup would need more (a 4 x 4K setup with NDI and a long delay does). `estimateOutputBudget` computes the same numbers without a graphics card: meshes (vertices and indices per slice by warp grid), masks (1024 x 576 hard, 512 x 288 soft, a picture mask counts like a hard one), the delay ring (frames + 1 pictures of the composition) and the NDI readback (two buffers of the window size). `--output-selftest` checks that the estimate matches the measured memory exactly for eight masked 17 x 17 slices and for one plain slice. Only the NDI readback is refused when it does not fit; meshes, masks and the delay ring are never refused, they are small or the person chose them.
+Masks, vertex and index buffers, the delay ring and the NDI readback buffers of all outputs share one budget of 384 MiB of video memory. The tab shows `used / 384 MiB`, and a line in orange when the current setup would need more (a 4 x 4K setup with NDI and a long delay does). `estimateOutputBudget` computes the same numbers without a graphics card: meshes (vertices and indices per slice by warp grid), masks (1024 x 576 hard, 512 x 288 soft, a picture mask counts like a hard one), the delay ring (frames + 1 pictures of the composition) and the NDI and OMT readback (three buffers of the window size, twice as large when the output sends in 16 bit). `--output-selftest` checks that the estimate matches the measured memory exactly for eight masked 17 x 17 slices and for one plain slice. Only the NDI readback is refused when it does not fit; meshes, masks and the delay ring are never refused, they are small or the person chose them.
 
 ## What is tested, and what is not
 

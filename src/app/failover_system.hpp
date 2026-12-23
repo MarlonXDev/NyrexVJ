@@ -1,6 +1,7 @@
 #pragma once
 
 #include "app/netsync_system.hpp"
+#include "core/background_value.hpp"
 #include "core/failover.hpp"
 #include "render/engine.hpp"
 
@@ -97,6 +98,7 @@ private:
     std::uint64_t showHash_ = 0;
     double nextHash_ = 0.0;
     int missingFiles_ = 0;
+    BackgroundValue<int> missingCheck_;
     double nextFiles_ = 0.0;
     int outputsWanted_ = 0;
     int outputsOpen_ = 0;

@@ -715,6 +715,17 @@ void testEviction() {
     CHECK(recoveryWater(mb(256)) < static_cast<std::uint64_t>(static_cast<double>(mb(256)) * PressureLadder::kLowerFraction));
     CHECK(recoveryWater(mb(4096)) < lowWater(mb(4096)));
     CHECK(clampBudgetBytes(0) == 0);
+    DriverMemory unknown;
+    DriverMemory driver = fromNvx({8 * 1024 * 1024, 500 * 1024, 0, 0});
+    CHECK(driver.measured() && driver.freeBytes == mb(500));
+    CHECK(effectiveBudget(mb(2000), 0, mb(900), driver) == mb(2000));
+    CHECK(effectiveBudget(0, mb(1000), mb(900), unknown) == 0);
+    CHECK(effectiveBudget(0, mb(1000), mb(900), driver) == mb(400));
+    CHECK(effectiveBudget(mb(300), mb(1000), mb(900), driver) == mb(300));
+    CHECK(effectiveBudget(0, mb(5000), mb(900), driver) == mb(256));
+    driver.freeBytes = mb(4000);
+    CHECK(effectiveBudget(0, mb(1000), mb(900), driver) == mb(3900));
+    CHECK(clampReserveBytes(mb(999999)) == mb(16384));
     CHECK(clampBudgetBytes(mb(10)) == mb(256));
     CHECK(clampBudgetBytes(mb(4096)) == mb(4096));
     CHECK(clampBudgetBytes(mb(1000000)) == mb(65536));
@@ -835,6 +846,7 @@ void testSettings() {
 
     nvj::Settings defaults;
     CHECK(defaults.gpuMemoryBudgetMb == 0);
+    CHECK(defaults.gpuMemoryReserveMb == 0);
     CHECK(defaults.gpuMemoryTrim);
     CHECK(!defaults.gpuMemoryLowerQuality);
     CHECK(defaults.diagWarnings);
@@ -844,6 +856,7 @@ void testSettings() {
 
     nvj::Settings wanted;
     wanted.gpuMemoryBudgetMb = 2048;
+    wanted.gpuMemoryReserveMb = 1536;
     wanted.gpuMemoryTrim = false;
     wanted.gpuMemoryLowerQuality = true;
     wanted.diagWarnings = false;
@@ -854,6 +867,7 @@ void testSettings() {
     nvj::Settings back;
     CHECK(nvj::loadSettings(back));
     CHECK(back.gpuMemoryBudgetMb == 2048);
+    CHECK(back.gpuMemoryReserveMb == 1536);
     CHECK(!back.gpuMemoryTrim);
     CHECK(back.gpuMemoryLowerQuality);
     CHECK(!back.diagWarnings);
@@ -886,10 +900,11 @@ void testSettings() {
         CHECK(clamped.diagMemoryPercent == expected);
     }
 
-    writeSettingsFile(dir, "{\"gpuMemoryBudgetMb\":\"big\",\"gpuMemoryTrim\":\"no\",\"diagP99Percent\":1.5,\"diagMemoryPercent\":null}");
+    writeSettingsFile(dir, "{\"gpuMemoryBudgetMb\":\"big\",\"gpuMemoryReserveMb\":\"much\",\"gpuMemoryTrim\":\"no\",\"diagP99Percent\":1.5,\"diagMemoryPercent\":null}");
     nvj::Settings broken;
     CHECK(nvj::loadSettings(broken));
     CHECK(broken.gpuMemoryBudgetMb == 0);
+    CHECK(broken.gpuMemoryReserveMb == 0);
     CHECK(broken.gpuMemoryTrim);
     CHECK(broken.diagP99Percent == 150);
     CHECK(broken.diagMemoryPercent == 85);
@@ -898,12 +913,14 @@ void testSettings() {
     nvj::Settings empty;
     CHECK(nvj::loadSettings(empty));
     CHECK(empty.gpuMemoryBudgetMb == 0);
+    CHECK(empty.gpuMemoryReserveMb == 0);
     CHECK(empty.gpuMemoryTrim);
     CHECK(!empty.gpuMemoryLowerQuality);
     CHECK(empty.diagWarnings);
 
     nvj::Settings wild;
     wild.gpuMemoryBudgetMb = 7;
+    wild.gpuMemoryReserveMb = 900000;
     wild.diagP99Percent = -1;
     wild.diagDroppedPerMinute = 0;
     wild.diagMemoryPercent = 400;
@@ -911,6 +928,7 @@ void testSettings() {
     nvj::Settings tamed;
     CHECK(nvj::loadSettings(tamed));
     CHECK(tamed.gpuMemoryBudgetMb == 256);
+    CHECK(tamed.gpuMemoryReserveMb == 16384);
     CHECK(tamed.diagP99Percent == 110);
     CHECK(tamed.diagDroppedPerMinute == 1);
     CHECK(tamed.diagMemoryPercent == 99);

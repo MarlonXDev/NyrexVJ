@@ -18,6 +18,8 @@ At most 128 media clips and, separately, 128 audio clips are listed. An audio cl
 
 Images with an alpha channel (PNG, TGA) keep it. Every layer is composited with premultiplied alpha, so a logo with soft edges lies over the layers below it without a halo. The same holds for HAP Alpha and other videos that carry alpha. All older clips, scenes and effects produce a fully opaque picture and render exactly as before: all 18 factory looks were compared pixel by pixel against v0.12.0 and are identical.
 
+**Large pictures.** Pictures and 3D scenes are read and decoded on two background threads, and only a few wait in line at a time. A picture is shown with at most 4096 pixels on its longer side: a photo of 8000 x 6000 is scaled down once while it loads and needs 64 MiB of graphics memory with its smaller copies instead of 244. The file is not changed. A GIF keeps as many frames as fit into 192 MiB. The pixels go to the graphics card in portions of at most 8 MiB per frame, so one large picture arrives over several frames instead of holding one. If there is not enough memory, the clip shows an error and the show goes on.
+
 The thumbnails in the Library show transparent areas as a checkerboard.
 
 The picture is fitted into the layer with its own aspect ratio (nothing is stretched, empty areas are transparent), like a Spout input. The Scale slider of the Clip window zooms it.
@@ -30,6 +32,7 @@ Video is decoded with FFmpeg on a worker thread. The decoder never blocks the re
 - The video loops without dropping frames at the seam. The position follows the layer clock, so Speed, Tap, Pause and the BPM move it like everything else.
 - The picture that reaches the effects is at most 1920 pixels in its longer side. Larger videos are decoded in full and scaled down, on the graphics card when the colour conversion runs there.
 - A video that is not on a layer for a few seconds is released; an image after two minutes. Both load again when needed.
+- **Closing never waits.** A decoder that sits on a drive which does not answer is told to stop and is closed on a thread of its own. Opening a file or a stream gives up after 20 seconds.
 - The sound of videos is off by default and plays when Clip sound is turned on, see [CLIP_AUDIO.md](CLIP_AUDIO.md).
 
 ### How a video gets to the screen

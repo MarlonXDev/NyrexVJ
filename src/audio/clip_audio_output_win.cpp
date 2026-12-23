@@ -1,5 +1,7 @@
 #include "audio/clip_audio_output.hpp"
 
+#include "core/guarded.hpp"
+
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -130,7 +132,7 @@ public:
         stopFlag_ = false;
         failed_ = false;
         faults_ = 0;
-        thread_ = std::thread([this, deviceId, ready]() { render(widen(deviceId), ready); });
+        thread_ = std::thread(guarded("Clip sound output", [this, deviceId, ready]() { render(widen(deviceId), ready); }));
         std::string message = result.get();
         if (!message.empty()) {
             if (thread_.joinable()) {

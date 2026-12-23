@@ -1,5 +1,6 @@
 #include "control/midi_input.hpp"
 
+#include "core/guarded.hpp"
 #include "core/log.hpp"
 
 #include <dlfcn.h>
@@ -352,7 +353,7 @@ public:
         }
         stopFlag_.store(false);
         running_.store(true);
-        thread_ = std::thread([this]() { run(); });
+        thread_ = std::thread(guarded("MIDI input", [this]() { run(); }));
         return true;
     }
 

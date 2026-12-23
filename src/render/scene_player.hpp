@@ -1,7 +1,9 @@
 #pragma once
 
 #include "audio/audio_features.hpp"
+#include "core/async_load.hpp"
 #include "render/gl_util.hpp"
+#include "render/texture_upload.hpp"
 #include "scene3d/gltf.hpp"
 #include "scene3d/scene_model.hpp"
 #include "scene3d/scene_world.hpp"
@@ -9,7 +11,6 @@
 #include <array>
 #include <atomic>
 #include <functional>
-#include <future>
 #include <map>
 #include <string>
 #include <vector>
@@ -70,7 +71,7 @@ public:
     ScenePlayer& operator=(const ScenePlayer&) = delete;
 
     void start();
-    SceneState poll();
+    SceneState poll(bool urgent = true);
     bool wait();
     void release();
     void cancel();
@@ -89,9 +90,30 @@ public:
     double loadMilliseconds() const { return loadMs_; }
     double uploadMilliseconds() const { return uploadMs_; }
     bool thumbnailDone = false;
+    bool materialsBuilt = false;
 
 private:
     friend class SceneRenderer;
+
+    struct PreparedMesh {
+        std::vector<float> vertices;
+        std::vector<uint16_t> skin;
+        std::vector<float> morph;
+        int morphRows = 0;
+        int morphTargets = 0;
+        Vec3 centre;
+        float radius = 1.0f;
+    };
+
+    struct LoadedScene {
+        bool ok = false;
+        std::string error;
+        GltfResult file;
+        SceneStats stats;
+        SceneSphere sphere;
+        std::vector<char> premultiplied;
+        std::vector<PreparedMesh> meshes;
+    };
 
     struct GpuMesh {
         GLuint vao = 0;
@@ -108,15 +130,30 @@ private:
         float radius = 1.0f;
     };
 
-    bool upload();
-    void uploadMorph(const SceneMesh& mesh, GpuMesh& gpu);
+    enum class UploadStage { None, Images, Vertices, Indices, Skin, Morph };
+
+    static LoadedScene load(const Loader& loader, const std::atomic<bool>& cancelled);
+    static void prepareMesh(const SceneMesh& mesh, PreparedMesh& out);
+    void requestLoad(bool urgent);
+    void failWith(const std::string& reason, const char* what);
+    bool beginUpload();
+    bool stepUpload(UploadBudget& budget);
+    bool beginMesh(size_t index);
+    bool finishMesh(size_t index, UploadBudget& budget);
+    void finishUpload();
     void freeGpu();
 
     std::string label_;
     Loader loader_;
-    std::future<GltfResult> pending_;
+    AsyncLoad<LoadedScene> pending_;
+    LoadedScene loaded_;
+    UploadStage uploadStage_ = UploadStage::None;
+    size_t uploadIndex_ = 0;
+    int morphRow_ = 0;
+    TextureUpload textureUpload_;
+    BufferUpload bufferUpload_;
+    double uploadStart_ = 0.0;
     SceneState state_ = SceneState::Idle;
-    std::atomic<bool> cancel_{false};
     std::string error_;
     std::vector<std::string> warnings_;
     Scene scene_;
@@ -171,12 +208,15 @@ public:
     size_t worldDepthBytes() const;
     size_t snapshotBytes() const;
     std::string checkMaterialShader(const std::string& text);
+    void setBackgroundPrograms(bool on) { backgroundPrograms_ = on; }
+    bool materialsReady(const ScenePlayer& player);
     std::string materialShaderError(const std::string& name) const;
     size_t materialDraws() const { return materialDraws_; }
     size_t materialFallbacks() const { return materialFallbacks_; }
     bool lastBackdropUsed() const { return lastBackdropUsed_; }
     bool lastSnapshotTaken() const { return lastSnapshot_; }
     size_t materialProgramCount() const { return materialPrograms_.size(); }
+    size_t materialBuilds() const { return materialBuilds_; }
 
 private:
     Mat4 lastEditorViewProj_;
@@ -319,6 +359,8 @@ private:
     void releaseCopy(Surface& surface);
     const MaterialProgram* materialProgram(const std::string& name, const std::string& text, const MaterialShaderInfo& info);
     GLuint compileMaterial(const std::string& text, const MaterialShaderInfo& info, std::string& log);
+    bool materialPrepared(const std::string& name, const std::string& text, const MaterialShaderInfo& info);
+    void dropIdleMaterials();
     void locateMaterial(MaterialProgram& program);
     void releaseMaterials();
     bool prepareWeighted(Surface& surface);
@@ -359,6 +401,8 @@ private:
     std::map<std::string, std::string> materialErrors_;
     std::map<uint64_t, std::string> failedHashes_;
     MaterialShaderInfo glassInfo_;
+    bool backgroundPrograms_ = false;
+    size_t materialBuilds_ = 0;
     size_t materialDraws_ = 0;
     size_t materialFallbacks_ = 0;
     bool lastBackdropUsed_ = false;

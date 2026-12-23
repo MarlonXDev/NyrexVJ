@@ -29,6 +29,7 @@
 #include <fstream>
 #include <functional>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace nvj {
@@ -915,6 +916,7 @@ struct FakeNdi {
     const uint8_t* (*last)() = nullptr;
     int (*lastSize)() = nullptr;
     void (*setConnections)(int) = nullptr;
+    void (*setSendDelay)(int) = nullptr;
 
     template <typename Fn>
     bool bind(Fn& target, const char* symbolName) {
@@ -927,7 +929,17 @@ struct FakeNdi {
         if (!library.open(path, error)) {
             return false;
         }
-        return bind(frames, "fake_ndi_frames") && bind(created, "fake_ndi_created") && bind(destroyed, "fake_ndi_destroyed") && bind(width, "fake_ndi_width") && bind(height, "fake_ndi_height") && bind(stride, "fake_ndi_stride") && bind(name, "fake_ndi_name") && bind(last, "fake_ndi_last") && bind(lastSize, "fake_ndi_last_size") && bind(setConnections, "fake_ndi_set_connections");
+        return bind(frames, "fake_ndi_frames") && bind(created, "fake_ndi_created") && bind(destroyed, "fake_ndi_destroyed") && bind(width, "fake_ndi_width") && bind(height, "fake_ndi_height") && bind(stride, "fake_ndi_stride") && bind(name, "fake_ndi_name") && bind(last, "fake_ndi_last") && bind(lastSize, "fake_ndi_last_size") && bind(setConnections, "fake_ndi_set_connections") && bind(setSendDelay, "fake_ndi_set_send_delay");
+    }
+
+    void settle() const {
+        int seen = frames();
+        for (int quiet = 0; quiet < 60;) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            const int now = frames();
+            quiet = now == seen ? quiet + 1 : 0;
+            seen = now;
+        }
     }
 
     Rgb at(float fx, float fy) const {
@@ -939,6 +951,25 @@ struct FakeNdi {
         return {p[0], p[1], p[2]};
     }
 };
+
+template <typename Condition>
+bool drawUntil(Runner& run, OutputSpec& spec, Condition done) {
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(4);
+    while (!done()) {
+        if (std::chrono::steady_clock::now() > deadline) {
+            return false;
+        }
+        run.draw(spec);
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    return true;
+}
+
+void sendFresh(Runner& run, OutputSpec& spec, const FakeNdi& fake) {
+    const int before = fake.frames();
+    drawUntil(run, spec, [&]() { return fake.frames() >= before + 6; });
+    fake.settle();
+}
 
 void caseNdiFallback(Runner& run) {
     const char* original = std::getenv("NYREXVJ_NDI_LIB");
@@ -975,6 +1006,7 @@ void caseNdiOutput(Runner& run) {
     spec.ndi = true;
     spec.ndiName = "Selftest A";
     fake.setConnections(0);
+    drawUntil(run, spec, [&]() { return fake.created() == 1; });
     for (int i = 0; i < 4; ++i) {
         run.draw(spec);
     }
@@ -985,9 +1017,7 @@ void caseNdiOutput(Runner& run) {
     run.condition("no readback memory without a receiver", run.gpuBytes() == baseline);
 
     fake.setConnections(2);
-    for (int i = 0; i < 5; ++i) {
-        run.draw(spec);
-    }
+    sendFresh(run, spec, fake);
     run.condition("frames are sent once a receiver connects", fake.frames() >= 3);
     run.condition("receivers are counted", run.manager().ndiStatus(0).connections == 2);
     const int width = run.frameWidth();
@@ -1017,9 +1047,7 @@ void caseNdiOutput(Runner& run) {
     spec.map.mask = maskRectangle(0.1f, 0.1f, 0.9f, 0.9f);
     spec.map.sliceColor.red = 0.5f;
     spec.color.blue = 0.5f;
-    for (int i = 0; i < 5; ++i) {
-        run.draw(spec);
-    }
+    sendFresh(run, spec, fake);
     sameAsWindow("NDI frame follows mask and colour");
     const Rgb masked = fake.at(0.05f, 0.05f);
     run.condition("NDI frame carries the mask", masked.r < 8 && masked.g < 8 && masked.b < 8);
@@ -1028,21 +1056,16 @@ void caseNdiOutput(Runner& run) {
     run.condition("NDI frame carries both colour corrections", std::abs(tinted.r - wantTint.r) <= 6 && std::abs(tinted.g - wantTint.g) <= 6 && std::abs(tinted.b - wantTint.b) <= 6);
 
     spec.display = DisplayColor{Primaries::DisplayP3, Transfer::Gamma24};
-    for (int i = 0; i < 5; ++i) {
-        run.draw(spec);
-    }
+    sendFresh(run, spec, fake);
     sameAsWindow("NDI frame follows the display conversion");
     const Rgb converted = fake.at(0.75f, 0.75f);
     run.condition("the display conversion is inside the NDI frame", std::abs(converted.r - tinted.r) > 3 || std::abs(converted.g - tinted.g) > 3 || std::abs(converted.b - tinted.b) > 3);
     spec.display = DisplayColor{};
-    for (int i = 0; i < 5; ++i) {
-        run.draw(spec);
-    }
+    sendFresh(run, spec, fake);
 
     spec.ndiName = "Selftest B";
-    for (int i = 0; i < 4; ++i) {
-        run.draw(spec);
-    }
+    drawUntil(run, spec, [&]() { return fake.created() == 2 && fake.destroyed() == 1; });
+    sendFresh(run, spec, fake);
     run.condition("a new name restarts the sender", fake.created() == 2 && fake.destroyed() == 1 && std::string(fake.name()) == "Selftest B");
 
     const int sentBefore = fake.frames();
@@ -1057,15 +1080,12 @@ void caseNdiOutput(Runner& run) {
     run.expect("the window still renders over the NDI budget", 0.25f, 0.25f, corrected(spec.color, corrected(spec.map.sliceColor, kRed)), 6);
     run.expect("the window still masks over the NDI budget", 0.05f, 0.05f, kBlack);
     run.manager().setBudgetBytes(kOutputGpuBudgetBytes);
-    for (int i = 0; i < 5; ++i) {
-        run.draw(spec);
-    }
+    drawUntil(run, spec, [&]() { return fake.frames() > sentBefore; });
     run.condition("NDI readback resumes within the budget", !run.manager().ndiStatus(0).overBudget && fake.frames() > sentBefore);
 
     const size_t beforeOff = run.gpuBytes();
     spec.ndi = false;
-    run.draw(spec);
-    run.draw(spec);
+    drawUntil(run, spec, [&]() { return fake.destroyed() == 2; });
     run.condition("turning NDI off stops the sender", fake.destroyed() == 2 && !run.manager().ndiStatus(0).wanted);
     run.condition("turning NDI off frees the readback memory", beforeOff - run.gpuBytes() == ndiReadbackBytes(width, height));
     const int sentAfter = fake.frames();
@@ -1079,11 +1099,19 @@ void caseNdiOutput(Runner& run) {
     const double without = run.frameMilliseconds(spec, 60);
     spec.ndi = true;
     fake.setConnections(1);
+    drawUntil(run, spec, [&]() { return run.manager().ndiStatus(0).connections == 1; });
     const double withReceiver = run.frameMilliseconds(spec, 60);
+    fake.setSendDelay(80);
+    const int slowBefore = fake.frames();
+    const double withSlowReceiver = run.frameMilliseconds(spec, 60);
+    fake.settle();
+    run.condition("a receiver that takes 80 ms per picture does not slow the output down", withSlowReceiver < withReceiver * 1.5 + 5.0);
+    run.condition("a slow receiver still gets pictures", fake.frames() > slowBefore);
+    fake.setSendDelay(0);
     fake.setConnections(0);
     const double withoutReceiver = run.frameMilliseconds(spec, 60);
-    char text[300];
-    std::snprintf(text, sizeof(text), "Output self test numbers: frame (1280x720 window, software OpenGL) without NDI %.2f ms, NDI on without receiver %.2f ms, NDI on with one receiver %.2f ms (readback and send)", without, withoutReceiver, withReceiver);
+    char text[360];
+    std::snprintf(text, sizeof(text), "Output self test numbers: frame (1280x720 window, software OpenGL) without NDI %.2f ms, NDI on without receiver %.2f ms, NDI on with one receiver %.2f ms (readback, the sending has its own thread), with a receiver that needs 80 ms per picture %.2f ms", without, withoutReceiver, withReceiver, withSlowReceiver);
     logLine(text);
 }
 
@@ -1462,9 +1490,7 @@ void caseSpatialMarkers(Runner& run) {
         spec.ndiName = "Selftest markers";
         fake.setConnections(2);
         run.manager().setMarkers(0, true, -1);
-        for (int i = 0; i < 6; ++i) {
-            run.draw(spec);
-        }
+        sendFresh(run, spec, fake);
         run.expect("markers are drawn on the window while NDI runs", 0.3f, 0.3f, {26, 255, 102}, 6);
         run.condition("an NDI frame was sent with the markers on", fake.frames() >= 3);
         const Rgb sentTarget = fake.at(0.3f, 0.3f);

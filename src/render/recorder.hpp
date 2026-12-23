@@ -85,6 +85,7 @@ public:
     bool finishExact(double mediaSeconds, std::string& error);
     bool exact() const { return exact_; }
     void setNow(double (*clock)());
+    void setBackgroundStart(bool on) { backgroundStart_ = on; }
 
     bool active() const;
     bool recording() const;
@@ -105,6 +106,7 @@ private:
     bool begin(const RecordSettings& requested, const streamout::Target* target, int sourceWidth, int sourceHeight, int audioRate, const std::string& pathUtf8, std::string& error, std::string& detail);
     bool ensureGl();
     void harvest(bool wait);
+    void finishWhenHarvested();
     void releaseGl();
     void abandonSlots();
 
@@ -123,6 +125,9 @@ private:
     bool reported_ = true;
     bool firstFrame_ = true;
     bool exact_ = false;
+    bool backgroundStart_ = false;
+    bool stopping_ = false;
+    double stopWall_ = 0.0;
     bool away_ = false;
     uint64_t awaySlots_ = 0;
     double origin_ = 0.0;

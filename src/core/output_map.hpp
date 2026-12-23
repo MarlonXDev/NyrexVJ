@@ -261,7 +261,7 @@ struct OutputBudget {
     size_t total() const { return meshBytes + maskBytes + delayBytes + ndiBytes; }
 };
 
-size_t ndiReadbackBytes(int width, int height);
+size_t ndiReadbackBytes(int width, int height, bool deep = false);
 OutputBudget estimateOutputBudget(const std::array<OutputSpec, kMaxOutputs>& outputs, int pictureWidth, int pictureHeight, int windowWidth, int windowHeight);
 std::string defaultNdiName(int index);
 

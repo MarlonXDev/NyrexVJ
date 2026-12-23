@@ -408,13 +408,20 @@ void App::drawVideoIoStatus() {
 
         ImGui::Spacing();
         ImGui::TextUnformatted(tr("SDI (Blackmagic DeckLink)"));
-        static const SdiStatus sdi = describeSdi(probeSdi());
+        if (!sdiStatus_.known()) {
+            sdiStatus_.refresh(ImGui::GetTime(), 1.0, []() { return describeSdi(probeSdi()); });
+        }
+        const SdiStatus sdi = sdiStatus_.value();
         ImGui::TextColored(kWarn, "%s", tr(sdi.headline));
         ImGui::TextDisabled("%s", tr(sdi.detail));
         if (sdi.outputAvailable) {
             if (!sdiListed_ || ImGui::SmallButton(tr("Look for SDI devices"))) {
-                sdiDevices_ = listSdiDevices();
-                sdiListed_ = true;
+                sdiListed_ = sdiLookup_.refresh(ImGui::GetTime(), 0.0, []() { return listSdiDevices(); }) || sdiListed_;
+                sdiLooking_ = true;
+            }
+            if (sdiLooking_ && !sdiLookup_.busy() && sdiLookup_.known()) {
+                sdiLooking_ = false;
+                sdiDevices_ = sdiLookup_.value();
                 if (sdiDevice_ >= static_cast<int>(sdiDevices_.devices.size())) {
                     sdiDevice_ = -1;
                 }

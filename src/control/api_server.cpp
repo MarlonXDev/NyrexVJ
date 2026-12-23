@@ -1,5 +1,6 @@
 #include "control/api_server.hpp"
 
+#include "core/guarded.hpp"
 #include "platform/platform.hpp"
 
 #include <algorithm>
@@ -60,7 +61,7 @@ bool Server::start(const ServerConfig& config, Router& router, std::string& erro
     wsSlowClosed_ = 0;
     stopRequested_ = false;
     running_ = true;
-    thread_ = std::thread([this, config, &router] { run(config, &router); });
+    thread_ = std::thread(guarded("Control API", [this, config, &router] { run(config, &router); }));
     return true;
 }
 

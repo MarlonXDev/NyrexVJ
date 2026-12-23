@@ -31,6 +31,7 @@ bool loadUserPreset(const std::string& name, Composition& comp, std::string& err
 bool deleteUserPreset(const std::string& name);
 
 bool saveSession(const Composition& comp);
+bool saveSessionText(const std::string& text);
 bool loadSession(Composition& comp);
 
 }

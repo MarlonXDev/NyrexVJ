@@ -14,6 +14,7 @@
 #include "core/record_plan.hpp"
 #include "core/render_policy.hpp"
 #include "core/routing.hpp"
+#include "core/settings_saver.hpp"
 #include "core/recovery.hpp"
 #include "core/stream_output.hpp"
 #include "core/stream_secrets.hpp"
@@ -128,6 +129,7 @@ void applyNewInstallDefaults(Settings& settings) {
 }
 
 bool loadSettings(Settings& settings) {
+    settingsSaver().flush();
     std::ifstream file(settingsPath(), std::ios::binary);
     if (!file) {
         return false;
@@ -214,6 +216,10 @@ bool loadSettings(Settings& settings) {
     if (memoryBudget != doc.end() && memoryBudget->is_number_integer()) {
         const int value = memoryBudget->get<int>();
         result.gpuMemoryBudgetMb = value <= 0 ? 0 : std::clamp(value, 256, 65536);
+    }
+    auto memoryReserve = doc.find("gpuMemoryReserveMb");
+    if (memoryReserve != doc.end() && memoryReserve->is_number_integer()) {
+        result.gpuMemoryReserveMb = std::clamp(memoryReserve->get<int>(), 0, 16384);
     }
     result.gpuMemoryTrim = boolean("gpuMemoryTrim", true);
     result.gpuMemoryLowerQuality = boolean("gpuMemoryLowerQuality", false);
@@ -1158,11 +1164,9 @@ bool loadSettings(Settings& settings) {
     return true;
 }
 
-bool saveSettings(const Settings& settings) {
-    return saveSettings(settings, nullptr);
-}
+namespace {
 
-bool saveSettings(const Settings& settings, std::string* problem) {
+bool writeSettings(const Settings& settings, std::string* problem) {
     nlohmann::json doc;
     doc["savedBy"] = NYREXVJ_VERSION;
     std::map<std::string, std::string> secretAddresses;
@@ -1212,6 +1216,9 @@ bool saveSettings(const Settings& settings, std::string* problem) {
     }
     doc["perfBudgetFps"] = settings.perfBudgetFps;
     doc["gpuMemoryBudgetMb"] = settings.gpuMemoryBudgetMb <= 0 ? 0 : std::clamp(settings.gpuMemoryBudgetMb, 256, 65536);
+    if (settings.gpuMemoryReserveMb > 0) {
+        doc["gpuMemoryReserveMb"] = std::clamp(settings.gpuMemoryReserveMb, 0, 16384);
+    }
     doc["gpuMemoryTrim"] = settings.gpuMemoryTrim;
     doc["gpuMemoryLowerQuality"] = settings.gpuMemoryLowerQuality;
     if (settings.feedbackBudgetMb != 256) {
@@ -1779,6 +1786,28 @@ bool saveSettings(const Settings& settings, std::string* problem) {
         return false;
     }
     return written;
+}
+
+}
+
+SettingsSaver& settingsSaver() {
+    static SettingsSaver saver([](const Settings& settings) {
+        const bool written = writeSettings(settings, nullptr);
+        if (!written) {
+            logLine("The settings could not be saved completely");
+        }
+        return written;
+    });
+    return saver;
+}
+
+bool saveSettings(const Settings& settings) {
+    return settingsSaver().accept(settings) || saveSettings(settings, nullptr);
+}
+
+bool saveSettings(const Settings& settings, std::string* problem) {
+    const std::unique_lock<std::mutex> writing = settingsSaver().beginDirectWrite();
+    return writeSettings(settings, problem);
 }
 
 }

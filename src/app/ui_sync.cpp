@@ -5,6 +5,7 @@
 #include "app/ui_common.hpp"
 #include "app/ui_targets.hpp"
 #include "core/cue_list.hpp"
+#include "core/guarded.hpp"
 #include "core/log.hpp"
 #include "core/plugin_table.hpp"
 #include "core/timecode.hpp"
@@ -1482,7 +1483,7 @@ void App::startMediaSync() {
         mediaSync_.status = tr("Copying from the master...");
         mediaSync_.fetched.clear();
     }
-    mediaSync_.worker = std::thread([this, names, host, port, key, folder]() {
+    mediaSync_.worker = std::thread(guarded("Media sync", [this, names, host, port, key, folder]() {
         int ok = 0;
         std::string lastError;
         for (const std::string& name : names) {
@@ -1513,7 +1514,7 @@ void App::startMediaSync() {
         std::lock_guard<std::mutex> lock(mediaSync_.mutex);
         mediaSync_.status = std::to_string(ok) + " / " + std::to_string(names.size()) + (lastError.empty() ? std::string() : "  " + lastError);
         mediaSync_.running = false;
-    });
+    }));
 }
 
 void App::serviceMediaSync() {

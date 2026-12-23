@@ -1,5 +1,6 @@
 #include "media/depth_model.hpp"
 
+#include "core/guarded.hpp"
 #include "core/log.hpp"
 #include "core/onnx_lite.hpp"
 #include "core/sha256.hpp"
@@ -156,13 +157,16 @@ void rgbaToPlanar(const std::uint8_t* rgba, int width, int height, std::vector<f
     }
 }
 
+constexpr double kIdleUnloadSeconds = 60.0;
+
 struct Estimator::Impl {
     mutable std::mutex mutex;
     std::condition_variable wake;
     std::thread worker;
     bool stopping = false;
     bool hasJob = false;
-    std::vector<float> job;
+    bool wanted = false;
+    std::vector<std::uint8_t> job;
     std::vector<float> result;
     std::uint64_t sequence = 0;
     double lastSubmit = -1e9;
@@ -222,18 +226,49 @@ struct Estimator::Impl {
         return true;
     }
 
+    void unloadModel() {
+        if (!model) {
+            return;
+        }
+        model.reset();
+        std::lock_guard<std::mutex> lock(mutex);
+        status.loaded = false;
+        std::vector<float>().swap(result);
+        std::vector<std::uint8_t>().swap(job);
+        loadTried = false;
+        logLine("depth model: unloaded because it is not used");
+    }
+
     void loop() {
+        platform::setCurrentThreadBackground(true);
+        std::vector<std::uint8_t> picture;
         for (;;) {
-            std::vector<float> input;
+            bool idle = false;
             {
                 std::unique_lock<std::mutex> lock(mutex);
-                wake.wait(lock, [this] { return stopping || hasJob; });
+                const auto ready = [this] { return stopping || hasJob || (!wanted && status.loaded); };
+                if (status.loaded) {
+                    idle = !wake.wait_for(lock, std::chrono::duration<double>(kIdleUnloadSeconds), ready);
+                } else {
+                    wake.wait(lock, ready);
+                }
                 if (stopping) {
                     return;
                 }
-                input.swap(job);
-                hasJob = false;
-                status.busy = true;
+                if (!wanted) {
+                    hasJob = false;
+                    idle = true;
+                }
+                if (!idle) {
+                    picture.swap(job);
+                    hasJob = false;
+                    status.busy = true;
+                }
+            }
+            if (idle) {
+                unloadModel();
+                std::vector<std::uint8_t>().swap(picture);
+                continue;
             }
             if (!ensureModel()) {
                 std::lock_guard<std::mutex> lock(mutex);
@@ -242,11 +277,16 @@ struct Estimator::Impl {
             }
             onnx::Tensor tensor;
             tensor.shape = {1, 3, kInputSize, kInputSize};
-            tensor.data = std::move(input);
+            rgbaToPlanar(picture.data(), kInputSize, kInputSize, tensor.data);
             onnx::Tensor output;
             onnx::RunStats stats;
             std::string error;
-            const bool ok = model->run(tensor, 0, output, stats, error);
+            bool ok = false;
+            try {
+                ok = model->run(tensor, 0, output, stats, error);
+            } catch (const std::exception& problem) {
+                error = problem.what();
+            }
             std::lock_guard<std::mutex> lock(mutex);
             status.busy = false;
             if (!ok || output.data.size() != static_cast<std::size_t>(kInputSize) * static_cast<std::size_t>(kInputSize)) {
@@ -275,14 +315,18 @@ Estimator& Estimator::instance() {
 void Estimator::setEnabled(bool enabled, int rate) {
     rate_.store(std::clamp(rate, kMinRate, kMaxRate), std::memory_order_relaxed);
     enabled_.store(enabled, std::memory_order_relaxed);
-    std::lock_guard<std::mutex> lock(impl_->mutex);
-    impl_->status.enabled = enabled;
-    if (enabled && !impl_->worker.joinable()) {
-        impl_->worker = std::thread([impl = impl_.get()] { impl->loop(); });
+    {
+        std::lock_guard<std::mutex> lock(impl_->mutex);
+        impl_->status.enabled = enabled;
+        impl_->wanted = enabled;
+        if (enabled && !impl_->worker.joinable()) {
+            impl_->worker = std::thread(guarded("Depth model", [impl = impl_.get()] { impl->loop(); }));
+        }
+        if (enabled) {
+            impl_->loadTried = false;
+        }
     }
-    if (enabled) {
-        impl_->loadTried = false;
-    }
+    impl_->wake.notify_one();
 }
 
 bool Estimator::wantsPicture(double now) const {
@@ -300,14 +344,12 @@ bool Estimator::submit(const std::uint8_t* rgba, int width, int height, double n
     if (!enabled() || width != kInputSize || height != kInputSize || rgba == nullptr) {
         return false;
     }
-    std::vector<float> planar;
-    rgbaToPlanar(rgba, width, height, planar);
     {
         std::lock_guard<std::mutex> lock(impl_->mutex);
         if (impl_->hasJob || impl_->status.busy) {
             return false;
         }
-        impl_->job = std::move(planar);
+        impl_->job.assign(rgba, rgba + static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4u);
         impl_->hasJob = true;
         impl_->lastSubmit = now;
     }
@@ -345,7 +387,7 @@ bool Estimator::startDownload() {
         s.downloader.join();
     }
     s.downloadCancel.store(false);
-    s.downloader = std::thread([impl = impl_.get()] {
+    s.downloader = std::thread(guarded("Depth model", [impl = impl_.get()] {
         const ModelInfo& info = modelInfo();
         const auto finish = [impl](DownloadStage stage, const std::string& message, const std::string& detail) {
             std::lock_guard<std::mutex> lock(impl->downloadMutex);
@@ -400,7 +442,7 @@ bool Estimator::startDownload() {
         }
         logLine("depth model: downloaded and verified " + info.fileName);
         finish(DownloadStage::Done, "The model is ready", std::string());
-    });
+    }));
     return true;
 }
 

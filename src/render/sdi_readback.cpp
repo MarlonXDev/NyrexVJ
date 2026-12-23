@@ -2,82 +2,57 @@
 
 namespace nvj {
 
+namespace {
+
+class SdiFrameSink : public FrameSink {
+public:
+    explicit SdiFrameSink(std::shared_ptr<SdiOutputSender> card) : card_(std::move(card)) {}
+    bool open(std::string&) override { return true; }
+    void close() override { card_->stop(); }
+    int receivers() override { return card_->running() ? 1 : 0; }
+    bool load(const FrameView& view) override {
+        card_->submitRgbaBottomUp(view.pixels, view.width, view.height);
+        return true;
+    }
+    void transmit() override {}
+
+private:
+    std::shared_ptr<SdiOutputSender> card_;
+};
+
+}
+
 SdiOutput::~SdiOutput() {
     stop();
 }
 
 bool SdiOutput::start(const std::string& device, int modeIndex, std::string& error, const std::string& muxer) {
-    releaseBuffers();
-    return sender_.start(device, modeIndex, error, muxer);
+    stop();
+    const std::shared_ptr<SdiOutputSender> card = std::make_shared<SdiOutputSender>();
+    if (!card->start(device, modeIndex, error, muxer)) {
+        return false;
+    }
+    card_ = card;
+    return sender_.start(std::make_shared<SdiFrameSink>(card_));
 }
 
 void SdiOutput::stop() {
     sender_.stop();
-    releaseBuffers();
-}
-
-void SdiOutput::releaseBuffers() {
-    if (framebuffer_ != 0) {
-        glDeleteFramebuffers(1, &framebuffer_);
-        framebuffer_ = 0;
-    }
-    if (buffers_[0] != 0) {
-        glDeleteBuffers(2, buffers_);
-        buffers_[0] = 0;
-        buffers_[1] = 0;
-    }
-    width_ = 0;
-    height_ = 0;
-    index_ = 0;
-    primed_ = false;
+    readback_.release();
+    card_.reset();
 }
 
 void SdiOutput::send(unsigned int texture, int width, int height) {
-    if (!sender_.running() || texture == 0 || width <= 0 || height <= 0) {
+    if (!active() || texture == 0 || width <= 0 || height <= 0) {
         return;
     }
-    GLint previousRead = 0;
-    GLint previousPack = 0;
-    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousRead);
-    glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &previousPack);
-    const size_t bytes = static_cast<size_t>(width) * static_cast<size_t>(height) * 4u;
-    if (framebuffer_ == 0) {
-        glGenFramebuffers(1, &framebuffer_);
+    if (!readback_.prepare(width, height, false)) {
+        return;
     }
-    if (buffers_[0] == 0 || width != width_ || height != height_) {
-        if (buffers_[0] == 0) {
-            glGenBuffers(2, buffers_);
-        }
-        for (GLuint buffer : buffers_) {
-            glBindBuffer(GL_PIXEL_PACK_BUFFER, buffer);
-            glBufferData(GL_PIXEL_PACK_BUFFER, static_cast<GLsizeiptr>(bytes), nullptr, GL_STREAM_READ);
-        }
-        width_ = width;
-        height_ = height;
-        index_ = 0;
-        primed_ = false;
+    while (const std::shared_ptr<FrameLease> lease = readback_.next()) {
+        sender_.offer(lease);
     }
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer_);
-    glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0);
-    glReadBuffer(GL_COLOR_ATTACHMENT0);
-    GLint previousAlignment = 4;
-    glGetIntegerv(GL_PACK_ALIGNMENT, &previousAlignment);
-    glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    glBindBuffer(GL_PIXEL_PACK_BUFFER, buffers_[index_]);
-    glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-    if (primed_) {
-        glBindBuffer(GL_PIXEL_PACK_BUFFER, buffers_[1 - index_]);
-        const void* mapped = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(bytes), GL_MAP_READ_BIT);
-        if (mapped) {
-            sender_.submitRgbaBottomUp(static_cast<const std::uint8_t*>(mapped), width, height);
-            glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
-        }
-    }
-    index_ = 1 - index_;
-    primed_ = true;
-    glPixelStorei(GL_PACK_ALIGNMENT, previousAlignment);
-    glBindBuffer(GL_PIXEL_PACK_BUFFER, static_cast<GLuint>(previousPack));
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previousRead));
+    readback_.readTexture(texture, false);
 }
 
 }

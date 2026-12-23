@@ -1,5 +1,6 @@
 #include "core/ndi_receiver.hpp"
 
+#include "core/guarded.hpp"
 #include "core/ndi_runtime.hpp"
 
 #include <algorithm>
@@ -131,7 +132,7 @@ bool NdiFinder::acquire() {
     impl_->alive = true;
     impl_->list.clear();
     impl_->users = 1;
-    impl_->thread = std::thread([this]() { impl_->run(); });
+    impl_->thread = std::thread(guarded("NDI receiver", [this]() { impl_->run(); }));
     return true;
 }
 
@@ -466,7 +467,7 @@ bool NdiReceiver::start(const std::string& wanted, const std::string& excluded, 
         impl_->status.state = LiveState::Searching;
         impl_->status.source = wanted;
     }
-    impl_->thread = std::thread([this]() { impl_->run(); });
+    impl_->thread = std::thread(guarded("NDI receiver", [this]() { impl_->run(); }));
     return true;
 }
 

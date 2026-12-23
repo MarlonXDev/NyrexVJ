@@ -241,6 +241,7 @@ jobs:
           python3 scripts/release_evidence.py --check
           python3 scripts/test_workflows.py
           python3 scripts/test_smoke_run.py
+          python3 scripts/test_long_run.py
           python3 scripts/test_stagelinq_anonymise.py
           python3 scripts/test_archive_versions.py
           python3 scripts/test_measure_perf_matrix.py

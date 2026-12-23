@@ -1,5 +1,6 @@
 #include "media/sdi_output.hpp"
 
+#include "core/guarded.hpp"
 #include "core/log.hpp"
 
 #include <algorithm>
@@ -309,7 +310,7 @@ struct SdiOutputSender::Impl {
                         stat.framesDropped += mailSerial - seen - 1;
                     }
                     seen = mailSerial;
-                    picture = mailbox;
+                    picture.swap(mailbox);
                     width = mailWidth;
                     height = mailHeight;
                 }
@@ -386,7 +387,7 @@ bool SdiOutputSender::start(const std::string& device, int modeIndex, std::strin
     }
     d.stopRequested = false;
     d.active = true;
-    d.worker = std::thread([this]() { impl_->run(); });
+    d.worker = std::thread(guarded("SDI output", [this]() { impl_->run(); }));
     return true;
 }
 

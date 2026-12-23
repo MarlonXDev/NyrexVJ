@@ -2,6 +2,7 @@
 
 #include "core/log.hpp"
 
+#include <chrono>
 #include <cstdlib>
 #include <mutex>
 #include <vector>
@@ -114,6 +115,9 @@ Fn symbol(Handle handle, const char* name) {
 }
 
 std::string lastLoggedFailure;
+std::vector<std::string> failedCandidates;
+std::chrono::steady_clock::time_point failedAt;
+constexpr auto kFailedLoadPause = std::chrono::seconds(3);
 
 void logFailureOnce(const std::string& text) {
     if (text != lastLoggedFailure) {
@@ -126,8 +130,11 @@ bool loadLocked() {
     if (loaded) {
         return true;
     }
-    loadErrorText.clear();
     const std::vector<std::string> names = candidates();
+    if (!failedCandidates.empty() && names == failedCandidates && std::chrono::steady_clock::now() - failedAt < kFailedLoadPause) {
+        return false;
+    }
+    loadErrorText.clear();
     std::string loaderTexts;
     for (const std::string& candidate : names) {
         Handle handle = openLibrary(candidate);
@@ -199,6 +206,8 @@ bool loadLocked() {
     } else {
         logFailureOnce(loadErrorText);
     }
+    failedCandidates = names;
+    failedAt = std::chrono::steady_clock::now();
     return false;
 }
 
@@ -231,6 +240,7 @@ bool available() {
 void recheck() {
     std::lock_guard<std::mutex> lock(stateMutex);
     if (!loaded) {
+        failedCandidates.clear();
         loadLocked();
     }
 }

@@ -538,6 +538,20 @@ std::uint64_t clampBudgetBytes(std::uint64_t bytes) {
     return std::clamp<std::uint64_t>(bytes, static_cast<std::uint64_t>(kMinBudgetMb) * kMiB, static_cast<std::uint64_t>(kMaxBudgetMb) * kMiB);
 }
 
+std::uint64_t clampReserveBytes(std::uint64_t bytes) {
+    return std::min<std::uint64_t>(bytes, static_cast<std::uint64_t>(kMaxReserveMb) * kMiB);
+}
+
+std::uint64_t effectiveBudget(std::uint64_t budgetBytes, std::uint64_t reserveBytes, std::uint64_t estimateBytes, const DriverMemory& driver) {
+    if (reserveBytes == 0 || !driver.measured()) {
+        return budgetBytes;
+    }
+    const std::uint64_t reachable = estimateBytes + driver.freeBytes;
+    const std::uint64_t smallest = static_cast<std::uint64_t>(kMinBudgetMb) * kMiB;
+    const std::uint64_t fromFree = std::max(reachable > reserveBytes ? reachable - reserveBytes : 0, smallest);
+    return budgetBytes == 0 ? fromFree : std::min(budgetBytes, fromFree);
+}
+
 std::vector<std::size_t> planEviction(const std::vector<Candidate>& candidates, const EvictionRequest& request) {
     std::vector<std::size_t> chosen;
     if (request.currentBytes <= request.targetBytes) {

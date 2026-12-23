@@ -598,8 +598,17 @@ void testTextures() {
         CHECK(near(result.scene.materials[0].baseColor[1], 0.5f));
     }
 
+    GltfLimits reduced;
+    reduced.maxImageDimension = 1;
+    const GltfResult small = loadBlob(textured, reduced);
+    CHECK(small.ok && small.scene.images.size() == 1);
+    CHECK(small.scene.images[0].width == 1 && small.scene.images[0].height == 1 && small.scene.images[0].rgba.size() == 4);
+    CHECK(small.scene.images[0].rgba[0] == 90 && small.scene.images[0].rgba[1] == 128 && small.scene.images[0].rgba[3] == 255);
+    CHECK(small.scene.materials[0].baseTexture == 0 && !small.warnings.empty());
+
     GltfLimits strict;
     strict.maxImageDimension = 1;
+    strict.maxDecodedImageDimension = 1;
     const GltfResult limited = loadBlob(textured, strict);
     CHECK(limited.ok);
     CHECK(limited.scene.images.empty());

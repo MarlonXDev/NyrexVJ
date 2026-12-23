@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/async_load.hpp"
 #include "core/gpu_diag.hpp"
 #include "core/optical_flow.hpp"
 #include "core/playhead.hpp"
@@ -8,13 +9,13 @@
 #include "media/video_decoder.hpp"
 #include "render/flow_session.hpp"
 #include "render/gl_util.hpp"
+#include "render/texture_upload.hpp"
 #include "render/video_gpu.hpp"
 #include "scene3d/scene_model.hpp"
 
 #include <chrono>
 #include <cstdint>
 #include <functional>
-#include <future>
 #include <memory>
 #include <string>
 
@@ -29,7 +30,7 @@ public:
     MediaPlayer(const MediaPlayer&) = delete;
     MediaPlayer& operator=(const MediaPlayer&) = delete;
 
-    MediaState poll();
+    MediaState poll(bool urgent = true);
     bool update(double clock);
     bool update(double clock, double beat);
     bool prepare(const ClipPlayback& playback);
@@ -64,6 +65,7 @@ public:
     bool premultiplied() const { return !video_; }
     const VideoInfo& videoInfo() const { return info_; }
     unsigned long long gpuBytes() const;
+    unsigned long long knownGpuBytes() const { return state_ == MediaState::Ready ? gpuBytes() : lastGpuBytes_; }
     VideoMemory videoMemory() const;
     VideoStatus status() const;
     UploadStats uploadStats() const;
@@ -101,14 +103,18 @@ private:
     bool present(double seconds);
     bool noteShown(bool shown);
     void installDecoder(std::unique_ptr<VideoDecoder> decoder);
-    void start();
+    void start(bool urgent);
+    void pollVideo();
+    void pollImage();
+    void fail(const std::string& reason, const char* what);
+    void dropLoads();
+    void dropDecoder();
     VideoOptions effectiveOptions() const;
     void serviceUpgrade();
     void retireConverted(const std::string& reason);
     void destroyTexture();
     void forgetFrames();
     bool presentFlow(const std::shared_ptr<const VideoFrame>& frame, double seconds);
-    void createTexture(int width, int height, const uint8_t* pixels, bool mipmaps);
 
     std::string label_;
     std::string path_;
@@ -142,8 +148,11 @@ private:
     double lastBeat_ = 0.0;
     PlaybackDriver driver_;
     unsigned long long lastFrame_ = 0;
-    std::future<ImageLoad> imageLoad_;
-    std::future<VideoLoad> videoLoad_;
+    AsyncLoad<ImageLoad> imageLoad_;
+    TextureUpload upload_;
+    bool uploadMipmaps_ = false;
+    unsigned long long lastGpuBytes_ = 0;
+    AsyncLoad<VideoLoad> videoLoad_;
     std::unique_ptr<VideoDecoder> decoder_;
     VideoInfo info_;
     std::string openPath_;
@@ -151,7 +160,7 @@ private:
     bool convertedRetired_ = false;
     std::uint64_t redirectGeneration_ = 0;
     std::string upgradePath_;
-    std::future<VideoLoad> upgradeLoad_;
+    AsyncLoad<VideoLoad> upgradeLoad_;
     std::chrono::steady_clock::time_point lastUse_ = std::chrono::steady_clock::now();
 };
 

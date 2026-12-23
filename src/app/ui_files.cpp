@@ -65,9 +65,8 @@ bool App::drawFolderList(const char* id, std::vector<std::string>& folders, char
         ImGui::SameLine();
         browseButton("folderBrowse", buffer, size, platform::PickKind::Folder, nullptr, nullptr);
         ImGui::SameLine();
-        std::error_code ec;
         const std::string wanted = buffer;
-        const bool valid = !wanted.empty() && std::filesystem::is_directory(pathFromUtf8(wanted), ec) && std::find(folders.begin(), folders.end(), wanted) == folders.end();
+        const bool valid = !wanted.empty() && PathFacts::instance().look(pathFromUtf8(wanted)).folder && std::find(folders.begin(), folders.end(), wanted) == folders.end();
         ImGui::BeginDisabled(!valid);
         if (ImGui::SmallButton(tr("Add"))) {
             folders.push_back(wanted);

@@ -125,6 +125,7 @@ bool Engine::beginOffline(const Composition& show, const OfflineOptions& options
     holdOutput = false;
     qualityMode_ = QualityFull;
     memoryPolicy_ = MemoryPolicy{};
+    effectiveBudget_ = 0;
     plugins_ = nullptr;
     setFlowSettings(flow::Settings{});
     setPersonSettings(person::Settings{});

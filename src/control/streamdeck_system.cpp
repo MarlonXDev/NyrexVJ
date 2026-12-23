@@ -1,5 +1,7 @@
 #include "control/streamdeck_system.hpp"
 
+#include "core/guarded.hpp"
+
 #include <algorithm>
 #include <chrono>
 
@@ -117,7 +119,7 @@ void StreamDeckSystem::open(const HidInfo& info) {
     running_ = true;
     lost_ = false;
     message_.clear();
-    thread_ = std::thread([this]() { run(); });
+    thread_ = std::thread(guarded("Stream Deck", [this]() { run(); }));
 }
 
 void StreamDeckSystem::stop() {

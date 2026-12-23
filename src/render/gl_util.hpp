@@ -7,6 +7,7 @@
 
 namespace nvj {
 
+GLuint finishProgram(GLuint vertexShader, GLuint fragmentShader, GLuint program, std::string& error);
 GLuint buildProgram(const std::string& vertexSource, const std::string& fragmentSource, std::string* error = nullptr);
 
 struct StageLogs {

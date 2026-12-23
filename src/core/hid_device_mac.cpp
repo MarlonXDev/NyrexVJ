@@ -1,5 +1,7 @@
 #include "core/hid_device.hpp"
 
+#include "core/guarded.hpp"
+
 #include <CoreFoundation/CoreFoundation.h>
 #include <IOKit/IOKitLib.h>
 #include <IOKit/hid/IOHIDDevice.h>
@@ -82,7 +84,7 @@ public:
     MacHid(IOHIDDeviceRef device, int inputLength) : device_(device) {
         CFRetain(device_);
         report_.assign(static_cast<size_t>(inputLength > 0 ? inputLength : 64), 0);
-        thread_ = std::thread([this]() { run(); });
+        thread_ = std::thread(guarded("HID device", [this]() { run(); }));
         std::unique_lock<std::mutex> lock(mutex_);
         ready_.wait_for(lock, std::chrono::seconds(2), [this]() { return loop_ != nullptr || failed_; });
     }

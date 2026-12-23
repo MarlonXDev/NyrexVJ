@@ -10,6 +10,7 @@
 #include "media/camera_list_mac.hpp"
 #endif
 
+#include "core/guarded.hpp"
 #include "core/log.hpp"
 #include "media/ffmpeg_api.hpp"
 #include "media/live_convert.hpp"
@@ -582,7 +583,7 @@ bool CameraCapture::start(const std::string& device, const CameraMode& mode, con
         impl_->status.state = LiveState::Searching;
         impl_->status.source = device;
     }
-    impl_->thread = std::thread([this]() { impl_->run(); });
+    impl_->thread = std::thread(guarded("Camera", [this]() { impl_->run(); }));
     return true;
 }
 

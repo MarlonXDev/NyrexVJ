@@ -44,6 +44,7 @@ public:
     VideoDecoder& operator=(const VideoDecoder&) = delete;
 
     bool open(const std::string& path, std::string& error, const VideoOptions& options = VideoOptions());
+    void requestStop();
     void close();
     bool isOpen() const;
     bool failed() const;

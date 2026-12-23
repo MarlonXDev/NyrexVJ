@@ -1992,6 +1992,10 @@ bool deleteUserPreset(const std::string& name) {
 }
 
 bool saveSession(const Composition& comp) {
+    return saveSessionText(compositionToJson(comp));
+}
+
+bool saveSessionText(const std::string& text) {
     const fs::path file = fs::path(userDataDir()) / "autosave.json";
     static std::string checkedFolder;
     if (checkedFolder != userDataDir()) {
@@ -2000,7 +2004,7 @@ bool saveSession(const Composition& comp) {
             logLine("autosave.json was made with a newer version of NyrexVJ. A copy was kept as autosave.json.newer");
         }
     }
-    return writeFileAtomic(file, compositionToJson(comp));
+    return writeFileAtomic(file, text);
 }
 
 bool loadSession(Composition& comp) {

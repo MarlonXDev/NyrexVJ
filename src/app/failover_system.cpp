@@ -122,18 +122,28 @@ void FailoverSystem::refreshLocal(double now, const FailoverEnv& env) {
         }
         const std::vector<ClipDef>& library = clipLibrary();
         int missing = 0;
+        std::vector<std::filesystem::path> files;
         for (int clip : used) {
             if (static_cast<size_t>(clip) >= library.size()) {
                 continue;
             }
             const ClipDef& def = library[static_cast<size_t>(clip)];
-            std::error_code ec;
-            if (def.isFilePlaceholder() || (!def.path.empty() && !std::filesystem::exists(std::filesystem::u8path(def.path), ec))) {
+            if (def.isFilePlaceholder()) {
                 ++missing;
+            } else if (!def.path.empty()) {
+                files.push_back(std::filesystem::u8path(def.path));
             }
         }
-        missingFiles_ = missing;
+        missingCheck_.refresh(now, 0.0, [missing, files = std::move(files)]() {
+            int count = missing;
+            for (const std::filesystem::path& file : files) {
+                std::error_code ec;
+                count += std::filesystem::exists(file, ec) ? 0 : 1;
+            }
+            return count;
+        });
     }
+    missingFiles_ = missingCheck_.value();
 }
 
 void FailoverSystem::update(double now, double dt, const FailoverEnv& env) {

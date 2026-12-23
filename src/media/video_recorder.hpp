@@ -11,7 +11,7 @@
 
 namespace nvj {
 
-enum class RecordState { Idle, Recording, Finishing, Finished, Failed, Cancelled };
+enum class RecordState { Idle, Starting, Recording, Finishing, Finished, Failed, Cancelled };
 
 enum class RecordStop { None, User, DiskFull, Error };
 
@@ -91,6 +91,7 @@ public:
     void setNetworkTarget(const streamout::Target& target);
     bool suspended() const;
     bool open(const RecordSettings& checked, const std::string& pathUtf8, int audioRate, std::string& error, std::string& detail);
+    bool openInBackground(const RecordSettings& checked, const std::string& pathUtf8, int audioRate);
     uint8_t* acquireFrame();
     void submitFrame(uint8_t* frame, int64_t index);
     void discardFrame(uint8_t* frame);

@@ -65,6 +65,7 @@ struct Settings {
     bool showStatusBar = true;
     int perfBudgetFps = 60;
     int gpuMemoryBudgetMb = 0;
+    int gpuMemoryReserveMb = 0;
     bool gpuMemoryTrim = true;
     bool gpuMemoryLowerQuality = false;
     int feedbackBudgetMb = 256;

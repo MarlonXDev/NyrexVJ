@@ -8,10 +8,13 @@
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
 #include "render/hardware_sync_probe.hpp"
+#include "render/program_builder.hpp"
+#include "render/readback_ring.hpp"
 #include "core/log.hpp"
 #include "core/mask_images.hpp"
 #include "render/ffgl_host.hpp"
 #include "media/depth_model.hpp"
+#include "media/media_jobs.hpp"
 #include "core/modulation.hpp"
 #include "core/node_compile.hpp"
 #include "core/node_transition.hpp"
@@ -62,6 +65,20 @@ constexpr int kPreviewWidth = 320;
 constexpr int kPreviewHeight = 180;
 constexpr int kPreviewBusWidth = 480;
 constexpr int kPreviewBusHeight = 270;
+constexpr std::uint64_t kMinImagePreloadBytes = 256ull * 1024ull * 1024ull;
+constexpr std::uint64_t kMaxImagePreloadBytes = 1024ull * 1024ull * 1024ull;
+constexpr double kImageOverLimitIdleSeconds = 2.0;
+constexpr std::uint64_t kSpareIdleFrames = 300;
+
+bool softwareRendererInUse() {
+    static int known = -1;
+    if (known < 0) {
+        const char* vendor = reinterpret_cast<const char*>(glGetString(GL_VENDOR));
+        const char* renderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
+        known = isSoftwareRenderer(vendor != nullptr ? vendor : "", renderer != nullptr ? renderer : "") ? 1 : 0;
+    }
+    return known == 1;
+}
 
 const char* kPassHeader = R"glsl(#version 330 core
 in vec2 vUv;
@@ -205,41 +222,69 @@ void main() {
 }
 )glsl";
 
+struct LutLoad {
+    bool ok = false;
+    bool unchanged = false;
+    std::string error;
+    long long stamp = 0;
+    CubeLut lut;
+};
+
 struct EffectLut {
     GLuint texture = 0;
     int size = 0;
     std::array<float, 3> domainMin{0.0f, 0.0f, 0.0f};
     std::array<float, 3> domainMax{1.0f, 1.0f, 1.0f};
     long long stamp = 0;
-    bool failed = false;
+    bool known = false;
+    double checkedAt = -1.0e9;
+    AsyncLoad<LutLoad> load;
 };
+
+constexpr double kLutCheckSeconds = 1.0;
 
 std::unordered_map<std::string, EffectLut>& effectLuts() {
     static std::unordered_map<std::string, EffectLut> luts;
     return luts;
 }
 
-const EffectLut* effectLutFor(const std::string& name) {
-    if (name.empty() || !safeCubeName(name)) {
-        return nullptr;
-    }
-    const std::filesystem::path file = lutDirectory() / name;
+double steadySeconds() {
+    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+LutLoad loadLutIfChanged(const std::filesystem::path& file, long long knownStamp, bool known) {
+    LutLoad load;
     std::error_code ec;
     const auto time = std::filesystem::last_write_time(file, ec);
-    const long long stamp = ec ? -1 : static_cast<long long>(time.time_since_epoch().count());
-    EffectLut& entry = effectLuts()[name];
-    if (entry.stamp == stamp && (entry.texture != 0 || entry.failed)) {
-        return entry.texture != 0 ? &entry : nullptr;
+    load.stamp = ec ? -1 : static_cast<long long>(time.time_since_epoch().count());
+    if (known && load.stamp == knownStamp) {
+        load.ok = true;
+        load.unchanged = true;
+        return load;
     }
+    if (ec) {
+        load.error = "the LUT file is gone";
+        return load;
+    }
+    CubeParse parsed = loadCubeFile(file);
+    load.ok = parsed.ok && parsed.lut.valid();
+    load.error = parsed.error;
+    load.lut = std::move(parsed.lut);
+    return load;
+}
+
+void installLut(EffectLut& entry, const LutLoad& load) {
+    entry.known = true;
+    if (load.unchanged) {
+        return;
+    }
+    entry.stamp = load.stamp;
     if (entry.texture != 0) {
         glDeleteTextures(1, &entry.texture);
+        entry.texture = 0;
     }
-    entry = EffectLut{};
-    entry.stamp = stamp;
-    const CubeParse parsed = stamp >= 0 ? loadCubeFile(file) : CubeParse{};
-    if (!parsed.ok || !parsed.lut.valid()) {
-        entry.failed = true;
-        return nullptr;
+    if (!load.ok) {
+        return;
     }
     glGenTextures(1, &entry.texture);
     glBindTexture(GL_TEXTURE_3D, entry.texture);
@@ -249,12 +294,36 @@ const EffectLut* effectLutFor(const std::string& name) {
     glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    glTexImage3D(GL_TEXTURE_3D, 0, GL_RGB16F, parsed.lut.size, parsed.lut.size, parsed.lut.size, 0, GL_RGB, GL_FLOAT, parsed.lut.rgb.data());
+    glTexImage3D(GL_TEXTURE_3D, 0, GL_RGB16F, load.lut.size, load.lut.size, load.lut.size, 0, GL_RGB, GL_FLOAT, load.lut.rgb.data());
     glBindTexture(GL_TEXTURE_3D, 0);
-    entry.size = parsed.lut.size;
-    entry.domainMin = parsed.lut.domainMin;
-    entry.domainMax = parsed.lut.domainMax;
-    return &entry;
+    entry.size = load.lut.size;
+    entry.domainMin = load.lut.domainMin;
+    entry.domainMax = load.lut.domainMax;
+}
+
+const EffectLut* effectLutFor(const std::string& name, bool wait) {
+    if (name.empty() || !safeCubeName(name)) {
+        return nullptr;
+    }
+    EffectLut& entry = effectLuts()[name];
+    const double now = steadySeconds();
+    if (wait) {
+        if (!entry.known || now - entry.checkedAt >= kLutCheckSeconds) {
+            entry.checkedAt = now;
+            installLut(entry, loadLutIfChanged(lutDirectory() / name, entry.stamp, entry.known));
+        }
+        return entry.texture != 0 ? &entry : nullptr;
+    }
+    if (entry.load.ready()) {
+        installLut(entry, entry.load.take());
+    } else if (!entry.load.valid() && now - entry.checkedAt >= kLutCheckSeconds) {
+        const std::filesystem::path file = lutDirectory() / name;
+        const bool posted = entry.load.start(mediajobs::pictures(), [file, stamp = entry.stamp, known = entry.known](const std::atomic<bool>&) { return loadLutIfChanged(file, stamp, known); }, !entry.known);
+        if (posted) {
+            entry.checkedAt = now;
+        }
+    }
+    return entry.texture != 0 ? &entry : nullptr;
 }
 
 struct EffectMaskImage {
@@ -309,6 +378,8 @@ struct DepthGpu {
     GLuint texture = 0;
     std::uint64_t sequence = 0;
     RenderTarget capture;
+    ReadbackRing readback;
+    double capturedAt = 0.0;
     std::vector<std::uint8_t> pixels;
     std::vector<float> values;
     std::vector<float> flipped;
@@ -320,8 +391,33 @@ DepthGpu& depthGpu() {
     return gpu;
 }
 
-double depthNow() {
-    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+void releaseDepthGpu() {
+    DepthGpu& gpu = depthGpu();
+    if (gpu.capture.fbo == 0 && gpu.texture == 0 && gpu.pixels.capacity() == 0) {
+        return;
+    }
+    gpu.readback.release();
+    gpu.capture.destroy();
+    if (gpu.texture != 0) {
+        glDeleteTextures(1, &gpu.texture);
+        gpu.texture = 0;
+    }
+    std::vector<std::uint8_t>().swap(gpu.pixels);
+    std::vector<float>().swap(gpu.values);
+    std::vector<float>().swap(gpu.flipped);
+    gpu.sequence = 0;
+}
+
+void serviceDepth() {
+    depth::Estimator& estimator = depth::Estimator::instance();
+    if (!estimator.enabled()) {
+        releaseDepthGpu();
+        return;
+    }
+    DepthGpu& gpu = depthGpu();
+    if (gpu.readback.copyNext(gpu.pixels)) {
+        estimator.submit(gpu.pixels.data(), depth::kInputSize, depth::kInputSize, gpu.capturedAt);
+    }
 }
 
 void captureDepthInput(const RenderTarget& input, std::uint64_t frame) {
@@ -330,23 +426,25 @@ void captureDepthInput(const RenderTarget& input, std::uint64_t frame) {
     if (!estimator.enabled() || gpu.capturedFrame == frame || input.fbo == 0) {
         return;
     }
-    const double now = depthNow();
-    if (!estimator.wantsPicture(now)) {
+    const double now = steadySeconds();
+    if (now - gpu.capturedAt < 1.0 / static_cast<double>(std::max(estimator.rate(), 1)) || !estimator.wantsPicture(now)) {
         return;
     }
     gpu.capturedFrame = frame;
     if (gpu.capture.fbo == 0 && !gpu.capture.create(depth::kInputSize, depth::kInputSize)) {
         return;
     }
+    if (!gpu.readback.prepare(depth::kInputSize, depth::kInputSize, false)) {
+        return;
+    }
     glBindFramebuffer(GL_READ_FRAMEBUFFER, input.fbo);
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, gpu.capture.fbo);
     glBlitFramebuffer(0, 0, input.width, input.height, 0, 0, depth::kInputSize, depth::kInputSize, GL_COLOR_BUFFER_BIT, GL_LINEAR);
     glBindFramebuffer(GL_FRAMEBUFFER, gpu.capture.fbo);
-    gpu.pixels.resize(static_cast<std::size_t>(depth::kInputSize) * static_cast<std::size_t>(depth::kInputSize) * 4);
-    glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    glReadPixels(0, 0, depth::kInputSize, depth::kInputSize, GL_RGBA, GL_UNSIGNED_BYTE, gpu.pixels.data());
+    if (gpu.readback.readBoundFramebuffer(false)) {
+        gpu.capturedAt = now;
+    }
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    estimator.submit(gpu.pixels.data(), depth::kInputSize, depth::kInputSize, now);
 }
 
 void bindEffectDepth(GLuint program) {
@@ -397,6 +495,7 @@ struct MaskBelowPass {
     bool failed = false;
     RenderTarget heldTarget;
     RenderTarget outTarget;
+    std::uint64_t usedFrame = 0;
 };
 
 MaskBelowPass& maskBelowPass() {
@@ -445,8 +544,8 @@ void main() {
     return true;
 }
 
-void bindEffectLut(GLuint program, const std::string& name) {
-    const EffectLut* lut = effectLutFor(name);
+void bindEffectLut(GLuint program, const std::string& name, bool wait) {
+    const EffectLut* lut = effectLutFor(name, wait);
     const GLint sampler = glGetUniformLocation(program, "uLut");
     const GLint on = glGetUniformLocation(program, "uLutOn");
     const GLint scale = glGetUniformLocation(program, "uLutScale");
@@ -1449,6 +1548,7 @@ void Engine::reloadShaderClips(const std::vector<size_t>& indices) {
         }
         releaseClipProgram(clips_[index]);
         clips_[index] = ClipProgram{};
+        forgetPrepared(ProgramKind::Clip, std::to_string(index));
         clearShaderStates(static_cast<int>(index));
         if (std::find(reloadThumbs_.begin(), reloadThumbs_.end(), index) == reloadThumbs_.end()) {
             reloadThumbs_.push_back(index);
@@ -1479,6 +1579,7 @@ void Engine::reloadNodeEffects(const std::vector<size_t>& indices) {
             glDeleteProgram(pass.id);
         }
         effects_[index] = EffectProgram{};
+        forgetPrepared(ProgramKind::Effect, std::to_string(index));
         clearShaderStates(kEffectStateBase + static_cast<int>(index));
     }
 }
@@ -1702,14 +1803,14 @@ int Engine::loadedMediaCount() const {
     return count;
 }
 
-bool Engine::ensureMedia(size_t index) {
+bool Engine::ensureMedia(size_t index, bool urgent) {
     if (index >= media_.size() || !media_[index]) {
         return false;
     }
     MediaPlayer& player = *media_[index];
     player.touch();
     player.setExactFrames(offline_);
-    if (player.poll() != MediaState::Ready) {
+    if (player.poll(urgent) != MediaState::Ready) {
         return false;
     }
     if (!player.update(player.lastClock())) {
@@ -1910,6 +2011,7 @@ void Engine::drawClipList(int clipIndex, const ClipDef& def, int instance, const
         RenderTarget& accA = clipListTargets_[{1, key}];
         RenderTarget& accB = clipListTargets_[{2, key}];
         for (RenderTarget* t : {&top, &accA, &accB}) {
+            noteSpareUse(*t);
             if (t->fbo && (t->width != target.width || t->height != target.height)) {
                 t->destroy();
             }
@@ -2485,26 +2587,62 @@ void Engine::renderEditorPreviews() {
     }
 }
 
-void Engine::serviceMedia() {
-    constexpr double kImageIdleSeconds = 120.0;
-    constexpr double kVideoIdleSeconds = 6.0;
-    const bool trimming = memoryTrimming();
-    const std::vector<char> wanted = trimming ? activeAndNextCells(media_.size(), true) : std::vector<char>();
+std::uint64_t Engine::imagePreloadLimit() const {
+    if (driverMemory_.hasTotal) {
+        return std::clamp<std::uint64_t>(driverMemory_.totalBytes / 8, kMinImagePreloadBytes, kMaxImagePreloadBytes);
+    }
+    return kMaxImagePreloadBytes / 2;
+}
+
+void Engine::preloadImages() {
+    std::vector<char> handled = activeAndNextCells(media_.size(), true);
+    const std::uint64_t limit = memoryTrimming() ? 0 : imagePreloadLimit();
+    std::uint64_t kept = 0;
+    for (size_t i = 0; i < handled.size(); ++i) {
+        if (handled[i] != 0 && media_[i] && !media_[i]->isVideo()) {
+            ensureMedia(i, false);
+            kept += media_[i]->knownGpuBytes();
+        }
+    }
     for (const Layer& layer : comp.layers) {
         for (const int cell : layer.cells) {
-            if (cell >= 0 && static_cast<size_t>(cell) < media_.size() && media_[static_cast<size_t>(cell)] && !media_[static_cast<size_t>(cell)]->isVideo()) {
-                if (!trimming || wanted[static_cast<size_t>(cell)] || !media_[static_cast<size_t>(cell)]->thumbnailDone) {
-                    ensureMedia(static_cast<size_t>(cell));
-                }
+            if (cell < 0 || static_cast<size_t>(cell) >= media_.size() || handled[static_cast<size_t>(cell)] != 0) {
+                continue;
+            }
+            const size_t index = static_cast<size_t>(cell);
+            handled[index] = 1;
+            if (!media_[index] || media_[index]->isVideo()) {
+                continue;
+            }
+            const std::uint64_t bytes = media_[index]->knownGpuBytes();
+            const bool room = kept + bytes <= limit;
+            if (room) {
+                kept += bytes;
+            }
+            if (room || !media_[index]->thumbnailDone) {
+                ensureMedia(index, false);
             }
         }
     }
+    std::uint64_t loaded = 0;
+    for (const std::unique_ptr<MediaPlayer>& player : media_) {
+        if (player && !player->isVideo()) {
+            loaded += player->gpuBytes();
+        }
+    }
+    imagesOverLimit_ = loaded > std::max(kept, imagePreloadLimit());
+}
+
+void Engine::serviceMedia() {
+    constexpr double kImageIdleSeconds = 120.0;
+    constexpr double kVideoIdleSeconds = 6.0;
+    preloadImages();
     if (!deferredMediaThumbs_.empty()) {
         const size_t i = deferredMediaThumbs_.front();
         if (i >= media_.size() || !media_[i] || media_[i]->state() == MediaState::Failed) {
             deferredMediaThumbs_.erase(deferredMediaThumbs_.begin());
         } else {
-            ensureMedia(i);
+            ensureMedia(i, false);
             if (media_[i]->thumbnailDone || media_[i]->state() == MediaState::Failed) {
                 deferredMediaThumbs_.erase(deferredMediaThumbs_.begin());
             }
@@ -2514,9 +2652,10 @@ void Engine::serviceMedia() {
         if (!player || player->state() != MediaState::Ready) {
             continue;
         }
-        if (player->idleSeconds() > (player->isVideo() ? kVideoIdleSeconds : kImageIdleSeconds)) {
+        const double idleLimit = player->isVideo() ? kVideoIdleSeconds : (imagesOverLimit_ ? kImageOverLimitIdleSeconds : kImageIdleSeconds);
+        if (player->idleSeconds() > idleLimit) {
             player->release();
-            if (!player->isVideo()) {
+            if (!player->isVideo() && !imagesOverLimit_) {
                 logLine("Image '" + player->label() + "' was unloaded because it was not used for two minutes");
             }
         }
@@ -2549,7 +2688,7 @@ void Engine::prewarmMedia() {
                 prepared[static_cast<size_t>(l)] = clip;
                 MediaPlayer& player = *media_[static_cast<size_t>(clip)];
                 player.touch();
-                if (player.poll() == MediaState::Ready) {
+                if (player.poll(false) == MediaState::Ready) {
                     player.prepare(layer.playback[static_cast<size_t>(column)]);
                 }
             }
@@ -2639,13 +2778,19 @@ bool Engine::init() {
     return true;
 }
 
-bool Engine::ensureScene(size_t index) {
+bool Engine::ensureScene(size_t index, bool urgent) {
     if (index >= scenes_.size() || !scenes_[index] || !sceneRenderer_.ready()) {
         return false;
     }
     ScenePlayer& player = *scenes_[index];
-    if (player.poll() != SceneState::Ready) {
+    if (player.poll(urgent) != SceneState::Ready) {
         return false;
+    }
+    if (!player.materialsBuilt) {
+        if (!sceneRenderer_.materialsReady(player)) {
+            return false;
+        }
+        player.materialsBuilt = true;
     }
     if (!player.thumbnailDone && !offline_) {
         renderSceneThumbnail(index);
@@ -2685,13 +2830,13 @@ void Engine::serviceScenes() {
                 }
                 referenced[static_cast<size_t>(cell)] = 1;
                 scenes_[static_cast<size_t>(cell)]->touch();
-                ensureScene(static_cast<size_t>(cell));
+                ensureScene(static_cast<size_t>(cell), false);
             }
         }
     }
     for (size_t k = 0; k < deferredThumbs_.size();) {
         const size_t i = deferredThumbs_[k];
-        const bool done = ensureScene(i) || scenes_[i]->state() == SceneState::Failed;
+        const bool done = ensureScene(i, false) || scenes_[i]->state() == SceneState::Failed;
         if (done) {
             deferredThumbs_.erase(deferredThumbs_.begin() + static_cast<long>(k));
         } else {
@@ -2710,7 +2855,8 @@ void Engine::serviceScenes() {
 void Engine::setMemoryPolicy(const MemoryPolicy& policy) {
     MemoryPolicy next = policy;
     next.budgetBytes = gpudiag::clampBudgetBytes(policy.budgetBytes);
-    const bool changed = next.budgetBytes != memoryPolicy_.budgetBytes || next.trim != memoryPolicy_.trim;
+    next.reserveBytes = gpudiag::clampReserveBytes(policy.reserveBytes);
+    const bool changed = next.budgetBytes != memoryPolicy_.budgetBytes || next.reserveBytes != memoryPolicy_.reserveBytes || next.trim != memoryPolicy_.trim;
     memoryPolicy_ = next;
     if (changed) {
         pressure_.reset();
@@ -2753,6 +2899,10 @@ std::vector<char> Engine::activeAndNextCells(size_t count, bool includeNext) con
 
 void Engine::sampleDriverMemory() {
     if (driverMemoryDisabled_) {
+        return;
+    }
+    if (softwareRendererInUse()) {
+        driverMemoryDisabled_ = true;
         return;
     }
     gpudiag::DriverMemory reading;
@@ -2897,7 +3047,8 @@ void Engine::serviceMemory() {
     memoryCheckAt_ = clock_;
     refreshDiagnostics();
     const int before = appliedPressure_;
-    const int level = pressure_.update(elapsed, diagnostics_.estimateBytes, memoryPolicy_.budgetBytes);
+    effectiveBudget_ = gpudiag::effectiveBudget(memoryPolicy_.budgetBytes, memoryPolicy_.reserveBytes, diagnostics_.estimateBytes, driverMemory_);
+    const int level = pressure_.update(elapsed, diagnostics_.estimateBytes, effectiveBudget_);
     if (level != before) {
         appliedPressure_ = level;
         diagnostics_.pressureLevel = level;
@@ -2905,30 +3056,31 @@ void Engine::serviceMemory() {
     }
     if (memoryTrimming() && !transition_.active) {
         const std::uint64_t estimate = diagnostics_.estimateBytes;
-        if (estimate > memoryPolicy_.budgetBytes) {
-            trimMemory(estimate, gpudiag::lowWater(memoryPolicy_.budgetBytes));
-        } else if (level > 0 && estimate > gpudiag::recoveryWater(memoryPolicy_.budgetBytes)) {
-            trimMemory(estimate, gpudiag::recoveryWater(memoryPolicy_.budgetBytes));
+        if (estimate > effectiveBudget_) {
+            trimMemory(estimate, gpudiag::lowWater(effectiveBudget_));
+        } else if (level > 0 && estimate > gpudiag::recoveryWater(effectiveBudget_)) {
+            trimMemory(estimate, gpudiag::recoveryWater(effectiveBudget_));
         }
     }
 }
 
 GpuMemory Engine::gpuMemory() const {
-    const auto bytes = [](const RenderTarget& target) {
-        return target.fbo ? static_cast<size_t>(target.width) * static_cast<size_t>(target.height) * 4 : static_cast<size_t>(0);
-    };
     GpuMemory memory;
-    for (const RenderTarget* target : {&layerA_, &layerB_, &compA_, &compB_, &out_, &deckTex_[0], &deckTex_[1], &layerLoA_, &layerLoB_}) {
-        memory.targets += bytes(*target);
+    for (const RenderTarget* target : {&layerA_, &layerB_, &compA_, &compB_, &out_, &deckTex_[0], &deckTex_[1], &layerLoA_, &layerLoB_, &mixA_, &mixB_, &groupTarget_[0], &groupTarget_[1], &alphaScratch_, &previewA_, &previewB_, &generatorPreview_, &chainPreviewA_, &chainPreviewB_, &transitionPreview_}) {
+        memory.targets += target->bytes();
     }
+    for (const RenderTarget& preview : mixPreviews_) {
+        memory.targets += preview.bytes();
+    }
+    memory.targets += static_cast<size_t>(layerFadeBytes()) + spareBytes();
     memory.feedback = feedbackBytes();
     memory.targets += static_cast<size_t>(colorStageBytes());
     memory.targets += static_cast<size_t>(linearBytes());
     for (const RenderTarget& target : clipThumbs_) {
-        memory.thumbnails += bytes(target);
+        memory.thumbnails += target.bytes();
     }
     for (const RenderTarget& target : previews_) {
-        memory.thumbnails += bytes(target);
+        memory.thumbnails += target.bytes();
     }
     memory.routing = routeBytes();
     memory.sceneDepth = sceneRenderer_.depthBytes();
@@ -3016,6 +3168,10 @@ bool Engine::ensureClip(size_t index) {
     if (clip.tried) {
         return clip.ready();
     }
+    if (!clipPrepared(index)) {
+        return false;
+    }
+    forgetPrepared(ProgramKind::Clip, std::to_string(index));
     clip.tried = true;
     clip.error.clear();
     const ClipDef& def = clipLibrary()[index];
@@ -3137,6 +3293,10 @@ bool Engine::ensureEffect(size_t index) {
     if (effect.tried) {
         return effect.id != 0 || !effect.passes.empty();
     }
+    if (!effectPrepared(index)) {
+        return false;
+    }
+    forgetPrepared(ProgramKind::Effect, std::to_string(index));
     effect.tried = true;
     const EffectDef& def = effectLibrary()[index];
     if (def.isGraph && !def.error.empty()) {
@@ -3261,6 +3421,16 @@ int Engine::prepareAll(std::string& report) {
 
 void Engine::shutdown() {
     releaseShaderPlayground();
+    releaseDepthGpu();
+    preparing_.clear();
+    programs::dropAll();
+    for (auto& entry : effectLuts()) {
+        entry.second.load.drop(mediajobs::closing());
+        if (entry.second.texture != 0) {
+            glDeleteTextures(1, &entry.second.texture);
+        }
+    }
+    effectLuts().clear();
     if (drawingProgram_ != 0) {
         glDeleteProgram(drawingProgram_);
         drawingProgram_ = 0;
@@ -3322,6 +3492,10 @@ void Engine::shutdown() {
     deferredThumbs_.clear();
     scenes_.clear();
     media_.clear();
+    loopTwins_.clear();
+    if (!mediajobs::finish(5.0)) {
+        logLine("A video, picture or 3D file did not answer while closing, NyrexVJ ends without waiting for it");
+    }
     generators_.clear();
     deferredGeneratorThumbs_.clear();
     textEditor_.reset();
@@ -3345,15 +3519,7 @@ void Engine::shutdown() {
             glDeleteProgram(program);
         }
     }
-    for (auto& item : rackTargets_) {
-        item.second.destroy();
-    }
-    rackTargets_.clear();
-    loopTwins_.clear();
-    for (auto& item : clipListTargets_) {
-        item.second.destroy();
-    }
-    clipListTargets_.clear();
+    releaseIdleSpares(true);
     clipLists_.clear();
     composite_ = CompositeProgram{};
     blend_ = BlendProgram{};
@@ -3401,6 +3567,7 @@ std::pair<RenderTarget*, RenderTarget*> Engine::layerTargetsFor(const Layer& lay
     }
     if (ownLayerTargets_.size() > 8 && ownLayerTargets_.find({width, height}) == ownLayerTargets_.end()) {
         for (auto& entry : ownLayerTargets_) {
+            spareUse_.erase(&entry.second.first);
             entry.second.first.destroy();
             entry.second.second.destroy();
         }
@@ -3413,7 +3580,60 @@ std::pair<RenderTarget*, RenderTarget*> Engine::layerTargetsFor(const Layer& lay
         pair.second.destroy();
         return {source, scratch};
     }
+    noteSpareUse(pair.first);
     return {&pair.first, &pair.second};
+}
+
+void Engine::noteSpareUse(const RenderTarget& target) {
+    spareUse_[&target] = frameId_;
+}
+
+void Engine::releaseIdleSpares(bool everything) {
+    const auto idle = [this, everything](const RenderTarget& target) {
+        const auto used = spareUse_.find(&target);
+        return everything || used == spareUse_.end() || frameId_ - used->second > kSpareIdleFrames;
+    };
+    const auto sweep = [&](std::map<std::pair<int, int>, RenderTarget>& targets) {
+        for (auto it = targets.begin(); it != targets.end();) {
+            if (idle(it->second)) {
+                spareUse_.erase(&it->second);
+                it->second.destroy();
+                it = targets.erase(it);
+            } else {
+                ++it;
+            }
+        }
+    };
+    sweep(rackTargets_);
+    sweep(clipListTargets_);
+    for (auto it = ownLayerTargets_.begin(); it != ownLayerTargets_.end();) {
+        if (idle(it->second.first)) {
+            spareUse_.erase(&it->second.first);
+            it->second.first.destroy();
+            it->second.second.destroy();
+            it = ownLayerTargets_.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    MaskBelowPass& below = maskBelowPass();
+    if (below.heldTarget.fbo != 0 && (everything || frameId_ - below.usedFrame > kSpareIdleFrames)) {
+        below.heldTarget.destroy();
+        below.outTarget.destroy();
+    }
+}
+
+std::size_t Engine::spareBytes() const {
+    std::size_t total = maskBelowPass().heldTarget.bytes() + maskBelowPass().outTarget.bytes();
+    for (const auto* targets : {&rackTargets_, &clipListTargets_}) {
+        for (const auto& entry : *targets) {
+            total += entry.second.bytes();
+        }
+    }
+    for (const auto& entry : ownLayerTargets_) {
+        total += entry.second.first.bytes() + entry.second.second.bytes();
+    }
+    return total;
 }
 
 bool Engine::makeTarget(RenderTarget& target, int width, int height) {
@@ -3583,7 +3803,7 @@ void Engine::updateQuality() {
     if (qualityMode_ == QualityAuto) {
         scale = qualityController_.update(gpuMs_, qualityBudgetMs_);
     }
-    if (memoryPolicy_.budgetBytes > 0 && memoryPolicy_.lowerQuality) {
+    if (effectiveBudget_ > 0 && memoryPolicy_.lowerQuality) {
         scale = std::min(scale, gpudiag::layerScaleCap(pressure_.level()));
     }
     if (!out_.fbo) {
@@ -3950,16 +4170,6 @@ void main() {
     fragColor = vec4(min(o.rgb, vec3(o.a)), o.a);
 }
 )glsl";
-
-bool softwareRendererInUse() {
-    static int known = -1;
-    if (known < 0) {
-        const char* vendor = reinterpret_cast<const char*>(glGetString(GL_VENDOR));
-        const char* renderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
-        known = isSoftwareRenderer(vendor != nullptr ? vendor : "", renderer != nullptr ? renderer : "") ? 1 : 0;
-    }
-    return known == 1;
-}
 
 }
 
@@ -5304,6 +5514,7 @@ void Engine::setMixer(const std::string& name, const std::string& body, const st
     if (mixer.id) {
         glDeleteProgram(mixer.id);
     }
+    forgetPrepared(ProgramKind::Mixer, name);
     mixer = MixerProgram{};
     mixer.body = body;
     mixer.controls = controls;
@@ -5348,6 +5559,10 @@ const Engine::MixerProgram* Engine::readyMixer(const std::string& name) {
         return nullptr;
     }
     if (!mixer.id) {
+        if (!mixerPrepared(name, mixer.body)) {
+            return nullptr;
+        }
+        forgetPrepared(ProgramKind::Mixer, name);
         std::string error;
         mixer.id = buildProgram(clipVertexSource(), assembleMixerSource(mixer.body), &error);
         if (!mixer.id) {
@@ -5440,7 +5655,7 @@ void Engine::bindNodeResources(GLuint program, const EffectDef& def) {
         bindEffectDepth(program);
     }
     if (glGetUniformLocation(program, "uLut") >= 0) {
-        bindEffectLut(program, def.nodeLut);
+        bindEffectLut(program, def.nodeLut, offline_ || !asyncPrograms_);
     }
     const GLint flux = glGetUniformLocation(program, "uFlux");
     if (flux >= 0) {
@@ -6806,6 +7021,9 @@ void Engine::renderClipThumbnails(int maxCount) {
     int done = 0;
     while (!reloadThumbs_.empty() && done < maxCount) {
         const size_t i = reloadThumbs_.back();
+        if (i < clips_.size() && !thumbnailPrograms(i)) {
+            break;
+        }
         reloadThumbs_.pop_back();
         ++done;
         if (i < clips_.size() && i < clipThumbs_.size() && clipThumbs_[i].fbo) {
@@ -6821,7 +7039,7 @@ void Engine::renderClipThumbnails(int maxCount) {
             }
         }
     }
-    while (nextThumb_ < clips_.size() && done < maxCount) {
+    while (nextThumb_ < clips_.size() && done < maxCount && thumbnailPrograms(nextThumb_)) {
         const size_t i = nextThumb_++;
         ++done;
         if (i < media_.size() && media_[i]) {
@@ -7185,6 +7403,7 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
                             saved.create(in->width, in->height);
                         }
                     }
+                    noteSpareUse(saved);
                     if (saved.fbo) {
                         blit(*in, saved);
                         rackInput = &saved;
@@ -7358,7 +7577,7 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
         }
         glUniform1f(effect.mix, mixAmount);
         if (effectLibrary()[static_cast<size_t>(slot.effect)].name == "LUT") {
-            bindEffectLut(effect.id, slot.resource);
+            bindEffectLut(effect.id, slot.resource, offline_ || !asyncPrograms_);
         } else if (effectLibrary()[static_cast<size_t>(slot.effect)].name == "Text") {
             bindEffectText(effect.id, slot.resource);
         } else if (usesEffectImage(effectLibrary()[static_cast<size_t>(slot.effect)].name)) {
@@ -7678,6 +7897,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
             return nullptr;
         }
         MaskBelowPass& pass = maskBelowPass();
+        pass.usedFrame = frameId_;
         if (!ensureMaskBelowTargets(pass, result->width, result->height)) {
             return result;
         }
@@ -8409,6 +8629,10 @@ bool Engine::ensureCustomTransition(const std::string& name) {
     if (program.tried && program.version == def.version) {
         return !program.passes.empty() && program.error.empty();
     }
+    if (!transitionPrepared(name)) {
+        return false;
+    }
+    forgetPrepared(ProgramKind::Transition, name);
     for (const PassProgram& pass : program.passes) {
         glDeleteProgram(pass.id);
     }
@@ -8504,8 +8728,13 @@ void Engine::render() {
     }
 
     ++frameId_;
+    UploadBudget::instance().setUnlimited(offline_);
+    UploadBudget::instance().beginFrame();
     if (!loopTwins_.empty() && frameId_ % 60 == 0) {
         releaseIdleLoopTwins();
+    }
+    if (frameId_ % 60 == 0) {
+        releaseIdleSpares(false);
     }
     if (ffgl::Host::instance().enabled()) {
         ffgl::Host::instance().collect(frameId_);
@@ -8521,6 +8750,7 @@ void Engine::render() {
         glBeginQuery(GL_TIME_ELAPSED, gpuQueries_[slot]);
         gpuActive_ = true;
     }
+    sceneRenderer_.setBackgroundPrograms(asyncPrograms_ && !offline_);
     sceneRenderer_.beginFrame();
     worldLayers_ = 0;
     renderClipThumbnails(2);
@@ -8532,7 +8762,9 @@ void Engine::render() {
     serviceSpout();
     servicePerson();
     serviceLive();
+    serviceDepth();
     syncEffects();
+    warmPrograms();
     releaseIdleShaderStates();
     releasePluginEffects(false);
 

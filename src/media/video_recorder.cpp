@@ -2,6 +2,7 @@
 
 #ifdef NYREXVJ_HAVE_FFMPEG
 
+#include "core/guarded.hpp"
 #include "core/live_source.hpp"
 #include "media/ffmpeg_api.hpp"
 #include "platform/platform.hpp"
@@ -298,6 +299,7 @@ struct VideoRecorder::Impl {
     std::atomic<bool> cancelRequested{false};
     double finishWall = 0.0;
     std::thread worker;
+    bool opening = false;
 
     std::unique_ptr<AudioSync> sync;
     std::vector<float> audioBuffer;
@@ -966,6 +968,20 @@ struct VideoRecorder::Impl {
         }
     }
 
+    void guardedRun() {
+        if (runGuarded(network ? "Stream encoder" : "Recording encoder", [this]() { network ? runNetwork() : run(); })) {
+            return;
+        }
+        std::lock_guard<std::mutex> lock(mutex);
+        if (stats.error.empty()) {
+            stats.error = "The encoder stopped after an internal error";
+        }
+        stats.stop = RecordStop::Error;
+        stats.link = LinkState::Off;
+        stats.connected = false;
+        stats.state = RecordState::Failed;
+    }
+
     void run() {
         platform::setCurrentThreadBackground(true);
         const uint64_t minimumFree = hooks.minFreeBytes > 0 ? hooks.minFreeBytes : kDefaultMinFreeBytes;
@@ -1108,9 +1124,10 @@ VideoRecorder::~VideoRecorder() {
     if (impl_ == nullptr || !impl_->worker.joinable()) {
         return;
     }
-    if (!impl_->finishRequested.load() && !impl_->cancelRequested.load()) {
-        impl_->finishRequested = true;
+    if (stats().state == RecordState::Starting) {
+        impl_->cancelRequested = true;
     }
+    impl_->finishRequested = true;
     impl_->wake.notify_all();
     impl_->worker.join();
 }
@@ -1135,7 +1152,7 @@ bool VideoRecorder::suspended() const {
 
 bool VideoRecorder::open(const RecordSettings& checked, const std::string& pathUtf8, int audioRate, std::string& error, std::string& detail) {
     Impl& state = *impl_;
-    if (state.worker.joinable() || state.format != nullptr) {
+    if ((!state.opening && state.worker.joinable()) || state.format != nullptr) {
         error = "A recording is already running";
         return false;
     }
@@ -1155,9 +1172,12 @@ bool VideoRecorder::open(const RecordSettings& checked, const std::string& pathU
         std::lock_guard<std::mutex> lock(state.mutex);
         state.stats = RecordStats();
         state.stats.path = pathUtf8;
+        state.stats.state = state.opening ? RecordState::Starting : RecordState::Idle;
     }
-    state.finishRequested = false;
-    state.cancelRequested = false;
+    if (!state.opening) {
+        state.finishRequested = false;
+        state.cancelRequested = false;
+    }
     state.packetsWritten = 0;
     state.audioPts = 0;
     state.encodeAverage = 0.0;
@@ -1300,11 +1320,54 @@ bool VideoRecorder::open(const RecordSettings& checked, const std::string& pathU
         state.stats.poolSize = count;
         state.stats.state = RecordState::Recording;
     }
-    if (networkMode) {
-        state.worker = std::thread([this]() { impl_->runNetwork(); });
-    } else {
-        state.worker = std::thread([this]() { impl_->run(); });
+    if (state.opening) {
+        return true;
     }
+    state.worker = std::thread([this]() { impl_->guardedRun(); });
+    return true;
+}
+
+bool VideoRecorder::openInBackground(const RecordSettings& checked, const std::string& pathUtf8, int audioRate) {
+    Impl& state = *impl_;
+    if (state.worker.joinable() || state.format != nullptr) {
+        return false;
+    }
+    {
+        std::lock_guard<std::mutex> lock(state.mutex);
+        state.stats = RecordStats();
+        state.stats.path = pathUtf8;
+        state.stats.network = state.network;
+        state.stats.link = state.network ? LinkState::Connecting : LinkState::Off;
+        state.stats.state = RecordState::Starting;
+    }
+    state.cancelRequested = false;
+    state.finishRequested = false;
+    state.opening = true;
+    state.worker = std::thread([this, checked, pathUtf8, audioRate]() {
+        platform::setCurrentThreadBackground(true);
+        Impl& own = *impl_;
+        std::string error;
+        std::string detail;
+        bool opened = false;
+        try {
+            opened = open(checked, pathUtf8, audioRate, error, detail);
+        } catch (const std::exception& problem) {
+            own.release();
+            error = "Out of memory";
+            detail = problem.what();
+        }
+        own.opening = false;
+        if (!opened) {
+            std::lock_guard<std::mutex> lock(own.mutex);
+            own.stats.error = error;
+            own.stats.detail = detail;
+            own.stats.stop = RecordStop::Error;
+            own.stats.link = LinkState::Off;
+            own.stats.state = own.cancelRequested.load() ? RecordState::Cancelled : RecordState::Failed;
+            return;
+        }
+        own.guardedRun();
+    });
     return true;
 }
 
@@ -1418,6 +1481,9 @@ void VideoRecorder::finish(double wallSeconds) {
     Impl& state = *impl_;
     {
         std::lock_guard<std::mutex> lock(state.mutex);
+        if (state.stats.state == RecordState::Starting) {
+            state.cancelRequested = true;
+        }
         if (state.stats.state != RecordState::Recording) {
             return;
         }
@@ -1571,6 +1637,13 @@ bool VideoRecorder::open(const RecordSettings&, const std::string&, int, std::st
     error = "FFmpeg is not available";
     detail = "This build of NyrexVJ was made without video support";
     return false;
+}
+
+bool VideoRecorder::openInBackground(const RecordSettings&, const std::string&, int) {
+    impl_->stats.state = RecordState::Failed;
+    impl_->stats.error = "FFmpeg is not available";
+    impl_->stats.detail = "This build of NyrexVJ was made without video support";
+    return true;
 }
 
 uint8_t* VideoRecorder::acquireFrame() {

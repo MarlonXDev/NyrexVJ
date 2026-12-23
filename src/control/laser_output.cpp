@@ -1,5 +1,6 @@
 #include "control/laser_output.hpp"
 
+#include "core/guarded.hpp"
 #include "control/tcp_socket.hpp"
 #include "control/udp_socket.hpp"
 #include "core/log.hpp"
@@ -247,7 +248,7 @@ bool EtherDreamFinder::start(int port, std::string& error) {
         return false;
     }
     stop_ = false;
-    thread_ = std::thread([this, socket]() {
+    thread_ = std::thread(guarded("Laser output", [this, socket]() {
         unsigned char buffer[256];
         while (!stop_.load()) {
             std::uint32_t address = 0;
@@ -262,7 +263,7 @@ bool EtherDreamFinder::start(int port, std::string& error) {
                 note(address, broadcast);
             }
         }
-    });
+    }));
     return true;
 }
 
@@ -368,9 +369,9 @@ void LaserOutput::configure(LaserDacKind kind, const std::string& id, int port) 
     port_ = port;
     stream_.clear();
     if (kind == LaserDacKind::EtherDream && !id.empty()) {
-        thread_ = std::thread([this, id, port]() { runEtherDream(id, port); });
+        thread_ = std::thread(guarded("Laser output", [this, id, port]() { runEtherDream(id, port); }));
     } else if (kind == LaserDacKind::Helios && !id.empty()) {
-        thread_ = std::thread([this, id]() { runHelios(id); });
+        thread_ = std::thread(guarded("Laser output", [this, id]() { runHelios(id); }));
     }
 }
 

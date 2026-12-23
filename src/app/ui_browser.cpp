@@ -1572,6 +1572,47 @@ void App::drawLibraryPopups() {
     }
 }
 
+void App::refreshLibraryShown(const std::vector<ClipDef>& library) {
+    constexpr double kRefreshSeconds = 0.1;
+    const std::string key = std::string(libraryFilter_) + "\n" + std::to_string(libraryKind_) + "\n" + std::to_string(library.size()) + "\n" + std::to_string(libraryMeta_.size());
+    const double now = ImGui::GetTime();
+    if (key == libraryShownKey_ && now - libraryShownAt_ < kRefreshSeconds) {
+        return;
+    }
+    libraryShownKey_ = key;
+    libraryShownAt_ = now;
+    const LibraryQuery query = parseLibraryQuery(libraryFilter_);
+    const auto inKind = [this](const ClipDef& clip) {
+        if (clip.isFilePlaceholder()) {
+            return false;
+        }
+        if (libraryKind_ == kLibraryKindRecent) {
+            return std::find(recentClips_.begin(), recentClips_.end(), clip.name) != recentClips_.end();
+        }
+        return libraryKind_ == kLibraryKindFavorites ? libraryMeta_.favorite(clip.name) : matchesKind(clip, libraryKind_);
+    };
+    libraryShown_.clear();
+    libraryTotal_ = 0;
+    for (const ClipDef& clip : library) {
+        if (inKind(clip)) {
+            ++libraryTotal_;
+        }
+    }
+    for (int i = 0; i < static_cast<int>(library.size()); ++i) {
+        const ClipDef& clip = library[static_cast<size_t>(i)];
+        if (inKind(clip) && libraryMeta_.matches(clip.name, query)) {
+            libraryShown_.push_back(i);
+        }
+    }
+    if (libraryKind_ == kLibraryKindRecent) {
+        const auto rank = [this, &library](int index) {
+            const auto found = std::find(recentClips_.begin(), recentClips_.end(), library[static_cast<size_t>(index)].name);
+            return static_cast<int>(found - recentClips_.begin());
+        };
+        std::stable_sort(libraryShown_.begin(), libraryShown_.end(), [&rank](int a, int b) { return rank(a) < rank(b); });
+    }
+}
+
 void App::drawLibraryClips() {
     const std::vector<ClipDef>& library = clipLibrary();
     const char* kinds[] = {tr("All"), tr("2D"), tr("3D"), tr("Models"), tr("Scenes"), tr("Spout"), tr("Media"), tr("Shaders"), tr("Live"), tr("Generators"), tr("Favorites"), tr("Routing"), tr("Recent")};
@@ -1598,38 +1639,9 @@ void App::drawLibraryClips() {
     const float tileWidth = (avail - spacing * static_cast<float>(columns - 1)) / static_cast<float>(columns);
     const ImVec2 tileSize(tileWidth, tileWidth * 9.0f / 16.0f + ImGui::GetTextLineHeight() + 6.0f);
 
-    int shown = 0;
-    int total = 0;
-    const LibraryQuery query = parseLibraryQuery(libraryFilter_);
-    const auto inKind = [this](const ClipDef& clip) {
-        if (clip.isFilePlaceholder()) {
-            return false;
-        }
-        if (libraryKind_ == kLibraryKindRecent) {
-            return std::find(recentClips_.begin(), recentClips_.end(), clip.name) != recentClips_.end();
-        }
-        return libraryKind_ == kLibraryKindFavorites ? libraryMeta_.favorite(clip.name) : matchesKind(clip, libraryKind_);
-    };
-    libraryShown_.clear();
-    for (const ClipDef& clip : library) {
-        if (inKind(clip)) {
-            ++total;
-        }
-    }
-    for (int i = 0; i < static_cast<int>(library.size()); ++i) {
-        const ClipDef& clip = library[static_cast<size_t>(i)];
-        if (inKind(clip) && libraryMeta_.matches(clip.name, query)) {
-            libraryShown_.push_back(i);
-        }
-    }
-    if (libraryKind_ == kLibraryKindRecent) {
-        const auto rank = [this, &library](int index) {
-            const auto found = std::find(recentClips_.begin(), recentClips_.end(), library[static_cast<size_t>(index)].name);
-            return static_cast<int>(found - recentClips_.begin());
-        };
-        std::stable_sort(libraryShown_.begin(), libraryShown_.end(), [&rank](int a, int b) { return rank(a) < rank(b); });
-    }
-    shown = static_cast<int>(libraryShown_.size());
+    refreshLibraryShown(library);
+    const int total = libraryTotal_;
+    const int shown = static_cast<int>(libraryShown_.size());
     ImGui::BeginChild("clipTiles", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
     const int rows = (shown + columns - 1) / columns;
     ImGuiListClipper clipper;
@@ -1694,7 +1706,6 @@ void App::drawLibraryClips() {
     ImGui::SameLine();
     if (ImGui::Checkbox(tr("Watch the folders"), &settings_.watchMediaFolders)) {
         saveSettings(settings_);
-        mediaWatchSignature_ = 0;
     }
     ImGui::SetItemTooltip("%s", tr("Checks the media and model folders every few seconds. New files appear in the Library by themselves."));
     ImGui::SameLine();

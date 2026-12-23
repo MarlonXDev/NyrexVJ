@@ -5,6 +5,7 @@
 #include "render/gpu_health.hpp"
 #include "render/gl_util.hpp"
 #include "render/window_icon.hpp"
+#include "core/frame_sinks.hpp"
 #include "core/log.hpp"
 #include "core/mask_images.hpp"
 #include "platform/platform.hpp"
@@ -631,15 +632,11 @@ void OutputWindow::destroyResources() {
         spoutWidth_ = 0;
         spoutHeight_ = 0;
     }
-    if (ndi_.active()) {
-        ndi_.stop();
-    }
-    releaseNdiBuffers();
+    ndi_.stop();
+    omt_.stop();
+    readback_.release();
     ndiStatus_ = OutputNdiStatus{};
     ndiRetryAt_ = {};
-    if (omt_.active()) {
-        omt_.stop();
-    }
     omtStatus_ = OutputNdiStatus{};
     omtRetryAt_ = {};
     for (SliceGpu& slice : slices_) {
@@ -789,7 +786,7 @@ void OutputWindow::uploadMask(SliceGpu& slice, const SliceMask& mask, const std:
 }
 
 size_t OutputWindow::ndiBytes() const {
-    return ndiBuffers_[0] != 0 ? 2u * static_cast<size_t>(ndiWidth_) * static_cast<size_t>(ndiHeight_) * 4u : 0u;
+    return readback_.gpuBytes();
 }
 
 size_t OutputWindow::gpuBytes() const {
@@ -801,18 +798,6 @@ size_t OutputWindow::gpuBytes() const {
         }
     }
     return total;
-}
-
-void OutputWindow::releaseNdiBuffers() {
-    if (ndiBuffers_[0] != 0) {
-        glDeleteBuffers(2, ndiBuffers_);
-        ndiBuffers_[0] = 0;
-        ndiBuffers_[1] = 0;
-    }
-    ndiWidth_ = 0;
-    ndiHeight_ = 0;
-    ndiIndex_ = 0;
-    ndiPrimed_ = false;
 }
 
 void OutputWindow::updateSpout(const OutputSpec& spec, int width, int height) {
@@ -856,9 +841,7 @@ void OutputWindow::updateSpout(const OutputSpec& spec, int width, int height) {
 bool OutputWindow::serviceOmt(const OutputSpec& spec) {
     omtStatus_.wanted = spec.omt;
     if (!spec.omt) {
-        if (omt_.active()) {
-            omt_.stop();
-        }
+        omt_.stop();
         omtStatus_ = OutputNdiStatus{};
         omtRetryAt_ = {};
         return false;
@@ -866,145 +849,112 @@ bool OutputWindow::serviceOmt(const OutputSpec& spec) {
     const std::string name = spec.omtName.empty() ? defaultNdiName(index_) : spec.omtName;
     if (omt_.active() && (omtName_ != name || omtQuality_ != spec.omtQuality)) {
         omt_.stop();
+        omtRetryAt_ = {};
     }
     if (!omt_.active()) {
         omtStatus_.active = false;
         omtStatus_.connections = 0;
+        const std::string failure = omt_.status().error;
+        if (!failure.empty()) {
+            omtStatus_.error = failure;
+        }
         const auto now = std::chrono::steady_clock::now();
         if (now < omtRetryAt_) {
             return false;
         }
-        if (!omt_.start(name, spec.omtQuality)) {
-            omtStatus_.error = omt_.error();
-            omtRetryAt_ = now + std::chrono::seconds(3);
+        omtRetryAt_ = now + std::chrono::seconds(3);
+        if (!OmtSender::available()) {
+            omtStatus_.error = OmtSender::loadError();
             return false;
         }
+        omt_.start(std::make_shared<OmtFrameSink>(name, spec.omtQuality));
         omtName_ = name;
         omtQuality_ = spec.omtQuality;
         logLine("OMT output " + std::to_string(index_ + 1) + " started as " + name);
     }
     omtStatus_.active = true;
     omtStatus_.error.clear();
-    omtStatus_.connections = omt_.connections();
+    omtStatus_.connections = omt_.receivers();
     omtStatus_.tooLarge = false;
     omtStatus_.overBudget = false;
     return omtStatus_.connections > 0;
 }
 
-void OutputWindow::updateNdi(const OutputSpec& spec, int width, int height) {
-    const bool omtWanted = serviceOmt(spec);
+bool OutputWindow::serviceNdi(const OutputSpec& spec) {
     ndiStatus_.wanted = spec.ndi;
-    bool ndiWanted = false;
     if (!spec.ndi) {
-        if (ndi_.active()) {
-            ndi_.stop();
-        }
+        ndi_.stop();
         ndiStatus_ = OutputNdiStatus{};
         ndiRetryAt_ = {};
-    } else {
-        const std::string name = spec.ndiName.empty() ? defaultNdiName(index_) : spec.ndiName;
-        if (ndi_.active() && ndiName_ != name) {
-            ndi_.stop();
-            releaseNdiBuffers();
-        }
-        bool ready = ndi_.active();
-        if (!ready) {
-            ndiStatus_.active = false;
-            ndiStatus_.connections = 0;
-            const auto now = std::chrono::steady_clock::now();
-            if (now >= ndiRetryAt_) {
-                if (!NdiSender::available()) {
-                    ndiStatus_.error = "The NDI runtime is not installed";
-                    ndiRetryAt_ = now + std::chrono::seconds(3);
-                } else if (!ndi_.start(name)) {
-                    ndiStatus_.error = ndi_.error();
-                    ndiRetryAt_ = now + std::chrono::seconds(3);
-                } else {
-                    ndiName_ = name;
-                    logLine("NDI output " + std::to_string(index_ + 1) + " started as " + name);
-                    ready = true;
-                }
-            }
-        }
-        if (ready) {
-            ndiStatus_.active = true;
-            ndiStatus_.error.clear();
-            ndiStatus_.connections = ndi_.connections();
-            ndiStatus_.tooLarge = false;
-            ndiStatus_.overBudget = false;
-            ndiWanted = ndiStatus_.connections > 0;
-        }
+        return false;
     }
+    const std::string name = spec.ndiName.empty() ? defaultNdiName(index_) : spec.ndiName;
+    if (ndi_.active() && ndiName_ != name) {
+        ndi_.stop();
+        ndiRetryAt_ = {};
+    }
+    if (!ndi_.active()) {
+        ndiStatus_.active = false;
+        ndiStatus_.connections = 0;
+        const std::string failure = ndi_.status().error;
+        if (!failure.empty()) {
+            ndiStatus_.error = failure;
+        }
+        const auto now = std::chrono::steady_clock::now();
+        if (now < ndiRetryAt_) {
+            return false;
+        }
+        ndiRetryAt_ = now + std::chrono::seconds(3);
+        if (!NdiSender::available()) {
+            ndiStatus_.error = "The NDI runtime is not installed";
+            return false;
+        }
+        ndi_.start(std::make_shared<NdiFrameSink>(name));
+        ndiName_ = name;
+        logLine("NDI output " + std::to_string(index_ + 1) + " started as " + name);
+    }
+    ndiStatus_.active = true;
+    ndiStatus_.error.clear();
+    ndiStatus_.connections = ndi_.receivers();
+    ndiStatus_.tooLarge = false;
+    ndiStatus_.overBudget = false;
+    return ndiStatus_.connections > 0;
+}
+
+void OutputWindow::updateNdi(const OutputSpec& spec, int width, int height) {
+    const bool omtWanted = serviceOmt(spec);
+    const bool ndiWanted = serviceNdi(spec);
     if (!ndiWanted && !omtWanted) {
-        releaseNdiBuffers();
+        readback_.release();
         return;
     }
     const bool deep = spec.ndi16 && ndiWanted;
-    const size_t needed = ndiReadbackBytes(width, height) * (deep ? 2u : 1u);
+    const size_t needed = ndiReadbackBytes(width, height, deep);
     if (needed == 0) {
         ndiStatus_.tooLarge = ndiWanted;
         omtStatus_.tooLarge = omtWanted;
-        releaseNdiBuffers();
+        readback_.release();
         return;
     }
-    const bool allocated = ndiBuffers_[0] != 0 && ndiWidth_ == width && ndiHeight_ == height && ndi16_ == deep;
     if (needed > ndiBudget_) {
         ndiStatus_.overBudget = ndiWanted;
         omtStatus_.overBudget = omtWanted;
-        releaseNdiBuffers();
+        readback_.release();
         return;
     }
-    GLint previousPack = 0;
-    GLint previousAlignment = 4;
-    glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &previousPack);
-    glGetIntegerv(GL_PACK_ALIGNMENT, &previousAlignment);
-    const size_t bytes = needed / 2u;
-    if (!allocated) {
-        releaseNdiBuffers();
-        glGenBuffers(2, ndiBuffers_);
-        for (GLuint buffer : ndiBuffers_) {
-            glBindBuffer(GL_PIXEL_PACK_BUFFER, buffer);
-            glBufferData(GL_PIXEL_PACK_BUFFER, static_cast<GLsizeiptr>(bytes), nullptr, GL_STREAM_READ);
-        }
-        ndiWidth_ = width;
-        ndiHeight_ = height;
-        ndi16_ = deep;
-        ndiIndex_ = 0;
-        ndiPrimed_ = false;
+    if (!readback_.prepare(width, height, deep)) {
+        return;
     }
-    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    while (const std::shared_ptr<FrameLease> lease = readback_.next()) {
+        if (ndiWanted) {
+            ndi_.offer(lease);
+        }
+        if (omtWanted) {
+            omt_.offer(lease);
+        }
+    }
     glReadBuffer(hidden_ ? GL_COLOR_ATTACHMENT0 : GL_BACK);
-    glBindBuffer(GL_PIXEL_PACK_BUFFER, ndiBuffers_[ndiIndex_]);
-    glReadPixels(0, 0, width, height, GL_RGBA, deep ? GL_UNSIGNED_SHORT : GL_UNSIGNED_BYTE, nullptr);
-    if (ndiPrimed_) {
-        glBindBuffer(GL_PIXEL_PACK_BUFFER, ndiBuffers_[1 - ndiIndex_]);
-        const void* mapped = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(bytes), GL_MAP_READ_BIT);
-        if (mapped && deep) {
-            const uint16_t* wide = static_cast<const uint16_t*>(mapped);
-            ndi_.sendRgba16BottomUp(wide, width, height, spec.ndiAlpha);
-            if (omtWanted) {
-                const size_t count = static_cast<size_t>(width) * static_cast<size_t>(height) * 4u;
-                omtScratch_.resize(count);
-                for (size_t k = 0; k < count; ++k) {
-                    omtScratch_[k] = static_cast<uint8_t>(wide[k] >> 8);
-                }
-                omt_.sendRgbaBottomUp(omtScratch_.data(), width, height, spec.ndiAlpha);
-            }
-            glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
-        } else if (mapped) {
-            if (ndiWanted) {
-                ndi_.sendRgbaBottomUp(static_cast<const uint8_t*>(mapped), width, height, spec.ndiAlpha);
-            }
-            if (omtWanted) {
-                omt_.sendRgbaBottomUp(static_cast<const uint8_t*>(mapped), width, height, spec.ndiAlpha);
-            }
-            glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
-        }
-    }
-    ndiIndex_ = 1 - ndiIndex_;
-    ndiPrimed_ = true;
-    glPixelStorei(GL_PACK_ALIGNMENT, previousAlignment);
-    glBindBuffer(GL_PIXEL_PACK_BUFFER, static_cast<GLuint>(previousPack));
+    readback_.readBoundFramebuffer(spec.ndiAlpha);
 }
 
 void OutputWindow::leaveFullscreen() {

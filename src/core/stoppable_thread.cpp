@@ -1,5 +1,7 @@
 #include "core/stoppable_thread.hpp"
 
+#include "core/guarded.hpp"
+
 #include <chrono>
 #include <condition_variable>
 #include <mutex>
@@ -25,7 +27,7 @@ void StoppableThread::start(std::function<void()> body) {
     stop(3.0);
     const std::shared_ptr<State> state = std::make_shared<State>();
     state->thread = std::thread([state, body = std::move(body)]() {
-        body();
+        runGuarded("Background task", body);
         {
             std::lock_guard<std::mutex> lock(state->mutex);
             state->finished = true;

@@ -283,6 +283,7 @@ int runSoakTest(Engine& engine, const std::string& spec, const std::string& outp
         mediaReport["clipCount"] = mediaClips.size();
     }
 
+    engine.setAsyncPrograms(!scenarioRun);
     FramePacer pacer;
     pacer.setTargetFps(plan.fps);
     const double period = pacer.period();

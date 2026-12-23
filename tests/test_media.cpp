@@ -96,6 +96,44 @@ void testImages(const fs::path& scratch) {
     CHECK(image.width == 8);
 }
 
+void testBigImages(const fs::path& scratch) {
+    nvj::SceneImage image;
+    image.width = 6;
+    image.height = 2;
+    for (int i = 0; i < 12; ++i) {
+        const uint8_t shade = static_cast<uint8_t>(i * 10);
+        image.rgba.insert(image.rgba.end(), {shade, shade, shade, 255});
+    }
+    nvj::SceneImage untouched = image;
+    nvj::shrinkImage(untouched, 6);
+    CHECK(untouched.width == 6 && untouched.rgba == image.rgba);
+    nvj::shrinkImage(image, 3);
+    CHECK(image.width == 3 && image.height == 1 && image.rgba.size() == 12);
+    CHECK(image.rgba[0] == 35 && image.rgba[4] == 55 && image.rgba[8] == 75 && image.rgba[3] == 255);
+    nvj::SceneImage damaged;
+    damaged.width = 100;
+    damaged.height = 100;
+    nvj::shrinkImage(damaged, 10);
+    CHECK(damaged.width == 100);
+
+    const int width = nvj::kMaxShownImageSide + 1000;
+    const int height = 4;
+    std::vector<uint8_t> tga(18, 0);
+    tga[2] = 2;
+    tga[12] = static_cast<uint8_t>(width & 255);
+    tga[13] = static_cast<uint8_t>(width >> 8);
+    tga[14] = static_cast<uint8_t>(height);
+    tga[16] = 24;
+    tga.resize(18 + static_cast<size_t>(width) * height * 3, 120);
+    const fs::path file = scratch / "wide.tga";
+    std::ofstream(file, std::ios::binary).write(reinterpret_cast<const char*>(tga.data()), static_cast<std::streamsize>(tga.size()));
+    std::string error;
+    nvj::SceneImage wide;
+    CHECK(nvj::loadMediaImage(file, wide, error));
+    CHECK(wide.width == nvj::kMaxShownImageSide && wide.height == 3);
+    CHECK(wide.rgba.size() == static_cast<size_t>(wide.width) * static_cast<size_t>(wide.height) * 4 && wide.rgba[0] == 120 && wide.rgba.back() == 255);
+}
+
 void testLibrary(const fs::path& scratch) {
     const fs::path media = fs::path(nvj::mediaDirectory());
     std::error_code ec;
@@ -2015,6 +2053,15 @@ void testGifAndSequence() {
         CHECK(frames[1].rgba[2] > 200 && frames[1].rgba[0] < 50);
         CHECK(delays[0] == 50 && delays[1] == 150);
     }
+    size_t counted = 0;
+    CHECK(nvj::gifFrameLimitEnd(gif.data(), gif.size(), 8, counted) == gif.size() - 1 && counted == 2);
+    const size_t firstEnd = nvj::gifFrameLimitEnd(gif.data(), gif.size(), 1, counted);
+    CHECK(counted == 1 && firstEnd > 13 && firstEnd < gif.size());
+    for (size_t cut = 0; cut < gif.size(); ++cut) {
+        CHECK(nvj::gifFrameLimitEnd(gif.data(), cut, 8, counted) <= cut);
+    }
+    CHECK(nvj::decodeGifFrames(gif.data(), gif.size(), 64, 16, frames, delays, error));
+    CHECK(frames.size() == 1 && delays.size() == 1 && frames[0].rgba[0] > 200);
     const unsigned char png[] = {0x89, 'P', 'N', 'G'};
     CHECK(!nvj::decodeGifFrames(png, sizeof(png), 64, 1u << 20, frames, delays, error));
     namespace fs = std::filesystem;
@@ -2053,6 +2100,7 @@ int main() {
     testNames();
     testPremultiply();
     testImages(scratch);
+    testBigImages(scratch);
     testLibrary(scratch);
     testImport(scratch);
     testVideo();

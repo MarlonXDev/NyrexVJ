@@ -10,6 +10,7 @@
 #include <set>
 #include <sstream>
 
+#include "core/library_gate.hpp"
 #include "core/node_compile.hpp"
 #include "core/node_files.hpp"
 #include "core/plugin_config.hpp"
@@ -965,6 +966,7 @@ const std::vector<EffectDef>& effectLibrary() {
 
 NodeScan refreshNodeEffects(const std::string& forceName) {
     NodeScan scan;
+    const LibraryHold hold(libraryGate());
     std::vector<EffectDef>& library = mutableLibrary();
     const std::vector<GraphFileInfo> files = scanGraphFiles(graphsFolder());
     for (size_t i = 0; i < library.size(); ++i) {
@@ -1052,6 +1054,7 @@ bool pluginEffectKey(const std::string& name, std::string& key) {
 
 PluginEffectScan refreshPluginEffects(const PluginHost* host) {
     PluginEffectScan scan;
+    const LibraryHold hold(libraryGate());
     std::vector<EffectDef>& library = mutableLibrary();
     std::vector<const PluginSourceDesc*> sources;
     if (host != nullptr) {
@@ -1125,6 +1128,7 @@ int registerPluginEffectPlaceholder(const std::string& name) {
     if (!pluginEffectKey(name, key)) {
         return -1;
     }
+    const LibraryHold hold(libraryGate());
     std::vector<EffectDef>& library = mutableLibrary();
     for (size_t i = 0; i < library.size(); ++i) {
         if (library[i].isPlugin && library[i].pluginKey == key) {
@@ -1146,6 +1150,7 @@ std::string ffglEffectName(const std::string& pluginName) {
 }
 
 int registerFfglEffect(const std::string& key, const std::string& name, const std::vector<std::string>& params, const std::array<float, kParamCount>& defaults, const std::string& error) {
+    const LibraryHold hold(libraryGate());
     std::vector<EffectDef>& library = mutableLibrary();
     size_t index = library.size();
     for (size_t i = 0; i < library.size(); ++i) {
@@ -1198,6 +1203,7 @@ std::string isfEffectName(const std::string& stem) {
 IsfScan refreshIsfEffects() {
     namespace fs = std::filesystem;
     IsfScan scan;
+    const LibraryHold hold(libraryGate());
     std::vector<EffectDef>& library = mutableLibrary();
     std::error_code ec;
     std::vector<fs::path> files;
@@ -1330,6 +1336,7 @@ void setEffect(EffectSlot& slot, int effectIndex) {
 }
 
 int registerEffect(const std::string& name, const std::string& body, bool usesPrevious, const std::array<float, kParamCount>& defaults, bool usesMacros) {
+    const LibraryHold hold(libraryGate());
     std::vector<EffectDef>& library = mutableLibrary();
     EffectDef def;
     def.name = name;
@@ -1343,6 +1350,7 @@ int registerEffect(const std::string& name, const std::string& body, bool usesPr
 }
 
 int setMonitorEffect(const std::string& body, bool usesPrevious, bool usesMacros, unsigned long long hash) {
+    const LibraryHold hold(libraryGate());
     std::vector<EffectDef>& library = mutableLibrary();
     for (size_t i = 0; i < library.size(); ++i) {
         if (library[i].hidden && library[i].name == "Node monitor") {

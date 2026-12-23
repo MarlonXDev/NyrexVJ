@@ -1,5 +1,6 @@
 #include "audio/clip_audio_output.hpp"
 
+#include "core/guarded.hpp"
 #include "core/log.hpp"
 
 #include <dlfcn.h>
@@ -266,7 +267,7 @@ public:
         running_.store(true);
         faults_.store(0);
         latency_.store(0.06);
-        thread_ = std::thread([this]() { run(); });
+        thread_ = std::thread(guarded("Clip sound output", [this]() { run(); }));
         return true;
     }
 

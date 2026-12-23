@@ -3151,8 +3151,7 @@ void App::drawNodeEditor() {
                     ImGui::BulletText("%s: %s", tr("Video clip"), node->code.c_str());
                     continue;
                 }
-                std::error_code ec;
-                const bool there = std::filesystem::is_regular_file(pathFromUtf8(node->code), ec);
+                const bool there = PathFacts::instance().look(pathFromUtf8(node->code)).file;
                 copyable = copyable || there;
                 ImGui::Bullet();
                 ImGui::SameLine();

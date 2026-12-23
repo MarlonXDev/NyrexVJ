@@ -1,5 +1,6 @@
 #include "audio/clip_audio_output.hpp"
 
+#include "core/guarded.hpp"
 #include "audio/audio_routing.hpp"
 
 #include <algorithm>
@@ -81,7 +82,7 @@ public:
         mixer_ = &mixer;
         stopFlag_.store(false);
         running_.store(true);
-        thread_ = std::thread([this]() { run(); });
+        thread_ = std::thread(guarded("Clip sound output", [this]() { run(); }));
         return true;
     }
 

@@ -1219,11 +1219,16 @@ const MaterialShaderInfo* creatorShaderInfo(CreatorState& cs, const std::string&
     if (name.empty()) {
         return nullptr;
     }
+    auto found = cs.shaderInfos.find(name);
+    double& checkedAt = cs.shaderCheckedAt.try_emplace(name, -1.0).first->second;
+    if (found != cs.shaderInfos.end() && checkedAt >= 0.0 && ImGui::GetTime() - checkedAt < 0.5) {
+        return &found->second.second;
+    }
+    checkedAt = ImGui::GetTime();
     const std::filesystem::path path = pathFromUtf8(shaderDirectory()) / pathFromUtf8(name);
     std::error_code ec;
     const auto time = std::filesystem::last_write_time(path, ec);
     const long long stamp = ec ? -1 : static_cast<long long>(time.time_since_epoch().count());
-    auto found = cs.shaderInfos.find(name);
     if (found != cs.shaderInfos.end() && found->second.first == stamp && stamp != -1) {
         return &found->second.second;
     }

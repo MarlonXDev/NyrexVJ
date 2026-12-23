@@ -67,6 +67,7 @@ python3 -B scripts/test_release_evidence.py
 python3 -B scripts/release_evidence.py --check
 python3 -B scripts/test_workflows.py
 python3 -B scripts/test_smoke_run.py
+python3 -B scripts/test_long_run.py
 python3 -B scripts/test_stagelinq_anonymise.py
 python3 -B scripts/check_unreal_plugin.py
 python3 -B scripts/test_check_unreal_plugin.py
@@ -244,6 +245,25 @@ python3 scripts/release_gate.py soak.json --profile hardware-release --exit-code
 ```
 
 The continuous build runs a 6 s soak and a 20 s media soak through the `smoke` gate and writes the verdicts into the summary of the run, under a line that says the run used a software renderer and says nothing about a graphics card, a projector or a driver. The manual workflow `soak` runs a longer one by hand. Device loss, a driver reset, video memory almost full and a monitor that goes away have no automatic test; they are the manual tests `M-RQ-3`, `M-RQ-4` and `M-DISP-1` and the entries KI-2 and KI-3 of [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
+## Doing everything at once: `--stress`
+
+```
+NYREXVJ_DATA_DIR=/tmp/stress-data NyrexVJ --fresh --no-update-check --no-welcome --stress SECONDS[,SEED] --bench-out stress.json
+```
+
+The soak run drives the engine alone. The stress run drives the whole program with its window and interface: about three times a second it does one thing at random. It switches decks and columns, puts clips into cells and starts them, sets effects with random values, changes the resolution and the render quality, starts and stops the recording and a stream to an address nobody listens on, saves and loads the show, loads factory looks, opens and closes the output windows, takes snapshots, clears layers, takes edits back, blacks out and behaves as if the window were minimised for up to two seconds. The same seed gives the same choices, but not the same moments, because these follow the clock.
+
+It changes the show and the settings and deletes its own recordings, so it refuses to run unless `NYREXVJ_DATA_DIR` points at a scratch folder. Every five seconds a sample goes into the log: frame times, memory, the estimate of graphics memory, threads, handles and processor use. The report has the samples, how often each thing was done, frames longer than one second, OpenGL errors and errors the safety net caught. The exit code is 0 when there was no OpenGL error, no caught error and, from 120 seconds on, no steady growth. The first 40 percent of the run is ignored, then the median of the first third of the rest is compared with the median of the last third, and more than 160 MiB and 20 percent of memory, 8 threads and 25 percent, or 32 handles and 25 percent counts as growth. The limits are wider than those of the soak run because the content changes all the time. Slow frames do not fail the run.
+
+## A long run with one command: `scripts/long_run.py`
+
+```
+python3 scripts/long_run.py build/NyrexVJ --minutes 480 --media /path/to/clips --out long-run
+python scripts\long_run.py NyrexVJ.exe --minutes 480 --media D:\clips --out long-run
+```
+
+It starts the soak run, the soak run with the media folder and the stress run one after the other (a quarter, a quarter and half of the time; without `--media` 40 and 60 percent), each with an empty data folder of its own below `--out`, so the show and the settings of the person are not touched. From outside it watches whether the program still writes to its log or report and ends it after 300 seconds of silence (`--silence`), which counts as a hang. At the end it prints the result of every part and writes `long-run.json`, the reports, the logs and a crash report if there is one. The exit code is 0 when every part passed. On Linux without a display it uses a virtual one (Xvfb). `scripts/test_long_run.py` tests the script with a stand-in program that passes, fails, crashes, hangs or leaves no report.
 
 ## Measuring the machine: `scripts/measure_live.py`
 

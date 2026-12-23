@@ -12,7 +12,7 @@ namespace nvj {
 
 namespace {
 
-std::mutex sendMutex;
+std::mutex lifetimeMutex;
 
 void copyText(char* out, const std::string& text) {
     const size_t n = std::min(text.size(), static_cast<size_t>(omt::kMaxString - 1));
@@ -29,6 +29,27 @@ struct OmtSender::Impl {
     std::string error;
     std::vector<uint8_t> frame;
     unsigned long long sent = 0;
+    omt::MediaFrame loaded{};
+    bool hasLoaded = false;
+
+    bool wrap(int width, int height, bool alpha) {
+        loaded = omt::MediaFrame{};
+        loaded.type = omt::kFrameVideo;
+        loaded.timestamp = -1;
+        loaded.codec = omt::kCodecBgra;
+        loaded.width = width;
+        loaded.height = height;
+        loaded.stride = width * 4;
+        loaded.flags = alpha ? omt::kFlagAlpha : omt::kFlagNone;
+        loaded.frameRateN = 60;
+        loaded.frameRateD = 1;
+        loaded.aspectRatio = static_cast<float>(width) / static_cast<float>(height);
+        loaded.colorSpace = omt::kColorSpaceBt709;
+        loaded.data = frame.data();
+        loaded.dataLength = static_cast<int>(frame.size());
+        hasLoaded = true;
+        return true;
+    }
 };
 
 OmtSender::OmtSender() : impl_(std::make_unique<Impl>()) {}
@@ -59,7 +80,7 @@ bool OmtSender::start(const std::string& name, int quality) {
     }
     impl_->name = name.empty() ? "NyrexVJ" : name.substr(0, 60);
     const int level = quality == omt::kQualityLow || quality == omt::kQualityMedium || quality == omt::kQualityHigh ? quality : omt::kQualityDefault;
-    std::lock_guard<std::mutex> lock(sendMutex);
+    std::lock_guard<std::mutex> lock(lifetimeMutex);
     impl_->sender = impl_->api.sendCreate(impl_->name.c_str(), level);
     if (!impl_->sender) {
         impl_->error = "OMT sender could not be created";
@@ -80,9 +101,10 @@ void OmtSender::stop() {
     if (!impl_->sender) {
         return;
     }
-    std::lock_guard<std::mutex> lock(sendMutex);
+    std::lock_guard<std::mutex> lock(lifetimeMutex);
     impl_->api.sendDestroy(impl_->sender);
     impl_->sender = nullptr;
+    impl_->hasLoaded = false;
 }
 
 bool OmtSender::active() const {
@@ -93,7 +115,6 @@ int OmtSender::connections() const {
     if (!impl_->sender) {
         return 0;
     }
-    std::lock_guard<std::mutex> lock(sendMutex);
     if (!impl_->api.sendConnections) {
         return 1;
     }
@@ -106,7 +127,6 @@ std::string OmtSender::address() const {
         return std::string();
     }
     char buffer[omt::kMaxString] = {};
-    std::lock_guard<std::mutex> lock(sendMutex);
     const int length = impl_->api.sendAddress(impl_->sender, buffer, static_cast<int>(sizeof(buffer)));
     if (length <= 0) {
         return std::string();
@@ -116,9 +136,25 @@ std::string OmtSender::address() const {
 }
 
 bool OmtSender::sendRgbaBottomUp(const uint8_t* rgba, int width, int height, bool alpha) {
+    if (!loadRgbaBottomUp(rgba, width, height, alpha)) {
+        return false;
+    }
+    sendLoaded();
+    return true;
+}
+
+void OmtSender::sendLoaded() {
+    if (impl_->sender && impl_->hasLoaded) {
+        impl_->api.send(impl_->sender, &impl_->loaded);
+        ++impl_->sent;
+    }
+}
+
+bool OmtSender::loadRgbaBottomUp(const uint8_t* rgba, int width, int height, bool alpha) {
     if (!impl_->sender || !rgba || width <= 0 || height <= 0 || width > 16384 || height > 16384) {
         return false;
     }
+    impl_->hasLoaded = false;
     const size_t stride = static_cast<size_t>(width) * 4u;
     impl_->frame.resize(stride * static_cast<size_t>(height));
     for (int y = 0; y < height; ++y) {
@@ -131,24 +167,27 @@ bool OmtSender::sendRgbaBottomUp(const uint8_t* rgba, int width, int height, boo
             target[4 * x + 3] = alpha ? source[4 * x + 3] : 255;
         }
     }
-    omt::MediaFrame frame{};
-    frame.type = omt::kFrameVideo;
-    frame.timestamp = -1;
-    frame.codec = omt::kCodecBgra;
-    frame.width = width;
-    frame.height = height;
-    frame.stride = static_cast<int>(stride);
-    frame.flags = alpha ? omt::kFlagAlpha : omt::kFlagNone;
-    frame.frameRateN = 60;
-    frame.frameRateD = 1;
-    frame.aspectRatio = static_cast<float>(width) / static_cast<float>(height);
-    frame.colorSpace = omt::kColorSpaceBt709;
-    frame.data = impl_->frame.data();
-    frame.dataLength = static_cast<int>(impl_->frame.size());
-    std::lock_guard<std::mutex> lock(sendMutex);
-    impl_->api.send(impl_->sender, &frame);
-    ++impl_->sent;
-    return true;
+    return impl_->wrap(width, height, alpha);
+}
+
+bool OmtSender::loadRgba16BottomUp(const uint16_t* rgba, int width, int height, bool alpha) {
+    if (!impl_->sender || !rgba || width <= 0 || height <= 0 || width > 16384 || height > 16384) {
+        return false;
+    }
+    impl_->hasLoaded = false;
+    const size_t stride = static_cast<size_t>(width) * 4u;
+    impl_->frame.resize(stride * static_cast<size_t>(height));
+    for (int y = 0; y < height; ++y) {
+        const uint16_t* source = rgba + static_cast<size_t>(height - 1 - y) * stride;
+        uint8_t* target = impl_->frame.data() + static_cast<size_t>(y) * stride;
+        for (int x = 0; x < width; ++x) {
+            target[4 * x] = static_cast<uint8_t>(source[4 * x + 2] >> 8);
+            target[4 * x + 1] = static_cast<uint8_t>(source[4 * x + 1] >> 8);
+            target[4 * x + 2] = static_cast<uint8_t>(source[4 * x] >> 8);
+            target[4 * x + 3] = alpha ? static_cast<uint8_t>(source[4 * x + 3] >> 8) : 255;
+        }
+    }
+    return impl_->wrap(width, height, alpha);
 }
 
 unsigned long long OmtSender::framesSent() const {

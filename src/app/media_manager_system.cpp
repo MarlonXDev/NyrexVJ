@@ -1,5 +1,7 @@
 #include "app/media_manager_system.hpp"
 
+#include "core/guarded.hpp"
+
 #include <algorithm>
 #include <filesystem>
 #include <set>
@@ -64,10 +66,10 @@ bool MediaManagerSystem::begin(MediaTask task, const std::string& detail, std::f
     setDetail(detail);
     task_.store(task);
     busy_.store(true);
-    worker_ = std::thread([this, job = std::move(job)]() {
+    worker_ = std::thread(guarded("Media manager", [this, job = std::move(job)]() {
         job();
         busy_.store(false);
-    });
+    }));
     return true;
 }
 

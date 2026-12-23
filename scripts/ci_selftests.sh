@@ -61,6 +61,8 @@ run_part1() {
     test -s "$RUNNER_TEMP/gpuparticles.json"
     NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-gpudiag" build/NyrexVJ --fresh --no-update-check --no-welcome --gpu-diag-selftest --bench-out "$RUNNER_TEMP/gpudiag.json"
     test -s "$RUNNER_TEMP/gpudiag.json"
+    NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-stress" build/NyrexVJ --fresh --no-update-check --no-welcome --stress 40 --bench-out "$RUNNER_TEMP/stress.json"
+    test -s "$RUNNER_TEMP/stress.json"
 }
 
 run_part2() {

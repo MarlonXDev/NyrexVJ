@@ -57,6 +57,9 @@ bool takeThumbRecheck() {
     return true;
 }
 
+constexpr double kThumbPixelsKeepSeconds = 20.0;
+constexpr size_t kMaxThumbPixels = 256;
+
 bool thumbExists(ThumbCheck& check) {
     const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
     if (check.checkedAt < 0.0 || (now - check.checkedAt >= kThumbRecheckSeconds && takeThumbRecheck())) {
@@ -107,11 +110,11 @@ bool writeThumb(const fs::path& file, const std::vector<unsigned char>& rgba, in
     }
     std::error_code ec;
     fs::create_directories(file.parent_path(), ec);
-    const std::vector<unsigned char> small = shrink(rgba, width, height);
-    stbi_flip_vertically_on_write(bottomUp ? 1 : 0);
-    const bool ok = stbi_write_png(file.string().c_str(), kCustomThumbWidth, kCustomThumbHeight, 4, small.data(), kCustomThumbWidth * 4) != 0;
-    stbi_flip_vertically_on_write(0);
-    return ok;
+    std::vector<unsigned char> small = shrink(rgba, width, height);
+    if (bottomUp) {
+        OutputPictures::straighten(small, kCustomThumbWidth, kCustomThumbHeight);
+    }
+    return stbi_write_png(file.string().c_str(), kCustomThumbWidth, kCustomThumbHeight, 4, small.data(), kCustomThumbWidth * 4) != 0;
 }
 
 }
@@ -274,6 +277,14 @@ bool App::clipThumbnailPixels(int clip, std::vector<std::uint8_t>& rgba, int& wi
     if (texture == 0) {
         return false;
     }
+    const double now = steadyNowSeconds();
+    const auto known = thumbPixels_.find(texture);
+    if (known != thumbPixels_.end() && now - known->second.readAt < kThumbPixelsKeepSeconds) {
+        rgba = known->second.rgba;
+        width = known->second.width;
+        height = known->second.height;
+        return true;
+    }
     GLint w = 0;
     GLint h = 0;
     glBindTexture(GL_TEXTURE_2D, texture);
@@ -292,6 +303,10 @@ bool App::clipThumbnailPixels(int clip, std::vector<std::uint8_t>& rgba, int& wi
     }
     width = w;
     height = h;
+    if (thumbPixels_.size() >= kMaxThumbPixels) {
+        thumbPixels_.clear();
+    }
+    thumbPixels_[texture] = ThumbPixels{rgba, w, h, now};
     return true;
 }
 
@@ -302,13 +317,8 @@ std::string App::clipThumbnailPng(int clip) {
     if (!clipThumbnailPixels(clip, pixels, width, height)) {
         return {};
     }
-    std::string png;
-    stbi_flip_vertically_on_write(1);
-    stbi_write_png_to_func([](void* context, void* data, int size) {
-        static_cast<std::string*>(context)->append(static_cast<const char*>(data), static_cast<size_t>(size));
-    }, &png, width, height, 4, pixels.data(), width * 4);
-    stbi_flip_vertically_on_write(0);
-    return png;
+    OutputPictures::straighten(pixels, width, height);
+    return OutputPictures::encode(pixels, width, height, false);
 }
 
 }

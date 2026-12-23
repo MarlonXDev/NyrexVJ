@@ -1,6 +1,6 @@
 # Live reliability: what the program notices during a show, what it tells you, and what is saved
 
-This page is about the case where something goes wrong while the show runs: the picture goes black or stands still, the program stops drawing, a projector loses power, a driver resets, a file or a camera fails, memory runs out. It lists every case with what the program does, how that was tested and what was never tested. It belongs to [ADR 0130](adr/0130-live-failure-detection-picture-watch-stall-watchdog-memory-watch-and-display-claims.md). The older decisions it builds on are [ADR 0117](adr/0117-display-hot-plug-and-graphics-driver-reset-detection.md) (displays, driver reset), [ADR 0118](adr/0118-media-failures-time-based-trails-and-effect-bound-feedback.md) (damaged media), [ADR 0085](adr/0085-optional-plugin-worker-process.md) (plugin process) and [ADR 0123](adr/0123-release-regression-gates-evidence-list-baseline-and-frozen-plugin-headers.md) (release gates).
+This page is about the case where something goes wrong while the show runs: the picture goes black or stands still, the program stops drawing, a projector loses power, a driver resets, a file or a camera fails, memory runs out. It lists every case with what the program does, how that was tested and what was never tested. It belongs to [ADR 0130](adr/0130-live-failure-detection-picture-watch-stall-watchdog-memory-watch-and-display-claims.md). What keeps the program itself from holding up the picture is listed under [What must never wait](#what-must-never-wait). The older decisions it builds on are [ADR 0117](adr/0117-display-hot-plug-and-graphics-driver-reset-detection.md) (displays, driver reset), [ADR 0118](adr/0118-media-failures-time-based-trails-and-effect-bound-feedback.md) (damaged media), [ADR 0085](adr/0085-optional-plugin-worker-process.md) (plugin process) and [ADR 0123](adr/0123-release-regression-gates-evidence-list-baseline-and-frozen-plugin-headers.md) (release gates).
 
 **What was run for this page.** Everything here was run on a Linux computer with software OpenGL (Mesa llvmpipe) on a virtual display. No graphics card, no real projector, no real camera, no Windows. Where a line says "not run", nobody has seen it happen on real hardware, and the protocol at the end of this page says how to do it.
 
@@ -8,7 +8,7 @@ This page is about the case where something goes wrong while the show runs: the 
 
 ## The failure cases
 
-Columns: what notices it, where you are told, whether the show is saved at that moment, and how it was tested. "Autosave" means the session file written every 30 seconds when the project changed and the rotating copy every 120 seconds (`App::autosaveTick`); no case below changes that, and it runs on the main thread, so it stops while the program is stuck.
+Columns: what notices it, where you are told, whether the show is saved at that moment, and how it was tested. "Autosave" means the session file written every 30 seconds when the project changed and the rotating copy every 120 seconds (`App::autosaveTick`); no case below changes that. The main thread takes the copy of the show, a worker thread turns it into text and writes it, so a slow drive does not hold the picture; while the main thread is stuck no new copy is taken.
 
 | Case | Noticed? | Told where? | Show state saved? | Tested how | Not tested |
 | --- | --- | --- | --- | --- | --- |
@@ -25,9 +25,34 @@ Columns: what notices it, where you are told, whether the show is saved at that 
 | System memory runs low | Yes, since this block, with Warn when memory runs low on (off by default): free memory of the computer is read every 2 seconds (Linux `MemAvailable`, Windows the physical memory still available) and compared with a limit of 5 percent of the memory, but not below 512 MiB and not above 4 GiB; the warning ends at 1.5 times the limit | Menu bar text LOW MEMORY, toast "Free memory is low: N MiB", log line; a toast when it is back to normal | Nothing is done and nothing is stopped; autosave as usual | The rules with made-up values in `nvj_frame_watch_tests`; the Linux reading ran on this computer | Running a computer short of memory on purpose; the Windows reading was never compiled or run (`platform_win.cpp`) |
 | The output picture is black without a reason | Yes, since this block, with Watch the output picture on (off by default) | Menu bar text OUTPUT BLACK, toast, log line, and a toast when it is back | Nothing is done | Injected black pictures in `nvj_frame_watch_tests` and in the real program (`scripts/test_soak_watch.py`) | The runtime guard in the interface: Oberfläche nicht gesehen |
 | The output picture stands still while moving clips play | Yes, same switch | OUTPUT FROZEN, toast, log line | Nothing is done | as above, including a frozen render and a still picture on purpose | as above |
-| The program stops drawing for a while (render thread stuck) | Yes, same switch. A watchdog thread writes one log line when the gap has reached 2.5 seconds (even if the thread never comes back) and the program toasts when it draws again | Log lines "the program has not finished a frame for N s", toast after it returns | Nothing; autosave runs on the same thread, so it waits as well | An injected stall of 4 seconds in the real program (`scripts/test_soak_watch.py`), a watchdog test with real short sleeps | A driver that hangs for minutes |
+| The program stops drawing for a while (render thread stuck) | Yes, same switch. A watchdog thread writes one log line when the gap has reached 2.5 seconds (even if the thread never comes back) and the program toasts when it draws again | Log lines "the program has not finished a frame for N s", toast after it returns | Nothing; the copy for the autosave is taken on the same thread, so it waits as well | An injected stall of 4 seconds in the real program (`scripts/test_soak_watch.py`), a watchdog test with real short sleeps | A driver that hangs for minutes |
 
 Two things to know about the picture watch. It looks at the final picture of the engine, before the output windows slice, warp, blend and colour it. A black output window because its display or its window failed is therefore reported by the display messages above, not by the picture watch. And it cannot tell a picture that is black or still on purpose of the show itself from one that failed unless the engine knows about it; the rules for that are below.
+
+| An error inside the program (an exception, for example not enough memory for one file) | Yes, since 0.138.0. The main loop catches it, writes it to the log, brings the interface back to a clean state and goes on with the next frame; every thread the program starts has the same net and ends alone instead of ending the program | Log line and a message, at most every 10 seconds | The session is saved once more when it happens, at most every 10 seconds | `--stress` (counted as `caughtErrors`), the job pool and sender tests throw on purpose | A crash (a wrong memory access, in the program or in a driver) is not an exception and still ends the program; the restart and the saved session are what is left then |
+
+## What must never wait
+
+Drawing the interface, rendering the show and presenting the output windows happen on one thread. Whatever waits there makes everything stand still. Since 0.138.0 these run somewhere else:
+
+| Work | Where it runs | What happens when it is slow |
+| --- | --- | --- |
+| Reading the picture back for NDI, OMT, SDI, webcam, recording, stream, depth effects and scopes | Three buffers with a fence each, asked once per frame, never waited for | The sender or the effect gets an older picture, the show does not notice |
+| Converting and sending NDI and OMT | One thread per sender | Only the newest picture waits, older ones are left out and counted |
+| Opening an encoder, a file or a server for a recording or a stream | The thread of the recorder | The page shows that it is starting |
+| Reading and decoding pictures, GIFs and 3D scenes | Two threads with a short waiting line | The clip appears later |
+| Handing pictures and models to the graphics card | Render thread, at most 8 MiB per frame | A large picture arrives over several frames |
+| Opening and closing videos | Threads of their own, with a limit of 20 seconds for opening | A drive that hangs holds one of these threads and nothing else |
+| Building effects, transitions, generated clips and the material shaders of 3D objects | The driver, in the background where it offers `ARB_parallel_shader_compile` or `KHR_parallel_shader_compile`; otherwise one step per frame. Effects of all decks are built ahead, one after the other | An effect starts a few frames later, the picture without it is shown until then |
+| Looking for new files in the shader, media and other folders, once a second | One thread | New files appear later |
+| Writing the session and the autosave | One thread; only the copy of the show is taken on the render thread | The next save waits for the last one |
+| Writing `settings.json` | One thread, 0.3 seconds after the last change and at most 1.5 seconds after the first; closing the program waits for it | A change made in the last second before a crash is lost |
+| Free disk space, whether a folder or file is there, the check sums of the model files | Two threads, the interface shows the last answer | The number in the interface is older |
+| Snapshots and the pictures for the web interface | The same kind of read buffers and a thread | The picture comes later |
+
+What still runs on the render thread on purpose: Spout (it shares a texture and needs the OpenGL context), loading a show (the text is read and checked at once, its media in the background), and what a click asks for directly, such as saving under a new name.
+
+**The computer around it.** While an output window, a sender, a recording or a stream runs, NyrexVJ asks the system not to switch the screen off and not to go to sleep (Windows: `SetThreadExecutionState`; Linux: `systemd-inhibit`; macOS: an activity). On Windows it also asks not to be slowed down for saving power (`ProcessPowerThrottling`) and for the finer timer. The process keeps the normal priority. Decoding, encoding, loading and model threads run below it, so a game such as VRChat next to it and the picture of NyrexVJ come first. The Windows and macOS calls were compiled for or read against their documentation, not run.
 
 ## The picture watch
 

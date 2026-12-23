@@ -1,5 +1,7 @@
 #include "core/plugin_worker_process.hpp"
 
+#include "core/guarded.hpp"
+
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -31,7 +33,7 @@ std::unique_ptr<Process> Process::start(const SpawnOptions& options, std::string
     process->protocol_ = options.protocol;
     ++gProcessesAlive;
     ++gReadersAlive;
-    process->reader_ = std::thread([raw = process.get()]() { raw->readerMain(); });
+    process->reader_ = std::thread(guarded("Plugin worker reader", [raw = process.get()]() { raw->readerMain(); }));
     return process;
 }
 

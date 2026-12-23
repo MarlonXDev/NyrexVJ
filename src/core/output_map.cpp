@@ -1,5 +1,7 @@
 #include "core/output_map.hpp"
 
+#include "core/frame_lease.hpp"
+
 #include "core/frame_lock.hpp"
 
 #include "core/output_map_json.hpp"
@@ -1600,11 +1602,11 @@ std::string defaultNdiName(int index) {
     return "NyrexVJ Output " + std::to_string(index + 1);
 }
 
-size_t ndiReadbackBytes(int width, int height) {
+size_t ndiReadbackBytes(int width, int height, bool deep) {
     if (width <= 0 || height <= 0 || width > kMaxNdiFrameSize || height > kMaxNdiFrameSize) {
         return 0;
     }
-    return 2u * static_cast<size_t>(width) * static_cast<size_t>(height) * 4u;
+    return static_cast<size_t>(kReadbackSlots) * static_cast<size_t>(width) * static_cast<size_t>(height) * (deep ? 8u : 4u);
 }
 
 OutputBudget estimateOutputBudget(const std::array<OutputSpec, kMaxOutputs>& outputs, int pictureWidth, int pictureHeight, int windowWidth, int windowHeight) {
@@ -1633,8 +1635,8 @@ OutputBudget estimateOutputBudget(const std::array<OutputSpec, kMaxOutputs>& out
                 budget.maskBytes += static_cast<size_t>(soft ? kMaskWidth / 2 : kMaskWidth) * static_cast<size_t>(soft ? kMaskHeight / 2 : kMaskHeight);
             }
         }
-        if (spec.ndi) {
-            budget.ndiBytes += ndiReadbackBytes(windowWidth, windowHeight);
+        if (spec.ndi || spec.omt) {
+            budget.ndiBytes += ndiReadbackBytes(windowWidth, windowHeight, spec.ndi && spec.ndi16);
         }
     }
     if (maxDelay > 0 && pictureWidth > 0 && pictureHeight > 0) {

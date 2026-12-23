@@ -380,6 +380,7 @@ void App::buildDeckTest(const std::function<void(const std::string&)>& shot) {
     }, 0, 1, false, false);
     add(nullptr, 40, nullptr, [this, record]() {
         record("finding a clip in another deck selects it and leaves the live deck alone", findInDecksPick_.deck == 0 && engine_.comp.activeDeck == 1, "found in deck " + std::to_string(findInDecksPick_.deck + 1) + ", live deck " + std::to_string(engine_.comp.activeDeck + 1));
+        record("the head of a planned column shows its whole time", !g_deckGridProbe.plannedTimeCut, "");
     });
     shot("deck-find-and-schedule");
     add([this]() {

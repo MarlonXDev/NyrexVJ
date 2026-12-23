@@ -43,6 +43,29 @@ const char* cellColorName(int index) {
     return labelColorName(index);
 }
 
+std::string columnTitle(const std::string& name, int column) {
+    return name.empty() ? std::string(tr("Column ")) + std::to_string(column + 1) : name;
+}
+
+std::string columnHeader(const std::string& name, int column, const std::string& time, float room) {
+    const auto fits = [room](const std::string& text) { return ImGui::CalcTextSize(text.c_str()).x <= room; };
+    const std::string title = columnTitle(name, column);
+    if (time.empty()) {
+        return title;
+    }
+    if (fits(title + "  " + time)) {
+        return title + "  " + time;
+    }
+    if (name.empty()) {
+        return std::to_string(column + 1) + "  " + time;
+    }
+    std::string start = name;
+    while (!start.empty() && !fits(start + "... " + time)) {
+        start = utf::cut(start, start.size() - 1);
+    }
+    return start.empty() ? time : start + "... " + time;
+}
+
 }
 
 void App::stopColumn(int column) {
@@ -611,6 +634,7 @@ void App::drawDeck() {
     g_deckGridProbe.compH = compH;
     g_deckGridProbe.firstLeft = 0.0f;
     g_deckGridProbe.lastRight = 0.0f;
+    g_deckGridProbe.plannedTimeCut = false;
 
     if (flat) {
         ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(cellPadX, cellPadY));
@@ -638,11 +662,16 @@ void App::drawDeck() {
             ImGui::TableSetColumnIndex(c + 1);
             ImGui::PushID(c);
             const std::string& columnName = comp.master.columnNames[static_cast<size_t>(c)];
-            std::string label = columnName.empty() ? std::string(tr("Column ")) + std::to_string(c + 1) : columnName;
-            if (comp.master.columnPlan[static_cast<size_t>(c)] != 0) {
-                label += "  " + planTimeText(static_cast<int>(comp.master.columnPlan[static_cast<size_t>(c)]) - 1);
+            const int planned = static_cast<int>(comp.master.columnPlan[static_cast<size_t>(c)]);
+            const std::string plannedTime = planned != 0 ? planTimeText(planned - 1) : std::string();
+            const float stopW = std::min(headerH, cellW * 0.3f);
+            const ImVec2 headerPad(plannedTime.empty() ? ImGui::GetStyle().FramePadding.x : 3.0f * unit, ImGui::GetStyle().FramePadding.y);
+            const float headerRoom = cellW - stopW - headerPad.x * 2.0f;
+            const std::string header = columnHeader(columnName, c, plannedTime, headerRoom);
+            const std::string label = header + "###" + std::string(tr("Column ")) + std::to_string(c + 1);
+            if (!plannedTime.empty() && ImGui::CalcTextSize(header.c_str()).x > headerRoom) {
+                g_deckGridProbe.plannedTimeCut = true;
             }
-            label += "###" + std::string(tr("Column ")) + std::to_string(c + 1);
             const int columnColor = comp.master.columnColors[static_cast<size_t>(c)];
             bool playing = false;
             for (const Layer& other : comp.layers) {
@@ -670,8 +699,10 @@ void App::drawDeck() {
                 ImGui::PushStyleColor(ImGuiCol_ButtonHovered, IM_COL32(columnRgb[0], columnRgb[1], columnRgb[2], 220));
                 headerColors += 2;
             }
-            const float stopW = std::min(headerH, cellW * 0.3f);
-            if (ImGui::Button(label.c_str(), ImVec2(cellW - stopW, headerH))) {
+            ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, headerPad);
+            const bool columnPressed = ImGui::Button(label.c_str(), ImVec2(cellW - stopW, headerH));
+            ImGui::PopStyleVar();
+            if (columnPressed) {
                 if (ImGui::GetIO().KeyShift) {
                     columnPicked_[static_cast<size_t>(c)] = !columnPicked_[static_cast<size_t>(c)];
                 } else {
@@ -691,10 +722,15 @@ void App::drawDeck() {
                 }
                 ImGui::EndDragDropTarget();
             }
-            if (!comp.master.columnNotes[static_cast<size_t>(c)].empty()) {
-                ImGui::SetItemTooltip("%s\n\n%s", comp.master.columnNotes[static_cast<size_t>(c)].c_str(), tr("Plays this column. Drop a clip here to put it into the selected layer. Right click to insert, duplicate, move or remove columns."));
-            } else {
-                ImGui::SetItemTooltip("%s", preparing ? tr("Chooses what starts with this deck. Nothing changes on air.") : tr("Plays this column. Drop a clip here to put it into the selected layer. Right click to insert, duplicate, move or remove columns."));
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) {
+                std::string about;
+                if (!plannedTime.empty()) {
+                    about = columnTitle(columnName, c) + "  " + plannedTime + "\n\n";
+                }
+                if (!comp.master.columnNotes[static_cast<size_t>(c)].empty()) {
+                    about += comp.master.columnNotes[static_cast<size_t>(c)] + "\n\n";
+                }
+                ImGui::SetTooltip("%s%s", about.c_str(), preparing ? tr("Chooses what starts with this deck. Nothing changes on air.") : tr("Plays this column. Drop a clip here to put it into the selected layer. Right click to insert, duplicate, move or remove columns."));
             }
             if (ImGui::BeginPopupContextItem("##columnMenu")) {
                 const auto shape = [&](bool done, const char* text) {

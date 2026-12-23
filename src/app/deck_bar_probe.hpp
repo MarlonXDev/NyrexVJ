@@ -28,6 +28,7 @@ struct DeckGridProbe {
     float stripFont = 0.0f;
     float compRow = 0.0f;
     float compFont = 0.0f;
+    bool plannedTimeCut = false;
     std::array<float, 16> rowTop{};
 };
 

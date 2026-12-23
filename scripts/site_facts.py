@@ -7,11 +7,24 @@ README = ROOT / "README.md"
 GL_TRANSITIONS = ROOT / "third_party" / "gl-transitions" / "transitions"
 
 README_FACTS = {
-    "looks": r"and (\d+) ready-made looks",
-    "builtin": r"one of (\d+) (?:built-in )?transitions",
-    "languages": r"(\d+) fully translated interface languages",
+    "looks": r"(\d+) ready-made looks",
+    "builtin": r"(\d+) built-in transitions",
+    "languages": r"(\d+) interface languages",
     "themes": r"(\d+) colour themes",
 }
+STATED = (
+    ("README.md", r"(\d+) clips, (\d+) effects and", ("clips", "effects")),
+    ("README.md", r"built-in transitions, (\d+) from", ("gltransitions",)),
+    ("README.md", r"has (\d+) chapters", ("chapters",)),
+    ("README.de.md", r"(\d+) Clips, (\d+) Effekte und (\d+) fertige Looks", ("clips", "effects", "looks")),
+    ("README.de.md", r"(\d+) eingebaute Übergänge, (\d+) aus", ("builtin", "gltransitions")),
+    ("README.de.md", r"(\d+) Sprachen für die Oberfläche und (\d+) Farbthemen", ("languages", "themes")),
+    ("README.de.md", r"hat (\d+) Kapitel", ("chapters",)),
+    ("docs/manual/manual.en.md", r"(\d+) clips, \d+ scenes in 3D, (\d+) effects and (\d+) ready looks", ("clips", "effects", "looks")),
+    ("docs/manual/manual.en.md", r"The interface has (\d+) languages", ("languages",)),
+    ("docs/manual/manual.de.md", r"(\d+) Clips, \d+ Szenen in 3D, (\d+) Effekte und (\d+) fertige Looks", ("clips", "effects", "looks")),
+    ("docs/manual/manual.de.md", r"Die Oberfläche gibt es in (\d+) Sprachen", ("languages",)),
+)
 FACT_RE = re.compile(r'(<([a-z]+) data-fact="([a-z]+)">)([^<]*)(</\2>)')
 EMPTY = "#"
 
@@ -23,6 +36,14 @@ def catalog_rows(text, name):
         return []
     lines = [line for line in text[begin:end].splitlines() if line.startswith("|")]
     return [[cell.strip() for cell in line.strip("|").split("|")] for line in lines[2:]]
+
+
+def compare_stated(facts, problems):
+    for name, pattern, keys in STATED:
+        for found in re.finditer(pattern, (ROOT / name).read_text(encoding="utf-8")):
+            for key, value in zip(keys, found.groups()):
+                if value != facts.get(key):
+                    problems.add(f"{name}: says {value} for {key}, the website says {facts.get(key)}")
 
 
 def load(problems, chapters):
@@ -40,6 +61,7 @@ def load(problems, chapters):
     for name in ("clips", "effects", "gltransitions", *README_FACTS):
         if facts.get(name, "0") == "0":
             problems.add(f"site_facts.py: the number of {name} was not found in the documents")
+    compare_stated(facts, problems)
     return facts
 
 

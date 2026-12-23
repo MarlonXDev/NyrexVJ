@@ -1,94 +1,94 @@
 <p align="center">
-  <img src="docs/icon.png" alt="NyrexVJ" width="128">
+  <img src="docs/icon.png" alt="NyrexVJ" width="112">
 </p>
 
 <h1 align="center">NyrexVJ</h1>
 
 <p align="center">
-  Live visuals for parties, club nights and VRChat events.<br>
-  For Windows, macOS and Linux. Nothing to install.<br>
-  <a href="README.de.md">Deutsch</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://github.com/MarlonXDev/NyrexVJ/releases">Download</a>
+  A free VJ program for VRChat events and parties.<br>
+  For Windows, macOS and Linux.
 </p>
 
 <p align="center">
-  <img src="docs/screenshot-main.png" alt="The NyrexVJ main window with the clip grid, the output and the effects" width="100%">
+  <a href="https://marlonxdev.github.io/NyrexVJ/">Website</a> ·
+  <a href="https://marlonxdev.github.io/NyrexVJ/manual/">Manual</a> ·
+  <a href="#download">Download</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="README.de.md">Deutsch</a>
 </p>
-
-NyrexVJ plays visual clips on layers, puts effects on top, moves with your music and sends the picture to OBS, a projector or a second screen. If you know Resolume Arena, the layout will feel familiar. It starts in a second and brings 162 generated clips, 237 effects and 42 ready-made looks, so you can play right away.
-
-> Status: v0.136.0. The [changelog](CHANGELOG.md) lists everything that changed in every version.
-
-## Download
-
-**Windows:** get `NyrexVJ.exe` from the [Releases page](https://github.com/MarlonXDev/NyrexVJ/releases) and start it. It is a single file, there is no installer. Windows SmartScreen may warn because the file is not code-signed: choose "More info", then "Run anyway". To get it into the Start menu or onto the taskbar, right-click the file (or its taskbar icon while it runs) and choose Pin.
-
-**macOS:** get `NyrexVJ-macos.zip` from the same page, unpack it and drag NyrexVJ into Applications. It is one app for Apple silicon and Intel Macs with macOS 11 or newer, and the FFmpeg libraries for video clips are inside. The app is not signed by Apple, so macOS blocks the first start: open System Settings, Privacy & Security and choose "Open Anyway". Audio comes from any input; for system audio use a loopback device such as BlackHole. Send the picture to OBS with Syphon. No test on a real Mac is recorded yet.
-
-**Linux:** get `NyrexVJ-linux-x64` from the same page, run `chmod +x NyrexVJ-linux-x64` and start it. It needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora, Arch), an X11 or XWayland session and a graphics driver with OpenGL 3.3. Audio works through PulseAudio or PipeWire. Video clips need the FFmpeg libraries, see [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md).
-
-The release page also has `SHA256SUMS.txt` to check your download. NyrexVJ updates itself: it checks GitHub on start, prepares a new version in the background and shows a card at the top right with Restart now or Later. Settings, Updates lets you choose between the latest build (the default) and stable releases only.
-
-## First steps
-
-1. **Start NyrexVJ.** The welcome screen shows what is new. Close it and you see the clip grid.
-2. **Play a clip.** Click a cell to play its clip on that layer, click a column header or press `1` to `8` to start a whole column. The Library tab on the right lists every clip and effect, a click puts a clip into the selected cell.
-3. **Let it follow the music.** Open Settings (`Ctrl+,`), Audio and choose what to listen to: system audio (whatever your PC plays, for example a DJ program), a microphone or a line-in. The demo signal is a built-in beat for trying things without music. Layers, the master and every effect value can then follow Bass, Mid, High, Level or Kick.
-4. **Show it.** Output, Open output windows opens a normal window that you can drag to a projector or a second screen. `F11` in that window makes it fullscreen on the screen where it is, `Esc` leaves fullscreen. For OBS on Windows tick "Send to OBS via Spout" in Settings, Output and add the source "Spout2 Capture" in OBS (it needs the [obs-spout2-plugin](https://github.com/Off-World-Live/obs-spout2-plugin)). On macOS the same switch sends over Syphon, and OBS has the source "Syphon Client" built in.
-5. **Keep your look.** The Presets tab saves everything you set up, and the last session comes back when you start the program again.
 
 <p align="center">
-  <img src="docs/screenshot-audio.png" alt="The Settings window on the Audio page" width="100%">
+  <img src="site/assets/pictures/en/main-window.webp" alt="The main window of NyrexVJ: the clip grid on top, below it the preview, the output, the settings and the library" width="100%">
 </p>
+
+NyrexVJ plays clips on layers, puts effects on top, follows your music and sends the picture to OBS, to a stream or to a projector. 162 clips, 237 effects and 42 ready-made looks are built in. Your own videos, images, shaders and 3D models play next to them. The program is open source and free of charge, and you need no account.
+
+> Status: v0.136.0. The [changelog](CHANGELOG.md) lists what changed in every version.
 
 ## What it can do
 
-- **Clips and effects.** 162 generated clips (fractals, raymarched 3D worlds, neon scenes, laser webs, particles, text), 237 effects, 42 factory looks. Your own videos and images play too, with a play head, in and out points, loops and speed.
-- **16 decks.** Each deck is a full set of layers and columns. Switch with one of 20 transitions, timed in seconds or beats.
-- **Music and tempo.** Tap the tempo, let it follow the audio, or take it from DJ programs and other tools (Settings, Sync). Eight macro knobs and four tempo-synced LFOs move values in time.
-- **Outputs.** A fullscreen output window, up to four outputs with slices, warping and edge blending for projectors, Spout to OBS (Windows), Syphon (macOS), NDI, OMT, network streams (SRT, RTSP) and lasers through an Ether Dream or a Helios DAC.
-- **Live sources.** Show the picture of another program (Spout on Windows, Syphon on macOS), another computer (NDI or OMT), a webcam or a capture card.
-- **Control.** Play it from a MIDI controller, over OSC from TouchDesigner, Max or Python, from a web page on your phone, or from an Elgato Stream Deck without the Elgato software.
-- **Recording.** Record the show to a video file while it plays.
-- **Make your own.** Build 3D scenes in the Clip Creator, effects from nodes, or shader clips (GLSL, Shadertoy, ISF). Load your own 3D models (`.glb`, `.gltf`) and add plugins. Official plugins (Beat Patterns, Countdown, VHS) from [NyrexVJ-Plugins](https://github.com/MarlonXDev/NyrexVJ-Plugins) install from Settings, Plugins.
-- **Shows and VJ tools.** A show timeline with keyframes, DMX and VRChat stage control, show packages to move a show to another computer, and an import for Resolume compositions.
-- **Your language.** 45 fully translated interface languages, from English, German, Spanish and French to Ukrainian, Greek, Vietnamese and Icelandic, and 11 colour themes. The website is available in all of them. The default theme is Arena.
+- **Evenings with several DJs.** The line-up holds every DJ with time, deck, logo and colours. You prepare the next deck unseen, and *Next DJ* changes everything with one press. A still picture or an emergency picture covers what the guests should not see.
+- **Straight to a streaming service.** Picture and sound go to VRCDN, TopazChat, Twitch or your own server without OBS, and to up to four of them at once. The video player of a VRChat world plays the stream from there.
+- **Only the music.** The visuals can follow the sound of one program, for example the browser, so voices and message sounds stay out. This works on Windows 10 from version 2004 and on Linux, not on macOS.
+- **Light for VRChat worlds.** NyrexVJ draws the strip that VRSL reads into the video. The channels come from the program itself or, over Art-Net or sACN, from a light program such as QLC+.
+- **A stage in 3D.** The Clip Creator builds scenes from shapes, lights and `.glb` models. LED walls in a scene can show a video, a camera or the layers below.
+- **Effects of your own.** The node editor makes effects, sources and transitions without code. If you do write code, there is an editor for GLSL, Shadertoy and ISF shaders.
+- **Transitions.** 20 built-in transitions, 215 from the free project GL Transitions and your own videos change decks, layers and single clips.
+- **Music and tempo.** Bass, mid, high and kick move any value of an effect, a layer or the master. The tempo comes from tapping, from the sound or from the DJ: Pro DJ Link, Ableton Link, Mixxx, MIDI clock or timecode.
+- **Outputs.** Up to four outputs for projectors and screens have slices, masks, warping and edge blending. The picture also goes to other programs and computers over Spout, Syphon, NDI and OMT, to a laser, and into a video file.
+- **Control.** MIDI, OSC, Stream Deck, gamepad, a lighting desk over Art-Net, and a web page for your phone.
+- **Languages.** 45 interface languages and 11 colour themes.
 
-<p align="center">
-  <img src="docs/screenshot-creator.png" alt="The Clip Creator with a glowing sphere" width="100%">
-</p>
+The [features page](https://marlonxdev.github.io/NyrexVJ/features.html) has the whole list with its limits. Two more pages go through [a club night in VRChat](https://marlonxdev.github.io/NyrexVJ/vrchat.html) and [an event](https://marlonxdev.github.io/NyrexVJ/events.html) step by step.
 
-<p align="center">
-  <img src="docs/screenshot-nodes.png" alt="The node effect editor" width="100%">
-</p>
+## Download
 
-## Keys and mouse
+- **Windows:** [NyrexVJ.exe](https://github.com/MarlonXDev/NyrexVJ/releases/latest/download/NyrexVJ.exe) for Windows 10 or newer, 64 bit. It is a single file without an installer. Windows SmartScreen may warn because the program is not signed. Choose *More info*, then *Run anyway*.
+- **macOS:** [NyrexVJ-macos.zip](https://github.com/MarlonXDev/NyrexVJ/releases/latest/download/NyrexVJ-macos.zip) for macOS 11 or newer, on Apple silicon and Intel. Unpack it and drag NyrexVJ into Applications. The app is not signed by Apple, so macOS blocks the first start. Open *System Settings, Privacy & Security*, and choose *Open Anyway*.
+- **Linux:** [NyrexVJ-linux-x64](https://github.com/MarlonXDev/NyrexVJ/releases/latest/download/NyrexVJ-linux-x64) for 64 bit systems with glibc 2.35 or newer, for example Ubuntu 22.04 or Debian 12. Make it executable with `chmod +x NyrexVJ-linux-x64`. It needs an X11 or XWayland session, and PulseAudio or PipeWire for sound.
 
-| Input | Action |
-| --- | --- |
-| Click a cell | Play that clip on its layer |
-| Click a column header, or `1` to `8` | Start the whole column |
-| Right-click a cell | Choose or clear a clip |
-| `Space` | Tap tempo |
-| `Page Up` / `Page Down` | Previous or next used deck |
-| `Ctrl+1` to `8` | Deck 1 to 8 (with `Shift`: deck 9 to 16) |
-| `B` | Blackout |
-| `F11` / `Esc` | Open or leave the fullscreen output |
-| `Ctrl+,` | Settings |
-| `F1` | User manual |
-| Right-click a slider | Reset it to its default |
+You need a graphics card with a driver for OpenGL 3.3. Videos, cameras, streams and recordings use the FFmpeg libraries. The macOS app has them inside. On Windows and Linux the button *Download and set up FFmpeg* in *Settings, Video* fetches them.
+
+These links lead to the newest finished version. Older versions, the latest build and the checksums are on the [releases page](https://github.com/MarlonXDev/NyrexVJ/releases). NyrexVJ looks for updates when it starts, loads them in the background and asks for a restart. At first it follows the latest build, which is made again with every change. For events choose *Stable releases* in *Settings, Updates*.
+
+## First steps
+
+1. **Start NyrexVJ.** A look is loaded, so you see a picture right away. Close the welcome window.
+2. **Play a clip.** Click a cell in the grid. The keys `1` to `8` start a whole column.
+3. **Choose the sound.** Open the tab *Audio* and click the list *Source*. On Windows and Linux choose your player or browser under *One program, for example the browser*. On a Mac take an input. Without music take *Demo signal*.
+4. **Tap the beat.** Press `Space` a few times in time with the music.
+5. **Add an effect.** Open the tab *Browser*, then *Library*, then *Effects*, and click *Glow*. It works on the selected layer.
+6. **Let it react.** Open the window *Layer*. Under *Audio reactivity* choose *Kick* in the first list and *Brightness* in the second one, and pull the slider to the right.
+7. **Send the picture out.** For OBS on Windows tick *Send to OBS via Spout* in the menu *Output*. For a projector open *Outputs and mapping...* in the same menu, choose the screen and press `F11`. For a VRChat world go to *Settings, Stream*.
+
+Everything you change is saved with the session. The [quick start in the manual](https://marlonxdev.github.io/NyrexVJ/manual/first-show.html) explains the same steps in more detail.
+
+## What has been tested and what has not
+
+NyrexVJ is young and changes fast.
+
+**With every change:** the program is built for Windows, Linux and macOS, and its unit tests run on all three. The build then starts the finished program and tests it with software graphics, so without a graphics card: on Windows the shaders, live clips, the API, the outputs, recording, video and four minutes of stress, on Linux also a soak and picture checks.
+
+**With stand-ins:** streams with servers on the same computer. NDI, OMT, MIDI on Linux, Art-Net, the VRSL strip, cameras, DJ players, Stream Deck, laser and the backup PC with programs that take the place of the real device.
+
+**Not recorded yet:** a run on a PC with a real graphics card, in VRChat and with real devices. That means projectors, lighting nodes, lasers and streaming services, and also a run of several hours on such a PC. The sound of a single program was tried on Linux, not on Windows. So rehearse everything before your event.
+
+The details are in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md), the open problems in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
 
 ## Help
 
-The user manual is part of the program: **Help, User manual** or `F1`. It has 40 chapters, from the first start to shows, outputs and troubleshooting, with search and pictures, and it works offline. It comes in English and German. Guides for single topics, such as OSC, NDI or the web interface, are in the [docs](docs/) folder. A bug or a wish? Settings, Problem report makes a text file with the version, the system and the end of the log, and opens a filled-in issue on GitHub where you drop the file.
+- The [manual](https://marlonxdev.github.io/NyrexVJ/manual/) has 61 chapters with pictures, in English and German. It is also part of the program: press `F1`. There it has a search and works offline.
+- The website answers [common questions](https://marlonxdev.github.io/NyrexVJ/faq.html).
+- A bug or a wish? *Settings, Problem report* writes a text file with the version, the system and the end of the log, and opens a bug report on GitHub where you drop it. NyrexVJ sends nothing by itself.
 
 ## For developers
 
-How to build NyrexVJ, run the tests and where things are is in [CONTRIBUTING.md](CONTRIBUTING.md).
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to build NyrexVJ, how to run the tests and where things are. Guides for single topics, such as OSC, NDI and the web interface, are in the folder [docs](docs/).
 
 ## Third-party software
 
-NyrexVJ uses [GLFW](https://www.glfw.org/), [Dear ImGui](https://github.com/ocornut/imgui), [Spout2](https://github.com/leadedge/Spout2) (Windows), [Syphon](https://github.com/Syphon/Syphon-Framework) and [miniaudio](https://github.com/mackron/miniaudio) (macOS), [glad](https://github.com/Dav1dde/glad), [stb](https://github.com/nothings/stb) and [nlohmann/json](https://github.com/nlohmann/json). NDI is loaded from the runtime you install yourself and is not part of NyrexVJ. The macOS app carries LGPL builds of FFmpeg. The license texts are in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+NyrexVJ uses [GLFW](https://www.glfw.org/), [Dear ImGui](https://github.com/ocornut/imgui), [glad](https://github.com/Dav1dde/glad), [stb](https://github.com/nothings/stb), [nlohmann/json](https://github.com/nlohmann/json), [NanoSVG](https://github.com/memononen/nanosvg), [QR Code generator](https://github.com/nayuki/QR-Code-generator), [meshoptimizer](https://github.com/zeux/meshoptimizer), the shaders of [GL Transitions](https://github.com/gl-transitions/gl-transitions) and the interfaces of [CLAP](https://github.com/free-audio/clap) and [VST3](https://github.com/steinbergmedia/vst3_pluginterfaces), on Windows [Spout2](https://github.com/leadedge/Spout2), on macOS [Syphon](https://github.com/Syphon/Syphon-Framework) and [miniaudio](https://github.com/mackron/miniaudio). The macOS app carries LGPL builds of [FFmpeg](https://ffmpeg.org/). NDI is not part of NyrexVJ, it is loaded from the runtime that you install yourself. The licence texts are in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
-## License
+## Licence
 
-MIT, see [LICENSE](LICENSE).
+NyrexVJ is under the [MIT licence](LICENSE).

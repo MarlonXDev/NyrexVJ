@@ -47,6 +47,8 @@ An element with `translate="no"` is not offered for translation, for example the
 
 Numbers that change with the program are not typed. `<span data-fact="clips">162</span>` is filled by the script. `clips` and `effects` are counted in `docs/EFFECT_CATALOG.md`, `looks`, `builtin` (the built-in transitions), `languages` and `themes` are read from `README.md`, `gltransitions` is the number of files in `third_party/gl-transitions/transitions`, `transitions` is the sum of both, and `chapters` comes from the manual (`scripts/site_facts.py`). In the translation tables the number is written as `#`.
 
+The same script compares these numbers with the ones that `README.md`, `README.de.md` and the two manuals name, and the check fails when one of them is different. The sentences it reads are in `STATED`. When a sentence is worded in another way, change its pattern there too.
+
 ## Pictures
 
 `python3 scripts/make_site_shots.py --binary <NyrexVJ>` starts the program with the show in `scripts/site_shots/`, takes the pictures and writes them as WebP. It needs a display larger than 1600 x 900 (for example `Xvfb :98 -screen 0 2560x1440x24`) and Pillow. `--only outputs sync` makes single pictures again, `--langs en` only one language, and `--out FOLDER` writes them somewhere else to look at them first. The regions are listed at the top of the script. A settings page has the first and the last section there instead of a height, and its picture ends above the next section, in every language. `(0, 3)` is the page down to the end of its third section, `(1, 2)` is the second section alone. Look at the pictures after a change of the interface, because a moved window, a new section or a new order of the settings pages changes what a picture shows.

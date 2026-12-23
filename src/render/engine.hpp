@@ -1169,6 +1169,7 @@ private:
     void keepStills(int clip);
     bool drawStill(int clip, int instance, const RenderTarget& target);
     void swapOutTimes();
+    void startColumnsWithDeck();
     void followStayingLayers();
     bool generatorStays(int layer, int clip) const;
     void handOverRoutes(bool carryOver);

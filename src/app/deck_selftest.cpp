@@ -504,6 +504,27 @@ void testLayerTransitionsStayInTheirDeck(Rig& rig) {
     rig.check(started && sameColor(cut, kGreen), "a deck change without a transition stays a cut when the layers have their own transition", ::nvj::show(cut));
 }
 
+void testColumnAutopilotStartsWithTheDeck(Rig& rig) {
+    Engine& engine = rig.engine();
+    const auto show = twoDecks(rig, 0.0f);
+    show->columnPilot.on = true;
+    show->columnPilot.timing = PilotTiming::Seconds;
+    show->columnPilot.seconds = 2.0f;
+    for (size_t c = 0; c < 4; ++c) {
+        show->layers[0].setCell(c, rig.red);
+        show->decks[1].layers[0].setCell(c, rig.green);
+    }
+    show->decks[1].layers[0].activeColumn = 2;
+    engine.applyComposition(*show);
+    rig.run(1.6);
+    engine.switchDeck(1);
+    rig.run(1.0);
+    const int early = engine.comp.layers[0].activeColumn;
+    rig.run(1.4);
+    const int next = engine.comp.layers[0].activeColumn;
+    rig.check(early == 2 && next == 3, "the column autopilot leaves the first column of a new deck only after its own time", std::to_string(early) + ", " + std::to_string(next));
+}
+
 std::unique_ptr<Composition> showWith(Rig& rig, int clip) {
     auto show = rig.emptyShow();
     show->layers[0].setCell(0, clip);
@@ -778,6 +799,7 @@ void runDeckChecks(Engine& engine, const DeckCheck& check) {
     testKeptLayerInATransition(rig);
     testTheOldDeckGoesOn(rig);
     testLayerTransitionsStayInTheirDeck(rig);
+    testColumnAutopilotStartsWithTheDeck(rig);
     testShowsBehindTheHeldPicture(rig);
     testDeckChangesUnderTheEmergencyPicture(rig);
     testClipsOnAirBehindTheView(rig);

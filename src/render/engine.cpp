@@ -5588,6 +5588,7 @@ bool Engine::switchDeck(int index) {
         endTransition();
     }
     letVideosRunOn(running, settled);
+    startColumnsWithDeck();
     computeEffective();
     return true;
 }

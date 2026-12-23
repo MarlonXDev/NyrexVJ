@@ -11,6 +11,18 @@ namespace {
 
 constexpr double kJustStartedSeconds = 0.25;
 
+int runningColumn(const std::array<Layer, kLayerCount>& layers, int group) {
+    std::array<int, kColumnCount> count{};
+    for (const Layer& layer : layers) {
+        const int column = layer.activeColumn;
+        if (column >= 0 && column < kColumnCount && layer.cells[static_cast<size_t>(column)] >= 0 && !layer.keepOnDeckSwitch && (group < 0 || layer.group == group + 1)) {
+            ++count[static_cast<size_t>(column)];
+        }
+    }
+    const auto most = std::max_element(count.begin(), count.end());
+    return *most > 0 ? static_cast<int>(most - count.begin()) : -1;
+}
+
 int activeClip(const Layer& layer) {
     return layer.activeColumn >= 0 && layer.activeColumn < kColumnCount ? layer.cells[static_cast<size_t>(layer.activeColumn)] : -1;
 }
@@ -25,6 +37,18 @@ void Engine::swapOutTimes() {
     std::swap(loadBeat_, outTimes_.loadBeat);
     std::swap(columnTime_, outTimes_.columnTime);
     std::swap(columnBeat_, outTimes_.columnBeat);
+}
+
+void Engine::startColumnsWithDeck() {
+    columnIndex_ = runningColumn(comp.layers, -1);
+    columnTime_ = columnIndex_ >= 0 ? time_ : -1.0;
+    columnBeat_ = beat_;
+    pilotBag_ = 0;
+    for (int g = 0; g < kGroupCount; ++g) {
+        groupColumn_[static_cast<size_t>(g)] = runningColumn(comp.layers, g);
+        groupTime_[static_cast<size_t>(g)] = time_;
+        groupBag_[static_cast<size_t>(g)] = 0;
+    }
 }
 
 bool Engine::generatorStays(int layer, int clip) const {

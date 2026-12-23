@@ -344,6 +344,9 @@ void LookWindow::draw() {
         ImGui::End();
         return;
     }
+    if (app.engine_.preparedDeck() >= 0) {
+        ImGui::TextColored(ui::kOnAir, "%s  %s", tr("ON AIR"), deckDisplayName(app.engine_.comp, app.engine_.comp.activeDeck).c_str());
+    }
     drawButtons();
     LookBook& book = app.engine_.comp.looks;
     const int index = lookIndex(book, selected);

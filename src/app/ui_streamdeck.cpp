@@ -1,6 +1,7 @@
 #include "app/app.hpp"
 
 #include "app/ui_common.hpp"
+#include "app/ui_targets.hpp"
 #include "core/i18n.hpp"
 #include "core/text_bitmap.hpp"
 #include "core/utf.hpp"
@@ -458,7 +459,8 @@ void App::drawStreamDeckSection() {
                 if (!known) {
                     ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.55f, 0.45f, 1.0f));
                 }
-                ImGui::SetNextItemWidth(-1.0f);
+                const float gap = ImGui::GetStyle().ItemInnerSpacing.x;
+                ImGui::SetNextItemWidth(-ImGui::GetFrameHeight() - gap);
                 if (ImGui::InputTextWithHint("##target", "layer/1/clear", target, sizeof(target))) {
                     binding.target = target;
                     changed = true;
@@ -466,7 +468,11 @@ void App::drawStreamDeckSection() {
                 if (!known) {
                     ImGui::PopStyleColor();
                     ImGui::SetItemTooltip("%s", tr("NyrexVJ does not know this control address"));
+                } else if (!binding.target.empty()) {
+                    ImGui::SetItemTooltip("%s", targetLabelById(binding.target).c_str());
                 }
+                ImGui::SameLine(0.0f, gap);
+                changed = targetPickButton("pickTarget", binding.target) || changed;
                 ImGui::PopID();
             }
             ImGui::EndTable();
@@ -488,6 +494,8 @@ void App::drawStreamDeckSection() {
                     dial.target = target;
                     changed = true;
                 }
+                ImGui::SameLine();
+                changed = targetPickButton("pickTurn", dial.target, true) || changed;
                 char press[100] = {};
                 utf::copyTo(press, dial.press);
                 ImGui::SetNextItemWidth(ui::px(220.0f));
@@ -495,6 +503,8 @@ void App::drawStreamDeckSection() {
                     dial.press = press;
                     changed = true;
                 }
+                ImGui::SameLine();
+                changed = targetPickButton("pickPress", dial.press) || changed;
                 float step = dial.step * 100.0f;
                 ImGui::SetNextItemWidth(ui::px(160.0f));
                 if (ui::sliderFloat(trId("Step", "step"), &step, 0.1f, 25.0f, "%.1f %%")) {

@@ -12,5 +12,6 @@ std::string targetLabelById(const std::string& id);
 const std::string& targetName(int index);
 const std::vector<int>& targetsMatching(const char* query);
 void forgetTargetNames();
+bool targetPickButton(const char* id, std::string& target, bool onlyValues = false);
 
 }

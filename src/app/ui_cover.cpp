@@ -174,6 +174,11 @@ void App::drawCoverSigns(bool menuBar) {
     } else if (engine_.stillPicture()) {
         sign(kStillTone, tr("Still picture"), tr("The audience sees the held picture. What you change now is not visible yet."));
     }
+    for (int output = 0; output < kMaxOutputs; ++output) {
+        if (outputs_.isOpen(output) && outputs_.frozen(output)) {
+            sign(kStillTone, std::string(tr("Output")) + " " + std::to_string(output + 1) + ": " + tr("Freeze"), tr("The audience sees the held picture. What you change now is not visible yet."));
+        }
+    }
     if (menuBar && engine_.preparedDeck() >= 0) {
         sign(ui::kPrepareText, tr("PREPARING"), nullptr);
     }

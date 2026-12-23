@@ -1183,6 +1183,7 @@ void App::addEffectToMaster(int effect) {
     if (effect < 0 || effect >= static_cast<int>(library.size())) {
         return;
     }
+    const PreparedDeckScope preparedView(engine_);
     bool free = false;
     for (const EffectSlot& slot : engine_.comp.master.fx) {
         free = free || slot.effect < 0;
@@ -1193,7 +1194,8 @@ void App::addEffectToMaster(int effect) {
     for (EffectSlot& slot : engine_.comp.master.fx) {
         if (slot.effect < 0) {
             setEffect(slot, effect);
-            toast(library[static_cast<size_t>(effect)].name + "  >  " + tr("Master"));
+            const std::string deck = engine_.viewingPreparedDeck() ? deckDisplayName(engine_.comp, engine_.comp.activeDeck) + ", " : std::string();
+            toast(library[static_cast<size_t>(effect)].name + "  >  " + deck + tr("Master"));
             return;
         }
     }

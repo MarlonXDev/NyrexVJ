@@ -488,6 +488,50 @@ const std::vector<int>& targetsMatching(const char* query) {
     return search.found;
 }
 
+bool targetPickButton(const char* id, std::string& target, bool onlyValues) {
+    static char filter[64] = {};
+    ImGui::PushID(id);
+    if (ImGui::ArrowButton("##open", ImGuiDir_Down)) {
+        filter[0] = '\0';
+        ImGui::OpenPopup("##list");
+    }
+    ImGui::SetItemTooltip("%s", tr("Choose what to control"));
+    bool picked = false;
+    ui::setNextWindowSize(ImVec2(420.0f, 360.0f), ImGuiCond_Appearing);
+    if (ImGui::BeginPopup("##list")) {
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ImGui::IsWindowAppearing()) {
+            ImGui::SetKeyboardFocusHere();
+        }
+        ImGui::InputTextWithHint("##filter", tr("Search"), filter, sizeof(filter));
+        const std::vector<ControlTarget>& targets = controlTargets();
+        std::vector<int> shown = targetsMatching(filter);
+        if (onlyValues) {
+            std::erase_if(shown, [&targets](int index) { return targets[static_cast<size_t>(index)].kind != ControlKind::Continuous; });
+        }
+        ImGui::BeginChild("##rows", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
+        ImGuiListClipper clipper;
+        clipper.Begin(static_cast<int>(shown.size()));
+        while (clipper.Step()) {
+            for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row) {
+                const int index = shown[static_cast<size_t>(row)];
+                const std::string& choice = targets[static_cast<size_t>(index)].id;
+                ImGui::PushID(index);
+                if (ImGui::Selectable(targetName(index).c_str(), choice == target)) {
+                    target = choice;
+                    picked = true;
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::PopID();
+            }
+        }
+        ImGui::EndChild();
+        ImGui::EndPopup();
+    }
+    ImGui::PopID();
+    return picked;
+}
+
 namespace {
 
 bool drawRange(const char* id, float& low, float& high) {

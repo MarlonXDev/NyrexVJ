@@ -2605,7 +2605,7 @@ Du findest die Einstellungen im Audio-Fenster und unter Einstellungen, Audio. Si
 | Automatische Verstärkung | Bringt leise und laute Musik auf denselben Pegel | Lass sie an. Schalt sie einmal ein, wenn deine Einstellungen aus einer älteren Version stammen |
 | Verstärkung | Hebt oder senkt den Pegel von Hand, zusätzlich zur automatischen Verstärkung | Senk sie, wenn die Anzeigen dauernd oben anschlagen |
 | Glättung | Macht die Bänder ruhiger | Heb sie, wenn das Bild zu nervös ist |
-| Beat-Schwelle | Wie leicht ein Beat gefunden wird | Senk sie, wenn in jedem Geräusch ein Beat gefunden wird |
+| Beat-Empfindlichkeit | Wie leicht ein Beat gefunden wird | Senk sie, wenn in jedem Geräusch ein Beat gefunden wird |
 
 ### Automatische Verstärkung {#analysis-gain}
 
@@ -2706,7 +2706,7 @@ Diese Einstellungen gehören zum Programm und nicht zu einem Projekt, sie bleibe
 | Automatische Verstärkung | an oder aus | an, oder aus mit Einstellungen von vor 0.137 |
 | Verstärkung | 0,1 bis 8, logarithmischer Regler | 1,00 |
 | Glättung | 0 bis 1 | 0,50 |
-| Beat-Schwelle | 0 bis 1 | 0,50 |
+| Beat-Empfindlichkeit | 0 bis 1 | 0,50 |
 | BPM mit Audio synchronisieren | an oder aus | aus |
 | Modus (Beat-Verfolgung) | Klassisch, Verbessert | Klassisch |
 | Audio-Latenz | minus 250 bis plus 250 ms, nur bei Verbessert | 0 ms |
@@ -2791,9 +2791,9 @@ Manche Clips zeichnen den echten Ton: Bars, Equalizer, Spectrum Circle, Oscillos
 - **Die Anzeigen bewegen sich nicht.** Nach etwa drei Sekunden Stille auf einem Gerät sagt der Abschnitt Audio-Eingang des Status-Fensters: "Auf diesem Gerät kommt kein Ton an. Spiele etwas über diesen Ausgang ab oder wähle eine andere Quelle." und die Statusleiste zeigt in Orange Audio: Kein Signal. Bei Systemaudio spiel etwas genau über diesen Ausgang ab, nicht über einen anderen. Bei einem Eingang prüf den Pegel des Eingangs im System und ob er stummgeschaltet ist. Wähl dann Demo-Signal: Bewegen sich die Anzeigen dort, ist das Programm in Ordnung und das Gerät die Ursache.
 - **Das Gerät ist weg.** Ist Verlorene Geräte wieder verbinden an, steht unter der Quelle "Warte auf das Gerät. Es verbindet sich von selbst wieder." Du musst nichts tun, siehe [Wenn ein Gerät verschwindet](#audio/multi-input-lost). Ist der Schalter aus, steht dort "Das Audiogerät ist nicht mehr verfügbar."
 - **Es steht Warte auf dieses Programm da.** Das gewählte Programm läuft nicht, oder es spielt unter Linux noch nichts. Starte die Musik, der Ton verbindet sich von selbst.
-- **Beim Tempo steht Warte auf den Beat....** Klassisch braucht mindestens sieben Kicks, bevor es ein Tempo nennt, und nur, wenn es sich zur Hälfte sicher ist. Musik ohne klare Kick im tiefen Bass oder nur mit einem weichen Pad bekommt vielleicht nie eines. Probier Verbessert, heb die Beat-Schwelle an oder tappe das Tempo.
+- **Beim Tempo steht Warte auf den Beat....** Klassisch braucht mindestens sieben Kicks, bevor es ein Tempo nennt, und nur, wenn es sich zur Hälfte sicher ist. Musik ohne klare Kick im tiefen Bass oder nur mit einem weichen Pad bekommt vielleicht nie eines. Probier Verbessert, erhöh die Beat-Empfindlichkeit oder tappe das Tempo.
 - **Das Tempo ist halb oder doppelt.** Stell Tempobereich für schnelle Musik auf 100-200 BPM, oder wähl unter Tempo Halbes Tempo oder Doppeltes Tempo. Beides steht im Abschnitt Beat-Verfolgung.
-- **In jedem Geräusch wird ein Beat gefunden.** Senk die Beat-Schwelle.
+- **In jedem Geräusch wird ein Beat gefunden.** Senk die Beat-Empfindlichkeit.
 - **Der Beat kommt zu früh oder zu spät.** Ändere bei Verbessert die Audio-Latenz. Um die ganze Beat-Clock zu verschieben, egal woher sie kommt, nimm Latenz unter Einstellungen, Sync.
 - **Die Wahl von Links oder Rechts ändert nichts.** Auf beiden Seiten kommt derselbe Ton an, zum Beispiel bei einem Mono-Mikrofon.
 - **Alles reagiert auf einen Benachrichtigungston oder auf Stimmen.** Systemaudio hört alles. Wähl nur das Programm mit der Musik, siehe [Nur den Ton eines Programms](#one-program-sound).
@@ -10776,7 +10776,7 @@ Ohne Audioquelle folgen die Clips dem BPM-Takt. Sie bewegen sich also trotzdem, 
 | Das Tempo stimmt, die Schläge kommen zu früh oder zu spät | Mit Verbessert beweg Audio-Latenz. Für jede andere Quelle nimm Latenz unter Einstellungen, Sync |
 | Bei dir passt es, aber in der Welt ist das Bild der Musik voraus | Der Stream braucht Zeit. Stell die [Verzögerung](#audio/audio-delay) ein |
 | Wechsel kommen auf dem falschen Schlag des Takts | Drück im Fenster Trigger genau auf der Eins Takt beginnt hier |
-| Das Tempo springt herum | Schalt BPM mit Audio synchronisieren aus und tipp. Oder senk die Beat-Schwelle |
+| Das Tempo springt herum | Schalt BPM mit Audio synchronisieren aus und tipp. Oder senk die Beat-Empfindlichkeit |
 | Ein Clip startet zu spät | Die Quantisierung wartet auf den Beat. Stell sie im Fenster Trigger auf Aus |
 | Tippen ändert nichts | Eine andere Quelle führt die Clock. Einstellungen, Sync, Clock-Quelle auf Manuell |
 | Es bewegt sich gar nichts | Die Transportleiste steht auf Pause. Drück unter dem Raster Abspielen |
@@ -11443,7 +11443,7 @@ Der Ton, den NyrexVJ hört, und was es daraus macht. Dieselben Regler stehen im 
 | Automatische Verstärkung | Bringt leise und laute Musik auf denselben Pegel | An bei einer neuen Installation, aus mit Einstellungen aus einer älteren Version |
 | Verstärkung | Macht den Ton lauter oder leiser, nur für die Analyse | 1,0. 0,1 bis 8,0 |
 | Glättung | Macht die Bänder ruhiger | 0,5. 0 bis 1 |
-| Beat-Schwelle | Bestimmt, wie leicht ein Beat erkannt wird | 0,5. 0 bis 1 |
+| Beat-Empfindlichkeit | Bestimmt, wie leicht ein Beat erkannt wird | 0,5. 0 bis 1 |
 | Spektrum-Skala | Logarithmisch, Linear oder Mel | Logarithmisch |
 | BPM mit Audio synchronisieren | Setzt das BPM der Show auf das erkannte Tempo | Aus |
 | Modus (Beat-Verfolgung) | Klassisch oder Verbessert | Klassisch |

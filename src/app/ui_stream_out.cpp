@@ -677,7 +677,7 @@ void App::drawStreamPicture(bool running) {
         if (ui::editCommitted()) {
             persistStreamOut();
         }
-        ImGui::TextDisabled("%s: %s", tr("About"), rateText(static_cast<double>(streamout::estimatedBitrate(stream)) / 1000.0).c_str());
+        ImGui::TextDisabled("~ %s", rateText(static_cast<double>(streamout::estimatedBitrate(stream)) / 1000.0).c_str());
     }
 
     if (ImGui::TreeNode(trId("Advanced", "streamOutAdvanced"))) {

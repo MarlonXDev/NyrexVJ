@@ -514,6 +514,7 @@ Eine Seite zum Ausdrucken oder für den zweiten Bildschirm. Hier steht nur, was 
 | Taste | Was passiert |
 | --- | --- |
 | `B` | Blackout an und aus |
+| `Strg+Umschalt+B` | Blackout in jedem Fenster, auch während du tippst |
 | `Strg+Umschalt+E` | Notfallbild an und aus, in jedem Fenster |
 | `Strg+Umschalt+F` | Standbild: Das Publikum sieht das letzte Bild, während du umbaust |
 | `Leertaste` | Tempo tippen |
@@ -591,7 +592,7 @@ Eine Seite zum Ausdrucken oder für den zweiten Bildschirm. Hier steht nur, was 
 ## Wenn etwas schiefgeht {#cheat-emergency}
 
 1. Schlechtes Bild: Drück die Zahl einer Spalte, der du vertraust.
-2. Immer noch schlecht: `Strg+Umschalt+E` für das Notfallbild, eine saubere Spalte starten, noch einmal `Strg+Umschalt+E`. Ohne Notfallbild nimmst du `B`.
+2. Immer noch schlecht: `Strg+Umschalt+E` für das Notfallbild, eine saubere Spalte starten, noch einmal `Strg+Umschalt+E`. Hast du kein Notfallbild eingestellt, ist es einfach schwarz.
 3. Beat weg: achtmal `Leertaste` tippen.
 4. Mehr unter [Während des Events](#event-checklists/during-event).
 
@@ -669,7 +670,7 @@ Weiter geht es unter [Die Ebenenleiste neben dem Raster](#clip-grid/layer-row), 
 
 ## Die Transportleiste {#transport-bar}
 
-Zwei Zeilen direkt unter dem Raster. In der ersten sind die **Deck-Reiter**: ein Reiter für jedes benutzte Deck, ein Plus-Knopf für das nächste freie und < und > für das vorherige und das nächste. Ein Rechtsklick auf einen Reiter öffnet sein Menü. Passen die Reiter nicht nebeneinander, werden sie zu einem Knopf, der die Liste aller 16 Decks öffnet. Im Modus Hoher Kontrast sind es die Zahlen 1 bis 16.
+Zwei Zeilen direkt unter dem Raster. In der ersten sind die **Deck-Reiter**: ein Reiter für jedes benutzte Deck, ein Plus-Knopf für das nächste freie und < und > für das vorherige und das nächste. Ein Rechtsklick auf einen Reiter öffnet sein Menü. Passen die Reiter nicht nebeneinander, werden sie erst schmaler, dann zu Zahlen und zuletzt zu einem Knopf, der die Liste aller 16 Decks öffnet. Im Modus Hoher Kontrast sind es die Zahlen 1 bis 16.
 
 Die zweite Zeile ist das **Tempo**:
 
@@ -752,7 +753,8 @@ Von links nach rechts am unteren Rand:
 | --- | --- |
 | Bildrate | Grün, solange sie das Ziel hält, orange, wenn sie darunter liegt |
 | Warn-Zeichen | Das Programm hat dir etwas zu sagen. Braucht Warnungen in der Statusleiste zeigen |
-| Zeiten in ms, CPU und RAM | Nur wenn du sie unter Einstellungen, Leistung einschaltest |
+| CPU und GPU in ms | Wie lange ein Bild auf dem Prozessor und auf der Grafikkarte braucht |
+| CPU in Prozent und RAM | Nur wenn du sie unter Einstellungen, Leistung einschaltest |
 | Bildgröße, Tempo, Deck | Was gerade läuft, und wie weit ein Deck-Übergang ist |
 | Audio | Aus, Kein Signal oder ein kleiner Pegelbalken mit dem Namen der Quelle |
 | REC, Netzwerk-Ausgabe | Nur solange sie laufen |

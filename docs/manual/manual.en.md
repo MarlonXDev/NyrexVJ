@@ -514,6 +514,7 @@ One page to print or to keep open on a second screen. It has only what you need 
 | Key | What happens |
 | --- | --- |
 | `B` | Blackout on and off |
+| `Ctrl+Shift+B` | Blackout in every window, also while you type |
 | `Ctrl+Shift+E` | Emergency picture on and off, in every window |
 | `Ctrl+Shift+F` | Still picture: the audience sees the last picture while you rebuild |
 | `Space` | Tap the tempo |
@@ -591,7 +592,7 @@ One page to print or to keep open on a second screen. It has only what you need 
 ## When something goes wrong {#cheat-emergency}
 
 1. Bad picture: press the number of a column you trust.
-2. Still bad: `Ctrl+Shift+E` for the emergency picture, start a clean column, `Ctrl+Shift+E` again. Without an emergency picture use `B`.
+2. Still bad: `Ctrl+Shift+E` for the emergency picture, start a clean column, `Ctrl+Shift+E` again. If you have not set an emergency picture, it is simply black.
 3. Beat gone: tap `Space` eight times.
 4. More in [During the event](#event-checklists/during-event).
 
@@ -669,7 +670,7 @@ Read on in [The layer strip next to the grid](#clip-grid/layer-row), [The clip g
 
 ## The transport bar {#transport-bar}
 
-Two rows right under the grid. The first row has the **deck tabs**: one tab for each used deck, a plus button for the next free one and < and > for the previous and the next. A right click on a tab opens its menu. When the tabs do not fit, they shrink to one button that opens the list of all 16 decks. In High contrast mode they are the numbers 1 to 16.
+Two rows right under the grid. The first row has the **deck tabs**: one tab for each used deck, a plus button for the next free one and < and > for the previous and the next. A right click on a tab opens its menu. When the tabs do not fit, they first get narrower, then turn into numbers and at last into one button that opens the list of all 16 decks. In High contrast mode they are the numbers 1 to 16.
 
 The second row is the **tempo**:
 
@@ -752,7 +753,8 @@ From left to right at the lower edge:
 | --- | --- |
 | Frame rate | Green while it holds the target, orange when it falls short |
 | Warning badge | The program has something to tell you. Needs Show warnings in the status bar |
-| Times in ms, CPU and RAM | Only when switched on in Settings, Performance |
+| CPU and GPU in ms | How long one frame takes on the processor and on the graphics card |
+| CPU in percent and RAM | Only when switched on in Settings, Performance |
 | Picture size, tempo, deck | What runs now, and how far a deck transition is |
 | Audio | Off, No signal, or a small level bar with the name of the source |
 | REC, network output | Only while they run |

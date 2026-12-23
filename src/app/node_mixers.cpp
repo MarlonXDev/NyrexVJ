@@ -57,7 +57,9 @@ void App::syncMixers(bool force) {
 bool App::drawLayerBlendCombo(const char* id, Layer& layer) {
     bool changed = false;
     const std::string mixerLabel = std::string(tr("Mixer")) + ": " + layer.mixer;
-    if (ui::beginCombo(id, layer.mixer.empty() ? tr(blendName(layer.blend)) : mixerLabel.c_str())) {
+    const char* chosen = layer.mixer.empty() ? tr(blendName(layer.blend)) : mixerLabel.c_str();
+    const bool besideArrow = ImGui::GetStyle().FramePadding.x + ImGui::CalcTextSize(chosen).x <= ImGui::CalcItemWidth() - ui::px(15.0f);
+    if (ui::beginCombo(id, chosen, besideArrow ? ImGuiComboFlags_None : ImGuiComboFlags_NoArrowButton)) {
         int blend = layer.blend;
         if (ui::blendSelectables(blend, layer.mixer.empty())) {
             layer.blend = blend;

@@ -1284,6 +1284,12 @@ void testExactSeek() {
             CHECK(reachIndex(decoder, clock + 0.0005, 12 + k, clock));
         }
     }
+    nvj::VideoDecoder rounded;
+    CHECK(rounded.open((kData / "test_index_24.mkv").string(), error, nvj::VideoOptions()));
+    CHECK(std::abs(rounded.info().fps - 24.0) < 0.05);
+    for (int k = 0; k < 40; ++k) {
+        CHECK(reachIndex(rounded, k / 24.0, k, k / 24.0));
+    }
 }
 
 void testRangeLoop() {

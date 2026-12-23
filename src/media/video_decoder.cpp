@@ -1086,8 +1086,15 @@ struct VideoDecoder::Impl {
         return probeHardwareStream(*api, format, stream, context, setup.format, true, kProbePackets, problem);
     }
 
+    double dueTolerance() const {
+        const double ticks = timeBase > 0.0 ? framePeriod / timeBase : 0.0;
+        const double rounding = std::fabs(ticks - std::round(ticks)) > 1.0e-3 ? timeBase * 0.5 : 0.0;
+        return std::min(framePeriod * 0.25, framePeriod * 0.001 + rounding);
+    }
+
     std::shared_ptr<const VideoFrame> pickForward(double seconds, bool& wake) {
-        if (shown && !seekPending && !fallbackShown && seconds < shown->time - framePeriod * 0.001) {
+        const double tolerance = dueTolerance();
+        if (shown && !seekPending && !fallbackShown && seconds < shown->time - tolerance) {
             seekPending = true;
             jumpPending = true;
             epoch.fetch_add(1);
@@ -1096,7 +1103,6 @@ struct VideoDecoder::Impl {
             return shown;
         }
         int popped = 0;
-        const double tolerance = framePeriod * 0.001;
         while (!queue.empty() && queue.front()->time <= seconds + tolerance) {
             shown = queue.front();
             queue.pop_front();
@@ -1127,7 +1133,7 @@ struct VideoDecoder::Impl {
     }
 
     std::shared_ptr<const VideoFrame> pickReverse(double seconds) {
-        const double tolerance = framePeriod * 0.001;
+        const double tolerance = dueTolerance();
         while (queue.size() > 1 && queue.front()->time > seconds + tolerance) {
             if (queue.front() != shown) {
                 dropped.fetch_add(1);
@@ -1542,8 +1548,7 @@ std::shared_ptr<const VideoFrame> VideoDecoder::frameAt(double seconds) {
                 result = d.pickReverse(seconds);
             } else {
                 result = d.pickForward(seconds, wake);
-                const double tolerance = d.framePeriod * 0.001;
-                const bool before = result && result->time > seconds + tolerance;
+                const bool before = result && result->time > seconds + d.dueTolerance();
                 covered = !d.seekPending && result && (before || !d.queue.empty() || d.finished.load());
             }
         }

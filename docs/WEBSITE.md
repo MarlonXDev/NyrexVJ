@@ -66,7 +66,7 @@ The pictures come from a software renderer on a computer without a graphics card
 
 Nothing in the pictures is changed. The version number does not show, so a picture stays valid after a release. `preshow`, `audio-program` and `transitions` come from the interface test of the program. For `lineup` the script writes a show with five example DJs, sets the clock of the program to 21:46 with the variable `TZ` and opens the window with its key. For `settings-search` it types a word into the search field. Both need `libXtst`. The programs in the sound list (`audio-program`) are the examples of that test. On a very busy computer the real devices can replace them for a moment, then the script takes the picture again and stops after three tries.
 
-A picture of the interface is a link to its file, so it can be opened in full size on a phone.
+A picture of the interface is a link to its file, so it can be opened in full size on a phone. `README.md` and `README.de.md` show `main-window.webp` from the folders `en` and `de`.
 
 ## Design
 

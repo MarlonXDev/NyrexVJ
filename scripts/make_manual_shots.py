@@ -19,7 +19,6 @@ from manual_shots import helpers, show
 ROOT = Path(__file__).resolve().parent.parent
 KIT = ROOT / "scripts" / "manual_shots"
 OUT = ROOT / "site" / "assets" / "manual"
-DOCS = ROOT / "docs"
 
 WINDOW = (0, 0, 1600, 875)
 SCREEN = (1600, 900)
@@ -79,13 +78,6 @@ CUTS = {
     "club-stage": ("evening", "club-stage", None),
 }
 PICTURE_SIZES = {"club-stage": (1280, 720)}
-
-README_SHOTS = {
-    "screenshot-main": ("tour", "main-window"),
-    "screenshot-audio": ("tour", "settings-audio"),
-    "screenshot-creator": ("tour", "creator"),
-    "screenshot-nodes": ("tour", "node-editor"),
-}
 
 
 def move_pointer_away(display):
@@ -209,12 +201,6 @@ def make(args, work):
                     save(cut(shots, areas, name), args.out / lang / f"{name}.webp", PICTURE_SIZES.get(name))
                 except ValueError as problem:
                     missing.append(f"{lang}/{name}: {problem}")
-            if args.readme:
-                for name, (of, picture) in README_SHOTS.items():
-                    path = shots / f"{picture}.png"
-                    if of == run and path.is_file():
-                        x, y, w, h = WINDOW
-                        Image.open(path).convert("RGB").crop((x, y, x + w, y + h)).save(DOCS / f"{name}{'' if lang == 'en' else '-' + lang}.png", "PNG", optimize=True)
     for line in missing:
         print(line, file=sys.stderr)
     return 1 if missing else 0
@@ -229,7 +215,6 @@ def main():
     parser.add_argument("--out", type=Path, default=OUT)
     parser.add_argument("--keep", type=Path)
     parser.add_argument("--cut-only", action="store_true")
-    parser.add_argument("--readme", action="store_true")
     parser.add_argument("--start-with", nargs="*", default=[])
     parser.add_argument("--limit", type=int, default=5400)
     args = parser.parse_args()

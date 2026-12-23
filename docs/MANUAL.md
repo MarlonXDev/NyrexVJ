@@ -128,7 +128,7 @@ The program plays a sequence when `--interface-uitest` finds the name of the fil
 
 A label that is not on the screen, an unknown window or an unknown command goes into the log as `Picture script: ...`, the script prints it, and the program ends with an error.
 
-`--readme` also makes the four pictures of the two readmes (`docs/screenshot-main.png`, `screenshot-audio.png`, `screenshot-creator.png` and `screenshot-nodes.png`, with `-de` added to the name for German). The window is cut at the top of the status bar, so none of the pictures shows the version number and they stay valid after a release.
+A picture of the whole window is cut at the top of the status bar, so it does not show the version number and stays valid after a release. The two readmes have no pictures of their own, they show the main window of the website, see [WEBSITE.md](WEBSITE.md).
 
 The clips in the pictures are drawn by the software renderer of Mesa. The window Output leaves out the frame rate while a sequence runs, because it would say nothing about a graphics card. Look at every new picture before it is committed. Make new pictures after a change of the interface and run the website script again.
 

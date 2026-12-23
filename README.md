@@ -29,7 +29,7 @@ NyrexVJ plays clips on layers, puts effects on top, follows your music and sends
 
 - **Evenings with several DJs.** The line-up holds every DJ with time, deck, logo and colours. You prepare the next deck unseen, and *Next DJ* changes everything with one press. A still picture or an emergency picture covers what the guests should not see.
 - **Straight to a streaming service.** Picture and sound go to VRCDN, TopazChat, Twitch or your own server without OBS, and to up to four of them at once. The video player of a VRChat world plays the stream from there.
-- **Only the music.** The visuals can follow the sound of one program, for example the browser, so voices and message sounds stay out. This works on Windows 10 from version 2004 and on Linux, not on macOS.
+- **Only the music.** The visuals can follow the sound of one program, for example the browser, so voices and message sounds stay out. This works on Windows 10 from version 2004 and on Linux, not on macOS. They can also follow the stream of a DJ who plays at home.
 - **Light for VRChat worlds.** NyrexVJ draws the strip that VRSL reads into the video. The channels come from the program itself or, over Art-Net or sACN, from a light program such as QLC+.
 - **A stage in 3D.** The Clip Creator builds scenes from shapes, lights and `.glb` models. LED walls in a scene can show a video, a camera or the layers below.
 - **Effects of your own.** The node editor makes effects, sources and transitions without code. If you do write code, there is an editor for GLSL, Shadertoy and ISF shaders.

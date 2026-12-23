@@ -161,6 +161,7 @@ Every line starts with a word that says what kind of change it is, and inside a 
 - Fix: The Transform effects had no effect: position, scale, rotation, opacity, blend, animation and audio reaction work now.
 - Fix: Link scale keeps the proportions, a new offline render has the size that it shows, and a timeline block of a clip with a very long name is no longer empty.
 - Fix: A video with Clip length in beats starts at its beginning the first time too, and an offline render that does not start at 0 shows it at the right place.
+- Fix: Videos in MKV and WebM with 24, 30 or 60 pictures per second show every picture at its time. Before, some came too late, and an offline render had double and missing pictures.
 - Fix: A very large timeline opens again after it was saved, it is saved in the background, and dragging many blocks at once no longer slows the picture down.
 - Fix: Camera, NDI, Spout, video, text, picture, LUT, macro, MIDI and OSC nodes work in effects with passes, in sources, transitions, mixers and groups, and the monitor works for every kind of graph.
 - Fix: After the node editor is closed it no longer writes and reads the effect file again in every frame.

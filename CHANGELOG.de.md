@@ -161,6 +161,7 @@ Jede Zeile beginnt mit einem Wort, das sagt, um welche Art von Änderung es geht
 - Fix: Die Transformations-Effekte waren ohne Wirkung: Position, Skalierung, Drehung, Deckkraft, Mischen, Animation und Audio-Reaktion funktionieren jetzt.
 - Fix: Skalierung koppeln behält das Seitenverhältnis, ein neuer Offline-Render hat die Größe, die er anzeigt, und ein Zeitleisten-Block eines Clips mit sehr langem Namen bleibt nicht mehr leer.
 - Fix: Ein Video mit Clip-Länge in Beats beginnt auch beim ersten Start am Anfang, und ein Offline-Render, der nicht bei 0 beginnt, zeigt es an der richtigen Stelle.
+- Fix: Videos in MKV und WebM mit 24, 30 oder 60 Bildern pro Sekunde zeigen jedes Bild zu seiner Zeit. Vorher kamen manche zu spät, und im Offline-Render waren Bilder doppelt oder fehlten.
 - Fix: Eine sehr große Zeitleiste öffnet sich nach dem Speichern wieder, sie wird im Hintergrund gespeichert, und viele Blöcke auf einmal zu ziehen bremst das Bild nicht mehr aus.
 - Fix: Knoten für Kamera, NDI, Spout, Video, Text, Bild, LUT, Makro, MIDI und OSC funktionieren in Effekten mit Durchgängen, in Quellen, Übergängen, Mixern und Gruppen, und der Monitor funktioniert für jede Art von Graph.
 - Fix: Nach dem Schließen des Knoten-Editors wird die Effektdatei nicht mehr in jedem Bild neu geschrieben und gelesen.

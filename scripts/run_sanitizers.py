@@ -22,6 +22,7 @@ SHOWN_LINES = 28
 RAW_REPORTS = 12
 RAW_LINES = 90
 OUTPUT_LINES = 400
+CELL_LETTERS = 120
 KINDS = {"address": "AddressSanitizer and UndefinedBehaviorSanitizer", "thread": "ThreadSanitizer"}
 TEST_LIMIT = 5400
 SHORTEST_STRESS = 5
@@ -468,7 +469,7 @@ def markdown(kind, results, groups, hidden):
     if results:
         lines += ["", "| Run | Seconds | Crash, hang or not started | Failed checks without a report (often only slow) |", "| --- | --- | --- | --- |"]
         for result in results:
-            cells = [" / ".join(result[key]).replace("|", "/") for key in ("problems", "attention")]
+            cells = [" / ".join(text if len(text) <= CELL_LETTERS else text[:CELL_LETTERS] + " ..." for text in result[key]).replace("|", "/") for key in ("problems", "attention")]
             lines.append("| %s | %.0f | %s | %s |" % (result["name"], result["seconds"], cells[0], cells[1]))
     for group in own[:SHOWN_REPORTS]:
         lines += ["", "**%s: %s**, %d times%s" % (group["family"], group["title"], group["count"], ", in " + ", ".join(group["from"][:6]) if group["from"] else ""), "", "```"]

@@ -138,7 +138,7 @@ IN_A_LIBRARY = """/home/runner/work/NyrexVJ/NyrexVJ/build/_deps/imgui-src/imgui.
 TWO_PROGRAMS = """import os, subprocess, sys, tempfile
 code = subprocess.run([sys.argv[1], "--netsync-role"], env=dict(os.environ, NYREXVJ_DATA_DIR=tempfile.mkdtemp())).returncode
 print(("PASS" if code == 0 else "FAIL") + " the master process ends normally (%d)" % code)
-print("FAIL the beat stays close to the master")
+print("FAIL the beat stays close to the master " + "x" * 500)
 open(sys.argv[sys.argv.index("--output") + 1], "w").write(tempfile.gettempdir())
 sys.exit(1)
 """
@@ -368,14 +368,15 @@ class Runs(unittest.TestCase):
         run_sanitizers.SCRIPTS = {"network": [("two-programs-1", script, 60)]}
         code, text, shown = self.run_with("--part", "network")
         self.assertEqual(code, 0)
-        self.assertIn("| two-programs-1 | 0 |  | FAIL the beat stays close to the master |", text)
+        self.assertRegex(text, r"\| two-programs-1 \| 0 \|  \| FAIL the beat stays close to the master x{50,100} \.\.\. \|")
+        self.assertIn("x" * 500, shown)
         self.assertIn("\n| PASS the master process ends normally (0)\n", shown)
         with open(os.path.join(self.folder.name, "work", "files", "two-programs-1.json"), encoding="utf-8") as handle:
             self.assertEqual(handle.read(), os.path.join(self.folder.name, "work", "two-programs-1"))
         self.put(os.path.join(self.build, "crash"), "")
         code, text, _ = self.run_with("--part", "network")
         self.assertEqual(code, 1)
-        self.assertIn("| the master process ends normally: killed by SIGSEGV | FAIL the beat stays close to the master |", text)
+        self.assertIn("| the master process ends normally: killed by SIGSEGV | FAIL the beat stays close to the master x", text)
 
     def test_the_scripts_with_two_programs_are_there_and_take_these_arguments(self):
         for part, scripts in run_sanitizers.SCRIPTS.items():

@@ -68,6 +68,17 @@ ImGuiWindow* activeWindow(const char* text) {
     return found;
 }
 
+ImGuiWindow* shownSettingsPage() {
+    constexpr const char* kPage = "/settingsPage_";
+    for (ImGuiWindow* window : ImGui::GetCurrentContext()->Windows) {
+        const char* child = std::strrchr(window->Name, '/');
+        if (window->WasActive && child != nullptr && std::strncmp(child, kPage, std::strlen(kPage)) == 0) {
+            return window;
+        }
+    }
+    return nullptr;
+}
+
 ImVec2 inside(const char* window, float x, float y) {
     const ImGuiWindow* found = activeWindow(window);
     return found == nullptr ? ImVec2(-100.0f, -100.0f) : ImVec2(found->Pos.x + ui::px(x), found->Pos.y + ui::px(y));
@@ -505,14 +516,27 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
         multiviewOpen_ = false;
         placeWindow("###settingsWindow", 240.0f, 30.0f, 1300.0f, 860.0f);
     }, 8);
-    const auto showArea = [this]() {
-        ImGuiWindow* page = activeWindow("settingsPage");
-        if (page != nullptr && sliceView_->viewSize.x > 0.0f) {
-            ImGui::SetScrollY(page, page->Scroll.y + sliceView_->viewFrom.y - page->Pos.y - ui::px(120.0f));
-        }
+    const auto areaIsShown = [this]() {
+        const ImGuiWindow* page = shownSettingsPage();
+        const float top = sliceView_->viewFrom.y - ui::px(40.0f);
+        const float bottom = sliceView_->viewFrom.y + sliceView_->viewSize.y + ui::px(60.0f);
+        return page != nullptr && sliceView_->viewSize.x > 0.0f && top >= page->Pos.y && bottom <= page->Pos.y + page->Size.y;
     };
-    add(showArea, 6);
-    add(showArea, 6);
+    const auto scrollToArea = [this, areaIsShown]() {
+        ImGuiWindow* page = shownSettingsPage();
+        if (page != nullptr && !areaIsShown()) {
+            ImGui::SetScrollY(page, std::max(page->Scroll.y + sliceView_->viewFrom.y - page->Pos.y - ui::px(120.0f), 0.0f));
+        }
+        return areaIsShown();
+    };
+    const auto showArea = [this, &add, record, areaIsShown, scrollToArea](const std::string& name) {
+        add([]() { ui::labelFinder.active = false; }, 60, scrollToArea);
+        add(nullptr, 6, nullptr, [this, record, areaIsShown, name]() {
+            const ImGuiWindow* page = shownSettingsPage();
+            record(name, areaIsShown(), "area at " + std::to_string(static_cast<int>(sliceView_->viewFrom.y)) + (page == nullptr ? std::string(", no page") : ", page at " + std::to_string(static_cast<int>(page->Pos.y)) + " scrolled by " + std::to_string(static_cast<int>(page->Scroll.y))));
+        });
+    };
+    showArea("the page of the settings scrolls to the picture area");
     shot("visual-slices");
     click([this]() { return sliceView_->toScreen(0.6f, 0.45f); }, false);
     add(nullptr, 1, nullptr, [this, record]() { record("a click picks the slice under the mouse", selectedSlice_ == 1 && sliceView_->selection == std::vector<int>{1}, "slice " + std::to_string(selectedSlice_ + 1) + ", " + underMouse()); });
@@ -588,8 +612,7 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
     }, 30, nullptr, [this, record]() {
         record("the picture can stand upright", engine_.width() == 1080 && engine_.height() == 1920, std::to_string(engine_.width()) + " x " + std::to_string(engine_.height()));
     });
-    add(showArea, 6);
-    add(showArea, 6);
+    showArea("the page of the settings scrolls to the upright picture area");
     shot("visual-portrait");
     add([this]() { settingsOpen_ = false; }, 10);
     shot("visual-portrait-main");

@@ -3651,6 +3651,16 @@ void App::buildInterfaceTest() {
     add([this]() { creatorOpen_ = false; }, 2);
     add([this]() { openResoPort(std::string()); }, 6);
     add([this]() { resoPort_.open = false; }, 2);
+    add([this]() {
+        tabFocusFrames_ = 3;
+        openWelcome(true);
+    }, 10, nullptr, [this, record]() {
+        record("the welcome window stays open on the first start, while the tabs get their places", welcomeOpen_ && ImGui::GetTopMostPopupModal() != nullptr, "");
+    });
+    add([this]() {
+        ImGui::ClosePopupToLevel(0, false);
+        welcomeOpen_ = false;
+    }, 4);
     add([this]() { openWelcome(false); }, 8);
     add([this]() {
         ImGui::ClosePopupToLevel(0, false);

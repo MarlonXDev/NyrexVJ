@@ -13,7 +13,7 @@
 namespace nvj {
 
 void App::drawWelcome() {
-    if (welcomeRequested_) {
+    if (welcomeRequested_ && tabFocusFrames_ == 0) {
         ImGui::OpenPopup("###welcome");
         welcomeRequested_ = false;
         welcomeOpen_ = true;

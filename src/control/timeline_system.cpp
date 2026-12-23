@@ -26,7 +26,7 @@ LaneKind ControlTimelineHost::laneKind(const std::string& target) const {
         return LaneKind::Refused;
     }
     const ControlTarget& entry = controlTargets()[static_cast<size_t>(index)];
-    if (entry.kind == ControlKind::Trigger || entry.item == ControlItem::Bpm) {
+    if (entry.kind == ControlKind::Trigger || entry.item == ControlItem::Bpm || entry.item == ControlItem::TimelinePlay || entry.item == ControlItem::TimelinePosition) {
         return LaneKind::Refused;
     }
     return entry.kind == ControlKind::Toggle ? LaneKind::Toggle : LaneKind::Continuous;

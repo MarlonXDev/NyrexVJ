@@ -179,8 +179,8 @@ void testMapReport() {
     CHECK(report.rows.size() == 4);
     CHECK(report.rows[0].cell == 0 && report.rows[0].column == 0 && report.rows[0].row == 0);
     CHECK(report.rows[1].cell == 13 && report.rows[1].column == 1 && report.rows[1].row == 0);
-    CHECK(report.rows[2].cell == 512 + 2 && report.rows[2].fineCell == 512 + 3);
-    CHECK(report.rows[2].column == 514 / 13 && report.rows[2].row == 514 % 13);
+    CHECK(report.rows[2].cell == 520 + 2 && report.rows[2].fineCell == 520 + 3);
+    CHECK(report.rows[2].column == 40 && report.rows[2].row == 2);
     CHECK(report.rows[0].artnetUniverse == ((1 << 8) | 5));
     CHECK(report.rows[2].artnetUniverse == ((1 << 8) | 6));
     CHECK(report.rows[3].artnetUniverse == ((1 << 8) | 8));
@@ -237,6 +237,7 @@ void testMapReport() {
 
     DmxConfig edge;
     edge.stripEnabled = true;
+    edge.stripPadUniverses = false;
     edge.lanes = {lane("Edge", 4, 24, true), lane("Beyond", 4, 25)};
     const StageMapReport edgeReport = buildStageMapReport(edge);
     CHECK(edgeReport.rows[0].cell == 1559);
@@ -273,7 +274,7 @@ void testChecks() {
     input.map = &map;
     std::vector<ToolIssue> checks = buildStageChecks(input);
     CHECK(checks.size() == 1);
-    CHECK(checks.back().text == "The channel to block order of the strip is not checked against a real VRSL world or HNode");
+    CHECK(checks.back().text == "The block order follows the public VRSL shader and HNode. It was not tried in a real VRSL world.");
     CHECK(checks.back().level == StageLevel::Info);
 
     input.testRunning = true;
@@ -352,7 +353,7 @@ void testChecks() {
         CHECK(static_cast<int>(checks[i - 1].level) >= static_cast<int>(checks[i].level) || i == checks.size() - 1);
     }
     CHECK(checks.back().level == StageLevel::Info);
-    CHECK(checks.back().text == "The channel to block order of the strip is not checked against a real VRSL world or HNode");
+    CHECK(checks.back().text == "The block order follows the public VRSL shader and HNode. It was not tried in a real VRSL world.");
     input.map = nullptr;
     CHECK(buildStageChecks(input).size() >= 4);
     input.dmx = nullptr;
@@ -452,7 +453,7 @@ void testPatterns() {
         }
     }
     CHECK(lit == 1);
-    fillDmxSingle(out, 9, 1, 255);
+    fillDmxSingle(out, kDmxUniverses + 1, 1, 255);
     CHECK(std::all_of(out.begin(), out.end(), [](const auto& universe) { return std::all_of(universe.begin(), universe.end(), [](std::uint8_t v) { return v == 0; }); }));
     fillDmxSingle(out, 1, 600, 255);
     CHECK(out[0][0] == 0 && out[0][511] == 0);
@@ -550,10 +551,10 @@ void testOutputPatterns() {
     int column = 0;
     int row = 0;
     vrslPixel(cell, column, row);
-    CHECK(output.vrslGrid()[row * kVrslColumns + column] == 180);
+    CHECK(output.strip()[(row * kVrslColumns + column) * 3] == 180);
     int gridLit = 0;
     for (int i = 0; i < kVrslCells; ++i) {
-        gridLit += output.vrslGrid()[i] != 0 ? 1 : 0;
+        gridLit += output.strip()[(i) * 3] != 0 ? 1 : 0;
     }
     CHECK(gridLit == 1);
 
@@ -564,22 +565,32 @@ void testOutputPatterns() {
     output.update(0.02, source);
     int sectorLit = 0;
     for (int r = 0; r < kVrslRows; ++r) {
-        sectorLit += output.vrslGrid()[r * kVrslColumns + 40] == 255 ? 1 : 0;
+        sectorLit += output.strip()[(r * kVrslColumns + 40) * 3] == 255 ? 1 : 0;
     }
     CHECK(sectorLit == 13);
     CHECK(output.universes()[1][0] == 255 && output.universes()[1][12] == 255 && output.universes()[1][13] == 0);
 
     output.setTest(StageTest::Corners);
     output.update(0.02, source);
-    CHECK(output.vrslGrid()[0] == 255);
-    CHECK(output.vrslGrid()[12 * kVrslColumns] == 255);
-    CHECK(output.vrslGrid()[kVrslColumns - 1] == 255);
-    CHECK(output.vrslGrid()[12 * kVrslColumns + kVrslColumns - 1] == 0);
+    CHECK(output.strip()[(0) * 3] == 255);
+    CHECK(output.strip()[(12 * kVrslColumns) * 3] == 255);
+    CHECK(output.strip()[(kVrslColumns - 1) * 3] == 255);
+    CHECK(output.strip()[(12 * kVrslColumns + kVrslColumns - 1) * 3] == 0);
 
     dmx.stripPadUniverses = false;
     output.configure(dmx, vrchat);
     output.update(0.02, source);
-    CHECK(output.vrslGrid()[12 * kVrslColumns + kVrslColumns - 1] == 255);
+    CHECK(output.strip()[(12 * kVrslColumns + kVrslColumns - 1) * 3] == 255);
+
+    DmxConfig upright = dmx;
+    upright.stripPadUniverses = true;
+    upright.stripSide = StripSide::Right;
+    output.configure(upright, vrchat);
+    output.update(0.02, source);
+    for (const int sector : {0, kVrslVerticalSectors - 1}) {
+        CHECK(output.strip()[sector * 3] == 255 && output.strip()[(12 * kVrslColumns + sector) * 3] == 255);
+    }
+    output.configure(dmx, vrchat);
 
     StageTestParams wild;
     wild.universe = 99;
@@ -617,6 +628,10 @@ void testOutputPatterns() {
     std::vector<std::vector<unsigned char>> packets;
     CHECK(drain(receiver, packets) == kDmxUniverses);
     sender.setTest(StageTest::Off);
+    sender.update(0.05, source);
+    packets.clear();
+    CHECK(drain(receiver, packets) == kDmxUniverses * 3);
+    CHECK(std::all_of(packets.begin(), packets.end(), [](const std::vector<unsigned char>& packet) { return packet.size() > 18 && std::all_of(packet.begin() + 18, packet.end(), [](unsigned char v) { return v == 0; }); }));
     sender.update(0.05, source);
     packets.clear();
     CHECK(drain(receiver, packets) == 0);
@@ -833,18 +848,18 @@ void testProfileJson() {
     CHECK(stageProfilesFromJson(mutate("\"version\": 1", "\"version\": 1"), probe));
     CHECK(!stageProfilesFromJson(mutate("\"version\": 1", "\"version\": 2"), probe));
     CHECK(!stageProfilesFromJson(mutate("nyrexvj-stage-profiles", "other"), probe));
-    CHECK(!stageProfilesFromJson(mutate("\"universe\": 1", "\"universe\": 5"), probe));
+    CHECK(!stageProfilesFromJson(mutate("\"universe\": 1", "\"universe\": " + std::to_string(kDmxUniverses + 1)), probe));
     CHECK(!stageProfilesFromJson(mutate("\"universe\": 1", "\"universe\": 0"), probe));
     CHECK(!stageProfilesFromJson(mutate("\"channel\": 1", "\"channel\": 513"), probe));
     CHECK(!stageProfilesFromJson(mutate("\"channel\": 1", "\"channel\": \"1\""), probe));
     CHECK(!stageProfilesFromJson(mutate("\"rate\": 25", "\"rate\": 45"), probe));
     CHECK(!stageProfilesFromJson(mutate("\"rate\": 40", "\"rate\": 61"), probe));
     CHECK(!stageProfilesFromJson(mutate("\"net\": 2", "\"net\": 128"), probe));
-    CHECK(!stageProfilesFromJson(mutate("\"firstUniverse\": 3", "\"firstUniverse\": 252"), probe));
+    CHECK(!stageProfilesFromJson(mutate("\"firstUniverse\": 3", "\"firstUniverse\": 256"), probe));
     CHECK(!stageProfilesFromJson(mutate("\"host\": \"192.168.4.20\"", "\"host\": \"not a host\""), probe));
     CHECK(!stageProfilesFromJson(mutate("\"port\": 6454", "\"port\": 0"), probe));
     CHECK(!stageProfilesFromJson(mutate("\"port\": 6454", "\"port\": 70000"), probe));
-    CHECK(!stageProfilesFromJson(mutate("\"source\": 4", "\"source\": 20"), probe));
+    CHECK(!stageProfilesFromJson(mutate("\"source\": 4", "\"source\": " + std::to_string(stageSourceCount())), probe));
     CHECK(!stageProfilesFromJson(mutate("\"source\": 4", "\"source\": -1"), probe));
     CHECK(!stageProfilesFromJson(mutate("\"high\": 0.800", "\"high\": 1.5"), probe));
     CHECK(!stageProfilesFromJson(mutate("\"name\": \"Bass\"", "\"name\": \"Bad Name\""), probe));

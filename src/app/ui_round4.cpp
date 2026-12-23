@@ -675,7 +675,7 @@ void App::pollGamepads() {
                 message.status = value ? 0x9F : 0x8F;
                 message.data1 = pad * 16 + b;
                 message.data2 = value ? 127 : 0;
-                message.time = ImGui::GetTime();
+                message.time = midiNow();
                 control_.injectMidi(message);
             }
             before = value;
@@ -689,7 +689,7 @@ void App::pollGamepads() {
                 message.status = 0xBF;
                 message.data1 = pad * 8 + a;
                 message.data2 = std::clamp(value, 0, 127);
-                message.time = ImGui::GetTime();
+                message.time = midiNow();
                 control_.injectMidi(message);
                 before = value;
             } else if (before < 0) {
@@ -704,7 +704,7 @@ void App::serviceTwitch() {
     twitch_.configure(settings_.twitchEnabled, settings_.twitchChannel);
     std::vector<TwitchLine> lines;
     twitch_.take(lines);
-    const double now = ImGui::GetTime();
+    const double now = steadyNowSeconds();
     for (const TwitchLine& line : lines) {
         const std::string command = twitchChatCommand(line.text);
         if (command.empty()) {
@@ -1265,7 +1265,7 @@ void App::drawLiveDrawingWindow() {
             DrawStroke stroke;
             stroke.color = {static_cast<std::uint8_t>(std::lround(drawColor_[0] * 255.0f)), static_cast<std::uint8_t>(std::lround(drawColor_[1] * 255.0f)), static_cast<std::uint8_t>(std::lround(drawColor_[2] * 255.0f))};
             stroke.width = drawWidth_;
-            stroke.born = ImGui::GetTime();
+            stroke.born = steadyNowSeconds();
             if (full) {
                 stroke.points.push_back(drawStrokes_.back().points.back());
             }
@@ -1282,7 +1282,7 @@ void App::drawLiveDrawingWindow() {
             const DrawPoint last = stroke.points.back();
             if (std::fabs(point.x - last.x) + std::fabs(point.y - last.y) > 0.0015f) {
                 stroke.points.push_back(point);
-                stroke.born = ImGui::GetTime();
+                stroke.born = steadyNowSeconds();
                 drawChanged_ = true;
             }
         }
@@ -1295,7 +1295,7 @@ void App::drawLiveDrawingWindow() {
 }
 
 void App::serviceLiveDrawing() {
-    const double now = ImGui::GetTime();
+    const double now = steadyNowSeconds();
     if (drawFade_ > 0.0f && !drawStrokes_.empty()) {
         const size_t before = drawStrokes_.size();
         std::vector<DrawStroke> kept;
@@ -1457,10 +1457,10 @@ void App::drawQrWindow() {
     ImGui::End();
 }
 
-void App::drawRound4Windows() {
+void App::serviceBackground(double dt) {
     serviceTwitch();
     if (restartCount_ > 0) {
-        crashFreeSeconds_ += static_cast<double>(ImGui::GetIO().DeltaTime);
+        crashFreeSeconds_ += dt;
         if (crashFreeSeconds_ > 600.0) {
             restartCount_ = 0;
             armCrashRestart();
@@ -1469,6 +1469,11 @@ void App::drawRound4Windows() {
     trackRecentClips();
     serviceSchedule();
     pollGamepads();
+    serviceLiveDrawing();
+    serviceMediaSync();
+}
+
+void App::drawRound4Windows() {
     drawFindInDecksWindow();
     drawBigTimecodeWindow();
     drawLevelMeterWindow();
@@ -1478,9 +1483,7 @@ void App::drawRound4Windows() {
     drawScopesWindow();
     drawMultiviewWindow();
     drawLiveDrawingWindow();
-    serviceLiveDrawing();
     drawClipListEditor();
-    serviceMediaSync();
     drawSharedPlayheadWindow();
     drawLaserWindow();
     drawQrWindow();

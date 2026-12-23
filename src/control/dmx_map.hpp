@@ -65,7 +65,8 @@ struct DmxApplyResult {
 
 bool parseArtDmx(const std::uint8_t* data, size_t size, ArtDmxFrame& frame);
 bool isArtPoll(const std::uint8_t* data, size_t size);
-std::vector<std::uint8_t> buildArtPollReply(std::uint32_t ip, const std::string& shortName, const std::string& longName, int inputUniverse);
+std::vector<std::uint8_t> buildArtPollReply(std::uint32_t ip, const std::string& shortName, const std::string& longName, const std::vector<int>& universes, int page = 1);
+std::vector<std::vector<std::uint8_t>> buildArtPollReplies(std::uint32_t ip, const std::string& shortName, const std::string& longName, const std::vector<int>& universes);
 
 class DmxBank {
 public:

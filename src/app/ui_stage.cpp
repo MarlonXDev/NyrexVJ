@@ -2,9 +2,9 @@
 #include "control/udp_socket.hpp"
 
 #include "app/ui_common.hpp"
+#include "core/modulation.hpp"
 #include "core/stage.hpp"
 #include "core/utf.hpp"
-#include "render/dmx_strip.hpp"
 
 #include <algorithm>
 #include <cfloat>
@@ -33,7 +33,13 @@ bool sourceCombo(const char* id, int& source) {
             source = 0;
             changed = true;
         }
-        for (int i = 1; i < kStageSourceCount; ++i) {
+        for (int i = 1; i < stageSourceCount(); ++i) {
+            if (!remoteBandVisible(i, source)) {
+                continue;
+            }
+            if (i == BandLfo1 || i == BandMacro1 || i == BandBeat || i == BandPlugin1 || i == BandPersonPresent || i == BandMixxxCrossfader || i == BandGroupSound1 || i == BandBodyTopX || i == BandCrossfader || i == BandRemote1 || isAudioInputBandStart(i)) {
+                ImGui::Separator();
+            }
             if (ImGui::Selectable(tr(audioBandName(i)), source == i)) {
                 source = i;
                 changed = true;
@@ -82,6 +88,27 @@ void App::drawStagePage() {
     auto persist = [this]() { stageDirty_ = true; };
     DmxConfig& dmx = settings_.dmx;
     VrchatConfig& vrchat = settings_.vrchat;
+
+    if (ui::section(tr("Light"))) {
+        ImGui::SetNextItemWidth(ui::px(200.0f));
+        if (ui::sliderFloat(trId("Light master", "stageLightMaster"), &dmx.lightLevel, 0.0f, 1.0f, "%.2f")) {
+            persist();
+        }
+        ImGui::SetItemTooltip("%s", tr("Dims the DMX light. The picture stays as it is."));
+        ImGui::SameLine();
+        ui::toggleButton(trId("Light blackout", "stageLightBlackout"), lightBlackout_);
+        if (ImGui::Checkbox(trId("Blackout also turns the light off", "stageBlackoutLight"), &dmx.blackoutLight)) {
+            persist();
+        }
+    }
+
+    if (ui::section(tr("Input from a light program"))) {
+        drawStageInputSection();
+    }
+
+    if (ui::section(tr("DMX strip in the video (VRSL)"))) {
+        drawStripSection();
+    }
 
     if (ui::section(tr("Art-Net output"))) {
         ImGui::TextWrapped("%s", tr("Sends the channels below as Art-Net DMX, for example to HNode, QLC+ or a lighting console."));
@@ -205,52 +232,6 @@ void App::drawStagePage() {
         }
     }
 
-    if (ui::section(tr("DMX strip in the video (VRSL)"))) {
-        ImGui::TextWrapped("%s", tr("Draws the channels as a row of grey blocks into the output video. Spout, NDI and the output windows all carry it, so VRSL in VRChat can read it from the stream."));
-        if (ImGui::Checkbox(trId("Draw the strip into the video", "dmxStrip"), &dmx.stripEnabled)) {
-            persist();
-        }
-        ImGui::BeginDisabled(!dmx.stripEnabled);
-        ImGui::SetNextItemWidth(ui::px(160.0f));
-        if (ui::beginCombo(trId("Position", "dmxStripPos"), dmx.stripAtTop ? tr("Top edge") : tr("Bottom edge"))) {
-            if (ImGui::Selectable(tr("Top edge"), dmx.stripAtTop)) {
-                dmx.stripAtTop = true;
-                persist();
-            }
-            if (ImGui::Selectable(tr("Bottom edge"), !dmx.stripAtTop)) {
-                dmx.stripAtTop = false;
-                persist();
-            }
-            ImGui::EndCombo();
-        }
-        ImGui::SetNextItemWidth(ui::px(300.0f));
-        if (ui::beginCombo(trId("Channel layout", "dmxStripLayout"), dmx.stripPadUniverses ? tr("40 columns per universe (520 cells)") : tr("Universes back to back (512 cells)"))) {
-            if (ImGui::Selectable(tr("Universes back to back (512 cells)"), !dmx.stripPadUniverses)) {
-                dmx.stripPadUniverses = false;
-                persist();
-            }
-            if (ImGui::Selectable(tr("40 columns per universe (520 cells)"), dmx.stripPadUniverses)) {
-                dmx.stripPadUniverses = true;
-                persist();
-            }
-            ImGui::EndCombo();
-        }
-        ImGui::EndDisabled();
-        const int width = engine_.width();
-        const int height = engine_.height();
-        const int stripHeight = DmxStrip::stripHeight(width, height);
-        ImGui::TextDisabled("%s %d x %d px (%d x %d %s)", tr("Strip size:"), width, stripHeight, kVrslColumns, kVrslRows, tr("blocks"));
-        if (width % kVrslColumns != 0) {
-            warnText(tr("The output width is not a multiple of 120, so the blocks will not be whole pixels. 1920 x 1080 fits exactly."));
-        }
-        warnText(tr("The channel to block order follows the public VRSL description and is not yet checked against a real VRSL world. Use the test patterns to compare."));
-
-        if (ImGui::Button(tr("Open the VRChat stage toolkit"))) {
-            stageToolOpen_ = true;
-        }
-        ImGui::SetItemTooltip("%s", tr("Diagnostics, a picture of the strip, more test patterns, connection tests and profiles"));
-    }
-
     if (ui::section(tr("Test patterns"))) {
         const StageTest current = stage_.test();
         const struct {
@@ -300,11 +281,16 @@ void App::drawStagePage() {
                 changed |= ImGui::Checkbox("16##fine", &lane.fine);
                 ImGui::SetItemTooltip("%s", tr("16 bit: uses this channel and the next one"));
                 ImGui::SameLine();
+                changed |= ImGui::Checkbox("M##light", &lane.followsLight);
+                ImGui::SetItemTooltip("%s", tr("Follows the light master. Turn it off for channels that move a light or choose a color wheel."));
+                ImGui::SameLine();
                 changed |= bindingEditor(lane.binding);
                 ImGui::SameLine();
-                const std::string place = vrslPlace(lane.universe, lane.channel, dmx.stripPadUniverses);
-                ImGui::TextDisabled("%s", place.empty() ? "-" : place.c_str());
-                ImGui::SetItemTooltip("%s", tr("Block in the strip (column / row)"));
+                const StripShape shape = stripShape(dmx);
+                const std::string place = stripPlace(shape, lane.universe, lane.channel);
+                const bool lost = dmx.stripEnabled && shape.pad && !place.empty() && vrslUnreadable(lane.universe, lane.channel, shape.rgb);
+                ImGui::TextColored(lost ? kWarn : ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "%s", place.empty() ? "-" : place.c_str());
+                ImGui::SetItemTooltip("%s", lost ? tr("VRSL cannot read this channel") : tr("Block in the strip (column / row)"));
                 ImGui::SameLine();
                 if (ImGui::SmallButton("X")) {
                     removeLane = static_cast<int>(i);
@@ -341,7 +327,7 @@ void App::drawStagePage() {
     }
 
     if (ui::section(tr("VRChat avatar parameters"))) {
-        ImGui::TextWrapped("%s", tr("Sends values to VRChat over OSC as /avatar/parameters/<name>, so an avatar or a world prop can follow the music or the beat. VRChat must have OSC enabled."));
+        ImGui::TextWrapped("%s", tr("Sends values to VRChat over OSC as /avatar/parameters/<name>, so an avatar can follow the music or the beat. VRChat must have OSC enabled."));
         if (ImGui::Checkbox(trId("Send to VRChat", "vrcSend"), &vrchat.enabled)) {
             persist();
         }

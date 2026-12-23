@@ -1,6 +1,7 @@
 #include "core/modulation.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 
@@ -9,6 +10,7 @@ namespace nvj {
 namespace {
 
 constexpr double kTwoPi = 6.283185307179586;
+std::atomic<unsigned> remoteBandMask{0};
 
 float hash01(long long cell, int seed) {
     std::uint64_t x = static_cast<std::uint64_t>(cell) * 0x9E3779B97F4A7C15ull + static_cast<std::uint64_t>(seed + 1) * 0xBF58476D1CE4E5B9ull;
@@ -72,6 +74,17 @@ float lfoValue(const Lfo& lfo, int index, double beat) {
     }
 }
 
+void setRemoteBandMask(unsigned mask) {
+    remoteBandMask.store(mask);
+}
+
+bool remoteBandVisible(int band, int current) {
+    if (band < BandRemote1 || band > BandRemote8 || band == current) {
+        return true;
+    }
+    return ((remoteBandMask.load() >> static_cast<unsigned>(band - BandRemote1)) & 1u) != 0u;
+}
+
 int clampBeatsPerBar(int beats) {
     return std::clamp(beats, kMinBeatsPerBar, kMaxBeatsPerBar);
 }
@@ -129,7 +142,7 @@ float modulationSource(int source, const AudioFeatures& audio, const Modulators&
         const double phase = timecode / period;
         return static_cast<float>(phase - std::floor(phase));
     }
-    if ((source >= BandPlugin1 && source <= BandPlugin8) || (source >= BandPersonPresent && source <= BandPersonCount) || (source >= BandMixxxCrossfader && source <= BandMixxxCue) || source == BandCrossfader) {
+    if ((source >= BandPlugin1 && source <= BandPlugin8) || (source >= BandPersonPresent && source <= BandPersonCount) || (source >= BandMixxxCrossfader && source <= BandMixxxCue) || source == BandCrossfader || (source >= BandRemote1 && source <= BandRemote8)) {
         return 0.0f;
     }
     if (!std::isfinite(beat)) {

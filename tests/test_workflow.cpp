@@ -614,9 +614,9 @@ void testFeedbackCompute() {
 
     comp.layers[0].opacity = 0.25f;
     out.clear();
-    feedback.compute(bindings, router, out, false);
+    feedback.compute(bindings, router, out, {false});
     CHECK(out.empty());
-    feedback.compute(bindings, router, out, true);
+    feedback.compute(bindings, router, out, {true});
     CHECK(out.size() == 1);
 
     feedback.reset();

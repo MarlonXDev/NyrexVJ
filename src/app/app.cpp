@@ -201,6 +201,8 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     appliedVsync_ = settings_.vsync ? 1 : 0;
     oscOverridePort_ = options.oscPort;
     control_.setHistory(&history_);
+    controlHost_.connectLive([this](ControlItem item, int index) { return liveControlValue(item, index); }, [this](ControlItem item, int index, float value) { setLiveControl(item, index, value); });
+    control_.dmxReceiver().setOwnCid(stage_.cid());
     oscOut_.setMonitor(&control_.monitor());
     control_.setOscNamedHandler([this](const std::string& path, const std::vector<OscArgument>& arguments) { return handleOscNamed(path, arguments); });
     control_.loadBindings();
@@ -1132,6 +1134,9 @@ void App::frame(double dt, bool drawUi) {
     control.midiFeedback = settings_.midiFeedback;
     setMidiMiddleC4(settings_.midiMiddleC4);
     control.midiOutDevice = settings_.midiOutDevice;
+    control.midiPickup = settings_.midiPickup;
+    control.remote = settings_.remoteInputs;
+    control.stageInput = settings_.dmx.input;
     control.dmxEnabled = settings_.dmxInEnabled;
     control.dmxPort = settings_.dmxInPort;
     control.dmxAllowRemote = settings_.dmxInAllowRemote;
@@ -1193,6 +1198,7 @@ void App::frame(double dt, bool drawUi) {
         outputs_.render(engine_.outputTexture(), engine_.width(), engine_.height());
         serviceFrameWatch(dt, false);
     } else {
+        serviceLiveControls(dt);
         updateSync(dt);
         updateTimeline(dt);
         updateEvents(dt);
@@ -1249,6 +1255,14 @@ void App::frame(double dt, bool drawUi) {
         engine_.selectedLayer = selectedLayer_;
         applyTargetAnimations();
         engine_.setNodeExternal(control_.nodeMidi(), control_.nodeOsc());
+        engine_.setRemoteInputs(control_.remoteInputs().values());
+        {
+            unsigned mask = 0;
+            for (size_t i = 0; i < settings_.remoteInputs.inputs.size(); ++i) {
+                mask |= settings_.remoteInputs.inputs[i].kind != RemoteKind::Off ? 1u << i : 0u;
+            }
+            setRemoteBandMask(mask);
+        }
         engine_.update(dt);
         updateClipAudio();
         netSync_.afterEngineUpdate(steadyNowSeconds(), dt);
@@ -1312,13 +1326,7 @@ void App::frame(double dt, bool drawUi) {
             oscOut_.queuePong(id);
         }
         oscOut_.update(dt, oscFrame, control_.router());
-        stage_.configure(settings_.dmx, settings_.vrchat);
-        stage_.update(dt, [this](int id) { return engine_.sourceValue(id); });
-        if (stageTool_.active) {
-            stageTool_.probe.update(dt);
-            stageTool_.profiles.update(dt);
-        }
-        engine_.setDmxStrip(settings_.dmx.stripEnabled, settings_.dmx.stripAtTop, stage_.vrslGrid());
+        updateStage(dt);
         applySenderSources();
         syncSlices();
         engine_.wantBusCapture(recorder_.recording() && (settings_.recordFrom == "bus:a" || settings_.recordFrom == "bus:b"));
@@ -1343,8 +1351,8 @@ void App::frame(double dt, bool drawUi) {
         if (omt_.active()) {
             omt_.send(engine_.routedTexture(routing::SenderKind::Ndi), engine_.width(), engine_.height());
         }
-        updateLaser(ImGui::GetTime());
-        updateStreamDeck(ImGui::GetTime());
+        updateLaser(steadyNowSeconds());
+        updateStreamDeck(steadyNowSeconds());
         if (recorder_.recording()) {
             if (settings_.recordFrom.rfind("output:", 0) == 0) {
                 const int index = std::atoi(settings_.recordFrom.c_str() + 7) - 1;
@@ -1373,7 +1381,7 @@ void App::frame(double dt, bool drawUi) {
         outputs_.setFrameLock(settings_.outputFrameLock);
         outputs_.setSwapGroup(settings_.hardwareSwapGroup, settings_.swapGroupBarrier);
         {
-            const bool identify = ImGui::GetTime() < identifyOutputsUntil_;
+            const bool identify = steadyNowSeconds() < identifyOutputsUntil_;
             const int fps = settings_.outputShowFps ? static_cast<int>(std::lround(ImGui::GetIO().Framerate)) : -1;
             for (int o = 0; o < kMaxOutputs; ++o) {
                 outputs_.setOverlay(o, identify ? o + 1 : 0, fps);
@@ -1406,6 +1414,7 @@ void App::frame(double dt, bool drawUi) {
     serviceMediaManager(dt);
     serviceConversion();
     serviceKeepAwake();
+    serviceBackground(dt);
 
     if (!drawUi) {
         autosaveTick(dt);
@@ -1817,7 +1826,7 @@ void App::handleShortcuts() {
         toast(tr("All output windows closed"));
     }
     if (shortcutPressed(Action::IdentifyOutputs)) {
-        identifyOutputsUntil_ = ImGui::GetTime() + 5.0;
+        identifyOutputsUntil_ = steadyNowSeconds() + 5.0;
     }
     if (shortcutPressed(Action::ToggleNodeEditor)) {
         if (nodesOpen_) {
@@ -2124,7 +2133,7 @@ void App::drawMenuBar() {
             outputs_.toggleFullscreen(window_);
         }
         if (ImGui::MenuItem(tr("Show the number of each output"), shortcuts::format(shortcuts_.get(shortcuts::Action::IdentifyOutputs)).c_str(), false, outputs_.anyOpen())) {
-            identifyOutputsUntil_ = ImGui::GetTime() + 5.0;
+            identifyOutputsUntil_ = steadyNowSeconds() + 5.0;
         }
         if (ImGui::MenuItem(tr("Frame rate in the output windows"), nullptr, settings_.outputShowFps)) {
             settings_.outputShowFps = !settings_.outputShowFps;

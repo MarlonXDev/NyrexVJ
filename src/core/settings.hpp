@@ -7,6 +7,7 @@
 #include "core/key_binding.hpp"
 #include "core/color_model.hpp"
 #include "core/output_map.hpp"
+#include "core/remote_input.hpp"
 #include "core/stage.hpp"
 #include "core/window_geometry.hpp"
 #include "update/update_logic.hpp"
@@ -180,6 +181,7 @@ struct Settings {
     int oscPort = 9010;
     bool oscAllowRemote = false;
     bool oscZeroconf = false;
+    RemoteInputConfig remoteInputs;
     bool dmxInEnabled = false;
     int dmxInPort = 6454;
     bool dmxInAllowRemote = false;
@@ -192,6 +194,7 @@ struct Settings {
     std::string midiDevice;
     std::string launchQuantize = "off";
     bool midiFeedback = false;
+    bool midiPickup = false;
     bool midiMiddleC4 = false;
     bool gamepadInput = false;
     bool autoRestart = false;

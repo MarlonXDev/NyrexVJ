@@ -675,7 +675,7 @@ void testSystemLoopProtection() {
     ControlSystem second(*comp, host);
     second.configure(config);
     CHECK(!second.dmxListening());
-    CHECK(second.dmxError() == "Could not open the network port, it may be in use");
+    CHECK(second.dmxError().find("in use by another program") != std::string::npos);
     config.dmxEnabled = false;
     system.configure(config);
     CHECK(!system.dmxListening());

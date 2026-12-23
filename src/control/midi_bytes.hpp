@@ -4,12 +4,15 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 namespace nvj {
 
 int midiDataLength(int status);
 std::vector<std::uint8_t> midiMessageBytes(const MidiMessage& message);
+std::vector<std::uint8_t> midiBytesFromHex(const std::string& text);
+std::vector<std::string> uniqueMidiNames(const std::vector<std::string>& names);
 
 class MidiByteParser {
 public:

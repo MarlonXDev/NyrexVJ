@@ -29,7 +29,7 @@ namespace fs = std::filesystem;
 namespace {
 
 const char* const kNewest = "0.50.0";
-const char* const kSettingsNewest = "0.134.0";
+const char* const kSettingsNewest = "0.137.0";
 
 fs::path compatDirectory() {
     return fs::path(NYREXVJ_TEST_DATA) / "compat";
@@ -96,6 +96,13 @@ nvj::Settings makeSettings() {
     settings.cameraPicture[1] = 5;
     settings.snapshotFolder = "fixture-snapshots";
     settings.syncTempoFold = "half";
+    settings.midiPickup = true;
+    settings.remoteInputs.inputs[0].kind = nvj::RemoteKind::Osc;
+    settings.remoteInputs.inputs[0].address = "/fixture/sensor";
+    settings.remoteInputs.inputs[0].high = 4.0f;
+    settings.dmx.input.kind = nvj::DmxInputKind::Sacn;
+    settings.dmx.input.sacnFirst = 5;
+    settings.dmx.lightLevel = 0.5f;
     {
         nvj::KeyBinding key;
         key.key = "J";
@@ -347,6 +354,18 @@ void testSettings() {
     CHECK(loaded.clipAudioRate == 44100 && loaded.midiMiddleC4 && loaded.cameraPicture[1] == 5 && loaded.cameraPicture[0] == 0);
     CHECK(loaded.snapshotFolder == "fixture-snapshots");
     CHECK(loaded.syncTempoFold == "half");
+    CHECK(loaded.midiPickup && loaded.remoteInputs == makeSettings().remoteInputs);
+    CHECK(loaded.dmx.input.kind == nvj::DmxInputKind::Sacn && loaded.dmx.input.sacnFirst == 5 && loaded.dmx.lightLevel == 0.5f);
+    CHECK(loaded.dmx.stripPadUniverses && loaded.dmx.blackoutLight);
+
+    useDataDir(scratch);
+    const std::string fromHundredThirtyFour = readText(compatDirectory() / "settings_v0.134.0.json");
+    CHECK(!fromHundredThirtyFour.empty());
+    CHECK(writeText(scratch / "settings.json", fromHundredThirtyFour));
+    nvj::Settings hundredThirtyFour;
+    CHECK(nvj::loadSettings(hundredThirtyFour));
+    CHECK(hundredThirtyFour.syncTempoFold == "half" && !hundredThirtyFour.midiPickup && hundredThirtyFour.remoteInputs == nvj::RemoteInputConfig{});
+    CHECK(!hundredThirtyFour.dmx.stripPadUniverses && hundredThirtyFour.dmx.lightLevel == 1.0f && hundredThirtyFour.dmx.input == nvj::DmxInputConfig{});
 
     useDataDir(scratch);
     const std::string fromHundredThirtyThree = readText(compatDirectory() / "settings_v0.133.0.json");

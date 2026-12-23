@@ -1,5 +1,7 @@
 #include "control/midi_map.hpp"
 
+#include "control/midi_bytes.hpp"
+
 #include <atomic>
 #include <cmath>
 
@@ -22,7 +24,7 @@ MidiEvent decodeMidi(const MidiMessage& message) {
     } else if (type == 0x90) {
         event.valid = true;
         event.kind = MidiKind::Note;
-        event.value = (message.data2 & 0x7F) > 0 ? 1.0f : 0.0f;
+        event.value = static_cast<float>(message.data2 & 0x7F) / 127.0f;
     } else if (type == 0x80) {
         event.valid = true;
         event.kind = MidiKind::Note;
@@ -70,6 +72,27 @@ std::string describeMidi(const MidiMessage& message) {
 namespace {
 
 const char* const kModeNames[kMidiModeCount] = {"auto", "toggle", "hold", "value", "relative", "cycle"};
+const char* const kEncoderNames[kMidiEncoderCount] = {"twos", "sign", "offset", "auto"};
+constexpr float kPickupReach = 0.03f;
+constexpr float kPickupMoved = 0.015f;
+constexpr int kEncoderSamples = 4;
+
+bool pickedUp(MidiPickup& memory, float incoming, float current) {
+    const bool moved = std::fabs(current - memory.written) > kPickupMoved;
+    if (memory.holding && moved) {
+        memory.holding = false;
+        memory.seen = false;
+    }
+    if (!memory.holding) {
+        const bool near = std::fabs(incoming - current) <= kPickupReach;
+        const bool crossed = memory.seen && (memory.incoming - current) * (incoming - current) <= 0.0f;
+        memory.holding = near || crossed;
+    }
+    memory.seen = true;
+    memory.incoming = incoming;
+    return memory.holding;
+}
+
 const char* const kOrderNames[kMidiCycleOrderCount] = {"next", "previous", "random"};
 
 }
@@ -88,14 +111,83 @@ MidiMode midiModeFromName(const std::string& name) {
     return MidiMode::Auto;
 }
 
-int relativeSteps(int raw) {
-    if (raw >= 1 && raw <= 63) {
-        return raw;
+const char* midiEncoderName(MidiEncoder encoder) {
+    const int index = static_cast<int>(encoder);
+    return kEncoderNames[index >= 0 && index < kMidiEncoderCount ? index : 0];
+}
+
+MidiEncoder midiEncoderFromName(const std::string& name) {
+    for (int i = 0; i < kMidiEncoderCount; ++i) {
+        if (name == kEncoderNames[i]) {
+            return static_cast<MidiEncoder>(i);
+        }
     }
-    if (raw >= 65 && raw <= 127) {
-        return raw - 128;
+    return MidiEncoder::TwosComplement;
+}
+
+int relativeSteps(int raw, MidiEncoder encoder) {
+    if (raw < 0 || raw > 127) {
+        return 0;
     }
-    return 0;
+    switch (encoder) {
+    case MidiEncoder::Offset:
+        return raw - 64;
+    case MidiEncoder::SignBit:
+        return raw < 64 ? raw : 64 - raw;
+    case MidiEncoder::Automatic:
+        if (raw > 64 && raw < 96) {
+            return 64 - raw;
+        }
+        break;
+    case MidiEncoder::TwosComplement:
+        break;
+    }
+    if (raw == 64) {
+        return 0;
+    }
+    return raw < 64 ? raw : raw - 128;
+}
+
+void MidiEncoderDetector::start() {
+    *this = MidiEncoderDetector{};
+}
+
+MidiEncoderDetector::Result MidiEncoderDetector::feed(int raw) {
+    ++count_;
+    if (previous_ >= 0) {
+        const int direction = raw > previous_ ? 1 : (raw < previous_ ? -1 : 0);
+        repeats_ += direction == 0 || direction * direction_ < 0 ? 1 : 0;
+        direction_ = direction != 0 ? direction : direction_;
+    }
+    previous_ = raw;
+    low_ = low_ || (raw >= 1 && raw <= 16);
+    below_ = below_ || (raw >= 48 && raw <= 63);
+    above_ = above_ || (raw >= 65 && raw <= 80);
+    high_ = high_ || raw >= 112;
+    wide_ = wide_ || raw == 0 || (raw > 16 && raw < 48) || (raw > 80 && raw < 112);
+    if (wide_) {
+        return Result::Absolute;
+    }
+    if (count_ >= 3 && repeats_ >= 2) {
+        return Result::Relative;
+    }
+    if ((low_ && (above_ || high_)) || (below_ && above_ && repeats_ > 0)) {
+        return Result::Relative;
+    }
+    return (count_ >= kEncoderSamples && repeats_ == 0) || count_ >= kEncoderSamples * 4 ? Result::Absolute : Result::Undecided;
+}
+
+MidiEncoder MidiEncoderDetector::encoder() const {
+    if (low_ && above_) {
+        return MidiEncoder::SignBit;
+    }
+    if (high_) {
+        return MidiEncoder::TwosComplement;
+    }
+    if (below_ || above_) {
+        return MidiEncoder::Offset;
+    }
+    return MidiEncoder::Automatic;
 }
 
 float shapeMidiValue(float amount, float curve) {
@@ -106,7 +198,7 @@ float shapeMidiValue(float amount, float curve) {
     return std::pow(amount, std::clamp(curve, kMinMidiCurve, kMaxMidiCurve));
 }
 
-bool applyMidi(const std::vector<MidiBinding>& bindings, const MidiEvent& event, ControlRouter& router, MidiState* state, int page) {
+bool applyMidi(const std::vector<MidiBinding>& bindings, const MidiEvent& event, ControlRouter& router, MidiState* state, int page, bool pickup) {
     if (!event.valid) {
         return false;
     }
@@ -133,10 +225,28 @@ bool applyMidi(const std::vector<MidiBinding>& bindings, const MidiEvent& event,
         const float low = binding.low;
         const float high = binding.high;
         matched = true;
+        if (target >= 0 && binding.mode != MidiMode::Cycle && binding.mode != MidiMode::Relative && controlNeedsHold(controlTargets()[static_cast<size_t>(target)])) {
+            if (pressed != wasPressed) {
+                router.set(target, pressed ? 1.0f : 0.0f, false);
+            }
+            continue;
+        }
         switch (binding.mode) {
         case MidiMode::Auto: {
-            const float amount = event.kind == MidiKind::Note && !binding.velocity ? (event.value > 0.0f ? 1.0f : 0.0f) : shapeMidiValue(event.value, binding.curve);
-            router.set(target, low + (high - low) * amount, true);
+            const bool continuous = controlTargets()[static_cast<size_t>(target)].kind == ControlKind::Continuous;
+            const bool plainKey = event.kind == MidiKind::Note && (!binding.velocity || !continuous);
+            const float amount = plainKey ? (event.value > 0.0f ? 1.0f : 0.0f) : shapeMidiValue(event.value, binding.curve);
+            const float value = low + (high - low) * amount;
+            if (pickup && continuous && event.kind == MidiKind::ControlChange) {
+                MidiPickup& catching = memory.pickup[b];
+                if (!pickedUp(catching, value, router.value(target))) {
+                    break;
+                }
+                router.set(target, value, true);
+                catching.written = router.value(target);
+                break;
+            }
+            router.set(target, value, true);
             break;
         }
         case MidiMode::Toggle:
@@ -164,7 +274,7 @@ bool applyMidi(const std::vector<MidiBinding>& bindings, const MidiEvent& event,
             }
             break;
         case MidiMode::Relative: {
-            const int steps = relativeSteps(static_cast<int>(std::lround(event.value * 127.0f)));
+            const int steps = relativeSteps(static_cast<int>(std::lround(event.value * 127.0f)), binding.encoder);
             if (steps != 0) {
                 const float from = std::min(low, high);
                 const float to = std::max(low, high);
@@ -206,9 +316,24 @@ bool applyMidi(const std::vector<MidiBinding>& bindings, const MidiEvent& event,
     return matched;
 }
 
-std::string bindingsToJson(const std::vector<MidiBinding>& bindings) {
+namespace {
+
+bool velocityMatters(const MidiBinding& binding) {
+    const int target = controlTargetIndex(binding.target);
+    return binding.kind == MidiKind::Note && target >= 0 && controlTargets()[static_cast<size_t>(target)].kind == ControlKind::Continuous;
+}
+
+}
+
+std::string bindingsToJson(const std::vector<MidiBinding>& bindings, const MidiDeviceSetup& setup) {
     nlohmann::json doc;
     doc["version"] = 1;
+    if (!setup.enter.empty()) {
+        doc["deviceStart"] = setup.enter;
+    }
+    if (!setup.leave.empty()) {
+        doc["deviceEnd"] = setup.leave;
+    }
     nlohmann::json list = nlohmann::json::array();
     for (const MidiBinding& binding : bindings) {
         nlohmann::json entry;
@@ -221,17 +346,26 @@ std::string bindingsToJson(const std::vector<MidiBinding>& bindings) {
         if (binding.mode != MidiMode::Auto) {
             entry["mode"] = midiModeName(binding.mode);
         }
-        if (!binding.velocity) {
-            entry["velocity"] = false;
+        if (velocityMatters(binding) || !binding.velocity) {
+            entry["velocity"] = binding.velocity;
         }
         if (binding.mode == MidiMode::Value) {
             entry["fixed"] = binding.fixed;
         }
         if (binding.mode == MidiMode::Relative) {
             entry["step"] = binding.step;
+            if (binding.encoder != MidiEncoder::TwosComplement) {
+                entry["encoder"] = midiEncoderName(binding.encoder);
+            }
         }
         if (binding.colorOff != 0 || binding.colorOn != 127 || binding.colorEmpty != 0) {
             entry["colors"] = {binding.colorEmpty, binding.colorOff, binding.colorOn};
+        }
+        if (binding.colorWaiting >= 0) {
+            entry["colorWaiting"] = binding.colorWaiting;
+        }
+        if (binding.lightChannels != std::array<int, 4>{}) {
+            entry["lightChannels"] = binding.lightChannels;
         }
         if (binding.mode == MidiMode::Cycle) {
             entry["order"] = kOrderNames[static_cast<int>(binding.cycleOrder)];
@@ -313,9 +447,7 @@ bool bindingsFromJson(const std::string& text, std::vector<MidiBinding>& binding
             continue;
         }
         const auto velocity = entry.find("velocity");
-        if (velocity != entry.end() && velocity->is_boolean()) {
-            binding.velocity = velocity->get<bool>();
-        }
+        binding.velocity = velocity != entry.end() && velocity->is_boolean() ? velocity->get<bool>() : !velocityMatters(binding);
         const auto page = entry.find("page");
         if (page != entry.end() && page->is_number_integer()) {
             binding.page = std::clamp(page->get<int>(), 0, kControlPages);
@@ -331,6 +463,22 @@ bool bindingsFromJson(const std::string& text, std::vector<MidiBinding>& binding
         const auto step = entry.find("step");
         if (step != entry.end() && step->is_number()) {
             binding.step = std::clamp(step->get<float>(), 0.001f, 0.25f);
+        }
+        const auto encoder = entry.find("encoder");
+        if (encoder != entry.end() && encoder->is_string()) {
+            binding.encoder = midiEncoderFromName(encoder->get<std::string>());
+        }
+        const auto waiting = entry.find("colorWaiting");
+        if (waiting != entry.end() && waiting->is_number_integer()) {
+            binding.colorWaiting = std::clamp(waiting->get<int>(), -1, 127);
+        }
+        const auto channels = entry.find("lightChannels");
+        if (channels != entry.end() && channels->is_array() && channels->size() == binding.lightChannels.size()) {
+            for (size_t c = 0; c < binding.lightChannels.size(); ++c) {
+                if ((*channels)[c].is_number_integer()) {
+                    binding.lightChannels[c] = std::clamp((*channels)[c].get<int>(), 0, 16);
+                }
+            }
         }
         const auto colors = entry.find("colors");
         if (colors != entry.end() && colors->is_array() && colors->size() == 3) {
@@ -353,6 +501,23 @@ bool bindingsFromJson(const std::string& text, std::vector<MidiBinding>& binding
     }
     bindings = result;
     return true;
+}
+
+MidiDeviceSetup deviceSetupFromJson(const std::string& text) {
+    MidiDeviceSetup setup;
+    const nlohmann::json doc = nlohmann::json::parse(text, nullptr, false);
+    if (doc.is_discarded() || !doc.is_object()) {
+        return setup;
+    }
+    const auto read = [&doc](const char* key, std::string& out) {
+        const auto it = doc.find(key);
+        if (it != doc.end() && it->is_string() && !midiBytesFromHex(it->get<std::string>()).empty()) {
+            out = it->get<std::string>();
+        }
+    };
+    read("deviceStart", setup.enter);
+    read("deviceEnd", setup.leave);
+    return setup;
 }
 
 std::string sanitizeProfileName(const std::string& name) {
@@ -395,8 +560,8 @@ std::string sanitizeProfileName(const std::string& name) {
     return out;
 }
 
-std::string profileToJson(const std::string& name, const std::vector<MidiBinding>& bindings) {
-    nlohmann::json doc = nlohmann::json::parse(bindingsToJson(bindings));
+std::string profileToJson(const std::string& name, const std::vector<MidiBinding>& bindings, const MidiDeviceSetup& setup) {
+    nlohmann::json doc = nlohmann::json::parse(bindingsToJson(bindings, setup));
     doc["format"] = "nyrexvj-midi-profile";
     doc["name"] = name;
     return doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
@@ -454,8 +619,18 @@ std::string num(int value) {
 }
 
 const std::vector<std::string>& builtinControllerProfiles() {
-    static const std::vector<std::string> names = {"Akai APC mini", "Akai APC40 mk2", "Korg nanoKONTROL2"};
+    static const std::vector<std::string> names = {"Akai APC mini", "Akai APC mini mk2", "Akai APC40 mk2", "Korg nanoKONTROL2", "Novation Launchpad X", "Novation Launchpad Mini mk3"};
     return names;
+}
+
+MidiDeviceSetup builtinControllerSetup(const std::string& name) {
+    if (name == "Novation Launchpad X") {
+        return {"F0 00 20 29 02 0C 0E 01 F7", "F0 00 20 29 02 0C 0E 00 F7"};
+    }
+    if (name == "Novation Launchpad Mini mk3") {
+        return {"F0 00 20 29 02 0D 0E 01 F7", "F0 00 20 29 02 0D 0E 00 F7"};
+    }
+    return {};
 }
 
 bool builtinControllerProfile(const std::string& name, std::vector<MidiBinding>& out) {
@@ -476,6 +651,54 @@ bool builtinControllerProfile(const std::string& name, std::vector<MidiBinding>&
             out.push_back(bindingFor(MidiKind::Note, 1, 82 + fader, "column/" + num(fader + 1)));
         }
         out.push_back(bindingFor(MidiKind::ControlChange, 1, 56, "master/level"));
+        return true;
+    }
+    if (name == "Akai APC mini mk2") {
+        for (int row = 0; row < 8; ++row) {
+            for (int column = 0; column < 8; ++column) {
+                MidiBinding clip = bindingFor(MidiKind::Note, 1, row * 8 + column, "layer/" + num(row + 1) + "/clip/" + num(column + 1));
+                clip.colorEmpty = 0;
+                clip.colorOff = 41;
+                clip.colorOn = 87;
+                clip.colorWaiting = 87;
+                clip.lightChannels = {7, 2, 7, 14};
+                out.push_back(clip);
+            }
+        }
+        for (int fader = 0; fader < 8; ++fader) {
+            out.push_back(bindingFor(MidiKind::ControlChange, 1, 48 + fader, "layer/" + num(fader + 1) + "/opacity"));
+            MidiBinding clear = bindingFor(MidiKind::Note, 1, 100 + fader, "layer/" + num(fader + 1) + "/clear");
+            clear.colorOn = 1;
+            out.push_back(clear);
+            MidiBinding column = bindingFor(MidiKind::Note, 1, 112 + fader, "column/" + num(fader + 1));
+            column.colorOn = 1;
+            out.push_back(column);
+        }
+        out.push_back(bindingFor(MidiKind::ControlChange, 1, 56, "master/level"));
+        return true;
+    }
+    if (name == "Novation Launchpad X" || name == "Novation Launchpad Mini mk3") {
+        for (int row = 0; row < 8; ++row) {
+            for (int column = 0; column < 8; ++column) {
+                MidiBinding clip = bindingFor(MidiKind::Note, 1, (row + 1) * 10 + column + 1, "layer/" + num(row + 1) + "/clip/" + num(column + 1));
+                clip.colorEmpty = 0;
+                clip.colorOff = 43;
+                clip.colorOn = 21;
+                clip.colorWaiting = 21;
+                clip.lightChannels = {1, 1, 1, 2};
+                out.push_back(clip);
+            }
+            MidiBinding clear = bindingFor(MidiKind::ControlChange, 1, (row + 1) * 10 + 9, "layer/" + num(row + 1) + "/clear");
+            clear.colorOff = 7;
+            clear.colorOn = 5;
+            out.push_back(clear);
+        }
+        for (int column = 0; column < 8; ++column) {
+            MidiBinding start = bindingFor(MidiKind::ControlChange, 1, 91 + column, "column/" + num(column + 1));
+            start.colorOff = 1;
+            start.colorOn = 21;
+            out.push_back(start);
+        }
         return true;
     }
     if (name == "Akai APC40 mk2") {

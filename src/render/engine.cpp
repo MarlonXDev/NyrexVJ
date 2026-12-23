@@ -4944,6 +4944,9 @@ float Engine::sourceValue(int source) const {
     if (source == BandCrossfader) {
         return std::clamp(comp.crossfader.position, 0.0f, 1.0f);
     }
+    if (source >= BandRemote1 && source <= BandRemote8) {
+        return std::clamp(remoteInputs_[static_cast<size_t>(source - BandRemote1)], 0.0f, 1.0f);
+    }
     if (source >= BandGroupSound1 && source <= BandGroupSound8) {
         return std::clamp(groupSound_[static_cast<size_t>(source - BandGroupSound1)], 0.0f, 1.0f);
     }
@@ -6838,11 +6841,11 @@ bool Engine::readOutput(std::vector<unsigned char>& rgba, int& width, int& heigh
     return true;
 }
 
-void Engine::setDmxStrip(bool enabled, bool atTop, const std::uint8_t* grid) {
+void Engine::setDmxStrip(bool enabled, const StripShape& shape, const std::uint8_t* pixels) {
     stripEnabled_ = enabled;
-    stripAtTop_ = atTop;
-    if (enabled && grid) {
-        strip_.upload(grid);
+    stripShape_ = shape;
+    if (enabled && pixels) {
+        strip_.upload(pixels);
     }
 }
 
@@ -9039,7 +9042,7 @@ void Engine::render() {
 
     if (stripEnabled_) {
         profiler_.mark(PassKind::Other, 0, 0, 0, "strip");
-        strip_.draw(out_, stripAtTop_, triangle_);
+        strip_.draw(out_, stripShape_, triangle_);
     }
 
     renderPreview();

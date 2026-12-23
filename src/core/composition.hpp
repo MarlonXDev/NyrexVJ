@@ -159,6 +159,8 @@ enum AudioBand {
     BandBodyRightX,
     BandBodyRightY,
     BandCrossfader,
+    BandRemote1,
+    BandRemote8 = BandRemote1 + 7,
     AudioBandCount
 };
 

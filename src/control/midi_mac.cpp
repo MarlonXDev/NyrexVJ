@@ -43,26 +43,13 @@ std::string endpointName(MIDIEndpointRef endpoint) {
     return text;
 }
 
-std::vector<std::string> uniqueNames(const std::vector<std::string>& raw) {
-    std::vector<std::string> names;
-    for (const std::string& name : raw) {
-        std::string candidate = name.empty() ? std::string("MIDI") : name;
-        int copy = 2;
-        while (std::find(names.begin(), names.end(), candidate) != names.end()) {
-            candidate = name + " (" + std::to_string(copy++) + ")";
-        }
-        names.push_back(candidate);
-    }
-    return names;
-}
-
 std::vector<std::string> sourceNames() {
     std::vector<std::string> raw;
     const ItemCount count = MIDIGetNumberOfSources();
     for (ItemCount i = 0; i < count; ++i) {
         raw.push_back(endpointName(MIDIGetSource(i)));
     }
-    return uniqueNames(raw);
+    return uniqueMidiNames(raw);
 }
 
 std::vector<std::string> destinationNames() {
@@ -71,7 +58,7 @@ std::vector<std::string> destinationNames() {
     for (ItemCount i = 0; i < count; ++i) {
         raw.push_back(endpointName(MIDIGetDestination(i)));
     }
-    return uniqueNames(raw);
+    return uniqueMidiNames(raw);
 }
 
 MIDIClientRef sharedClient() {
@@ -87,6 +74,7 @@ MIDIClientRef sharedClient() {
 
 class CoreMidiInput final : public MidiInput {
 public:
+    CoreMidiInput() { sharedClient(); }
     ~CoreMidiInput() override { stop(); }
 
     std::vector<std::string> listDevices() override { return sourceNames(); }
@@ -235,6 +223,17 @@ public:
             return false;
         }
         return MIDISend(port_, destination_, list) == noErr;
+    }
+
+    bool sendBytes(const std::vector<std::uint8_t>& bytes) override {
+        if (!isOpen() || bytes.empty() || bytes.size() > 256) {
+            return false;
+        }
+        Byte storage[512];
+        MIDIPacketList* list = reinterpret_cast<MIDIPacketList*>(storage);
+        MIDIPacket* packet = MIDIPacketListInit(list);
+        packet = MIDIPacketListAdd(list, sizeof(storage), packet, 0, bytes.size(), bytes.data());
+        return packet != nullptr && MIDISend(port_, destination_, list) == noErr;
     }
 
 private:

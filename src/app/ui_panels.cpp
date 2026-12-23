@@ -70,10 +70,10 @@ bool bandCombo(const char* id, int& band, float width, const PluginHost* plugins
     ImGui::SetNextItemWidth(width);
     if (ui::beginCombo(id, tr(audioBandName(band)))) {
         for (int b = 0; b < AudioBandCount; ++b) {
-            if (!pluginBandVisible(plugins, b, band, personOn) || !inputBandVisible(inputMask, b, band) || !mixxxBandVisible(mixxxOn, b, band)) {
+            if (!pluginBandVisible(plugins, b, band, personOn) || !inputBandVisible(inputMask, b, band) || !mixxxBandVisible(mixxxOn, b, band) || !remoteBandVisible(b, band)) {
                 continue;
             }
-            if (isAudioInputBandStart(b) || b == BandLfo1 || b == BandMacro1 || b == BandBeat || b == BandTimecodeSecond || b == BandPlugin1 || b == BandPersonPresent || b == BandBodyTopX || b == BandMixxxCrossfader || b == BandCrossfader || b == BandGroupSound1 || b == BandPitch) {
+            if (isAudioInputBandStart(b) || b == BandLfo1 || b == BandMacro1 || b == BandBeat || b == BandTimecodeSecond || b == BandPlugin1 || b == BandPersonPresent || b == BandBodyTopX || b == BandMixxxCrossfader || b == BandCrossfader || b == BandGroupSound1 || b == BandPitch || b == BandRemote1) {
                 ImGui::Separator();
             }
             if (ImGui::Selectable(tr(audioBandName(b)), band == b)) {
@@ -2169,6 +2169,7 @@ void App::drawMaster() {
     ui::sliderFloat(trId("Level", "masterLevel"), &comp.master.level, 0.0f, 1.0f, "%.2f");
     ImGui::SameLine();
     ui::toggleButton(trId("Blackout", "blackout"), engine_.blackout);
+    drawLightMaster();
 
     if (ui::beginCombo(trId("Resolution", "resolution"), kResolutions[comp.resolution].label)) {
         for (int i = 0; i < kResolutionCount; ++i) {

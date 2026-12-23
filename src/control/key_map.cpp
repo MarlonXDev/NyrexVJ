@@ -17,6 +17,12 @@ void KeyMapper::apply(const std::vector<KeyBinding>& bindings, const std::vector
             continue;
         }
         const ControlKind kind = targets[static_cast<size_t>(target)].kind;
+        if (binding.mode <= KeyMode::Hold && controlFollowsKey(targets[static_cast<size_t>(target)])) {
+            if (event.pressed || event.released) {
+                router.set(target, event.pressed ? 1.0f : 0.0f, false);
+            }
+            continue;
+        }
         switch (binding.mode) {
         case KeyMode::Press:
             if (event.pressed) {

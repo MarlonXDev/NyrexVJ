@@ -83,12 +83,38 @@ enum class ControlItem {
     Continue,
     ControlPage,
     GlassRefraction,
-    GlassDispersion
+    GlassDispersion,
+    GroupOpacity,
+    GroupBypass,
+    GroupSolo,
+    GroupEject,
+    Playing,
+    TempoHalve,
+    TempoDouble,
+    TempoNudgeDown,
+    TempoNudgeUp,
+    CrossfaderToCenter,
+    ColumnRandom,
+    RecordStart,
+    RecordStop,
+    RecordToggle,
+    StreamStart,
+    StreamStop,
+    StreamToggle,
+    OutputFreeze,
+    TimelinePlay,
+    TimelineStop,
+    TimelineNextCue,
+    TimelinePreviousCue,
+    TimelinePosition,
+    LightMaster,
+    LightBlackout
 };
 
 constexpr int kSelectedLayerTarget = -2;
 constexpr int kControlPages = 8;
 constexpr int kSelectedColumnTarget = -2;
+constexpr double kControlHoldSeconds = 1.0;
 
 constexpr int kSoundStrips = kClipAudioLayers + kClipAudioGroups + 1;
 constexpr int kSoundMasterStrip = kSoundStrips - 1;
@@ -114,6 +140,18 @@ inline bool deepEffectTarget(const ControlTarget& target) {
     }
     const bool effectItem = target.item == ControlItem::EffectEnable || target.item == ControlItem::EffectOpacity || target.item == ControlItem::EffectParam;
     return effectItem && (target.slot >= kEffectSlots || (target.item == ControlItem::EffectParam && target.param >= kBaseParamCount));
+}
+
+inline bool sharedControl(const ControlTarget& target) {
+    return target.item < ControlItem::GroupOpacity;
+}
+
+inline bool controlNeedsHold(const ControlTarget& target) {
+    return target.item == ControlItem::RecordStop || target.item == ControlItem::RecordToggle || target.item == ControlItem::StreamStop || target.item == ControlItem::StreamToggle;
+}
+
+inline bool controlFollowsKey(const ControlTarget& target) {
+    return controlNeedsHold(target) || target.item == ControlItem::TempoNudgeDown || target.item == ControlItem::TempoNudgeUp;
 }
 
 const std::vector<ControlTarget>& controlTargets();
@@ -144,6 +182,9 @@ public:
     virtual void continueLayer(int) {}
     virtual int controlPage(bool) const { return 0; }
     virtual void changeControlPage(bool, int) {}
+    virtual bool clipWaiting(int, int) const { return false; }
+    virtual float liveValue(ControlItem, int) const { return 0.0f; }
+    virtual void setLive(ControlItem, int, float) {}
 };
 
 enum class WriteSource { Hand, Timeline, Script };
@@ -160,7 +201,9 @@ public:
 
     void setObserver(ControlObserver* observer) { observer_ = observer; }
 
-    bool set(int target, float value, bool edgeOnly);
+    bool set(int target, float value, bool edgeOnly, bool immediate = false);
+    void advance(double dt);
+    bool waiting(int target) const;
     bool toggle(int target);
     bool state(int target) const;
     bool lit(int target) const;
@@ -173,6 +216,8 @@ private:
     void setContinuous(const ControlTarget& target, float value);
     void setToggle(const ControlTarget& target, bool on);
     void fire(const ControlTarget& target);
+    bool pressHeld(int index, const ControlTarget& target, bool down);
+    int randomColumn();
     ColorGrade& gradeFor(const ControlTarget& target);
     EffectSlot& slotFor(const ControlTarget& target);
     AudioStrip& stripFor(const ControlTarget& target);
@@ -183,7 +228,12 @@ private:
 
     Composition& comp_;
     ControlHost& host_;
+    struct Hold {
+        double seconds = 0.0;
+        bool fired = false;
+    };
     std::unordered_map<int, float> previous_;
+    std::unordered_map<int, Hold> holds_;
     std::array<int, kLayerCount> selectMemory_ = [] {
         std::array<int, kLayerCount> memory{};
         memory.fill(-1);

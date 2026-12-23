@@ -108,6 +108,9 @@ bool sourceChoice(int band, unsigned inputMask, int current) {
     if (isAudioInputSource(band)) {
         return ((inputMask >> static_cast<unsigned>(audioInputBandOffset(band) / kInputBandCount)) & 1u) != 0u;
     }
+    if (band >= BandRemote1 && band <= BandRemote8) {
+        return remoteBandVisible(band, current);
+    }
     return isAudioSource(band) || (band >= BandLfo1 && band <= BandLfo4) || band == BandBeat || band == BandBar;
 }
 
@@ -491,7 +494,7 @@ void App::drawDashboardWindow() {
                     if (!sourceChoice(band, audioInputMask(), knob.source)) {
                         continue;
                     }
-                    if (band == BandBass || band == BandLfo1 || band == BandBeat || band == BandAudio1Bass) {
+                    if (band == BandBass || band == BandLfo1 || band == BandBeat || band == BandAudio1Bass || band == BandRemote1) {
                         ImGui::Separator();
                     }
                     if (ImGui::Selectable(sourceLabel(band), band == knob.source)) {

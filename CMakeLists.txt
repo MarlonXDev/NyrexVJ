@@ -480,6 +480,8 @@ set(NYREXVJ_CORE_SOURCES
     src/core/streamdeck.cpp
     src/control/streamdeck_system.cpp
     src/core/stage.cpp
+    src/core/dmx_input.cpp
+    src/core/remote_input.cpp
     src/core/stage_json.cpp
     src/core/stage_toolkit.cpp
     src/core/stage_toolkit_json.cpp
@@ -610,10 +612,14 @@ set(NYREXVJ_CORE_SOURCES
     src/control/event_system.cpp
     src/control/control_targets.cpp
     src/control/dmx_map.cpp
+    src/control/dmx_receiver.cpp
     src/control/midi_map.cpp
+    src/control/midi_ports.cpp
     src/control/midi_feedback.cpp
     src/control/key_map.cpp
     src/control/osc.cpp
+    src/control/body_motion.cpp
+    src/control/remote_inputs.cpp
     src/control/twitch_chat.cpp
     src/control/oscquery.cpp
     src/control/osc_out.cpp
@@ -807,6 +813,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/shader_editor_uitest.cpp
     src/app/interface_uitest.cpp
     src/app/deck_uitest.cpp
+    src/app/interface_light_uitest.cpp
     src/app/pack_cli.cpp
     src/app/resoport_cli.cpp
     src/render/engine.cpp
@@ -855,6 +862,9 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_files.cpp
     src/app/ui_spatial.cpp
     src/app/ui_stage.cpp
+    src/app/ui_stage_light.cpp
+    src/app/ui_remote_inputs.cpp
+    src/app/live_controls.cpp
     src/app/ui_pixelmap.cpp
     src/app/ui_stagesim.cpp
     src/app/ui_stagetool.cpp
@@ -1732,6 +1742,18 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_problem_report_tests PRIVATE nvj_core)
     target_include_directories(nvj_problem_report_tests PRIVATE tests)
     add_test(NAME nvj_problem_report_tests COMMAND nvj_problem_report_tests)
+    add_executable(nvj_light_input_tests tests/test_light_input.cpp)
+    target_link_libraries(nvj_light_input_tests PRIVATE nvj_core)
+    target_include_directories(nvj_light_input_tests PRIVATE tests)
+    add_test(NAME nvj_light_input_tests COMMAND nvj_light_input_tests)
+    add_executable(nvj_midi_ports_tests tests/test_midi_ports.cpp)
+    target_link_libraries(nvj_midi_ports_tests PRIVATE nvj_core)
+    target_include_directories(nvj_midi_ports_tests PRIVATE tests)
+    add_test(NAME nvj_midi_ports_tests COMMAND nvj_midi_ports_tests)
+    add_executable(nvj_remote_inputs_tests tests/test_remote_inputs.cpp)
+    target_link_libraries(nvj_remote_inputs_tests PRIVATE nvj_core)
+    target_include_directories(nvj_remote_inputs_tests PRIVATE tests)
+    add_test(NAME nvj_remote_inputs_tests COMMAND nvj_remote_inputs_tests)
     add_executable(nvj_stage_tests tests/test_stage.cpp)
     target_link_libraries(nvj_stage_tests PRIVATE nvj_core)
     target_include_directories(nvj_stage_tests PRIVATE tests)

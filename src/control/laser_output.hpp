@@ -38,15 +38,23 @@ struct LaserOutputStatus {
     int playback = 0;
 };
 
+constexpr double kLaserTimeLimit = 0.5;
+
 class LaserPointStream {
 public:
+    void setDark(bool dark) { dark_.store(dark); }
     void submit(const laser::Frame& frame);
     size_t take(laser::Point* out, size_t count);
     bool takeFrame(laser::Frame& out);
     unsigned long long framesStarted() const { return started_; }
     void clear();
+    bool expired() const;
 
 private:
+    bool lit() const;
+
+    std::atomic<bool> dark_{false};
+    std::atomic<double> submitted_{-1.0};
     std::mutex mutex_;
     laser::Frame pending_;
     bool hasPending_ = false;
@@ -90,6 +98,7 @@ public:
     bool armed() const { return armed_.load(); }
     void setPointRate(int pps) { pps_.store(pps); }
     void submit(const laser::Frame& frame) { stream_.submit(frame); }
+    void setDark(bool dark) { stream_.setDark(dark); }
     void stop();
     LaserDacKind kind() const { return kind_; }
     const std::string& id() const { return id_; }

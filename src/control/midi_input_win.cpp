@@ -1,3 +1,4 @@
+#include "control/midi_bytes.hpp"
 #include "control/midi_input.hpp"
 
 #include <windows.h>
@@ -28,11 +29,9 @@ public:
         const UINT count = midiInGetNumDevs();
         for (UINT i = 0; i < count; ++i) {
             MIDIINCAPSW caps{};
-            if (midiInGetDevCapsW(i, &caps, sizeof(caps)) == MMSYSERR_NOERROR) {
-                names.push_back(narrow(caps.szPname));
-            }
+            names.push_back(midiInGetDevCapsW(i, &caps, sizeof(caps)) == MMSYSERR_NOERROR ? narrow(caps.szPname) : std::string());
         }
-        return names;
+        return uniqueMidiNames(names);
     }
 
     bool start(const std::string& name, std::string& error) override {

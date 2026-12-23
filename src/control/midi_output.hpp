@@ -2,6 +2,7 @@
 
 #include "control/midi_map.hpp"
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -16,6 +17,7 @@ public:
     virtual void close() = 0;
     virtual bool isOpen() const = 0;
     virtual bool send(const MidiMessage& message) = 0;
+    virtual bool sendBytes(const std::vector<std::uint8_t>&) { return false; }
     virtual bool supported() const { return true; }
 };
 

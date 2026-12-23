@@ -3,6 +3,9 @@
 #include "control/control_targets.hpp"
 #include "render/engine.hpp"
 
+#include <functional>
+#include <utility>
+
 namespace nvj {
 
 class EngineControlHost final : public ControlHost {
@@ -42,8 +45,22 @@ public:
     int selectedColumn() const override { return column_ ? *column_ : 0; }
     void watchSelectedColumn(const int* column) { column_ = column; }
 
+    bool clipWaiting(int layer, int column) const override { return engine_.quantizer().hasClip(layer, column); }
+    float liveValue(ControlItem item, int index) const override { return readLive_ ? readLive_(item, index) : 0.0f; }
+    void setLive(ControlItem item, int index, float value) override {
+        if (writeLive_) {
+            writeLive_(item, index, value);
+        }
+    }
+    void connectLive(std::function<float(ControlItem, int)> read, std::function<void(ControlItem, int, float)> write) {
+        readLive_ = std::move(read);
+        writeLive_ = std::move(write);
+    }
+
 private:
     Engine& engine_;
+    std::function<float(ControlItem, int)> readLive_;
+    std::function<void(ControlItem, int, float)> writeLive_;
     const int* selected_ = nullptr;
     const int* column_ = nullptr;
     int midiPage_ = 1;

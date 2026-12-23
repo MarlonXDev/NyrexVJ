@@ -11,6 +11,10 @@
 #include <cstring>
 #include <limits>
 #include <thread>
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <nlohmann/json.hpp>
 #include <vector>
 
 namespace {
@@ -58,26 +62,29 @@ void testNormalize() {
     config.artnetNet = 999;
     config.artnetFirstUniverse = 999;
     config.artnetRate = 0;
+    config.lightLevel = 4.0f;
+    config.stripOffset = std::numeric_limits<float>::quiet_NaN();
     config.artnetHost.clear();
     nvj::DmxLane lane;
-    lane.universe = 9;
+    lane.universe = 12;
     lane.channel = 999;
     lane.fine = true;
-    lane.binding.source = 99;
+    lane.binding.source = 999;
     lane.binding.low = -4.0f;
     lane.binding.high = 5.0f;
     config.lanes.push_back(lane);
     config.lanes.resize(500, lane);
     nvj::normalizeDmx(config);
     CHECK(config.artnetNet == 127);
-    CHECK(config.artnetFirstUniverse == 251);
+    CHECK(config.artnetFirstUniverse == 255);
+    CHECK(config.lightLevel == 1.0f && config.stripOffset == 0.0f);
     CHECK(config.artnetRate == 1);
     CHECK(config.artnetHost == "127.0.0.1");
     CHECK(config.lanes.size() == nvj::kMaxDmxLanes);
     CHECK(config.lanes[0].universe == nvj::kDmxUniverses);
     CHECK(config.lanes[0].channel == nvj::kDmxChannels);
     CHECK(!config.lanes[0].fine);
-    CHECK(config.lanes[0].binding.source == nvj::kStageSourceCount - 1);
+    CHECK(config.lanes[0].binding.source == nvj::stageSourceCount() - 1);
     CHECK(config.lanes[0].binding.low == 0.0f);
     CHECK(config.lanes[0].binding.high == 1.0f);
 
@@ -105,7 +112,11 @@ void testNormalize() {
 
     CHECK(nvj::validVrchatName("Dmx_Intensity-1.a"));
     CHECK(!nvj::validVrchatName(""));
-    CHECK(!nvj::validVrchatName("a/b"));
+    CHECK(nvj::validVrchatName("a/b"));
+    CHECK(nvj::validVrchatName("Go/Hand/Left"));
+    CHECK(!nvj::validVrchatName("/a"));
+    CHECK(!nvj::validVrchatName("a/"));
+    CHECK(!nvj::validVrchatName("a//b"));
     CHECK(!nvj::validVrchatName(std::string(65, 'a')));
 }
 
@@ -335,6 +346,12 @@ void testArtnetSending() {
     CHECK(!output.artnetSending());
     output.update(0.1, source);
     packets.clear();
+    CHECK(drain(receiver, packets) == nvj::kDmxUniverses * 3);
+    for (const auto& packet : packets) {
+        CHECK(std::all_of(packet.begin() + 18, packet.end(), [](unsigned char value) { return value == 0; }));
+    }
+    packets.clear();
+    output.update(0.1, source);
     CHECK(drain(receiver, packets) == 0);
 
     dmx.artnetEnabled = true;
@@ -396,6 +413,173 @@ void testVrchatSending() {
     CHECK(output.vrchatPackets() >= 1);
 }
 
+
+struct Pixel {
+    int x = -1;
+    int y = -1;
+    int color = 0;
+};
+
+Pixel hnodePixel(int absolute, bool rgb, nvj::StripSide side, bool atTop, int width, int height) {
+    const int inUniverse = absolute % 512;
+    int universe = absolute / 512;
+    Pixel pixel;
+    if (rgb) {
+        pixel.color = universe / 3;
+        universe %= 3;
+    }
+    const int along = (inUniverse / 13) * 16 + universe * ((512 / 13 * 16) + 16);
+    const int across = (inUniverse % 13) * 16;
+    if (side == nvj::StripSide::None) {
+        pixel.x = along;
+        pixel.y = atTop ? across : across + height - 208;
+    } else {
+        pixel.x = across + (side == nvj::StripSide::Right ? width - 208 : 0);
+        pixel.y = height - along - 16;
+    }
+    return pixel;
+}
+
+bool vrslReads(int universe, int channel, int& sector, int& place, int& color) {
+    const int raw = std::abs(channel + (universe - 1) * 512 + (universe - 1) * 8);
+    const int assumed = static_cast<int>(std::ceil(raw / 512.0));
+    color = (assumed - 1) / 3;
+    const int base = assumed - 1;
+    const int local = color > 0 ? raw - (base - base % 3) * 512 - color * 24 : raw;
+    place = (local - 1) % 13;
+    sector = (local - 1) / 13;
+    return color <= 2;
+}
+
+void testAgainstVrslAndHnode() {
+    for (const bool rgb : {false, true}) {
+        nvj::StripShape shape;
+        shape.rgb = rgb;
+        const int universes = rgb ? 9 : 3;
+        std::vector<int> dead;
+        for (int u = 1; u <= universes; ++u) {
+            for (int c = 1; c <= 512; ++c) {
+                int color = -1;
+                const int cell = nvj::stripCell(shape, u, c, color);
+                int column = 0;
+                int row = 0;
+                nvj::vrslPixel(cell, column, row);
+                for (const bool top : {true, false}) {
+                    shape.atTop = top;
+                    const nvj::StripArea area = nvj::stripArea(shape, 1920, 1080);
+                    const Pixel expected = hnodePixel((u - 1) * 512 + c - 1, rgb, nvj::StripSide::None, top, 1920, 1080);
+                    CHECK(area.block == 16.0f);
+                    CHECK(static_cast<int>(area.x) + column * 16 == expected.x && static_cast<int>(area.y) + row * 16 == expected.y && color == expected.color);
+                }
+                int sector = 0;
+                int place = 0;
+                int read = 0;
+                const bool readable = vrslReads(u, c, sector, place, read) && sector == column && place == row && read == color;
+                CHECK(readable == !nvj::vrslUnreadable(u, c, rgb));
+                if (!readable && (dead.empty() || dead.back() / 1000 != u)) {
+                    dead.push_back(u * 1000 + c);
+                }
+            }
+        }
+        CHECK(dead == (rgb ? std::vector<int>{3497, 6473, 9449} : std::vector<int>{3497}));
+    }
+    CHECK(nvj::vrslFirstUnreadable(3, false) == 497 && nvj::vrslFirstUnreadable(6, true) == 473 && nvj::vrslFirstUnreadable(9, true) == 449 && nvj::vrslFirstUnreadable(2, true) == 0);
+}
+
+void testVerticalStrip() {
+    for (const nvj::StripSide side : {nvj::StripSide::Left, nvj::StripSide::Right}) {
+        nvj::StripShape shape;
+        shape.side = side;
+        const nvj::StripArea area = nvj::stripArea(shape, 1920, 1080);
+        CHECK(area.block == 16.0f && area.width == 208.0f && area.height == 1072.0f);
+        int fitting = 0;
+        for (int u = 1; u <= 3; ++u) {
+            for (int c = 1; c <= 512; ++c) {
+                int color = 0;
+                const int cell = nvj::stripCell(shape, u, c, color);
+                if (cell < 0) {
+                    continue;
+                }
+                ++fitting;
+                int sector = 0;
+                int place = 0;
+                nvj::vrslPixel(cell, sector, place);
+                const Pixel expected = hnodePixel((u - 1) * 512 + c - 1, false, side, true, 1920, 1080);
+                CHECK(static_cast<int>(area.x) + place * 16 == expected.x);
+                CHECK(static_cast<int>(area.y + area.height) - (sector + 1) * 16 == expected.y);
+            }
+        }
+        CHECK(fitting == 512 + 351);
+    }
+    nvj::StripShape shape;
+    shape.side = nvj::StripSide::Right;
+    CHECK(nvj::stripPlace(shape, 1, 1) == "1/1" && nvj::stripPlace(shape, 1, 14) == "1/2" && nvj::stripPlace(shape, 3, 1).empty());
+    shape.side = nvj::StripSide::None;
+    shape.size = nvj::StripSize::Medium;
+    nvj::StripArea area = nvj::stripArea(shape, 1920, 1080);
+    CHECK(std::lround(area.width) == 1280 && std::lround(area.height) == 139 && area.x == 0.0f);
+    shape.size = nvj::StripSize::Small;
+    shape.atTop = false;
+    shape.offset = 1.0f;
+    area = nvj::stripArea(shape, 1920, 1080);
+    CHECK(std::lround(area.width) == 852 && std::lround(area.height) == 92 && std::lround(area.x) == 1068 && std::lround(area.y) == 988);
+    shape = nvj::StripShape{};
+    area = nvj::stripArea(shape, 1280, 720);
+    CHECK(std::lround(area.width) == 1280 && std::lround(area.height) == 139);
+}
+
+void testRgbStrip() {
+    nvj::StripShape shape;
+    shape.rgb = true;
+    nvj::DmxUniverses universes{};
+    universes[0][0] = 11;
+    universes[3][0] = 22;
+    universes[6][0] = 33;
+    universes[8][13] = 44;
+    std::vector<std::uint8_t> pixels(static_cast<size_t>(nvj::kVrslCells) * nvj::kVrslColors, 7);
+    nvj::renderStrip(universes, shape, pixels.data());
+    CHECK(pixels[0] == 11 && pixels[1] == 22 && pixels[2] == 33);
+    const size_t blue = static_cast<size_t>(81) * 3;
+    CHECK(pixels[blue] == 0 && pixels[blue + 1] == 0 && pixels[blue + 2] == 44);
+    shape.rgb = false;
+    nvj::renderStrip(universes, shape, pixels.data());
+    CHECK(pixels[0] == 11 && pixels[1] == 11 && pixels[2] == 11);
+}
+
+void testSavedLayout() {
+    CHECK(nvj::DmxConfig{}.stripPadUniverses && nvj::DmxConfig{}.blackoutLight);
+    nvj::DmxConfig config;
+    nvj::dmxFromJson(nlohmann::json{{"stripEnabled", true}, {"stripPadUniverses", false}}, config);
+    CHECK(!config.stripPadUniverses && !config.blackoutLight && config.lightLevel == 1.0f);
+    CHECK(!nvj::stripShape(config).pad);
+    config.stripRgb = true;
+    CHECK(nvj::stripShape(config).pad);
+    nvj::dmxFromJson(nlohmann::json{{"stripEnabled", true}}, config);
+    CHECK(!config.stripPadUniverses);
+    nvj::dmxFromJson(nlohmann::json{{"stripEnabled", false}}, config);
+    CHECK(config.blackoutLight);
+    config.stripPadUniverses = true;
+    config.stripSide = nvj::StripSide::Right;
+    config.stripSize = nvj::StripSize::Small;
+    config.stripOffset = 0.25f;
+    config.stripRgb = true;
+    config.lightLevel = 0.5f;
+    config.blackoutLight = false;
+    config.input.kind = nvj::DmxInputKind::Sacn;
+    config.input.sacnFirst = 7;
+    config.input.feeds[1] = nvj::DmxFeed::Own;
+    config.input.feeds[2] = nvj::DmxFeed::Input;
+    config.input.followers = "6/13";
+    config.input.loss = nvj::DmxLoss::Fade;
+    config.input.lossSeconds = 1.5f;
+    config.input.toOutputs = true;
+    nvj::DmxLane lane;
+    lane.followsLight = false;
+    config.lanes = {lane};
+    nvj::DmxConfig back;
+    nvj::dmxFromJson(nvj::dmxToJson(config), back);
+    CHECK(back == config);
+}
 
 void testJson() {
     nvj::DmxConfig dmx;
@@ -462,6 +646,10 @@ int main() {
     testArtnet();
     testVrsl();
     testVrslBijective();
+    testAgainstVrslAndHnode();
+    testVerticalStrip();
+    testRgbStrip();
+    testSavedLayout();
     testJson();
     testArtnetSending();
     testVrchatSending();

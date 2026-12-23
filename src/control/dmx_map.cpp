@@ -63,20 +63,22 @@ bool isArtPoll(const std::uint8_t* data, size_t size) {
     return data != nullptr && size >= 14 && std::memcmp(data, "Art-Net", 8) == 0 && data[8] == 0x00 && data[9] == 0x20;
 }
 
-std::vector<std::uint8_t> buildArtPollReply(std::uint32_t ip, const std::string& shortName, const std::string& longName, int inputUniverse) {
+std::vector<std::uint8_t> buildArtPollReply(std::uint32_t ip, const std::string& shortName, const std::string& longName, const std::vector<int>& universes, int page) {
     std::vector<std::uint8_t> reply(239, 0);
+    const auto putAddress = [&reply, ip](size_t at) {
+        for (int i = 0; i < 4; ++i) {
+            reply[at + static_cast<size_t>(i)] = static_cast<std::uint8_t>((ip >> (24 - 8 * i)) & 0xff);
+        }
+    };
     std::memcpy(reply.data(), "Art-Net", 8);
     reply[8] = 0x00;
     reply[9] = 0x21;
-    reply[10] = static_cast<std::uint8_t>((ip >> 24) & 0xff);
-    reply[11] = static_cast<std::uint8_t>((ip >> 16) & 0xff);
-    reply[12] = static_cast<std::uint8_t>((ip >> 8) & 0xff);
-    reply[13] = static_cast<std::uint8_t>(ip & 0xff);
+    putAddress(10);
     reply[14] = 0x36;
     reply[15] = 0x19;
-    const int universe = std::clamp(inputUniverse, 0, kDmxInMaxUniverse);
-    reply[18] = static_cast<std::uint8_t>((universe >> 8) & 0x7f);
-    reply[19] = static_cast<std::uint8_t>((universe >> 4) & 0x0f);
+    const int first = universes.empty() ? 0 : std::clamp(universes.front(), 0, kDmxInMaxUniverse);
+    reply[18] = static_cast<std::uint8_t>((first >> 8) & 0x7f);
+    reply[19] = static_cast<std::uint8_t>((first >> 4) & 0x0f);
     reply[23] = 0xd0;
     const auto put = [&](size_t at, size_t room, const std::string& text) {
         const size_t count = std::min(text.size(), room - 1);
@@ -85,12 +87,43 @@ std::vector<std::uint8_t> buildArtPollReply(std::uint32_t ip, const std::string&
     put(26, 18, shortName);
     put(44, 64, longName);
     put(108, 64, "#0001 [0000] NyrexVJ ready");
-    reply[173] = 1;
-    reply[174] = 0x40;
-    reply[186] = static_cast<std::uint8_t>(universe & 0x0f);
+    const size_t ports = std::min<size_t>(universes.size(), 4);
+    reply[173] = static_cast<std::uint8_t>(ports);
+    for (size_t i = 0; i < ports; ++i) {
+        reply[174 + i] = 0x80;
+        reply[182 + i] = 0x80;
+        reply[190 + i] = static_cast<std::uint8_t>(universes[i] & 0x0f);
+    }
     reply[200] = 0x00;
+    putAddress(207);
+    reply[211] = static_cast<std::uint8_t>(std::clamp(page, 1, 255));
     reply[212] = 0x08;
     return reply;
+}
+
+std::vector<std::vector<std::uint8_t>> buildArtPollReplies(std::uint32_t ip, const std::string& shortName, const std::string& longName, const std::vector<int>& universes) {
+    std::vector<int> sorted = universes;
+    std::sort(sorted.begin(), sorted.end());
+    sorted.erase(std::unique(sorted.begin(), sorted.end()), sorted.end());
+    std::vector<std::vector<std::uint8_t>> replies;
+    std::vector<int> group;
+    const auto close = [&]() {
+        replies.push_back(buildArtPollReply(ip, shortName, longName, group, static_cast<int>(replies.size()) + 1));
+        group.clear();
+    };
+    for (const int universe : sorted) {
+        if (universe < 0 || universe > kDmxInMaxUniverse) {
+            continue;
+        }
+        if (!group.empty() && (group.size() >= 4 || (group.front() >> 4) != (universe >> 4))) {
+            close();
+        }
+        group.push_back(universe);
+    }
+    if (!group.empty() || replies.empty()) {
+        close();
+    }
+    return replies;
 }
 
 bool DmxBank::store(const ArtDmxFrame& frame) {

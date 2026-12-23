@@ -28,6 +28,9 @@ public:
     bool connectTo(const std::string& host, int port, std::string& error);
     bool connectFrom(const std::string& host, int port, const std::string& localIp, std::string& error);
     static std::vector<std::string> localIpv4Addresses();
+    static std::uint32_t localAddressTowards(std::uint32_t remote);
+    bool joinGroup(std::uint32_t group, const std::string& localIp);
+    bool leaveGroup(std::uint32_t group, const std::string& localIp);
     bool send(const unsigned char* data, int size);
     static bool sendLoopback(int port, const unsigned char* data, int size);
     bool allowBroadcast();

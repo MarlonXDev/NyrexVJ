@@ -1,5 +1,7 @@
 #include "control/midi_bytes.hpp"
 
+#include <algorithm>
+
 namespace nvj {
 
 int midiDataLength(int status) {
@@ -36,6 +38,51 @@ std::vector<std::uint8_t> midiMessageBytes(const MidiMessage& message) {
         bytes.push_back(static_cast<std::uint8_t>(message.data2 & 0x7F));
     }
     return bytes;
+}
+
+std::vector<std::uint8_t> midiBytesFromHex(const std::string& text) {
+    std::vector<std::uint8_t> bytes;
+    int digits = 0;
+    int value = 0;
+    for (size_t i = 0; i <= text.size(); ++i) {
+        const char c = i < text.size() ? text[i] : ' ';
+        int digit = -1;
+        if (c >= '0' && c <= '9') {
+            digit = c - '0';
+        } else if (c >= 'a' && c <= 'f') {
+            digit = c - 'a' + 10;
+        } else if (c >= 'A' && c <= 'F') {
+            digit = c - 'A' + 10;
+        } else if (c != ' ') {
+            return {};
+        }
+        if (digit >= 0) {
+            value = value * 16 + digit;
+            ++digits;
+        }
+        if (digits == 2 || (digits > 0 && digit < 0)) {
+            bytes.push_back(static_cast<std::uint8_t>(value));
+            digits = 0;
+            value = 0;
+        }
+    }
+    if (bytes.size() < 3 || bytes.size() > 128 || bytes.front() != 0xF0 || bytes.back() != 0xF7) {
+        return {};
+    }
+    return std::all_of(bytes.begin() + 1, bytes.end() - 1, [](std::uint8_t byte) { return byte < 0x80; }) ? bytes : std::vector<std::uint8_t>{};
+}
+
+std::vector<std::string> uniqueMidiNames(const std::vector<std::string>& names) {
+    std::vector<std::string> unique;
+    for (const std::string& name : names) {
+        std::string candidate = name.empty() ? std::string("MIDI") : name;
+        const std::string base = candidate;
+        for (int copy = 2; std::find(unique.begin(), unique.end(), candidate) != unique.end(); ++copy) {
+            candidate = base + " (" + std::to_string(copy) + ")";
+        }
+        unique.push_back(candidate);
+    }
+    return unique;
 }
 
 void MidiByteParser::reset() {

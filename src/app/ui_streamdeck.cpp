@@ -131,7 +131,9 @@ void App::streamDeckPressTarget(const std::string& id, bool down, float value) {
     const ControlTarget& target = controlTargets()[static_cast<size_t>(index)];
     switch (target.kind) {
     case ControlKind::Toggle:
-        if (down) {
+        if (controlFollowsKey(target)) {
+            control_.setTarget(index, down ? 1.0f : 0.0f);
+        } else if (down) {
             control_.router().toggle(index);
         }
         break;
@@ -384,7 +386,7 @@ void App::drawStreamDeckSection() {
     }
     ImGui::SameLine();
     if (ImGui::SmallButton(tr("Look again"))) {
-        streamDeck_.rescan(ImGui::GetTime());
+        streamDeck_.rescan(steadyNowSeconds());
     }
     if (!deck.enabled) {
         ImGui::TextDisabled("%s", tr("Off"));

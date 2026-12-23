@@ -80,16 +80,23 @@ Json bindingJson(const SourceBinding& binding) {
 }
 
 bool readBinding(const Json& item, SourceBinding& binding) {
-    return readInt(item, "source", 0, kStageSourceCount - 1, binding.source) && readUnit(item, "fixed", binding.fixed) && readUnit(item, "low", binding.low) && readUnit(item, "high", binding.high) && readBool(item, "invert", binding.invert);
+    return readInt(item, "source", 0, stageSourceCount() - 1, binding.source) && readUnit(item, "fixed", binding.fixed) && readUnit(item, "low", binding.low) && readUnit(item, "high", binding.high) && readBool(item, "invert", binding.invert);
 }
 
 bool readDmx(const Json& doc, bool targets, DmxConfig& dmx) {
     if (!doc.is_object()) {
         return false;
     }
-    if (!readInt(doc, "net", 0, 127, dmx.artnetNet) || !readInt(doc, "firstUniverse", 0, 255 - kDmxUniverses, dmx.artnetFirstUniverse) || !readInt(doc, "rate", 1, 44, dmx.artnetRate) || !readBool(doc, "stripAtTop", dmx.stripAtTop) || !readBool(doc, "stripPadUniverses", dmx.stripPadUniverses)) {
+    if (!readInt(doc, "net", 0, 127, dmx.artnetNet) || !readInt(doc, "firstUniverse", 0, 255, dmx.artnetFirstUniverse) || !readInt(doc, "rate", 1, 44, dmx.artnetRate) || !readBool(doc, "stripAtTop", dmx.stripAtTop) || !readBool(doc, "stripPadUniverses", dmx.stripPadUniverses)) {
         return false;
     }
+    int side = 0;
+    int size = 0;
+    if (!readInt(doc, "stripSide", 0, 2, side) || !readInt(doc, "stripSize", 0, 2, size) || !readUnit(doc, "stripOffset", dmx.stripOffset) || !readBool(doc, "stripRgb", dmx.stripRgb)) {
+        return false;
+    }
+    dmx.stripSide = static_cast<StripSide>(side);
+    dmx.stripSize = static_cast<StripSize>(size);
     if (targets) {
         if (!readText(doc, "host", 64, dmx.artnetHost) || !validStageHost(dmx.artnetHost) || !readInt(doc, "port", 1, 65535, dmx.artnetPort)) {
             return false;
@@ -105,7 +112,7 @@ bool readDmx(const Json& doc, bool targets, DmxConfig& dmx) {
                 return false;
             }
             DmxLane lane;
-            if (!readText(entry, "name", 48, lane.name) || !readInt(entry, "universe", 1, kDmxUniverses, lane.universe) || !readInt(entry, "channel", 1, kDmxChannels, lane.channel) || !readBool(entry, "fine", lane.fine) || !readBinding(entry, lane.binding)) {
+            if (!readText(entry, "name", 48, lane.name) || !readInt(entry, "universe", 1, kDmxUniverses, lane.universe) || !readInt(entry, "channel", 1, kDmxChannels, lane.channel) || !readBool(entry, "fine", lane.fine) || !readBool(entry, "light", lane.followsLight) || !readBinding(entry, lane.binding)) {
                 return false;
             }
             dmx.lanes.push_back(lane);
@@ -166,6 +173,18 @@ Json stageProfileToJson(const StageProfile& input) {
     dmx["rate"] = profile.dmx.artnetRate;
     dmx["stripAtTop"] = profile.dmx.stripAtTop;
     dmx["stripPadUniverses"] = profile.dmx.stripPadUniverses;
+    if (profile.dmx.stripSide != StripSide::None) {
+        dmx["stripSide"] = static_cast<int>(profile.dmx.stripSide);
+    }
+    if (profile.dmx.stripSize != StripSize::Full) {
+        dmx["stripSize"] = static_cast<int>(profile.dmx.stripSize);
+    }
+    if (profile.dmx.stripOffset > 0.0f) {
+        dmx["stripOffset"] = profile.dmx.stripOffset;
+    }
+    if (profile.dmx.stripRgb) {
+        dmx["stripRgb"] = true;
+    }
     if (profile.targets) {
         dmx["host"] = profile.dmx.artnetHost;
         dmx["port"] = profile.dmx.artnetPort;
@@ -177,6 +196,9 @@ Json stageProfileToJson(const StageProfile& input) {
         entry["universe"] = lane.universe;
         entry["channel"] = lane.channel;
         entry["fine"] = lane.fine;
+        if (!lane.followsLight) {
+            entry["light"] = false;
+        }
         lanes.push_back(entry);
     }
     dmx["lanes"] = lanes;

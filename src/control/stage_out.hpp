@@ -2,8 +2,10 @@
 
 #include "control/osc.hpp"
 #include "control/udp_socket.hpp"
+#include "core/dmx_input.hpp"
 #include "core/stage.hpp"
 
+#include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -21,8 +23,24 @@ struct StageTestParams {
     bool operator==(const StageTestParams& other) const = default;
 };
 
+struct StageLight {
+    bool pictureDark = false;
+    bool lightDark = false;
+    double now = 0.0;
+    const DmxInputTable* input = nullptr;
+};
+
 class StageOutput {
 public:
+    StageOutput();
+    ~StageOutput();
+    StageOutput(const StageOutput&) = delete;
+    StageOutput& operator=(const StageOutput&) = delete;
+
+    void setLight(const StageLight& light) { light_ = light; }
+    bool dark() const { return light_.lightDark || (light_.pictureDark && dmx_.blackoutLight); }
+    const DmxCid& cid() const { return cid_; }
+    const DmxInputMixer& input() const { return mixer_; }
     void configure(const DmxConfig& dmx, const VrchatConfig& vrchat);
     void update(double dt, const SourceFunction& source);
     void stop();
@@ -32,9 +50,10 @@ public:
     const StageTestParams& testParams() const { return testParams_; }
 
     const DmxUniverses& universes() const { return universes_; }
-    const std::uint8_t* vrslGrid() const { return grid_.data(); }
+    const DmxUniverses& sentUniverses() const { return sent_; }
+    const std::uint8_t* strip() const { return strip_.data(); }
     bool artnetSending() const { return artnetSocket_.isOpen(); }
-    bool sacnSending() const { return sacnSockets_[0].isOpen(); }
+    bool sacnSending() const { return sacnOpen_; }
     const std::string& sacnError() const { return sacnError_; }
     unsigned long long sacnPackets() const { return sacnPackets_; }
     bool vrchatSending() const { return vrchatSocket_.isOpen(); }
@@ -54,6 +73,12 @@ private:
     void computeUniverses(double dt, const SourceFunction& source);
     void sendArtnet();
     void sendSacn();
+    void sendArtnetUniverse(size_t index, const std::uint8_t* data);
+    void sendSacnUniverse(size_t index, const std::uint8_t* data, bool terminated);
+    void endArtnet(size_t index);
+    void endSacn(size_t index);
+    void closeArtnet();
+    void closeSacn();
     void sendVrchat(const SourceFunction& source);
     bool universeUsed(int index) const;
 
@@ -62,16 +87,23 @@ private:
     bool configured_ = false;
     StageTest test_ = StageTest::Off;
     StageTestParams testParams_;
+    StageLight light_;
+    DmxInputMixer mixer_;
+    DmxUniverses own_{};
     DmxUniverses universes_{};
-    std::vector<std::uint8_t> grid_ = std::vector<std::uint8_t>(kVrslCells, 0);
+    DmxUniverses sent_{};
+    std::vector<std::uint8_t> strip_ = std::vector<std::uint8_t>(static_cast<size_t>(kVrslCells) * kVrslColors, 0);
     UdpSocket artnetSocket_;
     UdpSocket vrchatSocket_;
-    UdpSocket sacnSockets_[kDmxUniverses];
+    std::array<UdpSocket, kDmxUniverses> sacnSockets_;
+    std::array<bool, kDmxUniverses> artnetActive_{};
+    std::array<bool, kDmxUniverses> sacnActive_{};
+    bool sacnOpen_ = false;
     std::string sacnError_;
     unsigned long long sacnPackets_ = 0;
     double sacnAccumulator_ = 0.0;
-    std::uint8_t sacnSequence_[kDmxUniverses] = {0, 0, 0, 0};
-    std::uint8_t cid_[16] = {};
+    std::array<std::uint8_t, kDmxUniverses> sacnSequence_{};
+    DmxCid cid_{};
     std::string artnetError_;
     std::string vrchatError_;
     unsigned long long artnetPackets_ = 0;
@@ -80,7 +112,7 @@ private:
     double vrchatAccumulator_ = 0.0;
     double vrchatRefresh_ = 0.0;
     double chaseClock_ = 0.0;
-    std::uint8_t sequence_[kDmxUniverses] = {0, 0, 0, 0};
+    std::array<std::uint8_t, kDmxUniverses> sequence_{};
     std::vector<Memory> memory_;
 };
 

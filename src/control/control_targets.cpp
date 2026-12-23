@@ -1,5 +1,6 @@
 #include "control/control_targets.hpp"
 #include "core/composition_shape.hpp"
+#include "core/output_map.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -188,6 +189,37 @@ std::vector<ControlTarget> buildTargets() {
     list.push_back(make("selected-clip/trigger", ControlKind::Trigger, ControlItem::ClipTrigger, kSelectedLayerTarget, kSelectedColumnTarget));
     list.push_back(make("selected-clip/opacity", ControlKind::Continuous, ControlItem::ClipOpacity, kSelectedLayerTarget, kSelectedColumnTarget));
     list.push_back(make("selected-clip/speed", ControlKind::Continuous, ControlItem::ClipSpeed, kSelectedLayerTarget, kSelectedColumnTarget));
+    for (int group = 0; group < kGroupCount; ++group) {
+        const std::string prefix = "group/" + number(group + 1) + "/";
+        list.push_back(make(prefix + "opacity", ControlKind::Continuous, ControlItem::GroupOpacity, -1, group));
+        list.push_back(make(prefix + "bypass", ControlKind::Toggle, ControlItem::GroupBypass, -1, group));
+        list.push_back(make(prefix + "solo", ControlKind::Toggle, ControlItem::GroupSolo, -1, group));
+        list.push_back(make(prefix + "eject", ControlKind::Trigger, ControlItem::GroupEject, -1, group));
+    }
+    list.push_back(make("transport/play", ControlKind::Toggle, ControlItem::Playing));
+    list.push_back(make("tempo/halve", ControlKind::Trigger, ControlItem::TempoHalve));
+    list.push_back(make("tempo/double", ControlKind::Trigger, ControlItem::TempoDouble));
+    list.push_back(make("tempo/nudge-down", ControlKind::Toggle, ControlItem::TempoNudgeDown));
+    list.push_back(make("tempo/nudge-up", ControlKind::Toggle, ControlItem::TempoNudgeUp));
+    list.push_back(make("mixer/to-center", ControlKind::Trigger, ControlItem::CrossfaderToCenter));
+    list.push_back(make("column/random", ControlKind::Trigger, ControlItem::ColumnRandom));
+    list.push_back(make("record/start", ControlKind::Trigger, ControlItem::RecordStart));
+    list.push_back(make("record/stop", ControlKind::Trigger, ControlItem::RecordStop));
+    list.push_back(make("record/toggle", ControlKind::Trigger, ControlItem::RecordToggle));
+    list.push_back(make("stream/start", ControlKind::Trigger, ControlItem::StreamStart));
+    list.push_back(make("stream/stop", ControlKind::Trigger, ControlItem::StreamStop));
+    list.push_back(make("stream/toggle", ControlKind::Trigger, ControlItem::StreamToggle));
+    list.push_back(make("output/freeze", ControlKind::Toggle, ControlItem::OutputFreeze, -1, 0));
+    for (int output = 1; output <= kMaxOutputs; ++output) {
+        list.push_back(make("output/" + number(output) + "/freeze", ControlKind::Toggle, ControlItem::OutputFreeze, -1, output));
+    }
+    list.push_back(make("timeline/play", ControlKind::Toggle, ControlItem::TimelinePlay));
+    list.push_back(make("timeline/stop", ControlKind::Trigger, ControlItem::TimelineStop));
+    list.push_back(make("timeline/next-cue", ControlKind::Trigger, ControlItem::TimelineNextCue));
+    list.push_back(make("timeline/previous-cue", ControlKind::Trigger, ControlItem::TimelinePreviousCue));
+    list.push_back(make("timeline/position", ControlKind::Continuous, ControlItem::TimelinePosition));
+    list.push_back(make("light/master", ControlKind::Continuous, ControlItem::LightMaster));
+    list.push_back(make("light/blackout", ControlKind::Toggle, ControlItem::LightBlackout));
     return list;
 }
 
@@ -365,7 +397,72 @@ ControlTarget ControlRouter::resolve(const ControlTarget& target) const {
     return resolved;
 }
 
-bool ControlRouter::set(int index, float value, bool edgeOnly) {
+bool ControlRouter::pressHeld(int index, const ControlTarget& target, bool down) {
+    if (!down) {
+        holds_.erase(index);
+        return false;
+    }
+    const bool stops = target.item == ControlItem::RecordStop || target.item == ControlItem::StreamStop || host_.liveValue(target.item, target.index) >= 0.5f;
+    const auto found = holds_.find(index);
+    if (found != holds_.end() && (!found->second.fired || found->second.seconds < kControlHoldSeconds)) {
+        found->second.seconds = found->second.fired ? 0.0 : found->second.seconds;
+        return false;
+    }
+    holds_[index] = {0.0, !stops};
+    if (!stops) {
+        fire(target);
+    }
+    return !stops;
+}
+
+void ControlRouter::advance(double dt) {
+    const auto& targets = controlTargets();
+    std::vector<int> due;
+    for (auto& [index, hold] : holds_) {
+        hold.seconds += std::max(dt, 0.0);
+        if (!hold.fired && hold.seconds >= kControlHoldSeconds) {
+            hold = {0.0, true};
+            due.push_back(index);
+        }
+    }
+    for (const int index : due) {
+        fire(targets[static_cast<size_t>(index)]);
+        if (observer_ != nullptr) {
+            observer_->controlWritten(index, 1.0f);
+        }
+    }
+}
+
+bool ControlRouter::waiting(int index) const {
+    const auto& targets = controlTargets();
+    if (index < 0 || index >= static_cast<int>(targets.size())) {
+        return false;
+    }
+    const auto held = holds_.find(index);
+    if (held != holds_.end() && !held->second.fired) {
+        return true;
+    }
+    const ControlTarget target = resolve(targets[static_cast<size_t>(index)]);
+    return target.item == ControlItem::ClipTrigger && host_.clipWaiting(target.layer, target.index);
+}
+
+int ControlRouter::randomColumn() {
+    std::vector<int> filled;
+    const int current = currentColumn();
+    for (int column = 0; column < std::clamp(comp_.columnCount, 1, kColumnCount); ++column) {
+        const bool used = std::any_of(comp_.layers.begin(), comp_.layers.end(), [column](const Layer& layer) { return layer.cells[static_cast<size_t>(column)] >= 0; });
+        if (used && column != current) {
+            filled.push_back(column);
+        }
+    }
+    if (filled.empty()) {
+        return -1;
+    }
+    listSeed_ = listSeed_ * 1664525u + 1013904223u;
+    return filled[(listSeed_ >> 8) % filled.size()];
+}
+
+bool ControlRouter::set(int index, float value, bool edgeOnly, bool immediate) {
     const auto& targets = controlTargets();
     if (index < 0 || index >= static_cast<int>(targets.size())) {
         return false;
@@ -385,6 +482,10 @@ bool ControlRouter::set(int index, float value, bool edgeOnly) {
         value = value >= 0.5f ? 1.0f : 0.0f;
         break;
     case ControlKind::Trigger: {
+        if (controlNeedsHold(target) && !immediate) {
+            announce = pressHeld(index, target, value >= 0.5f);
+            break;
+        }
         float& previous = previous_[index];
         const bool rising = previous < 0.5f;
         const bool falling = previous >= 0.5f && value < 0.5f;
@@ -453,6 +554,17 @@ bool ControlRouter::state(int index) const {
         return stripFor(target).solo;
     case ControlItem::AudioFx:
         return audioFxParamValue(fxChainFor(target), static_cast<AudioFxParam>(target.param)) >= 0.5f;
+    case ControlItem::GroupBypass:
+        return comp_.groups[static_cast<size_t>(target.index)].bypass;
+    case ControlItem::GroupSolo:
+        return comp_.groups[static_cast<size_t>(target.index)].solo;
+    case ControlItem::Playing:
+    case ControlItem::TempoNudgeDown:
+    case ControlItem::TempoNudgeUp:
+    case ControlItem::OutputFreeze:
+    case ControlItem::TimelinePlay:
+    case ControlItem::LightBlackout:
+        return host_.liveValue(target.item, target.index) >= 0.5f;
     default:
         return false;
     }
@@ -483,6 +595,13 @@ bool ControlRouter::lit(int index) const {
         return comp_.activeDeck == target.index;
     case ControlItem::ControlPage:
         return target.index > 0 && host_.controlPage(target.slot == 1) == target.index;
+    case ControlItem::RecordStart:
+    case ControlItem::RecordStop:
+    case ControlItem::RecordToggle:
+    case ControlItem::StreamStart:
+    case ControlItem::StreamStop:
+    case ControlItem::StreamToggle:
+        return host_.liveValue(target.item, target.index) >= 0.5f;
     default:
         return target.kind == ControlKind::Toggle && state(index);
     }
@@ -571,6 +690,11 @@ float ControlRouter::value(int index) const {
         return audioFxParamToUnit(static_cast<AudioFxParam>(target.param), audioFxParamValue(fxChainFor(target), static_cast<AudioFxParam>(target.param)));
     case ControlItem::Macro:
         return std::clamp(comp_.modulators.macros[static_cast<size_t>(std::clamp(target.index, 0, kMacroCount - 1))], 0.0f, 1.0f);
+    case ControlItem::GroupOpacity:
+        return std::clamp(comp_.groups[static_cast<size_t>(target.index)].opacity, 0.0f, 1.0f);
+    case ControlItem::TimelinePosition:
+    case ControlItem::LightMaster:
+        return std::clamp(host_.liveValue(target.item, target.index), 0.0f, 1.0f);
     default:
         return 0.0f;
     }
@@ -646,6 +770,20 @@ void ControlRouter::setToggle(const ControlTarget& target, bool on) {
         break;
     case ControlItem::AudioFx:
         setAudioFxParam(fxChainFor(target), static_cast<AudioFxParam>(target.param), on ? 1.0f : 0.0f);
+        break;
+    case ControlItem::GroupBypass:
+        comp_.groups[static_cast<size_t>(target.index)].bypass = on;
+        break;
+    case ControlItem::GroupSolo:
+        comp_.groups[static_cast<size_t>(target.index)].solo = on;
+        break;
+    case ControlItem::Playing:
+    case ControlItem::TempoNudgeDown:
+    case ControlItem::TempoNudgeUp:
+    case ControlItem::OutputFreeze:
+    case ControlItem::TimelinePlay:
+    case ControlItem::LightBlackout:
+        host_.setLive(target.item, target.index, on ? 1.0f : 0.0f);
         break;
     default:
         break;
@@ -771,6 +909,13 @@ void ControlRouter::setContinuous(const ControlTarget& target, float value) {
     case ControlItem::Macro:
         comp_.modulators.macros[static_cast<size_t>(std::clamp(target.index, 0, kMacroCount - 1))] = std::clamp(value, 0.0f, 1.0f);
         break;
+    case ControlItem::GroupOpacity:
+        comp_.groups[static_cast<size_t>(target.index)].opacity = value;
+        break;
+    case ControlItem::TimelinePosition:
+    case ControlItem::LightMaster:
+        host_.setLive(target.item, target.index, value);
+        break;
     default:
         break;
     }
@@ -816,6 +961,43 @@ void ControlRouter::fire(const ControlTarget& target) {
         }
         break;
     }
+    case ControlItem::CrossfaderToCenter:
+        comp_.crossfader.position = 0.5f;
+        break;
+    case ControlItem::ColumnRandom: {
+        const int column = randomColumn();
+        if (column >= 0) {
+            host_.triggerColumn(column);
+            lastColumn_ = column;
+        }
+        break;
+    }
+    case ControlItem::GroupEject:
+        for (int layer = 0; layer < kLayerCount; ++layer) {
+            if (comp_.layers[static_cast<size_t>(layer)].group == target.index + 1) {
+                host_.clearLayer(layer);
+            }
+        }
+        break;
+    case ControlItem::TempoHalve:
+    case ControlItem::TempoDouble: {
+        const float tempo = comp_.bpm * (target.item == ControlItem::TempoHalve ? 0.5f : 2.0f);
+        if (tempo >= 40.0f && tempo <= 240.0f) {
+            comp_.bpm = tempo;
+        }
+        break;
+    }
+    case ControlItem::RecordStart:
+    case ControlItem::RecordStop:
+    case ControlItem::RecordToggle:
+    case ControlItem::StreamStart:
+    case ControlItem::StreamStop:
+    case ControlItem::StreamToggle:
+    case ControlItem::TimelineStop:
+    case ControlItem::TimelineNextCue:
+    case ControlItem::TimelinePreviousCue:
+        host_.setLive(target.item, target.index, 1.0f);
+        break;
     case ControlItem::ClearLayer:
         host_.clearLayer(target.layer);
         break;

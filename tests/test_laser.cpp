@@ -454,6 +454,16 @@ void testStream() {
     CHECK(buffer[0].x == 0.0f && buffer[1].x == 0.0f && buffer[2].x == -0.5f);
     laser::Frame out;
     CHECK(stream.takeFrame(out) && out.points.size() == 3);
+    stream.setDark(true);
+    CHECK(stream.take(buffer, 3) == 0 && !stream.takeFrame(out));
+    stream.submit(b);
+    CHECK(stream.take(buffer, 3) == 0 && !stream.takeFrame(out));
+    stream.setDark(false);
+    CHECK(stream.take(buffer, 3) == 3 && stream.takeFrame(out));
+    std::this_thread::sleep_for(std::chrono::duration<double>(kLaserTimeLimit + 0.1));
+    CHECK(stream.take(buffer, 3) == 0 && !stream.takeFrame(out));
+    stream.submit(b);
+    CHECK(stream.take(buffer, 3) == 3);
     stream.clear();
     CHECK(!stream.takeFrame(out));
     CHECK(std::string(laserDacKindName(LaserDacKind::Helios)) == "helios");

@@ -26,8 +26,8 @@ struct StageToolUi {
     unsigned long long lastVrchat = 0;
     float artnetRate = 0.0f;
     float vrchatRate = 0.0f;
-    std::vector<std::uint8_t> gridBack = std::vector<std::uint8_t>(kVrslCells, 0);
-    std::vector<std::uint8_t> gridPadded = std::vector<std::uint8_t>(kVrslCells, 0);
+    std::vector<std::uint8_t> gridUsed = std::vector<std::uint8_t>(static_cast<size_t>(kVrslCells) * kVrslColors, 0);
+    std::vector<std::uint8_t> gridOther = std::vector<std::uint8_t>(static_cast<size_t>(kVrslCells) * kVrslColors, 0);
     int highlightLane = -1;
     int listenPort = kVrchatDefaultOutPort;
     bool listenRemote = false;

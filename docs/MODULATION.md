@@ -19,6 +19,15 @@ The order is part of the file format, because presets store the name of the sour
 
 New sources are always appended. Presets store the name of a source (for example `"LFO 2"`), never the number, so reordering would not break them either, but renaming a source would.
 
+## OSC and body motion
+
+OSC 1 to OSC 8 (Settings, Control, OSC and body motion as sources) follow one value from outside each:
+
+- **OSC address**: any address and any argument of it, for example `/avatar/parameters/Dance` or a fader of another program. Floats, integers and true or false count. The messages come in on the OSC input port or on the port for body motion.
+- **Body**: height, left and right, forward and back (metres) or movement speed (metres per second) of the head, chest, hips, hands and feet, or of a single tracker. The data is the VMC protocol, which SlimeVR, Warudo, VSeeFace and others send. The bones arrive relative to their parent, NyrexVJ adds them up from the hips.
+
+Two numbers say which incoming value is 0 and which is 1 (Learn fills them in), a time constant smooths the value. A source can also move one control directly; it writes the control only when the value changes after the start. The sources that are off do not appear in the lists. Tested with the packets of `tests/test_remote_inputs.cpp`, not with a real SlimeVR.
+
 ## LFOs
 
 Each LFO has a shape, a cycle length and a phase.

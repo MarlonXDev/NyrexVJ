@@ -537,6 +537,10 @@ bool loadSettings(Settings& settings) {
     result.oscEnabled = boolean("oscEnabled", false);
     result.oscAllowRemote = boolean("oscAllowRemote", false);
     result.oscZeroconf = boolean("oscZeroconf", false);
+    const auto remoteInputs = doc.find("remoteInputs");
+    if (remoteInputs != doc.end()) {
+        remoteInputsFromJson(*remoteInputs, result.remoteInputs);
+    }
     auto oscPort = doc.find("oscPort");
     if (oscPort != doc.end() && oscPort->is_number_integer()) {
         result.oscPort = std::clamp(oscPort->get<int>(), 1, 65535);
@@ -813,6 +817,7 @@ bool loadSettings(Settings& settings) {
         result.clipStartDelayMs = std::clamp(startDelay->get<int>(), 0, 1000);
     }
     result.midiFeedback = boolean("midiFeedback", false);
+    result.midiPickup = boolean("midiPickup", false);
     result.midiMiddleC4 = boolean("midiMiddleC4", false);
     auto midiOut = doc.find("midiOutDevice");
     if (midiOut != doc.end() && midiOut->is_string()) {
@@ -1458,6 +1463,9 @@ bool writeSettings(const Settings& settings, std::string* problem) {
     doc["oscPort"] = settings.oscPort;
     doc["oscAllowRemote"] = settings.oscAllowRemote;
     doc["oscZeroconf"] = settings.oscZeroconf;
+    if (settings.remoteInputs != RemoteInputConfig{}) {
+        doc["remoteInputs"] = remoteInputsToJson(settings.remoteInputs);
+    }
     if (settings.dmxInEnabled) {
         doc["dmxInEnabled"] = true;
     }
@@ -1550,6 +1558,9 @@ bool writeSettings(const Settings& settings, std::string* problem) {
     doc["audioCrossLow"] = settings.audioCrossLow;
     doc["audioCrossHigh"] = settings.audioCrossHigh;
     doc["midiFeedback"] = settings.midiFeedback;
+    if (settings.midiPickup) {
+        doc["midiPickup"] = true;
+    }
     if (settings.midiMiddleC4) {
         doc["midiMiddleC4"] = true;
     }

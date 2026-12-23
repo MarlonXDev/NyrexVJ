@@ -8,6 +8,26 @@
 
 namespace nvj {
 
+namespace {
+
+constexpr int kEndRepeats = 3;
+const std::array<std::uint8_t, kDmxChannels> kZeros{};
+
+}
+
+StageOutput::StageOutput() {
+    std::random_device device;
+    for (std::uint8_t& byte : cid_) {
+        byte = static_cast<std::uint8_t>(device() & 0xff);
+    }
+    cid_[6] = static_cast<std::uint8_t>((cid_[6] & 0x0f) | 0x40);
+    cid_[8] = static_cast<std::uint8_t>((cid_[8] & 0x3f) | 0x80);
+}
+
+StageOutput::~StageOutput() {
+    stop();
+}
+
 void StageOutput::configure(const DmxConfig& dmxIn, const VrchatConfig& vrchatIn) {
     DmxConfig dmx = dmxIn;
     VrchatConfig vrchat = vrchatIn;
@@ -16,13 +36,22 @@ void StageOutput::configure(const DmxConfig& dmxIn, const VrchatConfig& vrchatIn
     if (configured_ && dmx == dmx_ && vrchat == vrchat_) {
         return;
     }
-    const bool sacnChanged = !configured_ || !sacnSockets_[0].isOpen() || dmx.sacnEnabled != dmx_.sacnEnabled || dmx.sacnMulticast != dmx_.sacnMulticast || dmx.sacnHost != dmx_.sacnHost || dmx.sacnFirstUniverse != dmx_.sacnFirstUniverse || dmx.sacnBind != dmx_.sacnBind;
+    const bool sacnChanged = !configured_ || !sacnOpen_ || dmx.sacnEnabled != dmx_.sacnEnabled || dmx.sacnMulticast != dmx_.sacnMulticast || dmx.sacnHost != dmx_.sacnHost || dmx.sacnFirstUniverse != dmx_.sacnFirstUniverse || dmx.sacnBind != dmx_.sacnBind;
     const bool artnetTargetChanged = !configured_ || !artnetSocket_.isOpen() || dmx.artnetHost != dmx_.artnetHost || dmx.artnetPort != dmx_.artnetPort || dmx.artnetEnabled != dmx_.artnetEnabled || dmx.artnetBind != dmx_.artnetBind;
     const bool vrchatTargetChanged = !configured_ || !vrchatSocket_.isOpen() || vrchat.host != vrchat_.host || vrchat.port != vrchat_.port || vrchat.enabled != vrchat_.enabled;
     const bool paramsChanged = !configured_ || vrchat.params != vrchat_.params;
+    if (!dmx.artnetEnabled || artnetTargetChanged || dmx.artnetNet != dmx_.artnetNet || dmx.artnetFirstUniverse != dmx_.artnetFirstUniverse) {
+        for (size_t u = 0; u < artnetActive_.size(); ++u) {
+            endArtnet(u);
+        }
+    }
+    if (!dmx.sacnEnabled || sacnChanged) {
+        closeSacn();
+    }
     dmx_ = dmx;
     vrchat_ = vrchat;
     configured_ = true;
+    mixer_.configure(dmx_.input);
 
     if (!dmx_.artnetEnabled) {
         artnetSocket_.close();
@@ -42,35 +71,21 @@ void StageOutput::configure(const DmxConfig& dmxIn, const VrchatConfig& vrchatIn
     }
 
     if (!dmx_.sacnEnabled) {
-        for (UdpSocket& socket : sacnSockets_) {
-            socket.close();
-        }
         sacnError_.clear();
     } else if (sacnChanged) {
         sacnError_.clear();
         if (!dmx_.sacnMulticast && !validStageHost(dmx_.sacnHost)) {
             sacnError_ = "The sACN address must be an IPv4 address or localhost";
-            for (UdpSocket& socket : sacnSockets_) {
-                socket.close();
-            }
         } else {
             for (int u = 0; u < kDmxUniverses; ++u) {
-                UdpSocket& socket = sacnSockets_[u];
-                socket.close();
                 const std::string host = dmx_.sacnMulticast ? sacnMulticastHost(sacnUniverse(dmx_, u)) : dmx_.sacnHost;
                 std::string error;
-                if (!socket.connectFrom(host, kSacnPort, dmx_.sacnBind, error) && sacnError_.empty()) {
+                if (sacnSockets_[static_cast<size_t>(u)].connectFrom(host, kSacnPort, dmx_.sacnBind, error)) {
+                    sacnOpen_ = true;
+                } else if (sacnError_.empty()) {
                     sacnError_ = error;
                 }
             }
-        }
-        if (cid_[0] == 0 && cid_[1] == 0) {
-            std::random_device device;
-            for (std::uint8_t& byte : cid_) {
-                byte = static_cast<std::uint8_t>(device() & 0xff);
-            }
-            cid_[6] = static_cast<std::uint8_t>((cid_[6] & 0x0f) | 0x40);
-            cid_[8] = static_cast<std::uint8_t>((cid_[8] & 0x3f) | 0x80);
         }
         sacnAccumulator_ = 0.0;
     }
@@ -109,47 +124,131 @@ bool StageOutput::universeUsed(int index) const {
     if (test_ != StageTest::Off) {
         return true;
     }
+    if (dmx_.input.toOutputs && mixer_.present(index)) {
+        return true;
+    }
     return std::any_of(dmx_.lanes.begin(), dmx_.lanes.end(), [index](const DmxLane& lane) { return lane.universe - 1 == index; });
 }
 
 void StageOutput::computeUniverses(double dt, const SourceFunction& source) {
+    const StripShape shape = stripShape(dmx_);
     switch (test_) {
     case StageTest::Full:
-        fillDmxFull(universes_);
+        fillDmxFull(own_);
         break;
     case StageTest::Ramp:
-        fillDmxRamp(universes_);
+        fillDmxRamp(own_);
         break;
     case StageTest::Chase:
         chaseClock_ += std::max(dt, 0.0);
-        fillDmxChase(universes_, static_cast<int>(chaseClock_ * 24.0), kDmxChannels);
+        fillDmxChase(own_, static_cast<int>(chaseClock_ * 24.0), kDmxChannels);
         break;
     case StageTest::Single:
-        fillDmxSingle(universes_, testParams_.universe, testParams_.channel, testParams_.value);
+        fillDmxSingle(own_, testParams_.universe, testParams_.channel, testParams_.value);
         break;
     case StageTest::Sector:
-        fillDmxSector(universes_, testParams_.sector, dmx_.stripPadUniverses, testParams_.value);
+        fillDmxSector(own_, testParams_.sector, shape.pad, testParams_.value);
         break;
     case StageTest::Corners:
-        fillDmxCorners(universes_, dmx_.stripPadUniverses, testParams_.value);
+        fillDmxCorners(own_, shape.pad, testParams_.value);
+        if (shape.vertical()) {
+            for (const int cell : {(kVrslVerticalSectors - 1) * kVrslRows, kVrslVerticalSectors * kVrslRows - 1}) {
+                int universe = 0;
+                int channel = 0;
+                if (vrslChannelOfCell(cell, shape.pad, universe, channel)) {
+                    own_[static_cast<size_t>(universe - 1)][static_cast<size_t>(channel - 1)] = static_cast<std::uint8_t>(testParams_.value);
+                }
+            }
+        }
         break;
     case StageTest::Off:
-        computeDmx(dmx_, source, universes_);
+        computeDmx(dmx_, source, own_, dark() ? 0.0f : dmx_.lightLevel);
         break;
     }
-    renderVrslGrid(universes_, dmx_.stripPadUniverses, grid_.data());
+    mixer_.update(light_.now, light_.input);
+    if (test_ == StageTest::Off) {
+        mixer_.apply(own_, dmx_.lightLevel, dark(), universes_);
+    } else {
+        if (shape.rgb && (test_ == StageTest::Sector || test_ == StageTest::Corners)) {
+            for (size_t u = 3; u < own_.size(); ++u) {
+                own_[u] = own_[u % 3];
+            }
+        }
+        if (dark()) {
+            own_ = DmxUniverses{};
+        }
+        universes_ = own_;
+    }
+    sent_ = dmx_.input.toOutputs ? universes_ : own_;
+    renderStrip(universes_, shape, strip_.data());
+}
+
+void StageOutput::sendArtnetUniverse(size_t index, const std::uint8_t* data) {
+    sequence_[index] = static_cast<std::uint8_t>(sequence_[index] == 255 ? 1 : sequence_[index] + 1);
+    const std::vector<std::uint8_t> packet = artnetDmxPacket(artnetUniverse(dmx_, static_cast<int>(index)), sequence_[index], data, kDmxChannels);
+    if (artnetSocket_.send(packet.data(), static_cast<int>(packet.size()))) {
+        ++artnetPackets_;
+    }
+}
+
+void StageOutput::sendSacnUniverse(size_t index, const std::uint8_t* data, bool terminated) {
+    sacnSequence_[index] = static_cast<std::uint8_t>(sacnSequence_[index] + 1);
+    const std::vector<std::uint8_t> packet = sacnDataPacket(sacnUniverse(dmx_, static_cast<int>(index)), sacnSequence_[index], dmx_.sacnPriority, cid_.data(), "NyrexVJ", data, kDmxChannels, terminated);
+    if (sacnSockets_[index].send(packet.data(), static_cast<int>(packet.size()))) {
+        ++sacnPackets_;
+    }
+}
+
+void StageOutput::endArtnet(size_t index) {
+    if (!artnetActive_[index]) {
+        return;
+    }
+    artnetActive_[index] = false;
+    if (!artnetSocket_.isOpen()) {
+        return;
+    }
+    for (int i = 0; i < kEndRepeats; ++i) {
+        sendArtnetUniverse(index, kZeros.data());
+    }
+}
+
+void StageOutput::endSacn(size_t index) {
+    if (!sacnActive_[index]) {
+        return;
+    }
+    sacnActive_[index] = false;
+    if (!sacnSockets_[index].isOpen()) {
+        return;
+    }
+    sendSacnUniverse(index, kZeros.data(), false);
+    for (int i = 0; i < kEndRepeats; ++i) {
+        sendSacnUniverse(index, kZeros.data(), true);
+    }
+}
+
+void StageOutput::closeArtnet() {
+    for (size_t u = 0; u < artnetActive_.size(); ++u) {
+        endArtnet(u);
+    }
+    artnetSocket_.close();
+}
+
+void StageOutput::closeSacn() {
+    for (size_t u = 0; u < sacnActive_.size(); ++u) {
+        endSacn(u);
+        sacnSockets_[u].close();
+    }
+    sacnOpen_ = false;
 }
 
 void StageOutput::sendArtnet() {
-    for (int u = 0; u < kDmxUniverses; ++u) {
-        if (!universeUsed(u)) {
+    for (size_t u = 0; u < sent_.size(); ++u) {
+        if (!universeUsed(static_cast<int>(u))) {
+            endArtnet(u);
             continue;
         }
-        sequence_[u] = static_cast<std::uint8_t>(sequence_[u] == 255 ? 1 : sequence_[u] + 1);
-        const std::vector<std::uint8_t> packet = artnetDmxPacket(artnetUniverse(dmx_, u), sequence_[u], universes_[static_cast<size_t>(u)].data(), kDmxChannels);
-        if (artnetSocket_.send(packet.data(), static_cast<int>(packet.size()))) {
-            ++artnetPackets_;
-        }
+        artnetActive_[u] = true;
+        sendArtnetUniverse(u, sent_[u].data());
     }
     if (dmx_.artSync) {
         const std::vector<std::uint8_t> sync = artSyncPacket();
@@ -158,19 +257,16 @@ void StageOutput::sendArtnet() {
 }
 
 void StageOutput::sendSacn() {
-    for (int u = 0; u < kDmxUniverses; ++u) {
-        if (!universeUsed(u)) {
-            continue;
-        }
+    for (size_t u = 0; u < sent_.size(); ++u) {
         if (!sacnSockets_[u].isOpen()) {
             continue;
         }
-        const int universe = sacnUniverse(dmx_, u);
-        sacnSequence_[u] = static_cast<std::uint8_t>(sacnSequence_[u] + 1);
-        const std::vector<std::uint8_t> packet = sacnDataPacket(universe, sacnSequence_[u], dmx_.sacnPriority, cid_, "NyrexVJ", universes_[static_cast<size_t>(u)].data(), kDmxChannels);
-        if (sacnSockets_[u].send(packet.data(), static_cast<int>(packet.size()))) {
-            ++sacnPackets_;
+        if (!universeUsed(static_cast<int>(u))) {
+            endSacn(u);
+            continue;
         }
+        sacnActive_[u] = true;
+        sendSacnUniverse(u, sent_[u].data(), false);
     }
 }
 
@@ -265,7 +361,7 @@ void StageOutput::update(double dt, const SourceFunction& source) {
         }
     }
 
-    if (dmx_.sacnEnabled && sacnSockets_[0].isOpen()) {
+    if (dmx_.sacnEnabled && sacnOpen_) {
         const double interval = 1.0 / static_cast<double>(dmx_.artnetRate);
         sacnAccumulator_ += dt;
         if (sacnAccumulator_ >= interval) {
@@ -292,11 +388,10 @@ void StageOutput::update(double dt, const SourceFunction& source) {
 }
 
 void StageOutput::stop() {
-    artnetSocket_.close();
+    closeArtnet();
+    closeSacn();
     vrchatSocket_.close();
-    for (UdpSocket& socket : sacnSockets_) {
-        socket.close();
-    }
+    configured_ = false;
 }
 
 }

@@ -1,3 +1,4 @@
+#include "control/midi_bytes.hpp"
 #include "control/midi_output.hpp"
 
 #include <windows.h>
@@ -26,11 +27,9 @@ public:
         const UINT count = midiOutGetNumDevs();
         for (UINT i = 0; i < count; ++i) {
             MIDIOUTCAPSW caps{};
-            if (midiOutGetDevCapsW(i, &caps, sizeof(caps)) == MMSYSERR_NOERROR) {
-                names.push_back(narrowName(caps.szPname));
-            }
+            names.push_back(midiOutGetDevCapsW(i, &caps, sizeof(caps)) == MMSYSERR_NOERROR ? narrowName(caps.szPname) : std::string());
         }
-        return names;
+        return uniqueMidiNames(names);
     }
 
     bool open(const std::string& name, std::string& error) override {
@@ -68,6 +67,29 @@ public:
         }
         const DWORD packed = static_cast<DWORD>(message.status & 0xFF) | (static_cast<DWORD>(message.data1 & 0x7F) << 8) | (static_cast<DWORD>(message.data2 & 0x7F) << 16);
         return midiOutShortMsg(handle_, packed) == MMSYSERR_NOERROR;
+    }
+
+    bool sendBytes(const std::vector<std::uint8_t>& bytes) override {
+        if (handle_ == nullptr || bytes.empty()) {
+            return false;
+        }
+        std::vector<char> data(bytes.begin(), bytes.end());
+        MIDIHDR header{};
+        header.lpData = data.data();
+        header.dwBufferLength = static_cast<DWORD>(data.size());
+        header.dwBytesRecorded = header.dwBufferLength;
+        if (midiOutPrepareHeader(handle_, &header, sizeof(header)) != MMSYSERR_NOERROR) {
+            return false;
+        }
+        const bool sent = midiOutLongMsg(handle_, &header, sizeof(header)) == MMSYSERR_NOERROR;
+        for (int wait = 0; wait < 100 && midiOutUnprepareHeader(handle_, &header, sizeof(header)) == MIDIERR_STILLPLAYING; ++wait) {
+            Sleep(5);
+        }
+        if ((header.dwFlags & MHDR_PREPARED) != 0) {
+            midiOutReset(handle_);
+            midiOutUnprepareHeader(handle_, &header, sizeof(header));
+        }
+        return sent;
     }
 
 private:

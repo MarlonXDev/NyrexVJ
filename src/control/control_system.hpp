@@ -5,11 +5,12 @@
 #include "control/control_monitor.hpp"
 #include "control/control_targets.hpp"
 #include "control/dmx_map.hpp"
+#include "control/dmx_receiver.hpp"
 #include "control/midi_feedback.hpp"
-#include "control/midi_input.hpp"
-#include "control/midi_output.hpp"
 #include "control/midi_map.hpp"
+#include "control/midi_ports.hpp"
 #include "control/osc.hpp"
+#include "control/remote_inputs.hpp"
 #include "control/udp_socket.hpp"
 
 #include <cstdint>
@@ -30,10 +31,13 @@ struct ControlConfig {
     std::string midiDevice;
     bool midiFeedback = false;
     std::string midiOutDevice;
+    bool midiPickup = false;
+    RemoteInputConfig remote;
     bool dmxEnabled = false;
     int dmxPort = kDmxInDefaultPort;
     bool dmxAllowRemote = false;
     std::vector<DmxSender> dmxSenders;
+    DmxInputConfig stageInput;
 };
 
 class ControlWriteListener {
@@ -62,6 +66,7 @@ public:
     void setOscNamedHandler(std::function<bool(const std::string&, const std::vector<OscArgument>&)> handler) { oscNamed_ = std::move(handler); }
     void setExactLaunch(bool on) { host_.setExactLaunch(on); }
     WriteSource writeSource() const { return source_; }
+    double clock() const { return clock_; }
     void setWriteSource(WriteSource source) { source_ = source; }
 
     void configure(const ControlConfig& config);
@@ -73,6 +78,7 @@ public:
     void refreshMidiDevices();
     void refreshMidiOutDevices();
     void useMidiOutput(std::unique_ptr<MidiOutput> output);
+    MidiPorts& midiPorts() { return ports_; }
 
     unsigned long long oscQueries() const { return oscQueries_; }
     bool handleOsc(const OscMessage& message, std::uint32_t replyAddress = 0, std::uint16_t replyPort = 0);
@@ -89,18 +95,21 @@ public:
     const std::array<float, 128>& nodeMidi() const { return nodeMidi_; }
     const std::array<float, 16>& nodeOsc() const { return nodeOsc_; }
 
-    const std::vector<std::string>& midiDevices() const { return midiDevices_; }
-    bool midiRunning() const;
-    static constexpr const char* kAnyMidiDevice = "*";
-    const std::string& midiError() const { return midiError_; }
+    std::vector<std::string> midiDevices() const { return ports_.inputNames(); }
+    bool midiRunning() const { return ports_.openInputs() > 0; }
+    static constexpr const char* kAnyMidiDevice = kAnyMidiInput;
+    std::string midiError() const { return ports_.inputError(); }
     unsigned long long midiCount() const { return midiCount_; }
     const std::string& lastMidi() const { return lastMidi_; }
-    const std::vector<std::string>& midiOutDevices() const { return midiOutDevices_; }
-    bool midiOutOpen() const { return output_->isOpen(); }
-    bool midiOutSupported() const { return output_->supported(); }
-    const std::string& midiOutError() const { return midiOutError_; }
+    std::vector<std::string> midiOutDevices() const { return ports_.outputNames(); }
+    bool midiOutOpen() const { return ports_.outputOpen(); }
+    bool midiOutSupported() const { return ports_.outputSupported(); }
+    std::string midiOutError() const { return ports_.outputError(); }
     unsigned long long feedbackSent() const { return feedbackSent_; }
-    unsigned long long artPollsAnswered() const { return artPolls_; }
+    unsigned long long artPollsAnswered() const { return receiver_.pollsAnswered(); }
+    bool midiWaiting(size_t binding) const;
+    const RemoteInputs& remoteInputs() const { return remote_; }
+    RemoteInputs& remoteInputs() { return remote_; }
 
     static std::filesystem::path profileDirectory();
     std::vector<std::string> listProfiles() const;
@@ -109,7 +118,8 @@ public:
 
     std::vector<MidiBinding>& bindings() { return bindings_; }
     const std::vector<MidiBinding>& bindings() const { return bindings_; }
-    void markDirty() { dirty_ = true; dirtyFor_ = 0.0; }
+    void markDirty();
+    bool useBuiltinProfile(const std::string& name);
     bool loadBindings();
     bool saveBindings();
 
@@ -127,11 +137,13 @@ public:
     bool saveDmxBindings();
     bool dmxDamaged() const { return dmxDamaged_; }
     int dmxSkipped() const { return dmxSkipped_; }
-    bool dmxListening() const { return dmxSocket_.isOpen(); }
-    int dmxPort() const { return dmxSocket_.localPort(); }
-    const std::string& dmxError() const { return dmxError_; }
-    unsigned long long dmxPackets() const { return dmxPackets_; }
-    unsigned long long dmxRejected() const { return dmxRejected_; }
+    bool dmxListening() const { return receiver_.artnetOpen(); }
+    int dmxPort() const { return receiver_.artnetPort(); }
+    const std::string& dmxError() const { return dmxError_.empty() ? receiver_.artnetError() : dmxError_; }
+    const DmxReceiver& dmxReceiver() const { return receiver_; }
+    DmxReceiver& dmxReceiver() { return receiver_; }
+    unsigned long long dmxPackets() const { return dmxPackets_ + receiver_.artPackets(); }
+    unsigned long long dmxRejected() const { return receiver_.rejected(); }
     unsigned long long dmxChanges() const { return dmxChanges_; }
     unsigned long long dmxIgnored() const { return dmxBank_.ignored(); }
     const std::vector<DmxIssue>& dmxLoops() const { return dmxLoops_; }
@@ -152,6 +164,10 @@ private:
     void handleMidi(const MidiMessage& message);
     void finishLearn(const MidiEvent& event);
     void handleDmx(const ArtDmxFrame& frame);
+    void watchEncoder(const MidiEvent& event);
+    void sendFeedback();
+    void configureDmx(const ControlConfig& config);
+    void runDeviceSetup(const std::string& bytes);
     void finishDmxLearn(int universe, int channel);
 
     ControlHost& host_;
@@ -163,28 +179,30 @@ private:
     WriteSource source_ = WriteSource::Hand;
     ControlConfig config_;
     UdpSocket socket_;
-    std::unique_ptr<MidiInput> midi_;
-    std::unique_ptr<MidiOutput> output_;
+    MidiPorts ports_;
     MidiFeedback feedback_;
-    std::vector<std::string> midiOutDevices_;
-    std::string midiOutError_;
-    std::string appliedOutDevice_;
+    MidiDeviceSetup deviceSetup_;
+    unsigned outputEpoch_ = 0;
+    double clock_ = 0.0;
     double quietFor_ = 1.0;
     unsigned long long feedbackSent_ = 0;
-    std::vector<std::string> midiDevices_;
+    MidiEncoderDetector encoder_;
+    int encoderBinding_ = -1;
+    double encoderUntil_ = 0.0;
+    bool encoderDecided_ = false;
+    MidiSourceGate syncGate_;
+    RemoteInputs remote_;
     std::vector<MidiBinding> bindings_;
     MidiState midiState_;
-    std::vector<std::unique_ptr<MidiInput>> extraMidi_;
+    std::vector<MidiMessage> arrived_;
     std::vector<MidiMessage> injected_;
     std::vector<MidiMessage> sync_;
     std::string oscError_;
-    std::string midiError_;
     std::string lastOsc_;
     std::array<float, 128> nodeMidi_{};
     std::array<float, 16> nodeOsc_{};
     std::string lastMidi_;
     std::string learnTarget_;
-    std::string appliedMidiDevice_;
     int learnIndex_ = -1;
     bool learning_ = false;
     bool configured_ = false;
@@ -198,8 +216,8 @@ private:
     bool socketWantsOpen_ = false;
     int socketPort_ = 0;
     bool socketRemote_ = false;
-    UdpSocket dmxSocket_;
-    unsigned long long artPolls_ = 0;
+    DmxReceiver receiver_;
+    bool dmxMapping_ = false;
     DmxBank dmxBank_;
     std::vector<DmxBinding> dmxBindings_;
     std::vector<int> dmxLast_;
@@ -212,13 +230,9 @@ private:
     bool dmxLearning_ = false;
     bool dmxDirty_ = false;
     bool dmxDamaged_ = false;
-    bool dmxWanted_ = false;
-    bool dmxRemote_ = false;
-    int dmxWantedPort_ = 0;
     int dmxSkipped_ = 0;
     double dmxDirtyFor_ = 0.0;
     unsigned long long dmxPackets_ = 0;
-    unsigned long long dmxRejected_ = 0;
     unsigned long long dmxChanges_ = 0;
 };
 

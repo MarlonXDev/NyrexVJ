@@ -281,7 +281,8 @@ public:
     void setMixxx(const MixxxSignals& signals) { mixxx_ = signals; }
     const MixxxSignals& mixxx() const { return mixxx_; }
     bool readOutput(std::vector<unsigned char>& rgba, int& width, int& height);
-    void setDmxStrip(bool enabled, bool atTop, const std::uint8_t* grid);
+    void setRemoteInputs(const std::array<float, 8>& values) { remoteInputs_ = values; }
+    void setDmxStrip(bool enabled, const StripShape& shape, const std::uint8_t* pixels);
     bool dmxStripActive() const { return stripEnabled_; }
     int prepareAll(std::string& report);
     bool thumbnailsReady() const { return nextThumb_ >= clips_.size() && deferredThumbs_.empty() && reloadThumbs_.empty(); }
@@ -1329,7 +1330,8 @@ private:
     FullscreenTriangle triangle_;
     DmxStrip strip_;
     bool stripEnabled_ = false;
-    bool stripAtTop_ = true;
+    StripShape stripShape_;
+    std::array<float, 8> remoteInputs_{};
     int currentResolution_ = -1;
     double time_ = 0.0;
     double beat_ = 0.0;

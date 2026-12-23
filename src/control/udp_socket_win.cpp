@@ -291,6 +291,47 @@ bool UdpSocket::connectTo(const std::string& host, int port, std::string& error)
     return true;
 }
 
+std::uint32_t UdpSocket::localAddressTowards(std::uint32_t remote) {
+    if (!acquireWinsock()) {
+        return 0;
+    }
+    const SOCKET handle = ::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    if (handle == INVALID_SOCKET) {
+        releaseWinsock();
+        return 0;
+    }
+    sockaddr_in target{};
+    target.sin_family = AF_INET;
+    target.sin_port = htons(6454);
+    target.sin_addr.s_addr = htonl(remote);
+    sockaddr_in local{};
+    int length = sizeof(local);
+    const bool found = ::connect(handle, reinterpret_cast<const sockaddr*>(&target), sizeof(target)) == 0 && ::getsockname(handle, reinterpret_cast<sockaddr*>(&local), &length) == 0;
+    ::closesocket(handle);
+    releaseWinsock();
+    return found ? ntohl(local.sin_addr.s_addr) : 0;
+}
+
+bool UdpSocket::joinGroup(std::uint32_t group, const std::string& localIp) {
+    ip_mreq request{};
+    request.imr_multiaddr.s_addr = htonl(group);
+    request.imr_interface.s_addr = htonl(INADDR_ANY);
+    if (impl_->handle == INVALID_SOCKET || (!localIp.empty() && ::inet_pton(AF_INET, localIp.c_str(), &request.imr_interface) != 1)) {
+        return false;
+    }
+    return ::setsockopt(impl_->handle, IPPROTO_IP, IP_ADD_MEMBERSHIP, reinterpret_cast<const char*>(&request), sizeof(request)) == 0;
+}
+
+bool UdpSocket::leaveGroup(std::uint32_t group, const std::string& localIp) {
+    ip_mreq request{};
+    request.imr_multiaddr.s_addr = htonl(group);
+    request.imr_interface.s_addr = htonl(INADDR_ANY);
+    if (impl_->handle == INVALID_SOCKET || (!localIp.empty() && ::inet_pton(AF_INET, localIp.c_str(), &request.imr_interface) != 1)) {
+        return false;
+    }
+    return ::setsockopt(impl_->handle, IPPROTO_IP, IP_DROP_MEMBERSHIP, reinterpret_cast<const char*>(&request), sizeof(request)) == 0;
+}
+
 bool UdpSocket::send(const unsigned char* data, int size) {
     if (impl_->handle == INVALID_SOCKET || !impl_->hasTarget || size <= 0) {
         return false;

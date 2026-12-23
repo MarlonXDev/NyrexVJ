@@ -255,6 +255,10 @@ private:
     void buildLayout(ImGuiID dock);
     void buildInterfaceTest();
     void buildDeckTest(const std::function<void(const std::string&)>& shot);
+    using UiTestAdd = std::function<void(std::function<void()>, int, std::function<bool()>, std::function<void()>)>;
+    using UiTestRecord = std::function<void(const std::string&, bool, const std::string&)>;
+    using UiTestShot = std::function<void(const std::string&)>;
+    void buildLightInterfaceTest(const UiTestAdd& add, const UiTestRecord& record, const UiTestShot& shot);
     void openNodeEditorNew();
     void handleShortcuts();
     bool shortcutPressed(shortcuts::Action action, bool repeat = false);
@@ -725,6 +729,16 @@ private:
     void updateLaser(double now);
     void drawLaserWindow();
     void updateStreamDeck(double now);
+    float liveControlValue(ControlItem item, int index) const;
+    void setLiveControl(ControlItem item, int index, float value);
+    void serviceLiveControls(double dt);
+    void seekTimelineCue(bool forward);
+    void serviceBackground(double dt);
+    void updateStage(double dt);
+    void drawLightMaster();
+    void drawStripSection();
+    void drawStageInputSection();
+    void drawRemoteInputsSection();
     void drawStreamDeckSection();
     void streamDeckInput(const streamdeck::InputEvent& event);
     void streamDeckPressTarget(const std::string& id, bool down, float value);
@@ -835,6 +849,16 @@ private:
     ControlSystem control_{engine_.comp, controlHost_};
     OscSender oscOut_;
     StageOutput stage_;
+    struct LiveRequest {
+        ControlItem item = ControlItem::Playing;
+        float value = 0.0f;
+    };
+    std::vector<LiveRequest> liveRequests_;
+    std::array<bool, 2> tempoNudge_{};
+    std::array<double, 2> tempoNudgeTime_{};
+    bool timelinePlayPending_ = false;
+    bool lightBlackout_ = false;
+    bool remoteInputsDirty_ = false;
     SyncSystem sync_;
     NetSyncSystem netSync_{engine_, control_, sync_};
     FailoverSystem failover_{engine_, netSync_};

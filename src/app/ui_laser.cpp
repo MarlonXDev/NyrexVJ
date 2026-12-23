@@ -20,6 +20,7 @@ void App::updateLaser(double now) {
         laserArmed_ = false;
     }
     laserOut_.setArmed(laserArmed_);
+    laserOut_.setDark(engine_.blackout || engine_.holdOutput);
     const bool recording = laserRecordUntil_ > 0.0;
     const bool needed = laserOpen_ || laserArmed_ || recording;
     if (!needed) {
@@ -37,7 +38,7 @@ void App::updateLaser(double now) {
     } else if (laserSampler_.capture(engine_.outputTexture(), engine_.width(), engine_.height(), s.pictureWidth, now) && laserSampler_.ready()) {
         paths = laser::picturePaths(laserSampler_.plane(), laserSampler_.planeWidth(), laserSampler_.planeHeight(), s);
     }
-    const laser::Frame frame = laser::place(laser::scan(paths, s), s, engine_.blackout);
+    const laser::Frame frame = laser::place(laser::scan(paths, s), s, engine_.blackout || engine_.holdOutput);
     laserPreview_ = frame;
     laserOut_.setPointRate(s.pps);
     laserOut_.submit(frame);
@@ -81,11 +82,11 @@ void App::drawLaserWindow() {
             laserMessage_ = error;
         }
     }
-    if (ImGui::GetTime() - laserHeliosAt_ > 3.0) {
+    if (steadyNowSeconds() - laserHeliosAt_ > 3.0) {
         std::string error;
         laserHelios_ = listHeliosDacs(error);
         laserHeliosError_ = error;
-        laserHeliosAt_ = ImGui::GetTime();
+        laserHeliosAt_ = steadyNowSeconds();
     }
     std::vector<LaserDacInfo> dacs = laserFinder_.found();
     dacs.insert(dacs.end(), laserHelios_.begin(), laserHelios_.end());
@@ -228,7 +229,7 @@ void App::drawLaserWindow() {
     ImGui::BeginDisabled(laserRecordUntil_ > 0.0);
     if (ImGui::Button(tr("Save 10 seconds as ILDA"))) {
         laserRecording_.clear();
-        laserRecordUntil_ = ImGui::GetTime() + 10.0;
+        laserRecordUntil_ = steadyNowSeconds() + 10.0;
     }
     ImGui::EndDisabled();
     ImGui::SetItemTooltip("%s", tr("Writes the laser frames of the next 10 seconds as an ILDA file (format 5) into the exports folder, for other laser software."));

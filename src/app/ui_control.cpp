@@ -263,9 +263,71 @@ std::string itemName(const ControlTarget& target) {
     return "";
 }
 
+std::string liveItemName(const ControlTarget& target) {
+    const std::string timeline = std::string(tr("Timeline")) + " / ";
+    const std::string group = std::string(tr("Group")) + " " + std::to_string(target.index + 1) + " / ";
+    switch (target.item) {
+    case ControlItem::GroupOpacity:
+        return group + tr("Opacity");
+    case ControlItem::GroupBypass:
+        return group + tr("Bypass");
+    case ControlItem::GroupSolo:
+        return group + tr("Solo");
+    case ControlItem::GroupEject:
+        return group + tr("Eject");
+    case ControlItem::Playing:
+        return tr("Play or pause");
+    case ControlItem::TempoHalve:
+        return tr("Halve the tempo");
+    case ControlItem::TempoDouble:
+        return tr("Double the tempo");
+    case ControlItem::TempoNudgeDown:
+        return tr("Beat clock slower while held");
+    case ControlItem::TempoNudgeUp:
+        return tr("Beat clock faster while held");
+    case ControlItem::CrossfaderToCenter:
+        return tr("Crossfader to the center");
+    case ControlItem::ColumnRandom:
+        return tr("Random column");
+    case ControlItem::RecordStart:
+        return tr("Start recording");
+    case ControlItem::RecordStop:
+        return tr("Stop recording (hold)");
+    case ControlItem::RecordToggle:
+        return tr("Start recording, hold to stop");
+    case ControlItem::StreamStart:
+        return tr("Start the stream");
+    case ControlItem::StreamStop:
+        return tr("Stop the stream (hold)");
+    case ControlItem::StreamToggle:
+        return tr("Start the stream, hold to stop");
+    case ControlItem::OutputFreeze:
+        return target.index == 0 ? std::string(tr("Freeze all outputs")) : std::string(tr("Output")) + " " + std::to_string(target.index) + " / " + tr("Freeze");
+    case ControlItem::TimelinePlay:
+        return timeline + tr("Play");
+    case ControlItem::TimelineStop:
+        return timeline + tr("Stop");
+    case ControlItem::TimelineNextCue:
+        return timeline + tr("Next cue");
+    case ControlItem::TimelinePreviousCue:
+        return timeline + tr("Previous cue");
+    case ControlItem::TimelinePosition:
+        return timeline + tr("Position");
+    case ControlItem::LightMaster:
+        return tr("Light master");
+    case ControlItem::LightBlackout:
+        return tr("Light blackout");
+    default:
+        return "";
+    }
+}
+
 }
 
 std::string targetLabel(const ControlTarget& target) {
+    if (target.item >= ControlItem::GroupOpacity && target.item <= ControlItem::LightBlackout) {
+        return liveItemName(target);
+    }
     if (target.item == ControlItem::AudioFx) {
         std::string strip = tr("Master");
         if (target.index < kAudioFxMasterBus) {
@@ -303,6 +365,21 @@ std::string targetLabelById(const std::string& id) {
 
 namespace {
 
+bool drawRange(const char* id, float& low, float& high) {
+    const bool flipped = low > high;
+    float from = std::min(low, high) * 100.0f;
+    float to = std::max(low, high) * 100.0f;
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (!ImGui::DragFloatRange2(id, &from, &to, 0.5f, 0.0f, 100.0f, "%.0f%%", "%.0f%%", ImGuiSliderFlags_AlwaysClamp)) {
+        return false;
+    }
+    from = std::clamp(from, 0.0f, 100.0f) / 100.0f;
+    to = std::clamp(to, 0.0f, 100.0f) / 100.0f;
+    low = flipped ? to : from;
+    high = flipped ? from : to;
+    return true;
+}
+
 const char* kindLabel(ControlKind kind) {
     switch (kind) {
     case ControlKind::Toggle:
@@ -338,6 +415,9 @@ void App::drawControlPage() {
     }
     if (ui::section(tr("Web interface"))) {
         drawApiSection();
+    }
+    if (ui::section(tr("OSC and body motion as sources"))) {
+        drawRemoteInputsSection();
     }
     if (ui::section(tr("OSC output"))) {
         drawOscOutSection();
@@ -449,7 +529,7 @@ void App::drawKeyMapSection() {
             const char* modes[kKeyModeCount] = {tr("Press"), tr("Toggle"), tr("Hold"), tr("Set value"), tr("Mouse X"), tr("Mouse Y")};
             int mode = static_cast<int>(binding.mode);
             ImGui::SetNextItemWidth(-FLT_MIN);
-            if (ImGui::Combo("##keyMode", &mode, modes, kKeyModeCount)) {
+            if (ui::combo("##keyMode", &mode, modes, kKeyModeCount)) {
                 binding.mode = static_cast<KeyMode>(std::clamp(mode, 0, kKeyModeCount - 1));
                 persist();
             }
@@ -502,6 +582,8 @@ void App::drawNetworkAccessSection() {
     input.sync = {netSync_.running() && netSync_.role() == netsync::Role::Master, settings_.netSyncAllowRemote, netSync_.localPort()};
     input.osc = {control_.oscListening(), settings_.oscAllowRemote, settings_.oscPort};
     input.dmx = {control_.dmxListening(), settings_.dmxInAllowRemote, settings_.dmxInPort};
+    input.sacn = {control_.dmxReceiver().sacnOpen(), true, kSacnPort};
+    input.motion = {control_.remoteInputs().listening(), settings_.remoteInputs.motionRemote, settings_.remoteInputs.motionPort};
     input.tunnel = {tunnel_.role() == TunnelRole::Host && tunnel_.state() == TunnelState::Running, true, tunnel_.localPort()};
     const std::vector<exposure::Entry> entries = exposure::reachableFromOthers(input);
     std::vector<exposure::Entry> plain;
@@ -541,6 +623,12 @@ void App::drawNetworkAccessSection() {
             break;
         case exposure::Channel::DmxInput:
             name = tr("DMX input");
+            break;
+        case exposure::Channel::SacnInput:
+            name = tr("sACN input");
+            break;
+        case exposure::Channel::MotionInput:
+            name = tr("Body motion");
             break;
         case exposure::Channel::CollaborationTunnel:
             break;
@@ -989,6 +1077,9 @@ void App::drawMidiSection() {
     const bool anyDevice = settings_.midiDevice == ControlSystem::kAnyMidiDevice;
     const std::string current = settings_.midiDevice.empty() ? std::string(tr("None")) : (anyDevice ? std::string(tr("All devices")) : settings_.midiDevice);
     if (ui::beginCombo("##midiDevice", current.c_str())) {
+        if (ImGui::IsWindowAppearing()) {
+            control_.refreshMidiDevices();
+        }
         if (ImGui::Selectable(tr("None"), settings_.midiDevice.empty())) {
             settings_.midiDevice.clear();
             persist();
@@ -1016,6 +1107,7 @@ void App::drawMidiSection() {
         ImGui::TextColored(kGood, "%s%s", tr("Receiving from "), anyDevice ? tr("All devices") : settings_.midiDevice.c_str());
     } else if (!control_.midiError().empty()) {
         ImGui::TextColored(kBad, "%s", trMessage(control_.midiError()).c_str());
+        ImGui::TextDisabled("%s", tr("It connects by itself as soon as it is plugged in."));
     } else if (devices.empty()) {
         ImGui::TextDisabled("%s", tr("No MIDI devices found"));
     } else {
@@ -1037,13 +1129,17 @@ void App::drawMidiSection() {
         }
         ImGui::SetItemTooltip("%s", tr("MIDI note 60 is called C3 in many DJ and VJ programs and C4 in others. This only changes how notes are named."));
     }
+    if (ImGui::Checkbox(trId("Faders pick up the value first", "midiPickup"), &settings_.midiPickup)) {
+        persist();
+    }
+    ImGui::SetItemTooltip("%s", tr("A fader or knob only takes over when it reaches the current value, so nothing jumps after a page change or after moving the control with the mouse."));
     ImGui::Spacing();
     if (ImGui::Checkbox(trId("Send feedback to the controller", "midiFeedback"), &settings_.midiFeedback)) {
         persist();
     }
     ImGui::SetItemTooltip("%s", tr("Lights pads and moves faders on a controller that has an output port. Pads light while their clip, column, deck or switch is active, faders follow the value."));
     if (!control_.midiOutSupported()) {
-        ImGui::TextDisabled("%s", trMessage("MIDI feedback is only available on Windows in this version").c_str());
+        ImGui::TextDisabled("%s", tr("MIDI feedback works on Windows and macOS."));
     }
     ImGui::BeginDisabled(!settings_.midiFeedback || !control_.midiOutSupported());
     ImGui::AlignTextToFramePadding();
@@ -1053,6 +1149,9 @@ void App::drawMidiSection() {
     const std::vector<std::string>& outputs = control_.midiOutDevices();
     const std::string currentOut = settings_.midiOutDevice.empty() ? std::string(tr("None")) : settings_.midiOutDevice;
     if (ui::beginCombo("##midiOutDevice", currentOut.c_str())) {
+        if (ImGui::IsWindowAppearing()) {
+            control_.refreshMidiOutDevices();
+        }
         if (ImGui::Selectable(tr("None"), settings_.midiOutDevice.empty())) {
             settings_.midiOutDevice.clear();
             persist();
@@ -1105,10 +1204,7 @@ void App::drawProfilesSection() {
         ImGui::TextUnformatted(name.c_str());
         ImGui::SameLine(ui::px(260.0f));
         if (ImGui::SmallButton(trId("Load", "builtinProfileLoad"))) {
-            std::vector<MidiBinding> made;
-            if (builtinControllerProfile(name, made)) {
-                control_.bindings() = made;
-                control_.markDirty();
+            if (control_.useBuiltinProfile(name)) {
                 profileMessage_ = std::string(tr("Profile loaded")) + ": " + name;
                 profileMessageGood_ = true;
             }
@@ -1116,6 +1212,9 @@ void App::drawProfilesSection() {
         ImGui::SetItemTooltip("%s", tr("Replaces your MIDI mappings with this layout. Clip pads, faders and scene buttons are set up for 8 layers. Save it as your own profile to change it."));
         ImGui::PopID();
     }
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", tr("The profiles for the APC mini mk2 and the Launchpads follow the manufacturer documents and were not tried on the devices. Turn on feedback so that the pads light up."));
+    ImGui::PopTextWrapPos();
     ImGui::TextDisabled("%s", tr("Your profiles"));
     static std::vector<std::string> profiles;
     static double profilesAt = -10.0;
@@ -1244,11 +1343,12 @@ void App::drawBindingsSection() {
 
     ImGui::Spacing();
     int removeIndex = -1;
-    if (ImGui::BeginTable("bindings", 6, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
+    if (ImGui::BeginTable("bindings", 7, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
         ImGui::TableSetupColumn(tr("Source"), ImGuiTableColumnFlags_WidthFixed, ui::px(130.0f));
         ImGui::TableSetupColumn(tr("Controls"), ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableSetupColumn(tr("Mode"), ImGuiTableColumnFlags_WidthFixed, ui::px(120.0f));
-        ImGui::TableSetupColumn(tr("Invert"), ImGuiTableColumnFlags_WidthFixed, ui::px(84.0f));
+        ImGui::TableSetupColumn(tr("Range"), ImGuiTableColumnFlags_WidthFixed, ui::px(130.0f));
+        ImGui::TableSetupColumn(tr("Invert"), ImGuiTableColumnFlags_WidthFixed, ui::px(64.0f));
         ImGui::TableSetupColumn("##learn", ImGuiTableColumnFlags_WidthFixed, ui::px(64.0f));
         ImGui::TableSetupColumn("##remove", ImGuiTableColumnFlags_WidthFixed, ui::px(80.0f));
         ImGui::TableHeadersRow();
@@ -1264,6 +1364,9 @@ void App::drawBindingsSection() {
                 ImGui::Text("%s %d  ch %s", kind.c_str(), binding.number, channel.c_str());
             } else {
                 ImGui::Text("%s %d (%s)  ch %s", kind.c_str(), binding.number, midiNoteName(binding.number, settings_.midiMiddleC4).c_str(), channel.c_str());
+            }
+            if (control_.midiWaiting(i)) {
+                ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "%s", tr("waits for the value"));
             }
             ImGui::TableNextColumn();
             if (binding.mode == MidiMode::Cycle) {
@@ -1315,6 +1418,14 @@ void App::drawBindingsSection() {
                         if (ImGui::SliderFloat(tr("Step"), &binding.step, 0.001f, 0.25f, "%.3f", ImGuiSliderFlags_Logarithmic)) {
                             control_.markDirty();
                         }
+                        const char* encoders[kMidiEncoderCount] = {tr("Two's complement (1 / 127)"), tr("Sign bit (1 / 65)"), tr("Offset (65 / 63)"), tr("Automatic")};
+                        int encoder = static_cast<int>(binding.encoder);
+                        ImGui::SetNextItemWidth(ui::px(220.0f));
+                        if (ImGui::Combo(tr("Knob sends"), &encoder, encoders, kMidiEncoderCount)) {
+                            binding.encoder = static_cast<MidiEncoder>(std::clamp(encoder, 0, kMidiEncoderCount - 1));
+                            control_.markDirty();
+                        }
+                        ImGui::SetItemTooltip("%s", tr("The values for one step to the right and one step to the left. Learn finds this out by itself when you turn the knob to the right."));
                     }
                     if (binding.mode == MidiMode::Cycle) {
                         const char* orders[kMidiCycleOrderCount] = {tr("Next"), tr("Previous"), tr("Random")};
@@ -1359,16 +1470,41 @@ void App::drawBindingsSection() {
                     }
                     ImGui::Separator();
                     ImGui::TextDisabled("%s", tr("Feedback values for the lights of the controller"));
-                    int colors[3] = {binding.colorEmpty, binding.colorOff, binding.colorOn};
-                    ImGui::SetNextItemWidth(ui::px(220.0f));
-                    if (ImGui::SliderInt3(tr("Empty, loaded, playing"), colors, 0, 127)) {
-                        binding.colorEmpty = colors[0];
-                        binding.colorOff = colors[1];
-                        binding.colorOn = colors[2];
-                        control_.markDirty();
+                    if (ImGui::BeginTable("##lights", 3, ImGuiTableFlags_SizingFixedFit)) {
+                        ImGui::TableSetupColumn(tr("State"), ImGuiTableColumnFlags_WidthFixed, ui::px(90.0f));
+                        ImGui::TableSetupColumn(tr("Value"), ImGuiTableColumnFlags_WidthFixed, ui::px(130.0f));
+                        ImGui::TableSetupColumn(tr("Channel"), ImGuiTableColumnFlags_WidthFixed, ui::px(130.0f));
+                        ImGui::TableHeadersRow();
+                        const char* states[] = {tr("Empty"), tr("Loaded"), tr("Playing"), tr("Waiting")};
+                        int* colors[] = {&binding.colorEmpty, &binding.colorOff, &binding.colorOn, &binding.colorWaiting};
+                        for (size_t light = 0; light < 4; ++light) {
+                            ImGui::PushID(static_cast<int>(light));
+                            ImGui::TableNextRow();
+                            ImGui::TableNextColumn();
+                            ImGui::AlignTextToFramePadding();
+                            ImGui::TextUnformatted(states[light]);
+                            ImGui::TableNextColumn();
+                            ImGui::SetNextItemWidth(-FLT_MIN);
+                            if (ImGui::SliderInt("##lightValue", colors[light], light == 3 ? -1 : 0, 127, light == 3 && binding.colorWaiting < 0 ? tr("blinks") : "%d")) {
+                                control_.markDirty();
+                            }
+                            ImGui::TableNextColumn();
+                            ImGui::SetNextItemWidth(-FLT_MIN);
+                            int& lightChannel = binding.lightChannels[light];
+                            if (ImGui::SliderInt("##lightChannel", &lightChannel, 0, 16, lightChannel == 0 ? "-" : "%d")) {
+                                control_.markDirty();
+                            }
+                            ImGui::PopID();
+                        }
+                        ImGui::EndTable();
                     }
+                    ImGui::TextDisabled("%s", tr("Some controllers choose brightness, blinking or pulsing with the MIDI channel."));
                     ImGui::EndPopup();
                 }
+            }
+            ImGui::TableNextColumn();
+            if (drawRange("##midiRange", binding.low, binding.high)) {
+                control_.markDirty();
             }
             ImGui::TableNextColumn();
             bool inverted = binding.low > binding.high;

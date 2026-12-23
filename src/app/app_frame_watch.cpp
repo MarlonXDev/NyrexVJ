@@ -54,7 +54,7 @@ void App::serviceFrameWatch(double dt, bool rendered) {
             frameGuard_.rebase();
             frameGuard_.watchdog().beat();
         }
-        const double now = ImGui::GetTime();
+        const double now = steadyNowSeconds();
         double stalled = 0.0;
         if (frameGuard_.watchdog().takeResume(stalled)) {
             stallNoticeAt_ = now;

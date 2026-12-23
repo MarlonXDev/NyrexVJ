@@ -29,6 +29,8 @@ std::vector<Entry> reachableFromOthers(const Input& input) {
     add(out, input.sync, Channel::NetworkSync, Protection::SignedFrames, false);
     add(out, input.osc, Channel::OscInput, Protection::None, false);
     add(out, input.dmx, Channel::DmxInput, Protection::None, false);
+    add(out, input.sacn, Channel::SacnInput, Protection::None, false);
+    add(out, input.motion, Channel::MotionInput, Protection::None, false);
     add(out, input.tunnel, Channel::CollaborationTunnel, Protection::SignedFrames, false);
     return out;
 }

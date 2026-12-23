@@ -1,5 +1,7 @@
 #include "control/control_system.hpp"
 
+#include "control/midi_bytes.hpp"
+
 #include <cmath>
 #include <cstdlib>
 
@@ -25,6 +27,9 @@ constexpr int kMaxPacketsPerUpdate = 512;
 constexpr double kSaveDelay = 0.5;
 constexpr size_t kMaxSyncMessages = 8192;
 constexpr double kFeedbackQuietSeconds = 0.3;
+constexpr double kBlinkSeconds = 0.25;
+constexpr double kEncoderWait = 0.8;
+constexpr double kEncoderWatch = 8.0;
 
 std::filesystem::path bindingsPath() {
     return std::filesystem::path(userDataDir()) / "controls.json";
@@ -36,7 +41,7 @@ std::filesystem::path dmxPath() {
 
 }
 
-ControlSystem::ControlSystem(Composition& comp, ControlHost& host) : host_(host), router_(comp, host), midi_(createMidiInput()), output_(createMidiOutput()) {
+ControlSystem::ControlSystem(Composition& comp, ControlHost& host) : host_(host), router_(comp, host) {
     comp_ = &comp;
     router_.setObserver(this);
 }
@@ -54,6 +59,14 @@ void ControlSystem::controlWritten(int target, float value) {
 }
 
 ControlSystem::~ControlSystem() {
+    if (ports_.outputOpen()) {
+        std::vector<MidiMessage> dark;
+        feedback_.darken(dark);
+        for (const MidiMessage& message : dark) {
+            ports_.send(message);
+        }
+        runDeviceSetup(deviceSetup_.leave);
+    }
     if (dirty_) {
         saveBindings();
     }
@@ -63,19 +76,87 @@ ControlSystem::~ControlSystem() {
 }
 
 void ControlSystem::refreshMidiDevices() {
-    midiDevices_ = midi_->listDevices();
+    ports_.refresh();
 }
 
 void ControlSystem::refreshMidiOutDevices() {
-    midiOutDevices_ = output_->listDevices();
+    ports_.refresh();
 }
 
 void ControlSystem::useMidiOutput(std::unique_ptr<MidiOutput> output) {
-    output_->close();
-    output_ = std::move(output);
+    ports_.useOutput(std::move(output));
     feedback_.reset();
-    midiOutError_.clear();
-    appliedOutDevice_.clear();
+}
+
+void ControlSystem::runDeviceSetup(const std::string& text) {
+    const std::vector<std::uint8_t> bytes = midiBytesFromHex(text);
+    if (!bytes.empty()) {
+        ports_.sendBytes(bytes);
+    }
+}
+
+void ControlSystem::markDirty() {
+    dirty_ = true;
+    dirtyFor_ = 0.0;
+    midiState_.pickup.clear();
+}
+
+bool ControlSystem::midiWaiting(size_t binding) const {
+    const auto found = midiState_.pickup.find(binding);
+    return config_.midiPickup && found != midiState_.pickup.end() && found->second.seen && !found->second.holding;
+}
+
+bool ControlSystem::useBuiltinProfile(const std::string& name) {
+    std::vector<MidiBinding> made;
+    if (!builtinControllerProfile(name, made)) {
+        return false;
+    }
+    bindings_ = std::move(made);
+    midiState_ = MidiState{};
+    runDeviceSetup(deviceSetup_.leave);
+    deviceSetup_ = builtinControllerSetup(name);
+    runDeviceSetup(deviceSetup_.enter);
+    feedback_.reset();
+    markDirty();
+    return true;
+}
+
+void ControlSystem::configureDmx(const ControlConfig& config) {
+    const bool stageArt = config.stageInput.kind == DmxInputKind::ArtNet;
+    const bool listening = config.dmxEnabled || stageArt;
+    dmxLoops_ = dmxLoopIssues(listening, config.dmxPort, config.dmxAllowRemote, config.dmxSenders);
+    const bool blocked = listening && dmxHasLoop(dmxLoops_);
+    DmxReceiverConfig receiver;
+    receiver.artnet = listening && !blocked;
+    receiver.artnetPort = config.dmxPort;
+    receiver.artnetRemote = config.dmxAllowRemote;
+    receiver.sacn = config.stageInput.kind == DmxInputKind::Sacn;
+    receiver.sacnBind = config.stageInput.sacnBind;
+    for (int u = 0; u < kDmxUniverses; ++u) {
+        if (config.stageInput.feeds[static_cast<size_t>(u)] == DmxFeed::Own) {
+            continue;
+        }
+        const int universe = DmxInputMixer::inputUniverse(config.stageInput, u);
+        if (receiver.sacn) {
+            receiver.sacnUniverses.push_back(universe);
+        } else if (stageArt) {
+            receiver.polledUniverses.push_back(universe);
+        }
+    }
+    if (config.dmxEnabled) {
+        for (const DmxBinding& binding : dmxBindings_) {
+            receiver.polledUniverses.push_back(binding.universe);
+        }
+    }
+    std::sort(receiver.polledUniverses.begin(), receiver.polledUniverses.end());
+    receiver.polledUniverses.erase(std::unique(receiver.polledUniverses.begin(), receiver.polledUniverses.end()), receiver.polledUniverses.end());
+    receiver_.configure(receiver);
+    if (dmxMapping_ != config.dmxEnabled || !receiver.artnet) {
+        dmxBank_.clear();
+        std::fill(dmxLast_.begin(), dmxLast_.end(), -1);
+    }
+    dmxMapping_ = config.dmxEnabled;
+    dmxError_ = blocked ? "The DMX input stays off because an output sends into its port" : std::string();
 }
 
 void ControlSystem::configure(const ControlConfig& config) {
@@ -90,63 +171,19 @@ void ControlSystem::configure(const ControlConfig& config) {
         socketPort_ = config.oscPort;
         socketRemote_ = config.oscAllowRemote;
     }
-    if (!configured_ || config.midiDevice != appliedMidiDevice_) {
-        midi_->stop();
-        for (auto& extra : extraMidi_) {
-            extra->stop();
-        }
-        extraMidi_.clear();
-        midiError_.clear();
-        if (config.midiDevice == kAnyMidiDevice) {
-            const std::vector<std::string> all = midi_->listDevices();
-            for (size_t i = 0; i < all.size() && i < 16; ++i) {
-                if (i == 0) {
-                    midi_->start(all[i], midiError_);
-                    continue;
-                }
-                std::unique_ptr<MidiInput> extra = createMidiInput();
-                std::string error;
-                if (extra && extra->start(all[i], error)) {
-                    extraMidi_.push_back(std::move(extra));
-                }
-            }
-        } else if (!config.midiDevice.empty()) {
-            midi_->start(config.midiDevice, midiError_);
-        }
-        appliedMidiDevice_ = config.midiDevice;
-        refreshMidiDevices();
-    }
-    dmxLoops_ = dmxLoopIssues(config.dmxEnabled, config.dmxPort, config.dmxAllowRemote, config.dmxSenders);
-    const bool dmxBlocked = config.dmxEnabled && dmxHasLoop(dmxLoops_);
-    const bool dmxWanted = config.dmxEnabled && !dmxBlocked;
-    if (!configured_ || dmxWanted != dmxWanted_ || config.dmxPort != dmxWantedPort_ || config.dmxAllowRemote != dmxRemote_) {
-        dmxSocket_.close();
-        dmxError_.clear();
-        dmxBank_.clear();
-        std::fill(dmxLast_.begin(), dmxLast_.end(), -1);
-        if (dmxWanted) {
-            dmxSocket_.openExclusive(config.dmxPort, config.dmxAllowRemote, dmxError_);
-        }
-        dmxWanted_ = dmxWanted;
-        dmxWantedPort_ = config.dmxPort;
-        dmxRemote_ = config.dmxAllowRemote;
-    }
-    if (dmxBlocked) {
-        dmxError_ = "The DMX input stays off because an output sends into its port";
-    } else if (!config.dmxEnabled) {
-        dmxError_.clear();
-    }
     const std::string wantedOut = config.midiFeedback ? config.midiOutDevice : std::string();
-    if (!configured_ || wantedOut != appliedOutDevice_) {
-        output_->close();
-        midiOutError_.clear();
-        feedback_.reset();
-        if (!wantedOut.empty()) {
-            output_->open(wantedOut, midiOutError_);
+    const std::string previousOut = config_.midiFeedback ? config_.midiOutDevice : std::string();
+    if (configured_ && wantedOut != previousOut && ports_.outputOpen()) {
+        std::vector<MidiMessage> dark;
+        feedback_.darken(dark);
+        for (const MidiMessage& message : dark) {
+            ports_.send(message);
         }
-        appliedOutDevice_ = wantedOut;
-        refreshMidiOutDevices();
+        runDeviceSetup(deviceSetup_.leave);
     }
+    ports_.configure(config.midiDevice, wantedOut);
+    configureDmx(config);
+    remote_.configure(config.remote);
     config_ = config;
     configured_ = true;
 }
@@ -158,6 +195,7 @@ bool ControlSystem::handleOsc(const OscMessage& message, std::uint32_t replyAddr
     if (tap_ != nullptr) {
         tap_->osc(message);
     }
+    remote_.take(message, clock_, router_);
     const std::string prefix = kOscPrefix;
     if (message.address.compare(0, prefix.size(), prefix) != 0) {
         return false;
@@ -275,7 +313,7 @@ bool ControlSystem::fireTarget(const std::string& id, float value) {
     if (target < 0) {
         return false;
     }
-    return router_.set(target, value, false);
+    return router_.set(target, value, false, source_ != WriteSource::Hand);
 }
 
 void ControlSystem::startLearn(int bindingIndex, const std::string& target) {
@@ -293,6 +331,7 @@ void ControlSystem::cancelLearn() {
 void ControlSystem::finishLearn(const MidiEvent& event) {
     if (learnIndex_ >= 0 && learnIndex_ < static_cast<int>(bindings_.size())) {
         MidiBinding& binding = bindings_[static_cast<size_t>(learnIndex_)];
+        encoderBinding_ = learnIndex_;
         binding.kind = event.kind;
         binding.channel = event.channel;
         binding.number = event.number;
@@ -306,9 +345,42 @@ void ControlSystem::finishLearn(const MidiEvent& event) {
         binding.number = event.number;
         binding.target = learnTarget_;
         bindings_.push_back(binding);
+        encoderBinding_ = static_cast<int>(bindings_.size()) - 1;
     }
+    const int target = controlTargetIndex(bindings_[static_cast<size_t>(encoderBinding_)].target);
+    if (event.kind != MidiKind::ControlChange || target < 0 || controlTargets()[static_cast<size_t>(target)].kind != ControlKind::Continuous) {
+        encoderBinding_ = -1;
+    }
+    encoder_.start();
+    encoderDecided_ = false;
+    encoderUntil_ = clock_ + kEncoderWait;
+    midiState_ = MidiState{};
     cancelLearn();
     markDirty();
+    watchEncoder(event);
+}
+
+void ControlSystem::watchEncoder(const MidiEvent& event) {
+    if (encoderBinding_ < 0 || encoderBinding_ >= static_cast<int>(bindings_.size())) {
+        encoderBinding_ = -1;
+        return;
+    }
+    MidiBinding& binding = bindings_[static_cast<size_t>(encoderBinding_)];
+    if (event.kind != binding.kind || event.number != binding.number || event.channel != binding.channel) {
+        return;
+    }
+    const MidiEncoderDetector::Result result = encoder_.feed(static_cast<int>(std::lround(event.value * 127.0f)));
+    if (result == MidiEncoderDetector::Result::Absolute) {
+        encoderBinding_ = -1;
+        return;
+    }
+    if (result == MidiEncoderDetector::Result::Relative && (!encoderDecided_ || binding.encoder != encoder_.encoder())) {
+        binding.mode = MidiMode::Relative;
+        binding.encoder = encoder_.encoder();
+        encoderUntil_ = clock_ + kEncoderWatch;
+        encoderDecided_ = true;
+        markDirty();
+    }
 }
 
 void ControlSystem::handleMidi(const MidiMessage& message) {
@@ -328,31 +400,56 @@ void ControlSystem::handleMidi(const MidiMessage& message) {
         }
         return;
     }
-    applyMidi(bindings_, event, router_, &midiState_, router_.page(false));
-}
-
-bool ControlSystem::midiRunning() const {
-    if (midi_->running()) {
-        return true;
-    }
-    for (const auto& extra : extraMidi_) {
-        if (extra->running()) {
-            return true;
+    if (encoderBinding_ >= 0) {
+        const bool deciding = !encoderDecided_;
+        const int watched = encoderBinding_;
+        watchEncoder(event);
+        if (deciding && encoderBinding_ == watched && event.kind == MidiKind::ControlChange && watched < static_cast<int>(bindings_.size()) && bindings_[static_cast<size_t>(watched)].number == event.number) {
+            return;
         }
     }
-    return false;
+    applyMidi(bindings_, event, router_, &midiState_, router_.page(false), config_.midiPickup);
+}
+
+void ControlSystem::sendFeedback() {
+    if (!ports_.outputOpen()) {
+        return;
+    }
+    if (ports_.outputEpoch() != outputEpoch_) {
+        outputEpoch_ = ports_.outputEpoch();
+        feedback_.reset();
+        runDeviceSetup(deviceSetup_.enter);
+    }
+    MidiFeedbackView view;
+    view.allowContinuous = quietFor_ > kFeedbackQuietSeconds;
+    view.page = router_.page(false);
+    view.blinkOn = std::fmod(clock_, kBlinkSeconds * 2.0) < kBlinkSeconds;
+    std::vector<MidiMessage> feedback;
+    feedback_.compute(bindings_, router_, feedback, view);
+    for (const MidiMessage& message : feedback) {
+        if (!ports_.send(message)) {
+            break;
+        }
+        ++feedbackSent_;
+        if (monitor_.enabled()) {
+            monitor_.add(MonitorKind::Midi, true, describeMidi(message));
+        }
+    }
 }
 
 void ControlSystem::update(double dt) {
-    std::vector<MidiMessage> messages;
-    messages.swap(injected_);
-    midi_->drain(messages);
-    for (auto& extra : extraMidi_) {
-        extra->drain(messages);
+    clock_ += std::max(dt, 0.0);
+    router_.advance(dt);
+    if (encoderBinding_ >= 0 && clock_ >= encoderUntil_) {
+        encoderBinding_ = -1;
     }
+    std::vector<MidiMessage>& messages = arrived_;
+    messages.clear();
+    messages.swap(injected_);
+    ports_.drain(messages);
     for (const MidiMessage& message : messages) {
         if (isSystemMidi(message)) {
-            if (sync_.size() < kMaxSyncMessages) {
+            if (syncGate_.accept(message, clock_) && sync_.size() < kMaxSyncMessages) {
                 sync_.push_back(message);
             }
         } else {
@@ -369,35 +466,20 @@ void ControlSystem::update(double dt) {
             }
         }
     }
-    if (output_->isOpen()) {
-        std::vector<MidiMessage> feedback;
-        feedback_.compute(bindings_, router_, feedback, quietFor_ > kFeedbackQuietSeconds, router_.page(false));
-        for (const MidiMessage& message : feedback) {
-            if (output_->send(message)) {
-                ++feedbackSent_;
-                if (monitor_.enabled()) {
-                    monitor_.add(MonitorKind::Midi, true, describeMidi(message));
-                }
-            } else {
-                midiOutError_ = "The MIDI output stopped answering";
-                output_->close();
-                break;
-            }
-        }
-    }
+    sendFeedback();
 
     if (socket_.isOpen()) {
-        unsigned char buffer[2048];
+        static thread_local std::array<unsigned char, 65536> buffer;
         std::vector<OscMessage> parsed;
         for (int packets = 0; packets < kMaxPacketsPerUpdate; ++packets) {
             std::uint32_t from = 0;
             std::uint16_t fromPort = 0;
-            const int received = socket_.receiveFrom(buffer, static_cast<int>(sizeof(buffer)), from, fromPort);
+            const int received = socket_.receiveFrom(buffer.data(), static_cast<int>(buffer.size()), from, fromPort);
             if (received <= 0) {
                 break;
             }
             parsed.clear();
-            if (parseOscPacket(buffer, static_cast<size_t>(received), parsed)) {
+            if (parseOscPacket(buffer.data(), static_cast<size_t>(received), parsed)) {
                 for (const OscMessage& message : parsed) {
                     handleOsc(message, from, fromPort);
                 }
@@ -405,32 +487,13 @@ void ControlSystem::update(double dt) {
         }
     }
 
-    if (dmxSocket_.isOpen()) {
-        unsigned char buffer[1024];
-        std::uint32_t address = 0;
-        std::uint16_t port = 0;
-        for (int packets = 0; packets < kMaxPacketsPerUpdate; ++packets) {
-            const int received = dmxSocket_.receiveFrom(buffer, static_cast<int>(sizeof(buffer)), address, port);
-            if (received <= 0) {
-                break;
-            }
-            ArtDmxFrame frame;
-            if (parseArtDmx(buffer, static_cast<size_t>(received), frame)) {
-                ++dmxPackets_;
-                handleDmx(frame);
-            } else if (isArtPoll(buffer, static_cast<size_t>(received))) {
-                ++artPolls_;
-                int universe = 0;
-                if (!dmxBindings_.empty()) {
-                    universe = dmxBindings_.front().universe;
-                }
-                const std::vector<std::uint8_t> reply = buildArtPollReply(0, "NyrexVJ", "NyrexVJ DMX input", universe);
-                dmxSocket_.sendTo(address, port, reply.data(), static_cast<int>(reply.size()));
-            } else {
-                ++dmxRejected_;
-            }
+    remote_.update(clock_, router_);
+    receiver_.update(clock_, [this](const std::uint8_t* data, size_t size) {
+        ArtDmxFrame frame;
+        if (dmxMapping_ && parseArtDmx(data, size, frame)) {
+            handleDmx(frame);
         }
-    }
+    });
 
     if (dirty_) {
         dirtyFor_ += dt;
@@ -442,6 +505,7 @@ void ControlSystem::update(double dt) {
         dmxDirtyFor_ += dt;
         if (dmxDirtyFor_ >= kSaveDelay) {
             saveDmxBindings();
+            configureDmx(config_);
         }
     }
 }
@@ -589,6 +653,7 @@ bool ControlSystem::loadBindings() {
     file.close();
     const std::string text = buffer.str();
     if (bindingsFromJson(text, bindings_)) {
+        deviceSetup_ = deviceSetupFromJson(text);
         return true;
     }
     if (keepNewerCopy(bindingsPath(), "version", 1)) {
@@ -606,7 +671,7 @@ bool ControlSystem::loadBindings() {
 bool ControlSystem::saveBindings() {
     dirty_ = false;
     dirtyFor_ = 0.0;
-    return writeFileAtomic(bindingsPath(), bindingsToJson(bindings_));
+    return writeFileAtomic(bindingsPath(), bindingsToJson(bindings_, deviceSetup_));
 }
 
 std::filesystem::path ControlSystem::profileDirectory() {
@@ -651,7 +716,7 @@ bool ControlSystem::saveProfile(const std::string& name, std::string& error) {
             error = "The profile could not be written";
             return false;
         }
-        out << profileToJson(clean, bindings_);
+        out << profileToJson(clean, bindings_, deviceSetup_);
         if (!out.good()) {
             error = "The profile could not be written";
             return false;
@@ -691,7 +756,14 @@ bool ControlSystem::loadProfile(const std::string& name, std::string& error) {
         return false;
     }
     bindings_ = parsed;
-    feedback_.reset();
+    midiState_ = MidiState{};
+    const MidiDeviceSetup setup = deviceSetupFromJson(buffer.str());
+    if (setup != deviceSetup_) {
+        runDeviceSetup(deviceSetup_.leave);
+        runDeviceSetup(setup.enter);
+        deviceSetup_ = setup;
+        feedback_.reset();
+    }
     markDirty();
     return true;
 }

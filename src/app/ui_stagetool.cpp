@@ -6,7 +6,6 @@
 #include "core/pixel_map.hpp"
 #include "core/settings.hpp"
 #include "core/utf.hpp"
-#include "render/dmx_strip.hpp"
 
 #include <algorithm>
 #include <array>
@@ -78,6 +77,12 @@ std::string blockText(int cell) {
     return std::to_string(column + 1) + "/" + std::to_string(row + 1);
 }
 
+std::string placeIn(StripShape shape, bool pad, int universe, int channel) {
+    shape.pad = pad;
+    const std::string place = stripPlace(shape, universe, channel);
+    return place.empty() ? std::string("-") : place;
+}
+
 const char* layoutName(bool pad) {
     return pad ? tr("40 columns per universe (520 cells)") : tr("Universes back to back (512 cells)");
 }
@@ -142,17 +147,25 @@ bool stepButtons(int& value, int low, int high) {
     return changed;
 }
 
-void drawStripGrid(const char* id, const std::uint8_t* grid, bool pad, const DmxConfig& dmx, int highlightLane) {
+const char* placeName(const DmxConfig& dmx) {
+    if (dmx.stripSide != StripSide::None) {
+        return dmx.stripSide == StripSide::Left ? tr("Left edge") : tr("Right edge");
+    }
+    return dmx.stripAtTop ? tr("Top edge") : tr("Bottom edge");
+}
+
+void drawStripGrid(const char* id, const std::uint8_t* pixels, const StripShape& shape, const DmxConfig& dmx, int highlightLane) {
     std::array<int, kVrslCells> laneAt;
     laneAt.fill(-1);
     for (size_t i = 0; i < dmx.lanes.size(); ++i) {
         const DmxLane& lane = dmx.lanes[i];
-        const int cell = vrslCell(lane.universe, lane.channel, pad);
+        int color = 0;
+        const int cell = stripCell(shape, lane.universe, lane.channel, color);
         if (cell >= 0) {
             laneAt[static_cast<size_t>(cell)] = static_cast<int>(i);
         }
         if (lane.fine && lane.channel < kDmxChannels) {
-            const int low = vrslCell(lane.universe, lane.channel + 1, pad);
+            const int low = stripCell(shape, lane.universe, lane.channel + 1, color);
             if (low >= 0) {
                 laneAt[static_cast<size_t>(low)] = static_cast<int>(i);
             }
@@ -165,16 +178,18 @@ void drawStripGrid(const char* id, const std::uint8_t* grid, bool pad, const Dmx
     const ImVec2 origin = ImGui::GetCursorScreenPos();
     ImGui::Dummy(size);
     ImDrawList* draw = ImGui::GetWindowDrawList();
-    const int stride = pad ? kVrslSectorsPerUniverse * kVrslRows : kDmxChannels;
+    const int stride = shape.pad ? kVrslSectorsPerUniverse * kVrslRows : kDmxChannels;
+    const int sectors = shape.vertical() ? kVrslVerticalSectors : kVrslColumns;
     const ImU32 accent = ImGui::GetColorU32(ui::kAccent);
     for (int row = 0; row < kVrslRows; ++row) {
-        for (int column = 0; column < kVrslColumns; ++column) {
+        for (int column = 0; column < sectors; ++column) {
             const int index = column * kVrslRows + row;
-            const int value = grid[row * kVrslColumns + column];
+            const std::uint8_t* pixel = pixels + (row * kVrslColumns + column) * kVrslColors;
+            const int value = std::max({pixel[0], pixel[1], pixel[2]});
             const int lane = laneAt[static_cast<size_t>(index)];
             const ImVec2 low(origin.x + cell * static_cast<float>(column), origin.y + cell * static_cast<float>(row));
             const ImVec2 high(low.x + cell - 1.0f, low.y + cell - 1.0f);
-            ImU32 fill = IM_COL32(value, value, value, 255);
+            ImU32 fill = IM_COL32(pixel[0], pixel[1], pixel[2], 255);
             if (lane >= 0 && value == 0) {
                 fill = IM_COL32(70, 40, 10, 255);
             } else if (value == 0) {
@@ -198,12 +213,17 @@ void drawStripGrid(const char* id, const std::uint8_t* grid, bool pad, const Dmx
         int channel = 0;
         ImGui::BeginTooltip();
         ImGui::Text("%s %d / %d", tr("Block"), column + 1, row + 1);
-        if (vrslChannelOfCell(index, pad, universe, channel)) {
+        if (column < sectors && vrslChannelOfCell(index, shape.pad, universe, channel)) {
             ImGui::Text("%s %s", tr("Channel"), placeText(universe, channel).c_str());
         } else {
             ImGui::TextUnformatted(tr("No channel belongs to this block"));
         }
-        ImGui::Text("%s %d", tr("Value"), static_cast<int>(grid[row * kVrslColumns + column]));
+        const std::uint8_t* pixel = pixels + (row * kVrslColumns + column) * kVrslColors;
+        if (shape.rgb) {
+            ImGui::Text("%s %d / %d / %d", tr("Value"), static_cast<int>(pixel[0]), static_cast<int>(pixel[1]), static_cast<int>(pixel[2]));
+        } else {
+            ImGui::Text("%s %d", tr("Value"), static_cast<int>(pixel[0]));
+        }
         const int lane = laneAt[static_cast<size_t>(index)];
         if (lane >= 0) {
             ImGui::Text("%s %s", tr("Row"), dmx.lanes[static_cast<size_t>(lane)].name.c_str());
@@ -266,9 +286,9 @@ void App::drawStageToolOverview() {
         if (!dmx.stripEnabled) {
             valueRow(tr("VRSL strip"), tr("Off"));
         } else {
-            const int width = engine_.width();
-            const int height = engine_.height();
-            valueRow(tr("VRSL strip"), std::string(tr("On")) + ", " + (dmx.stripAtTop ? tr("Top edge") : tr("Bottom edge")) + ", " + layoutName(dmx.stripPadUniverses) + ", " + std::to_string(width) + " x " + std::to_string(DmxStrip::stripHeight(width, height)) + " px", &kGood);
+            const StripShape shape = stripShape(dmx);
+            const StripArea area = stripArea(shape, engine_.width(), engine_.height());
+            valueRow(tr("VRSL strip"), std::string(tr("On")) + ", " + placeName(dmx) + ", " + layoutName(shape.pad) + ", " + fixed(area.width, 0) + " x " + fixed(area.height, 0) + " px", &kGood);
         }
         if (!vrchat.enabled) {
             valueRow(tr("VRChat OSC"), tr("Off, nothing is sent"));
@@ -356,34 +376,43 @@ void App::drawStageToolOverview() {
 void App::drawStageToolStrip() {
     StageToolUi& tool = stageTool_;
     const DmxConfig& dmx = settings_.dmx;
-    ImGui::TextWrapped("%s", tr("The VRSL strip as the program computes it from your channel rows, in both channel layouts. Blocks with an outline belong to a channel row. A blue line marks where the next universe starts. Compare these pictures with HNode before you rely on one layout."));
-    coloredText(tr("The channel to block order is not checked against a real VRSL world or HNode."), kWarn);
+    ImGui::TextWrapped("%s", tr("The VRSL strip as the program computes it. Blocks with an outline belong to a channel row. A blue line marks where the next universe starts."));
     const int highlight = tool.highlightLane;
     tool.highlightLane = -1;
-    for (int layout = 0; layout < 2; ++layout) {
-        const bool pad = layout == 1;
-        std::vector<std::uint8_t>& grid = pad ? tool.gridPadded : tool.gridBack;
-        renderVrslGrid(stage_.universes(), pad, grid.data());
+    const StripShape used = stripShape(dmx);
+    StripShape other = used;
+    other.pad = !used.pad;
+    for (const StripShape& shape : {used, other}) {
+        const bool inUse = shape == used;
+        if (!inUse && used.rgb) {
+            break;
+        }
+        std::vector<std::uint8_t>& grid = inUse ? tool.gridUsed : tool.gridOther;
+        renderStrip(stage_.universes(), shape, grid.data());
         ImGui::Spacing();
-        ImGui::TextUnformatted(layoutName(pad));
-        if (dmx.stripPadUniverses == pad) {
+        ImGui::TextUnformatted(layoutName(shape.pad));
+        if (inUse) {
             ImGui::SameLine();
             ImGui::TextColored(kGood, "%s", tr("(in use)"));
         }
-        drawStripGrid(pad ? "padded" : "back", grid.data(), pad, dmx, highlight);
+        drawStripGrid(inUse ? "used" : "other", grid.data(), shape, dmx, highlight);
     }
-    ImGui::TextDisabled("%s", tr("120 columns by 13 rows. Cells run down a column first."));
+    if (!used.vertical()) {
+        ImGui::TextDisabled("%s", tr("120 columns by 13 rows. Cells run down a column first."));
+    }
 
     if (ui::section(tr("Channel rows"))) {
         if (dmx.lanes.empty()) {
             ImGui::TextDisabled("%s", tr("No channel rows are set"));
             return;
         }
-        if (ImGui::BeginTable("##toolRows", 6, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY, ImVec2(0.0f, ui::px(220.0f)))) {
+        if (ImGui::BeginTable("##toolRows", used.rgb ? 5 : 6, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY, ImVec2(0.0f, ui::px(220.0f)))) {
             ImGui::TableSetupColumn(tr("Name"));
             ImGui::TableSetupColumn(tr("Universe / channel"));
             ImGui::TableSetupColumn(tr("Art-Net universe"));
-            ImGui::TableSetupColumn(tr("Back to back"));
+            if (!used.rgb) {
+                ImGui::TableSetupColumn(tr("Back to back"));
+            }
             ImGui::TableSetupColumn(tr("40 columns"));
             ImGui::TableSetupColumn(tr("Value"));
             ImGui::TableSetupScrollFreeze(0, 1);
@@ -401,10 +430,12 @@ void App::drawStageToolStrip() {
                 ImGui::TextUnformatted((placeText(row.universe, row.channel) + (row.fine ? " + 16 bit" : "")).c_str());
                 ImGui::TableNextColumn();
                 ImGui::Text("%d", row.artnetUniverse);
+                if (!used.rgb) {
+                    ImGui::TableNextColumn();
+                    ImGui::TextUnformatted(placeIn(used, false, row.universe, row.channel).c_str());
+                }
                 ImGui::TableNextColumn();
-                ImGui::TextUnformatted(blockText(vrslCell(row.universe, row.channel, false)).c_str());
-                ImGui::TableNextColumn();
-                ImGui::TextUnformatted(blockText(vrslCell(row.universe, row.channel, true)).c_str());
+                ImGui::TextUnformatted(placeIn(used, true, row.universe, row.channel).c_str());
                 ImGui::TableNextColumn();
                 ImGui::Text("%d", static_cast<int>(stage_.universes()[static_cast<size_t>(row.universe - 1)][static_cast<size_t>(row.channel - 1)]));
             }
@@ -419,7 +450,7 @@ void App::drawStageToolStrip() {
 void App::drawStageToolPatterns() {
     StageToolUi& tool = stageTool_;
     const DmxConfig& dmx = settings_.dmx;
-    ImGui::TextWrapped("%s", tr("Test patterns replace the channel rows on Art-Net and in the strip until you pick Off. They are not saved. While one runs, all four universes are sent if Art-Net is on."));
+    ImGui::TextWrapped("%s", tr("Test patterns replace the channel rows on Art-Net and in the strip until you pick Off. They are not saved. While one runs, all universes are sent if Art-Net is on."));
     const StageTest current = stage_.test();
     const struct {
         StageTest test;
@@ -444,6 +475,7 @@ void App::drawStageToolPatterns() {
     valueRow(tr("Art-Net"), dmx.artnetEnabled ? tr("On, the pattern is sent") : tr("Off, the pattern does not leave the program"), dmx.artnetEnabled ? &kWarn : nullptr);
     valueRow(tr("VRSL strip"), dmx.stripEnabled ? tr("On, the pattern is drawn into the video") : tr("Off, the pattern is not drawn"));
 
+    const StripShape shape = stripShape(dmx);
     StageTestParams params = stage_.testParams();
     bool changed = false;
     if (current == StageTest::Single) {
@@ -458,8 +490,10 @@ void App::drawStageToolPatterns() {
             changed |= ui::sliderInt(tr("Value"), &params.value, 0, 255);
             params.universe = std::clamp(params.universe, 1, kDmxUniverses);
             params.channel = std::clamp(params.channel, 1, kDmxChannels);
-            valueRow(tr("Back to back"), blockText(vrslCell(params.universe, params.channel, false)));
-            valueRow(tr("40 columns"), blockText(vrslCell(params.universe, params.channel, true)));
+            if (!shape.rgb) {
+                valueRow(tr("Back to back"), placeIn(shape, false, params.universe, params.channel));
+            }
+            valueRow(tr("40 columns"), placeIn(shape, true, params.universe, params.channel));
         }
     } else if (current == StageTest::Sector) {
         if (ui::section(tr("Sector"))) {
@@ -485,15 +519,22 @@ void App::drawStageToolPatterns() {
             ImGui::TextWrapped("%s", tr("Lights the four corner blocks of the strip. Use it to check the size and the orientation of the strip in the video."));
             ImGui::SetNextItemWidth(ui::px(220.0f));
             changed |= ui::sliderInt(tr("Value"), &params.value, 0, 255);
-            const std::array<int, 4> corners = stripCornerCells();
+            std::array<int, 4> corners = stripCornerCells();
+            if (shape.vertical()) {
+                corners[2] = (kVrslVerticalSectors - 1) * kVrslRows;
+                corners[3] = kVrslVerticalSectors * kVrslRows - 1;
+            }
             for (const int cell : corners) {
                 std::string text;
                 for (const bool pad : {false, true}) {
+                    if (!pad && shape.rgb) {
+                        continue;
+                    }
                     int universe = 0;
                     int channel = 0;
                     text += std::string(pad ? "   " : "") + (pad ? tr("40 columns") : tr("Back to back")) + ": " + (vrslChannelOfCell(cell, pad, universe, channel) ? placeText(universe, channel) : std::string(tr("no channel")));
                 }
-                valueRow((std::string(tr("Block")) + " " + blockText(cell)).c_str(), text);
+                valueRow((std::string(tr("Block")) + " " + (shape.vertical() ? std::to_string(cell % kVrslRows + 1) + "/" + std::to_string(cell / kVrslRows + 1) : blockText(cell))).c_str(), text);
             }
         }
     }
@@ -502,7 +543,7 @@ void App::drawStageToolPatterns() {
     }
 
     if (ui::section(tr("How to compare with HNode"))) {
-        ImGui::TextWrapped("%s", tr("1. Use the same Art-Net universe in HNode and here. 2. Pick Single channel, send the same channel from HNode and look at the strip. 3. If the lit block differs, try the other channel layout in Stage settings. If both differ, open an issue with a picture of both strips."));
+        ImGui::TextWrapped("%s", tr("1. Use the same Art-Net universe in HNode and here. 2. Pick Single channel, send the same channel from HNode and look at the strip. 3. If the lit block differs, open an issue with a picture of both strips."));
     }
 }
 

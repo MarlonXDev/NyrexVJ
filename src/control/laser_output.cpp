@@ -182,7 +182,17 @@ LaserDacKind laserDacKindFromName(const std::string& name) {
     return LaserDacKind::None;
 }
 
+bool LaserPointStream::expired() const {
+    const double submitted = submitted_.load();
+    return submitted < 0.0 || nowSeconds() - submitted > kLaserTimeLimit;
+}
+
+bool LaserPointStream::lit() const {
+    return !dark_.load() && !expired();
+}
+
 void LaserPointStream::submit(const laser::Frame& frame) {
+    submitted_.store(nowSeconds());
     std::lock_guard<std::mutex> lock(mutex_);
     pending_ = frame;
     hasPending_ = !frame.points.empty();
@@ -194,10 +204,14 @@ void LaserPointStream::clear() {
     hasPending_ = false;
     current_ = laser::Frame{};
     index_ = 0;
+    submitted_.store(-1.0);
 }
 
 size_t LaserPointStream::take(laser::Point* out, size_t count) {
     std::lock_guard<std::mutex> lock(mutex_);
+    if (!lit()) {
+        return 0;
+    }
     size_t written = 0;
     while (written < count) {
         if (index_ >= current_.points.size()) {
@@ -222,6 +236,9 @@ size_t LaserPointStream::take(laser::Point* out, size_t count) {
 
 bool LaserPointStream::takeFrame(laser::Frame& out) {
     std::lock_guard<std::mutex> lock(mutex_);
+    if (!lit()) {
+        return false;
+    }
     if (hasPending_) {
         current_ = std::move(pending_);
         pending_ = laser::Frame{};

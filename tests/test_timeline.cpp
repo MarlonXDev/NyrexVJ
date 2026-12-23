@@ -1270,7 +1270,7 @@ void testHostTargets() {
 
     for (const nvj::ControlTarget& target : nvj::controlTargets()) {
         const nvj::LaneKind kind = host.laneKind(target.id);
-        if (target.kind == nvj::ControlKind::Trigger || target.item == nvj::ControlItem::Bpm) {
+        if (target.kind == nvj::ControlKind::Trigger || target.item == nvj::ControlItem::Bpm || target.item == nvj::ControlItem::TimelinePlay || target.item == nvj::ControlItem::TimelinePosition) {
             CHECK(kind == nvj::LaneKind::Refused);
         } else {
             CHECK(kind != nvj::LaneKind::Refused);

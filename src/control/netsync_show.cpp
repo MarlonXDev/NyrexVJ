@@ -15,7 +15,7 @@ ShowLayout buildLayout() {
     result.ids.push_back("nyrexvj-show-state/1");
     for (size_t i = 0; i < targets.size(); ++i) {
         const ControlTarget& target = targets[i];
-        if (deepEffectTarget(target)) {
+        if (deepEffectTarget(target) || !sharedControl(target)) {
             continue;
         }
         if (target.item == ControlItem::Macro && target.index >= kKnobPage) {

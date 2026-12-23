@@ -635,7 +635,7 @@ void testMidi() {
     MidiEvent cc = decodeMidi({0xB2, 7, 127});
     CHECK(cc.valid && cc.kind == MidiKind::ControlChange && cc.channel == 3 && cc.number == 7 && near(cc.value, 1.0f));
     MidiEvent on = decodeMidi({0x90, 36, 100});
-    CHECK(on.valid && on.kind == MidiKind::Note && on.channel == 1 && near(on.value, 1.0f));
+    CHECK(on.valid && on.kind == MidiKind::Note && on.channel == 1 && near(on.value, 100.0f / 127.0f));
     CHECK(near(decodeMidi({0x90, 36, 0}).value, 0.0f));
     CHECK(near(decodeMidi({0x80, 36, 64}).value, 0.0f));
     CHECK(describeMidi({0xB0, 7, 64}) == "CC 7  ch 1  64");
@@ -1341,11 +1341,22 @@ void testArtPollReply() {
     const std::uint8_t poll[14] = {'A', 'r', 't', '-', 'N', 'e', 't', 0, 0x00, 0x20, 0, 14, 0, 0};
     CHECK(isArtPoll(poll, sizeof(poll)));
     CHECK(!isArtPoll(poll, 10));
-    const std::vector<std::uint8_t> reply = buildArtPollReply(0xC0A80105u, "NyrexVJ", "NyrexVJ DMX input", 0x123);
+    const std::vector<std::uint8_t> reply = buildArtPollReply(0xC0A80105u, "NyrexVJ", "NyrexVJ DMX input", {0x123});
     ArtNodeInfo node;
     CHECK(parseArtPollReply(reply.data(), reply.size(), node));
     CHECK(node.ip == "192.168.1.5" && node.shortName == "NyrexVJ" && node.longName == "NyrexVJ DMX input");
-    CHECK(node.inputs.size() == 1 && node.inputs[0] == 0x123 && node.outputs.empty());
+    CHECK(node.outputs.size() == 1 && node.outputs[0] == 0x123 && node.inputs.empty());
+    const auto replies = buildArtPollReplies(1u, "a", "b", {0x20, 0x0F, 3, 1, 2, 0, 0x11, 3});
+    CHECK(replies.size() == 4);
+    std::vector<int> announced;
+    int page = 0;
+    for (const std::vector<std::uint8_t>& one : replies) {
+        CHECK(one[211] == ++page);
+        CHECK(parseArtPollReply(one.data(), one.size(), node));
+        announced.insert(announced.end(), node.outputs.begin(), node.outputs.end());
+    }
+    CHECK(announced == std::vector<int>({0, 1, 2, 3, 0x0F, 0x11, 0x20}));
+    CHECK(buildArtPollReplies(1u, "a", "b", {}).size() == 1);
 }
 
 void testControllerProfilesAndSelect() {
@@ -1578,11 +1589,11 @@ void testControlPages() {
     pads[1].target = "layer/1/bypass";
     pads[1].page = 2;
     host.blackoutOn = true;
-    feedback.compute(pads, router, lights, true, 2);
+    feedback.compute(pads, router, lights, {true, 2});
     CHECK(lights.size() == 1 && lights[0].data2 == pads[1].colorOff);
     lights.clear();
     MidiFeedback fresh;
-    fresh.compute(pads, router, lights, true, 1);
+    fresh.compute(pads, router, lights, {true, 1});
     CHECK(lights.size() == 1 && lights[0].data2 == pads[0].colorOn);
 }
 

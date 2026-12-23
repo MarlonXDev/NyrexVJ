@@ -129,7 +129,7 @@ bool Engine::beginOffline(const Composition& show, const OfflineOptions& options
     plugins_ = nullptr;
     setFlowSettings(flow::Settings{});
     setPersonSettings(person::Settings{});
-    setDmxStrip(false, false, nullptr);
+    setDmxStrip(false, StripShape{}, nullptr);
     offline_ = true;
     offlineAlpha_ = options.alpha;
     offlineWaits_ = 0;

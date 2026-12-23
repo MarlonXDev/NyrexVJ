@@ -1930,7 +1930,7 @@ void App::buildInterfaceTest() {
     });
     shot("vrchat-stage-toolkit");
     add([this]() { stageTool_.requestTab = 1; }, 8, nullptr, [this, record]() {
-        record("the strip tab draws both channel layouts", stageTool_.gridBack.size() == static_cast<size_t>(kVrslCells) && stageTool_.gridPadded.size() == static_cast<size_t>(kVrslCells), std::to_string(stageTool_.gridBack.size()));
+        record("the strip tab draws both channel layouts", stageTool_.gridUsed.size() == static_cast<size_t>(kVrslCells * kVrslColors) && stageTool_.gridOther.size() == stageTool_.gridUsed.size(), std::to_string(stageTool_.gridUsed.size()));
         record("drawing the strip tab stays quick", stageTool_.drawMicros < 40000.0, std::to_string(stageTool_.drawMicros) + " us");
     });
     shot("vrchat-stage-toolkit-strip");
@@ -4641,6 +4641,9 @@ void App::buildInterfaceTest() {
     const size_t materialsEnd = t.steps.size();
     buildDeckTest(shot);
     const size_t deckCellsEnd = t.steps.size();
+    const size_t lightStart = t.steps.size();
+    buildLightInterfaceTest(add, record, shot);
+    const size_t lightEnd = t.steps.size();
 
     if (idaudit::compiledIn()) {
         add(nullptr, 1, nullptr, [record]() {
@@ -4654,6 +4657,10 @@ void App::buildInterfaceTest() {
         saveSettings(settings_);
     }, 4);
     const char* onlySection = std::getenv("NYREXVJ_UITEST_SECTION");
+    if (onlySection != nullptr && std::string(onlySection) == "light") {
+        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(lightEnd), t.steps.end());
+        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(lightStart));
+    }
     if (onlySection != nullptr && std::string(onlySection) == "scale-audit") {
         t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(editorKeysStart), t.steps.end());
         t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(scaleAuditStart));

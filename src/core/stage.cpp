@@ -1,5 +1,7 @@
 #include "core/stage.hpp"
 
+#include "core/composition.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -14,12 +16,16 @@ float finite(float value, float fallback) {
 }
 
 void normalizeBinding(SourceBinding& binding) {
-    binding.source = std::clamp(binding.source, 0, kStageSourceCount - 1);
+    binding.source = std::clamp(binding.source, 0, stageSourceCount() - 1);
     binding.fixed = std::clamp(finite(binding.fixed, 0.0f), 0.0f, 1.0f);
     binding.low = std::clamp(finite(binding.low, 0.0f), 0.0f, 1.0f);
     binding.high = std::clamp(finite(binding.high, 1.0f), 0.0f, 1.0f);
 }
 
+}
+
+int stageSourceCount() {
+    return AudioBandCount;
 }
 
 bool validStageHost(const std::string& host) {
@@ -48,13 +54,15 @@ bool validVrchatName(const std::string& name) {
     if (name.empty() || name.size() > 64) {
         return false;
     }
+    char previous = '/';
     for (const char c : name) {
-        const bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.';
-        if (!ok) {
+        const bool letter = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.';
+        if (!letter && !(c == '/' && previous != '/')) {
             return false;
         }
+        previous = c;
     }
-    return true;
+    return previous != '/';
 }
 
 float evaluateBinding(const SourceBinding& binding, const SourceFunction& source) {
@@ -70,12 +78,21 @@ float evaluateBinding(const SourceBinding& binding, const SourceFunction& source
 void normalizeDmx(DmxConfig& config) {
     config.artnetPort = std::clamp(config.artnetPort, 1, 65535);
     config.artnetNet = std::clamp(config.artnetNet, 0, 127);
-    config.artnetFirstUniverse = std::clamp(config.artnetFirstUniverse, 0, 255 - kDmxUniverses);
+    config.artnetFirstUniverse = std::clamp(config.artnetFirstUniverse, 0, 255);
     config.artnetRate = std::clamp(config.artnetRate, 1, 44);
     if (config.artnetHost.empty()) {
         config.artnetHost = "127.0.0.1";
     }
-    config.sacnFirstUniverse = std::clamp(config.sacnFirstUniverse, 1, 63999 - kDmxUniverses);
+    config.sacnFirstUniverse = std::clamp(config.sacnFirstUniverse, 1, 63999);
+    config.stripOffset = std::clamp(finite(config.stripOffset, 0.0f), 0.0f, 1.0f);
+    config.lightLevel = std::clamp(finite(config.lightLevel, 1.0f), 0.0f, 1.0f);
+    config.input.artnetFirst = std::clamp(config.input.artnetFirst, 0, 32767);
+    config.input.sacnFirst = std::clamp(config.input.sacnFirst, 1, 63999);
+    config.input.lossSeconds = std::clamp(finite(config.input.lossSeconds, 3.0f), 0.5f, 60.0f);
+    config.input.fadeSeconds = std::clamp(finite(config.input.fadeSeconds, 2.0f), 0.0f, 30.0f);
+    if (config.input.followers.size() > kMaxFollowerText) {
+        config.input.followers.resize(kMaxFollowerText);
+    }
     config.sacnPriority = std::clamp(config.sacnPriority, 0, 200);
     if (config.sacnHost.empty()) {
         config.sacnHost = "127.0.0.1";
@@ -114,14 +131,14 @@ void normalizeVrchat(VrchatConfig& config) {
     config.params = std::move(kept);
 }
 
-void computeDmx(const DmxConfig& config, const SourceFunction& source, DmxUniverses& out) {
+void computeDmx(const DmxConfig& config, const SourceFunction& source, DmxUniverses& out, float light) {
     for (auto& universe : out) {
         universe.fill(0);
     }
     for (const DmxLane& lane : config.lanes) {
         const int universe = std::clamp(lane.universe, 1, kDmxUniverses) - 1;
         const int channel = std::clamp(lane.channel, 1, kDmxChannels) - 1;
-        const float value = evaluateBinding(lane.binding, source);
+        const float value = evaluateBinding(lane.binding, source) * (lane.followsLight ? std::clamp(light, 0.0f, 1.0f) : 1.0f);
         if (lane.fine && channel + 1 < kDmxChannels) {
             const int wide = static_cast<int>(std::lround(value * 65535.0f));
             out[static_cast<size_t>(universe)][static_cast<size_t>(channel)] = static_cast<std::uint8_t>(wide >> 8);
@@ -205,7 +222,7 @@ std::vector<std::uint8_t> artnetDmxPacket(int universe, std::uint8_t sequence, c
 }
 
 int artnetUniverse(const DmxConfig& config, int universeIndex) {
-    return (config.artnetNet << 8) | (config.artnetFirstUniverse + universeIndex);
+    return ((config.artnetNet << 8) + config.artnetFirstUniverse + universeIndex) & 0x7fff;
 }
 
 std::vector<std::uint8_t> artSyncPacket() {
@@ -218,7 +235,7 @@ std::vector<std::uint8_t> artSyncPacket() {
     return packet;
 }
 
-std::vector<std::uint8_t> sacnDataPacket(int universe, std::uint8_t sequence, int priority, const std::uint8_t* cid, const std::string& sourceName, const std::uint8_t* data, int length) {
+std::vector<std::uint8_t> sacnDataPacket(int universe, std::uint8_t sequence, int priority, const std::uint8_t* cid, const std::string& sourceName, const std::uint8_t* data, int length, bool terminated) {
     length = std::clamp(length, 1, kDmxChannels);
     universe = std::clamp(universe, 1, 63999);
     priority = std::clamp(priority, 0, 200);
@@ -249,7 +266,7 @@ std::vector<std::uint8_t> sacnDataPacket(int universe, std::uint8_t sequence, in
     packet[108] = static_cast<std::uint8_t>(priority);
     put16(109, 0);
     packet[111] = sequence;
-    packet[112] = 0;
+    packet[112] = terminated ? 0x40 : 0;
     put16(113, static_cast<unsigned>(universe));
     put16(115, 0x7000u | static_cast<unsigned>(total - 115));
     packet[117] = 0x02;
@@ -327,6 +344,115 @@ std::string vrslPlace(int universe, int channel, bool padUniverses) {
     int row = 0;
     vrslPixel(cell, column, row);
     return std::to_string(column + 1) + "/" + std::to_string(row + 1);
+}
+
+bool vrslUnreadable(int universe, int channel, bool rgb) {
+    if (universe < 1 || universe > (rgb ? kDmxUniverses : 3) || channel < 1 || channel > kDmxChannels) {
+        return true;
+    }
+    const int raw = channel + (universe - 1) * kVrslSectorsPerUniverse * kVrslRows;
+    const int assumed = (raw + kDmxChannels - 1) / kDmxChannels;
+    return (assumed - 1) / 3 != (universe - 1) / 3;
+}
+
+int vrslFirstUnreadable(int universe, bool rgb) {
+    for (int channel = 1; channel <= kDmxChannels; ++channel) {
+        if (vrslUnreadable(universe, channel, rgb)) {
+            return channel;
+        }
+    }
+    return 0;
+}
+
+StripShape stripShape(const DmxConfig& config) {
+    StripShape shape;
+    shape.atTop = config.stripAtTop;
+    shape.pad = config.stripPadUniverses || config.stripRgb;
+    shape.rgb = config.stripRgb;
+    shape.side = config.stripSide;
+    shape.size = config.stripSize;
+    shape.offset = config.stripOffset;
+    return shape;
+}
+
+float stripScale(StripSize size) {
+    switch (size) {
+    case StripSize::Medium:
+        return 1280.0f / 1920.0f;
+    case StripSize::Small:
+        return 852.0f / 1920.0f;
+    case StripSize::Full:
+        break;
+    }
+    return 1.0f;
+}
+
+StripArea stripArea(const StripShape& shape, int width, int height) {
+    StripArea area;
+    const float w = static_cast<float>(width);
+    const float h = static_cast<float>(height);
+    const float scale = stripScale(shape.size);
+    if (shape.vertical()) {
+        const float length = h * scale;
+        area.block = length * static_cast<float>(kVrslBlock) / 1080.0f;
+        area.width = area.block * static_cast<float>(kVrslRows);
+        area.height = area.block * static_cast<float>(kVrslVerticalSectors);
+        area.x = shape.side == StripSide::Right ? w - area.width : 0.0f;
+        area.y = h - area.height - shape.offset * (h - length);
+    } else {
+        area.block = w * scale / static_cast<float>(kVrslColumns);
+        area.width = area.block * static_cast<float>(kVrslColumns);
+        area.height = area.block * static_cast<float>(kVrslRows);
+        area.x = shape.offset * (w - area.width);
+        area.y = shape.atTop ? 0.0f : h - area.height;
+    }
+    return area;
+}
+
+int stripCell(const StripShape& shape, int universe, int channel, int& color) {
+    color = shape.rgb ? (universe - 1) / 3 : 0;
+    const int cell = vrslCell(shape.rgb ? (universe - 1) % 3 + 1 : universe, channel, shape.pad);
+    if (universe < 1 || universe > kDmxUniverses || (shape.vertical() && cell >= kVrslVerticalSectors * kVrslRows)) {
+        return -1;
+    }
+    return cell;
+}
+
+std::string stripPlace(const StripShape& shape, int universe, int channel) {
+    int color = 0;
+    const int cell = stripCell(shape, universe, channel, color);
+    if (cell < 0) {
+        return std::string();
+    }
+    int column = 0;
+    int row = 0;
+    vrslPixel(cell, column, row);
+    return shape.vertical() ? std::to_string(row + 1) + "/" + std::to_string(column + 1) : std::to_string(column + 1) + "/" + std::to_string(row + 1);
+}
+
+void renderStrip(const DmxUniverses& universes, const StripShape& shape, std::uint8_t* pixels) {
+    std::memset(pixels, 0, static_cast<size_t>(kVrslCells) * kVrslColors);
+    for (int u = 0; u < kDmxUniverses; ++u) {
+        for (int c = 0; c < kDmxChannels; ++c) {
+            int color = 0;
+            const int cell = stripCell(shape, u + 1, c + 1, color);
+            if (cell < 0) {
+                continue;
+            }
+            int column = 0;
+            int row = 0;
+            vrslPixel(cell, column, row);
+            const std::uint8_t value = universes[static_cast<size_t>(u)][static_cast<size_t>(c)];
+            std::uint8_t* pixel = pixels + (row * kVrslColumns + column) * kVrslColors;
+            if (shape.rgb) {
+                pixel[color] = value;
+            } else {
+                pixel[0] = value;
+                pixel[1] = value;
+                pixel[2] = value;
+            }
+        }
+    }
 }
 
 }

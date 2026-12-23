@@ -12,5 +12,7 @@ float modulationSource(int source, const AudioFeatures& audio, const Modulators&
 bool isAudioInputSource(int source);
 bool isAudioSource(int source);
 int clampBeatsPerBar(int beats);
+void setRemoteBandMask(unsigned mask);
+bool remoteBandVisible(int band, int current);
 
 }

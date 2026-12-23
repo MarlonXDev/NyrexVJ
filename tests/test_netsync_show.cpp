@@ -94,6 +94,8 @@ void testLayout() {
     CHECK(show.layout.controls == show.targets.size());
     CHECK(show.ids.size() == show.targets.size() + 1);
     CHECK(show.schema != 0);
+    CHECK(show.schema == 0x1e279ee9161a3f48ull);
+    CHECK(show.ids.size() == 268);
     const auto& targets = controlTargets();
     for (size_t i = 0; i < show.targets.size(); ++i) {
         const ControlTarget& t = targets[static_cast<size_t>(show.targets[i])];

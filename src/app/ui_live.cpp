@@ -102,7 +102,7 @@ void drawStatus(const LiveInputInfo& info) {
 }
 
 void App::serviceLiveBrowse() {
-    if (ndiBrowsing_ && ImGui::GetTime() - ndiBrowseTouch_ > 4.0) {
+    if (ndiBrowsing_ && steadyNowSeconds() - ndiBrowseTouch_ > 4.0) {
         NdiFinder::instance().release();
         ndiBrowsing_ = false;
     }
@@ -330,7 +330,7 @@ void App::drawLiveInputControls(const ClipDef& def) {
                 }
                 return;
             }
-            ndiBrowseTouch_ = ImGui::GetTime();
+            ndiBrowseTouch_ = steadyNowSeconds();
             if (!ndiBrowsing_ && NdiFinder::instance().acquire()) {
                 ndiBrowsing_ = true;
             }

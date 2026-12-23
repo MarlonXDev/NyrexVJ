@@ -42,7 +42,8 @@ StageMapReport buildStageMapReport(const DmxConfig& input) {
     DmxConfig dmx = input;
     normalizeDmx(dmx);
     StageMapReport report;
-    report.padUniverses = dmx.stripPadUniverses;
+    const StripShape shape = stripShape(dmx);
+    report.padUniverses = shape.pad;
     report.owner.assign(static_cast<size_t>(kDmxUniverses) * kDmxChannels, -1);
     const StageLevel noBlockLevel = dmx.stripEnabled ? StageLevel::Warning : StageLevel::Info;
     std::vector<char> lit(static_cast<size_t>(kVrslCells), 0);
@@ -70,10 +71,19 @@ StageMapReport buildStageMapReport(const DmxConfig& input) {
         row.channel = lane.channel;
         row.fine = lane.fine;
         row.artnetUniverse = artnetUniverse(dmx, lane.universe - 1);
-        row.cell = vrslCell(lane.universe, lane.channel, dmx.stripPadUniverses);
+        int color = 0;
+        row.cell = stripCell(shape, lane.universe, lane.channel, color);
         if (row.cell >= 0) {
             vrslPixel(row.cell, row.column, row.row);
             lit[static_cast<size_t>(row.cell)] = 1;
+            if (shape.pad && vrslUnreadable(lane.universe, lane.channel, shape.rgb)) {
+                ToolIssue issue;
+                issue.level = noBlockLevel;
+                issue.lane = static_cast<int>(i);
+                issue.text = "VRSL cannot read this channel";
+                issue.detail = lane.name + " (" + place(lane.universe, lane.channel) + ")";
+                report.issues.push_back(issue);
+            }
         } else {
             ToolIssue issue;
             issue.level = noBlockLevel;
@@ -84,7 +94,7 @@ StageMapReport buildStageMapReport(const DmxConfig& input) {
         }
         claim(static_cast<int>(i), lane.universe, lane.channel, false);
         if (lane.fine && lane.channel < kDmxChannels) {
-            row.fineCell = vrslCell(lane.universe, lane.channel + 1, dmx.stripPadUniverses);
+            row.fineCell = stripCell(shape, lane.universe, lane.channel + 1, color);
             if (row.fineCell >= 0) {
                 lit[static_cast<size_t>(row.fineCell)] = 1;
             } else {
@@ -156,7 +166,10 @@ std::vector<ToolIssue> buildStageChecks(const StageCheckInput& input) {
                 add(StageLevel::Info, "The Art-Net port is not the usual 6454", std::to_string(dmx->artnetPort));
             }
         }
-        if ((dmx->artnetEnabled || dmx->stripEnabled) && dmx->lanes.empty() && !input.testRunning) {
+        if (dmx->stripEnabled && !dmx->stripPadUniverses && !dmx->stripRgb) {
+            add(StageLevel::Warning, "The strip uses the old channel layout. VRSL and HNode read 40 columns per universe.");
+        }
+        if ((dmx->artnetEnabled || dmx->stripEnabled) && dmx->lanes.empty() && dmx->input.kind == DmxInputKind::Off && !input.testRunning) {
             add(StageLevel::Warning, "Art-Net or the strip is on, but no channel rows are set");
         }
     }
@@ -182,7 +195,7 @@ std::vector<ToolIssue> buildStageChecks(const StageCheckInput& input) {
     std::stable_sort(out.begin(), out.end(), [](const ToolIssue& a, const ToolIssue& b) { return rank(a.level) > rank(b.level); });
     ToolIssue fixed;
     fixed.level = StageLevel::Info;
-    fixed.text = "The channel to block order of the strip is not checked against a real VRSL world or HNode";
+    fixed.text = "The block order follows the public VRSL shader and HNode. It was not tried in a real VRSL world.";
     out.push_back(fixed);
     return out;
 }
@@ -344,6 +357,9 @@ void normalizeStageProfile(StageProfile& profile) {
     normalizeVrchat(profile.vrchat);
     profile.dmx.artnetEnabled = false;
     profile.dmx.stripEnabled = false;
+    profile.dmx.input = DmxInputConfig{};
+    profile.dmx.lightLevel = 1.0f;
+    profile.dmx.blackoutLight = true;
     profile.vrchat.enabled = false;
     if (!profile.targets) {
         profile.dmx.artnetHost = kDefaultHost;
@@ -411,13 +427,17 @@ StageApplyReport applyStageProfile(const StageProfile& input, DmxConfig& dmx, Vr
     StageApplyReport report;
     report.lanesBefore = static_cast<int>(dmx.lanes.size());
     report.paramsBefore = static_cast<int>(vrchat.params.size());
-    report.layoutChanged = dmx.artnetNet != profile.dmx.artnetNet || dmx.artnetFirstUniverse != profile.dmx.artnetFirstUniverse || dmx.stripAtTop != profile.dmx.stripAtTop || dmx.stripPadUniverses != profile.dmx.stripPadUniverses;
+    report.layoutChanged = dmx.artnetNet != profile.dmx.artnetNet || dmx.artnetFirstUniverse != profile.dmx.artnetFirstUniverse || dmx.stripAtTop != profile.dmx.stripAtTop || dmx.stripPadUniverses != profile.dmx.stripPadUniverses || dmx.stripSide != profile.dmx.stripSide || dmx.stripSize != profile.dmx.stripSize || dmx.stripOffset != profile.dmx.stripOffset || dmx.stripRgb != profile.dmx.stripRgb;
     dmx.lanes = profile.dmx.lanes;
     dmx.artnetNet = profile.dmx.artnetNet;
     dmx.artnetFirstUniverse = profile.dmx.artnetFirstUniverse;
     dmx.artnetRate = profile.dmx.artnetRate;
     dmx.stripAtTop = profile.dmx.stripAtTop;
     dmx.stripPadUniverses = profile.dmx.stripPadUniverses;
+    dmx.stripSide = profile.dmx.stripSide;
+    dmx.stripSize = profile.dmx.stripSize;
+    dmx.stripOffset = profile.dmx.stripOffset;
+    dmx.stripRgb = profile.dmx.stripRgb;
     vrchat.params = profile.vrchat.params;
     vrchat.rate = profile.vrchat.rate;
     if (profile.targets) {

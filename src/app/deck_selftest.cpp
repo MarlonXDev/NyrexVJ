@@ -274,6 +274,32 @@ void testKeptLayer(Rig& rig) {
     rig.check(rig.shows(kBlue), "without the switch the other deck shows its own layer", ::nvj::show(rig.centre()));
 }
 
+void testKeptLayerInATransition(Rig& rig) {
+    Engine& engine = rig.engine();
+    const auto show = rig.emptyShow();
+    show->deckSettings.transition = TransitionFade;
+    show->deckSettings.seconds = 2.0f;
+    show->deckUsed[1] = true;
+    show->layers[0].setCell(0, rig.red);
+    show->layers[0].activeColumn = 0;
+    show->layers[1].setCell(0, rig.green);
+    show->layers[1].activeColumn = 0;
+    show->layers[1].keepOnDeckSwitch = true;
+    show->decks[1].layers[0].setCell(0, rig.blue);
+    show->decks[1].layers[0].activeColumn = 0;
+    engine.applyComposition(*show);
+    const bool started = rig.shows(kGreen);
+    engine.switchDeck(1);
+    const bool moving = engine.transitioning();
+    std::string gone;
+    for (int i = 0; i < 4; ++i) {
+        rig.run(i == 0 ? 0.05 : 0.5);
+        const Color now = rig.centre();
+        gone += sameColor(now, kGreen) ? "" : ::nvj::show(now) + " ";
+    }
+    rig.check(started && moving && gone.empty(), "a layer that stays does not disappear while the deck changes", gone);
+}
+
 std::unique_ptr<Composition> showWith(Rig& rig, int clip) {
     auto show = rig.emptyShow();
     show->layers[0].setCell(0, clip);
@@ -480,6 +506,7 @@ void runDeckChecks(Engine& engine, const DeckCheck& check) {
     testLoadingAShow(rig);
     testTempoOfASync(rig);
     testKeptLayer(rig);
+    testKeptLayerInATransition(rig);
     testShowsBehindTheHeldPicture(rig);
     testDeckChangesUnderTheEmergencyPicture(rig);
     testClipsOnAirBehindTheView(rig);

@@ -801,7 +801,7 @@ void App::drawCompositionStripMenu() {
         ImGui::SetItemTooltip("%s", tr("A fades out while B fades in, with the curve above."));
         if (ImGui::BeginMenu(tr("Blend mode"))) {
             for (int b = 1; b < kEffectBlendModeCount; ++b) {
-                if (ImGui::MenuItem(blendName(b), nullptr, fader.blend == b)) {
+                if (ImGui::MenuItem(tr(blendName(b)), nullptr, fader.blend == b)) {
                     fader.blend = b;
                 }
             }

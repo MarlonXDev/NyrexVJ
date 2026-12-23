@@ -5409,11 +5409,6 @@ bool Engine::switchDeck(int index) {
             outMaster_ = comp.master;
             outClocks_ = layerClock_;
             transition_.frozen = false;
-            for (Layer& outLayer : outLayers_) {
-                if (outLayer.keepOnDeckSwitch) {
-                    outLayer.activeColumn = -1;
-                }
-            }
         }
     }
     feedbackSet_ ^= 1;

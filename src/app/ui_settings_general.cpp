@@ -138,9 +138,9 @@ void App::drawGeneralPage() {
         }
         ImGui::SetItemTooltip("%s", tr("Every clip starts this far into its own timeline. Makes up for a slow MIDI controller or long cables, so picture and beat stay together."));
         const int blend = blendFromName(settings_.defaultLayerBlend);
-        if (ui::beginCombo(tr("Blend mode for new layers"), blendName(blend))) {
+        if (ui::beginCombo(tr("Blend mode for new layers"), tr(blendName(blend)))) {
             for (int b = 0; b < BlendModeCount; ++b) {
-                if (ImGui::Selectable(blendName(b), b == blend)) {
+                if (ImGui::Selectable(tr(blendName(b)), b == blend)) {
                     settings_.defaultLayerBlend = blendName(b);
                     persist();
                 }

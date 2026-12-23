@@ -8164,6 +8164,8 @@ extern const Translation kLatvian[] = {
     {"The VRSL strip needs a picture in 16:9.", "VRSL joslai vajag 16:9 attēlu."},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "Diennakts laiks un datums mezglos un ēnotājos skaitās no uzdevuma sākuma, tāpēc divi faili nav vienādi."},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "MIDI un OSC mezgli patur vērtības, kādas tiem ir uzdevuma sākumā."},
+    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
+    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 extern const int kLatvianSize = static_cast<int>(sizeof(kLatvian) / sizeof(kLatvian[0]));

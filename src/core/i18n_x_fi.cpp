@@ -8164,6 +8164,8 @@ extern const Translation kFinnish[] = {
     {"The VRSL strip needs a picture in 16:9.", "VRSL-nauha tarvitsee kuvan suhteessa 16:9."},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "Nodejen ja shaderien kellonaika ja päivämäärä lasketaan työn alkamishetkestä, joten kaksi tiedostoa eivät ole samanlaisia."},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "MIDI- ja OSC-nodet säilyttävät arvot, jotka niillä on työn alkaessa."},
+    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
+    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 extern const int kFinnishSize = static_cast<int>(sizeof(kFinnish) / sizeof(kFinnish[0]));

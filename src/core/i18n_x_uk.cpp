@@ -8164,6 +8164,8 @@ extern const Translation kUkrainian[] = {
     {"The VRSL strip needs a picture in 16:9.", "Смузі VRSL потрібна картинка у форматі 16:9."},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "Час доби й дата у вузлах і шейдерах ідуть від миті, коли починається завдання, тому два файли не однакові."},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "Вузли MIDI й OSC зберігають значення, які мають на початку завдання."},
+    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
+    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 extern const int kUkrainianSize = static_cast<int>(sizeof(kUkrainian) / sizeof(kUkrainian[0]));

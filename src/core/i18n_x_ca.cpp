@@ -8164,6 +8164,8 @@ extern const Translation kCatalan[] = {
     {"The VRSL strip needs a picture in 16:9.", "La tira VRSL necessita una imatge en 16:9."},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "L'hora i la data en nodes i shaders compten des del moment que comença la feina, per això dos fitxers no són iguals."},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "Els nodes MIDI i OSC conserven els valors que tenen quan comença la feina."},
+    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
+    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 extern const int kCatalanSize = static_cast<int>(sizeof(kCatalan) / sizeof(kCatalan[0]));

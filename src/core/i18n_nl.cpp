@@ -8166,6 +8166,8 @@ const Translation kDutch[] = {
     {"The VRSL strip needs a picture in 16:9.", "De VRSL-strip heeft een beeld in 16:9 nodig."},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "De tijd en de datum in nodes en shaders tellen vanaf het moment dat de taak begint, dus twee bestanden zijn niet gelijk."},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "MIDI- en OSC-nodes behouden de waarden die ze hebben als de taak begint."},
+    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
+    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 }

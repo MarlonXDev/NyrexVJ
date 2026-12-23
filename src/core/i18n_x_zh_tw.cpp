@@ -8164,6 +8164,8 @@ extern const Translation kChineseTraditional[] = {
     {"The VRSL strip needs a picture in 16:9.", "VRSL 條帶需要 16:9 的畫面。"},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "節點和著色器中的時刻和日期從工作開始的那一刻起計算，因此兩個檔案不會相同。"},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "MIDI 和 OSC 節點會保持工作開始時的數值。"},
+    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
+    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 extern const int kChineseTraditionalSize = static_cast<int>(sizeof(kChineseTraditional) / sizeof(kChineseTraditional[0]));

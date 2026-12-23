@@ -8166,6 +8166,8 @@ const Translation kCzech[] = {
     {"The VRSL strip needs a picture in 16:9.", "Pruh VRSL potřebuje obraz ve formátu 16:9."},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "Čas a datum v uzlech a shaderech se počítají od chvíle, kdy úloha začne, takže dva soubory nejsou stejné."},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "Uzly MIDI a OSC si drží hodnoty, které mají při startu úlohy."},
+    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
+    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 }

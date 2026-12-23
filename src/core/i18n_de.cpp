@@ -8168,6 +8168,23 @@ const Translation kGerman[] = {
     {"MIDI and OSC nodes keep the values they have when the job starts.", "MIDI- und OSC-Knoten behalten die Werte, die sie beim Start des Jobs haben."},
     {"Emergency stop. The laser stays off until you arm it again.", "Not-Aus. Der Laser bleibt aus, bis du ihn wieder scharf schaltest."},
     {"Connection lost. The laser stays off until you arm it again.", "Verbindung verloren. Der Laser bleibt aus, bis du ihn wieder scharf schaltest."},
+    {"No timecode. Choose a source in Settings, Sync.", "Kein Timecode. Wähle eine Quelle in den Einstellungen unter Sync."},
+    {"Timecode 1 is the timecode from Settings, Sync (LTC, MTC or network). Timecode 2 is the second LTC input. The clip jumps to the spot that matches the timecode and plays on from there.", "Timecode 1 ist der Timecode aus den Einstellungen unter Sync (LTC, MTC oder Netzwerk). Timecode 2 ist der zweite LTC-Eingang. Der Clip springt an die Stelle, die zum Timecode passt, und spielt von dort weiter."},
+    {"Hides the deck but keeps everything in it. The button Closed beside the deck tabs opens it again.", "Verbirgt das Deck, behält aber alles darin. Der Knopf Geschlossen neben den Deck-Reitern öffnet es wieder."},
+    {"Holds the sound back before the analysis, so that the visuals fit a stream that arrives later. A recording and the network output get the delayed sound too.", "Hält den Ton vor der Analyse zurück, damit die Visuals zu einem Stream passen, der später ankommt. Auch eine Aufnahme und die Netzwerk-Ausgabe bekommen den verzögerten Ton."},
+    {"Off: a recording of the whole picture goes on with the real picture of the show. A recording of one output or of a bus always shows what the audience sees.", "Aus: Eine Aufnahme des ganzen Bildes zeigt weiter das echte Bild der Show. Eine Aufnahme einer einzelnen Ausgabe oder eines Busses zeigt immer das, was das Publikum sieht."},
+    {"A clip on air plays there. Columns and layers belong to all decks, so removing it would stop that clip.", "Dort läuft gerade ein Clip live. Spalten und Ebenen gelten für alle Decks, das Entfernen würde ihn stoppen."},
+    {"Subtitles", "Untertitel"},
+    {"Current DJ", "Aktueller DJ"},
+    {"The current DJ has no network stream as live source.", "Der aktuelle DJ hat keinen Netzwerk-Stream als Live-Quelle."},
+    {"This stream has no sound.", "Dieser Stream hat keinen Ton."},
+    {"The stream is not connected yet. Its sound comes by itself.", "Der Stream ist noch nicht verbunden. Sein Ton kommt von selbst."},
+    {"The sound of the stream can drive the visuals: choose it as Source in the Audio window, under Live source. When the sender stops, the picture freezes and the input reconnects by itself.", "Der Ton des Streams kann die Visuals antreiben: Wähl ihn im Audio-Fenster als Quelle, unter Live-Quelle. Wenn der Sender aufhört, friert das Bild ein und der Eingang verbindet sich von selbst neu."},
+    {"Show the title in the VRChat chatbox", "Den Titel in der VRChat-Chatbox zeigen"},
+    {"The text stands above your head for everybody who sees your chatbox. It goes to the address below, and VRChat must have OSC enabled.", "Der Text steht über deinem Kopf, für alle, die deine Chatbox sehen. Er geht an die Adresse darunter, und in VRChat muss OSC an sein."},
+    {"Words in braces are filled in, the same ones as in text clips: {title}, {dj}, {next}, {time} and more. When all of them are empty, nothing is shown. VRChat shows at most 144 letters and 9 lines.", "Wörter in geschweiften Klammern werden ausgefüllt, dieselben wie in Text-Clips: {title}, {dj}, {next}, {time} und mehr. Sind sie alle leer, steht nichts da. VRChat zeigt höchstens 144 Zeichen und 9 Zeilen."},
+    {"Number of frames", "Anzahl der Bilder"},
+    {"The deck is missing", "Das Deck fehlt"},
 };
 
 }

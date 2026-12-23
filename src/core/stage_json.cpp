@@ -300,8 +300,12 @@ nlohmann::json vrchatToJson(const VrchatConfig& config) {
         params.push_back(entry);
     }
     doc["params"] = params;
-    doc["chat"] = config.chat;
-    doc["chatText"] = config.chatText;
+    if (config.chat) {
+        doc["chat"] = true;
+    }
+    if (config.chatText != kDefaultVrchatChat) {
+        doc["chatText"] = config.chatText;
+    }
     return doc;
 }
 

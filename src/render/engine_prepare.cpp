@@ -218,7 +218,6 @@ void Engine::swapPreparedTargets() {
     std::swap(mixTargetsReady_, prepared_.mixReady);
     std::swap(groupTargetsReady_, prepared_.groupsReady);
     std::swap(mixTargetsFailed_, prepared_.mixFailed);
-    std::swap(clipChainClip_, prepared_.clipChainClip);
     std::swap(layerStartBeat_, prepared_.startBeats);
 }
 

@@ -8047,8 +8047,9 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         const ClipChain& clipChain = layer.clipFx[activeColumn];
         if (!clipChain.empty()) {
             const int chainClip = static_cast<int>(activeColumn) * 100000 + clipIndex;
-            if (clipChainClip_[li] != chainClip) {
-                clipChainClip_[li] = chainClip;
+            int& remembered = clipChainClip_[static_cast<size_t>(feedbackSet * kLayerCount + l)];
+            if (remembered != chainClip) {
+                remembered = chainClip;
                 FeedbackTarget* stale = chainFeedback(chainBase + kClipChainBase + l);
                 for (int k = 0; k < kMaxEffectSlots; ++k) {
                     if (stale[k].fbo) {

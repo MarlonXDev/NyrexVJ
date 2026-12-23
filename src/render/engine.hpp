@@ -919,7 +919,6 @@ private:
         std::array<double, kLayerCount> clocks{};
         std::array<double, kLayerCount> startBeats{};
         std::array<int, kLayerCount> shownCell{};
-        std::array<int, kLayerCount> clipChainClip{};
         std::array<Layer, kLayerCount> layers;
         std::array<Effective, kLayerCount> effective{};
         RenderTarget layerA;
@@ -1607,7 +1606,6 @@ private:
     std::array<FeedbackTarget, kMaxEffectSlots> previewFeedback_;
     std::array<FeedbackTarget, kMaxEffectSlots> previewClipFeedback_;
     std::array<bool, kMaxEffectSlots> previewClipFeedbackUsed_{};
-    std::array<int, kLayerCount> clipChainClip_{};
     std::array<bool, kMaxEffectSlots> previewFeedbackUsed_{};
     RenderTarget* previewResult_ = nullptr;
     bool previewRequested_ = false;
@@ -1691,6 +1689,7 @@ private:
     bool feedbackReduceLogged_ = false;
     bool feedbackDenyLogged_ = false;
     std::array<bool, kFeedbackSets * kChainsPerSet * kMaxEffectSlots> feedbackUsed_{};
+    std::array<int, kFeedbackSets * kLayerCount> clipChainClip_{};
     std::array<double, kLayerCount> layerClock_{};
     struct DriveState {
         LayerDrive drive;

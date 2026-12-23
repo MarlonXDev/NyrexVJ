@@ -468,6 +468,7 @@ public:
     ~Sender() {
         stop_ = true;
         thread_.join();
+        CHECK(working_);
     }
 
 private:
@@ -488,14 +489,14 @@ private:
         made.codec = api_.avcodec_alloc_context3(encoder);
         made.frame = api_.av_frame_alloc();
         prepare(*made.codec, *made.frame);
-        CHECK(api_.avcodec_open2(made.codec, encoder, nullptr) == 0);
+        working_ = api_.avcodec_open2(made.codec, encoder, nullptr) == 0 && working_;
         if (made.codec->codec_type == AVMEDIA_TYPE_AUDIO) {
             made.frame->nb_samples = made.codec->frame_size;
         }
-        CHECK(api_.av_frame_get_buffer(made.frame, 0) == 0);
+        working_ = api_.av_frame_get_buffer(made.frame, 0) == 0 && working_;
         made.stream = api_.avformat_new_stream(format, nullptr);
         made.stream->time_base = made.codec->time_base;
-        CHECK(api_.avcodec_parameters_from_context(made.stream->codecpar, made.codec) >= 0);
+        working_ = api_.avcodec_parameters_from_context(made.stream->codecpar, made.codec) >= 0 && working_;
         return made;
     }
 
@@ -540,8 +541,7 @@ private:
                 codec.bit_rate = 160000;
             });
         }
-        CHECK(api_.avio_open2(&format->pb, url_.c_str(), AVIO_FLAG_WRITE, nullptr, nullptr) >= 0);
-        CHECK(api_.avformat_write_header(format, nullptr) >= 0);
+        working_ = api_.avio_open2(&format->pb, url_.c_str(), AVIO_FLAG_WRITE, nullptr, nullptr) >= 0 && api_.avformat_write_header(format, nullptr) >= 0 && working_;
         AVPacket* packet = api_.av_packet_alloc();
         const double began = steadySeconds();
         while (!stop_.load()) {
@@ -580,6 +580,7 @@ private:
     const FfmpegApi& api_;
     std::string url_;
     Parts parts_;
+    bool working_ = true;
     std::atomic<bool> stop_{false};
     std::thread thread_;
 };

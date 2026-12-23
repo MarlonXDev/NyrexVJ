@@ -780,7 +780,7 @@ Menu by menu, in the order of the program. A tick in front of an item means that
 
 | Item | What it does |
 | --- | --- |
-| New empty composition | Starts with an empty composition. Undo brings the old one back |
+| New empty composition | Starts with an empty composition. If the show has clips, NyrexVJ asks first. Undo brings the old one back |
 | Save the show | Saves the show that is loaded, without a question, `Ctrl+S`. If it has no name yet, it asks for one. See [Your own presets](#presets/own-presets) |
 | Save as preset... | Opens Presets in the Browser, where you type a new name |
 | Export a show overview | Writes decks, clips and notes as an HTML and a CSV file, see [Exporting a show overview](#show-tools/show-overview) |
@@ -832,7 +832,7 @@ Menu by menu, in the order of the program. A tick in front of an item means that
 | VRChat stage toolkit... | See [VRChat stage toolkit](#stage/vrchat-toolkit) |
 | Start recording / Stop recording | Records the final picture, `Ctrl+Shift+R`. See [Start and stop](#recording/record-start) |
 | Recording settings... | Opens Settings, Recording |
-| Start network output / Stop network output | Streams picture and sound to a server, for example into a VRChat world. Grey until an address is set. See [Network output](#live-sources/network-output) |
+| Start network output / Stop network output | Streams picture and sound to a server, for example into a VRChat world. Grey until an address is set. NyrexVJ asks before it stops. See [Network output](#live-sources/network-output) |
 | Network output settings... | Opens Settings, Stream |
 | Snapshot into a clip | Puts the current picture as an image clip on the selected layer. See [Snapshot into a clip](#recording/snapshot) |
 | Copy the output picture | Puts the current picture on the clipboard, to paste it into a chat or a picture program |

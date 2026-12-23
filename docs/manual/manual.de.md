@@ -780,7 +780,7 @@ Menü für Menü, in der Reihenfolge des Programms. Ein Haken vor einem Eintrag 
 
 | Eintrag | Was er tut |
 | --- | --- |
-| Neue leere Komposition | Fängt mit einer leeren Komposition an. Rückgängig holt die alte zurück |
+| Neue leere Komposition | Fängt mit einer leeren Komposition an. Liegen Clips in der Show, fragt NyrexVJ vorher. Rückgängig holt die alte zurück |
 | Show speichern | Speichert die geladene Show ohne Nachfrage, `Strg+S`. Hat sie noch keinen Namen, fragt es danach. Siehe [Eigene Presets](#presets/own-presets) |
 | Als Preset speichern... | Öffnet Presets im Browser, dort tippst du einen neuen Namen ein |
 | Showübersicht exportieren | Schreibt Decks, Clips und Notizen als HTML- und CSV-Datei, siehe [Eine Showübersicht exportieren](#show-tools/show-overview) |
@@ -832,7 +832,7 @@ Menü für Menü, in der Reihenfolge des Programms. Ein Haken vor einem Eintrag 
 | VRChat-Bühnenwerkzeug... | Siehe [VRChat-Bühnenwerkzeug](#stage/vrchat-toolkit) |
 | Aufnahme starten / Aufnahme beenden | Nimmt das fertige Bild auf, `Strg+Umschalt+R`. Siehe [Starten und beenden](#recording/record-start) |
 | Aufnahme-Einstellungen... | Öffnet Einstellungen, Aufnahme |
-| Netzwerk-Ausgabe starten / Netzwerk-Ausgabe beenden | Streamt Bild und Ton zu einem Server, zum Beispiel in eine VRChat-Welt. Grau, bis eine Adresse eingetragen ist. Siehe [Netzwerk-Ausgabe](#live-sources/network-output) |
+| Netzwerk-Ausgabe starten / Netzwerk-Ausgabe beenden | Streamt Bild und Ton zu einem Server, zum Beispiel in eine VRChat-Welt. Grau, bis eine Adresse eingetragen ist. Vor dem Beenden fragt NyrexVJ nach. Siehe [Netzwerk-Ausgabe](#live-sources/network-output) |
 | Einstellungen der Netzwerk-Ausgabe... | Öffnet Einstellungen, Stream |
 | Schnappschuss als Clip | Legt das aktuelle Bild als Bild-Clip auf die gewählte Ebene. Siehe [Schnappschuss als Clip](#recording/snapshot) |
 | Ausgabebild kopieren | Legt das aktuelle Bild in die Zwischenablage, zum Einfügen in einen Chat oder ein Bildprogramm |

@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "app/stream_question.hpp"
 #include "app/target_writer.hpp"
 #include "core/ndi_receiver.hpp"
 #include "core/routing.hpp"
@@ -74,6 +75,16 @@ Composition emptyComposition() {
     Composition comp;
     comp.name = "Empty";
     return comp;
+}
+
+int clipsInShow(const Composition& comp) {
+    int count = 0;
+    for (int d = 0; d < kDeckCount; ++d) {
+        for (const Layer& layer : d == comp.activeDeck ? comp.layers : comp.decks[static_cast<size_t>(d)].layers) {
+            count += static_cast<int>(std::count_if(layer.cells.begin(), layer.cells.end(), [](int clip) { return clip >= 0; }));
+        }
+    }
+    return count;
 }
 
 void renderBlack(OutputManager& outputs) {
@@ -2181,7 +2192,13 @@ void App::drawMenuBar() {
     }
     if (ImGui::BeginMenu(trId("File", "menuFile"))) {
         if (ImGui::MenuItem(tr("New empty composition"))) {
-            loadComposition(emptyComposition(), tr("New composition"));
+            const int clips = clipsInShow(engine_.comp);
+            const auto start = [this]() { loadComposition(emptyComposition(), tr("New composition")); };
+            if (clips > 0) {
+                ask({std::string(tr("New empty composition")) + "?", std::string(tr("Clips")) + ": " + std::to_string(clips) + ". " + tr("Undo brings them back."), tr("New empty composition"), start, std::string()});
+            } else {
+                start();
+            }
         }
         if (ImGui::MenuItem(tr("Save the show"), shortcuts::format(shortcuts_.get(shortcuts::Action::SaveShow)).c_str())) {
             saveShow();
@@ -2299,7 +2316,7 @@ void App::drawMenuBar() {
         }
         if (streamOut_.active()) {
             if (ImGui::MenuItem(tr("Stop network output"))) {
-                stopStreamOut();
+                ask(streamEndQuestion(settings_.streamOut, [this]() { stopStreamOut(); }));
             }
         } else if (ImGui::MenuItem(tr("Start network output"), nullptr, false, settings_.streamOut.anyAddress())) {
             startStreamOut();
@@ -2538,6 +2555,11 @@ void App::drawQuitConfirm() {
     }
     if (shaderEditor_.open && shaderEditor_.model.dirty()) {
         ImGui::TextWrapped("%s", tr("The shader editor has changes that are not saved."));
+    }
+    if (liveWorkRunning()) {
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.6f, 0.2f, 1.0f));
+        ImGui::TextWrapped("%s: %s", tr("Running"), liveWorkText().c_str());
+        ImGui::PopStyleColor();
     }
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
     ImGui::TextWrapped("%s", tr("The show is kept for the next start."));

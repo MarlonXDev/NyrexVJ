@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "app/stream_question.hpp"
 #include "app/ui_common.hpp"
 #include "core/i18n.hpp"
 #include "core/log.hpp"
@@ -857,7 +858,7 @@ void App::drawStreamOutControls() {
     ImGui::Spacing();
     if (running) {
         if (ImGui::Button(trId("Stop network output", "streamOutStop"))) {
-            stopStreamOut();
+            ask(streamEndQuestion(settings_.streamOut, [this]() { stopStreamOut(); }));
         }
     } else {
         const streamout::Plan plan = streamout::planTargets(settings_.streamOut);

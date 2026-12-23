@@ -1,5 +1,6 @@
 #include "core/edit_fields.hpp"
 
+#include <iterator>
 #include <type_traits>
 
 namespace nvj {
@@ -10,6 +11,14 @@ constexpr LiveField kTransformFields[] = {LiveField::MoveX, LiveField::MoveY, Li
 constexpr LiveField kGradeFields[] = {LiveField::Hue, LiveField::Saturation, LiveField::Brightness, LiveField::Contrast};
 constexpr LiveField kLayerFields[] = {LiveField::Opacity, LiveField::Mix, LiveField::Speed, LiveField::Scale, LiveField::Blend, LiveField::Bypass, LiveField::Solo, LiveField::Bus, LiveField::TransitionSeconds, LiveField::PilotKind, LiveField::CameraOrbit, LiveField::CameraTilt, LiveField::CameraFov, LiveField::GlassRefraction, LiveField::GlassDispersion, LiveField::WorldX, LiveField::WorldY, LiveField::WorldZ, LiveField::WorldYaw, LiveField::WorldScale};
 constexpr LiveField kGroupFields[] = {LiveField::Opacity, LiveField::Speed, LiveField::Blend, LiveField::Bypass, LiveField::Solo, LiveField::Bus};
+
+template <typename Move, typename Use>
+bool useTransform(Move& transform, LiveField field, Use use);
+
+template <typename Move, typename Use>
+bool useTransformPart(Move& transform, std::uint8_t part, Use use) {
+    return part < std::size(kTransformFields) && useTransform(transform, kTransformFields[part], use);
+}
 
 template <typename Chain, typename Use>
 bool useEffect(Chain& chain, const LiveKey& key, Use use) {
@@ -33,6 +42,8 @@ bool useEffect(Chain& chain, const LiveKey& key, Use use) {
         }
         use(slot.params[key.param]);
         return true;
+    case LiveField::EffectMove:
+        return useTransformPart(slot.transform, key.param, use);
     default:
         return false;
     }
@@ -176,6 +187,20 @@ bool useLayer(Part& layer, const LiveKey& key, Use use) {
             use(layer.playback[key.slot].loop);
         }
         return true;
+    case LiveField::ClipMove:
+        return key.slot < layer.cells.size() && layer.cells[key.slot] >= 0 && useTransformPart(layer.clipTransform[key.slot], key.param, use);
+    case LiveField::ClipValue:
+        if (key.slot >= layer.cells.size() || layer.cells[key.slot] < 0 || key.param >= kClipValueCount) {
+            return false;
+        }
+        use(layer.playback[key.slot].values[key.param]);
+        return true;
+    case LiveField::SceneLookPart:
+        if (key.param >= sceneLayerControls().size()) {
+            return false;
+        }
+        use(layer.sceneLook.*(sceneLayerControls()[key.param].value));
+        return true;
     default:
         return useGrade(layer.grade, key.field, use) || useTransform(layer.transform, key.field, use) || useEffect(layer.fx, key, use);
     }
@@ -264,6 +289,9 @@ void addEffects(const Part& part, std::vector<LiveValue>& out) {
         for (size_t p = 0; p < slot.params.size(); ++p) {
             add(part, {LiveField::EffectParam, index, static_cast<std::uint8_t>(p)}, out);
         }
+        for (std::uint8_t p = 0; p < std::size(kTransformFields); ++p) {
+            add(part, {LiveField::EffectMove, index, p}, out);
+        }
     }
 }
 
@@ -308,6 +336,9 @@ void readLiveValues(const Layer& layer, std::vector<LiveValue>& out) {
         add(layer, {LiveField::ColorA, i, 0}, out);
         add(layer, {LiveField::ColorB, i, 0}, out);
     }
+    for (std::uint8_t i = 0; i < sceneLayerControls().size(); ++i) {
+        add(layer, {LiveField::SceneLookPart, 0, i}, out);
+    }
     for (int c = 0; c < kColumnCount; ++c) {
         if (layer.cells[static_cast<size_t>(c)] < 0) {
             continue;
@@ -316,6 +347,13 @@ void readLiveValues(const Layer& layer, std::vector<LiveValue>& out) {
         add(layer, {LiveField::ClipOpacity, column, 0}, out);
         add(layer, {LiveField::ClipSpeed, column, 0}, out);
         add(layer, {LiveField::ClipLoop, column, 0}, out);
+        for (std::uint8_t p = 0; p < std::size(kTransformFields); ++p) {
+            add(layer, {LiveField::ClipMove, column, p}, out);
+        }
+        const std::array<float, kClipValueCount>& values = layer.playback[static_cast<size_t>(c)].values;
+        for (std::uint8_t p = 0; p < values.size(); ++p) {
+            out.push_back({{LiveField::ClipValue, column, p}, static_cast<double>(values[p])});
+        }
     }
     addEffects(layer, out);
 }

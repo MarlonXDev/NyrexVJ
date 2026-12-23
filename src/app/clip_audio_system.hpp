@@ -1,5 +1,6 @@
 #pragma once
 
+#include "app/clip_sound_heads.hpp"
 #include "audio/audio_routing.hpp"
 #include "audio/clip_audio_driver.hpp"
 #include "core/composition.hpp"
@@ -33,14 +34,6 @@ struct ClipAudioCost {
     double maxMicros = 0.0;
 };
 
-struct ClipAudioLayerInfo {
-    int clip = -1;
-    bool audio = false;
-    bool video = false;
-    std::string name;
-    std::string note;
-};
-
 class ClipAudioSystem {
 public:
     static const char* simulatedId() { return "simulated"; }
@@ -66,15 +59,6 @@ public:
 
 private:
     long long metronomeBeat_ = -1;
-    struct AudioHead {
-        int clip = -1;
-        int column = -1;
-        Playhead head;
-        bool started = false;
-        double lastClock = 0.0;
-        double lastBeat = 0.0;
-    };
-
     void start(const ClipAudioConfig& config, double now);
     void stop();
     static void keepOutput(ClipAudioDriver& driver, const std::string& device, int channel, const char* label, double now);
@@ -101,8 +85,8 @@ private:
     std::string cueDevice_;
     std::string cueMessage_;
     std::vector<std::unique_ptr<ClipAudioDriver>> leaving_;
-    std::array<AudioHead, kLayerCount> heads_;
-    std::array<ClipAudioLayerInfo, kLayerCount> info_;
+    ClipSoundHeads heads_;
+    ClipSoundInfo info_;
     bool running_ = false;
     std::string device_;
     double lastClock_ = -1.0;

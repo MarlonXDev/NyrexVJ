@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/cue_list.hpp"
+#include "core/timeline_grid.hpp"
 
 #include <array>
 #include <cstddef>
@@ -49,6 +50,7 @@ struct TimelineLoop {
 constexpr size_t kMaxTimelineTracks = 16;
 constexpr size_t kMaxTrackBlocks = 512;
 constexpr size_t kMaxBlockText = 64;
+constexpr size_t kMaxBlockSource = 240;
 constexpr double kMinBlockLength = 0.05;
 
 enum class TrackKind { Clip = 0, Effect = 1, Column = 2, Audio = 3 };
@@ -62,6 +64,7 @@ struct TimelineBlock {
     std::array<float, 3> color{0.26f, 0.48f, 0.86f};
     double fadeIn = 0.0;
     double fadeOut = 0.0;
+    double offset = 0.0;
     bool operator==(const TimelineBlock&) const = default;
     double end() const { return start + length; }
 };
@@ -96,6 +99,7 @@ struct ShowTimeline {
     std::vector<TimelineTrack> tracks;
     std::uint32_t nextBlockId = 1;
     double length = kDefaultShowLength;
+    TimelineGrid grid;
 };
 
 struct BlockRef {
@@ -115,7 +119,7 @@ TrackKind trackKindFromName(const std::string& name, bool& known);
 int addTrack(ShowTimeline& timeline, TrackKind kind, const std::string& name, int target);
 bool removeTrack(ShowTimeline& timeline, size_t track);
 int placeBlock(ShowTimeline& timeline, size_t track, TimelineBlock block);
-int moveBlock(ShowTimeline& timeline, size_t track, size_t block, double start, double length);
+int moveBlock(ShowTimeline& timeline, size_t track, size_t block, double start, double length, double offset = -1.0);
 int splitBlock(ShowTimeline& timeline, size_t track, size_t block, double at);
 bool removeBlock(ShowTimeline& timeline, size_t track, size_t block);
 int blockAt(const TimelineTrack& track, double seconds);
@@ -193,9 +197,17 @@ public:
     virtual bool read(const std::string& target, float& value) const = 0;
     virtual bool write(const std::string& target, float value) = 0;
     virtual void fire(const Cue& cue) = 0;
+    virtual void fireLate(const Cue& cue, double late) {
+        (void)late;
+        fire(cue);
+    }
     virtual double leadSeconds(const std::string& target) const {
         (void)target;
         return 0.0;
+    }
+    virtual int subject(const std::string& target) const {
+        (void)target;
+        return 0;
     }
 };
 
@@ -215,9 +227,11 @@ public:
     void seek(double seconds);
 
     void update(const TimelineInputs& inputs, const ShowTimeline& timeline, const std::vector<Cue>& cues, TimelineHost& host);
+    void writeAgain(const ShowTimeline& timeline, TimelineHost& host);
 
     double position() const { return position_; }
     bool advancing() const { return advancing_; }
+    bool following() const { return following_; }
     bool engaged() const { return engaged_; }
     TimelineState state() const;
     LaneStatus laneStatus(const std::string& target) const;
@@ -242,11 +256,12 @@ private:
         float lastRead = 0.0f;
         bool overridden = false;
         size_t segment = 0;
+        int subject = 0;
         LaneStatus status = LaneStatus::Idle;
     };
 
     void anchorAt(double position, double clock);
-    void fireRange(const std::vector<Cue>& cues, double from, double to, TimelineHost& host);
+    void fireRange(const std::vector<Cue>& cues, double from, double to, double late, TimelineHost& host);
     size_t countCues(const std::vector<Cue>& cues, double from, double to) const;
     void driveLanes(const ShowTimeline& timeline, TimelineHost& host);
     void pruneRuntime(const ShowTimeline& timeline);

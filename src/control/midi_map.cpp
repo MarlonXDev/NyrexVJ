@@ -190,6 +190,11 @@ MidiEncoder MidiEncoderDetector::encoder() const {
     return MidiEncoder::Automatic;
 }
 
+float centredMidiValue(float value) {
+    const float raw = value * 127.0f;
+    return raw <= 64.0f ? raw / 128.0f : 0.5f + (raw - 64.0f) / 126.0f;
+}
+
 float shapeMidiValue(float amount, float curve) {
     amount = std::clamp(amount, 0.0f, 1.0f);
     if (!(curve > 0.0f) || std::fabs(curve - 1.0f) < 1e-4f) {
@@ -235,7 +240,8 @@ bool applyMidi(const std::vector<MidiBinding>& bindings, const MidiEvent& event,
         case MidiMode::Auto: {
             const bool continuous = controlTargets()[static_cast<size_t>(target)].kind == ControlKind::Continuous;
             const bool plainKey = event.kind == MidiKind::Note && (!binding.velocity || !continuous);
-            const float amount = plainKey ? (event.value > 0.0f ? 1.0f : 0.0f) : shapeMidiValue(event.value, binding.curve);
+            const float knob = event.kind == MidiKind::ControlChange && router.centred(target) ? centredMidiValue(event.value) : event.value;
+            const float amount = plainKey ? (event.value > 0.0f ? 1.0f : 0.0f) : shapeMidiValue(knob, binding.curve);
             const float value = low + (high - low) * amount;
             if (pickup && continuous && event.kind == MidiKind::ControlChange) {
                 MidiPickup& catching = memory.pickup[b];

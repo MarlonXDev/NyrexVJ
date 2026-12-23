@@ -46,7 +46,11 @@ enum class LiveField : std::uint8_t {
     ClipLoop,
     EffectEnabled,
     EffectOpacity,
-    EffectParam
+    EffectParam,
+    EffectMove,
+    ClipMove,
+    ClipValue,
+    SceneLookPart
 };
 
 struct LiveKey {

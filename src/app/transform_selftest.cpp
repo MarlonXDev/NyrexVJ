@@ -1,10 +1,13 @@
 #include "app/transform_selftest.hpp"
 
+#include "app/engine_host.hpp"
 #include "audio/audio_features.hpp"
+#include "control/control_targets.hpp"
 #include "core/log.hpp"
 #include "core/output_map.hpp"
 #include "core/preset.hpp"
 #include "core/transform.hpp"
+#include "core/transform_control.hpp"
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
 #include "render/shader_source.hpp"
@@ -494,6 +497,99 @@ void testEffectOrder(Probe& p) {
     p.expect("move first and scale second: the middle is filled", p.at(0.6, 0.5), 255, 0, 0, 3);
 }
 
+void testEffectControls(Probe& p) {
+    p.reset();
+    p.place(0, p.red());
+    p.effect(0, 0, p.transformEffect());
+    EffectSlot& slot = p.layer(0).fx[0];
+    setEffectControl(slot, 0, 0.625f);
+    p.step(6);
+    p.expect("the Position X control of a Transform effect moves the picture, left side", p.at(0.1, 0.5), 0, 0, 0, 2);
+    p.expect("the Position X control of a Transform effect moves the picture, right side", p.at(0.4, 0.5), 255, 0, 0, 3);
+    setEffectControl(slot, 0, 0.5f);
+    setEffectControl(slot, 1, 0.625f);
+    p.step(4);
+    p.expect("the Position Y control moves the picture up", p.at(0.5, 0.1), 0, 0, 0, 2);
+    setEffectControl(slot, 1, 0.5f);
+    setEffectControl(slot, 2, transformPartToUnit(TransformPart::Scale, 0.5f));
+    p.step(4);
+    p.expect("the Scale control makes the picture smaller", p.at(0.1, 0.5), 0, 0, 0, 2);
+    p.expect("the Scale control keeps the middle", p.at(0.5, 0.5), 255, 0, 0, 3);
+    p.record("the Scale control writes the hand set value", std::fabs(slot.transform.scaleX - 0.5f) < 0.001f && std::fabs(slot.transform.scaleY - 0.5f) < 0.001f, std::to_string(slot.transform.scaleX));
+
+    slot.opacity = 0.5f;
+    p.step(4);
+    p.expect("half opacity mixes the moved picture with the picture before", p.at(0.1, 0.5), 128, 0, 0, 5);
+    slot.opacity = 0.0f;
+    p.step(4);
+    p.expect("no opacity leaves the picture as it was", p.at(0.1, 0.5), 255, 0, 0, 3);
+    slot.opacity = 1.0f;
+
+    p.reset();
+    p.place(0, p.split());
+    p.effect(0, 0, p.transformEffect());
+    EffectSlot& turned = p.layer(0).fx[0];
+    setEffectControl(turned, 3, 1.0f);
+    p.step(6);
+    p.expect("the Rotation control turns the picture", p.at(0.25, 0.5), 0, 0, 255, 4);
+    turned.transform = Transform{};
+    ParamAnimation animation;
+    animation.source = AnimMouseX;
+    animation.low = 0.0f;
+    animation.high = 1.0f;
+    turned.animations[0] = animation;
+    p.engine().mouseX = 0.75f;
+    p.step(4);
+    p.expect("an animation moves the picture", p.at(0.25, 0.5), 0, 0, 0, 3);
+    p.expect("an animation moves the picture to the right", p.at(0.75, 0.5), 255, 0, 0, 4);
+    p.record("an animation leaves the hand set value alone", turned.transform.x == 0.0f, std::to_string(turned.transform.x));
+    p.engine().mouseX = 0.5f;
+    turned.animations[0] = ParamAnimation{};
+
+    turned.reactBand = BandCrossfader;
+    turned.reactMode = ReactParameter;
+    turned.reactParam = 0;
+    turned.reactAmount = 0.25f;
+    p.engine().comp.crossfader.position = 1.0f;
+    p.step(4);
+    p.expect("the reaction moves the picture", p.at(0.75, 0.5), 255, 0, 0, 4);
+    p.expect("the reaction leaves the other side empty", p.at(0.25, 0.5), 0, 0, 0, 3);
+    p.engine().comp.crossfader.position = 0.0f;
+    p.step(4);
+    p.expect("without a signal the reaction does nothing", p.at(0.25, 0.5), 255, 0, 0, 4);
+    p.engine().comp.crossfader.position = 0.5f;
+}
+
+void testControlTargets(Probe& p) {
+    p.reset();
+    p.place(0, p.red());
+    p.layer(0).group = 1;
+    EngineControlHost host(p.engine());
+    ControlRouter router(p.engine().comp, host);
+    const auto set = [&](const char* id, float value) {
+        const int index = controlTargetIndex(id);
+        return index >= 0 && router.set(index, value, false);
+    };
+    struct Move {
+        const char* id;
+        const char* name;
+    };
+    for (const Move& move : {Move{"layer/1/transform/x", "layer"}, Move{"layer/1/clip-transform/x", "playing clip"}, Move{"group/1/transform/x", "group"}, Move{"master/transform/x", "master"}}) {
+        const bool known = set(move.id, 0.75f);
+        p.step(6);
+        p.record(std::string("the control of the ") + move.name + " is known", known, move.id);
+        p.expect(std::string("the control moves the ") + move.name + ", left side", p.at(0.25, 0.5), 0, 0, 0, 2);
+        p.expect(std::string("the control moves the ") + move.name + ", right side", p.at(0.75, 0.5), 255, 0, 0, 3);
+        set(move.id, 0.5f);
+        p.step(4);
+        p.expect(std::string("the middle of the control puts the ") + move.name + " back", p.at(0.25, 0.5), 255, 0, 0, 3);
+    }
+    set("layer/1/transform/scale-x", transformPartToUnit(TransformPart::ScaleX, 0.5f));
+    p.step(4);
+    p.expect("the width control makes the layer narrower", p.at(0.1, 0.5), 0, 0, 0, 2);
+    p.expect("the width control keeps the height", p.at(0.5, 0.95), 255, 0, 0, 3);
+}
+
 void testScopes(Probe& p) {
     p.reset();
     p.place(0, p.red());
@@ -885,6 +981,8 @@ int runTransformSelfTest(Engine& engine, int benchFrames, const std::string& out
         testAlpha(probe);
         testOrder(probe);
         testEffectOrder(probe);
+        testEffectControls(probe);
+        testControlTargets(probe);
         testScopes(probe);
         testFit(probe);
         testSlices(probe);

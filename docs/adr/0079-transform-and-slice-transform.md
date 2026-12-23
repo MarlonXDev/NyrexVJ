@@ -59,7 +59,7 @@ A real graphics card (the numbers above are from a processor that draws every pi
 ## Consequences
 - No change of behaviour for existing presets, decks, shows or outputs: all values are neutral, then no pass runs and the picture is that of 0.84.0.
 - `Composition` grew by about 37 KB to 146 KB (a transform for 8 cells of each layer, the layers, the groups, the master and each effect slot, most of it in the 16 deck copies). Two places that built a whole `Composition` on the stack (loading a preset and applying a shared project) now allocate it on the heap, because a default stack of 1 MB is no longer enough for that. The output settings write the slice counter and the slice numbers only when they differ from the plain order 1, 2, 3, so files with untouched numbering stay identical; older programs ignore the keys.
-- A new effect type with its own code path in `runChain` (`transformKind`). Code that lists effects shows Transform and Slice Transform with four parameters that do nothing, so lists of effects with parameters (a controller page, OSC) see them as effects without a reaction. This is why the values have no control ids yet.
+- A new effect type with its own code path in `runChain` (`transformKind`). Code that lists effects shows Transform and Slice Transform with four parameters that do nothing, so lists of effects with parameters (a controller page, OSC) see them as effects without a reaction. This is why the values have no control ids yet. **Since 0.137.0** the values are the parameters of these effects and have control ids, and opacity, blend, animation and reaction of the slot work, see [TRANSFORM.md](../TRANSFORM.md).
 - The Unreal plugin and the network sync do not know the values.
 
 ## Open questions

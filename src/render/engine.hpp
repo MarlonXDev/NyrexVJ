@@ -235,11 +235,26 @@ public:
     bool beatLoopCatchUp(int layer) const;
     double shownLayerClock(int layer) const;
     std::uint32_t triggerCount(int layer) const { return layer >= 0 && layer < kLayerCount ? triggerCounts_[static_cast<size_t>(layer)] : 0; }
+    std::uint32_t contentCount() const { return contentCount_; }
     void triggerColumn(int column);
     void clearLayer(int layer);
     int playLooseClip(int layer, int clip);
     void stopLooseClip(int layer, int column);
     void setLayerClock(int layer, double clock);
+    struct LayerDrive {
+        double seconds = 0.0;
+        double step = 0.0;
+        bool jump = false;
+        bool held = false;
+        double from = 0.0;
+        bool pilot = false;
+    };
+    void driveLayer(int layer, const LayerDrive& drive);
+    void startLayerAt(int layer, double seconds);
+    bool layerDriven(int layer) const;
+    bool layerHeld(int layer) const;
+    double layerRate(int layer) const;
+    void warmClip(int clip, double seconds);
     void setNodeExternal(const std::array<float, 128>& midi, const std::array<float, 16>& osc);
     static constexpr int kLooseGuest = -7;
     void fadeCrossfaderTo(float target);
@@ -924,9 +939,11 @@ private:
     bool ensureMixTargets(bool groups);
     void destroyMixTargets();
     void applyTransform(const Transform& transform, RenderTarget*& in, RenderTarget*& out);
-    void applySliceTransform(const EffectSlot& slot, RenderTarget*& in, RenderTarget*& out);
+    void applySliceTransform(const EffectSlot& slot, const Transform& transform, RenderTarget*& in, RenderTarget*& out);
+    void placeEffect(const EffectSlot& slot, const FeedbackTarget* feedback, int index, const std::array<float, kParamCount>& still, const std::array<float, kParamCount>& values, float amount, RenderTarget*& in, RenderTarget*& out);
+    void mixPlaced(const RenderTarget& original, float amount, int blend, RenderTarget*& in, RenderTarget*& out);
     int chainSlotKey(const FeedbackTarget* feedback, int slot) const;
-    Transform smoothedTransform(const FeedbackTarget* feedback, int slot, const EffectSlot& effect);
+    Transform smoothedTransform(const FeedbackTarget* feedback, int slot, const Transform& target, float glide);
     void transformPass(const RenderTarget& source, const RenderTarget& destination, const Transform& transform, const TransformFrame& frame, GLuint maskTexture, int mirror = 0, int sliceMode = 0, int blendStep = 0);
     GLuint sliceMaskTexture(const SliceInfo& info);
     void releaseSliceMasks(bool all);
@@ -1387,6 +1404,20 @@ private:
     bool feedbackDenyLogged_ = false;
     std::array<bool, kFeedbackSets * kChainsPerSet * kMaxEffectSlots> feedbackUsed_{};
     std::array<double, kLayerCount> layerClock_{};
+    struct DriveState {
+        LayerDrive drive;
+        bool on = false;
+        bool once = false;
+    };
+    bool takeDrive(int layer, double step);
+    std::array<DriveState, kLayerCount> drives_{};
+    std::array<double, kLayerCount> drivenBeats_ = [] {
+        std::array<double, kLayerCount> beats{};
+        beats.fill(-1.0);
+        return beats;
+    }();
+    std::array<bool, kLayerCount> heldLayers_{};
+    double mediaBeat_ = -1.0;
     struct BeatLoop {
         bool active = false;
         float beats = 1.0f;
@@ -1416,6 +1447,7 @@ private:
     double time_ = 0.0;
     double beat_ = 0.0;
     std::array<std::uint32_t, kLayerCount> triggerCounts_{};
+    std::uint32_t contentCount_ = 0;
     AutopilotScheduler autopilot_;
     BeatClock beatClock_;
     LaunchQuantizer quantizer_;
@@ -1445,6 +1477,7 @@ private:
     unsigned long long offlineTimeouts_ = 0;
     unsigned long long offlineSkippedLive_ = 0;
     bool offlineAwait(const std::function<bool()>& attempt, const std::function<bool()>& hopeless);
+    void forgetPlayState();
     void offlineCold(double startSeconds);
     double offlineStart_ = 0.0;
     double lastCompBpm_ = 0.0;

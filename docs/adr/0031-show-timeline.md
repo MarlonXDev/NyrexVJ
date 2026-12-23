@@ -33,9 +33,9 @@ The request: a timeline for shows with keyframes for controls and a cue list on 
 - **A separate timeline clock.** Two clocks would drift against each other and against the timecode. The transport is a position anchored to the one clock.
 - **Writing values straight into the composition.** It would skip the router and the audio gate, the macro and MIDI paths, and bypass the control id rule. `fireTarget` is already the single door.
 - **Storing the timeline in presets or in the session.** A look is a state; a show is a sequence. Loading a look must not erase a prepared show.
-- **Keyframes in beats.** It would need tempo changes to be handled in the model. Seconds follow a timecode directly. A beat grid is Proposed.
+- **Keyframes in beats.** It would need tempo changes to be handled in the model. Seconds follow a timecode directly. A beat grid is Proposed. **Since 0.137.0** the grid of the window can count bars and beats of a chosen tempo; the times stay seconds.
 - **Recording hand moves into lanes.** Useful, but it needs rules for thinning, undo and conflicts with the override policy; not part of this change.
-- **Automating shader clip controls.** They have no control ids (ADR 0030); adding ids is a decision of its own.
+- **Automating shader clip controls.** They have no control ids (ADR 0030); adding ids is a decision of its own. **Since 0.137.0** they have ids and can be lanes.
 
 ## Consequences
 - With the timeline on and playing, a lane writes only when its wanted value changes by more than 0.0001, so a lane that holds a value costs a read and a compare.

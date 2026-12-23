@@ -331,6 +331,17 @@ void MediaPlayer::scrubTo(double position) {
     driver_.scrubTo(position);
 }
 
+void MediaPlayer::jumpTo(double clock, double beats, double beat) {
+    driver_.jumpTo(clock, beats, beat);
+    clock_ = clock;
+    lastBeat_ = beat;
+}
+
+void MediaPlayer::rebase(double beat) {
+    driver_.rebase(beat);
+    lastBeat_ = beat;
+}
+
 void MediaPlayer::stepFrames(int frames) {
     driver_.stepFrames(frames);
 }

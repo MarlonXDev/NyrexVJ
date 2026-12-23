@@ -30,8 +30,9 @@ void tidyLayer(Layer& layer) {
     layer.activeColumn = -1;
     for (size_t c = 0; c < layer.cells.size(); ++c) {
         if (layer.guestOf[c] != 0) {
-            layer.cells[c] = -1;
-            layer.guestOf[c] = 0;
+            layer.setCell(c, -1);
+            layer.playback[c] = ClipPlayback{};
+            layer.transport[c] = ClipTransport{};
         }
     }
     tidySlots(layer.fx);
@@ -53,7 +54,7 @@ bool sameEffect(const Part& a, const Part& b, const LiveKey& key) {
 }
 
 bool effectKey(const LiveKey& key) {
-    return key.field == LiveField::EffectEnabled || key.field == LiveField::EffectOpacity || key.field == LiveField::EffectParam;
+    return key.field == LiveField::EffectEnabled || key.field == LiveField::EffectOpacity || key.field == LiveField::EffectParam || key.field == LiveField::EffectMove;
 }
 
 template <typename Part>
@@ -62,7 +63,7 @@ bool sameSubject(const Part& a, const Part& b, const LiveKey& key) {
         return sameEffect(a, b, key);
     }
     if constexpr (std::is_same_v<Part, Layer>) {
-        if (key.field == LiveField::ClipOpacity || key.field == LiveField::ClipSpeed || key.field == LiveField::ClipLoop) {
+        if (key.field == LiveField::ClipOpacity || key.field == LiveField::ClipSpeed || key.field == LiveField::ClipLoop || key.field == LiveField::ClipMove || key.field == LiveField::ClipValue) {
             return key.slot < a.cells.size() && a.cells[key.slot] == b.cells[key.slot];
         }
     }

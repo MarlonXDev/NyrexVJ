@@ -1,13 +1,16 @@
 #include "app/app.hpp"
 
 #include "app/ui_common.hpp"
+#include "app/ui_targets.hpp"
 #include "core/output_map.hpp"
-#include "core/transform.hpp"
+#include "core/transform_control.hpp"
+#include "render/effect_library.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cfloat>
 #include <cmath>
+#include <memory>
 #include <string>
 
 namespace nvj {
@@ -15,6 +18,8 @@ namespace nvj {
 namespace {
 
 constexpr float kHandleRadius = 7.0f;
+constexpr int kMasterChain = -1;
+constexpr int kNoChain = -2;
 constexpr float kPi = 3.14159265358979f;
 
 float wrapDegrees(float degrees) {
@@ -31,6 +36,19 @@ float distance(const ImVec2& a, const ImVec2& b) {
     return std::hypot(a.x - b.x, a.y - b.y);
 }
 
+std::string layerTitle(int layer) {
+    return tr("Layer ") + std::to_string(layer + 1);
+}
+
+std::vector<LearnEntry> transformEntries(const std::string& base) {
+    std::vector<LearnEntry> entries;
+    for (int p = 0; p < kTransformPartCount; ++p) {
+        const TransformPart part = static_cast<TransformPart>(p);
+        entries.push_back({tr(transformPartLabel(part)), base + transformPartId(part)});
+    }
+    return entries;
+}
+
 bool insideQuad(const std::array<ImVec2, 4>& quad, const ImVec2& point) {
     bool inside = false;
     for (size_t i = 0, j = 3; i < 4; j = i++) {
@@ -45,65 +63,161 @@ bool insideQuad(const std::array<ImVec2, 4>& quad, const ImVec2& point) {
 
 }
 
-bool App::drawTransformFields(Transform& transform, bool withFit) {
-    bool changed = false;
-    const Transform before = transform;
-    float xPercent = transform.x * 100.0f;
-    if (ui::sliderFloat(tr("Position X"), &xPercent, -kTransformMaxShift * 100.0f, kTransformMaxShift * 100.0f, "%.1f %%")) {
-        transform.x = xPercent / 100.0f;
-    }
-    if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
-        transform.x = 0.0f;
-    }
-    float yPercent = transform.y * 100.0f;
-    if (ui::sliderFloat(tr("Position Y"), &yPercent, -kTransformMaxShift * 100.0f, kTransformMaxShift * 100.0f, "%.1f %%")) {
-        transform.y = yPercent / 100.0f;
-    }
-    if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
-        transform.y = 0.0f;
-    }
-    ImGui::SetItemTooltip("%s", tr("Position as a share of the picture size. Positive Y moves up. Right-click resets a value."));
+LearnList layerTransformLearn(int layer) {
+    return [layer]() { return std::vector<LearnGroup>{{layerTitle(layer), transformEntries("layer/" + std::to_string(layer + 1) + "/transform/")}, {tr("Selected layer"), transformEntries("selected/transform/")}}; };
+}
 
-    if (transformLinkScale_) {
-        float uniform = transform.scaleX;
-        if (ui::sliderFloat(tr("Scale"), &uniform, kTransformMinScale, kTransformMaxScale, "%.2f", ImGuiSliderFlags_Logarithmic)) {
-            transform.scaleX = uniform;
-            transform.scaleY = uniform;
+LearnList clipTransformLearn(int layer) {
+    return [layer]() { return std::vector<LearnGroup>{{layerTitle(layer), transformEntries("layer/" + std::to_string(layer + 1) + "/clip-transform/")}, {tr("Selected clip"), transformEntries("selected-clip/transform/")}}; };
+}
+
+LearnList groupTransformLearn(int group) {
+    return [group]() { return std::vector<LearnGroup>{{std::string(), transformEntries("group/" + std::to_string(group + 1) + "/transform/")}}; };
+}
+
+LearnList sourceLearn(int layer, std::shared_ptr<const ShaderPlan> plan) {
+    return [layer, plan]() {
+        const auto entriesFor = [&](const std::string& base) {
+            static const char* const kPointParts[] = {"X", "Y"};
+            static const char* const kColorParts[] = {"R", "G", "B", "A"};
+            std::vector<LearnEntry> entries;
+            for (const ShaderParam& param : plan->params) {
+                for (int c = 0; c < param.count; ++c) {
+                    const char* part = param.kind == ShaderParamKind::Color ? kColorParts[c & 3] : kPointParts[c & 1];
+                    entries.push_back({param.scalar() ? param.label : param.label + " " + part, base + std::to_string(param.slot + c + 1)});
+                }
+            }
+            return entries;
+        };
+        return std::vector<LearnGroup>{{layerTitle(layer), entriesFor("layer/" + std::to_string(layer + 1) + "/source/")}, {tr("Selected clip"), entriesFor("selected-clip/source/")}};
+    };
+}
+
+LearnList masterTransformLearn() {
+    return []() { return std::vector<LearnGroup>{{std::string(), transformEntries("master/transform/")}}; };
+}
+
+void App::drawLearnButton(const char* id, const LearnList& list) {
+    if (!list) {
+        return;
+    }
+    const ImGuiStyle& style = ImGui::GetStyle();
+    const float needed = ImGui::CalcTextSize(tr("MIDI learn")).x + style.FramePadding.x * 2.0f + style.ItemSpacing.x;
+    if (ImGui::GetItemRectMax().x + needed <= ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x) {
+        ImGui::SameLine();
+    }
+    ImGui::PushID(id);
+    if (ImGui::SmallButton(tr("MIDI learn"))) {
+        ImGui::OpenPopup("##learnMenu");
+    }
+    if (ImGui::BeginPopup("##learnMenu")) {
+        const auto drawEntries = [this](const LearnGroup& group) {
+            for (const LearnEntry& entry : group.entries) {
+                ImGui::PushID(entry.target.c_str());
+                if (ImGui::MenuItem(entry.label.c_str())) {
+                    learnTarget(entry.target);
+                }
+                ImGui::PopID();
+            }
+        };
+        for (const LearnGroup& group : list()) {
+            if (group.title.empty()) {
+                drawEntries(group);
+            } else if (ImGui::BeginMenu(group.title.c_str())) {
+                drawEntries(group);
+                ImGui::EndMenu();
+            }
         }
-        if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
-            transform.scaleX = 1.0f;
-            transform.scaleY = 1.0f;
+        ImGui::EndPopup();
+    }
+    ImGui::PopID();
+}
+
+int App::chainControlLayer(const EffectChain& slots) const {
+    if (&slots == &engine_.comp.master.fx) {
+        return kMasterChain;
+    }
+    for (int layer = 0; layer < kLayerCount; ++layer) {
+        if (&slots == &engine_.comp.layers[static_cast<size_t>(layer)].fx) {
+            return layer;
         }
+    }
+    return kNoChain;
+}
+
+LearnList App::effectLearn(const EffectChain& slots, int slot) const {
+    const int chain = chainControlLayer(slots);
+    const int effect = slots[static_cast<size_t>(slot)].effect;
+    if (chain == kNoChain || effect < 0) {
+        return {};
+    }
+    return [chain, slot, effect]() {
+        const EffectDef& def = effectLibrary()[static_cast<size_t>(effect)];
+        const auto entriesFor = [&](const std::string& start) {
+            const std::string base = start + "fx/" + std::to_string(slot + 1) + "/";
+            std::vector<LearnEntry> entries;
+            for (int p = 0; p < kParamCount; ++p) {
+                if (const char* name = def.paramNames[static_cast<size_t>(p)]) {
+                    entries.push_back({tr(name), base + "param/" + std::to_string(p + 1)});
+                }
+            }
+            entries.push_back({tr("Opacity"), base + "opacity"});
+            entries.push_back({tr("Enable"), base + "enable"});
+            return entries;
+        };
+        if (chain == kMasterChain) {
+            return std::vector<LearnGroup>{{std::string(), entriesFor("master/")}};
+        }
+        return std::vector<LearnGroup>{{layerTitle(chain), entriesFor("layer/" + std::to_string(chain + 1) + "/")}, {tr("Selected layer"), entriesFor("selected/")}};
+    };
+}
+
+bool App::drawTransformFields(Transform& transform, const TransformFields& options) {
+    const Transform before = transform;
+    const auto field = [&](TransformPart part, float shownScale, float low, float high, const char* format, ImGuiSliderFlags flags) {
+        const bool animated = (options.animated & (1u << static_cast<unsigned>(part))) != 0;
+        const std::string label = std::string(tr(transformPartLabel(part))) + (animated ? " ~" : "");
+        float value = transformPartValue(transform, part) * shownScale;
+        ImGui::BeginDisabled(animated);
+        if (ui::sliderFloat(label.c_str(), &value, low, high, format, flags)) {
+            setTransformPart(transform, part, value / shownScale);
+        }
+        ImGui::EndDisabled();
+        if (!animated && ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+            const Transform neutral;
+            if (part == TransformPart::Scale) {
+                transform.scaleX = neutral.scaleX;
+                transform.scaleY = neutral.scaleY;
+            } else {
+                setTransformPart(transform, part, transformPartValue(neutral, part));
+            }
+        }
+        return animated;
+    };
+    const auto tip = [](bool animated, const char* text) {
+        if (animated) {
+            ImGui::SetItemTooltip("%s", tr("This value is animated. Change it under Animation below."));
+        } else if (text != nullptr) {
+            ImGui::SetItemTooltip("%s", text);
+        }
+    };
+    const char* placeTip = tr("Position as a share of the picture size. Positive Y moves up. Right-click resets a value.");
+    tip(field(TransformPart::X, 100.0f, -kTransformMaxShift * 100.0f, kTransformMaxShift * 100.0f, "%.1f %%", 0), placeTip);
+    tip(field(TransformPart::Y, 100.0f, -kTransformMaxShift * 100.0f, kTransformMaxShift * 100.0f, "%.1f %%", 0), placeTip);
+
+    const bool sidesAnimated = (options.animated & ((1u << static_cast<unsigned>(TransformPart::ScaleX)) | (1u << static_cast<unsigned>(TransformPart::ScaleY)))) != 0;
+    if (transformLinkScale_ && !sidesAnimated) {
+        tip(field(TransformPart::Scale, 1.0f, kTransformMinScale, kTransformMaxScale, "%.2f", ImGuiSliderFlags_Logarithmic), nullptr);
     } else {
-        ui::sliderFloat(tr("Scale X"), &transform.scaleX, kTransformMinScale, kTransformMaxScale, "%.2f", ImGuiSliderFlags_Logarithmic);
-        if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
-            transform.scaleX = 1.0f;
-        }
-        ui::sliderFloat(tr("Scale Y"), &transform.scaleY, kTransformMinScale, kTransformMaxScale, "%.2f", ImGuiSliderFlags_Logarithmic);
-        if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
-            transform.scaleY = 1.0f;
-        }
+        tip(field(TransformPart::ScaleX, 1.0f, kTransformMinScale, kTransformMaxScale, "%.2f", ImGuiSliderFlags_Logarithmic), nullptr);
+        tip(field(TransformPart::ScaleY, 1.0f, kTransformMinScale, kTransformMaxScale, "%.2f", ImGuiSliderFlags_Logarithmic), nullptr);
     }
     ui::fieldLabel("");
     ImGui::Checkbox(tr("Link scale"), &transformLinkScale_);
-    if (transformLinkScale_ && transform.scaleX != transform.scaleY) {
-        transform.scaleY = transform.scaleX;
-    }
 
-    ui::sliderFloat(tr("Rotation"), &transform.rotation, -kTransformMaxRotation, kTransformMaxRotation, "%.1f deg");
-    if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
-        transform.rotation = 0.0f;
-    }
-    ui::sliderFloat(tr("Rotation X"), &transform.rotationX, -kTransformMaxRotation, kTransformMaxRotation, "%.1f deg");
-    if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
-        transform.rotationX = 0.0f;
-    }
-    ImGui::SetItemTooltip("%s", tr("Tilts the picture backwards or forwards in perspective. Right click resets."));
-    ui::sliderFloat(tr("Rotation Y"), &transform.rotationY, -kTransformMaxRotation, kTransformMaxRotation, "%.1f deg");
-    if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
-        transform.rotationY = 0.0f;
-    }
-    ImGui::SetItemTooltip("%s", tr("Turns the picture to the left or right in perspective. Right click resets."));
+    tip(field(TransformPart::Rotation, 1.0f, -kTransformMaxRotation, kTransformMaxRotation, "%.1f deg", 0), nullptr);
+    tip(field(TransformPart::RotationX, 1.0f, -kTransformMaxRotation, kTransformMaxRotation, "%.1f deg", 0), tr("Tilts the picture backwards or forwards in perspective. Right click resets."));
+    tip(field(TransformPart::RotationY, 1.0f, -kTransformMaxRotation, kTransformMaxRotation, "%.1f deg", 0), tr("Turns the picture to the left or right in perspective. Right click resets."));
     ui::sliderFloat(tr("Anchor X"), &transform.anchorX, 0.0f, 1.0f, "%.2f");
     if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
         transform.anchorX = 0.5f;
@@ -114,7 +228,7 @@ bool App::drawTransformFields(Transform& transform, bool withFit) {
     }
     ImGui::SetItemTooltip("%s", tr("The point the picture turns and scales around, from 0 to 1 across the picture."));
 
-    if (withFit) {
+    if (options.fit) {
         ui::fieldLabel(tr("Fit mode"));
         ImGui::SetNextItemWidth(-FLT_MIN);
         if (ui::beginCombo("##transformFit", tr(fitModeLabel(static_cast<int>(transform.fit))))) {
@@ -131,17 +245,17 @@ bool App::drawTransformFields(Transform& transform, bool withFit) {
     if (ImGui::SmallButton(tr("Reset transform"))) {
         const FitMode keep = transform.fit;
         transform = Transform{};
-        transform.fit = withFit ? FitMode::Fit : keep;
+        transform.fit = options.fit ? FitMode::Fit : keep;
     }
+    drawLearnButton("transformLearn", options.learn);
     normalizeTransform(transform);
-    changed = !(transform == before);
-    return changed;
+    return !(transform == before);
 }
 
-void App::drawTransformSection(Transform& transform, const char* title, const char* id, bool withFit) {
+void App::drawTransformSection(Transform& transform, const char* title, const char* id, const TransformFields& options) {
     if (ui::collapsingHeader(title)) {
         ImGui::PushID(id);
-        drawTransformFields(transform, withFit);
+        drawTransformFields(transform, options);
         ImGui::PopID();
     }
 }

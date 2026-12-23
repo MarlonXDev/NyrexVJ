@@ -1,5 +1,9 @@
 #include "render/effect_library_extra.hpp"
 
+#include "core/transform_control.hpp"
+
+#include <utility>
+
 namespace nvj {
 
 namespace {
@@ -12,16 +16,32 @@ vec4 effect(vec2 uv, vec4 p) {
 
 }
 
+void appendTransformEffect(std::vector<EffectDef>& fx, const char* name, int kind) {
+    EffectDef def;
+    def.name = name;
+    def.paramNames.fill(nullptr);
+    def.defaults.fill(0.5f);
+    def.body = kPassThrough;
+    def.transformKind = kind;
+    for (int p = 0; p < kParamCount; ++p) {
+        const int part = transformEffectPart(kind, p);
+        if (part >= 0) {
+            def.paramNames[static_cast<size_t>(p)] = transformPartLabel(static_cast<TransformPart>(part));
+        }
+    }
+    if (kind == kSmoothTransformEffect) {
+        def.paramNames[0] = "Glide";
+    }
+    fx.push_back(std::move(def));
+}
+
 void appendTransformEffects(std::vector<EffectDef>& fx) {
-    fx.push_back({"Transform", {"Position X", "Position Y", "Scale", "Rotation"}, {0.5f, 0.5f, 0.5f, 0.5f}, kPassThrough, false, false});
-    fx.back().transformKind = kTransformEffect;
-    fx.push_back({"Slice Transform", {"Position X", "Position Y", "Scale", "Rotation"}, {0.5f, 0.5f, 0.5f, 0.5f}, kPassThrough, false, false});
-    fx.back().transformKind = kSliceTransformEffect;
+    appendTransformEffect(fx, "Transform", kTransformEffect);
+    appendTransformEffect(fx, "Slice Transform", kSliceTransformEffect);
 }
 
 void appendSmoothTransformEffect(std::vector<EffectDef>& fx) {
-    fx.push_back({"Smooth Transform", {"Glide", nullptr, nullptr, nullptr}, {0.5f, 0.5f, 0.5f, 0.5f}, kPassThrough, false, false});
-    fx.back().transformKind = kSmoothTransformEffect;
+    appendTransformEffect(fx, "Smooth Transform", kSmoothTransformEffect);
 }
 
 }

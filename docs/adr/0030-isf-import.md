@@ -40,7 +40,7 @@ The request: import ISF (Interactive Shader Format) files as image filters and a
 - An ISF file costs the same per frame as a Shader 2.0 file of the same shape; the translation runs when the file is read (the test runs 22,699 translations of the five examples and of damaged variants in 0.75 s).
 - The clip library keeps filter files out; the effect library gains up to 64 `ISF:` entries. `refreshIsfEffects` looks at the folder once a second like `refreshShaderClips` and caches what it has already read by size and time, so files that are no filters are not read again each second.
 - Presets store a filter by its effect name, `ISF: <file stem>`. Renaming the file makes an old preset lose the effect (the same as for node effects).
-- The controls of a clip can be set by hand only. They have no control ids, so OSC, MIDI, the cue list, the web interface and automation cannot move them yet; the four controls of a filter can, because they are effect controls. This matters for Prompt 08 (show timeline), which must not assume more.
+- The controls of a clip can be set by hand only. They have no control ids, so OSC, MIDI, the cue list, the web interface and automation cannot move them yet; the four controls of a filter can, because they are effect controls. This matters for Prompt 08 (show timeline), which must not assume more. **Since 0.137.0** they have control ids (`layer/N/source/1..16` for the playing clip and `selected-clip/source/1..16`), see [SHADERS.md](../SHADERS.md).
 - `ClipPlayback` is 64 bytes larger and the playback JSON gets one optional key. Older programs ignore it.
 
 ## Validation / open questions

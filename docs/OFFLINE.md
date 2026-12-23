@@ -28,8 +28,10 @@ While a job runs, a small window shows the progress, the frames per second, the 
 | --- | --- |
 | Format, size, frame rate, quality | The same choices as the live recording. Only formats that work on this computer are listed. At most 3840 x 2160 pixels, at least 16. |
 | Start in seconds, Length in seconds | The job renders the show from the start time for the length. 0.05 seconds to 6 hours, a start up to 24 hours. At most 1,500,000 frames. |
-| Audio source | **Demo signal**: the engine's own virtual signal, which moves with the beat. **Silence**: the audio reactive parts see nothing. **WAV file**: the file drives the audio reactive parts and becomes the sound of the video. The live audio input is never used. |
-| Play the timeline | Plays the keyframes and cues of the timeline from the start time. A copy of the timeline is stored in the job. On by default. |
+| Audio source | What drives the audio reactive parts. **Demo signal**: the engine's own virtual signal, which moves with the beat. **Silence**: they see nothing. **Audio file**: a WAV file, which also becomes the sound of the video. **Sound of the clips**: the sound of the clips of the show, as in the live program with this choice. The live audio input is never used. |
+| Clip sound | Writes the sound of the clips into the video, with the faders, groups, sound effects, master and limiter of the show. With an audio file both are mixed. It starts with the setting of Clip sound in Settings, Audio. |
+| VRSL strip | Draws the light channels into the picture as in the live output, at the place chosen in Settings, Stage, so that a video that plays in a VRChat world with VRSL carries its light. Off by default. It grows and shrinks with the picture, which has to be in 16:9, and is not transparent. |
+| Play the timeline | Plays the blocks, cues, lanes and effects of the timeline. A copy of the timeline is stored in the job. On by default. |
 | Give shaders a timecode | Gives shaders the job time as a timecode. |
 | Warm-up frames | Frames that run before the start (0 to 600) so that feedback effects and particles are filled. They are not saved. The warm-up cannot start before time zero. |
 | Transparent background | Keeps the transparency of layers in the normal blend mode. It needs a format with transparency: ProRes 4444, HAP Alpha, FFV1 or VP9. |
@@ -47,6 +49,9 @@ A job is built so that the same show, the same options and the same computer, gr
 - **The beat clock is the job's.** It is set to manual at the tempo of the show and moved to the start time. It does not follow MIDI clock, Pro DJ Link or the audio during the job.
 - **Feedback, shaders and particles start cold.** Feedback is emptied, shaders restart, particle state is released, and the warm-up frames fill them in a defined way.
 - **Audio has a defined source.** A WAV file (PCM or float, 1 to 16 channels, 8 to 384 kHz) is mixed to mono, cut into the exact samples of each frame (rounded, so the sum over the job is exact) and analysed with the same analyser as the live input. A file that is shorter than the job ends in silence.
+- **The timeline plays as in the live show.** The job uses the same runner, the same block player and the same router of the controls as the live program (`TimelineBlocks`, `ControlRouter`), with its own copies, so nothing of the open show is touched. Clip blocks with their clip start and fades, sound blocks, effect blocks, column blocks, cues, lanes, dashboard knobs and the animations of the Animations window are in the file. Between two frames of the video no position is skipped, and a block or cue that begins between two frames starts its clip with the exact time that has passed since then.
+- **A start in the middle.** When cues or column blocks lie before the start of the job, the job first plays the show from zero without drawing it, so that their clips run where they would run live. The window counts these frames as Frames before the start.
+- **The sound of the clips** goes through the mixer of the live program and is computed in step with the frames, without a sound device. It waits for the sound files; a gap is counted as Sound gaps in the report.
 - **The show is locked.** MIDI, OSC and the web interface wait until the job is done; network sync, the DJ show and event rules that listen to live inputs do not run. Nobody can change the picture during a render.
 - **The encoder never drops.** The live recorder drops a frame when the encoder is slow. In an offline job the render waits for a free slot, so a slow disk changes the speed and not the pictures.
 
@@ -65,6 +70,12 @@ The audit before a job (and the report after it) names these:
 | Hardware encoders (NVENC, Quick Sync, AMF) | The pictures before the encoder stay the same; the bytes of the file may differ |
 | Another graphics card or driver | Colours can round differently |
 | Timecode input | The job uses its own start time |
+| Cues that only work live (recording, streaming, outputs, lights, transport and pages) | Left out and named |
+| Blocks with clips or effects that do not exist, columns without clips, clip blocks on locked layers, lanes of controls that do not exist | Left out and named |
+| The loop of the timeline | Not repeated in the file |
+| Animations and LFOs that run freely, and the beat | They start at zero with the show time. Live they have run since the program started, so their phase can differ from what you see live |
+| Sound plug-ins | Not used |
+| Animations that follow the mouse | The mouse stands in the middle |
 
 The promise is the pictures on the same computer, not the same bytes from every encoder and not the same bytes on every machine.
 
@@ -118,19 +129,21 @@ These are in `settings.json` and are written only when they are not the defaults
 
 `NyrexVJ --offline-selftest` runs the whole thing in the real program with software OpenGL and exits with code 0 or 1. `--bench-out FILE.json` writes the result and the measurements. It keeps its files in a temporary folder and leaves your own queue and settings alone.
 
+Two environment variables help while working on the timeline: `NYREXVJ_OFFLINE_SELFTEST_PART=show` runs only the show with blocks, live against offline, and `NYREXVJ_SHOW_TEST_PICTURES=FOLDER` writes a sheet of the pictures of both as PPM files.
+
 ## What was measured and tested
 
 All numbers come from a shared machine with two processor cores and a software OpenGL renderer (`llvmpipe`). They say nothing about a real show computer.
 
-- **`nvj_offline_tests`** (3,661 checks): the frame and sample schedule, the check of a job, the audit, every state change and refusal of the queue, the JSON round trip, a strict reader with a fuzz run, the WAV reader (formats, extensible, odd chunk padding, damaged files), the file size estimate and the report text.
+- **`nvj_offline_tests`** (3,690 checks): the frame and sample schedule, the check of a job, the audit, every state change and refusal of the queue, the JSON round trip, a strict reader with a fuzz run, the WAV reader (formats, extensible, odd chunk padding, damaged files), the file size estimate and the report text.
 - **Mutation round:** 37 deliberate faults in `offline_render.cpp`, `offline_render_json.cpp` and `offline_audio.cpp`, each built and run alone. 32 were caught at once. Five survived the first round (the rounding of the frame count, removing a paused job, the size limit of the queue file, the job count limit of the queue file, the padding byte of WAV chunks); tests for each were added and each is now caught. The clean code passes after the round.
-- **`--offline-selftest`** (see the ADR for the list): the same show twice gives identical frames with shaders, feedback, particles and a 3D scene alone and together; a slow encoder and a pause change no frame; a cancelled job deletes its file; a write error fails the job and the next one runs; the warm-up, the start offset, the timeline and an audio file change the picture as they should; a half transparent layer has alpha 128; a missing clip stops a strict job and renders as nothing in an allowed one; live clips are skipped and counted; and a job stops at the memory limit (the test holds extra memory so that the limit really trips, and the same job finishes afterwards).
+- **`--offline-selftest`** (see the ADR for the list): the same show twice gives identical frames with shaders, feedback, particles and a 3D scene alone and together; a slow encoder and a pause change no frame; a cancelled job deletes its file; a write error fails the job and the next one runs; the warm-up, the start offset, the timeline and an audio file change the picture as they should; a show with clip, video, sound, effect and column blocks, a cue and lanes gives the same frames twice, shows the right picture of every clip at every time, starts in the middle with the frames of the whole show and has the sound at the right place, and the live program shows the same pictures at the same positions, while it plays, after jumps, after scrubbing and in a loop; a half transparent layer has alpha 128; a missing clip stops a strict job and renders as nothing in an allowed one; live clips are skipped and counted; and a job stops at the memory limit (the test holds extra memory so that the limit really trips, and the same job finishes afterwards).
 - **Speed and memory:** 1080p, 6 frames, 9.3 frames per second with a peak of 453 MB; 4K, 3 frames, 2.1 frames per second with a peak of 790 MB. Four more jobs in a row grew the memory by 7.8 MB (0.0 MB in an earlier run).
 - **A fault the self test found in the engine:** after a job that changed the output size and put it back, the 3D scene drew into a texture that no longer existed. `SceneRenderer::prepare` now attaches its colour texture every time. The same could happen live after a change of the output resolution.
 
 ### Not tested
 
-A real graphics card, a hardware encoder, Windows at run time, 4K on real hardware with a long show, a run next to VRChat, NDI, camera, stream and Spout clips with a real source, plug-in sources, the files in other players and editors, a job of several hours, a full disk during an offline job (the encoder check is the tested live one), and a power loss during a job. The manual test `M-OFF-1` is in [TESTING.md](TESTING.md).
+A real graphics card, a hardware encoder, Windows at run time, 4K on real hardware with a long show, a run next to VRChat, NDI, camera, stream and Spout clips with a real source, plug-in sources, the files in other players and editors, a job of several hours, a full disk during an offline job (the encoder check is the tested live one), a power loss during a job, and a video with the VRSL strip in a VRChat world or after the compression of a video service. The manual tests `M-OFF-1` and `M-OFF-2` are in [TESTING.md](TESTING.md).
 
 ## For the maintainer
 

@@ -368,12 +368,6 @@ void testAudit() {
     CHECK(!has(other, spec, "Timecode", Severity::Info));
     spec = goodSpec();
     other = ShowInventory{};
-    other.timelineKeys = true;
-    spec.timeline = false;
-    CHECK(has(other, spec, "Timeline", Severity::Info));
-    spec.timeline = true;
-    CHECK(!has(other, spec, "Timeline", Severity::Info));
-    other = ShowInventory{};
     other.videoClips = 1;
     CHECK(has(other, goodSpec(), "Video clips", Severity::Info));
     other = ShowInventory{};
@@ -627,6 +621,99 @@ bool rejects(const nlohmann::json& root) {
     std::string problem;
     const bool ok = queueFromJson(root.dump(), queue, problem);
     return !ok && !problem.empty();
+}
+
+void testTimelineAudit() {
+    JobSpec spec = goodSpec();
+    ShowInventory inv;
+    const auto texts = [&](Severity severity) {
+        std::string all;
+        for (const Finding& finding : auditShow(inv, spec, exists)) {
+            if (finding.severity == severity && (finding.area == "Timeline" || finding.area == "VRSL strip" || finding.area == "Audio" || finding.area == "Not reproducible")) {
+                all += finding.text + "\n";
+            }
+        }
+        return all;
+    };
+    CHECK(texts(Severity::Warning).empty());
+    inv.timeline.used = true;
+    inv.timeline.missingClips = {"Gone"};
+    inv.timeline.missingEffects = {"No Effect"};
+    inv.timeline.emptyColumns = {"4"};
+    inv.timeline.lockedLayers = {"2"};
+    inv.timeline.unknownTargets = {"nothing/here"};
+    inv.timeline.liveCues = {"record/start"};
+    inv.timeline.cues = true;
+    inv.timeline.loop = true;
+    const std::string warnings = texts(Severity::Warning);
+    for (const char* part : {"Gone", "No Effect", ": 4", ": 2", "nothing/here", "record/start"}) {
+        CHECK(warnings.find(part) != std::string::npos);
+    }
+    CHECK(texts(Severity::Info).find("loop") != std::string::npos);
+    CHECK(!blocksStart(auditShow(inv, spec, exists)));
+    spec.cues = false;
+    CHECK(texts(Severity::Warning).find("record/start") == std::string::npos);
+    CHECK(texts(Severity::Info).find("The cues are switched off") != std::string::npos);
+    spec.timeline = false;
+    CHECK(texts(Severity::Warning).empty());
+    CHECK(texts(Severity::Info).find("not played") != std::string::npos);
+
+    inv = ShowInventory{};
+    spec = goodSpec();
+    spec.vrslStrip = true;
+    CHECK(texts(Severity::Warning).empty());
+    spec.width = 1280;
+    spec.height = 720;
+    CHECK(texts(Severity::Warning).empty());
+    spec.height = 1024;
+    CHECK(texts(Severity::Warning).find("16:9") != std::string::npos);
+    spec = goodSpec();
+    inv.soundPlugins = true;
+    CHECK(texts(Severity::Warning).empty());
+    spec.clipSound = true;
+    CHECK(texts(Severity::Warning).find("Audio plugins") != std::string::npos);
+    inv.mouse = true;
+    CHECK(texts(Severity::Warning).find("mouse") != std::string::npos);
+
+    CHECK(nameList({}).empty() && nameList({"a"}) == "a" && nameList({"a", "b"}) == "a, b");
+    CHECK(nameList({"a", "b", "c", "d", "e", "f", "g"}) == "a, b, c, d, e, +2");
+}
+
+void testSoundOfTheClips() {
+    JobSpec spec = goodSpec();
+    CHECK(!jobSound(spec) && !jobMixesClips(spec) && !recordSettingsFor(spec).audio);
+    spec.clipSound = true;
+    CHECK(jobSound(spec) && jobMixesClips(spec) && recordSettingsFor(spec).audio);
+    spec = goodSpec();
+    spec.audio = AudioMode::Clips;
+    CHECK(!jobSound(spec) && jobMixesClips(spec));
+    spec.audio = AudioMode::File;
+    CHECK(jobSound(spec) && !jobMixesClips(spec));
+
+    spec = goodSpec();
+    spec.audio = AudioMode::Clips;
+    spec.clipSound = true;
+    spec.vrslStrip = true;
+    spec.cues = false;
+    spec.selectedLayer = 5;
+    spec.selectedColumn = 7;
+    JobSpec back;
+    std::string problem;
+    const std::string text = specToJson(spec);
+    CHECK(specFromJson(text, back, problem));
+    CHECK(back.audio == AudioMode::Clips && back.clipSound && back.vrslStrip && !back.cues && back.selectedLayer == 5 && back.selectedColumn == 7);
+    nlohmann::json node = nlohmann::json::parse(text);
+    CHECK(node["audio"] == "demo");
+    for (const char* key : {"clipsDrive", "clipSound", "vrslStrip", "cues", "layer", "column"}) {
+        node.erase(key);
+    }
+    CHECK(specFromJson(node.dump(), back, problem));
+    CHECK(back.audio == AudioMode::Demo && !back.clipSound && !back.vrslStrip && back.cues && back.selectedLayer == 0 && back.selectedColumn == 0);
+    node["layer"] = 4000;
+    CHECK(!specFromJson(node.dump(), back, problem));
+    node["layer"] = 1;
+    node["clipSound"] = "yes";
+    CHECK(!specFromJson(node.dump(), back, problem));
 }
 
 void testJsonStrict() {
@@ -1111,6 +1198,8 @@ int main() {
     testRecordSettings();
     testEstimate();
     testAudit();
+    testTimelineAudit();
+    testSoundOfTheClips();
     testQueue();
     testQueueLimit();
     testReport();

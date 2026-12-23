@@ -5137,6 +5137,9 @@ void App::buildInterfaceTest() {
     const size_t nodesStart = t.steps.size();
     buildNodesTest(shot);
     const size_t nodesEnd = t.steps.size();
+    const size_t timelineStart = t.steps.size();
+    addTimelineUiSteps([](const std::string& name) { saveShot(name); });
+    const size_t timelineEnd = t.steps.size();
 
     if (idaudit::compiledIn()) {
         add(nullptr, 1, nullptr, [record]() {
@@ -5174,6 +5177,7 @@ void App::buildInterfaceTest() {
     section("background", backgroundStart, backgroundEnd);
     section("nodes", nodesStart, nodesEnd);
     section("scene-stage", sceneStageStart, sceneStageEnd);
+    section("timeline", timelineStart, timelineEnd);
     section("editor-keys", editorKeysStart, round4Start);
 }
 

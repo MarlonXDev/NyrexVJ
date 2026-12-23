@@ -1,6 +1,7 @@
 #include "render/engine.hpp"
 #include "core/clip_list.hpp"
 #include "core/generator_files.hpp"
+#include "core/transform_control.hpp"
 
 #include "core/color_lut.hpp"
 #include "core/composition_shape.hpp"
@@ -1865,7 +1866,7 @@ bool Engine::drawMedia(MediaPlayer& player, float scale, bool backdrop, double c
     if (playback != nullptr) {
         player.setPlayback(*playback);
     }
-    if (!player.update(clock, beat_) || player.texture() == 0 || player.width() <= 0 || player.height() <= 0) {
+    if (!player.update(clock, mediaBeat_ >= 0.0 ? mediaBeat_ : beat_) || player.texture() == 0 || player.width() <= 0 || player.height() <= 0) {
         return false;
     }
     drawMediaQuad(player, scale, backdrop, fit);
@@ -1890,7 +1891,7 @@ void Engine::drawMediaQuad(MediaPlayer& player, float scale, bool backdrop, FitM
 
 bool Engine::drawMediaOver(MediaPlayer& player, float scale, double clock, const ClipPlayback& playback, FitMode fit, float weight) {
     player.setPlayback(playback);
-    if (!player.update(clock, beat_) || player.texture() == 0 || player.width() <= 0 || player.height() <= 0) {
+    if (!player.update(clock, mediaBeat_ >= 0.0 ? mediaBeat_ : beat_) || player.texture() == 0 || player.width() <= 0 || player.height() <= 0) {
         return false;
     }
     GLint srcRgb = GL_ONE;
@@ -4999,6 +5000,7 @@ void Engine::applyComposition(const Composition& source) {
         layerClock_[static_cast<size_t>(l)] = 0.0;
         layerStartBeat_[static_cast<size_t>(l)] = beat_;
     }
+    ++contentCount_;
     loadTime_ = time_;
     loadBeat_ = beat_;
     restartShaders(false);
@@ -5468,14 +5470,16 @@ void Engine::update(double dt) {
         Layer& faderLayer = comp.layers[i];
         const bool raised = faderOpacity_[i] >= 0.0f && faderOpacity_[i] <= 0.001f && faderLayer.opacity > 0.001f;
         faderOpacity_[i] = faderLayer.opacity;
-        if (raised && faderLayer.faderStart && faderLayer.activeColumn >= 0 && faderLayer.activeColumn < kColumnCount && faderLayer.cells[static_cast<size_t>(faderLayer.activeColumn)] >= 0) {
+        const bool bound = layerDriven(l) && !drives_[i].drive.pilot;
+        if (raised && !bound && faderLayer.faderStart && faderLayer.activeColumn >= 0 && faderLayer.activeColumn < kColumnCount && faderLayer.cells[static_cast<size_t>(faderLayer.activeColumn)] >= 0) {
             ++triggerCounts_[i];
+            drives_[i].on = false;
             layerClock_[i] = 0.0;
             layerStartBeat_[i] = beat_;
             restartShaderLayer(l);
             armAutopilot(l, false);
         }
-        if (!(faderLayer.faderStop && faderLayer.opacity <= 0.001f)) {
+        if (!takeDrive(l, step) && !(faderLayer.faderStop && faderLayer.opacity <= 0.001f)) {
             layerClock_[i] += step * static_cast<double>(effective_[i].speed) * globalRate;
         }
         if (transition_.active && !transition_.frozen) {
@@ -5608,6 +5612,7 @@ bool Engine::switchDeck(int index) {
     beatLoop_.fill(BeatLoop{});
     awayKnown_ = {};
     layerStartBeat_.fill(beat_);
+    ++contentCount_;
     loadTime_ = time_;
     loadBeat_ = beat_;
     restartShaders(carryShaders);
@@ -5693,6 +5698,7 @@ void Engine::clearDeck(int index) {
         beatLoop_.fill(BeatLoop{});
         awayKnown_ = {};
         layerStartBeat_.fill(beat_);
+        ++contentCount_;
         loadTime_ = time_;
         loadBeat_ = beat_;
         restartShaders(false);
@@ -5741,6 +5747,7 @@ void Engine::loadLook(const Composition& look) {
     beatLoop_.fill(BeatLoop{});
     awayKnown_ = {};
     layerStartBeat_.fill(beat_);
+    ++contentCount_;
     loadTime_ = time_;
     loadBeat_ = beat_;
     restartShaders(false);
@@ -5905,6 +5912,7 @@ void Engine::trigger(int layer, int column) {
         guestStarted_[static_cast<size_t>(layer)][static_cast<size_t>(column)] = true;
     }
     ++triggerCounts_[static_cast<size_t>(layer)];
+    drives_[static_cast<size_t>(layer)].on = false;
     double clock = 0.0;
     const size_t li = static_cast<size_t>(layer);
     const size_t ci = static_cast<size_t>(column);
@@ -5992,6 +6000,8 @@ void Engine::stopLooseClip(int layer, int column) {
         clearLayer(layer);
     }
     l.setCell(ci, -1);
+    l.playback[ci] = ClipPlayback{};
+    l.transport[ci] = ClipTransport{};
     guestStarted_[static_cast<size_t>(layer)][ci] = false;
 }
 
@@ -6230,6 +6240,10 @@ void Engine::serviceAutopilot() {
         view.cells = layer.cells.data();
         view.columns = comp.columnCount;
         if (!view.playing) {
+            continue;
+        }
+        if (layerDriven(l) && !drives_[i].drive.pilot) {
+            view.action = FollowAction{FollowKind::Hold};
             continue;
         }
         view.action = resolveFollow(layer, column);
@@ -7310,6 +7324,7 @@ void Engine::drawLayerSource(int clipIndex, int instance, const Layer& source, c
         const float rate = globalClipRate(comp);
         const std::ptrdiff_t layerIndex = &source - comp.layers.data();
         const float stretch = layerIndex >= 0 && layerIndex < kLayerCount ? mediaStretch_[static_cast<size_t>(layerIndex)] : 1.0f;
+        mediaBeat_ = instance >= 0 && instance < kLayerCount ? drivenBeats_[static_cast<size_t>(instance)] : -1.0;
         if (rate < 0.0f || rate == 0.0f || stretch != 1.0f) {
             ClipPlayback adjusted = playback;
             adjusted.speed = rate == 0.0f ? 0.0f : (rate < 0.0f ? -adjusted.speed : adjusted.speed) * stretch;
@@ -7323,6 +7338,7 @@ void Engine::drawLayerSource(int clipIndex, int instance, const Layer& source, c
                 drawLoopFade(clipIndex, clipDef, playback, scale, clock, fit);
             }
         }
+        mediaBeat_ = -1.0;
     } else if (static_cast<size_t>(clipIndex) < generators_.size() && generators_[static_cast<size_t>(clipIndex)]) {
         drawGenerator(static_cast<size_t>(clipIndex), instance, layer, scale, clock, target);
     } else if (liveClip && drawLive(clipDef, scale, fit)) {
@@ -7585,23 +7601,10 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
             continue;
         }
         const int transformKind = effectLibrary()[static_cast<size_t>(slot.effect)].transformKind;
-        if (transformKind != 0) {
-            if (profiler_.enabled()) {
-                profiler_.mark(PassKind::Effect, deck, owner, s + 1, effectLibrary()[static_cast<size_t>(slot.effect)].name);
-            }
-            if (transformKind == kSliceTransformEffect) {
-                applySliceTransform(slot, in, out);
-            } else if (transformKind == kSmoothTransformEffect) {
-                applyTransform(smoothedTransform(feedback, s, slot), in, out);
-            } else {
-                applyTransform(slot.transform, in, out);
-            }
-            continue;
-        }
         if (effectLibrary()[static_cast<size_t>(slot.effect)].isPlugin && !effectLibrary()[static_cast<size_t>(slot.effect)].error.empty()) {
             continue;
         }
-        if (!ensureEffect(static_cast<size_t>(slot.effect))) {
+        if (transformKind == 0 && !ensureEffect(static_cast<size_t>(slot.effect))) {
             continue;
         }
         const EffectProgram& effect = effects_[static_cast<size_t>(slot.effect)];
@@ -7612,7 +7615,8 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
             releaseFeedback(feedback[s]);
         }
 
-        std::array<float, kParamCount> params = slot.params;
+        const std::array<float, kParamCount> still = transformKind != 0 ? transformEffectValues(slot, transformKind) : slot.params;
+        std::array<float, kParamCount> params = still;
         float mixAmount = 1.0f;
         if (slot.reactBand != BandOff) {
             const float level = sourceValue(slot.reactBand);
@@ -7620,7 +7624,7 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
                 mixAmount = std::clamp(std::pow(std::max(level, 0.0f), 0.8f) * (0.4f + slot.reactAmount * 2.6f), 0.0f, 1.0f);
             } else {
                 const size_t target = static_cast<size_t>(std::clamp(slot.reactParam, 0, kParamCount - 1));
-                params[target] = std::clamp(params[target] + level * slot.reactAmount, 0.0f, 1.0f);
+                params[target] = std::clamp(params[target] + level * slot.reactAmount, std::min(still[target], 0.0f), std::max(still[target], 1.0f));
             }
         }
         for (size_t p = 0; p < params.size(); ++p) {
@@ -7666,6 +7670,10 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
                 }
                 feedbackUsed[s] = true;
             }
+            continue;
+        }
+        if (transformKind != 0) {
+            placeEffect(slot, feedback, s, still, params, mixAmount, in, out);
             continue;
         }
 
@@ -8482,7 +8490,7 @@ void Engine::applyTransform(const Transform& transform, RenderTarget*& in, Rende
     std::swap(in, out);
 }
 
-void Engine::applySliceTransform(const EffectSlot& slot, RenderTarget*& in, RenderTarget*& out) {
+void Engine::applySliceTransform(const EffectSlot& slot, const Transform& transform, RenderTarget*& in, RenderTarget*& out) {
     if (!transform_.id || in == nullptr || out == nullptr) {
         return;
     }
@@ -8538,7 +8546,7 @@ void Engine::applySliceTransform(const EffectSlot& slot, RenderTarget*& in, Rend
         }
         box[2] = std::max(right - box[0], 1e-4f);
         box[3] = std::max(bottom - box[1], 1e-4f);
-        transformPass(*in, *out, slot.transform, frameFor(box), 0, mirror, 0, 0);
+        transformPass(*in, *out, transform, frameFor(box), 0, mirror, 0, 0);
         std::swap(in, out);
         return;
     }
@@ -8550,7 +8558,7 @@ void Engine::applySliceTransform(const EffectSlot& slot, RenderTarget*& in, Rend
             passMode = 3;
             blendStep = 2;
         }
-        transformPass(*in, *out, slot.transform, frameFor(info.rect), sliceMaskTexture(info), mirror, passMode, blendStep);
+        transformPass(*in, *out, transform, frameFor(info.rect), sliceMaskTexture(info), mirror, passMode, blendStep);
     }
     std::swap(in, out);
 }
@@ -8573,9 +8581,9 @@ int Engine::chainSlotKey(const FeedbackTarget* feedback, int slot) const {
     return mainCount + static_cast<int>(previewFeedback_.size() + chainPreviewFeedback_.size()) + slot;
 }
 
-Transform Engine::smoothedTransform(const FeedbackTarget* feedback, int slot, const EffectSlot& effect) {
+Transform Engine::smoothedTransform(const FeedbackTarget* feedback, int slot, const Transform& target, float glide) {
     SmoothTransformState& state = smoothStates_[chainSlotKey(feedback, slot)];
-    return smoothTransformStep(state, effect.transform, effect.params[0], frameDelta_, frameId_);
+    return smoothTransformStep(state, target, glide, frameDelta_, frameId_);
 }
 
 void Engine::setSlices(std::vector<SliceInfo> slices) {

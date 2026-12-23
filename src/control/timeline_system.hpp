@@ -7,19 +7,31 @@
 
 namespace nvj {
 
+class TimelineStarts {
+public:
+    virtual ~TimelineStarts() = default;
+    virtual void beforeCue() = 0;
+    virtual void afterCue(double late) = 0;
+};
+
+LaneKind controlLaneKind(const std::string& target);
+
 class ControlTimelineHost final : public TimelineHost {
 public:
-    explicit ControlTimelineHost(ControlSystem& control, double soundLead = 0.0) : control_(control), soundLead_(soundLead) {}
+    explicit ControlTimelineHost(ControlSystem& control, double soundLead = 0.0, TimelineStarts* starts = nullptr) : control_(control), soundLead_(soundLead), starts_(starts) {}
 
     LaneKind laneKind(const std::string& target) const override;
     bool read(const std::string& target, float& value) const override;
     bool write(const std::string& target, float value) override;
     void fire(const Cue& cue) override;
+    void fireLate(const Cue& cue, double late) override;
     double leadSeconds(const std::string& target) const override;
+    int subject(const std::string& target) const override;
 
 private:
     ControlSystem& control_;
     double soundLead_ = 0.0;
+    TimelineStarts* starts_ = nullptr;
 };
 
 TimelineInputs timelineInputs(const SyncSystem& sync, double clock, bool running);
@@ -30,7 +42,8 @@ public:
     ~TimelineSystem();
 
     void configure(const TimelineConfig& config);
-    void update(double dt, const TimelineInputs& inputs, SyncSystem& sync, ControlSystem& control, double soundLead = 0.0);
+    void update(double dt, const TimelineInputs& inputs, SyncSystem& sync, ControlSystem& control, double soundLead = 0.0, TimelineStarts* starts = nullptr);
+    void writeAgain(ControlSystem& control, double soundLead = 0.0);
 
     ShowTimeline& timeline() { return timeline_; }
     const ShowTimeline& timeline() const { return timeline_; }

@@ -405,7 +405,8 @@ bool WsSession::buildSubscription(const std::string& name, Subscription& out, st
         const auto& targets = controlTargets();
         for (size_t i = 0; i < targets.size(); ++i) {
             const ControlTarget& target = targets[i];
-            if (deepEffectTarget(target) && out.prefix.find("/fx/") == std::string::npos) {
+            const bool asked = out.prefix.find("/fx/") != std::string::npos || (transformTarget(target) && out.prefix.find("transform") != std::string::npos) || (sourceTarget(target) && out.prefix.find("source") != std::string::npos);
+            if (deepEffectTarget(target) && !asked) {
                 continue;
             }
             if (out.prefix.empty() || target.id.compare(0, out.prefix.size(), out.prefix) == 0) {

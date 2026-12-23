@@ -43,6 +43,38 @@ unsigned long long Engine::offlineVideoMisses() const {
     return total;
 }
 
+void Engine::forgetPlayState() {
+    autopilot_.reset();
+    beatLoop_.fill(BeatLoop{});
+    awayKnown_ = {};
+    guestPlaced_ = {};
+    guestStarted_ = {};
+    crossfadeActive_ = false;
+    faderOpacity_.fill(-1.0f);
+    columnIndex_ = -1;
+    columnTime_ = -1.0;
+    columnBeat_ = 0.0;
+    pilotBag_ = 0;
+    pilotSteps_ = 0;
+    groupColumn_.fill(-1);
+    groupTime_.fill(0.0);
+    groupBag_.fill(0);
+    randomJumpSeed_ = 0x9E3779B97F4A7C15ull;
+    musicFall_.clear();
+    musicTime_.clear();
+    groupSound_.fill(0.0f);
+    smoothStates_.clear();
+    loopTwins_.clear();
+    mediaStretch_.fill(1.0f);
+    clipTimecodeRunning_.fill(false);
+    drives_.fill(DriveState{});
+    drivenBeats_.fill(-1.0);
+    heldLayers_.fill(false);
+    leadActive_ = false;
+    launchAutomatic_ = false;
+    layerFade_.fill(LayerFade{});
+}
+
 void Engine::offlineCold(double startSeconds) {
     clock_ = startSeconds;
     time_ = startSeconds;
@@ -57,9 +89,13 @@ void Engine::offlineCold(double startSeconds) {
     lastClockBpm_ = beatClock_.bpm();
     layerClock_.fill(startSeconds);
     outClocks_.fill(startSeconds);
+    loadTime_ = startSeconds;
+    loadBeat_ = beat_;
+    layerStartBeat_.fill(beat_);
     transition_ = Transition{};
     cycleSlot_ = -1;
     quantizer_.cancelAll();
+    forgetPlayState();
     timecodeValid_ = false;
     timecodeSeconds_ = 0.0;
     audioInput_ = AudioFeatures{};

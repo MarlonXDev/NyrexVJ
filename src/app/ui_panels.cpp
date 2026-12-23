@@ -2,6 +2,7 @@
 #include "app/app.hpp"
 #include "core/omt_runtime.hpp"
 #include "core/effect_chain.hpp"
+#include "core/transform_control.hpp"
 #include "core/edit_clipboard.hpp"
 #include "core/text_bitmap.hpp"
 #include "app/color_tools.hpp"
@@ -1012,29 +1013,34 @@ void App::drawEffectRack(EffectChain& slots) {
                 }
             }
             ImGui::BeginDisabled(!slot.enabled);
-            if (def.transformKind != 0) {
+            const bool placing = def.transformKind != 0;
+            if (placing) {
                 if (def.transformKind == kSliceTransformEffect) {
                     drawSliceTarget(slot);
                 }
                 if (def.transformKind == kSmoothTransformEffect) {
+                    const bool animated = slot.animations[0].active();
                     ImGui::PushID("glide");
-                    ui::sliderFloat(tr(def.paramNames[0]), &slot.params[0], 0.0f, 1.0f, "%.2f");
-                    if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+                    ImGui::BeginDisabled(animated);
+                    ui::sliderFloat((std::string(tr(def.paramNames[0])) + (animated ? " ~" : "")).c_str(), &slot.params[0], 0.0f, 1.0f, "%.2f");
+                    ImGui::EndDisabled();
+                    if (!animated && ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
                         slot.params[0] = def.defaults[0];
                     }
                     ImGui::SetItemTooltip("%s", tr("How long the picture takes to cover half of the way to the values below. 0 follows at once. Right click sets the default."));
                     ImGui::PopID();
                 }
-                drawTransformFields(slot.transform, def.transformKind == kSliceTransformEffect);
-                ImGui::EndDisabled();
-                ImGui::PopID();
-                if (s + 1 < static_cast<int>(slots.size())) {
-                    ImGui::Separator();
+                TransformFields fields;
+                fields.fit = def.transformKind == kSliceTransformEffect;
+                fields.learn = effectLearn(slots, s);
+                for (int p = 0; p < kParamCount; ++p) {
+                    const int part = transformEffectPart(def.transformKind, p);
+                    fields.animated |= part >= 0 && slot.animations[static_cast<size_t>(p)].active() ? 1u << static_cast<unsigned>(part) : 0u;
                 }
-                continue;
+                drawTransformFields(slot.transform, fields);
             }
             std::string lastGroup;
-            for (int p = 0; p < kParamCount; ++p) {
+            for (int p = 0; p < kParamCount && !placing; ++p) {
                 if (!def.paramNames[static_cast<size_t>(p)]) {
                     continue;
                 }
@@ -1084,23 +1090,26 @@ void App::drawEffectRack(EffectChain& slots) {
                 ImGui::PopID();
             }
             if (def.paramCount() > 0) {
-                if (ImGui::SmallButton(tr("Random values"))) {
-                    static std::mt19937 random{std::random_device{}()};
-                    std::uniform_real_distribution<float> pick(0.0f, 1.0f);
-                    for (int p = 0; p < kParamCount; ++p) {
-                        if (def.paramNames[static_cast<size_t>(p)] && !slot.animations[static_cast<size_t>(p)].active()) {
-                            slot.params[static_cast<size_t>(p)] = pick(random);
+                if (!placing) {
+                    if (ImGui::SmallButton(tr("Random values"))) {
+                        static std::mt19937 random{std::random_device{}()};
+                        std::uniform_real_distribution<float> pick(0.0f, 1.0f);
+                        for (int p = 0; p < kParamCount; ++p) {
+                            if (def.paramNames[static_cast<size_t>(p)] && !slot.animations[static_cast<size_t>(p)].active()) {
+                                slot.params[static_cast<size_t>(p)] = pick(random);
+                            }
                         }
                     }
-                }
-                ImGui::SetItemTooltip("%s", tr("Gives every value of this effect that is not animated a random setting. Right-click a value to put it back to its default."));
-                ImGui::SameLine();
-                if (ImGui::SmallButton(tr("Default values"))) {
-                    for (int p = 0; p < kParamCount; ++p) {
-                        if (def.paramNames[static_cast<size_t>(p)] && !slot.animations[static_cast<size_t>(p)].active()) {
-                            slot.params[static_cast<size_t>(p)] = def.defaults[static_cast<size_t>(p)];
+                    ImGui::SetItemTooltip("%s", tr("Gives every value of this effect that is not animated a random setting. Right-click a value to put it back to its default."));
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton(tr("Default values"))) {
+                        for (int p = 0; p < kParamCount; ++p) {
+                            if (def.paramNames[static_cast<size_t>(p)] && !slot.animations[static_cast<size_t>(p)].active()) {
+                                slot.params[static_cast<size_t>(p)] = def.defaults[static_cast<size_t>(p)];
+                            }
                         }
                     }
+                    drawLearnButton("fxLearn", effectLearn(slots, s));
                 }
                 ImGui::PushID("anim");
                 int animatedCount = 0;
@@ -1481,7 +1490,7 @@ void App::drawLayer() {
         if (ui::collapsingHeader(trId("Effects", "hdrEffects"), ImGuiTreeNodeFlags_DefaultOpen)) {
             drawEffectRack(layer.fx);
         }
-        drawTransformSection(layer.transform, trId("Transform", "hdrTransform"), "layerTransform", false);
+        drawTransformSection(layer.transform, trId("Transform", "hdrTransform"), "layerTransform", {false, 0, layerTransformLearn(selectedLayer_)});
     }
     ImGui::End();
 }
@@ -1522,7 +1531,7 @@ static void drawShaderNotes(const ShaderPlan& plan) {
     }
 }
 
-void drawShaderControlValues(const ShaderPlan& plan, ShaderValues& values) {
+void drawShaderControlValues(const ShaderPlan& plan, ShaderValues& values, const std::function<void()>& more) {
     if (plan.params.empty()) {
         return;
     }
@@ -1589,14 +1598,15 @@ void drawShaderControlValues(const ShaderPlan& plan, ShaderValues& values) {
             }
             ImGui::PopID();
         }
-        if (!shaderValuesUnset(values) && ImGui::SmallButton(tr("Reset controls"))) {
+        ImGui::BeginDisabled(shaderValuesUnset(values));
+        if (ImGui::SmallButton(tr("Reset controls"))) {
             values = unsetShaderValues();
         }
+        ImGui::EndDisabled();
+        if (more) {
+            more();
+        }
     }
-}
-
-static void drawShaderControls(const ShaderPlan& plan, ClipPlayback& playback) {
-    drawShaderControlValues(plan, playback.values);
 }
 
 void App::drawClipPanel() {
@@ -1675,7 +1685,7 @@ void App::drawClipPanel() {
         }
     }
 
-    drawTransformSection(layer.clipTransform[static_cast<size_t>(clipColumn)], trId("Clip transform", "hdrClipTransform"), "clipTransform", true);
+    drawTransformSection(layer.clipTransform[static_cast<size_t>(clipColumn)], trId("Clip transform", "hdrClipTransform"), "clipTransform", {true, 0, clipTransformLearn(selectedLayer_)});
 
     {
         ClipChain& clipChain = layer.clipFx[static_cast<size_t>(clipColumn)];
@@ -1758,7 +1768,7 @@ void App::drawClipPanel() {
         }
         if (def.isAdvancedShader() && shaderError.empty()) {
             drawShaderNotes(*def.plan);
-            drawShaderControls(*def.plan, layer.playback[static_cast<size_t>(clipColumn)]);
+            drawShaderControlValues(*def.plan, layer.playback[static_cast<size_t>(clipColumn)].values, [&]() { drawLearnButton("sourceLearn", sourceLearn(selectedLayer_, def.plan)); });
         }
         ImGui::TextDisabled("%s", def.path.c_str());
         if (ImGui::SmallButton(tr("Edit in shader editor"))) {
@@ -2175,7 +2185,7 @@ void App::drawGroups() {
                 ImGui::PopID();
             }
             drawEffectRack(group.fx);
-            drawTransformSection(group.transform, trId("Transform", "hdrGroupTransform"), "groupTransform", false);
+            drawTransformSection(group.transform, trId("Transform", "hdrGroupTransform"), "groupTransform", {false, 0, groupTransformLearn(g)});
             drawScopedKnobs(KnobScope::Group, g);
             if (ui::section(tr("Column autopilot"))) {
                 ImGui::PushID("groupPilot");
@@ -2226,7 +2236,7 @@ void App::drawMaster() {
     if (ui::collapsingHeader(trId("Effects", "hdrEffects"), ImGuiTreeNodeFlags_DefaultOpen)) {
         drawEffectRack(comp.master.fx);
     }
-    drawTransformSection(comp.master.transform, trId("Transform", "hdrMasterTransform"), "masterTransform", false);
+    drawTransformSection(comp.master.transform, trId("Transform", "hdrMasterTransform"), "masterTransform", {false, 0, masterTransformLearn()});
     ImGui::End();
 }
 

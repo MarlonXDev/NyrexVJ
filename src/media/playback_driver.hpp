@@ -12,6 +12,8 @@ public:
     void reset() { started_ = false; }
     void scrubTo(double position);
     void stepFrames(int frames);
+    void jumpTo(double clock, double beats, double beat);
+    void rebase(double beat);
     void resume() { head_.resume(); }
     bool prepare(VideoDecoder& decoder, const VideoInfo& info, double& seconds);
     bool drive(VideoDecoder& decoder, const VideoInfo& info, double clock, double beat, double& seconds);
@@ -22,6 +24,7 @@ public:
 
 private:
     void apply(VideoDecoder& decoder) const;
+    void takeJump();
 
     ClipPlayback playback_;
     Playhead head_;
@@ -31,6 +34,10 @@ private:
     int stepPending_ = 0;
     double clock_ = 0.0;
     double beat_ = 0.0;
+    bool jumpPending_ = false;
+    double jumpClock_ = 0.0;
+    double jumpBeats_ = 0.0;
+    double jumpBeat_ = 0.0;
 };
 
 }

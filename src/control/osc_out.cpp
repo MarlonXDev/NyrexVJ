@@ -222,7 +222,7 @@ std::vector<OscMessage> OscSender::compose(const OscOutFrame& frame, const Contr
             const size_t i = sweep_;
             sweep_ = (sweep_ + 1) % targets.size();
             const ControlTarget& target = targets[i];
-            if (target.kind == ControlKind::Trigger || deepEffectTarget(target) || target.layer == kSelectedLayerTarget) {
+            if (target.kind == ControlKind::Trigger || (deepEffectTarget(target) && !transformTarget(target) && !sourceTarget(target)) || target.layer == kSelectedLayerTarget) {
                 continue;
             }
             const float value = unit(router.value(static_cast<int>(i)));

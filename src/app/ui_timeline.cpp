@@ -64,28 +64,6 @@ std::string clockText(double seconds) {
     return buffer;
 }
 
-std::string rulerText(double seconds, double step) {
-    const long long total = static_cast<long long>(std::llround(std::max(0.0, seconds) * 100.0));
-    const long long centis = total % 100;
-    const long long whole = total / 100;
-    const long long secs = whole % 60;
-    const long long mins = (whole / 60) % 60;
-    const long long hours = whole / 3600;
-    char buffer[48];
-    if (step >= 1.0) {
-        if (hours > 0) {
-            std::snprintf(buffer, sizeof(buffer), "%lld:%02lld:%02lld", hours, mins, secs);
-        } else {
-            std::snprintf(buffer, sizeof(buffer), "%lld:%02lld", mins, secs);
-        }
-    } else if (step >= 0.1) {
-        std::snprintf(buffer, sizeof(buffer), "%lld:%02lld.%lld", hours * 60 + mins, secs, centis / 10);
-    } else {
-        std::snprintf(buffer, sizeof(buffer), "%lld:%02lld.%02lld", hours * 60 + mins, secs, centis);
-    }
-    return buffer;
-}
-
 const char* stateLabel(TimelineState state) {
     switch (state) {
     case TimelineState::Waiting:
@@ -176,16 +154,6 @@ double clampSeconds(double seconds) {
         return 0.0;
     }
     return std::clamp(seconds, 0.0, kMaxTimelineSeconds);
-}
-
-double rulerStep(float pixelsPerSecond) {
-    static const double kSteps[] = {0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 15.0, 30.0, 60.0, 120.0, 300.0, 600.0, 1800.0, 3600.0};
-    for (double step : kSteps) {
-        if (step * pixelsPerSecond >= 84.0) {
-            return step;
-        }
-    }
-    return 3600.0;
 }
 
 const char* trackKindLabel(TrackKind kind) {
@@ -295,115 +263,30 @@ void App::updateTimeline(double dt) {
     }
     timelineWasOn_ = config.enabled;
     const double soundLead = clipAudio_.running() && clipAudio_.outputOpen() ? clipAudio_.driver().heardDelaySeconds() : 0.0;
-    timeline_.update(dt, timelineInputs(sync_, engine_.beatClock().time(), !engine_.paused), sync_, control_, soundLead);
-    updateTimelineBlocks();
-}
-
-namespace {
-
-EffectChain* fxChainOf(Composition& comp, int target) {
-    if (target == 0) {
-        return &comp.master.fx;
-    }
-    if (target >= 1 && target <= kLayerCount) {
-        return &comp.layers[static_cast<size_t>(target - 1)].fx;
-    }
-    return nullptr;
-}
-
-}
-
-void App::endTimelineBlock(size_t track) {
-    if (track >= blockRuns_.size()) {
-        return;
-    }
-    BlockRun& run = blockRuns_[track];
-    if (run.layer >= 0 && run.column >= 0) {
-        engine_.stopLooseClip(run.layer, run.column);
-    }
-    if (EffectChain* chain = fxChainOf(engine_.comp, run.fxTarget)) {
-        if (run.fxSlot >= 0 && run.fxSlot < static_cast<int>(chain->size()) && (*chain)[static_cast<size_t>(run.fxSlot)].loose) {
-            (*chain)[static_cast<size_t>(run.fxSlot)] = EffectSlot{};
-        }
-    }
-    run = BlockRun{};
-}
-
-void App::updateTimelineBlocks() {
-    const ShowTimeline& tl = timeline_.timeline();
+    timeline_.update(dt, timelineInputs(sync_, engine_.beatClock().time(), !engine_.paused), sync_, control_, soundLead, &timelineBlocks_);
     const TimelineRunner& runner = timeline_.runner();
-    const bool live = settings_.timelineEnabled && runner.engaged() && !netSync_.suppressesAutomation();
-    const double position = runner.position();
-    if (blockRuns_.size() < tl.tracks.size()) {
-        blockRuns_.resize(tl.tracks.size());
-    }
-    for (size_t t = tl.tracks.size(); t < blockRuns_.size(); ++t) {
-        endTimelineBlock(t);
-    }
-    blockRuns_.resize(tl.tracks.size());
-    for (size_t t = 0; t < tl.tracks.size(); ++t) {
-        const TimelineTrack& track = tl.tracks[t];
-        const int index = live && !track.muted ? blockAt(track, position) : -1;
-        const TimelineBlock* block = index >= 0 ? &track.blocks[static_cast<size_t>(index)] : nullptr;
-        BlockRun& run = blockRuns_[t];
-        if (run.block != 0 && (block == nullptr || block->id != run.block)) {
-            endTimelineBlock(t);
-        }
-        if (block == nullptr) {
-            continue;
-        }
-        if (run.block == 0) {
-            run.block = block->id;
-            if (track.kind == TrackKind::Clip || track.kind == TrackKind::Audio) {
-                const int clip = clipIndexByName(block->source);
-                const int layer = std::clamp(track.target, 1, kLayerCount) - 1;
-                if (clip >= 0) {
-                    run.layer = layer;
-                    run.column = engine_.playLooseClip(layer, clip);
-                    const double into = position - block->start;
-                    if (run.column >= 0 && into > 0.05) {
-                        engine_.setLayerClock(layer, into);
-                    }
-                }
-            } else if (track.kind == TrackKind::Column) {
-                const int column = std::atoi(block->source.c_str()) - 1;
-                if (column >= 0 && column < engine_.comp.columnCount) {
-                    engine_.triggerColumn(column);
-                }
-            } else if (track.kind == TrackKind::Effect) {
-                const int effect = effectIndexByName(block->source);
-                EffectChain* chain = fxChainOf(engine_.comp, track.target);
-                if (effect >= 0 && chain) {
-                    bool freeSlot = false;
-                    for (const EffectSlot& existing : *chain) {
-                        freeSlot = freeSlot || existing.effect < 0;
-                    }
-                    if (!freeSlot) {
-                        chain->grow();
-                    }
-                    for (int s = 0; s < static_cast<int>(chain->size()); ++s) {
-                        if ((*chain)[static_cast<size_t>(s)].effect < 0) {
-                            EffectSlot& slot = (*chain)[static_cast<size_t>(s)];
-                            setEffect(slot, effect);
-                            slot.loose = true;
-                            slot.label = block->label.empty() ? std::string("Timeline") : block->label;
-                            run.fxTarget = track.target;
-                            run.fxSlot = s;
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-        if (EffectChain* chain = fxChainOf(engine_.comp, run.fxTarget)) {
-            if (run.fxSlot >= 0 && run.fxSlot < static_cast<int>(chain->size()) && (*chain)[static_cast<size_t>(run.fxSlot)].loose) {
-                (*chain)[static_cast<size_t>(run.fxSlot)].opacity = blockFade(*block, position);
-            }
-        }
+    FollowTick tick;
+    tick.position = runner.position();
+    tick.wall = steadyNowSeconds();
+    tick.advancing = runner.advancing();
+    tick.external = runner.following();
+    if (timelineBlocks_.update(timeline_.timeline(), tick, config.enabled && runner.engaged())) {
+        timeline_.writeAgain(control_, soundLead);
     }
 }
 
 namespace {
+
+float toolWidth(const char* text) {
+    return ImGui::CalcTextSize(text).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+}
+
+void nextTool(float width, float gap = -1.0f) {
+    ImGui::SameLine(0.0f, gap);
+    if (ImGui::GetContentRegionAvail().x < width) {
+        ImGui::NewLine();
+    }
+}
 
 bool transportButton(const char* id, int kind, bool on, const char* tip) {
     const float h = ImGui::GetFrameHeight();
@@ -561,7 +444,7 @@ void App::drawTimelineToolbar() {
     ImGui::TextDisabled("%s", tr("Zoom"));
     ImGui::SameLine();
     float zoom = view.pixelsPerSecond;
-    ImGui::SetNextItemWidth(ui::px(150.0f));
+    ImGui::SetNextItemWidth(ui::px(120.0f));
     if (ImGui::SliderFloat("##tlZoom", &zoom, kMinPixelsPerSecond, kMaxPixelsPerSecond, "", ImGuiSliderFlags_Logarithmic)) {
         view.pixelsPerSecond = zoom;
     }
@@ -573,7 +456,9 @@ void App::drawTimelineToolbar() {
     ImGui::SetItemTooltip("%s", tr("Shows the whole show"));
     ImGui::SameLine();
     ui::toggleButton(trId("Snap", "timelineSnap"), view.snapping);
-    ImGui::SetItemTooltip("%s", tr("Blocks snap to other blocks, the playhead and the grid. Hold Alt while dragging to do the opposite."));
+    ImGui::SetItemTooltip("%s", tr("Blocks, keyframes and cues snap to the grid, the playhead and other blocks. Hold Alt while dragging to do the opposite."));
+    ImGui::SameLine(0.0f, ui::px(3.0f));
+    drawTimelineGridChoice(ui::px(92.0f));
     ImGui::SameLine();
     ui::toggleButton(trId("Follow", "timelineFollow"), view.followPlayhead);
     ImGui::SetItemTooltip("%s", tr("Scrolls the view along with the playhead."));
@@ -631,7 +516,7 @@ void App::drawTimelineToolbar() {
         view.openPick = true;
     }
     ImGui::EndDisabled();
-    ImGui::SameLine();
+    nextTool(toolWidth(tr("Loop")) + ImGui::GetFrameHeight());
     bool loopOn = tl.loop.enabled;
     if (ImGui::Checkbox(trId("Loop", "timelineLoop"), &loopOn)) {
         timelineBeginEdit();
@@ -645,7 +530,7 @@ void App::drawTimelineToolbar() {
         timelineEndEdit();
     }
     ImGui::SetItemTooltip("%s", tr("Repeats the region marked on the ruler. Hold Shift and drag on the ruler to mark it. It only applies to the timeline's own transport, never to a timecode."));
-    ImGui::SameLine(0.0f, ui::px(14.0f));
+    nextTool(toolWidth(tr("Library")) + toolWidth(tr("Inspector")) + toolWidth(tr("Settings")) + ImGui::GetStyle().ItemSpacing.x * 2.0f, ui::px(14.0f));
     ui::toggleButton(trId("Library", "timelineShowLibrary"), view.showLibrary);
     ImGui::SameLine();
     ui::toggleButton(trId("Inspector", "timelineShowInspector"), view.showInspector);
@@ -654,7 +539,7 @@ void App::drawTimelineToolbar() {
         view.settingsOpen = !view.settingsOpen;
     }
     ImGui::SetItemTooltip("%s", tr("Opens the timeline settings in their own window"));
-    ImGui::SameLine(0.0f, ui::px(14.0f));
+    nextTool(toolWidth(tr("Undo")) + toolWidth(tr("Redo")) + ImGui::GetStyle().ItemSpacing.x, ui::px(14.0f));
     ImGui::BeginDisabled(!timeline_.history().canUndo());
     if (ImGui::Button(trId("Undo", "timelineUndo"))) {
         timelineUndo();
@@ -669,11 +554,74 @@ void App::drawTimelineToolbar() {
     drawTimelineSettings();
 }
 
+void App::drawTimelineGridChoice(float width) {
+    ShowTimeline& tl = timeline_.timeline();
+    ImGui::SetNextItemWidth(width);
+    if (ui::beginCombo("##tlGridUnit", tr(gridUnitLabel(tl.grid.unit)))) {
+        for (int i = 0; i < kGridUnitCount; ++i) {
+            const GridUnit unit = static_cast<GridUnit>(i);
+            if (ImGui::Selectable(tr(gridUnitLabel(unit)), unit == tl.grid.unit)) {
+                timelineBeginEdit();
+                tl.grid.unit = unit;
+                timelineEndEdit();
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("%s", tr("The lines that blocks and keyframes snap to: seconds, or bars and beats of a tempo that you choose"));
+    if (!tl.grid.musical()) {
+        return;
+    }
+    ImGui::SameLine(0.0f, ui::px(3.0f));
+    double bpm = tl.grid.bpm;
+    ImGui::SetNextItemWidth(width);
+    if (ImGui::DragScalar("##tlGridTempo", ImGuiDataType_Double, &bpm, 0.05f, &kMinGridBpm, &kMaxGridBpm, "%.2f BPM", ImGuiSliderFlags_AlwaysClamp)) {
+        timelineBeginEdit();
+        tl.grid.bpm = bpm;
+        tl.grid = cleanGrid(tl.grid);
+    }
+    if (ImGui::IsItemDeactivated()) {
+        timelineEndEdit();
+    }
+    ImGui::SetItemTooltip("%s", tr("Tempo"));
+}
+
+void App::drawTimelineGridFields() {
+    ShowTimeline& tl = timeline_.timeline();
+    ImGui::SetNextItemWidth(ui::px(110.0f));
+    int beats = tl.grid.beatsPerBar;
+    if (ImGui::DragInt(tr("Beats per bar"), &beats, 0.05f, 1, kMaxGridBeats, "%d", ImGuiSliderFlags_AlwaysClamp)) {
+        timelineBeginEdit();
+        tl.grid.beatsPerBar = beats;
+        tl.grid = cleanGrid(tl.grid);
+    }
+    if (ImGui::IsItemDeactivated()) {
+        timelineEndEdit();
+    }
+    ImGui::SetNextItemWidth(ui::px(110.0f));
+    double first = tl.grid.first;
+    if (ImGui::DragScalar(tr("First beat"), ImGuiDataType_Double, &first, 0.01f, nullptr, nullptr, "%.3f s")) {
+        timelineBeginEdit();
+        tl.grid.first = roundMillis(std::max(first, 0.0));
+        tl.grid = cleanGrid(tl.grid);
+    }
+    if (ImGui::IsItemDeactivated()) {
+        timelineEndEdit();
+    }
+    ImGui::SetItemTooltip("%s", tr("Where bar 1 begins. A right click on the ruler sets it too."));
+    if (ImGui::Button(tr("Use the current tempo"))) {
+        timelineBeginEdit();
+        tl.grid.bpm = engine_.beatClock().bpm();
+        tl.grid = cleanGrid(tl.grid);
+        timelineEndEdit();
+    }
+}
+
 void App::drawTimelineSettings() {
     TimelineView& view = timelineView_;
     ShowTimeline& tl = timeline_.timeline();
     if (view.settingsOpen) {
-        ui::setNextWindowSize(ImVec2(440.0f, 560.0f), ImGuiCond_FirstUseEver);
+        ui::setNextWindowSize(ImVec2(480.0f, 640.0f), ImGuiCond_FirstUseEver);
         const std::string settingsTitle = std::string(tr("Timeline settings")) + "###timelineSettings";
         const bool settingsShown = ui::beginTool(settingsTitle.c_str(), &view.settingsOpen);
         if (settingsShown) {
@@ -690,6 +638,11 @@ void App::drawTimelineSettings() {
         ImGui::Checkbox(tr("Snap blocks to the grid, the playhead and other blocks"), &view.snapping);
         ImGui::SetItemTooltip("%s", tr("Hold Alt while dragging to do the opposite"));
         ImGui::Checkbox(tr("Scroll along with the playhead"), &view.followPlayhead);
+        ui::sectionHeader(tr("Grid"));
+        drawTimelineGridChoice(ui::px(110.0f));
+        if (tl.grid.musical()) {
+            drawTimelineGridFields();
+        }
         if (!tl.tracks.empty()) {
             ui::sectionHeader(tr("Track colours"));
             const std::vector<TimelineLabel>& labels = timelineLabels();
@@ -730,7 +683,7 @@ void App::drawTimelineSettings() {
         }
         ui::sectionHeader(tr("Playback"));
         const TimelineSourceChoice source = timelineSourceFromName(settings_.timelineSource);
-        ImGui::SetNextItemWidth(ui::px(300.0f));
+        ImGui::SetNextItemWidth(ui::px(230.0f));
         if (ui::beginCombo(tr("Position source"), sourceLabel(source))) {
             for (TimelineSourceChoice choice : {TimelineSourceChoice::Auto, TimelineSourceChoice::Timecode, TimelineSourceChoice::Transport}) {
                 if (ImGui::Selectable(sourceLabel(choice), choice == source)) {
@@ -742,7 +695,7 @@ void App::drawTimelineSettings() {
         }
         ImGui::SetItemTooltip("%s", tr("Automatic follows the timecode when one is present and otherwise uses the timeline's own transport."));
         const LostPolicy lost = lostPolicyFromName(settings_.timelineLost);
-        ImGui::SetNextItemWidth(ui::px(300.0f));
+        ImGui::SetNextItemWidth(ui::px(230.0f));
         if (ui::beginCombo(tr("When the timecode is lost"), lostLabel(lost))) {
             for (LostPolicy policy : {LostPolicy::Hold, LostPolicy::Continue}) {
                 if (ImGui::Selectable(lostLabel(policy), policy == lost)) {
@@ -753,7 +706,7 @@ void App::drawTimelineSettings() {
             ImGui::EndCombo();
         }
         const OverridePolicy override = overridePolicyFromName(settings_.timelineOverride);
-        ImGui::SetNextItemWidth(ui::px(300.0f));
+        ImGui::SetNextItemWidth(ui::px(230.0f));
         if (ui::beginCombo(tr("How long a hand move wins"), overrideLabel(override))) {
             for (OverridePolicy policy : {OverridePolicy::NextSegment, OverridePolicy::UntilReleased}) {
                 if (ImGui::Selectable(overrideLabel(policy), policy == override)) {
@@ -1160,12 +1113,19 @@ void App::timelineSplitSelection(double at) {
     view.picked = after;
 }
 
-void App::timelineNudgeSelection(double seconds) {
+void App::timelineNudgeSelection(int steps) {
     TimelineView& view = timelineView_;
     ShowTimeline& tl = timeline_.timeline();
-    if (view.picked.empty()) {
+    double first = -1.0;
+    for (const BlockRef& ref : view.picked) {
+        if (const TimelineBlock* block = blockOf(tl, ref)) {
+            first = first < 0.0 ? block->start : std::min(first, block->start);
+        }
+    }
+    if (first < 0.0) {
         return;
     }
+    const double seconds = std::max(nextOnGrid(tl.grid, first, steps, view.pixelsPerSecond), 0.0) - first;
     std::vector<GroupMove> moves;
     for (const BlockRef& ref : view.picked) {
         if (const TimelineBlock* block = blockOf(tl, ref)) {
@@ -1211,7 +1171,7 @@ int App::timelineAddItem(TimelineItemKind kind, const std::string& name, double 
     block.start = clampSeconds(roundMillis(at));
     block.source = name;
     block.color = tl.tracks[static_cast<size_t>(track)].color;
-    block.length = wanted == TrackKind::Column ? 4.0 : 8.0;
+    block.length = std::max(kMinBlockLength, roundMillis(wholeBars(tl.grid, wanted == TrackKind::Column ? 4.0 : 8.0)));
     if (wanted == TrackKind::Audio || wanted == TrackKind::Clip) {
         const int clip = clipIndexByName(name);
         if (clip >= 0 && !clipLibrary()[static_cast<size_t>(clip)].path.empty() && (wanted == TrackKind::Audio || clipLibrary()[static_cast<size_t>(clip)].kind == ClipKind::VideoFile)) {
@@ -1418,7 +1378,19 @@ void App::drawTimelineInspector() {
         if (startDone || lengthDone || endDone) {
             timelineEndEdit();
         }
-        if (track.kind == TrackKind::Effect) {
+        if (track.kind != TrackKind::Effect) {
+            double offset = block.offset;
+            ImGui::SetNextItemWidth(field);
+            if (ImGui::DragScalar(tr("Clip start"), ImGuiDataType_Double, &offset, 0.05f, nullptr, nullptr, "%.3f s")) {
+                timelineBeginEdit();
+                block.offset = clampSeconds(roundMillis(offset));
+            }
+            if (ImGui::IsItemDeactivated()) {
+                timelineEndEdit();
+            }
+            ImGui::SetItemTooltip("%s", tr("The block plays the clip from this position on. Dragging the left edge of the block changes it too."));
+        }
+        if (track.kind != TrackKind::Column) {
             float fadeIn = static_cast<float>(block.fadeIn);
             float fadeOut = static_cast<float>(block.fadeOut);
             ImGui::SetNextItemWidth(field);
@@ -1696,6 +1668,9 @@ void App::drawTimelineCanvas() {
     view.geoX0 = geo.x0;
     view.geoTracksTop = tracksTop;
     view.geoTrackHeight = kTrackHeight;
+    view.geoStrip = stripH;
+    view.geoLanesTop = lanesTop;
+    view.geoLaneHeight = laneH;
     view.geoPps = geo.pps;
     view.geoStart = geo.start;
 
@@ -1709,28 +1684,35 @@ void App::drawTimelineCanvas() {
     draw->AddRectFilled(ImVec2(origin.x, top), ImVec2(geo.x1, top + height), IM_COL32(20, 20, 23, 255));
     draw->AddRectFilled(ImVec2(origin.x, top), ImVec2(geo.x1, bodyTop), IM_COL32(30, 30, 34, 255));
 
-    const double step = rulerStep(geo.pps);
+    gridLines(tl.grid, geo.start, geo.toTime(geo.x1), geo.pps, view.gridLines);
     {
-        draw->PushClipRect(ImVec2(geo.x0, top), ImVec2(geo.x1, bodyBottom), true);
-        const double firstMajor = std::floor(geo.start / step) * step;
-        const double minorStep = step / 10.0;
-        if (minorStep * geo.pps >= 5.0) {
-            for (double t = std::floor(geo.start / minorStep) * minorStep; geo.toX(t) <= geo.x1; t += minorStep) {
-                const long long n = std::llround(t / minorStep);
-                const float h = n % 5 == 0 ? 7.0f : 3.5f;
-                const float x = geo.toX(t);
-                draw->AddLine(ImVec2(x, bodyTop - h), ImVec2(x, bodyTop), lineColor);
+        draw->PushClipRect(ImVec2(geo.x0, bodyTop), ImVec2(geo.x1, bodyBottom), true);
+        draw->AddRectFilled(ImVec2(geo.x0, cueTop), ImVec2(geo.x1, tracksTop), IM_COL32(26, 26, 30, 255));
+        for (size_t ti = 0; ti < tl.tracks.size(); ++ti) {
+            const ImVec2 la(geo.x0, tracksTop + static_cast<float>(ti) * kTrackHeight);
+            const ImVec2 lb(geo.x1, la.y + kTrackHeight);
+            draw->AddRectFilled(la, lb, ti % 2 == 0 ? IM_COL32(24, 24, 27, 255) : IM_COL32(21, 21, 24, 255));
+            if (static_cast<int>(ti) == view.targetTrack) {
+                draw->AddRectFilled(la, lb, withAlpha(ui::kAccent, 0.05f));
             }
         }
-        for (double t = firstMajor; geo.toX(t) <= geo.x1; t += step) {
-            if (t < 0.0) {
-                continue;
+        draw->AddRectFilled(ImVec2(geo.x0, addTop), ImVec2(geo.x1, lanesTop), IM_COL32(18, 18, 21, 255));
+        for (size_t i = 0; i < tl.lanes.size(); ++i) {
+            const float laneTop = lanesTop + static_cast<float>(i) * laneH;
+            draw->AddRectFilled(ImVec2(geo.x0, laneTop), ImVec2(geo.x1, laneTop + laneH), i % 2 == 0 ? IM_COL32(22, 22, 26, 255) : IM_COL32(25, 25, 29, 255));
+        }
+        draw->PopClipRect();
+        draw->PushClipRect(ImVec2(geo.x0, top), ImVec2(geo.x1, bodyBottom), true);
+        constexpr float kTicks[] = {3.5f, 7.0f, 12.0f};
+        constexpr int kShades[] = {9, 16, 30};
+        for (const GridLine& line : view.gridLines) {
+            const float x = std::floor(geo.toX(line.seconds)) + 0.5f;
+            const size_t rank = static_cast<size_t>(std::clamp(line.rank, 0, 2));
+            draw->AddLine(ImVec2(x, bodyTop - kTicks[rank]), ImVec2(x, bodyTop), rank == 2 ? ImGui::GetColorU32(ImGuiCol_Text, 0.6f) : lineColor);
+            draw->AddLine(ImVec2(x, bodyTop), ImVec2(x, bodyBottom), IM_COL32(255, 255, 255, kShades[rank]));
+            if (!line.label.empty()) {
+                draw->AddText(ImVec2(x + 3.0f, top + 3.0f), ImGui::GetColorU32(ImGuiCol_Text, rank == 2 ? 0.8f : 0.55f), line.label.c_str());
             }
-            const float x = geo.toX(t);
-            draw->AddLine(ImVec2(x, bodyTop - 12.0f), ImVec2(x, bodyTop), ImGui::GetColorU32(ImGuiCol_Text, 0.6f));
-            draw->AddLine(ImVec2(x, bodyTop), ImVec2(x, bodyBottom), IM_COL32(255, 255, 255, 12));
-            const std::string label = rulerText(t, step);
-            draw->AddText(ImVec2(x + 3.0f, top + 3.0f), ImGui::GetColorU32(ImGuiCol_Text, 0.8f), label.c_str());
         }
         if (tl.loop.end - tl.loop.start > 0.0) {
             const float lx0 = geo.toX(tl.loop.start);
@@ -1743,7 +1725,12 @@ void App::drawTimelineCanvas() {
     }
     {
         const std::string now = clockText(position);
-        draw->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 1.05f, ImVec2(origin.x + 10.0f, top + (rulerH - ImGui::GetFontSize()) * 0.5f), accent, now.c_str());
+        const ImVec2 at(origin.x + 10.0f, top + (rulerH - ImGui::GetFontSize()) * 0.5f);
+        draw->AddText(ImGui::GetFont(), ImGui::GetFontSize() * 1.05f, at, accent, now.c_str());
+        if (tl.grid.musical()) {
+            const std::string bar = gridLabel(tl.grid, std::floor((position - tl.grid.first) / tl.grid.beatSeconds() + 1.0e-6));
+            draw->AddText(ImVec2(at.x + ImGui::CalcTextSize(now.c_str()).x * 1.05f + 14.0f, at.y), dimColor, bar.c_str());
+        }
     }
     draw->AddLine(ImVec2(origin.x, bodyTop), ImVec2(geo.x1, bodyTop), lineColor);
 
@@ -1753,7 +1740,6 @@ void App::drawTimelineCanvas() {
     const ImVec2 headsMax(geo.x0, bodyBottom);
 
     draw->PushClipRect(lanesMin, lanesMax, true);
-    draw->AddRectFilled(ImVec2(geo.x0, cueTop), ImVec2(geo.x1, tracksTop), IM_COL32(26, 26, 30, 255));
     draw->AddLine(ImVec2(geo.x0, tracksTop), ImVec2(geo.x1, tracksTop), deep);
     for (size_t i = 0; i < cues.size(); ++i) {
         const float x = geo.toX(cues[i].seconds);
@@ -1789,10 +1775,6 @@ void App::drawTimelineCanvas() {
         }
         const ImVec2 la(geo.x0, y);
         const ImVec2 lb(geo.x1, y + kTrackHeight);
-        draw->AddRectFilled(la, lb, ti % 2 == 0 ? IM_COL32(24, 24, 27, 255) : IM_COL32(21, 21, 24, 255));
-        if (static_cast<int>(ti) == view.targetTrack) {
-            draw->AddRectFilled(la, lb, withAlpha(ui::kAccent, 0.05f));
-        }
         if (track.locked) {
             hatch(draw, la, lb);
         }
@@ -1845,10 +1827,12 @@ void App::drawTimelineCanvas() {
                     std::shared_ptr<const AudioPeaks> peaks = path.empty() ? nullptr : audioPeaks_.peaks(path);
                     const float mid = body0.y + 1.0f + bodyH * 0.5f;
                     if (peaks) {
+                        const double rate = engine_.layerRate(track.target - 1);
+                        const double span = 2.0 / geo.pps * rate;
                         for (float x = vis0; x < vis1; x += 2.0f) {
-                            const double t0 = geo.toTime(x) - block.start;
-                            const double t1 = geo.toTime(x + 2.0f) - block.start;
-                            const float p = peaks->peakOver(t0, t1) * bodyH * 0.48f;
+                            const double heard = (geo.toTime(x) - block.start + block.offset) * rate;
+                            const double t0 = peaks->duration > 0.0 ? std::fmod(std::max(heard, 0.0), peaks->duration) : heard;
+                            const float p = peaks->peakOver(t0, t0 + span) * bodyH * 0.48f;
                             if (p > 0.3f) {
                                 draw->AddLine(ImVec2(x, mid - p), ImVec2(x, mid + p), IM_COL32(255, 255, 255, static_cast<int>(170 * dim)));
                             }
@@ -1883,7 +1867,7 @@ void App::drawTimelineCanvas() {
                 draw->AddLine(ImVec2(b1.x, b1.y), ImVec2(fx, body0.y), IM_COL32(255, 255, 255, 120));
             }
             const bool hoverBlock = mouse.x >= b0.x && mouse.x <= b1.x && mouse.y >= b0.y && mouse.y <= b1.y;
-            if (track.kind == TrackKind::Effect && (sel || hoverBlock) && b1.x - b0.x > 34.0f && !track.locked) {
+            if (track.kind != TrackKind::Column && (sel || hoverBlock) && b1.x - b0.x > 34.0f && !track.locked) {
                 for (float hx : {b0.x + std::clamp(fw0, 5.0f, b1.x - b0.x - 6.0f), b1.x - std::clamp(fw1, 5.0f, b1.x - b0.x - 6.0f)}) {
                     const ImVec2 h0(hx - kFadeHandle * 0.5f, body0.y - kFadeHandle * 0.5f);
                     draw->AddRectFilled(h0, ImVec2(h0.x + kFadeHandle, h0.y + kFadeHandle), IM_COL32(255, 255, 255, 255));
@@ -1915,10 +1899,8 @@ void App::drawTimelineCanvas() {
         draw->AddRect(ImVec2(geo.x0, y), ImVec2(geo.x1, y + kTrackHeight), withAlpha(ui::kAccent, 0.7f));
     }
 
-    draw->AddRectFilled(ImVec2(geo.x0, addTop), ImVec2(geo.x1, lanesTop), IM_COL32(18, 18, 21, 255));
     for (size_t i = 0; i < tl.lanes.size(); ++i) {
         const float laneTop = lanesTop + static_cast<float>(i) * laneH;
-        draw->AddRectFilled(ImVec2(geo.x0, laneTop), ImVec2(geo.x1, laneTop + laneH), i % 2 == 0 ? IM_COL32(22, 22, 26, 255) : IM_COL32(25, 25, 29, 255));
         draw->AddLine(ImVec2(geo.x0, laneTop + laneH), ImVec2(geo.x1, laneTop + laneH), deep);
     }
     for (size_t li = 0; li < tl.lanes.size(); ++li) {
@@ -2409,7 +2391,7 @@ void App::drawTimelineCanvas() {
                     const float stripY = it->a.y + std::min(stripH, (it->b.y - it->a.y) * 0.5f);
                     const ImVec2 hin(it->a.x + std::clamp(fw0, 5.0f, std::max(5.0f, w - 6.0f)), stripY);
                     const ImVec2 hout(it->b.x - std::clamp(fw1, 5.0f, std::max(5.0f, w - 6.0f)), stripY);
-                    const bool fades = tl.tracks[it->track].kind == TrackKind::Effect && w > 34.0f;
+                    const bool fades = tl.tracks[it->track].kind != TrackKind::Column && w > 34.0f;
                     if (fades && std::fabs(at.x - hin.x) < kFadeHandle && std::fabs(at.y - hin.y) < kFadeHandle) {
                         hit.edge = 3;
                     } else if (fades && std::fabs(at.x - hout.x) < kFadeHandle && std::fabs(at.y - hout.y) < kFadeHandle) {
@@ -2473,31 +2455,25 @@ void App::drawTimelineCanvas() {
         }
     }
 
-    const double gridStep = rulerStep(geo.pps) / 10.0;
+    const bool draggingBlock = view.drag == TimelineDrag::BlockMove || view.drag == TimelineDrag::BlockLeft || view.drag == TimelineDrag::BlockRight || view.drag == TimelineDrag::FadeIn || view.drag == TimelineDrag::FadeOut;
     std::vector<std::uint32_t> movingIds;
-    if (view.drag == TimelineDrag::BlockMove) {
+    if (draggingBlock) {
         for (const BlockRef& ref : view.picked) {
             movingIds.push_back(ref.id);
         }
     }
-    const auto snapTime = [&](double t, double* edge) {
-        if (edge != nullptr) {
-            *edge = -1.0;
-        }
-        if (io.KeyAlt == view.snapping) {
-            return t;
-        }
-        const double reach = 8.0 / geo.pps;
-        double best = t;
-        double bestDistance = reach;
-        bool found = false;
-        std::vector<double> marks{position, 0.0, showLength};
-        if (tl.loop.end > tl.loop.start) {
+    const bool snapping = io.KeyAlt != view.snapping;
+    const auto snapMark = [&](double t, double& mark) {
+        std::vector<double>& marks = view.snapMarks;
+        marks.assign({position, 0.0, showLength});
+        if (tl.loop.end > tl.loop.start && view.drag != TimelineDrag::Loop) {
             marks.push_back(tl.loop.start);
             marks.push_back(tl.loop.end);
         }
-        for (const Cue& cue : cues) {
-            marks.push_back(cue.seconds);
+        for (size_t i = 0; i < cues.size(); ++i) {
+            if (view.drag != TimelineDrag::Cue || static_cast<int>(i) != view.selectCue) {
+                marks.push_back(cues[i].seconds);
+            }
         }
         for (const TimelineTrack& other : tl.tracks) {
             for (const TimelineBlock& b : other.blocks) {
@@ -2508,21 +2484,44 @@ void App::drawTimelineCanvas() {
                 marks.push_back(b.end());
             }
         }
+        double reach = 8.0 / geo.pps;
+        bool found = false;
         for (double m : marks) {
             const double d = std::fabs(m - t);
-            if (d < bestDistance) {
-                bestDistance = d;
-                best = m;
+            if (d < reach) {
+                reach = d;
+                mark = m;
                 found = true;
             }
         }
-        if (found) {
-            if (edge != nullptr) {
-                *edge = best;
-            }
-            return best;
+        return found;
+    };
+    const auto snapTime = [&](double t, double* edge) {
+        if (edge != nullptr) {
+            *edge = -1.0;
         }
-        return std::round(t / gridStep) * gridStep;
+        if (!snapping) {
+            return t;
+        }
+        double mark = 0.0;
+        if (snapMark(t, mark)) {
+            if (edge != nullptr) {
+                *edge = mark;
+            }
+            return mark;
+        }
+        return snapToGrid(tl.grid, t, geo.pps);
+    };
+    const auto snapFade = [&](double t, double from) {
+        double mark = 0.0;
+        if (snapping && snapMark(t, mark)) {
+            view.snapLine = mark;
+            return std::fabs(mark - from);
+        }
+        if (snapping && tl.grid.musical()) {
+            return std::fabs(snapToGrid(tl.grid, t, geo.pps) - from);
+        }
+        return std::round(std::fabs(t - from) * (snapping ? 10.0 : 100.0)) / (snapping ? 10.0 : 100.0);
     };
 
     if (areaActivated) {
@@ -2539,7 +2538,7 @@ void App::drawTimelineCanvas() {
             if (hit.region == 1) {
                 if (io.KeyShift) {
                     view.drag = TimelineDrag::Loop;
-                    view.dragAnchor = roundMillis(hit.seconds);
+                    view.dragAnchor = clampSeconds(roundMillis(snapTime(hit.seconds, nullptr)));
                     timelineBeginEdit();
                     setLoop(tl, true, view.dragAnchor, view.dragAnchor);
                 } else {
@@ -2559,7 +2558,7 @@ void App::drawTimelineCanvas() {
                     view.selectCue = -1;
                     if (doubleClick && cues.size() < kMaxCues) {
                         view.pickMode = 1;
-                        view.pickSeconds = roundMillis(hit.seconds);
+                        view.pickSeconds = clampSeconds(roundMillis(snapTime(hit.seconds, nullptr)));
                         view.filter[0] = '\0';
                         view.openPick = true;
                     }
@@ -2597,6 +2596,7 @@ void App::drawTimelineCanvas() {
                         view.blockGrab = hit.seconds - block.start;
                         view.blockStart = block.start;
                         view.blockLength = block.length;
+                        view.blockOffset = block.offset;
                         view.groupTrack = hit.track;
                         view.groupFrom.clear();
                         if (view.drag == TimelineDrag::BlockMove) {
@@ -2619,7 +2619,7 @@ void App::drawTimelineCanvas() {
                     }
                 } else if (doubleClick && !track.locked) {
                     view.pickTrack = hit.track;
-                    view.pickSeconds = roundMillis(hit.seconds);
+                    view.pickSeconds = clampSeconds(roundMillis(snapTime(hit.seconds, nullptr)));
                     view.blockFilter[0] = '\0';
                     view.openBlockPick = true;
                 } else {
@@ -2646,7 +2646,7 @@ void App::drawTimelineCanvas() {
                     view.selectKey = -1;
                     if (doubleClick && host.laneKind(lane.target) != LaneKind::Refused) {
                         Keyframe key;
-                        key.seconds = roundMillis(hit.seconds);
+                        key.seconds = clampSeconds(roundMillis(snapTime(hit.seconds, nullptr)));
                         key.value = host.laneKind(lane.target) == LaneKind::Toggle ? (hit.value >= 0.5f ? 1.0f : 0.0f) : hit.value;
                         key.shape = KeyShape::Linear;
                         timelineBeginEdit();
@@ -2674,9 +2674,8 @@ void App::drawTimelineCanvas() {
             timelineSeek(now);
             break;
         case TimelineDrag::Loop: {
-            const double a = std::min(view.dragAnchor, roundMillis(now));
-            const double b = std::max(view.dragAnchor, roundMillis(now));
-            setLoop(tl, true, a, b);
+            const double at = clampSeconds(roundMillis(snapTime(now, &view.snapLine)));
+            setLoop(tl, true, std::min(view.dragAnchor, at), std::max(view.dragAnchor, at));
             break;
         }
         case TimelineDrag::Key:
@@ -2690,7 +2689,7 @@ void App::drawTimelineCanvas() {
                 if (host.laneKind(tl.lanes[laneIndex].target) == LaneKind::Toggle) {
                     value = value >= 0.5f ? 1.0f : 0.0f;
                 }
-                double seconds = clampSeconds(roundMillis(now + view.dragAnchor));
+                double seconds = clampSeconds(roundMillis(snapTime(now + view.dragAnchor, &view.snapLine)));
                 if (io.KeyShift) {
                     value = current.value;
                 }
@@ -2702,7 +2701,7 @@ void App::drawTimelineCanvas() {
             break;
         case TimelineDrag::Cue:
             if (view.selectCue >= 0 && view.selectCue < static_cast<int>(cues.size())) {
-                view.selectCue = moveCue(cues, static_cast<size_t>(view.selectCue), now + view.dragAnchor);
+                view.selectCue = moveCue(cues, static_cast<size_t>(view.selectCue), snapTime(now + view.dragAnchor, &view.snapLine));
                 sync_.markCuesDirty();
             }
             break;
@@ -2795,10 +2794,10 @@ void App::drawTimelineCanvas() {
                         double high = kMaxTimelineSeconds;
                         blockRoom(tl.tracks[ref.track], static_cast<size_t>(bi), low, high);
                         if (view.drag == TimelineDrag::FadeIn) {
-                            block.fadeIn = std::clamp(std::round((now - block.start) * 10.0) / 10.0, 0.0, std::max(0.0, block.length - block.fadeOut));
+                            block.fadeIn = now <= block.start ? 0.0 : std::clamp(roundMillis(snapFade(now, block.start)), 0.0, std::max(0.0, block.length - block.fadeOut));
                             ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
                         } else if (view.drag == TimelineDrag::FadeOut) {
-                            block.fadeOut = std::clamp(std::round((block.end() - now) * 10.0) / 10.0, 0.0, std::max(0.0, block.length - block.fadeIn));
+                            block.fadeOut = now >= block.end() ? 0.0 : std::clamp(roundMillis(snapFade(now, block.end())), 0.0, std::max(0.0, block.length - block.fadeIn));
                             ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
                         } else {
                             double edge = -1.0;
@@ -2806,15 +2805,19 @@ void App::drawTimelineCanvas() {
                             view.snapLine = edge;
                             double start = view.blockStart;
                             double length = view.blockLength;
+                            double offset = -1.0;
                             if (view.drag == TimelineDrag::BlockLeft) {
                                 const double end = view.blockStart + view.blockLength;
                                 start = std::clamp(snapped, low, end - kMinBlockLength);
                                 length = end - start;
+                                if (tl.tracks[ref.track].kind != TrackKind::Effect) {
+                                    offset = roundMillis(std::max(view.blockOffset + start - view.blockStart, 0.0));
+                                }
                             } else {
                                 const double end = std::clamp(snapped, view.blockStart + kMinBlockLength, high);
                                 length = end - view.blockStart;
                             }
-                            moveBlock(tl, ref.track, static_cast<size_t>(bi), roundMillis(start), roundMillis(length));
+                            moveBlock(tl, ref.track, static_cast<size_t>(bi), roundMillis(start), roundMillis(length), offset);
                             ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
                         }
                     }
@@ -2838,7 +2841,7 @@ void App::drawTimelineCanvas() {
     }
     if (hovered && view.drag == TimelineDrag::None) {
         const Hit hit = probe(mouse);
-        if (hit.region == 4 && hit.block >= 0 && (hit.edge == 1 || hit.edge == 2) && !tl.tracks[static_cast<size_t>(hit.track)].locked) {
+        if (hit.region == 4 && hit.block >= 0 && hit.edge != 0 && !tl.tracks[static_cast<size_t>(hit.track)].locked) {
             ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
         }
     }
@@ -2867,7 +2870,7 @@ void App::drawTimelineCanvas() {
                 view.menuLane = hit.lane;
                 view.menuKey = hit.key;
                 view.menuCue = hit.cue;
-                view.menuSeconds = roundMillis(hit.seconds);
+                view.menuSeconds = clampSeconds(roundMillis(snapTime(hit.seconds, nullptr)));
                 view.menuValue = hit.value;
                 if (hit.region == 4) {
                     view.menuTrack = hit.track;
@@ -2900,6 +2903,7 @@ void App::drawTimelineCanvas() {
                 } else if (hit.region == 2) {
                     ImGui::OpenPopup("##tlCueAddMenu");
                 } else if (hit.region == 1) {
+                    view.rulerSeconds = hit.seconds;
                     ImGui::OpenPopup("##tlRulerMenu");
                 } else if (hit.region == 5) {
                     ImGui::OpenPopup("##tlAddTrackRow");
@@ -3057,7 +3061,7 @@ void App::drawTimelineCanvas() {
                     } else {
                         TimelineBlock block;
                         block.start = view.pickSeconds;
-                        block.length = std::max(kMinBlockLength, rulerStep(geo.pps) * (kind == TrackKind::Column ? 1.0 : 2.0));
+                        block.length = std::max(kMinBlockLength, roundMillis(wholeBars(tl.grid, secondsScale(geo.pps) * (kind == TrackKind::Column ? 1.0 : 2.0))));
                         block.source = name;
                         block.color = tl.tracks[ti].color;
                         const int index = placeBlock(tl, ti, block);
@@ -3176,6 +3180,24 @@ void App::drawTimelineCanvas() {
             setShowLength(tl, view.menuSeconds);
             timelineEndEdit();
         }
+        ImGui::Separator();
+        if (ImGui::BeginMenu(tr("Grid"))) {
+            for (int i = 0; i < kGridUnitCount; ++i) {
+                const GridUnit unit = static_cast<GridUnit>(i);
+                if (ImGui::MenuItem(tr(gridUnitLabel(unit)), nullptr, unit == tl.grid.unit)) {
+                    timelineBeginEdit();
+                    tl.grid.unit = unit;
+                    timelineEndEdit();
+                }
+            }
+            ImGui::EndMenu();
+        }
+        if (ImGui::MenuItem(tr("First beat here"), nullptr, false, tl.grid.musical())) {
+            timelineBeginEdit();
+            tl.grid.first = roundMillis(view.rulerSeconds);
+            tl.grid = cleanGrid(tl.grid);
+            timelineEndEdit();
+        }
         ImGui::EndPopup();
     }
     ImGui::EndChild();
@@ -3213,7 +3235,6 @@ void App::drawTimeline() {
 
     if (timelineHasFocus_ && !io.WantTextInput && view.drag == TimelineDrag::None && view.renameTrack < 0) {
         const double here = timelinePosition();
-        const double nudge = std::max(0.001, rulerStep(view.pixelsPerSecond) / 10.0);
         if (shortcutPressed(Action::TimelineUndo)) {
             timelineUndo();
         } else if (shortcutPressed(Action::TimelineRedo) || fixedRedoPressed()) {
@@ -3278,9 +3299,9 @@ void App::drawTimeline() {
             view.snapping = !view.snapping;
             toast(view.snapping ? tr("Snapping on") : tr("Snapping off"));
         } else if (shortcutPressed(Action::TimelineNudgeLeft, true)) {
-            timelineNudgeSelection(-nudge);
+            timelineNudgeSelection(-1);
         } else if (shortcutPressed(Action::TimelineNudgeRight, true)) {
-            timelineNudgeSelection(nudge);
+            timelineNudgeSelection(1);
         } else if (shortcutPressed(Action::TimelineNextBlock, true) || shortcutPressed(Action::TimelinePreviousBlock, true)) {
             const bool next = shortcutPressed(Action::TimelineNextBlock, true);
             double best = next ? kMaxTimelineSeconds : -1.0;

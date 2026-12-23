@@ -109,13 +109,19 @@ enum class ControlItem {
     TimelinePosition,
     LightMaster,
     LightBlackout,
-    SceneLook
+    SceneLook,
+    LayerTransform,
+    ClipTransform,
+    GroupTransform,
+    MasterTransform,
+    SourceValue
 };
 
 constexpr int kSelectedLayerTarget = -2;
 constexpr int kControlPages = 8;
 constexpr int kSelectedColumnTarget = -2;
 constexpr double kControlHoldSeconds = 1.0;
+constexpr int kPlayingColumnTarget = -1;
 
 constexpr int kSoundStrips = kClipAudioLayers + kClipAudioGroups + 1;
 constexpr int kSoundMasterStrip = kSoundStrips - 1;
@@ -132,8 +138,16 @@ struct ControlTarget {
     int param = 0;
 };
 
+inline bool transformTarget(const ControlTarget& target) {
+    return target.item >= ControlItem::LayerTransform && target.item <= ControlItem::MasterTransform;
+}
+
+inline bool sourceTarget(const ControlTarget& target) {
+    return target.item == ControlItem::SourceValue;
+}
+
 inline bool deepEffectTarget(const ControlTarget& target) {
-    if (target.item == ControlItem::ClipSelect || target.item == ControlItem::ColumnSelect) {
+    if (target.item == ControlItem::ClipSelect || target.item == ControlItem::ColumnSelect || transformTarget(target) || sourceTarget(target)) {
         return true;
     }
     if (target.item >= ControlItem::BlendSelect && target.item <= ControlItem::ClipSpeed) {
@@ -210,6 +224,8 @@ public:
     bool lit(int target) const;
     bool loaded(int target) const;
     float value(int target) const;
+    bool centred(int target) const;
+    int subject(int target) const;
     int page(bool keys) const { return host_.controlPage(keys); }
 
 private:
@@ -226,6 +242,8 @@ private:
     AudioFxChainSettings& fxChainFor(const ControlTarget& target);
     const AudioFxChainSettings& fxChainFor(const ControlTarget& target) const;
     const EffectSlot& slotFor(const ControlTarget& target) const;
+    Transform* transformFor(const ControlTarget& target);
+    const Transform* transformFor(const ControlTarget& target) const;
 
     Composition& comp_;
     ControlHost& host_;

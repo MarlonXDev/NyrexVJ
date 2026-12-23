@@ -470,6 +470,8 @@ set(NYREXVJ_CORE_SOURCES
     src/core/midi_clock.cpp
     src/core/cue_list.cpp
     src/core/show_timeline.cpp
+    src/core/timeline_follow.cpp
+    src/core/timeline_grid.cpp
     src/core/beat_clock.cpp
     src/core/failover.cpp
     src/core/run_conditions.cpp
@@ -617,6 +619,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/layer_strip.cpp
     src/core/mixer.cpp
     src/core/transform.cpp
+    src/core/transform_control.cpp
     src/core/transform_smooth.cpp
     src/core/clip_autopilot.cpp
     src/core/archive.cpp
@@ -777,6 +780,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/stagetool_selftest.cpp
     src/app/djshow_selftest.cpp
     src/app/offline_selftest.cpp
+    src/app/offline_show_selftest.cpp
     src/app/collab_selftest.cpp
     src/app/record_selftest.cpp
     src/app/stream_out_selftest.cpp
@@ -848,6 +852,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_clip_audio.cpp
     src/app/ui_media_manager.cpp
     src/app/clip_audio_system.cpp
+    src/app/clip_sound_heads.cpp
     src/app/media_manager_system.cpp
     src/app/ui_live.cpp
     src/app/ui_plugins.cpp
@@ -875,6 +880,8 @@ set(NYREXVJ_APP_SOURCES
     src/render/engine_nodes.cpp
     src/render/engine_node_monitor.cpp
     src/render/node_binding.cpp
+    src/render/engine_timeline.cpp
+    src/render/engine_transform.cpp
     src/render/routing_engine.cpp
     src/render/gpu_profiler.cpp
     src/render/gl_util.cpp
@@ -927,12 +934,17 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_stagetool.cpp
     src/app/ui_djshow.cpp
     src/app/ui_offline.cpp
+    src/app/offline_controls.cpp
+    src/app/offline_sound.cpp
     src/app/offline_system.cpp
     src/app/collab_system.cpp
     src/app/ui_collab.cpp
     src/app/ui_link_bridge.cpp
     src/app/ui_sync.cpp
 
+    src/app/target_writer.cpp
+    src/app/timeline_blocks.cpp
+    src/app/timeline_uitest.cpp
     src/app/ui_timeline.cpp
     src/app/ui_manual.cpp
     src/app/ui_scene_look.cpp
@@ -1514,6 +1526,10 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_timeline_tests PRIVATE nvj_core)
     target_include_directories(nvj_timeline_tests PRIVATE tests)
     add_test(NAME nvj_timeline_tests COMMAND nvj_timeline_tests)
+    add_executable(nvj_timeline_follow_tests tests/test_timeline_follow.cpp)
+    target_link_libraries(nvj_timeline_follow_tests PRIVATE nvj_core)
+    target_include_directories(nvj_timeline_follow_tests PRIVATE tests)
+    add_test(NAME nvj_timeline_follow_tests COMMAND nvj_timeline_follow_tests)
     add_executable(nvj_manual_tests tests/test_manual.cpp)
     target_link_libraries(nvj_manual_tests PRIVATE nvj_core)
     target_include_directories(nvj_manual_tests PRIVATE tests)

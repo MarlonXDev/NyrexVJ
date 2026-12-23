@@ -48,6 +48,8 @@ const char* audioModeName(AudioMode mode) {
         return "silent";
     case AudioMode::File:
         return "file";
+    case AudioMode::Clips:
+        return "clips";
     default:
         return "demo";
     }
@@ -59,6 +61,9 @@ AudioMode audioModeFromName(const std::string& name) {
     }
     if (name == "file") {
         return AudioMode::File;
+    }
+    if (name == "clips") {
+        return AudioMode::Clips;
     }
     return AudioMode::Demo;
 }
@@ -195,7 +200,7 @@ RecordSettings recordSettingsFor(const JobSpec& spec) {
     settings.height = spec.height;
     settings.fps = spec.fps;
     settings.quality = spec.quality;
-    settings.audio = spec.audio == AudioMode::File;
+    settings.audio = jobSound(spec);
     settings.audioChannels = 2;
     settings.alpha = spec.alpha;
     settings.crashSafe = true;
@@ -221,10 +226,60 @@ uint64_t estimateFileBytes(const JobSpec& spec) {
         bitsPerSecond = pixels * static_cast<double>(spec.fps) * (bpp > 0.0 ? bpp : 1.6);
     }
     double bytes = bitsPerSecond * seconds / 8.0;
-    if (spec.audio == AudioMode::File) {
+    if (jobSound(spec)) {
         bytes += 48000.0 * 2.0 * seconds;
     }
     return static_cast<uint64_t>(std::min(bytes, 1.0e15));
+}
+
+bool jobSound(const JobSpec& spec) {
+    return spec.audio == AudioMode::File || spec.clipSound;
+}
+
+bool jobMixesClips(const JobSpec& spec) {
+    return spec.clipSound || spec.audio == AudioMode::Clips;
+}
+
+std::string nameList(const std::vector<std::string>& names) {
+    constexpr size_t kShown = 5;
+    std::string text;
+    for (size_t i = 0; i < names.size() && i < kShown; ++i) {
+        text += (i == 0 ? "" : ", ") + names[i];
+    }
+    return names.size() > kShown ? text + ", +" + std::to_string(names.size() - kShown) : text;
+}
+
+namespace {
+
+void auditTimeline(const ShowInventory& inv, const JobSpec& spec, std::vector<Finding>& out) {
+    const TimelineInventory& timeline = inv.timeline;
+    if (!timeline.used) {
+        return;
+    }
+    if (!spec.timeline) {
+        out.push_back({Severity::Info, "Timeline", "The show has a timeline. It is not played because the timeline is off for this job."});
+        return;
+    }
+    const auto warn = [&out](const std::vector<std::string>& names, const char* text) {
+        if (!names.empty()) {
+            out.push_back({Severity::Warning, "Timeline", text + nameList(names)});
+        }
+    };
+    warn(timeline.missingClips, "Clips that are not in the library render as nothing: ");
+    warn(timeline.missingEffects, "Effects that do not exist are left out: ");
+    warn(timeline.emptyColumns, "Columns without clips start nothing: ");
+    warn(timeline.lockedLayers, "Clips do not start on locked layers: ");
+    warn(timeline.unknownTargets, "Controls that do not exist are left out: ");
+    if (spec.cues) {
+        warn(timeline.liveCues, "Cues that only work live are left out: ");
+    } else if (timeline.cues) {
+        out.push_back({Severity::Info, "Timeline", "The cues are switched off and are left out."});
+    }
+    if (timeline.loop) {
+        out.push_back({Severity::Info, "Timeline", "The loop of the timeline is not repeated in the file."});
+    }
+}
+
 }
 
 std::vector<Finding> auditShow(const ShowInventory& inv, const JobSpec& spec, const std::function<bool(const std::string&)>& exists) {
@@ -260,6 +315,22 @@ std::vector<Finding> auditShow(const ShowInventory& inv, const JobSpec& spec, co
     if (spec.audio == AudioMode::File) {
         out.push_back({Severity::Info, "Audio", "The audio file is analysed in steps of one frame and also becomes the sound of the file."});
     }
+    if (spec.audio == AudioMode::Clips) {
+        out.push_back({Severity::Info, "Audio", "The sound of the clips drives the audio reactive parts."});
+    }
+    if (inv.soundPlugins && jobMixesClips(spec)) {
+        out.push_back({Severity::Warning, "Audio", "Audio plugins are not used in an offline render."});
+    }
+    if (inv.mouse) {
+        out.push_back({Severity::Warning, "Not reproducible", "Animations that follow the mouse stand still in the middle."});
+    }
+    if (spec.vrslStrip && spec.width * 9 != spec.height * 16) {
+        out.push_back({Severity::Warning, "VRSL strip", "The VRSL strip needs a picture in 16:9."});
+    }
+    if (spec.vrslStrip && spec.alpha) {
+        out.push_back({Severity::Warning, "VRSL strip", "The VRSL strip is not transparent."});
+    }
+    auditTimeline(inv, spec, out);
     if (inv.controlInput) {
         out.push_back({Severity::Info, "Live control", "MIDI, OSC and the web interface are ignored while the job runs, so nobody can change the show during the render."});
     }
@@ -268,9 +339,6 @@ std::vector<Finding> auditShow(const ShowInventory& inv, const JobSpec& spec, co
     }
     if (inv.timecodeSource && !spec.timecode) {
         out.push_back({Severity::Info, "Timecode", "The show can follow incoming timecode. The job uses its own start time. Switch on timecode for the job to give shaders a timecode."});
-    }
-    if (inv.timelineKeys && !spec.timeline) {
-        out.push_back({Severity::Info, "Timeline", "The show has timeline keyframes. They are not played because the timeline is off for this job."});
     }
     if (inv.videoClips > 0) {
         out.push_back({Severity::Info, "Video clips", "Every frame waits for the exact picture of the clip. A clip with a variable frame rate or a damaged index can still land on a neighbouring frame."});

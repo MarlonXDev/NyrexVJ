@@ -10,6 +10,7 @@
 #include "app/ui_targets.hpp"
 #include "control/api_security.hpp"
 #include "core/exposure.hpp"
+#include "core/transform_control.hpp"
 #include "core/utf.hpp"
 #include "platform/platform.hpp"
 
@@ -178,7 +179,7 @@ std::string itemName(const ControlTarget& target) {
     case ControlItem::ClearLayer:
         return tr("Clear layer");
     case ControlItem::ClipTrigger:
-        return std::string(tr("Clip")) + " " + std::to_string(target.index + 1);
+        return target.index < 0 ? std::string(tr("Play")) : std::string(tr("Clip")) + " " + std::to_string(target.index + 1);
     case ControlItem::ColumnTrigger:
         return tr("Column ") + std::to_string(target.index + 1);
     case ControlItem::DeckSelect:
@@ -260,6 +261,18 @@ std::string itemName(const ControlTarget& target) {
         return tr("Next column");
     case ControlItem::ColumnPrevious:
         return tr("Previous column");
+    case ControlItem::ClipOpacity:
+        return tr("Clip opacity");
+    case ControlItem::ClipSpeed:
+        return tr("Clip speed");
+    case ControlItem::LayerTransform:
+    case ControlItem::GroupTransform:
+    case ControlItem::MasterTransform:
+        return std::string(tr("Transform")) + " / " + tr(transformPartLabel(static_cast<TransformPart>(target.param)));
+    case ControlItem::ClipTransform:
+        return std::string(tr("Clip transform")) + " / " + tr(transformPartLabel(static_cast<TransformPart>(target.param)));
+    case ControlItem::SourceValue:
+        return std::string(tr("Source")) + " / " + tr("Parameter") + " " + std::to_string(target.param + 1);
     default:
         break;
     }
@@ -348,7 +361,11 @@ std::string targetLabel(const ControlTarget& target) {
         return strip + " / " + itemName(target);
     }
     std::string prefix;
-    if (target.layer == kSelectedLayerTarget) {
+    if (target.item == ControlItem::GroupTransform) {
+        prefix = std::string(tr("Group")) + " " + std::to_string(target.index + 1) + " / ";
+    } else if (target.layer == kSelectedLayerTarget && target.index == kSelectedColumnTarget) {
+        prefix = std::string(tr("Selected clip")) + " / ";
+    } else if (target.layer == kSelectedLayerTarget) {
         prefix = std::string(tr("Selected layer")) + " / ";
     } else if (target.layer >= 0) {
         prefix = tr("Layer ") + std::to_string(target.layer + 1) + " / ";

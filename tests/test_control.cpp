@@ -9,12 +9,15 @@
 #include "control/twitch_chat.hpp"
 #include "core/settings.hpp"
 #include "core/stage_toolkit.hpp"
+#include "render/clip_library.hpp"
+#include "render/effect_library.hpp"
 
 #include <nlohmann/json.hpp>
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <set>
 #include <string>
 #include <thread>
@@ -35,6 +38,7 @@ public:
     bool blackout() const override { return blackoutOn; }
     void setBlackout(bool on) override { blackoutOn = on; }
     int selectedLayer() const override { return selected; }
+    int selectedColumn() const override { return column; }
     void jumpToCue(int layer, int cue) override { cues.emplace_back(layer, cue); }
     void jumpRandom(int layer, bool onBeat) override { jumps.emplace_back(layer, onBeat); }
     void continueLayer(int layer) override { continued.push_back(layer); }
@@ -50,6 +54,7 @@ public:
     std::vector<std::pair<int, bool>> jumps;
 
     int selected = 0;
+    int column = 0;
     std::vector<std::pair<int, int>> clips;
     std::vector<int> columns;
     std::vector<int> cleared;
@@ -65,6 +70,22 @@ bool near(float a, float b) {
 
 int index(const std::string& id) {
     return controlTargetIndex(id);
+}
+
+void setDataDirectory(const std::string& path) {
+#ifdef _WIN32
+    _putenv_s("NYREXVJ_DATA_DIR", path.c_str());
+#else
+    setenv("NYREXVJ_DATA_DIR", path.c_str(), 1);
+#endif
+}
+
+void clearDataDirectory() {
+#ifdef _WIN32
+    _putenv_s("NYREXVJ_DATA_DIR", "");
+#else
+    unsetenv("NYREXVJ_DATA_DIR");
+#endif
 }
 
 std::vector<unsigned char> bytes(const OscMessage& message) {
@@ -105,6 +126,160 @@ void testRouterValues() {
     CHECK(near(router.value(index("master/tap")), 0.0f));
     CHECK(near(router.value(-1), 0.0f));
     CHECK(near(router.value(100000), 0.0f));
+}
+
+void testTransformTargets() {
+    Composition comp;
+    FakeHost host;
+    ControlRouter router(comp, host);
+    comp.layers[1].setCell(3, 0);
+    comp.layers[1].setCell(5, 0);
+    comp.layers[1].activeColumn = 3;
+    comp.layers[1].clipTransform[5].x = 0.4f;
+    const char* parts[] = {"x", "y", "scale", "scale-x", "scale-y", "rotation", "rotation-x", "rotation-y"};
+    for (const char* prefix : {"layer/2/transform/", "layer/2/clip-transform/", "group/3/transform/", "master/transform/", "selected/transform/", "layer/16/transform/", "group/8/transform/"}) {
+        for (const char* part : parts) {
+            const int target = index(std::string(prefix) + part);
+            CHECK(target >= 0);
+            CHECK(near(router.value(target), 0.5f));
+            CHECK(router.centred(target));
+            for (const float value : {0.0f, 0.3f, 1.0f, 0.5f}) {
+                CHECK(router.set(target, value, false));
+                CHECK(near(router.value(target), value));
+            }
+            router.set(target, 0.5f, false);
+        }
+    }
+    CHECK(comp.layers[1].transform == Transform{} && comp.master.transform == Transform{} && comp.groups[2].transform == Transform{});
+    router.set(index("layer/2/transform/x"), 0.75f, false);
+    router.set(index("layer/2/clip-transform/rotation"), 0.75f, false);
+    router.set(index("group/3/transform/scale-x"), 1.0f, false);
+    router.set(index("master/transform/y"), 0.0f, false);
+    CHECK(comp.layers[1].transform.x == 0.5f);
+    CHECK(comp.layers[1].clipTransform[3].rotation == 90.0f && comp.layers[1].clipTransform[5].rotation == 0.0f && comp.layers[1].clipTransform[5].x == 0.4f);
+    CHECK(near(comp.groups[2].transform.scaleX, 8.0f) && comp.groups[2].transform.scaleY == 1.0f);
+    CHECK(comp.master.transform.y == -1.0f);
+    CHECK(comp.layers[1].scale == 1.0f && near(router.value(index("layer/2/scale")), 0.5f));
+
+    comp.layers[1].activeColumn = -1;
+    const Layer before = comp.layers[1];
+    CHECK(router.set(index("layer/2/clip-transform/x"), 0.9f, false));
+    CHECK(comp.layers[1] == before && near(router.value(index("layer/2/clip-transform/x")), 0.5f));
+    comp.layers[1].activeColumn = 7;
+    router.set(index("layer/2/clip-transform/x"), 0.9f, false);
+    CHECK(comp.layers[1].clipTransform[7] == Transform{});
+
+    host.selected = 1;
+    host.column = 5;
+    router.set(index("selected-clip/transform/x"), 0.75f, false);
+    CHECK(comp.layers[1].clipTransform[5].x == 0.5f);
+    router.set(index("selected/transform/rotation"), 1.0f, false);
+    CHECK(comp.layers[1].transform.rotation == 180.0f);
+    CHECK(index("layer/17/transform/x") < 0 && index("group/9/transform/x") < 0 && index("layer/1/transform/width") < 0);
+}
+
+void testTransformEffectTargets() {
+    Composition comp;
+    FakeHost host;
+    ControlRouter router(comp, host);
+    setEffect(comp.layers[0].fx[1], effectIndexByName("Transform"));
+    setEffect(comp.master.fx[0], effectIndexByName("Smooth Transform"));
+    CHECK(near(router.value(index("layer/1/fx/2/param/1")), 0.5f));
+    router.set(index("layer/1/fx/2/param/1"), 0.75f, false);
+    router.set(index("layer/1/fx/2/param/3"), 1.0f, false);
+    router.set(index("layer/1/fx/2/param/4"), 0.25f, false);
+    CHECK(comp.layers[0].fx[1].transform.x == 0.5f && near(comp.layers[0].fx[1].transform.scaleX, 8.0f) && comp.layers[0].fx[1].transform.rotation == -90.0f);
+    CHECK(near(router.value(index("layer/1/fx/2/param/4")), 0.25f));
+    router.set(index("master/fx/1/param/1"), 0.2f, false);
+    router.set(index("master/fx/1/param/2"), 0.25f, false);
+    CHECK(near(comp.master.fx[0].params[0], 0.2f) && comp.master.fx[0].transform.x == -0.5f);
+    CHECK(router.centred(index("layer/1/fx/2/param/1")) && !router.centred(index("layer/1/fx/1/param/1")) && !router.centred(index("master/fx/1/param/1")) && router.centred(index("master/fx/1/param/2")));
+    CHECK(!router.centred(index("layer/1/opacity")) && !router.centred(-1));
+}
+
+void testCentredKnob() {
+    Composition comp;
+    FakeHost host;
+    ControlRouter router(comp, host);
+    std::vector<MidiBinding> bindings(2);
+    bindings[0].kind = MidiKind::ControlChange;
+    bindings[0].number = 20;
+    bindings[0].target = "layer/1/transform/x";
+    bindings[1].kind = MidiKind::ControlChange;
+    bindings[1].number = 21;
+    bindings[1].target = "layer/1/opacity";
+    const auto turn = [&](int number, int raw) {
+        MidiEvent event;
+        event.valid = true;
+        event.kind = MidiKind::ControlChange;
+        event.channel = 1;
+        event.number = number;
+        event.value = static_cast<float>(raw) / 127.0f;
+        CHECK(applyMidi(bindings, event, router));
+    };
+    turn(20, 0);
+    CHECK(comp.layers[0].transform.x == -1.0f);
+    turn(20, 127);
+    CHECK(comp.layers[0].transform.x == 1.0f);
+    turn(20, 64);
+    CHECK(std::fabs(comp.layers[0].transform.x) < 1e-6f);
+    turn(21, 64);
+    CHECK(near(comp.layers[0].opacity, 64.0f / 127.0f));
+    float last = -1.0f;
+    for (int raw = 0; raw < 128; ++raw) {
+        const float value = centredMidiValue(static_cast<float>(raw) / 127.0f);
+        CHECK(value > last);
+        last = value;
+    }
+}
+
+void testSourceTargets() {
+    const std::filesystem::path root = std::filesystem::temp_directory_path() / "nyrexvj_source_targets";
+    std::error_code ec;
+    std::filesystem::remove_all(root, ec);
+    std::filesystem::create_directories(root / "shaders", ec);
+    setDataDirectory(root.string());
+    {
+        std::ofstream out(root / "shaders" / "controls.fs", std::ios::binary);
+        out << "/*{ \"ISFVSN\": \"2\", \"INPUTS\": [ {\"NAME\": \"amount\", \"TYPE\": \"float\", \"MIN\": 2.0, \"MAX\": 6.0, \"DEFAULT\": 3.0}, {\"NAME\": \"tint\", \"TYPE\": \"color\", \"DEFAULT\": [0.0, 0.25, 1.0, 1.0]}, {\"NAME\": \"on\", \"TYPE\": \"bool\", \"DEFAULT\": true} ] }*/\nvoid main() { gl_FragColor = tint * amount * (on ? 1.0 : 0.5); }\n";
+    }
+    rescanLibrary();
+    int clip = -1;
+    for (size_t i = 0; i < clipLibrary().size(); ++i) {
+        const ClipDef& def = clipLibrary()[i];
+        if (def.plan && def.name.find("controls") != std::string::npos) {
+            clip = static_cast<int>(i);
+        }
+    }
+    CHECK(clip >= 0);
+    Composition comp;
+    FakeHost host;
+    ControlRouter router(comp, host);
+    comp.layers[0].setCell(0, clip);
+    comp.layers[0].setCell(1, clip);
+    comp.layers[0].setCell(2, 0);
+    comp.layers[0].activeColumn = 0;
+    CHECK(near(router.value(index("layer/1/source/1")), 0.25f));
+    CHECK(near(router.value(index("layer/1/source/3")), 0.25f) && near(router.value(index("layer/1/source/4")), 1.0f));
+    CHECK(near(router.value(index("layer/1/source/6")), 1.0f));
+    router.set(index("layer/1/source/1"), 1.0f, false);
+    router.set(index("layer/1/source/2"), 0.5f, false);
+    router.set(index("layer/1/source/6"), 0.0f, false);
+    CHECK(near(comp.layers[0].playback[0].values[0], 6.0f) && near(comp.layers[0].playback[0].values[1], 0.5f) && comp.layers[0].playback[0].values[5] == 0.0f);
+    CHECK(comp.layers[0].playback[0].values[2] == kClipValueUnset && comp.layers[0].playback[1].values[0] == kClipValueUnset);
+    host.column = 1;
+    router.set(index("selected-clip/source/1"), 0.5f, false);
+    CHECK(near(comp.layers[0].playback[1].values[0], 4.0f));
+    const Layer before = comp.layers[0];
+    router.set(index("layer/1/source/12"), 0.7f, false);
+    CHECK(comp.layers[0] == before && router.value(index("layer/1/source/12")) == 0.0f);
+    comp.layers[0].activeColumn = 2;
+    router.set(index("layer/1/source/1"), 0.7f, false);
+    CHECK(comp.layers[0].playback[2].values[0] == kClipValueUnset);
+    CHECK(index("layer/1/source/17") < 0);
+    clearDataDirectory();
+    std::filesystem::remove_all(root, ec);
+    rescanLibrary();
 }
 
 void testOscOutCompose() {
@@ -1683,6 +1858,10 @@ void testOscQuery() {
 }
 
 int main() {
+    testTransformTargets();
+    testTransformEffectTargets();
+    testCentredKnob();
+    testSourceTargets();
     testOscQuery();
     testControlPages();
     testTwitchChat();

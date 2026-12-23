@@ -9,9 +9,9 @@ Counts at version 0.137.0: **237 effects** and **271 built-in source entries** (
 ## Controls every effect has
 
 - **Bypass.** The on and off switch of the effect. It has a control target `fx/N/enable`, so it can be played from MIDI, OSC, the API and the timeline.
-- **Opacity** and **Blend**, new in 0.98.0. Opacity (0 to 1, default 1) says how much of the effect shows over the picture before it. Blend (16 modes, the layer blend modes up to Difference I, default Normal) says how the effect is laid over that picture before opacity is applied. Opacity has the control target `fx/N/opacity`. Both are done inside the shader of the effect: there is no extra render pass and no extra picture. They are not shown for the three transform effects (Transform, Slice Transform and Smooth Transform), which cut and place the picture instead of recolouring it; a value set for such a slot through a control is ignored.
+- **Opacity** and **Blend**, new in 0.98.0. Opacity (0 to 1, default 1) says how much of the effect shows over the picture before it. Blend (16 modes, the layer blend modes up to Difference I, default Normal) says how the effect is laid over that picture before opacity is applied. Opacity has the control target `fx/N/opacity`. Both are done inside the shader of the effect: there is no extra render pass and no extra picture. For the three transform effects (Transform, Slice Transform and Smooth Transform) the moved picture is mixed with the picture before it, which takes one more pass, and only while the opacity is below 1 or the blend is not Normal ([TRANSFORM.md](TRANSFORM.md)).
 - **Audio reaction.** Parameter mode moves one parameter with a band, Gate mode lets the effect show only while the band is loud. Gate and opacity multiply.
-- **Up to four parameters,** each from 0 to 1 with a default, and a right click that sets the default.
+- **Up to four parameters,** each from 0 to 1 with a default, and a right click that sets the default. The transform effects have eight, one for each value that can be moved (nine for Smooth Transform).
 - **Copy and paste** of a single effect (clipboard text, since 0.96.0), and chains: a whole chain is saved as a `.nyxchain` file and can be loaded into any layer, group or the master.
 
 ## Limits
@@ -19,7 +19,7 @@ Counts at version 0.137.0: **237 effects** and **271 built-in source entries** (
 The test enforces these for the 100 built-in effects:
 
 - the name is not empty and unique,
-- at most four parameters, filled from the first slot without gaps,
+- at most four parameters (the transform effects have eight, Smooth Transform nine), filled from the first slot without gaps,
 - every parameter has a non-empty name, unique within the effect, and a default between 0 and 1,
 - an effect marked as feedback holds one picture per slot, which is released when it is not needed (see [PERFORMANCE.md](PERFORMANCE.md)),
 - the three transform effects are the only ones with a transform kind,
@@ -216,12 +216,12 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Motion Smear | Smear 0.40, Slide 0.20, Angle 0.25, Detail 0.40 | feedback |
 | Feedback Transform | Half-life 0.60, Zoom 0.55, Rotate 0.50, Drift 0.50 | feedback |
 | Accumulate | Exposure 0.40, Mode 0.00, Gain 0.30, Kick Flush 0.00 | feedback |
-| Transform | Position X 0.50, Position Y 0.50, Scale 0.50, Rotation 0.50 | transform |
-| Slice Transform | Position X 0.50, Position Y 0.50, Scale 0.50, Rotation 0.50 | slice transform |
+| Transform | Position X 0.50, Position Y 0.50, Scale 0.50, Rotation 0.50, Scale X 0.50, Scale Y 0.50, Rotation X 0.50, Rotation Y 0.50 | transform |
+| Slice Transform | Position X 0.50, Position Y 0.50, Scale 0.50, Rotation 0.50, Scale X 0.50, Scale Y 0.50, Rotation X 0.50, Rotation Y 0.50 | slice transform |
 | Vibrance | Vibrance 0.75, Protect Skin 0.00, Mix 1.00 | - |
 | Channel Mask | Channel 0.00, Threshold 0.50, Softness 0.15, Invert 0.00 | alpha |
 | Slit Scan | Slit 0.50, Speed 0.50, Direction 0.00 | feedback, alpha |
-| Smooth Transform | Glide 0.50 | smooth transform |
+| Smooth Transform | Glide 0.50, Position X 0.50, Position Y 0.50, Scale 0.50, Rotation 0.50, Scale X 0.50, Scale Y 0.50, Rotation X 0.50, Rotation Y 0.50 | smooth transform |
 | Person Cutout | Softness 0.40, Invert 0.00, Mask 0.00, Shrink 0.50, Smooth 0.00 | alpha |
 | Chroma Key | Hue 0.33, Tolerance 0.40, Softness 0.20, Invert 0.00 | alpha |
 | Edge Mask | Threshold 0.25, Softness 0.30, Width 0.30, Invert 0.00 | alpha |

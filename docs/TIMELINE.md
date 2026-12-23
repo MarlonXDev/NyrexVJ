@@ -1,57 +1,113 @@
 # Show timeline
 
-The show timeline is an optional window that automates controls along a time line. It is **off by default**. It adds keyframe lanes for sliders and switches and shows the cue list on the same ruler. It does not add a second clock, a second cue engine or a second way to move a control. The decisions are in [ADR 0031](adr/0031-show-timeline.md).
+The show timeline is an optional window that plays a prepared show along a time line. It is **off by default**. It has tracks with blocks (clips, sounds, effects and columns), keyframe lanes for sliders and switches, and the cue list on the same ruler. It does not add a second clock, a second cue engine or a second way to move a control. The decisions are in [ADR 0031](adr/0031-show-timeline.md).
 
 ## What it is for
 
+- Play clips, sounds, effects and columns at fixed times, like in a video editor.
 - Fade a layer or the master level over a song without touching a slider.
 - Run a prepared show against a timecode (LTC or MTC) or against its own play button.
 - See the cues of the cue list ([SYNC.md](SYNC.md)) next to the movements they belong to, and move them with the mouse.
+- Write the same show into a video file ([OFFLINE.md](OFFLINE.md)).
 
 ## Turning it on
 
-- Menu **Timeline, Run the timeline** (or the tick **Run the timeline** in the window). Until it is on, nothing is written and no cue is fired by the timeline. You can still open the window and prepare lanes.
+- Menu **Timeline, Run the timeline** (or the tick **Run the timeline** in the window). Until it is on, nothing is written and no cue is fired by the timeline. You can still open the window and prepare everything.
 - Menu **Timeline, Show timeline window** opens the window. The start option `--timeline` opens it at start (a test and screenshot option, see INTERFACES.md).
 - Menu **Timeline** also has Play or Pause, Stop and Release hand moves.
 
-Settings that belong to the timeline are in the **Settings** popup of the window and in `settings.json` (`timelineEnabled`, `timelineSource`, `timelineLost`, `timelineOverride`).
+Settings that belong to the timeline are in the **Settings** window of the toolbar and in `settings.json` (`timelineEnabled`, `timelineSource`, `timelineLost`, `timelineOverride`).
 
 ## The window
 
-From top to bottom:
-
-1. **Toolbar.** Run the timeline, Play or Pause, Stop, the position as minutes, seconds and milliseconds, and the state (Stopped, Playing, Paused, Following the timecode, Waiting for timecode, Timecode lost with the chosen behaviour). Below it Undo, Redo, Add lane, Fit (zoom so that every keyframe and cue is visible), Follow (the view scrolls with the playhead) and Settings.
-2. **Ruler.** Click or drag to move the playhead. **Shift and drag** marks the loop region, a right click opens a menu to set the loop start or end at that point, clear the loop or move the playhead.
-3. **Cue lane.** One diamond per cue of the cue list. Drag a diamond to move the cue, double click an empty place or right click it for Add cue here (a picker asks what the cue does), right click a diamond for Fire this cue now and Delete cue.
-4. **Lanes.** One row per automated control. On the left: a tick that mutes the lane, the name of the control, a status (Following, Muted, Moved by hand, Waiting, Not available) and an X that removes the lane. On the right: the curve with one handle per keyframe. A square is a hold, a circle is smooth, a diamond is linear.
-5. **Edit strip.** The time, value and shape of the selected keyframe, or the time and action of the selected cue, and a delete button.
-6. **Scroll bar and counters.** The counters (Cues fired, Cues skipped, Jumps, Source changes, Hand moves, Writes) are hidden until Show counters is ticked in Settings.
+1. **Toolbar, first row.** Run the timeline, to the start, Play or Pause, Stop, to the end of the last block, the position as minutes, seconds and milliseconds, the state (Stopped, Playing, Paused, Following the timecode, Waiting for timecode, Timecode lost with the chosen behaviour), the length of the show with quick values and **Fit to the blocks**.
+2. **Toolbar, second row.** Zoom, Fit, Snap, the grid with its tempo, Follow (the view scrolls with the playhead), Split, Add track, Add lane, Add cue, Loop, Library, Inspector, Settings, Undo and Redo.
+3. **Library** (left). Clips, Sound, Effects and Columns. Drag an entry onto a track, or double click it to add it at the playhead.
+4. **Ruler.** Click or drag to move the playhead. **Shift and drag** marks the loop region. A right click sets the loop start or end, clears the loop, moves the playhead, ends the show there, chooses the grid and sets its first beat.
+5. **Cue row.** One diamond per cue of the cue list. Drag a diamond to move the cue, double click an empty place or right click it for Add cue here (a picker asks what the cue does), right click a diamond for Fire this cue now and Delete cue.
+6. **Tracks.** One row per track with its blocks, see below.
+7. **Lanes.** One row per automated control. On the left: a tick that mutes the lane, the name of the control, a status (Following, Muted, Moved by hand, Waiting, Not available) and an x that removes the lane. On the right: the curve with one handle per keyframe. A square is a hold, a circle is smooth, a diamond is linear.
+8. **Inspector** (right). The values of the selected block, keyframe or cue. With nothing selected it shows the chosen track and lists the keys.
+9. **Scroll bar and counters.** The counters (Cues fired, Cues skipped, Jumps, Source changes, Hand moves, Writes) are hidden until Show counters is ticked in Settings.
 
 ### Mouse and keys
 
 | Action | Result |
 | --- | --- |
+| Drag a block | Moves it, also onto another track of the same kind. All selected blocks move together |
+| Drag the left or right edge of a block | Changes its length. At the left edge the content stays where it is, so the clip start moves along |
+| Drag the white handle at the upper left or right of a block | Fades the block in or out |
+| Double click on an empty place of a track | Adds a block there |
+| Double click or right click on a block | Name, colour, split, duplicate, copy, delete |
+| Shift or Ctrl and click, or a frame drawn on an empty place | Selects several blocks |
 | Double click on a lane | Adds a keyframe at that time and value |
-| Drag a keyframe | Moves time and value (times round to milliseconds). **Shift** keeps the value, **Ctrl** keeps the time |
+| Drag a keyframe | Moves time and value. **Shift** keeps the value, **Ctrl** keeps the time |
 | Right click a keyframe | Linear, Smooth, Hold, Delete keyframe |
-| Right click a lane | Add keyframe here, or Add keyframe at the playhead (takes the value the control has now, only while the timeline is on). The tick on the left mutes the lane and the X removes it |
-| Right click an empty place on the cue lane | Add cue here |
-| Ctrl and wheel | Zoom around the pointer |
-| Shift and wheel, or middle button drag | Scroll |
-| Delete | Deletes the selected keyframe or cue |
-| Space | Play or pause (only while the timeline window has focus; otherwise Space is Tap tempo as before) |
-| Home | Stop and return to the start |
-| Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z | Undo and redo of timeline edits (only while the window has focus; elsewhere they undo the composition as before) |
+| Right click a lane | Add keyframe here, or Add keyframe at the playhead (takes the value the control has now) |
+| Right click an empty place on the cue row | Add cue here |
+| Wheel | Scrolls in time. With **Ctrl** it zooms around the pointer, with **Shift** it scrolls the rows |
+| Middle or right button drag | Moves the view |
+| Space, Home, Delete, Ctrl+Z, Ctrl+Y and more | Only while the window has focus. The inspector lists them, and they can be changed in Settings, Shortcuts |
+
+## Tracks and blocks
+
+| Track | Block | What it does |
+| --- | --- | --- |
+| Clip track | A clip of the library | Plays the clip on the layer of the track. The clip does not need a cell |
+| Sound track | A sound file | The same for sound (`Clip sound` has to be on in Settings, Audio) |
+| Effect track | An effect | Puts the effect on the layer of the track or on the master |
+| Column track | A column number | Starts the column of the active deck |
+
+**Limits:** 16 tracks, 512 blocks per track, blocks of at least 0.05 s, the name of the source up to 240 bytes. Blocks of one track do not overlap.
+
+### How a block follows the position
+
+The rules are in `src/core/timeline_follow.*` and are the same live and in the offline render.
+
+- **Content time.** A clip block shows the clip at `clip start + (position - start of the block)`. **Clip start** is a field of the inspector and is stored as `offset` in timeline seconds. The clip then runs with its own speed and the speed of the layer, so the clip clock is the content time times that rate. Trim and split keep the content in place.
+- **Playing.** The clip clock grows with the position. It is never written again while the position only grows by up to 0.5 s between two frames, so there is no seek in normal play.
+- **Jumps.** Scrubbing, a seek, the loop, or a timecode that jumps by more than 0.5 s or backwards moves the clip to the content time. There are at most 12 such moves a second for one layer. The last one is always carried out, so the picture at the end of a scrub is exact.
+- **Timecode jitter.** A timecode that steps back by up to 0.15 s holds the clip for that moment instead of seeking.
+- **Pause.** When the position stands still, the clip stands still and its sound is silent. Playing goes on from there.
+- **Loops.** A clip that is shorter than its block repeats as in a cell.
+- **Two tracks on one layer.** The block that started last is shown. At the same start the lower track wins.
+- **Fades.** The fade of a clip block goes through the opacity of the clip on its layer, the fade of a sound block through its volume, the fade of an effect block through the opacity of the effect.
+- **Preparing.** Three seconds before a clip block starts, its video is opened and moved to its first picture.
+
+**Column blocks** press the column for you. While the block lasts, the clips that it started follow the position like the clip of a clip block, beginning at the clip start of the block: a jump moves them and a pause holds them. The autopilot of their layers keeps working, and a clip that it starts next runs on its own. After the end of the block the clips run on as ordinary clips of the deck.
+
+**Cues** press their clip or column once. When the position is a part of a frame past the cue, the clip begins that much later in its content. After that it runs on its own.
+
+**Your hand wins.** If you start another clip on a layer that a block plays on, your clip stays until the next block of that layer starts. A jump back gives a layer back to a block only when another block, a column or a cue of the timeline had taken it, not when you did. Nothing starts on a locked layer.
+
+**Another deck or another show.** When the deck is switched or a show is loaded while blocks run, clip, sound and effect blocks go on on the layers of the new deck, and nothing of them stays in the old one. A column block is not started again, it only presses its column at its start.
+
+**Effect blocks** use the first free places of the effect chain. Several effect tracks on the same layer always use them in the order of the tracks. Effects that you placed yourself stay where they are.
+
+When a block starts, the lanes write their values once more, because a new clip or effect begins with its own values.
+
+**One video, one decoder.** The same video in two blocks that run at the same time on two layers shares one decoder ([MEDIA.md](MEDIA.md)). At different positions the live picture of both stutters. Use a copy of the file for the second block, for example to fade a video over into another part of itself. The offline render waits for every frame and is right in both cases.
+
+## Grid
+
+**Snap** (key N) lets blocks, keyframes, cues, the loop region, fades and new entries snap to the grid, the playhead, the ends of other blocks and the cues. **Alt** does the opposite while you drag.
+
+The grid next to it is either **Seconds**, or **Bars**, **Beats**, **1/2 beat** or **1/4 beat** of a tempo that you choose (20 to 400 BPM). With a musical grid the ruler counts bars, for example `5` for the start of bar 5 and `5.3` for its third beat, and the lines go through all rows. When the view is zoomed out so far that the lines would touch, the grid uses beats, bars or several bars, and blocks snap to the lines that you see.
+
+**Beats per bar** (1 to 16), the time of the **First beat** and **Use the current tempo** are in the settings of the timeline. A right click on the ruler and **First beat here** sets the first beat too.
+
+The tempo of the grid only helps with placing. It does not follow the beat clock, and changing it moves nothing. Times are rounded to milliseconds and always computed from the grid, so there is no drift over a long show. The grid belongs to the timeline (`grid` in `timeline.json`) and to its undo history.
 
 ## Lanes
 
-A lane has one control as its target, any control id of the Control page that has a value: layer opacity, master level, effect parameters, macros, the four colour controls and so on, and toggles such as blackout. Rules:
+A lane has one control as its target, any control id of the Control page that has a value: layer opacity, master level, position, rotation and scale of layers, clips, groups and the master, effect parameters, the controls of a shader clip, macros, the colour controls and so on, and toggles such as blackout. Rules:
 
 - **One lane per control.** A second lane for the same control is refused with a message.
 - **Triggers are cues, not lanes.** Clips, columns, decks and presets are triggers; a trigger has no value to follow. Put them on the cue lane.
 - **`master/bpm` cannot be a lane**, because the tempo is set by the beat clock and its sources.
 - **Toggles** switch at the keyframe whatever shape it has (on at 0.5 or more).
 - **Limits:** 32 lanes, 2048 keyframes per lane, 16,384 keyframes in all, times from 0 to 86,400 s (24 hours), a target name up to 128 characters.
+- **The playing clip.** A lane on a control of the playing clip (`layer/N/clip-transform/...`, `layer/N/source/...`) writes to whatever clip plays on that layer. When another clip starts there, the lane writes to it at once and does not treat its different value as a hand move.
 - **Shapes:** *Hold* keeps the value until the next keyframe, *Linear* goes straight, *Smooth* eases in and out. The shape belongs to the keyframe it starts at and applies up to the next one.
 
 The timeline writes through the same function as OSC, MIDI, the cue list and the web interface (`ControlSystem::fireTarget`), and reads the value back through the same router. It has no private way to a slider.
@@ -90,14 +146,14 @@ If you move a controlled slider yourself while the timeline plays, the timeline 
 
 ## Undo and redo
 
-Edits of lanes, keyframes and cues are one history of 64 steps (8 MiB at most), with its own Undo and Redo buttons. Two honest notes:
+Edits of tracks, blocks, lanes, keyframes, the grid and cues are one history of 64 steps (8 MiB at most), with its own Undo and Redo buttons. Two honest notes:
 
 - A timeline undo restores the cue list as it was at that step. Cue edits made in the table in Settings, Sync are not steps of this history, but a timeline undo can step back over them.
 - Values that the timeline writes into layers and effects are ordinary changes of the composition. From reading the code (not tested), the composition's own undo history can record them as steps once they settle.
 
 ## Files and safety
 
-- Lanes and the loop are saved in **`timeline.json`** in the data folder, not in presets and not in `cues.json`. Saving waits 0.5 s after the last change, writes `timeline.json.tmp` and renames it, so a crash leaves the old file whole. The program also saves when it closes.
+- Tracks, blocks, lanes, the grid and the loop are saved in **`timeline.json`** in the data folder, not in presets and not in `cues.json`. Saving waits 0.5 s after the last change, writes `timeline.json.tmp` and renames it, so a crash leaves the old file whole. The program also saves when it closes.
 - A file that cannot be read is copied to `timeline.json.damaged`, the log says so, and the timeline starts empty. Nothing else changes.
 - Reading is strict and bounded: at most 4 MiB, nesting up to 16 levels, 32 lanes, 2048 and 16,384 keyframes, times from 0 to 86,400 s, values clamped to 0 to 1, a second lane for the same target and entries of the wrong type are skipped. A file without a `lanes` array is refused. A lane whose target is not a control of this program (for example from a newer version) is kept and shows *Not available*; nothing is written for it.
 - Presets do not carry the timeline. Loading a look does not change lanes.
@@ -113,24 +169,26 @@ These are **Proposed** and wait for the maintainer (see ADR 0031):
 - Control ids for the timeline itself (play, pause, stop, seek by OSC, MIDI or the web interface), and REST endpoints for lanes.
 - Named show files, export and import of a timeline.
 - Recording hand moves into lanes.
-- A grid or keyframes in beats instead of seconds.
-- Automating the controls of a shader clip. They have **no control id** yet (ADR 0030), so they cannot be a lane. The four controls of an ISF filter are effect controls and can.
+- Keyframes and blocks that keep their beat when the tempo changes. The grid only places them.
+- Starting the last column before the position after a jump into a gap between two column blocks.
 - Event logic (conditions, "when this then that"); that is a separate task.
 
 ## What was not tested
 
 - Any real graphics card: every run used the Mesa software renderer.
 - Windows at run time. The CI builds it and runs the unit tests; the window, the keys and the files were not tried there.
-- Real LTC or MTC sources, DAWs, timecode generators, VRChat, projectors.
+- Real LTC or MTC sources, DAWs, timecode generators, VRChat, projectors, and long videos in common codecs while the playhead is dragged (M-TL-1 and M-TL-5 in [TESTING.md](TESTING.md)).
 - A show of hours with the timeline running.
-- The window was driven with scripted input on a software renderer (play, pause, stop by button and key, dragging and adding keyframes, undo and redo, deleting, moving a cue, the cue picker, the lane picker, the right click menu, zoom, marking the loop). That used a temporary patch that is not part of the program, and it was not done by hand on a real screen. Not driven at all: the Settings popup, the *Release* buttons, the counters, the scroll bar and panning.
+- The window is driven with scripted input on a software renderer in `--interface-uitest`, not by hand on a real screen.
 
 ## Files
 
 - `src/core/show_timeline.*` the model, evaluation, edits, JSON, runner and history.
+- `src/core/timeline_follow.*` the rules of how a block follows the position, `src/core/timeline_grid.*` the grid.
 - `src/control/timeline_system.*` ties the runner to the sync system, the beat clock and the control system, and saves the file.
+- `src/app/timeline_blocks.*` starts, moves and ends clips, effects and columns for the blocks, live and offline. `src/render/engine_timeline.cpp` is the part of the engine that lets a layer clock follow a block.
 - `src/app/ui_timeline.cpp`, `timeline_view.hpp` the window.
-- Tests: `tests/test_timeline.cpp` (`nvj_timeline_tests`).
+- Tests: `tests/test_timeline.cpp` (`nvj_timeline_tests`), `tests/test_timeline_follow.cpp` (`nvj_timeline_follow_tests`), and the show part of `--offline-selftest`, which plays a show with all kinds of blocks live and offline and compares the pictures.
 
 ## Event automation (0.72.0)
 

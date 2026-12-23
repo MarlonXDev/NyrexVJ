@@ -10,6 +10,7 @@ namespace nvj {
 namespace {
 
 constexpr double kStartEpsilon = 1.0e-9;
+constexpr double kCueEdge = 1.0e-6;
 constexpr int kMaxJsonDepth = 16;
 constexpr int kTimelineFileVersion = 1;
 
@@ -243,9 +244,9 @@ void sortBlocks(TimelineTrack& track) {
     std::stable_sort(track.blocks.begin(), track.blocks.end(), [](const TimelineBlock& a, const TimelineBlock& b) { return a.start < b.start; });
 }
 
-std::string clampText(std::string text) {
-    if (text.size() > kMaxBlockText) {
-        text.resize(kMaxBlockText);
+std::string clampText(std::string text, size_t limit = kMaxBlockText) {
+    if (text.size() > limit) {
+        text.resize(limit);
         while (!text.empty() && (static_cast<unsigned char>(text.back()) & 0xC0) == 0x80) {
             text.pop_back();
         }
@@ -261,10 +262,11 @@ void cleanBlock(TimelineBlock& block) {
     block.length = std::clamp(std::isfinite(block.length) ? block.length : 4.0, kMinBlockLength, kMaxTimelineSeconds - block.start);
     block.fadeIn = std::clamp(std::isfinite(block.fadeIn) ? block.fadeIn : 0.0, 0.0, block.length);
     block.fadeOut = std::clamp(std::isfinite(block.fadeOut) ? block.fadeOut : 0.0, 0.0, block.length - block.fadeIn);
+    block.offset = std::clamp(std::isfinite(block.offset) ? block.offset : 0.0, 0.0, kMaxTimelineSeconds);
     for (float& c : block.color) {
         c = std::clamp(std::isfinite(c) ? c : 0.5f, 0.0f, 1.0f);
     }
-    block.source = clampText(block.source);
+    block.source = clampText(block.source, kMaxBlockSource);
     block.label = clampText(block.label);
 }
 
@@ -402,7 +404,7 @@ int placeBlock(ShowTimeline& timeline, size_t track, TimelineBlock block) {
     return indexOfId(t, id);
 }
 
-int moveBlock(ShowTimeline& timeline, size_t track, size_t block, double start, double length) {
+int moveBlock(ShowTimeline& timeline, size_t track, size_t block, double start, double length, double offset) {
     if (track >= timeline.tracks.size() || block >= timeline.tracks[track].blocks.size()) {
         return -1;
     }
@@ -410,6 +412,9 @@ int moveBlock(ShowTimeline& timeline, size_t track, size_t block, double start, 
     TimelineBlock moved = t.blocks[block];
     moved.start = start;
     moved.length = length;
+    if (offset >= 0.0) {
+        moved.offset = offset;
+    }
     cleanBlock(moved);
     if (overlapsOthers(t, block, moved.start, moved.end())) {
         return static_cast<int>(block);
@@ -439,6 +444,7 @@ int splitBlock(ShowTimeline& timeline, size_t track, size_t block, double at) {
     }
     second.start = at;
     second.length = first.end() - at;
+    second.offset = t.kind == TrackKind::Effect ? 0.0 : first.offset + (at - first.start);
     second.fadeIn = 0.0;
     second.fadeOut = std::min(first.fadeOut, second.length);
     first.length = at - first.start;
@@ -520,7 +526,7 @@ double timelineLength(const ShowTimeline& timeline) {
 }
 
 bool sameDoc(const TimelineDoc& a, const TimelineDoc& b) {
-    if (a.timeline.loop.enabled != b.timeline.loop.enabled || a.timeline.loop.start != b.timeline.loop.start || a.timeline.loop.end != b.timeline.loop.end || a.timeline.length != b.timeline.length) {
+    if (a.timeline.loop.enabled != b.timeline.loop.enabled || a.timeline.loop.start != b.timeline.loop.start || a.timeline.loop.end != b.timeline.loop.end || a.timeline.length != b.timeline.length || !(a.timeline.grid == b.timeline.grid)) {
         return false;
     }
     if (a.timeline.lanes.size() != b.timeline.lanes.size() || a.cues.size() != b.cues.size() || a.timeline.tracks != b.timeline.tracks) {
@@ -574,6 +580,9 @@ std::string timelineToJson(const ShowTimeline& timeline) {
     if (std::fabs(timeline.length - fitShowLength(timeline)) > 1.0e-6) {
         doc["length"] = roundSix(timeline.length);
     }
+    if (!(timeline.grid == TimelineGrid{})) {
+        doc["grid"] = gridToJson(timeline.grid);
+    }
     nlohmann::json lanes = nlohmann::json::array();
     for (const Lane& lane : timeline.lanes) {
         nlohmann::json item;
@@ -621,6 +630,9 @@ std::string timelineToJson(const ShowTimeline& timeline) {
                 if (block.fadeOut > 0.0) {
                     entry["fadeOut"] = roundSix(block.fadeOut);
                 }
+                if (block.offset > 0.0) {
+                    entry["offset"] = roundSix(block.offset);
+                }
                 blocks.push_back(entry);
             }
             item["blocks"] = blocks;
@@ -661,6 +673,10 @@ bool timelineFromJson(const std::string& text, ShowTimeline& timeline) {
     const bool hasLength = lengthIt != doc.end() && lengthIt->is_number() && finiteIn(lengthIt->get<double>(), kMinShowLength, kMaxTimelineSeconds);
     if (hasLength) {
         parsed.length = lengthIt->get<double>();
+    }
+    const auto grid = doc.find("grid");
+    if (grid != doc.end()) {
+        parsed.grid = gridFromJson(*grid);
     }
     const auto lanes = doc.find("lanes");
     if (lanes == doc.end() || !lanes->is_array()) {
@@ -787,6 +803,10 @@ bool timelineFromJson(const std::string& text, ShowTimeline& timeline) {
                 const auto fadeOut = entry.find("fadeOut");
                 if (fadeOut != entry.end() && fadeOut->is_number()) {
                     block.fadeOut = fadeOut->get<double>();
+                }
+                const auto offset = entry.find("offset");
+                if (offset != entry.end() && offset->is_number()) {
+                    block.offset = offset->get<double>();
                 }
                 placeBlock(parsed, static_cast<size_t>(index), block);
             }
@@ -1099,9 +1119,9 @@ void TimelineRunner::anchorAt(double position, double clock) {
     anchorClock_ = clock;
 }
 
-void TimelineRunner::fireRange(const std::vector<Cue>& cues, double from, double to, TimelineHost& host) {
+void TimelineRunner::fireRange(const std::vector<Cue>& cues, double from, double to, double late, TimelineHost& host) {
     for (size_t index : dueCues(cues, from, to)) {
-        host.fire(cues[index]);
+        host.fireLate(cues[index], std::max(to - cues[index].seconds + late, 0.0));
         ++cuesFired_;
     }
 }
@@ -1140,6 +1160,12 @@ void TimelineRunner::driveLanes(const ShowTimeline& timeline, TimelineHost& host
         if (lane.keys.empty()) {
             runtime.status = LaneStatus::Idle;
             continue;
+        }
+        const int subject = host.subject(lane.target);
+        if (subject != runtime.subject) {
+            runtime.subject = subject;
+            runtime.hasWritten = false;
+            runtime.overridden = false;
         }
         const bool toggle = kind == LaneKind::Toggle;
         const double lead = advancing_ ? std::clamp(host.leadSeconds(lane.target), 0.0, kMaxLaneLead) : 0.0;
@@ -1183,6 +1209,16 @@ void TimelineRunner::driveLanes(const ShowTimeline& timeline, TimelineHost& host
         }
         runtime.status = LaneStatus::Following;
     }
+}
+
+void TimelineRunner::writeAgain(const ShowTimeline& timeline, TimelineHost& host) {
+    if (!config_.enabled || !engaged_) {
+        return;
+    }
+    for (auto& entry : lanes_) {
+        entry.second.hasWritten = false;
+    }
+    driveLanes(timeline, host);
 }
 
 void TimelineRunner::update(const TimelineInputs& inputs, const ShowTimeline& timeline, const std::vector<Cue>& cues, TimelineHost& host) {
@@ -1266,19 +1302,19 @@ void TimelineRunner::update(const TimelineInputs& inputs, const ShowTimeline& ti
     if (discontinuity && hadPosition) {
         ++seeks_;
         if (!following_ && config_.cues && advancing_ && position_ > previous) {
-            cuesSkipped_ += countCues(cues, previous, position_);
+            cuesSkipped_ += countCues(cues, previous + kCueEdge, position_ + kCueEdge);
         }
     }
 
     const bool ownsCues = config_.cues && advancing_ && !following_;
     if (ownsCues) {
         if (wrapped) {
-            fireRange(cues, wrapFrom, timeline.loop.end, host);
-            fireRange(cues, timeline.loop.start - kStartEpsilon, wrapTo, host);
+            fireRange(cues, wrapFrom + kCueEdge, timeline.loop.end, wrapTo - timeline.loop.start, host);
+            fireRange(cues, timeline.loop.start - kStartEpsilon, wrapTo + kCueEdge, 0.0, host);
         } else if (armStart_) {
-            fireRange(cues, position_ - kStartEpsilon, position_, host);
+            fireRange(cues, position_ - kStartEpsilon, position_ + kCueEdge, 0.0, host);
         } else if (!discontinuity) {
-            fireRange(cues, previous, position_, host);
+            fireRange(cues, previous + kCueEdge, position_ + kCueEdge, 0.0, host);
         }
     }
     if (advancing_) {

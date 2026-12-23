@@ -3,7 +3,9 @@
 #include "core/output_map.hpp"
 #include "core/output_map_json.hpp"
 #include "core/preset.hpp"
+#include "core/effect_json.hpp"
 #include "core/transform.hpp"
+#include "core/transform_control.hpp"
 #include "core/transform_smooth.hpp"
 #include "render/effect_library.hpp"
 
@@ -399,7 +401,12 @@ void testEffectsExist() {
     const int smooth = effectIndexByName("Smooth Transform");
     CHECK(smooth >= 0 && library[static_cast<size_t>(smooth)].transformKind == kSmoothTransformEffect);
     CHECK(smooth > sliced);
-    CHECK(library[static_cast<size_t>(smooth)].paramCount() == 1 && std::string(library[static_cast<size_t>(smooth)].paramNames[0]) == "Glide");
+    CHECK(library[static_cast<size_t>(smooth)].paramCount() == 9 && std::string(library[static_cast<size_t>(smooth)].paramNames[0]) == "Glide" && std::string(library[static_cast<size_t>(smooth)].paramNames[1]) == "Position X");
+    for (const int index : {plain, sliced}) {
+        const EffectDef& def = library[static_cast<size_t>(index)];
+        CHECK(def.paramCount() == kTransformPartCount);
+        CHECK(std::string(def.paramNames[0]) == "Position X" && std::string(def.paramNames[1]) == "Position Y" && std::string(def.paramNames[2]) == "Scale" && std::string(def.paramNames[3]) == "Rotation");
+    }
     int others = 0;
     for (const EffectDef& def : library) {
         others += def.transformKind != 0 ? 1 : 0;
@@ -635,9 +642,194 @@ void testSmoothPreset() {
     CHECK(compositionToJson(*make()).find("Smooth Transform") == std::string::npos);
 }
 
+void testControlRange() {
+    for (int p = 0; p < kTransformPartCount; ++p) {
+        const TransformPart part = static_cast<TransformPart>(p);
+        const Transform neutral;
+        CHECK(transformUnit(neutral, part) == 0.5f);
+        Transform transform;
+        setTransformUnit(transform, part, 0.5f);
+        CHECK(transform == Transform{});
+        for (const float unit : {0.0f, 0.1f, 0.25f, 0.5f, 0.77f, 1.0f}) {
+            setTransformUnit(transform, part, unit);
+            CHECK(close(transformUnit(transform, part), unit, 1e-5f));
+            CHECK(transformPartFromUnit(part, unit) >= transformPartFromUnit(part, 0.0f));
+        }
+        CHECK(std::string(transformPartId(part)).find(' ') == std::string::npos);
+    }
+    Transform transform;
+    setTransformUnit(transform, TransformPart::X, 1.0f);
+    setTransformUnit(transform, TransformPart::Y, 0.25f);
+    setTransformUnit(transform, TransformPart::Rotation, 0.75f);
+    setTransformUnit(transform, TransformPart::RotationY, 0.0f);
+    CHECK(transform.x == 1.0f && transform.y == -0.5f && transform.rotation == 90.0f && transform.rotationY == -180.0f);
+    setTransformUnit(transform, TransformPart::Scale, 1.0f);
+    CHECK(close(transform.scaleX, 8.0f) && close(transform.scaleY, 8.0f));
+    setTransformUnit(transform, TransformPart::Scale, 0.0f);
+    CHECK(close(transform.scaleX, 0.125f) && close(transform.scaleY, 0.125f));
+}
+
+void testControlKeepsRatio() {
+    Transform transform;
+    transform.scaleX = 2.0f;
+    transform.scaleY = 0.5f;
+    CHECK(close(transformPartValue(transform, TransformPart::Scale), 1.0f));
+    setTransformPart(transform, TransformPart::Scale, 2.0f);
+    CHECK(close(transform.scaleX, 4.0f) && close(transform.scaleY, 1.0f));
+    setTransformPart(transform, TransformPart::Scale, 8.0f);
+    CHECK(close(transform.scaleX, 8.0f) && close(transform.scaleY, 2.0f));
+    setTransformPart(transform, TransformPart::Scale, 0.01f);
+    CHECK(close(transform.scaleY, kTransformMinScale) && close(transform.scaleX, kTransformMinScale * 4.0f));
+    setTransformPart(transform, TransformPart::ScaleX, 3.0f);
+    CHECK(transform.scaleX == 3.0f && close(transform.scaleY, kTransformMinScale));
+    for (int i = 0; i < 200000; ++i) {
+        setTransformPart(transform, TransformPart::Scale, i % 2 == 0 ? 0.6f : 0.9f);
+    }
+    CHECK(close(transform.scaleX / transform.scaleY, 3.0f / kTransformMinScale, 0.2f));
+    setTransformPart(transform, TransformPart::X, std::numeric_limits<float>::quiet_NaN());
+    CHECK(transform.x == 0.0f);
+}
+
+void testControlOutsideTheRange() {
+    Transform transform;
+    transform.x = 1.6f;
+    transform.rotation = 270.0f;
+    transform.scaleX = 0.06f;
+    transform.scaleY = 0.06f;
+    CHECK(transformUnit(transform, TransformPart::X) == 1.0f);
+    CHECK(close(transformUnit(transform, TransformPart::Rotation), 0.25f));
+    CHECK(transformUnit(transform, TransformPart::Scale) == 0.0f);
+    const Transform kept = transform;
+    for (const TransformPart part : {TransformPart::X, TransformPart::Rotation, TransformPart::Scale, TransformPart::ScaleX}) {
+        setTransformUnit(transform, part, transformUnit(transform, part));
+        CHECK(transform == kept);
+        setTransformUnit(transform, part, std::numeric_limits<float>::quiet_NaN());
+        CHECK(transform == kept);
+    }
+    setTransformUnit(transform, TransformPart::X, 0.9f);
+    CHECK(close(transform.x, 0.8f));
+    transform.rotation = 360.0f;
+    CHECK(close(transformUnit(transform, TransformPart::Rotation), 0.5f));
+    transform.rotation = 180.0f;
+    CHECK(transformUnit(transform, TransformPart::Rotation) == 1.0f);
+    transform.rotation = -180.0f;
+    CHECK(transformUnit(transform, TransformPart::Rotation) == 0.0f);
+}
+
+void testEffectControls() {
+    EffectSlot slot;
+    setEffect(slot, effectIndexByName("Transform"));
+    CHECK(transformEffectKind(slot) == kTransformEffect);
+    for (int p = 0; p < kTransformPartCount; ++p) {
+        CHECK(effectControl(slot, p) == 0.5f);
+    }
+    setEffectControl(slot, 0, 0.75f);
+    setEffectControl(slot, 1, 0.0f);
+    setEffectControl(slot, 3, 1.0f);
+    CHECK(slot.transform.x == 0.5f && slot.transform.y == -1.0f && slot.transform.rotation == 180.0f);
+    CHECK(effectControl(slot, 0) == 0.75f && effectControl(slot, 1) == 0.0f && effectControl(slot, 3) == 1.0f);
+    CHECK(slot.params == effectLibrary()[static_cast<size_t>(slot.effect)].defaults);
+    setEffectControl(slot, 9, 0.2f);
+    CHECK(slot.params[9] == 0.2f);
+    setEffectControl(slot, -1, 0.2f);
+    setEffectControl(slot, kParamCount, 0.2f);
+    CHECK(effectControl(slot, -1) == 0.0f && effectControl(slot, kParamCount) == 0.0f);
+
+    EffectSlot smooth;
+    setEffect(smooth, effectIndexByName("Smooth Transform"));
+    setEffectControl(smooth, 0, 0.9f);
+    setEffectControl(smooth, 1, 0.75f);
+    CHECK(smooth.params[0] == 0.9f && effectControl(smooth, 0) == 0.9f && smooth.transform.x == 0.5f);
+    CHECK(transformEffectPart(kSmoothTransformEffect, 0) == -1 && transformEffectPart(kTransformEffect, 8) == -1 && transformEffectPart(0, 0) == -1);
+
+    EffectSlot plain;
+    setEffect(plain, effectIndexByName("Glitch"));
+    const Transform before = plain.transform;
+    setEffectControl(plain, 0, 0.8f);
+    CHECK(plain.params[0] == 0.8f && plain.transform == before && effectControl(plain, 0) == 0.8f);
+}
+
+void testMovedTransform() {
+    EffectSlot slot;
+    setEffect(slot, effectIndexByName("Transform"));
+    slot.transform.x = 1.7f;
+    slot.transform.rotation = 300.0f;
+    slot.transform.scaleX = 2.0f;
+    slot.transform.scaleY = 1.0f;
+    slot.transform.anchorX = 0.2f;
+    const EffectValues still = transformEffectValues(slot, kTransformEffect);
+    CHECK(movedTransform(slot.transform, kTransformEffect, still, still) == slot.transform);
+    EffectValues now = still;
+    now[1] = 0.75f;
+    Transform moved = movedTransform(slot.transform, kTransformEffect, still, now);
+    CHECK(moved.y == 0.5f && moved.x == 1.7f && moved.rotation == 300.0f && moved.scaleX == 2.0f && moved.anchorX == 0.2f);
+    now = still;
+    now[0] += 0.1f;
+    moved = movedTransform(slot.transform, kTransformEffect, still, now);
+    CHECK(close(moved.x, 1.9f));
+    now[0] += 3.0f;
+    CHECK(movedTransform(slot.transform, kTransformEffect, still, now).x == kTransformMaxShift);
+    now = still;
+    now[2] = 0.5f;
+    moved = movedTransform(slot.transform, kTransformEffect, still, now);
+    CHECK(close(moved.scaleX / moved.scaleY, 2.0f) && close(moved.scaleX * moved.scaleY, 1.0f));
+    CHECK(slot.transform.x == 1.7f);
+}
+
+void testOldTransformSlotsKeepTheirLook() {
+    EffectChain chain;
+    setEffect(chain[0], effectIndexByName("Transform"));
+    chain[0].transform.x = 0.3f;
+    chain[0].opacity = 0.25f;
+    chain[0].blend = BlendAdd;
+    chain[0].reactBand = BandBass;
+    chain[0].animations[2].source = AnimTime;
+    nlohmann::json saved = effectsToJson(chain);
+    EffectChain back;
+    effectsFromJson(saved, back, nullptr);
+    CHECK(back[0] == chain[0]);
+    saved[0].erase("live");
+    saved[0]["params"] = {0.9, 0.1, 0.9, 0.1};
+    EffectChain old;
+    effectsFromJson(saved, old, nullptr);
+    CHECK(old[0].transform == chain[0].transform);
+    CHECK(old[0].opacity == 1.0f && old[0].blend == BlendNormal && old[0].reactBand == BandOff && !old[0].animations[2].active());
+    CHECK(effectControl(old[0], 1) == 0.5f && close(effectControl(old[0], 0), 0.65f));
+
+    EffectChain other;
+    setEffect(other[0], effectIndexByName("Glitch"));
+    other[0].opacity = 0.25f;
+    const nlohmann::json plain = effectsToJson(other);
+    CHECK(!plain[0].contains("live"));
+    EffectChain otherBack;
+    effectsFromJson(plain, otherBack, nullptr);
+    CHECK(otherBack[0].opacity == 0.25f);
+}
+
+void testSmoothTurnsInPerspective() {
+    SmoothTransformState state;
+    smoothTransformStep(state, Transform{}, 0.5f, 0.0f, 1);
+    Transform goal;
+    goal.rotationX = 40.0f;
+    goal.rotationY = -80.0f;
+    unsigned long long frame = 1;
+    Transform now = advance(state, goal, 0.5f, 60, 1.0, frame);
+    CHECK(close(now.rotationX, 20.0f, 0.5f) && close(now.rotationY, -40.0f, 1.0f));
+    CHECK(!smoothTransformSettled(state, goal));
+    now = advance(state, goal, 0.5f, 60, 14.0, frame);
+    CHECK(now.rotationX == 40.0f && now.rotationY == -80.0f && smoothTransformSettled(state, goal));
+}
+
 }
 
 int main() {
+    testControlRange();
+    testControlKeepsRatio();
+    testControlOutsideTheRange();
+    testEffectControls();
+    testMovedTransform();
+    testOldTransformSlotsKeepTheirLook();
+    testSmoothTurnsInPerspective();
     testDefaults();
     testClamp();
     testFit();

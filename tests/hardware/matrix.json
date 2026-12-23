@@ -1621,7 +1621,7 @@
     },
     {
       "id": "show-timeline",
-      "title": "Show timeline: keyframe lanes, cues on a ruler, timecode following, hand moves",
+      "title": "Show timeline: blocks of clips, sounds, effects and columns that follow the position, keyframe lanes, cues on a ruler, a grid in bars and beats, timecode following, hand moves",
       "platforms": {
         "windows": true,
         "linux": true
@@ -1634,10 +1634,16 @@
       ],
       "sources": [
         "src/core/show_timeline.cpp",
+        "src/core/timeline_follow.cpp",
+        "src/core/timeline_grid.cpp",
         "src/control/timeline_system.cpp",
         "src/app/ui_timeline.cpp",
         "src/app/timeline_view.hpp",
-        "tests/test_timeline.cpp"
+        "src/app/timeline_blocks.cpp",
+        "src/app/timeline_uitest.cpp",
+        "src/render/engine_timeline.cpp",
+        "tests/test_timeline.cpp",
+        "tests/test_timeline_follow.cpp"
       ],
       "automated": [
         {
@@ -1660,6 +1666,24 @@
           "kind": "cli",
           "command": "NyrexVJ --timeline --frames 60",
           "note": "opens the timeline window and runs 60 frames through a real OpenGL context; a smoke test of the window, not a test of its use"
+        },
+        {
+          "id": "A-TL-5",
+          "kind": "ctest",
+          "name": "nvj_timeline_follow_tests",
+          "note": "how the clip of a block follows the position: steps, jumps, the limit of the seeks and the exact last one, timecode that steps back a little, a pause, a trim and a split that keep the content; the block that a layer shows when two tracks use it; the grid in seconds, bars and beats at every zoom, snapping without drift over hours, and the new keys of timeline.json with damaged values"
+        },
+        {
+          "id": "A-TL-6",
+          "kind": "cli",
+          "command": "NyrexVJ --fresh --no-update-check --no-welcome --offline-selftest",
+          "note": "the show part plays clip, video, sound, effect and column blocks, a cue and lanes in the real engine and compares every live frame with the offline render of the same show: while it plays, after jumps, in a pause, after scrubbing and in a loop; the number of seeks while scrubbing; a deck switch, another show and the timeline off leave nothing behind"
+        },
+        {
+          "id": "A-TL-7",
+          "kind": "cli",
+          "command": "NYREXVJ_UITEST_SECTION=timeline NyrexVJ --interface-uitest",
+          "note": "in a real window on a virtual screen with a scripted mouse and keys: the ruler counts bars, blocks, fades and keyframes land on beats, Alt lets a block move freely, the left edge keeps the content of a clip, a key moves a block by one beat, and a clip block, an effect block and a lane play and pause"
         }
       ],
       "manual": [
@@ -1710,6 +1734,20 @@
           ],
           "measure": "Frame time and its spread, memory growth, writes and hand moves counters, any missed loop wrap",
           "criteria": "Proposed: no measurable cost beyond the spread of the baseline, no memory growth beyond the growth check of the soak test, and every loop wrap counted."
+        },
+        {
+          "id": "M-TL-5",
+          "title": "Video and sound blocks with a real timecode, and a grid in the tempo of a song",
+          "needs": "A real graphics card, a sound card, a DAW or player that sends LTC or MTC, a song with a known tempo, and at least four video clips of ten minutes or more in the codecs you use",
+          "steps": [
+            "Put a sound block with the song and video blocks on three layers on the timeline. Set the grid to Beats with the tempo of the song and the first beat, and place blocks and fades on the beats by hand.",
+            "Play the show on its own transport and note whether the cuts and fades lie on the beat, also at the end of the song.",
+            "Drag the playhead through the long videos for a minute, forwards and backwards, and note how quickly the picture follows, whether the last picture is right and whether other layers stutter.",
+            "Follow the timecode and jump in the DAW: forwards, backwards by a few seconds, to the start and into the middle of a block. Stop it and start it again. Note when picture and sound are right again.",
+            "Render the same show with Clip sound into a file and compare a few moments with the live show."
+          ],
+          "measure": "The time until picture and sound are right after a jump, frame time while the playhead is dragged, the distance of a cut from the beat at the start and at the end of the song, differences between the file and the live show",
+          "criteria": "Proposed: the picture is right within half a second after a jump, the program never stops while the playhead is dragged, cuts stay on the beat over the whole song, a pause holds picture and sound, and the file shows the same pictures at the same time."
         }
       ]
     },
@@ -5886,13 +5924,14 @@
     },
     {
       "id": "offline-render",
-      "title": "Offline render and render queue: a deterministic frame by frame render of the show with a virtual clock into a file through the existing recorder and encoder, a defined audio source, a queue of jobs with pause, cancel, a report and resource limits, optional transparency, and an honest list of what cannot be reproduced",
+      "title": "Offline render and render queue: a deterministic frame by frame render of the show and its timeline with a virtual clock into a file through the existing recorder and encoder, a defined audio source, the sound of the clips, an optional VRSL strip, a queue of jobs with pause, cancel, a report and resource limits, optional transparency, and an honest list of what cannot be reproduced",
       "platforms": {
         "windows": true,
         "linux": true
       },
       "docs": [
         "docs/OFFLINE.md",
+        "docs/TIMELINE.md",
         "docs/RECORDING.md",
         "docs/PERFORMANCE.md",
         "docs/INTERFACES.md",
@@ -5919,8 +5958,14 @@
         "src/render/scene_player.cpp",
         "src/app/offline_system.hpp",
         "src/app/offline_system.cpp",
+        "src/app/offline_controls.cpp",
+        "src/app/offline_sound.cpp",
+        "src/app/clip_sound_heads.cpp",
+        "src/app/timeline_blocks.cpp",
         "src/app/ui_offline.cpp",
         "src/app/offline_selftest.cpp",
+        "src/app/offline_show_selftest.cpp",
+        "src/app/timeline_uitest.cpp",
         "src/app/interface_uitest.cpp",
         "src/core/settings.cpp",
         "tests/test_offline.cpp"
@@ -5930,19 +5975,19 @@
           "id": "A-OFF-1",
           "kind": "ctest",
           "name": "nvj_offline_tests",
-          "note": "the frame and audio sample schedule, the check of a job, the audit of a show, every state change and refusal of the queue, the JSON round trip, the strict reader with a fuzz run and its size and job count limits, the WAV reader (formats, extensible, odd chunk padding, damaged files), the file size estimate and the report text"
+          "note": "the frame and audio sample schedule, the check of a job, the audit of a show, every state change and refusal of the queue, the JSON round trip, the strict reader with a fuzz run and its size and job count limits, the WAV reader (formats, extensible, odd chunk padding, damaged files), the file size estimate, the report text, what the check says about a timeline, and the sound of the clips in a job"
         },
         {
           "id": "A-OFF-2",
           "kind": "cli",
           "command": "NyrexVJ --fresh --no-update-check --no-welcome --offline-selftest",
-          "note": "in the real program on a virtual screen with the real engine, recorder and FFmpeg: the same show twice gives identical frames (shaders, feedback, particles and a 3D scene alone and together), a slow encoder and a pause change no frame, a cancelled job deletes its file, a write error fails the job and the next one runs, the warm-up, a start offset, the timeline and an audio file change the picture as they should, a half transparent layer has alpha 128, a missing clip stops a strict job, live clips are skipped and counted, 1080p and 4K render, four more jobs do not grow the memory, and a job stops at the memory limit"
+          "note": "in the real program on a virtual screen with the real engine, recorder and FFmpeg: the same show twice gives identical frames (shaders, feedback, particles and a 3D scene alone and together), a slow encoder and a pause change no frame, a cancelled job deletes its file, a write error fails the job and the next one runs, the warm-up, a start offset, the timeline and an audio file change the picture as they should, a show with clip, video, sound, effect and column blocks, a cue and lanes has every picture and the sound at the right time and is equal to the live program, a start in the middle gives the frames of the whole show, a half transparent layer has alpha 128, a missing clip stops a strict job, live clips are skipped and counted, 1080p and 4K render, four more jobs do not grow the memory, and a job stops at the memory limit"
         },
         {
           "id": "A-OFF-3",
           "kind": "cli",
           "command": "NyrexVJ --interface-uitest",
-          "note": "in a real window on a virtual screen: the offline render window opens inside the main window, the switch is off and no job runs, the New job tab fits and closing the window leaves nothing running"
+          "note": "in a real window on a virtual screen: the offline render window opens inside the main window, the switch is off and no job runs, the New job tab fits and closing the window leaves nothing running; the section timeline renders a job with and without the VRSL strip and compares it with the live output"
         },
         {
           "id": "A-OFF-4",
@@ -5966,6 +6011,19 @@
           ],
           "measure": "Whether two software renders are identical, how a hardware render differs, frames per second and memory at 1080p and 4K, the state of a cancelled and an interrupted job, the transparency in the editing program, and the frame time of VRChat while a job runs",
           "criteria": "Proposed: two software renders of the same show on the same computer are identical, the pictures of a hardware render equal the software pictures before the encoder, a cancelled job leaves no file, an interrupted job comes back as Interrupted, the memory stays below the limit, and the maintainer sets the real thresholds for the speed and for VRChat after the first runs."
+        },
+        {
+          "id": "M-OFF-2",
+          "title": "A rendered video with its sound and the VRSL strip in a VRChat world",
+          "needs": "VRChat, a world with a video player and VRSL lights in the layout of the strip, a place to put the video, a show with a timeline, clips with sound and DMX rows on the lights, and an editing program",
+          "steps": [
+            "Render the show at 1920 x 1080 with Clip sound and VRSL strip on. Open the file in an editing program and check that the strip lies at the edge that Settings, Stage names and that picture and sound start together.",
+            "Play the file in the world and compare the lights with the live show that sends the same strip.",
+            "Upload the file to a video service, play it from there and note whether the lights still follow after the compression.",
+            "Render the show again with the strip off and check that the picture is free of it."
+          ],
+          "measure": "Whether every light follows its row, wrong or flickering channels before and after the compression, the distance between picture and sound in milliseconds at the start and at the end",
+          "criteria": "Proposed: the lights do the same as in the live show, the compression of the video service changes no channel visibly, and picture and sound stay within one frame of each other over the whole file."
         }
       ]
     },
@@ -6694,13 +6752,15 @@
     },
     {
       "id": "transform-slice",
-      "title": "Transform and Slice Transform: position, scale, rotation, anchor and fit mode for a clip cell, a layer, a group and the master, Transform and Slice Transform as effects, stable numbers for output slices, and a gizmo in the Preview window",
+      "title": "Transform and Slice Transform: position, scale, rotation, anchor and fit mode for a clip cell, a layer, a group and the master, position, scale and rotation as controls, Transform and Slice Transform as effects, stable numbers for output slices, and a gizmo in the Preview window",
       "platforms": {
         "windows": true,
         "linux": true
       },
       "docs": [
         "docs/TRANSFORM.md",
+        "docs/SHADERS.md",
+        "docs/INTERFACES.md",
         "docs/TESTING.md",
         "docs/manual/manual.en.md",
         "docs/adr/0079-transform-and-slice-transform.md"
@@ -6708,27 +6768,31 @@
       "sources": [
         "src/core/transform.hpp",
         "src/core/transform.cpp",
+        "src/core/transform_control.cpp",
         "src/core/output_map.cpp",
         "src/core/preset.cpp",
         "src/core/effect_json.cpp",
         "src/render/engine.cpp",
         "src/render/effects_transform.cpp",
+        "src/render/engine_transform.cpp",
+        "src/control/control_targets.cpp",
         "src/app/ui_transform.cpp",
         "src/app/transform_selftest.cpp",
-        "tests/test_transform.cpp"
+        "tests/test_transform.cpp",
+        "tests/test_control.cpp"
       ],
       "automated": [
         {
           "id": "A-TS-1",
           "kind": "ctest",
           "name": "nvj_transform_tests",
-          "note": "the mapping and its inverse, clamping, the four fit modes, the anchor, JSON and preset round trips with damaged values, stable slice numbers for new, copied, removed and old files, and the two effects in the library"
+          "note": "the mapping and its inverse, clamping, the four fit modes, the anchor, JSON and preset round trips with damaged values, stable slice numbers for new, copied, removed and old files, the three effects in the library, the range and the middle of every control, a scale that keeps the proportions, and old effect slots that keep their look"
         },
         {
           "id": "A-TS-2",
           "kind": "cli",
           "command": "NyrexVJ --fresh --no-update-check --no-welcome --transform-selftest 60 --bench-out transform.json",
-          "note": "pixel checks on the real engine: position, scale, rotation and anchor, alpha over a layer below, the order clip, layer, effect, group and master, the four fit modes on a picture file, slice transforms with the fit modes, a moved slice, a mask that changes, a missing number, two layers in two slices, two slices in one chain, save and reload, the preview, release of the mask pictures and a change of the resolution, and the frame times"
+          "note": "pixel checks on the real engine: position, scale, rotation and anchor, alpha over a layer below, the order clip, layer, effect, group and master, the four fit modes on a picture file, slice transforms with the fit modes, a moved slice, a mask that changes, a missing number, two layers in two slices, two slices in one chain, save and reload, the preview, release of the mask pictures and a change of the resolution, the controls, opacity, animation and reaction of the Transform effect, the controls of layer, clip, group and master, and the frame times"
         },
         {
           "id": "A-TS-3",
@@ -6747,6 +6811,12 @@
           "kind": "cli",
           "command": "NyrexVJ --fresh --no-update-check --no-welcome --audio-demo --frames 100000 --interface-uitest --bench-out result.json",
           "note": "the Layer, Clip and Master windows draw their Transform sections and the Preview window its gizmo without changing a value, and with transforms, a Transform effect and a Slice Transform effect that points to a missing slice the windows draw and keep the values"
+        },
+        {
+          "id": "A-TS-6",
+          "kind": "ctest",
+          "name": "nvj_control_tests",
+          "note": "the control ids of the transform of layer, clip, group and master and of the controls of shader clips, reading and writing them, values from outside of the range that stay, the middle of a MIDI knob, and the selected layer and clip"
         }
       ],
       "manual": [
@@ -6764,6 +6834,20 @@
           ],
           "measure": "The frame time (average and 95th percentile) for the set-ups of the last step, the delay between moving a slice and the change of the picture, and the memory of the graphics card with and without transforms",
           "criteria": "Proposed: the gizmo frame lies on the picture; the fit modes look as described; the order is clip, layer, effects; a moved slice moves the picture within one frame; a deleted slice does not lose the picture and does not crash; the cost of a transform is about one simple effect"
+        },
+        {
+          "id": "M-TS-2",
+          "title": "Moving clips, layers and generators with a real controller",
+          "needs": "A MIDI controller with knobs or faders, if possible one with endless encoders, a program or tablet that sends OSC, NyrexVJ and a graphics card",
+          "steps": [
+            "Map Position X, Scale and Rotation of layer 1 with MIDI learn in the Transform section. Turn the knobs through their whole range, stop in the middle and note whether the picture is exactly at its normal place.",
+            "Move the same layer with the gizmo and then with the knob again, and note whether the picture jumps.",
+            "Map Position X and Rotation of a Transform effect and set an animation and a reaction on it. Note whether the picture moves smoothly.",
+            "Play a generator and map two of its controls with MIDI learn below Shader controls. Start another generator on the layer and note what the knobs move.",
+            "Send the same values with OSC."
+          ],
+          "measure": "The place of the picture at the middle of the knob, visible steps when a knob is turned slowly, jumps after a hand move, the delay from the knob to the picture",
+          "criteria": "Proposed: the middle of the knob is the normal place, slow turns show no steps that disturb, the last one who moves a value wins, and the delay is that of the other controls."
         }
       ]
     },

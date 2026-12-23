@@ -9,6 +9,7 @@
 #include "app/engine_host.hpp"
 #include "app/graph_canvas.hpp"
 #include "app/generator_dialog.hpp"
+#include "app/learn_menu.hpp"
 #include "app/shader_editor_dialog.hpp"
 #include "app/manual_view.hpp"
 #include "app/node_editor.hpp"
@@ -17,6 +18,7 @@
 #include "app/settings_index.hpp"
 #include "app/settings_pages.hpp"
 #include "app/show_dialog.hpp"
+#include "app/timeline_blocks.hpp"
 #include "app/timeline_view.hpp"
 #include "audio/audio_peaks.hpp"
 #include "app/clip_audio_system.hpp"
@@ -241,6 +243,9 @@ public:
     NetSyncSystem& netSync() { return netSync_; }
     FailoverSystem& failover() { return failover_; }
     SyncSystem& syncSystem() { return sync_; }
+    TimelineSystem& timelineSystem() { return timeline_; }
+    const TimelineBlocks& timelineBlocks() const { return timelineBlocks_; }
+    void setTimelineEnabled(bool enabled) { settings_.timelineEnabled = enabled; }
     DjShowSystem& djShow() { return djShow_; }
     OfflineSystem& offline() { return offline_; }
     CollabSystem& collab() { return collab_; }
@@ -248,6 +253,7 @@ public:
     void configureCollab();
     void setCollabEnabled(bool enabled) { settings_.collabEnabled = enabled; configureCollab(); }
     OfflineContext offlineContext() const;
+    void drawOfflineStrip();
     offline::JobSpec offlineSpecFromShow() const;
     void configureOffline();
     void setOfflineEnabled(bool enabled) { settings_.offlineEnabled = enabled; configureOffline(); }
@@ -275,6 +281,7 @@ private:
     void buildLightInterfaceTest(const UiTestAdd& add, const UiTestRecord& record, const UiTestShot& shot);
     void buildSettingsTest(const std::function<void(const std::string&)>& shot);
     void buildNodesTest(const std::function<void(const std::string&)>& shot);
+    void addTimelineUiSteps(const std::function<void(const std::string&)>& shot);
     void openNodeEditorNew();
     void handleShortcuts();
     bool shortcutPressed(shortcuts::Action action, bool repeat = false);
@@ -589,8 +596,6 @@ private:
     void updateSync(double dt);
     void updatePluginSync(SyncConfig& config, double now);
     void updateTimeline(double dt);
-    void updateTimelineBlocks();
-    void endTimelineBlock(size_t track);
     void updateEvents(double dt);
     void updateDjShow(double dt);
     void drawDjShowWindow();
@@ -662,6 +667,8 @@ private:
     void drawManualChapterList(const Manual& m, size_t first, size_t end);
     void drawTimelineToolbar();
     void drawTimelineSettings();
+    void drawTimelineGridChoice(float width);
+    void drawTimelineGridFields();
     void drawTimelineCanvas();
     void drawTimelineLibrary();
     void drawTimelineInspector();
@@ -676,7 +683,7 @@ private:
     void timelinePaste(double at);
     void timelineDuplicateSelection();
     void timelineSplitSelection(double at);
-    void timelineNudgeSelection(double seconds);
+    void timelineNudgeSelection(int steps);
     int timelineAddItem(TimelineItemKind kind, const std::string& name, double at, int track);
     void timelineFit(float width);
     void timelineUndo();
@@ -745,8 +752,11 @@ private:
     const std::vector<std::string>& cachedEffectPresets(const std::string& effectName);
     void drawColumnPilot(ColumnPilot& pilot, bool group);
     void drawScopedKnobs(KnobScope scope, int index);
-    bool drawTransformFields(Transform& transform, bool withFit);
-    void drawTransformSection(Transform& transform, const char* title, const char* id, bool withFit);
+    bool drawTransformFields(Transform& transform, const TransformFields& options);
+    void drawTransformSection(Transform& transform, const char* title, const char* id, const TransformFields& options);
+    void drawLearnButton(const char* id, const LearnList& list);
+    int chainControlLayer(const EffectChain& slots) const;
+    LearnList effectLearn(const EffectChain& slots, int slot) const;
     void drawSliceTarget(EffectSlot& slot);
     void drawTransformGizmo(const ImVec2& imageMin, const ImVec2& imageSize);
     void drawMixer();
@@ -1194,7 +1204,7 @@ private:
     DjShowSystem djShow_{control_};
     DjShowUi djUi_;
     bool djShowOpen_ = false;
-    OfflineSystem offline_{engine_, control_};
+    OfflineSystem offline_{engine_};
     bool offlineOpen_ = false;
     bool offlineShowQueue_ = false;
     CollabSystem collab_{engine_, sync_};
@@ -1216,7 +1226,7 @@ private:
     char offlineFolder_[512] = {};
     char offlineAudioPath_[512] = {};
     int offlineProfile_ = 0;
-    int offlineSizeChoice_ = 0;
+    int offlineSizeChoice_ = 1;
     int offlineWidth_ = 1920;
     int offlineHeight_ = 1080;
     int offlineFps_ = 30;
@@ -1226,6 +1236,10 @@ private:
     int offlineAudioMode_ = 0;
     int offlineWarmup_ = 0;
     bool offlineAlpha_ = false;
+    bool offlineClipSound_ = false;
+    bool offlineSoundKnown_ = false;
+    bool offlineStrip_ = false;
+    std::vector<std::uint8_t> offlineGrid_;
     bool offlineTimeline_ = true;
     bool offlineTimecode_ = false;
     bool offlineAllowMissing_ = false;
@@ -1296,14 +1310,7 @@ private:
     int pixelTestChoice_ = 0;
     TimelineView timelineView_;
     AudioPeakCache audioPeaks_;
-    struct BlockRun {
-        std::uint32_t block = 0;
-        int layer = -1;
-        int column = -1;
-        int fxTarget = -2;
-        int fxSlot = -1;
-    };
-    std::vector<BlockRun> blockRuns_;
+    TimelineBlocks timelineBlocks_{engine_};
     bool timelineOpen_ = false;
     bool timelineFocus_ = false;
     bool timelineHasFocus_ = false;

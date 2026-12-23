@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/show_timeline.hpp"
+#include "core/timeline_grid.hpp"
 
 #include <imgui.h>
 
@@ -15,7 +16,7 @@ enum class TimelineItemKind { Clip = 0, Audio = 1, Effect = 2, Column = 3 };
 
 struct TimelineDragItem {
     int kind = 0;
-    char name[128] = {};
+    char name[256] = {};
 };
 
 struct TimelineClipboardBlock {
@@ -43,6 +44,7 @@ struct TimelineView {
     int menuKey = -1;
     int menuCue = -1;
     double menuSeconds = 0.0;
+    double rulerSeconds = 0.0;
     float menuValue = 0.5f;
     int pickMode = 0;
     double pickSeconds = 0.0;
@@ -56,6 +58,7 @@ struct TimelineView {
     double blockGrab = 0.0;
     double blockStart = 0.0;
     double blockLength = 0.0;
+    double blockOffset = 0.0;
     int pickTrack = -1;
     bool openBlockPick = false;
     bool openBlockRename = false;
@@ -94,8 +97,13 @@ struct TimelineView {
     float geoX0 = 0.0f;
     float geoTracksTop = 0.0f;
     float geoTrackHeight = 0.0f;
+    float geoStrip = 0.0f;
+    float geoLanesTop = 0.0f;
+    float geoLaneHeight = 0.0f;
     float geoPps = 40.0f;
     double geoStart = 0.0;
+    std::vector<GridLine> gridLines;
+    std::vector<double> snapMarks;
 };
 
 }

@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "app/target_writer.hpp"
 #include "core/ndi_receiver.hpp"
 #include "core/routing.hpp"
 #include "core/color_lut.hpp"
@@ -227,7 +228,9 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     events_.load();
     djShow_.load();
     offline_.setBlocker([this]() { return recorder_.active() ? std::string(tr("Stop the recording first.")) : std::string(); });
+    offline_.setStarting([this]() { timelineBlocks_.clear(); });
     offline_.setPrepare([this]() { applySenderSources(); });
+    offline_.setStrip([this]() { drawOfflineStrip(); });
     configureOffline();
     offline_.load();
     configureCollab();
@@ -1639,22 +1642,7 @@ void App::applyTimelineDock() {
 }
 
 void App::applyTargetAnimations() {
-    const auto& targets = controlTargets();
-    for (const TargetAnimation& item : engine_.comp.animations) {
-        if (!item.anim.active()) {
-            continue;
-        }
-        const int index = controlTargetIndex(item.target);
-        if (index < 0 || targets[static_cast<size_t>(index)].kind == ControlKind::Trigger) {
-            continue;
-        }
-        const int layer = targets[static_cast<size_t>(index)].layer;
-        const int resolved = layer == kSelectedLayerTarget ? selectedLayer_ : layer;
-        AnimInput input = engine_.targetAnimInput(item.anim, resolved);
-        input.seed = animationSeed(item.target);
-        const float value = evaluateAnimation(item.anim, input);
-        control_.router().set(index, value, false);
-    }
+    writeTargetAnimations(engine_, control_.router(), selectedLayer_);
 }
 
 void App::applyKeyBindings() {

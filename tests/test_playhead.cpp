@@ -313,6 +313,27 @@ void testBeatSync() {
     CHECK(near(halfway, pieces.position(), 1e-6));
 }
 
+void testRandomInOneStep() {
+    nvj::ClipPlayback playback;
+    playback.loop = nvj::LoopMode::Random;
+    playback.randomBeats = 1.0f;
+    playback.randomDistance = 0.7f;
+    nvj::Playhead steps;
+    nvj::Playhead once;
+    steps.configure(playback, 10.0, 1.0 / 30.0);
+    once.configure(playback, 10.0, 1.0 / 30.0);
+    steps.restart();
+    once.restart();
+    constexpr int kSteps = 2560;
+    for (int i = 0; i < kSteps; ++i) {
+        steps.advance(1.0 / 128.0, 1.0 / 64.0);
+    }
+    once.advance(static_cast<double>(kSteps) / 128.0, static_cast<double>(kSteps) / 64.0);
+    const double away = std::fabs(steps.position() - once.position());
+    CHECK(std::min(away, 10.0 - away) < 0.01);
+    CHECK(steps.passes() == once.passes());
+}
+
 void testDegenerate() {
     nvj::Playhead head;
     head.configure(nvj::ClipPlayback{}, 0.0, kPeriod);
@@ -473,6 +494,7 @@ int main() {
     testSpeedAndPause();
     testSeekAndStep();
     testBeatSync();
+    testRandomInOneStep();
     testDegenerate();
     return testing::finish();
 }

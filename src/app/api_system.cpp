@@ -11,6 +11,7 @@
 #include "core/log.hpp"
 #include "core/preset.hpp"
 #include "core/redact.hpp"
+#include "core/transform_control.hpp"
 #include "scene3d/scene_pack.hpp"
 #include "render/media_player.hpp"
 #include "core/param_animation.hpp"
@@ -101,7 +102,11 @@ api::SlotInfo slotInfo(const EffectSlot& slot) {
     if (slot.effect >= 0 && slot.effect < static_cast<int>(effectLibrary().size())) {
         count = std::max(count, effectLibrary()[static_cast<size_t>(slot.effect)].paramCount());
     }
-    info.params.assign(slot.params.begin(), slot.params.begin() + std::min(count, kParamCount));
+    count = std::min(count, kParamCount);
+    info.params.reserve(static_cast<size_t>(count));
+    for (int param = 0; param < count; ++param) {
+        info.params.push_back(effectControl(slot, param));
+    }
     return info;
 }
 

@@ -36,6 +36,8 @@ public:
     bool prepare(const ClipPlayback& playback);
     void setPlayback(const ClipPlayback& playback);
     void scrubTo(double position);
+    void jumpTo(double clock, double beats, double beat);
+    void rebase(double beat);
     void stepFrames(int frames);
     void resumeFromPause() { driver_.resume(); }
     bool heldAtPause() const { return driver_.head().held(); }

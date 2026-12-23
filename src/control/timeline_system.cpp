@@ -21,6 +21,14 @@ std::filesystem::path timelinePath() {
 }
 
 LaneKind ControlTimelineHost::laneKind(const std::string& target) const {
+    return controlLaneKind(target);
+}
+
+int ControlTimelineHost::subject(const std::string& target) const {
+    return control_.router().subject(controlTargetIndex(target));
+}
+
+LaneKind controlLaneKind(const std::string& target) {
     const int index = controlTargetIndex(target);
     if (index < 0) {
         return LaneKind::Refused;
@@ -55,6 +63,16 @@ void ControlTimelineHost::fire(const Cue& cue) {
     control_.fireTarget(cue.target, cue.value);
 }
 
+void ControlTimelineHost::fireLate(const Cue& cue, double late) {
+    if (starts_ == nullptr) {
+        fire(cue);
+        return;
+    }
+    starts_->beforeCue();
+    fire(cue);
+    starts_->afterCue(late);
+}
+
 TimelineInputs timelineInputs(const SyncSystem& sync, double clock, bool running) {
     TimelineInputs inputs;
     inputs.timecodeValid = sync.timecodeActive();
@@ -76,9 +94,14 @@ void TimelineSystem::configure(const TimelineConfig& config) {
     runner_.configure(config);
 }
 
-void TimelineSystem::update(double dt, const TimelineInputs& inputs, SyncSystem& sync, ControlSystem& control, double soundLead) {
+void TimelineSystem::writeAgain(ControlSystem& control, double soundLead) {
+    ControlTimelineHost host(control, soundLead);
+    runner_.writeAgain(timeline_, host);
+}
+
+void TimelineSystem::update(double dt, const TimelineInputs& inputs, SyncSystem& sync, ControlSystem& control, double soundLead, TimelineStarts* starts) {
     if (runner_.config().enabled) {
-        ControlTimelineHost host(control, soundLead);
+        ControlTimelineHost host(control, soundLead, starts);
         runner_.update(inputs, timeline_, sync.cues(), host);
     }
     if (dirty_) {

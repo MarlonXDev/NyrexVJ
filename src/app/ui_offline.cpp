@@ -186,6 +186,18 @@ void App::configureOffline() {
     offline_.configure(config);
 }
 
+void App::drawOfflineStrip() {
+    DmxConfig dmx = settings_.dmx;
+    normalizeDmx(dmx);
+    DmxUniverses universes{};
+    computeDmx(dmx, [this](int id) { return engine_.sourceValue(id); }, universes, dmx.lightLevel);
+    const StripShape shape = stripShape(dmx);
+    offlineGrid_.resize(static_cast<size_t>(kVrslCells) * kVrslColors);
+    renderStrip(universes, shape, offlineGrid_.data());
+    engine_.setDmxStrip(true, shape, offlineGrid_.data());
+    engine_.setDmxStripOnPicture(true);
+}
+
 OfflineContext App::offlineContext() const {
     OfflineContext context;
     context.liveAudio = audioHub_.anyLiveDevice();
@@ -193,7 +205,6 @@ OfflineContext App::offlineContext() const {
     context.netSync = settings_.netSyncRole != "off";
     context.djShow = settings_.djShowMode != "off";
     context.events = settings_.eventMode != "off";
-    context.timelineKeys = !timeline_.timeline().lanes.empty();
     context.timecodeSource = settings_.timelineSource == "timecode" || settings_.syncMode == "timecode";
     context.plugins = plugins_ != nullptr && plugins_->runningInstances() > 0;
     context.personTracking = settings_.personMode != "off";
@@ -240,6 +251,7 @@ void App::renderClipToFile(int layerIndex, int column) {
     offline::JobSpec spec = offlineSpecFromShow();
     spec.name = library[static_cast<size_t>(clip)].name;
     spec.timeline = false;
+    spec.clipSound = settings_.clipAudio && (library[static_cast<size_t>(clip)].kind == ClipKind::VideoFile || library[static_cast<size_t>(clip)].isAudio());
     spec.startSeconds = 0.0;
     double seconds = 10.0;
     if (const MediaPlayer* player = engine_.mediaPlayer(clip)) {
@@ -283,12 +295,17 @@ offline::JobSpec App::offlineSpecFromShow() const {
     spec.alpha = offlineAlpha_;
     spec.startSeconds = offlineStart_;
     spec.durationSeconds = offlineLength_;
-    spec.audio = static_cast<offline::AudioMode>(std::clamp(offlineAudioMode_, 0, 2));
+    spec.audio = static_cast<offline::AudioMode>(std::clamp(offlineAudioMode_, 0, 3));
     spec.audioPath = offlineAudioPath_;
+    spec.clipSound = offlineClipSound_;
     spec.timeline = offlineTimeline_;
+    spec.cues = settings_.cuesEnabled;
     spec.timecode = offlineTimecode_;
+    spec.vrslStrip = offlineStrip_;
     spec.allowMissing = offlineAllowMissing_;
     spec.warmupFrames = offlineWarmup_;
+    spec.selectedLayer = selectedLayer_;
+    spec.selectedColumn = selectedColumn_;
     spec.show = compositionToJson(engine_.comp);
     spec.timelineText = offlineTimelineText(timeline_.capture(sync_));
     return spec;
@@ -319,8 +336,8 @@ void App::drawOfflineLive() {
         valueRow(tr("State"), tr("Saving the file..."), &kWarn);
     } else {
         valueRow(tr("State"), live.state == offline::JobState::Paused ? tr("Paused") : tr("Rendering"), live.state == offline::JobState::Paused ? &kWarn : nullptr);
-        if (live.preroll > 0 && live.done == 0) {
-            valueRow(tr("Warm-up frames"), std::to_string(live.preroll));
+        if (live.before > 0) {
+            valueRow(tr("Frames before the start"), std::to_string(live.before));
         }
         valueRow(tr("Speed"), fixed(live.framesPerSecond, 1) + " " + tr("frames per second"));
         valueRow(tr("Time left"), clockOf(live.etaSeconds));
@@ -463,10 +480,17 @@ void App::drawOfflineNewJob() {
                 ImGui::SetNextItemWidth(ui::px(260.0f));
                 ui::sliderInt(tr("Quality"), &offlineQuality_, 0, 100, "%d");
             }
+            ImGui::Checkbox(trId("VRSL strip", "offlineStrip"), &offlineStrip_);
+            ImGui::SetItemTooltip("%s", tr("Draws the light channels into the picture as in the live output, so that the video carries its light into a VRChat world with VRSL."));
         }
     }
     if (usableCount == 0) {
         return;
+    }
+    if (!offlineSoundKnown_) {
+        offlineSoundKnown_ = true;
+        offlineClipSound_ = settings_.clipAudio;
+        offlineAudioMode_ = settings_.audioMain == "clips" ? static_cast<int>(offline::AudioMode::Clips) : offlineAudioMode_;
     }
 
     if (ui::section(tr("Time"))) {
@@ -478,16 +502,16 @@ void App::drawOfflineNewJob() {
         ImGui::InputInt(tr("Warm-up frames"), &offlineWarmup_, 1, 10);
         ImGui::SetItemTooltip("%s", tr("Frames that run before the start so feedback effects and particles are filled. They are not saved in the file. The warm-up cannot start before time zero."));
         ImGui::Checkbox(tr("Play the timeline"), &offlineTimeline_);
-        ImGui::SetItemTooltip("%s", tr("Plays the keyframes and cues of the timeline from the start time. A copy of the timeline is stored in the job."));
+        ImGui::SetItemTooltip("%s", tr("Plays the blocks, cues and keyframes of the timeline. Cues and columns before the start time count too. A copy of the timeline is stored in the job."));
         ImGui::Checkbox(tr("Give shaders a timecode"), &offlineTimecode_);
     }
 
     if (ui::section(tr("Sound"))) {
-        const char* audioNames[] = {tr("Demo signal"), tr("Silence"), tr("Audio file")};
-        offlineAudioMode_ = std::clamp(offlineAudioMode_, 0, 2);
+        const char* audioNames[] = {tr("Demo signal"), tr("Silence"), tr("Audio file"), tr("Sound of the clips")};
+        offlineAudioMode_ = std::clamp(offlineAudioMode_, 0, 3);
         ImGui::SetNextItemWidth(ui::px(260.0f));
         if (ui::beginCombo(tr("Audio source"), audioNames[offlineAudioMode_])) {
-            for (int i = 0; i < 3; ++i) {
+            for (int i = 0; i < 4; ++i) {
                 if (ImGui::Selectable(audioNames[i], i == offlineAudioMode_)) {
                     offlineAudioMode_ = i;
                 }
@@ -499,6 +523,8 @@ void App::drawOfflineNewJob() {
             ImGui::SetNextItemWidth(ui::px(420.0f));
             ImGui::InputText(tr("WAV file"), offlineAudioPath_, sizeof(offlineAudioPath_));
         }
+        ImGui::Checkbox(trId("Clip sound", "offlineClipSound"), &offlineClipSound_);
+        ImGui::SetItemTooltip("%s", tr("Writes the sound of the clips into the video, with the faders and sound effects of the show."));
         ImGui::Checkbox(tr("Render even when files are missing"), &offlineAllowMissing_);
         ImGui::SetItemTooltip("%s", tr("Missing images, videos and models then render as nothing. Without this the job does not start."));
     }
@@ -522,8 +548,9 @@ void App::drawOfflineNewJob() {
             static BackgroundValue<std::vector<offline::Finding>> findings;
             static double findingsAt = -10.0;
             if (ImGui::GetTime() - findingsAt > 1.0) {
+                const TimelineDoc doc = timeline_.capture(sync_);
                 findingsAt = ImGui::GetTime();
-                findings.refresh(findingsAt, 0.0, [inventory = offlineInventory(engine_.comp, offlineContext()), spec = check.spec]() {
+                findings.refresh(findingsAt, 0.0, [inventory = offlineInventory(engine_.comp, offlineContext(), {&doc, check.spec.startSeconds, check.spec.startSeconds + check.spec.durationSeconds}), spec = check.spec]() {
                     return offline::auditShow(inventory, spec, [](const std::string& path) {
                         std::error_code ec;
                         return std::filesystem::exists(std::filesystem::u8path(path), ec);

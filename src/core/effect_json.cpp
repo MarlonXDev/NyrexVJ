@@ -85,6 +85,7 @@ nlohmann::json effectsToJson(const EffectChain& slots) {
         entry["react"] = nlohmann::json{{"band", audioBandName(slot.reactBand)}, {"param", slot.reactParam}, {"amount", slot.reactAmount}, {"mode", reactModeName(slot.reactMode)}};
         if (slot.effect >= 0 && slot.effect < static_cast<int>(library.size()) && library[static_cast<size_t>(slot.effect)].transformKind != 0) {
             entry["transform"] = transformToJson(slot.transform);
+            entry["live"] = true;
             if (library[static_cast<size_t>(slot.effect)].transformKind == kSliceTransformEffect) {
                 entry["slice"] = nlohmann::json{{"output", slot.sliceOutput}, {"id", slot.sliceId}};
                 if (slot.sliceTarget != 0) {
@@ -256,6 +257,12 @@ void effectsFromJson(const nlohmann::json& node, EffectChain& slots, std::vector
             slot.reactMode = reactModeFromName(readString(*react, "mode"));
         }
         if (library[static_cast<size_t>(index)].transformKind != 0) {
+            if (!readBool(entry, "live", false)) {
+                slot.opacity = 1.0f;
+                slot.blend = BlendNormal;
+                slot.reactBand = BandOff;
+                slot.animations = {};
+            }
             auto transform = entry.find("transform");
             if (transform != entry.end()) {
                 slot.transform = transformFromJson(*transform);

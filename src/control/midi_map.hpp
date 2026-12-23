@@ -64,6 +64,7 @@ struct MidiBinding {
 
 constexpr float kMinMidiCurve = 0.2f;
 constexpr float kMaxMidiCurve = 5.0f;
+float centredMidiValue(float value);
 float shapeMidiValue(float amount, float curve);
 std::string midiNoteName(int note, bool middleCIsC4);
 void setMidiMiddleC4(bool c4);

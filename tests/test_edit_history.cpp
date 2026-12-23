@@ -897,6 +897,27 @@ void testASwitchAloneNeverFillsTheLiveLayersOfAnotherSlot() {
     CHECK(comp.decks[3] == nvj::emptyDeck());
 }
 
+void testARunningTimelineBlockIsNoStep() {
+    Fixture fixture;
+    nvj::EditHistory& history = fixture.history;
+    nvj::Composition& comp = fixture.comp;
+    nvj::Layer& layer = comp.layers[2];
+    const size_t cell = static_cast<size_t>(nvj::kColumnCount) - 1;
+    layer.setCell(cell, 7);
+    layer.guestOf[cell] = -7;
+    layer.activeColumn = static_cast<int>(cell);
+    for (int i = 0; i <= 10; ++i) {
+        layer.clipOpacity[cell] = static_cast<float>(i) / 10.0f;
+        layer.clipTransform[cell].rotation = static_cast<float>(i) * 3.0f;
+        layer.playback[cell].speed = 1.0f + static_cast<float>(i) * 0.1f;
+        settle(history, comp);
+    }
+    CHECK(history.undoCount() == 0 && !history.canUndo());
+    layer.opacity = 0.5f;
+    settle(history, comp);
+    CHECK(history.undoCount() == 1);
+}
+
 void testNoStepWithoutAnyChange() {
     Fixture fixture;
     nvj::EditHistory& history = fixture.history;
@@ -1061,6 +1082,34 @@ void testAnEditOfAnAnimatedValueIsStillAStep() {
     CHECK(comp.layers[0].opacity == 1.0f);
 }
 
+void testMovedClipsAndSourceValuesAreNoSteps() {
+    Fixture fixture;
+    nvj::EditHistory& history = fixture.history;
+    nvj::Composition& comp = fixture.comp;
+    nvj::Layer& layer = comp.layers[3];
+    layer.setCell(2, 6);
+    layer.fx[1].effect = 4;
+    history.reset(comp);
+    for (int i = 1; i <= 90; ++i) {
+        const float wave = 0.01f * static_cast<float>(i);
+        history.beginAutomation(comp);
+        layer.clipTransform[2].x = wave;
+        layer.clipTransform[2].rotationY = wave * 90.0f;
+        layer.playback[2].values[5] = wave;
+        layer.fx[1].transform.scaleX = 1.0f + wave;
+        layer.sceneLook.glow = wave;
+        history.endAutomation(comp);
+        history.observe(comp, 1.0 / 60.0, false);
+    }
+    CHECK(history.undoCount() == 0 && !history.canUndo());
+    layer.opacity = 0.5f;
+    settle(history, comp);
+    CHECK(history.undoCount() == 1);
+    CHECK(history.undo(comp, kClips));
+    CHECK(layer.opacity == 1.0f);
+    CHECK(layer.clipTransform[2].x == 0.9f && layer.playback[2].values[5] == 0.9f && layer.sceneLook.glow == 0.9f && layer.fx[1].transform.scaleX == 1.9f);
+}
+
 void testMovingLayersUnderAnAnimation() {
     Fixture fixture;
     nvj::EditHistory& history = fixture.history;
@@ -1170,6 +1219,8 @@ int main() {
     testProjectDataIsOnlyAStepThroughTheCheckpoint();
     testAMergedImportIsOneStep();
     testASwitchAloneNeverFillsTheLiveLayersOfAnotherSlot();
+    testARunningTimelineBlockIsNoStep();
+    testMovedClipsAndSourceValuesAreNoSteps();
     testNoStepWithoutAnyChange();
     testResetStartsAnEmptyHistory();
     testDraggingAndMerging();

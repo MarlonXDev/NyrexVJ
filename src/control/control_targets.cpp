@@ -1,6 +1,9 @@
 #include "control/control_targets.hpp"
 #include "core/composition_shape.hpp"
 #include "core/output_map.hpp"
+#include "core/transform_control.hpp"
+#include "render/clip_library.hpp"
+#include "render/shader_source.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -43,6 +46,53 @@ void addEffects(std::vector<ControlTarget>& list, const std::string& prefix, int
             list.push_back(make(base + "param/" + number(param + 1), ControlKind::Continuous, ControlItem::EffectParam, layer, 0, slot, param));
         }
     }
+}
+
+void addTransform(std::vector<ControlTarget>& list, const std::string& prefix, ControlItem item, int layer, int index) {
+    for (int part = 0; part < kTransformPartCount; ++part) {
+        list.push_back(make(prefix + transformPartId(static_cast<TransformPart>(part)), ControlKind::Continuous, item, layer, index, 0, part));
+    }
+}
+
+void addSource(std::vector<ControlTarget>& list, const std::string& prefix, int layer, int column) {
+    for (int value = 0; value < kClipValueCount; ++value) {
+        list.push_back(make(prefix + number(value + 1), ControlKind::Continuous, ControlItem::SourceValue, layer, column, 0, value));
+    }
+}
+
+const ShaderParam* sourceParam(const Layer& layer, int column, int slot, int& component) {
+    if (column < 0 || column >= kColumnCount) {
+        return nullptr;
+    }
+    const std::vector<ClipDef>& library = clipLibrary();
+    const int clip = layer.cells[static_cast<size_t>(column)];
+    if (clip < 0 || clip >= static_cast<int>(library.size()) || !library[static_cast<size_t>(clip)].plan) {
+        return nullptr;
+    }
+    for (const ShaderParam& param : library[static_cast<size_t>(clip)].plan->params) {
+        if (slot >= param.slot && slot < param.slot + param.count) {
+            component = slot - param.slot;
+            return &param;
+        }
+    }
+    return nullptr;
+}
+
+float sourceUnit(const ShaderParam& param, int component, float value) {
+    const size_t c = static_cast<size_t>(std::clamp(component, 0, 3));
+    if (value == kClipValueUnset) {
+        value = param.def[c];
+    }
+    if (param.scalar()) {
+        return shaderControlFromParam(param, value);
+    }
+    const float range = param.max[c] - param.min[c];
+    return range > 0.0f ? std::clamp((value - param.min[c]) / range, 0.0f, 1.0f) : 0.0f;
+}
+
+float sourceFromUnit(const ShaderParam& param, int component, float unit) {
+    const size_t c = static_cast<size_t>(std::clamp(component, 0, 3));
+    return param.scalar() ? shaderParamFromControl(param, unit) : param.min[c] + unit * (param.max[c] - param.min[c]);
 }
 
 std::vector<ControlTarget> buildTargets() {
@@ -223,6 +273,19 @@ std::vector<ControlTarget> buildTargets() {
     list.push_back(make("timeline/position", ControlKind::Continuous, ControlItem::TimelinePosition));
     list.push_back(make("light/master", ControlKind::Continuous, ControlItem::LightMaster));
     list.push_back(make("light/blackout", ControlKind::Toggle, ControlItem::LightBlackout));
+    for (int layer = 0; layer < kLayerCount; ++layer) {
+        const std::string prefix = "layer/" + number(layer + 1) + "/";
+        addTransform(list, prefix + "transform/", ControlItem::LayerTransform, layer, 0);
+        addTransform(list, prefix + "clip-transform/", ControlItem::ClipTransform, layer, kPlayingColumnTarget);
+        addSource(list, prefix + "source/", layer, kPlayingColumnTarget);
+    }
+    addTransform(list, "selected/transform/", ControlItem::LayerTransform, kSelectedLayerTarget, 0);
+    addTransform(list, "selected-clip/transform/", ControlItem::ClipTransform, kSelectedLayerTarget, kSelectedColumnTarget);
+    addSource(list, "selected-clip/source/", kSelectedLayerTarget, kSelectedColumnTarget);
+    for (int group = 0; group < kGroupCount; ++group) {
+        addTransform(list, "group/" + number(group + 1) + "/transform/", ControlItem::GroupTransform, -1, group);
+    }
+    addTransform(list, "master/transform/", ControlItem::MasterTransform, -1, 0);
     return list;
 }
 
@@ -389,13 +452,39 @@ const EffectSlot& ControlRouter::slotFor(const ControlTarget& target) const {
     return slot < slots.size() ? slots[slot] : none;
 }
 
+const Transform* ControlRouter::transformFor(const ControlTarget& target) const {
+    switch (target.item) {
+    case ControlItem::LayerTransform:
+        return &comp_.layers[static_cast<size_t>(target.layer)].transform;
+    case ControlItem::ClipTransform: {
+        const Layer& layer = comp_.layers[static_cast<size_t>(target.layer)];
+        const bool loaded = target.index >= 0 && target.index < kColumnCount && layer.cells[static_cast<size_t>(target.index)] >= 0;
+        return loaded ? &layer.clipTransform[static_cast<size_t>(target.index)] : nullptr;
+    }
+    case ControlItem::GroupTransform:
+        return &comp_.groups[static_cast<size_t>(std::clamp(target.index, 0, kGroupCount - 1))].transform;
+    case ControlItem::MasterTransform:
+        return &comp_.master.transform;
+    default:
+        return nullptr;
+    }
+}
+
+Transform* ControlRouter::transformFor(const ControlTarget& target) {
+    return const_cast<Transform*>(static_cast<const ControlRouter&>(*this).transformFor(target));
+}
+
 ControlTarget ControlRouter::resolve(const ControlTarget& target) const {
     ControlTarget resolved = target;
     if (resolved.layer == kSelectedLayerTarget) {
         resolved.layer = std::clamp(host_.selectedLayer(), 0, kLayerCount - 1);
     }
-    if (resolved.index == kSelectedColumnTarget && (resolved.item == ControlItem::ClipTrigger || resolved.item == ControlItem::ClipOpacity || resolved.item == ControlItem::ClipSpeed)) {
+    const bool clipItem = resolved.item == ControlItem::ClipTransform || resolved.item == ControlItem::SourceValue;
+    if (resolved.index == kSelectedColumnTarget && (clipItem || resolved.item == ControlItem::ClipTrigger || resolved.item == ControlItem::ClipOpacity || resolved.item == ControlItem::ClipSpeed)) {
         resolved.index = std::clamp(host_.selectedColumn(), 0, kColumnCount - 1);
+    }
+    if (clipItem && resolved.index == kPlayingColumnTarget) {
+        resolved.index = comp_.layers[static_cast<size_t>(resolved.layer)].activeColumn;
     }
     return resolved;
 }
@@ -463,6 +552,36 @@ int ControlRouter::randomColumn() {
     }
     listSeed_ = listSeed_ * 1664525u + 1013904223u;
     return filled[(listSeed_ >> 8) % filled.size()];
+}
+
+int ControlRouter::subject(int index) const {
+    const auto& targets = controlTargets();
+    if (index < 0 || index >= static_cast<int>(targets.size())) {
+        return 0;
+    }
+    const ControlTarget target = resolve(targets[static_cast<size_t>(index)]);
+    int column = target.index;
+    if (target.item == ControlItem::LoopSelect || target.item == ControlItem::Reverse) {
+        column = comp_.layers[static_cast<size_t>(target.layer)].activeColumn;
+    } else if (target.item != ControlItem::ClipTransform && target.item != ControlItem::SourceValue) {
+        return 0;
+    }
+    if (column < 0 || column >= kColumnCount) {
+        return -1;
+    }
+    return 1 + column + kColumnCount * (comp_.layers[static_cast<size_t>(target.layer)].cells[static_cast<size_t>(column)] + 1);
+}
+
+bool ControlRouter::centred(int index) const {
+    const auto& targets = controlTargets();
+    if (index < 0 || index >= static_cast<int>(targets.size())) {
+        return false;
+    }
+    const ControlTarget target = resolve(targets[static_cast<size_t>(index)]);
+    if (target.item == ControlItem::EffectParam) {
+        return transformEffectPart(transformEffectKind(slotFor(target)), target.param) >= 0;
+    }
+    return transformTarget(target);
 }
 
 bool ControlRouter::set(int index, float value, bool edgeOnly, bool immediate) {
@@ -690,7 +809,20 @@ float ControlRouter::value(int index) const {
     case ControlItem::EffectOpacity:
         return std::clamp(slotFor(target).opacity, 0.0f, 1.0f);
     case ControlItem::EffectParam:
-        return std::clamp(slotFor(target).params[static_cast<size_t>(target.param)], 0.0f, 1.0f);
+        return effectControl(slotFor(target), target.param);
+    case ControlItem::LayerTransform:
+    case ControlItem::ClipTransform:
+    case ControlItem::GroupTransform:
+    case ControlItem::MasterTransform: {
+        const Transform* transform = transformFor(target);
+        return transform != nullptr ? transformUnit(*transform, static_cast<TransformPart>(target.param)) : 0.5f;
+    }
+    case ControlItem::SourceValue: {
+        const Layer& layer = comp_.layers[static_cast<size_t>(target.layer)];
+        int component = 0;
+        const ShaderParam* param = sourceParam(layer, target.index, target.param, component);
+        return param != nullptr ? sourceUnit(*param, component, layer.playback[static_cast<size_t>(target.index)].values[static_cast<size_t>(target.param)]) : 0.0f;
+    }
     case ControlItem::SoundLevel:
         return unlerp(kMinStripDb, kMaxStripDb, stripFor(target).gainDb);
     case ControlItem::AudioFx:
@@ -910,8 +1042,24 @@ void ControlRouter::setContinuous(const ControlTarget& target, float value) {
         slotFor(target).opacity = value;
         break;
     case ControlItem::EffectParam:
-        slotFor(target).params[static_cast<size_t>(target.param)] = value;
+        setEffectControl(slotFor(target), target.param, value);
         break;
+    case ControlItem::LayerTransform:
+    case ControlItem::ClipTransform:
+    case ControlItem::GroupTransform:
+    case ControlItem::MasterTransform:
+        if (Transform* transform = transformFor(target)) {
+            setTransformUnit(*transform, static_cast<TransformPart>(target.param), value);
+        }
+        break;
+    case ControlItem::SourceValue: {
+        Layer& layer = comp_.layers[static_cast<size_t>(target.layer)];
+        int component = 0;
+        if (const ShaderParam* param = sourceParam(layer, target.index, target.param, component)) {
+            layer.playback[static_cast<size_t>(target.index)].values[static_cast<size_t>(target.param)] = sourceFromUnit(*param, component, value);
+        }
+        break;
+    }
     case ControlItem::SoundLevel:
         stripFor(target).gainDb = value <= 0.0f ? kMinStripDb : lerp(kMinStripDb, kMaxStripDb, value);
         break;

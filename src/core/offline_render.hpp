@@ -28,7 +28,7 @@ constexpr int kShortestMemoryLimitMb = 512;
 constexpr int kLongestMemoryLimitMb = 65536;
 constexpr uint64_t kReserveBytes = 512ull * 1024ull * 1024ull;
 
-enum class AudioMode { Demo, Silent, File };
+enum class AudioMode { Demo, Silent, File, Clips };
 
 enum class JobState { Queued, Running, Paused, Done, Failed, Cancelled, Interrupted };
 
@@ -54,10 +54,15 @@ struct JobSpec {
     double durationSeconds = 10.0;
     AudioMode audio = AudioMode::Demo;
     std::string audioPath;
+    bool clipSound = false;
     bool timeline = true;
+    bool cues = true;
     bool timecode = false;
+    bool vrslStrip = false;
     bool allowMissing = false;
     int warmupFrames = 0;
+    int selectedLayer = 0;
+    int selectedColumn = 0;
     std::string show;
     std::string timelineText;
 };
@@ -89,8 +94,23 @@ struct AssetRef {
     std::string path;
 };
 
+constexpr size_t kInventoryNames = 64;
+
+struct TimelineInventory {
+    bool used = false;
+    bool loop = false;
+    bool cues = false;
+    std::vector<std::string> missingClips;
+    std::vector<std::string> missingEffects;
+    std::vector<std::string> emptyColumns;
+    std::vector<std::string> lockedLayers;
+    std::vector<std::string> liveCues;
+    std::vector<std::string> unknownTargets;
+};
+
 struct ShowInventory {
     std::vector<AssetRef> assets;
+    TimelineInventory timeline;
     int shaderClips = 0;
     int sceneClips = 0;
     int videoClips = 0;
@@ -111,10 +131,14 @@ struct ShowInventory {
     bool netSync = false;
     bool djShow = false;
     bool events = false;
-    bool timelineKeys = false;
     bool timecodeSource = false;
+    bool soundPlugins = false;
+    bool mouse = false;
 };
 
+bool jobSound(const JobSpec& spec);
+bool jobMixesClips(const JobSpec& spec);
+std::string nameList(const std::vector<std::string>& names);
 std::vector<Finding> auditShow(const ShowInventory& inventory, const JobSpec& spec, const std::function<bool(const std::string&)>& exists);
 bool blocksStart(const std::vector<Finding>& findings);
 int countFindings(const std::vector<Finding>& findings, Severity severity);

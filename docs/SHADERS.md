@@ -140,6 +140,8 @@ Where you see and change them:
 - A clip: the Clip window shows the controls under "Shader controls" for the cell that is playing. Right click on a control puts it back to the value from the file, "Reset controls" does it for all. Every cell keeps its own values, so the same shader can be in two cells with different settings. Presets and sessions store the values of a cell only when you changed one.
 - An image filter: the controls are the controls of the effect, see below.
 
+**Playing the controls of a clip live** (since 0.137.0). The numbers of a clip have the control ids `layer/N/source/1` to `layer/N/source/16` for the clip that plays on layer N, and `selected-clip/source/1` to `16` for the selected clip. MIDI, OSC, DMX, dashboard knobs, rules, the timeline and the Animations window can move them. The numbers count in the order of the file: a float, int, bool or list takes one, a point two (X, Y) and a colour four (red, green, blue, alpha). 0 and 1 are the lowest and highest value of the control, whole numbers and lists move in steps. **MIDI learn** below the shader controls in the Clip window lists them by name. This works for built-in generators with controls, your own shader files and ISF clips. An id that a clip does not have does nothing.
+
 A control you never touched uses the value from the file, so changing a default in the file moves every cell that still has the old one.
 
 ## Image filters (v0.37.0)
@@ -334,4 +336,4 @@ If a shader does not compile, its tile stays dark and the Clip window shows the 
 
 ## Not built
 
-In the editor: autocompletion, search and replace, several open files at once, a shader debugger, recovery files for unsaved text, a preview of image filters, and media channels in the preview. Also not built: ISF vertex shaders, and moving the controls of a clip with audio, LFOs, MIDI or OSC (they are set by hand in the Clip window; the controls of a filter can be moved because they are effect controls).
+In the editor: autocompletion, search and replace, several open files at once, a shader debugger, recovery files for unsaved text, a preview of image filters, and media channels in the preview. Also not built: ISF vertex shaders.

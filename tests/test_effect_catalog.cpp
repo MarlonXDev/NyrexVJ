@@ -309,7 +309,7 @@ void testNewEffectsAreAppended() {
     CHECK(slit.usesPrevious && slit.writesAlpha && slit.transformKind == 0);
 
     const EffectDef& smooth = library[88];
-    CHECK(parameterNames(smooth) == "Glide|-|-|-|");
+    CHECK(parameterNames(smooth) == "Glide|Position X|Position Y|Scale|" && smooth.paramCount() == 9);
     CHECK(smooth.transformKind == kSmoothTransformEffect && !smooth.usesPrevious && !smooth.writesAlpha);
 
     int alphaWriters = 0;

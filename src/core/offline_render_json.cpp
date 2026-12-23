@@ -86,10 +86,18 @@ Json specNode(const JobSpec& spec) {
     node["alpha"] = spec.alpha;
     node["start"] = spec.startSeconds;
     node["length"] = spec.durationSeconds;
-    node["audio"] = audioModeName(spec.audio);
+    node["audio"] = audioModeName(spec.audio == AudioMode::Clips ? AudioMode::Demo : spec.audio);
+    if (spec.audio == AudioMode::Clips) {
+        node["clipsDrive"] = true;
+    }
     node["audioFile"] = spec.audioPath;
+    node["clipSound"] = spec.clipSound;
     node["timeline"] = spec.timeline;
+    node["cues"] = spec.cues;
     node["timecode"] = spec.timecode;
+    node["vrslStrip"] = spec.vrslStrip;
+    node["layer"] = spec.selectedLayer;
+    node["column"] = spec.selectedColumn;
     node["allowMissing"] = spec.allowMissing;
     node["warmup"] = spec.warmupFrames;
     node["show"] = spec.show;
@@ -108,6 +116,8 @@ bool specFromNode(const Json& node, JobSpec& spec, std::string& problem) {
     long long number = 0;
     bool ok = readText(node, "name", kNameLimit, out.name) && readText(node, "folder", kPathLimit, out.folder) && readText(node, "format", 32, format) && readText(node, "audio", 16, audio) && readText(node, "audioFile", kPathLimit, out.audioPath) && readText(node, "show", kShowLimitBytes, out.show) && readText(node, "timelineText", kShowLimitBytes, out.timelineText);
     ok = ok && readBool(node, "alpha", out.alpha) && readBool(node, "timeline", out.timeline) && readBool(node, "timecode", out.timecode) && readBool(node, "allowMissing", out.allowMissing);
+    bool clipsDrive = false;
+    ok = ok && readBool(node, "clipSound", out.clipSound) && readBool(node, "cues", out.cues) && readBool(node, "vrslStrip", out.vrslStrip) && readBool(node, "clipsDrive", clipsDrive);
     ok = ok && readNumber(node, "start", 0.0, kLatestStartSeconds, out.startSeconds) && readNumber(node, "length", kShortestSeconds, kLongestSeconds, out.durationSeconds);
     if (ok) {
         number = out.width;
@@ -134,6 +144,16 @@ bool specFromNode(const Json& node, JobSpec& spec, std::string& problem) {
         ok = readInt(node, "warmup", 0, kWarmupLimit, number);
         out.warmupFrames = static_cast<int>(number);
     }
+    if (ok) {
+        number = out.selectedLayer;
+        ok = readInt(node, "layer", 0, 63, number);
+        out.selectedLayer = static_cast<int>(number);
+    }
+    if (ok) {
+        number = out.selectedColumn;
+        ok = readInt(node, "column", 0, 255, number);
+        out.selectedColumn = static_cast<int>(number);
+    }
     if (!ok) {
         problem = "A job has a value that is missing, of the wrong kind or out of range";
         return false;
@@ -152,6 +172,9 @@ bool specFromNode(const Json& node, JobSpec& spec, std::string& problem) {
             return false;
         }
         out.audio = audioModeFromName(audio);
+    }
+    if (clipsDrive) {
+        out.audio = AudioMode::Clips;
     }
     spec = out;
     return true;

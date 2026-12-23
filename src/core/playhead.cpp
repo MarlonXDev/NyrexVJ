@@ -10,6 +10,8 @@ namespace {
 
 constexpr float kSyncChoices[kSyncBeatChoices] = {0.0f, 0.25f, 0.5f, 1.0f, 2.0f, 4.0f, 8.0f, 16.0f, 32.0f, 64.0f, 128.0f};
 
+constexpr long long kMaxRandomCatchUp = 200000;
+
 double randomUnit(long long index) {
     std::uint64_t z = static_cast<std::uint64_t>(index) + 0x9E3779B97F4A7C15ull;
     z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
@@ -286,10 +288,13 @@ void Playhead::advance(double seconds, double beats) {
         if (randomClock_ >= every) {
             const long long jumps = static_cast<long long>(std::floor(randomClock_ / every));
             randomClock_ -= static_cast<double>(jumps) * every;
-            randomJumps_ += jumps;
-            ++passes_;
             const double length = range_.length();
-            const double shift = (randomUnit(randomJumps_) * 2.0 - 1.0) * static_cast<double>(playback_.randomDistance) * length;
+            double shift = 0.0;
+            for (long long jump = randomJumps_ + std::max(jumps - kMaxRandomCatchUp, 0LL) + 1; jump <= randomJumps_ + jumps; ++jump) {
+                shift += (randomUnit(jump) * 2.0 - 1.0) * static_cast<double>(playback_.randomDistance) * length;
+            }
+            randomJumps_ += jumps;
+            passes_ += jumps;
             double q = std::fmod(position_ - range_.in + shift, length);
             if (q < 0.0) {
                 q += length;

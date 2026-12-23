@@ -78,5 +78,5 @@ A real controller on a knob, a real graphics card (the knobs do not draw, but th
 4. **One control on two knobs.** Some users may want a sum or a maximum. It needs a rule that a controller can show.
 5. **Release of a hand move.** A hand move stays until Give back. A time out or a release when the control is moved back to the value of the knob could be friendlier.
 6. **Curve on the source.** A band of the music goes to the macro as it is. A curve before the macro would help with audio, but a curve on each control already does it per control.
-7. **Controls that are not control ids.** Parameters that have no control id (such as the values of Transform from ADR 0079) cannot be moved by a knob until they get ids.
+7. **Controls that are not control ids.** Parameters that have no control id (such as the values of Transform from ADR 0079) cannot be moved by a knob until they get ids. **Since 0.137.0** the transform values and the controls of shader clips have ids.
 8. **Real hardware.** A controller with soft take-over and the feel of a curve on a real knob.

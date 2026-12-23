@@ -2078,6 +2078,7 @@
           "A-FX-2",
           "A-HS-5",
           "A-MIDI-2",
+          "A-TS-6",
           "A-UNREAL-1",
           "A-UNREAL-2",
           "A-UNREAL-3",
@@ -2122,7 +2123,7 @@
           "docs/UNREAL.md"
         ],
         "automatedResults": {
-          "tests": 11,
+          "tests": 12,
           "withPassed": 11,
           "withFailed": 0,
           "latestDate": "2026-12-04",
@@ -2573,7 +2574,7 @@
     {
       "number": 36,
       "id": "KI-36",
-      "title": "The blend of an effect was only checked with a software renderer, the opacity of a transform effect does nothing, and two computers need the same version",
+      "title": "The blend of an effect was only checked with a software renderer, and two computers need the same version",
       "section": "Open",
       "area": "effects, controls and network sync",
       "status": "open",
@@ -2619,7 +2620,8 @@
         "references": [
           "ADR 0092",
           "ADR 0128",
-          "docs/EFFECT_CATALOG.md"
+          "docs/EFFECT_CATALOG.md",
+          "docs/TRANSFORM.md"
         ],
         "automatedResults": {
           "tests": 5,

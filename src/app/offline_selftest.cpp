@@ -1,6 +1,7 @@
 #include "app/offline_selftest.hpp"
 
 #include "app/app.hpp"
+#include "app/offline_show_selftest.hpp"
 #include "app/offline_system.hpp"
 #include "core/composition.hpp"
 #include "core/log.hpp"
@@ -23,6 +24,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <mutex>
@@ -652,7 +654,7 @@ void testWarmup(Rig& rig, Report& report, json& out) {
     report.check(indicesSequential(warmA, 12), "The warm-up frames are not written to the file", std::to_string(warmA.count()));
     report.check(sameHashes(warmA, warmB), "A warm-up gives identical frames twice");
     report.check(!sameHashes(coldTap, warmA), "A warm-up changes a feedback picture");
-    out["warmup"] = {{"preroll", a.lastLive.preroll}};
+    out["warmup"] = {{"frames", warmA.count()}};
 }
 
 void testAudio(Rig& rig, Report& report, json& out) {
@@ -1026,7 +1028,14 @@ int runOfflineSelfTest(App& app, const std::string& outputPath) {
         formats[recordProfileInfo(static_cast<RecordProfile>(i)).id] = caps.available(static_cast<RecordProfile>(i));
     }
     out["formats"] = formats;
-    if (caps.ffmpegLoaded) {
+    const char* part = std::getenv("NYREXVJ_OFFLINE_SELFTEST_PART");
+    const auto showTest = [&]() {
+        runOfflineShowTest(app, rig.directory.string(), [&report](bool ok, const std::string& name, const std::string& detail) { report.check(ok, name, detail); }, out);
+    };
+    if (caps.ffmpegLoaded && part != nullptr && std::string(part) == "show") {
+        app.setOfflineEnabled(true);
+        showTest();
+    } else if (caps.ffmpegLoaded) {
         rig.pick(caps);
         report.check(rig.haveLossless && rig.shaderA >= 0, "The test has a format and a clip to work with");
         testOffByDefault(rig, report, out);
@@ -1045,6 +1054,7 @@ int runOfflineSelfTest(App& app, const std::string& outputPath) {
         testMemory(rig, report, out);
         testQueue(rig, report, out);
         testNoLeak(rig, report, savedText);
+        showTest();
     }
     app.setOfflineEnabled(false);
     rig.engine.applyComposition(saved);

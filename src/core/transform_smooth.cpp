@@ -73,13 +73,15 @@ Transform smoothTransformStep(SmoothTransformState& state, const Transform& targ
     value.scaleY = chaseScale(value.scaleY, goal.scaleY, follow);
     value.scaleY = settleScale(value.scaleY, goal.scaleY);
     value.rotation = settle(chase(value.rotation, goal.rotation, follow), goal.rotation, kSnapRotation);
+    value.rotationX = settle(chase(value.rotationX, goal.rotationX, follow), goal.rotationX, kSnapRotation);
+    value.rotationY = settle(chase(value.rotationY, goal.rotationY, follow), goal.rotationY, kSnapRotation);
     state.frame = frame;
     return value;
 }
 
 bool smoothTransformSettled(const SmoothTransformState& state, const Transform& target) {
     const Transform goal = clampedTransform(target);
-    return state.valid && state.value.x == goal.x && state.value.y == goal.y && state.value.scaleX == goal.scaleX && state.value.scaleY == goal.scaleY && state.value.rotation == goal.rotation;
+    return state.valid && state.value.x == goal.x && state.value.y == goal.y && state.value.scaleX == goal.scaleX && state.value.scaleY == goal.scaleY && state.value.rotation == goal.rotation && state.value.rotationX == goal.rotationX && state.value.rotationY == goal.rotationY;
 }
 
 }

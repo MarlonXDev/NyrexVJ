@@ -1,6 +1,8 @@
 #include "app/offline_system.hpp"
 
-#include "control/knob_host.hpp"
+#include "app/offline_controls.hpp"
+#include "app/offline_sound.hpp"
+#include "app/target_writer.hpp"
 #include "control/timeline_system.hpp"
 #include "core/cue_list.hpp"
 #include "core/log.hpp"
@@ -15,9 +17,11 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
@@ -49,6 +53,92 @@ void collectCells(const std::array<Layer, kLayerCount>& layers, std::set<int>& o
         for (int cell : layer.cells) {
             if (cell >= 0) {
                 out.insert(cell);
+            }
+        }
+    }
+}
+
+void note(std::vector<std::string>& names, const std::string& name) {
+    if (!name.empty() && names.size() < offline::kInventoryNames && std::find(names.begin(), names.end(), name) == names.end()) {
+        names.push_back(name);
+    }
+}
+
+bool mouseIn(const EffectChain& chain) {
+    for (const EffectSlot& slot : chain) {
+        if (slot.effect < 0 || !slot.enabled) {
+            continue;
+        }
+        for (const ParamAnimation& anim : slot.animations) {
+            if (anim.source == AnimMouseX || anim.source == AnimMouseY) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+bool followsMouse(const Composition& comp) {
+    const bool layers = std::any_of(comp.layers.begin(), comp.layers.end(), [](const Layer& layer) { return mouseIn(layer.fx); });
+    const bool groups = std::any_of(comp.groups.begin(), comp.groups.end(), [](const LayerGroup& group) { return mouseIn(group.fx); });
+    const bool targets = std::any_of(comp.animations.begin(), comp.animations.end(), [](const TargetAnimation& item) { return item.anim.source == AnimMouseX || item.anim.source == AnimMouseY; });
+    return layers || groups || targets || mouseIn(comp.master.fx);
+}
+
+void surveyTimeline(const Composition& comp, const OfflineTimeline& view, offline::ShowInventory& inv, std::set<int>& used) {
+    const ShowTimeline& timeline = view.doc->timeline;
+    offline::TimelineInventory& found = inv.timeline;
+    found.loop = timeline.loop.usable() && timeline.loop.start < view.end && timeline.loop.end > view.start;
+    found.cues = !view.doc->cues.empty();
+    found.used = found.cues || !timeline.lanes.empty();
+    for (const Cue& cue : view.doc->cues) {
+        if (cue.seconds >= view.end) {
+            continue;
+        }
+        if (!offlineCueAllowed(cue.target)) {
+            note(found.liveCues, cue.target);
+        } else if (controlTargetIndex(cue.target) < 0) {
+            note(found.unknownTargets, cue.target);
+        }
+    }
+    for (const Lane& lane : timeline.lanes) {
+        if (!lane.muted && controlLaneKind(lane.target) == LaneKind::Refused) {
+            note(found.unknownTargets, lane.target);
+        }
+    }
+    for (const TimelineTrack& track : timeline.tracks) {
+        found.used = found.used || !track.blocks.empty();
+        if (track.muted) {
+            continue;
+        }
+        for (const TimelineBlock& block : track.blocks) {
+            const bool before = block.end() <= view.start;
+            if (block.start >= view.end || (before && track.kind != TrackKind::Column)) {
+                continue;
+            }
+            if (track.kind == TrackKind::Effect) {
+                if (effectIndexByName(block.source) < 0) {
+                    note(found.missingEffects, block.source);
+                }
+                continue;
+            }
+            if (track.kind == TrackKind::Column) {
+                const int column = std::atoi(block.source.c_str()) - 1;
+                const bool filled = column >= 0 && column < comp.columnCount && std::any_of(comp.layers.begin(), comp.layers.end(), [column](const Layer& layer) { return layer.cells[static_cast<size_t>(column)] >= 0; });
+                if (!filled) {
+                    note(found.emptyColumns, block.source);
+                }
+                continue;
+            }
+            const int clip = clipIndexByName(block.source);
+            if (clip < 0) {
+                note(found.missingClips, block.source);
+            } else {
+                used.insert(clip);
+            }
+            const size_t layer = static_cast<size_t>(std::clamp(track.target, 1, kLayerCount) - 1);
+            if (comp.layers[layer].locked) {
+                note(found.lockedLayers, comp.layers[layer].name.empty() ? std::to_string(layer + 1) : comp.layers[layer].name);
             }
         }
     }
@@ -106,12 +196,31 @@ std::string offlineSafeStem(const std::string& name) {
     return out.empty() ? std::string("offline") : out;
 }
 
-offline::ShowInventory offlineInventory(const Composition& comp, const OfflineContext& context) {
+double offlineRunStart(const TimelineDoc& doc, const offline::JobSpec& spec) {
+    const double fps = static_cast<double>(std::max(spec.fps, 1));
+    const double available = std::floor(spec.startSeconds * fps + 1.0e-6);
+    const double warmup = std::clamp(static_cast<double>(spec.warmupFrames), 0.0, available);
+    const double first = spec.startSeconds - warmup / fps;
+    if (!spec.timeline) {
+        return first;
+    }
+    const auto early = [first](double seconds) { return seconds < first - 1.0e-9; };
+    const bool cue = spec.cues && std::any_of(doc.cues.begin(), doc.cues.end(), [&](const Cue& item) { return early(item.seconds); });
+    const bool column = std::any_of(doc.timeline.tracks.begin(), doc.timeline.tracks.end(), [&](const TimelineTrack& track) {
+        return track.kind == TrackKind::Column && !track.muted && std::any_of(track.blocks.begin(), track.blocks.end(), [&](const TimelineBlock& block) { return early(block.start); });
+    });
+    return cue || column ? 0.0 : first;
+}
+
+offline::ShowInventory offlineInventory(const Composition& comp, const OfflineContext& context, const OfflineTimeline& timeline) {
     offline::ShowInventory inv;
     std::set<int> used;
     collectCells(comp.layers, used);
     if (hasKeptLayers(comp)) {
         collectCells(captureDeck(comp).layers, used);
+    }
+    if (timeline.doc != nullptr) {
+        surveyTimeline(comp, timeline, inv, used);
     }
     for (int d = 0; d < kDeckCount; ++d) {
         if (d != comp.activeDeck && comp.deckUsed[static_cast<size_t>(d)]) {
@@ -207,8 +316,9 @@ offline::ShowInventory offlineInventory(const Composition& comp, const OfflineCo
     inv.netSync = context.netSync;
     inv.djShow = context.djShow;
     inv.events = context.events;
-    inv.timelineKeys = context.timelineKeys;
     inv.timecodeSource = context.timecodeSource;
+    inv.soundPlugins = std::any_of(comp.audioPlugins.begin(), comp.audioPlugins.end(), [](const AudioPluginSlot& slot) { return !slot.plugin.empty() && !slot.bypass; });
+    inv.mouse = followsMouse(comp);
     return inv;
 }
 
@@ -219,14 +329,19 @@ struct OfflineSystem::Run {
     TimelineDoc doc;
     TimelineRunner runner;
     KnobRunner knobs;
+    std::unique_ptr<OfflineControls> controls;
     WavData wav;
     bool hasWav = false;
     OfflineAudio audio;
+    OfflineSound sound;
+    std::array<float, 8> groupLevels{};
     int64_t total = 0;
     int64_t preroll = 0;
+    int64_t ahead = 0;
     int64_t cursor = 0;
     double step = 0.0;
     double t0 = 0.0;
+    double clock = 0.0;
     std::string path;
     std::string warnings;
     bool finishing = false;
@@ -236,9 +351,12 @@ struct OfflineSystem::Run {
     double pausedSeconds = 0.0;
     size_t residentPeak = 0;
     int sinceMemory = 0;
+
+    int64_t first() const { return ahead + preroll; }
+    int64_t end() const { return ahead + preroll + total; }
 };
 
-OfflineSystem::OfflineSystem(Engine& engine, ControlSystem& control) : engine_(engine), control_(control) {}
+OfflineSystem::OfflineSystem(Engine& engine) : engine_(engine) {}
 
 OfflineSystem::~OfflineSystem() {
     shutdown();
@@ -272,8 +390,14 @@ bool OfflineSystem::enqueue(const offline::JobSpec& spec, const OfflineContext& 
     std::string error;
     std::vector<offline::Finding> findings;
     if (compositionFromJson(spec.show, comp, error, nullptr)) {
-        const offline::ShowInventory inventory = offlineInventory(comp, context);
-        findings = offline::auditShow(inventory, queue_.find(created)->spec, fileExists);
+        const offline::JobSpec& stored = queue_.find(created)->spec;
+        TimelineDoc doc;
+        if (!offlineTimelineFromText(stored.timelineText, doc)) {
+            findings.push_back({offline::Severity::Blocking, "Timeline", "The timeline of this job cannot be read"});
+        }
+        const offline::ShowInventory inventory = offlineInventory(comp, context, {&doc, stored.startSeconds, stored.startSeconds + stored.durationSeconds});
+        const std::vector<offline::Finding> checked = offline::auditShow(inventory, stored, fileExists);
+        findings.insert(findings.end(), checked.begin(), checked.end());
     } else {
         findings.push_back({offline::Severity::Blocking, "Show", "The show of this job cannot be read: " + error});
     }
@@ -360,7 +484,7 @@ bool OfflineSystem::begin(uint32_t id, std::string& problem) {
         return false;
     }
     const std::vector<offline::Finding> findings = [&]() {
-        const offline::ShowInventory inventory = offlineInventory(run->show, OfflineContext{});
+        const offline::ShowInventory inventory = offlineInventory(run->show, OfflineContext{}, {&run->doc, spec.startSeconds, spec.startSeconds + spec.durationSeconds});
         return offline::auditShow(inventory, spec, fileExists);
     }();
     for (const offline::Finding& finding : findings) {
@@ -375,12 +499,20 @@ bool OfflineSystem::begin(uint32_t id, std::string& problem) {
             return false;
         }
         run->hasWav = true;
+        if (offline::jobMixesClips(spec)) {
+            run->wav = wavAtRate(run->wav, OfflineSound::kRate);
+        }
     }
 
     const int fps = std::max(spec.fps, 1);
     const int64_t available = static_cast<int64_t>(std::floor(spec.startSeconds * static_cast<double>(fps) + 1.0e-6));
     run->preroll = std::clamp<int64_t>(spec.warmupFrames, 0, std::max<int64_t>(available, 0));
     run->t0 = spec.startSeconds - static_cast<double>(run->preroll) / static_cast<double>(fps);
+    if (offlineRunStart(run->doc, spec) < run->t0) {
+        run->ahead = std::max<int64_t>(available, 0) - run->preroll;
+        run->t0 = std::max(spec.startSeconds - static_cast<double>(available) / static_cast<double>(fps), 0.0);
+    }
+    const double soundStart = spec.startSeconds - static_cast<double>(run->preroll) / static_cast<double>(fps);
 
     std::string folder = spec.folder;
     if (folder.empty()) {
@@ -408,11 +540,14 @@ bool OfflineSystem::begin(uint32_t id, std::string& problem) {
         return false;
     }
 
+    if (starting_) {
+        starting_();
+    }
     Engine::OfflineOptions options;
     options.width = spec.width;
     options.height = spec.height;
     options.alpha = spec.alpha;
-    options.startSeconds = run->t0;
+    options.startSeconds = run->ahead > 0 ? 0.0 : run->t0;
     if (!engine_.beginOffline(run->show, options, error)) {
         problem = error;
         return false;
@@ -420,24 +555,35 @@ bool OfflineSystem::begin(uint32_t id, std::string& problem) {
 
     const RecordSettings settings = offline::recordSettingsFor(spec);
     std::string detail;
-    const int audioRate = run->hasWav ? run->wav.sampleRate : 48000;
-    if (!recorder_.startExact(settings, spec.width, spec.height, spec.audio == offline::AudioMode::File ? audioRate : 0, run->path, error, detail)) {
+    const int audioRate = run->hasWav ? run->wav.sampleRate : OfflineSound::kRate;
+    if (!recorder_.startExact(settings, spec.width, spec.height, offline::jobSound(spec) ? audioRate : 0, run->path, error, detail)) {
         engine_.endOffline();
         problem = error + (detail.empty() ? std::string() : " (" + detail + ")");
         return false;
     }
 
     run->audio.begin(run->hasWav ? &run->wav : nullptr, spec.fps, run->t0);
+    if (offline::jobMixesClips(spec)) {
+        run->sound.begin(spec.fps, soundStart, spec.clipSound && run->hasWav ? &run->wav : nullptr);
+    }
 
     TimelineConfig timeline;
     timeline.enabled = spec.timeline;
-    timeline.source = spec.timecode ? TimelineSourceChoice::Timecode : TimelineSourceChoice::Transport;
+    timeline.source = TimelineSourceChoice::Transport;
     timeline.lost = LostPolicy::Hold;
-    timeline.override = OverridePolicy::UntilReleased;
-    timeline.cues = true;
+    timeline.override = OverridePolicy::NextSegment;
+    timeline.cues = spec.cues;
+    run->doc.timeline.loop.enabled = false;
     run->runner.configure(timeline);
-    run->runner.seek(run->t0);
+    run->runner.seek(options.startSeconds);
     run->runner.play();
+    run->controls = std::make_unique<OfflineControls>(engine_, spec.selectedLayer, spec.selectedColumn);
+    if (spec.timeline) {
+        const Run* running = run.get();
+        run->controls->setHeld([running](const std::string& id) { return timelineHolds(running->runner, running->doc.timeline, id); });
+    }
+    engine_.autopilotSuspended = false;
+    engine_.selectedLayer = run->controls->selectedLayer();
 
     run->began = Steady::now();
     run_ = std::move(run);
@@ -531,62 +677,102 @@ void OfflineSystem::conclude(offline::JobState state, const std::string& error, 
 
 std::string OfflineSystem::reportNote(const Run& run) const {
     std::ostringstream out;
-    out << "Frames written: " << std::max<int64_t>(run.cursor - run.preroll, 0) << " of " << run.total;
+    out << "Frames written: " << std::max<int64_t>(run.cursor - run.first(), 0) << " of " << run.total;
     if (run.preroll > 0) {
         out << "\nWarm-up frames: " << run.preroll;
     }
     out << "\nWaits for loading: " << engine_.offlineWaits() << "\nLoading timeouts: " << engine_.offlineTimeouts() << "\nLive clips skipped: " << engine_.offlineSkippedLive() << "\nVideo frames not exact: " << engine_.offlineVideoMisses();
+    if (run.sound.underruns() > 0) {
+        out << "\nSound gaps: " << run.sound.underruns();
+    }
     if (!run.warnings.empty()) {
         out << "\nLibrary: " << run.warnings;
     }
     return out.str();
 }
 
+void OfflineSystem::playShow(double seconds, double dt) {
+    Run& run = *run_;
+    OfflineControls& controls = *run.controls;
+    engine_.mouseX = 0.5f;
+    engine_.mouseY = 0.5f;
+    engine_.setDrawingOverlay(0);
+    engine_.setAudioInputs(AudioInputBands{});
+    engine_.setMixxx(MixxxSignals{});
+    engine_.setTimecode(run.spec.timecode, seconds);
+    if (run.spec.timeline) {
+        TimelineInputs inputs;
+        inputs.clock = seconds;
+        run.runner.update(inputs, run.doc.timeline, run.doc.cues, controls);
+        FollowTick tick;
+        tick.position = run.runner.position();
+        tick.wall = seconds;
+        tick.advancing = true;
+        tick.exact = true;
+        if (controls.blocks().update(run.doc.timeline, tick, true)) {
+            run.runner.writeAgain(run.doc.timeline, controls);
+        }
+    }
+    if (knobsInUse(engine_.comp.modulators.knobs)) {
+        run.knobs.update(engine_.comp.modulators.knobs, engine_.comp.activeDeck, true, controls);
+    }
+    writeTargetAnimations(engine_, controls.router(), controls.selectedLayer());
+    engine_.update(dt);
+}
+
 bool OfflineSystem::renderFrame(std::string& error) {
     Run& run = *run_;
     const int64_t n = run.cursor;
     const double now = run.t0 + offline::frameTime(n, run.spec.fps);
-    const double dt = n == 0 ? 0.0 : run.step;
-
-    run.audio.step(n);
-    engine_.setAudioInputs(AudioInputBands{});
-    engine_.setMixxx(MixxxSignals{});
+    const bool drawn = n >= run.ahead;
+    const int64_t shown = n - run.ahead;
+    const bool mixes = offline::jobMixesClips(run.spec);
+    if (n == 0 && run.ahead > 0 && now > 1.0e-9) {
+        engine_.setAudio(run.audio.features());
+        playShow(0.0, 0.0);
+    }
+    if (drawn || run.spec.audio == offline::AudioMode::File) {
+        run.audio.step(n);
+    }
     if (run.spec.audio == offline::AudioMode::Demo) {
         engine_.setAudio(AudioFeatures{});
     } else {
-        engine_.setAudio(run.audio.features());
+        engine_.setAudio(run.spec.audio == offline::AudioMode::Clips && drawn ? run.sound.features() : run.audio.features());
     }
-    engine_.setTimecode(run.spec.timecode, now);
-
-    if (run.spec.timeline) {
-        TimelineInputs inputs;
-        inputs.timecodeValid = run.spec.timecode;
-        inputs.timecodeSeconds = now;
-        inputs.clock = now;
-        inputs.running = true;
-        ControlTimelineHost host(control_);
-        run.runner.update(inputs, run.doc.timeline, run.doc.cues, host);
+    playShow(now, n == 0 && run.ahead == 0 ? 0.0 : now - run.clock);
+    run.clock = now;
+    if (!drawn) {
+        ++run.cursor;
+        return true;
     }
-    if (knobsInUse(engine_.comp.modulators.knobs)) {
-        ControlKnobHost knobHost(
-            control_, [this](int band) { return engine_.sourceValue(band); }, [&run](const std::string& id) { return run.spec.timeline && timelineHolds(run.runner, run.doc.timeline, id); });
-        run.knobs.update(engine_.comp.modulators.knobs, engine_.comp.activeDeck, true, knobHost);
-    }
-    engine_.update(dt);
     if (prepare_) {
         prepare_();
     }
+    if (run.spec.vrslStrip && strip_) {
+        strip_();
+    }
     engine_.render();
+    if (mixes) {
+        run.sound.render(engine_, shown);
+        const float keep = std::exp(-static_cast<float>(run.step) / 0.12f);
+        const std::array<float, 8> heard = run.sound.groupLevels();
+        for (size_t g = 0; g < heard.size(); ++g) {
+            run.groupLevels[g] = std::max(heard[g], run.groupLevels[g] * keep);
+        }
+        engine_.setGroupSound(run.groupLevels);
+    }
 
-    if (n >= run.preroll) {
-        const int64_t index = n - run.preroll;
+    if (n >= run.first()) {
+        const int64_t index = n - run.first();
         const GLuint texture = engine_.routedTexture(routing::SenderKind::Recording);
         if (!recorder_.captureExact(texture, engine_.width(), engine_.height(), index, kIoTimeout, error)) {
             return false;
         }
-        if (run.spec.audio == offline::AudioMode::File) {
+        if (offline::jobSound(run.spec)) {
             const double wall = offline::frameTime(index + 1, run.spec.fps);
-            if (!recorder_.pushStereoExact(run.audio.stereo(), run.audio.sampleCount(), wall, kIoTimeout)) {
+            const float* sound = run.spec.clipSound ? run.sound.stereo().data() : run.audio.stereo();
+            const size_t frames = run.spec.clipSound ? run.sound.stereo().size() / 2 : run.audio.sampleCount();
+            if (!recorder_.pushStereoExact(sound, frames, wall, kIoTimeout)) {
                 error = "The encoder did not take the sound in time";
                 return false;
             }
@@ -628,7 +814,7 @@ void OfflineSystem::service() {
             const double budget = config_.tickSeconds;
             std::string error;
             bool failed = false;
-            const int64_t last = run.preroll + run.total;
+            const int64_t last = run.end();
             while (run.cursor < last) {
                 if (!renderFrame(error)) {
                     failed = true;
@@ -664,7 +850,7 @@ void OfflineSystem::service() {
             if (run_) {
                 const double seconds = run_->renderSeconds + (run_->paused ? 0.0 : std::chrono::duration<double>(Steady::now() - run_->began).count());
                 const RecordStatus status = recorder_.status();
-                queue_.progress(run_->id, std::max<int64_t>(run_->cursor - run_->preroll, 0), seconds, status.bytes);
+                queue_.progress(run_->id, std::max<int64_t>(run_->cursor - run_->first(), 0), seconds, status.bytes);
             }
         }
     } else if (!run_ && !queue_.holding() && config_.enabled) {
@@ -713,13 +899,13 @@ OfflineLive OfflineSystem::live() const {
     const Run& run = *run_;
     out.id = run.id;
     out.state = run.paused ? offline::JobState::Paused : offline::JobState::Running;
-    out.done = std::max<int64_t>(run.cursor - run.preroll, 0);
+    out.done = std::max<int64_t>(run.cursor - run.first(), 0);
     out.total = run.total;
-    out.preroll = run.preroll;
+    out.before = std::max<int64_t>(run.first() - run.cursor, 0);
     out.finishing = run.finishing;
     const double elapsed = run.renderSeconds + (run.paused ? 0.0 : std::chrono::duration<double>(Steady::now() - run.began).count());
     out.framesPerSecond = elapsed > 0.05 ? static_cast<double>(run.cursor) / elapsed : 0.0;
-    const int64_t left = run.preroll + run.total - run.cursor;
+    const int64_t left = run.end() - run.cursor;
     out.etaSeconds = out.framesPerSecond > 0.0 ? static_cast<double>(std::max<int64_t>(left, 0)) / out.framesPerSecond : 0.0;
     out.residentMb = static_cast<double>(platform::processMemoryBytes()) / (1024.0 * 1024.0);
     out.residentPeakMb = static_cast<double>(run.residentPeak) / (1024.0 * 1024.0);

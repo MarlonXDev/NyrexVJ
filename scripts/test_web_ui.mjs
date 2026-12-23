@@ -66,7 +66,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const status = (await api("GET", "/status")).data;
   check(comp === status.composition, "the composition name matches the program", comp);
   const clipCount = await page.$$eval(".clip", (nodes) => nodes.length);
-  check(clipCount === 32, "four layers with eight cells", String(clipCount));
+  check(clipCount === status.layers * status.columns, "a cell for every layer and column of the show", String(clipCount));
   const stored = await page.evaluate(() => sessionStorage.getItem("nyrexvj.token"));
   check(stored === token, "the token lives in session storage only");
   const local = await page.evaluate(() => JSON.stringify(Object.keys(localStorage)));
@@ -88,7 +88,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   }
   check(target !== null, "a clip that can be triggered exists");
   if (target) {
-    const index = (target.layer - 1) * 8 + (target.column - 1);
+    const index = (target.layer - 1) * status.columns + (target.column - 1);
     const buttons = await page.$$(".clip");
     await buttons[index].click();
     await wait(900);
@@ -97,6 +97,18 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     const marked = await page.$$eval(".clip", (nodes, i) => nodes[i].classList.contains("on"), index);
     check(marked, "the page marks the running clip");
   }
+
+  const newLayer = (await api("POST", "/layers")).data;
+  const newColumn = (await api("POST", "/columns")).data;
+  await wait(1500);
+  const grown = await page.$$eval(".clip", (nodes) => nodes.length);
+  check(grown === (status.layers + 1) * (status.columns + 1), "a new layer and a new column appear on the open page", String(grown));
+  check(/Connected/.test(await page.evaluate(() => document.body.innerText)), "and the page stays connected");
+  await api("DELETE", "/layers/" + newLayer.index);
+  await api("DELETE", "/columns/" + newColumn.index);
+  await wait(1500);
+  const shrunk = await page.$$eval(".clip", (nodes) => nodes.length);
+  check(shrunk === status.layers * status.columns, "and they go away again", String(shrunk));
 
   const blackoutBefore = (await api("GET", "/status")).data.blackout;
   await page.click("button.hot");

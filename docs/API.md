@@ -16,7 +16,7 @@ The port can be 1024 to 65535. If it is taken, the Settings page shows the error
 
 ## What the page can do
 
-Status line (composition, tempo, frame rate, output size), master level, blackout, tap tempo, the 16 decks (the used ones can be activated, with previous and next), the 8 column triggers, the 4 layers with their 8 clip cells (a click starts the clip), opacity, bypass, solo and clear for each layer, the factory looks and your own looks (load), and the outputs (read only). The page follows the language of the browser: English, German, Spanish, French, Italian, Portuguese, Dutch and Japanese. It works on a phone (large buttons, no sideways scrolling) and polls about twice a second, slower when the tab is in the background.
+Status line (composition, tempo, frame rate, output size), master level, blackout, tap tempo, the 16 decks (the used ones can be activated, with previous and next), a trigger for every column, every layer of the show with its clip cells (a click starts the clip), opacity, bypass, solo and clear for each layer, the factory looks and your own looks (load), and the outputs (read only). The page grows and shrinks with the show, up to 16 layers and 32 columns. It follows the language of the browser: English, German, Spanish, French, Italian, Portuguese, Dutch, Japanese, Polish, Russian, Turkish, Swedish, Czech, Danish, Korean and Chinese. It works on a phone (large buttons, no sideways scrolling) and polls about twice a second, slower when the tab is in the background.
 
 ## The API
 

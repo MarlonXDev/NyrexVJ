@@ -1419,6 +1419,7 @@ void testPageAssets() {
     CHECK(script.find("location.hash") != std::string::npos);
     CHECK(script.find("location.search") == std::string::npos);
     CHECK(script.find("console.") == std::string::npos);
+    CHECK(script.find("fitGrid(snap.layers.length") != std::string::npos);
 
     const size_t total = html.size() + script.size() + style.size() + lang.size();
     CHECK(total < 64 * 1024);

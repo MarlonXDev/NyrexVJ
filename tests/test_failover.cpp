@@ -297,6 +297,36 @@ void testAutomaticNotWhenNotReadyLongEnough() {
     CHECK(r.machine.takeDecision().action == Action::None);
 }
 
+void testAutomaticNotAfterRender() {
+    Run r;
+    r.in.autoArmed = true;
+    r.run(15.0);
+    r.in.readiness = Level::Fail;
+    r.in.linkLive = true;
+    r.in.primaryAge = 0.0;
+    for (int i = 0; i < 200; ++i) {
+        r.now += 0.1;
+        r.machine.update(r.now, r.in);
+    }
+    CHECK(r.machine.state() == State::Following && r.machine.takeDecision().action == Action::None);
+    r.in.readiness = Level::Ok;
+    r.in.primaryAge = 20.0;
+    r.now += 0.1;
+    r.machine.update(r.now, r.in);
+    CHECK(r.machine.state() == State::PrimaryLost && r.machine.takeDecision().action == Action::None);
+    r.run(5.0);
+    CHECK(r.machine.state() == State::Following);
+    r.alive = false;
+    r.run(8.0);
+    CHECK(r.machine.state() == State::PrimaryLost && r.machine.takeDecision().action == Action::None);
+    r.alive = true;
+    r.run(12.0);
+    r.alive = false;
+    r.run(8.0);
+    const Decision d = r.machine.takeDecision();
+    CHECK(d.action == Action::TakeOver && d.automatic);
+}
+
 void testAutomaticNotWhenFailing() {
     Run r;
     r.in.autoArmed = true;
@@ -433,6 +463,7 @@ int main() {
     testConfirmExpires();
     testAutomatic();
     testAutomaticNotWhenNotReadyLongEnough();
+    testAutomaticNotAfterRender();
     testAutomaticNotWhenFailing();
     testAutomaticNotWhenLocalFault();
     testAutomaticNotWhenNotArmed();

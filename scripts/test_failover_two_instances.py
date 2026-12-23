@@ -132,7 +132,7 @@ def main():
         check(wait_for(lambda: os.path.exists(key_file) and os.path.getsize(key_file) > 0, 90) is not None, "the first PC creates the key on its first start")
         shutil.copyfile(key_file, os.path.join(standby_dir, "netsync_key"))
         os.chmod(os.path.join(standby_dir, "netsync_key"), 0o600)
-        two = launch("pc-two", standby_dir, work, 200, osc_port=osc_standby)
+        two = launch("pc-two", standby_dir, work, 260, osc_port=osc_standby)
 
         ready = wait_for(lambda: ready_for(two, 11.0), 120)
         check(ready is not None, "the standby is ready for eleven seconds", json.dumps((two.read() or {}).get("readiness", {}).get("overall")))
@@ -166,6 +166,13 @@ def main():
         check(joined, "the leader sees the old primary join as a follower")
         check(wait_for(lambda: (two.read() or {}).get("announcing") is False, 15), "the leader stops telling the old primary to step down")
         summary["partition"]["servingAfterDecisionSeconds"] = (two.read() or {}).get("switchSeconds")
+
+        one.process.kill()
+        one.process.wait()
+        os.remove(one.report)
+        one = launch("pc-one", primary_dir, work, 220, osc_port=osc_primary)
+        again = wait_for(lambda: (one.read() or {}).get("role") == "follower" and (one.read() or {}).get("epoch") == 2 and (one.read() or {}).get("outputHeld") is True, 60)
+        check(again, "the old primary steps down again when it is started a second time")
         both = [(n.read() or {}).get("role") for n in (one, two)]
         check(sorted(both) == ["follower", "master"], "exactly one PC is master at the end", json.dumps(both))
 

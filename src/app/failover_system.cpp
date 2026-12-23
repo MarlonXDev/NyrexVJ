@@ -66,7 +66,7 @@ void FailoverSystem::log(double now, const std::string& kind, const std::string&
 
 void FailoverSystem::hold(bool on) {
     holding_ = on;
-    engine_.holdOutput = on;
+    engine_.holdOutput = on && !engine_.offline();
 }
 
 void FailoverSystem::shutdown() {
@@ -228,6 +228,11 @@ void FailoverSystem::updateStandby(double now, const FailoverEnv& env) {
         lastLevel_ = report_.overall;
         haveLevel_ = true;
     }
+    if (engine_.offline() && machine_.state() != failover::State::Idle && machine_.state() != failover::State::Connecting) {
+        in.linkLive = true;
+        in.primaryAge = 0.0;
+        in.readiness = failover::Level::Fail;
+    }
     machine_.update(now, in);
     const failover::Decision decision = machine_.takeDecision();
     if (decision.action == failover::Action::TakeOver) {
@@ -278,21 +283,28 @@ void FailoverSystem::updatePrimary(double now) {
             return;
         }
     }
-    if (!announceActive_) {
+    if (announceEpoch_ == 0) {
         return;
     }
+    bool joined = false;
     const netsync::Master* master = net_.master();
-    if (master != nullptr) {
-        std::uint32_t address = 0;
-        if (UdpSocket::parseIpv4(announceHost_, address)) {
-            for (const netsync::FollowerInfo& info : master->followers()) {
-                if (info.live && info.peer.address == address) {
-                    announceActive_ = false;
-                    log(now, "old-primary-joined", announceHost_ + " now follows as standby");
-                    return;
-                }
-            }
+    std::uint32_t address = 0;
+    if (master != nullptr && UdpSocket::parseIpv4(announceHost_, address)) {
+        for (const netsync::FollowerInfo& info : master->followers()) {
+            joined = joined || (info.peer.address == address && (info.live || !announceActive_));
         }
+    }
+    if (joined) {
+        if (announceActive_) {
+            announceActive_ = false;
+            log(now, "old-primary-joined", announceHost_ + " now follows as standby");
+        }
+        return;
+    }
+    if (!announceActive_) {
+        announceActive_ = true;
+        announceNext_ = now;
+        announceCount_ = 0;
     }
     if (now >= announceNext_) {
         net_.announceTakeover(announceHost_, announcePort_, announceEpoch_);
@@ -306,6 +318,7 @@ void FailoverSystem::executeStepDown(double now, const netsync::TakeoverNotice& 
     net_.stepDown(host, notice.port, notice.epoch);
     machine_.steppedDown(now);
     announceActive_ = false;
+    announceEpoch_ = 0;
     servingPending_ = false;
     haveLevel_ = false;
     hold(settings_.holdOutputs);
@@ -363,7 +376,7 @@ nlohmann::json FailoverSystem::json(double now) const {
     j["role"] = netsync::roleName(net_.role());
     j["state"] = failover::stateId(machine_.state());
     j["epoch"] = net_.epoch();
-    j["outputHeld"] = engine_.holdOutput;
+    j["outputHeld"] = holding_;
     j["localHealth"] = localHealth_;
     j["decoderFaults"] = decoderFaults_;
     j["faultNames"] = faultNames_;

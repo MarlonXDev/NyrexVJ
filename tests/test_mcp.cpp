@@ -70,6 +70,9 @@ int main() {
     for (const json& item : tools) {
         CHECK(item.contains("name") && item.contains("description") && item["inputSchema"]["type"] == "object");
         names.insert(item["name"].get<std::string>());
+        if (item["inputSchema"]["properties"].contains("slot")) {
+            CHECK(item["inputSchema"]["properties"]["slot"]["maximum"] == 32);
+        }
     }
     CHECK(names.size() == tools.size());
 

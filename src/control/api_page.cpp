@@ -378,18 +378,12 @@ function buildMain() {
     ])
   ]));
 
-  const columns = h("div", { class: "grid8" });
-  for (let i = 1; i <= 8; i += 1) {
-    columns.appendChild(h("button", { type: "button", onclick: () => fire("/columns/" + i + "/trigger"), text: String(i) }));
-  }
-  app.appendChild(h("section", { class: "panel" }, [h("h2", { text: t("columns") }), columns]));
+  n.columns = h("div", { class: "grid8" });
+  app.appendChild(h("section", { class: "panel" }, [h("h2", { text: t("columns") }), n.columns]));
 
   n.layers = [];
-  const layerBox = h("section", { class: "panel" }, [h("h2", { text: t("layers") })]);
-  for (let layer = 1; layer <= 4; layer += 1) {
-    layerBox.appendChild(buildLayer(layer, n));
-  }
-  app.appendChild(layerBox);
+  n.layerBox = h("div");
+  app.appendChild(h("section", { class: "panel" }, [h("h2", { text: t("layers") }), n.layerBox]));
 
   n.factory = h("ul", { class: "items" });
   n.mine = h("ul", { class: "items" });
@@ -406,16 +400,33 @@ function buildMain() {
   n.toast = h("div", { id: "toast", role: "status" });
   app.appendChild(n.toast);
   ui.nodes = n;
+  fitGrid(4, 8);
 }
 )NVJ";
 
-const char* kJs3 = R"NVJ(function buildLayer(layer, n) {
+const char* kJs3 = R"NVJ(function fitGrid(layerCount, columnCount) {
+  const n = ui.nodes;
+  if (n.layers.length === layerCount && n.columns.childElementCount === columnCount) {
+    return;
+  }
+  n.columns.textContent = "";
+  for (let i = 1; i <= columnCount; i += 1) {
+    n.columns.appendChild(h("button", { type: "button", onclick: () => fire("/columns/" + i + "/trigger"), text: String(i) }));
+  }
+  n.layers = [];
+  n.layerBox.textContent = "";
+  for (let layer = 1; layer <= layerCount; layer += 1) {
+    n.layerBox.appendChild(buildLayer(layer, columnCount, n));
+  }
+}
+
+function buildLayer(layer, columnCount, n) {
   const node = { clips: [] };
   node.opacity = slider("layer/" + layer + "/opacity");
   node.bypass = h("button", { type: "button", class: "warn", onclick: () => toggleLayer(layer, "bypass"), text: t("bypass") });
   node.solo = h("button", { type: "button", class: "warn", onclick: () => toggleLayer(layer, "solo"), text: t("solo") });
   const grid = h("div", { class: "grid8" });
-  for (let column = 1; column <= 8; column += 1) {
+  for (let column = 1; column <= columnCount; column += 1) {
     const name = h("span", { text: t("emptyCell") });
     const clip = h("button", { type: "button", class: "clip", onclick: () => fire("/layers/" + layer + "/clips/" + column + "/trigger") }, [h("small", { text: String(column) }), name]);
     node.clips.push({ clip, name });
@@ -516,6 +527,7 @@ function render() {
     button.setAttribute("aria-label", t("deck") + " " + deck.index + (deck.name ? ": " + deck.name : ""));
     mark(button, deck.active);
   }
+  fitGrid(snap.layers.length, snap.layers.length ? snap.layers[0].clips.length : 0);
   for (const layer of snap.layers) {
     const node = n.layers[layer.index - 1];
     node.opacity.set(layer.opacity);

@@ -22,6 +22,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <string>
 #include <thread>
 #include <vector>
@@ -288,6 +289,37 @@ void prepare(Rig& rig) {
     rig.engine.trigger(0, 0);
 }
 
+template <typename Peer>
+double checkRenderOnStandby(Rig& rig, Peer peer, Report& report) {
+    const auto show = std::make_unique<Composition>(rig.engine.comp);
+    Engine::OfflineOptions options;
+    options.width = 640;
+    options.height = 360;
+    std::string error;
+    report.check(rig.engine.beginOffline(*show, options, error), "an offline render starts on the standby", error);
+    double brightest = 0.0;
+    const double end = monotonicNow() + 4.5;
+    while (monotonicNow() < end) {
+        const double now = monotonicNow();
+        rig.fo.update(now, 0.02, rig.env);
+        peer(now);
+        rig.engine.update(1.0 / 30.0);
+        rig.engine.render();
+        brightest = std::max(brightest, brightness(rig.engine));
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+    report.check(brightest > 2.0, "the pictures of an offline render on the standby are not black", std::to_string(brightest));
+    report.check(rig.fo.holding(), "the outputs of the standby stay held during the render");
+    report.check(rig.fo.state() == failover::State::Following && rig.sys.effective().role == Role::Follower, "the silence during the render is no reason to take over", failover::stateId(rig.fo.state()));
+    rig.engine.endOffline();
+    rig.last = monotonicNow();
+    rig.run(1.0, peer, [] { return false; });
+    const double after = brightness(rig.engine);
+    report.check(rig.engine.holdOutput && after < 0.5, "after the render the picture of the standby is black again", std::to_string(after));
+    report.check(rig.sys.effective().role == Role::Follower && !rig.fo.machine().autoUsed(), "the standby did not take over after the render");
+    return brightest;
+}
+
 void primeMaster(Rig& rig, PureMaster& master) {
     buildShowState(rig.engine.comp, rig.host, master.frame.state);
     master.frame.manifest = buildManifest(rig.engine.comp, rig.host);
@@ -430,6 +462,8 @@ int runFailoverSelfTest(App& app, const std::string& outputPath) {
     report.check(rig.run(8.0, stepPrimary, [&] { return rig.fo.report().overall == failover::Level::Ok; }), "readiness recovers when the show matches again");
 
     report.check(rig.run(40.0, stepPrimary, [&] { return rig.fo.machine().readySeconds(monotonicNow()) >= kReadyBeforeLoss; }), "the standby stays ready for more than ten seconds");
+    out["brightness"]["renderOnStandby"] = checkRenderOnStandby(rig, stepPrimary, report);
+    report.check(rig.run(40.0, stepPrimary, [&] { return rig.fo.machine().readySeconds(monotonicNow()) >= kReadyBeforeLoss; }), "after the render the standby becomes ready for more than ten seconds again");
     out["readySecondsBeforeLoss"] = rig.fo.machine().readySeconds(monotonicNow());
 
     const double silentAt = monotonicNow();
@@ -483,7 +517,23 @@ int runFailoverSelfTest(App& app, const std::string& outputPath) {
     if (!notices.empty()) {
         report.check(notices.front().epoch == 2 && notices.front().port == leaderPort && notices.front().name == "app-standby" && notices.front().peer.address == 0x7f000001u, "the notice carries epoch, port and name of the leader");
     }
+    const int oldPort = primary.transport.localPort();
     primary.transport.shutdown(monotonicNow());
+
+    probe.shutdown(monotonicNow());
+    PureMaster returned;
+    report.check(returned.start(key, "peer-primary", 1, oldPort, monotonicNow(), error), "the old primary starts again as a master", error);
+    std::vector<TakeoverNotice> repeated;
+    report.check(rig.run(12.0, [&](double now) {
+        returned.step(now);
+        if (returned.transport.master() != nullptr) {
+            const std::vector<TakeoverNotice> fresh = returned.transport.master()->takeTakeovers();
+            repeated.insert(repeated.end(), fresh.begin(), fresh.end());
+        }
+    }, [&] { return !repeated.empty(); }), "an old primary that comes back a second time is told again");
+    returned.transport.shutdown(monotonicNow());
+    probe.configure(probeConfig, monotonicNow());
+    report.check(rig.run(10.0, probeStep, probeLive), "a PC can follow the leader again");
 
     PureMaster second;
     stepDownBy(rig, second, 3, report, "peer-second");

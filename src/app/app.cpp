@@ -75,6 +75,19 @@ Composition emptyComposition() {
     return comp;
 }
 
+void renderBlack(OutputManager& outputs) {
+    RenderTarget black;
+    if (black.create(1, 1)) {
+        black.bind();
+        glDisable(GL_SCISSOR_TEST);
+        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        outputs.render(black.texture, black.width, black.height);
+    }
+    black.destroy();
+}
+
 }
 
 void App::applyCellDefaults() {
@@ -1208,7 +1221,11 @@ void App::frame(double dt, bool drawUi) {
         offline_.service();
         outputs_.setFrameLock(settings_.outputFrameLock);
         outputs_.setSwapGroup(settings_.hardwareSwapGroup, settings_.swapGroupBarrier);
-        outputs_.render(engine_.outputTexture(), engine_.width(), engine_.height());
+        if (failover_.holding()) {
+            renderBlack(outputs_);
+        } else {
+            outputs_.render(engine_.outputTexture(), engine_.width(), engine_.height());
+        }
         serviceFrameWatch(dt, false);
     } else {
         serviceLiveControls(dt);

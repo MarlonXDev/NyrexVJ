@@ -3392,6 +3392,11 @@ void Engine::shutdown() {
         slot.release();
     }
     for (std::unique_ptr<LiveInput>& input : liveInputs_) {
+        if (input) {
+            input->releaseAsync();
+        }
+    }
+    for (std::unique_ptr<LiveInput>& input : liveInputs_) {
         input.reset();
     }
     if (spoutProgram_.id) {

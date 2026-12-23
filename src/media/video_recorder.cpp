@@ -17,6 +17,7 @@
 #include <deque>
 #include <exception>
 #include <filesystem>
+#include <iterator>
 #include <mutex>
 #include <thread>
 #include <vector>
@@ -31,6 +32,8 @@ constexpr size_t kAudioChunkSamples = 4096;
 constexpr uint32_t kAudioChunkCount = 128;
 constexpr int kAudioBlock = 1024;
 constexpr double kSoundLagSeconds = 0.25;
+constexpr double kLongestFillSeconds = 5.0;
+constexpr auto kLeaveAfter = std::chrono::seconds(2);
 constexpr uint64_t kDefaultMinFreeBytes = 256ull * 1024ull * 1024ull;
 
 struct Candidate {
@@ -412,9 +415,23 @@ struct VideoRecorder::Impl {
         release();
     }
 
+    void dropSenders() {
+        std::vector<std::unique_ptr<StreamSender>> gone;
+        {
+            std::lock_guard<std::mutex> lock(senderMutex);
+            gone.swap(senders);
+            std::move(retired.begin(), retired.end(), std::back_inserter(gone));
+            retired.clear();
+        }
+        for (std::unique_ptr<StreamSender>& sender : gone) {
+            if (!sender->ended()) {
+                StreamSender::leaveBehind(std::move(sender));
+            }
+        }
+    }
+
     void release() {
-        senders.clear();
-        retired.clear();
+        dropSenders();
         if (videoParameters != nullptr) {
             api->avcodec_parameters_free(&videoParameters);
         }
@@ -653,6 +670,17 @@ struct VideoRecorder::Impl {
         stats.audioOverruns = audioOverruns.load();
     }
 
+    bool soundFarBehind(double wall) const {
+        return static_cast<double>(sync->finish(wall - soundOrigin + soundOffset.load())) > kLongestFillSeconds * static_cast<double>(audioRate);
+    }
+
+    void restartSound(double wall) {
+        audioBuffer.clear();
+        sync = std::make_unique<AudioSync>(audioRate);
+        soundOrigin = wall;
+        audioPts = std::llround(wall * static_cast<double>(audioRate));
+    }
+
     bool drainAudio() {
         if (!audioRing) {
             return true;
@@ -663,6 +691,9 @@ struct VideoRecorder::Impl {
                 break;
             }
             const AudioChunk& chunk = audioRing[tail % kAudioChunkCount];
+            if (network && soundFarBehind(chunk.wall)) {
+                restartSound(chunk.wall - static_cast<double>(chunk.count) / static_cast<double>(audioRate));
+            }
             const int64_t delta = sync->adjust(chunk.wall - soundOrigin + soundOffset.load(), chunk.count);
             bool ok = true;
             if (delta > 0) {
@@ -811,13 +842,10 @@ struct VideoRecorder::Impl {
             return true;
         }
         const double wall = static_cast<double>(index) / static_cast<double>(settings.fps);
-        if (resumeSound) {
+        if (resumeSound || soundFarBehind(wall - kSoundLagSeconds)) {
             resumeSound = false;
             audioTail.store(audioHead.load(std::memory_order_acquire), std::memory_order_release);
-            audioBuffer.clear();
-            sync = std::make_unique<AudioSync>(audioRate);
-            soundOrigin = wall;
-            audioPts = std::llround(wall * static_cast<double>(audioRate));
+            restartSound(wall);
         }
         if (!drainAudio()) {
             return false;
@@ -836,7 +864,7 @@ struct VideoRecorder::Impl {
     }
 
     bool addSender(const streamout::Target& target) {
-        auto sender = std::make_unique<StreamSender>(*api, target, hooks.sendDelayMs);
+        auto sender = std::make_unique<StreamSender>(*api, target, hooks.sendDelayMs, hooks.connectDelayMs);
         const bool started = sender->start(streamFormat(), [this]() {
             keyWanted = true;
             wake.notify_all();
@@ -924,8 +952,10 @@ struct VideoRecorder::Impl {
                 sender->cancel();
             }
         }
+        auto patience = std::chrono::steady_clock::now() + kLeaveAfter;
         for (;;) {
             bool busy = false;
+            bool sending = false;
             {
                 std::lock_guard<std::mutex> lock(senderMutex);
                 for (const std::unique_ptr<StreamSender>& sender : senders) {
@@ -933,12 +963,17 @@ struct VideoRecorder::Impl {
                         sender->cancel();
                     }
                     busy = busy || !sender->ended();
+                    sending = sending || sender->connected();
                 }
                 for (const std::unique_ptr<StreamSender>& sender : retired) {
                     busy = busy || !sender->ended();
                 }
             }
-            if (!busy) {
+            const auto now = std::chrono::steady_clock::now();
+            if (sending) {
+                patience = now + kLeaveAfter;
+            }
+            if (!busy || now >= patience) {
                 break;
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
@@ -1668,6 +1703,10 @@ void VideoRecorder::cancel() {
     state.wake.notify_all();
 }
 
+void VideoRecorder::skipQueued() {
+    impl_->discardQueued();
+}
+
 bool VideoRecorder::waitUntilDone(double timeoutSeconds) {
     const auto limit = std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(timeoutSeconds));
     for (;;) {
@@ -1861,6 +1900,7 @@ bool VideoRecorder::submitAudioWaiting(const float*, size_t, double, double) {
 }
 void VideoRecorder::finish(double) {}
 void VideoRecorder::cancel() {}
+void VideoRecorder::skipQueued() {}
 
 bool VideoRecorder::waitUntilDone(double) {
     return true;

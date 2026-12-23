@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <deque>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -29,7 +30,7 @@ struct StreamFormat {
 
 class StreamSender {
 public:
-    StreamSender(const FfmpegApi& api, const streamout::Target& target, int sendDelayMs = 0);
+    StreamSender(const FfmpegApi& api, const streamout::Target& target, int sendDelayMs = 0, int connectDelayMs = 0);
     ~StreamSender();
     StreamSender(const StreamSender&) = delete;
     StreamSender& operator=(const StreamSender&) = delete;
@@ -40,6 +41,7 @@ public:
     void cancel();
     bool ended() const { return ended_.load(); }
     void join();
+    static void leaveBehind(std::unique_ptr<StreamSender> sender);
 
     int slot() const { return target_.slot; }
     bool connected() const { return connected_.load(); }
@@ -77,6 +79,7 @@ private:
     const FfmpegApi& api_;
     streamout::Target target_;
     int sendDelayMs_ = 0;
+    int connectDelayMs_ = 0;
     std::function<void()> onConnected_;
 
     AVCodecParameters* videoParameters_ = nullptr;

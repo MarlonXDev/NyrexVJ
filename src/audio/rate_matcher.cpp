@@ -105,6 +105,13 @@ size_t RateMatcher::pull(size_t frames, std::vector<float>& out) {
         primed_ = true;
         correction_ = 0.0;
     }
+    const double left = fillFrames() - static_cast<double>(frames) * nominal;
+    if (left > static_cast<double>(sourceRate_) * kLateSeconds) {
+        const size_t late = static_cast<size_t>(left - target);
+        head_ += late;
+        stats_.droppedFrames += late;
+        correction_ = 0.0;
+    }
     const double error = (fillFrames() - target) / target;
     const double wanted = std::clamp(error * 0.02, -0.02, 0.02);
     correction_ += (wanted - correction_) * 0.1;

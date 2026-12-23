@@ -909,7 +909,7 @@ private:
     void drawStreamPicture(bool running);
     void drawStreamSound(bool running);
     void drawStreamStatus(const RecordStatus& status);
-    void persistStreamOut();
+    void persistStreamOut(bool addresses = false);
     void toggleStreamTarget(int slot, bool on);
     std::vector<StreamSoundChoice> streamSoundChoices() const;
     StereoSource* streamSoundSource(const std::string& id);

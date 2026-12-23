@@ -195,6 +195,30 @@ void testRtmp() {
     CHECK(stream::maskUrl("rtmp://host/live") == "rtmp://host/live");
 }
 
+void testEnterAddress() {
+    TargetEntry entry{"Main", "rtmp://old.example/live", "oldkey-1234", false};
+    enterAddress(entry, " rtmp://new.example/live/newkey-5678 ", "oldkey-1234");
+    CHECK(entry.url == "rtmp://new.example/live" && entry.key == "newkey-5678");
+    CHECK(entry.name == "Main" && !entry.on);
+    enterAddress(entry, "rtmp://new.example/live/nextkey?x=1", entry.key);
+    CHECK(entry.url == "rtmp://new.example/live" && entry.key == "nextkey?x=1");
+    Settings settings;
+    settings.targets.push_back(entry);
+    std::map<std::string, std::string> addresses;
+    std::map<int, std::string> keys;
+    collectSecrets(normalize(settings), addresses, keys);
+    CHECK(settingsToJson(normalize(settings), addresses).dump().find("nextkey") == std::string::npos);
+    CHECK(keys.at(0) == "nextkey?x=1");
+    enterAddress(entry, "rtmp://other.example/live", entry.key);
+    CHECK(entry.url == "rtmp://other.example/live" && entry.key == "nextkey?x=1");
+    enterAddress(entry, entry.url, " typed ");
+    CHECK(entry.url == "rtmp://other.example/live" && entry.key == "typed");
+    enterAddress(entry, "rtmp://other.example/live/room/", "typed");
+    CHECK(entry.url == "rtmp://other.example/live/room/" && entry.key == "typed");
+    enterAddress(entry, "srt://host:9000", "typed");
+    CHECK(entry.url == "srt://host:9000" && entry.key == "typed");
+}
+
 void testRtspt() {
     const Check check = checkTarget("rtspt://media.example:8554/live", stream::Profile::Balanced);
     CHECK(check.ok);
@@ -756,6 +780,7 @@ int main() {
     testFfmpegLines();
     testRtsp();
     testRtmp();
+    testEnterAddress();
     testRtspt();
     testPlan();
     testServices();

@@ -1,6 +1,8 @@
+#include "audio/stereo_tap.hpp"
 #include "check.hpp"
 #include "core/record_plan.hpp"
 #include "core/settings.hpp"
+#include "media/stream_sound.hpp"
 #include "media/video_decoder.hpp"
 #include "media/video_recorder.hpp"
 
@@ -830,12 +832,21 @@ struct ChannelLoudness {
     size_t frames = 0;
 };
 
-ChannelLoudness channelLoudness(const std::string& path) {
+ChannelLoudness channelLoudness(const std::string& path, int listenSeconds = 0) {
     ChannelLoudness result;
     std::string problem;
     const FfmpegApi* api = ffmpegApi(problem);
+    if (api == nullptr) {
+        return result;
+    }
     AVFormatContext* format = nullptr;
-    if (api == nullptr || api->avformat_open_input(&format, path.c_str(), nullptr, nullptr) < 0) {
+    AVDictionary* options = nullptr;
+    if (listenSeconds > 0) {
+        api->av_dict_set(&options, "timeout", std::to_string(listenSeconds).c_str(), 0);
+    }
+    const int opened = api->avformat_open_input(&format, path.c_str(), nullptr, &options);
+    api->av_dict_free(&options);
+    if (opened < 0) {
         return result;
     }
     api->avformat_find_stream_info(format, nullptr);
@@ -1072,6 +1083,132 @@ void testDeadTargets(const RecordCapabilities& caps) {
     CHECK(ended.stats().state == RecordState::Finished);
 }
 
+void testHangingTarget(const RecordCapabilities& caps) {
+    if (!caps.available(RecordProfile::H264Software)) {
+        return;
+    }
+    streamout::Settings settings;
+    settings.targets.push_back({"", "rtmp://127.0.0.1:1/live", "nobody", true});
+    settings.targets.push_back({"", "rtsp://127.0.0.1:1/live", "", true});
+    settings.width = 640;
+    settings.height = 360;
+    const streamout::Plan plan = streamout::planTargets(settings);
+    CHECK(plan.ok() && plan.targets.size() == 2);
+    RecorderTestHooks hooks;
+    hooks.connectDelayMs = 6000;
+    const auto seconds = [](std::chrono::steady_clock::time_point since) { return std::chrono::duration<double>(std::chrono::steady_clock::now() - since).count(); };
+    std::string error;
+    std::string detail;
+    const auto opened = std::chrono::steady_clock::now();
+    for (const bool cancelled : {false, true}) {
+        const auto began = std::chrono::steady_clock::now();
+        {
+            VideoRecorder recorder;
+            recorder.setTestHooks(hooks);
+            recorder.setNetworkTargets(plan.targets);
+            CHECK(recorder.open(streamout::toRecordSettings(settings), "test", 0, error, detail));
+            sleepMs(100);
+            cancelled ? recorder.cancel() : recorder.finish(0.0);
+            CHECK(recorder.waitUntilDone(5.0));
+            CHECK(recorder.stats().state == (cancelled ? RecordState::Cancelled : RecordState::Finished));
+        }
+        CHECK(seconds(began) < 5.0);
+    }
+    while (seconds(opened) < 11.0) {
+        sleepMs(50);
+    }
+}
+
+bool heardOverTheNetwork(int port) {
+    const std::string server = "rtmp://127.0.0.1:" + std::to_string(port) + "/live";
+    ChannelLoudness heard;
+    std::thread receiver([&]() { heard = channelLoudness(server + "/sound", 10); });
+    streamout::Settings settings;
+    settings.targets.push_back({"", server, "sound", true});
+    settings.sound = "1";
+    settings.width = 640;
+    settings.height = 360;
+    VideoRecorder recorder;
+    recorder.setNetworkTargets(streamout::planTargets(settings).targets);
+    std::string error;
+    std::string detail;
+    CHECK(recorder.open(streamout::toRecordSettings(settings), "test", streamout::kSoundRate, error, detail));
+    const auto quietRight = [](size_t count, size_t start, double rate) {
+        const std::vector<float> left = sine(count, start, rate);
+        std::vector<float> stereo(count * 2u);
+        for (size_t i = 0; i < count; ++i) {
+            stereo[i * 2] = left[i];
+            stereo[i * 2 + 1] = left[i] * 0.25f;
+        }
+        return stereo;
+    };
+    StereoTap tap;
+    SoundPump pump;
+    const auto began = std::chrono::steady_clock::now();
+    double wall = 0.0;
+    double connectedAt = -1.0;
+    size_t produced = 0;
+    int64_t last = -1;
+    while (connectedAt < 0.0 ? wall < 8.0 : wall < connectedAt + 4.0) {
+        wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count();
+        const size_t due = static_cast<size_t>(wall * 44100.0 * 1.003);
+        if (due > produced) {
+            tap.pushStereo(quietRight(due - produced, produced, 44100.0).data(), due - produced, 44100);
+            produced = due;
+        }
+        if (!recorder.suspended()) {
+            connectedAt = connectedAt < 0.0 ? wall : connectedAt;
+            const std::vector<float>& chunk = pump.pull(&tap, wall, streamout::kSoundRate);
+            recorder.submitAudio(chunk.data(), chunk.size() / 2u, wall);
+            const int64_t index = static_cast<int64_t>(wall * settings.fps);
+            uint8_t* frame = index > last ? recorder.acquireFrame() : nullptr;
+            if (frame != nullptr) {
+                fillFrame(frame, settings.width, settings.height, index, false);
+                recorder.submitFrame(frame, index);
+                last = index;
+            }
+        }
+        sleepMs(5);
+    }
+    for (int i = 0; i < 15 && connectedAt >= 0.0; ++i) {
+        wall = connectedAt + 7200.0 + static_cast<double>(i) / settings.fps;
+        recorder.submitAudio(quietRight(1600, static_cast<size_t>(i) * 1600, 48000.0).data(), 1600, wall);
+        uint8_t* frame = recorder.acquireFrame();
+        if (frame != nullptr) {
+            fillFrame(frame, settings.width, settings.height, i, false);
+            recorder.submitFrame(frame, static_cast<int64_t>(wall * settings.fps));
+        }
+        sleepMs(20);
+    }
+    const auto ending = std::chrono::steady_clock::now();
+    recorder.finish(wall);
+    CHECK(recorder.waitUntilDone(10.0));
+    const double ended = std::chrono::duration<double>(std::chrono::steady_clock::now() - ending).count();
+    receiver.join();
+    if (connectedAt < 0.0) {
+        return false;
+    }
+    CHECK(ended < 6.0);
+    CHECK(recorder.stats().audioInsertedSeconds < 2.0);
+    CHECK(heard.channels == 2);
+    CHECK(heard.frames > 150000 && heard.frames < 260000);
+    CHECK(heard.left > 0.31 && heard.left < 0.37);
+    CHECK(heard.right > 0.077 && heard.right < 0.094);
+    std::printf("  sound of an input over RTMP: %.2f s, left %.3f right %.3f\n", static_cast<double>(heard.frames) / 48000.0, heard.left, heard.right);
+    return true;
+}
+
+void testSoundOverTheNetwork(const RecordCapabilities& caps) {
+    if (!caps.available(RecordProfile::H264Software)) {
+        return;
+    }
+    bool connected = false;
+    for (int attempt = 0; attempt < 3 && !connected; ++attempt) {
+        connected = heardOverTheNetwork(static_cast<int>(20000 + std::chrono::steady_clock::now().time_since_epoch().count() / 1000 % 20000));
+    }
+    CHECK(connected);
+}
+
 void testAlpha(const RecordCapabilities& caps, const fs::path& scratch) {
     for (RecordProfile profile : {RecordProfile::ProRes4444, RecordProfile::HapAlpha, RecordProfile::Ffv1, RecordProfile::Vp9}) {
         if (!caps.available(profile)) {
@@ -1287,6 +1424,30 @@ void testBackgroundOpen(const RecordCapabilities& caps, const fs::path& scratch)
         }
         break;
     }
+}
+
+void testEndWithSlowEncoder(const RecordCapabilities& caps, const fs::path& scratch) {
+    if (!caps.available(RecordProfile::H264Software)) {
+        return;
+    }
+    const std::string path = (scratch / "hurried.mp4").string();
+    RecorderTestHooks hooks;
+    hooks.encodeDelayMs = 800;
+    VideoRecorder recorder;
+    recorder.setTestHooks(hooks);
+    std::string error;
+    std::string detail;
+    CHECK(recorder.open(testSettings(RecordProfile::H264Software, false), path, 48000, error, detail));
+    for (int64_t k = 0; k < 8; ++k) {
+        submitIndex(recorder, 640, 360, k, false);
+    }
+    recorder.finish(8.0 / 30.0);
+    CHECK(!recorder.waitUntilDone(1.0));
+    recorder.skipQueued();
+    CHECK(recorder.waitUntilDone(4.0));
+    CHECK(recorder.stats().state == RecordState::Finished);
+    const Probe probe = probeFile(path, 30);
+    CHECK(probe.ok && !probe.pts.empty() && probe.pts.size() < 8);
 }
 
 void testEmptyAndEarlyStop(const RecordCapabilities& caps, const fs::path& scratch) {
@@ -1568,11 +1729,14 @@ void testRecorderSuite(const fs::path& scratch) {
     testLongSoundBlocks(caps, scratch);
     testExceptionInTheEncoder(caps, scratch);
     testDeadTargets(caps);
+    testHangingTarget(caps);
+    testSoundOverTheNetwork(caps);
     testAlpha(caps, scratch);
     std::printf("slow encoder, cancel, failures, crash safety:\n");
     testBackpressure(caps, scratch);
     testCancel(caps, scratch);
     testBackgroundOpen(caps, scratch);
+    testEndWithSlowEncoder(caps, scratch);
     testEmptyAndEarlyStop(caps, scratch);
     testWriteFailure(caps, scratch);
     testDiskLow(caps, scratch);

@@ -59,6 +59,7 @@ struct RecordStats {
 struct RecorderTestHooks {
     int encodeDelayMs = 0;
     int sendDelayMs = 0;
+    int connectDelayMs = 0;
     int failWritesAfter = -1;
     uint64_t minFreeBytes = 0;
     void (*frameTap)(void* user, const uint8_t* rgba, int width, int height, int64_t index) = nullptr;
@@ -105,6 +106,7 @@ public:
     bool submitAudioWaiting(const float* samples, size_t frames, double wallSeconds, double timeoutSeconds);
     void finish(double wallSeconds);
     void cancel();
+    void skipQueued();
     bool waitUntilDone(double timeoutSeconds);
     RecordStats stats() const;
     RecordState state() const;

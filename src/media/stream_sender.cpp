@@ -2,6 +2,7 @@
 
 #ifdef NYREXVJ_HAVE_FFMPEG
 
+#include "core/log.hpp"
 #include "core/stream_secrets.hpp"
 #include "media/ffmpeg_log.hpp"
 #include "media/tls_trust.hpp"
@@ -74,8 +75,8 @@ std::vector<std::string> secretsOf(const streamout::Target& target) {
 
 }
 
-StreamSender::StreamSender(const FfmpegApi& api, const streamout::Target& target, int sendDelayMs)
-    : api_(api), target_(target), sendDelayMs_(sendDelayMs), plan_(ReconnectPolicy(), target.login) {
+StreamSender::StreamSender(const FfmpegApi& api, const streamout::Target& target, int sendDelayMs, int connectDelayMs)
+    : api_(api), target_(target), sendDelayMs_(sendDelayMs), connectDelayMs_(connectDelayMs), plan_(ReconnectPolicy(), target.login) {
     status_.slot = target.slot;
     status_.role = target.role;
     status_.name = target.name;
@@ -157,6 +158,20 @@ void StreamSender::join() {
     if (worker_.joinable()) {
         worker_.join();
     }
+}
+
+void StreamSender::leaveBehind(std::unique_ptr<StreamSender> sender) {
+    static std::mutex& mutex = *new std::mutex();
+    static std::vector<std::unique_ptr<StreamSender>>& left = *new std::vector<std::unique_ptr<StreamSender>>();
+    sender->cancel();
+    {
+        std::lock_guard<std::mutex> lock(sender->mutex_);
+        sender->onConnected_ = nullptr;
+    }
+    logLine("A target of the network output did not stop in time and was left behind: " + sender->target_.display);
+    std::lock_guard<std::mutex> lock(mutex);
+    std::erase_if(left, [](const std::unique_ptr<StreamSender>& old) { return old->ended(); });
+    left.push_back(std::move(sender));
 }
 
 int StreamSender::interrupted(void* opaque) {
@@ -296,6 +311,9 @@ std::string StreamSender::openFailure(int code, double seconds, bool& refused) c
 bool StreamSender::connect(bool& refused) {
     refused = false;
     disconnect();
+    if (connectDelayMs_ > 0) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(connectDelayMs_));
+    }
     const auto began = Clock::now();
     const auto elapsed = [&]() { return std::chrono::duration<double>(Clock::now() - began).count(); };
     const int created = api_.avformat_alloc_output_context2(&format_, nullptr, target_.muxer.c_str(), target_.url.c_str());
@@ -505,7 +523,10 @@ void StreamSender::run() {
             }
             everConnected_ = true;
             connected_ = true;
-            onConnected_();
+            std::lock_guard<std::mutex> lock(mutex_);
+            if (onConnected_) {
+                onConnected_();
+            }
             continue;
         }
         Item item;

@@ -126,6 +126,7 @@ const char* roleName(Role role);
 const char* roleLabel(Role role);
 std::string targetLabel(const TargetEntry& entry, int slot);
 bool splitRtmpKey(std::string& url, std::string& key);
+void enterAddress(TargetEntry& entry, const std::string& url, const std::string& key);
 Check checkTarget(const std::string& address, stream::Profile profile, const std::string& key = std::string());
 Plan planTargets(const Settings& settings);
 Settings normalize(const Settings& requested);

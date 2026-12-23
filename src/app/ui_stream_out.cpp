@@ -163,8 +163,12 @@ void drawPeak(const char* id, float peak) {
 
 }
 
-void App::persistStreamOut() {
+void App::persistStreamOut(bool addresses) {
     settings_.streamOut = streamout::normalize(settings_.streamOut);
+    if (!addresses) {
+        saveSettings(settings_);
+        return;
+    }
     std::string problem;
     if (!saveSettings(settings_, &problem) && !problem.empty()) {
         warn(trMessage(problem));
@@ -199,7 +203,7 @@ StereoSource* App::streamSoundSource(const std::string& id) {
 
 void App::routeStreamSound() {
     const int route = soundRoute(settings_.streamOut.sound);
-    const bool tapped = route >= 0 && streamOut_.active();
+    const bool tapped = route >= 0 && streamOut_.recording();
     if (tapped && !streamUi_.tapped) {
         streamUi_.tap.clear();
     }
@@ -410,10 +414,12 @@ void App::drawStreamTargets(const RecordStatus& status) {
         }
         ImGui::PushID(slot);
         bool on = entry.on;
+        ImGui::BeginDisabled(status.state == RecordState::Starting);
         if (ImGui::Checkbox("##on", &on)) {
             switched = slot;
             switchOn = on;
         }
+        ImGui::EndDisabled();
         ImGui::SetItemTooltip("%s", tr("Sends to this target. You can switch it while the output runs, the other targets go on."));
         ImGui::BeginDisabled(live != nullptr);
         bool typing = false;
@@ -457,16 +463,15 @@ void App::drawStreamTargets(const RecordStatus& status) {
         ImGui::EndDisabled();
         edit.typing = typing && !committed;
         if (committed) {
-            streamout::TargetEntry next;
+            const std::string key = rtmp || !entry.key.empty() ? std::string(edit.key.data()) : std::string();
+            streamout::TargetEntry next = entry;
             next.name = edit.name.data();
-            next.url = edit.url.data();
-            next.key = rtmp || !entry.key.empty() ? std::string(edit.key.data()) : std::string();
-            next.on = entry.on;
-            streamout::splitRtmpKey(next.url, next.key);
+            streamout::enterAddress(next, edit.url.data(), key);
             const stream::ParseResult check = stream::parseOutputUrl(next.url);
             edit.problem = next.url.empty() || check.ok ? std::string() : check.error;
             if (!edit.problem.empty()) {
                 next.url = entry.url;
+                next.key = key;
             }
             entry = next;
             changed = true;
@@ -509,7 +514,7 @@ void App::drawStreamTargets(const RecordStatus& status) {
         ImGui::PopID();
     }
     if (changed) {
-        persistStreamOut();
+        persistStreamOut(true);
     }
     if (switched >= 0) {
         toggleStreamTarget(switched, switchOn);

@@ -20,6 +20,7 @@ class RateMatcher {
 public:
     static constexpr double kTargetFillSeconds = 0.06;
     static constexpr double kMaxFillSeconds = 0.5;
+    static constexpr double kLateSeconds = 0.25;
 
     void configure(int sourceRate, int targetRate, int channels = 1);
     void reset();

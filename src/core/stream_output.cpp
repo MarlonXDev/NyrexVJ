@@ -166,6 +166,19 @@ bool splitRtmpKey(std::string& url, std::string& key) {
     return true;
 }
 
+void enterAddress(TargetEntry& entry, const std::string& url, const std::string& key) {
+    const std::string address = trimmed(url);
+    const bool changed = address != entry.url;
+    std::string pasted;
+    entry.url = address;
+    entry.key = trimmed(key);
+    if (changed && splitRtmpKey(entry.url, pasted)) {
+        entry.key = pasted;
+        return;
+    }
+    splitRtmpKey(entry.url, entry.key);
+}
+
 Check checkTarget(const std::string& address, stream::Profile profile, const std::string& streamKey) {
     std::string text = trimmed(address);
     std::string key = trimmed(streamKey);

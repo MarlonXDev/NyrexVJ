@@ -291,7 +291,11 @@ void testRateMatcher() {
         CHECK(matcher.stats().droppedFrames >= 70000);
         std::vector<float> piece;
         matcher.pull(800, piece);
-        CHECK(matcher.stats().fillSeconds <= nvj::RateMatcher::kMaxFillSeconds + 0.001);
+        CHECK(matcher.stats().fillSeconds <= nvj::RateMatcher::kTargetFillSeconds + 0.001);
+        matcher.push(huge.data(), 19200);
+        matcher.pull(19200, piece);
+        CHECK(std::count(piece.begin(), piece.end(), 0.0f) == 0);
+        CHECK(matcher.stats().fillSeconds > 0.03 && matcher.stats().fillSeconds < 0.1);
         matcher.configure(44100, 48000);
         CHECK(!matcher.primed());
         CHECK(matcher.stats().droppedFrames == 0);

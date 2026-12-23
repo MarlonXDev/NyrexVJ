@@ -80,13 +80,13 @@ void Recorder::setSoundOffset(double seconds) {
 }
 
 void Recorder::pullSound(StereoSource* source) {
-    if (!video_ || firstFrame_ || !video_->hasSound() || video_->suspended()) {
+    if (!video_ || !video_->hasSound()) {
         return;
     }
-    const double wall = clock_() - origin_;
-    const std::vector<float>& chunk = pump_.pull(source, wall, streamout::kSoundRate);
-    if (!chunk.empty()) {
-        video_->submitAudio(chunk.data(), chunk.size() / 2u, wall);
+    const double now = clock_();
+    const std::vector<float>& chunk = pump_.pull(source, now, streamout::kSoundRate);
+    if (!chunk.empty() && !firstFrame_ && !video_->suspended()) {
+        video_->submitAudio(chunk.data(), chunk.size() / 2u, now - origin_);
     }
 }
 
@@ -650,7 +650,10 @@ void Recorder::shutdown(double timeoutSeconds) {
     if (!video_) {
         return;
     }
-    if (video_->state() == RecordState::Recording) {
+    const RecordState state = video_->state();
+    if (state == RecordState::Starting) {
+        video_->cancel();
+    } else if (state == RecordState::Recording) {
         harvest(!network_);
         stop(clock_());
         if (stopping_) {
@@ -659,7 +662,11 @@ void Recorder::shutdown(double timeoutSeconds) {
         }
     }
     if (!video_->waitUntilDone(timeoutSeconds)) {
-        video_->cancel();
+        if (network_) {
+            video_->cancel();
+        } else {
+            video_->skipQueued();
+        }
         video_->waitUntilDone(5.0);
     }
     releaseGl();

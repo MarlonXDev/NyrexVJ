@@ -5100,6 +5100,8 @@ Two displays of the same model have the same name. If the wrong one is taken, bo
 
 The picture does not stop when you minimize the main window. The engine and every output keep running: the output windows, Spout, NDI, the recording, the network sync, MIDI and OSC. Only the interface is not drawn, which saves work.
 
+Click an output window, and the keys for the most important things work there while the main window is minimized: Blackout with `B` or `Ctrl+Shift+B`, [Still picture](#master/still-picture) with `Ctrl+Shift+F`, [Emergency picture](#master/emergency-picture) with `Ctrl+Shift+E` and [Next DJ](#line-up/lineup-next) with `Ctrl+Page Down`. `F11` and `Esc` belong to the output as always. All other keys do nothing until the main window is back.
+
 On Windows the outputs also keep running while you drag the window, change its size or keep a menu open. After such a moment the log holds a line with the longest gap. If an output ever stops while you move the window, tell the maintainers and attach that line.
 
 ## Test pattern {#test-pattern}
@@ -11725,7 +11727,7 @@ NyrexVJ takes care that a slip on the keyboard or a wrong click does not change 
 | --- | --- |
 | The Clip Creator, the node effect editor, the shader editor, the timeline or the pixel mapping is in front | Keys without `Ctrl` or `Alt`, for example `B`, `Space`, `1` to `8` and `Page Down`, do nothing to the show. This also counts for keys that you put on a control. F keys and combinations with `Ctrl` or `Alt` still work. Click the deck to use the single keys again |
 | You need black right now | `Ctrl+Shift+B` switches the Blackout in every window, also in an output window and while you type a text |
-| An output window is in front | The shortcuts work there too. `F11` and `Esc` belong to the output |
+| An output window is in front | The shortcuts work there too. `F11` and `Esc` belong to the output. While the main window is minimized only [the most important keys](#outputs/minimized) work |
 | You close the output windows with `F8`, `Ctrl+Shift+D` or Close all | NyrexVJ asks first |
 | An update is ready while an output, a stream or a recording runs | Only Install when closing is offered. The new version starts the next time you open the program |
 | You press Cancel and delete on a recording | NyrexVJ asks. Keep recording goes on |

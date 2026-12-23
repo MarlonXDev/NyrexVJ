@@ -20,6 +20,7 @@ std::string editorShortcutText(shortcuts::Action action);
 std::string editorShortcutHint(shortcuts::Action action);
 void drawChangedKeysNote(shortcuts::Scope scope);
 void connectOutputKeys(bool on);
+void noteOutputPress(ImGuiKey key, bool ctrl, bool shift, bool alt);
 std::vector<shortcuts::Action> takeKeysWhileMinimised(const shortcuts::Table& table);
 int shortcutOnKey(const shortcuts::Table& table, const KeyBinding& key);
 std::vector<shortcuts::Action> leaveKeysToControls(shortcuts::Table& table, const std::vector<KeyBinding>& keys);

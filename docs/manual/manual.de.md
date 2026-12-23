@@ -5100,6 +5100,8 @@ Zwei Bildschirme desselben Modells heißen gleich. Wird der falsche genommen, be
 
 Das Bild bleibt nicht stehen, wenn du das Hauptfenster minimierst. Die Engine und jede Ausgabe laufen weiter: die Ausgabefenster, Spout, NDI, die Aufnahme, der Netzwerk-Sync, MIDI und OSC. Nur die Oberfläche wird nicht gezeichnet, das spart Arbeit.
 
+Klick auf ein Ausgabefenster, dann gehen dort auch bei minimiertem Hauptfenster die Tasten für das Wichtigste: Blackout mit `B` oder `Strg+Umschalt+B`, [Standbild](#master/still-picture) mit `Strg+Umschalt+F`, [Notfallbild](#master/emergency-picture) mit `Strg+Umschalt+E` und [Nächster DJ](#line-up/lineup-next) mit `Strg+Bild ab`. `F11` und `Esc` gehören wie immer der Ausgabe. Alle anderen Tasten tun nichts, bis das Hauptfenster wieder da ist.
+
 Unter Windows laufen die Ausgaben auch weiter, während du das Fenster ziehst, seine Größe änderst oder ein Menü offen hältst. Danach steht im Protokoll eine Zeile mit der längsten Lücke. Bleibt eine Ausgabe beim Verschieben doch einmal stehen, sag den Maintainern Bescheid und häng diese Zeile an.
 
 ## Testbild {#test-pattern}
@@ -11725,7 +11727,7 @@ NyrexVJ achtet darauf, dass ein Ausrutscher auf der Tastatur oder ein falscher K
 | --- | --- |
 | Der Clip Creator, der Knoten-Effekt-Editor, der Shader-Editor, die Zeitleiste oder das Pixel-Mapping ist vorn | Tasten ohne `Strg` oder `Alt`, zum Beispiel `B`, `Leertaste`, `1` bis `8` und `Bild ab`, tun an der Show nichts. Das gilt auch für Tasten, die du auf einen Regler gelegt hast. F-Tasten und Kombinationen mit `Strg` oder `Alt` gehen weiter. Klick auf das Deck, dann gelten die einzelnen Tasten wieder |
 | Du brauchst sofort Schwarz | `Strg+Umschalt+B` schaltet den Blackout in jedem Fenster, auch in einem Ausgabefenster und während du einen Text tippst |
-| Ein Ausgabefenster ist vorn | Die Tastenkürzel gelten auch dort. `F11` und `Esc` gehören der Ausgabe |
+| Ein Ausgabefenster ist vorn | Die Tastenkürzel gelten auch dort. `F11` und `Esc` gehören der Ausgabe. Ist das Hauptfenster minimiert, gehen nur [die wichtigsten Tasten](#outputs/minimized) |
 | Du schließt die Ausgabefenster mit `F8`, `Strg+Umschalt+D` oder Alle schließen | NyrexVJ fragt vorher nach |
 | Ein Update ist bereit, während eine Ausgabe, ein Stream oder eine Aufnahme läuft | Es gibt nur Beim Beenden installieren. Die neue Version startet, wenn du das Programm das nächste Mal öffnest |
 | Du drückst bei einer Aufnahme Abbrechen und löschen | NyrexVJ fragt nach. Weiter aufnehmen macht weiter |

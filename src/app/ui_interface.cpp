@@ -198,6 +198,9 @@ void outputKeyToInterface(int key, int scancode, bool down, int mods) {
     if (translated != ImGuiKey_None) {
         io.AddKeyEvent(translated, down);
     }
+    if (down && translated != ImGuiKey_None) {
+        noteOutputPress(translated, (mods & GLFW_MOD_CONTROL) != 0, (mods & GLFW_MOD_SHIFT) != 0, (mods & GLFW_MOD_ALT) != 0);
+    }
 }
 
 }

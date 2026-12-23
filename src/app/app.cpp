@@ -1449,10 +1449,14 @@ void App::frame(double dt, bool drawUi) {
             if (uiLocked_ || offlineBusy) {
                 break;
             }
-            if (action == shortcuts::Action::BlackoutAnywhere) {
+            if (action == shortcuts::Action::BlackoutAnywhere || action == shortcuts::Action::Blackout) {
                 engine_.blackout = !engine_.blackout;
             } else if (action == shortcuts::Action::EmergencyAnywhere) {
                 toggleEmergencyPicture();
+            } else if (action == shortcuts::Action::StillPicture) {
+                toggleStillPicture();
+            } else if (action == shortcuts::Action::NextDj) {
+                nextDj();
             }
         }
         autosaveTick(dt);

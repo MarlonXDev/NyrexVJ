@@ -161,37 +161,71 @@ void drawChangedKeysNote(shortcuts::Scope scope) {
     ImGui::PopTextWrapPos();
 }
 
+namespace {
+
+struct OutputPress {
+    ImGuiKey key = ImGuiKey_None;
+    bool ctrl = false;
+    bool shift = false;
+    bool alt = false;
+};
+
+constexpr size_t kMostOutputPresses = 32;
+std::vector<OutputPress> outputPresses;
+int outputPressFrame = -1;
+
+bool worksWithoutInterface(shortcuts::Action action) {
+    return action == shortcuts::Action::Blackout || action == shortcuts::Action::StillPicture || action == shortcuts::Action::NextDj;
+}
+
+}
+
+void noteOutputPress(ImGuiKey key, bool ctrl, bool shift, bool alt) {
+    if (outputPressFrame != ImGui::GetFrameCount()) {
+        outputPressFrame = ImGui::GetFrameCount();
+        outputPresses.clear();
+    }
+    if (outputPresses.size() < kMostOutputPresses) {
+        outputPresses.push_back({key, ctrl, shift, alt});
+    }
+}
+
 std::vector<shortcuts::Action> takeKeysWhileMinimised(const shortcuts::Table& table) {
     std::vector<shortcuts::Action> pressed;
-    ImGuiContext* context = ImGui::GetCurrentContext();
-    if (context == nullptr || context->InputEventsQueue.empty()) {
-        return pressed;
-    }
-    ImGuiIO& io = context->IO;
-    bool ctrl = io.KeyCtrl;
-    bool shift = io.KeyShift;
-    bool alt = io.KeyAlt;
-    for (const ImGuiInputEvent& event : context->InputEventsQueue) {
+    const auto collect = [&](const OutputPress& press, bool (*meant)(shortcuts::Action)) {
+        for (int i = 0; i < shortcuts::kActionCount; ++i) {
+            const shortcuts::Action action = static_cast<shortcuts::Action>(i);
+            const shortcuts::Binding& binding = table.get(action);
+            if (meant(action) && !binding.empty() && imguiKeyFor(binding.key) == press.key && binding.ctrl == press.ctrl && binding.shift == press.shift && binding.alt == press.alt) {
+                pressed.push_back(action);
+            }
+        }
+    };
+    ImGuiContext& context = *ImGui::GetCurrentContext();
+    ImGuiIO& io = context.IO;
+    OutputPress held{ImGuiKey_None, io.KeyCtrl, io.KeyShift, io.KeyAlt};
+    for (const ImGuiInputEvent& event : context.InputEventsQueue) {
         if (event.Type != ImGuiInputEventType_Key) {
             continue;
         }
         const ImGuiKey key = event.Key.Key;
         if (key == ImGuiMod_Ctrl) {
-            ctrl = event.Key.Down;
+            held.ctrl = event.Key.Down;
         } else if (key == ImGuiMod_Shift) {
-            shift = event.Key.Down;
+            held.shift = event.Key.Down;
         } else if (key == ImGuiMod_Alt) {
-            alt = event.Key.Down;
+            held.alt = event.Key.Down;
         } else if (event.Key.Down) {
-            for (int i = 0; i < shortcuts::kActionCount; ++i) {
-                const shortcuts::Action action = static_cast<shortcuts::Action>(i);
-                const shortcuts::Binding& binding = table.get(action);
-                if (shortcuts::worksEverywhere(action) && !binding.empty() && imguiKeyFor(binding.key) == key && binding.ctrl == ctrl && binding.shift == shift && binding.alt == alt) {
-                    pressed.push_back(action);
-                }
-            }
+            held.key = key;
+            collect(held, &shortcuts::worksEverywhere);
         }
     }
+    if (outputPressFrame == ImGui::GetFrameCount()) {
+        for (const OutputPress& press : outputPresses) {
+            collect(press, &worksWithoutInterface);
+        }
+    }
+    outputPresses.clear();
     io.ClearEventsQueue();
     io.ClearInputKeys();
     io.ClearInputMouse();

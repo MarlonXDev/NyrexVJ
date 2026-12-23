@@ -309,6 +309,34 @@ void testKeysWhileMinimised() {
     tap(ImGuiKey_F12, false, false);
     CHECK(nvj::takeKeysWhileMinimised(table).size() == 1);
     frame(nullptr);
+
+    table = sc::Table();
+    const auto pressInOutput = [&tap](ImGuiKey key, bool ctrl, bool shift) {
+        tap(key, ctrl, shift);
+        nvj::noteOutputPress(key, ctrl, shift, false);
+    };
+    pressInOutput(ImGuiKey_B, false, false);
+    pressInOutput(ImGuiKey_F, true, true);
+    pressInOutput(ImGuiKey_PageDown, true, false);
+    pressInOutput(ImGuiKey_B, true, true);
+    pressInOutput(ImGuiKey_1, false, false);
+    pressInOutput(ImGuiKey_S, true, false);
+    CHECK((nvj::takeKeysWhileMinimised(table) == std::vector<sc::Action>{sc::Action::BlackoutAnywhere, sc::Action::Blackout, sc::Action::StillPicture, sc::Action::NextDj}));
+    CHECK(nvj::takeKeysWhileMinimised(table).empty());
+    late = false;
+    for (int i = 0; i < 4; ++i) {
+        frame([&]() { late = late || ImGui::IsKeyPressed(ImGuiKey_B, false) || ImGui::IsKeyPressed(ImGuiKey_F, false) || ImGui::IsKeyPressed(ImGuiKey_PageDown, false); });
+    }
+    CHECK(!late);
+
+    nvj::noteOutputPress(ImGuiKey_B, false, false, false);
+    frame(nullptr);
+    CHECK(nvj::takeKeysWhileMinimised(table).empty());
+    for (int i = 0; i < 100; ++i) {
+        nvj::noteOutputPress(ImGuiKey_B, false, false, false);
+    }
+    CHECK(nvj::takeKeysWhileMinimised(table).size() == 32);
+    frame(nullptr);
 }
 
 nvj::KeyBinding controlKey(const char* name, bool ctrl, bool shift) {

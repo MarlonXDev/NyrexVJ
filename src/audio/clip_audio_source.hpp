@@ -95,6 +95,7 @@ private:
     std::string error_;
     bool ok_ = false;
     std::vector<float> samples_;
+    std::vector<float> side_;
     size_t cursor_ = 0;
 };
 

@@ -586,7 +586,7 @@ bool OfflineSystem::renderFrame(std::string& error) {
         }
         if (run.spec.audio == offline::AudioMode::File) {
             const double wall = offline::frameTime(index + 1, run.spec.fps);
-            if (!recorder_.pushSamplesExact(run.audio.samples(), run.audio.sampleCount(), wall, kIoTimeout)) {
+            if (!recorder_.pushStereoExact(run.audio.stereo(), run.audio.sampleCount(), wall, kIoTimeout)) {
                 error = "The encoder did not take the sound in time";
                 return false;
             }

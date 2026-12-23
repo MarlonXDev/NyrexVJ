@@ -1,16 +1,12 @@
 #pragma once
 
+#include "audio/stereo_source.hpp"
+
 #include <cstddef>
 #include <cstdint>
 #include <vector>
 
 namespace nvj {
-
-class StereoSource {
-public:
-    virtual ~StereoSource() = default;
-    virtual size_t read(float* stereo, size_t frames, int sampleRate) = 0;
-};
 
 class ToneSource final : public StereoSource {
 public:

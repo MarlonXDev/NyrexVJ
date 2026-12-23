@@ -633,7 +633,7 @@ void App::drawRecordingPage() {
         if (info.audio == RecordAudioCodec::None) {
             ImGui::TextDisabled("%s", tr("This format cannot hold sound."));
         } else if (wantAudio && !deviceAudio) {
-            ImGui::TextColored(kWarn, "%s", tr("No audio input is selected, so the file will have no sound. Choose an input in Settings, Audio. The demo signal is not recorded."));
+            ImGui::TextColored(kWarn, "%s", audioHub_.recorderRoute() == kAudioRouteClips ? tr("The sound of the clips is off, so the file will have no sound. Turn on Play sound from clips in the window Clip sound.") : tr("No audio input is selected, so the file will have no sound. Choose an input in Settings, Audio. The demo signal is not recorded."));
         } else {
             ImGui::TextDisabled("%s", tr("The sound comes from the audio source in Settings, Audio."));
         }

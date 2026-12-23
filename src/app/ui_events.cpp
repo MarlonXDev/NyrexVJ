@@ -115,6 +115,16 @@ const char* kindLabel(EventKind kind) {
         return tr("Timecode lost");
     case EventKind::Start:
         return tr("The rules start");
+    case EventKind::Snare:
+        return tr("A snare from the audio");
+    case EventKind::HiHat:
+        return tr("A hi-hat from the audio");
+    case EventKind::BuildUp:
+        return tr("A build-up in the music");
+    case EventKind::Breakdown:
+        return tr("A breakdown in the music");
+    case EventKind::Drop:
+        return tr("The drop in the music");
     }
     return "";
 }
@@ -368,7 +378,13 @@ void App::updateEvents(double dt) {
     frame.running = !engine_.paused;
     frame.timecodeValid = sync_.timecodeActive();
     frame.timecodeSeconds = sync_.timecodeSeconds();
-    frame.audioBeat = engine_.audio().beatNow;
+    const AudioFeatures& audio = engine_.audio();
+    frame.audioBeat = audio.beatNow;
+    frame.snare = audio.snareNow;
+    frame.hiHat = audio.hatNow;
+    frame.buildUp = audio.buildUpNow;
+    frame.breakdown = audio.breakdownNow;
+    frame.drop = audio.dropNow;
     frame.clockJumps = engine_.beatClock().jumps();
     frame.allowed = !netSync_.suppressesAutomation();
     events_.update(frame);

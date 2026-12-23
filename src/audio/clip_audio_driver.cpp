@@ -2,10 +2,24 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace nvj {
 
-ClipAudioDriver::ClipAudioDriver() : feeder_(mixer_) {}
+namespace {
+
+bool openOn(AudioOutput* output, ClipAudioMixer& mixer, const OutputWish& wish, std::string& error) {
+    if (output == nullptr) {
+        error = "this platform has no sound output";
+        return false;
+    }
+    output->setChannelLayout(wish.channels, wish.first);
+    return output->start(mixer, wish.device, error);
+}
+
+}
+
+ClipAudioDriver::ClipAudioDriver(OutputFactory factory) : feeder_(mixer_), factory_(std::move(factory)) {}
 
 ClipAudioDriver::~ClipAudioDriver() {
     stopOutput();
@@ -20,13 +34,8 @@ void ClipAudioDriver::configureFollow(const FollowSettings& settings) {
 
 bool ClipAudioDriver::startOutput(const std::string& deviceId, std::string& error, int channels, int first) {
     stopOutput();
-    std::unique_ptr<AudioOutput> output = createAudioOutput();
-    if (!output) {
-        error = "this platform has no sound output";
-        return false;
-    }
-    output->setChannelLayout(channels, first);
-    if (!output->start(mixer_, deviceId, error)) {
+    std::unique_ptr<AudioOutput> output = factory_();
+    if (!openOn(output.get(), mixer_, {deviceId, channels, first}, error)) {
         return false;
     }
     output_ = std::move(output);
@@ -65,9 +74,100 @@ void ClipAudioDriver::renderManual(double seconds) {
 
 void ClipAudioDriver::stopOutput() {
     manual_ = false;
+    if (job_) {
+        takeJob();
+    }
     if (output_) {
         output_->stop();
         output_.reset();
+    }
+    discard_ = false;
+    tried_ = false;
+    outputMessage_.clear();
+}
+
+void ClipAudioDriver::startJob(bool open) {
+    std::shared_ptr<OutputJob> job = std::make_shared<OutputJob>();
+    job->old = std::move(output_);
+    job_ = job;
+    worker_ = std::thread([job, open, wish = wish_, factory = factory_, &mixer = mixer_]() {
+        try {
+            if (job->old) {
+                job->old->stop();
+                job->old.reset();
+            }
+            if (open) {
+                std::unique_ptr<AudioOutput> output = factory();
+                if (openOn(output.get(), mixer, wish, job->error)) {
+                    job->output = std::move(output);
+                }
+            }
+        } catch (...) {
+            job->error = "Could not open the audio output device";
+        }
+        job->done.store(true);
+    });
+}
+
+void ClipAudioDriver::takeJob() {
+    if (worker_.joinable()) {
+        worker_.join();
+    }
+    const std::shared_ptr<OutputJob> job = std::exchange(job_, nullptr);
+    output_ = std::move(job->output);
+    outputError_ = job->error;
+}
+
+bool ClipAudioDriver::outputBusy() {
+    if (!job_) {
+        return false;
+    }
+    if (!job_->done.load()) {
+        return true;
+    }
+    takeJob();
+    if (std::exchange(discard_, false) && output_) {
+        startJob(false);
+        return true;
+    }
+    return false;
+}
+
+void ClipAudioDriver::closeOutput() {
+    manual_ = false;
+    retryAt_ = 0.0;
+    tried_ = false;
+    outputMessage_.clear();
+    if (outputBusy()) {
+        discard_ = true;
+    } else if (output_) {
+        startJob(false);
+    }
+}
+
+void ClipAudioDriver::keepOutput(const OutputWish& wish, double now) {
+    if (outputBusy()) {
+        return;
+    }
+    const bool changed = !(wish == wish_);
+    if (!changed && outputRunning()) {
+        tried_ = false;
+        outputMessage_.clear();
+        return;
+    }
+    if (changed) {
+        wish_ = wish;
+        retryAt_ = now;
+        outputMessage_.clear();
+    } else if (tried_) {
+        outputMessage_ = outputError_;
+        retryAt_ = now + kRetrySeconds;
+    }
+    tried_ = false;
+    if (now >= retryAt_) {
+        tried_ = true;
+        retryAt_ = now + kReopenSeconds;
+        startJob(true);
     }
 }
 

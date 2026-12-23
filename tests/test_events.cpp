@@ -114,6 +114,7 @@ struct Rig {
     bool running = true;
     bool allowed = true;
     bool audio = false;
+    EventFrame sound;
     unsigned long long jumps = 0;
     int bar = 4;
 
@@ -131,7 +132,7 @@ struct Rig {
         if (timecode && tcRuns) {
             tc += d;
         }
-        EventFrame frame;
+        EventFrame frame = sound;
         frame.dt = d;
         frame.time = time;
         frame.beat = beat;
@@ -366,7 +367,7 @@ std::vector<std::string> collectMessages() {
 
 void testNames() {
     CHECK(namesRoundTrip<EventNodeType>(7, eventNodeTypeName, eventNodeTypeFromName));
-    CHECK(namesRoundTrip<EventKind>(8, eventKindName, eventKindFromName));
+    CHECK(namesRoundTrip<EventKind>(13, eventKindName, eventKindFromName));
     CHECK(namesRoundTrip<EventSource>(3, eventSourceName, eventSourceFromName));
     CHECK(namesRoundTrip<CompareOp>(6, compareOpName, compareOpFromName));
     CHECK(namesRoundTrip<LogicOp>(4, logicOpName, logicOpFromName));
@@ -937,6 +938,26 @@ void testEventNodes() {
         rig.audio = false;
         rig.frames(5);
         CHECK(rig.pulses(audio) == 1);
+    }
+    {
+        const std::pair<EventKind, bool EventFrame::*> sounds[] = {{EventKind::Snare, &EventFrame::snare}, {EventKind::HiHat, &EventFrame::hiHat}, {EventKind::BuildUp, &EventFrame::buildUp}, {EventKind::Breakdown, &EventFrame::breakdown}, {EventKind::Drop, &EventFrame::drop}};
+        Build b;
+        std::vector<int> nodes;
+        for (const auto& entry : sounds) {
+            nodes.push_back(b.event(entry.first));
+        }
+        Rig rig(b.graph);
+        rig.frames(3);
+        for (size_t i = 0; i < nodes.size(); ++i) {
+            rig.sound.*sounds[i].second = true;
+            rig.step();
+            rig.sound.*sounds[i].second = false;
+            rig.frames(10);
+            for (size_t n = 0; n < nodes.size(); ++n) {
+                CHECK(rig.pulses(nodes[n]) == (n <= i ? 1u : 0u));
+            }
+        }
+        CHECK(!eventKindNeedsTarget(EventKind::Drop) && !eventKindNeedsTarget(EventKind::Snare));
     }
     {
         Build b;

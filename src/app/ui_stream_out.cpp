@@ -17,6 +17,8 @@
 #include <cmath>
 #include <cstdio>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace nvj {
 
@@ -43,6 +45,7 @@ constexpr int kOutRates[] = {24, 25, 30, 50, 60};
 constexpr int kSoundRates[] = {128, 160, 192, 256, 320};
 constexpr int kKeyframeChoices[] = {0, 500, 1000, 2000, 4000};
 constexpr double kQuietAfterSeconds = 3.0;
+constexpr const char* kVrchatProgram = "vrchat.exe";
 
 const char* profileName(int profile) {
     switch (profile) {
@@ -129,6 +132,21 @@ void fillText(std::array<char, N>& buffer, const std::string& text) {
     std::snprintf(buffer.data(), buffer.size(), "%s", text.c_str());
 }
 
+int soundRoute(const std::string& id) {
+    const int route = audioRouteFromName(id);
+    return id == audioRouteName(route) ? route : -1;
+}
+
+bool hearsWholePc(const AudioSystem& input) {
+    const std::string& selected = input.selected();
+    const ProgramSource program = programSourceFromId(selected);
+    if (program.valid()) {
+        return program.everythingElse && !sameProgram(program.program, kVrchatProgram);
+    }
+    const std::vector<AudioDevice>& devices = input.devices();
+    return std::any_of(devices.begin(), devices.end(), [&](const AudioDevice& device) { return device.id == selected && device.kind == AudioDeviceKind::System; });
+}
+
 void drawPeak(const char* id, float peak) {
     const float width = ui::px(220.0f);
     const float height = std::max(3.0f, ui::px(5.0f));
@@ -154,11 +172,42 @@ void App::persistStreamOut() {
 }
 
 std::vector<StreamSoundChoice> App::streamSoundChoices() const {
-    return {{"", tr("Off"), false}, {"tone", tr("Test tone"), false}};
+    std::vector<StreamSoundChoice> choices = {{"", tr("Off"), false}, {"tone", tr("Test tone"), false}};
+    bool mixHearsAll = false;
+    bool freeShown = false;
+    for (int i = 0; i < kAudioInputMax; ++i) {
+        const std::string id = audioRouteName(i);
+        const AudioSystem& input = audioHub_.input(i);
+        const bool hearsAll = hearsWholePc(input);
+        mixHearsAll = mixHearsAll || (hearsAll && (i == 0 ? settings_.audioInput1Mix : settings_.audioExtra[static_cast<size_t>(i - 1)].mix));
+        const bool hidden = input.selected().empty() && id != settings_.streamOut.sound && std::exchange(freeShown, true);
+        if (!hidden) {
+            choices.push_back({id, std::string(audioRouteTitle(i)) + ": " + audioInputLabel(i), hearsAll});
+        }
+    }
+    choices.push_back({audioRouteName(kAudioRouteMix), audioRouteTitle(kAudioRouteMix), mixHearsAll});
+    choices.push_back({audioRouteName(kAudioRouteClips), audioRouteTitle(kAudioRouteClips), false});
+    return choices;
 }
 
 StereoSource* App::streamSoundSource(const std::string& id) {
-    return id == "tone" ? &streamUi_.tone : nullptr;
+    if (id == "tone") {
+        return &streamUi_.tone;
+    }
+    return soundRoute(id) >= 0 ? &streamUi_.tap : nullptr;
+}
+
+void App::routeStreamSound() {
+    const int route = soundRoute(settings_.streamOut.sound);
+    const bool tapped = route >= 0 && streamOut_.active();
+    if (tapped && !streamUi_.tapped) {
+        streamUi_.tap.clear();
+    }
+    streamUi_.tapped = tapped;
+    if (tapped) {
+        audioHub_.setFeedRoute(SoundFeed::Stream, route);
+    }
+    audioHub_.setFeed(SoundFeed::Stream, tapped ? &streamUi_.tap : nullptr);
 }
 
 bool App::startStreamOut() {
@@ -645,6 +694,15 @@ void App::drawStreamSound(bool running) {
         ImGui::EndCombo();
     }
     ImGui::EndDisabled();
+    const int route = soundRoute(stream.sound);
+    if (route >= 0 && route < kAudioInputMax) {
+        ImGui::SetNextItemWidth(ui::px(260.0f));
+        if (ui::beginCombo(trId("Source", "streamOutInput"), audioInputLabel(route).c_str(), ImGuiComboFlags_HeightLarge)) {
+            drawAudioInputChoices(route);
+            ImGui::EndCombo();
+        }
+        drawAudioInputState(route);
+    }
     if (current->systemSound) {
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextColored(kWarn, "%s", tr("The system sound holds everything this PC plays. When VRChat runs on this PC, the stream sends its own sound back as an echo."));

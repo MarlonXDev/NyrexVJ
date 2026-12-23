@@ -1,24 +1,11 @@
 #include "audio/audio_input.hpp"
 
+#include "audio/program_capture_win.hpp"
+#include "audio/wasapi_util.hpp"
 #include "core/guarded.hpp"
 
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-
-#include <audioclient.h>
-#include <mmdeviceapi.h>
-#include <mmreg.h>
-
-#include <algorithm>
 #include <atomic>
 #include <chrono>
-#include <cstdint>
-#include <cstring>
 #include <future>
 #include <memory>
 #include <mutex>
@@ -28,70 +15,12 @@ namespace nvj {
 
 namespace {
 
+using wasapi::ComPtr;
+using wasapi::ComScope;
+using wasapi::narrow;
+using wasapi::widen;
+
 const PROPERTYKEY kFriendlyNameKey = {{0xa45c254e, 0xdf1c, 0x4efd, {0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0}}, 14};
-
-template <class T>
-class ComPtr {
-public:
-    ComPtr() = default;
-    ComPtr(const ComPtr&) = delete;
-    ComPtr& operator=(const ComPtr&) = delete;
-    ~ComPtr() { reset(); }
-    void reset() {
-        if (ptr_) {
-            ptr_->Release();
-            ptr_ = nullptr;
-        }
-    }
-    T** put() {
-        reset();
-        return &ptr_;
-    }
-    T* get() const { return ptr_; }
-    T* operator->() const { return ptr_; }
-    explicit operator bool() const { return ptr_ != nullptr; }
-
-private:
-    T* ptr_ = nullptr;
-};
-
-class ComScope {
-public:
-    ComScope() {
-        HRESULT result = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-        owned_ = result == S_OK || result == S_FALSE;
-    }
-    ~ComScope() {
-        if (owned_) {
-            CoUninitialize();
-        }
-    }
-    ComScope(const ComScope&) = delete;
-    ComScope& operator=(const ComScope&) = delete;
-
-private:
-    bool owned_ = false;
-};
-
-std::string narrow(const std::wstring& text) {
-    if (text.empty()) {
-        return std::string();
-    }
-    int size = WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
-    std::string result(static_cast<size_t>(size), '\0');
-    WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), result.data(), size, nullptr, nullptr);
-    return result;
-}
-
-std::wstring widen(const std::string& text) {
-    if (text.empty()) {
-        return std::wstring();
-    }
-    int size = MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
-    std::wstring result(static_cast<size_t>(size), L'\0');
-    MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), result.data(), size);
-    return result;
-}
 
 std::string deviceName(IMMDevice* device) {
     ComPtr<IPropertyStore> store;
@@ -136,6 +65,7 @@ void collect(IMMDeviceEnumerator* enumerator, EDataFlow flow, std::vector<AudioD
         }
         AudioDevice entry;
         entry.loopback = flow == eRender;
+        entry.kind = entry.loopback ? AudioDeviceKind::System : AudioDeviceKind::Input;
         entry.id = std::string(entry.loopback ? "out:" : "in:") + id;
         entry.name = deviceName(device.get());
         out.push_back(entry);
@@ -150,16 +80,23 @@ public:
         std::vector<AudioDevice> devices;
         ComScope com;
         ComPtr<IMMDeviceEnumerator> enumerator;
-        if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator), reinterpret_cast<void**>(enumerator.put())))) {
+        if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator), enumerator.putVoid()))) {
             return devices;
         }
         collect(enumerator.get(), eRender, devices);
         collect(enumerator.get(), eCapture, devices);
+        appendWindowsPrograms(enumerator.get(), devices);
         return devices;
     }
 
+    ProgramSoundSupport programSupport() override { return windowsProgramSupport(); }
+
     bool start(const std::string& id, std::string& error) override {
         stop();
+        const ProgramSource source = programSourceFromId(id);
+        if (source.valid()) {
+            return programs_.start(source, error);
+        }
         bool loopback = false;
         std::string endpoint;
         if (id.rfind("out:", 0) == 0) {
@@ -189,6 +126,7 @@ public:
     }
 
     void stop() override {
+        programs_.stop();
         stopRequested_ = true;
         if (thread_.joinable()) {
             thread_.join();
@@ -198,17 +136,18 @@ public:
         buffer_.clear();
     }
 
-    bool running() const override { return running_ && !failed_; }
-    int sampleRate() const override { return sampleRate_; }
+    bool running() const override { return programs_.running() || (running_ && !failed_); }
+    bool waiting() const override { return programs_.running() && programs_.waiting(); }
+    int sampleRate() const override { return programs_.running() ? WindowsProgramCapture::kSampleRate : sampleRate_.load(); }
 
-    bool supportsChannel() const override { return true; }
-
-    void setChannel(AudioChannel channel) override { channel_.store(channel); }
-
-    void drain(std::vector<float>& mono) override {
+    void drain(std::vector<float>& stereo) override {
+        if (programs_.running()) {
+            programs_.drain(stereo);
+            return;
+        }
+        stereo.clear();
         std::lock_guard<std::mutex> lock(mutex_);
-        mono.swap(buffer_);
-        buffer_.clear();
+        stereo.swap(buffer_);
     }
 
 private:
@@ -227,7 +166,7 @@ private:
             ready->set_value(message);
         };
 
-        if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator), reinterpret_cast<void**>(enumerator.put())))) {
+        if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator), enumerator.putVoid()))) {
             fail("Could not open the audio system");
             return;
         }
@@ -235,7 +174,7 @@ private:
             fail("Audio device not found");
             return;
         }
-        if (FAILED(device->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr, reinterpret_cast<void**>(client.put())))) {
+        if (FAILED(device->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr, client.putVoid()))) {
             fail("Could not open the audio device");
             return;
         }
@@ -248,21 +187,13 @@ private:
             fail("Could not start capturing from this device");
             return;
         }
-        if (FAILED(client->GetService(__uuidof(IAudioCaptureClient), reinterpret_cast<void**>(capture.put())))) {
+        if (FAILED(client->GetService(__uuidof(IAudioCaptureClient), capture.putVoid()))) {
             fail("Could not start capturing from this device");
             return;
         }
 
-        const int channels = std::max<int>(1, format->nChannels);
-        const int bits = format->wBitsPerSample;
-        bool isFloat = format->wFormatTag == WAVE_FORMAT_IEEE_FLOAT;
-        if (format->wFormatTag == WAVE_FORMAT_EXTENSIBLE && format->cbSize >= 22) {
-            const WAVEFORMATEXTENSIBLE* extensible = reinterpret_cast<const WAVEFORMATEXTENSIBLE*>(format);
-            isFloat = extensible->SubFormat.Data1 == WAVE_FORMAT_IEEE_FLOAT;
-        }
-        sampleRate_ = static_cast<int>(format->nSamplesPerSec);
-        const int bytesPerSample = bits / 8;
-        const int frameBytes = bytesPerSample * channels;
+        const wasapi::WaveLayout layout = wasapi::layoutOf(*format);
+        sampleRate_ = layout.rate;
         CoTaskMemFree(format);
         format = nullptr;
 
@@ -272,7 +203,8 @@ private:
         }
         ready->set_value(std::string());
 
-        std::vector<float> converted;
+        std::vector<float> interleaved;
+        std::vector<float> stereo;
         while (!stopRequested_) {
             std::this_thread::sleep_for(std::chrono::milliseconds(8));
             UINT32 packet = 0;
@@ -289,55 +221,17 @@ private:
                     failed_ = true;
                     break;
                 }
-                converted.assign(frames, 0.0f);
-                const AudioChannel mode = channel_.load();
-                if (!(bufferFlags & AUDCLNT_BUFFERFLAGS_SILENT) && data) {
-                    for (UINT32 f = 0; f < frames; ++f) {
-                        const BYTE* frame = data + static_cast<size_t>(f) * static_cast<size_t>(frameBytes);
-                        float sum = 0.0f;
-                        float first = 0.0f;
-                        float second = 0.0f;
-                        for (int c = 0; c < channels; ++c) {
-                            const BYTE* sample = frame + c * bytesPerSample;
-                            float value = 0.0f;
-                            if (isFloat && bytesPerSample == 4) {
-                                std::memcpy(&value, sample, 4);
-                            } else if (bytesPerSample == 2) {
-                                std::int16_t raw;
-                                std::memcpy(&raw, sample, 2);
-                                value = static_cast<float>(raw) / 32768.0f;
-                            } else if (bytesPerSample == 3) {
-                                std::int32_t raw = (static_cast<std::int32_t>(sample[2]) << 24) | (static_cast<std::int32_t>(sample[1]) << 16) | (static_cast<std::int32_t>(sample[0]) << 8);
-                                value = static_cast<float>(raw) / 2147483648.0f;
-                            } else if (bytesPerSample == 4) {
-                                std::int32_t raw;
-                                std::memcpy(&raw, sample, 4);
-                                value = static_cast<float>(raw) / 2147483648.0f;
-                            }
-                            sum += value;
-                            if (c == 0) {
-                                first = value;
-                            } else if (c == 1) {
-                                second = value;
-                            }
-                        }
-                        if (mode == AudioChannel::Left || (mode == AudioChannel::Right && channels < 2)) {
-                            converted[f] = first;
-                        } else if (mode == AudioChannel::Right) {
-                            converted[f] = second;
-                        } else {
-                            converted[f] = sum / static_cast<float>(channels);
-                        }
-                    }
-                }
+                wasapi::readSamples(data, frames, (bufferFlags & AUDCLNT_BUFFERFLAGS_SILENT) != 0, layout, interleaved);
                 capture->ReleaseBuffer(frames);
+                stereo.clear();
+                appendStereo(interleaved.data(), frames, layout.channels, loopback, stereo);
                 {
                     std::lock_guard<std::mutex> lock(mutex_);
-                    buffer_.insert(buffer_.end(), converted.begin(), converted.end());
-                    const size_t limit = static_cast<size_t>(sampleRate_) * 2;
-                    if (buffer_.size() > limit) {
-                        buffer_.erase(buffer_.begin(), buffer_.begin() + static_cast<std::ptrdiff_t>(buffer_.size() - limit));
+                    const size_t limit = static_cast<size_t>(sampleRate_) * 2 * 2;
+                    if (buffer_.size() + stereo.size() > limit) {
+                        buffer_.clear();
                     }
+                    buffer_.insert(buffer_.end(), stereo.begin(), stereo.end());
                 }
                 if (FAILED(capture->GetNextPacketSize(&packet))) {
                     failed_ = true;
@@ -351,12 +245,12 @@ private:
         client->Stop();
     }
 
+    WindowsProgramCapture programs_;
     std::thread thread_;
     std::atomic<bool> stopRequested_{false};
     std::atomic<bool> running_{false};
     std::atomic<bool> failed_{false};
     std::atomic<int> sampleRate_{48000};
-    std::atomic<AudioChannel> channel_{AudioChannel::Mix};
     std::mutex mutex_;
     std::vector<float> buffer_;
 };

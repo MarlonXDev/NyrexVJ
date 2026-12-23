@@ -7,7 +7,7 @@ namespace nvj {
 class AudioSink {
 public:
     virtual ~AudioSink() = default;
-    virtual void pushSamples(const float* samples, size_t count, int sampleRate) = 0;
+    virtual void pushStereo(const float* stereo, size_t frames, int sampleRate) = 0;
 };
 
 }

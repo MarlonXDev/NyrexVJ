@@ -119,21 +119,6 @@ unsigned App::audioInputMask() const {
     return mask;
 }
 
-std::string App::audioSourceLabel() const {
-    if (audio_.selected().empty()) {
-        return tr("Off");
-    }
-    if (audio_.selected() == AudioSystem::demoId()) {
-        return tr("Demo signal");
-    }
-    for (const AudioDevice& device : audio_.devices()) {
-        if (device.id == audio_.selected()) {
-            return std::string(device.loopback ? tr("System audio: ") : tr("Input: ")) + device.name;
-        }
-    }
-    return audio_.selected();
-}
-
 void App::openSettings(int page) {
     settingsOpen_ = true;
     settingsFocus_ = true;

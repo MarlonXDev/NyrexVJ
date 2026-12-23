@@ -15,6 +15,7 @@ extern bool (*GImNyrexHelpHook)(const char* fmt, va_list args);
 #include "media/depth_model.hpp"
 #include "render/shader_source.hpp"
 #include "scene3d/scene_doc.hpp"
+#include "audio/audio_clock.hpp"
 #include "audio/clip_audio_source.hpp"
 #include "media/media_image.hpp"
 #include "app/shortcut_keys.hpp"
@@ -61,6 +62,8 @@ extern bool (*GImNyrexHelpHook)(const char* fmt, va_list args);
 namespace nvj {
 
 namespace {
+
+constexpr size_t kClipTapFrames = 8192;
 
 Composition emptyComposition() {
     Composition comp;
@@ -403,18 +406,16 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     refreshUserPresets();
 
     audioHub_.setReconnect(settings_.audioReconnect);
-    audioHub_.refreshDevices();
+    audioHub_.requestDevices();
     if (options.audioDemo) {
-        audio_.select(AudioSystem::demoId());
+        audio_.choose(AudioSystem::demoId());
     } else if (!settings_.audioDevice.empty()) {
-        if (!audio_.select(settings_.audioDevice)) {
-            logLine("Audio device could not be restored: " + audio_.error());
-        }
+        audio_.choose(settings_.audioDevice);
     }
     for (int i = 0; i < kExtraAudioInputs; ++i) {
         const std::string& device = settings_.audioExtra[static_cast<size_t>(i)].device;
-        if (!device.empty() && !audioHub_.input(i + 1).select(device)) {
-            logLine("Audio input " + std::to_string(i + 2) + " could not be restored: " + audioHub_.input(i + 1).error());
+        if (!device.empty()) {
+            audioHub_.input(i + 1).choose(device);
         }
     }
 
@@ -664,6 +665,7 @@ void App::shutdown() {
     importJob_.stop();
     finishShowSave();
     audioHub_.setRecorder(nullptr);
+    audioHub_.setFeed(SoundFeed::Stream, nullptr);
     soundRecorder_.stop();
     streamOut_.shutdown(5.0);
     recorder_.shutdown(10.0);
@@ -908,68 +910,42 @@ void App::updateAudio(double dt) {
     audioHub_.setSpectrumScale(spectrumScale);
     audioHub_.setCrossovers(settings_.audioCrossLow, settings_.audioCrossHigh);
     audioHub_.setLatency(static_cast<double>(settings_.audioLatencyMs) * 0.001);
+    audioHub_.setDelay(static_cast<double>(settings_.audioDelaySeconds));
+    audioHub_.setAutoGain(settings_.audioAutoGain);
+    audioHub_.setEventSensitivity(settings_.audioEventSensitivity);
+    audioHub_.setTempoRange(tempoRangeFromName(settings_.audioTempoRange.c_str()));
+    audioHub_.setBeatFold(beatFoldFromName(settings_.audioTempoFold.c_str()));
     audioHub_.setChannel(audioChannelFromName(settings_.audioChannel.c_str()));
-    const bool clipsDrive = settings_.audioMain == "clips";
-    audioHub_.setMainRoute(audioRouteFromName(clipsDrive ? std::string("1") : settings_.audioMain));
+    audioHub_.setMainRoute(audioRouteFromName(settings_.audioMain));
     audioHub_.lockRecorderRoute(recorder_.active());
-    const bool clipsRecord = settings_.audioRecorder == "clips";
-    audioHub_.setRecorderRoute(audioRouteFromName(clipsRecord ? std::string("1") : settings_.audioRecorder));
-    audioHub_.detachRecorder(clipsRecord);
+    audioHub_.setRecorderRoute(audioRouteFromName(settings_.audioRecorder));
+    routeStreamSound();
+    passClipSound();
     audioHub_.update(dt, engine_.comp.bpm);
-    const bool tapRecorder = clipsRecord && audioHub_.recorderDetached();
-    clipAudio_.driver().mixer().setTap(clipsDrive || tapRecorder);
-    if (clipsDrive || tapRecorder) {
-        const int rate = clipAudio_.driver().mixer().rate();
-        if (rate != clipAnalyzerRate_) {
-            clipAnalyzer_.configure(rate);
-            clipAnalyzerRate_ = rate;
-        }
-        clipAnalyzer_.setSmoothing(settings_.audioSmoothing);
-        clipAnalyzer_.setBeatSensitivity(settings_.audioBeatSensitivity);
-        clipAnalyzer_.setImproved(settings_.audioTracking == "improved");
-        clipAnalyzer_.setScale(spectrumScale);
-        clipAnalyzer_.setCrossovers(settings_.audioCrossLow, settings_.audioCrossHigh);
-        clipTap_.resize(16384);
-        size_t total = 0;
-        for (int round = 0; round < 4; ++round) {
-            const size_t got = clipAudio_.driver().mixer().readTap(clipTap_.data(), clipTap_.size());
-            if (got == 0) {
-                break;
-            }
-            if (clipsDrive) {
-                clipAnalyzer_.push(clipTap_.data(), got);
-            }
-            if (tapRecorder) {
-                recordSplit_.pushSamples(clipTap_.data(), got, clipAudio_.driver().mixer().rate());
-            }
-            total += got;
-        }
-        clipTapQuiet_ = total > 0 ? 0.0 : clipTapQuiet_ + dt;
-        if (clipsDrive) {
-            clipAnalyzer_.setActive(clipAudio_.outputOpen() && clipTapQuiet_ < 0.5);
-            clipAnalyzer_.advance(dt);
-        }
-    }
-    const AudioFeatures& features = clipsDrive ? clipAnalyzer_.features() : audioHub_.mainFeatures();
+    const AudioFeatures& features = audioHub_.mainFeatures();
     engine_.setAudio(features);
     engine_.setAudioInputs(audioHub_.bands());
-    const SyncMode syncMode = netSync_.effectiveSyncMode(syncModeFromName(settings_.syncMode.c_str()));
-    const bool audioFollow = settings_.audioSyncBpm || syncMode == SyncMode::Audio;
-    if (audioFollow && features.active) {
-        SyncObservation presence;
-        presence.source = SyncSource::Audio;
-        engine_.beatClock().report(presence);
+    AudioClockOptions clock;
+    clock.follow = settings_.audioSyncBpm || netSync_.effectiveSyncMode(syncModeFromName(settings_.syncMode.c_str())) == SyncMode::Audio;
+    clock.fold = beatFoldFromName(settings_.audioTempoFold.c_str());
+    driveClockFromAudio(engine_.beatClock(), features, clock);
+}
+
+void App::passClipSound() {
+    ClipAudioMixer& mixer = clipAudio_.driver().mixer();
+    const bool wanted = audioHub_.wantsClipSound();
+    mixer.setTap(wanted);
+    audioHub_.setClipSound(clipAudio_.outputOpen(), mixer.rate());
+    if (!wanted) {
+        return;
     }
-    const SyncSource activeSource = engine_.beatClock().active();
-    const bool audioDrives = syncMode == SyncMode::Manual || activeSource == SyncSource::Audio || activeSource == SyncSource::Manual;
-    if (audioFollow && features.active && audioDrives) {
-        if (features.bpm > 40.0f && features.bpmConfidence > 0.55f) {
-            float blended = engine_.comp.bpm + (features.bpm - engine_.comp.bpm) * 0.08f;
-            engine_.comp.bpm = std::clamp(blended, 40.0f, 240.0f);
+    clipTap_.resize(kClipTapFrames * 2);
+    for (int round = 0; round < 4; ++round) {
+        const size_t frames = mixer.readTap(clipTap_.data(), kClipTapFrames);
+        if (frames == 0) {
+            break;
         }
-        if (features.beatNow) {
-            engine_.nudgeBeat(0.35f);
-        }
+        audioHub_.pushClipSound(clipTap_.data(), frames, mixer.rate());
     }
 }
 
@@ -993,6 +969,7 @@ void App::updateSync(double dt) {
     SyncConfig config;
     config.mode = netSync_.effectiveSyncMode(syncModeFromName(settings_.syncMode.c_str()));
     config.latencyMs = settings_.syncLatencyMs;
+    config.musicDelaySeconds = settings_.audioDelayMusicData ? static_cast<double>(settings_.audioDelaySeconds) : 0.0;
     config.barAlign = settings_.syncBarAlign;
     config.tempoFold = tempoFoldFromName(settings_.syncTempoFold.c_str());
     config.djLink = settings_.djLinkEnabled;
@@ -2212,24 +2189,7 @@ void App::drawMenuBar() {
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu(trId("Audio", "menuAudio"))) {
-        if (ImGui::MenuItem(tr("Off"), nullptr, audio_.selected().empty())) {
-            audio_.select("");
-        }
-        if (ImGui::MenuItem(tr("Demo signal"), nullptr, audio_.selected() == AudioSystem::demoId())) {
-            audio_.select(AudioSystem::demoId());
-        }
-        for (const AudioDevice& device : audio_.devices()) {
-            std::string label = std::string(device.loopback ? tr("System audio: ") : tr("Input: ")) + device.name;
-            if (ImGui::MenuItem(label.c_str(), nullptr, audio_.selected() == device.id)) {
-                if (!audio_.select(device.id)) {
-                    toast(trMessage(audio_.error()));
-                }
-            }
-        }
-        ImGui::Separator();
-        if (ImGui::MenuItem(tr("Refresh devices"))) {
-            audioHub_.refreshDevices();
-        }
+        drawAudioInputChoices(0);
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu(trId("Timeline", "menuTimeline"))) {

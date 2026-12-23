@@ -205,6 +205,7 @@ void DjShowSystem::update(DjFrame frame) {
     time_ += frame.dt;
     frame.time = time_;
     store_.update(frame.dt);
+    releaseTitles();
     runner_.update(frame, *this);
 }
 
@@ -258,16 +259,41 @@ void DjShowSystem::midi(const MidiMessage& message) {
 
 bool DjShowSystem::title(const std::string& text) {
     const std::string clean = djCleanTitle(text);
-    if (clean.empty() || clean == lastTitle_) {
+    if (clean.empty() || clean == newestTitle_) {
         return false;
     }
+    newestTitle_ = clean;
+    if (titleDelay_.active()) {
+        titleDelay_.push(time_, clean);
+    } else {
+        showTitle(clean);
+    }
+    return true;
+}
+
+void DjShowSystem::setTitleDelay(double seconds) {
+    const bool delayed = titleDelay_.active();
+    if (delayed && !(seconds > 0.0) && titleDelay_.size() > 0) {
+        showTitle(newestTitle_);
+    }
+    titleDelay_.setDelay(seconds);
+}
+
+void DjShowSystem::releaseTitles() {
+    std::string clean;
+    double late = 0.0;
+    while (titleDelay_.pop(time_, clean, late)) {
+        showTitle(clean);
+    }
+}
+
+void DjShowSystem::showTitle(const std::string& clean) {
     lastTitle_ = clean;
     ++titles_;
     DjMessage converted;
     converted.title = true;
     converted.text = clean;
     runner_.push(converted);
-    return true;
 }
 
 void DjShowSystem::pollTitleFile(const std::string& path, double dt) {

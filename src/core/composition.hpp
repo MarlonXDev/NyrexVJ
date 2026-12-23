@@ -161,6 +161,11 @@ enum AudioBand {
     BandCrossfader,
     BandRemote1,
     BandRemote8 = BandRemote1 + 7,
+    BandSnare,
+    BandHat,
+    BandBuildUp,
+    BandBreakdown,
+    BandDrop,
     AudioBandCount
 };
 

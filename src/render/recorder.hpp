@@ -86,11 +86,10 @@ public:
     void cancel();
     RecordEvent service();
     void shutdown(double timeoutSeconds);
-    void pushSamples(const float* samples, size_t count, int sampleRate) override;
-    void pushStereo(const float* stereo, size_t frames, int sampleRate);
+    void pushStereo(const float* stereo, size_t frames, int sampleRate) override;
     bool startExact(const RecordSettings& requested, int sourceWidth, int sourceHeight, int audioRate, const std::string& pathUtf8, std::string& error, std::string& detail);
     bool captureExact(GLuint texture, int sourceWidth, int sourceHeight, int64_t index, double timeoutSeconds, std::string& error);
-    bool pushSamplesExact(const float* samples, size_t count, double mediaSeconds, double timeoutSeconds);
+    bool pushStereoExact(const float* stereo, size_t frames, double mediaSeconds, double timeoutSeconds);
     bool finishExact(double mediaSeconds, std::string& error);
     bool exact() const { return exact_; }
     void setNow(double (*clock)());
@@ -113,6 +112,7 @@ private:
     static constexpr int kSlots = 3;
 
     bool begin(const RecordSettings& requested, const std::vector<streamout::Target>& targets, int sourceWidth, int sourceHeight, int audioRate, const std::string& pathUtf8, std::string& error, std::string& detail);
+    const float* soundForFile(const float* stereo, size_t frames);
     bool ensureGl();
     void harvest(bool wait);
     void finishWhenHarvested();

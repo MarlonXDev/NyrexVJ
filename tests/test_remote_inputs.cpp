@@ -208,7 +208,7 @@ void testSaving() {
     CHECK(remoteUnit(config.inputs[2], 1.5f) == 0.5f);
     setRemoteBandMask(0b100u);
     CHECK(remoteBandVisible(BandRemote1 + 2, BandOff) && !remoteBandVisible(BandRemote1, BandOff) && remoteBandVisible(BandRemote1, BandRemote1) && remoteBandVisible(BandBass, BandOff));
-    CHECK(std::string(audioBandName(BandRemote1)) == "OSC 1" && std::string(audioBandName(BandRemote8)) == "OSC 8" && BandRemote8 == AudioBandCount - 1);
+    CHECK(std::string(audioBandName(BandRemote1)) == "OSC 1" && std::string(audioBandName(BandRemote8)) == "OSC 8" && BandRemote8 + 1 == BandSnare);
 }
 
 }

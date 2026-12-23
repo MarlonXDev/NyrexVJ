@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 namespace nvj {
 
@@ -14,11 +15,80 @@ constexpr double kPairWeights[4] = {1.0, 0.8, 0.6, 0.5};
 constexpr double kEnterLock = 0.4;
 constexpr double kLeaveLock = 0.25;
 constexpr double kSilenceHold = 1.5;
+constexpr double kHoldGrace = 4.0;
+constexpr double kOctaveBalance = 0.5;
 
 double decayed(double age) {
     return std::exp2(-age / 3.0);
 }
 
+double wrapHalf(double value) {
+    return value - std::floor(value + 0.5);
+}
+
+double rangeCentre(const TempoLimits& limits) {
+    return std::sqrt(limits.low * limits.high);
+}
+
+}
+
+TempoLimits tempoLimits(TempoRange range) {
+    switch (range) {
+    case TempoRange::Slow:
+        return {60.0, 120.0};
+    case TempoRange::Fast:
+        return {102.0, 204.0};
+    default:
+        return {80.0, 200.0};
+    }
+}
+
+const char* tempoRangeName(TempoRange range) {
+    switch (range) {
+    case TempoRange::Slow:
+        return "slow";
+    case TempoRange::Fast:
+        return "fast";
+    default:
+        return "auto";
+    }
+}
+
+TempoRange tempoRangeFromName(const char* name) {
+    if (name != nullptr) {
+        for (int i = 0; i < kTempoRangeCount; ++i) {
+            if (std::strcmp(name, tempoRangeName(static_cast<TempoRange>(i))) == 0) {
+                return static_cast<TempoRange>(i);
+            }
+        }
+    }
+    return TempoRange::Auto;
+}
+
+const char* beatFoldName(BeatFold fold) {
+    switch (fold) {
+    case BeatFold::Half:
+        return "half";
+    case BeatFold::Double:
+        return "double";
+    default:
+        return "off";
+    }
+}
+
+BeatFold beatFoldFromName(const char* name) {
+    if (name != nullptr) {
+        for (int i = 0; i < kBeatFoldCount; ++i) {
+            if (std::strcmp(name, beatFoldName(static_cast<BeatFold>(i))) == 0) {
+                return static_cast<BeatFold>(i);
+            }
+        }
+    }
+    return BeatFold::Off;
+}
+
+double beatFoldFactor(BeatFold fold) {
+    return fold == BeatFold::Half ? 0.5 : (fold == BeatFold::Double ? 2.0 : 1.0);
 }
 
 void BeatTracker::reset() {
@@ -27,6 +97,8 @@ void BeatTracker::reset() {
     state_ = TrackerState{};
     bpm_ = 0.0;
     gridPhase_ = 0.0;
+    gridBeat_ = 0.0;
+    gridKnown_ = false;
     lastEvaluation_ = -10.0;
     lastAdvance_ = 0.0;
     lastFire_ = -10.0;
@@ -35,10 +107,44 @@ void BeatTracker::reset() {
     candidateBpm_ = 0.0;
     candidateCount_ = 0;
     totalWeight_ = 0.0;
+    holdReleased_ = -100.0;
+    hold_ = false;
     locked_ = false;
 }
 
+void BeatTracker::setRange(TempoRange range) {
+    if (range == range_) {
+        return;
+    }
+    range_ = range;
+    const TempoLimits limits = tempoLimits(range);
+    if (bpm_ > 0.0 && (bpm_ < limits.low || bpm_ > limits.high)) {
+        bpm_ = 0.0;
+        state_ = TrackerState{};
+        candidateBpm_ = 0.0;
+        candidateCount_ = 0;
+        locked_ = false;
+        gridKnown_ = false;
+        previousFraction_ = -1.0;
+    }
+}
+
+void BeatTracker::setHold(bool hold, double now) {
+    if (hold == hold_) {
+        return;
+    }
+    hold_ = hold;
+    if (!hold) {
+        holdReleased_ = now;
+        onsets_.clear();
+        candidateCount_ = 0;
+    }
+}
+
 void BeatTracker::addOnset(double time, float strength) {
+    if (hold_) {
+        return;
+    }
     if (!onsets_.empty() && time <= onsets_.back().time) {
         return;
     }
@@ -85,8 +191,28 @@ BeatTracker::Alignment BeatTracker::align(double bpm, double now, double horizon
     return result;
 }
 
+double BeatTracker::chooseOctave(double bpm, double now) const {
+    const TempoLimits limits = tempoLimits(range_);
+    double slow = bpm;
+    while (slow * 0.5 >= limits.low) {
+        slow *= 0.5;
+    }
+    const double fast = slow * 2.0;
+    if (fast > limits.high) {
+        return slow;
+    }
+    const double slowFit = align(slow, now, kWindow).strength;
+    const double fastFit = align(fast, now, kWindow).strength;
+    return slowFit < kOctaveBalance && fastFit > slowFit * 1.2 ? fast : slow;
+}
+
 void BeatTracker::evaluate(double now) {
     lastEvaluation_ = now;
+    if (hold_) {
+        return;
+    }
+    const bool grace = now - holdReleased_ < kHoldGrace;
+    const TempoLimits limits = tempoLimits(range_);
     while (!onsets_.empty() && now - onsets_.front().time > kWindow) {
         onsets_.pop_front();
     }
@@ -98,6 +224,10 @@ void BeatTracker::evaluate(double now) {
         totalWeight_ += weights[i];
     }
     if (count < 4 || totalWeight_ < 0.4) {
+        if (grace && locked_) {
+            state_.beatConfidence *= 0.9f;
+            return;
+        }
         state_.tempoConfidence *= 0.9f;
         state_.beatConfidence *= 0.9f;
         if (locked_ && state_.tempoConfidence < kLeaveLock) {
@@ -119,27 +249,28 @@ void BeatTracker::evaluate(double now) {
             const double pairWeight = weights[i] * weights[j];
             for (int k = 1; k <= 4; ++k) {
                 const double period = distance / static_cast<double>(k);
-                if (period < 60.0 / kMaxBpm || period > 60.0 / kMinBpm) {
+                if (period < 60.0 / limits.high || period > 60.0 / limits.low) {
                     continue;
                 }
                 const double bpm = 60.0 / period;
                 const double sigma = bpm * 0.012;
-                const double centre = (bpm - kMinBpm) / kBinStep;
+                const double centre = (bpm - kFirstBpm) / kBinStep;
                 const int radius = static_cast<int>(std::ceil(2.5 * sigma / kBinStep));
                 const int from = std::max(0, static_cast<int>(std::floor(centre)) - radius);
                 const int to = std::min(kBins - 1, static_cast<int>(std::floor(centre)) + radius);
                 for (int bin = from; bin <= to; ++bin) {
-                    const double offset = (kMinBpm + bin * kBinStep - bpm) / sigma;
+                    const double offset = (kFirstBpm + bin * kBinStep - bpm) / sigma;
                     histogram_[static_cast<size_t>(bin)] += static_cast<float>(pairWeight * kPairWeights[k - 1] * std::exp(-0.5 * offset * offset));
                 }
             }
         }
     }
+    const double favourite = range_ == TempoRange::Auto ? 125.0 : rangeCentre(limits);
     int best = -1;
     float bestValue = 0.0f;
     for (int bin = 0; bin < kBins; ++bin) {
-        const double bpm = kMinBpm + bin * kBinStep;
-        const double octave = std::log2(bpm / 125.0) / 0.7;
+        const double bpm = kFirstBpm + bin * kBinStep;
+        const double octave = std::log2(bpm / favourite) / 0.7;
         const float shaped = histogram_[static_cast<size_t>(bin)] * static_cast<float>(std::exp(-0.5 * octave * octave));
         if (shaped > bestValue) {
             bestValue = shaped;
@@ -151,15 +282,15 @@ void BeatTracker::evaluate(double now) {
     }
     double refinedSum = 0.0;
     double refinedWeight = 0.0;
-    const double bestBpm = kMinBpm + best * kBinStep;
+    const double bestBpm = kFirstBpm + best * kBinStep;
     for (int bin = 0; bin < kBins; ++bin) {
-        const double bpm = kMinBpm + bin * kBinStep;
+        const double bpm = kFirstBpm + bin * kBinStep;
         if (std::fabs(bpm - bestBpm) <= bestBpm * 0.025) {
             refinedSum += histogram_[static_cast<size_t>(bin)] * bpm;
             refinedWeight += histogram_[static_cast<size_t>(bin)];
         }
     }
-    const double candidate = refinedWeight > 0.0 ? refinedSum / refinedWeight : bestBpm;
+    const double candidate = chooseOctave(refinedWeight > 0.0 ? refinedSum / refinedWeight : bestBpm, now);
     const Alignment candidateAlign = align(candidate, now, kWindow);
     const float candidateConfidence = confidenceFor(candidateAlign.strength, totalWeight_);
 
@@ -209,7 +340,7 @@ void BeatTracker::evaluate(double now) {
     const double period = 60.0 / bpm_;
     const Alignment recent = align(bpm_, now, period * 4.5);
     gridPhase_ = current.phase;
-    state_.bpm = static_cast<float>(bpm_);
+    state_.bpm = static_cast<float>(bpm_ * beatFoldFactor(fold_));
     state_.hasTempo = true;
     state_.tempoConfidence = confidenceFor(current.strength, totalWeight_);
     double recentWeight = 0.0;
@@ -222,7 +353,7 @@ void BeatTracker::evaluate(double now) {
     state_.beatConfidence = static_cast<float>(shapedRecent * std::clamp(recentWeight / 1.2, 0.0, 1.0));
     if (!locked_ && state_.tempoConfidence >= kEnterLock) {
         locked_ = true;
-    } else if (locked_ && state_.tempoConfidence < kLeaveLock) {
+    } else if (locked_ && !grace && state_.tempoConfidence < kLeaveLock) {
         locked_ = false;
     }
 }
@@ -241,18 +372,32 @@ int BeatTracker::advance(double now, bool active) {
     if (!state_.locked) {
         state_.phase = -1.0f;
         previousFraction_ = -1.0;
+        gridKnown_ = false;
         return 0;
     }
+    const double factor = beatFoldFactor(fold_);
     const double period = 60.0 / bpm_;
     const double position = (now + latency_) / period - gridPhase_;
-    const double fraction = position - std::floor(position);
-    state_.phase = static_cast<float>(fraction);
+    if (!gridKnown_) {
+        gridKnown_ = true;
+        gridBeat_ = position - std::floor(position);
+    } else {
+        gridBeat_ += (now - previous) / period;
+        gridBeat_ += wrapHalf(position - gridBeat_);
+        if (gridBeat_ > 1.0e6) {
+            gridBeat_ -= 2.0 * std::floor(gridBeat_ * 0.5);
+        }
+    }
+    const double folded = gridBeat_ * factor;
+    const double fraction = folded - std::floor(folded);
+    const double foldedPeriod = period / factor;
+    state_.phase = static_cast<float>(std::min(fraction, 0.999999));
     int fired = 0;
     if (previousFraction_ >= 0.0 && now > previous) {
         const double forward = fraction - previousFraction_ + (fraction < previousFraction_ ? 1.0 : 0.0);
-        if (fraction < previousFraction_ && forward <= 0.5 && now - lastFire_ > period * 0.6) {
+        if (fraction < previousFraction_ && forward <= 0.5 && now - lastFire_ > foldedPeriod * 0.6) {
             fired = 1;
-            lastFire_ = now - fraction * period;
+            lastFire_ = now - fraction * foldedPeriod;
         }
     }
     previousFraction_ = fraction;

@@ -58,7 +58,10 @@ public:
         std::lock_guard<std::mutex> lock(bus_->mutex);
         std::vector<nvj::AudioDevice> result;
         for (const auto& entry : bus_->present) {
-            result.push_back({entry.first, entry.first, false});
+            nvj::AudioDevice device;
+            device.id = entry.first;
+            device.name = entry.first;
+            result.push_back(device);
         }
         return result;
     }
@@ -96,15 +99,15 @@ public:
 
     int sampleRate() const override { return rate_; }
 
-    void drain(std::vector<float>& mono) override {
-        mono.clear();
+    void drain(std::vector<float>& stereo) override {
+        stereo.clear();
         if (id_.empty()) {
             return;
         }
         std::lock_guard<std::mutex> lock(bus_->mutex);
         auto it = bus_->queue.find(id_);
         if (it != bus_->queue.end()) {
-            mono.swap(it->second);
+            stereo.swap(it->second);
             it->second.clear();
         }
     }
@@ -127,6 +130,8 @@ struct Tone {
     double frequency = 80.0;
     double amplitude = 0.5;
     double drift = 0.0;
+    double left = 1.0;
+    double right = 1.0;
     double phase = 0.0;
     double carry = 0.0;
 
@@ -134,9 +139,11 @@ struct Tone {
         carry += static_cast<double>(rate) * (1.0 + drift) * dt;
         const size_t frames = static_cast<size_t>(carry);
         carry -= static_cast<double>(frames);
-        std::vector<float> block(frames);
+        std::vector<float> block(frames * 2);
         for (size_t i = 0; i < frames; ++i) {
-            block[i] = static_cast<float>(amplitude * std::sin(phase));
+            const double value = amplitude * std::sin(phase);
+            block[2 * i] = static_cast<float>(value * left);
+            block[2 * i + 1] = static_cast<float>(value * right);
             phase += 2.0 * kPi * frequency / static_cast<double>(rate);
         }
         bus->push(id, block);
@@ -170,8 +177,8 @@ struct CountingSink final : nvj::AudioSink {
     int lastRate = 0;
     int calls = 0;
 
-    void pushSamples(const float*, size_t count, int sampleRate) override {
-        samples += count;
+    void pushStereo(const float*, size_t frames, int sampleRate) override {
+        samples += frames;
         lastRate = sampleRate;
         ++calls;
     }
@@ -599,8 +606,8 @@ struct CaptureSink final : nvj::AudioSink {
     std::vector<float> samples;
     int rate = 0;
 
-    void pushSamples(const float* data, size_t count, int sampleRate) override {
-        samples.insert(samples.end(), data, data + count);
+    void pushStereo(const float* data, size_t frames, int sampleRate) override {
+        samples.insert(samples.end(), data, data + frames * 2);
         rate = sampleRate;
     }
 };
@@ -611,8 +618,8 @@ void feedConstant(nvj::AudioMixer& mixer, int input, float value, int rate, doub
     stored += static_cast<double>(rate) * dt;
     const size_t frames = static_cast<size_t>(stored);
     stored -= static_cast<double>(frames);
-    std::vector<float> block(frames, value);
-    mixer.feed(input, block.data(), block.size(), rate);
+    std::vector<float> block(frames * 2, value);
+    mixer.feed(input, block.data(), frames, rate);
 }
 
 bool tailNear(const std::vector<float>& samples, size_t count, float expected, float tolerance) {
@@ -803,7 +810,7 @@ void testModulationSources() {
     CHECK(nvj::BandAudio1Kick == nvj::BandAudio1Bass + 4);
     CHECK(nvj::BandAudio4Kick + 1 == nvj::BandMixxxCrossfader);
     CHECK(nvj::BandMixxxCue + 1 == nvj::BandGroupSound1);
-    CHECK(nvj::BandPitch == nvj::BandGroupSound8 + 1 && nvj::BandNote + 1 == nvj::BandAudio5Bass && nvj::BandAudio8Kick + 1 == nvj::BandBodyTopX && nvj::BandBodyRightY + 2 == nvj::AudioBandCount && nvj::BandCrossfader + 1 == nvj::AudioBandCount);
+    CHECK(nvj::BandPitch == nvj::BandGroupSound8 + 1 && nvj::BandNote + 1 == nvj::BandAudio5Bass && nvj::BandAudio8Kick + 1 == nvj::BandBodyTopX && nvj::BandCrossfader == nvj::BandBodyRightY + 1 && nvj::BandRemote1 == nvj::BandCrossfader + 1 && nvj::BandSnare == nvj::BandRemote8 + 1 && nvj::BandDrop + 1 == nvj::AudioBandCount);
     CHECK(nvj::kAudioInputMax * nvj::kInputBandCount == (nvj::BandAudio4Kick + 1 - nvj::BandAudio1Bass) + (nvj::BandAudio8Kick + 1 - nvj::BandAudio5Bass));
     CHECK(nvj::audioInputBandOffset(nvj::BandAudio5Bass) == 20 && nvj::audioInputBandOffset(nvj::BandAudio8Kick) == 39 && nvj::audioInputBandOffset(nvj::BandNote) == -1);
     CHECK(std::string(nvj::audioBandName(nvj::BandAudio8Kick)) == "Audio 8 Kick" && nvj::audioBandFromName("Audio 6 Mid") == nvj::BandAudio6Bass + 1);

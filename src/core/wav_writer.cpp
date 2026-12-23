@@ -54,10 +54,10 @@ void WavWriter::writeHeader() {
     std::copy_n("WAVEfmt ", 8, header + 8);
     put32(header + 16, 16);
     put16(header + 20, 1);
-    put16(header + 22, 1);
+    put16(header + 22, 2);
     put32(header + 24, rate);
-    put32(header + 28, rate * 2);
-    put16(header + 32, 2);
+    put32(header + 28, rate * 4);
+    put16(header + 32, 4);
     put16(header + 34, 16);
     std::copy_n("data", 4, header + 36);
     put32(header + 40, static_cast<std::uint32_t>(dataBytes_));
@@ -79,11 +79,11 @@ void WavWriter::stop() {
 
 double WavWriter::seconds() const {
     std::lock_guard<std::mutex> lock(mutex_);
-    return rate_ > 0 ? static_cast<double>(dataBytes_) / 2.0 / static_cast<double>(rate_) : 0.0;
+    return rate_ > 0 ? static_cast<double>(dataBytes_) / 4.0 / static_cast<double>(rate_) : 0.0;
 }
 
-void WavWriter::pushSamples(const float* samples, size_t count, int sampleRate) {
-    if (!recording_.load() || samples == nullptr || count == 0 || sampleRate <= 0) {
+void WavWriter::pushStereo(const float* stereo, size_t frames, int sampleRate) {
+    if (!recording_.load() || stereo == nullptr || frames == 0 || sampleRate <= 0) {
         return;
     }
     std::lock_guard<std::mutex> lock(mutex_);
@@ -94,17 +94,22 @@ void WavWriter::pushSamples(const float* samples, size_t count, int sampleRate) 
         rate_ = sampleRate;
         writeHeader();
     }
-    if (dataBytes_ + count * 2 > kMaxSoundFileBytes) {
+    if (sampleRate != rate_) {
+        convertStereo(resampler_, stereo, frames, sampleRate, rate_, converted_);
+        stereo = converted_.data();
+        frames = converted_.size() / 2;
+    }
+    if (dataBytes_ + frames * 4 > kMaxSoundFileBytes) {
         return;
     }
-    std::vector<std::int16_t> pcm(count);
-    for (size_t i = 0; i < count; ++i) {
-        const float value = std::isfinite(samples[i]) ? std::clamp(samples[i], -1.0f, 1.0f) : 0.0f;
-        pcm[i] = static_cast<std::int16_t>(std::lround(value * 32767.0f));
+    pcm_.resize(frames * 2);
+    for (size_t i = 0; i < pcm_.size(); ++i) {
+        const float value = std::isfinite(stereo[i]) ? std::clamp(stereo[i], -1.0f, 1.0f) : 0.0f;
+        pcm_[i] = static_cast<std::int16_t>(std::lround(value * 32767.0f));
     }
-    file_.write(reinterpret_cast<const char*>(pcm.data()), static_cast<std::streamsize>(pcm.size() * sizeof(std::int16_t)));
+    file_.write(reinterpret_cast<const char*>(pcm_.data()), static_cast<std::streamsize>(pcm_.size() * sizeof(std::int16_t)));
     if (file_) {
-        dataBytes_ += pcm.size() * sizeof(std::int16_t);
+        dataBytes_ += pcm_.size() * sizeof(std::int16_t);
     }
 }
 

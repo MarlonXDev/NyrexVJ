@@ -1,6 +1,7 @@
 #pragma once
 
 #include "control/control_system.hpp"
+#include "core/delay_line.hpp"
 #include "core/dj_show.hpp"
 
 #include <filesystem>
@@ -68,12 +69,18 @@ public:
 
     bool title(const std::string& text);
     void clearTitle() { lastTitle_.clear(); }
+    void setTitleDelay(double seconds);
     const std::string& lastTitle() const { return lastTitle_; }
     unsigned long long titles() const { return titles_; }
     void pollTitleFile(const std::string& path, double dt);
 
 private:
+    void showTitle(const std::string& clean);
+    void releaseTitles();
+
     std::string lastTitle_;
+    std::string newestTitle_;
+    DelayLine<std::string> titleDelay_{64};
     unsigned long long titles_ = 0;
     double titleWait_ = 0.0;
     std::string titleFileText_;

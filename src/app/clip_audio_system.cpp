@@ -14,37 +14,49 @@
 
 namespace nvj {
 
+void ClipAudioSystem::keepOutput(ClipAudioDriver& driver, const std::string& device, int channel, const char* label, double now) {
+    const std::string before = driver.outputMessage();
+    driver.keepOutput({device, channelsForOutput(channel), channel - 1}, now);
+    if (!driver.outputMessage().empty() && driver.outputMessage() != before) {
+        logLine(std::string(label) + ": " + driver.outputMessage());
+    }
+}
+
 void ClipAudioSystem::start(const ClipAudioConfig& config, double now) {
     device_ = config.device;
     channel_ = normalizedOutputChannel(config.channel);
-    message_.clear();
     if (config.device == simulatedId()) {
+        if (driver_.outputBusy()) {
+            return;
+        }
         driver_.startOutputManual();
         lastClock_ = -1.0;
-        driver_.startThread();
-        running_ = true;
-        return;
-    }
-    channel_ = normalizedOutputChannel(config.channel);
-    std::string error;
-    if (!driver_.startOutput(config.device, error, channelsForOutput(channel_), channel_ - 1)) {
-        message_ = error;
-        retryAt_ = now + 5.0;
-        logLine("Clip sound output: " + error);
-        return;
+    } else {
+        keepOutput(driver_, device_, channel_, "Clip sound output", now);
+        if (!driver_.outputRunning()) {
+            return;
+        }
     }
     driver_.startThread();
     running_ = true;
 }
 
+void ClipAudioSystem::leave(std::unique_ptr<ClipAudioDriver> driver) {
+    const std::array<LayerAudioRequest, kClipAudioLayers> none;
+    driver->update(0.0, none);
+    driver->stopThread();
+    driver->feeder().pump();
+    driver->closeOutput();
+    leaving_.push_back(std::move(driver));
+}
+
+void ClipAudioSystem::dropClosedDrivers() {
+    std::erase_if(leaving_, [](const std::unique_ptr<ClipAudioDriver>& driver) { return !driver->outputBusy(); });
+}
+
 void ClipAudioSystem::stopCue() {
     if (cue_) {
-        std::array<LayerAudioRequest, kClipAudioLayers> none;
-        cue_->update(0.0, none);
-        cue_->stopThread();
-        cue_->feeder().pump();
-        cue_->stopOutput();
-        cue_.reset();
+        leave(std::move(cue_));
     }
     cueDevice_.clear();
 }
@@ -65,22 +77,12 @@ void ClipAudioSystem::updateCue(const ClipAudioConfig& config, const Composition
         stopCue();
     }
     if (!cue_) {
-        if (now < cueRetryAt_) {
-            return;
-        }
         cue_ = std::make_unique<ClipAudioDriver>();
-        std::string error;
-        if (!cue_->startOutput(config.cueDevice, error)) {
-            cue_.reset();
-            cueMessage_ = error;
-            cueRetryAt_ = now + 5.0;
-            logLine("Cue sound output: " + error);
-            return;
-        }
         cue_->startThread();
         cueDevice_ = config.cueDevice;
         cueMessage_.clear();
     }
+    keepOutput(*cue_, cueDevice_, 1, "Cue sound output", now);
     std::array<LayerAudioRequest, kClipAudioLayers> cued = requests;
     for (int l = 0; l < kClipAudioLayers; ++l) {
         LayerAudioRequest& request = cued[static_cast<size_t>(l)];
@@ -99,12 +101,7 @@ void ClipAudioSystem::updateCue(const ClipAudioConfig& config, const Composition
 void ClipAudioSystem::stopExtra(int output) {
     ExtraOutput& extra = extras_[static_cast<size_t>(output)];
     if (extra.driver) {
-        std::array<LayerAudioRequest, kClipAudioLayers> none;
-        extra.driver->update(0.0, none);
-        extra.driver->stopThread();
-        extra.driver->feeder().pump();
-        extra.driver->stopOutput();
-        extra.driver.reset();
+        leave(std::move(extra.driver));
     }
     extra.device.clear();
     extra.lastClock = -1.0;
@@ -120,7 +117,8 @@ bool ClipAudioSystem::extraRunning(int output) const {
 
 const std::string& ClipAudioSystem::extraMessage(int output) const {
     static const std::string none;
-    return output >= 0 && output < kExtraAudioOutputs ? extras_[static_cast<size_t>(output)].message : none;
+    const ClipAudioDriver* driver = extraDriver(output);
+    return driver != nullptr ? driver->outputMessage() : none;
 }
 
 std::string ClipAudioSystem::extraDescription(int output) const {
@@ -140,34 +138,24 @@ void ClipAudioSystem::updateExtras(const ClipAudioConfig& config, const Composit
         ExtraOutput& extra = extras_[index];
         if (wanted.device.empty()) {
             stopExtra(k);
-            extra.message.clear();
             continue;
         }
         if (extra.driver && (extra.device != wanted.device || extra.channel != wanted.channel)) {
             stopExtra(k);
         }
+        const bool simulated = wanted.device == simulatedId();
         if (!extra.driver) {
-            if (now < extra.retryAt) {
-                continue;
-            }
-            std::unique_ptr<ClipAudioDriver> driver = std::make_unique<ClipAudioDriver>();
-            if (wanted.device == simulatedId()) {
-                driver->startOutputManual();
-            } else {
-                std::string error;
-                if (!driver->startOutput(wanted.device, error, channelsForOutput(wanted.channel), wanted.channel - 1)) {
-                    extra.message = error;
-                    extra.retryAt = now + 5.0;
-                    logLine("Sound output " + std::to_string(output + 1) + ": " + error);
-                    continue;
-                }
-            }
-            driver->startThread();
-            extra.driver = std::move(driver);
+            extra.driver = std::make_unique<ClipAudioDriver>();
             extra.device = wanted.device;
             extra.channel = wanted.channel;
-            extra.message.clear();
             extra.lastClock = -1.0;
+            if (simulated) {
+                extra.driver->startOutputManual();
+            }
+            extra.driver->startThread();
+        }
+        if (!simulated) {
+            keepOutput(*extra.driver, extra.device, extra.channel, "Extra sound output", now);
         }
         bool any = false;
         for (size_t l = 0; l < routes.size(); ++l) {
@@ -175,7 +163,7 @@ void ClipAudioSystem::updateExtras(const ClipAudioConfig& config, const Composit
         }
         extra.driver->setMix(routedAudioMix(mix, routes, routeUse_, output, &wanted));
         extra.driver->setOffsetSeconds(static_cast<double>(config.offsetMs) * 0.001);
-        if (extra.device == simulatedId()) {
+        if (simulated) {
             if (extra.lastClock >= 0.0) {
                 extra.driver->renderManual(clock - extra.lastClock);
             }
@@ -199,7 +187,7 @@ void ClipAudioSystem::stop() {
     driver_.update(0.0, none);
     driver_.stopThread();
     driver_.feeder().pump();
-    driver_.stopOutput();
+    driver_.closeOutput();
     for (ClipAudioLayerInfo& info : info_) {
         info = ClipAudioLayerInfo{};
     }
@@ -213,6 +201,8 @@ void ClipAudioSystem::shutdown() {
     if (running_) {
         stop();
     }
+    driver_.stopOutput();
+    leaving_.clear();
 }
 
 namespace {
@@ -272,25 +262,26 @@ void syncAudioPlugins(const Composition& comp, ClipAudioMixer& mixer, bool runni
 }
 
 void ClipAudioSystem::update(Engine& engine, const Composition& comp, const ClipAudioConfig& config, double now) {
-    syncAudioPlugins(comp, driver_.mixer(), running_);
-    if (!config.enabled || engine.offline()) {
+    dropClosedDrivers();
+    syncAudioPlugins(comp, driver_.mixer(), running_ || driver_.outputBusy());
+    const bool wanted = config.enabled && !engine.offline();
+    if (!wanted || config.device != device_ || normalizedOutputChannel(config.channel) != channel_) {
         if (running_) {
             stop();
+        } else {
+            driver_.closeOutput();
         }
-        message_.clear();
+    }
+    if (!wanted) {
         return;
     }
-    if (running_ && (config.device != device_ || normalizedOutputChannel(config.channel) != channel_)) {
-        stop();
-    }
     if (!running_) {
-        if (now < retryAt_ && config.device == device_) {
-            return;
-        }
         start(config, now);
         if (!running_) {
             return;
         }
+    } else if (device_ != simulatedId()) {
+        keepOutput(driver_, device_, channel_, "Clip sound output", now);
     }
 
     const std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();

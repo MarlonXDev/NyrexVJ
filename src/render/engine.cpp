@@ -6330,12 +6330,11 @@ void Engine::armAutopilot(int layer, bool automatic) {
 }
 
 QuantizeClock Engine::quantizeClock() const {
-    const LockState state = beatClock_.state();
     QuantizeClock clock;
     clock.beat = beat_;
     clock.bpm = beatClock_.bpm();
     clock.beatsPerBar = comp.beatsPerBar;
-    clock.usable = !paused && (state == LockState::Locked || state == LockState::Free);
+    clock.usable = !paused && beatClock_.launchReady();
     return clock;
 }
 

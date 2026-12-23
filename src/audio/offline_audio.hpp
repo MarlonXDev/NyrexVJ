@@ -19,6 +19,7 @@ struct WavData {
     int channels = 0;
     int bits = 0;
     std::vector<float> mono;
+    std::vector<float> side;
 
     double seconds() const { return sampleRate > 0 ? static_cast<double>(mono.size()) / static_cast<double>(sampleRate) : 0.0; }
 };
@@ -32,6 +33,7 @@ public:
     void step(int64_t frame);
     const AudioFeatures& features() const { return analyzer_.features(); }
     const float* samples() const { return chunk_.data(); }
+    const float* stereo() const { return stereo_.data(); }
     size_t sampleCount() const { return chunk_.size(); }
     int sampleRate() const { return rate_; }
     bool exhausted() const { return exhausted_; }
@@ -40,6 +42,7 @@ private:
     AudioAnalyzer analyzer_;
     const WavData* source_ = nullptr;
     std::vector<float> chunk_;
+    std::vector<float> stereo_;
     int fps_ = 30;
     int rate_ = 48000;
     int64_t origin_ = 0;

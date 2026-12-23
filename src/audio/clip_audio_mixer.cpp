@@ -227,7 +227,9 @@ void ClipAudioMixer::render(float* stereo, size_t frames) {
         if (tap) {
             size_t write = tapWrite_.load(std::memory_order_relaxed);
             for (size_t i = 0; i < block; ++i) {
-                tap_[write & (kTapSize - 1)] = 0.5f * (stereo[i * 2] + stereo[i * 2 + 1]);
+                const size_t at = (write & (kTapFrames - 1)) * 2;
+                tap_[at] = stereo[i * 2];
+                tap_[at + 1] = stereo[i * 2 + 1];
                 ++write;
             }
             tapWrite_.store(write, std::memory_order_release);
@@ -237,14 +239,17 @@ void ClipAudioMixer::render(float* stereo, size_t frames) {
     }
 }
 
-size_t ClipAudioMixer::readTap(float* mono, size_t capacity) {
+size_t ClipAudioMixer::readTap(float* stereo, size_t frames) {
     const size_t write = tapWrite_.load(std::memory_order_acquire);
-    if (write - tapRead_ > kTapSize) {
-        tapRead_ = write - kTapSize / 2;
+    if (write - tapRead_ > kTapFrames - kMaxBlock) {
+        tapRead_ = write - kTapFrames / 2;
     }
     size_t count = 0;
-    while (tapRead_ < write && count < capacity) {
-        mono[count++] = tap_[tapRead_ & (kTapSize - 1)];
+    while (tapRead_ < write && count < frames) {
+        const size_t at = (tapRead_ & (kTapFrames - 1)) * 2;
+        stereo[count * 2] = tap_[at];
+        stereo[count * 2 + 1] = tap_[at + 1];
+        ++count;
         ++tapRead_;
     }
     return count;

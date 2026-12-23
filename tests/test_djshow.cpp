@@ -2011,6 +2011,35 @@ void testTitles() {
     CHECK(rig.runner.pending() == 2);
 }
 
+void testTitleDelay() {
+    std::filesystem::remove(tempPath("titles.json"));
+    Composition comp;
+    ControlFakeHost host;
+    ControlSystem control{comp, host};
+    DjShowSystem system(control, tempPath("titles.json"));
+    const auto frames = [&](int count) {
+        for (int i = 0; i < count; ++i) {
+            DjFrame frame;
+            frame.dt = 1.0 / 60.0;
+            system.update(frame);
+        }
+    };
+    CHECK(system.title("First") && system.lastTitle() == "First" && system.titles() == 1);
+    system.setTitleDelay(2.0);
+    CHECK(system.title("Second") && !system.title("Second"));
+    frames(110);
+    CHECK(system.lastTitle() == "First" && system.titles() == 1);
+    CHECK(system.title("Third"));
+    frames(20);
+    CHECK(system.lastTitle() == "Second" && system.titles() == 2);
+    frames(110);
+    CHECK(system.lastTitle() == "Third" && system.titles() == 3);
+    CHECK(system.title("Fourth"));
+    system.setTitleDelay(0.0);
+    CHECK(system.lastTitle() == "Fourth" && system.titles() == 4);
+    CHECK(system.title("Fifth") && system.lastTitle() == "Fifth");
+}
+
 int main() {
     testNames();
     testMatching();
@@ -2031,6 +2060,7 @@ int main() {
     testDryRunAndOff();
     testMessages();
     testTitles();
+    testTitleDelay();
     testCommands();
     testTimecode();
     testNoTrackGuessing();

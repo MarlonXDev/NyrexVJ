@@ -60,7 +60,7 @@ Stop does not wait on the render thread either: pictures the graphics card has n
 
 ## Sound
 
-The sound comes from the audio source in Settings, Audio, and is written in stereo (since 0.137.0), only when that source is a real input or system audio. The demo signal is not recorded, and a recording without a real source has no sound track (a note says so). The sample rate of the source is used for the file; if a format cannot hold that rate, the sound is left out and the note says why.
+The sound comes from the Recorder source in Settings, Audio (an input, the mix or the sound of the clips), in stereo (since 0.137.0), and only when that source is a real input, system audio or the clip sound. While a recording runs its source and its sample rate stay the same: sound that comes back with another rate is converted ([AUDIO.md](AUDIO.md)). The demo signal is not recorded, and a recording without a real source has no sound track (a note says so). The sample rate of the source is used for the file; if a format cannot hold that rate, the sound is left out and the note says why.
 
 Sound and picture follow the wall clock. The encoder thread compares the number of samples it wrote with the time that has passed, inserts silence when the sound is more than 40 ms behind and drops samples when it is more than 40 ms ahead, so a stalled or restarted audio device does not make the file drift. The numbers Sound recorded and Sound corrected show how much was added or dropped. The audio buffer holds about 11 seconds; if the encoder falls behind further, samples are lost and counted.
 

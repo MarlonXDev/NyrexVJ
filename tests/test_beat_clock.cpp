@@ -540,6 +540,60 @@ void testNetworkSource() {
     CHECK(forced.active() == SyncSource::Network);
 }
 
+void testAudioConfidence() {
+    const auto audioBeat = [](double beat, double bpm, double confidence) {
+        SyncObservation o;
+        o.source = SyncSource::Audio;
+        o.hasPhase = true;
+        o.beat = beat;
+        o.modulus = 1.0;
+        o.hasTempo = true;
+        o.bpm = bpm;
+        o.confidence = confidence;
+        return o;
+    };
+    BeatClock clock;
+    clock.setMode(SyncMode::Audio);
+    clock.setTempo(120.0);
+    CHECK(clock.launchReady() && clock.state() == LockState::Searching);
+    clock.report(audioBeat(0.3, 160.0, 0.0));
+    CHECK(clock.bpm() == 120.0 && clock.pending() == 0.0 && clock.launchReady());
+    clock.report(audioBeat(0.3, 160.0, std::nan("")));
+    CHECK(clock.bpm() == 120.0 && clock.pending() == 0.0);
+    BeatClock half;
+    half.setMode(SyncMode::Audio);
+    half.setTempo(120.0);
+    half.report(audioBeat(0.4, 120.0, 0.5));
+    BeatClock sure;
+    sure.setMode(SyncMode::Audio);
+    sure.setTempo(120.0);
+    sure.report(audioBeat(0.4, 120.0, 1.0));
+    CHECK(near(half.pending() * 2.0, sure.pending(), 1.0e-9) && sure.pending() > 0.1);
+    double largest = 0.0;
+    for (int i = 0; i < 60; ++i) {
+        const double before = sure.beat();
+        sure.advance(kFrame, true);
+        largest = std::max(largest, (sure.beat() - before) / (kFrame * 2.0));
+    }
+    CHECK(largest <= 1.1 + 1.0e-9 && largest > 1.05);
+
+    BeatClock manual;
+    manual.setMode(SyncMode::Manual);
+    manual.setTempo(120.0);
+    manual.report(audioBeat(0.2, 130.0, 1.0));
+    CHECK(manual.bpm() == 120.0 && manual.pending() == 0.0);
+    manual.assist(audioBeat(0.2, 130.0, 1.0));
+    CHECK(manual.bpm() > 125.0 && manual.pending() > 0.0 && manual.active() == SyncSource::Manual && manual.launchReady());
+    BeatClock led;
+    led.report(audioBeat(0.0, 120.0, 1.0));
+    const double tempo = led.bpm();
+    led.assist(audioBeat(0.0, 180.0, 1.0));
+    CHECK(led.active() == SyncSource::Audio && led.bpm() == tempo);
+    BeatClock waiting;
+    waiting.setMode(SyncMode::MidiClock);
+    CHECK(!waiting.launchReady());
+}
+
 void testNames() {
     for (int i = 0; i <= static_cast<int>(SyncMode::Network); ++i) {
         const SyncMode mode = static_cast<SyncMode>(i);
@@ -573,6 +627,7 @@ int main() {
     testObservationAge();
     testNetworkSource();
     testManualObservationAndPause();
+    testAudioConfidence();
     testNames();
     return testing::finish();
 }

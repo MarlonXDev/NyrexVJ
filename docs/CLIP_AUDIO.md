@@ -73,11 +73,11 @@ Changes are made smoothly over one block of sound, so moving a level does not cl
 | Linux | PulseAudio or PipeWire through `libpulse-simple`, loaded when it is needed. The list shows the sinks of the system. |
 | Windows | WASAPI in shared mode, with the device chosen in the window or the default device. |
 
-Sound output lists the devices. Default output follows the choice of the system. Refresh reads the list again. A device that disappears does not stop the program: the window shows that the output stopped and NyrexVJ tries again every five seconds. The entry Simulated output (no sound device) plays into nothing and runs on the clock of the program, which is how the sound can be checked on a computer without a sound card.
+Sound output lists the devices. Default output follows the choice of the system. Refresh reads the list again. Outputs are listed, opened and closed on their own threads (`OutputScanner`, `ClipAudioDriver::keepOutput`), never on the render thread. A device that disappears does not stop the program: the window shows that the output stopped, NyrexVJ opens it again at once and after that every five seconds, and the sound joins the picture again where the picture is. The same holds for the extra outputs and the cue output. The entry Simulated output (no sound device) plays into nothing and runs on the clock of the program, which is how the sound can be checked on a computer without a sound card.
 
 ## Sound and the analysis of the music
 
-The sound of the clips and the analysis of the music are two separate paths. The sound of clips is not given to the analysis. If the visuals should react to it, choose an input that listens to the sound output of the computer (System audio) in the Audio window, as described in [More inputs and a mix](manual/manual.en.md#multi-input).
+The sound of the clips and the analysis of the music are two separate paths. If the visuals should react to it, choose Sound of the clips under More inputs and mix, Drives the show, or an input that listens to the sound output of the computer (System audio), as described in [More inputs and a mix](manual/manual.en.md#multi-input). With Recorder source on Sound of the clips a recording gets it in stereo with the sample rate of the clip mixer.
 
 That path can feed back: a band that moves a Dashboard knob that moves a sound level makes the sound louder, which makes the band louder. NyrexVJ shows a warning in the Clip sound window when an audio input listens to the output that the clip sound plays on. It does not switch anything off by itself.
 
@@ -153,7 +153,7 @@ The mixer is saved in the composition under `audio`, only when something differs
 
 - No backwards sound, no pitch correction and no sound for a layer that is not drawn.
 - The order of the effects is not a control: it is set in the window and saved, MIDI and OSC cannot change it.
-- The effects are not in the offline render and not in a recording either (stage 2 is not built, see [ADR 0120](adr/0120-audio-effects-in-the-clip-sound-and-the-open-decisions-on-plugin-hosting.md)). Since 0.123.0 each layer, group and the master can run one CLAP audio plug-in after its effects (experimental, off by default, see [EFFECT_PLUGIN_FORMATS.md](EFFECT_PLUGIN_FORMATS.md)); there is no host for VST3, and `effect.audio` of the plug-in API stays reserved and is refused by the program.
-- The sound is not part of recordings or offline renders. A recording of the screen has the sound that the recorder takes from the audio input, as before.
+- The effects are not in the offline render (stage 2 is not built, see [ADR 0120](adr/0120-audio-effects-in-the-clip-sound-and-the-open-decisions-on-plugin-hosting.md)). Since 0.123.0 each layer, group and the master can run one CLAP audio plug-in after its effects (experimental, off by default, see [EFFECT_PLUGIN_FORMATS.md](EFFECT_PLUGIN_FORMATS.md)); there is no host for VST3, and `effect.audio` of the plug-in API stays reserved and is refused by the program.
+- The sound is not part of offline renders. A recording gets it when Recorder source is set to Sound of the clips, with the effects and the mix as they are heard.
 - The strips, the limiter and the ceiling of the mixer are not in the undo history. The effect settings are, for changes by hand only (see Controls). None of the mixer is shared in a collaboration session.
 - The program does not measure the real delay of a device, only what the system reports. A hardware measurement with a microphone or a second channel is part of the manual test M-CA-1 in [TESTING.md](TESTING.md).

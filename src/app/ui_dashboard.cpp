@@ -494,7 +494,7 @@ void App::drawDashboardWindow() {
                     if (!sourceChoice(band, audioInputMask(), knob.source)) {
                         continue;
                     }
-                    if (band == BandBass || band == BandLfo1 || band == BandBeat || band == BandAudio1Bass || band == BandRemote1) {
+                    if (band == BandBass || band == BandLfo1 || band == BandBeat || band == BandAudio1Bass || band == BandRemote1 || band == BandSnare) {
                         ImGui::Separator();
                     }
                     if (ImGui::Selectable(sourceLabel(band), band == knob.source)) {

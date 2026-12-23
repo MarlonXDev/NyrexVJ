@@ -6,10 +6,21 @@
 #include "audio/clip_audio_output.hpp"
 
 #include <array>
+#include <atomic>
+#include <functional>
 #include <memory>
 #include <string>
+#include <thread>
 
 namespace nvj {
+
+struct OutputWish {
+    std::string device;
+    int channels = 2;
+    int first = 0;
+
+    bool operator==(const OutputWish&) const = default;
+};
 
 struct LayerAudioRequest {
     bool wanted = false;
@@ -45,8 +56,14 @@ struct LayerAudioStatus {
 
 class ClipAudioDriver {
 public:
-    ClipAudioDriver();
+    using OutputFactory = std::function<std::unique_ptr<AudioOutput>()>;
+    static constexpr double kReopenSeconds = 1.0;
+    static constexpr double kRetrySeconds = 5.0;
+
+    explicit ClipAudioDriver(OutputFactory factory = &createAudioOutput);
     ~ClipAudioDriver();
+    ClipAudioDriver(const ClipAudioDriver&) = delete;
+    ClipAudioDriver& operator=(const ClipAudioDriver&) = delete;
 
     void setMix(const ClipAudioMix& mix) { mix_ = sanitisedMix(mix); }
     const ClipAudioMix& mix() const { return mix_; }
@@ -59,6 +76,10 @@ public:
     void startOutputManual(double latencySeconds = 0.04);
     void renderManual(double seconds);
     void stopOutput();
+    void keepOutput(const OutputWish& wish, double now);
+    void closeOutput();
+    bool outputBusy();
+    const std::string& outputMessage() const { return outputMessage_; }
     bool outputRunning() const { return manual_ || (output_ && output_->running()); }
     std::string outputDescription() const { return manual_ ? std::string("Simulated output (clock of the program)") : output_ ? output_->description() : std::string(); }
     double outputLatency() const { return manual_ ? manualLatency_ : output_ ? output_->latencySeconds() : 0.0; }
@@ -81,6 +102,16 @@ public:
     double feederBusySeconds() const { return feeder_.busySeconds(); }
 
 private:
+    struct OutputJob {
+        std::atomic<bool> done{false};
+        std::unique_ptr<AudioOutput> old;
+        std::unique_ptr<AudioOutput> output;
+        std::string error;
+    };
+
+    void startJob(bool open);
+    void takeJob();
+
     struct Lane {
         AudioFollower follower;
         std::string path;
@@ -94,7 +125,16 @@ private:
     ClipAudioMixer mixer_;
     ClipAudioFeeder feeder_;
     std::array<Lane, kClipAudioLayers> lanes_;
+    OutputFactory factory_;
     std::unique_ptr<AudioOutput> output_;
+    std::shared_ptr<OutputJob> job_;
+    std::thread worker_;
+    OutputWish wish_;
+    std::string outputError_;
+    std::string outputMessage_;
+    double retryAt_ = 0.0;
+    bool tried_ = false;
+    bool discard_ = false;
     ClipAudioMix mix_;
     double offset_ = 0.0;
     double fixedLatency_ = 0.0;

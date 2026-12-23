@@ -284,6 +284,7 @@ void App::updateDjShow(double dt) {
     frame.timecodeValid = sync_.timecodeActive();
     frame.timecodeSeconds = sync_.timecodeSeconds();
     frame.allowed = !netSync_.suppressesAutomation();
+    djShow_.setTitleDelay(settings_.audioDelayMusicData ? static_cast<double>(settings_.audioDelaySeconds) : 0.0);
     djShow_.pollTitleFile(settings_.djTitleFile, dt);
     djShow_.update(frame);
     engine_.setTrackTitle(djShow_.lastTitle());

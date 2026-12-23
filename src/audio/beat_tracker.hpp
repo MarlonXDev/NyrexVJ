@@ -5,6 +5,24 @@
 
 namespace nvj {
 
+enum class TempoRange { Auto = 0, Slow, Fast };
+enum class BeatFold { Off = 0, Half, Double };
+
+constexpr int kTempoRangeCount = 3;
+constexpr int kBeatFoldCount = 3;
+
+struct TempoLimits {
+    double low = 80.0;
+    double high = 200.0;
+};
+
+TempoLimits tempoLimits(TempoRange range);
+const char* tempoRangeName(TempoRange range);
+TempoRange tempoRangeFromName(const char* name);
+const char* beatFoldName(BeatFold fold);
+BeatFold beatFoldFromName(const char* name);
+double beatFoldFactor(BeatFold fold);
+
 struct TrackerState {
     float bpm = 0.0f;
     float tempoConfidence = 0.0f;
@@ -16,21 +34,23 @@ struct TrackerState {
 
 class BeatTracker {
 public:
-    static constexpr double kMinBpm = 80.0;
-    static constexpr double kMaxBpm = 180.0;
-
     void reset();
     void setLatency(double seconds) { latency_ = seconds; }
+    void setRange(TempoRange range);
+    void setFold(BeatFold fold) { fold_ = fold; }
+    void setHold(bool hold, double now);
+    bool holding() const { return hold_; }
     void addOnset(double time, float strength);
     int advance(double now, bool active);
+    double lastBeatTime() const { return lastFire_; }
     const TrackerState& state() const { return state_; }
 
 private:
     static constexpr double kWindow = 10.0;
-    static constexpr double kHalfLife = 3.0;
     static constexpr double kBinStep = 0.25;
-    static constexpr int kBins = 401;
-    static constexpr size_t kMaxOnsets = 160;
+    static constexpr double kFirstBpm = 55.0;
+    static constexpr int kBins = 621;
+    static constexpr size_t kMaxOnsets = 200;
 
     struct Onset {
         double time = 0.0;
@@ -43,14 +63,19 @@ private:
     };
 
     void evaluate(double now);
+    double chooseOctave(double bpm, double now) const;
     Alignment align(double bpm, double now, double horizon) const;
     float confidenceFor(double strength, double weight) const;
 
     std::deque<Onset> onsets_;
     std::array<float, kBins> histogram_{};
     TrackerState state_;
+    TempoRange range_ = TempoRange::Auto;
+    BeatFold fold_ = BeatFold::Off;
     double bpm_ = 0.0;
     double gridPhase_ = 0.0;
+    double gridBeat_ = 0.0;
+    bool gridKnown_ = false;
     double latency_ = 0.0;
     double lastEvaluation_ = -10.0;
     double lastAdvance_ = 0.0;
@@ -60,6 +85,8 @@ private:
     double candidateBpm_ = 0.0;
     int candidateCount_ = 0;
     double totalWeight_ = 0.0;
+    double holdReleased_ = -100.0;
+    bool hold_ = false;
     bool locked_ = false;
 };
 

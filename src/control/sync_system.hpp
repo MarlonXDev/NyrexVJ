@@ -8,6 +8,7 @@
 #include "control/stagelinq_input.hpp"
 #include "core/beat_clock.hpp"
 #include "core/cue_list.hpp"
+#include "core/delay_line.hpp"
 #include "core/djlink.hpp"
 #include "core/link_tracker.hpp"
 #include "core/ltc.hpp"
@@ -25,6 +26,7 @@ namespace nvj {
 struct SyncConfig {
     SyncMode mode = SyncMode::Manual;
     double latencyMs = 0.0;
+    double musicDelaySeconds = 0.0;
     bool barAlign = true;
     TempoFold tempoFold = TempoFold::Auto;
     bool djLink = false;
@@ -116,6 +118,8 @@ public:
 private:
     void serviceLtc(double dt);
     void serviceTimecodeSource();
+    void reportMusic(SyncObservation observation, BeatClock& clock);
+    void releaseMusic(BeatClock& clock);
 
     SyncConfig config_;
     bool configured_ = false;
@@ -145,6 +149,7 @@ private:
     int linkStartStopApplied_ = -1;
     MixxxTracker mixxx_;
     MixxxInput mixxxInput_;
+    DelayLine<SyncObservation> musicDelay_{8192};
     std::unique_ptr<AudioInput> ltcInput_;
     std::string ltcDeviceApplied_;
     std::string ltcError_;
@@ -157,6 +162,7 @@ private:
     std::vector<LtcFrame> ltcFrames2_;
     std::vector<AudioDevice> ltcDevices_;
     std::vector<float> ltcScratch_;
+    std::vector<float> ltcStereo_;
     std::vector<LtcFrame> ltcFrames_;
     TimecodeSource source_ = TimecodeSource::None;
     double seconds_ = 0.0;

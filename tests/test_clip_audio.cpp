@@ -1359,21 +1359,30 @@ void testWavWriter() {
     }
     samples[10] = std::nanf("");
     samples[11] = 9.0f;
-    writer.pushSamples(samples.data(), samples.size(), 48000);
-    writer.pushSamples(samples.data(), samples.size(), 48000);
+    std::vector<float> stereo(samples.size() * 2);
+    for (size_t i = 0; i < samples.size(); ++i) {
+        stereo[2 * i] = samples[i];
+        stereo[2 * i + 1] = -0.25f;
+    }
+    writer.pushStereo(stereo.data(), samples.size(), 48000);
+    writer.pushStereo(stereo.data(), samples.size(), 48000);
     CHECK(std::fabs(writer.seconds() - 0.2) < 1e-6);
     writer.stop();
     CHECK(!writer.recording());
     std::ifstream in(file, std::ios::binary);
     std::vector<unsigned char> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    CHECK(bytes.size() == 44 + 9600 * 2);
+    CHECK(bytes.size() == 44 + 9600 * 4);
     if (bytes.size() >= 44) {
         CHECK(std::string(bytes.begin(), bytes.begin() + 4) == "RIFF" && std::string(bytes.begin() + 8, bytes.begin() + 12) == "WAVE");
         const unsigned rate = bytes[24] | (bytes[25] << 8) | (bytes[26] << 16) | (static_cast<unsigned>(bytes[27]) << 24);
         const unsigned data = bytes[40] | (bytes[41] << 8) | (bytes[42] << 16) | (static_cast<unsigned>(bytes[43]) << 24);
-        CHECK(rate == 48000 && data == 9600 * 2);
-        const int clipped = static_cast<std::int16_t>(bytes[44 + 22] | (bytes[44 + 23] << 8));
-        CHECK(clipped == 32767);
+        CHECK(rate == 48000 && data == 9600 * 4 && bytes[22] == 2 && bytes[32] == 4);
+        const auto sampleAt = [&](size_t frame, size_t channel) {
+            const size_t at = 44 + frame * 4 + channel * 2;
+            return static_cast<int>(static_cast<std::int16_t>(bytes[at] | (bytes[at + 1] << 8)));
+        };
+        CHECK(sampleAt(11, 0) == 32767 && sampleAt(10, 0) == 0);
+        CHECK(sampleAt(11, 1) == sampleAt(5000, 1) && std::abs(sampleAt(11, 1) + 8192) <= 1);
     }
     std::error_code ec;
     fs::remove(file, ec);

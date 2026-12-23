@@ -711,6 +711,28 @@ void testFlappingNetwork() {
     }
 }
 
+void testMusicDelay() {
+    Rig rig(true);
+    rig.peer->bpm = 128.0;
+    rig.config.musicDelaySeconds = 2.5;
+    rig.clock.setTempo(120.0);
+    rig.run(2.4);
+    CHECK(rig.clock.active() != rig.following() && near(rig.clock.bpm(), 120.0, 1.0e-9));
+    rig.run(9.0);
+    CHECK(rig.clock.active() == rig.following() && rig.clock.locked());
+    const double behind = circular(rig.clock.beat(), std::fmod(rig.peer->beat + rig.stepSeconds * 128.0 / 60.0 - 2.5 * 128.0 / 60.0 + 400.0, 4.0), 4.0);
+    std::printf("a plugin peer delayed by 2.5 s: the clock is %.4f beats from the delayed beat\n", behind);
+    CHECK(behind < 0.06);
+    rig.peer->bpm = 140.0;
+    rig.run(2.3);
+    CHECK(near(rig.clock.bpm(), 128.0, 0.1));
+    rig.run(3.0);
+    CHECK(near(rig.clock.bpm(), 140.0, 0.1));
+    rig.config.musicDelaySeconds = 0.0;
+    rig.run(6.0);
+    CHECK(rig.clock.locked() && rig.settledPhaseError(1.0) < 0.06);
+}
+
 void testStageLinqNeverDrivesTheClock() {
     nvj::SyncSystem system;
     nvj::BeatClock clock;
@@ -765,6 +787,7 @@ int main() {
     testNoEndlessLoops();
     testTwoProgramsOnOneSession();
     testFlappingNetwork();
+    testMusicDelay();
     testStageLinqNeverDrivesTheClock();
     return testing::finish();
 }

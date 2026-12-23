@@ -73,7 +73,7 @@ bool bandCombo(const char* id, int& band, float width, const PluginHost* plugins
             if (!pluginBandVisible(plugins, b, band, personOn) || !inputBandVisible(inputMask, b, band) || !mixxxBandVisible(mixxxOn, b, band) || !remoteBandVisible(b, band)) {
                 continue;
             }
-            if (isAudioInputBandStart(b) || b == BandLfo1 || b == BandMacro1 || b == BandBeat || b == BandTimecodeSecond || b == BandPlugin1 || b == BandPersonPresent || b == BandBodyTopX || b == BandMixxxCrossfader || b == BandCrossfader || b == BandGroupSound1 || b == BandPitch || b == BandRemote1) {
+            if (isAudioInputBandStart(b) || b == BandLfo1 || b == BandMacro1 || b == BandBeat || b == BandTimecodeSecond || b == BandPlugin1 || b == BandPersonPresent || b == BandBodyTopX || b == BandMixxxCrossfader || b == BandCrossfader || b == BandGroupSound1 || b == BandPitch || b == BandRemote1 || b == BandSnare) {
                 ImGui::Separator();
             }
             if (ImGui::Selectable(tr(audioBandName(b)), band == b)) {

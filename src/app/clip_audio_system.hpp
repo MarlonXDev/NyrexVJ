@@ -8,6 +8,7 @@
 #include <array>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace nvj {
 
@@ -47,13 +48,13 @@ public:
     void update(Engine& engine, const Composition& comp, const ClipAudioConfig& config, double now);
     void shutdown();
     bool running() const { return running_; }
-    const std::string& message() const { return message_; }
+    const std::string& message() const { return driver_.outputMessage(); }
     const ClipAudioLayerInfo& layerInfo(int layer) const { return info_[static_cast<size_t>(layer)]; }
     ClipAudioDriver& driver() { return driver_; }
     const ClipAudioDriver& driver() const { return driver_; }
     bool outputOpen() const { return driver_.outputRunning(); }
     bool cueRunning() const { return cue_ != nullptr && cue_->outputRunning(); }
-    const std::string& cueMessage() const { return cueMessage_; }
+    const std::string& cueMessage() const { return cue_ ? cue_->outputMessage() : cueMessage_; }
     std::string cueDescription() const { return cue_ ? cue_->outputDescription() : std::string(); }
     ClipAudioCost cost() const;
     void clearCost();
@@ -76,6 +77,9 @@ private:
 
     void start(const ClipAudioConfig& config, double now);
     void stop();
+    static void keepOutput(ClipAudioDriver& driver, const std::string& device, int channel, const char* label, double now);
+    void leave(std::unique_ptr<ClipAudioDriver> driver);
+    void dropClosedDrivers();
 
     void updateCue(const ClipAudioConfig& config, const Composition& comp, const std::array<LayerAudioRequest, kClipAudioLayers>& requests, double clock, double now);
     void stopCue();
@@ -86,8 +90,6 @@ private:
         std::unique_ptr<ClipAudioDriver> driver;
         std::string device;
         int channel = 1;
-        std::string message;
-        double retryAt = 0.0;
         double lastClock = -1.0;
     };
     std::array<ExtraOutput, kExtraAudioOutputs> extras_;
@@ -98,13 +100,11 @@ private:
     std::unique_ptr<ClipAudioDriver> cue_;
     std::string cueDevice_;
     std::string cueMessage_;
-    double cueRetryAt_ = 0.0;
+    std::vector<std::unique_ptr<ClipAudioDriver>> leaving_;
     std::array<AudioHead, kLayerCount> heads_;
     std::array<ClipAudioLayerInfo, kLayerCount> info_;
     bool running_ = false;
     std::string device_;
-    std::string message_;
-    double retryAt_ = 0.0;
     double lastClock_ = -1.0;
     std::array<float, 2048> micros_{};
     size_t microsCount_ = 0;

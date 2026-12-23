@@ -237,7 +237,7 @@ void testRecordSettings() {
     spec.audio = AudioMode::File;
     spec.alpha = false;
     RecordSettings settings = recordSettingsFor(spec);
-    CHECK(settings.audio && settings.crashSafe && settings.width == 1920 && settings.fps == 30);
+    CHECK(settings.audio && settings.audioChannels == 2 && settings.crashSafe && settings.width == 1920 && settings.fps == 30);
     spec.audio = AudioMode::Demo;
     CHECK(!recordSettingsFor(spec).audio);
     spec.audio = AudioMode::Silent;

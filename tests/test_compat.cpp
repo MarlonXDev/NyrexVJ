@@ -125,6 +125,7 @@ nvj::Settings makeSettings() {
     settings.audioLatencyMs = 40.0f;
     settings.audioCrossLow = 180.0f;
     settings.audioCrossHigh = 2500.0f;
+    settings.audioAutoGain = false;
     settings.audioMain = "mix";
     settings.audioRecorder = "2";
     settings.audioInput1Mix = false;
@@ -319,6 +320,8 @@ void testSettings() {
     CHECK(loaded.audioLatencyMs == 40.0f);
     CHECK(loaded.audioCrossLow == 180.0f);
     CHECK(loaded.audioCrossHigh == 2500.0f);
+    CHECK(!loaded.audioAutoGain && loaded.audioEventSensitivity == 0.5f && loaded.audioTempoRange == "auto" && loaded.audioTempoFold == "off");
+    CHECK(loaded.audioDelaySeconds == 0.0f && loaded.audioDelayMusicData);
     CHECK(loaded.audioMain == "mix");
     CHECK(loaded.audioRecorder == "2");
     CHECK(!loaded.audioInput1Mix);
@@ -544,7 +547,27 @@ void testSettings() {
     CHECK(fifty.audioLatencyMs == 0.0f);
     CHECK(fifty.audioCrossLow == 150.0f);
     CHECK(fifty.audioCrossHigh == 2000.0f);
+    CHECK(!fifty.audioAutoGain && fifty.audioEventSensitivity == 0.5f && fifty.audioTempoRange == "auto" && fifty.audioTempoFold == "off");
+    CHECK(fifty.audioDelaySeconds == 0.0f && fifty.audioDelayMusicData);
     CHECK(fifty.audioMain == "1" && fifty.audioRecorder == "1" && fifty.audioReconnect);
+
+    nvj::Settings listening = fifty;
+    listening.audioAutoGain = true;
+    listening.audioEventSensitivity = 0.75f;
+    listening.audioTempoRange = "fast";
+    listening.audioTempoFold = "half";
+    listening.audioDelaySeconds = 12.5f;
+    listening.audioDelayMusicData = false;
+    listening.audioMain = "8";
+    listening.audioRecorder = "6";
+    listening.launchQuantize = "16bars";
+    useDataDir(scratch);
+    CHECK(nvj::saveSettings(listening));
+    nvj::Settings heard;
+    CHECK(nvj::loadSettings(heard));
+    CHECK(heard.audioAutoGain && heard.audioEventSensitivity == 0.75f && heard.audioTempoRange == "fast" && heard.audioTempoFold == "half");
+    CHECK(heard.audioDelaySeconds == 12.5f && !heard.audioDelayMusicData);
+    CHECK(heard.audioMain == "8" && heard.audioRecorder == "6" && heard.launchQuantize == "16bars");
 
     useDataDir(scratch);
     CHECK(writeText(scratch / "settings.json", readText(compatDirectory() / "settings_older.json")));

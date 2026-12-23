@@ -295,14 +295,24 @@ set(NYREXVJ_CORE_SOURCES
     src/core/effect_presets.cpp
     src/core/param_animation.cpp
     src/audio/audio_analyzer.cpp
+    src/audio/audio_clock.cpp
+    src/audio/band_power.cpp
+    src/audio/drum_detector.cpp
+    src/audio/section_detector.cpp
+    src/audio/gap_filler.cpp
     src/audio/pitch_detect.cpp
     src/audio/offline_audio.cpp
     src/audio/audio_channels.cpp
+    src/audio/audio_input.cpp
+    src/audio/sound_delay.cpp
+    src/audio/stereo_tap.cpp
+    src/audio/stream_blend.cpp
     src/audio/beat_tracker.cpp
     src/audio/audio_system.cpp
     src/audio/audio_hub.cpp
     src/audio/audio_mixer.cpp
     src/audio/rate_matcher.cpp
+    src/audio/sinc_table.cpp
     src/audio/synthetic_source.cpp
     src/audio/clip_audio_types.cpp
     src/audio/clip_audio_dsp.cpp
@@ -321,6 +331,7 @@ set(NYREXVJ_CORE_SOURCES
     src/audio/clip_audio_output.cpp
     src/audio/audio_routing.cpp
     src/audio/clip_audio_driver.cpp
+    src/audio/output_scanner.cpp
     src/render/asset_import.cpp
     src/render/import_job.cpp
     src/render/resoport_import.cpp
@@ -655,9 +666,9 @@ set(NYREXVJ_CORE_SOURCES
 )
 
 if(WIN32)
-    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_win.cpp src/platform/power_win.cpp src/audio/audio_input_win.cpp src/audio/clip_audio_output_win.cpp src/core/hid_device_win.cpp src/control/midi_input_win.cpp src/control/midi_output_win.cpp src/control/udp_socket_win.cpp src/control/tcp_socket_win.cpp src/core/plugin_worker_process_win.cpp src/core/child_process_win.cpp src/media/gpu_adapters_win.cpp)
+    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_win.cpp src/platform/power_win.cpp src/audio/audio_input_win.cpp src/audio/program_capture_win.cpp src/audio/clip_audio_output_win.cpp src/core/hid_device_win.cpp src/control/midi_input_win.cpp src/control/midi_output_win.cpp src/control/udp_socket_win.cpp src/control/tcp_socket_win.cpp src/core/plugin_worker_process_win.cpp src/core/child_process_win.cpp src/media/gpu_adapters_win.cpp)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_other.cpp src/platform/power_linux.cpp src/platform/platform_linux_update.cpp src/audio/audio_input_linux.cpp src/audio/clip_audio_output_linux.cpp src/core/hid_device_linux.cpp src/control/midi_input_linux.cpp src/control/midi_output_other.cpp src/control/udp_socket_posix.cpp src/control/tcp_socket_posix.cpp src/core/plugin_worker_process_linux.cpp src/core/child_process_posix.cpp src/media/gpu_adapters_linux.cpp)
+    list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_other.cpp src/platform/power_linux.cpp src/platform/platform_linux_update.cpp src/audio/audio_input_linux.cpp src/audio/program_capture_linux.cpp src/audio/pulse_api_linux.cpp src/audio/clip_audio_output_linux.cpp src/core/hid_device_linux.cpp src/control/midi_input_linux.cpp src/control/midi_output_other.cpp src/control/udp_socket_posix.cpp src/control/tcp_socket_posix.cpp src/core/plugin_worker_process_linux.cpp src/core/child_process_posix.cpp src/media/gpu_adapters_linux.cpp)
 elseif(APPLE)
     list(APPEND NYREXVJ_CORE_SOURCES src/platform/platform_other.cpp src/platform/platform_linux_update.cpp src/platform/platform_mac.mm src/platform/power_mac.mm src/audio/miniaudio_impl.cpp src/audio/audio_input_ma.cpp src/audio/clip_audio_output_ma.cpp src/core/hid_device_mac.cpp src/control/midi_mac.cpp src/media/camera_list_mac.mm src/control/udp_socket_posix.cpp src/control/tcp_socket_posix.cpp src/core/plugin_worker_process_linux.cpp src/core/child_process_posix.cpp src/media/gpu_adapters_other.cpp)
 else()
@@ -774,6 +785,8 @@ set(NYREXVJ_APP_SOURCES
     src/app/shortcut_keys.cpp
     src/app/ui_interface.cpp
     src/app/ui_browser.cpp
+    src/app/ui_audio.cpp
+    src/app/audio_uitest.cpp
     src/app/ui_chrome.cpp
     src/app/ui_deck.cpp
     src/app/ui_deck_cells.cpp
@@ -980,6 +993,14 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_audio_hub_tests PRIVATE nvj_core)
     target_include_directories(nvj_audio_hub_tests PRIVATE tests)
     add_test(NAME nvj_audio_hub_tests COMMAND nvj_audio_hub_tests)
+    add_executable(nvj_audio_events_tests tests/test_audio_events.cpp)
+    target_link_libraries(nvj_audio_events_tests PRIVATE nvj_core)
+    target_include_directories(nvj_audio_events_tests PRIVATE tests)
+    add_test(NAME nvj_audio_events_tests COMMAND nvj_audio_events_tests)
+    add_executable(nvj_audio_stereo_tests tests/test_audio_stereo.cpp)
+    target_link_libraries(nvj_audio_stereo_tests PRIVATE nvj_core)
+    target_include_directories(nvj_audio_stereo_tests PRIVATE tests)
+    add_test(NAME nvj_audio_stereo_tests COMMAND nvj_audio_stereo_tests)
 
     add_executable(nvj_audio_tracker_tests tests/test_audio_tracker.cpp)
     target_link_libraries(nvj_audio_tracker_tests PRIVATE nvj_core)
@@ -1634,6 +1655,11 @@ if(NYREXVJ_BUILD_TESTS)
     target_include_directories(nvj_clip_audio_tests PRIVATE tests)
     target_compile_definitions(nvj_clip_audio_tests PRIVATE NYREXVJ_TEST_DATA="${CMAKE_SOURCE_DIR}/tests/data")
     add_test(NAME nvj_clip_audio_tests COMMAND nvj_clip_audio_tests)
+
+    add_executable(nvj_clip_output_tests tests/test_clip_output.cpp)
+    target_link_libraries(nvj_clip_output_tests PRIVATE nvj_core)
+    target_include_directories(nvj_clip_output_tests PRIVATE tests)
+    add_test(NAME nvj_clip_output_tests COMMAND nvj_clip_output_tests)
     add_executable(nvj_audio_routing_tests tests/test_audio_routing.cpp)
     target_link_libraries(nvj_audio_routing_tests PRIVATE nvj_core)
     target_include_directories(nvj_audio_routing_tests PRIVATE tests)

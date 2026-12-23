@@ -62,6 +62,11 @@ constexpr NameEntry kKinds[] = {
     {static_cast<int>(EventKind::TimecodeFound), "timecode-found"},
     {static_cast<int>(EventKind::TimecodeLost), "timecode-lost"},
     {static_cast<int>(EventKind::Start), "start"},
+    {static_cast<int>(EventKind::Snare), "snare"},
+    {static_cast<int>(EventKind::HiHat), "hi-hat"},
+    {static_cast<int>(EventKind::BuildUp), "build-up"},
+    {static_cast<int>(EventKind::Breakdown), "breakdown"},
+    {static_cast<int>(EventKind::Drop), "drop"},
 };
 
 constexpr NameEntry kSources[] = {

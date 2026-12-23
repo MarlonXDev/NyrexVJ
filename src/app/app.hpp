@@ -28,6 +28,7 @@
 #include "core/slice_layout.hpp"
 #include "audio/audio_hub.hpp"
 #include "audio/clip_audio_output.hpp"
+#include "audio/output_scanner.hpp"
 #include "audio/audio_system.hpp"
 #include "app/api_system.hpp"
 #include "app/failover_system.hpp"
@@ -204,6 +205,9 @@ struct StartOptions {
     bool keepInterfaceScale = false;
 };
 
+std::string audioDeviceLabel(const AudioDevice& device);
+const char* audioRouteTitle(int route);
+
 class App {
 public:
     bool init(GLFWwindow* window, const StartOptions& options);
@@ -254,6 +258,7 @@ public:
 
 private:
     void buildLayout(ImGuiID dock);
+    void addAudioUiSteps(const std::function<void(const std::string&)>& shot);
     void buildInterfaceTest();
     void buildDeckTest(const std::function<void(const std::string&)>& shot);
     using UiTestAdd = std::function<void(std::function<void()>, int, std::function<bool()>, std::function<void()>)>;
@@ -409,6 +414,7 @@ private:
     void updateKnobs(double dt);
     void drawDashboardWindow();
     void drawClipAudioWindow();
+    void keepOutputListFresh();
     void drawExtraSoundOutputs();
     void drawMediaManagerWindow();
     void drawMediaMissing();
@@ -653,6 +659,14 @@ private:
     void drawAudioInputs();
     unsigned audioInputMask() const;
     void drawAudioTracking();
+    void drawAudioTempoOptions();
+    void drawAudioDelay();
+    void drawAudioEvents();
+    void drawAudioInputChoices(int index);
+    void drawAudioInputState(int index);
+    void chooseAudioInput(int index, const std::string& id);
+    void keepAudioListFresh(bool opened);
+    std::string audioInputLabel(int index) const;
     void drawUpdateCard();
     void drawStatusBar();
     void openSettings(int page);
@@ -760,6 +774,7 @@ private:
     void toggleStreamTarget(int slot, bool on);
     std::vector<StreamSoundChoice> streamSoundChoices() const;
     StereoSource* streamSoundSource(const std::string& id);
+    void routeStreamSound();
     PictureFrom pictureFrom(const std::string& from) const;
     void pictureSizeFrom(const std::string& from, int& width, int& height) const;
     std::string pictureFromLabel(const std::string& from, const char* first) const;
@@ -810,6 +825,7 @@ private:
     void openOutputWindow(bool fullscreen);
     void openOutputWindowsNormally();
     void updateAudio(double dt);
+    void passClipSound();
     void setLanguageAndSave(Language language);
     void drawLanguageChoices();
     void openWelcome(bool firstRun);
@@ -1094,10 +1110,10 @@ private:
         std::string message;
     } cellBatch_;
     double clipAudioDevicesAt_ = 0.0;
+    OutputScanner outputScanner_;
     std::vector<OutputDevice> clipAudioDevices_;
-    std::string channelCountDevice_ = "-";
-    int channelCount_ = 0;
-    double channelCountAt_ = -100.0;
+    std::string clipAudioChannelsOf_ = "-";
+    int clipAudioChannels_ = 0;
     ClipAudioSystem clipAudio_;
     bool dashboardExpandAll_ = false;
     int dashboardPage_ = 0;
@@ -1560,10 +1576,8 @@ private:
     std::string favoriteOpen_;
     std::string assetPicked_;
     std::vector<std::string> favoriteFiles_;
-    AudioAnalyzer clipAnalyzer_;
-    int clipAnalyzerRate_ = 0;
     std::vector<float> clipTap_;
-    double clipTapQuiet_ = 0.0;
+    double audioListAt_ = 0.0;
     mdns::Responder oscAnnounce_;
     mdns::Responder oscQueryAnnounce_;
     OscQueryServer oscQuery_;

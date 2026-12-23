@@ -307,9 +307,7 @@ void EventRunner::detectClock(const EventFrame& frame) {
             startPending_ = false;
             fireKind(EventKind::Start, 1.0f);
         }
-        if (frame.audioBeat) {
-            fireKind(EventKind::AudioBeat, 1.0f);
-        }
+        detectSound(frame);
         return;
     }
     bool seek = false;
@@ -353,8 +351,27 @@ void EventRunner::detectClock(const EventFrame& frame) {
         clearQueue(TraceKind::QueueCleared);
         fireKind(EventKind::Seek, 1.0f);
     }
+    detectSound(frame);
+}
+
+void EventRunner::detectSound(const EventFrame& frame) {
     if (frame.audioBeat) {
         fireKind(EventKind::AudioBeat, 1.0f);
+    }
+    if (frame.snare) {
+        fireKind(EventKind::Snare, 1.0f);
+    }
+    if (frame.hiHat) {
+        fireKind(EventKind::HiHat, 1.0f);
+    }
+    if (frame.buildUp) {
+        fireKind(EventKind::BuildUp, 1.0f);
+    }
+    if (frame.breakdown) {
+        fireKind(EventKind::Breakdown, 1.0f);
+    }
+    if (frame.drop) {
+        fireKind(EventKind::Drop, 1.0f);
     }
 }
 

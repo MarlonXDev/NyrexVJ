@@ -44,6 +44,11 @@ struct EventFrame {
     bool timecodeValid = false;
     double timecodeSeconds = 0.0;
     bool audioBeat = false;
+    bool snare = false;
+    bool hiHat = false;
+    bool buildUp = false;
+    bool breakdown = false;
+    bool drop = false;
     unsigned long long clockJumps = 0;
     bool allowed = true;
 };
@@ -181,6 +186,7 @@ private:
     void emitEvent(size_t node, float value);
     void fireKind(EventKind kind, float value);
     void detectClock(const EventFrame& frame);
+    void detectSound(const EventFrame& frame);
     void releaseDelays(const EventFrame& frame);
     void propagate(const EventFrame& frame);
     void runActions(EventHost& host);

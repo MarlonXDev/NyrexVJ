@@ -263,16 +263,16 @@ void SyncSystem::pushLtc2Samples(const float* samples, size_t count, int sampleR
 void SyncSystem::serviceLtc(double dt) {
     ltcTracker2_.advance(dt);
     if (ltcInput2_ && ltcInput2_->running()) {
-        ltcScratch2_.clear();
-        ltcInput2_->drain(ltcScratch2_);
+        ltcInput2_->drain(ltcStereo_);
+        stereoToMono(ltcStereo_.data(), ltcStereo_.size() / 2, AudioChannel::Mix, ltcScratch2_);
         pushLtc2Samples(ltcScratch2_.data(), ltcScratch2_.size(), ltcInput2_->sampleRate());
     }
     ltcTracker_.advance(dt);
     if (!ltcInput_ || !ltcInput_->running()) {
         return;
     }
-    ltcScratch_.clear();
-    ltcInput_->drain(ltcScratch_);
+    ltcInput_->drain(ltcStereo_);
+    stereoToMono(ltcStereo_.data(), ltcStereo_.size() / 2, AudioChannel::Mix, ltcScratch_);
     pushLtcSamples(ltcScratch_.data(), ltcScratch_.size(), ltcInput_->sampleRate());
 }
 
@@ -354,8 +354,9 @@ void SyncSystem::update(double dt, const std::vector<MidiMessage>& midi, BeatClo
     while (midiClock_.takeObservation(observation, now_, config_.barAlign)) {
         clock.report(observation);
     }
+    musicDelay_.setDelay(config_.musicDelaySeconds);
     while (dj_.takeObservation(observation, config_.barAlign)) {
-        clock.report(observation);
+        reportMusic(observation, clock);
     }
     link_.update(config_.link && linkSession_ ? linkSession_->sample(static_cast<double>(link_.quantum())) : LinkSample{});
     while (link_.takeObservation(observation, config_.barAlign)) {
@@ -363,14 +364,14 @@ void SyncSystem::update(double dt, const std::vector<MidiMessage>& midi, BeatClo
     }
     plugin_.update(config_.plugin && pluginSession_ ? pluginSession_->sample(static_cast<double>(plugin_.quantum())) : LinkSample{});
     while (plugin_.takeObservation(observation, config_.barAlign)) {
-        clock.report(observation);
+        reportMusic(observation, clock);
     }
     mixxxInput_.poll(mixxx_, now_);
     mixxx_.update(now_);
     while (mixxx_.takeObservation(observation, now_)) {
-        observation.beat += std::round(clock.beat() - observation.beat);
-        clock.report(observation);
+        reportMusic(observation, clock);
     }
+    releaseMusic(clock);
     double linkTempo = 0.0;
     if (link_.takeTempoToSend(clock.bpm(), clock.active() == SyncSource::Link || clock.mode() == SyncMode::Link, linkTempo) && linkSession_) {
         linkSession_->requestTempo(linkTempo);
@@ -406,6 +407,29 @@ void SyncSystem::update(double dt, const std::vector<MidiMessage>& midi, BeatClo
         if (cuesDirtyFor_ >= kCueSaveDelay) {
             saveCues();
         }
+    }
+}
+
+void SyncSystem::reportMusic(SyncObservation observation, BeatClock& clock) {
+    if (musicDelay_.active()) {
+        musicDelay_.push(now_, observation);
+        return;
+    }
+    if (observation.source == SyncSource::Mixxx) {
+        observation.beat += std::round(clock.beat() - observation.beat);
+    }
+    clock.report(observation);
+}
+
+void SyncSystem::releaseMusic(BeatClock& clock) {
+    SyncObservation observation;
+    double late = 0.0;
+    while (musicDelay_.pop(now_, observation, late)) {
+        observation.age += late;
+        if (observation.source == SyncSource::Mixxx) {
+            observation.beat += std::round(clock.beat() - observation.beat);
+        }
+        clock.report(observation);
     }
 }
 

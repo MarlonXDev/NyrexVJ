@@ -23,7 +23,7 @@ constexpr float kEventMaxInterval = 5.0f;
 constexpr float kEventDefaultInterval = 0.05f;
 
 enum class EventNodeType { Event = 0, Condition, Compare, Delay, Gate, State, Action };
-enum class EventKind { Target = 0, Beat, Bar, AudioBeat, Seek, TimecodeFound, TimecodeLost, Start };
+enum class EventKind { Target = 0, Beat, Bar, AudioBeat, Seek, TimecodeFound, TimecodeLost, Start, Snare, HiHat, BuildUp, Breakdown, Drop };
 enum class EventSource { Any = 0, Hand, Timeline };
 enum class CompareOp { Greater = 0, GreaterEqual, Less, LessEqual, Equal, NotEqual };
 enum class LogicOp { And = 0, Or, Xor, Not };

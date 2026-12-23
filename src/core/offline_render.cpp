@@ -196,6 +196,7 @@ RecordSettings recordSettingsFor(const JobSpec& spec) {
     settings.fps = spec.fps;
     settings.quality = spec.quality;
     settings.audio = spec.audio == AudioMode::File;
+    settings.audioChannels = 2;
     settings.alpha = spec.alpha;
     settings.crashSafe = true;
     settings.folder = spec.folder;

@@ -51,9 +51,20 @@ PitchResult detectPitch(const float* samples, std::size_t count, int sampleRate)
     const float* data = x.data();
     for (int lag = minLag - 1; lag <= maxLag + 1; ++lag) {
         const int length = n - lag;
+        const float* const shifted = data + lag;
+        float lanes[8] = {};
+        const int whole = length - length % 8;
+        for (int i = 0; i < whole; i += 8) {
+            for (int k = 0; k < 8; ++k) {
+                lanes[k] += data[i + k] * shifted[i + k];
+            }
+        }
         float acf = 0.0f;
-        for (int i = 0; i < length; ++i) {
-            acf += data[i] * data[i + lag];
+        for (int i = whole; i < length; ++i) {
+            acf += data[i] * shifted[i];
+        }
+        for (float lane : lanes) {
+            acf += lane;
         }
         const double m = squares[static_cast<std::size_t>(length)] + (squares[static_cast<std::size_t>(n)] - squares[static_cast<std::size_t>(lag)]);
         nsdf[static_cast<std::size_t>(lag)] = m > 0.0 ? static_cast<float>(2.0 * static_cast<double>(acf) / m) : 0.0f;

@@ -88,7 +88,7 @@ public:
 
     void render(float* stereo, size_t frames);
     void setTap(bool on) { tapOn_.store(on, std::memory_order_relaxed); }
-    size_t readTap(float* mono, size_t capacity);
+    size_t readTap(float* stereo, size_t frames);
     MixerStats stats() const;
     void clearStats();
 
@@ -119,8 +119,8 @@ private:
     void applyFxEventsOnly(int bus);
 
     int rate_ = kClipAudioRate;
-    static constexpr size_t kTapSize = 1u << 15;
-    std::array<float, kTapSize> tap_{};
+    static constexpr size_t kTapFrames = 1u << 15;
+    std::array<float, kTapFrames * 2> tap_{};
     std::atomic<size_t> tapWrite_{0};
     size_t tapRead_ = 0;
     std::atomic<bool> tapOn_{false};

@@ -25,6 +25,7 @@ struct SyncObservation {
     double modulus = 0.0;
     bool hasTempo = false;
     double bpm = 0.0;
+    double confidence = 1.0;
     double age = 0.0;
     bool jump = false;
     bool phaseLost = false;
@@ -50,6 +51,7 @@ public:
 
     void advance(double dt, bool running);
     void report(const SyncObservation& observation);
+    void assist(const SyncObservation& observation);
 
     double beat() const { return beat_; }
     double bpm() const { return bpm_; }
@@ -59,6 +61,7 @@ public:
     SyncSource active() const;
     LockState state() const;
     bool locked() const { return state() == LockState::Locked; }
+    bool launchReady() const;
     double phaseError() const { return errorSigned_; }
     double lockQuality() const;
     double pending() const { return pending_; }
@@ -66,7 +69,8 @@ public:
     double secondsSinceSeen(SyncSource source) const;
 
 private:
-    void applyTempo(SyncSource source, double bpm);
+    void follow(const SyncObservation& observation);
+    void applyTempo(SyncSource source, double bpm, double confidence);
     void noteSwitch(SyncSource now);
 
     SyncMode mode_ = SyncMode::Auto;
@@ -75,6 +79,7 @@ private:
     double bpm_ = 128.0;
     double time_ = 0.0;
     double pending_ = 0.0;
+    double slew_ = 0.25;
     double errorAbs_ = 1.0;
     double errorSigned_ = 0.0;
     int goodObservations_ = 0;

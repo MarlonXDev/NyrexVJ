@@ -1,5 +1,6 @@
 #pragma once
 
+#include "audio/stereo_tap.hpp"
 #include "core/stream_output.hpp"
 #include "media/stream_sound.hpp"
 #include "media/stream_status.hpp"
@@ -39,6 +40,8 @@ struct StreamOutUi {
     std::string note;
     bool failed = false;
     ToneSource tone;
+    StereoTap tap;
+    bool tapped = false;
     StereoPeaks level;
     double quietSeconds = 0.0;
     std::array<double, 4> reopenAt{};

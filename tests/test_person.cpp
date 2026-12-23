@@ -1011,7 +1011,7 @@ void testSignals() {
     CHECK(nvj::audioBandFromName("Person X") == nvj::BandPersonX);
     CHECK(nvj::BandPersonPresent == nvj::BandPlugin8 + 1);
     CHECK(nvj::BandPitch == nvj::BandGroupSound8 + 1);
-    CHECK(nvj::BandNote + 1 == nvj::BandAudio5Bass && nvj::BandBodyRightY + 2 == nvj::AudioBandCount && nvj::BandCrossfader + 1 == nvj::AudioBandCount);
+    CHECK(nvj::BandNote + 1 == nvj::BandAudio5Bass && nvj::BandCrossfader == nvj::BandBodyRightY + 1 && nvj::BandRemote1 == nvj::BandCrossfader + 1 && nvj::BandSnare == nvj::BandRemote8 + 1 && nvj::BandDrop + 1 == nvj::AudioBandCount);
     for (int i = 0; i < kBodySignalCount; ++i) {
         CHECK(std::string(bodySignalName(i)) == nvj::audioBandName(nvj::BandBodyTopX + i));
     }

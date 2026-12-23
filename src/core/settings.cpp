@@ -420,6 +420,7 @@ bool loadSettings(Settings& settings) {
     result.audioGain = number("audioGain", 1.0f, 0.1f, 8.0f);
     result.audioSmoothing = number("audioSmoothing", 0.5f, 0.0f, 1.0f);
     result.audioBeatSensitivity = number("audioBeatSensitivity", 0.5f, 0.0f, 1.0f);
+    result.audioEventSensitivity = number("audioEventSensitivity", 0.5f, 0.0f, 1.0f);
     auto sync = doc.find("audioSyncBpm");
     if (sync != doc.end() && sync->is_boolean()) {
         result.audioSyncBpm = sync->get<bool>();
@@ -836,9 +837,9 @@ bool loadSettings(Settings& settings) {
         }
         return std::string(fallback);
     };
-    result.launchQuantize = choice("launchQuantize", {"off", "beat", "bar", "2bars", "4bars"}, "off");
-    result.audioMain = choice("audioMain", {"1", "2", "3", "4", "mix", "clips"}, "1");
-    result.audioRecorder = choice("audioRecorder", {"1", "2", "3", "4", "mix", "clips"}, "1");
+    result.launchQuantize = choice("launchQuantize", {"off", "beat", "bar", "2bars", "4bars", "8bars", "16bars", "32bars"}, "off");
+    result.audioMain = choice("audioMain", {"1", "2", "3", "4", "5", "6", "7", "8", "mix", "clips"}, "1");
+    result.audioRecorder = choice("audioRecorder", {"1", "2", "3", "4", "5", "6", "7", "8", "mix", "clips"}, "1");
     result.audioInput1Mix = boolean("audioInput1Mix", true);
     result.audioReconnect = boolean("audioReconnect", true);
     {
@@ -865,10 +866,15 @@ bool loadSettings(Settings& settings) {
             }
         }
     }
+    result.audioAutoGain = boolean("audioAutoGain", false);
     result.audioTracking = choice("audioTracking", {"classic", "improved"}, "classic");
+    result.audioTempoRange = choice("audioTempoRange", {"auto", "slow", "fast"}, "auto");
+    result.audioTempoFold = choice("audioTempoFold", {"off", "half", "double"}, "off");
     result.audioSpectrum = choice("audioSpectrum", {"log", "linear", "mel"}, "log");
     result.audioChannel = choice("audioChannel", {"mix", "left", "right"}, "mix");
     result.audioLatencyMs = number("audioLatencyMs", 0.0f, -250.0f, 250.0f);
+    result.audioDelaySeconds = number("audioDelaySeconds", 0.0f, 0.0f, 30.0f);
+    result.audioDelayMusicData = boolean("audioDelayMusicData", true);
     result.clipAudio = boolean("clipAudio", false);
     {
         const auto clipDevice = doc.find("clipAudioDevice");
@@ -1471,7 +1477,19 @@ bool writeSettings(const Settings& settings, std::string* problem) {
     }
     doc["midiDevice"] = settings.midiDevice;
     doc["launchQuantize"] = settings.launchQuantize;
+    if (settings.audioAutoGain) {
+        doc["audioAutoGain"] = true;
+    }
+    if (settings.audioEventSensitivity != 0.5f) {
+        doc["audioEventSensitivity"] = settings.audioEventSensitivity;
+    }
     doc["audioTracking"] = settings.audioTracking;
+    if (settings.audioTempoRange != "auto") {
+        doc["audioTempoRange"] = settings.audioTempoRange;
+    }
+    if (settings.audioTempoFold != "off") {
+        doc["audioTempoFold"] = settings.audioTempoFold;
+    }
     if (settings.audioSpectrum != "log") {
         doc["audioSpectrum"] = settings.audioSpectrum;
     }
@@ -1488,6 +1506,12 @@ bool writeSettings(const Settings& settings, std::string* problem) {
     }
     doc["audioChannel"] = settings.audioChannel;
     doc["audioLatencyMs"] = settings.audioLatencyMs;
+    if (settings.audioDelaySeconds != 0.0f) {
+        doc["audioDelaySeconds"] = settings.audioDelaySeconds;
+    }
+    if (!settings.audioDelayMusicData) {
+        doc["audioDelayMusicData"] = false;
+    }
     doc["clipAudio"] = settings.clipAudio;
     doc["clipAudioDevice"] = settings.clipAudioDevice;
     if (!settings.cueAudioDevice.empty()) {

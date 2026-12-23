@@ -1,5 +1,7 @@
 #include "render/recorder.hpp"
 
+#include "audio/audio_channels.hpp"
+
 #include <algorithm>
 #include <chrono>
 #include <cstring>
@@ -197,11 +199,11 @@ bool Recorder::captureExact(GLuint texture, int sourceWidth, int sourceHeight, i
     return true;
 }
 
-bool Recorder::pushSamplesExact(const float* samples, size_t count, double mediaSeconds, double timeoutSeconds) {
-    if (!video_ || !exact_ || samples == nullptr || count == 0) {
+bool Recorder::pushStereoExact(const float* stereo, size_t frames, double mediaSeconds, double timeoutSeconds) {
+    if (!video_ || !exact_ || stereo == nullptr || frames == 0) {
         return true;
     }
-    return video_->submitAudioWaiting(samples, count, mediaSeconds, timeoutSeconds);
+    return video_->submitAudioWaiting(soundForFile(stereo, frames), frames, mediaSeconds, timeoutSeconds);
 }
 
 bool Recorder::finishExact(double mediaSeconds, std::string& error) {
@@ -441,37 +443,19 @@ void Recorder::capture(GLuint texture, int sourceWidth, int sourceHeight, double
     captureMsMax_ = std::max(captureMsMax_, elapsed);
 }
 
-void Recorder::pushSamples(const float* samples, size_t count, int sampleRate) {
-    (void)sampleRate;
-    if (!video_ || firstFrame_ || samples == nullptr || count == 0) {
-        return;
+const float* Recorder::soundForFile(const float* stereo, size_t frames) {
+    if (video_->soundChannels() >= 2) {
+        return stereo;
     }
-    if (video_->soundChannels() < 2) {
-        video_->submitAudio(samples, count, clock_() - origin_);
-        return;
-    }
-    mixed_.resize(count * 2u);
-    for (size_t i = 0; i < count; ++i) {
-        mixed_[i * 2u] = samples[i];
-        mixed_[i * 2u + 1u] = samples[i];
-    }
-    video_->submitAudio(mixed_.data(), count, clock_() - origin_);
+    stereoToMono(stereo, frames, AudioChannel::Mix, mixed_);
+    return mixed_.data();
 }
 
-void Recorder::pushStereo(const float* stereo, size_t frames, int sampleRate) {
-    (void)sampleRate;
+void Recorder::pushStereo(const float* stereo, size_t frames, int) {
     if (!video_ || firstFrame_ || stereo == nullptr || frames == 0) {
         return;
     }
-    if (video_->soundChannels() >= 2) {
-        video_->submitAudio(stereo, frames, clock_() - origin_);
-        return;
-    }
-    mixed_.resize(frames);
-    for (size_t i = 0; i < frames; ++i) {
-        mixed_[i] = (stereo[i * 2u] + stereo[i * 2u + 1u]) * 0.5f;
-    }
-    video_->submitAudio(mixed_.data(), frames, clock_() - origin_);
+    video_->submitAudio(soundForFile(stereo, frames), frames, clock_() - origin_);
 }
 
 void Recorder::stop(double nowSeconds) {

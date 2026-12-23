@@ -23,16 +23,16 @@ void AudioMixer::setInput(int input, bool inMix, float gain) {
     }
 }
 
-void AudioMixer::feed(int input, const float* mono, size_t count, int sampleRate) {
-    if (input < 0 || input >= kAudioInputMax || mono == nullptr || count == 0) {
+void AudioMixer::feed(int input, const float* stereo, size_t frames, int sampleRate) {
+    if (input < 0 || input >= kAudioInputMax || stereo == nullptr || frames == 0) {
         return;
     }
     Slot& slot = slots_[static_cast<size_t>(input)];
     if (!slot.inMix) {
         return;
     }
-    slot.matcher.configure(sampleRate, kRate);
-    slot.matcher.push(mono, count);
+    slot.matcher.configure(sampleRate, kRate, 2);
+    slot.matcher.push(stereo, frames);
     slot.fed = true;
     slot.idle = 0.0;
 }
@@ -56,7 +56,7 @@ void AudioMixer::update(double dt) {
     carry_ -= static_cast<double>(frames);
     frames = std::min<size_t>(frames, 8192);
     contributing_ = 0;
-    mix_.assign(frames, 0.0f);
+    mix_.assign(frames * 2, 0.0f);
     for (Slot& slot : slots_) {
         if (!slot.inMix || !slot.fed) {
             continue;
@@ -72,7 +72,7 @@ void AudioMixer::update(double dt) {
             continue;
         }
         ++contributing_;
-        for (size_t i = 0; i < frames; ++i) {
+        for (size_t i = 0; i < frames * 2; ++i) {
             mix_[i] += piece_[i] * slot.gain;
         }
     }
@@ -82,14 +82,15 @@ void AudioMixer::update(double dt) {
     wasActive_ = contributing_ > 0;
     analyzer_.setActive(wasActive_);
     if (frames > 0) {
-        analyzer_.push(mix_.data(), frames);
+        stereoToMono(mix_.data(), frames, channel_, mono_);
+        analyzer_.push(mono_.data(), mono_.size());
     }
     analyzer_.advance(dt);
     if (sink_ != nullptr && contributing_ > 0 && frames > 0) {
         for (float& sample : mix_) {
             sample = std::clamp(sample, -1.0f, 1.0f);
         }
-        sink_->pushSamples(mix_.data(), frames, kRate);
+        sink_->pushStereo(mix_.data(), frames, kRate);
     }
 }
 

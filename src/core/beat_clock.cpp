@@ -9,6 +9,7 @@ namespace nvj {
 namespace {
 
 constexpr double kSlewFraction = 0.25;
+constexpr double kAudioSlewFraction = 0.1;
 constexpr double kJumpBeats = 1.0;
 constexpr double kLockError = 0.06;
 constexpr double kLoseError = 0.18;
@@ -26,7 +27,7 @@ struct Tuning {
 
 constexpr std::array<Tuning, kSyncSourceCount> kTuning = {{
     {0.0, 1.0, 1.0},
-    {3.0, 0.35, 0.08},
+    {3.0, 0.35, 0.8},
     {1.0, 0.1, 0.3},
     {0.5, 0.5, 1.0},
     {2.0, 0.5, 0.5},
@@ -234,6 +235,14 @@ LockState BeatClock::state() const {
     return LockState::Acquiring;
 }
 
+bool BeatClock::launchReady() const {
+    const LockState now = state();
+    if (now == LockState::Locked || now == LockState::Free) {
+        return true;
+    }
+    return active() == SyncSource::Audio || modeSource(mode_) == SyncSource::Audio;
+}
+
 double BeatClock::lockQuality() const {
     if (active() == SyncSource::Manual) {
         return 0.0;
@@ -251,12 +260,12 @@ void BeatClock::noteSwitch(SyncSource now) {
     }
 }
 
-void BeatClock::applyTempo(SyncSource source, double bpm) {
+void BeatClock::applyTempo(SyncSource source, double bpm, double confidence) {
     if (!std::isfinite(bpm) || bpm <= 0.0) {
         return;
     }
     const double target = std::clamp(bpm, kMinBpm, kMaxBpm);
-    const double gain = kTuning[static_cast<size_t>(index(source))].tempoGain;
+    const double gain = kTuning[static_cast<size_t>(index(source))].tempoGain * confidence;
     bpm_ += (target - bpm_) * gain;
     if (std::fabs(bpm_ - target) < kTempoSnap) {
         bpm_ = target;
@@ -273,7 +282,7 @@ void BeatClock::advance(double dt, bool running) {
     }
     double delta = dt * bpm_ / 60.0;
     if (pending_ != 0.0) {
-        const double limit = kSlewFraction * delta;
+        const double limit = slew_ * delta;
         const double step = std::clamp(pending_, -limit, limit);
         delta += step;
         pending_ -= step;
@@ -295,11 +304,23 @@ void BeatClock::report(const SyncObservation& o) {
     everSeen_[i] = true;
     const SyncSource now = active();
     noteSwitch(now);
-    if (now != o.source) {
-        return;
+    if (now == o.source) {
+        follow(o);
     }
+}
+
+void BeatClock::assist(const SyncObservation& o) {
+    if (active() == SyncSource::Manual) {
+        follow(o);
+    }
+}
+
+void BeatClock::follow(const SyncObservation& o) {
+    const double confidence = std::isfinite(o.confidence) ? std::clamp(o.confidence, 0.0, 1.0) : 0.0;
+    const double age = std::max(o.age, 0.0);
+    slew_ = o.source == SyncSource::Audio ? kAudioSlewFraction : kSlewFraction;
     if (o.hasTempo) {
-        applyTempo(o.source, o.bpm);
+        applyTempo(o.source, o.bpm, confidence);
     }
     if (o.phaseLost) {
         goodObservations_ = 0;
@@ -326,7 +347,7 @@ void BeatClock::report(const SyncObservation& o) {
         ++jumps_;
         return;
     }
-    pending_ += kTuning[i].phaseGain * error;
+    pending_ += kTuning[static_cast<size_t>(index(o.source))].phaseGain * confidence * error;
     errorSigned_ = error;
     errorAbs_ = fresh ? std::fabs(error) : errorAbs_ + (std::fabs(error) - errorAbs_) * kErrorBlend;
     if (std::fabs(error) < kLockError) {

@@ -15,8 +15,21 @@ namespace nvj {
 
 namespace {
 
+constexpr double kOutputListEverySeconds = 15.0;
 const ImVec4 kSoundWarn(1.0f, 0.65f, 0.2f, 1.0f);
 const ImVec4 kSoundBad(1.0f, 0.4f, 0.35f, 1.0f);
+
+std::string outputName(const std::vector<OutputDevice>& devices, const std::string& id, const char* none) {
+    if (id.empty()) {
+        return none;
+    }
+    for (const OutputDevice& device : devices) {
+        if (device.id == id) {
+            return device.name;
+        }
+    }
+    return devices.empty() ? none : tr("not connected");
+}
 
 const char* filterLabel(StripFilter filter) {
     switch (filter) {
@@ -185,6 +198,12 @@ bool App::clipAudioFeedsAnalysis() const {
         if (selected.empty()) {
             continue;
         }
+        if (const ProgramSource source = programSourceFromId(selected); source.valid()) {
+            if (source.everythingElse) {
+                return true;
+            }
+            continue;
+        }
         for (const AudioDevice& device : input.devices()) {
             if (device.id == selected && outputFeedsInput(settings_.clipAudioDevice, device.id, device.loopback)) {
                 return true;
@@ -207,35 +226,21 @@ void App::drawExtraSoundOutputs() {
             ImGui::EndCombo();
         }
     };
-    const auto deviceName = [this](const std::string& id) {
-        for (const OutputDevice& device : clipAudioDevices_) {
-            if (device.id == id) {
-                return device.name;
-            }
-        }
-        return id;
-    };
     if (!ui::collapsingHeader((std::string(tr("More sound outputs")) + "###moreSoundOutputs").c_str())) {
         return;
     }
     ImGui::TextWrapped("%s", tr("Each layer can play on its own output or on its own pair of channels, for example a Dante Virtual Soundcard or a sound card with many outputs. Pick the output of a layer with Heard on."));
     channelCombo(tr("Main output channels"), settings_.clipAudioChannel);
     ImGui::SetItemTooltip("%s", tr("The pair of channels of the main sound output. Channels above 1/2 need a device with that many channels."));
-    if (channelCountDevice_ != settings_.clipAudioDevice || ImGui::GetTime() - channelCountAt_ > 15.0) {
-        channelCountDevice_ = settings_.clipAudioDevice;
-        channelCountAt_ = ImGui::GetTime();
-        channelCount_ = settings_.clipAudioDevice == ClipAudioSystem::simulatedId() ? 0 : audioOutputChannelCount(settings_.clipAudioDevice);
-    }
-    const int mainChannels = channelCount_;
-    if (mainChannels > 0) {
-        ImGui::TextDisabled("%s %d", tr("Channels of this device:"), mainChannels);
+    if (clipAudioChannels_ > 0) {
+        ImGui::TextDisabled("%s %d", tr("Channels of this device:"), clipAudioChannels_);
     }
     for (int k = 0; k < kExtraAudioOutputs; ++k) {
         ImGui::PushID(900 + k);
         ExtraAudioOutputConfig& output = settings_.clipAudioOutputs[static_cast<size_t>(k)];
         ImGui::SeparatorText((std::string(tr("Output")) + " " + std::to_string(k + 2)).c_str());
         ImGui::SetNextItemWidth(ui::px(300.0f));
-        if (ui::beginCombo(tr("Device"), output.device.empty() ? tr("Off") : deviceName(output.device).c_str())) {
+        if (ui::beginCombo(tr("Device"), outputName(clipAudioDevices_, output.device, tr("Off")).c_str())) {
             if (ImGui::Selectable(tr("Off"), output.device.empty())) {
                 output.device.clear();
             }
@@ -265,6 +270,28 @@ void App::drawExtraSoundOutputs() {
     }
 }
 
+void App::keepOutputListFresh() {
+    const std::string& device = settings_.clipAudioDevice;
+    const double now = ImGui::GetTime();
+    const bool moved = clipAudioChannelsOf_ != device;
+    if (moved) {
+        clipAudioChannelsOf_ = device;
+        clipAudioChannels_ = 0;
+    }
+    if (moved || now - clipAudioDevicesAt_ > kOutputListEverySeconds) {
+        clipAudioDevicesAt_ = now;
+        outputScanner_.request(device);
+    }
+    OutputList found;
+    if (outputScanner_.take(found)) {
+        clipAudioDevices_ = std::move(found.devices);
+        clipAudioDevices_.push_back({ClipAudioSystem::simulatedId(), tr("Simulated output (no sound device)")});
+        if (found.channelsOf == device) {
+            clipAudioChannels_ = found.channels;
+        }
+    }
+}
+
 void App::drawClipAudioWindow() {
     if (!clipAudioOpen_) {
         return;
@@ -278,19 +305,9 @@ void App::drawClipAudioWindow() {
     ImGui::TextWrapped("%s", tr("The sound of video clips and audio files, mixed on its own and sent to a sound output. It is off by default. The picture stays as it is: the sound follows the position, speed and loop of the clip, and plays forward only."));
     ImGui::Checkbox(tr("Play sound from clips"), &settings_.clipAudio);
 
-    if (clipAudioDevices_.empty() || ImGui::GetTime() - clipAudioDevicesAt_ > 30.0) {
-        clipAudioDevices_ = listAudioOutputs();
-        clipAudioDevices_.push_back({ClipAudioSystem::simulatedId(), tr("Simulated output (no sound device)")});
-        clipAudioDevicesAt_ = ImGui::GetTime();
-    }
-    std::string preview = tr("Default output");
-    for (const OutputDevice& device : clipAudioDevices_) {
-        if (device.id == settings_.clipAudioDevice) {
-            preview = device.name;
-        }
-    }
+    keepOutputListFresh();
     ImGui::SetNextItemWidth(ui::px(300.0f));
-    if (ui::beginCombo(tr("Sound output"), preview.c_str())) {
+    if (ui::beginCombo(tr("Sound output"), outputName(clipAudioDevices_, settings_.clipAudioDevice, tr("Default output")).c_str())) {
         for (const OutputDevice& device : clipAudioDevices_) {
             const bool selected = device.id == settings_.clipAudioDevice;
             if (ImGui::Selectable((device.name + "##" + device.id).c_str(), selected)) {
@@ -301,17 +318,11 @@ void App::drawClipAudioWindow() {
     }
     ImGui::SameLine();
     if (ImGui::SmallButton(tr("Refresh"))) {
-        clipAudioDevices_.clear();
+        clipAudioDevicesAt_ = -100.0;
     }
     {
-        std::string cuePreview = tr("Off");
-        for (const OutputDevice& device : clipAudioDevices_) {
-            if (!settings_.cueAudioDevice.empty() && device.id == settings_.cueAudioDevice) {
-                cuePreview = device.name;
-            }
-        }
         ImGui::SetNextItemWidth(ui::px(300.0f));
-        if (ui::beginCombo(tr("Cue output"), cuePreview.c_str())) {
+        if (ui::beginCombo(tr("Cue output"), outputName(clipAudioDevices_, settings_.cueAudioDevice, tr("Off")).c_str())) {
             if (ImGui::Selectable(tr("Off"), settings_.cueAudioDevice.empty())) {
                 settings_.cueAudioDevice.clear();
             }
@@ -371,7 +382,7 @@ void App::drawClipAudioWindow() {
             ImGui::PopStyleColor();
         } else if (clipAudio_.running()) {
             ImGui::PushStyleColor(ImGuiCol_Text, kSoundBad);
-            ImGui::TextWrapped("%s", tr("The sound output stopped. Pick the output again or press Refresh."));
+            ImGui::TextWrapped("%s", tr("The sound output stopped. It is opened again by itself."));
             ImGui::PopStyleColor();
         }
     }

@@ -90,7 +90,7 @@ int clampBeatsPerBar(int beats) {
 }
 
 bool isAudioSource(int source) {
-    return source >= BandBass && source <= BandKick;
+    return (source >= BandBass && source <= BandKick) || (source >= BandSnare && source <= BandDrop);
 }
 
 bool isAudioInputSource(int source) {
@@ -117,6 +117,10 @@ float modulationSource(int source, const AudioFeatures& audio, const Modulators&
         }
         const int offset = audioInputBandOffset(source);
         return inputs->band(offset / kInputBandCount, offset % kInputBandCount + 1);
+    }
+    if (source >= BandSnare && source <= BandDrop) {
+        const float events[] = {audio.snare, audio.hat, audio.buildUp, audio.breakdown, audio.drop};
+        return std::clamp(events[source - BandSnare], 0.0f, 1.0f);
     }
     if (isAudioSource(source)) {
         return audio.band(source);

@@ -6,7 +6,7 @@
 - C++20 native Windows application, CMake build.
 - OpenGL 3.3 renderer, GLSL clips/effects, Dear ImGui UI.
 - `src/app`: user interface and application orchestration.
-- `src/audio`: WASAPI capture, spectrum/beat analysis.
+- `src/audio`: capture of devices, system sound and single programs, analysis (spectrum, beat, drums, sections), mix and clip sound, see [AUDIO.md](AUDIO.md).
 - `src/core`: shared application logic and state.
 - `src/render`: rendering, clips, and effects, including the 3D scene player (`scene_player.*`).
 - `src/scene3d`: glTF/GLB loader with safety limits, scene model, built-in 3D scenes (no OpenGL, unit tested).

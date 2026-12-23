@@ -18,7 +18,7 @@ namespace {
 
 constexpr int kSampleRate = 48000;
 constexpr ma_uint32 kPeriodFrames = 480;
-constexpr size_t kMaxBuffered = static_cast<size_t>(kSampleRate) * 2;
+constexpr size_t kMaxBuffered = static_cast<size_t>(kSampleRate) * 2 * 2;
 constexpr const char* kDefaultInput = "default";
 
 bool looksLikeLoopback(const std::string& name) {
@@ -30,6 +30,15 @@ bool looksLikeLoopback(const std::string& name) {
         }
     }
     return false;
+}
+
+AudioDevice entryFor(const std::string& id, const std::string& name, bool loopback) {
+    AudioDevice device;
+    device.id = id;
+    device.name = name;
+    device.loopback = loopback;
+    device.kind = loopback ? AudioDeviceKind::System : AudioDeviceKind::Input;
+    return device;
 }
 
 class MiniaudioInput final : public AudioInput {
@@ -47,7 +56,7 @@ public:
         if (!ensureContext(error)) {
             return list;
         }
-        list.push_back({kDefaultInput, "Default input", false});
+        list.push_back(entryFor(kDefaultInput, "Default input", false));
         ma_device_info* playback = nullptr;
         ma_uint32 playbackCount = 0;
         ma_device_info* capture = nullptr;
@@ -61,7 +70,7 @@ public:
                 continue;
             }
             const std::string name = ma::deviceName(capture[i]);
-            list.push_back({key, name, looksLikeLoopback(name)});
+            list.push_back(entryFor(key, name, looksLikeLoopback(name)));
         }
         return list;
     }
@@ -71,8 +80,10 @@ public:
         if (!ensureContext(error)) {
             return false;
         }
-        activeChannel_ = channel_.load();
-        captureChannels_ = activeChannel_ == AudioChannel::Mix ? 1 : 2;
+        if (programSourceFromId(id).valid()) {
+            error = programSoundNote(ProgramSoundSupport::NotOnThisSystem);
+            return false;
+        }
         ma_device_id chosen{};
         bool haveId = false;
         if (!id.empty() && id != kDefaultInput) {
@@ -97,7 +108,7 @@ public:
         ma_device_config config = ma_device_config_init(ma_device_type_capture);
         config.capture.pDeviceID = haveId ? &chosen : nullptr;
         config.capture.format = ma_format_f32;
-        config.capture.channels = static_cast<ma_uint32>(captureChannels_);
+        config.capture.channels = 2;
         config.sampleRate = kSampleRate;
         config.periodSizeInFrames = kPeriodFrames;
         config.dataCallback = &MiniaudioInput::onData;
@@ -138,14 +149,10 @@ public:
 
     int sampleRate() const override { return kSampleRate; }
 
-    bool supportsChannel() const override { return true; }
-
-    void setChannel(AudioChannel channel) override { channel_.store(channel); }
-
-    void drain(std::vector<float>& mono) override {
-        mono.clear();
+    void drain(std::vector<float>& stereo) override {
+        stereo.clear();
         std::lock_guard<std::mutex> lock(mutex_);
-        mono.swap(samples_);
+        stereo.swap(samples_);
     }
 
 private:
@@ -183,31 +190,19 @@ private:
 
     void push(const float* data, ma_uint32 frames) {
         std::lock_guard<std::mutex> lock(mutex_);
-        if (captureChannels_ > 1) {
-            scratch_.clear();
-            appendChannel(data, frames, captureChannels_, activeChannel_, scratch_);
-            if (samples_.size() + scratch_.size() > kMaxBuffered) {
-                samples_.clear();
-            }
-            samples_.insert(samples_.end(), scratch_.begin(), scratch_.end());
-            return;
-        }
-        if (samples_.size() + frames > kMaxBuffered) {
+        const size_t count = static_cast<size_t>(frames) * 2;
+        if (samples_.size() + count > kMaxBuffered) {
             samples_.clear();
         }
-        samples_.insert(samples_.end(), data, data + frames);
+        samples_.insert(samples_.end(), data, data + count);
     }
 
     ma_context context_{};
     bool contextReady_ = false;
     std::unique_ptr<ma_device> device_;
     std::atomic<bool> running_{false};
-    std::atomic<AudioChannel> channel_{AudioChannel::Mix};
-    AudioChannel activeChannel_ = AudioChannel::Mix;
-    int captureChannels_ = 1;
     std::mutex mutex_;
     std::vector<float> samples_;
-    std::vector<float> scratch_;
 };
 
 }

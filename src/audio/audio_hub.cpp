@@ -1,8 +1,26 @@
 #include "audio/audio_hub.hpp"
 
+#include <algorithm>
+
 namespace nvj {
 
-AudioHub::AudioHub(AudioSystem::InputFactory factory) {
+namespace {
+
+constexpr double kClipQuietSeconds = 0.5;
+
+bool listInputs(const AudioSystem::InputFactory& factory, InputList& list) {
+    const std::unique_ptr<AudioInput> input = factory();
+    if (!input) {
+        return false;
+    }
+    list.devices = input->listDevices();
+    list.programs = input->programSupport();
+    return true;
+}
+
+}
+
+AudioHub::AudioHub(AudioSystem::InputFactory factory) : scanner_([factory](InputList& list) { return listInputs(factory, list); }) {
     for (int i = 0; i < kAudioInputMax; ++i) {
         const size_t slot = static_cast<size_t>(i);
         inputs_[slot] = std::make_unique<AudioSystem>(factory);
@@ -18,6 +36,9 @@ int audioRouteFromName(const std::string& name) {
     if (name == "mix") {
         return kAudioRouteMix;
     }
+    if (name == "clips") {
+        return kAudioRouteClips;
+    }
     if (name.size() == 1 && name[0] >= '1' && name[0] <= '0' + kAudioInputMax) {
         return name[0] - '1';
     }
@@ -25,49 +46,154 @@ int audioRouteFromName(const std::string& name) {
 }
 
 const char* audioRouteName(int route) {
-    static const char* const names[kAudioInputMax + 1] = {"1", "2", "3", "4", "5", "6", "7", "8", "mix"};
+    static const char* const names[kAudioRouteClips + 1] = {"1", "2", "3", "4", "5", "6", "7", "8", "mix", "clips"};
     return names[AudioHub::clampRoute(route)];
+}
+
+bool AudioHub::Splitter::used() const {
+    return std::any_of(sinks_.begin(), sinks_.end(), [](const AudioSink* sink) { return sink != nullptr; });
+}
+
+void AudioHub::Splitter::pushStereo(const float* stereo, size_t frames, int sampleRate) {
+    for (AudioSink* sink : sinks_) {
+        if (sink != nullptr) {
+            sink->pushStereo(stereo, frames, sampleRate);
+        }
+    }
+}
+
+template <class Change>
+void AudioHub::eachAnalyzer(Change change) {
+    for (auto& input : inputs_) {
+        change(input->analyzer());
+    }
+    change(mixer_.analyzer());
+    change(clips_);
+}
+
+void AudioHub::shareDevices(const std::vector<AudioDevice>& devices) {
+    for (auto& input : inputs_) {
+        input->setDevices(devices);
+    }
 }
 
 void AudioHub::refreshDevices() {
     inputs_[0]->refreshDevices();
-    for (int i = 1; i < kAudioInputMax; ++i) {
-        inputs_[static_cast<size_t>(i)]->setDevices(inputs_[0]->devices());
-    }
+    const std::vector<AudioDevice> devices = inputs_[0]->devices();
+    shareDevices(devices);
+}
+
+void AudioHub::requestDevices() {
+    scanner_.request();
 }
 
 void AudioHub::setMainRoute(int route) {
     mainRoute_ = clampRoute(route);
 }
 
-void AudioHub::setRecorderRoute(int route) {
-    route = clampRoute(route);
-    if (recorderLocked_ || route == recorderRoute_) {
-        return;
-    }
-    recorderRoute_ = route;
+void AudioHub::setFeed(SoundFeed feed, AudioSink* sink) {
+    feeds_[slotOf(feed)].sink = sink;
     applyRoutes();
 }
 
-void AudioHub::setRecorder(AudioSink* sink) {
-    recorder_ = sink;
+void AudioHub::setFeedRoute(SoundFeed feed, int route) {
+    Feed& target = feeds_[slotOf(feed)];
+    route = clampRoute(route);
+    if (target.locked || route == target.route) {
+        return;
+    }
+    target.route = route;
     applyRoutes();
+}
+
+void AudioHub::lockFeedRoute(SoundFeed feed, bool locked) {
+    feeds_[slotOf(feed)].lock(locked, locked ? feedRate(feed) : 0);
+}
+
+void AudioHub::Feed::lock(bool on, int sampleRate) {
+    if (on && !locked) {
+        lockedRate_ = sampleRate;
+        resampler_.reset();
+    }
+    locked = on;
+}
+
+void AudioHub::Feed::pushStereo(const float* stereo, size_t frames, int sampleRate) {
+    if (sink == nullptr) {
+        return;
+    }
+    if (locked && lockedRate_ == 0) {
+        lockedRate_ = sampleRate;
+    }
+    if (!locked || sampleRate == lockedRate_) {
+        sink->pushStereo(stereo, frames, sampleRate);
+        return;
+    }
+    convertStereo(resampler_, stereo, frames, sampleRate, lockedRate_, converted_);
+    if (!converted_.empty()) {
+        sink->pushStereo(converted_.data(), converted_.size() / 2, lockedRate_);
+    }
 }
 
 void AudioHub::applyRoutes() {
-    AudioSink* sink = recorderDetached_ ? nullptr : recorder_;
-    for (int i = 0; i < kAudioInputMax; ++i) {
-        inputs_[static_cast<size_t>(i)]->setSink(recorderRoute_ == i ? sink : nullptr);
+    for (size_t route = 0; route < splitters_.size(); ++route) {
+        for (size_t slot = 0; slot < feeds_.size(); ++slot) {
+            splitters_[route].set(slot, feeds_[slot].sink != nullptr && feeds_[slot].route == static_cast<int>(route) ? &feeds_[slot] : nullptr);
+        }
+        AudioSink* sink = splitters_[route].used() ? &splitters_[route] : nullptr;
+        if (route < inputs_.size()) {
+            inputs_[route]->setSink(sink);
+        } else if (route == static_cast<size_t>(kAudioRouteMix)) {
+            mixer_.setSink(sink);
+        }
     }
-    mixer_.setSink(recorderRoute_ == kAudioRouteMix ? sink : nullptr);
 }
 
-void AudioHub::detachRecorder(bool detached) {
-    if (recorderLocked_ || detached == recorderDetached_) {
+int AudioHub::feedRate(SoundFeed feed) const {
+    const int route = feeds_[slotOf(feed)].route;
+    if (route == kAudioRouteClips) {
+        return clipPlaying_ ? clipRate_ : 0;
+    }
+    if (route == kAudioRouteMix) {
+        return mixer_.active() ? AudioMixer::kRate : 0;
+    }
+    const AudioSystem& source = *inputs_[static_cast<size_t>(route)];
+    return source.deviceActive() ? source.sampleRate() : 0;
+}
+
+bool AudioHub::wantsClipSound() const {
+    return mainRoute_ == kAudioRouteClips || splitters_[static_cast<size_t>(kAudioRouteClips)].used();
+}
+
+void AudioHub::setClipSound(bool playing, int sampleRate) {
+    clipPlaying_ = playing && sampleRate > 0;
+    clipRate_ = std::max(sampleRate, 0);
+    if (clipRate_ > 0) {
+        clips_.configure(clipRate_);
+    }
+}
+
+void AudioHub::pushClipSound(const float* stereo, size_t frames, int sampleRate) {
+    if (stereo == nullptr || frames == 0 || sampleRate <= 0) {
         return;
     }
-    recorderDetached_ = detached;
-    applyRoutes();
+    clipHeard_ = true;
+    if (mainRoute_ == kAudioRouteClips) {
+        stereoToMono(stereo, frames, channel_, clipMono_);
+        clips_.push(clipMono_.data(), clipMono_.size());
+    }
+    splitters_[static_cast<size_t>(kAudioRouteClips)].pushStereo(stereo, frames, sampleRate);
+}
+
+void AudioHub::updateClipSound(double dt) {
+    clipQuiet_ = clipHeard_ ? 0.0 : clipQuiet_ + dt;
+    clipHeard_ = false;
+    if (mainRoute_ != kAudioRouteClips) {
+        clips_.setActive(false);
+        return;
+    }
+    clips_.setActive(clipPlaying_ && clipQuiet_ < kClipQuietSeconds);
+    clips_.advance(dt);
 }
 
 void AudioHub::setInputGain(int index, float gain) {
@@ -96,68 +222,88 @@ void AudioHub::setReconnect(bool enabled) {
 }
 
 void AudioHub::setSmoothing(float smoothing) {
-    for (auto& input : inputs_) {
-        input->setSmoothing(smoothing);
-    }
-    mixer_.analyzer().setSmoothing(smoothing);
+    eachAnalyzer([&](AudioAnalyzer& analyzer) { analyzer.setSmoothing(smoothing); });
 }
 
 void AudioHub::setBeatSensitivity(float sensitivity) {
-    for (auto& input : inputs_) {
-        input->setBeatSensitivity(sensitivity);
-    }
-    mixer_.analyzer().setBeatSensitivity(sensitivity);
+    eachAnalyzer([&](AudioAnalyzer& analyzer) { analyzer.setBeatSensitivity(sensitivity); });
+}
+
+void AudioHub::setEventSensitivity(float sensitivity) {
+    eachAnalyzer([&](AudioAnalyzer& analyzer) { analyzer.setEventSensitivity(sensitivity); });
+}
+
+void AudioHub::setAutoGain(bool on) {
+    eachAnalyzer([&](AudioAnalyzer& analyzer) { analyzer.setAutoGain(on); });
+}
+
+void AudioHub::setTempoRange(TempoRange range) {
+    eachAnalyzer([&](AudioAnalyzer& analyzer) { analyzer.setTempoRange(range); });
+}
+
+void AudioHub::setBeatFold(BeatFold fold) {
+    eachAnalyzer([&](AudioAnalyzer& analyzer) { analyzer.setBeatFold(fold); });
 }
 
 void AudioHub::setImprovedTracking(bool improved) {
-    for (auto& input : inputs_) {
-        input->setImprovedTracking(improved);
-    }
-    mixer_.analyzer().setImproved(improved);
+    eachAnalyzer([&](AudioAnalyzer& analyzer) { analyzer.setImproved(improved); });
 }
 
 void AudioHub::setSpectrumScale(int scale) {
-    for (auto& input : inputs_) {
-        input->setSpectrumScale(scale);
-    }
-    mixer_.analyzer().setScale(scale);
+    eachAnalyzer([&](AudioAnalyzer& analyzer) { analyzer.setScale(scale); });
 }
 
 void AudioHub::setCrossovers(float low, float high) {
-    for (auto& input : inputs_) {
-        input->setCrossovers(low, high);
-    }
-    mixer_.analyzer().setCrossovers(low, high);
+    eachAnalyzer([&](AudioAnalyzer& analyzer) { analyzer.setCrossovers(low, high); });
 }
 
 void AudioHub::setLatency(double seconds) {
+    eachAnalyzer([&](AudioAnalyzer& analyzer) { analyzer.setLatency(seconds); });
+}
+
+void AudioHub::setDelay(double seconds) {
     for (auto& input : inputs_) {
-        input->setLatency(seconds);
+        input->setDelay(seconds);
     }
-    mixer_.analyzer().setLatency(seconds);
 }
 
 void AudioHub::setChannel(AudioChannel channel) {
+    channel_ = channel;
     for (auto& input : inputs_) {
         input->setChannel(channel);
     }
+    mixer_.setChannel(channel);
 }
 
 void AudioHub::update(double dt, float demoBpm) {
-    inputs_[0]->update(dt, demoBpm);
-    for (int i = 1; i < kAudioInputMax; ++i) {
-        if (inputs_[static_cast<size_t>(i)]->active()) {
-            inputs_[static_cast<size_t>(i)]->update(dt, demoBpm);
-        }
+    InputList found;
+    if (scanner_.take(found)) {
+        shareDevices(found.devices);
+        programs_ = found.programs;
+        devicesKnown_ = true;
+    }
+    for (auto& input : inputs_) {
+        input->update(dt, demoBpm);
     }
     mixer_.update(dt);
+    updateClipSound(dt);
 }
 
 const AudioFeatures& AudioHub::mainFeatures() const {
     if (mainRoute_ == kAudioRouteMix) {
         return mixer_.features();
     }
+    if (mainRoute_ == kAudioRouteClips) {
+        return clips_.features();
+    }
     return inputs_[static_cast<size_t>(mainRoute_)]->features();
+}
+
+float AudioHub::mainAutoGain() const {
+    if (mainRoute_ == kAudioRouteMix) {
+        return mixer_.analyzer().autoGain();
+    }
+    return mainRoute_ == kAudioRouteClips ? clips_.autoGain() : inputs_[static_cast<size_t>(mainRoute_)]->analyzer().autoGain();
 }
 
 AudioInputBands AudioHub::bands() const {
@@ -169,14 +315,6 @@ AudioInputBands AudioHub::bands() const {
         result.value[slot] = {features.bass, features.mid, features.high, features.level, features.kick};
     }
     return result;
-}
-
-int AudioHub::recorderRate() const {
-    if (recorderRoute_ == kAudioRouteMix) {
-        return mixer_.active() ? AudioMixer::kRate : 0;
-    }
-    const AudioSystem& source = *inputs_[static_cast<size_t>(recorderRoute_)];
-    return source.deviceActive() ? source.sampleRate() : 0;
 }
 
 bool AudioHub::anyLiveDevice() const {

@@ -4777,6 +4777,9 @@ void App::buildInterfaceTest() {
         }, 10);
     }
     const size_t streamEnd = t.steps.size();
+    const size_t audioStart = t.steps.size();
+    addAudioUiSteps([](const std::string& name) { saveShot(name); });
+    const size_t audioEnd = t.steps.size();
 
     if (idaudit::compiledIn()) {
         add(nullptr, 1, nullptr, [record]() {
@@ -4841,6 +4844,10 @@ void App::buildInterfaceTest() {
     if (onlySection != nullptr && std::string(onlySection) == "stream-out") {
         t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(streamEnd), t.steps.end());
         t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(streamStart));
+    }
+    if (onlySection != nullptr && std::string(onlySection) == "audio") {
+        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(audioEnd), t.steps.end());
+        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(audioStart));
     }
     if (onlySection != nullptr && std::string(onlySection) == "editor-keys") {
         t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(editorKeysEnd), t.steps.end());

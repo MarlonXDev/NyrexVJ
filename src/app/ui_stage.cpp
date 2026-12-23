@@ -37,7 +37,7 @@ bool sourceCombo(const char* id, int& source) {
             if (!remoteBandVisible(i, source)) {
                 continue;
             }
-            if (i == BandLfo1 || i == BandMacro1 || i == BandBeat || i == BandPlugin1 || i == BandPersonPresent || i == BandMixxxCrossfader || i == BandGroupSound1 || i == BandBodyTopX || i == BandCrossfader || i == BandRemote1 || isAudioInputBandStart(i)) {
+            if (i == BandLfo1 || i == BandMacro1 || i == BandBeat || i == BandPlugin1 || i == BandPersonPresent || i == BandMixxxCrossfader || i == BandGroupSound1 || i == BandBodyTopX || i == BandCrossfader || i == BandRemote1 || i == BandSnare || isAudioInputBandStart(i)) {
                 ImGui::Separator();
             }
             if (ImGui::Selectable(tr(audioBandName(i)), source == i)) {

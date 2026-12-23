@@ -147,10 +147,11 @@ WavReader::WavReader(const std::string& pathUtf8) {
         return;
     }
     info_.sampleRate = wav.sampleRate;
-    info_.channels = 1;
+    info_.channels = wav.side.empty() ? 1 : 2;
     info_.codec = "pcm";
     info_.duration = wav.seconds();
     samples_ = std::move(wav.mono);
+    side_ = std::move(wav.side);
     ok_ = true;
 }
 
@@ -164,8 +165,9 @@ size_t WavReader::read(float* stereo, size_t frames) {
     const size_t count = std::min(frames, samples_.size() - cursor_);
     for (size_t i = 0; i < count; ++i) {
         const float v = samples_[cursor_ + i];
-        stereo[2 * i] = v;
-        stereo[2 * i + 1] = v;
+        const float side = side_.empty() ? 0.0f : side_[cursor_ + i];
+        stereo[2 * i] = v + side;
+        stereo[2 * i + 1] = v - side;
     }
     cursor_ += count;
     return count;

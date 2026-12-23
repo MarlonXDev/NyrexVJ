@@ -127,13 +127,22 @@ bool parseWav(const uint8_t* data, size_t size, WavData& out, std::string& error
     out.channels = channels;
     out.bits = bits;
     out.mono.resize(frames);
+    out.side.resize(channels > 1 ? frames : 0);
     for (size_t i = 0; i < frames; ++i) {
         float sum = 0.0f;
         const uint8_t* frame = payload + i * frameBytes;
+        float first = 0.0f;
+        float second = 0.0f;
         for (int c = 0; c < channels; ++c) {
-            sum += readSample(frame + static_cast<size_t>(c) * bytesPerSample, bits, isFloat);
+            const float value = readSample(frame + static_cast<size_t>(c) * bytesPerSample, bits, isFloat);
+            first = c == 0 ? value : first;
+            second = c == 1 ? value : second;
+            sum += value;
         }
         out.mono[i] = sum / static_cast<float>(channels);
+        if (channels > 1) {
+            out.side[i] = (first - second) * 0.5f;
+        }
     }
     return true;
 }
@@ -172,6 +181,7 @@ void OfflineAudio::begin(const WavData* source, int fps, double startSeconds) {
     origin_ = static_cast<int64_t>(std::llround(std::max(startSeconds, 0.0) * static_cast<double>(rate_)));
     exhausted_ = false;
     chunk_.clear();
+    stereo_.clear();
     analyzer_ = AudioAnalyzer();
     analyzer_.configure(rate_);
     analyzer_.setActive(true);
@@ -182,12 +192,17 @@ void OfflineAudio::step(int64_t frame) {
     const int64_t to = offline::audioSamplesUpTo(frame + 1, fps_, rate_);
     const size_t count = static_cast<size_t>(std::max<int64_t>(to - from, 0));
     chunk_.assign(count, 0.0f);
+    stereo_.assign(count * 2, 0.0f);
     if (source_ != nullptr) {
         const int64_t total = static_cast<int64_t>(source_->mono.size());
         for (size_t i = 0; i < count; ++i) {
             const int64_t position = origin_ + from + static_cast<int64_t>(i);
             if (position >= 0 && position < total) {
-                chunk_[i] = source_->mono[static_cast<size_t>(position)];
+                const size_t at = static_cast<size_t>(position);
+                const float side = at < source_->side.size() ? source_->side[at] : 0.0f;
+                chunk_[i] = source_->mono[at];
+                stereo_[2 * i] = chunk_[i] + side;
+                stereo_[2 * i + 1] = chunk_[i] - side;
             }
         }
         exhausted_ = origin_ + to >= total;

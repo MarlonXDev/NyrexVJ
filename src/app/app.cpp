@@ -61,6 +61,7 @@ extern bool (*GImNyrexHelpHook)(const char* fmt, va_list args);
 #include <cstdio>
 #include <ctime>
 #include <filesystem>
+#include <utility>
 
 namespace nvj {
 
@@ -813,6 +814,7 @@ void App::refreshUserPresets() {
 }
 
 void App::loadComposition(const Composition& comp, const std::string& message) {
+    keepOpenShow(engine_.comp);
     loadedShow_.clear();
     history_.checkpoint(engine_.comp);
     const DeckSettings settings = engine_.comp.deckSettings;
@@ -1950,10 +1952,35 @@ Composition App::shownComposition() {
     return engine_.comp;
 }
 
+void App::followStep(const Composition& before) {
+    followShapeChange();
+    Composition& comp = engine_.comp;
+    if (before.order.epoch == comp.order.epoch) {
+        if (before.order.decks != comp.order.decks) {
+            engine_.renumberPreparedDeck(deckAfter(before.order, comp.order, engine_.preparedDeck()));
+            lineUpRun_.wanted = 0;
+        }
+        return;
+    }
+    keepOpenShow(before);
+    engine_.prepareDeck(-1);
+    lineUpRun_ = LineUpRun{};
+    scheduleRun_ = ScheduleRun{};
+    const auto found = openShows_.find(comp.order.epoch);
+    loadedShow_ = found != openShows_.end() ? found->second.file : std::string();
+    if (found != openShows_.end()) {
+        EditHistory::restoreRest(comp, *found->second.rest);
+        comp.bpm = engine_.beatClock().active() == SyncSource::Manual ? comp.bpm : before.bpm;
+        engine_.setResolutionIndex(std::exchange(comp.resolution, before.resolution));
+    }
+    utf::copyTo(presetName_, comp.name);
+}
+
 void App::undoEdit() {
     settleLooks();
     const Composition before = shownComposition();
     const bool done = history_.undo(engine_.comp, static_cast<int>(clipLibrary().size()), engine_.preparedDeck());
+    followStep(before);
     if (history_.lastResult().size >= 0) {
         engine_.setResolutionIndex(history_.lastResult().size);
     }
@@ -1967,6 +1994,7 @@ void App::redoEdit() {
     settleLooks();
     const Composition before = shownComposition();
     const bool done = history_.redo(engine_.comp, static_cast<int>(clipLibrary().size()), engine_.preparedDeck());
+    followStep(before);
     if (history_.lastResult().size >= 0) {
         engine_.setResolutionIndex(history_.lastResult().size);
     }

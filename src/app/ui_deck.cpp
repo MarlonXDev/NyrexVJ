@@ -186,10 +186,7 @@ void App::loadFactoryBank() {
         }
     }
     comp.name = "Factory Bank";
-    history_.checkpoint(engine_.comp);
-    engine_.applyComposition(comp);
-    utf::copyTo(presetName_, engine_.comp.name);
-    toast(tr("Loaded 16 factory looks into the decks"));
+    loadComposition(comp, tr("Loaded 16 factory looks into the decks"));
 }
 
 void App::drawDeckBar() {
@@ -350,7 +347,7 @@ void App::drawDeckBar() {
                         static std::string cachedName;
                         static std::string cachedError;
                         static std::unique_ptr<Composition> cached;
-                        if (cachedName != name || !cached) {
+                        if (cachedName != name || !cached || ImGui::IsWindowAppearing()) {
                             cached = std::make_unique<Composition>();
                             cachedError.clear();
                             if (!loadUserPreset(name, *cached, cachedError) && cachedError.empty()) {

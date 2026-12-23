@@ -5,6 +5,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <deque>
 #include <memory>
 #include <string>
@@ -13,6 +14,14 @@
 #include <vector>
 
 namespace nvj {
+
+struct PlayingColumns {
+    int deck = 0;
+    std::array<int, kLayerCount> kept = noKeptLayers();
+    std::array<std::array<std::int8_t, kLayerCount>, kDeckCount> columns{};
+};
+
+PlayingColumns playingColumns(const Composition& comp);
 
 class EditHistory {
 public:
@@ -38,6 +47,7 @@ public:
     };
 
     static Project projectOf(const Composition& comp);
+    static void restoreRest(Composition& comp, const Composition& from);
 
     class Transaction {
     public:
@@ -85,6 +95,7 @@ private:
         int shape = 0;
         ShapeOrder order;
         LineUp lineup;
+        PlayingColumns playing;
         bool operator==(const State& other) const {
             return deckSettings == other.deckSettings && looks == other.looks && lfos == other.lfos && beatsPerBar == other.beatsPerBar && deckUsed == other.deckUsed && deckNames == other.deckNames && decks == other.decks && audioFx == other.audioFx && shape == other.shape && order == other.order && lineup == other.lineup;
         }
@@ -125,6 +136,8 @@ private:
 
     struct Step {
         std::vector<Change> changes;
+        PlayingColumns before;
+        PlayingColumns after;
         size_t bytes = 0;
     };
 
@@ -163,6 +176,7 @@ private:
     std::unique_ptr<State> baseline_;
     std::unique_ptr<State> last_;
     std::unique_ptr<State> scratch_;
+    PlayingColumns edited_;
     bool ready_ = false;
     bool dirty_ = false;
     double settle_ = 0.0;

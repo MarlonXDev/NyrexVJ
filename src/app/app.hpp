@@ -416,6 +416,8 @@ private:
     bool creatorSave(bool copy, bool useAsClip);
     Composition shownComposition();
     void undoEdit();
+    void followStep(const Composition& before);
+    void keepOpenShow(const Composition& comp);
     std::string showHistoryChange(const Composition& before);
     void copySelection();
     void pasteSelection();
@@ -941,6 +943,7 @@ private:
     void saveCurrentPreset();
     void saveShow();
     void startShowSave(const std::string& name);
+    void runShowSave();
     void serviceShowSave();
     void finishShowSave();
     void drawSaveShowPopup();
@@ -952,7 +955,7 @@ private:
     bool deckFocused() const;
     int nextColumnToPlay(int direction) const;
     void cutSelection();
-    void clearSelection();
+    bool clearSelection();
     bool copyCells(bool announce);
     bool refuseHeldCell(const Layer& layer, int column);
     void swapDraggedCell(int layer, int column);
@@ -1857,10 +1860,19 @@ private:
     int oscOutPick_ = -1;
     std::string selectedUserPreset_;
     std::string loadedShow_;
+    struct OpenShow {
+        std::string file;
+        std::shared_ptr<const Composition> rest;
+    };
+    std::map<std::uint32_t, OpenShow> openShows_;
     char showName_[64] = {};
     bool saveShowRequested_ = false;
-    bool showSaveAgain_ = false;
-    std::string showSaveName_;
+    struct ShowSave {
+        std::string name;
+        std::shared_ptr<const Composition> show;
+    };
+    std::deque<ShowSave> showSaves_;
+    std::string showSaving_;
     std::future<std::string> showSaveJob_;
     std::vector<std::string> presetTrash_;
     std::string presetToDelete_;

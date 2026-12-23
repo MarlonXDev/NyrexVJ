@@ -1,6 +1,7 @@
 #include "media/convert_cache.hpp"
 
 #include "core/sha256.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -22,8 +23,7 @@ fs::path pathOf(const std::string& utf8) {
 }
 
 std::string utf8Of(const fs::path& path) {
-    const std::u8string text = path.u8string();
-    return std::string(text.begin(), text.end());
+    return utf::fromPath(path);
 }
 
 std::string clean(const std::string& text) {

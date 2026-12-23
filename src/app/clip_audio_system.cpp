@@ -8,8 +8,11 @@
 #include "render/media_player.hpp"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
+#include <memory>
+#include <utility>
 #include <vector>
 
 namespace nvj {
@@ -245,13 +248,15 @@ std::string& audioPluginMessage() {
 }
 
 void syncAudioPlugins(const Composition& comp, ClipAudioMixer& mixer, bool running) {
+    static std::uint32_t showLoaded = 0;
+    const bool otherShow = std::exchange(showLoaded, comp.order.epoch) != comp.order.epoch;
     audioplug::Host& host = audioplug::Host::instance();
     for (int bus = 0; bus < kAudioFxBuses; ++bus) {
         const size_t index = static_cast<size_t>(bus);
         const AudioPluginSlot& slot = comp.audioPlugins[index];
         const std::string wanted = host.enabled() ? slot.plugin : std::string();
         std::string& applied = appliedPluginKeys()[index];
-        if (wanted != applied) {
+        if (wanted != applied || (otherShow && !wanted.empty())) {
             applied = wanted;
             pluginErrors()[index].clear();
             std::shared_ptr<audioplug::Instance> instance;
@@ -274,6 +279,35 @@ void syncAudioPlugins(const Composition& comp, ClipAudioMixer& mixer, bool runni
         }
     }
     mixer.collectRetiredPlugins(!running);
+}
+
+void followAudioPlugins(const std::vector<int>& layers, ClipAudioMixer& mixer) {
+    struct Strip {
+        int to = -1;
+        std::shared_ptr<audioplug::Instance> instance;
+        std::string key;
+        std::string error;
+    };
+    std::vector<Strip> moved;
+    for (int l = 0; l < kAudioFxLayerBuses && l < static_cast<int>(layers.size()); ++l) {
+        const int bus = kAudioFxLayerBusBase + l;
+        const size_t index = static_cast<size_t>(bus);
+        if (layers[static_cast<size_t>(l)] == l || appliedPluginKeys()[index].empty()) {
+            continue;
+        }
+        moved.push_back({layers[static_cast<size_t>(l)], mixer.plugin(bus), std::exchange(appliedPluginKeys()[index], std::string()), std::exchange(pluginErrors()[index], std::string())});
+        mixer.setPlugin(bus, nullptr);
+    }
+    for (Strip& strip : moved) {
+        if (strip.to < 0 || strip.to >= kAudioFxLayerBuses) {
+            continue;
+        }
+        const int bus = kAudioFxLayerBusBase + strip.to;
+        const size_t index = static_cast<size_t>(bus);
+        mixer.setPlugin(bus, std::move(strip.instance));
+        appliedPluginKeys()[index] = std::move(strip.key);
+        pluginErrors()[index] = std::move(strip.error);
+    }
 }
 
 void ClipAudioSystem::update(Engine& engine, const Composition& comp, const ClipAudioConfig& config, double now) {

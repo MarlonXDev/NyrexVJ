@@ -18,6 +18,28 @@ EditHistory::Project EditHistory::projectOf(const Composition& comp) {
     return project;
 }
 
+void EditHistory::restoreRest(Composition& comp, const Composition& from) {
+    const auto rest = std::make_unique<Composition>(from);
+    rest->beatsPerBar = comp.beatsPerBar;
+    rest->modulators.lfos = comp.modulators.lfos;
+    rest->master = comp.master;
+    rest->layers = comp.layers;
+    rest->groups = comp.groups;
+    rest->audioMix.fx = comp.audioMix.fx;
+    rest->layerCount = comp.layerCount;
+    rest->columnCount = comp.columnCount;
+    rest->order = comp.order;
+    rest->keptHome = comp.keptHome;
+    rest->activeDeck = comp.activeDeck;
+    rest->deckUsed = comp.deckUsed;
+    rest->deckNames = comp.deckNames;
+    rest->decks = std::move(comp.decks);
+    rest->deckSettings = comp.deckSettings;
+    rest->looks = std::move(comp.looks);
+    rest->lineup = std::move(comp.lineup);
+    comp = std::move(*rest);
+}
+
 namespace {
 
 void tidySlots(EffectChain& slots) {
@@ -76,6 +98,182 @@ size_t activeIndex(const Composition& comp) {
     return static_cast<size_t>(std::clamp(comp.activeDeck, 0, kDeckCount - 1));
 }
 
+using Layers = std::array<Layer, kLayerCount>;
+
+Layers& layersOf(Composition& comp, int deck) {
+    return deck == static_cast<int>(activeIndex(comp)) ? comp.layers : comp.decks[static_cast<size_t>(deck)].layers;
+}
+
+bool cellFilled(const Layer& layer, int column) {
+    return column >= 0 && column < kColumnCount && layer.cells[static_cast<size_t>(column)] >= 0;
+}
+
+std::uint32_t cellIdAt(const Layer& layer, int column) {
+    return cellFilled(layer, column) ? layer.cellIds.value[static_cast<size_t>(column)] : 0;
+}
+
+int columnOf(const Layer& layer, std::uint32_t id) {
+    for (int c = 0; id != 0 && c < kColumnCount; ++c) {
+        if (cellIdAt(layer, c) == id) {
+            return c;
+        }
+    }
+    return -1;
+}
+
+struct PlayingCell {
+    int column = -1;
+    std::uint32_t id = 0;
+};
+
+using PlayingCells = std::array<std::array<PlayingCell, kLayerCount>, kDeckCount>;
+
+PlayingCells playingCells(Composition& comp) {
+    PlayingCells cells{};
+    for (int d = 0; d < kDeckCount; ++d) {
+        const Layers& layers = layersOf(comp, d);
+        for (size_t l = 0; l < layers.size(); ++l) {
+            cells[static_cast<size_t>(d)][l] = {layers[l].activeColumn, cellIdAt(layers[l], layers[l].activeColumn)};
+        }
+    }
+    return cells;
+}
+
+struct Guest {
+    int deck = 0;
+    int layer = 0;
+    int column = 0;
+    int code = 0;
+    CellData cell;
+};
+
+std::vector<Guest> guestsOf(Composition& comp) {
+    std::vector<Guest> guests;
+    for (int d = 0; d < kDeckCount; ++d) {
+        const Layers& layers = layersOf(comp, d);
+        for (int l = 0; l < kLayerCount; ++l) {
+            const Layer& layer = layers[static_cast<size_t>(l)];
+            for (int c = 0; c < kColumnCount; ++c) {
+                if (layer.guestOf[static_cast<size_t>(c)] != 0 && cellFilled(layer, c)) {
+                    guests.push_back({d, l, c, layer.guestOf[static_cast<size_t>(c)], readCell(layer, c)});
+                }
+            }
+        }
+    }
+    return guests;
+}
+
+void returnGuests(Composition& comp, const std::vector<Guest>& guests, const ShapeOrder& before) {
+    for (const Guest& guest : guests) {
+        const int deck = deckAfter(before, comp.order, guest.deck);
+        const int layer = layerAfter(before, comp.order, guest.layer);
+        const int column = columnAfter(before, comp.order, guest.column);
+        if (deck < 0 || layer < 0 || column < 0) {
+            continue;
+        }
+        Layer& target = layersOf(comp, deck)[static_cast<size_t>(layer)];
+        if (!cellFilled(target, column)) {
+            writeCell(target, column, guest.cell);
+            target.guestOf[static_cast<size_t>(column)] = guest.code;
+        }
+    }
+}
+
+void restorePlaying(Layers& layers, const std::array<std::int8_t, kLayerCount>& columns) {
+    for (size_t l = 0; l < layers.size(); ++l) {
+        layers[l].activeColumn = columns[l];
+    }
+}
+
+void standOnDeck(Composition& comp, const ShapeOrder& order, int recorded, const std::array<bool, kDeckCount>& used) {
+    const bool sameShow = order.epoch == comp.order.epoch;
+    const int own = sameShow ? deckAfter(comp.order, order, comp.activeDeck) : recorded;
+    const bool there = own >= 0 && own < kDeckCount && used[static_cast<size_t>(own)];
+    int deck = there ? own : comp.activeDeck;
+    for (int i = 1; i < kDeckCount && !used[static_cast<size_t>(deck)]; ++i) {
+        deck = (comp.activeDeck + kDeckCount - i) % kDeckCount;
+    }
+    if (deck == comp.activeDeck) {
+        return;
+    }
+    comp.decks[activeIndex(comp)] = captureDeck(comp);
+    comp.activeDeck = deck;
+    if (!sameShow || !there) {
+        const DeckData& stored = comp.decks[static_cast<size_t>(deck)];
+        comp.master = stored.master;
+        comp.layers = stored.layers;
+        comp.groups = stored.groups;
+    }
+}
+
+void followPlaying(Composition& comp, const PlayingCells& cells, const ShapeOrder& before, const PlayingColumns& there, const PlayingColumns& left, int onlyDeck) {
+    const bool everyDeck = onlyDeck < 0 || !(before == comp.order);
+    for (int from = 0; from < kDeckCount; ++from) {
+        const int deck = everyDeck || from == onlyDeck ? deckAfter(before, comp.order, from) : -1;
+        if (deck < 0) {
+            continue;
+        }
+        Layers& layers = layersOf(comp, deck);
+        const std::array<PlayingCell, kLayerCount>& playing = cells[static_cast<size_t>(from)];
+        const std::array<std::int8_t, kLayerCount>& wasPlaying = left.columns[static_cast<size_t>(from)];
+        if (std::equal(playing.begin(), playing.end(), wasPlaying.begin(), [](const PlayingCell& cell, int column) { return cell.column == column; })) {
+            restorePlaying(layers, there.columns[static_cast<size_t>(deck)]);
+            continue;
+        }
+        std::array<int, kLayerCount> next{};
+        next.fill(-1);
+        std::array<bool, kLayerCount> known{};
+        std::array<bool, kLayerCount> followed{};
+        for (const bool ownLayer : {true, false}) {
+            for (int l = 0; l < kLayerCount; ++l) {
+                const PlayingCell& cell = playing[static_cast<size_t>(l)];
+                const int home = layerAfter(before, comp.order, l);
+                for (int to = 0; to < kLayerCount && cell.id != 0 && !followed[static_cast<size_t>(l)]; ++to) {
+                    const int column = (to == home) == ownLayer && !known[static_cast<size_t>(to)] ? columnOf(layers[static_cast<size_t>(to)], cell.id) : -1;
+                    if (column >= 0) {
+                        next[static_cast<size_t>(to)] = column;
+                        known[static_cast<size_t>(to)] = true;
+                        followed[static_cast<size_t>(l)] = true;
+                    }
+                }
+            }
+        }
+        for (int l = 0; l < kLayerCount; ++l) {
+            const int to = layerAfter(before, comp.order, l);
+            if (followed[static_cast<size_t>(l)] || to < 0 || known[static_cast<size_t>(to)]) {
+                continue;
+            }
+            const PlayingCell& cell = playing[static_cast<size_t>(l)];
+            const int recorded = there.columns[static_cast<size_t>(deck)][static_cast<size_t>(to)];
+            const bool stoppedByEdit = cell.column < 0 && wasPlaying[static_cast<size_t>(l)] < 0;
+            next[static_cast<size_t>(to)] = cellFilled(layers[static_cast<size_t>(to)], recorded) && (cell.id != 0 || stoppedByEdit) ? recorded : cell.column;
+        }
+        for (size_t l = 0; l < layers.size(); ++l) {
+            layers[l].activeColumn = next[l];
+        }
+    }
+}
+
+}
+
+PlayingColumns playingColumns(const Composition& comp) {
+    PlayingColumns playing;
+    const size_t active = activeIndex(comp);
+    playing.deck = static_cast<int>(active);
+    playing.kept = comp.keptHome;
+    const auto shown = [](const Layer& layer) { return static_cast<std::int8_t>(std::clamp(layer.activeColumn, -1, kColumnCount - 1)); };
+    for (size_t d = 0; d < playing.columns.size(); ++d) {
+        const std::array<Layer, kLayerCount>& layers = d == active ? comp.layers : comp.decks[d].layers;
+        std::transform(layers.begin(), layers.end(), playing.columns[d].begin(), shown);
+    }
+    for (size_t l = 0; l < comp.keptHome.size(); ++l) {
+        const int home = comp.keptHome[l];
+        if (home >= 0 && home < kDeckCount) {
+            playing.columns[active][l] = shown(comp.decks[active].layers[l]);
+            playing.columns[static_cast<size_t>(home)][l] = shown(comp.layers[l]);
+        }
+    }
+    return playing;
 }
 
 void EditHistory::captureShared(const Composition& comp, State& state) {
@@ -92,6 +290,7 @@ void EditHistory::captureShared(const Composition& comp, State& state) {
     state.shape = comp.layerCount * 100 + comp.columnCount;
     state.order = comp.order;
     state.lineup = comp.lineup;
+    state.playing = playingColumns(comp);
 }
 
 void EditHistory::captureActive(const Composition& comp, State& state) {
@@ -438,12 +637,15 @@ void EditHistory::commit(const State& current, std::vector<Change> extra) {
         settleAutomation();
         Step step;
         step.changes = std::move(changes);
+        step.before = baseline_->playing;
+        step.after = dirty_ ? edited_ : current.playing;
         step.bytes = stepBytes(step);
         undo_.push_back(std::move(step));
         redo_.clear();
         *baseline_ = current;
         trim();
     }
+    baseline_->playing = current.playing;
     if (&current != last_.get()) {
         *last_ = current;
         scratchSynced_ = false;
@@ -473,8 +675,15 @@ void EditHistory::observe(const Composition& comp, double dt, bool interacting) 
     if (!same) {
         std::swap(last_, scratch_);
         settle_ = 0.0;
+        const bool pending = dirty_;
         dirty_ = !(*last_ == *baseline_);
+        if (!pending) {
+            edited_ = last_->playing;
+        }
         return;
+    }
+    if (!dirty_) {
+        baseline_->playing = scratch_->playing;
     }
     settle_ += dt;
     if (dirty_ && !interacting && depth_ == 0 && settle_ >= kSettleSeconds) {
@@ -737,6 +946,8 @@ bool EditHistory::takeStep(std::deque<Step>& steps, int onlyDeck, Step& taken) {
         }
         const auto rest = moved ? changes.end() : std::stable_partition(changes.begin(), changes.end(), own);
         taken.changes.assign(std::make_move_iterator(changes.begin()), std::make_move_iterator(rest));
+        taken.before = place->before;
+        taken.after = place->after;
         changes.erase(changes.begin(), rest);
         if (changes.empty()) {
             steps.erase(place);
@@ -766,8 +977,22 @@ bool EditHistory::step(Composition& comp, int clipCount, bool undoing, int onlyD
     }
     capture(comp, *scratch_);
     scratchSynced_ = false;
+    const PlayingColumns here = scratch_->playing;
+    const PlayingColumns& there = undoing ? taken.before : taken.after;
+    const PlayingColumns& left = undoing ? taken.after : taken.before;
     std::vector<KeptLayer> held = releaseKeptLayers(comp);
     const ShapeOrder orderBefore = comp.order;
+    const PlayingCells cells = playingCells(comp);
+    const std::vector<Guest> guests = guestsOf(comp);
+    std::array<bool, kDeckCount> used = scratch_->deckUsed;
+    for (const Change& change : taken.changes) {
+        const PartValue& target = undoing ? change.before : change.after;
+        if (change.id.kind == PartKind::Used) {
+            used[static_cast<size_t>(change.id.deck)] = std::get<bool>(target);
+        } else if (change.id.kind == PartKind::Order && read(*scratch_, change.id) == (undoing ? change.after : change.before)) {
+            standOnDeck(comp, std::get<ShapeOrder>(target), there.deck, used);
+        }
+    }
     Step applied;
     for (const Change& change : taken.changes) {
         const PartValue& expected = undoing ? change.after : change.before;
@@ -790,13 +1015,28 @@ bool EditHistory::step(Composition& comp, int clipCount, bool undoing, int onlyD
             ++last_result_.skipped;
         }
     }
-    for (KeptLayer& item : held) {
-        item.layer = layerAfter(orderBefore, comp.order, item.layer);
+    if (comp.order.epoch != orderBefore.epoch) {
+        for (int d = 0; d < kDeckCount; ++d) {
+            restorePlaying(layersOf(comp, d), there.columns[static_cast<size_t>(d)]);
+        }
+        held.clear();
+        for (int l = 0; l < kLayerCount; ++l) {
+            held.push_back({l, there.kept[static_cast<size_t>(l)]});
+        }
+    } else {
+        returnGuests(comp, guests, orderBefore);
+        followPlaying(comp, cells, orderBefore, there, left, onlyDeck);
+        for (KeptLayer& item : held) {
+            item.layer = layerAfter(orderBefore, comp.order, item.layer);
+            item.home = deckAfter(orderBefore, comp.order, item.home);
+        }
     }
     returnKeptLayers(comp, held);
     finish(comp, clipCount);
     const bool consumed = !applied.changes.empty();
     if (consumed) {
+        applied.before = undoing ? playingColumns(comp) : here;
+        applied.after = undoing ? here : playingColumns(comp);
         applied.bytes = stepBytes(applied);
         to.push_back(std::move(applied));
         trim();

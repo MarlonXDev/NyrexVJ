@@ -1,6 +1,7 @@
 #include "check.hpp"
 
 #include "core/composition.hpp"
+#include "core/library_gate.hpp"
 #include "core/media_manager.hpp"
 #include "core/preset.hpp"
 #include "media/media_file_state.hpp"
@@ -9,11 +10,14 @@
 
 #include <atomic>
 #include <algorithm>
+#include <chrono>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <future>
 #include <memory>
 #include <sstream>
+#include <thread>
 
 namespace {
 
@@ -1057,6 +1061,21 @@ void testLibrary() {
         fs::remove_all(media / "Folge", ec);
         CHECK(look().changed == 1 && lost());
         takeResolvedClips();
+    }
+
+    {
+        std::promise<void> release;
+        std::promise<void> held;
+        std::thread autosave([&]() {
+            const LibraryHold hold(libraryGate());
+            held.set_value();
+            release.get_future().wait();
+        });
+        held.get_future().wait();
+        std::future<MediaPresenceResult> picture = std::async(std::launch::async, look);
+        CHECK(picture.wait_for(std::chrono::seconds(20)) == std::future_status::ready);
+        release.set_value();
+        autosave.join();
     }
 
     const fs::path outside = scratch("nvj_mm_outside");

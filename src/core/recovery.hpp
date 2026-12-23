@@ -41,6 +41,7 @@ struct AtomicWriteSteps {
 AtomicWriteSteps defaultAtomicWriteSteps();
 bool writeFileAtomicThrough(const std::filesystem::path& path, const std::string& text, const AtomicWriteSteps& steps);
 bool writeFileAtomic(const std::filesystem::path& path, const std::string& text);
+bool writeFileDurable(const std::filesystem::path& path, const std::string& text);
 bool readWholeFile(const std::filesystem::path& path, std::string& text);
 
 bool jsonFileIsNewer(const std::filesystem::path& file, const char* key, long long current);

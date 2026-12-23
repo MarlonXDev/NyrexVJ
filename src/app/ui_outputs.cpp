@@ -1,5 +1,6 @@
 #include "app/app.hpp"
 
+#include "app/audio_plugin_sync.hpp"
 #include "app/slice_view.hpp"
 #include "app/ui_common.hpp"
 #include "core/display_path.hpp"
@@ -2452,6 +2453,7 @@ void App::followShapeChange() {
     if (change.layers.empty()) {
         return;
     }
+    followAudioPlugins(change.layers, clipAudio_.driver().mixer());
     std::vector<int> map = change.layers;
     for (int& moved : map) {
         moved = moved < engine_.comp.layerCount ? moved : -1;

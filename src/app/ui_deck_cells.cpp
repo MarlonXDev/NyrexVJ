@@ -3,6 +3,8 @@
 #include "app/prepared_scope.hpp"
 #include "app/ui_common.hpp"
 #include "core/composition_shape.hpp"
+#include "core/guarded.hpp"
+#include "core/library_gate.hpp"
 #include "core/log.hpp"
 #include "core/preset.hpp"
 #include "core/shape_targets.hpp"
@@ -106,14 +108,12 @@ void App::copySelection() {
 }
 
 void App::cutSelection() {
-    if (!copyCells(false)) {
-        return;
+    if (copyCells(false) && clearSelection()) {
+        toast(tr("Cells cut"));
     }
-    clearSelection();
-    toast(tr("Cells cut"));
 }
 
-void App::clearSelection() {
+bool App::clearSelection() {
     const PreparedDeckScope preparedView(engine_);
     media::CellSelection cells = cellSelection_;
     if (cells.size() < 2) {
@@ -124,6 +124,7 @@ void App::clearSelection() {
     EditHistory::Transaction batch(history_, engine_.comp);
     const size_t cleared = media::clearCells(engine_.comp.layers, cells);
     toast(cleared > 0 ? std::to_string(cleared) + " " + tr("cells cleared") : std::string(locked ? tr("This cell is locked") : tr("The selected cells are empty")));
+    return cleared > 0;
 }
 
 void App::pasteSelection() {
@@ -324,20 +325,49 @@ void App::saveShow() {
     saveShowRequested_ = true;
 }
 
-void App::startShowSave(const std::string& name) {
-    if (showSaveJob_.valid()) {
-        showSaveAgain_ = true;
-        showSaveName_ = name;
-        return;
+void App::keepOpenShow(const Composition& comp) {
+    constexpr size_t kMostShows = 32;
+    auto rest = std::make_shared<Composition>(comp);
+    rest->decks = HeapArray<DeckData, kDeckCount>{};
+    openShows_[comp.order.epoch] = {loadedShow_, std::move(rest)};
+    while (openShows_.size() > kMostShows) {
+        openShows_.erase(openShows_.begin());
     }
+}
+
+void App::startShowSave(const std::string& name) {
     engine_.comp.name = name;
     loadedShow_ = name;
     selectedUserPreset_ = name;
-    showSaveName_ = name;
     utf::copyTo(presetName_, name);
-    showSaveJob_ = std::async(std::launch::async, [name, text = compositionToJson(engine_.comp)]() {
-        std::string error;
-        return saveUserPresetText(name, text, error) ? std::string() : (error.empty() ? std::string("Could not write the preset file") : error);
+    std::erase_if(showSaves_, [&name](const ShowSave& save) { return save.name == name; });
+    showSaves_.push_back({name, std::make_shared<const Composition>(engine_.comp)});
+    runShowSave();
+}
+
+void App::runShowSave() {
+    if (showSaveJob_.valid() || showSaves_.empty()) {
+        return;
+    }
+    const ShowSave next = std::move(showSaves_.front());
+    showSaves_.pop_front();
+    showSaving_ = next.name;
+    showSaveJob_ = std::async(std::launch::async, [next]() {
+        std::string error = "Could not write the preset file";
+        runGuarded("Saving the show", [&]() {
+            std::string text;
+            {
+                const LibraryHold hold(libraryGate());
+                text = compositionToJson(*next.show);
+            }
+            std::string problem;
+            if (saveUserPresetText(next.name, text, problem)) {
+                error.clear();
+            } else if (!problem.empty()) {
+                error = problem;
+            }
+        });
+        return error;
     });
 }
 
@@ -347,24 +377,18 @@ void App::serviceShowSave() {
     }
     const std::string error = showSaveJob_.get();
     if (error.empty()) {
-        warningOver("show-save", std::string(tr("Show saved: ")) + loadedShow_);
+        warningOver("show-save", std::string(tr("Show saved: ")) + showSaving_);
     } else {
         warn(trMessage(error), "show-save");
     }
     refreshUserPresets();
-    if (showSaveAgain_) {
-        showSaveAgain_ = false;
-        startShowSave(showSaveName_);
-    }
+    runShowSave();
 }
 
 void App::finishShowSave() {
-    if (showSaveJob_.valid()) {
+    while (showSaveJob_.valid()) {
         showSaveJob_.wait();
         serviceShowSave();
-    }
-    if (showSaveJob_.valid()) {
-        showSaveJob_.wait();
     }
 }
 
@@ -401,6 +425,10 @@ void App::drawSaveShowPopup() {
 }
 
 void App::loadPresetByName(const std::string& name) {
+    const bool waiting = std::any_of(showSaves_.begin(), showSaves_.end(), [&name](const ShowSave& save) { return save.name == name; });
+    if (waiting || (showSaveJob_.valid() && showSaving_ == name)) {
+        finishShowSave();
+    }
     auto loaded = std::make_unique<Composition>();
     std::string error;
     std::vector<std::string> warnings;

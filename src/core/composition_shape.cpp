@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <functional>
+#include <span>
 
 namespace nvj {
 
@@ -86,7 +87,7 @@ void forEachDeckGroups(Composition& comp, const std::function<void(std::array<La
 }
 
 void followPilotLayer(ColumnPilot& pilot, const std::vector<int>& map) {
-    if (pilot.masterLayer >= 0 && pilot.masterLayer < static_cast<int>(map.size())) {
+    if (!(pilot == ColumnPilot{}) && pilot.masterLayer >= 0 && pilot.masterLayer < static_cast<int>(map.size())) {
         pilot.masterLayer = std::max(map[static_cast<size_t>(pilot.masterLayer)], 0);
     }
 }
@@ -141,6 +142,11 @@ bool readNumber(const std::string& text, size_t& at, int& number) {
 
 void applySharedLayerOrder(Composition& comp, const std::vector<int>& from) {
     permute(comp.audioMix.layers, from);
+    std::array<AudioPluginSlot, kAudioFxLayerBuses> plugins;
+    const auto firstPlugin = comp.audioPlugins.begin() + kAudioFxLayerBusBase;
+    std::copy_n(firstPlugin, plugins.size(), plugins.begin());
+    permute(plugins, from);
+    std::copy(plugins.begin(), plugins.end(), firstPlugin);
     const std::vector<int> map = inverse(from);
     followPilotLayer(comp.columnPilot, map);
     for (Knob& knob : comp.modulators.knobs) {
@@ -210,6 +216,9 @@ bool cellUsedInOtherDeck(const Composition& comp, int layer, int column) {
 }
 
 void permutePilot(ColumnPilot& pilot, const std::vector<int>& from) {
+    if (pilot == ColumnPilot{}) {
+        return;
+    }
     const std::vector<int> map = inverse(from);
     permute(pilot.actions, from);
     permute(pilot.targets, from);
@@ -242,6 +251,25 @@ void applySharedColumnOrder(Composition& comp, const std::vector<int>& from) {
     for (TargetAnimation& item : comp.animations) {
         item.target = renumberTarget(item.target, change);
     }
+}
+
+void applySharedDeckOrder(Composition& comp, const std::vector<int>& from) {
+    permute(comp.deckColors, from);
+    permute(comp.deckClosed, from);
+    const std::vector<int> map = inverse(from);
+    for (Knob& knob : comp.modulators.knobs) {
+        if (knob.scope == KnobScope::Deck) {
+            knob.scopeIndex = movedIndex(map, knob.scopeIndex);
+        }
+    }
+}
+
+int placeAfter(std::span<const std::uint32_t> before, std::span<const std::uint32_t> after, int index) {
+    if (index < 0 || index >= static_cast<int>(before.size())) {
+        return index;
+    }
+    const auto found = std::find(after.begin(), after.end(), before[static_cast<size_t>(index)]);
+    return found != after.end() ? static_cast<int>(found - after.begin()) : -1;
 }
 
 std::uint32_t permuteBits(std::uint32_t bits, const std::vector<int>& from) {
@@ -331,6 +359,19 @@ void applyColumnOrder(Composition& comp, const std::vector<int>& from, int count
     permuteIds(comp.order.columns, from);
     returnKeptLayers(comp, held);
     comp.columnCount = std::clamp(count, 1, kColumnCount);
+}
+
+int spareColumn(Composition& comp) {
+    const std::vector<std::array<Layer, kLayerCount>*> sets = everyLayerSet(comp);
+    for (int c = kColumnCount - 1; c >= comp.columnCount; --c) {
+        const bool filled = std::any_of(sets.begin(), sets.end(), [c](const std::array<Layer, kLayerCount>* set) {
+            return std::any_of(set->begin(), set->end(), [c](const Layer& layer) { return layer.cells[static_cast<size_t>(c)] >= 0; });
+        });
+        if (!filled) {
+            return c;
+        }
+    }
+    return kColumnCount - 1;
 }
 
 std::vector<int> identity(int size) {
@@ -434,11 +475,15 @@ std::string renumberTarget(const std::string& target, const ShapeChange& change)
 }
 
 int layerAfter(const ShapeOrder& before, const ShapeOrder& after, int layer) {
-    if (before.epoch != after.epoch || layer < 0 || layer >= kLayerCount) {
-        return layer;
-    }
-    const auto found = std::find(after.layers.begin(), after.layers.end(), before.layers[static_cast<size_t>(layer)]);
-    return found != after.layers.end() ? static_cast<int>(found - after.layers.begin()) : -1;
+    return before.epoch != after.epoch ? layer : placeAfter(before.layers, after.layers, layer);
+}
+
+int columnAfter(const ShapeOrder& before, const ShapeOrder& after, int column) {
+    return before.epoch != after.epoch ? column : placeAfter(before.columns, after.columns, column);
+}
+
+int deckAfter(const ShapeOrder& before, const ShapeOrder& after, int deck) {
+    return before.epoch != after.epoch ? deck : placeAfter(before.decks, after.decks, deck);
 }
 
 void restoreShapeOrder(Composition& comp, const ShapeOrder& order) {
@@ -455,11 +500,15 @@ void restoreShapeOrder(Composition& comp, const ShapeOrder& order) {
         };
         const std::vector<int> layers = sources(comp.order.layers, order.layers);
         const std::vector<int> columns = sources(comp.order.columns, order.columns);
+        const std::vector<int> decks = sources(comp.order.decks, order.decks);
         if (!layers.empty()) {
             applySharedLayerOrder(comp, layers);
         }
         if (!columns.empty()) {
             applySharedColumnOrder(comp, columns);
+        }
+        if (!decks.empty()) {
+            applySharedDeckOrder(comp, decks);
         }
     }
     comp.order = order;
@@ -550,7 +599,7 @@ bool insertColumn(Composition& comp, int at) {
         return false;
     }
     std::vector<int> from = identity(kColumnCount);
-    for (int i = kColumnCount - 1; i > at; --i) {
+    for (int i = spareColumn(comp); i > at; --i) {
         from[static_cast<size_t>(i)] = i - 1;
     }
     from[static_cast<size_t>(at)] = -1;
@@ -564,7 +613,7 @@ bool duplicateColumn(Composition& comp, int at) {
         return false;
     }
     std::vector<int> from = identity(kColumnCount);
-    for (int i = kColumnCount - 1; i > at; --i) {
+    for (int i = spareColumn(comp); i > at; --i) {
         from[static_cast<size_t>(i)] = i - 1;
     }
     from[static_cast<size_t>(at + 1)] = at;
@@ -613,9 +662,11 @@ bool insertDeck(Composition& comp, int at) {
         comp.decks[static_cast<size_t>(d)] = comp.decks[static_cast<size_t>(d - 1)];
         comp.deckUsed[static_cast<size_t>(d)] = comp.deckUsed[static_cast<size_t>(d - 1)];
         comp.deckNames[static_cast<size_t>(d)] = comp.deckNames[static_cast<size_t>(d - 1)];
-        comp.deckColors[static_cast<size_t>(d)] = comp.deckColors[static_cast<size_t>(d - 1)];
-        comp.deckClosed[static_cast<size_t>(d)] = comp.deckClosed[static_cast<size_t>(d - 1)];
     }
+    std::vector<int> order = identity(kDeckCount);
+    std::rotate(order.begin() + at, order.end() - 1, order.end());
+    applySharedDeckOrder(comp, order);
+    permuteIds(comp.order.decks, order);
     comp.decks[static_cast<size_t>(at)] = emptyDeck();
     comp.deckUsed[static_cast<size_t>(at)] = true;
     comp.deckNames[static_cast<size_t>(at)].clear();
@@ -648,8 +699,8 @@ bool moveDeck(Composition& comp, int from, int to) {
     permute(comp.decks, order);
     permute(comp.deckUsed, order);
     permute(comp.deckNames, order);
-    permute(comp.deckColors, order);
-    permute(comp.deckClosed, order);
+    applySharedDeckOrder(comp, order);
+    permuteIds(comp.order.decks, order);
     const std::vector<int> map = inverse(order);
     comp.activeDeck = map[static_cast<size_t>(comp.activeDeck)];
     for (KeptLayer& item : held) {

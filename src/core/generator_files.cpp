@@ -118,8 +118,7 @@ std::vector<std::string> listStems(const fs::path& folder, const std::string& ex
         if (lowered(utf::fromPath(it->path().extension())) != extension) {
             continue;
         }
-        const std::u8string stem = it->path().stem().u8string();
-        std::string name(stem.begin(), stem.end());
+        const std::string name = utf::fromPath(it->path().stem());
         if (!nameIsUsable(name)) {
             continue;
         }

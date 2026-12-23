@@ -40,8 +40,7 @@ std::string lowerCase(std::string text) {
 }
 
 std::string utf8(const std::filesystem::path& path) {
-    const std::u8string text = path.u8string();
-    return std::string(text.begin(), text.end());
+    return utf::fromPath(path);
 }
 
 int appendShaderClips(std::vector<ClipDef>& clips);
@@ -221,7 +220,7 @@ void fillMedia(ClipDef& def, const std::filesystem::path& file, bool external) {
     def.stamp = 0;
     def.nextStamp = 0;
     def.nextBytes = 0;
-    const auto size = std::filesystem::file_size(file, ec);
+    const auto size = external ? 0 : std::filesystem::file_size(file, ec);
     def.bytes = ec ? 0 : static_cast<unsigned long long>(size);
 }
 
@@ -1622,7 +1621,6 @@ MediaPresence readMediaPresence(const MediaFileRef& ref) {
 }
 
 MediaPresenceResult applyMediaPresence(const std::vector<MediaPresence>& present) {
-    const LibraryHold hold(libraryGate());
     std::vector<ClipDef>& library = mutableLibrary();
     MediaPresenceResult result;
     for (const MediaPresence& item : present) {

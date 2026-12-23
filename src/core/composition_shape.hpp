@@ -52,6 +52,8 @@ int movedIndex(const std::vector<int>& map, int index);
 std::string renumberTarget(const std::string& target, const ShapeChange& change);
 void restoreShapeOrder(Composition& comp, const ShapeOrder& order);
 int layerAfter(const ShapeOrder& before, const ShapeOrder& after, int layer);
+int columnAfter(const ShapeOrder& before, const ShapeOrder& after, int column);
+int deckAfter(const ShapeOrder& before, const ShapeOrder& after, int deck);
 
 bool insertDeck(Composition& comp, int at);
 bool moveDeck(Composition& comp, int from, int to);

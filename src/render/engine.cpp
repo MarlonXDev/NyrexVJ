@@ -2412,7 +2412,7 @@ void Engine::serviceFreshMedia() {
         FreshMedia& fresh = entry->second;
         MediaPlayer& next = *fresh.player;
         next.touch();
-        const MediaState state = index < media_.size() ? next.poll() : MediaState::Failed;
+        const MediaState state = index < media_.size() ? next.poll(false) : MediaState::Failed;
         if (state == MediaState::Loading || state == MediaState::Idle) {
             ++entry;
             continue;
@@ -2594,7 +2594,7 @@ void Engine::prewarmNextDeck() {
         prepared[count++] = clip;
         MediaPlayer& player = *media_[static_cast<size_t>(clip)];
         player.touch();
-        const MediaState state = player.poll();
+        const MediaState state = player.poll(prepared_.taking);
         if (state == MediaState::Ready && player.isVideo() && !shownInPreview) {
             ready = player.prepare(layer.playback[static_cast<size_t>(column)]) && ready;
         } else if (state == MediaState::Loading || state == MediaState::Idle) {

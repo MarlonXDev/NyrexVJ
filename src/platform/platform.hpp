@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <functional>
 #include <string>
 #include <vector>
@@ -73,6 +74,7 @@ void sleepPrecise(double seconds);
 void setModalLoopTick(void* nativeWindow, const std::function<void()>& tick);
 void watchModalLoop(void* nativeWindow, bool watch);
 void setCurrentThreadBackground(bool background);
+bool flushToDisk(const std::filesystem::path& file);
 unsigned long currentProcessId();
 bool processAlive(unsigned long pid);
 bool secureRandomBytes(unsigned char* out, size_t size);

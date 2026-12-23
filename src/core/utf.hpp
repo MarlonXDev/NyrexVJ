@@ -21,5 +21,6 @@ void copyTo(char (&buffer)[Size], std::string_view text) {
 
 std::filesystem::path toPath(std::string_view text);
 std::string fromPath(const std::filesystem::path& path);
+std::string fromWide(std::wstring_view text);
 
 }

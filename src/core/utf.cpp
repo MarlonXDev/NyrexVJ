@@ -1,5 +1,6 @@
 #include "core/utf.hpp"
 
+#include <cstdint>
 #include <cstring>
 
 namespace nvj::utf {
@@ -44,6 +45,27 @@ size_t sequenceLength(std::string_view text, size_t at) {
         }
     }
     return length;
+}
+
+void append(std::string& out, std::uint32_t point) {
+    if (point < 0x80) {
+        out += static_cast<char>(point);
+        return;
+    }
+    const int more = point < 0x800 ? 1 : point < 0x10000 ? 2 : 3;
+    const unsigned lead = more == 1 ? 0xC0u : more == 2 ? 0xE0u : 0xF0u;
+    out += static_cast<char>(lead | (point >> (6 * more)));
+    for (int i = more - 1; i >= 0; --i) {
+        out += static_cast<char>(0x80u | ((point >> (6 * i)) & 0x3Fu));
+    }
+}
+
+[[maybe_unused]] const std::string& narrow(const std::string& native) {
+    return native;
+}
+
+[[maybe_unused]] std::string narrow(const std::wstring& native) {
+    return fromWide(native);
 }
 
 }
@@ -109,12 +131,31 @@ void copyTo(char* buffer, size_t bufferSize, std::string_view text) {
 }
 
 std::filesystem::path toPath(std::string_view text) {
+#ifdef _WIN32
+    if (!valid(text)) {
+        return toPath(repaired(text));
+    }
+#endif
     return std::filesystem::path(std::u8string(text.begin(), text.end()));
 }
 
 std::string fromPath(const std::filesystem::path& path) {
-    const std::u8string text = path.u8string();
-    return std::string(text.begin(), text.end());
+    return narrow(path.native());
+}
+
+std::string fromWide(std::wstring_view text) {
+    const auto unit = [text](size_t at) { return static_cast<std::uint32_t>(text[at]) & (sizeof(wchar_t) == 2 ? 0xFFFFu : 0xFFFFFFFFu); };
+    std::string out;
+    out.reserve(text.size());
+    for (size_t at = 0; at < text.size(); ++at) {
+        std::uint32_t point = unit(at);
+        if (point >= 0xD800 && point < 0xDC00 && at + 1 < text.size() && unit(at + 1) >= 0xDC00 && unit(at + 1) < 0xE000) {
+            ++at;
+            point = 0x10000 + ((point - 0xD800) << 10) + (unit(at) - 0xDC00);
+        }
+        append(out, (point >= 0xD800 && point < 0xE000) || point > 0x10FFFF ? 0xFFFDu : point);
+    }
+    return out;
 }
 
 }

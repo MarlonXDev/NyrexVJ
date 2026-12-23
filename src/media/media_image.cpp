@@ -82,8 +82,7 @@ bool loadMediaImage(const std::filesystem::path& file, SceneImage& out, std::str
 bool loadMediaFrames(const std::filesystem::path& file, std::vector<SceneImage>& frames, std::vector<int>& delaysMs, std::string& error, const std::atomic<bool>* cancelled) {
     frames.clear();
     delaysMs.clear();
-    const std::u8string nameText = file.filename().u8string();
-    if (extensionOf(std::string(nameText.begin(), nameText.end())) != ".gif") {
+    if (extensionOf(utf::fromPath(file.filename())) != ".gif") {
         SceneImage single;
         if (!loadMediaImage(file, single, error)) {
             return false;
@@ -134,8 +133,7 @@ bool findImageSequence(const std::filesystem::path& folder, ImageSequence& out) 
         if (!it->is_regular_file(entryEc) || entryEc) {
             continue;
         }
-        const std::u8string nameText = it->path().filename().u8string();
-        const std::string name(nameText.begin(), nameText.end());
+        const std::string name = utf::fromPath(it->path().filename());
         if (!isImageFileName(name) || extensionOf(name) == ".gif") {
             continue;
         }
@@ -171,8 +169,7 @@ bool findImageSequence(const std::filesystem::path& folder, ImageSequence& out) 
         }
     }
     const std::string file = prefix + "%0" + std::to_string(std::get<1>(best->first)) + "d" + std::get<2>(best->first);
-    const std::u8string folderText = folder.u8string();
-    std::string base(folderText.begin(), folderText.end());
+    std::string base = utf::fromPath(folder);
     if (!base.empty() && base.back() != '/' && base.back() != '\\') {
         base += '/';
     }

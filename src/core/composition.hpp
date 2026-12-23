@@ -797,6 +797,7 @@ struct ShapeOrder {
     std::uint32_t epoch = 0;
     std::array<std::uint32_t, kLayerCount> layers = numberedIds<kLayerCount>();
     std::array<std::uint32_t, kColumnCount> columns = numberedIds<kColumnCount>();
+    std::array<std::uint32_t, kDeckCount> decks = numberedIds<kDeckCount>();
     bool operator==(const ShapeOrder&) const = default;
 };
 

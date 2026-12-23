@@ -748,8 +748,7 @@ bool fillGraphDef(EffectDef& def, const GraphFileInfo& file) {
 
 
 std::string isfUtf8(const std::filesystem::path& path) {
-    const std::u8string text = path.u8string();
-    return std::string(text.begin(), text.end());
+    return utf::fromPath(path);
 }
 
 std::map<std::string, std::pair<long long, unsigned long long>>& examinedShaderFiles() {

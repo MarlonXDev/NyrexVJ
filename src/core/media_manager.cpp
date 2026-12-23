@@ -1,6 +1,7 @@
 #include "core/media_manager.hpp"
 
 #include "core/sha256.hpp"
+#include "core/utf.hpp"
 #include "media/media_image.hpp"
 
 #include <algorithm>
@@ -384,8 +385,7 @@ fs::path pathFromText(const std::string& text) {
 }
 
 std::string textFromPath(const fs::path& path) {
-    const std::u8string text = path.u8string();
-    return std::string(text.begin(), text.end());
+    return utf::fromPath(path);
 }
 
 std::string findNamedFile(const fs::path& folder, const std::string& stem, Kind kind) {

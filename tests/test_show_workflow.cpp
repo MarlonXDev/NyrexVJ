@@ -982,6 +982,59 @@ void testTransitionsTravel(const fs::path& base) {
     CHECK(nvj::videotrans::fromJson(readBytes(to.shaders / "logo (2).nyxwipe"), moved, error) && moved.clip == "Video: logo (2)" && moved.cut == 0.25f);
 }
 
+void testImageSequences(const fs::path& base) {
+    constexpr int kFrames = 6;
+    const Layout source = Layout::underRoot(base / "pc-a");
+    const std::string clip = nvj::videoClipName("intro");
+    std::vector<std::string> names;
+    for (int i = 0; i < kFrames; ++i) {
+        names.push_back("intro/frame_000" + std::to_string(i + 1) + ".png");
+        writeBytes(source.media / asPath(names.back()), pattern(3000 + static_cast<size_t>(i), 40u + static_cast<unsigned>(i)));
+    }
+    Catalogue known;
+    CatalogueEntry entry;
+    entry.kind = Kind::Media;
+    entry.fileName = "frame_%04d.png";
+    entry.path = source.media / "intro" / entry.fileName;
+    known.clips[clip] = entry;
+    ExportRequest request;
+    request.name = "Sequence";
+    request.compositionJson = nlohmann::json{{"format", 2}, {"layers", nlohmann::json::array({nlohmann::json{{"cells", nlohmann::json::array({clip})}}})}}.dump();
+    const ExportPlan plan = planExport(request, known, source);
+    const fs::path package = base / "sequence.nyxshow";
+    CHECK(writePackage(plan.toRequest("Sequence", "", "0.137.0", "2026-12-23T12:00:00Z"), package, true).ok);
+    const Inspection inspection = inspectPackage(package);
+    CHECK(inspection.ok && inspection.manifest.items.size() == static_cast<size_t>(kFrames) + 1);
+
+    const Layout target = Layout::underRoot(base / "pc-b");
+    int calls = 0;
+    const ImportResult stopped = applyImport(package, planImport(package, inspection, target, Catalogue{}, ImportOptions{}), target, "a", [&](const Progress&) { return ++calls < 4; });
+    CHECK(stopped.cancelled && filesUnder(target.root).empty());
+    const ImportPlan again = planImport(package, inspection, target, Catalogue{}, ImportOptions{});
+    CHECK(again.count(State::New) == static_cast<size_t>(kFrames) + 1 && again.count(Action::Copy) == static_cast<size_t>(kFrames));
+    CHECK(again.unresolved.empty());
+    CHECK(applyImport(package, again, target, "b").ok);
+    for (const std::string& name : names) {
+        CHECK(readBytes(target.media / asPath(name)) == readBytes(source.media / asPath(name)));
+    }
+
+    writeBytes(target.media / asPath(names.front()), "mine");
+    ImportOptions both;
+    both.policy = Policy::KeepBoth;
+    const ImportPlan second = planImport(package, inspection, target, Catalogue{}, both);
+    CHECK(second.count(Action::CopyRenamed) == static_cast<size_t>(kFrames));
+    const ImportResult kept = applyImport(package, second, target, "c");
+    CHECK(kept.ok && readBytes(target.media / asPath(names.front())) == "mine");
+    CHECK(kept.compositionJson.find(nvj::videoClipName("intro (2)")) != std::string::npos);
+    CHECK(readBytes(target.media / asPath("intro (2)/frame_0006.png")) == readBytes(source.media / asPath(names.back())));
+
+    ImportOptions replace;
+    replace.policy = Policy::Replace;
+    const ImportResult replaced = applyImport(package, planImport(package, inspection, target, Catalogue{}, replace), target, "d");
+    CHECK(replaced.ok && readBytes(target.media / asPath(names.front())) == readBytes(source.media / asPath(names.front())));
+    CHECK(readBytes(replaced.backupFolder / "media" / asPath(names.front())) == "mine");
+}
+
 int main() {
     const fs::path base = scratchDirectory("nyrexvj-show-workflow-tests");
     const fs::path dataDir = base / "data";
@@ -1004,6 +1057,7 @@ int main() {
     testLayoutAndCatalogue(base / "layout");
     testControlsTravel(base / "controls");
     testTransitionsTravel(base / "transitions");
+    testImageSequences(base / "sequences");
     std::error_code ec;
     fs::remove_all(base, ec);
     return testing::finish();

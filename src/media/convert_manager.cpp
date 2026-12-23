@@ -2,6 +2,7 @@
 
 #include "core/guarded.hpp"
 #include "core/log.hpp"
+#include "core/utf.hpp"
 #include "platform/platform.hpp"
 
 #include <algorithm>
@@ -22,8 +23,7 @@ fs::path pathOf(const std::string& utf8) {
 }
 
 std::string utf8Of(const fs::path& path) {
-    const std::u8string text = path.u8string();
-    return std::string(text.begin(), text.end());
+    return utf::fromPath(path);
 }
 
 std::string nameOf(const std::string& source) {

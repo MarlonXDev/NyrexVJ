@@ -284,11 +284,19 @@ void App::buildDeckTest(const std::function<void(const std::string&)>& shot) {
     click([]() { return browserRow(g_browserProbe.presetRow); }, 0, 1, false, false);
     add(nullptr, 2, nullptr, [this, record]() {
         record("one click on a preset only selects it", selectedUserPreset_ == kShow && engine_.comp.layers[0].opacity == 0.9f, selectedUserPreset_);
+        loadedShow_.clear();
+        engine_.comp.notes = "Before";
     });
     shot("deck-presets");
     click([]() { return browserRow(g_browserProbe.presetRow); }, 0, 2, false, false);
     add(nullptr, 2, nullptr, [this, record]() {
         record("a double click loads the preset", engine_.comp.layers[0].opacity == 0.35f && loadedShow_ == kShow, std::to_string(engine_.comp.layers[0].opacity));
+    });
+    add([this]() { undoEdit(); }, 4, nullptr, [this, record]() {
+        record("undoing the load brings the whole show back that was open, with its own file for Ctrl+S", engine_.comp.layers[0].opacity == 0.9f && engine_.comp.notes == "Before" && loadedShow_.empty(), engine_.comp.notes + " " + loadedShow_);
+    });
+    add([this]() { redoEdit(); }, 4, nullptr, [this, record]() {
+        record("redoing the load leads back to its file", engine_.comp.layers[0].opacity == 0.35f && engine_.comp.notes != "Before" && loadedShow_ == kShow, engine_.comp.notes + " " + loadedShow_);
         presetToDelete_ = kShow;
     });
     add(nullptr, 6);

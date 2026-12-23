@@ -1846,7 +1846,7 @@ bool writeSettings(const Settings& settings, std::string* problem) {
     doc["dmx"] = dmxToJson(settings.dmx);
     doc["vrchat"] = vrchatToJson(settings.vrchat);
     const std::string settingsText = doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
-    bool written = writeFileAtomic(settingsPath(), settingsText);
+    bool written = problem == nullptr ? writeFileDurable(settingsPath(), settingsText) : writeFileAtomic(settingsPath(), settingsText);
     if (!written) {
         std::filesystem::path backup = settingsPath();
         backup += ".bak";

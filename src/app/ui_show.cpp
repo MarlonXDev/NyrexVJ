@@ -101,8 +101,7 @@ std::string localStamp() {
 }
 
 std::string pathText(const fs::path& path) {
-    const std::u8string text = path.u8string();
-    return std::string(text.begin(), text.end());
+    return utf::fromPath(path);
 }
 
 void copyText(char* target, size_t size, const std::string& text) {

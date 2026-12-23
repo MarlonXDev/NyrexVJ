@@ -4,6 +4,7 @@
 
 #include "core/dynlib.hpp"
 #include "core/log.hpp"
+#include "core/utf.hpp"
 #include "core/ws_codec.hpp"
 
 #include <clap/clap.h>
@@ -26,12 +27,7 @@ std::filesystem::path pathOf(const std::string& utf8) {
 }
 
 std::string utf8Of(const std::filesystem::path& path) {
-#if defined(_WIN32)
-    const std::u8string text = path.u8string();
-    return std::string(text.begin(), text.end());
-#else
-    return path.string();
-#endif
+    return utf::fromPath(path);
 }
 
 const void* hostExtension(const clap_host_t*, const char*) {

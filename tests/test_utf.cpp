@@ -52,6 +52,24 @@ void testPathsKeepTheirText() {
     CHECK(utf::fromPath(utf::toPath(name).stem()) == "\xE6\x97\xA5\xE6\x9C\xAC");
 }
 
+void testFileNamesCutInsideACharacter() {
+    const std::string lost = "\xEF\xBF\xBD";
+    const auto units = [](std::initializer_list<unsigned> values) {
+        std::wstring text;
+        for (const unsigned value : values) {
+            text += static_cast<wchar_t>(value);
+        }
+        return text;
+    };
+    CHECK(utf::fromWide(L"Intro 01.mp4") == "Intro 01.mp4");
+    CHECK(utf::fromWide(units({'B', 0xFC, 'h', 0x65E5})) == "B\xC3\xBCh\xE6\x97\xA5");
+    CHECK(utf::fromWide(units({0xD83D, 0xDE00, '!'})) == "\xF0\x9F\x98\x80!");
+    CHECK(utf::fromWide(units({'a', 0xD83D})) == "a" + lost);
+    CHECK(utf::fromWide(units({0xD83D, 'a'})) == lost + "a");
+    CHECK(utf::fromWide(units({0xDE00, 0xD83D, 0xD83D, 0xDE00})) == lost + lost + "\xF0\x9F\x98\x80");
+    CHECK(utf::fromWide(std::wstring()).empty());
+}
+
 }
 
 int main() {
@@ -59,5 +77,6 @@ int main() {
     testCopyIntoAFixedField();
     testBrokenTextIsRepaired();
     testPathsKeepTheirText();
+    testFileNamesCutInsideACharacter();
     return testing::finish();
 }

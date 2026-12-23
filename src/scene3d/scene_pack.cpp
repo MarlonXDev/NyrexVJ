@@ -1,5 +1,6 @@
 #include "scene3d/scene_pack.hpp"
 
+#include "core/utf.hpp"
 #include "scene3d/image_decode.hpp"
 
 #include <algorithm>
@@ -43,8 +44,7 @@ std::filesystem::path pathFromUtf8(const std::string& text) {
 }
 
 std::string pathToUtf8(const std::filesystem::path& path) {
-    const std::u8string text = path.u8string();
-    return std::string(text.begin(), text.end());
+    return utf::fromPath(path);
 }
 
 bool readFileBytes(const std::filesystem::path& path, size_t limit, std::vector<uint8_t>& out, std::string& error) {

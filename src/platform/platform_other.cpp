@@ -384,6 +384,16 @@ void setCurrentThreadBackground(bool background) {
 #endif
 }
 
+bool flushToDisk(const std::filesystem::path& file) {
+    const int descriptor = open(file.c_str(), O_WRONLY | O_CLOEXEC);
+    if (descriptor < 0) {
+        return false;
+    }
+    const bool done = fsync(descriptor) == 0;
+    close(descriptor);
+    return done;
+}
+
 unsigned long currentProcessId() {
     return static_cast<unsigned long>(getpid());
 }

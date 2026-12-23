@@ -9,6 +9,7 @@
 #include "core/shortcuts.hpp"
 #include "core/venue_setup.hpp"
 #include "core/workspace.hpp"
+#include "platform/platform.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -130,6 +131,19 @@ void testPlainWrite() {
     CHECK(present(file) && readText(file).empty());
     CHECK(!present(withSuffix(file, ".tmp")) && !present(withSuffix(file, ".old")));
     CHECK(entries(folder / "deeper") == 1);
+}
+
+void testDurableWrite() {
+    const fs::path folder = scratch("durable");
+    const fs::path file = folder / "deeper" / "show.json";
+    const std::string large(300000, 'x');
+    CHECK(nvj::writeFileDurable(file, large));
+    CHECK(readText(file) == large);
+    CHECK(nvj::writeFileDurable(file, "second"));
+    CHECK(readText(file) == "second");
+    CHECK(entries(folder / "deeper") == 1);
+    CHECK(nvj::platform::flushToDisk(file) && readText(file) == "second");
+    CHECK(!nvj::platform::flushToDisk(folder / "missing.json") && !present(folder / "missing.json"));
 }
 
 void testStoreFailureKeepsTheOldFile() {
@@ -641,6 +655,7 @@ void testNewerFileHelpers() {
 
 int main() {
     testPlainWrite();
+    testDurableWrite();
     testStoreFailureKeepsTheOldFile();
     testAbortInTheMiddleOfTheWrite();
     testReplaceThatFailsOnce();

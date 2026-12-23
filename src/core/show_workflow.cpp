@@ -4,6 +4,7 @@
 #include "core/node_graph.hpp"
 #include "core/preset.hpp"
 #include "core/sha256.hpp"
+#include "core/utf.hpp"
 #include "media/media_image.hpp"
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
@@ -34,8 +35,7 @@ fs::path u8path(const std::string& text) {
 }
 
 std::string u8text(const fs::path& path) {
-    const std::u8string text = path.u8string();
-    return std::string(text.begin(), text.end());
+    return utf::fromPath(path);
 }
 
 std::string lower(std::string text) {
@@ -913,7 +913,7 @@ ImportPlan planImport(const fs::path& package, const Inspection& inspection, con
         std::error_code ec;
         const fs::path target = layout.media / u8path(folder);
         FolderChoice& choice = folders[folder];
-        if (!choice.different && fs::exists(target, ec) && !sameFile(layout.pathFor(item.kind, item.name), item.size, item.sha256)) {
+        if (!choice.different && fs::exists(target, ec) && !fs::is_empty(target, ec) && !sameFile(layout.pathFor(item.kind, item.name), item.size, item.sha256)) {
             choice.different = true;
             for (int number = 2; number < 1000 && choice.renamed.empty(); ++number) {
                 const std::string candidate = folder + " (" + std::to_string(number) + ")";

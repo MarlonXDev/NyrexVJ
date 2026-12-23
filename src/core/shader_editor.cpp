@@ -77,8 +77,7 @@ fs::path pathOf(std::string_view name) {
 }
 
 std::string utf8Of(const fs::path& path) {
-    const std::u8string text = path.u8string();
-    return std::string(text.begin(), text.end());
+    return utf::fromPath(path);
 }
 
 bool allowedExtension(const std::string& extension) {

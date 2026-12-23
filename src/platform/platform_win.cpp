@@ -1098,6 +1098,16 @@ void setCurrentThreadBackground(bool background) {
     SetThreadPriority(GetCurrentThread(), background ? THREAD_PRIORITY_BELOW_NORMAL : THREAD_PRIORITY_NORMAL);
 }
 
+bool flushToDisk(const std::filesystem::path& file) {
+    const HANDLE handle = CreateFileW(file.c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (handle == INVALID_HANDLE_VALUE) {
+        return false;
+    }
+    const bool done = FlushFileBuffers(handle) != FALSE;
+    CloseHandle(handle);
+    return done;
+}
+
 unsigned long currentProcessId() {
     return static_cast<unsigned long>(GetCurrentProcessId());
 }

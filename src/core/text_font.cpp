@@ -946,8 +946,7 @@ std::vector<FontEntry> availableFonts() {
         if (!it->is_regular_file(entryEc) || entryEc || !fontExtension(it->path())) {
             continue;
         }
-        const std::u8string name = it->path().filename().u8string();
-        user.push_back({std::string(name.begin(), name.end()), it->path(), true});
+        user.push_back({utf::fromPath(it->path().filename()), it->path(), true});
     }
     std::sort(user.begin(), user.end(), [](const FontEntry& a, const FontEntry& b) { return lowerAscii(a.name) < lowerAscii(b.name); });
     fonts.insert(fonts.end(), user.begin(), user.end());

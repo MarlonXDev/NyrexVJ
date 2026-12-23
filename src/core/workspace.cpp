@@ -1,6 +1,7 @@
 #include "core/workspace.hpp"
 
 #include "core/recovery.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -27,8 +28,7 @@ fs::path pathFromName(const std::string& name) {
 }
 
 std::string nameFromPath(const fs::path& path) {
-    const std::u8string text = path.stem().u8string();
-    return std::string(text.begin(), text.end());
+    return utf::fromPath(path.stem());
 }
 
 std::string trim(const std::string& text) {

@@ -35,8 +35,7 @@ fs::path utf8Path(const std::string& text) {
 }
 
 std::string utf8String(const fs::path& path) {
-    const std::u8string text = path.u8string();
-    return std::string(text.begin(), text.end());
+    return utf::fromPath(path);
 }
 
 fs::path venuePath(const fs::path& directory, const std::string& name) {

@@ -196,7 +196,8 @@ void emptyCell(Layer& layer, int column) {
 
 void shiftFollowTargets(Layer& layer, const std::vector<int>& columnMap) {
     const auto follow = [&columnMap](FollowAction& action) {
-        if (action.target >= 0 && action.target < static_cast<int>(columnMap.size()) && columnMap[static_cast<size_t>(action.target)] >= 0) {
+        const bool chosen = action.kind == FollowKind::Target || action.target != 0;
+        if (chosen && action.target >= 0 && action.target < static_cast<int>(columnMap.size()) && columnMap[static_cast<size_t>(action.target)] >= 0) {
             action.target = columnMap[static_cast<size_t>(action.target)];
         }
     };

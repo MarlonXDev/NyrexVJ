@@ -2,6 +2,7 @@
 
 #include "core/redact.hpp"
 #include "core/utf.hpp"
+#include "platform/platform.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -163,6 +164,18 @@ bool writeFileAtomic(const fs::path& path, const std::string& text) {
     return writeFileAtomicThrough(path, text, defaultAtomicWriteSteps());
 }
 
+bool writeFileDurable(const fs::path& path, const std::string& text) {
+    AtomicWriteSteps steps = defaultAtomicWriteSteps();
+    steps.store = [store = steps.store](const fs::path& file, const std::string& content) {
+        if (!store(file, content)) {
+            return false;
+        }
+        platform::flushToDisk(file);
+        return true;
+    };
+    return writeFileAtomicThrough(path, text, steps);
+}
+
 bool readWholeFile(const fs::path& path, std::string& text) {
     std::ifstream file(path, std::ios::binary);
     if (!file) {
@@ -290,7 +303,7 @@ void endSession(const fs::path& dataDir, unsigned long pid) {
 }
 
 bool writeRotatingAutosave(const fs::path& dataDir, const std::string& text, long long now, size_t keep) {
-    if (!writeFileAtomic(recoveryDirectory(dataDir) / rotatingName(now), text)) {
+    if (!writeFileDurable(recoveryDirectory(dataDir) / rotatingName(now), text)) {
         return false;
     }
     std::vector<std::pair<std::string, fs::path>> files = rotatingFiles(dataDir);

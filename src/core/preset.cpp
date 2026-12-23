@@ -2020,7 +2020,7 @@ bool saveUserPresetText(const std::string& name, const std::string& text, std::s
     if (keepNewerCopy(file, "format", kPresetFormat)) {
         logLine("The preset " + clean + " was made with a newer version of NyrexVJ. A copy was kept as " + clean + ".json.newer");
     }
-    if (!writeFileAtomic(file, text)) {
+    if (!writeFileDurable(file, text)) {
         error = "Could not write the preset file";
         return false;
     }
@@ -2155,7 +2155,7 @@ bool saveSessionText(const std::string& text) {
             logLine("autosave.json was made with a newer version of NyrexVJ. A copy was kept as autosave.json.newer");
         }
     }
-    return writeFileAtomic(file, text);
+    return writeFileDurable(file, text);
 }
 
 bool loadSession(Composition& comp) {

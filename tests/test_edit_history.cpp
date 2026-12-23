@@ -3,6 +3,7 @@
 #include "core/composition_shape.hpp"
 #include "core/edit_clipboard.hpp"
 #include "core/edit_history.hpp"
+#include "core/media_manager.hpp"
 #include "control/control_targets.hpp"
 #include "core/looks.hpp"
 #include "core/preset.hpp"
@@ -17,12 +18,14 @@
 #include <cmath>
 #include <cstdio>
 #include <memory>
+#include <random>
 #include <string>
 #include <vector>
 
 namespace {
 
 constexpr int kClips = 40;
+constexpr int kLooseGuest = -7;
 
 void settle(nvj::EditHistory& history, const nvj::Composition& comp) {
     history.observe(comp, 0.5, false);
@@ -368,7 +371,7 @@ void testActiveColumnNeverRestoredIntoOtherDecks() {
     settle(history, comp);
     CHECK(history.undo(comp, kClips));
     CHECK(comp.layers[0].cells[2] == -1);
-    CHECK(comp.layers[0].activeColumn == 2);
+    CHECK(comp.layers[0].activeColumn == -1);
     CHECK(history.redo(comp, kClips));
     CHECK(comp.layers[0].cells[2] == 4);
     CHECK(comp.layers[0].activeColumn == 2);
@@ -1190,9 +1193,572 @@ void testKeptLayersKeepTheirHomeThroughUndo() {
     CHECK(comp.decks[1].layers[3].opacity == 1.0f);
 }
 
+void fillLayers(nvj::Composition& comp, int layers, int columns, int offset) {
+    for (int l = 0; l < layers; ++l) {
+        for (int c = 0; c < columns; ++c) {
+            comp.layers[static_cast<size_t>(l)].setCell(static_cast<size_t>(c), (offset + l * columns + c) % kClips);
+        }
+    }
+}
+
+std::uint32_t playingId(const nvj::Layer& layer) {
+    const int column = layer.activeColumn;
+    return column >= 0 && column < nvj::kColumnCount && layer.cells[static_cast<size_t>(column)] >= 0 ? layer.cellIds.value[static_cast<size_t>(column)] : 0;
+}
+
+std::vector<std::uint32_t> playingIds(const nvj::Composition& comp) {
+    std::vector<std::uint32_t> ids;
+    for (const nvj::Layer& layer : comp.layers) {
+        ids.push_back(playingId(layer));
+    }
+    return ids;
+}
+
+void testThePlayingClipStaysThroughUndo() {
+    struct Move {
+        const char* name;
+        std::function<bool(nvj::Composition&)> change;
+    };
+    const std::vector<Move> moves = {
+        {"move a layer up", [](nvj::Composition& c) { return nvj::moveLayer(c, 0, 1); }},
+        {"move a layer down", [](nvj::Composition& c) { return nvj::moveLayer(c, 3, 0); }},
+        {"insert a layer", [](nvj::Composition& c) { return nvj::insertLayer(c, 1); }},
+        {"duplicate a layer", [](nvj::Composition& c) { return nvj::duplicateLayer(c, 0); }},
+        {"remove a layer", [](nvj::Composition& c) { return nvj::removeLayer(c, 0); }},
+        {"move a column", [](nvj::Composition& c) { return nvj::moveColumn(c, 1, 3); }},
+        {"insert a column", [](nvj::Composition& c) { return nvj::insertColumn(c, 0); }},
+        {"duplicate a column", [](nvj::Composition& c) { return nvj::duplicateColumn(c, 1); }},
+        {"remove a column", [](nvj::Composition& c) { return nvj::removeColumn(c, 1); }},
+        {"swap two cells of a layer", [](nvj::Composition& c) { return nvj::media::swapCells(c.layers, 0, 1, 0, 2); }},
+        {"swap cells of two layers", [](nvj::Composition& c) { return nvj::media::swapCells(c.layers, 0, 1, 1, 3); }},
+        {"push the cells aside", [](nvj::Composition& c) { return nvj::media::pushCells(c.layers, 0, 0); }},
+        {"clear the playing cell", [](nvj::Composition& c) {
+            nvj::media::CellSelection cells;
+            cells.set(0, 1);
+            return nvj::media::clearCells(c.layers, cells) == 1;
+        }},
+        {"another clip in the playing cell", [](nvj::Composition& c) { c.layers[0].setCell(1, 33); return true; }},
+    };
+    for (const Move& move : moves) {
+        Fixture fixture;
+        nvj::EditHistory& history = fixture.history;
+        nvj::Composition& comp = fixture.comp;
+        fillLayers(comp, 5, 6, 0);
+        comp.deckUsed[1] = true;
+        comp.decks[1].layers = comp.layers;
+        for (nvj::Layer& layer : comp.decks[1].layers) {
+            layer.cellIds = {};
+        }
+        comp.layers[0].activeColumn = 1;
+        comp.layers[1].activeColumn = 3;
+        comp.layers[3].activeColumn = 4;
+        comp.decks[1].layers[0].activeColumn = 2;
+        comp.decks[1].layers[2].activeColumn = 5;
+        nvj::numberCells(comp);
+        history.reset(comp);
+        const std::vector<std::uint32_t> before = playingIds(comp);
+        const std::uint32_t storedFirst = playingId(comp.decks[1].layers[0]);
+        const std::uint32_t storedThird = playingId(comp.decks[1].layers[2]);
+        CHECK(move.change(comp));
+        settle(history, comp);
+        CHECK(history.undoCount() == 1);
+        const std::vector<std::uint32_t> after = playingIds(comp);
+        CHECK(history.undo(comp, kClips));
+        const bool same = playingIds(comp) == before && playingId(comp.decks[1].layers[0]) == storedFirst && playingId(comp.decks[1].layers[2]) == storedThird;
+        CHECK(same);
+        CHECK(history.redo(comp, kClips));
+        const bool again = playingIds(comp) == after;
+        CHECK(again);
+        CHECK(history.undo(comp, kClips));
+        const bool back = playingIds(comp) == before;
+        CHECK(back);
+        if (!same || !again || !back) {
+            std::fprintf(stderr, "  %s\n", move.name);
+        }
+    }
+}
+
+void testUndoStartsNothingThatWasStoppedByHand() {
+    Fixture fixture;
+    nvj::EditHistory& history = fixture.history;
+    nvj::Composition& comp = fixture.comp;
+    fillLayers(comp, 3, 4, 0);
+    comp.layers[0].activeColumn = 1;
+    history.reset(comp);
+    CHECK(nvj::moveLayer(comp, 0, 1));
+    settle(history, comp);
+    comp.layers[1].activeColumn = -1;
+    CHECK(history.undo(comp, kClips));
+    CHECK(comp.layers[0].activeColumn == -1 && comp.layers[1].activeColumn == -1);
+    comp.layers[2].opacity = 0.5f;
+    settle(history, comp);
+    comp.layers[2].activeColumn = 3;
+    history.observe(comp, 0.01, false);
+    CHECK(history.undo(comp, kClips));
+    CHECK(comp.layers[2].activeColumn == 3);
+}
+
+void testMovedDecksKeepThePictureThroughUndo() {
+    const auto prepare = [](nvj::Composition& comp) {
+        for (int d = 0; d < 3; ++d) {
+            nvj::Composition other;
+            fillLayers(other, 3, 4, 10 * d);
+            other.layers[static_cast<size_t>(d)].activeColumn = 1 + d;
+            other.master.mix = 0.2f + 0.1f * static_cast<float>(d);
+            nvj::DeckData deck = nvj::captureDeck(other);
+            comp.deckUsed[static_cast<size_t>(d)] = true;
+            comp.deckNames[static_cast<size_t>(d)] = std::string(1, static_cast<char>('A' + d));
+            comp.deckColors[static_cast<size_t>(d)] = static_cast<std::uint8_t>(d + 1);
+            if (d == 0) {
+                nvj::restoreDeck(comp, deck);
+            } else {
+                comp.decks[static_cast<size_t>(d)] = deck;
+            }
+        }
+        comp.modulators.knobs[0].scope = nvj::KnobScope::Deck;
+        comp.modulators.knobs[0].scopeIndex = 0;
+        nvj::numberCells(comp);
+    };
+    const std::vector<std::function<bool(nvj::Composition&)>> changes = {
+        [](nvj::Composition& c) { return nvj::moveDeck(c, 0, 2); },
+        [](nvj::Composition& c) { return nvj::moveDeck(c, 2, 0); },
+        [](nvj::Composition& c) { return nvj::moveDeck(c, 0, 1); },
+        [](nvj::Composition& c) { return nvj::insertDeck(c, 0); },
+        [](nvj::Composition& c) { return nvj::insertDeck(c, 1); },
+    };
+    for (const auto& change : changes) {
+        Fixture fixture;
+        nvj::EditHistory& history = fixture.history;
+        nvj::Composition& comp = fixture.comp;
+        prepare(comp);
+        history.reset(comp);
+        const auto start = std::make_unique<nvj::Composition>(comp);
+        CHECK(change(comp));
+        CHECK(comp.layers == start->layers);
+        const auto moved = std::make_unique<nvj::Composition>(comp);
+        settle(history, comp);
+        CHECK(history.undo(comp, kClips));
+        CHECK(history.lastResult().skipped == 0);
+        CHECK(comp.activeDeck == 0);
+        CHECK(comp.layers == start->layers);
+        CHECK(comp.master == start->master);
+        CHECK(comp.deckNames == start->deckNames && comp.deckUsed[1] && comp.deckUsed[2]);
+        CHECK(comp.deckColors == start->deckColors);
+        CHECK(comp.modulators.knobs[0].scopeIndex == 0);
+        for (int d = 1; d < 3; ++d) {
+            CHECK(comp.decks[static_cast<size_t>(d)] == start->decks[static_cast<size_t>(d)]);
+        }
+        CHECK(history.redo(comp, kClips));
+        CHECK(comp.activeDeck == moved->activeDeck);
+        CHECK(comp.layers == start->layers);
+        CHECK(comp.deckNames == moved->deckNames && comp.deckColors == moved->deckColors);
+        CHECK(comp.modulators.knobs[0].scopeIndex == moved->modulators.knobs[0].scopeIndex && moved->modulators.knobs[0].scopeIndex == comp.activeDeck);
+        CHECK(history.undo(comp, kClips));
+        CHECK(comp.activeDeck == 0 && comp.layers == start->layers);
+    }
+
+    Fixture visited;
+    prepare(visited.comp);
+    visited.history.reset(visited.comp);
+    CHECK(nvj::insertDeck(visited.comp, 1));
+    settle(visited.history, visited.comp);
+    CHECK(nvj::selectDeck(visited.comp, 1));
+    settle(visited.history, visited.comp);
+    CHECK(visited.history.undo(visited.comp, kClips));
+    CHECK(visited.comp.activeDeck == 1 && visited.comp.deckNames[1] == "B");
+    CHECK(visited.comp.layers[1].cells[2] == 16 && visited.comp.layers[1].activeColumn == 2);
+    CHECK(!visited.comp.deckUsed[15] && !visited.comp.deckUsed[3]);
+
+    Fixture single;
+    fillLayers(single.comp, 2, 2, 0);
+    single.comp.layers[0].activeColumn = 0;
+    single.history.reset(single.comp);
+    CHECK(nvj::insertDeck(single.comp, 0));
+    settle(single.history, single.comp);
+    CHECK(single.comp.activeDeck == 1);
+    CHECK(single.history.undo(single.comp, kClips));
+    CHECK(single.comp.activeDeck == 0 && single.comp.layers[0].cells[0] == 0 && single.comp.layers[0].activeColumn == 0);
+}
+
+void testARemovedDeckComesBackAsItWas() {
+    Fixture fixture;
+    nvj::EditHistory& history = fixture.history;
+    nvj::Composition& comp = fixture.comp;
+    fillLayers(comp, 3, 4, 0);
+    comp.layers[0].activeColumn = 2;
+    comp.layers[1].activeColumn = 3;
+    CHECK(nvj::selectDeck(comp, 1));
+    fillLayers(comp, 3, 4, 20);
+    comp.layers[2].activeColumn = 1;
+    history.reset(comp);
+    CHECK(nvj::selectDeck(comp, 0));
+    comp.decks[1] = nvj::emptyDeck();
+    comp.deckUsed[1] = false;
+    settle(history, comp);
+    CHECK(history.undo(comp, kClips));
+    CHECK(comp.activeDeck == 0 && comp.layers[0].activeColumn == 2 && comp.layers[1].activeColumn == 3);
+    CHECK(comp.deckUsed[1] && comp.decks[1].layers[2].cells[1] == 29);
+    CHECK(nvj::selectDeck(comp, 1));
+    CHECK(comp.layers[2].activeColumn == 1);
+}
+
+void testUndoInThePreparedDeckLeavesTheLiveDeckAlone() {
+    Fixture fixture;
+    nvj::EditHistory& history = fixture.history;
+    nvj::Composition& comp = fixture.comp;
+    nvj::Composition other;
+    fillLayers(other, 3, 4, 10);
+    other.layers[0].activeColumn = 3;
+    comp.decks[1] = nvj::captureDeck(other);
+    comp.deckUsed[0] = true;
+    comp.deckUsed[1] = true;
+    fillLayers(comp, 3, 4, 0);
+    comp.layers[0].activeColumn = 1;
+    history.reset(comp);
+    const auto prepared = [&comp]() -> const nvj::Layer& { return comp.decks[1].layers[0]; };
+    const int cued = prepared().cells[3];
+    history.beginTransaction(comp);
+    comp.layers[0].opacity = 0.5f;
+    comp.layers[0].activeColumn = 2;
+    comp.decks[1].layers[0].setCell(3, -1);
+    comp.decks[1].layers[0].activeColumn = -1;
+    history.endTransaction(comp);
+    CHECK(cued >= 0 && history.undoCount() == 1);
+    CHECK(history.undo(comp, kClips, 1));
+    CHECK(prepared().cells[3] == cued && prepared().activeColumn == 3);
+    CHECK(comp.layers[0].opacity == 0.5f && comp.layers[0].activeColumn == 2);
+    CHECK(history.redo(comp, kClips, 1));
+    CHECK(prepared().cells[3] < 0 && comp.layers[0].activeColumn == 2);
+    CHECK(history.undo(comp, kClips, 1));
+    CHECK(history.undo(comp, kClips));
+    CHECK(comp.layers[0].opacity == 1.0f && comp.layers[0].activeColumn == 1);
+    CHECK(prepared().cells[3] == cued && prepared().activeColumn == 3);
+}
+
+void testUndoOfALoadBringsThePictureBack() {
+    Fixture fixture;
+    nvj::EditHistory& history = fixture.history;
+    nvj::Composition& comp = fixture.comp;
+    fillLayers(comp, 4, 5, 0);
+    comp.layers[3].keepOnDeckSwitch = true;
+    comp.layers[3].activeColumn = 4;
+    comp.layers[0].activeColumn = 1;
+    CHECK(nvj::selectDeck(comp, 2));
+    CHECK(comp.keptHome[3] == 0);
+    comp.layers[0].setCell(2, 25);
+    comp.layers[1].setCell(3, 26);
+    comp.layers[0].activeColumn = 2;
+    comp.layers[1].activeColumn = 3;
+    history.reset(comp);
+    const auto show = std::make_unique<nvj::Composition>(comp);
+
+    auto other = std::make_unique<nvj::Composition>();
+    fillLayers(*other, 2, 3, 30);
+    other->layers[0].activeColumn = 0;
+    nvj::restartShapeOrder(other->order);
+    history.checkpoint(comp);
+    comp = *other;
+    settle(history, comp);
+    comp.layers[1].activeColumn = 1;
+    history.observe(comp, 0.01, false);
+
+    CHECK(history.undo(comp, kClips));
+    CHECK(history.lastResult().skipped == 0);
+    CHECK(comp.activeDeck == 2);
+    CHECK(comp.keptHome == show->keptHome);
+    CHECK(comp.layers == show->layers);
+    CHECK(comp.decks[0] == show->decks[0] || nvj::storedDeck(comp, 0) == nvj::storedDeck(*show, 0));
+    CHECK(comp.order == show->order);
+
+    CHECK(history.redo(comp, kClips));
+    CHECK(comp.activeDeck == 0 && !nvj::hasKeptLayers(comp));
+    CHECK(comp.layers[0].activeColumn == 0 && comp.layers[1].activeColumn == 1);
+    CHECK(comp.layers[0].cells[0] == 30 && comp.layers[1].cells[2] == 35);
+
+    CHECK(history.undo(comp, kClips));
+    CHECK(comp.activeDeck == 2 && comp.layers == show->layers);
+}
+
+void testAnUndoneLoadMixesNothing() {
+    const auto fill = [](nvj::Composition& comp, int variant) {
+        const float part = 0.1f * static_cast<float>(variant);
+        fillLayers(comp, 3, 4, variant);
+        comp.name = "Show " + std::to_string(variant);
+        comp.bpm = 100.0f + static_cast<float>(variant);
+        comp.resolution = variant % nvj::kResolutionCount;
+        comp.modulators.macros[1] = part;
+        comp.modulators.knobs[0].name = "Knob " + std::to_string(variant);
+        comp.modulators.lfos[0].rate = variant;
+        comp.crossfader.position = part;
+        comp.audioMix.master.gainDb = -static_cast<float>(variant);
+        comp.audioMix.fx.master.delay.enabled = variant % 2 == 0;
+        comp.audioPlugins[0] = {"clap:" + std::to_string(variant), "state", variant % 2 == 1};
+        comp.autopilotSeed = static_cast<std::uint32_t>(variant);
+        comp.leadLayer = variant % 3;
+        comp.columnPilot.on = true;
+        comp.columnPilot.beats = static_cast<float>(variant);
+        comp.animations.push_back(nvj::TargetAnimation{"layer/" + std::to_string(variant) + "/opacity", nvj::ParamAnimation{}});
+        comp.deckColors[0] = static_cast<std::uint8_t>(variant);
+        comp.notes = "Notes " + std::to_string(variant);
+        comp.clipSpeed = 1.0f + part;
+        comp.clipDirection = -1;
+        comp.deckUsed[2] = true;
+        comp.decks[2].layers[1].setCell(3, variant + 1);
+        comp.deckClosed[2] = variant % 2 == 0;
+        nvj::restartShapeOrder(comp.order);
+    };
+    Fixture fixture;
+    nvj::EditHistory& history = fixture.history;
+    nvj::Composition& comp = fixture.comp;
+    fill(comp, 4);
+    history.reset(comp);
+    const std::string first = nvj::compositionToJson(comp);
+    const auto restOfFirst = std::make_unique<nvj::Composition>(comp);
+    auto other = std::make_unique<nvj::Composition>();
+    fill(*other, 7);
+    const std::string second = nvj::compositionToJson(*other);
+    CHECK(first != second);
+    history.checkpoint(comp);
+    comp = *other;
+    settle(history, comp);
+    CHECK(history.undo(comp, kClips));
+    CHECK(comp.order.epoch == restOfFirst->order.epoch);
+    nvj::EditHistory::restoreRest(comp, *restOfFirst);
+    CHECK(nvj::compositionToJson(comp) == first);
+    CHECK(history.redo(comp, kClips));
+    nvj::EditHistory::restoreRest(comp, *other);
+    CHECK(nvj::compositionToJson(comp) == second);
+    CHECK(history.undoCount() == 1 && !history.canRedo());
+}
+
+void testUndoOfALookBringsThePictureBack() {
+    Fixture fixture;
+    nvj::EditHistory& history = fixture.history;
+    nvj::Composition& comp = fixture.comp;
+    fillLayers(comp, 4, 5, 0);
+    comp.layers[0].activeColumn = 3;
+    comp.layers[2].activeColumn = 4;
+    comp.layers[3].activeColumn = 0;
+    history.reset(comp);
+    const auto before = std::make_unique<nvj::Composition>(comp);
+    history.checkpoint(comp);
+    nvj::Composition look;
+    look.layers[0].setCell(0, 30);
+    look.layers[1].setCell(0, 31);
+    nvj::restoreDeck(comp, nvj::captureDeck(look));
+    comp.layers[0].activeColumn = 0;
+    comp.layers[1].activeColumn = 0;
+    settle(history, comp);
+    CHECK(history.undo(comp, kClips));
+    CHECK(comp.layers == before->layers);
+    CHECK(history.redo(comp, kClips));
+    CHECK(comp.layers[0].activeColumn == 0 && comp.layers[1].activeColumn == 0 && comp.layers[2].activeColumn == -1);
+    CHECK(comp.layers[0].cells[0] == 30);
+}
+
+void testGuestsStayThroughUndo() {
+    Fixture fixture;
+    nvj::EditHistory& history = fixture.history;
+    nvj::Composition& comp = fixture.comp;
+    fillLayers(comp, 3, 4, 0);
+    comp.layers[1].setCell(20, 35);
+    comp.layers[1].guestOf[20] = kLooseGuest;
+    comp.layers[1].activeColumn = 20;
+    history.reset(comp);
+    comp.layers[1].opacity = 0.4f;
+    settle(history, comp);
+    CHECK(history.undo(comp, kClips));
+    CHECK(comp.layers[1].opacity == 1.0f);
+    CHECK(comp.layers[1].cells[20] == 35 && comp.layers[1].guestOf[20] == kLooseGuest && comp.layers[1].activeColumn == 20);
+    CHECK(nvj::moveLayer(comp, 1, 2));
+    settle(history, comp);
+    CHECK(history.undo(comp, kClips));
+    CHECK(comp.layers[1].cells[20] == 35 && comp.layers[1].guestOf[20] == kLooseGuest && comp.layers[1].activeColumn == 20);
+    CHECK(comp.layers[2].cells[20] == -1);
+}
+
+void testAnInsertedColumnPushesNoGuestOut() {
+    for (const bool duplicate : {false, true}) {
+        Fixture fixture;
+        nvj::EditHistory& history = fixture.history;
+        nvj::Composition& comp = fixture.comp;
+        fillLayers(comp, 3, 4, 0);
+        nvj::Layer& layer = comp.layers[1];
+        for (const int column : {nvj::kColumnCount - 1, nvj::kColumnCount - 2}) {
+            layer.setCell(static_cast<size_t>(column), 30 + column % 2);
+            layer.guestOf[static_cast<size_t>(column)] = kLooseGuest;
+        }
+        layer.activeColumn = nvj::kColumnCount - 1;
+        history.reset(comp);
+        const std::uint32_t playing = playingId(layer);
+        CHECK(duplicate ? nvj::duplicateColumn(comp, 1) : nvj::insertColumn(comp, 1));
+        CHECK(playingId(layer) == playing && layer.cells[nvj::kColumnCount - 2] == 30 && layer.cells[4] == 7);
+        CHECK(layer.guestOf[nvj::kColumnCount - 1] == kLooseGuest);
+        settle(history, comp);
+        CHECK(history.undo(comp, kClips));
+        CHECK(playingId(layer) == playing && layer.cells[3] == 7 && layer.cells[4] == -1);
+    }
+}
+
+void testTheAudioPluginMovesWithItsLayer() {
+    Fixture fixture;
+    nvj::EditHistory& history = fixture.history;
+    nvj::Composition& comp = fixture.comp;
+    const auto strip = [&comp](int layer) -> nvj::AudioPluginSlot& { return comp.audioPlugins[static_cast<size_t>(nvj::kAudioFxLayerBusBase + layer)]; };
+    fillLayers(comp, 4, 4, 0);
+    strip(0) = {"clap:echo", "first", false};
+    strip(2) = {"clap:filter", "second", true};
+    comp.audioPlugins[static_cast<size_t>(nvj::kAudioFxMasterBus)] = {"clap:limit", "master", false};
+    history.reset(comp);
+    CHECK(nvj::moveLayer(comp, 0, 2));
+    settle(history, comp);
+    CHECK(strip(2).plugin == "clap:echo" && strip(2).state == "first" && strip(1).plugin == "clap:filter" && strip(1).bypass && strip(0).empty());
+    CHECK(history.undo(comp, kClips));
+    CHECK(strip(0).plugin == "clap:echo" && strip(2).plugin == "clap:filter" && strip(1).empty());
+    CHECK(nvj::removeLayer(comp, 0));
+    settle(history, comp);
+    CHECK(strip(1).plugin == "clap:filter" && strip(0).empty());
+    CHECK(history.undo(comp, kClips));
+    CHECK(strip(0).plugin == "clap:echo" && strip(0).state == "first" && strip(2).plugin == "clap:filter");
+    CHECK(comp.audioPlugins[static_cast<size_t>(nvj::kAudioFxMasterBus)].plugin == "clap:limit");
+}
+
+void testAMoveIsASmallStep() {
+    const std::vector<std::function<bool(nvj::Composition&)>> moves = {
+        [](nvj::Composition& c) { return nvj::moveColumn(c, 0, 1); },
+        [](nvj::Composition& c) { return nvj::insertColumn(c, 0); },
+        [](nvj::Composition& c) { return nvj::removeColumn(c, 0); },
+        [](nvj::Composition& c) { return nvj::moveLayer(c, 0, 1); },
+        [](nvj::Composition& c) { return nvj::insertLayer(c, 0); },
+        [](nvj::Composition& c) { return nvj::removeLayer(c, 0); },
+    };
+    for (const auto& move : moves) {
+        Fixture fixture;
+        fillLayers(fixture.comp, 4, 6, 0);
+        fixture.comp.deckUsed.fill(true);
+        fixture.history.reset(fixture.comp);
+        CHECK(move(fixture.comp));
+        settle(fixture.history, fixture.comp);
+        CHECK(fixture.history.undoCount() == 1);
+        CHECK(fixture.history.bytes() < 512u * 1024u);
+    }
+}
+
+void testAnyOrderOfEditsIsUndoneExactly() {
+    constexpr int kRuns = 6;
+    constexpr int kSteps = 24;
+    for (int run = 0; run < kRuns; ++run) {
+        std::mt19937 random(static_cast<unsigned>(run + 1));
+        const bool switching = run % 2 != 0;
+        const auto pick = [&random](int count) { return static_cast<int>(random() % static_cast<unsigned>(count)); };
+        Fixture fixture;
+        nvj::EditHistory& history = fixture.history;
+        nvj::Composition& comp = fixture.comp;
+        fillLayers(comp, 5, 6, run);
+        comp.layers[0].activeColumn = 1;
+        comp.layers[2].activeColumn = 3;
+        for (int d = 1; d < 3; ++d) {
+            comp.deckUsed[static_cast<size_t>(d)] = true;
+            comp.decks[static_cast<size_t>(d)].layers[static_cast<size_t>(d)].setCell(static_cast<size_t>(d), 20 + d);
+            comp.decks[static_cast<size_t>(d)].layers[static_cast<size_t>(d)].activeColumn = d;
+            comp.deckNames[static_cast<size_t>(d)] = std::to_string(d);
+        }
+        history.reset(comp);
+        std::vector<std::unique_ptr<nvj::Composition>> moments;
+        moments.push_back(std::make_unique<nvj::Composition>(comp));
+        for (int i = 0; i < kSteps; ++i) {
+            const int layer = pick(comp.layerCount);
+            const int column = pick(comp.columnCount);
+            nvj::EditHistory probe;
+            probe.reset(comp);
+            nvj::Layer& target = comp.layers[static_cast<size_t>(layer)];
+            history.beginTransaction(comp);
+            switch (pick(switching ? 16 : 14)) {
+            case 0: nvj::moveLayer(comp, layer, pick(comp.layerCount)); break;
+            case 1: nvj::insertLayer(comp, layer); break;
+            case 2: nvj::removeLayer(comp, layer); break;
+            case 3: nvj::duplicateLayer(comp, layer); break;
+            case 4: nvj::moveColumn(comp, column, pick(comp.columnCount)); break;
+            case 5: nvj::insertColumn(comp, column); break;
+            case 6: nvj::removeColumn(comp, column); break;
+            case 7: nvj::media::swapCells(comp.layers, layer, column, pick(comp.layerCount), pick(comp.columnCount)); break;
+            case 8: target.setCell(static_cast<size_t>(column), pick(kClips)); break;
+            case 9: {
+                nvj::media::CellSelection cells;
+                cells.set(layer, column);
+                nvj::media::clearCells(comp.layers, cells);
+                break;
+            }
+            case 10: nvj::moveDeck(comp, pick(4), pick(4)); break;
+            case 11: nvj::insertDeck(comp, pick(4)); break;
+            case 12: target.keepOnDeckSwitch = !target.keepOnDeckSwitch; break;
+            case 14:
+            case 15: nvj::selectDeck(comp, pick(4)); break;
+            default: {
+                nvj::Composition show;
+                fillLayers(show, 3, 4, pick(20));
+                show.layers[static_cast<size_t>(pick(3))].activeColumn = pick(4);
+                nvj::restartShapeOrder(show.order);
+                comp = show;
+                break;
+            }
+            }
+            history.endTransaction(comp);
+            probe.checkpoint(comp);
+            if (probe.undoCount() == 0) {
+                moments.pop_back();
+            }
+            moments.push_back(std::make_unique<nvj::Composition>(comp));
+        }
+        const auto same = [switching](const nvj::Composition& a, const nvj::Composition& b) {
+            bool equal = a.order == b.order && a.layerCount == b.layerCount && a.columnCount == b.columnCount && a.deckNames == b.deckNames;
+            for (int d = 0; d < nvj::kDeckCount; ++d) {
+                equal = equal && nvj::storedDeck(a, d) == nvj::storedDeck(b, d);
+            }
+            return equal && (switching || (a.activeDeck == b.activeDeck && a.deckUsed == b.deckUsed && a.keptHome == b.keptHome && a.layers == b.layers));
+        };
+        size_t at = moments.size() - 1;
+        bool good = true;
+        while (at > 0 && history.undoCount() > 0) {
+            CHECK(history.undo(comp, kClips));
+            good = good && history.lastResult().skipped == 0;
+            --at;
+            const bool equal = same(comp, *moments[at]);
+            if (!equal && good) {
+                std::fprintf(stderr, "  run %d: the state before step %zu did not come back\n", run, at);
+            }
+            good = good && equal;
+        }
+        CHECK(good);
+        while (at + 1 < moments.size() && history.canRedo()) {
+            CHECK(history.redo(comp, kClips));
+            ++at;
+            const bool equal = same(comp, *moments[at]);
+            if (!equal && good) {
+                std::fprintf(stderr, "  run %d: the state after step %zu did not come back\n", run, at);
+            }
+            good = good && equal;
+        }
+        CHECK(good && at + 1 == moments.size());
+    }
+}
+
 }
 
 int main() {
+    testThePlayingClipStaysThroughUndo();
+    testUndoStartsNothingThatWasStoppedByHand();
+    testMovedDecksKeepThePictureThroughUndo();
+    testARemovedDeckComesBackAsItWas();
+    testUndoInThePreparedDeckLeavesTheLiveDeckAlone();
+    testUndoOfALoadBringsThePictureBack();
+    testAnUndoneLoadMixesNothing();
+    testUndoOfALookBringsThePictureBack();
+    testGuestsStayThroughUndo();
+    testAMoveIsASmallStep();
+    testTheAudioPluginMovesWithItsLayer();
+    testAnInsertedColumnPushesNoGuestOut();
+    testAnyOrderOfEditsIsUndoneExactly();
     testWithoutTheWatchAnAnimationSwallowsTheSteps();
     testAnAnimationNeitherJoinsNorBlocksSteps();
     testAnEditOfAnAnimatedValueIsStillAStep();

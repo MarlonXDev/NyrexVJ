@@ -23,8 +23,7 @@ fs::path utf8Path(const std::string& text) {
 }
 
 std::string utf8Text(const fs::path& path) {
-    const std::u8string text = path.u8string();
-    return std::string(text.begin(), text.end());
+    return utf::fromPath(path);
 }
 
 bool writeText(const fs::path& path, const std::string& text, std::string& error) {

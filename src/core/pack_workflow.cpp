@@ -3,6 +3,7 @@
 #include "core/plugin_config.hpp"
 #include "core/plugin_manifest.hpp"
 #include "core/sha256.hpp"
+#include "core/utf.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -23,8 +24,7 @@ fs::path u8path(const std::string& text) {
 }
 
 std::string u8text(const fs::path& path) {
-    const std::u8string text = path.u8string();
-    return std::string(text.begin(), text.end());
+    return utf::fromPath(path);
 }
 
 std::string lower(std::string text) {

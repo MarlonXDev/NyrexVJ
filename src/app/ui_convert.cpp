@@ -727,13 +727,11 @@ void App::addBatchSource(const std::string& text, int& added) {
     if (fs::is_directory(path, ec)) {
         std::vector<std::string> names;
         for (fs::directory_iterator it(path, ec), end; !ec && it != end && batchJobs_.size() < 500; it.increment(ec)) {
-            const std::u8string name = it->path().filename().u8string();
-            const std::string plain(name.begin(), name.end());
+            const std::string plain = utf::fromPath(it->path().filename());
             names.push_back(plain);
             if (isVideoFileName(plain)) {
-                const std::u8string full = it->path().u8string();
                 BatchJob job;
-                job.source = std::string(full.begin(), full.end());
+                job.source = utf::fromPath(it->path());
                 job.preset = preset;
                 batchJobs_.push_back(job);
                 ++added;
@@ -741,9 +739,8 @@ void App::addBatchSource(const std::string& text, int& added) {
         }
         convertpreset::Sequence sequence;
         if (added == 0 && convertpreset::findImageSequence(names, sequence) && batchJobs_.size() < 500) {
-            const std::u8string full = (path / fs::u8path(sequence.pattern)).u8string();
             BatchJob job;
-            job.source = std::string(full.begin(), full.end());
+            job.source = utf::fromPath(path / utf::toPath(sequence.pattern));
             job.preset = preset;
             job.sequenceStart = sequence.first;
             batchJobs_.push_back(job);

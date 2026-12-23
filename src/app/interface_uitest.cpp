@@ -98,6 +98,9 @@ private:
 };
 
 constexpr int kMaxFrames = 20000;
+constexpr int kPaceTurns = 15;
+constexpr int kPaceFrames = 6;
+constexpr int kPaceSettle = 2;
 
 const char* const kPanels[] = {"###deck", "###output", "###preview", "###master", "###clip", "###browser", "###trigger", "###audio", "###status"};
 constexpr size_t kPanelCount = sizeof(kPanels) / sizeof(kPanels[0]);
@@ -827,6 +830,7 @@ void App::buildInterfaceTest() {
         record("Reset window layout also takes the timeline out of the layout", sameRects(*original, now, 2.0f, detail), detail);
     });
 
+    const size_t eventCanvasStart = t.steps.size();
     add([this]() {
         EventGraph graph;
         for (const EventNodeType type : {EventNodeType::Event, EventNodeType::Event, EventNodeType::Compare, EventNodeType::Condition, EventNodeType::Delay, EventNodeType::Gate, EventNodeType::State, EventNodeType::Action}) {
@@ -872,10 +876,10 @@ void App::buildInterfaceTest() {
         record("placing the nodes on the canvas does not stop the running graph", events_.runner().plan().valid() && events_.runner().state() == EventState::DryRun, std::to_string(events_.runner().plan().errors.size()) + " errors");
     });
     shot("event-canvas");
-    const auto canvasTimes = std::make_shared<std::vector<double>>();
-    const auto canvasClosedTimes = std::make_shared<std::vector<double>>();
+    const auto canvasTimes = std::make_shared<std::array<std::vector<double>, 2>>();
+    const auto canvasFrames = std::make_shared<int>(0);
     const auto canvasLast = std::make_shared<std::chrono::steady_clock::time_point>();
-    add([this, canvasTimes, canvasLast]() {
+    add([this, canvasTimes, canvasFrames, canvasLast]() {
         EventGraph big;
         for (size_t i = 0; i < kEventMaxNodes; ++i) {
             addEventNode(big, i == 0 ? EventNodeType::Event : (i + 1 == kEventMaxNodes ? EventNodeType::Action : EventNodeType::Delay));
@@ -888,39 +892,43 @@ void App::buildInterfaceTest() {
         events_.setGraph(big);
         eventCanvas_ = CanvasState();
         eventCanvasView_ = true;
-        canvasTimes->clear();
+        *canvasTimes = {};
+        *canvasFrames = 0;
         *canvasLast = std::chrono::steady_clock::now();
-    }, 90, [canvasTimes, canvasLast]() {
+    }, kPaceTurns * kPaceFrames * 2, [this, canvasTimes, canvasFrames, canvasLast]() {
         const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
-        canvasTimes->push_back(std::chrono::duration<double, std::milli>(now - *canvasLast).count());
+        const int place = (*canvasFrames)++ % kPaceFrames;
+        if (place >= kPaceSettle) {
+            (*canvasTimes)[eventsOpen_ ? 0 : 1].push_back(std::chrono::duration<double, std::milli>(now - *canvasLast).count());
+        }
+        if (place + 1 == kPaceFrames) {
+            eventsOpen_ = !eventsOpen_;
+        }
         *canvasLast = now;
         return false;
-    });
-    add([this, canvasClosedTimes, canvasLast]() {
-        eventsOpen_ = false;
-        canvasClosedTimes->clear();
-        *canvasLast = std::chrono::steady_clock::now();
-    }, 90, [canvasClosedTimes, canvasLast]() {
-        const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
-        canvasClosedTimes->push_back(std::chrono::duration<double, std::milli>(now - *canvasLast).count());
-        *canvasLast = now;
-        return false;
-    }, [this, record, canvasTimes, canvasClosedTimes, eventBefore]() {
-        const auto percentile = [](std::vector<double> values, double fraction) {
+    }, [this, record, canvasTimes, eventBefore]() {
+        const auto median = [](std::vector<double> values) {
             if (values.empty()) {
                 return 0.0;
             }
             std::sort(values.begin(), values.end());
-            return values[std::min(values.size() - 1, static_cast<size_t>(static_cast<double>(values.size()) * fraction))];
+            return values[values.size() / 2];
         };
-        const double openP50 = percentile(*canvasTimes, 0.5);
-        const double openP95 = percentile(*canvasTimes, 0.95);
-        const double openP99 = percentile(*canvasTimes, 0.99);
-        const double closedP50 = percentile(*canvasClosedTimes, 0.5);
-        const double closedP95 = percentile(*canvasClosedTimes, 0.95);
-        const double closedP99 = percentile(*canvasClosedTimes, 0.99);
+        const std::vector<double>& open = (*canvasTimes)[0];
+        const std::vector<double>& closed = (*canvasTimes)[1];
+        constexpr std::ptrdiff_t counted = kPaceFrames - kPaceSettle;
+        const bool complete = open.size() == static_cast<size_t>(kPaceTurns * counted) && closed.size() == open.size();
+        std::vector<double> added;
+        for (std::ptrdiff_t turn = 0; complete && turn < kPaceTurns; ++turn) {
+            const double with = median(std::vector<double>(open.begin() + turn * counted, open.begin() + (turn + 1) * counted));
+            const double without = median(std::vector<double>(closed.begin() + turn * counted, closed.begin() + (turn + 1) * counted));
+            added.push_back(with - without);
+        }
+        std::sort(added.begin(), added.end());
+        const double usual = median(closed);
+        const double more = median(added);
         record("the event canvas with 64 nodes draws and the graph still runs", events_.graph().nodes.size() == kEventMaxNodes && events_.runner().plan().valid(), std::to_string(events_.graph().nodes.size()) + " nodes, " + std::to_string(events_.runner().plan().errors.size()) + " errors");
-        record("the frame time with the event canvas of 64 nodes open stays close to the frame time with it closed", openP50 < closedP50 * 1.5 + 15.0 && openP95 < closedP95 * 1.5 + 30.0, "open p50 " + std::to_string(openP50) + " ms, p95 " + std::to_string(openP95) + " ms, p99 " + std::to_string(openP99) + " ms; closed p50 " + std::to_string(closedP50) + " ms, p95 " + std::to_string(closedP95) + " ms, p99 " + std::to_string(closedP99) + " ms");
+        record("the frame time with the event canvas of 64 nodes open stays close to the frame time with it closed", complete && more < usual * 0.5 + 15.0, "closed " + std::to_string(usual) + " ms, open " + std::to_string(more) + " ms more" + (added.empty() ? std::string(", turns missing") : ", " + std::to_string(added.size()) + " turns from " + std::to_string(added.front()) + " to " + std::to_string(added.back()) + " ms"));
         events_.setGraph(*eventBefore);
         eventsOpen_ = true;
     });
@@ -940,6 +948,7 @@ void App::buildInterfaceTest() {
     }, 6, nullptr, [this, record]() {
         record("closing the event automation window and switching it off leaves nothing running", events_.runner().state() == EventState::Off && events_.graph().nodes.empty(), "");
     });
+    const size_t eventCanvasEnd = t.steps.size();
 
     const auto geoHash = std::make_shared<uint64_t>(0);
     add([this, geoHash]() {
@@ -5280,6 +5289,7 @@ void App::buildInterfaceTest() {
     const Part parts[] = {
         {"light", lightStart, lightEnd},
         {"event", lightEnd, eventEnd},
+        {"event-canvas", eventCanvasStart, eventCanvasEnd},
         {"scale-audit", scaleAuditStart, editorKeysStart},
         {"scale-plus", scalePlusStart, scalePlusEnd},
         {"resoport-notice", resoNoticeStart, resoNoticeEnd},

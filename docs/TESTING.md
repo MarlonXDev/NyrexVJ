@@ -78,6 +78,8 @@ At 0.108.0 the program also has three test entry points for the interface: `Nyre
 
 `NYREXVJ_UITEST_SECTION=settings` runs only the checks of the settings window, the messages, the menu Window and live safety: every setting that the search knows must be on its page and every section of a page must be in the search (`src/app/settings_index.cpp`), a hit opens its page and is marked, Reset this page asks first, single keys do nothing while an editor is in front, and F8 asks before it closes the outputs. With `NYREXVJ_UITEST_SHOTS=FOLDER` it takes a picture of every page; `NYREXVJ_UITEST_LANG=CODE` adds the same pictures in a second language, which shows texts that are too long. `NYREXVJ_UITEST_SECTION=round6..visual` runs everything from the first to the last section named, to find what one section leaves behind for the next.
 
+`NYREXVJ_UITEST_SECTION=event-canvas` runs only the window Event automation with its canvas. It opens and closes the window with 64 nodes in 15 turns of six frames and compares the frame times of each turn, so other work of the computer does not decide the result. `nvj_canvas_tests` drives the canvas that the event graph and the geometry graph share with mouse and keys of its own and needs no display.
+
 The soak runs, the 4K smoke run and the other self tests are described under [Long runs](#long-runs---soak) and in the matrix below. A software renderer such as llvmpipe runs these commands, but its frame times say nothing about a graphics card.
 
 ## How the build server runs the tests

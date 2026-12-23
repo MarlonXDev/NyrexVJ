@@ -477,6 +477,7 @@ Optional, off by default and only in a build that contains the Link SDK ([ADR 00
 - **Graphics card and memory.** Nothing: the graph touches no texture and no shader. The rules, the queue and the log are a few kilobytes.
 - **Limits.** 64 nodes, depth 16, 256 delayed events, 512 pulses, 16 effective writes and 128 action requests per frame, 1,024 noted writes per frame, 400 events per second with a burst of 64, and a stop after two seconds of sustained overload. The limit of noted writes counts per frame, so a slow frame rate lowers it per second.
 - **In the real program.** 336,000 OSC messages in six seconds (56,000 per second) to a watched control on a software renderer left the web interface answering in 0.01 s and the rules running with the newest value (`scripts/test_event_automation.py`).
+- **The canvas.** With 64 nodes and 126 wires the canvas is built in 0.12 ms of the main thread per frame (median of 200 frames, `nvj_canvas_tests` on a loaded computer) and has about 9,000 vertices. In a run with software OpenGL the open window made a frame of 146 ms 3 ms longer.
 - **The switch.** Mode Off, Dry run or Live in Timeline, Event automation... (`eventMode` in `settings.json`, written only when it is not off).
 - **Not measured.** MIDI or OSC from real hardware at the highest rate, a full show with many rules next to VRChat, Windows, and the window used by hand for a longer time (`M-EVT-1`).
 

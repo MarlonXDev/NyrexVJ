@@ -2414,7 +2414,7 @@ Set it up once, best at home:
 
 It comes at once, over everything, also over Blackout and over an output with Freeze. The key works in every window, also in an output window and while you type. While it is on and a clip or an effect is much too slow, NyrexVJ draws the show only now and then. So the program stays usable, and you can switch the culprit off in peace.
 
-**By itself:** tick Switch it on by itself when a live source on air has no picture and set After, 5 seconds at first. When the stream of a DJ or a camera drops out, the emergency picture comes, and it goes when the picture is back. If you take it away by hand, it stays away until the source was back once. Only a source that can be seen counts, not one on a layer that is switched off or faded out. During a blackout and behind the still picture it waits.
+**By itself:** tick Switch it on by itself when a live source on air has no picture and set After, 5 seconds at first. When the stream of a DJ or a camera drops out, the emergency picture comes, and it goes when the picture is back. A source that was only just opened and has not shown a picture yet gets 20 seconds to connect first. If you take it away by hand, it stays away until the source was back once. Only a source that can be seen counts, not one on a layer that is switched off or faded out. During a blackout and behind the still picture it waits.
 
 With The recording shows them too off, a recording goes on with the real picture of the show behind the still or the emergency picture. That goes for the main picture. A recording of an output or a crossfader bus always shows them.
 
@@ -7958,7 +7958,7 @@ The mode is remembered. A program that was closed in Live starts in Live again. 
 | Music | Every beat, Every bar, A beat from the audio, A snare from the audio, A hi-hat from the audio, A build-up in the music, A breakdown in the music, The drop in the music, The sound is silent, The sound is back |
 | Other | A control changes, The rules start |
 
-The sound counts as silent below about -48 dB, or when an input that worked before is gone. How the drop is found is in [Snare, hi-hat, build-up, breakdown and drop](#audio/music-events). A live source is a camera, NDI, Spout or a network stream that plays on a visible layer. You can pick one, or leave it at Any live source.
+The sound counts as silent below about -48 dB, or when an input that worked before is gone. How the drop is found is in [Snare, hi-hat, build-up, breakdown and drop](#audio/music-events). A live source is a camera, NDI, Spout or a network stream that plays on a visible layer. It counts as dropped out after two seconds without a picture, and one that was only just opened gets 20 seconds to connect first. You can pick one, or leave it at Any live source.
 
 ### Rules with several steps {#events-nodes}
 

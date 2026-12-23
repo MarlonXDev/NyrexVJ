@@ -684,7 +684,12 @@ void testLiveSourcesThatDropOut() {
         }
         return std::pair<int, int>{lost, back};
     };
-    CHECK((run(false, 5.0, -1.0) == std::pair<int, int>{0, 0}));
+    CHECK((run(false, 19.0, 3.0) == std::pair<int, int>{0, 0}));
+    CHECK(!guard.anyCovered());
+    CHECK((run(false, 2.0, 3.0) == std::pair<int, int>{1, 0}));
+    CHECK(guard.anyCovered() && guard.coveredInput() == "Stream 1");
+    guard.update({}, 3.0, 0.1);
+    CHECK((run(false, 5.0, 3.0) == std::pair<int, int>{0, 0}));
     CHECK(!guard.anyCovered());
     CHECK((run(true, 1.0, -1.0) == std::pair<int, int>{0, 0}));
     CHECK((run(false, 1.5, 3.0) == std::pair<int, int>{0, 0}));
@@ -699,6 +704,22 @@ void testLiveSourcesThatDropOut() {
     CHECK((run(false, 4.0, 3.0) == std::pair<int, int>{1, 0}));
     guard.update({}, 3.0, 0.1);
     CHECK(!guard.anyCovered() && guard.secondsWithout("Stream 1") == 0.0 && guard.lost().empty() && guard.back().empty());
+
+    const auto wait = [&guard](const GuardedInput& input, double seconds) {
+        int lost = 0;
+        for (double t = 0.0; t < seconds - 0.001; t += 0.1) {
+            guard.update({input}, 3.0, 0.1);
+            lost += static_cast<int>(guard.lost().size());
+        }
+        return lost;
+    };
+    CHECK(wait({"Stream 2", false, false, false}, 30.0) == 0 && !guard.anyCovered() && guard.secondsWithout("Stream 2") == 0.0);
+    CHECK(wait({"Stream 2", false, false, true}, 2.5) == 1 && !guard.anyCovered());
+    CHECK(wait({"Stream 2", false, false, true}, 1.0) == 0 && guard.anyCovered());
+    CHECK(wait({"Stream 2", false, false, false}, 0.1) == 0 && !guard.anyCovered());
+    CHECK(wait({"Stream 3", true, true, false}, 1.0) == 0);
+    CHECK(wait({"Stream 3", false, true, true}, 3.5) == 1 && guard.anyCovered());
+    CHECK(wait({"Stream 4", false, true, true}, 3.5) == 1 && guard.anyCovered());
 }
 
 void testWhichLayersReachTheOutput() {

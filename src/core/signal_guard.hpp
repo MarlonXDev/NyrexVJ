@@ -8,10 +8,13 @@ namespace nvj {
 
 constexpr double kSignalLostSeconds = 2.0;
 constexpr double kSignalStableSeconds = 1.5;
+constexpr double kSignalOpeningSeconds = 20.0;
 
 struct GuardedInput {
     std::string name;
     bool picture = false;
+    bool hadPicture = false;
+    bool shown = true;
 };
 
 class SignalGuard {
@@ -27,6 +30,7 @@ private:
     struct Watch {
         double without = 0.0;
         double with = 0.0;
+        double opening = 0.0;
         bool everSeen = false;
         bool reported = false;
         bool covered = false;

@@ -41,6 +41,21 @@ float rawDecibels(const AudioFeatures& features, float autoGain) {
     return features.level * 55.0f - 60.0f - 20.0f * std::log10(std::max(autoGain, 0.001f));
 }
 
+bool hadPictureSinceOpened(const Engine& engine, const ClipDef& def) {
+    switch (def.kind) {
+    case ClipKind::NdiSource:
+        return engine.liveInfo(LiveKind::Ndi, def.sceneIndex).status.frames > 0;
+    case ClipKind::StreamSource:
+        return engine.liveInfo(LiveKind::Stream, def.sceneIndex).status.frames > 0;
+    case ClipKind::PluginSource:
+        return engine.liveInfo(LiveKind::Plugin, def.sceneIndex).status.frames > 0;
+    case ClipKind::CameraSource:
+        return engine.liveInfo(LiveKind::Camera, def.sceneIndex).status.frames > 0;
+    default:
+        return false;
+    }
+}
+
 }
 
 void App::toggleStillPicture() {
@@ -58,13 +73,13 @@ void App::serviceCover(double dt) {
     const Composition& comp = engine_.comp;
     const std::vector<ClipDef>& library = clipLibrary();
     run.inputs.clear();
-    const auto watch = [&](int clip) {
+    const auto watch = [&](int clip, bool shown) {
         if (clip < 0 || static_cast<size_t>(clip) >= library.size()) {
             return;
         }
         const ClipDef& def = library[static_cast<size_t>(clip)];
         if (def.isLive() || def.kind == ClipKind::SpoutSource) {
-            run.inputs.push_back({def.name, engine_.livePictureArrives(def)});
+            run.inputs.push_back({def.name, engine_.livePictureArrives(def), hadPictureSinceOpened(engine_, def), shown});
         }
     };
     for (int l = 0; l < kLayerCount; ++l) {
@@ -74,10 +89,13 @@ void App::serviceCover(double dt) {
         }
         const int clip = layer.cells[static_cast<size_t>(layer.activeColumn)];
         if (clip >= 0 && static_cast<size_t>(clip) < library.size() && library[static_cast<size_t>(clip)].isLineUp()) {
-            watch(engine_.lineUpClipShown(library[static_cast<size_t>(clip)].sceneIndex));
+            watch(engine_.lineUpClipShown(library[static_cast<size_t>(clip)].sceneIndex), true);
         } else {
-            watch(clip);
+            watch(clip, true);
         }
+    }
+    if (const std::string& opening = engine_.lineUpShown().waitingSource; !opening.empty()) {
+        watch(clipIndexByName(opening), false);
     }
     const bool seen = !engine_.blackout && !engine_.stillPicture() && masterReachesOutput(comp.master);
     run.guard.update(run.inputs, settings_.cover.byItself && seen ? static_cast<double>(settings_.cover.afterSeconds) : -1.0, dt);

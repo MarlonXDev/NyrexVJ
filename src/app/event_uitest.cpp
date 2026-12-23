@@ -405,7 +405,13 @@ void App::buildEventNightTest(const UiTestAdd& step, const UiTestRecord& write, 
             }
         }
         engine_.trigger(1, 0);
-    }, 400, [this]() { return engine_.emergencyPicture(); }, [this, record]() {
+    }, 60, nullptr, [this, record]() {
+        record("a live source that was only just opened gets time to connect", !engine_.emergencyPicture() && !coverRun_.inputs.empty() && !coverRun_.inputs.front().picture, std::to_string(coverRun_.inputs.size()) + " sources watched");
+        for (int second = 0; second < static_cast<int>(kSignalOpeningSeconds); ++second) {
+            coverRun_.guard.update(coverRun_.inputs, -1.0, 1.0);
+        }
+    });
+    add(nullptr, 400, [this]() { return engine_.emergencyPicture(); }, [this, record]() {
         record("a live source without a picture switches the emergency picture on by itself", engine_.emergencyPicture() && !coverRun_.guard.coveredInput().empty(), coverRun_.guard.coveredInput());
     });
     add([this]() { engine_.clearLayer(1); }, 400, [this]() { return !engine_.pictureCovered(); }, [this, record]() {

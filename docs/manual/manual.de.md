@@ -2414,7 +2414,7 @@ Richte es einmal ein, am besten zu Hause:
 
 Es kommt sofort, über alles, auch über Blackout und über eine Ausgabe mit Einfrieren. Die Taste geht in jedem Fenster, auch in einem Ausgabefenster und während du tippst. Ist es an und ein Clip oder Effekt viel zu langsam, zeichnet NyrexVJ die Show nur noch ab und zu. So bleibt das Programm bedienbar, und du kannst den Übeltäter in Ruhe ausschalten.
 
-**Von selbst:** Hak Von selbst einschalten, wenn eine laufende Live-Quelle kein Bild hat an und stell Nach ein, am Anfang 5 Sekunden. Fällt der Stream eines DJs oder eine Kamera aus, kommt das Notfallbild, und es geht, wenn das Bild wieder da ist. Nimmst du es von Hand weg, bleibt es weg, bis die Quelle einmal wieder da war. Es zählt nur eine Quelle, die man auch sieht, also keine auf einer ausgeschalteten oder heruntergezogenen Ebene. Während eines Blackouts und hinter dem Standbild wartet es.
+**Von selbst:** Hak Von selbst einschalten, wenn eine laufende Live-Quelle kein Bild hat an und stell Nach ein, am Anfang 5 Sekunden. Fällt der Stream eines DJs oder eine Kamera aus, kommt das Notfallbild, und es geht, wenn das Bild wieder da ist. Eine Quelle, die gerade erst geöffnet wurde und noch kein Bild gezeigt hat, bekommt vorher 20 Sekunden Zeit, sich zu verbinden. Nimmst du es von Hand weg, bleibt es weg, bis die Quelle einmal wieder da war. Es zählt nur eine Quelle, die man auch sieht, also keine auf einer ausgeschalteten oder heruntergezogenen Ebene. Während eines Blackouts und hinter dem Standbild wartet es.
 
 Ist Auch in der Aufnahme zeigen aus, nimmt eine Aufnahme hinter dem Standbild oder dem Notfallbild das echte Bild der Show weiter auf. Das gilt für das Hauptbild. Eine Aufnahme eines Ausgangs oder eines Crossfader-Busses zeigt sie immer.
 
@@ -7958,7 +7958,7 @@ Der Modus bleibt gespeichert. Hast du das Programm in Live geschlossen, startet 
 | Musik | Jeder Beat, Jeder Takt, Ein Beat aus dem Audio, Eine Snare aus dem Audio, Eine Hi-Hat aus dem Audio, Ein Build-up in der Musik, Ein Breakdown in der Musik, Der Drop in der Musik, Der Ton ist still, Der Ton ist wieder da |
 | Andere | Eine Steuerung ändert sich, Die Regeln starten |
 
-Der Ton gilt unter etwa -48 dB als still, oder wenn ein Eingang weg ist, der vorher ging. Wie der Drop erkannt wird, steht unter [Snare, Hi-Hat, Build-up, Breakdown und Drop](#audio/music-events). Eine Live-Quelle ist eine Kamera, NDI, Spout oder ein Netzwerk-Stream auf einer sichtbaren Ebene. Du kannst eine bestimmte wählen oder Egal welche Live-Quelle stehen lassen.
+Der Ton gilt unter etwa -48 dB als still, oder wenn ein Eingang weg ist, der vorher ging. Wie der Drop erkannt wird, steht unter [Snare, Hi-Hat, Build-up, Breakdown und Drop](#audio/music-events). Eine Live-Quelle ist eine Kamera, NDI, Spout oder ein Netzwerk-Stream auf einer sichtbaren Ebene. Nach zwei Sekunden ohne Bild gilt sie als ausgefallen, und eine gerade erst geöffnete bekommt vorher 20 Sekunden Zeit, sich zu verbinden. Du kannst eine bestimmte wählen oder Egal welche Live-Quelle stehen lassen.
 
 ### Regeln mit mehreren Schritten {#events-nodes}
 

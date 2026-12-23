@@ -18,6 +18,15 @@ void SignalGuard::update(const std::vector<GuardedInput>& inputs, double coverAf
             continue;
         }
         watch.used = true;
+        watch.opening += input.picture ? 0.0 : step;
+        if (!input.shown) {
+            watch.everSeen = watch.everSeen || input.picture || input.hadPicture;
+            watch.with = 0.0;
+            watch.without = 0.0;
+            watch.reported = false;
+            watch.covered = false;
+            continue;
+        }
         if (input.picture) {
             watch.with += step;
             if (watch.with >= kSignalStableSeconds || !watch.everSeen) {
@@ -31,13 +40,15 @@ void SignalGuard::update(const std::vector<GuardedInput>& inputs, double coverAf
             }
             continue;
         }
+        watch.everSeen = watch.everSeen || input.hadPicture;
         watch.with = 0.0;
         watch.without += step;
-        if (watch.everSeen && !watch.reported && watch.without >= kSignalLostSeconds) {
+        const bool missing = watch.everSeen || watch.opening >= kSignalOpeningSeconds;
+        if (missing && !watch.reported && watch.without >= kSignalLostSeconds) {
             watch.reported = true;
             lost_.push_back(input.name);
         }
-        if (coverAfterSeconds >= 0.0 && watch.without >= coverAfterSeconds) {
+        if (missing && coverAfterSeconds >= 0.0 && watch.without >= coverAfterSeconds) {
             watch.covered = true;
         }
     }

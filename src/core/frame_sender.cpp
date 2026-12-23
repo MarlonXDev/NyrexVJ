@@ -19,6 +19,8 @@ namespace {
 using Clock = std::chrono::steady_clock;
 
 constexpr auto kReceiverPollInterval = std::chrono::milliseconds(100);
+constexpr auto kLongestWaitForOlder = std::chrono::seconds(3);
+constexpr auto kOlderPollInterval = std::chrono::milliseconds(20);
 std::mutex stoppedMutex;
 
 }
@@ -29,6 +31,7 @@ struct FrameSender::State {
     std::condition_variable ended;
     std::shared_ptr<FrameSink> sink;
     std::shared_ptr<FrameLease> waiting;
+    std::vector<std::shared_ptr<State>> older;
     std::atomic<int> receivers{0};
     std::atomic<bool> stopping{false};
     bool finished = false;
@@ -71,6 +74,17 @@ FrameSender::~FrameSender() {
     stop();
 }
 
+void FrameSender::waitForOlder(State& state) {
+    const Clock::time_point deadline = Clock::now() + kLongestWaitForOlder;
+    for (const std::shared_ptr<State>& older : state.older) {
+        std::unique_lock<std::mutex> lock(older->mutex);
+        while (!older->finished && !state.stopping.load() && Clock::now() < deadline) {
+            older->ended.wait_for(lock, kOlderPollInterval);
+        }
+    }
+    state.older.clear();
+}
+
 void FrameSender::run(const std::shared_ptr<State>& state) {
     struct AtEnd {
         State& state;
@@ -87,11 +101,12 @@ void FrameSender::run(const std::shared_ptr<State>& state) {
             state.ended.notify_all();
         }
     } atEnd{*state};
+    waitForOlder(*state);
     FrameSink& sink = *state->sink;
     std::string error;
     bool open = false;
     try {
-        open = sink.open(error);
+        open = !state->stopping.load() && sink.open(error);
     } catch (const std::exception& problem) {
         error = problem.what();
     }
@@ -145,9 +160,7 @@ void FrameSender::run(const std::shared_ptr<State>& state) {
         ++state->status.sent;
         state->status.transmitMs = state->status.sent == 1 ? ms : state->status.transmitMs * 0.95 + ms * 0.05;
     }
-    if (open) {
-        sink.close();
-    }
+    sink.close();
 }
 
 bool FrameSender::start(std::shared_ptr<FrameSink> sink) {
@@ -159,6 +172,10 @@ bool FrameSender::start(std::shared_ptr<FrameSink> sink) {
     const std::shared_ptr<State> state = std::make_shared<State>();
     state->sink = std::move(sink);
     state->status.state = FrameSenderState::Opening;
+    {
+        std::lock_guard<std::mutex> lock(stoppedMutex);
+        state->older = stoppedSenders();
+    }
     state->thread = std::thread(guarded("Output sender", [state]() { run(state); }));
     state_ = state;
     return true;

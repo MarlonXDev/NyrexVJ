@@ -261,7 +261,7 @@ public:
     void setCollabEnabled(bool enabled) { settings_.collabEnabled = enabled; configureCollab(); }
     OfflineContext offlineContext() const;
     void drawOfflineStrip();
-    offline::JobSpec offlineSpecFromShow() const;
+    offline::JobSpec offlineSpecFromShow(bool withShow = true) const;
     void configureOffline();
     void setOfflineEnabled(bool enabled) { settings_.offlineEnabled = enabled; configureOffline(); }
     void stepDjShow(double dt) { updateDjShow(dt); }

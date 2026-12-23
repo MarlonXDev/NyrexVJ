@@ -1341,7 +1341,7 @@ void App::frame(double dt, bool drawUi) {
         updateStage(dt);
         applySenderSources();
         syncSlices();
-        openWantedOutputs(ImGui::GetTime());
+        openWantedOutputs(steadyNowSeconds());
         engine_.render();
         serviceOutputPictures();
         if (spout_.active()) {

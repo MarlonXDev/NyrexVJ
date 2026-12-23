@@ -6,6 +6,7 @@
 #include "core/omt_receiver.hpp"
 #include "core/omt_runtime.hpp"
 #include "core/plugin_host.hpp"
+#include "media/media_jobs.hpp"
 #include "media/stream_capture.hpp"
 
 #include <algorithm>
@@ -16,9 +17,6 @@ LiveInput::LiveInput(VideoGpu& gpu, LiveKind kind) : gpu_(gpu), kind_(kind), upl
 
 LiveInput::~LiveInput() {
     release();
-    if (reaper_.valid()) {
-        reaper_.wait();
-    }
 }
 
 bool LiveInput::sameConfig(const LiveInputConfig& a, const LiveInputConfig& b, LiveKind kind) {
@@ -41,11 +39,8 @@ void LiveInput::retire() {
     if (!source_) {
         return;
     }
-    if (reaper_.valid()) {
-        reaper_.wait();
-    }
-    std::unique_ptr<LiveSource> doomed = std::move(source_);
-    reaper_ = std::async(std::launch::async, [doomed = std::move(doomed)]() mutable {
+    std::shared_ptr<LiveSource> doomed = std::move(source_);
+    mediajobs::closing().post([doomed = std::move(doomed)]() mutable {
         doomed->stop();
         doomed.reset();
     });

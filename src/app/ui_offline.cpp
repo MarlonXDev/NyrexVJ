@@ -283,7 +283,7 @@ void App::renderClipToFile(int layerIndex, int column) {
     }
 }
 
-offline::JobSpec App::offlineSpecFromShow() const {
+offline::JobSpec App::offlineSpecFromShow(bool withShow) const {
     offline::JobSpec spec;
     spec.name = offlineName_;
     spec.folder = offlineFolder_[0] != '\0' ? std::string(offlineFolder_) : settings_.offlineFolder;
@@ -306,8 +306,8 @@ offline::JobSpec App::offlineSpecFromShow() const {
     spec.warmupFrames = offlineWarmup_;
     spec.selectedLayer = selectedLayer_;
     spec.selectedColumn = selectedColumn_;
-    spec.show = compositionToJson(engine_.comp);
-    spec.timelineText = offlineTimelineText(timeline_.capture(sync_));
+    spec.show = withShow ? compositionToJson(engine_.comp) : std::string("{}");
+    spec.timelineText = withShow ? offlineTimelineText(timeline_.capture(sync_)) : std::string();
     return spec;
 }
 
@@ -529,8 +529,7 @@ void App::drawOfflineNewJob() {
         ImGui::SetItemTooltip("%s", tr("Missing images, videos and models then render as nothing. Without this the job does not start."));
     }
 
-    offline::JobSpec spec = offlineSpecFromShow();
-    const offline::SpecCheck check = offline::checkSpec(spec);
+    const offline::SpecCheck check = offline::checkSpec(offlineSpecFromShow(false));
     if (ui::section(tr("Check"))) {
         if (!check.valid) {
             ImGui::TextColored(kBad, "%s", trMessage(check.problem).c_str());
@@ -563,7 +562,7 @@ void App::drawOfflineNewJob() {
         if (ui::accentButton(tr("Add to the queue"), false)) {
             std::string problem;
             uint32_t id = 0;
-            if (offline_.enqueue(spec, offlineContext(), problem, &id)) {
+            if (offline_.enqueue(offlineSpecFromShow(), offlineContext(), problem, &id)) {
                 offlineMessage_ = tr("The job was added to the queue.");
                 offlineSelected_ = id;
             } else {

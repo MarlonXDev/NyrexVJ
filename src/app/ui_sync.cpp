@@ -1509,7 +1509,7 @@ void App::startMediaSync() {
 }
 
 void App::serviceMediaSync() {
-    if (mediaSync_.running.load() || mediaSync_.collected) {
+    if (mediaSync_.running.load() || mediaSync_.collected || !mediaManager_.idle()) {
         return;
     }
     if (mediaSync_.worker.joinable()) {

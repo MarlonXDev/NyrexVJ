@@ -5,12 +5,15 @@
 #include "app/prepared_scope.hpp"
 #include "app/ui_common.hpp"
 #include "core/launch_quantizer.hpp"
+#include "core/library_gate.hpp"
 #include "core/utf.hpp"
 
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -103,10 +106,13 @@ void App::serviceMediaManager(double dt) {
         }
     }
     bool changed = false;
-    if (auto presence = mediaManager_.takePresence()) {
-        const MediaPresenceResult result = applyMediaPresence(*presence);
-        changed = result.changed > 0;
-        ui.presenceEvery = result.waiting ? 2.0 : 10.0;
+    {
+        const std::unique_lock<std::recursive_mutex> library(libraryGate(), std::try_to_lock);
+        if (auto presence = library.owns_lock() ? mediaManager_.takePresence() : std::nullopt) {
+            const MediaPresenceResult result = applyMediaPresence(*presence);
+            changed = result.changed > 0;
+            ui.presenceEvery = result.waiting ? 2.0 : 10.0;
+        }
     }
     if (auto externals = mediaManager_.takeExternals()) {
         setExternalMediaFiles(externals->files);

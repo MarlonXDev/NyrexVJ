@@ -51,6 +51,7 @@ public:
 private:
     struct State;
     static void run(const std::shared_ptr<State>& state);
+    static void waitForOlder(State& state);
     static std::vector<std::shared_ptr<State>>& stoppedSenders();
     static void joinFinished();
     std::shared_ptr<State> state_;

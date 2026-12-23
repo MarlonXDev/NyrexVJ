@@ -1,6 +1,7 @@
 #include "render/omt_output.hpp"
 
 #include "core/frame_sinks.hpp"
+#include "core/utf.hpp"
 
 namespace nvj {
 
@@ -10,7 +11,7 @@ OmtOutput::~OmtOutput() {
 
 bool OmtOutput::start(const std::string& name, int quality) {
     stop();
-    name_ = name.empty() ? std::string("NyrexVJ") : name.substr(0, 60);
+    name_ = name.empty() ? std::string("NyrexVJ") : utf::cut(name, 60);
     if (!OmtSender::available()) {
         error_ = OmtSender::loadError();
         return false;

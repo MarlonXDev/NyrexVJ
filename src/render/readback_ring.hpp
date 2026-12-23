@@ -22,6 +22,7 @@ public:
     bool prepare(int width, int height, bool deep);
     bool fits(int width, int height, bool deep) const;
     bool allocated() const { return width_ > 0; }
+    std::size_t waiting() const { return static_cast<std::size_t>(reading_); }
     void release();
     bool readBoundFramebuffer(bool alpha);
     bool readTexture(GLuint texture, bool alpha);

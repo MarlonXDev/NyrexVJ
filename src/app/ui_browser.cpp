@@ -1869,10 +1869,12 @@ void App::drawLibraryAssets() {
                     assetPicked_ = pickedFile ? file : assetPicked_;
                     if (pickedFile && (settings_.browserSingleClick || ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))) {
                         const std::vector<ClipDef>& library = clipLibrary();
+                        const std::string wanted = media::foldName(pathToUtf8(pathFromUtf8(file).filename()));
                         int known = -1;
                         for (size_t k = 0; k < library.size() && known < 0; ++k) {
                             std::error_code same;
-                            if (!library[k].path.empty() && std::filesystem::equivalent(pathFromUtf8(library[k].path), pathFromUtf8(file), same)) {
+                            const std::filesystem::path clipFile = pathFromUtf8(library[k].path);
+                            if (media::foldName(pathToUtf8(clipFile.filename())) == wanted && std::filesystem::equivalent(clipFile, pathFromUtf8(file), same)) {
                                 known = static_cast<int>(k);
                             }
                         }

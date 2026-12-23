@@ -3,9 +3,14 @@
 #include "core/i18n.hpp"
 #include "core/ndi_sender.hpp"
 
+#include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
+#include <random>
 #include <string>
+#include <utility>
 #include <vector>
 
 #define CHECK(expr) testing::check((expr), #expr, __LINE__)
@@ -124,6 +129,87 @@ void testSending() {
     CHECK(fake_ndi_destroyed() == 2);
 }
 
+struct WideReference {
+    std::vector<uint16_t> luma;
+    std::vector<uint16_t> chroma;
+    std::vector<uint16_t> alpha;
+};
+
+WideReference exactWide(const std::vector<uint16_t>& rgba, int width, int height) {
+    const int even = width & ~1;
+    WideReference out;
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < even; x += 2) {
+            double cb = 0.0;
+            double cr = 0.0;
+            for (int k = 0; k < 2; ++k) {
+                const uint16_t* px = rgba.data() + static_cast<size_t>((height - 1 - y) * width + x + k) * 4u;
+                const double r = px[0] / 65535.0;
+                const double g = px[1] / 65535.0;
+                const double b = px[2] / 65535.0;
+                const double light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                out.luma.push_back(static_cast<uint16_t>(4096.0 + light * 56064.0 + 0.5));
+                out.alpha.push_back(px[3]);
+                cb += (b - light) / 1.8556;
+                cr += (r - light) / 1.5748;
+            }
+            out.chroma.push_back(static_cast<uint16_t>(32768.0 + cb * 0.5 * 57344.0 + 0.5));
+            out.chroma.push_back(static_cast<uint16_t>(32768.0 + cr * 0.5 * 57344.0 + 0.5));
+        }
+    }
+    return out;
+}
+
+void testWideFrames() {
+    nvj::NdiSender sender;
+    CHECK(sender.start("Wide"));
+    std::mt19937 noise(11);
+    for (const auto& [width, height] : {std::pair<int, int>{2, 1}, std::pair<int, int>{7, 3}, std::pair<int, int>{64, 36}}) {
+        const size_t pixels = static_cast<size_t>(width) * static_cast<size_t>(height);
+        std::vector<uint16_t> rgba(pixels * 4u);
+        for (size_t i = 0; i < rgba.size(); ++i) {
+            const unsigned pick = static_cast<unsigned>(noise());
+            rgba[i] = pick % 3u == 0u ? static_cast<uint16_t>(pick & 0x10000u ? 65535u : 0u) : static_cast<uint16_t>(pick >> 16u);
+        }
+        const WideReference exact = exactWide(rgba, width, height);
+        const size_t even = static_cast<size_t>(width & ~1);
+        const size_t plane = even * static_cast<size_t>(height);
+        for (const bool alpha : {false, true}) {
+            CHECK(sender.sendRgba16BottomUp(rgba.data(), width, height, alpha));
+            CHECK(fake_ndi_width() == static_cast<int>(even) && fake_ndi_height() == height);
+            CHECK(fake_ndi_stride() == static_cast<int>(even) * 2);
+            CHECK(fake_ndi_fourcc() == (static_cast<uint32_t>('P') | (static_cast<uint32_t>(alpha ? 'A' : '2') << 8) | (static_cast<uint32_t>('1') << 16) | (static_cast<uint32_t>('6') << 24)));
+            const size_t values = plane * (alpha ? 3u : 2u);
+            CHECK(fake_ndi_last_size() == static_cast<int>(values * 2u));
+            std::vector<uint16_t> sent(values);
+            std::memcpy(sent.data(), fake_ndi_last(), std::min(values * 2u, static_cast<size_t>(fake_ndi_last_size())));
+            int most = 0;
+            for (size_t i = 0; i < plane; ++i) {
+                most = std::max({most, std::abs(sent[i] - exact.luma[i]), std::abs(sent[plane + i] - exact.chroma[i])});
+            }
+            CHECK(most <= 1);
+            CHECK(!alpha || std::equal(exact.alpha.begin(), exact.alpha.end(), sent.begin() + static_cast<std::ptrdiff_t>(plane * 2u)));
+        }
+    }
+    const auto solid = [&sender](uint16_t r, uint16_t g, uint16_t b) {
+        std::vector<uint16_t> two;
+        for (int i = 0; i < 2; ++i) {
+            two.insert(two.end(), {r, g, b, 65535});
+        }
+        CHECK(sender.sendRgba16BottomUp(two.data(), 2, 1));
+        std::vector<uint16_t> out(4);
+        std::memcpy(out.data(), fake_ndi_last(), std::min<size_t>(8u, static_cast<size_t>(fake_ndi_last_size())));
+        return out;
+    };
+    CHECK((solid(0, 0, 0) == std::vector<uint16_t>{4096, 4096, 32768, 32768}));
+    CHECK((solid(65535, 65535, 65535) == std::vector<uint16_t>{60160, 60160, 32768, 32768}));
+    CHECK((solid(30000, 30000, 30000) == std::vector<uint16_t>{29760, 29760, 32768, 32768}));
+    CHECK(solid(0, 0, 65535)[2] == 61440);
+    CHECK(solid(65535, 0, 0)[3] == 61440);
+    CHECK(solid(65535, 65535, 0)[2] == 4096);
+    CHECK(solid(0, 65535, 65535)[3] == 4096);
+}
+
 void testLongName() {
     nvj::NdiSender sender;
     CHECK(sender.start(std::string(200, 'x')));
@@ -180,6 +266,7 @@ int main() {
     testMissingLibrary();
     testSearchNames();
     testSending();
+    testWideFrames();
     testLongName();
     return testing::finish();
 }

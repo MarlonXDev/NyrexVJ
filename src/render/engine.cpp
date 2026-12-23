@@ -3422,11 +3422,11 @@ void Engine::shutdown() {
     deferredThumbs_.clear();
     scenes_.clear();
     media_.clear();
+    freshMedia_.clear();
     loopTwins_.clear();
     if (!mediajobs::finish(5.0)) {
         logLine("A video, picture or 3D file did not answer while closing, NyrexVJ ends without waiting for it");
     }
-    freshMedia_.clear();
     generators_.clear();
     deferredGeneratorThumbs_.clear();
     textEditor_.reset();
@@ -8734,6 +8734,7 @@ void Engine::render() {
     serviceScenePictures();
     worldLayers_ = 0;
     renderClipThumbnails(2);
+    mediajobs::relieve();
     serviceScenes();
     serviceMedia();
     serviceGenerators();

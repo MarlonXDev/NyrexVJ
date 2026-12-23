@@ -1672,7 +1672,8 @@ nlohmann::json compositionToJsonValue(const Composition& comp) {
     const PictureSize picture = pictureSizeOf(comp.resolution);
     doc["resolution"] = json::array({picture.width, picture.height});
     doc["master"] = masterToJson(comp.master);
-    doc["layers"] = layersToJson(hasKeptLayers(comp) ? captureDeck(comp).layers : comp.layers, comp.layerCount, comp.columnCount);
+    const std::unique_ptr<const DeckData> live(hasKeptLayers(comp) ? new DeckData(captureDeck(comp)) : nullptr);
+    doc["layers"] = layersToJson(live ? live->layers : comp.layers, comp.layerCount, comp.columnCount);
     if (comp.layerCount != kDefaultLayerCount) {
         doc["layerCount"] = comp.layerCount;
     }
@@ -1747,7 +1748,8 @@ nlohmann::json compositionToJsonValue(const Composition& comp) {
         if (i != comp.activeDeck) {
             const bool home = std::find(comp.keptHome.begin(), comp.keptHome.end(), i) != comp.keptHome.end();
             slot["master"] = masterToJson(comp.decks[index].master);
-            slot["layers"] = layersToJson(home ? storedDeck(comp, i).layers : comp.decks[index].layers, comp.layerCount, comp.columnCount);
+            const std::unique_ptr<const DeckData> own(home ? new DeckData(storedDeck(comp, i)) : nullptr);
+            slot["layers"] = layersToJson(own ? own->layers : comp.decks[index].layers, comp.layerCount, comp.columnCount);
             if (!groupsAreDefault(comp.decks[index].groups)) {
                 slot["groups"] = groupsToJson(comp.decks[index].groups);
             }

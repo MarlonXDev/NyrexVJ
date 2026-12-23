@@ -888,6 +888,11 @@ bool OutputWindow::serviceOmt(const OutputSpec& spec) {
         omt_.start(std::make_shared<OmtFrameSink>(name, spec.omtQuality));
         omtName_ = name;
         omtQuality_ = spec.omtQuality;
+    }
+    if (omt_.status().state != FrameSenderState::Running) {
+        return false;
+    }
+    if (!omtStatus_.active) {
         logLine("OMT output " + std::to_string(index_ + 1) + " started as " + name);
     }
     omtStatus_.active = true;
@@ -929,6 +934,11 @@ bool OutputWindow::serviceNdi(const OutputSpec& spec) {
         }
         ndi_.start(std::make_shared<NdiFrameSink>(name));
         ndiName_ = name;
+    }
+    if (ndi_.status().state != FrameSenderState::Running) {
+        return false;
+    }
+    if (!ndiStatus_.active) {
         logLine("NDI output " + std::to_string(index_ + 1) + " started as " + name);
     }
     ndiStatus_.active = true;

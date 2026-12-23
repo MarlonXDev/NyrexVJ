@@ -91,6 +91,10 @@ void OutputPictures::serviceFeed(size_t index, GLuint texture, double now) {
     }
     std::vector<std::uint8_t> pixels;
     if (feed.ring.copyNext(pixels)) {
+        {
+            std::lock_guard<std::mutex> lock(results_->mutex);
+            results_->encoding[index] = true;
+        }
         const bool posted = jobs_.tryPost([results = results_, pixels = std::move(pixels), wanted, index, width = feed.width, height = feed.height]() mutable {
             struct AtEnd {
                 Results& results;
@@ -115,7 +119,7 @@ void OutputPictures::serviceFeed(size_t index, GLuint texture, double now) {
             results_->encoding[index] = false;
         }
     }
-    if (texture == 0 || now - feed.startedAt < kMonitorRefreshSeconds) {
+    if (texture == 0 || feed.ring.waiting() > 0 || now - feed.startedAt < kMonitorRefreshSeconds) {
         return;
     }
     {
@@ -136,8 +140,6 @@ void OutputPictures::serviceFeed(size_t index, GLuint texture, double now) {
     feed.width = width;
     feed.height = height;
     feed.startedAt = now;
-    std::lock_guard<std::mutex> lock(results_->mutex);
-    results_->encoding[index] = true;
 }
 
 void OutputPictures::service(GLuint output, GLuint preview, double now) {
@@ -147,11 +149,20 @@ void OutputPictures::service(GLuint output, GLuint preview, double now) {
         return;
     }
     std::vector<std::uint8_t> pixels;
-    if (!snapshotRing_.copyNext(pixels)) {
+    const bool copied = snapshotRing_.copyNext(pixels);
+    if (!copied && snapshotRing_.waiting() >= snapshots_.size()) {
         return;
     }
     SavedSnapshot snapshot = std::move(snapshots_.front());
     snapshots_.pop_front();
+    if (snapshots_.empty()) {
+        snapshotRing_.release();
+    }
+    if (!copied) {
+        std::lock_guard<std::mutex> lock(results_->mutex);
+        results_->saved.push_back(std::move(snapshot));
+        return;
+    }
     jobs_.post([results = results_, pixels = std::move(pixels), snapshot = std::move(snapshot), width = snapshotWidth_, height = snapshotHeight_]() mutable {
         straighten(pixels, width, height);
         const std::string png = encode(pixels, width, height, false);
@@ -164,9 +175,6 @@ void OutputPictures::service(GLuint output, GLuint preview, double now) {
         std::lock_guard<std::mutex> lock(results->mutex);
         results->saved.push_back(std::move(snapshot));
     });
-    if (snapshots_.empty()) {
-        snapshotRing_.release();
-    }
 }
 
 void OutputPictures::shutdown() {

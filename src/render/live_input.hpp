@@ -7,7 +7,6 @@
 #include "render/video_gpu.hpp"
 
 #include <algorithm>
-#include <future>
 #include <memory>
 #include <string>
 
@@ -96,7 +95,6 @@ private:
     LiveKind kind_;
     VideoUploader uploader_;
     std::unique_ptr<LiveSource> source_;
-    std::future<void> reaper_;
     LiveInputConfig running_;
     LiveFrame scratch_;
     LiveFrameObserver* observer_ = nullptr;

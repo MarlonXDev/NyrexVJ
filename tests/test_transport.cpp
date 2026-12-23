@@ -17,6 +17,10 @@
 #include <nlohmann/json.hpp>
 #include <filesystem>
 
+#ifndef _WIN32
+#include <pthread.h>
+#endif
+
 #include <cmath>
 #include <memory>
 #include <set>
@@ -1264,6 +1268,38 @@ void testKeptLayersReturnHome() {
     CHECK(comp.layers[1].cells[2] == 9 && comp.layers[1].cells[0] < 0);
 }
 
+#ifndef _WIN32
+void testShowIsWrittenOnASmallStack() {
+    struct Work {
+        Composition show;
+        std::string text;
+    };
+    const auto work = std::make_unique<Work>();
+    Composition& comp = work->show;
+    comp.deckUsed[1] = true;
+    comp.layers[3].setCell(0, 7);
+    comp.layers[3].activeColumn = 0;
+    comp.layers[3].keepOnDeckSwitch = true;
+    CHECK(selectDeck(comp, 1));
+    pthread_attr_t attributes;
+    CHECK(pthread_attr_init(&attributes) == 0);
+    CHECK(pthread_attr_setstacksize(&attributes, 512u * 1024u) == 0);
+    pthread_t thread;
+    const auto write = [](void* data) -> void* {
+        Work& own = *static_cast<Work*>(data);
+        own.text = compositionToJson(own.show);
+        return nullptr;
+    };
+    const bool started = pthread_create(&thread, &attributes, write, work.get()) == 0;
+    CHECK(started);
+    if (started) {
+        pthread_join(thread, nullptr);
+    }
+    pthread_attr_destroy(&attributes);
+    CHECK(!work->text.empty() && work->text == compositionToJson(comp));
+}
+#endif
+
 void testImportedDeckStartsWithAPicture() {
     Composition source;
     source.layers[0].setCell(4, 1);
@@ -1338,6 +1374,9 @@ int main() {
     testPilotsAndTargetsFollowLayers();
     testShowTargetsFollowShape();
     testKeptLayersReturnHome();
+#ifndef _WIN32
+    testShowIsWrittenOnASmallStack();
+#endif
     testImportedDeckStartsWithAPicture();
     testNextColumnSkipsEmptyOnes();
     testEarlyAutopilotLeavesShortClipsTheirTime();

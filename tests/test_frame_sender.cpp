@@ -2,6 +2,7 @@
 
 #include "core/frame_sender.hpp"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <memory>
@@ -43,6 +44,9 @@ struct Recording {
     std::atomic<int> sendMs{0};
     std::atomic<bool> refuseOpen{false};
     std::atomic<bool> outOfMemory{false};
+    std::atomic<int> closeMs{0};
+    std::atomic<int>* openNow = nullptr;
+    std::atomic<int> mostOpen{0};
     std::thread::id thread;
 };
 
@@ -56,9 +60,18 @@ public:
             return false;
         }
         ++record_->opened;
+        if (record_->openNow != nullptr) {
+            record_->mostOpen = std::max(record_->mostOpen.load(), ++*record_->openNow);
+        }
         return true;
     }
-    void close() override { ++record_->closed; }
+    void close() override {
+        std::this_thread::sleep_for(std::chrono::milliseconds(record_->closeMs.load()));
+        if (record_->openNow != nullptr) {
+            --*record_->openNow;
+        }
+        ++record_->closed;
+    }
     int receivers() override { return 2; }
     std::string address() override { return "here"; }
     bool load(const FrameView& view) override {
@@ -194,6 +207,44 @@ void testFailures() {
     CHECK(FrameSender::finishStopped(3.0));
 }
 
+void testANewSenderOpensAfterTheOldOneClosed() {
+    std::atomic<int> openNow{0};
+    const std::shared_ptr<Recording> first = std::make_shared<Recording>();
+    const std::shared_ptr<Recording> second = std::make_shared<Recording>();
+    first->openNow = &openNow;
+    second->openNow = &openNow;
+    first->closeMs = 120;
+    std::unique_ptr<FrameSender> window = std::make_unique<FrameSender>();
+    window->start(std::make_shared<RecordingSink>(first));
+    CHECK(waitFor([&]() { return window->status().state == FrameSenderState::Running; }));
+    window.reset();
+    FrameSender next;
+    const Clock::time_point began = Clock::now();
+    next.start(std::make_shared<RecordingSink>(second));
+    CHECK(millisecondsSince(began) < 60.0);
+    CHECK(next.active());
+    CHECK(waitFor([&]() { return next.status().state == FrameSenderState::Running; }));
+    CHECK(first->closed == 1 && second->opened == 1);
+    CHECK(second->mostOpen == 1);
+    next.stop();
+    CHECK(FrameSender::finishStopped(3.0));
+    CHECK(second->closed == 1 && openNow == 0);
+}
+
+void testASenderStoppedWhileItWaitsNeverOpens() {
+    const std::shared_ptr<Recording> slow = std::make_shared<Recording>();
+    const std::shared_ptr<Recording> skipped = std::make_shared<Recording>();
+    slow->closeMs = 150;
+    FrameSender sender;
+    sender.start(std::make_shared<RecordingSink>(slow));
+    CHECK(waitFor([&]() { return sender.status().state == FrameSenderState::Running; }));
+    sender.start(std::make_shared<RecordingSink>(skipped));
+    sender.stop();
+    CHECK(FrameSender::finishStopped(3.0));
+    CHECK(slow->closed == 1);
+    CHECK(skipped->opened == 0 && skipped->closed == 1);
+}
+
 void testHangingSenderIsLeftBehind() {
     const std::shared_ptr<Recording> record = std::make_shared<Recording>();
     record->sendMs = 500;
@@ -217,6 +268,8 @@ int main() {
     testSlowReceiverNeverBlocksTheCaller();
     testRevoke();
     testFailures();
+    testANewSenderOpensAfterTheOldOneClosed();
+    testASenderStoppedWhileItWaitsNeverOpens();
     testHangingSenderIsLeftBehind();
     return testing::finish();
 }

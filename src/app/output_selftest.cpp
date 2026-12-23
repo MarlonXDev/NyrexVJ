@@ -1006,7 +1006,7 @@ void caseNdiOutput(Runner& run) {
     spec.ndi = true;
     spec.ndiName = "Selftest A";
     fake.setConnections(0);
-    drawUntil(run, spec, [&]() { return fake.created() == 1; });
+    drawUntil(run, spec, [&]() { return fake.created() == 1 && run.manager().ndiStatus(0).active; });
     for (int i = 0; i < 4; ++i) {
         run.draw(spec);
     }

@@ -1159,7 +1159,9 @@ int main(int argc, char** argv) {
             last = stamp;
             guardedFrame(step, false);
             glFlush();
-            const GLFWvidmode* mode = glfwGetVideoMode(glfwGetPrimaryMonitor());
+            app.checkGpuHealth(frameCount);
+            GLFWmonitor* display = glfwGetPrimaryMonitor();
+            const GLFWvidmode* mode = display != nullptr ? glfwGetVideoMode(display) : nullptr;
             const int refresh = mode != nullptr && mode->refreshRate >= 24 && mode->refreshRate <= 240 ? mode->refreshRate : 60;
             pacer.setTargetFps(app.fpsLimit() > 0 ? app.fpsLimit() : refresh);
             const double finished = glfwGetTime();

@@ -197,7 +197,11 @@ FAKE_EXPORT void NDIlib_send_send_video_v2(void* sender, const VideoFrame* frame
     state.rateN = frame->rateN;
     state.rateD = frame->rateD;
     state.timecode = frame->timecode;
-    state.last.assign(frame->data, frame->data + static_cast<size_t>(frame->stride) * static_cast<size_t>(frame->yres));
+    const auto code = [](char a, char b, char c, char d) {
+        return static_cast<uint32_t>(a) | (static_cast<uint32_t>(b) << 8) | (static_cast<uint32_t>(c) << 16) | (static_cast<uint32_t>(d) << 24);
+    };
+    const size_t planes = frame->fourCC == code('P', 'A', '1', '6') ? 3u : frame->fourCC == code('P', '2', '1', '6') ? 2u : 1u;
+    state.last.assign(frame->data, frame->data + static_cast<size_t>(frame->stride) * static_cast<size_t>(frame->yres) * planes);
 }
 
 FAKE_EXPORT int NDIlib_send_get_no_connections(void* sender, uint32_t) {

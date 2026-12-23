@@ -54,7 +54,14 @@ void App::serviceFolderWatch() {
         }
         mediaWatchPrimed_ = true;
     }
-    if (folderWatch_.takeChange(libraryWatchId_) || shaderPoll_ >= 1.0) {
+    if (folderWatch_.takeChange(libraryWatchId_)) {
+        shaderPoll_ = 1.0;
+    }
+    if (shaderPoll_ < 1.0) {
+        return;
+    }
+    const std::unique_lock<std::recursive_mutex> library(libraryGate(), std::try_to_lock);
+    if (library.owns_lock()) {
         shaderPoll_ = 0.0;
         refreshLibraryFolders();
     }

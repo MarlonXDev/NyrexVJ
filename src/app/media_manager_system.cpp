@@ -1,5 +1,6 @@
 #include "app/media_manager_system.hpp"
 
+#include "core/background_value.hpp"
 #include "core/guarded.hpp"
 
 #include <algorithm>
@@ -52,10 +53,11 @@ void MediaManagerSystem::shutdown() {
 
 bool MediaManagerSystem::begin(MediaTask task, const std::string& detail, std::function<void()> job) {
     if (busy_.load()) {
-        if (task_.load() != MediaTask::Presence) {
-            return false;
-        }
-        cancel_.store(true);
+        return false;
+    }
+    if (presence_) {
+        presence_->cancelled.store(true);
+        presence_.reset();
     }
     if (worker_.joinable()) {
         worker_.join();
@@ -67,8 +69,11 @@ bool MediaManagerSystem::begin(MediaTask task, const std::string& detail, std::f
     task_.store(task);
     busy_.store(true);
     worker_ = std::thread(guarded("Media manager", [this, job = std::move(job)]() {
+        struct AtEnd {
+            std::atomic<bool>& busy;
+            ~AtEnd() { busy.store(false); }
+        } atEnd{busy_};
         job();
-        busy_.store(false);
     }));
     return true;
 }
@@ -184,18 +189,29 @@ bool MediaManagerSystem::startExternals(std::vector<std::string> folders) {
 }
 
 bool MediaManagerSystem::startPresence(std::vector<MediaFileRef> refs) {
-    return begin(MediaTask::Presence, std::string(), [this, refs = std::move(refs)]() {
+    if (busy_.load() || presence_) {
+        return false;
+    }
+    const std::shared_ptr<PresenceCheck> check = std::make_shared<PresenceCheck>();
+    const bool posted = diskJobs().tryPost([check, refs = std::move(refs)]() {
+        struct AtEnd {
+            std::atomic<bool>& done;
+            ~AtEnd() { done.store(true); }
+        } atEnd{check->done};
         std::vector<MediaPresence> present;
         present.reserve(refs.size());
         for (const MediaFileRef& ref : refs) {
-            if (cancel_.load()) {
+            if (check->cancelled.load()) {
                 return;
             }
             present.push_back(readMediaPresence(ref));
         }
-        std::lock_guard<std::mutex> lock(mutex_);
-        presence_ = std::move(present);
+        check->found = std::move(present);
     });
+    if (posted) {
+        presence_ = check;
+    }
+    return posted;
 }
 
 std::optional<MediaScanResult> MediaManagerSystem::takeScan() {
@@ -241,10 +257,12 @@ std::optional<MediaExternalResult> MediaManagerSystem::takeExternals() {
 }
 
 std::optional<std::vector<MediaPresence>> MediaManagerSystem::takePresence() {
-    std::lock_guard<std::mutex> lock(mutex_);
-    std::optional<std::vector<MediaPresence>> out = std::move(presence_);
+    if (!presence_ || !presence_->done.load()) {
+        return std::nullopt;
+    }
+    const std::shared_ptr<PresenceCheck> check = std::move(presence_);
     presence_.reset();
-    return out;
+    return std::move(check->found);
 }
 
 }

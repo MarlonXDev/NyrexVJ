@@ -1,6 +1,7 @@
 #include "render/ndi_output.hpp"
 
 #include "core/frame_sinks.hpp"
+#include "core/utf.hpp"
 
 namespace nvj {
 
@@ -10,7 +11,7 @@ NdiOutput::~NdiOutput() {
 
 bool NdiOutput::start(const std::string& name) {
     stop();
-    name_ = name.empty() ? std::string("NyrexVJ") : name.substr(0, 60);
+    name_ = name.empty() ? std::string("NyrexVJ") : utf::cut(name, 60);
     if (!NdiSender::available()) {
         error_ = NdiSender::loadError();
         return false;

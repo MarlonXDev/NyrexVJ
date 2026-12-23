@@ -5,6 +5,7 @@
 
 #include <atomic>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -14,7 +15,7 @@
 
 namespace nvj {
 
-enum class MediaTask { None, FolderScan, Relink, Duplicates, CollectPlan, Collect, Externals, Presence };
+enum class MediaTask { None, FolderScan, Relink, Duplicates, CollectPlan, Collect, Externals };
 
 struct MediaScanResult {
     std::string folder;
@@ -42,7 +43,7 @@ class MediaManagerSystem {
 public:
     ~MediaManagerSystem();
 
-    bool busy() const { return busy_.load() && task_.load() != MediaTask::Presence; }
+    bool busy() const { return busy_.load(); }
     bool idle() const { return !busy_.load(); }
     MediaTask task() const { return task_.load(); }
     double progress() const;
@@ -67,6 +68,12 @@ public:
     std::optional<std::vector<MediaPresence>> takePresence();
 
 private:
+    struct PresenceCheck {
+        std::atomic<bool> cancelled{false};
+        std::atomic<bool> done{false};
+        std::optional<std::vector<MediaPresence>> found;
+    };
+
     bool begin(MediaTask task, const std::string& detail, std::function<void()> job);
     void report(unsigned long long done, unsigned long long total);
     void setDetail(const std::string& text);
@@ -85,7 +92,7 @@ private:
     std::optional<media::CollectPlan> collectPlan_;
     std::optional<media::CollectResult> collect_;
     std::optional<MediaExternalResult> externals_;
-    std::optional<std::vector<MediaPresence>> presence_;
+    std::shared_ptr<PresenceCheck> presence_;
 };
 
 }

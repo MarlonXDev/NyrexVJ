@@ -18,6 +18,8 @@
   "Dashboard": "Tauler",
   "Shader editor": "Editor de shaders",
   "Shared 3D worlds": "Mons 3D compartits",
+  "Audio input and analysis": "Entrada d'àudio i anàlisi",
+  "How sound gets in, also from a single program, and what the analysis finds in it.": "Com entra el so, també d'un sol programa, i què hi troba l'anàlisi.",
   "Clip sound": "So del clip",
   "Media manager": "Gestor de mitjans",
   "Optical flow": "Flux òptic",

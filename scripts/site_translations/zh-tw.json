@@ -18,6 +18,8 @@
   "Dashboard": "儀表板",
   "Shader editor": "著色器編輯器",
   "Shared 3D worlds": "共用 3D 世界",
+  "Audio input and analysis": "音訊輸入與分析",
+  "How sound gets in, also from a single program, and what the analysis finds in it.": "聲音如何進入，也包括只取單一程式的聲音，以及分析能從中找出什麼。",
   "Clip sound": "片段聲音",
   "Media manager": "媒體管理員",
   "Optical flow": "光流",

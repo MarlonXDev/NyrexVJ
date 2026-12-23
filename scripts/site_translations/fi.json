@@ -18,6 +18,8 @@
   "Dashboard": "Kojelauta",
   "Shader editor": "Shader-editori",
   "Shared 3D worlds": "Jaetut 3D-maailmat",
+  "Audio input and analysis": "Äänitulo ja analyysi",
+  "How sound gets in, also from a single program, and what the analysis finds in it.": "Miten ääni tulee sisään, myös yhdestä ohjelmasta, ja mitä analyysi siitä löytää.",
   "Clip sound": "Klipin ääni",
   "Media manager": "Mediahallinta",
   "Optical flow": "Optinen virtaus",

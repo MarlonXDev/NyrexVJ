@@ -140,7 +140,7 @@
 </li>
 <li><a href="shaders.html">Deine eigenen Shader</a>
 </li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="nodes.html">Der Knoten-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
@@ -284,7 +284,7 @@
 </li>
 <li><a href="shaders.html">Deine eigenen Shader</a>
 </li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="nodes.html">Der Knoten-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
@@ -334,7 +334,7 @@
 <h2 id="vrsl-crop"><a class="anchor" href="#vrsl-crop" aria-label="Link">#</a>Das Bild für die Gäste sauber halten</h2>
 <p>Der Streifen ist ein Teil des Videos, ein Gast würde ihn also auf dem Bildschirm der Welt sehen. Meistens schneidet die Welt selbst den Rand ab. Für einen zweiten Stream, zum Beispiel zu Twitch, schneidest du die Quelle in OBS zu: Halt <code>Alt</code> und zieh den Rand der Quelle über den Streifen. Er ist bei 1920 x 1080 genau 208 Pixel hoch.</p>
 <h2 id="vrsl-check"><a class="anchor" href="#vrsl-check" aria-label="Link">#</a>Das solltest du sehen</h2>
-<ul><li>Mit Alle 255 ist der Streifen weiß und alle Lampen sind an. Mit Aus und ohne Zeilen ist er schwarz und alle Lampen sind aus.</li><li>Das Werkzeug unter Ausgabe, VRChat-Bühnenwerkzeug ..., Reiter Übersicht, nennt kein Problem mit deinen Kanälen. Sein Reiter Streifen zeigt für jede Zeile den Block, in dem sie landet.</li><li>In der Welt folgt eine Lampe einem Makro mit der Verzögerung des Streams und nicht sofort.</li></ul>
+<ul><li>Mit Alle 255 ist der Streifen weiß und alle Lampen sind an. Mit Aus und ohne Zeilen ist er schwarz und alle Lampen sind aus.</li><li>Das Werkzeug unter Ausgabe, VRChat-Bühnenwerkzeug..., Reiter Übersicht, nennt kein Problem mit deinen Kanälen. Sein Reiter Streifen zeigt für jede Zeile den Block, in dem sie landet.</li><li>In der Welt folgt eine Lampe einem Makro mit der Verzögerung des Streams und nicht sofort.</li></ul>
 <h2 id="vrsl-trouble"><a class="anchor" href="#vrsl-trouble" aria-label="Link">#</a>Wenn es nicht klappt</h2>
 <div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tust</th></tr></thead><tbody><tr><td>Keine Lampe reagiert auf Alle 255</td><td>Der Streifen liegt am falschen Rand, oder die Welt liest diesen Stream nicht</td><td>Ändere Position. Schau dir den Stream selbst an: Ist der Streifen darin zu sehen?</td></tr><tr><td>Lampen reagieren auf Lauflicht, aber die falschen</td><td>Der Patch ist anders, oder die Anordnung stimmt nicht</td><td>Vergleich Universum und Kanal. Stell Kanalanordnung auf 40 Spalten pro Universum (520 Zellen)</td></tr><tr><td>Universum 1 stimmt, Universum 2 ist verschoben</td><td>Die Anordnung steht auf Universen direkt hintereinander (512 Zellen)</td><td>Stell sie auf 40 Spalten pro Universum (520 Zellen)</td></tr><tr><td>Kanäle am Ende von Universum 3 sind tot</td><td>Der Streifen hat Platz für 1560 Blöcke. Mit 40 Spalten pro Universum passen die Kanäle 497 bis 512 von Universum 3 nicht mehr hinein</td><td>Leg diese Lampen auf kleinere Kanäle</td></tr><tr><td>Das Licht flackert ohne Musik</td><td>Der Stream ist zu stark komprimiert, oder der Streifen wurde skaliert</td><td>Mehr Bitrate, Basis- und Ausgabeauflösung auf 1920 x 1080</td></tr><tr><td>Das Licht springt, wenn sich das Bild schnell ändert</td><td>Eine Slice oder eine andere Quelle liegt über dem Streifen, oder der Player der Welt glättet das Bild</td><td>Halt den Rand frei. Schau in die Einstellungen des Players</td></tr><tr><td>Der Streifen fehlt in OBS</td><td>Spout sendet eine Ebene statt des Masters</td><td>Öffne Ausgabe, Video-Routing... und stell Spout auf Master</td></tr><tr><td>Lampen bleiben nach der Show an</td><td>Im Player steht noch das letzte Bild</td><td>Zieh alle Lampen auf 0, bevor du den Stream beendest, und warte ein paar Sekunden</td></tr></tbody></table></div>
 <nav class="pager" aria-label="Pager"><a class="prev" href="recording.html"><small>Zurück</small><span>Aufnahme</span></a><a class="next" href="hnode.html"><small>Weiter</small><span>Licht mit HNode</span></a></nav>

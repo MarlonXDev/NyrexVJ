@@ -139,7 +139,7 @@
 </li>
 <li><a href="shaders.html">Deine eigenen Shader</a>
 </li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="nodes.html">Der Knoten-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html" aria-current="page">Plugins</a>
 <ul><li><a href="#official-plugins">Offizielle Plugins</a></li><li><a href="#plugin-what">Was ein Plugin ist</a></li><li><a href="#plugin-enable">Ein Plugin benutzen</a></li><li><a href="#plugin-install">Installieren und entfernen</a></li><li><a href="#plugin-manager">Die Plugin-Seite</a></li><li><a href="#plugin-parameters">Parameter</a></li><li><a href="#plugin-effects">Video-Effekte</a></li><li><a href="#plugin-sync">Sync-Quellen</a></li><li><a href="#plugin-safety">Sicherheit</a></li><li><a href="#plugin-process">Ein Plugin in einem eigenen Prozess ausführen</a></li><li><a href="#plugin-limits">Grenzen</a></li><li><a href="#plugin-versions">API-Versionen und Kategorien</a></li><li><a href="#plugin-write">Ein Plugin schreiben</a></li><li><a href="#plugin-examples">Beispiel-Plugins</a></li><li><a href="#plugin-files">Dateien und Startoptionen</a></li><li><a href="#plugin-tried">Was nicht geprüft und nicht ausprobiert ist</a></li></ul>
@@ -283,7 +283,7 @@
 </li>
 <li><a href="shaders.html">Deine eigenen Shader</a>
 </li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="nodes.html">Der Knoten-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html" aria-current="page">Plugins</a>
 <ul><li><a href="#official-plugins">Offizielle Plugins</a></li><li><a href="#plugin-what">Was ein Plugin ist</a></li><li><a href="#plugin-enable">Ein Plugin benutzen</a></li><li><a href="#plugin-install">Installieren und entfernen</a></li><li><a href="#plugin-manager">Die Plugin-Seite</a></li><li><a href="#plugin-parameters">Parameter</a></li><li><a href="#plugin-effects">Video-Effekte</a></li><li><a href="#plugin-sync">Sync-Quellen</a></li><li><a href="#plugin-safety">Sicherheit</a></li><li><a href="#plugin-process">Ein Plugin in einem eigenen Prozess ausführen</a></li><li><a href="#plugin-limits">Grenzen</a></li><li><a href="#plugin-versions">API-Versionen und Kategorien</a></li><li><a href="#plugin-write">Ein Plugin schreiben</a></li><li><a href="#plugin-examples">Beispiel-Plugins</a></li><li><a href="#plugin-files">Dateien und Startoptionen</a></li><li><a href="#plugin-tried">Was nicht geprüft und nicht ausprobiert ist</a></li></ul>
@@ -356,7 +356,7 @@
 <p>Ein Video-Effekt aus einem Plugin funktioniert wie jeder andere Effekt, mit Deckkraft, Mischmodus, Bypass und Automation. Er kann auf zwei Arten laufen:</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Art</th><th scope="col">Was das heißt</th></tr></thead><tbody><tr><td>Auf dem Prozessor</td><td>Das Bild kommt ein bis drei Bilder zu spät. Die Seite zeigt das als Verzögerung im Bild</td></tr><tr><td>Auf der Grafikkarte</td><td>Keine Verzögerung. Das Plugin gibt Shader-Durchgänge ab, und NyrexVJ zeichnet sie. Die Seite sagt Läuft auf der Grafikkarte</td></tr></tbody></table></div>
 <ul><li>Ein langsamer Effekt wiederholt sein letztes Bild, statt die Show anzuhalten.</li><li>Auf dem Prozessor werden Bilder bis 1920 x 1080 bearbeitet, größere gehen unverändert durch.</li><li>Ein Effekt wechselt zurück auf den Prozessor, wenn seine Durchgänge drei Bilder lang mehr als 6 ms brauchen.</li><li>Ein Offline-Render lässt Plugin-Effekte weg.</li></ul>
-<aside class="note tip"><strong class="note-label">Tipp</strong><p>Muss das Timing genau stimmen, nimm einen eingebauten Effekt, einen <a href="shaders.html#isf">ISF</a>-Filter oder einen Node-Effekt.</p></aside>
+<aside class="note tip"><strong class="note-label">Tipp</strong><p>Muss das Timing genau stimmen, nimm einen eingebauten Effekt, einen <a href="shaders.html#isf">ISF</a>-Filter oder einen Knoten-Effekt.</p></aside>
 <h2 id="plugin-sync"><a class="anchor" href="#plugin-sync" aria-label="Link">#</a>Sync-Quellen</h2>
 <p>Eine Sync-Quelle meldet Tempo und Beat von etwas, das eine eigene Uhr hat. NyrexVJ behält die Uhr und glättet sie wie bei jeder anderen Quelle, siehe <a href="sync.html">Show-Sync und Timecode</a>.</p>
 <ul><li>Steht die Quelle auf Automatisch, kommt ein Plugin nach Timecode und vor Ableton Link.</li><li>Es treibt die Uhr nur, solange noch jemand mitmacht und es ein Tempo meldet. Ohne neue Daten zeigt es nach einer Sekunde Keine Antwort, und NyrexVJ nimmt die nächste Quelle.</li><li>Fällt es aus oder schaltest du es ab, behält die Uhr ihr letztes Tempo. Nichts springt.</li><li>Mein Tempo an das Plugin senden und Play und Pause teilen sind am Anfang aus.</li></ul>
@@ -392,7 +392,7 @@ cmake --build build --target nyrexvj_example_plugin</code></pre>
 <div class="tablewrap"><table><thead><tr><th scope="col">Datei oder Option</th><th scope="col">Was sie enthält oder macht</th></tr></thead><tbody><tr><td><code>plugins/&lt;Ordner&gt;/plugin.json</code></td><td>Die Beschreibung eines Plugins</td></tr><tr><td><code>plugins/config.json</code></td><td>Welche Plugins an sind, ihre Slots und Werte</td></tr><tr><td><code>plugins/disabled.json</code></td><td>Die Plugins im Sicheren Modus</td></tr><tr><td><code>--no-plugins</code></td><td>Startet einmal ohne Plugins</td></tr><tr><td><code>--plugin-selftest ORDNER</code></td><td>Lädt ein Plugin, prüft es und endet bei einem Fehler mit 1</td></tr></tbody></table></div>
 <h2 id="plugin-tried"><a class="anchor" href="#plugin-tried" aria-label="Link">#</a>Was nicht geprüft und nicht ausprobiert ist</h2>
 <p>Die Regeln oben prüfen automatische Tests unter Windows und Linux, mit Test-Plugins, die jede Regel absichtlich brechen. Nicht von den Entwicklern ausprobiert: Plugins von anderen Autoren, Sync-Plugins mit einem echten Partner wie Ableton Live und die Kosten von Video-Effekten auf vielen verschiedenen Grafikkarten. Schau auf Verzögerung im Bild und auf die Bildrate, bevor du eines in einer Show benutzt.</p>
-<nav class="pager" aria-label="Pager"><a class="prev" href="nodes.html"><small>Zurück</small><span>Der Node-Effekt-Editor</span></a><a class="next" href="resolume-import.html"><small>Weiter</small><span>Show aus Resolume übernehmen</span></a></nav>
+<nav class="pager" aria-label="Pager"><a class="prev" href="nodes.html"><small>Zurück</small><span>Der Knoten-Effekt-Editor</span></a><a class="next" href="resolume-import.html"><small>Weiter</small><span>Show aus Resolume übernehmen</span></a></nav>
 <p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
 </main>
 </div>

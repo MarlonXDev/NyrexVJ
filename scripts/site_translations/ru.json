@@ -18,6 +18,8 @@
   "Dashboard": "Дашборд",
   "Shader editor": "Редактор шейдеров",
   "Shared 3D worlds": "Общие 3D-миры",
+  "Audio input and analysis": "Аудиовход и анализ",
+  "How sound gets in, also from a single program, and what the analysis finds in it.": "Как звук попадает в программу, в том числе из одной отдельной программы, и что в нём находит анализ.",
   "Clip sound": "Звук клипов",
   "Media manager": "Менеджер медиа",
   "Optical flow": "Оптический поток",

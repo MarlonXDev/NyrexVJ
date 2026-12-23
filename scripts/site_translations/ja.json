@@ -18,6 +18,8 @@
   "Dashboard": "ダッシュボード",
   "Shader editor": "シェーダーエディタ",
   "Shared 3D worlds": "共有3Dワールド",
+  "Audio input and analysis": "オーディオ入力と解析",
+  "How sound gets in, also from a single program, and what the analysis finds in it.": "1つのプログラムだけの音も含めて、音の取り込み方と、解析がそこから見つけるもの。",
   "Clip sound": "クリップのサウンド",
   "Media manager": "メディアマネージャー",
   "Optical flow": "オプティカルフロー",

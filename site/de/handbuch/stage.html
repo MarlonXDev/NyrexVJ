@@ -140,7 +140,7 @@
 </li>
 <li><a href="shaders.html">Deine eigenen Shader</a>
 </li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="nodes.html">Der Knoten-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
@@ -284,7 +284,7 @@
 </li>
 <li><a href="shaders.html">Deine eigenen Shader</a>
 </li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="nodes.html">Der Knoten-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
@@ -343,7 +343,7 @@
 <ul><li><strong>Nummern der Universen.</strong> Das Art-Net-Universum ist Net mal 256 plus Erstes Universum plus das Universum der Zeile minus 1. Mit den Startwerten geht Universum 1 von NyrexVJ als Art-Net-Universum 0 hinaus, Universum 2 als 1 und so weiter. Viele Programme zählen ab 1, schau also zuerst dort nach, wenn nichts ankommt.</li><li><strong>Was gesendet wird.</strong> Ein Paket mit 512 Kanälen für jedes Universum, das eine Zeile hat. Solange ein Testmuster läuft, gehen alle vier Universen hinaus.</li><li><strong>Adresse.</strong> Die Adresse eines einzelnen Geräts ist die sichere Wahl. Eine Broadcast-Adresse wie 2.255.255.255 geht auch. Nimm nur Adressen in einem Netzwerk, dem du vertraust.</li><li><strong>Grenzen.</strong> Vier Universen mit 512 Kanälen. Für mehr nimm <a href="stage.html#pixelmap">LED-Pixel-Mapping</a>, das bis zu 64 benutzen kann.</li></ul>
 <p>Das Senden geht nur in eine Richtung. Willst du NyrexVJ von einem Lichtpult oder QLC+ aus bewegen, siehe <a href="control.html#dmx-in">DMX-Eingang</a>.</p>
 <h2 id="sacn"><a class="anchor" href="#sacn" aria-label="Link">#</a>sACN und ArtSync</h2>
-<p>NyrexVJ kann dieselben Kanäle als sACN (E1.31) senden, neben Art-Net oder statt Art-Net. Die Einstellungen stehen unter Einstellungen, Bühne, unter sACN-Ausgang (E1.31).</p>
+<p>NyrexVJ kann dieselben Kanäle als sACN (E1.31) senden, neben Art-Net oder statt Art-Net. Die Einstellungen stehen unter Einstellungen, Bühne, unter sACN-Ausgabe (E1.31).</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Einstellung</th><th scope="col">Was sie macht</th></tr></thead><tbody><tr><td>sACN senden</td><td>Schaltet es ein. Es nutzt die Paketrate von Art-Net und den UDP-Port 5568</td></tr><tr><td>Multicast</td><td>Anfangs an. Jeder Empfänger im Netzwerk, der auf ein Universum hört, bekommt es. Aus schickt alles an eine Adresse</td></tr><tr><td>Erstes Universum</td><td>Das sACN-Universum für Universum 1 von NyrexVJ. Mit 10 gehen die vier als 10 bis 13 hinaus</td></tr><tr><td>Priorität</td><td>0 bis 200, 100 ist normal. Der Empfänger nimmt die Quelle mit der höheren Zahl</td></tr></tbody></table></div>
 <p>sACN kann eine eigene Netzwerkkarte benutzen, Art-Net und sACN können also in zwei getrennten Netzwerken laufen.</p>
 <p><strong>ArtSync.</strong> ArtSync nach jedem Bild senden, in den Art-Net-Einstellungen, lässt Empfänger alle Universen im selben Moment zeigen. Nimm es, wenn eine Lampe oder ein Panel über zwei Universen geht und reißt.</p>
@@ -366,7 +366,7 @@
 <div class="tablewrap"><table><thead><tr><th scope="col">Muster</th><th scope="col">Was du sehen solltest</th></tr></thead><tbody><tr><td>Alle 255</td><td>Jede Lampe voll an</td></tr><tr><td>Rampe</td><td>Werte von 0 bis 255 über die 512 Kanäle jedes Universums</td></tr><tr><td>Lauflicht</td><td>Ein Kanal nach dem anderen in Universum 1, 24 pro Sekunde, etwa 21 Sekunden für eine Runde</td></tr></tbody></table></div>
 <p>Solange ein Muster läuft, sagt die Seite, dass die Kanäle darunter ignoriert werden. Bei jedem Start ist das Muster aus.</p>
 <h2 id="vrchat-toolkit"><a class="anchor" href="#vrchat-toolkit" aria-label="Link">#</a>VRChat-Bühnenwerkzeug</h2>
-<p>Das Werkzeug hilft dir herauszufinden, warum kein Licht ankommt. Von selbst sendet es nichts, es schaut auf die Einstellungen der Seite Bühne. Öffne es mit Ausgabe, VRChat-Bühnenwerkzeug ...</p>
+<p>Das Werkzeug hilft dir herauszufinden, warum kein Licht ankommt. Von selbst sendet es nichts, es schaut auf die Einstellungen der Seite Bühne. Öffne es mit Ausgabe, VRChat-Bühnenwerkzeug...</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Reiter</th><th scope="col">Wofür er gut ist</th></tr></thead><tbody><tr><td>Übersicht</td><td>Zeigt den Zustand von Art-Net, Streifen und VRChat und eine Liste von Prüfungen: zwei Zeilen auf einem Kanal, eine Zeile ohne Block im Streifen, eine eingeschaltete Ausgabe ohne etwas zu senden, ein Testmuster, das noch läuft</td></tr><tr><td>Streifen</td><td>Zeichnet den Streifen in beiden Anordnungen und markiert deine. Halt die Maus über einen Block, um Universum, Kanal, Wert und Zeile zu sehen</td></tr><tr><td>Testmuster</td><td>Die Muster der Seite Bühne und drei weitere: Einzelkanal, Sektor und Streifenecken. Er zeigt, welcher Block leuchten sollte</td></tr><tr><td>Verbindung</td><td>Einen ArtPoll senden fragt den Node unter deiner Adresse, ob er da ist. Alle Nodes finden fragt das ganze Netzwerk und listet jeden Node, der innerhalb von drei Sekunden antwortet, mit DMX hierher senden daneben. Zuhören zeigt, was VRChat auf Port 9001 sendet, und Nur meine Parameter blendet den Rest aus. Hak Auch von anderen Rechnern annehmen an, wenn VRChat auf einem anderen PC läuft. Einmal senden schickt einen Testwert an VRChat</td></tr><tr><td>Profile</td><td>Hebt Kanalzeilen, Anordnung und VRChat-Parameter unter einem Namen auf, bis zu 32, zum Beispiel eins für jede Welt</td></tr></tbody></table></div>
 <p>So vergleichst du mit HNode:</p>
 <ol><li>Nimm in HNode und in NyrexVJ dasselbe Art-Net-Universum.</li><li>Wähl Einzelkanal, schick denselben Kanal aus HNode und schau, welcher Block des Streifens leuchtet.</li><li>Ist es ein anderer Block, probier unter Einstellungen, Bühne die andere Kanalanordnung. Stimmt keine von beiden, öffne ein Issue mit einem Bild beider Streifen.</li></ol>

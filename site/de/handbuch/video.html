@@ -140,7 +140,7 @@
 </li>
 <li><a href="shaders.html">Deine eigenen Shader</a>
 </li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="nodes.html">Der Knoten-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
@@ -284,7 +284,7 @@
 </li>
 <li><a href="shaders.html">Deine eigenen Shader</a>
 </li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="nodes.html">Der Knoten-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
@@ -452,7 +452,7 @@
 <div class="tablewrap"><table><thead><tr><th scope="col">Video</th><th scope="col">Geschätzter Videospeicher</th></tr></thead><tbody><tr><td>H.264, 1080p</td><td>13,8 MB</td></tr><tr><td>4 Videos H.264, 1080p</td><td>55,4 MB</td></tr><tr><td>H.264, 4K</td><td>31,6 MB</td></tr><tr><td>HAP, 1080p</td><td>2,0 MB</td></tr><tr><td>HAP Alpha oder HAP Q, 1080p</td><td>4,0 MB</td></tr><tr><td>HAP, 4K</td><td>7,9 MB</td></tr></tbody></table></div>
 <p>Der Monitor teilt ihn in Bilder, Farbebenen, Komprimiert (HAP) und Upload-Puffer auf. Was der Treiber von sich aus dazulegt und die Bilder in einem Hardware-Decoder sind nicht dabei.</p>
 <p>Ist der Speicher knapp, hilft das hier, das Stärkste zuerst:</p>
-<ol><li>Nimm HAP. Vier HAP-Videos in 1080p brauchen weniger als ein H.264-Video.</li><li>Stell unter Einstellungen, Leistung ein Speicherbudget (0 = aus) ein. Liegt die Schätzung darüber, werden Clips entladen, die nicht spielen: zuerst vorbereitete Videos, dann Bilder, dann 3D-Szenen. Ein Clip, der spielt, wird nie entladen. Andere Programme wie VRChat sieht das Budget nicht, siehe <a href="performance.html#perf-memory">Grafikspeicher und Warnungen</a>.</li><li>Schalt Nächsten Clip jeder Ebene vorbereiten aus. Es hält etwa 14,5 MB für jeden vorbereiteten 1080p-Clip.</li><li>Senk die Layer-Auflösung, siehe <a href="performance.html#perf-quality">Renderqualität</a>.</li><li>Schalt Videofarben auf der Grafikkarte umrechnen aus. Das spart Speicher und kostet Prozessorzeit.</li></ol>
+<ol><li>Nimm HAP. Vier HAP-Videos in 1080p brauchen weniger als ein H.264-Video.</li><li>Stell unter Einstellungen, Leistung ein Speicherbudget (0 = aus) ein. Liegt die Schätzung darüber, werden Clips entladen, die nicht spielen: zuerst vorbereitete Videos, dann Bilder, dann 3D-Szenen. Ein Clip, der spielt, wird nie entladen. Andere Programme wie VRChat sieht das Budget nicht, siehe <a href="performance.html#perf-memory">Grafikspeicher und Warnungen</a>.</li><li>Schalt Nächsten Clip jeder Ebene vorbereiten aus. Es hält etwa 14,5 MB für jeden vorbereiteten 1080p-Clip.</li><li>Senk die Ebenen-Auflösung, siehe <a href="performance.html#perf-quality">Renderqualität</a>.</li><li>Schalt Videofarben auf der Grafikkarte umrechnen aus. Das spart Speicher und kostet Prozessorzeit.</li></ol>
 <aside class="note note"><strong class="note-label">Hinweis</strong><p>Die Zahlen stammen von einem Testcomputer mit Software-Rendering. Auf einer echten Karte entscheidet der Treiber. Nur NVIDIA- und AMD-Treiber melden eigene Zahlen, und die Seite Leistung zeigt sie, wenn es sie gibt.</p></aside>
 <h2 id="proxy-copies"><a class="anchor" href="#proxy-copies" aria-label="Link">#</a>Proxy-Kopien für einen schwachen Laptop</h2>
 <p>Mit kleinen Kopien deiner Videos bereitest du eine Show auf einem schwachen Laptop vor. Der Show-Rechner spielt die Originale.</p>

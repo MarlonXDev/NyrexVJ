@@ -35,7 +35,7 @@ Es ist für VRChat-Events und Partys gemacht. Es ist eine einzige Datei ohne Ins
 | Licht steuern | DMX über Art-Net und sACN, der VRSL-Streifen, Laser | [Bühne: DMX, VRSL und VRChat](#stage) |
 | Alles von außen steuern | MIDI, OSC, Gamepad, Stream Deck, Handy, Twitch-Chat | [Steuerung: MIDI, OSC und die Webseite](#control) |
 | Teile von selbst laufen lassen | Autopilot, Zeitleiste, Regeln, DJ-Show-Automation | [Die Show-Zeitleiste](#timeline) |
-| Eigenes bauen | 3D-Szenen, Node-Effekte, Shader, Text, Partikel, Plugins | [Der Clip Creator](#creator), [Der Node-Effekt-Editor](#nodes) |
+| Eigenes bauen | 3D-Szenen, Knoten-Effekte, Shader, Text, Partikel, Plugins | [Der Clip Creator](#creator), [Der Knoten-Effekt-Editor](#nodes) |
 | Sicher spielen | Reserve-PC, Rettung nach einem Absturz, Check vor der Show | [Ein Reserve-PC für den Abend](#backup-pc), [Checklisten: vor und während des Events](#event-checklists) |
 
 Die Oberfläche gibt es in 45 Sprachen, siehe [Sprachen](#languages).
@@ -410,7 +410,7 @@ Such hier deine Aufgabe und klick auf den Link. Der erste Teil ist eine Liste vo
 | Die Show auf einen anderen PC mitnehmen | [Show auf einen anderen PC bringen](#move-show) |
 | Eigene Videos, Texte, Logos und 3D-Modelle benutzen | [Eigene Clips und 3D-Szenen](#own-content) |
 | Eine Resolume-Komposition übernehmen | [Show aus Resolume übernehmen](#resolume-import) |
-| Einen Shader schreiben oder einen Effekt bauen | [Deine eigenen Shader](#shaders), [Der Node-Effekt-Editor](#nodes) |
+| Einen Shader schreiben oder einen Effekt bauen | [Deine eigenen Shader](#shaders), [Der Knoten-Effekt-Editor](#nodes) |
 
 Die Abschnitte darunter sind die kurzen Rezepte. Jedes hat ein Ziel, ein paar Schritte und eine Zeile für den Fall, dass es nicht klappt.
 
@@ -508,7 +508,7 @@ Eine Seite zum Ausdrucken oder für den zweiten Bildschirm. Hier steht nur, was 
 | Taste | Was passiert |
 | --- | --- |
 | `F1` | Dieses Handbuch |
-| `F2`, `F3`, `F7` | Clip Creator, Shader-Editor, Node-Effekt-Editor |
+| `F2`, `F3`, `F7` | Clip Creator, Shader-Editor, Knoten-Effekt-Editor |
 | `F4`, `F6` | Show-Zeitleiste, Medienverwaltung |
 | `F8` | Ausgabefenster öffnen oder schließen |
 | `F9` | Multiview: Programm, Vorschau und jede Ebene |
@@ -579,7 +579,7 @@ Dieses Kapitel zeigt, wo alles ist. Lies es einmal von oben und komm danach zu d
 | Audio | Welchen Ton NyrexVJ hört |
 | Zeitleiste | Die Show-Zeitleiste und alle Fenster, die während einer Show helfen |
 | Einstellungen | Kein Menü, ein Klick öffnet das Einstellungsfenster |
-| Creator | 3D-Szenen, Shader-Editor, Text und Partikel, Effektketten, Node-Effekt-Editor |
+| Creator | 3D-Szenen, Shader-Editor, Text und Partikel, Effektketten, Knoten-Effekt-Editor |
 | Hilfe | Dieses Handbuch, Hilfe unter der Maus, Was ist neu, Sprache, Updates |
 
 Jeder einzelne Eintrag steht unter [Jeder Menüeintrag](#tour/menu-reference). Wenn du den Namen von etwas kennst, aber nicht den Ort, drück `Strg+Umschalt+P` und tipp ihn ein.
@@ -782,14 +782,14 @@ Menü für Menü, in der Reihenfolge des Programms. Ein Haken vor einem Eintrag 
 | Hot-Standby... | Siehe [Hot-Standby: ein Reserve-PC, der übernimmt](#sync/sync-failover) |
 | Pixel-Mapping... | Siehe [LED-Pixel-Mapping](#stage/pixelmap) |
 | Bühnen-Simulator... | Siehe [Bühnen-Simulator](#stage/stagesim) |
-| VRChat-Bühnenwerkzeug ... | Siehe [VRChat-Bühnenwerkzeug](#stage/vrchat-toolkit) |
+| VRChat-Bühnenwerkzeug... | Siehe [VRChat-Bühnenwerkzeug](#stage/vrchat-toolkit) |
 | Aufnahme starten / Aufnahme beenden | Nimmt das fertige Bild auf, `Strg+Umschalt+R`. Siehe [Starten und beenden](#recording/record-start) |
 | Aufnahme-Einstellungen... | Öffnet Einstellungen, Aufnahme |
 | Netzwerk-Ausgabe starten / Netzwerk-Ausgabe beenden | Streamt zu einem Server oder einem anderen Rechner. Grau, bis eine Adresse eingetragen ist. Siehe [Netzwerk-Ausgabe: SRT und RTSP](#live-sources/network-output) |
 | Einstellungen der Netzwerk-Ausgabe... | Öffnet Einstellungen, Ausgabe |
 | Schnappschuss als Clip | Legt das aktuelle Bild als Bild-Clip auf die gewählte Ebene. Siehe [Schnappschuss als Clip](#recording/snapshot) |
 | Ausgabebild kopieren | Legt das aktuelle Bild in die Zwischenablage, zum Einfügen in einen Chat oder ein Bildprogramm |
-| Offline-Render ... | Siehe [Offline-Render](#recording/record-offline) |
+| Offline-Render... | Siehe [Offline-Render](#recording/record-offline) |
 | Zusammenarbeit... | Siehe [Zusammenarbeit: gemeinsam an einem Projekt arbeiten](#sync/sync-collab) |
 | Per Spout an OBS senden | Startet oder beendet Spout. Grau, wo es kein Spout gibt. Siehe [Das Bild an OBS schicken](#outputs/obs) |
 | Über NDI senden | Startet oder beendet NDI. Braucht die NDI-Runtime. Siehe [NDI pro Ausgabe](#outputs/ndi-output) |
@@ -854,8 +854,8 @@ Ein einzelner Eintrag ohne Liste. Er öffnet das Einstellungsfenster, `Strg+,` t
 | Text und Partikel... | Siehe [Das Fenster](#generators/generators-window) |
 | Effektketten... | Siehe [Effektketten](#generators/effect-chains) |
 | Szenen-Ordner öffnen | Der Ordner mit deinen 3D-Szenen |
-| Node-Effekt-Editor | Siehe [Der Node-Effekt-Editor](#nodes) |
-| Ordner der Node-Effekte öffnen | Der Ordner mit deinen Node-Effekten |
+| Knoten-Effekt-Editor | Siehe [Der Knoten-Effekt-Editor](#nodes) |
+| Ordner der Knoten-Effekte öffnen | Der Ordner mit deinen Knoten-Effekten |
 
 ### Hilfe {#menu-help}
 
@@ -1009,7 +1009,7 @@ Ein Rechtsklick auf den Namen einer Ebene oder auf ihre Leiste öffnet es.
 | Clip stoppen, Vorheriger Clip, Nächster Clip | Dasselbe wie die Knöpfe der Leiste |
 | Inhalt sperren, Fader-Start, Ersten Clip beim Laden starten | Siehe [Sperren, Fader-Start und der erste Clip](#clip-grid/layer-lock) |
 | Beim Deckwechsel behalten | Die Ebene bleibt mit Clips und Effekten, wenn das Deck wechselt, für ein Logo oder eine Kamera |
-| Fader-Anschlag | Der Clip pausiert, solange der Fader der Ebene auf null steht, und läuft an derselben Stelle weiter, wenn er hochkommt |
+| Fader-Stopp | Der Clip pausiert, solange der Fader der Ebene auf null steht, und läuft an derselben Stelle weiter, wenn er hochkommt |
 | Auflösung | 100, 75, 50 oder 25 Prozent oder eine eigene Größe. Eine kleinere Größe spart Grafikleistung, zum Beispiel bei einem weichen Hintergrund. Bei einer eigenen Größe wählst du Strecken, Einpassen oder Füllen |
 | Spaltenauslöser ignorieren | Ein Spaltenstart lässt diese Ebene in Ruhe. Ein Klick auf eine Zelle startet sie weiterhin |
 | Ebenen darunter maskieren, Nur die Ebene darunter maskieren | Die Ebene wird nicht gezeigt. Ihre Helligkeit stanzt aus, was darunter liegt, siehe [Die Ebenen darunter maskieren](#layers/layer-mask) |
@@ -1850,7 +1850,7 @@ Die Ansicht Effekte listet in einer Spalte jeden Effekt auf, der in einen Effekt
 | Klick | Der Effekt kommt in den ersten freien Slot der gewählten Ebene |
 | `Umschalt+Klick` | Das Vorschaufenster zeigt den Effekt über dem Ausgabebild. Das Publikum sieht nichts. Ein zweiter `Umschalt+Klick` oder Effektvorschau beenden hört damit auf |
 | Ziehen | Lass ihn auf einem Slot einer Ebene, einer Gruppe, eines Clips oder des Masters los, oder auf einer Zelle. Halt dabei `Alt`, dann kommt er mit Deckkraft 0 dazu, und du blendest ihn ein, wann du willst |
-| Rechtsklick | In der Vorschau zeigen, **Zu Layer hinzufügen 4** bis **Zu Layer hinzufügen 1**, **Zum Master hinzufügen**, und **Im Node-Editor bearbeiten** bei einem Effekt aus Knoten |
+| Rechtsklick | In der Vorschau zeigen, **Zu Ebene hinzufügen 4** bis **Zu Ebene hinzufügen 1**, **Zum Master hinzufügen**, und **Im Knoten-Editor bearbeiten** bei einem Effekt aus Knoten |
 | Klick auf den Stern | Markiert einen Favoriten. Nur Favoriten zeigt nur diese |
 | Klick auf den Pfeil vor einem Namen | Zeigt die Presets dieses Effekts. Klick eins an oder zieh es auf einen Slot |
 
@@ -1899,7 +1899,7 @@ Die Reiter, die Grenzen und die Sicherheitsregeln (nichts wird je gelöscht, ver
 
 ## Pakete und Shows {#library-packs}
 
-Ein Community-Paket bringt Presets, Shader, Node-Effekte, Masken, Venue-Setups oder ein Plugin mit, das jemand für andere gemacht hat, und ein Show-Paket bringt deine ganze Show mit ihren Medien mit. Wie du sie installierst, exportierst und importierst, steht unter [Community-Pakete](#presets/community-packages) und [Show-Pakete](#presets/show-packages).
+Ein Community-Paket bringt Presets, Shader, Knoten-Effekte, Masken, Venue-Setups oder ein Plugin mit, das jemand für andere gemacht hat, und ein Show-Paket bringt deine ganze Show mit ihren Medien mit. Wie du sie installierst, exportierst und importierst, steht unter [Community-Pakete](#presets/community-packages) und [Show-Pakete](#presets/show-packages).
 
 # Presets und Sitzungen {#presets}
 
@@ -1995,7 +1995,7 @@ Ein Paket besteht nur aus Daten. Jede Datei hat eine Prüfsumme, den Ordner best
 
 ## Community-Pakete {#community-packages}
 
-Ein Community-Paket ist eine einzelne Datei, die auf `.nyxpack` endet. Jemand hat Presets, Shader, Node-Effekte, Masken, Venue-Setups oder ein Plugin hineingepackt, damit du sie in einem Schritt installieren, später aktualisieren und wieder entfernen kannst. Für deine eigene Show nimmst du stattdessen ein [Show-Paket](#presets/show-packages).
+Ein Community-Paket ist eine einzelne Datei, die auf `.nyxpack` endet. Jemand hat Presets, Shader, Knoten-Effekte, Masken, Venue-Setups oder ein Plugin hineingepackt, damit du sie in einem Schritt installieren, später aktualisieren und wieder entfernen kannst. Für deine eigene Show nimmst du stattdessen ein [Show-Paket](#presets/show-packages).
 
 ![Das Fenster Community-Pakete](community-packages.webp)
 
@@ -2126,7 +2126,7 @@ Eine `.pack`- oder `.avc2`-Datei wird nie entpackt, weil ihr Format nicht dokume
 - **Die Show läuft weiter.** Rückgängig startet oder stoppt nie einen Clip.
 - **Dateien bleiben unberührt.** Rückgängig löscht, verschiebt oder benennt keine Datei um.
 - **Wie weit zurück.** Bis zu 64 Schritte und etwa 16 MB Speicher. Beim Schließen des Programms ist der Verlauf weg.
-- **Wo es wirkt.** In den Fenstern Deck, Ebene, Master und Bibliothek. Die Zeitleiste, der Node-Editor und der Clip Creator haben ihren eigenen Verlauf, solange sie den Fokus haben. MIDI, OSC und DMX haben kein Ziel für Rückgängig, ein Controller kann deine Arbeit also nie aus Versehen zurücknehmen.
+- **Wo es wirkt.** In den Fenstern Deck, Ebene, Master und Bibliothek. Die Zeitleiste, der Knoten-Editor und der Clip Creator haben ihren eigenen Verlauf, solange sie den Fokus haben. MIDI, OSC und DMX haben kein Ziel für Rückgängig, ein Controller kann deine Arbeit also nie aus Versehen zurücknehmen.
 
 ## Kopieren, einfügen und die Reihenfolge ändern {#clipboard}
 
@@ -3345,7 +3345,7 @@ Kein Effekt in der Liste misst die Bewegung eines Videos.
 
 ## Eigene Effekte {#own-effects}
 
-Neben den eingebauten Effekten gibt es Effekte, die du selbst baust oder installierst: Node-Effekte aus dem Node-Editor (angezeigt als Node: Name) und ISF-Filter aus deinem Shader-Ordner (angezeigt als ISF: Name). Siehe [Der Node-Effekt-Editor](#nodes) und [Deine eigenen Shader](#shaders). Ein Plugin kann auch Video-Effekte hinzufügen, siehe [Video-Effekte](#plugins/plugin-effects). Um mehrere Effekte zusammenzuhalten, speicher sie als Kette, siehe [Effektketten](#generators/effect-chains).
+Neben den eingebauten Effekten gibt es Effekte, die du selbst baust oder installierst: Knoten-Effekte aus dem Knoten-Editor (angezeigt als Node: Name) und ISF-Filter aus deinem Shader-Ordner (angezeigt als ISF: Name). Siehe [Der Knoten-Effekt-Editor](#nodes) und [Deine eigenen Shader](#shaders). Ein Plugin kann auch Video-Effekte hinzufügen, siehe [Video-Effekte](#plugins/plugin-effects). Um mehrere Effekte zusammenzuhalten, speicher sie als Kette, siehe [Effektketten](#generators/effect-chains).
 
 # Video- und Bild-Clips {#video}
 
@@ -3753,7 +3753,7 @@ Ist der Speicher knapp, hilft das hier, das Stärkste zuerst:
 1. Nimm HAP. Vier HAP-Videos in 1080p brauchen weniger als ein H.264-Video.
 2. Stell unter Einstellungen, Leistung ein Speicherbudget (0 = aus) ein. Liegt die Schätzung darüber, werden Clips entladen, die nicht spielen: zuerst vorbereitete Videos, dann Bilder, dann 3D-Szenen. Ein Clip, der spielt, wird nie entladen. Andere Programme wie VRChat sieht das Budget nicht, siehe [Grafikspeicher und Warnungen](#performance/perf-memory).
 3. Schalt Nächsten Clip jeder Ebene vorbereiten aus. Es hält etwa 14,5 MB für jeden vorbereiteten 1080p-Clip.
-4. Senk die Layer-Auflösung, siehe [Renderqualität](#performance/perf-quality).
+4. Senk die Ebenen-Auflösung, siehe [Renderqualität](#performance/perf-quality).
 5. Schalt Videofarben auf der Grafikkarte umrechnen aus. Das spart Speicher und kostet Prozessorzeit.
 
 > Hinweis: Die Zahlen stammen von einem Testcomputer mit Software-Rendering. Auf einer echten Karte entscheidet der Treiber. Nur NVIDIA- und AMD-Treiber melden eigene Zahlen, und die Seite Leistung zeigt sie, wenn es sie gibt.
@@ -4893,7 +4893,7 @@ Es gibt zwei Wege zu einer Videodatei. Die **Aufnahme** läuft mit, während du 
 
 **Vorher.** Bau die Show so, dass sie von allein läuft: Clips in Zellen, die Zeitleiste oder eine Automation. Der Render hört nicht auf einen Live-Eingang. Bring die Musik als WAV-Datei mit.
 
-1. Öffne Ausgabe, Offline-Render ... und hak Offline-Rendern erlauben an.
+1. Öffne Ausgabe, Offline-Render... und hak Offline-Rendern erlauben an.
 2. Tipp auf dem Reiter Neuer Job einen Namen ein und wähl Format, Größe und Bildrate. Zum späteren Schneiden nimm ProRes, fürs Netz H.264.
 3. Stell den Start und die Länge in Sekunden ein.
 4. Wähl beim Ton WAV-Datei und tipp den Pfad deiner Musik ein. Die Visuals reagieren auf diese Datei, und sie wird der Ton des Videos.
@@ -5032,7 +5032,7 @@ Eine Aufnahme hält die Show fest, während sie läuft. Ein Offline-Render rechn
 
 ### Schritt für Schritt {#offline-steps}
 
-1. Öffne Ausgabe, Offline-Render ... und hak Offline-Rendern erlauben an.
+1. Öffne Ausgabe, Offline-Render... und hak Offline-Rendern erlauben an.
 2. Wähl auf dem Reiter Neuer Job den Namen, das Format, die Größe, die Bildrate, die Qualität sowie Start und Länge in Sekunden.
 3. Wähl den Ton. WAV-Datei bewegt die Reaktionen und wird der Ton des Videos. Demo-Signal geht nur mit dem Beat. Stille gibt den Reaktionen nichts.
 4. Wähl die Optionen aus der Tabelle unten.
@@ -5158,7 +5158,7 @@ Der Streifen ist ein Teil des Videos, ein Gast würde ihn also auf dem Bildschir
 ## Das solltest du sehen {#vrsl-check}
 
 - Mit Alle 255 ist der Streifen weiß und alle Lampen sind an. Mit Aus und ohne Zeilen ist er schwarz und alle Lampen sind aus.
-- Das Werkzeug unter Ausgabe, VRChat-Bühnenwerkzeug ..., Reiter Übersicht, nennt kein Problem mit deinen Kanälen. Sein Reiter Streifen zeigt für jede Zeile den Block, in dem sie landet.
+- Das Werkzeug unter Ausgabe, VRChat-Bühnenwerkzeug..., Reiter Übersicht, nennt kein Problem mit deinen Kanälen. Sein Reiter Streifen zeigt für jede Zeile den Block, in dem sie landet.
 - In der Welt folgt eine Lampe einem Makro mit der Verzögerung des Streams und nicht sofort.
 
 ## Wenn es nicht klappt {#vrsl-trouble}
@@ -5299,7 +5299,7 @@ Das Senden geht nur in eine Richtung. Willst du NyrexVJ von einem Lichtpult oder
 
 ## sACN und ArtSync {#sacn}
 
-NyrexVJ kann dieselben Kanäle als sACN (E1.31) senden, neben Art-Net oder statt Art-Net. Die Einstellungen stehen unter Einstellungen, Bühne, unter sACN-Ausgang (E1.31).
+NyrexVJ kann dieselben Kanäle als sACN (E1.31) senden, neben Art-Net oder statt Art-Net. Die Einstellungen stehen unter Einstellungen, Bühne, unter sACN-Ausgabe (E1.31).
 
 | Einstellung | Was sie macht |
 | --- | --- |
@@ -5368,7 +5368,7 @@ Solange ein Muster läuft, sagt die Seite, dass die Kanäle darunter ignoriert w
 
 ## VRChat-Bühnenwerkzeug {#vrchat-toolkit}
 
-Das Werkzeug hilft dir herauszufinden, warum kein Licht ankommt. Von selbst sendet es nichts, es schaut auf die Einstellungen der Seite Bühne. Öffne es mit Ausgabe, VRChat-Bühnenwerkzeug ...
+Das Werkzeug hilft dir herauszufinden, warum kein Licht ankommt. Von selbst sendet es nichts, es schaut auf die Einstellungen der Seite Bühne. Öffne es mit Ausgabe, VRChat-Bühnenwerkzeug...
 
 | Reiter | Wofür er gut ist |
 | --- | --- |
@@ -6044,7 +6044,7 @@ Schau alle paar Minuten auf vier Dinge: Bildrate, Audio-Anzeigen, verlorene Bild
 | Hässliches oder falsches Bild | Zahlentaste einer sicheren Spalte | In Ruhe nach dem Grund suchen |
 | Bild schwarz | Einmal `B`, Master-Pegel hoch | [Das Bild ist schwarz](#troubleshooting/black-picture) |
 | Bild steht | Eine andere Spalte starten | [Schwarze Ausgabe](#troubleshooting/black-output) |
-| Es ruckelt | Oberste Ebene mit X stoppen, dann Layer-Auflösung auf Ausgewogen | [Wenn es ruckelt](#stutter/stutter-now) |
+| Es ruckelt | Oberste Ebene mit X stoppen, dann Ebenen-Auflösung auf Ausgewogen | [Wenn es ruckelt](#stutter/stutter-now) |
 | Die Visuals reagieren nicht | Auf die Anzeigen sehen, Audiogerät neu wählen | [Es kommt kein Ton an](#troubleshooting/no-sound) |
 | Der Beat ist daneben | Achtmal `Leertaste`, dann auf der Eins Takt beginnt hier | [Der Beat stimmt nicht](#troubleshooting/no-beat) |
 | Stream in der Welt weg | In OBS nachsehen: Sendet es noch? Stream neu starten | [Der Stream erscheint nicht in VRChat](#troubleshooting/no-vrchat-stream) |
@@ -6669,7 +6669,7 @@ Zeitleiste, Zeitleiste platzieren dockt das Fenster unten oder rechts an oder l�
 | Einrasten | Blöcke rasten am Raster, an der Abspielposition und an anderen Blöcken ein. Mit Alt beim Ziehen machst du das Gegenteil. |
 | Mitlaufen | Die Ansicht läuft mit der Abspielposition mit. |
 | Trennlinie | Teilt die gewählten Blöcke an der Abspielposition. |
-| Spur hinzufügen, Cue hinzufügen | Der erste Knopf Spur hinzufügen macht eine Spur mit Blöcken, der zweite eine Spur für einen Regler. Cue hinzufügen setzt einen Cue an die Abspielposition. |
+| Spur hinzufügen, Regler-Spur hinzufügen, Cue hinzufügen | Spur hinzufügen macht eine Spur mit Blöcken, Regler-Spur hinzufügen eine Spur für einen Regler. Cue hinzufügen setzt einen Cue an die Abspielposition. |
 | Schleife | Wiederholt den Bereich, den du auf dem Lineal markiert hast. |
 | Bibliothek, Inspektor | Blenden die Listen links und die Werte rechts ein und aus. Die Linien zwischen den Teilen lassen sich ziehen. |
 | Einstellungen | Öffnet die Einstellungen der Zeitleiste in einem eigenen Fenster: Aussehen, Spurhöhe, Spurfarben, Einrasten, Positionsquelle, Handeingriffe und die Zähler. |
@@ -6791,7 +6791,7 @@ Die Tasten gelten, solange das Fenster der Zeitleiste den Fokus hat und du nicht
 
 Eine Regler-Spur bewegt einen Regler über die Zeit. Sie ist eine Kurve mit Keyframes.
 
-1. Klick auf den zweiten Knopf Spur hinzufügen und such den Regler aus, zum Beispiel die Deckkraft von Ebene 2. Das Suchfeld filtert die Liste.
+1. Klick auf Regler-Spur hinzufügen und such den Regler aus, zum Beispiel die Deckkraft von Ebene 2. Das Suchfeld filtert die Liste.
 2. Doppelklick auf die Spur, wo die Bewegung beginnen soll. Das setzt einen Keyframe mit dieser Zeit und diesem Wert.
 3. Setz einen zweiten Keyframe, wo sie enden soll.
 4. Zieh einen Keyframe, um ihn zu verschieben. Umschalt behält den Wert, Strg behält die Zeit.
@@ -6928,7 +6928,7 @@ Diese Regel startet bei jedem Takt die nächste Spalte.
 
 1. Wähl Zeitleiste, Ereignis-Automatik....
 2. Stell Regeln ausführen auf Probelauf. Jetzt wird nichts bewegt, das Fenster schreibt nur auf, was passieren würde.
-3. Klick auf Node hinzufügen... und wähl Ereignis. Stell es auf Jeder Takt.
+3. Klick auf Knoten hinzufügen... und wähl Ereignis. Stell es auf Jeder Takt.
 4. Füg eine Aktion hinzu. Wähl den ersten Knoten als Eingang und als Steuerung Nächste Spalte.
 5. Schau ins Protokoll. Bei jedem Takt sollte eine Zeile für die Aktion kommen.
 6. Stell Regeln ausführen auf Live.
@@ -6949,7 +6949,7 @@ Der Modus bleibt gespeichert. Hast du das Programm in Live geschlossen, startet 
 
 Eine Aktion läuft wahlweise bei Ereignissen mit einem Wert ab der Hälfte, bei den übrigen oder immer. Das Tempo darf eine Regel nicht bewegen.
 
-Das Fenster zeigt dieselben Regeln als Liste und als Zeichenfläche. Die Zeichenfläche hat Suche, Kommentare, Rahmenauswahl, Kopieren und Einfügen, Nodes anordnen und Alles anzeigen. Ein Knoten mit einem Problem ist rot oder gelb markiert. Debug-Ansicht zählt die Ereignisse jedes Knotens und zeigt den letzten Wert und wie lange er her ist.
+Das Fenster zeigt dieselben Regeln als Liste und als Zeichenfläche. Die Zeichenfläche hat Suche, Kommentare, Rahmenauswahl, Kopieren und Einfügen, Knoten anordnen und Alles anzeigen. Ein Knoten mit einem Problem ist rot oder gelb markiert. Debug-Ansicht zählt die Ereignisse jedes Knotens und zeigt den letzten Wert und wie lange er her ist.
 
 ### Wer gewinnt {#events-wins}
 
@@ -7442,7 +7442,7 @@ In der Liste links versteckt oder zeigt das Auge ein Objekt. Mit den Knöpfen da
 | Textur, Normalenkarte, Leuchtkarte | Bilder auf der Oberfläche |
 | Deckkraft | Unter 1 wird das Objekt durchscheinend |
 | Doppelseitig | Zeichnet auch die Innenseite der Form |
-| Farben des Layers übernehmen | Das Objekt nimmt die Farben der Ebene, auf der es spielt. So färbst du eine Szene mit einem Klick um |
+| Farben der Ebene übernehmen | Das Objekt nimmt die Farben der Ebene, auf der es spielt. So färbst du eine Szene mit einem Klick um |
 
 Ein Modell behält die Materialien seiner Datei, bis du eine andere Art wählst.
 
@@ -7643,12 +7643,12 @@ Ein Beispiel mit einem Preset liegt in `docs/examples/shared-3d-world` des Proje
 
 ## Geometrie-Graphen {#geometry-graphs}
 
-Ein Geometrie-Graph baut eine Form in kleinen Schritten: mit einer Form anfangen, sie aufrauen, verdrehen, im Kreis wiederholen und von der Musik aufblähen lassen. Er ist ein eigener Graph und nicht der Node-Editor für Effekte.
+Ein Geometrie-Graph baut eine Form in kleinen Schritten: mit einer Form anfangen, sie aufrauen, verdrehen, im Kreis wiederholen und von der Musik aufblähen lassen. Er ist ein eigener Graph und nicht der Knoten-Editor für Effekte.
 
 ### Einen bauen {#geometry-first}
 
 1. Wähl Hinzufügen, Geometrie-Graph und drück Neuer Graph.
-2. Die Liste darunter zeigt die Knoten. Node hinzufügen hängt eine Zeile an, Node entfernen nimmt eine weg.
+2. Die Liste darunter zeigt die Knoten. Knoten hinzufügen hängt eine Zeile an, Knoten entfernen nimmt eine weg.
 3. Jeder Knoten nennt als Eingang den Knoten davor. Bring sie in diese Reihenfolge: Grundform, Unterteilen, Rauschen, Instanz, Ausgabe.
 4. Wähl in der Grundform eine Form, in Unterteilen 2 Stufen, in Rauschen eine Stärke und in Instanz einen Ring.
 5. Schau auf die Zeile unter der Liste. Sie zeigt Eckpunkte, Dreiecke und Kopien.
@@ -7986,7 +7986,7 @@ Eine Kette merkt sich alle Effekte einer Ebene oder des Masters mit ihren Einste
 
 ### Eine Kette weitergeben {#chain-share}
 
-Exportieren schreibt die Kette in einen Ordner oder eine Datei mit der Endung `.nyxchain`. Kettendatei importieren liest eine ein. Benutzt eine Kette einen Effekt, den dein Rechner nicht hat, zum Beispiel einen Node-Effekt von jemand anderem, nennt das Fenster ihn und lässt den Platz leer. In einer Kettendatei stehen nur Werte, nichts darin wird je ausgeführt.
+Exportieren schreibt die Kette in einen Ordner oder eine Datei mit der Endung `.nyxchain`. Kettendatei importieren liest eine ein. Benutzt eine Kette einen Effekt, den dein Rechner nicht hat, zum Beispiel einen Knoten-Effekt von jemand anderem, nennt das Fenster ihn und lässt den Platz leer. In einer Kettendatei stehen nur Werte, nichts darin wird je ausgeführt.
 
 ## Dateien und Weitergeben {#generator-files}
 
@@ -8003,7 +8003,7 @@ Exportieren schreibt die Kette in einen Ordner oder eine Datei mit der Endung `.
 
 Ein Shader ist ein kleines Programm, das die Grafikkarte für jeden Pixel des Bildes ausführt. In NyrexVJ kann eine Shader-Datei ein Clip, ein Effekt, ein Deck-Übergang oder ein Material für 3D-Objekte werden. Du kannst Dateien von Shadertoy und ISF laden oder im Editor des Programms eigene schreiben.
 
-Dazu passen: [Eigene Übergänge](#decks/custom-transitions), [Der Node-Effekt-Editor](#nodes), [Glas und eigene Materialien](#creator/creator-glass), [Eigene Clips und 3D-Szenen](#own-content)
+Dazu passen: [Eigene Übergänge](#decks/custom-transitions), [Der Knoten-Effekt-Editor](#nodes), [Glas und eigene Materialien](#creator/creator-glass), [Eigene Clips und 3D-Szenen](#own-content)
 
 ## Einen Shader-Clip machen {#shader-clip}
 
@@ -8336,11 +8336,11 @@ Es gibt mehrere Wege, einen eigenen oder fremden Effekt in die Effektliste zu be
 | Weg | Läuft auf | Name in der Effektliste |
 | --- | --- | --- |
 | Eine Shader-Datei mit `#pragma nyrexvj filter` oder ein ISF-Filter | Der Grafikkarte | ISF: Dateiname |
-| Ein Node-Effekt, siehe [Der Node-Effekt-Editor](#nodes) | Der Grafikkarte | Node: Name |
+| Ein Knoten-Effekt, siehe [Der Knoten-Effekt-Editor](#nodes) | Der Grafikkarte | Node: Name |
 | Ein FFGL-2-Effekt, siehe unten | Der Grafikkarte, innerhalb von NyrexVJ | FFGL: Name |
 | Ein Video-Effekt-Plugin, siehe [Video-Effekte](#plugins/plugin-effects) | Dem Prozessor, ein bis drei Bilder zu spät | Der Name des Plugins |
 
-Nimm zuerst einen Shader oder einen Node-Effekt. Die haben keine Verzögerung und reißen das Programm nicht so leicht mit wie ein Plugin. CLAP- und VST3-Plugins sind für Ton und stecken im [Clip-Ton](#video/clip-sound).
+Nimm zuerst einen Shader oder einen Knoten-Effekt. Die haben keine Verzögerung und reißen das Programm nicht so leicht mit wie ein Plugin. CLAP- und VST3-Plugins sind für Ton und stecken im [Clip-Ton](#video/clip-sound).
 
 ## FFGL-Plugins {#ffgl-plugins}
 
@@ -8376,9 +8376,9 @@ Die meisten Probleme zeigen sich als rote Meldung im Clip-Fenster oder im Effekt
 
 Die Shader-Funktionen werden automatisch auf einem Rechner ohne Grafikkarte getestet. Treiber sind verschieden: Ein Shader, der auf einer Karte läuft, braucht auf einer anderen manchmal eine kleine Korrektur, und wie schnell er läuft, zeigt dir nur dein eigener Rechner. Spiel vor dem Abend jeden Shader einmal auf dem Show-PC ab, in der Bildgröße der Show.
 
-# Der Node-Effekt-Editor {#nodes}
+# Der Knoten-Effekt-Editor {#nodes}
 
-Mit dem Node-Editor baust du ohne Code einen eigenen Effekt, einen Deck-Übergang, eine Quelle oder einen Mischmodus. Du setzt Knoten, verbindest sie mit Linien, und NyrexVJ macht aus dem Graphen einen Shader für die Grafikkarte. Der erste Effekt dauert ein paar Minuten.
+Mit dem Knoten-Editor baust du ohne Code einen eigenen Effekt, einen Deck-Übergang, eine Quelle oder einen Mischmodus. Du setzt Knoten, verbindest sie mit Linien, und NyrexVJ macht aus dem Graphen einen Shader für die Grafikkarte. Der erste Effekt dauert ein paar Minuten.
 
 Dazu passen: [Effekte](#effects), [Deine eigenen Shader](#shaders), [Eigene Übergänge](#decks/custom-transitions), [Eigene Clips und 3D-Szenen](#own-content)
 
@@ -8391,27 +8391,27 @@ Dazu passen: [Effekte](#effects), [Deine eigenen Shader](#shaders), [Eigene Übe
 | Neue Quelle | Ein Clip, der sein eigenes Bild zeichnet | In der Bibliothek als Shader: Name |
 | Neuer Mixer | Ein Mischmodus | In der Mischliste jeder Ebene unter Deine Mixer |
 
-Ein Graph kann das Bild, die Musik, den Beat, LFOs, die Makros, Mathematik, Farben, Formen und Rauschen benutzen. Der ganze Graph wird ein Shader mit einem Zeichenvorgang, ein Node-Effekt kostet also etwa so viel wie ein von Hand geschriebener.
+Ein Graph kann das Bild, die Musik, den Beat, LFOs, die Makros, Mathematik, Farben, Formen und Rauschen benutzen. Der ganze Graph wird ein Shader mit einem Zeichenvorgang, ein Knoten-Effekt kostet also etwa so viel wie ein von Hand geschriebener.
 
 ## Schnellstart {#nodes-quick}
 
 Ein Kaleidoskop, das sich mit dem Beat dreht:
 
-1. Öffne Creator, Node-Effekt-Editor.
+1. Öffne Creator, Knoten-Effekt-Editor.
 2. Drück Neu und wähl Neuer Effekt.
 3. Klick mit rechts auf eine leere Stelle, öffne Distort und klick Kaleidoscope an. Mach dasselbe mit Distort, Sample Picture und mit Input, Beat.
 4. Zieh vom Ausgang UV an Kaleidoscope zum Eingang UV an Sample Picture und von Sample Picture zum Output.
 5. Zieh von Beat zum Eingang Rotation an Kaleidoscope.
 6. Klick in das Namensfeld und gib dem Effekt einen Namen. Er speichert sich kurz nach jeder Änderung von selbst.
-7. Drück Zu Layer hinzufügen. Der Effekt liegt jetzt im ersten freien Slot der gewählten Ebene.
+7. Drück Zu Ebene hinzufügen. Der Effekt liegt jetzt im ersten freien Slot der gewählten Ebene.
 
-![Der Node-Effekt-Editor mit einem Graphen aus verbundenen Knoten](node-editor.webp)
+![Der Knoten-Effekt-Editor mit einem Graphen aus verbundenen Knoten](node-editor.webp)
 
 Das Bild dreht sich mit dem Beat. Passiert nichts, lies die Zeile unter dem Graphen: Sie ist rot und nennt den Knoten, wenn etwas nicht stimmt.
 
-> Tipp: Beispiele erstellen legt fertige Effekte in deinen Node-Ordner. Öffne einen mit Effekt öffnen... und änder einen Wert, dann siehst du, was er macht.
+> Tipp: Beispiele erstellen legt fertige Effekte in deinen Knoten-Ordner. Öffne einen mit Effekt öffnen... und änder einen Wert, dann siehst du, was er macht.
 
-Einen Effekt, der auf einer Ebene liegt, bearbeitest du mit Nodes bearbeiten unter dem Effekt im Rack.
+Einen Effekt, der auf einer Ebene liegt, bearbeitest du mit Knoten bearbeiten unter dem Effekt im Rack.
 
 ## Das Fenster {#nodes-window}
 
@@ -8427,18 +8427,18 @@ Einen Effekt, der auf einer Ebene liegt, bearbeitest du mit Nodes bearbeiten unt
 | Übersicht | Eine kleine Karte des Graphen. Klicken oder Ziehen darin verschiebt die Ansicht |
 | Fluss | Punkte, die über die Linien wandern und zeigen, wohin das Bild fließt |
 | Suchen, Kosten, Unbenutzte auswählen | Findet einen Knoten über seinen Namen, listet, was jeder Knoten kostet, markiert alles, was den Ausgang nicht erreicht |
-| Zu Layer hinzufügen | Legt den Effekt in den ersten freien Slot der gewählten Ebene |
+| Zu Ebene hinzufügen | Legt den Effekt in den ersten freien Slot der gewählten Ebene |
 | Beispiele erstellen | Schreibt Beispiel-Effekte in den Ordner nodes |
 | Exportieren, Importieren | Kopiert den Effekt an einen Pfad oder liest einen von dort. Du kannst auch eine `.nyxfx`-Datei auf das Fenster ziehen |
 
 Im Feld an der Seite findest du:
 
 - **Effekt-Regler:** die Regler des Effekts, bis zu 16. Jeder hat eine Beschriftung und einen Standardwert.
-- **Gewählter Node:** Hilfe, Kosten und ein eigener Name für den gewählten Knoten.
+- **Gewählter Knoten:** Hilfe, Kosten und ein eigener Name für den gewählten Knoten.
 - **Monitor:** das Bild an einem Knoten. Rechtsklick auf einen Knoten, Im Monitor anzeigen.
 - **Über diesen Effekt:** Autor, Credits und Lizenz. Andere bitten, vor dem Ändern nachzufragen setzt oben eine Notiz mit deinem Namen für alle, die die Datei öffnen. Es hindert niemanden daran.
 
-So funktionieren Nodes öffnet eine kurze Hilfe im Fenster, mit einem ersten Effekt in einer Minute.
+So funktionieren Knoten öffnet eine kurze Hilfe im Fenster, mit einem ersten Effekt in einer Minute.
 
 Die Zeile unter dem Graphen ist grün, wenn der Effekt kompiliert. Stimmt etwas nicht, ist sie rot und nennt den Knoten und das Problem. Die letzte Zeile sagt Gespeichert oder Speichere....
 
@@ -8534,7 +8534,7 @@ Kopieren und Einfügen geht auch zwischen zwei Effekten und zwischen zwei NyrexV
 
 ## Zeichenfläche für Ereignis- und Geometrie-Graph {#nodes-canvas}
 
-Dieselbe Zeichenfläche gibt es für die Regeln der [Ereignis-Automatik](#timeline/timeline-events) und für die [Geometrie-Graphen](#creator/geometry-graphs) des Clip Creators. Maus und Tasten sind dort gleich. Fehler sind am Knoten rot, Warnungen gelb, die Meldung steht im Tooltip. Gruppen gibt es nur im Node-Effekt-Editor.
+Dieselbe Zeichenfläche gibt es für die Regeln der [Ereignis-Automatik](#timeline/timeline-events) und für die [Geometrie-Graphen](#creator/geometry-graphs) des Clip Creators. Maus und Tasten sind dort gleich. Fehler sind am Knoten rot, Warnungen gelb, die Meldung steht im Tooltip. Gruppen gibt es nur im Knoten-Effekt-Editor.
 
 ## Übergänge aus Knoten {#nodes-transitions}
 
@@ -8781,7 +8781,7 @@ Ein Effekt ist eine `.nyxfx`-Datei im Ordner `nodes` des [Datenordners](#files/d
 - **Verschicken:** Nimm Exportieren oder verschick die Datei selbst. Der andere zieht sie auf das NyrexVJ-Fenster. Ein Name, den es schon gibt, bekommt eine Nummer.
 - **Bilder und LUTs:** Über diesen Effekt listet die Dateien, die der Effekt braucht. Die Dateien neben den Effekt kopieren legt sie in einen Ordner daneben.
 - **Dein Name:** Über diesen Effekt hat Felder für Autor, Credits und eine Lizenz und eine Option, die andere bittet, dich vor einer Änderung zu fragen.
-- **Presets** merken sich einen Node-Effekt über seinen Namen. Fehlt die Datei auf einem anderen Rechner, bleibt der Slot leer, und eine Warnung nennt den Effekt. Schick die `.nyxfx`-Datei also mit dem Preset mit.
+- **Presets** merken sich einen Knoten-Effekt über seinen Namen. Fehlt die Datei auf einem anderen Rechner, bleibt der Slot leer, und eine Warnung nennt den Effekt. Schick die `.nyxfx`-Datei also mit dem Preset mit.
 
 ## Grenzen und was passiert, wenn ein Graph falsch ist {#nodes-limits}
 
@@ -8795,7 +8795,7 @@ Macht eine Änderung den Graphen ungültig, läuft die letzte gute Version des E
 | Zugriffe auf das Bild pro Pixel | 64 (Blur zählt seine Messpunkte, Edges zählt 4) |
 | Gruppen in einer Datei | 16, bis zu 4 Stufen tief, je 8 Eingänge und 8 Ausgänge |
 | Kommentare in einem Graphen | 32, je 200 Byte |
-| Node-Effekte in der Bibliothek | 64 |
+| Knoten-Effekte in der Bibliothek | 64 |
 | Größe einer Datei | 256 KiB |
 | Bilder von außen in einem Effekt | Eine Bilddatei, eine LUT und ein Live-Bild |
 
@@ -8904,7 +8904,7 @@ Ein Video-Effekt aus einem Plugin funktioniert wie jeder andere Effekt, mit Deck
 - Ein Effekt wechselt zurück auf den Prozessor, wenn seine Durchgänge drei Bilder lang mehr als 6 ms brauchen.
 - Ein Offline-Render lässt Plugin-Effekte weg.
 
-> Tipp: Muss das Timing genau stimmen, nimm einen eingebauten Effekt, einen [ISF](#shaders/isf)-Filter oder einen Node-Effekt.
+> Tipp: Muss das Timing genau stimmen, nimm einen eingebauten Effekt, einen [ISF](#shaders/isf)-Filter oder einen Knoten-Effekt.
 
 ## Sync-Quellen {#plugin-sync}
 
@@ -9119,7 +9119,7 @@ Du hast die Show zu Hause gebaut und spielst sie auf einem anderen Rechner. Ein 
 - Wähl das Audiogerät und spiel Musik.
 - Wähl die Anzeige jeder Ausgabe, oder lad das Venue-Setup und schau in die Liste der Anzeigen. Die Nummer einer Anzeige ist auf jedem PC anders.
 - Lad das Controller-Profil und beweg jeden Fader einmal.
-- Spiel jede Spalte einmal und schau auf die Bildrate. Eine schwächere Karte braucht vielleicht Layer-Auflösung auf Ausgewogen.
+- Spiel jede Spalte einmal und schau auf die Bildrate. Eine schwächere Karte braucht vielleicht Ebenen-Auflösung auf Ausgewogen.
 - Schalt Spout oder NDI wieder ein und schau in OBS nach.
 
 ## Wenn es nicht klappt {#move-trouble}
@@ -9480,8 +9480,8 @@ Mach das in dieser Reihenfolge und schau nach jedem Schritt auf die Bildrate in 
 
 1. Stopp die oberste Ebene mit X in der Ebenenleiste oder geh auf eine ruhige Spalte.
 2. Nimm den Effekt, den du zuletzt dazugetan hast, wieder weg. Sein Knopf B reicht.
-3. Öffne Einstellungen, Leistung und stell Layer-Auflösung auf Ausgewogen. Den Unterschied sieht kaum jemand, aber die Grafikkarte hat bei Clips und Effekten 44 Prozent weniger zu tun.
-4. Immer noch zu langsam: Layer-Auflösung auf Leistung.
+3. Öffne Einstellungen, Leistung und stell Ebenen-Auflösung auf Ausgewogen. Den Unterschied sieht kaum jemand, aber die Grafikkarte hat bei Clips und Effekten 44 Prozent weniger zu tun.
+4. Immer noch zu langsam: Ebenen-Auflösung auf Leistung.
 5. Schließ Fenster mit zusätzlichen Bildern: Multiview, Monitore, Scopes, den Bühnen-Simulator, den Clip Creator.
 6. Beende die Aufnahme, falls eine läuft.
 7. Schalt in VRChat Spiegel aus, blende Avatare aus und schau auf den Boden.
@@ -9509,7 +9509,7 @@ Mach das in dieser Reihenfolge und schau nach jedem Schritt auf die Bildrate in 
 | --- | --- | --- |
 | VRChat nimmt sich die Grafikkarte | Es läuft sauber, sobald VRChat zu ist | Die Einstellungen im nächsten Abschnitt, weniger in VRChat |
 | Ein schwerer Effekt | Star Burst, Image Terrain, Pixel Smear, Shatter, Light Rays oder Glow auf mehreren Ebenen | Nimm ihn einmal auf dem Master oder einen leichteren |
-| Ein schwerer 3D-Clip | Clips mit 3D im Namen, dazu Mandelbox Fly oder Tesseract | Nur einen davon gleichzeitig, Layer-Auflösung auf Ausgewogen |
+| Ein schwerer 3D-Clip | Clips mit 3D im Namen, dazu Mandelbox Fly oder Tesseract | Nur einen davon gleichzeitig, Ebenen-Auflösung auf Ausgewogen |
 | Große Videos | 4K, oder viele Videos auf einmal | HAP und 1920 x 1080, siehe [Stapelkonverter](#video/batch-converter) |
 | Der Grafikspeicher ist voll | Es wird mit der Zeit schlimmer, Clips kommen spät | Speicherbudget, siehe unten. Schließ den Browser |
 | Aufnahme oder Stream | Es fing zusammen damit an | Den Encoder der Grafikkarte, 30 Bilder pro Sekunde |
@@ -9526,7 +9526,7 @@ Das sind gute Startwerte für eine Karte der Mittelklasse mit 8 GB, zum Beispiel
 | Einstellungen, Ausgabe | Auflösung | 1920 x 1080 |
 | Einstellungen, Ausgabe | Bildratenbegrenzung | 60, oder 30, wenn der Stream ohnehin 30 Bilder hat und VRChat die Karte braucht |
 | Einstellungen, Leistung | Ziel-Bildrate | Dieselbe Zahl wie die Begrenzung |
-| Einstellungen, Leistung | Layer-Auflösung | Automatisch, oder Ausgewogen, wenn sie ständig wechselt |
+| Einstellungen, Leistung | Ebenen-Auflösung | Automatisch, oder Ausgewogen, wenn sie ständig wechselt |
 | Einstellungen, Leistung | Video-Decoder | Automatisch |
 | Einstellungen, Leistung | Nächsten Clip jeder Ebene vorbereiten | An. Aus, wenn der Grafikspeicher knapp ist |
 | Einstellungen, Leistung | Speicherbudget (0 = aus) | 2500 MB |
@@ -9564,7 +9564,7 @@ Bei 60 Bildern pro Sekunde darf ein Bild 16,7 Millisekunden dauern. Jede Ebene, 
 | Das hilft am meisten | Wo |
 | --- | --- |
 | Große Videos in HAP umwandeln | [Video- und Bild-Clips](#video) |
-| Die Ebenen kleiner zeichnen | Einstellungen, Leistung, Renderqualität, Layer-Auflösung: Ausgewogen |
+| Die Ebenen kleiner zeichnen | Einstellungen, Leistung, Renderqualität, Ebenen-Auflösung: Ausgewogen |
 | Den teuersten Effekt ausschalten | [Finden, was die Zeit kostet](#performance/perf-read) |
 | Platz für VRChat lassen | Einstellungen, Leistung, Bildrate, Bildratenbegrenzung: 60 oder 30 |
 | Ebenen ausblenden, die du nicht brauchst | Eine Ebene mit Deckkraft 0 wird nicht gezeichnet und kostet fast nichts |
@@ -9615,7 +9615,7 @@ Zwei Effekte hängen von der Bildrate ab: Die Spuren von Trails und Hue Feedback
 
 ## Renderqualität {#perf-quality}
 
-Die Layer-Auflösung zeichnet die Ebenen und ihre Effekte kleiner und skaliert sie beim Mischen hoch. Master-Effekte und Ausgaben behalten die volle Größe.
+Die Ebenen-Auflösung zeichnet die Ebenen und ihre Effekte kleiner und skaliert sie beim Mischen hoch. Master-Effekte und Ausgaben behalten die volle Größe.
 
 | Auswahl | Größe | Gut für |
 | --- | --- | --- |
@@ -9702,7 +9702,7 @@ Du findest sie unter Ausgabe- und Speicherwächter: Ausgabebild überwachen und 
 | 3D-Modelle | Nach der Zahl der Dreiecke, auf jeder Ebene, die sie zeigt |
 | Live-Quellen | Schließen drei Sekunden nach der letzten Nutzung |
 
-Mehrere einfache Effekte hintereinander lassen sich als ein [Der Node-Effekt-Editor](#nodes) bauen, das ist ein einziger Durchgang.
+Mehrere einfache Effekte hintereinander lassen sich als ein [Der Knoten-Effekt-Editor](#nodes) bauen, das ist ein einziger Durchgang.
 
 ## Gemessene Zahlen {#perf-numbers}
 
@@ -9722,13 +9722,13 @@ Deinen eigenen Rechner misst du mit dem Shader-Benchmark unter [Benchmarks](#cli
 
 | Symptom | Wahrscheinliche Ursache | Was du tun kannst |
 | --- | --- | --- |
-| Niedrige Bildrate, GPU hoch | Ein schwerer Clip oder Effekt | [Finde ihn](#performance/perf-find), dann senk die Layer-Auflösung |
+| Niedrige Bildrate, GPU hoch | Ein schwerer Clip oder Effekt | [Finde ihn](#performance/perf-find), dann senk die Ebenen-Auflösung |
 | Niedrige Bildrate, CPU-Arbeit hoch | Große Videos | Wandle sie in HAP um oder mach sie kleiner |
 | 60 Bilder auf einem schnelleren Bildschirm | Die Begrenzung steht auf 60 | Stell Bildratenbegrenzung und Ziel-Bildrate auf die Frequenz des Bildschirms |
 | Es ruckelt, wenn ein Clip startet | Der Clip muss erst laden | Hak Nächsten Clip jeder Ebene vorbereiten an, erhöh das Speicherbudget |
 | Es wird im Lauf des Abends schlimmer | Der Speicher geht aus | Schau auf die Speicherzahlen, schließ andere Programme, schalt den Speicherwächter ein |
 | Nur VRChat ruckelt | Beide Programme wollen die ganze Karte | Begrenz NyrexVJ auf 60 oder 30 Bilder, nimm Ausgewogen, stell ein Speicherbudget ein |
-| Videospeicher voll | Große Videos und Bilder, viele Spuren | Senk die Layer-Auflösung und das Rückkopplungs-Budget, schließ andere Programme |
+| Videospeicher voll | Große Videos und Bilder, viele Spuren | Senk die Ebenen-Auflösung und das Rückkopplungs-Budget, schließ andere Programme |
 
 # Einstellungen im Überblick {#settings}
 
@@ -9937,7 +9937,7 @@ Bildzeit, Budget und Speicher. Diese Seite ist lang, und [Leistung](#performance
 | Grafiktreiber | Grafiktreiber-Resets erkennen. Es gilt beim nächsten Start von NyrexVJ | Aus |
 | Ausgabe- und Speicherwächter | Ausgabebild überwachen und Bei knappem Speicher warnen | Beide aus |
 | Bildzeit-Budget | Ziel-Bildrate (30, 45, 60, 90, 120 oder 144) und Zeiten in der Statusleiste zeigen | 60, an |
-| Renderqualität | Layer-Auflösung: Volle Qualität, Ausgewogen (75 %), Leistung (50 %) oder Automatisch | Volle Qualität |
+| Renderqualität | Ebenen-Auflösung: Volle Qualität, Ausgewogen (75 %), Leistung (50 %) oder Automatisch | Volle Qualität |
 | Text und Partikel | Partikel-Obergrenze pro Ebene (64 bis 16384), Experimentelle GPU-Partikel, Grafikspeicher für GPU-Partikel (8 bis 512 MB) und Text- und Partikel-Clips in der Bibliothek zeigen. Das Letzte gilt beim nächsten Start von NyrexVJ | 2048, aus, 64 MB, an |
 | Gemessen | Bildabstand, CPU-Arbeit und GPU-Zeit als Mittel, Langsamste 5 %, Langsamste 1 % und Schlechtester, und der Anteil der Bilder innerhalb des Budgets. Messung neu starten beginnt von vorn, und Jeden Render-Durchlauf messen zeigt Wohin die GPU-Zeit geht | Die Durchlauf-Messung ist bei jedem Start aus |
 | Speicher | Eine Schätzung von Grafikspeicher, Videospeicher und Programmspeicher, und vier Schalter für 3D-Szenen: Musik bewegt 3D-Materialien, Kamerabewegung in 3D-Szenen, Gemeinsame 3D-Welten und Geometrie-Graphen | Alle vier an |
@@ -10100,7 +10100,7 @@ NyrexVJ erkennt dein Tastaturlayout und zeichnet die Buchstaben dort, wo sie auf
 
 ## Die Knoten-Fläche zoomen {#canvas-zoom}
 
-Im Node-Effekt-Editor zoomen `Strg` und Mausrad zur Maus hin. `=` und `-` zoomen in Schritten, `0` geht zurück auf 100 Prozent, `F` zeigt alles. Siehe [Im Graphen arbeiten](#nodes/nodes-graph).
+Im Knoten-Effekt-Editor zoomen `Strg` und Mausrad zur Maus hin. `=` und `-` zoomen in Schritten, `0` geht zurück auf 100 Prozent, `F` zeigt alles. Siehe [Im Graphen arbeiten](#nodes/nodes-graph).
 
 ## Das Dashboard-Fenster {#dashboard-window}
 
@@ -10312,7 +10312,7 @@ Diese Tasten gelten im ganzen Programm, außer solange du in ein Textfeld tippst
 | `F3` | Shader-Editor |
 | `F4` | Zeitleiste |
 | `F6` | Medienverwaltung |
-| `F7` | Node-Effekt-Editor |
+| `F7` | Knoten-Effekt-Editor |
 | `F9` | Multiview |
 | `Strg+,` | Einstellungen |
 | `Strg+Umschalt+P` | Aktion finden |
@@ -10331,7 +10331,7 @@ Diese Tasten gelten im ganzen Programm, außer solange du in ein Textfeld tippst
 
 - **In einem Ausgabefenster:** `F11` schaltet dieses Fenster ins Vollbild und zurück. `Esc` verlässt das Vollbild und schließt das Fenster, wenn es nicht im Vollbild ist.
 - **In diesem Handbuch:** `Strg+F` springt ins Suchfeld.
-- **In einem Editor:** Die Zeitleiste, der Node-Editor und der Clip Creator haben ihr eigenes Rückgängig, Wiederherstellen, Kopieren und Einfügen. In der Zeitleiste spielt die `Leertaste` ab und pausiert.
+- **In einem Editor:** Die Zeitleiste, der Knoten-Editor und der Clip Creator haben ihr eigenes Rückgängig, Wiederherstellen, Kopieren und Einfügen. In der Zeitleiste spielt die `Leertaste` ab und pausiert.
 - **Mit der Tastaturbedienung:** Solange du den Ring um ein Bedienelement siehst, gehören `Leertaste`, `Enter`, `Tab`, die Pfeiltasten und `Bild ab` der Bedienung, siehe [Tastaturbedienung](#interface/keyboard-nav).
 
 ## Tasten in den Editoren {#keys-editors}
@@ -10339,7 +10339,7 @@ Diese Tasten gelten im ganzen Programm, außer solange du in ein Textfeld tippst
 | Editor | Wo die Tasten stehen |
 | --- | --- |
 | Zeitleiste | [Maus und Tasten](#timeline/timeline-keys) |
-| Node-Effekt-Editor | [Tasten](#nodes/nodes-keys) |
+| Knoten-Effekt-Editor | [Tasten](#nodes/nodes-keys) |
 | Clip Creator | [Werkzeuge und Tasten für Objekte](#creator/creator-tools) |
 | Shader-Editor | [Suchen, Ersetzen, Zeilen und Bausteine](#shaders/shader-editor-tools) |
 
@@ -10411,9 +10411,9 @@ Einstellungen, Tastenkürzel: Klick auf die Taste einer Aktion, drück die neue,
 
 Alle Mausaktionen der Zeitleiste stehen unter [Maus und Tasten](#timeline/timeline-keys).
 
-## Der Node-Editor {#mouse-nodes}
+## Der Knoten-Editor {#mouse-nodes}
 
-Alle Mausaktionen des Node-Editors stehen unter [Im Graphen arbeiten](#nodes/nodes-graph). Im Ereignis- und im Geometrie-Graphen sind sie gleich.
+Alle Mausaktionen des Knoten-Editors stehen unter [Im Graphen arbeiten](#nodes/nodes-graph). Im Ereignis- und im Geometrie-Graphen sind sie gleich.
 
 # Dateien und der Datenordner {#files}
 
@@ -10453,7 +10453,7 @@ Willst du nur eine Show mitnehmen, ist ein [Show-Paket](#presets/show-packages) 
 | `media` | Bilder, Videos und Ton |
 | `clips` | Szenen aus dem Clip Creator |
 | `models`, `textures` | 3D-Modelle und ihre Bilder |
-| `shaders`, `nodes` | Shader-Dateien und Node-Effekte |
+| `shaders`, `nodes` | Shader-Dateien und Knoten-Effekte |
 | `texts`, `particles`, `chains`, `fonts` | Text-Clips, Partikel-Clips, Effektketten und Schriften, siehe [Text, Partikel und Effektketten](#generators) |
 | `animation_presets` | Gespeicherte Animationen von Effektwerten |
 | `luts`, `masks` | Farbtabellen und Bilder, die als Masken dienen |
@@ -10611,7 +10611,7 @@ Diese Optionen ändern, wie die Show startet. Die meisten gelten nur für diesen
 | `--transition NAME` | Übergangsart für Deckwechsel. Eine eigene Übergangsdatei gibst du als `Transition: <Dateiname ohne Endung>` an |
 | `--transition-seconds S` | Länge dieses Übergangs in Sekunden |
 | `--resolution IDX` | Bildauflösung nach ihrem Platz in der Liste unter Einstellungen, Ausgabe, Qualität: 0 ist 960 x 540, 1 ist 1280 x 720, 2 ist 1920 x 1080, 3 ist 2560 x 1440, 4 ist 3840 x 2160 |
-| `--quality 0\|1\|2\|3` | Layer-Auflösung für diesen Lauf: 0 Volle Qualität, 1 Ausgewogen, 2 Leistung, 3 Automatisch |
+| `--quality 0\|1\|2\|3` | Ebenen-Auflösung für diesen Lauf: 0 Volle Qualität, 1 Ausgewogen, 2 Leistung, 3 Automatisch |
 | `--lang CODE` | In dieser Sprache starten, zum Beispiel `de`. Die Codes stehen unter [Sprachen](#languages) |
 | `--audio-demo` | Das Demo-Audiosignal nutzen |
 | `--osc-port N` | Auf OSC an Port N hören, auch wenn OSC in den Einstellungen aus ist |
@@ -10654,7 +10654,7 @@ Diese Optionen öffnen beim Start ein Fenster oder eine Seite. Sie sind praktisc
 | `--generator-select NAME` | Mit `--generators` diesen eingebauten Partikel-Clip oder diese gespeicherte Datei öffnen |
 | `--chains [0..4]` | Das Fenster Effektketten beim Start für Ebene 1 bis 4 (0 bis 3) oder den Master (4) öffnen. `--chain-select NAME` wählt darin eine Kette aus |
 | `--creator [NAME]` | Den Clip Creator beim Start öffnen, mit der eingebauten Szene dieses Namens, wenn du einen angibst |
-| `--node-editor [NAME]` | Den Node-Effekt-Editor beim Start öffnen, mit dem Effekt NAME, wenn du ihn angibst |
+| `--node-editor [NAME]` | Den Knoten-Effekt-Editor beim Start öffnen, mit dem Effekt NAME, wenn du ihn angibst |
 | `--shader-editor [DATEI]` | Den Shader-Editor beim Start öffnen, mit einer Datei aus dem Ordner shaders, wenn du eine angibst, sonst mit einer Vorlage |
 | `--routing-demo` | Ein kleines Beispiel mit Routing-Clips aufbauen und das Fenster Video-Routing öffnen, für Screenshots |
 | `--demo-update ZUSTAND` | Die Update-Karte als `available`, `downloading`, `ready` oder `later` zeigen, ohne ein echtes Update |
@@ -10799,7 +10799,7 @@ Was die letzten Versionen gebracht haben, jeweils mit der Seite, die es erklärt
 | 0.135 | Glas, das das Video darunter krümmt, eigene Material-Shader | [Glas und eigene Materialien](#creator/creator-glass) |
 | 0.134 | Halbes und doppeltes Tempo für Ableton Link und Sync-Plugins, die Link-Brücke für macOS | [Ableton Link](#sync/ableton-link), [Die Link-Brücke](#sync/link-bridge) |
 | 0.133 | Zeitleiste mit Bibliothek, Tonspuren und Inspector | [Spuren und Blöcke](#timeline/timeline-tracks) |
-| 0.133 | Mehr Knoten und Werkzeuge im Node-Effekt-Editor | [Im Graphen arbeiten](#nodes/nodes-graph) |
+| 0.133 | Mehr Knoten und Werkzeuge im Knoten-Effekt-Editor | [Im Graphen arbeiten](#nodes/nodes-graph) |
 | 0.133 | Mehr Formen, Ansichten und Tasten im Clip Creator | [Werkzeuge und Tasten für Objekte](#creator/creator-tools) |
 | 0.133 | Fünf weitere offizielle Plugins, Presets für den Stapelkonverter | [Offizielle Plugins](#plugins/official-plugins), [Stapelkonverter](#video/batch-converter) |
 
@@ -10884,7 +10884,7 @@ Wörter, die VJs, DJs und Lichtleute benutzen, als wüsste sie jeder, jedes in e
 | [Keyframe (Stream)](#stream-to-vrchat) | Ein vollständiges Bild in einem Stream. Ein neuer Zuschauer sieht vorher nichts, schick deshalb alle zwei Sekunden eines. |
 | [Keyframe (Zeitleiste)](#timeline/timeline-lanes) | Ein Punkt auf einer Regler-Spur mit einer Zeit und einem Wert. |
 | [Kick](#audio/how-it-hears) | Ein kurzer Puls, der auf 1 springt, wenn die Bassdrum schlägt. |
-| [Knoten (Node)](#nodes/nodes-what) | Ein Baustein des Node-Editors. Verbundene Knoten werden zu einem Effekt. |
+| [Knoten (Node)](#nodes/nodes-what) | Ein Baustein des Knoten-Editors. Verbundene Knoten werden zu einem Effekt. |
 | [Komposition](#presets/own-presets) | Alle Decks mit ihren Ebenen, Clips, Effekten und Farben. Ein Preset speichert sie. |
 | [LFO](#modulation/lfos) | Eine Bewegung, die sich im Takt wiederholt, zum Beispiel eine langsame Welle. |
 | [Lineares Licht](#color/color-linear) | Mischt die Ebenen so, wie sich echtes Licht addiert. Experimentell, am Anfang aus. |

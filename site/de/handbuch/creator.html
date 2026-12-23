@@ -140,7 +140,7 @@
 </li>
 <li><a href="shaders.html">Deine eigenen Shader</a>
 </li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="nodes.html">Der Knoten-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
@@ -284,7 +284,7 @@
 </li>
 <li><a href="shaders.html">Deine eigenen Shader</a>
 </li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="nodes.html">Der Knoten-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
@@ -343,7 +343,7 @@
 <p>In der Liste links versteckt oder zeigt das Auge ein Objekt. Mit den Knöpfen darüber fügst du etwas hinzu, duplizierst, löschst oder schiebst nach oben und unten.</p>
 <h2 id="creator-objects"><a class="anchor" href="#creator-objects" aria-label="Link">#</a>Objekte, Materialien und Animation</h2>
 <h3 id="creator-material"><a class="anchor" href="#creator-material" aria-label="Link">#</a>Material</h3>
-<div class="tablewrap"><table><thead><tr><th scope="col">Wert</th><th scope="col">Was er macht</th></tr></thead><tbody><tr><td>Materialart</td><td>Standard-PBR, Glas-Brechung oder Eigenes GLSL, siehe <a href="creator.html#creator-glass">Glas und eigene Materialien</a></td></tr><tr><td>Preset</td><td>Fertige Looks wie Matt, Kunststoff, Gummi, Metall, Chrom, Gold, Glas und Neon</td></tr><tr><td>Farbe, Metallisch, Rauheit</td><td>Der Grundlook. Wenig Rauheit glänzt</td></tr><tr><td>Leuchtfarbe, Leuchtstärke</td><td>Lässt die Oberfläche von selbst leuchten</td></tr><tr><td>Textur, Normalenkarte, Leuchtkarte</td><td>Bilder auf der Oberfläche</td></tr><tr><td>Deckkraft</td><td>Unter 1 wird das Objekt durchscheinend</td></tr><tr><td>Doppelseitig</td><td>Zeichnet auch die Innenseite der Form</td></tr><tr><td>Farben des Layers übernehmen</td><td>Das Objekt nimmt die Farben der Ebene, auf der es spielt. So färbst du eine Szene mit einem Klick um</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Wert</th><th scope="col">Was er macht</th></tr></thead><tbody><tr><td>Materialart</td><td>Standard-PBR, Glas-Brechung oder Eigenes GLSL, siehe <a href="creator.html#creator-glass">Glas und eigene Materialien</a></td></tr><tr><td>Preset</td><td>Fertige Looks wie Matt, Kunststoff, Gummi, Metall, Chrom, Gold, Glas und Neon</td></tr><tr><td>Farbe, Metallisch, Rauheit</td><td>Der Grundlook. Wenig Rauheit glänzt</td></tr><tr><td>Leuchtfarbe, Leuchtstärke</td><td>Lässt die Oberfläche von selbst leuchten</td></tr><tr><td>Textur, Normalenkarte, Leuchtkarte</td><td>Bilder auf der Oberfläche</td></tr><tr><td>Deckkraft</td><td>Unter 1 wird das Objekt durchscheinend</td></tr><tr><td>Doppelseitig</td><td>Zeichnet auch die Innenseite der Form</td></tr><tr><td>Farben der Ebene übernehmen</td><td>Das Objekt nimmt die Farben der Ebene, auf der es spielt. So färbst du eine Szene mit einem Klick um</td></tr></tbody></table></div>
 <p>Ein Modell behält die Materialien seiner Datei, bis du eine andere Art wählst.</p>
 <h3 id="creator-movement"><a class="anchor" href="#creator-movement" aria-label="Link">#</a>Bewegung</h3>
 <p>Unter Animation hat jedes Objekt zwei Zeilen. Jede hat ein Häkchen und eine Art:</p>
@@ -405,9 +405,9 @@
 <ul><li>Eine durchscheinende Fläche mischt sich nur mit Objekten ihrer eigenen Ebene.</li><li>Eine versteckte Ebene, eine Szene, die noch lädt, und eine Ebene mit anderer Auflösung als der Besitzer zeichnen für sich allein.</li><li>Nur der Besitzer nutzt seine Kamera und seinen Zoom.</li><li>Die älteren eingebauten Szenen behalten ihre eigenen Lichter.</li><li>Einstellungen, Leistung, Gemeinsame 3D-Welten schaltet das alles ab.</li></ul>
 <p>Ein Beispiel mit einem Preset liegt in <code>docs/examples/shared-3d-world</code> des Projekts.</p>
 <h2 id="geometry-graphs"><a class="anchor" href="#geometry-graphs" aria-label="Link">#</a>Geometrie-Graphen</h2>
-<p>Ein Geometrie-Graph baut eine Form in kleinen Schritten: mit einer Form anfangen, sie aufrauen, verdrehen, im Kreis wiederholen und von der Musik aufblähen lassen. Er ist ein eigener Graph und nicht der Node-Editor für Effekte.</p>
+<p>Ein Geometrie-Graph baut eine Form in kleinen Schritten: mit einer Form anfangen, sie aufrauen, verdrehen, im Kreis wiederholen und von der Musik aufblähen lassen. Er ist ein eigener Graph und nicht der Knoten-Editor für Effekte.</p>
 <h3 id="geometry-first"><a class="anchor" href="#geometry-first" aria-label="Link">#</a>Einen bauen</h3>
-<ol><li>Wähl Hinzufügen, Geometrie-Graph und drück Neuer Graph.</li><li>Die Liste darunter zeigt die Knoten. Node hinzufügen hängt eine Zeile an, Node entfernen nimmt eine weg.</li><li>Jeder Knoten nennt als Eingang den Knoten davor. Bring sie in diese Reihenfolge: Grundform, Unterteilen, Rauschen, Instanz, Ausgabe.</li><li>Wähl in der Grundform eine Form, in Unterteilen 2 Stufen, in Rauschen eine Stärke und in Instanz einen Ring.</li><li>Schau auf die Zeile unter der Liste. Sie zeigt Eckpunkte, Dreiecke und Kopien.</li></ol>
+<ol><li>Wähl Hinzufügen, Geometrie-Graph und drück Neuer Graph.</li><li>Die Liste darunter zeigt die Knoten. Knoten hinzufügen hängt eine Zeile an, Knoten entfernen nimmt eine weg.</li><li>Jeder Knoten nennt als Eingang den Knoten davor. Bring sie in diese Reihenfolge: Grundform, Unterteilen, Rauschen, Instanz, Ausgabe.</li><li>Wähl in der Grundform eine Form, in Unterteilen 2 Stufen, in Rauschen eine Stärke und in Instanz einen Ring.</li><li>Schau auf die Zeile unter der Liste. Sie zeigt Eckpunkte, Dreiecke und Kopien.</li></ol>
 <p>Zeichenfläche öffnen zeigt dieselben Knoten mit Verbindungen, Kommentaren, Suche, Kopieren und Einfügen. Graph duplizieren macht eine Kopie zum Ausprobieren, Graph löschen entfernt den Graphen.</p>
 <h3 id="geometry-nodes"><a class="anchor" href="#geometry-nodes" aria-label="Link">#</a>Die Knoten</h3>
 <div class="tablewrap"><table><thead><tr><th scope="col">Knoten</th><th scope="col">Was er macht</th></tr></thead><tbody><tr><td>Grundform</td><td>Der Anfang, eine der eingebauten Formen</td></tr><tr><td>Unterteilen</td><td>Teilt jedes Dreieck, 1 bis 4 Stufen. Jede Stufe macht etwa viermal so viele</td></tr><tr><td>Transformation</td><td>Verschiebt, dreht und skaliert. Eine negative Skalierung spiegelt</td></tr><tr><td>Rauschen</td><td>Drückt die Oberfläche hinein und heraus: Stärke, Frequenz, Oktaven (1 bis 4), Startwert. Wirkt am besten nach Unterteilen</td></tr><tr><td>Verdrehung</td><td>Dreht die Form um die senkrechte Achse, je höher, desto mehr</td></tr><tr><td>Zusammenführen</td><td>Fügt zwei Formen zusammen</td></tr><tr><td>Instanz</td><td>Wiederholt die Form als Ring, Reihe, Raster oder Streuung, bis zu 1.024-mal. Zusammenführen muss davor stehen, und eine Instanz lässt sich nicht noch einmal wiederholen. Größen-Abweichung macht die Kopien verschieden groß, Startwert gibt eine andere Verteilung</td></tr><tr><td>Material</td><td>Farbe, Metallisch, Rauheit und Glühen für das Ergebnis</td></tr><tr><td>Audio</td><td>Eine Reaktion auf die Musik, bis zu vier pro Graph</td></tr><tr><td>Ausgabe</td><td>Das Ende. Es muss genau eine geben</td></tr></tbody></table></div>

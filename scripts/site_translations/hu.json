@@ -18,6 +18,8 @@
   "Dashboard": "Irányítópult",
   "Shader editor": "Shader-szerkesztő",
   "Shared 3D worlds": "Közös 3D-világok",
+  "Audio input and analysis": "Hangbemenet és elemzés",
+  "How sound gets in, also from a single program, and what the analysis finds in it.": "Hogyan jut be a hang, akár egyetlen programból is, és mit talál benne az elemzés.",
   "Clip sound": "Klip hangja",
   "Media manager": "Médiakezelő",
   "Optical flow": "Optikai áramlás",

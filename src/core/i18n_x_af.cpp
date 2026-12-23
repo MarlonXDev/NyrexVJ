@@ -8164,8 +8164,6 @@ extern const Translation kAfrikaans[] = {
     {"The VRSL strip needs a picture in 16:9.", "Die VRSL-strook het 'n beeld in 16:9 nodig."},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "Die tyd en die datum in nodusse en shaders tel vanaf die oomblik dat die taak begin, so twee lêers is nie dieselfde nie."},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "MIDI- en OSC-nodusse behou die waardes wat hulle het wanneer die taak begin."},
-    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
-    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 extern const int kAfrikaansSize = static_cast<int>(sizeof(kAfrikaans) / sizeof(kAfrikaans[0]));

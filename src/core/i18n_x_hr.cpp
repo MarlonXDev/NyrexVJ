@@ -8164,8 +8164,6 @@ extern const Translation kCroatian[] = {
     {"The VRSL strip needs a picture in 16:9.", "VRSL traka treba sliku u omjeru 16:9."},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "Vrijeme i datum u čvorovima i shaderima teku od trenutka kad posao počne, pa dvije datoteke nisu iste."},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "MIDI i OSC čvorovi zadržavaju vrijednosti koje imaju na početku posla."},
-    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
-    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 extern const int kCroatianSize = static_cast<int>(sizeof(kCroatian) / sizeof(kCroatian[0]));

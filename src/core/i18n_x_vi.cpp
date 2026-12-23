@@ -8164,8 +8164,6 @@ extern const Translation kVietnamese[] = {
     {"The VRSL strip needs a picture in 16:9.", "Dải VRSL cần hình 16:9."},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "Giờ và ngày trong các nút và shader được tính từ lúc tác vụ bắt đầu, nên hai tệp không giống hệt nhau."},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "Các nút MIDI và OSC giữ nguyên giá trị có lúc tác vụ bắt đầu."},
-    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
-    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 extern const int kVietnameseSize = static_cast<int>(sizeof(kVietnamese) / sizeof(kVietnamese[0]));

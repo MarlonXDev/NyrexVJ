@@ -8164,8 +8164,6 @@ extern const Translation kFilipino[] = {
     {"The VRSL strip needs a picture in 16:9.", "Kailangan ng VRSL strip ng larawang 16:9."},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "Bumibilang ang oras ng araw at ang petsa sa mga node at shader mula sa sandaling magsimula ang job, kaya hindi magkapareho ang dalawang file."},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "Pinapanatili ng mga MIDI at OSC node ang mga value nila noong magsimula ang job."},
-    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
-    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 extern const int kFilipinoSize = static_cast<int>(sizeof(kFilipino) / sizeof(kFilipino[0]));

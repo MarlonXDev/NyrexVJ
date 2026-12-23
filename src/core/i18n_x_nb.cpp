@@ -8164,8 +8164,6 @@ extern const Translation kNorwegian[] = {
     {"The VRSL strip needs a picture in 16:9.", "VRSL-stripen trenger et bilde i 16:9."},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "Klokkeslettet og datoen i noder og shadere telles fra øyeblikket jobben starter, så to filer blir ikke like."},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "MIDI- og OSC-noder beholder verdiene de har når jobben starter."},
-    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
-    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 extern const int kNorwegianSize = static_cast<int>(sizeof(kNorwegian) / sizeof(kNorwegian[0]));

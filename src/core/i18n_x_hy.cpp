@@ -8164,8 +8164,6 @@ extern const Translation kArmenian[] = {
     {"The VRSL strip needs a picture in 16:9.", "VRSL ժապավենին պետք է 16:9 պատկեր։"},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "Օրվա ժամը և ամսաթիվը հանգույցներում և շեյդերներում հաշվվում են աշխատանքի մեկնարկից, ուստի երկու ֆայլերը նույնը չեն լինում։"},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "MIDI և OSC հանգույցները պահում են այն արժեքները, որոնք ունեն աշխատանքի մեկնարկին։"},
-    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
-    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 extern const int kArmenianSize = static_cast<int>(sizeof(kArmenian) / sizeof(kArmenian[0]));

@@ -8166,8 +8166,6 @@ const Translation kPolish[] = {
     {"The VRSL strip needs a picture in 16:9.", "Pasek VRSL potrzebuje obrazu w formacie 16:9."},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "Godzina i data w węzłach i shaderach liczą się od chwili rozpoczęcia zadania, więc dwa pliki nie są takie same."},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "Węzły MIDI i OSC zachowują wartości, które mają w chwili rozpoczęcia zadania."},
-    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
-    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 }

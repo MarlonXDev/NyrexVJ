@@ -8164,8 +8164,6 @@ extern const Translation kHungarian[] = {
     {"The VRSL strip needs a picture in 16:9.", "A VRSL-sávhoz 16:9 arányú kép kell."},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "A node-okban és a shaderekben a pontos idő és a dátum a feladat indulásától számít, ezért két fájl nem egyforma."},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "A MIDI- és OSC-node-ok a feladat indulásakor érvényes értéküket tartják."},
-    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
-    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 extern const int kHungarianSize = static_cast<int>(sizeof(kHungarian) / sizeof(kHungarian[0]));

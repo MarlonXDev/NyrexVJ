@@ -8166,8 +8166,6 @@ const Translation kDanish[] = {
     {"The VRSL strip needs a picture in 16:9.", "VRSL-strimlen kræver et billede i 16:9."},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "Klokkeslættet og datoen i noder og shadere tælles fra det øjeblik, jobbet starter, så to filer er ikke ens."},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "MIDI- og OSC-noder beholder de værdier, de har, når jobbet starter."},
-    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
-    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 }

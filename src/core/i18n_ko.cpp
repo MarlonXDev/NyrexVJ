@@ -8166,8 +8166,6 @@ const Translation kKorean[] = {
     {"The VRSL strip needs a picture in 16:9.", "VRSL 스트립에는 16:9 화면이 필요합니다."},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "노드와 셰이더의 시각과 날짜는 작업이 시작되는 순간부터 흐르므로 두 파일이 똑같지는 않습니다."},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "MIDI와 OSC 노드는 작업이 시작될 때의 값을 유지합니다."},
-    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
-    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 }

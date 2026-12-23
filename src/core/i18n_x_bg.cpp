@@ -8164,8 +8164,6 @@ extern const Translation kBulgarian[] = {
     {"The VRSL strip needs a picture in 16:9.", "VRSL лентата има нужда от картина във формат 16:9."},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "Часът и датата във възлите и шейдърите вървят от момента, в който започне задачата, затова два файла не са еднакви."},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "MIDI и OSC възлите запазват стойностите, които имат, когато започне задачата."},
-    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
-    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 extern const int kBulgarianSize = static_cast<int>(sizeof(kBulgarian) / sizeof(kBulgarian[0]));

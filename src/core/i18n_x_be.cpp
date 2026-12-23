@@ -7518,6 +7518,7 @@ extern const Translation kBelarusian[] = {
     {"This address has no HLS or MPEG-TS video stream. The page of a video portal cannot be opened here", "Па гэтым адрасе няма відэапатоку HLS або MPEG-TS. Старонку відэапартала тут адкрыць нельга"},
     {"Streams from the network are untrusted data. Only open addresses you know. Allowed: rtsp://, rtspt://, srt://, udp://, http:// and https:// (HLS or MPEG-TS).", "Даныя патокаў з сеткі ненадзейныя. Адкрывай толькі адрасы, якія ведаеш. Дазволена: rtsp://, rtspt://, srt://, udp://, http:// і https:// (HLS або MPEG-TS)."},
     {"Examples: rtspt://server/live/name, rtsp://192.168.1.20:8554/live, https://server/live/name.ts, srt://host:9000, udp://@192.168.1.5:5000", "Прыклады: rtspt://server/live/name, rtsp://192.168.1.20:8554/live, https://server/live/name.ts, srt://host:9000, udp://@192.168.1.5:5000"},
+    {"in %s", "праз %s"},
 };
 
 extern const int kBelarusianSize = static_cast<int>(sizeof(kBelarusian) / sizeof(kBelarusian[0]));

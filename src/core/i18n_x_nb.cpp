@@ -7780,6 +7780,7 @@ extern const Translation kNorwegian[] = {
     {"Use for decks", "Bruk for decks"},
     {"What it changes", "Hva den endrer"},
     {"Wide LED walls", "Brede LED-vegger"},
+    {"in %s", "om %s"},
 };
 
 extern const int kNorwegianSize = static_cast<int>(sizeof(kNorwegian) / sizeof(kNorwegian[0]));

@@ -7782,6 +7782,7 @@ const Translation kGerman[] = {
     {"Use for decks", "Für Decks benutzen"},
     {"What it changes", "Was er ändert"},
     {"Wide LED walls", "Breite LED-Wände"},
+    {"in %s", "in %s"},
 };
 
 }

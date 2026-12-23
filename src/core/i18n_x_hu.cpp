@@ -7518,6 +7518,7 @@ extern const Translation kHungarian[] = {
     {"This address has no HLS or MPEG-TS video stream. The page of a video portal cannot be opened here", "Ezen a címen nincs HLS- vagy MPEG-TS-videófolyam. Egy videóportál oldala itt nem nyitható meg"},
     {"Streams from the network are untrusted data. Only open addresses you know. Allowed: rtsp://, rtspt://, srt://, udp://, http:// and https:// (HLS or MPEG-TS).", "A hálózatról érkező streamek nem megbízható adatok. Csak ismert címeket nyiss meg. Engedélyezett: rtsp://, rtspt://, srt://, udp://, http:// és https:// (HLS vagy MPEG-TS)."},
     {"Examples: rtspt://server/live/name, rtsp://192.168.1.20:8554/live, https://server/live/name.ts, srt://host:9000, udp://@192.168.1.5:5000", "Példák: rtspt://server/live/name, rtsp://192.168.1.20:8554/live, https://server/live/name.ts, srt://host:9000, udp://@192.168.1.5:5000"},
+    {"in %s", "%s múlva"},
 };
 
 extern const int kHungarianSize = static_cast<int>(sizeof(kHungarian) / sizeof(kHungarian[0]));

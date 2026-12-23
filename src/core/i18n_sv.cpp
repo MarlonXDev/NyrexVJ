@@ -7782,6 +7782,7 @@ const Translation kSwedish[] = {
     {"Use for decks", "Använd för decks"},
     {"What it changes", "Vad den ändrar"},
     {"Wide LED walls", "Breda LED-väggar"},
+    {"in %s", "om %s"},
 };
 
 }

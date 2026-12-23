@@ -7780,6 +7780,7 @@ extern const Translation kAfrikaans[] = {
     {"Use for decks", "Gebruik vir decks"},
     {"What it changes", "Wat dit verander"},
     {"Wide LED walls", "Breë LED-mure"},
+    {"in %s", "oor %s"},
 };
 
 extern const int kAfrikaansSize = static_cast<int>(sizeof(kAfrikaans) / sizeof(kAfrikaans[0]));

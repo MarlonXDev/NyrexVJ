@@ -7518,6 +7518,7 @@ extern const Translation kGeorgian[] = {
     {"This address has no HLS or MPEG-TS video stream. The page of a video portal cannot be opened here", "ამ მისამართზე HLS ან MPEG-TS ვიდეოსტრიმი არ არის. ვიდეოპორტალის გვერდი აქ ვერ გაიხსნება"},
     {"Streams from the network are untrusted data. Only open addresses you know. Allowed: rtsp://, rtspt://, srt://, udp://, http:// and https:// (HLS or MPEG-TS).", "ქსელიდან მოსული სტრიმები არასანდო მონაცემებია. გახსენი მხოლოდ შენთვის ცნობილი მისამართები. დაშვებულია: rtsp://, rtspt://, srt://, udp://, http:// და https:// (HLS ან MPEG-TS)."},
     {"Examples: rtspt://server/live/name, rtsp://192.168.1.20:8554/live, https://server/live/name.ts, srt://host:9000, udp://@192.168.1.5:5000", "მაგალითები: rtspt://server/live/name, rtsp://192.168.1.20:8554/live, https://server/live/name.ts, srt://host:9000, udp://@192.168.1.5:5000"},
+    {"in %s", "%s შემდეგ"},
 };
 
 extern const int kGeorgianSize = static_cast<int>(sizeof(kGeorgian) / sizeof(kGeorgian[0]));

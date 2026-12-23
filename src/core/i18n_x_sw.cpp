@@ -7780,6 +7780,7 @@ extern const Translation kSwahili[] = {
     {"Use for decks", "Tumia kwa deck"},
     {"What it changes", "Inachobadilisha"},
     {"Wide LED walls", "Kuta pana za LED"},
+    {"in %s", "baada ya %s"},
 };
 
 extern const int kSwahiliSize = static_cast<int>(sizeof(kSwahili) / sizeof(kSwahili[0]));

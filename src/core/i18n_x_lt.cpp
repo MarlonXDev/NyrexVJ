@@ -7518,6 +7518,7 @@ extern const Translation kLithuanian[] = {
     {"This address has no HLS or MPEG-TS video stream. The page of a video portal cannot be opened here", "Šiuo adresu nėra HLS ar MPEG-TS vaizdo srauto. Vaizdo portalo puslapio čia atverti negalima"},
     {"Streams from the network are untrusted data. Only open addresses you know. Allowed: rtsp://, rtspt://, srt://, udp://, http:// and https:// (HLS or MPEG-TS).", "Srautai iš tinklo yra nepatikimi duomenys. Atverk tik žinomus adresus. Leidžiama: rtsp://, rtspt://, srt://, udp://, http:// ir https:// (HLS arba MPEG-TS)."},
     {"Examples: rtspt://server/live/name, rtsp://192.168.1.20:8554/live, https://server/live/name.ts, srt://host:9000, udp://@192.168.1.5:5000", "Pavyzdžiai: rtspt://server/live/name, rtsp://192.168.1.20:8554/live, https://server/live/name.ts, srt://host:9000, udp://@192.168.1.5:5000"},
+    {"in %s", "po %s"},
 };
 
 extern const int kLithuanianSize = static_cast<int>(sizeof(kLithuanian) / sizeof(kLithuanian[0]));

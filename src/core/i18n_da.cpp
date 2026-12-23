@@ -7782,6 +7782,7 @@ const Translation kDanish[] = {
     {"Use for decks", "Brug til decks"},
     {"What it changes", "Hvad det ændrer"},
     {"Wide LED walls", "Brede LED-vægge"},
+    {"in %s", "om %s"},
 };
 
 }

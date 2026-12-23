@@ -7780,6 +7780,7 @@ extern const Translation kIcelandic[] = {
     {"Use for decks", "Nota fyrir deck"},
     {"What it changes", "Hverju það breytir"},
     {"Wide LED walls", "Breiðir LED-veggir"},
+    {"in %s", "eftir %s"},
 };
 
 extern const int kIcelandicSize = static_cast<int>(sizeof(kIcelandic) / sizeof(kIcelandic[0]));

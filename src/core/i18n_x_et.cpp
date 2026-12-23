@@ -7780,6 +7780,7 @@ extern const Translation kEstonian[] = {
     {"Use for decks", "Kasuta deckide jaoks"},
     {"What it changes", "Mida see muudab"},
     {"Wide LED walls", "Laiad LED-seinad"},
+    {"in %s", "%s pärast"},
 };
 
 extern const int kEstonianSize = static_cast<int>(sizeof(kEstonian) / sizeof(kEstonian[0]));

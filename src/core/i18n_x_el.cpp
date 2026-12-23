@@ -7518,6 +7518,7 @@ extern const Translation kGreek[] = {
     {"This address has no HLS or MPEG-TS video stream. The page of a video portal cannot be opened here", "Αυτή η διεύθυνση δεν έχει ροή βίντεο HLS ή MPEG-TS. Η σελίδα μιας πύλης βίντεο δεν ανοίγει εδώ"},
     {"Streams from the network are untrusted data. Only open addresses you know. Allowed: rtsp://, rtspt://, srt://, udp://, http:// and https:// (HLS or MPEG-TS).", "Τα streams από το δίκτυο είναι μη αξιόπιστα δεδομένα. Άνοιγε μόνο διευθύνσεις που γνωρίζεις. Επιτρέπονται: rtsp://, rtspt://, srt://, udp://, http:// και https:// (HLS ή MPEG-TS)."},
     {"Examples: rtspt://server/live/name, rtsp://192.168.1.20:8554/live, https://server/live/name.ts, srt://host:9000, udp://@192.168.1.5:5000", "Παραδείγματα: rtspt://server/live/name, rtsp://192.168.1.20:8554/live, https://server/live/name.ts, srt://host:9000, udp://@192.168.1.5:5000"},
+    {"in %s", "σε %s"},
 };
 
 extern const int kGreekSize = static_cast<int>(sizeof(kGreek) / sizeof(kGreek[0]));

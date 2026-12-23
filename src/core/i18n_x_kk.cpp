@@ -7518,6 +7518,7 @@ extern const Translation kKazakh[] = {
     {"This address has no HLS or MPEG-TS video stream. The page of a video portal cannot be opened here", "Бұл мекенжайда HLS не MPEG-TS бейне ағыны жоқ. Бейне порталының бетін мұнда ашу мүмкін емес"},
     {"Streams from the network are untrusted data. Only open addresses you know. Allowed: rtsp://, rtspt://, srt://, udp://, http:// and https:// (HLS or MPEG-TS).", "Желіден келетін ағындар сенімсіз деректер болып саналады. Тек өзің білетін мекенжайларды аш. Рұқсат етілгендер: rtsp://, rtspt://, srt://, udp://, http:// және https:// (HLS немесе MPEG-TS)."},
     {"Examples: rtspt://server/live/name, rtsp://192.168.1.20:8554/live, https://server/live/name.ts, srt://host:9000, udp://@192.168.1.5:5000", "Мысалдар: rtspt://server/live/name, rtsp://192.168.1.20:8554/live, https://server/live/name.ts, srt://host:9000, udp://@192.168.1.5:5000"},
+    {"in %s", "%s кейін"},
 };
 
 extern const int kKazakhSize = static_cast<int>(sizeof(kKazakh) / sizeof(kKazakh[0]));

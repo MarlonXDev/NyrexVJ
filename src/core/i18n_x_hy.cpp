@@ -7518,6 +7518,7 @@ extern const Translation kArmenian[] = {
     {"This address has no HLS or MPEG-TS video stream. The page of a video portal cannot be opened here", "Այս հասցեում HLS կամ MPEG-TS տեսահոսք չկա։ Տեսապորտալի էջն այստեղ հնարավոր չէ բացել"},
     {"Streams from the network are untrusted data. Only open addresses you know. Allowed: rtsp://, rtspt://, srt://, udp://, http:// and https:// (HLS or MPEG-TS).", "Ցանցից եկող հոսքերը չվստահված տվյալներ են։ Բացիր միայն քեզ հայտնի հասցեներ։ Թույլատրված են. rtsp://, rtspt://, srt://, udp://, http:// և https:// (HLS կամ MPEG-TS)։"},
     {"Examples: rtspt://server/live/name, rtsp://192.168.1.20:8554/live, https://server/live/name.ts, srt://host:9000, udp://@192.168.1.5:5000", "Օրինակներ. rtspt://server/live/name, rtsp://192.168.1.20:8554/live, https://server/live/name.ts, srt://host:9000, udp://@192.168.1.5:5000"},
+    {"in %s", "%s հետո"},
 };
 
 extern const int kArmenianSize = static_cast<int>(sizeof(kArmenian) / sizeof(kArmenian[0]));

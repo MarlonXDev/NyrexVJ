@@ -7780,6 +7780,7 @@ extern const Translation kFinnish[] = {
     {"Use for decks", "Käytä deckeille"},
     {"What it changes", "Mitä se muuttaa"},
     {"Wide LED walls", "Leveät LED-seinät"},
+    {"in %s", "%s kuluttua"},
 };
 
 extern const int kFinnishSize = static_cast<int>(sizeof(kFinnish) / sizeof(kFinnish[0]));

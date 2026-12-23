@@ -7782,6 +7782,7 @@ const Translation kDutch[] = {
     {"Use for decks", "Voor decks gebruiken"},
     {"What it changes", "Wat hij verandert"},
     {"Wide LED walls", "Brede LED-wanden"},
+    {"in %s", "over %s"},
 };
 
 }

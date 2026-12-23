@@ -409,13 +409,32 @@ void App::buildSettingsTest(const std::function<void(const std::string&)>& shot)
         uiLockPin_.clear();
         ImGui::ClosePopupsOverWindow(nullptr, false);
     });
-    add([]() { ImGui::SetWindowFocus("###deck"); }, 4);
-    press(ImGuiKey_2, false, false);
     const auto secondColumn = [playing]() {
         const std::array<int, kLayerCount> columns = playing();
         return std::find(columns.begin(), columns.end(), 1) != columns.end();
     };
+    const auto secondCell = std::make_shared<int>(-1);
+    add([this, secondCell]() {
+        Layer& layer = engine_.comp.layers[0];
+        *secondCell = layer.cells[1];
+        layer.setCell(1, std::max(*secondCell, 0));
+        ImGui::SetWindowFocus("###deck");
+    }, 4);
+    press(ImGuiKey_2, false, false);
     add(nullptr, 60, [secondColumn, record]() { record("live safety: the key 2 plays column 2 while the deck is in front", secondColumn(), ""); }, secondColumn);
+    add([this]() {
+        for (int layer = 0; layer < kLayerCount; ++layer) {
+            engine_.clearLayer(layer);
+        }
+        ImGui::SetWindowFocus(nullptr);
+    }, 4);
+    press(ImGuiKey_2, false, false);
+    add(nullptr, 60, [this, secondColumn, secondCell, record]() {
+        const ImGuiWindow* focus = ImGui::GetCurrentContext()->NavWindow;
+        record("live safety: the key 2 also plays column 2 when no window has the focus, as after a start", secondColumn() && focus == nullptr, focus != nullptr ? std::string("focus in ") + focus->Name : "no focus");
+        engine_.clearLayer(0);
+        engine_.comp.layers[0].setCell(1, *secondCell);
+    }, secondColumn);
 
     add([this]() {
         openSettings(SettingsShortcuts);

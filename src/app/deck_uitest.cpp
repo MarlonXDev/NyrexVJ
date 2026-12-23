@@ -429,23 +429,25 @@ void App::buildDeckTest(const std::function<void(const std::string&)>& shot) {
     add(nullptr, 20);
     shot("deck-from-folder");
 
-    add([this]() {
+    const auto guest = std::make_shared<int>(0);
+    add([this, guest]() {
         Composition& comp = engine_.comp;
-        comp.deckUsed[1] = true;
+        *guest = comp.activeDeck == 2 ? 3 : 2;
+        comp.deckUsed[static_cast<size_t>(*guest)] = true;
         LineUpEntry entry;
         entry.name = "DJ with a deck";
-        entry.deck = 1;
+        entry.deck = *guest;
         addLineUpEntry(comp.lineup, entry);
         history_.checkpoint(comp);
-        prepareDeckNumber(1);
-        moveDeckTo(1, 5);
+        prepareDeckNumber(*guest);
+        moveDeckTo(*guest, 5);
     }, 4, nullptr, [this, record]() {
         const std::vector<LineUpEntry>& entries = engine_.comp.lineup.entries;
         record("a DJ and the preparation keep their deck when its tab is moved", !entries.empty() && entries.back().deck == 5 && engine_.preparedDeck() == 5, "line-up " + std::to_string(entries.empty() ? -1 : entries.back().deck + 1) + ", prepared " + std::to_string(engine_.preparedDeck() + 1));
     });
-    add([this]() { undoEdit(); }, 4, nullptr, [this, record]() {
+    add([this]() { undoEdit(); }, 4, nullptr, [this, record, guest]() {
         const std::vector<LineUpEntry>& entries = engine_.comp.lineup.entries;
-        record("undo of the move takes both back", !entries.empty() && entries.back().deck == 1 && engine_.preparedDeck() == 1, "line-up " + std::to_string(entries.empty() ? -1 : entries.back().deck + 1) + ", prepared " + std::to_string(engine_.preparedDeck() + 1));
+        record("undo of the move takes both back", !entries.empty() && entries.back().deck == *guest && engine_.preparedDeck() == *guest, "line-up " + std::to_string(entries.empty() ? -1 : entries.back().deck + 1) + ", prepared " + std::to_string(engine_.preparedDeck() + 1));
         prepareDeckNumber(-1);
     });
     const auto onAir = std::make_shared<int>(0);

@@ -19,6 +19,7 @@
 #include "audio/clip_audio_source.hpp"
 #include "media/media_image.hpp"
 #include "core/media_manager.hpp"
+#include "core/utf.hpp"
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
 
@@ -105,7 +106,7 @@ api::SlotInfo slotInfo(const EffectSlot& slot) {
 }
 
 std::string limitName(const std::string& text) {
-    return text.size() > 120 ? text.substr(0, 120) : text;
+    return text.size() > 120 ? utf::cut(text, 120) : text;
 }
 
 }
@@ -713,7 +714,7 @@ api::Result ApiSystem::execute(const api::Command& command) {
             entry["canOpen"] = exists && std::string(kind) != "unknown";
             list.push_back(entry);
         }
-        result.data = nlohmann::json{{"files", list}}.dump();
+        result.data = nlohmann::json{{"files", list}}.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
         result.ok = true;
         result.status = 200;
         return result;
@@ -743,7 +744,7 @@ api::Result ApiSystem::execute(const api::Command& command) {
             }
             list.push_back(entry);
         }
-        result.data = nlohmann::json{{"videos", list}}.dump();
+        result.data = nlohmann::json{{"videos", list}}.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
         result.ok = true;
         result.status = 200;
         return result;

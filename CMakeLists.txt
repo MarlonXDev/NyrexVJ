@@ -322,6 +322,7 @@ set(NYREXVJ_CORE_SOURCES
     src/audio/audio_routing.cpp
     src/audio/clip_audio_driver.cpp
     src/render/asset_import.cpp
+    src/render/import_job.cpp
     src/render/resoport_import.cpp
     src/render/clip_library.cpp
     src/render/shader_source.cpp
@@ -347,6 +348,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/key_binding.cpp
     src/core/wav_writer.cpp
     src/core/composition_shape.cpp
+    src/core/shape_targets.cpp
     src/core/text_layout.cpp
     src/core/text_tokens.cpp
     src/core/text_sources.cpp
@@ -418,6 +420,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/person_model.cpp
     src/core/flow_synth.cpp
     src/core/color_lut.cpp
+    src/core/utf.cpp
     src/core/venue_setup.cpp
     src/core/mask_images.cpp
     src/core/graph_workspace.cpp
@@ -498,6 +501,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/collab_host.cpp
     src/core/collab_client.cpp
     src/core/collab_bridge.cpp
+    src/core/edit_fields.cpp
     src/core/edit_history.cpp
     src/core/edit_clipboard.cpp
     src/core/cell_files.cpp
@@ -530,6 +534,7 @@ set(NYREXVJ_CORE_SOURCES
     src/media/camera_capture.cpp
     src/media/stream_capture.cpp
     src/media/hap.cpp
+    src/media/media_file_state.cpp
     src/media/media_image.cpp
     src/media/media_jobs.cpp
     src/media/playback_driver.cpp
@@ -729,6 +734,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/pixelmap_selftest.cpp
     src/app/stagesim_selftest.cpp
     src/app/transport_selftest.cpp
+    src/app/deck_selftest.cpp
     src/app/stagetool_selftest.cpp
     src/app/djshow_selftest.cpp
     src/app/offline_selftest.cpp
@@ -752,6 +758,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_browser.cpp
     src/app/ui_chrome.cpp
     src/app/ui_deck.cpp
+    src/app/ui_deck_cells.cpp
     src/app/ui_monitors.cpp
     src/app/ui_icons.cpp
     src/app/ui_animations.cpp
@@ -799,6 +806,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_events.cpp
     src/app/shader_editor_uitest.cpp
     src/app/interface_uitest.cpp
+    src/app/deck_uitest.cpp
     src/app/pack_cli.cpp
     src/app/resoport_cli.cpp
     src/render/engine.cpp
@@ -874,6 +882,9 @@ if(WIN32)
     set(NYREXVJ_ICON_PATH "${CMAKE_SOURCE_DIR}/resources/nyrexvj.ico")
     configure_file(resources/nyrexvj.rc.in ${CMAKE_BINARY_DIR}/nyrexvj.rc @ONLY)
     list(APPEND NYREXVJ_APP_SOURCES ${CMAKE_BINARY_DIR}/nyrexvj.rc)
+    if(MSVC)
+        list(APPEND NYREXVJ_APP_SOURCES resources/nyrexvj.manifest)
+    endif()
 elseif(APPLE AND NYREXVJ_SYPHON)
     list(APPEND NYREXVJ_APP_SOURCES src/render/spout_output_mac.mm src/render/spout_input_mac.mm)
     set_source_files_properties(src/render/spout_output_mac.mm src/render/spout_input_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
@@ -1311,6 +1322,14 @@ if(NYREXVJ_BUILD_TESTS)
     target_link_libraries(nvj_fade_independence_tests PRIVATE nvj_core glad)
     target_include_directories(nvj_fade_independence_tests PRIVATE tests)
     add_test(NAME nvj_fade_independence_tests COMMAND nvj_fade_independence_tests)
+    add_executable(nvj_utf_tests tests/test_utf.cpp)
+    target_link_libraries(nvj_utf_tests PRIVATE nvj_core)
+    target_include_directories(nvj_utf_tests PRIVATE tests)
+    add_test(NAME nvj_utf_tests COMMAND nvj_utf_tests)
+    add_executable(nvj_import_job_tests tests/test_import_job.cpp)
+    target_link_libraries(nvj_import_job_tests PRIVATE nvj_core)
+    target_include_directories(nvj_import_job_tests PRIVATE tests)
+    add_test(NAME nvj_import_job_tests COMMAND nvj_import_job_tests)
     add_executable(nvj_edit_history_tests tests/test_edit_history.cpp)
     target_link_libraries(nvj_edit_history_tests PRIVATE nvj_core)
     target_include_directories(nvj_edit_history_tests PRIVATE tests)

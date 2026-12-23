@@ -4,6 +4,7 @@
 #include "core/node_graph.hpp"
 #include "core/preset.hpp"
 #include "core/sha256.hpp"
+#include "media/media_image.hpp"
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
 #include "render/shader_source.hpp"
@@ -53,6 +54,11 @@ std::string extensionOf(const std::string& name) {
 std::string stemOf(const std::string& name) {
     const size_t dot = name.find_last_of('.');
     return dot == std::string::npos || dot == 0 ? name : name.substr(0, dot);
+}
+
+std::string folderOfItem(Kind kind, const std::string& name) {
+    const size_t slash = kind == Kind::Media ? name.find('/') : std::string::npos;
+    return slash == std::string::npos ? std::string() : name.substr(0, slash);
 }
 
 bool readText(const fs::path& file, size_t maxBytes, std::string& out) {
@@ -269,6 +275,10 @@ private:
         auto entry = catalogue_.clips.find(clip);
         if (entry != catalogue_.clips.end()) {
             const CatalogueEntry& found = entry->second;
+            if (found.kind == Kind::Media && isSequencePattern(u8text(found.path))) {
+                addSequence(clip, found, neededBy);
+                return;
+            }
             addFile(found.kind, found.fileName, found.path, neededBy);
             if (found.kind == Kind::Model && extensionOf(found.fileName) == ".gltf") {
                 std::string text;
@@ -304,6 +314,29 @@ private:
             return;
         }
         plan.warnings.push_back({Warn::UnknownClip, clip});
+    }
+
+    void addSequence(const std::string& clip, const CatalogueEntry& entry, const std::string& neededBy) {
+        const std::string folder = clip.substr(clip.find(' ') + 1);
+        const std::vector<fs::path> frames = sequenceFiles(u8text(entry.path), kMaxSequenceFrames);
+        if (frames.size() > limits_.maxEntries / 2) {
+            PlanItem item;
+            item.source.kind = Kind::Media;
+            item.source.name = folder;
+            item.source.file = entry.path;
+            item.source.include = false;
+            item.problem = Problem::TooLarge;
+            item.neededBy.insert(neededBy);
+            plan.items.push_back(std::move(item));
+            return;
+        }
+        if (frames.empty()) {
+            addFile(Kind::Media, folder + "/" + entry.fileName, entry.path, neededBy);
+            return;
+        }
+        for (const fs::path& frame : frames) {
+            addFile(Kind::Media, folder + "/" + u8text(frame.filename()), frame, neededBy);
+        }
     }
 
     void addEffect(const std::string& effect, const std::string& neededBy) {
@@ -551,6 +584,10 @@ void collectShaderMediaReferences(const std::string& shaderText, std::set<std::s
 }
 
 std::string clipNameForFile(Kind kind, const std::string& fileName) {
+    const std::string folder = folderOfItem(kind, fileName);
+    if (!folder.empty()) {
+        return videoClipName(stemOf(folder));
+    }
     const std::string stem = stemOf(fileName);
     switch (kind) {
         case Kind::Media:
@@ -779,6 +816,30 @@ ImportPlan planImport(const fs::path& package, const Inspection& inspection, con
         taken.insert(pairKey(item.kind, item.name));
     }
 
+    struct FolderChoice {
+        bool different = false;
+        std::string renamed;
+    };
+    std::map<std::string, FolderChoice> folders;
+    for (const Item& item : manifest.items) {
+        const std::string folder = folderOfItem(item.kind, item.name);
+        if (folder.empty() || !item.included) {
+            continue;
+        }
+        std::error_code ec;
+        const fs::path target = layout.media / u8path(folder);
+        FolderChoice& choice = folders[folder];
+        if (!choice.different && fs::exists(target, ec) && !sameFile(layout.pathFor(item.kind, item.name), item.size, item.sha256)) {
+            choice.different = true;
+            for (int number = 2; number < 1000 && choice.renamed.empty(); ++number) {
+                const std::string candidate = folder + " (" + std::to_string(number) + ")";
+                if (!fs::exists(layout.media / u8path(candidate), ec) && isSafeItemName(Kind::Media, candidate + "/1.png")) {
+                    choice.renamed = candidate;
+                }
+            }
+        }
+    }
+
     Progress state;
     state.total = manifest.items.size();
     size_t index = 0;
@@ -817,6 +878,18 @@ ImportPlan planImport(const fs::path& package, const Inspection& inspection, con
         if (!wanted) {
             entry.state = State::NotApplied;
             entry.action = Action::Skip;
+            plan.entries.push_back(std::move(entry));
+            continue;
+        }
+        const auto folder = folders.find(folderOfItem(item.kind, item.name));
+        if (item.included && folder != folders.end() && folder->second.different) {
+            entry.state = State::Different;
+            entry.action = options.policy == Policy::Replace ? Action::ReplaceFile : Action::Skip;
+            if (options.policy == Policy::KeepBoth && !folder->second.renamed.empty()) {
+                entry.action = Action::CopyRenamed;
+                entry.finalName = folder->second.renamed + item.name.substr(item.name.find('/'));
+                entry.target = layout.pathFor(item.kind, entry.finalName);
+            }
             plan.entries.push_back(std::move(entry));
             continue;
         }
@@ -1115,7 +1188,8 @@ ImportResult applyImport(const fs::path& package, const ImportPlan& plan, const 
             const bool stateFile = entry.item.kind == Kind::Cues || entry.item.kind == Kind::Timeline || entry.item.kind == Kind::Controls || entry.item.kind == Kind::Keys;
             const fs::path folder = stateFile ? backupRoot : backupRoot / u8path(kindName(entry.item.kind));
             fs::create_directories(folder, ec);
-            op.backup = folder / entry.target.filename();
+            op.backup = folderOfItem(entry.item.kind, entry.finalName).empty() ? folder / entry.target.filename() : folder / u8path(entry.finalName);
+            fs::create_directories(op.backup.parent_path(), ec);
             if (!movePath(entry.target, op.backup)) {
                 discard(staged);
                 rollBack(committed);
@@ -1213,6 +1287,9 @@ RepairScan findMissingFiles(const ImportPlan& plan, const fs::path& folder, cons
             }
         }
         auto match = wanted.find(lower(u8text(it->path().filename())));
+        if (match == wanted.end()) {
+            match = wanted.find(lower(u8text(it->path().parent_path().filename()) + "/" + u8text(it->path().filename())));
+        }
         if (match == wanted.end()) {
             continue;
         }

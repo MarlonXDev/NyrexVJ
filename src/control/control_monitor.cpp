@@ -1,4 +1,5 @@
 #include "control/control_monitor.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -12,7 +13,7 @@ void ControlMonitor::add(MonitorKind kind, bool out, const std::string& text) {
         return;
     }
     std::deque<MonitorLine>& list = lines_[k];
-    list.push_back(MonitorLine{now_, out, text.substr(0, 240)});
+    list.push_back(MonitorLine{now_, out, utf::cut(text, 240)});
     while (list.size() > kMonitorLines) {
         list.pop_front();
     }

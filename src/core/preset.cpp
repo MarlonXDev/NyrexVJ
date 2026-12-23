@@ -11,6 +11,7 @@
 #include "core/mixer.hpp"
 #include "core/launch_quantizer.hpp"
 #include "core/recovery.hpp"
+#include "core/utf.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -132,7 +133,7 @@ bool readTextFile(const fs::path& path, std::string& text) {
 }
 
 fs::path presetPath(const std::string& name) {
-    return fs::path(presetsDirectory()) / (sanitizePresetName(name) + ".json");
+    return fs::path(presetsDirectory()) / utf::toPath(sanitizePresetName(name) + ".json");
 }
 
 json masterToJson(const Master& master) {
@@ -1098,15 +1099,7 @@ void masterFromJson(const json& node, Master& master, std::vector<std::string>* 
                 continue;
             }
             std::string name = readString(column, "name");
-            if (name.size() > 40) {
-                name.resize(40);
-                while (!name.empty() && (static_cast<unsigned char>(name.back()) & 0xC0u) == 0x80u) {
-                    name.pop_back();
-                }
-                if (!name.empty() && static_cast<unsigned char>(name.back()) >= 0xC0u) {
-                    name.pop_back();
-                }
-            }
+            utf::clamp(name, 40);
             master.columnNames[c] = name;
             master.columnColors[c] = static_cast<std::uint8_t>(readNumber(column, "color", 0.0f, 0.0f, static_cast<float>(kCellColorCount - 1)));
             master.columnColorRgb[c] = customColorFromHex(readString(column, "colorRgb"));
@@ -1198,7 +1191,7 @@ void layersFromJson(const json& layers, std::array<Layer, kLayerCount>& result, 
         layer.activeColumn = (active >= 0 && active < kColumnCount && layer.cells[static_cast<size_t>(active)] >= 0) ? active : -1;
         layer.opacity = readNumber(entry, "opacity", 1.0f, 0.0f, 1.0f);
         layer.blend = blendFromName(readString(entry, "blend"));
-        layer.mixer = readString(entry, "mixer").substr(0, 64);
+        layer.mixer = utf::cut(readString(entry, "mixer"), 64);
         layer.cue = readBool(entry, "cue", false);
         layer.audioOutput = soundOutputFromName(readString(entry, "audioOutput"), 0);
         layer.bypass = readBool(entry, "bypass", false);
@@ -1540,7 +1533,7 @@ DeckSettings deckSettingsFromJson(const json& node) {
 }
 
 std::string audioFxSettingsText(const AudioFxSettings& fx) {
-    return audioFxToJson(fx).dump();
+    return audioFxToJson(fx).dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool audioFxSettingsFromText(const std::string& text, AudioFxSettings& fx) {
@@ -1598,7 +1591,7 @@ int legacyAudioBus(int bus) {
 }
 
 std::string compositionToJson(const Composition& comp) {
-    return compositionToJsonValue(comp).dump(2);
+    return compositionToJsonValue(comp).dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 nlohmann::json compositionToJsonValue(const Composition& comp) {
@@ -1632,7 +1625,7 @@ nlohmann::json compositionToJsonValue(const Composition& comp) {
     int resolution = std::clamp(comp.resolution, 0, kResolutionCount - 1);
     doc["resolution"] = json::array({kResolutions[resolution].width, kResolutions[resolution].height});
     doc["master"] = masterToJson(comp.master);
-    doc["layers"] = layersToJson(comp.layers, comp.layerCount, comp.columnCount);
+    doc["layers"] = layersToJson(hasKeptLayers(comp) ? captureDeck(comp).layers : comp.layers, comp.layerCount, comp.columnCount);
     if (comp.layerCount != kDefaultLayerCount) {
         doc["layerCount"] = comp.layerCount;
     }
@@ -1699,8 +1692,9 @@ nlohmann::json compositionToJsonValue(const Composition& comp) {
             slot["closed"] = true;
         }
         if (i != comp.activeDeck) {
+            const bool home = std::find(comp.keptHome.begin(), comp.keptHome.end(), i) != comp.keptHome.end();
             slot["master"] = masterToJson(comp.decks[index].master);
-            slot["layers"] = layersToJson(comp.decks[index].layers, comp.layerCount, comp.columnCount);
+            slot["layers"] = layersToJson(home ? storedDeck(comp, i).layers : comp.decks[index].layers, comp.layerCount, comp.columnCount);
             if (!groupsAreDefault(comp.decks[index].groups)) {
                 slot["groups"] = groupsToJson(comp.decks[index].groups);
             }
@@ -1708,6 +1702,11 @@ nlohmann::json compositionToJsonValue(const Composition& comp) {
         slots.push_back(slot);
     }
     decks["slots"] = slots;
+    for (int l = 0; l < kLayerCount; ++l) {
+        if (comp.keptHome[static_cast<size_t>(l)] >= 0) {
+            decks["kept"].push_back({{"layer", l}, {"home", comp.keptHome[static_cast<size_t>(l)]}});
+        }
+    }
     doc["decks"] = decks;
     return doc;
 }
@@ -1764,7 +1763,7 @@ bool compositionFromJsonValue(const nlohmann::json& doc, Composition& comp, std:
             const std::string target = readString(entry, "target");
             const auto anim = entry.find("anim");
             TargetAnimation item;
-            item.target = target.substr(0, 128);
+            item.target = utf::cut(target, 128);
             if (item.target.empty() || anim == entry.end() || !animationFromJson(anim->dump(), item.anim)) {
                 continue;
             }
@@ -1823,15 +1822,7 @@ bool compositionFromJsonValue(const nlohmann::json& doc, Composition& comp, std:
         }
     }
     result.notes = readString(doc, "notes");
-    if (result.notes.size() > kMaxNotesBytes) {
-        result.notes.resize(kMaxNotesBytes);
-        while (!result.notes.empty() && (static_cast<unsigned char>(result.notes.back()) & 0xC0u) == 0x80u) {
-            result.notes.pop_back();
-        }
-        if (!result.notes.empty() && (static_cast<unsigned char>(result.notes.back()) & 0x80u) != 0) {
-            result.notes.pop_back();
-        }
-    }
+    utf::clamp(result.notes, kMaxNotesBytes);
     result.clipSpeed = readNumber(doc, "clipSpeed", 1.0f, kMinClipSpeed, kMaxClipSpeed);
     result.clipDirection = static_cast<int>(readNumber(doc, "clipDirection", 1.0f, -1.0f, 1.0f));
 
@@ -1853,7 +1844,7 @@ bool compositionFromJsonValue(const nlohmann::json& doc, Composition& comp, std:
                 }
                 const size_t i = static_cast<size_t>(index);
                 result.deckUsed[i] = true;
-                result.deckNames[i] = readString(slot, "name").substr(0, 40);
+                result.deckNames[i] = utf::cut(readString(slot, "name"), 40);
                 result.deckColors[i] = static_cast<std::uint8_t>(readNumber(slot, "color", 0.0f, 0.0f, 255.0f));
                 result.deckClosed[i] = index != result.activeDeck && readBool(slot, "closed", false);
                 if (index != result.activeDeck && slot.contains("layers")) {
@@ -1873,6 +1864,25 @@ bool compositionFromJsonValue(const nlohmann::json& doc, Composition& comp, std:
     }
     result.deckUsed[0] = result.deckUsed[0] || result.activeDeck == 0;
     normalizeDecks(result);
+    if (decks != doc.end() && decks->is_object()) {
+        const auto kept = decks->find("kept");
+        std::vector<KeptLayer> layers;
+        if (kept != decks->end() && kept->is_array()) {
+            for (const json& entry : *kept) {
+                if (!entry.is_object() || layers.size() >= static_cast<size_t>(kLayerCount)) {
+                    continue;
+                }
+                const int layer = static_cast<int>(readNumber(entry, "layer", -1.0f, -1.0f, static_cast<float>(kLayerCount - 1)));
+                const int home = static_cast<int>(readNumber(entry, "home", -1.0f, -1.0f, static_cast<float>(kDeckCount - 1)));
+                const bool known = std::any_of(layers.begin(), layers.end(), [layer](const KeptLayer& item) { return item.layer == layer; });
+                if (layer >= 0 && home >= 0 && !known && result.deckUsed[static_cast<size_t>(home)] && result.decks[static_cast<size_t>(home)].layers[static_cast<size_t>(layer)].keepOnDeckSwitch) {
+                    layers.push_back({layer, home});
+                }
+            }
+        }
+        returnKeptLayers(result, layers);
+    }
+    numberCells(result);
 
     comp = result;
     return true;
@@ -1892,11 +1902,7 @@ std::string sanitizePresetName(const std::string& name) {
         return std::string();
     }
     size_t end = out.find_last_not_of(" .");
-    out = out.substr(start, end - start + 1);
-    if (out.size() > 64) {
-        out.resize(64);
-    }
-    return out;
+    return utf::cut(out.substr(start, end - start + 1), 64);
 }
 
 std::string presetsDirectory() {
@@ -1911,7 +1917,7 @@ std::vector<std::string> listUserPresets() {
     std::error_code ec;
     for (const fs::directory_entry& entry : fs::directory_iterator(presetsDirectory(), ec)) {
         if (entry.is_regular_file(ec) && entry.path().extension() == ".json") {
-            names.push_back(entry.path().stem().string());
+            names.push_back(utf::fromPath(entry.path().stem()));
         }
     }
     std::sort(names.begin(), names.end(), [](const std::string& a, const std::string& b) {
@@ -1930,7 +1936,7 @@ std::vector<std::string> listUserPresetsNewestFirst() {
     for (const fs::directory_entry& entry : fs::directory_iterator(presetsDirectory(), ec)) {
         if (entry.is_regular_file(ec) && entry.path().extension() == ".json") {
             std::error_code timeError;
-            items.emplace_back(entry.last_write_time(timeError), entry.path().stem().string());
+            items.emplace_back(entry.last_write_time(timeError), utf::fromPath(entry.path().stem()));
         }
     }
     std::stable_sort(items.begin(), items.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
@@ -1942,24 +1948,32 @@ std::vector<std::string> listUserPresetsNewestFirst() {
     return names;
 }
 
-bool saveUserPreset(const Composition& comp, const std::string& name, std::string& error) {
-    std::string clean = sanitizePresetName(name);
+bool saveUserPresetText(const std::string& name, const std::string& text, std::string& error) {
+    const std::string clean = sanitizePresetName(name);
     if (clean.empty()) {
         error = "Please enter a name";
         return false;
     }
-    auto copyStore = std::make_unique<Composition>(comp);
-    Composition& copy = *copyStore;
-    copy.name = clean;
     const fs::path file = presetPath(clean);
     if (keepNewerCopy(file, "format", kPresetFormat)) {
         logLine("The preset " + clean + " was made with a newer version of NyrexVJ. A copy was kept as " + clean + ".json.newer");
     }
-    if (!writeFileAtomic(file, compositionToJson(copy))) {
+    if (!writeFileAtomic(file, text)) {
         error = "Could not write the preset file";
         return false;
     }
     return true;
+}
+
+bool saveUserPreset(const Composition& comp, const std::string& name, std::string& error) {
+    const std::string clean = sanitizePresetName(name);
+    if (clean.empty()) {
+        error = "Please enter a name";
+        return false;
+    }
+    auto copy = std::make_unique<Composition>(comp);
+    copy->name = clean;
+    return saveUserPresetText(clean, compositionToJson(*copy), error);
 }
 
 bool readUserPresetText(const std::string& name, std::string& text, std::string& error) {
@@ -1986,9 +2000,84 @@ bool loadUserPreset(const std::string& name, Composition& comp, std::string& err
     return parseUserPreset(name, text, comp, error, warnings);
 }
 
+namespace {
+
+constexpr size_t kMaxTrashedPresets = 200;
+
+fs::path presetTrash() {
+    return fs::path(presetsDirectory()) / "trash";
+}
+
+fs::path freePresetPath(const fs::path& folder, const std::string& name) {
+    std::error_code ec;
+    fs::path file = folder / utf::toPath(name + ".json");
+    for (int number = 2; fs::exists(file, ec) && number < 10000; ++number) {
+        const std::string suffix = " (" + std::to_string(number) + ")";
+        file = folder / utf::toPath(utf::cut(name, 64 - suffix.size()) + suffix + ".json");
+    }
+    return file;
+}
+
+std::vector<fs::directory_entry> trashedFiles() {
+    std::vector<fs::directory_entry> files;
+    std::error_code ec;
+    for (fs::directory_iterator it(presetTrash(), ec), end; !ec && it != end; it.increment(ec)) {
+        std::error_code entryError;
+        if (it->is_regular_file(entryError) && it->path().extension() == ".json") {
+            files.push_back(*it);
+        }
+    }
+    std::sort(files.begin(), files.end(), [](const fs::directory_entry& a, const fs::directory_entry& b) {
+        std::error_code first;
+        std::error_code second;
+        return a.last_write_time(first) > b.last_write_time(second);
+    });
+    return files;
+}
+
+}
+
+bool userPresetExists(const std::string& name) {
+    const std::string clean = sanitizePresetName(name);
+    std::error_code ec;
+    return !clean.empty() && fs::is_regular_file(presetPath(clean), ec);
+}
+
 bool deleteUserPreset(const std::string& name) {
     std::error_code ec;
-    return fs::remove(presetPath(name), ec);
+    const fs::path file = presetPath(name);
+    if (!fs::is_regular_file(file, ec)) {
+        return false;
+    }
+    fs::create_directories(presetTrash(), ec);
+    const fs::path target = freePresetPath(presetTrash(), sanitizePresetName(name));
+    fs::rename(file, target, ec);
+    if (ec) {
+        return false;
+    }
+    fs::last_write_time(target, fs::file_time_type::clock::now(), ec);
+    const std::vector<fs::directory_entry> files = trashedFiles();
+    for (size_t i = kMaxTrashedPresets; i < files.size(); ++i) {
+        fs::remove(files[i].path(), ec);
+    }
+    return true;
+}
+
+std::vector<std::string> listTrashedPresets() {
+    std::vector<std::string> names;
+    for (const fs::directory_entry& file : trashedFiles()) {
+        names.push_back(utf::fromPath(file.path().stem()));
+    }
+    return names;
+}
+
+bool restoreTrashedPreset(const std::string& name, std::string& restored) {
+    const fs::path source = presetTrash() / utf::toPath(sanitizePresetName(name) + ".json");
+    const fs::path target = freePresetPath(fs::path(presetsDirectory()), sanitizePresetName(name));
+    std::error_code ec;
+    fs::rename(source, target, ec);
+    restored = ec ? std::string() : utf::fromPath(target.stem());
+    return !ec;
 }
 
 bool saveSession(const Composition& comp) {

@@ -1,6 +1,7 @@
 #include "control/tunnel_logic.hpp"
 
 #include "core/log.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -209,9 +210,7 @@ std::string describeExit(const std::string& output, const std::string& exitText)
         }
         start = end + 1;
     }
-    if (lastLine.size() > 200) {
-        lastLine.resize(200);
-    }
+    utf::clamp(lastLine, 200);
     if (lastLine.empty()) {
         return exitText;
     }

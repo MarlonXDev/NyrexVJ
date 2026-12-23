@@ -239,7 +239,7 @@ bool stageConfigFromJson(const Json& doc, StageSimConfig& config) {
 }
 
 std::string stageToJson(const StageSimConfig& config) {
-    return stageConfigToJson(config).dump(2);
+    return stageConfigToJson(config).dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool stageFromJson(const std::string& text, StageSimConfig& config) {

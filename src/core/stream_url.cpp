@@ -1,4 +1,5 @@
 #include "core/stream_url.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -78,13 +79,13 @@ bool numericOption(const Rule* rules, size_t count, const std::string& key, cons
         if (key == rules[i].key) {
             long long parsed = 0;
             if (!parseNumber(value, rules[i].minimum, rules[i].maximum, parsed)) {
-                error = "The value of an option in the address is out of range: " + key.substr(0, 24);
+                error = "The value of an option in the address is out of range: " + utf::cut(key, 24);
                 return false;
             }
             return true;
         }
     }
-    error = "An option in the address is not valid or not supported: " + key.substr(0, 24);
+    error = "An option in the address is not valid or not supported: " + utf::cut(key, 24);
     return false;
 }
 
@@ -102,12 +103,12 @@ bool splitQuery(const std::string& raw, std::vector<Query>& out, std::string& er
             query.key = lower(equals == std::string::npos ? part : part.substr(0, equals));
             query.value = equals == std::string::npos ? std::string() : part.substr(equals + 1);
             if (query.key.empty() || !allIn(query.key, "_-")) {
-                error = "An option in the address is not valid or not supported: " + query.key.substr(0, 24);
+                error = "An option in the address is not valid or not supported: " + utf::cut(query.key, 24);
                 return false;
             }
             for (const Query& other : out) {
                 if (other.key == query.key) {
-                    error = "An option in the address appears twice: " + query.key.substr(0, 24);
+                    error = "An option in the address appears twice: " + utf::cut(query.key, 24);
                     return false;
                 }
             }
@@ -522,7 +523,7 @@ std::string maskUrl(const std::string& text) {
         clean += (u < 0x20 || u >= 0x7f) ? '?' : c;
     }
     if (clean.size() > 300) {
-        clean = clean.substr(0, 300) + "...";
+        clean = utf::cut(clean, 300) + "...";
     }
     const size_t colon = clean.find("://");
     if (colon == std::string::npos) {

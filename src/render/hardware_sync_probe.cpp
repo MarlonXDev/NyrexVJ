@@ -1,4 +1,5 @@
 #include "render/hardware_sync_probe.hpp"
+#include "core/utf.hpp"
 
 #include <glad/gl.h>
 
@@ -15,7 +16,7 @@ bool readString(GLenum name, std::string& out) {
     if (text == nullptr) {
         return false;
     }
-    out = std::string(reinterpret_cast<const char*>(text)).substr(0, kHardwareSyncMaxText);
+    out = utf::cut(std::string(reinterpret_cast<const char*>(text)), kHardwareSyncMaxText);
     return true;
 }
 
@@ -37,7 +38,7 @@ std::string takeError() {
         return std::string();
     }
     if (description != nullptr && description[0] != '\0') {
-        return std::string(description).substr(0, kHardwareSyncMaxText);
+        return utf::cut(std::string(description), kHardwareSyncMaxText);
     }
     char text[48];
     std::snprintf(text, sizeof(text), "GLFW error 0x%X", static_cast<unsigned>(code));

@@ -4,6 +4,7 @@
 #include "app/ui_targets.hpp"
 #include "control/knob_host.hpp"
 #include "core/modulation.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -335,7 +336,7 @@ void App::drawScopedKnobs(KnobScope scope, int index) {
             control_.router().set(target, value, false);
         }
         const std::string name = knob.name.empty() ? std::string(tr("Knob")) + " " + std::to_string(i + 1) : knob.name;
-        ImGui::TextUnformatted(name.substr(0, 8).c_str());
+        ImGui::TextUnformatted(utf::cut(name, 8).c_str());
         ImGui::EndGroup();
         ImGui::SetItemTooltip("%s  %.2f", name.c_str(), value);
         ImGui::PopID();
@@ -422,7 +423,7 @@ void App::drawDashboardWindow() {
             ImGui::SetItemTooltip("%s", tr("The value of the knob. MIDI, OSC and the timeline move it through the control macro/N."));
 
             char name[kMaxKnobName + 1] = {};
-            std::snprintf(name, sizeof(name), "%s", knob.name.c_str());
+            utf::copyTo(name, knob.name);
             ImGui::SetNextItemWidth(ui::px(220.0f));
             if (ImGui::InputText(tr("Name"), name, sizeof(name))) {
                 knob.name = name;

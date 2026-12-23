@@ -2,6 +2,7 @@
 
 #include "core/graph_workspace_json.hpp"
 #include "core/log.hpp"
+#include "core/utf.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -705,7 +706,7 @@ std::string uniqueSubgraphName(const GraphDocument& graph, const std::string& wa
         const std::string suffix = " " + std::to_string(i);
         std::string candidate = base;
         if (candidate.size() + suffix.size() > kMaxGraphLabel) {
-            candidate.resize(kMaxGraphLabel - suffix.size());
+            utf::clamp(candidate, kMaxGraphLabel - suffix.size());
         }
         candidate += suffix;
         if (!graph.findSubgraph(candidate)) {
@@ -1304,7 +1305,7 @@ std::string graphToJson(const GraphDocument& graph) {
         }
         doc["subgraphs"] = bodies;
     }
-    return doc.dump(2);
+    return doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 namespace {
@@ -1422,7 +1423,7 @@ bool parseNodes(const json& nodes, GraphDocument& result, std::string& error, co
         }
         const NodeSpec* spec = findNodeSpec(node.type);
         if (!spec) {
-            error = "Unknown node type '" + node.type.substr(0, 40) + "'";
+            error = "Unknown node type '" + utf::cut(node.type, 40) + "'";
             return false;
         }
         if (spec->isOutput && ++outputs > 1) {
@@ -1527,7 +1528,7 @@ bool graphFromJson(const std::string& text, GraphDocument& graph, std::string& e
         }
         std::string text = doc[key].get<std::string>();
         text.erase(std::remove_if(text.begin(), text.end(), [](char c) { const unsigned char u = static_cast<unsigned char>(c); return (u < 0x20 && c != '\n') || u == 0x7F; }), text.end());
-        return text.substr(0, 400);
+        return utf::cut(text, 400);
     };
     result.author = info("author");
     result.credits = info("credits");
@@ -1910,12 +1911,12 @@ std::vector<GraphDocument> catalogueGraphs(const NodeSpec& spec) {
         return graphs;
     }
     if (spec.scope == 2) {
-        GraphDocument g = newTransitionGraph(specId.substr(0, kMaxGraphLabel));
+        GraphDocument g = newTransitionGraph(utf::cut(specId, kMaxGraphLabel));
         graphs.push_back(std::move(g));
         return graphs;
     }
     if (spec.scope == 5) {
-        GraphDocument g = newMixerGraph(specId.substr(0, kMaxGraphLabel));
+        GraphDocument g = newMixerGraph(utf::cut(specId, kMaxGraphLabel));
         if (specId == "mixer_opacity") {
             const int node = g.addNode(spec.id, 0.0f, 240.0f);
             const int mix = g.nodes[2].id;
@@ -1957,7 +1958,7 @@ std::vector<GraphDocument> catalogueGraphs(const NodeSpec& spec) {
     if (spec.scope == 3) {
         for (GraphMode mode : {GraphMode::Effect, GraphMode::Source}) {
             GraphDocument g;
-            g.name = (specId + (mode == GraphMode::Source ? " source" : "")).substr(0, kMaxGraphLabel);
+            g.name = utf::cut(specId + (mode == GraphMode::Source ? " source" : ""), kMaxGraphLabel);
             g.mode = mode;
             const int output = g.addNode("output", 640.0f, 0.0f);
             const int colour = g.addNode(mode == GraphMode::Source ? "rings" : "picture", 0.0f, 0.0f);
@@ -1994,7 +1995,7 @@ std::vector<GraphDocument> catalogueGraphs(const NodeSpec& spec) {
     const std::vector<PortType> variants = hasGeneric ? std::vector<PortType>{PortType::Float, PortType::Vec2, PortType::Vec3, PortType::Vec4} : std::vector<PortType>{PortType::Float};
     for (PortType type : variants) {
         GraphDocument g;
-        g.name = (std::string(spec.id) + " " + portTypeGlsl(type)).substr(0, kMaxGraphLabel);
+        g.name = utf::cut(std::string(spec.id) + " " + portTypeGlsl(type), kMaxGraphLabel);
         const int node = g.addNode(spec.id, 240.0f, 0.0f);
         const char* sourceType = type == PortType::Float ? "number" : type == PortType::Vec2 ? "vector2" : type == PortType::Vec3 ? "colour" : "picture";
         for (size_t k = 0; k < spec.inputs.size(); ++k) {
@@ -2149,13 +2150,13 @@ std::vector<CodeInput> codeHeaderInputs(const std::string& code, std::string& er
         }
         const std::string type = item.contains("TYPE") && item["TYPE"].is_string() ? item["TYPE"].get<std::string>() : std::string();
         if (type != "float" && type != "bool") {
-            error = "only float and bool inputs work in a node, not '" + type.substr(0, 20) + "'";
+            error = "only float and bool inputs work in a node, not '" + utf::cut(type, 20) + "'";
             return {};
         }
         CodeInput input;
         input.name = item.contains("NAME") && item["NAME"].is_string() ? item["NAME"].get<std::string>() : std::string();
         if (!codeIdentifier(input.name)) {
-            error = "the input name '" + input.name.substr(0, 32) + "' cannot be used";
+            error = "the input name '" + utf::cut(input.name, 32) + "' cannot be used";
             return {};
         }
         for (const CodeInput& other : inputs) {
@@ -2164,7 +2165,7 @@ std::vector<CodeInput> codeHeaderInputs(const std::string& code, std::string& er
                 return {};
             }
         }
-        input.label = item.contains("LABEL") && item["LABEL"].is_string() ? item["LABEL"].get<std::string>().substr(0, 24) : input.name;
+        input.label = item.contains("LABEL") && item["LABEL"].is_string() ? utf::cut(item["LABEL"].get<std::string>(), 24) : input.name;
         const auto number = [&item](const char* key, float fallback) {
             const auto it = item.find(key);
             if (it != item.end() && it->is_number()) {

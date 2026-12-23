@@ -1,6 +1,7 @@
 #include "control/timeline_system.hpp"
 
 #include "core/log.hpp"
+#include "core/shape_targets.hpp"
 #include "core/recovery.hpp"
 
 #include <filesystem>
@@ -124,6 +125,14 @@ bool TimelineSystem::redo(SyncSystem& sync) {
     }
     apply(doc, sync);
     return true;
+}
+
+void TimelineSystem::followShape(const ShapeChange& change, SyncSystem& sync) {
+    TimelineDoc doc = capture(sync);
+    if (renumberTimeline(doc, change)) {
+        apply(doc, sync);
+    }
+    history_.rewrite([&change](TimelineDoc& old) { renumberTimeline(old, change); });
 }
 
 bool TimelineSystem::load() {

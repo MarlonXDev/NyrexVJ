@@ -9,6 +9,7 @@
 #include "audio/audio_features.hpp"
 #include "core/graph_clipboard.hpp"
 #include "core/log.hpp"
+#include "core/utf.hpp"
 #include "platform/platform.hpp"
 #include "scene3d/builtin_docs.hpp"
 #include "scene3d/geometry_graph.hpp"
@@ -52,8 +53,7 @@ void drawPreviewChecker(ImDrawList* list, ImVec2 low, ImVec2 high) {
 
 bool inputString(const char* label, std::string& value, size_t capacity) {
     char buffer[160];
-    std::strncpy(buffer, value.c_str(), sizeof(buffer) - 1);
-    buffer[sizeof(buffer) - 1] = 0;
+    utf::copyTo(buffer, value);
     if (capacity > sizeof(buffer) - 1) {
         capacity = sizeof(buffer) - 1;
     }
@@ -308,9 +308,7 @@ std::string safeStem(const std::string& name) {
     }
     const auto first = stem.find_first_not_of(' ');
     stem = first == std::string::npos ? std::string() : stem.substr(first);
-    if (stem.size() > 64) {
-        stem.resize(64);
-    }
+    utf::clamp(stem, 64);
     return stem.empty() ? std::string("Scene") : stem;
 }
 
@@ -1393,7 +1391,7 @@ bool customShaderEditor(CreatorState& cs, DocMaterial& m) {
         if (info->errorLine > 0) {
             std::snprintf(text, sizeof(text), tr("Error on line %d: %s"), info->errorLine, info->error.c_str());
         } else {
-            std::snprintf(text, sizeof(text), "%s", info->error.c_str());
+            utf::copyTo(text, info->error);
         }
         ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.35f, 1.0f), "%s", text);
         ImGui::TextDisabled("%s", tr("The object uses the standard material until the shader works."));
@@ -1861,7 +1859,7 @@ bool sceneInspector(SceneDoc& doc, int& cameraSelect, const ScenePlayer* shown) 
                     std::snprintf(label, sizeof(label), tr("Use camera %s"), name.c_str());
                     if (ImGui::SmallButton(label)) {
                         const int added = docAddCamera(doc, docCameraFromScene(sceneCameraFromFile(file, shown->fitCenter(), shown->fitRadius()), name));
-                        docCameraAt(doc, added).name = name.substr(0, kDocMaxNameBytes);
+                        docCameraAt(doc, added).name = utf::cut(name, kDocMaxNameBytes);
                         cameraSelect = added;
                         doc.activeCamera = added;
                         changed = true;
@@ -2882,7 +2880,7 @@ void App::drawCreator() {
         if (cs.selectKind == CreatorSelect::Object && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.objects.size())) {
             cs.renameIndex = cs.selectIndex;
             cs.renameFocus = true;
-            std::snprintf(cs.renameBuffer, sizeof(cs.renameBuffer), "%s", cs.doc.objects[static_cast<size_t>(cs.selectIndex)].name.c_str());
+            utf::copyTo(cs.renameBuffer, cs.doc.objects[static_cast<size_t>(cs.selectIndex)].name);
         }
     };
     const auto reparentDropped = [&](int dragged, int parent) {
@@ -3471,7 +3469,7 @@ void App::drawCreator() {
                     if (!fresh.empty() && target < static_cast<int>(cs.doc.objects.size()) && fresh != cs.doc.objects[static_cast<size_t>(target)].name) {
                         pending = [&cs, &snapshot, target, fresh]() {
                             snapshot();
-                            cs.doc.objects[static_cast<size_t>(target)].name = fresh.substr(0, kDocMaxNameBytes);
+                            cs.doc.objects[static_cast<size_t>(target)].name = utf::cut(fresh, kDocMaxNameBytes);
                             markChanged(cs);
                         };
                     }

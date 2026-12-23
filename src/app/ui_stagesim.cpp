@@ -1,6 +1,7 @@
 #include "app/app.hpp"
 
 #include "app/ui_common.hpp"
+#include "core/utf.hpp"
 #include "core/venue_setup.hpp"
 #include "platform/platform.hpp"
 
@@ -56,7 +57,7 @@ void warnText(const std::string& text) {
 
 bool editName(const char* id, std::string& value) {
     char buffer[kStageMaxNameLength + 8] = {};
-    std::snprintf(buffer, sizeof(buffer), "%s", value.c_str());
+    utf::copyTo(buffer, value);
     ImGui::SetNextItemWidth(-FLT_MIN);
     if (ImGui::InputText(id, buffer, sizeof(buffer))) {
         value = buffer;
@@ -145,7 +146,7 @@ bool App::exportStagePlan(const std::string& path) {
     const OutputSet& outputs = stageSource_ == 1 && !stageVenueName_.empty() ? stageVenue_ : outputs_.specs();
     const std::string name = stageSource_ == 1 && !stageVenueName_.empty() ? stageVenueName_ : std::string("Current outputs");
     const nlohmann::json plan = stagePlanToJson(name, outputs, &pixels_.output().config(), stageEdit_, stageScene_, stageCoverageValid_ ? &stageCoverage_ : nullptr);
-    const std::string text = plan.dump(2);
+    const std::string text = plan.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
     if (text.size() > kStageMaxPlanBytes) {
         toast(tr("The stage plan is too large to export"));
         return false;

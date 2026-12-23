@@ -2,6 +2,7 @@
 #include "core/float_chars.hpp"
 
 #include "core/log.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -128,9 +129,7 @@ CubeParse parseCube(const std::string& text) {
                 const size_t quote = line.find('"');
                 const size_t last = line.rfind('"');
                 lut.title = quote != std::string::npos && last > quote ? line.substr(quote + 1, last - quote - 1) : trimmed(line.substr(5));
-                if (lut.title.size() > kMaxCubeNameBytes) {
-                    lut.title.resize(kMaxCubeNameBytes);
-                }
+                utf::clamp(lut.title, kMaxCubeNameBytes);
             } else if (keyword == "LUT_1D_SIZE" || keyword == "LUT_1D_INPUT_RANGE") {
                 return fail(lineNumber, "1D LUTs are not supported, use a 3D LUT");
             } else if (keyword == "LUT_3D_SIZE") {
@@ -166,7 +165,7 @@ CubeParse parseCube(const std::string& text) {
                     lut.domainMax[i] = static_cast<float>(hi);
                 }
             } else {
-                return fail(lineNumber, "unknown line: " + tokens[0].substr(0, 40));
+                return fail(lineNumber, "unknown line: " + utf::cut(tokens[0], 40));
             }
             continue;
         }
@@ -339,7 +338,7 @@ std::vector<std::string> listCubeFiles(const std::filesystem::path& directory) {
         if (!entry.is_regular_file(entryError)) {
             continue;
         }
-        const std::string name = entry.path().filename().string();
+        const std::string name = utf::fromPath(entry.path().filename());
         if (safeCubeName(name) && entry.file_size(entryError) <= kMaxCubeFileBytes) {
             names.push_back(name);
         }

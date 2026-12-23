@@ -1,6 +1,9 @@
 #include "core/edit_history.hpp"
 
+#include "core/composition_shape.hpp"
+
 #include <algorithm>
+#include <type_traits>
 #include <utility>
 
 namespace nvj {
@@ -23,21 +26,47 @@ void tidySlots(EffectChain& slots) {
     }
 }
 
+void tidyLayer(Layer& layer) {
+    layer.activeColumn = -1;
+    for (size_t c = 0; c < layer.cells.size(); ++c) {
+        if (layer.guestOf[c] != 0) {
+            layer.cells[c] = -1;
+            layer.guestOf[c] = 0;
+        }
+    }
+    tidySlots(layer.fx);
+}
+
 void tidyDeck(DeckData& deck) {
     for (Layer& layer : deck.layers) {
-        layer.activeColumn = -1;
-        for (size_t c = 0; c < layer.cells.size(); ++c) {
-            if (layer.guestOf[c] != 0) {
-                layer.cells[c] = -1;
-                layer.guestOf[c] = 0;
-            }
-        }
-        tidySlots(layer.fx);
+        tidyLayer(layer);
     }
     for (LayerGroup& group : deck.groups) {
         tidySlots(group.fx);
     }
     tidySlots(deck.master.fx);
+}
+
+template <typename Part>
+bool sameEffect(const Part& a, const Part& b, const LiveKey& key) {
+    return key.slot < a.fx.size() && key.slot < b.fx.size() && a.fx[key.slot].effect == b.fx[key.slot].effect;
+}
+
+bool effectKey(const LiveKey& key) {
+    return key.field == LiveField::EffectEnabled || key.field == LiveField::EffectOpacity || key.field == LiveField::EffectParam;
+}
+
+template <typename Part>
+bool sameSubject(const Part& a, const Part& b, const LiveKey& key) {
+    if (effectKey(key)) {
+        return sameEffect(a, b, key);
+    }
+    if constexpr (std::is_same_v<Part, Layer>) {
+        if (key.field == LiveField::ClipOpacity || key.field == LiveField::ClipSpeed || key.field == LiveField::ClipLoop) {
+            return key.slot < a.cells.size() && a.cells[key.slot] == b.cells[key.slot];
+        }
+    }
+    return true;
 }
 
 size_t activeIndex(const Composition& comp) {
@@ -55,6 +84,7 @@ void EditHistory::captureShared(const Composition& comp, State& state) {
     state.project = projectOf(comp);
     state.audioFx = comp.audioMix.fx;
     state.shape = comp.layerCount * 100 + comp.columnCount;
+    state.order = comp.order;
 }
 
 void EditHistory::captureActive(const Composition& comp, State& state) {
@@ -62,6 +92,18 @@ void EditHistory::captureActive(const Composition& comp, State& state) {
     DeckData& deck = state.decks[activeIndex(comp)];
     deck = captureDeck(comp);
     tidyDeck(deck);
+    captureKept(comp, state);
+}
+
+void EditHistory::captureKept(const Composition& comp, State& state) {
+    for (size_t i = 0; i < comp.keptHome.size(); ++i) {
+        const int home = comp.keptHome[i];
+        if (home >= 0 && home < kDeckCount) {
+            Layer& layer = state.decks[static_cast<size_t>(home)].layers[i];
+            layer = comp.layers[i];
+            tidyLayer(layer);
+        }
+    }
 }
 
 void EditHistory::capture(const Composition& comp, State& state) {
@@ -72,10 +114,17 @@ void EditHistory::capture(const Composition& comp, State& state) {
     for (DeckData& deck : state.decks) {
         tidyDeck(deck);
     }
+    captureKept(comp, state);
 }
 
-bool EditHistory::sameActive(const State& a, const State& b, size_t active) {
-    return a.deckSettings == b.deckSettings && a.lfos == b.lfos && a.beatsPerBar == b.beatsPerBar && a.deckUsed == b.deckUsed && a.deckNames == b.deckNames && a.audioFx == b.audioFx && a.shape == b.shape && a.decks[active] == b.decks[active];
+bool EditHistory::sameActive(const State& a, const State& b, size_t active, const std::array<int, kLayerCount>& keptHome) {
+    for (size_t i = 0; i < keptHome.size(); ++i) {
+        const int home = keptHome[i];
+        if (home >= 0 && home < kDeckCount && !(a.decks[static_cast<size_t>(home)].layers[i] == b.decks[static_cast<size_t>(home)].layers[i])) {
+            return false;
+        }
+    }
+    return a.deckSettings == b.deckSettings && a.lfos == b.lfos && a.beatsPerBar == b.beatsPerBar && a.deckUsed == b.deckUsed && a.deckNames == b.deckNames && a.audioFx == b.audioFx && a.shape == b.shape && a.order == b.order && a.decks[active] == b.decks[active];
 }
 
 std::vector<EditHistory::Change> EditHistory::difference(const State& from, const State& to) {
@@ -122,6 +171,9 @@ std::vector<EditHistory::Change> EditHistory::difference(const State& from, cons
     if (from.shape != to.shape) {
         add(PartKind::Shape, 0, 0, from.shape, to.shape);
     }
+    if (!(from.order == to.order)) {
+        add(PartKind::Order, 0, 0, from.order, to.order);
+    }
     for (int bus = 0; bus < kAudioFxBuses; ++bus) {
         if (from.audioFx.bus(bus) == to.audioFx.bus(bus)) {
             continue;
@@ -159,6 +211,8 @@ EditHistory::PartValue EditHistory::read(const State& state, const PartId& id) {
         return state.beatsPerBar;
     case PartKind::Shape:
         return state.shape;
+    case PartKind::Order:
+        return state.order;
     case PartKind::ProjectName:
         return state.project.name;
     case PartKind::ProjectTempo:
@@ -237,6 +291,11 @@ void EditHistory::write(Composition& comp, const PartId& id, const PartValue& va
         if (const int* shape = std::get_if<int>(&value)) {
             comp.layerCount = std::clamp(*shape / 100, 1, kLayerCount);
             comp.columnCount = std::clamp(*shape % 100, 1, kColumnCount);
+        }
+        break;
+    case PartKind::Order:
+        if (const ShapeOrder* order = std::get_if<ShapeOrder>(&value)) {
+            restoreShapeOrder(comp, *order);
         }
         break;
     case PartKind::ProjectName:
@@ -334,6 +393,8 @@ void EditHistory::reset(const Composition& comp) {
     dirty_ = false;
     settle_ = 0.0;
     depth_ = 0;
+    automationDeck_ = -1;
+    touched_.clear();
     last_result_ = Result{};
 }
 
@@ -343,6 +404,7 @@ void EditHistory::commit(const State& current, std::vector<Change> extra) {
         changes.push_back(std::move(change));
     }
     if (!changes.empty()) {
+        settleAutomation();
         Step step;
         step.changes = std::move(changes);
         step.bytes = stepBytes(step);
@@ -373,7 +435,7 @@ void EditHistory::observe(const Composition& comp, double dt, bool interacting) 
         same = *scratch_ == *last_;
     } else {
         captureActive(comp, *scratch_);
-        same = sameActive(*scratch_, *last_, static_cast<size_t>(active));
+        same = sameActive(*scratch_, *last_, static_cast<size_t>(active), comp.keptHome);
     }
     scanDeck_ = active;
     scratchSynced_ = same;
@@ -443,6 +505,167 @@ void EditHistory::followAudioFx(const Composition& comp, int bus, AudioFxParam p
     dirty_ = !(*last_ == *baseline_);
 }
 
+EditHistory::LivePart EditHistory::livePart(size_t part) {
+    if (part < static_cast<size_t>(kLayerCount)) {
+        return {PartKind::Layer, static_cast<int>(part)};
+    }
+    if (part < static_cast<size_t>(kLayerCount + kGroupCount)) {
+        return {PartKind::Group, static_cast<int>(part) - kLayerCount};
+    }
+    return {PartKind::Master, 0};
+}
+
+void EditHistory::readLive(const Composition& comp, size_t part, std::vector<LiveValue>& out) {
+    out.clear();
+    const LivePart where = livePart(part);
+    if (where.kind == PartKind::Layer) {
+        readLiveValues(comp.layers[static_cast<size_t>(where.index)], out);
+    } else if (where.kind == PartKind::Group) {
+        readLiveValues(comp.groups[static_cast<size_t>(where.index)], out);
+    } else {
+        readLiveValues(comp.master, out);
+    }
+}
+
+std::uint64_t EditHistory::packTouched(const PartId& id, const LiveKey& key) {
+    std::uint64_t packed = static_cast<std::uint64_t>(id.kind);
+    packed = (packed << 8) | static_cast<std::uint64_t>(id.deck & 255);
+    packed = (packed << 8) | static_cast<std::uint64_t>(id.index & 255);
+    packed = (packed << 8) | static_cast<std::uint64_t>(key.field);
+    packed = (packed << 8) | key.slot;
+    return (packed << 8) | key.param;
+}
+
+void EditHistory::unpackTouched(std::uint64_t packed, PartId& id, LiveKey& key) {
+    key.param = static_cast<std::uint8_t>(packed & 255u);
+    key.slot = static_cast<std::uint8_t>((packed >> 8) & 255u);
+    key.field = static_cast<LiveField>((packed >> 16) & 255u);
+    id.index = static_cast<int>((packed >> 24) & 255u);
+    id.deck = static_cast<int>((packed >> 32) & 255u);
+    id.kind = static_cast<PartKind>((packed >> 40) & 255u);
+}
+
+void EditHistory::beginAutomation(const Composition& comp) {
+    automationDeck_ = -1;
+    if (!ready_) {
+        return;
+    }
+    automationDeck_ = static_cast<int>(activeIndex(comp));
+    for (size_t part = 0; part < kLiveParts; ++part) {
+        readLive(comp, part, liveBefore_[part]);
+    }
+}
+
+void EditHistory::endAutomation(const Composition& comp) {
+    const int deck = automationDeck_;
+    automationDeck_ = -1;
+    if (!ready_ || deck < 0 || deck != static_cast<int>(activeIndex(comp))) {
+        return;
+    }
+    for (size_t part = 0; part < kLiveParts; ++part) {
+        const std::vector<LiveValue>& before = liveBefore_[part];
+        readLive(comp, part, liveAfter_);
+        const LivePart where = livePart(part);
+        const int home = where.kind == PartKind::Layer ? comp.keptHome[static_cast<size_t>(where.index)] : -1;
+        const PartId id{where.kind, home >= 0 && home < kDeckCount ? home : deck, where.index};
+        size_t at = 0;
+        for (const LiveValue& now : liveAfter_) {
+            if (at >= before.size() || !(before[at].key == now.key)) {
+                const auto found = std::find_if(before.begin(), before.end(), [&now](const LiveValue& item) { return item.key == now.key; });
+                if (found == before.end()) {
+                    continue;
+                }
+                at = static_cast<size_t>(found - before.begin());
+            }
+            if (before[at].value != now.value) {
+                absorb(id, now.key, now.value);
+            }
+            ++at;
+        }
+    }
+}
+
+void EditHistory::absorb(const PartId& id, const LiveKey& key, double value) {
+    const size_t deck = static_cast<size_t>(id.deck);
+    const size_t index = static_cast<size_t>(id.index);
+    DeckData& base = baseline_->decks[deck];
+    DeckData& seen = last_->decks[deck];
+    if (id.kind == PartKind::Layer) {
+        if (sameSubject(base.layers[index], seen.layers[index], key)) {
+            setLiveValue(base.layers[index], key, value);
+        }
+        setLiveValue(seen.layers[index], key, value);
+    } else if (id.kind == PartKind::Group) {
+        if (sameSubject(base.groups[index], seen.groups[index], key)) {
+            setLiveValue(base.groups[index], key, value);
+        }
+        setLiveValue(seen.groups[index], key, value);
+    } else {
+        if (sameSubject(base.master, seen.master, key)) {
+            setLiveValue(base.master, key, value);
+        }
+        setLiveValue(seen.master, key, value);
+    }
+    const std::uint64_t packed = packTouched(id, key);
+    if (touched_.find(packed) == touched_.end()) {
+        touched_.insert(packed);
+    }
+}
+
+void EditHistory::settleAutomation() {
+    if (touched_.empty()) {
+        return;
+    }
+    const auto spread = [](std::deque<Step>& steps, bool newestSide, const PartId& id, const LiveKey& key, const auto& now, double value) {
+        using Part = std::decay_t<decltype(now)>;
+        for (auto step = steps.rbegin(); step != steps.rend(); ++step) {
+            const bool moved = std::any_of(step->changes.begin(), step->changes.end(), [](const Change& change) { return change.id.kind == PartKind::Order; });
+            for (Change& change : step->changes) {
+                if (change.id.kind != id.kind || change.id.deck != id.deck || change.id.index != id.index) {
+                    continue;
+                }
+                Part* near = std::get_if<Part>(newestSide ? &change.after : &change.before);
+                Part* far = std::get_if<Part>(newestSide ? &change.before : &change.after);
+                double nearValue = 0.0;
+                double farValue = 0.0;
+                if (near == nullptr || far == nullptr || !sameSubject(*near, now, key) || !liveValue(*near, key, nearValue)) {
+                    return;
+                }
+                const bool untouched = sameSubject(*far, now, key) && liveValue(*far, key, farValue) && farValue == nearValue;
+                setLiveValue(*near, key, value);
+                if (!untouched || moved) {
+                    return;
+                }
+                setLiveValue(*far, key, value);
+            }
+            if (moved) {
+                return;
+            }
+        }
+    };
+    const auto settle = [&](const PartId& id, const LiveKey& key, const auto& now) {
+        double value = 0.0;
+        if (liveValue(now, key, value)) {
+            spread(undo_, true, id, key, now, value);
+            spread(redo_, false, id, key, now, value);
+        }
+    };
+    for (const std::uint64_t packed : touched_) {
+        PartId id;
+        LiveKey key;
+        unpackTouched(packed, id, key);
+        const DeckData& deck = baseline_->decks[static_cast<size_t>(std::clamp(id.deck, 0, kDeckCount - 1))];
+        if (id.kind == PartKind::Layer) {
+            settle(id, key, deck.layers[static_cast<size_t>(std::clamp(id.index, 0, kLayerCount - 1))]);
+        } else if (id.kind == PartKind::Group) {
+            settle(id, key, deck.groups[static_cast<size_t>(std::clamp(id.index, 0, kGroupCount - 1))]);
+        } else {
+            settle(id, key, deck.master);
+        }
+    }
+    touched_.clear();
+}
+
 void EditHistory::beginTransaction(const Composition& comp) {
     if (depth_ == 0) {
         checkpoint(comp);
@@ -469,6 +692,7 @@ bool EditHistory::step(Composition& comp, int clipCount, bool undoing) {
         reset(comp);
     }
     checkpoint(comp);
+    settleAutomation();
     std::deque<Step>& from = undoing ? undo_ : redo_;
     std::deque<Step>& to = undoing ? redo_ : undo_;
     if (from.empty()) {
@@ -478,6 +702,8 @@ bool EditHistory::step(Composition& comp, int clipCount, bool undoing) {
     from.pop_back();
     capture(comp, *scratch_);
     scratchSynced_ = false;
+    std::vector<KeptLayer> held = releaseKeptLayers(comp);
+    const ShapeOrder orderBefore = comp.order;
     Step applied;
     for (const Change& change : taken.changes) {
         const PartValue& expected = undoing ? change.after : change.before;
@@ -498,6 +724,10 @@ bool EditHistory::step(Composition& comp, int clipCount, bool undoing) {
             ++last_result_.skipped;
         }
     }
+    for (KeptLayer& item : held) {
+        item.layer = layerAfter(orderBefore, comp.order, item.layer);
+    }
+    returnKeptLayers(comp, held);
     finish(comp, clipCount);
     const bool consumed = !applied.changes.empty();
     if (consumed) {

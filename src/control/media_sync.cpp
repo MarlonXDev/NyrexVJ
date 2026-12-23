@@ -1,6 +1,7 @@
 #include "control/media_sync.hpp"
 
 #include "control/tcp_socket.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -51,9 +52,7 @@ std::string safeFileName(const std::string& name) {
     while (!out.empty() && (out.back() == '.' || out.back() == ' ')) {
         out.pop_back();
     }
-    if (out.size() > 180) {
-        out.resize(180);
-    }
+    utf::clamp(out, 180);
     return out;
 }
 

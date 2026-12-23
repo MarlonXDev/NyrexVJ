@@ -285,7 +285,7 @@ std::vector<uint8_t> writeGlb(const Scene& scene) {
     doc["bufferViews"] = std::move(bin.views_);
     doc["accessors"] = std::move(bin.accessors_);
 
-    std::string text = doc.dump();
+    std::string text = doc.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
     while (text.size() % 4 != 0) {
         text.push_back(' ');
     }

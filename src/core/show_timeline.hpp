@@ -5,6 +5,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -291,6 +292,7 @@ public:
     size_t undoCount() const { return undo_.size(); }
     size_t redoCount() const { return redo_.size(); }
     size_t bytes() const { return bytes_; }
+    void rewrite(const std::function<void(TimelineDoc&)>& change);
 
 private:
     void trim();

@@ -2,6 +2,7 @@
 
 #include "app/ui_common.hpp"
 #include "core/log.hpp"
+#include "core/utf.hpp"
 #include "media/hap_convert.hpp"
 #include "media/media_image.hpp"
 #include "media/video_decoder.hpp"
@@ -908,9 +909,9 @@ void App::drawBatchConverter() {
                 batchTrimIn_ = preset.trimIn;
                 batchTrimOut_ = preset.trimOut;
                 batchFolderMode_ = static_cast<int>(preset.folderMode);
-                std::snprintf(batchFolder_, sizeof(batchFolder_), "%s", preset.folder.c_str());
-                std::snprintf(batchPattern_, sizeof(batchPattern_), "%s", preset.pattern.c_str());
-                std::snprintf(batchPresetName_, sizeof(batchPresetName_), "%s", preset.name.c_str());
+                utf::copyTo(batchFolder_, preset.folder);
+                utf::copyTo(batchPattern_, preset.pattern);
+                utf::copyTo(batchPresetName_, preset.name);
                 batchSequenceFps_ = preset.sequenceFps;
             }
         }

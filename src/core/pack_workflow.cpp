@@ -301,7 +301,7 @@ std::string recordToJson(const Record& record) {
     };
     doc["files"] = fileList(record.files);
     doc["skipped"] = fileList(record.skipped);
-    return doc.dump(2) + "\n";
+    return doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace) + "\n";
 }
 
 bool recordFromJson(const std::string& text, Record& record) {

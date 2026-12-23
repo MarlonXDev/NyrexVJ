@@ -5,6 +5,7 @@
 #include "app/ui_targets.hpp"
 #include "core/log.hpp"
 #include "core/settings.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -403,7 +404,7 @@ void App::drawDjShowLive() {
     if (ui::section(tr("Track titles"))) {
         DjShowUi& titleView = djUi_;
         if (!titleView.titleFileShown) {
-            std::snprintf(titleView.titleFile, sizeof(titleView.titleFile), "%s", settings_.djTitleFile.c_str());
+            utf::copyTo(titleView.titleFile, settings_.djTitleFile);
             titleView.titleFileShown = true;
         }
         ImGui::SetNextItemWidth(ui::px(420.0f));
@@ -548,8 +549,8 @@ void App::drawDjShowSets() {
                 view.selectedSet = static_cast<int>(i);
                 view.selectedSong = -1;
                 view.selectedCueSet = -1;
-                std::snprintf(view.setName, sizeof(view.setName), "%s", entry.name.c_str());
-                std::snprintf(view.setNote, sizeof(view.setNote), "%s", entry.note.c_str());
+                utf::copyTo(view.setName, entry.name);
+                utf::copyTo(view.setNote, entry.note);
             }
         }
         ImGui::TextDisabled("%zu / %zu", library.sets.size(), kDjMaxSets);
@@ -558,7 +559,7 @@ void App::drawDjShowSets() {
                 view.selectedSet = static_cast<int>(library.sets.size()) - 1;
                 view.selectedSong = -1;
                 view.selectedCueSet = -1;
-                std::snprintf(view.setName, sizeof(view.setName), "%s", library.sets.back().name.c_str());
+                utf::copyTo(view.setName, library.sets.back().name);
                 view.setNote[0] = '\0';
                 changed = true;
             }
@@ -575,7 +576,7 @@ void App::drawDjShowSets() {
             copy.name = freeDjName(taken, copy.name);
             library.sets.push_back(copy);
             view.selectedSet = static_cast<int>(library.sets.size()) - 1;
-            std::snprintf(view.setName, sizeof(view.setName), "%s", copy.name.c_str());
+            utf::copyTo(view.setName, copy.name);
             changed = true;
         }
         ImGui::SameLine();
@@ -711,7 +712,7 @@ void App::drawDjShowSets() {
                 if (view.selectedSong >= 0 && static_cast<size_t>(view.selectedSong) < set.songs.size()) {
                     DjSong& song = set.songs[static_cast<size_t>(view.selectedSong)];
                     char nameBuffer[64];
-                    std::snprintf(nameBuffer, sizeof(nameBuffer), "%s", song.name.c_str());
+                    utf::copyTo(nameBuffer, song.name);
                     ImGui::SetNextItemWidth(ui::px(260.0f));
                     if (ImGui::InputTextWithHint("##djSongName", tr("Song name"), nameBuffer, sizeof(nameBuffer)) && nameBuffer[0] != '\0' && std::string(nameBuffer).size() <= kDjMaxName) {
                         song.name = nameBuffer;
@@ -818,12 +819,12 @@ void App::drawDjShowSets() {
                     const std::string label = set.cueSets[i].name + "  (" + std::to_string(set.cueSets[i].cues.size()) + " " + tr("cues") + ")###djcueset" + std::to_string(i);
                     if (ImGui::Selectable(label.c_str(), view.selectedCueSet == static_cast<int>(i))) {
                         view.selectedCueSet = static_cast<int>(i);
-                        std::snprintf(view.cueSetName, sizeof(view.cueSetName), "%s", set.cueSets[i].name.c_str());
+                        utf::copyTo(view.cueSetName, set.cueSets[i].name);
                     }
                 }
                 if (ImGui::Button(tr("Add cue set")) && addDjCueSet(set, tr("Cue set"))) {
                     view.selectedCueSet = static_cast<int>(set.cueSets.size()) - 1;
-                    std::snprintf(view.cueSetName, sizeof(view.cueSetName), "%s", set.cueSets.back().name.c_str());
+                    utf::copyTo(view.cueSetName, set.cueSets.back().name);
                     changed = true;
                 }
                 const bool haveCueSet = view.selectedCueSet >= 0 && static_cast<size_t>(view.selectedCueSet) < set.cueSets.size();
@@ -955,7 +956,7 @@ void App::drawDjShowSets() {
                 ImGui::TextDisabled("%s", tr("A set file holds one set. Importing adds it under a free name and never switches it on."));
                 if (view.path[0] == '\0') {
                     const std::string defaultPath = (std::filesystem::path(userDataDir()) / "dj-set.json").string();
-                    std::snprintf(view.path, sizeof(view.path), "%s", defaultPath.c_str());
+                    utf::copyTo(view.path, defaultPath);
                 }
                 ImGui::SetNextItemWidth(ui::px(-250.0f));
                 ImGui::InputTextWithHint("##djPath", tr("File path"), view.path, sizeof(view.path));

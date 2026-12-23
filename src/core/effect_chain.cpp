@@ -4,6 +4,7 @@
 #include "core/generator_files.hpp"
 #include "core/recovery.hpp"
 #include "core/text_layout.hpp"
+#include "core/utf.hpp"
 #include "render/effect_library.hpp"
 
 #include <nlohmann/json.hpp>
@@ -106,7 +107,7 @@ bool makeRack(Slots& slots, int from, int count, const std::string& name) {
     head.rackOpacity = 1.0f;
     head.rackBlend = BlendNormal;
     head.rackBypass = false;
-    head.rackName = name.substr(0, kMaxRackName);
+    head.rackName = utf::cut(name, kMaxRackName);
     return true;
 }
 
@@ -219,7 +220,7 @@ std::string chainToJson(const Slots& slots, const std::string& description) {
     node["version"] = kVersion;
     node["description"] = cleanDescription(description, nullptr);
     node["slots"] = effectsToJson(slots);
-    return node.dump(2);
+    return node.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool chainFromJson(const std::string& textIn, ChainDoc& doc, std::string& error, std::vector<std::string>* warnings) {
@@ -262,9 +263,7 @@ bool chainFromJson(const std::string& textIn, ChainDoc& doc, std::string& error,
         auto name = entry.find("effect");
         if (name != entry.end() && name->is_string() && !name->get<std::string>().empty() && effectIndexByName(name->get<std::string>()) < 0) {
             std::string shown = name->get<std::string>();
-            if (shown.size() > 80) {
-                shown.resize(80);
-            }
+            utf::clamp(shown, 80);
             result.missing.push_back(shown);
         }
     }
@@ -412,7 +411,7 @@ bool exportChain(const std::string& name, const fs::path& target, std::string& e
     if (fs::is_directory(destination, ec)) {
         destination /= name + kExtension;
     }
-    if (lowered(destination.extension().string()) != kExtension) {
+    if (lowered(utf::fromPath(destination.extension())) != kExtension) {
         error = "The file name must end with .nyxchain";
         return false;
     }
@@ -424,7 +423,7 @@ bool exportChain(const std::string& name, const fs::path& target, std::string& e
 }
 
 bool importChain(const fs::path& source, std::string& nameOut, std::string& error, std::vector<std::string>* warnings) {
-    if (lowered(source.extension().string()) != kExtension) {
+    if (lowered(utf::fromPath(source.extension())) != kExtension) {
         error = "The file name must end with .nyxchain";
         return false;
     }

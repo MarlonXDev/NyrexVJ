@@ -1,5 +1,6 @@
 #include "render/asset_import.hpp"
 
+#include "audio/clip_audio_source.hpp"
 #include "core/log.hpp"
 #include "media/media_image.hpp"
 #include "render/clip_library.hpp"
@@ -47,12 +48,14 @@ fs::path freeName(const fs::path& directory, const fs::path& file) {
 enum class CopyOutcome { Done, Cancelled, Failed };
 
 CopyOutcome copyInChunks(const fs::path& from, const fs::path& to, const ImportControl& control, unsigned long long expected, std::string& reason) {
+    fs::path partial = to;
+    partial += ".nvj-part";
     std::ifstream in(from, std::ios::binary);
     if (!in) {
         reason = "the source file cannot be opened";
         return CopyOutcome::Failed;
     }
-    std::ofstream out(to, std::ios::binary | std::ios::trunc);
+    std::ofstream out(partial, std::ios::binary | std::ios::trunc);
     if (!out) {
         reason = "the target file cannot be created";
         return CopyOutcome::Failed;
@@ -95,9 +98,16 @@ CopyOutcome copyInChunks(const fs::path& from, const fs::path& to, const ImportC
         reason = wrote ? "the copy has a different size than the original" : "writing failed, the disk may be full";
         outcome = CopyOutcome::Failed;
     }
+    std::error_code ec;
+    if (outcome == CopyOutcome::Done) {
+        fs::rename(partial, to, ec);
+        if (ec) {
+            reason = "the copy cannot be moved into place";
+            outcome = CopyOutcome::Failed;
+        }
+    }
     if (outcome != CopyOutcome::Done) {
-        std::error_code ec;
-        fs::remove(to, ec);
+        fs::remove(partial, ec);
     }
     return outcome;
 }
@@ -116,7 +126,8 @@ ImportResult importAsset(const std::string& sourceUtf8, const ImportControl* con
     }
     const std::string name = result.name;
     std::string directoryText;
-    if (isImageFileName(name) || isVideoFileName(name)) {
+    const bool streamed = isVideoFileName(name) || isAudioFileName(name);
+    if (streamed || isImageFileName(name)) {
         result.kind = ImportKind::Media;
         directoryText = mediaDirectory();
     } else if (isModelAssetName(name)) {
@@ -137,9 +148,10 @@ ImportResult importAsset(const std::string& sourceUtf8, const ImportControl* con
         return result;
     }
     const bool shaderFile = result.kind == ImportKind::Shader;
-    if (shaderFile ? size > kMaxShaderFileBytes : size > kMaxMediaFileBytes) {
+    const unsigned long long most = shaderFile ? kMaxShaderFileBytes : (streamed ? kMaxImportVideoBytes : kMaxImportPictureBytes);
+    if (size > most) {
         result.kind = ImportKind::TooLarge;
-        result.reason = shaderFile ? "shader file is larger than 256 KiB" : "file is larger than 256 MiB";
+        result.reason = shaderFile ? "shader file is larger than 256 KiB" : (streamed ? "file is larger than 512 GiB" : "file is larger than 256 MiB");
         return result;
     }
     const fs::path directory = pathFromUtf8(directoryText);
@@ -158,6 +170,13 @@ ImportResult importAsset(const std::string& sourceUtf8, const ImportControl* con
             result.reason = "no free file name";
             return result;
         }
+    }
+    const fs::space_info space = fs::space(directory, ec);
+    if (!ec && space.available < size + (streamed ? kImportReserveBytes : 0)) {
+        result.kind = ImportKind::NoSpace;
+        result.reason = "There is not enough free space in that folder.";
+        logLine("Import of '" + name + "' failed: " + result.reason);
+        return result;
     }
     if (control != nullptr) {
         std::string reason;

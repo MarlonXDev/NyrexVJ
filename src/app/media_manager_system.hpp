@@ -64,7 +64,7 @@ public:
     std::optional<media::CollectPlan> takeCollectPlan();
     std::optional<media::CollectResult> takeCollect();
     std::optional<MediaExternalResult> takeExternals();
-    std::optional<std::vector<std::pair<size_t, bool>>> takePresence();
+    std::optional<std::vector<MediaPresence>> takePresence();
 
 private:
     bool begin(MediaTask task, const std::string& detail, std::function<void()> job);
@@ -85,7 +85,7 @@ private:
     std::optional<media::CollectPlan> collectPlan_;
     std::optional<media::CollectResult> collect_;
     std::optional<MediaExternalResult> externals_;
-    std::optional<std::vector<std::pair<size_t, bool>>> presence_;
+    std::optional<std::vector<MediaPresence>> presence_;
 };
 
 }

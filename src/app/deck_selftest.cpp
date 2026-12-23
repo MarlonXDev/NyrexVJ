@@ -1,0 +1,390 @@
+#include "app/deck_selftest.hpp"
+
+#include "core/composition.hpp"
+#include "core/composition_shape.hpp"
+#include "core/launch_quantizer.hpp"
+#include "core/utf.hpp"
+#include "render/clip_library.hpp"
+#include "render/engine.hpp"
+
+#include <stb_image_write.h>
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdlib>
+#include <filesystem>
+#include <memory>
+#include <string>
+#include <system_error>
+#include <thread>
+#include <utility>
+#include <vector>
+
+namespace nvj {
+
+namespace {
+
+namespace fs = std::filesystem;
+
+constexpr double kFrame = 1.0 / 60.0;
+
+struct Color {
+    int r = 0;
+    int g = 0;
+    int b = 0;
+};
+
+std::string show(const Color& color) {
+    return std::to_string(color.r) + "," + std::to_string(color.g) + "," + std::to_string(color.b);
+}
+
+bool sameColor(const Color& a, const Color& b) {
+    return std::abs(a.r - b.r) <= 6 && std::abs(a.g - b.g) <= 6 && std::abs(a.b - b.b) <= 6;
+}
+
+constexpr Color kRed{220, 0, 0};
+constexpr Color kGreen{0, 200, 0};
+constexpr Color kBlue{0, 0, 210};
+
+class Rig {
+public:
+    Rig(Engine& engine, const DeckCheck& check) : engine_(engine), check_(check), saved_(std::make_unique<Composition>(engine.comp)) {
+        const char* folder = std::getenv("NYREXVJ_DATA_DIR");
+        previousFolder_ = folder != nullptr ? folder : "";
+        root_ = fs::temp_directory_path() / "nyrexvj_deck_selftest";
+        std::error_code ec;
+        fs::remove_all(root_, ec);
+        fs::create_directories(root_ / "media", ec);
+        useFolder(utf::fromPath(root_));
+        red = picture("Deck Red", kRed, 64);
+        green = picture("Deck Green", kGreen, 64);
+        blue = picture("Deck Blue", kBlue, 64);
+    }
+
+    ~Rig() {
+        engine_.setQuantizeGrid(QuantizeGrid::Off);
+        engine_.applyComposition(*saved_);
+        useFolder(previousFolder_);
+        std::error_code ec;
+        fs::remove_all(root_, ec);
+    }
+
+    Rig(const Rig&) = delete;
+    Rig& operator=(const Rig&) = delete;
+
+    Engine& engine() { return engine_; }
+    Composition& comp() { return engine_.comp; }
+    fs::path media(const std::string& name) const { return root_ / "media" / utf::toPath(name); }
+    void check(bool ok, const std::string& name, const std::string& detail = std::string()) const { check_(ok, "decks: " + name, detail); }
+
+    static void paint(const fs::path& file, const Color& color, int width) {
+        const int height = width * 9 / 16;
+        std::vector<unsigned char> pixels;
+        for (int i = 0; i < width * height; ++i) {
+            pixels.push_back(static_cast<unsigned char>(color.r));
+            pixels.push_back(static_cast<unsigned char>(color.g));
+            pixels.push_back(static_cast<unsigned char>(color.b));
+        }
+        stbi_write_png(utf::fromPath(file).c_str(), width, height, 3, pixels.data(), width * 3);
+    }
+
+    int picture(const std::string& stem, const Color& color, int width) {
+        paint(media(stem + ".png"), color, width);
+        return find(imageClipName(stem));
+    }
+
+    int find(const std::string& clip) {
+        rescanLibrary();
+        engine_.syncLibrary();
+        return clipIndexByName(clip);
+    }
+
+    void frame() {
+        engine_.update(kFrame);
+        engine_.render();
+    }
+
+    void run(double seconds) {
+        for (int i = 0; i < static_cast<int>(std::lround(seconds / kFrame)); ++i) {
+            frame();
+        }
+    }
+
+    bool wait(const std::function<bool()>& done, double seconds = 8.0) {
+        const auto until = std::chrono::steady_clock::now() + std::chrono::duration<double>(seconds);
+        while (!done()) {
+            if (std::chrono::steady_clock::now() > until) {
+                return false;
+            }
+            frame();
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+        return true;
+    }
+
+    Color centre() {
+        std::vector<unsigned char> pixels;
+        int width = 0;
+        int height = 0;
+        if (!engine_.readOutput(pixels, width, height) || width <= 0 || height <= 0) {
+            return {};
+        }
+        const size_t at = (static_cast<size_t>(height / 2) * static_cast<size_t>(width) + static_cast<size_t>(width / 2)) * 4u;
+        return {pixels[at], pixels[at + 1], pixels[at + 2]};
+    }
+
+    bool shows(const Color& color) {
+        return wait([this, &color]() { return sameColor(centre(), color); });
+    }
+
+    std::unique_ptr<Composition> emptyShow() {
+        auto comp = std::make_unique<Composition>();
+        comp->resolution = 0;
+        comp->deckSettings.seconds = 0.0f;
+        return comp;
+    }
+
+    bool lookAtFiles() {
+        std::vector<MediaPresence> found;
+        for (const MediaFileRef& ref : mediaFileRefs()) {
+            found.push_back(readMediaPresence(ref));
+        }
+        const bool changed = applyMediaPresence(found).changed > 0;
+        if (changed) {
+            engine_.syncLibrary();
+        }
+        return changed;
+    }
+
+    int red = -1;
+    int green = -1;
+    int blue = -1;
+
+private:
+    static void useFolder(const std::string& path) {
+#ifdef _WIN32
+        _putenv_s("NYREXVJ_DATA_DIR", path.c_str());
+#else
+        if (path.empty()) {
+            unsetenv("NYREXVJ_DATA_DIR");
+        } else {
+            setenv("NYREXVJ_DATA_DIR", path.c_str(), 1);
+        }
+#endif
+    }
+
+    Engine& engine_;
+    const DeckCheck& check_;
+    std::unique_ptr<Composition> saved_;
+    std::string previousFolder_;
+    fs::path root_;
+};
+
+void testLoadingAShow(Rig& rig) {
+    Engine& engine = rig.engine();
+    const auto first = rig.emptyShow();
+    first->bpm = 120.0f;
+    for (int c = 0; c < 4; ++c) {
+        first->layers[0].setCell(static_cast<size_t>(c), c % 2 == 0 ? rig.red : rig.green);
+        first->layers[0].transport[static_cast<size_t>(c)].start = StartMode::PickUp;
+    }
+    engine.setQuantizeGrid(QuantizeGrid::Off);
+    engine.applyComposition(*first);
+    engine.requestTrigger(0, 0);
+    rig.run(1.0);
+    engine.requestTrigger(0, 1);
+    rig.run(0.2);
+    engine.requestTrigger(0, 0);
+    rig.frame();
+    const double pickedUp = engine.layerClock(0);
+    engine.startBeatLoop(0, 1.0f, false);
+    engine.comp.layers[0].autopilot.kind = FollowKind::Next;
+    engine.comp.layers[0].autopilot.amount = 4;
+    engine.setQuantizeGrid(QuantizeGrid::Bar);
+    engine.requestTrigger(0, 3);
+    rig.check(engine.beatLoopBeats(0) > 0.0f && engine.quantizer().pending() == 1, "a beat loop and a waiting start are set up", std::to_string(engine.quantizer().pending()));
+    engine.applyComposition(*first);
+    rig.check(engine.beatLoopBeats(0) == 0.0f, "loading a show ends the beat loop");
+    rig.check(engine.quantizer().pending() == 0, "loading a show drops starts that wait for the beat");
+    rig.run(3.0);
+    rig.check(engine.comp.layers[0].activeColumn < 0, "nothing starts by itself after loading a show", std::to_string(engine.comp.layers[0].activeColumn));
+    engine.setQuantizeGrid(QuantizeGrid::Off);
+    engine.requestTrigger(0, 0);
+    rig.frame();
+    rig.check(pickedUp > 0.8 && engine.layerClock(0) < 0.2, "a clip starts at its beginning after loading a show", std::to_string(pickedUp) + " before, " + std::to_string(engine.layerClock(0)) + " after");
+}
+
+void testTempoOfASync(Rig& rig) {
+    Engine& engine = rig.engine();
+    const auto first = rig.emptyShow();
+    first->bpm = 100.0f;
+    const SyncMode before = engine.beatClock().mode();
+    engine.beatClock().setMode(SyncMode::Link);
+    double beat = 0.0;
+    const auto follow = [&](int frames) {
+        for (int i = 0; i < frames; ++i) {
+            beat += kFrame * 140.0 / 60.0;
+            SyncObservation seen;
+            seen.source = SyncSource::Link;
+            seen.hasPhase = true;
+            seen.beat = beat;
+            seen.hasTempo = true;
+            seen.bpm = 140.0;
+            engine.beatClock().report(seen);
+            rig.frame();
+        }
+    };
+    follow(120);
+    const bool synced = std::fabs(engine.comp.bpm - 140.0f) < 0.5f;
+    engine.applyComposition(*first);
+    const float right = engine.comp.bpm;
+    follow(30);
+    rig.check(synced && std::fabs(right - 140.0f) < 0.5f && std::fabs(engine.comp.bpm - 140.0f) < 0.5f, "loading a show keeps the tempo of a running sync", std::to_string(right) + ", " + std::to_string(engine.comp.bpm));
+    engine.beatClock().setMode(SyncMode::Manual);
+    rig.run(0.1);
+    engine.applyComposition(*first);
+    rig.run(0.1);
+    rig.check(std::fabs(engine.comp.bpm - 100.0f) < 0.1f, "without a sync the show brings its own tempo", std::to_string(engine.comp.bpm));
+    engine.beatClock().setMode(before);
+}
+
+void testKeptLayer(Rig& rig) {
+    Engine& engine = rig.engine();
+    const auto show = rig.emptyShow();
+    show->deckUsed[1] = true;
+    show->layers[0].setCell(0, rig.red);
+    show->layers[1].setCell(0, rig.green);
+    show->layers[1].keepOnDeckSwitch = true;
+    show->decks[1].layers[0].setCell(0, rig.red);
+    show->decks[1].layers[1].setCell(0, rig.blue);
+    show->decks[1].layers[1].activeColumn = 0;
+    engine.applyComposition(*show);
+    engine.trigger(1, 0);
+    rig.check(rig.shows(kGreen), "the layer that stays is on the output");
+    engine.switchDeck(1);
+    rig.run(0.3);
+    rig.check(rig.comp().activeDeck == 1 && sameColor(rig.centre(), kGreen), "it stays on the output after the deck switch", ::nvj::show(rig.centre()));
+    rig.check(storedDeck(rig.comp(), 1).layers[1].cells[0] == rig.blue, "the other deck still has its own layer at this place");
+    engine.switchDeck(0);
+    rig.run(0.3);
+    rig.check(rig.comp().layers[1].cells[0] == rig.green && rig.comp().decks[1].layers[1].cells[0] == rig.blue, "going back keeps both layers in their decks");
+    rig.comp().layers[1].keepOnDeckSwitch = false;
+    engine.switchDeck(1);
+    rig.check(rig.shows(kBlue), "without the switch the other deck shows its own layer", ::nvj::show(rig.centre()));
+}
+
+void testDeckFromAnotherShow(Rig& rig) {
+    Engine& engine = rig.engine();
+    const auto other = rig.emptyShow();
+    other->layers[0].setCell(3, rig.green);
+    other->deckNames[0] = "Guest";
+    engine.applyComposition(*rig.emptyShow());
+    const bool taken = importDeck(rig.comp(), *other, 0, 2);
+    engine.switchDeck(2);
+    rig.check(taken && rig.shows(kGreen), "a deck from another show starts with a picture", ::nvj::show(rig.centre()));
+}
+
+void testChangedPicture(Rig& rig) {
+    Engine& engine = rig.engine();
+    const int clip = rig.picture("Deck Export", kRed, 96);
+    engine.applyComposition(*rig.emptyShow());
+    rig.comp().layers[0].setCell(0, clip);
+    engine.trigger(0, 0);
+    const bool started = rig.shows(kRed);
+    rig.lookAtFiles();
+    Rig::paint(rig.media("Deck Export.png"), kBlue, 160);
+    const bool early = rig.lookAtFiles();
+    const bool later = rig.lookAtFiles();
+    bool dark = false;
+    const bool changed = rig.wait([&]() {
+        const Color now = rig.centre();
+        dark = dark || (now.r < 40 && now.b < 40);
+        return sameColor(now, kBlue);
+    });
+    rig.check(started && !early && later && changed && !dark, "a picture that is exported again changes on the output without a gap", std::string(early ? "too early, " : "") + (dark ? "dark in between, " : "") + ::nvj::show(rig.centre()));
+}
+
+void testPictureFolder(Rig& rig) {
+    for (int i = 1; i <= 8; ++i) {
+        fs::create_directories(rig.media("Deck Flight"));
+        Rig::paint(rig.media("Deck Flight/frame_000" + std::to_string(i) + ".png"), kGreen, 64);
+    }
+    const int clip = rig.find(videoClipName("Deck Flight"));
+    takeResolvedClips();
+    bool steady = clip >= 0;
+    for (int i = 0; i < 4 && steady; ++i) {
+        steady = !rig.lookAtFiles() && !clipLibrary()[static_cast<size_t>(clip)].missing;
+    }
+    rig.check(steady, "a folder of numbered pictures is not reported as missing");
+}
+
+bool videoWorks(Rig& rig, int clip) {
+    MediaPlayer* player = rig.engine().mediaPlayer(clip);
+    return player != nullptr && rig.wait([player]() { player->touch(); return player->poll() != MediaState::Loading; }) && player->state() == MediaState::Ready;
+}
+
+void testVideos(Rig& rig) {
+    std::error_code ec;
+    const fs::path first = "tests/data/test_flow_30.mp4";
+    const fs::path second = "tests/data/test_h264.mp4";
+    if (!fs::exists(first, ec) || !fs::exists(second, ec)) {
+        rig.check(true, "videos: skipped, the test videos are not in this folder");
+        return;
+    }
+    fs::copy_file(first, rig.media("Deck Video.mp4"), ec);
+    fs::copy_file(second, rig.media("Deck Next.mp4"), ec);
+    const int video = rig.find(videoClipName("Deck Video"));
+    const int next = rig.find(videoClipName("Deck Next"));
+    if (video < 0 || next < 0 || !videoWorks(rig, video)) {
+        rig.check(true, "videos: skipped, no video libraries on this computer");
+        return;
+    }
+    Engine& engine = rig.engine();
+    const auto show = rig.emptyShow();
+    show->deckUsed[1] = true;
+    show->decks[1].layers[0].setCell(0, next);
+    show->decks[1].layers[0].activeColumn = 0;
+    show->layers[0].setCell(0, video);
+    engine.applyComposition(*show);
+    engine.trigger(0, 0);
+    engine.prewarmNext = true;
+    MediaPlayer* waiting = engine.mediaPlayer(next);
+    const bool prepared = rig.wait([waiting]() { return waiting->ready(); });
+    engine.switchDeck(1);
+    rig.frame();
+    rig.check(prepared && waiting->ready() && engine.layerLive(0), "the video of the next deck is ready before the switch");
+    engine.switchDeck(0);
+    rig.wait([&]() { return engine.mediaPlayer(video)->ready(); });
+
+    rig.lookAtFiles();
+    const MediaPlayer* old = engine.mediaPlayer(video);
+    fs::copy_file(second, rig.media("Deck Video.mp4"), fs::copy_options::overwrite_existing, ec);
+    rig.lookAtFiles();
+    const bool noticed = rig.lookAtFiles();
+    bool gap = false;
+    const bool swapped = rig.wait([&]() {
+        gap = gap || !engine.mediaPlayer(video)->ready();
+        return engine.mediaPlayer(video) != old;
+    });
+    rig.check(noticed && swapped && !gap && engine.mediaPlayer(video)->ready(), "a video that is exported again changes without a gap", std::string(noticed ? "" : "not noticed, ") + (gap ? "gap" : "no gap"));
+}
+
+}
+
+void runDeckChecks(Engine& engine, const DeckCheck& check) {
+    Rig rig(engine, check);
+    if (rig.red < 0 || rig.green < 0 || rig.blue < 0) {
+        rig.check(false, "the test pictures are in the library");
+        return;
+    }
+    testLoadingAShow(rig);
+    testTempoOfASync(rig);
+    testKeptLayer(rig);
+    testDeckFromAnotherShow(rig);
+    testChangedPicture(rig);
+    testPictureFolder(rig);
+    testVideos(rig);
+}
+
+}

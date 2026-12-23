@@ -30,6 +30,7 @@ extern bool (*GImNyrexHelpHook)(const char* fmt, va_list args);
 #include "core/node_files.hpp"
 #include "core/preset.hpp"
 #include "core/settings_saver.hpp"
+#include "core/utf.hpp"
 #include "core/venue_setup.hpp"
 #include "platform/platform.hpp"
 #include "platform/power.hpp"
@@ -215,7 +216,7 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     offline_.load();
     configureCollab();
     collab_.load();
-    std::snprintf(collabAddress_, sizeof(collabAddress_), "%s", settings_.collabHost.c_str());
+    utf::copyTo(collabAddress_, settings_.collabHost);
     pixels_.load();
     stageStore_.load();
     stageEdit_ = stageStore_.config();
@@ -358,7 +359,7 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     }
     engine_.applyComposition(start);
     engine_.startFirstClips();
-    std::snprintf(presetName_, sizeof(presetName_), "%s", engine_.comp.name.c_str());
+    utf::copyTo(presetName_, engine_.comp.name);
 
     if (recoverInstead) {
         const std::filesystem::path dataDir = userDataDir();
@@ -407,28 +408,28 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
         }
     }
 
-    std::snprintf(spoutName_, sizeof(spoutName_), "%s", settings_.spoutName.c_str());
+    utf::copyTo(spoutName_, settings_.spoutName);
     if (settings_.spoutEnabled && SpoutOutput::supported()) {
         spout_.start(spoutName_);
     }
 
-    std::snprintf(recordFolder_, sizeof(recordFolder_), "%s", settings_.recordFolder.c_str());
-    std::snprintf(streamOutUrl_, sizeof(streamOutUrl_), "%s", settings_.streamOutUrl.c_str());
+    utf::copyTo(recordFolder_, settings_.recordFolder);
+    utf::copyTo(streamOutUrl_, settings_.streamOutUrl);
     recordSplit_ = AudioSplit(&recorder_, &soundRecorder_);
     audioHub_.setRecorder(&recordSplit_);
     recorder_.setBackgroundStart(true);
     streamOut_.setBackgroundStart(true);
 
-    std::snprintf(ndiName_, sizeof(ndiName_), "%s", settings_.ndiName.c_str());
+    utf::copyTo(ndiName_, settings_.ndiName);
     if (!options.ndiName.empty()) {
-        std::snprintf(ndiName_, sizeof(ndiName_), "%s", options.ndiName.c_str());
+        utf::copyTo(ndiName_, options.ndiName);
         if (!ndi_.start(ndiName_)) {
             logLine("NDI could not be started: " + ndi_.error());
         }
     } else if (settings_.ndiEnabled && NdiSender::available()) {
         ndi_.start(ndiName_);
     }
-    std::snprintf(omtName_, sizeof(omtName_), "%s", settings_.omtName.c_str());
+    utf::copyTo(omtName_, settings_.omtName);
     if (settings_.omtEnabled && OmtSender::available()) {
         omt_.start(omtName_[0] != '\0' ? std::string(omtName_) : std::string("NyrexVJ"));
     }
@@ -652,6 +653,8 @@ void App::shutdown() {
     settingsSaver().finish(5.0);
     clipAudio_.shutdown();
     mediaManager_.shutdown();
+    importJob_.stop();
+    finishShowSave();
     audioHub_.setRecorder(nullptr);
     soundRecorder_.stop();
     streamOut_.shutdown(5.0);
@@ -720,7 +723,12 @@ void App::syncNodeEffects(const std::string& forceName) {
 
 void App::queueDroppedFiles(const std::vector<std::string>& paths) {
     for (const std::string& path : paths) {
-        std::string extension = pathFromUtf8(path).extension().string();
+        std::string extension = utf::fromPath(pathFromUtf8(path).extension());
+        std::error_code folderError;
+        if (std::filesystem::is_directory(pathFromUtf8(path), folderError)) {
+            pendingImports_.push_back(path);
+            continue;
+        }
         std::transform(extension.begin(), extension.end(), extension.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
         if (extension == ".nyxshow") {
             importShowPackage(path);
@@ -737,82 +745,9 @@ void App::queueDroppedFiles(const std::vector<std::string>& paths) {
         } else if (extension == ".nyxlayout") {
             importWorkspaceFile(path);
         } else {
-            Composition& comp = engine_.comp;
-            const size_t active = static_cast<size_t>(std::clamp(comp.activeDeck, 0, kDeckCount - 1));
-            bool emptyDeck = comp.deckNames[active].empty();
-            for (const Layer& layer : comp.layers) {
-                for (const int cell : layer.cells) {
-                    emptyDeck = emptyDeck && cell < 0;
-                }
-            }
-            if (emptyDeck && pendingImports_.empty()) {
-                const std::string folder = pathToUtf8(pathFromUtf8(path).parent_path().filename());
-                if (!folder.empty()) {
-                    comp.deckNames[active] = folder.substr(0, 40);
-                }
-            }
+            nameEmptyDeck(path);
             pendingImports_.push_back(path);
         }
-    }
-}
-
-void App::serviceImports() {
-    if (importJob_.valid() && importJob_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
-        const std::vector<ImportResult> results = importJob_.get();
-        int added = 0;
-        int existing = 0;
-        int rejected = 0;
-        std::string firstName;
-        for (const ImportResult& result : results) {
-            if (result.kind == ImportKind::Media || result.kind == ImportKind::Model || result.kind == ImportKind::Shader) {
-                if (result.added) {
-                    ++added;
-                    if (firstName.empty()) {
-                        firstName = result.name;
-                    }
-                } else {
-                    ++existing;
-                }
-            } else {
-                ++rejected;
-            }
-        }
-        if (added > 0 || !snapshotName_.empty()) {
-            rescanLibrary();
-            engine_.syncLibrary();
-            assetsDirty_ = true;
-            convertScanPending_ = true;
-            placeSnapshot();
-        }
-        std::string message;
-        if (added == 1) {
-            message = std::string(tr("Added: ")) + firstName;
-        } else if (added > 1) {
-            message = std::to_string(added) + " " + tr("files added");
-        } else if (existing > 0) {
-            message = tr("Already in the library");
-        }
-        if (rejected > 0) {
-            if (!message.empty()) {
-                message += "  |  ";
-            }
-            message += std::to_string(rejected) + " " + tr("files skipped (images, videos, 3D models up to 256 MiB and shader files up to 256 KiB only)");
-        }
-        if (!message.empty()) {
-            toast(message);
-        }
-    }
-    if (!importJob_.valid() && !pendingImports_.empty()) {
-        std::vector<std::string> paths;
-        paths.swap(pendingImports_);
-        importJob_ = std::async(std::launch::async, [paths]() {
-            std::vector<ImportResult> out;
-            for (const std::string& path : paths) {
-                out.push_back(importAsset(path));
-            }
-            return out;
-        });
-        toast(tr("Importing files..."));
     }
 }
 
@@ -859,28 +794,16 @@ void App::refreshUserPresets() {
 }
 
 void App::loadComposition(const Composition& comp, const std::string& message) {
+    loadedShow_.clear();
     history_.checkpoint(engine_.comp);
     engine_.applyComposition(comp);
     engine_.startFirstClips();
-    std::snprintf(presetName_, sizeof(presetName_), "%s", engine_.comp.name.c_str());
+    utf::copyTo(presetName_, engine_.comp.name);
     toast(message);
 }
 
 void App::loadFromApi(const Composition& comp, const std::string& name) {
     loadComposition(comp, std::string(tr("Loaded ")) + name);
-}
-
-void App::saveCurrentPreset() {
-    std::string error;
-    std::string name = sanitizePresetName(presetName_);
-    if (!saveUserPreset(engine_.comp, name, error)) {
-        toast(trMessage(error));
-        return;
-    }
-    engine_.comp.name = name;
-    selectedUserPreset_ = name;
-    refreshUserPresets();
-    toast(std::string(tr("Saved preset: ")) + name);
 }
 
 bool App::wantsSansFont() const {
@@ -1259,6 +1182,8 @@ void App::frame(double dt, bool drawUi) {
     collab_.update(steadyNowSeconds(), offlineBusy);
     updateTunnel(steadyNowSeconds());
     if (!offlineBusy) {
+        followShapeChange();
+        history_.beginAutomation(engine_.comp);
         netSync_.update(dt, steadyNowSeconds());
     }
     if (offlineBusy) {
@@ -1328,6 +1253,7 @@ void App::frame(double dt, bool drawUi) {
         updateClipAudio();
         netSync_.afterEngineUpdate(steadyNowSeconds(), dt);
         updatePlugins();
+        history_.endAutomation(engine_.comp);
         engine_.configureSpout(settings_.spoutInputs, spout_.active() ? std::string(spoutName_) : std::string(), settings_.spoutInputFlip);
         CameraMode cameraMode;
         cameraMode.width = settings_.cameraWidth;
@@ -1393,7 +1319,6 @@ void App::frame(double dt, bool drawUi) {
             stageTool_.profiles.update(dt);
         }
         engine_.setDmxStrip(settings_.dmx.stripEnabled, settings_.dmx.stripAtTop, stage_.vrslGrid());
-        followLayerReorder();
         applySenderSources();
         syncSlices();
         engine_.wantBusCapture(recorder_.recording() && (settings_.recordFrom == "bus:a" || settings_.recordFrom == "bus:b"));
@@ -1477,6 +1402,7 @@ void App::frame(double dt, bool drawUi) {
         rescanQuiet_ = false;
     }
     serviceImports();
+    serviceShowSave();
     serviceMediaManager(dt);
     serviceConversion();
     serviceKeepAwake();
@@ -1532,6 +1458,7 @@ void App::frame(double dt, bool drawUi) {
     creatorHasFocus_ = false;
     drawCreator();
     drawQuitConfirm();
+    drawSaveShowPopup();
     drawControlMonitor();
     drawMonitorWindows();
     drawHoverHelp();
@@ -1803,7 +1730,14 @@ void App::handleShortcuts() {
             copySelection();
         } else if (shortcutPressed(Action::Paste)) {
             pasteSelection();
+        } else if (deckFocused() && shortcutPressed(Action::Cut)) {
+            cutSelection();
+        } else if (deckFocused() && shortcutPressed(Action::ClearCells)) {
+            clearSelection();
         }
+    }
+    if (shortcutAvailable(Action::SaveShow) && shortcutPressed(Action::SaveShow)) {
+        saveShow();
     }
     if (shortcutPressed(Action::Settings)) {
         openSettings(-1);
@@ -1838,14 +1772,10 @@ void App::handleShortcuts() {
         }
     }
     if (shortcutPressed(Action::NextColumn) || shortcutPressed(Action::PreviousColumn)) {
-        int current = -1;
-        for (const Layer& layer : engine_.comp.layers) {
-            current = std::max(current, layer.activeColumn);
+        const int column = nextColumnToPlay(shortcutPressed(Action::NextColumn) ? 1 : -1);
+        if (column >= 0) {
+            engine_.requestTriggerColumn(column);
         }
-        const int step = shortcutPressed(Action::NextColumn) ? 1 : -1;
-        const int columns = std::clamp(engine_.comp.columnCount, 1, kColumnCount);
-        const int column = current < 0 ? (step > 0 ? 0 : columns - 1) : (current + step + columns) % columns;
-        engine_.requestTriggerColumn(column);
     }
     if (shortcutPressed(Action::ClearLayer)) {
         engine_.clearLayer(selectedLayer_);
@@ -2083,19 +2013,6 @@ void App::copyEffectSlot(const EffectSlot& slot) {
     toast(tr("Effect copied"));
 }
 
-void App::copySelection() {
-    selectedLayer_ = std::clamp(selectedLayer_, 0, kLayerCount - 1);
-    selectedColumn_ = std::clamp(selectedColumn_, 0, kColumnCount - 1);
-    const Layer& layer = engine_.comp.layers[static_cast<size_t>(selectedLayer_)];
-    if (layer.cells[static_cast<size_t>(selectedColumn_)] < 0) {
-        toast(tr("The selected cell is empty"));
-        return;
-    }
-    ImGui::SetClipboardText(editclip::copyCell(layer, static_cast<size_t>(selectedColumn_)).c_str());
-    clipboardKindTime_ = -1.0;
-    toast(tr("Cell copied"));
-}
-
 void App::reportPaste(const editclip::Pasted& pasted) {
     if (pasted.warnings.empty()) {
         return;
@@ -2134,51 +2051,6 @@ void App::pasteEffectInto(EffectSlot& slot) {
     toast(tr("Effect pasted"));
 }
 
-void App::pasteSelection() {
-    const char* text = ImGui::GetClipboardText();
-    const editclip::Pasted pasted = editclip::parse(text ? text : "");
-    if (!pasted.ok()) {
-        toast(trMessage(pasted.error));
-        return;
-    }
-    selectedLayer_ = std::clamp(selectedLayer_, 0, kLayerCount - 1);
-    selectedColumn_ = std::clamp(selectedColumn_, 0, kColumnCount - 1);
-    Layer& layer = engine_.comp.layers[static_cast<size_t>(selectedLayer_)];
-    switch (pasted.kind) {
-    case editclip::Kind::Cell: {
-        if (cellLocked(layer, selectedColumn_)) {
-            toast(tr("This cell is locked"));
-            break;
-        }
-        EditHistory::Transaction batch(history_, engine_.comp);
-        editclip::pasteCell(layer, static_cast<size_t>(selectedColumn_), pasted);
-        toast(tr("Cell pasted"));
-        break;
-    }
-    case editclip::Kind::Layer:
-        pasteLayerAt(selectedLayer_);
-        break;
-    case editclip::Kind::Effect: {
-        for (EffectSlot& slot : layer.fx) {
-            if (slot.effect < 0) {
-                pasteEffectInto(slot);
-                return;
-            }
-        }
-        toast(tr("All effect slots of this layer are in use"));
-        break;
-    }
-    case editclip::Kind::Chain: {
-        EditHistory::Transaction batch(history_, engine_.comp);
-        editclip::pasteChain(layer.fx, pasted);
-        toast(tr("Effects pasted"));
-        break;
-    }
-    case editclip::Kind::None:
-        break;
-    }
-}
-
 void App::drawMenuBar() {
     if (!ImGui::BeginMainMenuBar()) {
         return;
@@ -2186,6 +2058,9 @@ void App::drawMenuBar() {
     if (ImGui::BeginMenu(trId("File", "menuFile"))) {
         if (ImGui::MenuItem(tr("New empty composition"))) {
             loadComposition(emptyComposition(), tr("New composition"));
+        }
+        if (ImGui::MenuItem(tr("Save the show"), shortcuts::format(shortcuts_.get(shortcuts::Action::SaveShow)).c_str())) {
+            saveShow();
         }
         if (ImGui::MenuItem(tr("Save as preset..."))) {
             focusTab_ = 0;
@@ -2665,13 +2540,7 @@ bool App::handleOscNamed(const std::string& path, const std::vector<OscArgument>
         if (textEffect < 0) {
             return false;
         }
-        std::string value = text->text.substr(0, 240);
-        while (!value.empty() && (static_cast<unsigned char>(value.back()) & 0xC0u) == 0x80u) {
-            value.pop_back();
-        }
-        if (!value.empty() && static_cast<unsigned char>(value.back()) >= 0xC0u) {
-            value.pop_back();
-        }
+        const std::string value = utf::cut(text->text, 240);
         EditHistory::Transaction batch(history_, engine_.comp);
         if (layer.activeColumn >= 0) {
             for (EffectSlot& slot : layer.clipFx[static_cast<size_t>(layer.activeColumn)]) {

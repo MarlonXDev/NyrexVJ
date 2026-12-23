@@ -1,5 +1,6 @@
 #include "app/app.hpp"
 
+#include "core/utf.hpp"
 #include "platform/platform.hpp"
 #include "app/ui_common.hpp"
 #include "scene3d/scene_pack.hpp"
@@ -21,7 +22,7 @@ bool App::browseButton(const char* id, char* buffer, size_t size, platform::Pick
         picks_.erase(running);
         running = picks_.end();
         if (!chosen.empty() && chosen.size() < size) {
-            std::snprintf(buffer, size, "%s", chosen.c_str());
+            utf::copyTo(buffer, size, chosen);
             changed = true;
         }
     }

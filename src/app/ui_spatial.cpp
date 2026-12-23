@@ -3,6 +3,7 @@
 #include "app/ui_common.hpp"
 #include "core/spatial_calibration.hpp"
 #include "core/spatial_mesh.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <cfloat>
@@ -306,7 +307,7 @@ void App::drawSpatialSurfaces(SpatialMapping& spatial) {
         SpatialSurface& surface = spatial.surfaces[static_cast<size_t>(spatialSurface_)];
         ImGui::PushID("surface");
         char name[48];
-        std::snprintf(name, sizeof(name), "%s", surface.name.c_str());
+        utf::copyTo(name, surface.name);
         ImGui::SetNextItemWidth(ui::px(170.0f));
         if (ImGui::InputText("##name", name, sizeof(name))) {
             surface.name = name;
@@ -373,7 +374,7 @@ void App::drawSpatialCalibration(int index, SpatialMapping& spatial) {
                 std::snprintf(text, sizeof(text), "%s   %.1f px", label.c_str(), static_cast<double>(errors[shown]) * kPixelWidth);
                 ++shown;
             } else {
-                std::snprintf(text, sizeof(text), "%s", label.c_str());
+                utf::copyTo(text, label);
             }
             if (!point.enabled) {
                 ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0.5f);
@@ -441,7 +442,7 @@ void App::drawSpatialCalibration(int index, SpatialMapping& spatial) {
             CalibrationPoint& point = spatial.points[static_cast<size_t>(spatialPoint_)];
             ImGui::PushID("point");
             char name[48];
-            std::snprintf(name, sizeof(name), "%s", point.name.c_str());
+            utf::copyTo(name, point.name);
             ImGui::SetNextItemWidth(ui::px(170.0f));
             if (ImGui::InputText("##name", name, sizeof(name))) {
                 point.name = name;

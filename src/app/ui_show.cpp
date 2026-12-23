@@ -1,5 +1,6 @@
 #include "app/app.hpp"
 #include "core/key_binding.hpp"
+#include "core/utf.hpp"
 #include "nyrexvj_build_info.h"
 
 #include "app/ui_common.hpp"
@@ -105,7 +106,7 @@ std::string pathText(const fs::path& path) {
 }
 
 void copyText(char* target, size_t size, const std::string& text) {
-    std::snprintf(target, size, "%s", text.c_str());
+    utf::copyTo(target, size, text);
 }
 
 const char* kindLabel(show::Kind kind) {

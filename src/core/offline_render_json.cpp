@@ -182,7 +182,7 @@ bool findingFromNode(const Json& node, Finding& out) {
 }
 
 std::string specToJson(const JobSpec& spec) {
-    return specNode(spec).dump();
+    return specNode(spec).dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool specFromJson(const std::string& text, JobSpec& spec, std::string& problem) {
@@ -224,7 +224,7 @@ std::string queueToJson(const Queue& queue) {
         jobs.push_back(std::move(node));
     }
     root["jobs"] = std::move(jobs);
-    return root.dump(1);
+    return root.dump(1, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool queueFromJson(const std::string& text, Queue& queue, std::string& problem) {

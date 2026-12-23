@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "core/utf.hpp"
 #include "platform/platform.hpp"
 
 #include "app/ui_common.hpp"
@@ -37,7 +38,7 @@ const ImVec4 kWarn(1.0f, 0.65f, 0.2f, 1.0f);
 const ImVec4 kBad(1.0f, 0.4f, 0.35f, 1.0f);
 
 void copyText(char* target, size_t size, const std::string& text) {
-    std::snprintf(target, size, "%s", text.c_str());
+    utf::copyTo(target, size, text);
 }
 
 std::string formatted(const char* format, ...) {

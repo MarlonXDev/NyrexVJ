@@ -5,6 +5,7 @@
 #include "core/plugin_table.hpp"
 #include "core/plugin_worker_process.hpp"
 #include "core/plugin_worker_protocol.hpp"
+#include "core/utf.hpp"
 
 #include "nyrexvj_plugin.h"
 
@@ -92,7 +93,7 @@ private:
         HelloReply reply;
         reply.ok = false;
         reply.kind = static_cast<uint32_t>(kind);
-        reply.error = text.substr(0, kMaxText);
+        reply.error = utf::cut(text, kMaxText);
         send(MessageType::HelloReply, 0, encode(reply));
     }
 
@@ -201,7 +202,7 @@ private:
             }
             reply.ok = false;
             reply.kind = static_cast<uint32_t>(kind);
-            reply.error = error.substr(0, kMaxText);
+            reply.error = utf::cut(error, kMaxText);
             send(MessageType::HelloReply, message.sequence, encode(reply));
             code = 0;
             return false;
@@ -233,7 +234,7 @@ private:
         out.callMicros = micros;
         out.state = state;
         if (status != CallStatus::Ok) {
-            out.pluginError = context_.takeError().substr(0, kMaxText);
+            out.pluginError = utf::cut(context_.takeError(), kMaxText);
         }
         return send(MessageType::SyncReply, message.sequence, encode(out));
     }
@@ -297,7 +298,7 @@ private:
         CreateReply reply;
         reply.ok = status == CallStatus::Ok;
         if (!reply.ok) {
-            reply.pluginError = context_.takeError().substr(0, kMaxText);
+            reply.pluginError = utf::cut(context_.takeError(), kMaxText);
         } else {
             created_ = true;
         }
@@ -320,7 +321,7 @@ private:
         out.value = value;
         out.callMicros = micros;
         if (status != CallStatus::Ok) {
-            out.pluginError = context_.takeError().substr(0, kMaxText);
+            out.pluginError = utf::cut(context_.takeError(), kMaxText);
         }
         return send(MessageType::CallReply, message.sequence, encode(out));
     }
@@ -432,7 +433,7 @@ private:
         out.status = status;
         out.callMicros = micros;
         if (status != CallStatus::Ok) {
-            out.pluginError = context_.takeError().substr(0, kMaxText);
+            out.pluginError = utf::cut(context_.takeError(), kMaxText);
         }
         return send(MessageType::EffectReply, message.sequence, encode(out));
     }

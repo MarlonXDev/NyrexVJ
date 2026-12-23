@@ -1,6 +1,7 @@
 #include "core/omt_sender.hpp"
 
 #include "core/omt_runtime.hpp"
+#include "core/utf.hpp"
 #include "nyrexvj_build_info.h"
 
 #include <algorithm>
@@ -78,7 +79,7 @@ bool OmtSender::start(const std::string& name, int quality) {
         impl_->error = "This OMT library cannot send";
         return false;
     }
-    impl_->name = name.empty() ? "NyrexVJ" : name.substr(0, 60);
+    impl_->name = name.empty() ? "NyrexVJ" : utf::cut(name, 60);
     const int level = quality == omt::kQualityLow || quality == omt::kQualityMedium || quality == omt::kQualityHigh ? quality : omt::kQualityDefault;
     std::lock_guard<std::mutex> lock(lifetimeMutex);
     impl_->sender = impl_->api.sendCreate(impl_->name.c_str(), level);

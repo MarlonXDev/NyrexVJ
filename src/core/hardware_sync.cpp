@@ -1,4 +1,5 @@
 #include "core/hardware_sync.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <array>
@@ -9,7 +10,7 @@ namespace nvj {
 namespace {
 
 std::string lowered(const std::string& text) {
-    std::string out = text.substr(0, kHardwareSyncMaxText);
+    std::string out = utf::cut(text, kHardwareSyncMaxText);
     std::transform(out.begin(), out.end(), out.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return out;
 }
@@ -66,8 +67,8 @@ HardwareSyncProbe readProbe(const DriverQueries& queries) {
     std::string renderer;
     const bool haveVendor = queries.vendor && queries.vendor(vendor);
     const bool haveRenderer = queries.renderer && queries.renderer(renderer);
-    probe.vendor = vendor.substr(0, kHardwareSyncMaxText);
-    probe.renderer = renderer.substr(0, kHardwareSyncMaxText);
+    probe.vendor = utf::cut(vendor, kHardwareSyncMaxText);
+    probe.renderer = utf::cut(renderer, kHardwareSyncMaxText);
     probe.namesReadable = !queries.namesReadable || queries.namesReadable();
     if (probe.namesReadable && queries.listed) {
         probe.wglNvSwapGroup = queries.listed("WGL_NV_swap_group");
@@ -81,7 +82,7 @@ HardwareSyncProbe readProbe(const DriverQueries& queries) {
     if (error.empty() && !haveVendor && !haveRenderer) {
         error = "the driver returned no vendor and no renderer text";
     }
-    probe.error = error.substr(0, kHardwareSyncMaxText);
+    probe.error = utf::cut(error, kHardwareSyncMaxText);
     return probe;
 }
 
@@ -92,7 +93,7 @@ HardwareSyncStatus assessHardwareSync(const HardwareSyncProbe& probe) {
     }
     if (!probe.error.empty()) {
         status.state = HardwareSyncState::Failed;
-        status.error = probe.error.substr(0, kHardwareSyncMaxText);
+        status.error = utf::cut(probe.error, kHardwareSyncMaxText);
         return status;
     }
     status.vendor = classifyVendor(probe.vendor, probe.renderer);

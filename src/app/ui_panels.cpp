@@ -18,6 +18,7 @@
 #include "core/ndi_runtime.hpp"
 #include "core/node_graph.hpp"
 #include "core/person_mask.hpp"
+#include "core/utf.hpp"
 #include "platform/platform.hpp"
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
@@ -525,7 +526,7 @@ void App::drawEffectRack(EffectChain& slots) {
             ImGui::SetItemTooltip("%s", tr("Turns the whole rack on or off. Off lets the picture pass without these effects."));
             ImGui::SameLine();
             char rackName[kMaxRackName + 1];
-            std::snprintf(rackName, sizeof(rackName), "%s", slot.rackName.c_str());
+            utf::copyTo(rackName, slot.rackName);
             ImGui::SetNextItemWidth(ui::px(110.0f));
             if (ImGui::InputTextWithHint("##rackName", tr("Rack"), rackName, sizeof(rackName))) {
                 slot.rackName = rackName;
@@ -715,7 +716,7 @@ void App::drawEffectRack(EffectChain& slots) {
             }
             if (ImGui::MenuItem(tr("Rename..."), nullptr, false, slot.effect >= 0)) {
                 openRename = true;
-                std::snprintf(effectRenameBuffer_, sizeof(effectRenameBuffer_), "%s", slot.label.c_str());
+                utf::copyTo(effectRenameBuffer_, slot.label);
             }
             if (ImGui::BeginMenu(tr("Colour"), slot.effect >= 0)) {
                 for (int k = 0; k < kCellColorCount; ++k) {
@@ -829,7 +830,7 @@ void App::drawEffectRack(EffectChain& slots) {
             const bool entered = ImGui::InputText("##fxname", effectRenameBuffer_, sizeof(effectRenameBuffer_), ImGuiInputTextFlags_EnterReturnsTrue);
             if (entered || ImGui::Button(tr("OK"))) {
                 history_.checkpoint(engine_.comp);
-                slot.label = std::string(effectRenameBuffer_).substr(0, kMaxEffectLabel);
+                slot.label = utf::cut(std::string(effectRenameBuffer_), kMaxEffectLabel);
                 ImGui::CloseCurrentPopup();
             }
             ImGui::SameLine();
@@ -895,7 +896,7 @@ void App::drawEffectRack(EffectChain& slots) {
             }
             if (def.name == "Text") {
                 char textBuffer[text::kMaxEffectTextBytes + 1] = {};
-                std::snprintf(textBuffer, sizeof(textBuffer), "%s", slot.resource.c_str());
+                utf::copyTo(textBuffer, slot.resource);
                 ImGui::SetNextItemWidth(ui::px(260.0f));
                 if (ImGui::InputTextWithHint("##fxText", tr("Text to show"), textBuffer, sizeof(textBuffer))) {
                     EditHistory::Transaction batch(history_, engine_.comp);
@@ -1594,7 +1595,7 @@ void App::drawClipPanel() {
     }
 
     if (clip < 0) {
-        ImGui::TextWrapped("%s", tr("Select a clip in the deck, or click a clip in the Library to put it into the selected cell."));
+        ImGui::TextWrapped("%s", tr("Select a clip in the deck, or drag one from the Library onto a cell."));
         ImGui::End();
         return;
     }
@@ -1743,7 +1744,7 @@ void App::drawClipPanel() {
         }
         ImGui::TextDisabled("%s", def.path.c_str());
         if (ImGui::SmallButton(tr("Edit in shader editor"))) {
-            openShaderEditor(std::filesystem::path(def.path).filename().string());
+            openShaderEditor(utf::fromPath(utf::toPath(def.path).filename()));
         }
         ImGui::SameLine();
         if (ImGui::SmallButton(tr("Open shaders folder"))) {

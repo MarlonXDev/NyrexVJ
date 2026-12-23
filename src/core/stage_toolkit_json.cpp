@@ -233,7 +233,7 @@ std::string stageProfilesToJson(const StageProfileSet& set) {
         list.push_back(stageProfileToJson(profile));
     }
     doc["profiles"] = list;
-    return doc.dump(1);
+    return doc.dump(1, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool stageProfilesFromJson(const std::string& text, StageProfileSet& set) {
@@ -270,7 +270,7 @@ std::string stageProfileExport(const StageProfile& profile) {
     doc["format"] = kStageProfileFormat;
     doc["version"] = kStageProfileVersion;
     doc["profile"] = stageProfileToJson(profile);
-    return doc.dump(1);
+    return doc.dump(1, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool stageProfileImport(const std::string& text, StageProfile& profile) {

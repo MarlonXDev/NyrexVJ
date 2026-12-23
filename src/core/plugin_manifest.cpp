@@ -1,6 +1,7 @@
 #include "core/plugin_manifest.hpp"
 
 #include "core/recovery.hpp"
+#include "core/utf.hpp"
 
 #include "nyrexvj_plugin.h"
 
@@ -238,7 +239,7 @@ PluginEntry parseManifest(const std::string& text, const fs::path& directory, un
         manifest.id = doc["id"].get<std::string>();
     }
     if (!validPluginId(manifest.id)) {
-        return fail(entry, PluginProblem::BadId, manifest.id.substr(0, 40));
+        return fail(entry, PluginProblem::BadId, utf::cut(manifest.id, 40));
     }
     if (doc.contains("name") && doc["name"].is_string()) {
         manifest.name = doc["name"].get<std::string>();
@@ -282,7 +283,7 @@ PluginEntry parseManifest(const std::string& text, const fs::path& directory, un
         const std::string category = doc["category"].get<std::string>();
         const PluginCategory* known = findPluginCategory(category);
         if (known == nullptr) {
-            return fail(entry, PluginProblem::BadCategory, category.substr(0, 40));
+            return fail(entry, PluginProblem::BadCategory, utf::cut(category, 40));
         }
         if (manifest.apiMajor == hostMajor && manifest.apiMinor < known->minMinor) {
             return fail(entry, PluginProblem::BadCategory, "the category " + category + " needs API 1." + std::to_string(known->minMinor));
@@ -325,7 +326,7 @@ PluginEntry parseManifest(const std::string& text, const fs::path& directory, un
     }
     manifest.library = doc["library"][libraryKey].get<std::string>();
     if (!validLibraryName(manifest.library)) {
-        return fail(entry, PluginProblem::BadLibraryName, manifest.library.substr(0, 40));
+        return fail(entry, PluginProblem::BadLibraryName, utf::cut(manifest.library, 40));
     }
     entry.manifest.library = manifest.library;
     entry.libraryPath = directory / utf8Path(manifest.library);

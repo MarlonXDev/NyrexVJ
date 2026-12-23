@@ -5,6 +5,7 @@
 #include "core/collab_doc.hpp"
 #include "core/i18n.hpp"
 #include "core/settings.hpp"
+#include "core/utf.hpp"
 #include "render/recorder.hpp"
 
 #include <imgui.h>
@@ -166,7 +167,7 @@ void App::drawCollabSession() {
     const double now = steadyNowSeconds();
     if (ui::section(tr("Settings"))) {
         char name[48] = {};
-        std::snprintf(name, sizeof(name), "%s", settings_.collabName.c_str());
+        utf::copyTo(name, settings_.collabName);
         ImGui::SetNextItemWidth(ui::px(260.0f));
         if (ImGui::InputText(tr("Your name in the session"), name, sizeof(name))) {
             settings_.collabName = name;
@@ -199,8 +200,8 @@ void App::drawCollabSession() {
         if (settings_.collabTls) {
             char cert[512] = {};
             char key[512] = {};
-            std::snprintf(cert, sizeof(cert), "%s", settings_.collabTlsCert.c_str());
-            std::snprintf(key, sizeof(key), "%s", settings_.collabTlsKey.c_str());
+            utf::copyTo(cert, settings_.collabTlsCert);
+            utf::copyTo(key, settings_.collabTlsKey);
             ImGui::SetNextItemWidth(ui::px(360.0f));
             if (ImGui::InputText(tr("Certificate file (optional)"), cert, sizeof(cert))) {
                 settings_.collabTlsCert = cert;
@@ -672,7 +673,7 @@ void App::drawCollabUsers() {
             if (ui::section(tr("Invitation"))) {
                 ImGui::TextColored(kWarn, "%s", tr("Whoever has this text can sign in as this person. Send it only to them."));
                 char text[256] = {};
-                std::snprintf(text, sizeof(text), "%s", collabShownInvite_.c_str());
+                utf::copyTo(text, collabShownInvite_);
                 ImGui::SetNextItemWidth(ui::px(520.0f));
                 ImGui::InputText("##invite", text, sizeof(text), ImGuiInputTextFlags_ReadOnly);
                 ImGui::SameLine();

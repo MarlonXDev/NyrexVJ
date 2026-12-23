@@ -4,7 +4,11 @@ Pictures and videos are clips like any other: they sit in the Library, go into a
 
 ## Where the files go
 
-Put the files into the `media` folder (Library, Files, Media folder opens it) or drag them onto the NyrexVJ window. Dragging copies the files into the media folder in the background, up to 256 MiB each, and the Library finds them at once. A second file with the same name but other content gets a number, `name (2).png`; the same file twice is only added once.
+Put the files into the `media` folder (Library, Files, Media folder opens it) or drag them onto the NyrexVJ window. Dragging copies the files into the media folder in the background and shows the progress below the clip grid, where Cancel stops it. Pictures may have up to 256 MiB, videos and sounds up to 512 GiB. Before a file is copied the free space of the drive is checked (512 MiB stay free for videos and sounds). A copy gets its real name only when it is complete, and the Library finds it at once. A second file with the same name but other content gets a number, `name (2).png`; the same file twice is only added once.
+
+**A folder.** Dropping a folder copies its pictures and videos (up to 3 levels, at most 256 clips) and makes a deck named after the folder with these clips, 16 to a layer. If the current deck is empty, the clips go into it, otherwise into the next free deck. The new deck does not go live by itself. A folder of numbered pictures becomes one clip.
+
+**A file that is exported again.** When a file in the media folder or an extra folder gets a new version under the same name, the clip loads it again. The program looks every 10 seconds. It waits until size and time stay the same between two looks, and for MP4, MOV and PNG until the end of the file is there. A file that never looks complete is loaded after five looks without a change. A clip that is on screen changes to the new version while it plays.
 
 | Kind | File types | Clip name |
 |------|------------|-----------|
@@ -12,7 +16,7 @@ Put the files into the `media` folder (Library, Files, Media folder opens it) or
 | Video | `.mp4` `.mov` `.m4v` `.mkv` `.avi` `.webm` | `Video: <file name without the ending>` |
 | Audio | `.wav` `.mp3` `.flac` `.ogg` `.opus` `.m4a` `.aac` | `Audio: <file name without the ending>` |
 
-At most 128 media clips and, separately, 128 audio clips are listed. An audio clip has a sound and no picture, see [CLIP_AUDIO.md](CLIP_AUDIO.md). Presets store the clip name, so a preset keeps working when the file is still in the media folder under the same name. A missing file keeps its clip: the name stays in the project, the cell shows File missing, and the clip plays again when the file is back. The [media manager](MEDIA_MANAGER.md) lists such clips, links them to files again, finds duplicates, collects the media of a project and adds extra media folders.
+At most 512 media clips (128 before 0.137.0) and, separately, 128 audio clips are listed. The small pictures of the Library are made one clip after the other; a picture or video that no deck uses is released a few seconds later. An audio clip has a sound and no picture, see [CLIP_AUDIO.md](CLIP_AUDIO.md). Presets store the clip name, so a preset keeps working when the file is still in the media folder under the same name. A missing file keeps its clip: the name stays in the project, the cell shows File missing, and the clip plays again when the file is back. The [media manager](MEDIA_MANAGER.md) lists such clips, links them to files again, finds duplicates, collects the media of a project and adds extra media folders.
 
 ## Transparency
 

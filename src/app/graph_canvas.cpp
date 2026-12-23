@@ -3,6 +3,7 @@
 
 #include "app/ui_common.hpp"
 #include "core/i18n.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <cfloat>
@@ -821,7 +822,7 @@ CanvasOutput drawGraphCanvas(const char* id, CanvasState& s, const CanvasModel& 
             const GraphComment* c = findGraphComment(comments, s.menuComment);
             if (c) {
                 s.editComment = c->id;
-                std::snprintf(s.commentText, sizeof(s.commentText), "%s", c->text.c_str());
+                utf::copyTo(s.commentText, c->text);
                 s.openCommentEdit = true;
             }
         }

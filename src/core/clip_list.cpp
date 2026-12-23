@@ -47,7 +47,7 @@ std::string toJson(const Doc& doc) {
         items.push_back(entry);
     }
     node["items"] = items;
-    return node.dump(2);
+    return node.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool fromJson(const std::string& text, Doc& doc, std::string& error) {

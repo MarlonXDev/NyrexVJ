@@ -1,4 +1,5 @@
 #include "control/tls_session.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -405,7 +406,7 @@ bool makeSelfSigned(const fs::path& folder, const std::string& commonName, Ident
     if (cert != nullptr) {
         std::random_device device;
         const long serial = static_cast<long>((static_cast<unsigned long>(device()) << 16) ^ static_cast<unsigned long>(device())) & 0x7fffffffL;
-        const std::string name = commonName.empty() ? std::string("NyrexVJ") : commonName.substr(0, 60);
+        const std::string name = commonName.empty() ? std::string("NyrexVJ") : utf::cut(commonName, 60);
         void* subject = a.X509_get_subject_name(cert);
         ok = a.X509_set_version(cert, 2) == 1 && a.ASN1_INTEGER_set(a.X509_get_serialNumber(cert), serial == 0 ? 1 : serial) == 1 && a.X509_gmtime_adj(a.X509_getm_notBefore(cert), -3600) != nullptr && a.X509_gmtime_adj(a.X509_getm_notAfter(cert), 60L * 60L * 24L * 825L) != nullptr && a.X509_set_pubkey(cert, key) == 1 && a.X509_NAME_add_entry_by_txt(subject, "CN", kMbstringAsc, reinterpret_cast<const unsigned char*>(name.c_str()), -1, -1, 0) == 1 && a.X509_set_issuer_name(cert, subject) == 1 && a.X509_sign(cert, key, a.EVP_sha256()) > 0;
     } else {

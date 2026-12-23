@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+
 namespace nvj {
 
 struct DeckBarProbe {
@@ -24,8 +26,18 @@ struct DeckGridProbe {
     float stripFont = 0.0f;
     float compRow = 0.0f;
     float compFont = 0.0f;
+    std::array<float, 16> rowTop{};
+};
+
+struct BrowserProbe {
+    float factoryRow = 0.0f;
+    float presetRow = 0.0f;
+    float clipX = 0.0f;
+    float clipY = 0.0f;
+    int clip = -1;
 };
 
 inline DeckGridProbe g_deckGridProbe;
+inline BrowserProbe g_browserProbe;
 
 }

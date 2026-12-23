@@ -1,4 +1,5 @@
 #include "core/stage_json.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 
@@ -63,7 +64,7 @@ bool integer(const nlohmann::json& doc, const char* key, int& target) {
 bool text(const nlohmann::json& doc, const char* key, std::string& target, size_t limit) {
     auto it = doc.find(key);
     if (it != doc.end() && it->is_string()) {
-        target = it->get<std::string>().substr(0, limit);
+        target = utf::cut(it->get<std::string>(), limit);
         return true;
     }
     return false;

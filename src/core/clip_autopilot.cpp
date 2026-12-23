@@ -25,6 +25,13 @@ FollowAction resolveFollow(const Layer& layer, int column) {
     return layer.autopilot;
 }
 
+double earlyLead(double lead, double total) {
+    if (!(lead > 0.0) || !std::isfinite(lead)) {
+        return 0.0;
+    }
+    return total > 0.0 && std::isfinite(total) ? std::min(lead, std::max(total - lead, 0.0)) : lead;
+}
+
 void AutopilotScheduler::arm(int layer, int column, std::uint32_t triggers, double beat, double clock, long long passes, bool automatic) {
     if (layer < 0 || layer >= kLayerCount) {
         return;
@@ -58,6 +65,30 @@ void AutopilotScheduler::disarm(int layer) {
 
 void AutopilotScheduler::reset() {
     state_ = {};
+}
+
+void AutopilotScheduler::moveLayers(const std::vector<int>& map) {
+    const std::array<State, kLayerCount> before = state_;
+    for (size_t i = 0; i < state_.size() && i < map.size(); ++i) {
+        if (map[i] >= 0 && map[i] < kLayerCount) {
+            state_[static_cast<size_t>(map[i])] = before[i];
+        }
+    }
+}
+
+void AutopilotScheduler::moveColumns(const std::vector<int>& map) {
+    for (State& state : state_) {
+        if (state.column >= 0 && state.column < static_cast<int>(map.size()) && map[static_cast<size_t>(state.column)] >= 0) {
+            state.column = map[static_cast<size_t>(state.column)];
+        }
+        std::uint32_t bag = 0;
+        for (size_t c = 0; c < map.size() && c < 32; ++c) {
+            if (map[c] >= 0 && map[c] < 32 && ((state.bag >> c) & 1u) != 0) {
+                bag |= 1u << static_cast<unsigned>(map[c]);
+            }
+        }
+        state.bag = bag;
+    }
 }
 
 void AutopilotScheduler::update(double beat, bool beatUsable, double now, const std::array<AutopilotLayer, kLayerCount>& layers, std::vector<AutopilotDue>& due) {
@@ -103,19 +134,25 @@ void AutopilotScheduler::update(double beat, bool beatUsable, double now, const 
             state.startPasses = view.passes;
         }
         bool reached = false;
+        const double repeats = static_cast<double>(action.repeats);
+        const double amount = static_cast<double>(action.amount) * repeats;
         switch (action.time) {
-        case FollowTime::End:
+        case FollowTime::End: {
+            const double lead = earlyLead(view.lead, view.passSeconds * repeats);
             reached = view.hasEnd && view.passes - state.startPasses >= action.repeats;
-            if (!reached && view.hasEnd && view.lead > 0.0 && view.secondsLeft >= 0.0 && view.passes - state.startPasses >= action.repeats - 1) {
-                reached = view.secondsLeft <= view.lead;
+            if (!reached && view.hasEnd && lead > 0.0 && view.secondsLeft >= 0.0 && view.passes - state.startPasses >= action.repeats - 1) {
+                reached = view.secondsLeft <= lead;
             }
             break;
+        }
         case FollowTime::Beats:
-            reached = beatUsable && std::isfinite(beat) && beat - state.startBeat >= static_cast<double>(action.amount) * static_cast<double>(action.repeats) - std::max(view.leadBeats, 0.0);
+            reached = beatUsable && std::isfinite(beat) && beat - state.startBeat >= amount - earlyLead(view.leadBeats, amount);
             break;
-        case FollowTime::Frames:
-            reached = view.clock - state.startClock >= static_cast<double>(action.amount) * static_cast<double>(action.repeats) * (view.framePeriod > 0.0 ? view.framePeriod : kDefaultFramePeriod) - std::max(view.lead, 0.0);
+        case FollowTime::Frames: {
+            const double total = amount * (view.framePeriod > 0.0 ? view.framePeriod : kDefaultFramePeriod);
+            reached = view.clock - state.startClock >= total - earlyLead(view.lead, total);
             break;
+        }
         }
         if (!reached) {
             continue;

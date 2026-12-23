@@ -23,6 +23,7 @@
 #include "core/folder_watch.hpp"
 #include "core/path_facts.hpp"
 #include "core/media_manager.hpp"
+#include "core/show_schedule.hpp"
 #include "core/pixel_edit.hpp"
 #include "core/slice_layout.hpp"
 #include "audio/audio_hub.hpp"
@@ -87,6 +88,7 @@
 #include "media/sdi_probe.hpp"
 #include "media/video_hardware.hpp"
 #include "render/asset_import.hpp"
+#include "render/import_job.hpp"
 #include "render/engine.hpp"
 #include "render/media_player.hpp"
 #include "render/gpu_health.hpp"
@@ -252,6 +254,7 @@ public:
 private:
     void buildLayout(ImGuiID dock);
     void buildInterfaceTest();
+    void buildDeckTest(const std::function<void(const std::string&)>& shot);
     void openNodeEditorNew();
     void handleShortcuts();
     bool shortcutPressed(shortcuts::Action action, bool repeat = false);
@@ -492,6 +495,7 @@ private:
     bool creatorUnsaved() const;
     std::string creatorDocJson() const;
     void assignClipToSelectedCell(int clip);
+    void drawSingleClickOption();
     void assignClipToFreeCell(int clip, int layer);
     void addEffectToLayer(int effect, int layer);
     void addEffectToMaster(int effect);
@@ -650,7 +654,7 @@ private:
     void drawMonitorWindows();
     void applyPaletteCycles();
     void stopColumn(int column);
-    bool insertEmptyCell(int row, int column);
+    bool pushCellsAside(int row, int column);
     void drawCellCountdown(ImDrawList* draw, const Layer& layer, int column, int clip, ImVec2 centre, float radius);
     bool duplicatePickedColumns();
     bool movePickedColumns(int direction);
@@ -682,7 +686,8 @@ private:
     void drawMixer();
     void drawGroups();
     void syncSlices();
-    void followLayerReorder();
+    void followShapeChange();
+    void followShowTargets(const ShapeChange& change);
     void drawDisplayInfo();
     void drawOutputOmt(OutputSpec& spec, int index);
     void drawOutputSpout(OutputSpec& spec, int index);
@@ -748,6 +753,26 @@ private:
     void serviceLiveBrowse();
     void loadComposition(const Composition& comp, const std::string& message);
     void saveCurrentPreset();
+    void saveShow();
+    void startShowSave(const std::string& name);
+    void serviceShowSave();
+    void finishShowSave();
+    void drawSaveShowPopup();
+    void loadPresetByName(const std::string& name);
+    void drawPresetPopups();
+    void nameEmptyDeck(const std::string& path);
+    void placeFolderDeck(const FolderImport& folder);
+    void drawImportProgress();
+    bool deckFocused() const;
+    int nextColumnToPlay(int direction) const;
+    void cutSelection();
+    void clearSelection();
+    bool copyCells(bool announce);
+    bool refuseHeldCell(const Layer& layer, int column);
+    void swapDraggedCell(int layer, int column);
+    void drawCellRename();
+    void drawClipReplace();
+    void replaceClipInCell(int layer, int column, int clip);
     void refreshUserPresets();
     void toast(const std::string& message);
     void openOutputWindow(bool fullscreen);
@@ -887,9 +912,14 @@ private:
     bool drawBindingPage(int& page);
     void serviceSchedule();
     int scheduleLastColumn_ = -1;
-    std::array<double, kColumnCount> scheduleStarted_ = [] {
-        std::array<double, kColumnCount> none{};
-        none.fill(-1.0);
+    int scheduleLastDeck_ = -1;
+    PlannedColumn scheduleStart_{-1, 0, -1};
+    double scheduleStartUntil_ = 0.0;
+    std::array<std::array<double, kColumnCount>, kDeckCount> scheduleStarted_ = [] {
+        std::array<std::array<double, kColumnCount>, kDeckCount> none{};
+        for (std::array<double, kColumnCount>& deck : none) {
+            deck.fill(-1.0);
+        }
         return none;
     }();
     std::deque<std::string> recentClips_;
@@ -934,6 +964,7 @@ private:
     int mediaWatchId_ = -1;
     bool mediaWatchPrimed_ = false;
     bool awake_ = false;
+    media::Place findInDecksPick_{-1, -1, -1};
     bool rescanQuiet_ = false;
     bool levelMeterOpen_ = false;
     std::array<float, 4> levelPeaks_{};
@@ -993,10 +1024,18 @@ private:
         std::string message;
         std::string folderMessage;
         double presenceTimer = 0.0;
+        double presenceEvery = 10.0;
         bool externalsStarted = false;
         bool requestTab = false;
     } mediaUi_;
     media::CellSelection cellSelection_;
+    int deckFocusFrame_ = -10;
+    media::Cell renameCell_{-1, -1};
+    char cellName_[kMaxCellLabel + 1] = {};
+    bool renameCellRequested_ = false;
+    media::Cell replaceCell_{-1, -1};
+    char replaceQuery_[96] = {};
+    bool replaceCellRequested_ = false;
     std::set<int> librarySelection_;
     int libraryAnchor_ = -1;
     std::vector<int> libraryShown_;
@@ -1289,7 +1328,7 @@ private:
     std::vector<AssetFile> assetPacks_;
     std::vector<AssetFile> assetMedia_;
     std::vector<std::string> pendingImports_;
-    std::future<std::vector<ImportResult>> importJob_;
+    ImportJob importJob_;
     std::unique_ptr<CreatorState> creator_;
     std::unique_ptr<NodeEditorState> nodes_;
     bool nodesOpen_ = false;
@@ -1307,7 +1346,7 @@ private:
         std::array<float, 2> press{};
     } gizmo_;
     std::array<OutputSpec, kMaxOutputs> sliceSource_{};
-    LayerOrderWatch layerOrderWatch_;
+    ShapeWatch shapeWatch_;
     int selectedWarp_ = -1;
     int draggedWarpHandle_ = -1;
     bool sliceSourceSet_ = false;
@@ -1477,6 +1516,7 @@ private:
     char pluginFolderInput_[1024] = {};
     char favoriteFolderInput_[1024] = {};
     std::string favoriteOpen_;
+    std::string assetPicked_;
     std::vector<std::string> favoriteFiles_;
     AudioAnalyzer clipAnalyzer_;
     int clipAnalyzerRate_ = 0;
@@ -1583,6 +1623,16 @@ private:
     char oscOutFilter_[64] = {};
     int oscOutPick_ = -1;
     std::string selectedUserPreset_;
+    std::string loadedShow_;
+    char showName_[64] = {};
+    bool saveShowRequested_ = false;
+    bool showSaveAgain_ = false;
+    std::string showSaveName_;
+    std::future<std::string> showSaveJob_;
+    std::vector<std::string> presetTrash_;
+    std::string presetToDelete_;
+    std::string presetToOverwrite_;
+    int factoryPicked_ = -1;
     std::vector<std::string> userPresets_;
     std::string toastText_;
     double toastUntil_ = 0.0;

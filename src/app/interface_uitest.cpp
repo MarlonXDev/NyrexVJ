@@ -4639,6 +4639,8 @@ void App::buildInterfaceTest() {
         }, 4);
     }
     const size_t materialsEnd = t.steps.size();
+    buildDeckTest(shot);
+    const size_t deckCellsEnd = t.steps.size();
 
     if (idaudit::compiledIn()) {
         add(nullptr, 1, nullptr, [record]() {
@@ -4691,6 +4693,10 @@ void App::buildInterfaceTest() {
     if (onlySection != nullptr && std::string(onlySection) == "materials") {
         t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(materialsEnd), t.steps.end());
         t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(materialsStart));
+    }
+    if (onlySection != nullptr && std::string(onlySection) == "deck-cells") {
+        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(deckCellsEnd), t.steps.end());
+        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(materialsEnd));
     }
     if (onlySection != nullptr && std::string(onlySection) == "editor-keys") {
         t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(editorKeysEnd), t.steps.end());

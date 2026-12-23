@@ -1,5 +1,6 @@
 #include "app/app.hpp"
 #include <fstream>
+#include "core/utf.hpp"
 #include "scene3d/image_decode.hpp"
 
 #include "app/ui_common.hpp"
@@ -66,9 +67,7 @@ void App::drawNotesWindow() {
         notes.reserve(notes.size() + 64);
     }
     ImGui::InputTextMultiline("##showNotesText", notes.data(), notes.capacity() + 1, ImVec2(-FLT_MIN, -ImGui::GetFrameHeightWithSpacing()), ImGuiInputTextFlags_CallbackResize, notesResize, &notes);
-    if (notes.size() > kMaxNotesBytes) {
-        notes.resize(kMaxNotesBytes);
-    }
+    utf::clamp(notes, kMaxNotesBytes);
     char count[64];
     std::snprintf(count, sizeof(count), tr("%d characters"), static_cast<int>(notes.size()));
     ImGui::TextDisabled("%s", count);

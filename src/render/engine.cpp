@@ -3,6 +3,7 @@
 #include "core/generator_files.hpp"
 
 #include "core/color_lut.hpp"
+#include "core/composition_shape.hpp"
 #include "core/text_bitmap.hpp"
 
 #include "render/clip_library.hpp"
@@ -21,6 +22,7 @@
 #include "core/node_graph.hpp"
 #include "core/plugin_host.hpp"
 #include "core/hardware_sync.hpp"
+#include "core/utf.hpp"
 #include "scene3d/image_decode.hpp"
 #include "scene3d/procedural.hpp"
 #include "scene3d/scene_pack.hpp"
@@ -310,14 +312,14 @@ const EffectLut* effectLutFor(const std::string& name, bool wait) {
     if (wait) {
         if (!entry.known || now - entry.checkedAt >= kLutCheckSeconds) {
             entry.checkedAt = now;
-            installLut(entry, loadLutIfChanged(lutDirectory() / name, entry.stamp, entry.known));
+            installLut(entry, loadLutIfChanged(lutDirectory() / utf::toPath(name), entry.stamp, entry.known));
         }
         return entry.texture != 0 ? &entry : nullptr;
     }
     if (entry.load.ready()) {
         installLut(entry, entry.load.take());
     } else if (!entry.load.valid() && now - entry.checkedAt >= kLutCheckSeconds) {
-        const std::filesystem::path file = lutDirectory() / name;
+        const std::filesystem::path file = lutDirectory() / utf::toPath(name);
         const bool posted = entry.load.start(mediajobs::pictures(), [file, stamp = entry.stamp, known = entry.known](const std::atomic<bool>&) { return loadLutIfChanged(file, stamp, known); }, !entry.known);
         if (posted) {
             entry.checkedAt = now;
@@ -1403,6 +1405,7 @@ bool Engine::buildPrograms() {
         logLine("3D clips are unavailable");
     }
     media_.clear();
+    freshMedia_.clear();
     media_.resize(clipLibrary().size());
     for (size_t i = 0; i < media_.size(); ++i) {
         media_[i] = makeMedia(clipLibrary()[i]);
@@ -1757,7 +1760,14 @@ void Engine::syncLibrary() {
     const size_t before = clips_.size();
     for (const size_t index : takeResolvedClips()) {
         if (index < before && index < media_.size() && index < library.size()) {
-            media_[index] = makeMedia(library[index]);
+            std::unique_ptr<MediaPlayer> fresh = makeMedia(library[index]);
+            if (fresh && media_[index] && media_[index]->state() == MediaState::Ready && clipOnScreen(static_cast<int>(index))) {
+                freshMedia_[index] = FreshMedia{std::move(fresh)};
+                continue;
+            }
+            freshMedia_.erase(index);
+            loopTwins_.erase(static_cast<int>(index));
+            media_[index] = std::move(fresh);
             if (media_[index]) {
                 deferredMediaThumbs_.push_back(index);
             }
@@ -2587,6 +2597,61 @@ void Engine::renderEditorPreviews() {
     }
 }
 
+bool Engine::clipOnScreen(int clip) const {
+    const auto playing = [clip](const std::array<Layer, kLayerCount>& layers) {
+        return std::any_of(layers.begin(), layers.end(), [clip](const Layer& layer) {
+            return layer.activeColumn >= 0 && layer.activeColumn < kColumnCount && layer.cells[static_cast<size_t>(layer.activeColumn)] == clip;
+        });
+    };
+    return playing(comp.layers) || (transition_.active && playing(outLayers_));
+}
+
+ClipPlayback Engine::playbackOnScreen(int clip) const {
+    for (const Layer& layer : comp.layers) {
+        if (layer.activeColumn >= 0 && layer.activeColumn < kColumnCount && layer.cells[static_cast<size_t>(layer.activeColumn)] == clip) {
+            return layer.playback[static_cast<size_t>(layer.activeColumn)];
+        }
+    }
+    return ClipPlayback{};
+}
+
+void Engine::serviceFreshMedia() {
+    constexpr int kMostFrames = 240;
+    for (auto entry = freshMedia_.begin(); entry != freshMedia_.end();) {
+        const size_t index = entry->first;
+        FreshMedia& fresh = entry->second;
+        MediaPlayer& next = *fresh.player;
+        next.touch();
+        const MediaState state = index < media_.size() ? next.poll() : MediaState::Failed;
+        if (state == MediaState::Loading || state == MediaState::Idle) {
+            ++entry;
+            continue;
+        }
+        if (state == MediaState::Ready) {
+            const MediaPlayer* old = media_[index].get();
+            if (next.controllable() && old != nullptr) {
+                if (!fresh.started) {
+                    fresh.started = true;
+                    next.setPlayback(playbackOnScreen(static_cast<int>(index)));
+                    next.scrubTo(std::min(old->position(), next.videoInfo().duration));
+                }
+                next.update(old->lastClock(), beat_);
+                if (!next.ready() && ++fresh.frames < kMostFrames) {
+                    ++entry;
+                    continue;
+                }
+            }
+            loopTwins_.erase(static_cast<int>(index));
+            media_[index] = std::move(fresh.player);
+            deferredMediaThumbs_.push_back(index);
+            logLine("Media '" + media_[index]->label() + "' was read again because its file changed");
+        } else {
+            logLine("Media '" + next.label() + "' changed on the disk but could not be read, the loaded picture stays: " + next.error());
+        }
+        entry = freshMedia_.erase(entry);
+    }
+}
+
 std::uint64_t Engine::imagePreloadLimit() const {
     if (driverMemory_.hasTotal) {
         return std::clamp<std::uint64_t>(driverMemory_.totalBytes / 8, kMinImagePreloadBytes, kMaxImagePreloadBytes);
@@ -2600,6 +2665,7 @@ void Engine::preloadImages() {
     std::uint64_t kept = 0;
     for (size_t i = 0; i < handled.size(); ++i) {
         if (handled[i] != 0 && media_[i] && !media_[i]->isVideo()) {
+            media_[i]->usedByDeck = true;
             ensureMedia(i, false);
             kept += media_[i]->knownGpuBytes();
         }
@@ -2620,6 +2686,7 @@ void Engine::preloadImages() {
                 kept += bytes;
             }
             if (room || !media_[index]->thumbnailDone) {
+                media_[index]->usedByDeck = true;
                 ensureMedia(index, false);
             }
         }
@@ -2636,6 +2703,7 @@ void Engine::preloadImages() {
 void Engine::serviceMedia() {
     constexpr double kImageIdleSeconds = 120.0;
     constexpr double kVideoIdleSeconds = 6.0;
+    serviceFreshMedia();
     preloadImages();
     if (!deferredMediaThumbs_.empty()) {
         const size_t i = deferredMediaThumbs_.front();
@@ -2652,10 +2720,12 @@ void Engine::serviceMedia() {
         if (!player || player->state() != MediaState::Ready) {
             continue;
         }
-        const double idleLimit = player->isVideo() ? kVideoIdleSeconds : (imagesOverLimit_ ? kImageOverLimitIdleSeconds : kImageIdleSeconds);
+        const bool keepLonger = !player->isVideo() && player->usedByDeck && !imagesOverLimit_;
+        const double idleLimit = player->isVideo() || !player->usedByDeck ? kVideoIdleSeconds : (imagesOverLimit_ ? kImageOverLimitIdleSeconds : kImageIdleSeconds);
         if (player->idleSeconds() > idleLimit) {
             player->release();
-            if (!player->isVideo() && !imagesOverLimit_) {
+            player->usedByDeck = false;
+            if (keepLonger) {
                 logLine("Image '" + player->label() + "' was unloaded because it was not used for two minutes");
             }
         }
@@ -2693,6 +2763,41 @@ void Engine::prewarmMedia() {
                 }
             }
             break;
+        }
+    }
+    prewarmNextDeck();
+}
+
+void Engine::prewarmNextDeck() {
+    constexpr size_t kMostClips = 6;
+    int deck = std::exchange(deckHint, -1);
+    if (deck < 0) {
+        deck = quantizer_.pendingDeck();
+    }
+    if (deck < 0) {
+        deck = nextUsedDeck(comp, comp.activeDeck, 1);
+    }
+    if (deck < 0 || deck >= kDeckCount || deck == comp.activeDeck || !comp.deckUsed[static_cast<size_t>(deck)]) {
+        return;
+    }
+    const std::array<Layer, kLayerCount>& layers = std::as_const(comp.decks)[static_cast<size_t>(deck)].layers;
+    std::array<int, kMostClips> prepared{};
+    size_t count = 0;
+    for (int l = kLayerCount - 1; l >= 0 && count < kMostClips; --l) {
+        const Layer& layer = layers[static_cast<size_t>(l)];
+        const int column = layer.activeColumn >= 0 ? layer.activeColumn : (layer.triggerFirst ? firstFilledColumn(layer) : -1);
+        if (column < 0 || column >= kColumnCount || layer.bypass || comp.layers[static_cast<size_t>(l)].keepOnDeckSwitch) {
+            continue;
+        }
+        const int clip = layer.cells[static_cast<size_t>(column)];
+        if (!isMediaClip(clip) || clipOnScreen(clip) || std::find(prepared.begin(), prepared.begin() + static_cast<std::ptrdiff_t>(count), clip) != prepared.begin() + static_cast<std::ptrdiff_t>(count)) {
+            continue;
+        }
+        prepared[count++] = clip;
+        MediaPlayer& player = *media_[static_cast<size_t>(clip)];
+        player.touch();
+        if (player.poll() == MediaState::Ready && player.isVideo()) {
+            player.prepare(layer.playback[static_cast<size_t>(column)]);
         }
     }
 }
@@ -3186,7 +3291,7 @@ bool Engine::ensureClip(size_t index) {
     GLuint program = buildProgram(clipVertexSource(), clipFragmentSource(def), &error);
     if (!program) {
         logLine("Clip shader '" + def.name + "' failed: " + error);
-        clip.error = error.size() > 4000 ? error.substr(0, 4000) : error;
+        clip.error = error.size() > 4000 ? utf::cut(error, 4000) : error;
         return false;
     }
     clip.id = program;
@@ -3278,7 +3383,7 @@ bool Engine::buildAdvancedClip(size_t index, const ClipDef& def, ClipProgram& cl
     std::string errors;
     std::vector<PassProgram> passes;
     if (!buildPlanPasses(*def.plan, def.shadertoy, def.name, passes, errors)) {
-        clip.error = errors.size() > 4000 ? errors.substr(0, 4000) : errors;
+        clip.error = errors.size() > 4000 ? utf::cut(errors, 4000) : errors;
         return false;
     }
     clip.passes = std::move(passes);
@@ -3316,7 +3421,7 @@ bool Engine::ensureEffect(size_t index) {
         std::string errors;
         std::vector<PassProgram> passes;
         if (!buildPlanPasses(*def.plan, builtInPlan, def.name, passes, errors)) {
-            effect.error = errors.size() > 4000 ? errors.substr(0, 4000) : errors;
+            effect.error = errors.size() > 4000 ? utf::cut(errors, 4000) : errors;
             return false;
         }
         effect.passes = std::move(passes);
@@ -3496,6 +3601,7 @@ void Engine::shutdown() {
     if (!mediajobs::finish(5.0)) {
         logLine("A video, picture or 3D file did not answer while closing, NyrexVJ ends without waiting for it");
     }
+    freshMedia_.clear();
     generators_.clear();
     deferredGeneratorThumbs_.clear();
     textEditor_.reset();
@@ -4278,7 +4384,7 @@ bool Engine::stepPluginGpu(PluginFx& fx, const PluginSourceDesc& source, const R
             built.program = buildProgram(clipVertexSource(), std::string(kPluginGpuHeader) + pass.fragment + kPluginGpuFooter, &error);
             if (built.program == 0) {
                 fx.gpu.push_back(built);
-                return fail("pass " + std::to_string(p + 1) + " does not compile: " + error.substr(0, 400));
+                return fail("pass " + std::to_string(p + 1) + " does not compile: " + utf::cut(error, 400));
             }
             built.input = glGetUniformLocation(built.program, "uInput");
             built.previous = glGetUniformLocation(built.program, "uPrevious");
@@ -4734,14 +4840,87 @@ bool Engine::setResolutionIndex(int index) {
     return false;
 }
 
+void Engine::resetPlayState() {
+    quantizer_.cancelAll();
+    autopilot_.reset();
+    beatLoop_.fill(BeatLoop{});
+    awayKnown_ = {};
+    guestStarted_ = {};
+    crossfadeActive_ = false;
+    columnIndex_ = -1;
+    columnTime_ = -1.0;
+    pilotBag_ = 0;
+    groupColumn_.fill(-1);
+    groupTime_.fill(0.0);
+    groupBag_.fill(0);
+}
+
+void Engine::followShape(const ShapeChange& change) {
+    const auto place = [](int index, const std::vector<int>& map) {
+        return index >= 0 && index < static_cast<int>(map.size()) ? map[static_cast<size_t>(index)] : index;
+    };
+    if (!change.layers.empty()) {
+        const auto move = [&change](auto& items) {
+            const auto before = items;
+            for (size_t i = 0; i < items.size() && i < change.layers.size(); ++i) {
+                if (change.layers[i] >= 0) {
+                    items[static_cast<size_t>(change.layers[i])] = before[i];
+                }
+            }
+        };
+        move(layerClock_);
+        move(layerStartBeat_);
+        move(beatLoop_);
+        move(awayClock_);
+        move(awayAt_);
+        move(awayKnown_);
+        move(guestPlaced_);
+        move(guestStarted_);
+        move(faderOpacity_);
+        move(triggerCounts_);
+        autopilot_.moveLayers(change.layers);
+    }
+    if (!change.columns.empty()) {
+        const auto move = [&change](auto& rows) {
+            for (auto& row : rows) {
+                const auto before = row;
+                for (size_t c = 0; c < row.size() && c < change.columns.size(); ++c) {
+                    if (change.columns[c] >= 0) {
+                        row[static_cast<size_t>(change.columns[c])] = before[c];
+                    }
+                }
+            }
+        };
+        move(awayClock_);
+        move(awayAt_);
+        move(awayKnown_);
+        move(guestPlaced_);
+        move(guestStarted_);
+        autopilot_.moveColumns(change.columns);
+        columnIndex_ = place(columnIndex_, change.columns);
+        for (int& column : groupColumn_) {
+            column = place(column, change.columns);
+        }
+    }
+}
+
 void Engine::applyComposition(const Composition& source) {
     int wanted = std::clamp(source.resolution, 0, kResolutionCount - 1);
     transition_ = Transition{};
     cycleSlot_ = -1;
     destroyFeedback();
+    const bool followsSync = beatClock_.active() != SyncSource::Manual;
     comp = source;
     normalizeDecks(comp);
-    comp.bpm = std::clamp(comp.bpm, 40.0f, 240.0f);
+    numberCells(comp);
+    restartShapeOrder(comp.order);
+    resetPlayState();
+    comp.bpm = std::clamp(followsSync ? static_cast<float>(beatClock_.bpm()) : comp.bpm, 40.0f, 240.0f);
+    if (followsSync) {
+        lastCompBpm_ = static_cast<double>(comp.bpm);
+        lastClockBpm_ = beatClock_.bpm();
+        clockStarted_ = true;
+    }
     comp.resolution = currentResolution_ >= 0 ? currentResolution_ : wanted;
     setResolutionIndex(wanted);
     for (int l = 0; l < kLayerCount; ++l) {
@@ -5289,7 +5468,7 @@ bool Engine::switchDeck(int index) {
     for (int l = 0; l < kLayerCount; ++l) {
         const Layer& layer = comp.layers[static_cast<size_t>(l)];
         const int column = layer.activeColumn;
-        if (column < 0 || column >= kColumnCount || layer.cells[static_cast<size_t>(column)] < 0 || !layer.transport[static_cast<size_t>(column)].persistent) {
+        if (layer.keepOnDeckSwitch || column < 0 || column >= kColumnCount || layer.cells[static_cast<size_t>(column)] < 0 || !layer.transport[static_cast<size_t>(column)].persistent) {
             continue;
         }
         Carry& item = carry[static_cast<size_t>(l)];
@@ -5321,23 +5500,18 @@ bool Engine::switchDeck(int index) {
         const Layer& layer = comp.layers[static_cast<size_t>(l)];
         for (int c = 0; c < kColumnCount; ++c) {
             const size_t ci = static_cast<size_t>(c);
-            if (c != layer.activeColumn && layer.cells[ci] >= 0 && layer.transport[ci].persistent) {
+            if (!layer.keepOnDeckSwitch && c != layer.activeColumn && layer.cells[ci] >= 0 && layer.transport[ci].persistent) {
                 pinned.push_back({l, c, layer.cells[ci], layer.playback[ci], layer.transport[ci], layer.clipTransform[ci], layer.clipFx[ci], layer.clipOpacity[ci], layer.cellColors[ci]});
             }
         }
     }
     std::vector<std::pair<int, double>> keptClocks;
-    std::vector<std::unique_ptr<Layer>> keptLayers;
     for (int l = 0; l < kLayerCount; ++l) {
         if (comp.layers[static_cast<size_t>(l)].keepOnDeckSwitch) {
-            keptLayers.push_back(std::make_unique<Layer>(comp.layers[static_cast<size_t>(l)]));
             keptClocks.emplace_back(l, layerClock_[static_cast<size_t>(l)]);
         }
     }
     selectDeck(comp, index);
-    for (size_t k = 0; k < keptLayers.size(); ++k) {
-        comp.layers[static_cast<size_t>(keptClocks[k].first)] = *keptLayers[k];
-    }
     for (const Pinned& item : pinned) {
         Layer& layer = comp.layers[static_cast<size_t>(item.layer)];
         const size_t c = static_cast<size_t>(item.column);
@@ -5427,6 +5601,7 @@ void Engine::duplicateActiveDeckTo(int index) {
         return;
     }
     const size_t to = static_cast<size_t>(index);
+    dropKeptLayers(comp, index);
     comp.decks[to] = captureDeck(comp);
     comp.deckUsed[to] = true;
     comp.deckNames[to] = comp.deckNames[static_cast<size_t>(comp.activeDeck)];
@@ -5437,6 +5612,7 @@ void Engine::clearDeck(int index) {
         return;
     }
     if (index == comp.activeDeck) {
+        releaseKeptLayers(comp);
         restoreDeck(comp, emptyDeck());
         autopilot_.reset();
         layerClock_.fill(0.0);
@@ -5452,6 +5628,7 @@ void Engine::clearDeck(int index) {
         }
         return;
     }
+    dropKeptLayers(comp, index);
     comp.decks[static_cast<size_t>(index)] = emptyDeck();
     comp.deckUsed[static_cast<size_t>(index)] = true;
 }
@@ -5468,6 +5645,7 @@ void Engine::removeDeck(int index) {
         switchDeck(next);
     }
     const size_t slot = static_cast<size_t>(index);
+    dropKeptLayers(comp, index);
     comp.deckUsed[slot] = false;
     comp.deckNames[slot].clear();
     comp.decks[slot] = emptyDeck();
@@ -5475,7 +5653,9 @@ void Engine::removeDeck(int index) {
 
 void Engine::loadLook(const Composition& look) {
     const DeckData deck = captureDeck(look);
+    releaseKeptLayers(comp);
     restoreDeck(comp, deck);
+    numberCells(comp);
     autopilot_.reset();
     for (int l = 0; l < kLayerCount; ++l) {
         Layer& layer = comp.layers[static_cast<size_t>(l)];
@@ -5493,7 +5673,7 @@ void Engine::loadLook(const Composition& look) {
     for (int c = 0; c < kChainsPerSet * kMaxEffectSlots; ++c) {
         releaseFeedback(feedback_[static_cast<size_t>(feedbackSet_ * kChainsPerSet * kMaxEffectSlots + c)]);
     }
-    if (look.bpm > 0.0f && look.bpm != comp.bpm) {
+    if (look.bpm > 0.0f && look.bpm != comp.bpm && beatClock_.active() == SyncSource::Manual) {
         comp.bpm = std::clamp(look.bpm, 40.0f, 240.0f);
     }
     startFirstClips();
@@ -5567,7 +5747,7 @@ const Engine::MixerProgram* Engine::readyMixer(const std::string& name) {
         mixer.id = buildProgram(clipVertexSource(), assembleMixerSource(mixer.body), &error);
         if (!mixer.id) {
             mixer.failed = true;
-            mixer.error = error.size() > 2000 ? error.substr(0, 2000) : error;
+            mixer.error = error.size() > 2000 ? utf::cut(error, 2000) : error;
             logLine("Mixer '" + name + "' failed: " + mixer.error);
             return nullptr;
         }
@@ -5628,7 +5808,7 @@ bool Engine::drawNodeText(const std::string& text) {
         nodeTextPlayer_ = std::make_unique<TextPlayer>("nodetext", std::string());
     }
     text::TextDoc doc;
-    doc.text = text.empty() ? std::string("NyrexVJ") : text.substr(0, 240);
+    doc.text = text.empty() ? std::string("NyrexVJ") : utf::cut(text, 240);
     doc.color = text::ColorMode::White;
     doc.size = 0.22f;
     const std::string key = text::textDocToJson(doc);
@@ -6107,6 +6287,7 @@ void Engine::serviceAutopilot() {
                     const double rate = std::fabs(static_cast<double>(playback.speed) * static_cast<double>(std::max(effective_[i].speed, 0.0f)) * static_cast<double>(globalClipRate(comp)));
                     const double distance = playback.speed >= 0.0f ? head.out() - head.position() : head.position() - head.in();
                     view.secondsLeft = rate > 0.01 ? std::max(distance, 0.0) / rate : -1.0;
+                    view.passSeconds = rate > 0.01 ? std::max(head.out() - head.in(), 0.0) / rate : -1.0;
                 }
             }
         }
@@ -8650,7 +8831,7 @@ bool Engine::ensureCustomTransition(const std::string& name) {
     const auto began = std::chrono::steady_clock::now();
     if (!buildPlanPasses(*def.plan, def.shadertoy, def.name, passes, errors)) {
         program.error = errors;
-        logLine("Transition '" + def.name + "' did not compile: " + errors.substr(0, 300));
+        logLine("Transition '" + def.name + "' did not compile: " + utf::cut(errors, 300));
         return false;
     }
     program.passes = std::move(passes);

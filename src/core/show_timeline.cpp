@@ -628,7 +628,7 @@ std::string timelineToJson(const ShowTimeline& timeline) {
         }
         doc["tracks"] = tracks;
     }
-    return doc.dump(2);
+    return doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool timelineFromJson(const std::string& text, ShowTimeline& timeline) {
@@ -1322,6 +1322,15 @@ void TimelineHistory::trim() {
         }
         bytes_ = total();
     }
+}
+
+void TimelineHistory::rewrite(const std::function<void(TimelineDoc&)>& change) {
+    for (std::vector<TimelineDoc>* docs : {&undo_, &redo_}) {
+        for (TimelineDoc& doc : *docs) {
+            change(doc);
+        }
+    }
+    trim();
 }
 
 bool TimelineHistory::commit(const TimelineDoc& before, const TimelineDoc& after) {

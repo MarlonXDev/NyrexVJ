@@ -3,6 +3,7 @@
 
 #include "app/ui_common.hpp"
 #include "core/stage.hpp"
+#include "core/utf.hpp"
 #include "render/dmx_strip.hpp"
 
 #include <algorithm>
@@ -66,7 +67,7 @@ bool bindingEditor(SourceBinding& binding) {
 
 bool textField(const char* id, std::string& value, size_t limit, float width) {
     char buffer[80] = {};
-    std::snprintf(buffer, sizeof(buffer), "%s", value.c_str());
+    utf::copyTo(buffer, value);
     ImGui::SetNextItemWidth(width);
     if (ImGui::InputText(id, buffer, std::min(sizeof(buffer), limit + 1))) {
         value = buffer;

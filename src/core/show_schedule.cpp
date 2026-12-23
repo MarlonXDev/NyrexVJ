@@ -1,7 +1,10 @@
 #include "core/show_schedule.hpp"
 
+#include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdio>
+#include <utility>
 
 namespace nvj {
 
@@ -54,6 +57,47 @@ double planOffsetSeconds(int planMinutes, double daySeconds) {
         offset += 86400.0;
     }
     return offset;
+}
+
+namespace {
+
+void orderByEvening(std::vector<PlannedColumn>& plan) {
+    constexpr int kDay = 24 * 60;
+    if (plan.size() < 2) {
+        return;
+    }
+    std::stable_sort(plan.begin(), plan.end(), [](const PlannedColumn& a, const PlannedColumn& b) { return a.minutes < b.minutes; });
+    size_t first = 0;
+    int widest = plan.front().minutes + kDay - plan.back().minutes;
+    for (size_t i = 1; i < plan.size(); ++i) {
+        const int gap = plan[i].minutes - plan[i - 1].minutes;
+        if (gap > widest) {
+            widest = gap;
+            first = i;
+        }
+    }
+    std::rotate(plan.begin(), plan.begin() + static_cast<std::ptrdiff_t>(first), plan.end());
+}
+
+}
+
+std::vector<PlannedColumn> plannedColumns(const Composition& comp) {
+    std::vector<PlannedColumn> plan;
+    const int columns = std::clamp(comp.columnCount, 1, kColumnCount);
+    for (int d = 0; d < kDeckCount; ++d) {
+        const bool active = d == comp.activeDeck;
+        if (!active && !comp.deckUsed[static_cast<size_t>(d)]) {
+            continue;
+        }
+        const Master& master = active ? comp.master : std::as_const(comp.decks)[static_cast<size_t>(d)].master;
+        for (int c = 0; c < columns; ++c) {
+            if (master.columnPlan[static_cast<size_t>(c)] != 0) {
+                plan.push_back({c, static_cast<int>(master.columnPlan[static_cast<size_t>(c)]) - 1, d});
+            }
+        }
+    }
+    orderByEvening(plan);
+    return plan;
 }
 
 int nextPlannedIndex(const std::vector<PlannedColumn>& plan, double daySeconds) {

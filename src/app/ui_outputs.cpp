@@ -8,6 +8,7 @@
 #include "core/ndi_sender.hpp"
 #include "core/output_map.hpp"
 #include "core/slice_layout.hpp"
+#include "core/utf.hpp"
 #include "core/venue_setup.hpp"
 #include "platform/platform.hpp"
 #include "render/output_window.hpp"
@@ -934,7 +935,7 @@ void App::drawOutputSlices(OutputSpec& spec) {
         if (selectedSlice_ > 0) {
             OutputSlice& slice = spec.slices[static_cast<size_t>(selectedSlice_ - 1)];
             char buffer[48];
-            std::snprintf(buffer, sizeof(buffer), "%s", slice.name.c_str());
+            utf::copyTo(buffer, slice.name);
             ImGui::SetNextItemWidth(ui::px(170.0f));
             if (ImGui::InputText("##slicename", buffer, sizeof(buffer))) {
                 slice.name = buffer;
@@ -958,7 +959,7 @@ void App::drawOutputSlices(OutputSpec& spec) {
                 ImGui::SetItemTooltip("%s", tr("The selected slice belongs to this group"));
                 ImGui::SameLine();
                 char name[48];
-                std::snprintf(name, sizeof(name), "%s", group.name.c_str());
+                utf::copyTo(name, group.name);
                 ImGui::SetNextItemWidth(ui::px(130.0f));
                 if (ImGui::InputText("##groupName", name, sizeof(name))) {
                     group.name = name;
@@ -1130,7 +1131,7 @@ void App::drawOutputSlices(OutputSpec& spec) {
             ImGui::TextDisabled("%s", tr("Only shown here in the editor, never on the output. Use a photo or plan of the stage to place the slices."));
             ImGui::PopTextWrapPos();
             if (guideInput_[0] == '\0' && !spec.guideImage.empty()) {
-                std::snprintf(guideInput_, sizeof(guideInput_), "%s", spec.guideImage.c_str());
+                utf::copyTo(guideInput_, spec.guideImage);
             }
             ImGui::SetNextItemWidth(ui::px(-90.0f));
             ImGui::InputTextWithHint("##guidePath", tr("Image file path"), guideInput_, sizeof(guideInput_));
@@ -1510,7 +1511,7 @@ void App::drawOutputNdi(OutputSpec& spec, int index) {
         ImGui::PopTextWrapPos();
         ImGui::Checkbox(tr("Send this output as NDI"), &spec.ndi);
         if (ndiOutputNameFor_ != index) {
-            std::snprintf(ndiOutputName_, sizeof(ndiOutputName_), "%s", spec.ndiName.c_str());
+            utf::copyTo(ndiOutputName_, spec.ndiName);
             ndiOutputNameFor_ = index;
         }
         ImGui::BeginDisabled(!spec.ndi);
@@ -1554,7 +1555,7 @@ void App::drawOutputOmt(OutputSpec& spec, int index) {
     ImGui::PopTextWrapPos();
     ImGui::Checkbox(tr("Send this output as OMT"), &spec.omt);
     char name[64];
-    std::snprintf(name, sizeof(name), "%s", spec.omtName.c_str());
+    utf::copyTo(name, spec.omtName);
     ImGui::BeginDisabled(!spec.omt);
     ImGui::SetNextItemWidth(-FLT_MIN);
     if (ImGui::InputTextWithHint("##omtOutputName", defaultNdiName(index).c_str(), name, sizeof(name), ImGuiInputTextFlags_EnterReturnsTrue)) {
@@ -1616,7 +1617,7 @@ void App::drawOutputSpout(OutputSpec& spec, int index) {
         ImGui::PopTextWrapPos();
         ImGui::Checkbox(tr("Send this output with Spout"), &spec.spout);
         char name[64];
-        std::snprintf(name, sizeof(name), "%s", spec.spoutName.c_str());
+        utf::copyTo(name, spec.spoutName);
         ImGui::BeginDisabled(!spec.spout);
         ImGui::SetNextItemWidth(-FLT_MIN);
         const std::string hint = std::string("NyrexVJ Output ") + std::to_string(index + 1);
@@ -1983,7 +1984,7 @@ void App::drawVenueControls() {
             for (int i = 0; i < static_cast<int>(venueList_.size()); ++i) {
                 if (ImGui::Selectable(venueList_[static_cast<size_t>(i)].c_str(), i == selectedVenue_)) {
                     selectedVenue_ = i;
-                    std::snprintf(venueName_, sizeof(venueName_), "%s", venueList_[static_cast<size_t>(i)].c_str());
+                    utf::copyTo(venueName_, venueList_[static_cast<size_t>(i)]);
                 }
             }
             ImGui::EndCombo();
@@ -2426,10 +2427,19 @@ void App::drawOutputControls() {
     }
 }
 
-void App::followLayerReorder() {
-    const std::vector<int> map = followLayerOrder(engine_.comp, layerOrderWatch_);
-    if (map.empty()) {
+void App::followShapeChange() {
+    const ShapeChange change = followShape(engine_.comp, shapeWatch_);
+    if (change.empty()) {
         return;
+    }
+    engine_.followShape(change);
+    followShowTargets(change);
+    if (change.layers.empty()) {
+        return;
+    }
+    std::vector<int> map = change.layers;
+    for (int& moved : map) {
+        moved = moved < engine_.comp.layerCount ? moved : -1;
     }
     for (OutputSpec& spec : outputs_.specs()) {
         for (int i = 0; i < sliceCount(spec); ++i) {

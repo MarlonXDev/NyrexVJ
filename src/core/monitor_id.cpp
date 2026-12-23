@@ -1,4 +1,5 @@
 #include "core/monitor_id.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 
@@ -17,7 +18,7 @@ std::string sizeText(int width, int height) {
 
 MonitorId monitorIdOf(const MonitorInfo& monitor) {
     MonitorId id;
-    id.name = monitor.name.substr(0, kMaxMonitorNameLength);
+    id.name = utf::cut(monitor.name, kMaxMonitorNameLength);
     id.width = monitor.width;
     id.height = monitor.height;
     id.x = monitor.x;
@@ -38,7 +39,7 @@ MonitorResolution resolveMonitor(int index, const MonitorId& id, const std::vect
 
     std::vector<int> named;
     for (int i = 0; i < count; ++i) {
-        if (monitors[static_cast<size_t>(i)].name.substr(0, kMaxMonitorNameLength) == id.name) {
+        if (utf::cut(monitors[static_cast<size_t>(i)].name, kMaxMonitorNameLength) == id.name) {
             named.push_back(i);
         }
     }

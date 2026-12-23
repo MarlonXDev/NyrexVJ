@@ -146,6 +146,10 @@ bool validPresetName(const std::string& name) {
     return !name.empty() && name.size() <= kMaxPresetNameBytes && sanitizePresetName(name) == name;
 }
 
+std::string jsonText(const json& value) {
+    return value.dump(-1, ' ', false, json::error_handler_t::replace);
+}
+
 }
 
 HttpResponse jsonResponse(int status, const std::string& body) {
@@ -161,7 +165,7 @@ HttpResponse errorResponse(int status, const std::string& code, const std::strin
     json node;
     node["error"]["code"] = code;
     node["error"]["message"] = message;
-    return jsonResponse(status, node.dump());
+    return jsonResponse(status, jsonText(node));
 }
 
 void applySecurityHeaders(HttpResponse& response) {
@@ -468,7 +472,7 @@ Reply Router::route(const std::string& method, const std::vector<std::string>& s
         node["name"] = "NyrexVJ";
         node["apiVersion"] = kApiVersion;
         node["endpoints"] = json::array({"status", "controls", "decks", "columns", "layers", "clips", "effects", "presets", "outputs", "monitors", "audio-effects", "files", "media", "mcp"});
-        return ready(jsonResponse(200, node.dump()));
+        return ready(jsonResponse(200, jsonText(node)));
     }
     const std::string& head = segments[0];
     const std::vector<std::string> rest(segments.begin() + 1, segments.end());
@@ -627,7 +631,7 @@ Reply Router::route(const std::string& method, const std::vector<std::string>& s
         command.layer = index - 1;
         command.column = other;
         return submit(command, [](const Result& result, HttpResponse& response) {
-            response = result.ok ? jsonResponse(200, json{{"done", true}}.dump()) : errorResponse(result.status, result.code, result.message);
+            response = result.ok ? jsonResponse(200, jsonText(json{{"done", true}})) : errorResponse(result.status, result.code, result.message);
         });
     }
     if (head == "layers" && rest.size() == 4 && rest[1] == "clips" && rest[3] == "swap") {
@@ -652,7 +656,7 @@ Reply Router::route(const std::string& method, const std::vector<std::string>& s
         command.control = otherLayer;
         command.value = static_cast<float>(otherColumn);
         return submit(command, [](const Result& result, HttpResponse& response) {
-            response = result.ok ? jsonResponse(200, json{{"done", true}}.dump()) : errorResponse(result.status, result.code, result.message);
+            response = result.ok ? jsonResponse(200, jsonText(json{{"done", true}})) : errorResponse(result.status, result.code, result.message);
         });
     }
     const auto structure = [&](const std::string& op, int at) {
@@ -661,7 +665,7 @@ Reply Router::route(const std::string& method, const std::vector<std::string>& s
         command.name = op;
         command.layer = at;
         return submit(command, [](const Result& result, HttpResponse& response) {
-            response = result.ok ? jsonResponse(200, json{{"index", static_cast<int>(result.value) + 1}}.dump()) : errorResponse(result.status, result.code, result.message);
+            response = result.ok ? jsonResponse(200, jsonText(json{{"index", static_cast<int>(result.value) + 1}})) : errorResponse(result.status, result.code, result.message);
         });
     };
     const auto atFromBody = [&](int fallback) {
@@ -780,7 +784,7 @@ Reply Router::route(const std::string& method, const std::vector<std::string>& s
             command.text += item.get<std::string>() + "\n";
         }
         return submit(command, [](const Result& result, HttpResponse& response) {
-            response = result.ok ? jsonResponse(200, json{{"imported", static_cast<int>(result.value)}}.dump()) : errorResponse(result.status, result.code, result.message);
+            response = result.ok ? jsonResponse(200, jsonText(json{{"imported", static_cast<int>(result.value)}})) : errorResponse(result.status, result.code, result.message);
         });
     }
     if (head == "clips" && rest.size() == 2 && rest[1] == "thumbnail") {
@@ -853,7 +857,7 @@ Reply Router::route(const std::string& method, const std::vector<std::string>& s
             node["outputs"].push_back(outputJson(output, ++number));
         }
     }
-    return ready(jsonResponse(200, node.dump()));
+    return ready(jsonResponse(200, jsonText(node)));
 }
 
 Reply Router::controlRoute(const std::string& method, const std::vector<std::string>& rest, const HttpRequest& request) {
@@ -887,7 +891,7 @@ Reply Router::controlRoute(const std::string& method, const std::vector<std::str
             item["value"] = num(valueAt(*snapshot, i));
             node["controls"].push_back(item);
         }
-        return ready(jsonResponse(200, node.dump()));
+        return ready(jsonResponse(200, jsonText(node)));
     }
     const std::string id = joinPath(rest, 0);
     const int index = controlTargetIndex(id);
@@ -903,7 +907,7 @@ Reply Router::controlRoute(const std::string& method, const std::vector<std::str
         node["id"] = id;
         node["kind"] = kindName(targets[static_cast<size_t>(index)].kind);
         node["value"] = num(valueAt(*snapshot, static_cast<size_t>(index)));
-        return ready(jsonResponse(200, node.dump()));
+        return ready(jsonResponse(200, jsonText(node)));
     }
     if (method != "PUT" && method != "POST") {
         return methodNotAllowed("GET, PUT, POST");
@@ -956,7 +960,7 @@ Reply Router::controlCommand(const std::string& id, float value) {
         node["id"] = id;
         node["kind"] = kind;
         node["value"] = num(result.value);
-        response = jsonResponse(200, node.dump());
+        response = jsonResponse(200, jsonText(node));
     });
 }
 
@@ -974,7 +978,7 @@ Reply Router::layerRoute(const std::string& method, const std::vector<std::strin
         for (int layer = 0; layer < std::clamp(snapshot->layerCount, 1, kLayers); ++layer) {
             node["layers"].push_back(layerJson(*snapshot, layer));
         }
-        return ready(jsonResponse(200, node.dump()));
+        return ready(jsonResponse(200, jsonText(node)));
     }
     int layer = 0;
     if (!parseIndex(rest[0], 1, activeLayers(), layer)) {
@@ -988,7 +992,7 @@ Reply Router::layerRoute(const std::string& method, const std::vector<std::strin
         if (!snapshot) {
             return unavailable();
         }
-        return ready(jsonResponse(200, layerJson(*snapshot, layer - 1).dump()));
+        return ready(jsonResponse(200, jsonText(layerJson(*snapshot, layer - 1))));
     }
     if (rest.size() == 2 && rest[1] == "clear") {
         if (method != "POST") {
@@ -1115,7 +1119,7 @@ Reply Router::deckRoute(const std::string& method, const std::vector<std::string
         }
         json node;
         node["decks"] = deckListJson(*snapshot);
-        return ready(jsonResponse(200, node.dump()));
+        return ready(jsonResponse(200, jsonText(node)));
     }
     if (rest.size() == 1 && (rest[0] == "next" || rest[0] == "previous")) {
         if (method != "POST") {
@@ -1146,11 +1150,11 @@ Reply Router::mcpRoute(const std::string& method, const HttpRequest& request) {
     }
     const json message = json::parse(request.body, nullptr, false);
     if (message.is_discarded() || !message.is_object()) {
-        return ready(jsonResponse(200, mcp::rpcError(nullptr, -32700, "Parse error").dump()));
+        return ready(jsonResponse(200, jsonText(mcp::rpcError(nullptr, -32700, "Parse error"))));
     }
     const auto methodIt = message.find("method");
     if (methodIt == message.end() || !methodIt->is_string()) {
-        return ready(jsonResponse(200, mcp::rpcError(message.contains("id") ? message["id"] : json(nullptr), -32600, "Invalid request").dump()));
+        return ready(jsonResponse(200, jsonText(mcp::rpcError(message.contains("id") ? message["id"] : json(nullptr), -32600, "Invalid request"))));
     }
     if (!message.contains("id")) {
         HttpResponse accepted;
@@ -1160,16 +1164,16 @@ Reply Router::mcpRoute(const std::string& method, const HttpRequest& request) {
     const json id = message["id"];
     const std::string rpc = methodIt->get<std::string>();
     if (rpc == "initialize") {
-        return ready(jsonResponse(200, mcp::rpcResult(id, mcp::initializeResult(config_.appVersion)).dump()));
+        return ready(jsonResponse(200, jsonText(mcp::rpcResult(id, mcp::initializeResult(config_.appVersion)))));
     }
     if (rpc == "ping") {
-        return ready(jsonResponse(200, mcp::rpcResult(id, json::object()).dump()));
+        return ready(jsonResponse(200, jsonText(mcp::rpcResult(id, json::object()))));
     }
     if (rpc == "tools/list") {
-        return ready(jsonResponse(200, mcp::rpcResult(id, json{{"tools", mcp::toolList()}}).dump()));
+        return ready(jsonResponse(200, jsonText(mcp::rpcResult(id, json{{"tools", mcp::toolList()}}))));
     }
     if (rpc != "tools/call") {
-        return ready(jsonResponse(200, mcp::rpcError(id, -32601, "Method not found").dump()));
+        return ready(jsonResponse(200, jsonText(mcp::rpcError(id, -32601, "Method not found"))));
     }
     const json params = message.contains("params") && message["params"].is_object() ? message["params"] : json::object();
     const std::string name = params.contains("name") && params["name"].is_string() ? params["name"].get<std::string>() : std::string();
@@ -1177,9 +1181,9 @@ Reply Router::mcpRoute(const std::string& method, const HttpRequest& request) {
     std::string error;
     if (!mcp::toolCall(name, params.contains("arguments") ? params["arguments"] : json::object(), call, error)) {
         if (error.rfind("Unknown tool", 0) == 0) {
-            return ready(jsonResponse(200, mcp::rpcError(id, -32602, error).dump()));
+            return ready(jsonResponse(200, jsonText(mcp::rpcError(id, -32602, error))));
         }
-        return ready(jsonResponse(200, mcp::rpcResult(id, mcp::toolResult(400, json{{"error", error}}.dump())).dump()));
+        return ready(jsonResponse(200, jsonText(mcp::rpcResult(id, mcp::toolResult(400, jsonText(json{{"error", error}}))))));
     }
     HttpRequest inner = request;
     inner.method = call.method;
@@ -1193,13 +1197,13 @@ Reply Router::mcpRoute(const std::string& method, const HttpRequest& request) {
             if (previous) {
                 previous(result, response);
             }
-            response.body = mcp::rpcResult(id, mcp::toolResult(response.status, response.body)).dump();
+            response.body = jsonText(mcp::rpcResult(id, mcp::toolResult(response.status, response.body)));
             response.status = 200;
             response.setHeader("Content-Type", "application/json");
         };
         return reply;
     }
-    reply.response.body = mcp::rpcResult(id, mcp::toolResult(reply.response.status, reply.response.body)).dump();
+    reply.response.body = jsonText(mcp::rpcResult(id, mcp::toolResult(reply.response.status, reply.response.body)));
     reply.response.status = 200;
     reply.response.setHeader("Content-Type", "application/json");
     return reply;
@@ -1227,7 +1231,7 @@ Reply Router::presetRoute(const std::string& method, const std::vector<std::stri
                 node["user"].push_back(name);
             }
         }
-        return ready(jsonResponse(200, node.dump()));
+        return ready(jsonResponse(200, jsonText(node)));
     }
     if (rest.size() != 1 || rest[0] != "load") {
         return notFound();
@@ -1283,7 +1287,7 @@ Reply Router::presetRoute(const std::string& method, const std::vector<std::stri
         json node;
         node["loaded"] = name;
         node["source"] = source;
-        response = jsonResponse(200, node.dump());
+        response = jsonResponse(200, jsonText(node));
     });
 }
 

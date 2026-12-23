@@ -4,6 +4,7 @@
 
 #include "app/ui_common.hpp"
 #include "core/launch_quantizer.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -102,9 +103,9 @@ void App::serviceMediaManager(double dt) {
     }
     bool changed = false;
     if (auto presence = mediaManager_.takePresence()) {
-        if (applyMediaPresence(*presence) > 0) {
-            changed = true;
-        }
+        const MediaPresenceResult result = applyMediaPresence(*presence);
+        changed = result.changed > 0;
+        ui.presenceEvery = result.waiting ? 2.0 : 10.0;
     }
     if (auto externals = mediaManager_.takeExternals()) {
         setExternalMediaFiles(externals->files);
@@ -165,7 +166,7 @@ void App::serviceMediaManager(double dt) {
         mediaLibraryChanged();
     }
     ui.presenceTimer += dt;
-    if (ui.presenceTimer >= 10.0 && mediaManager_.idle()) {
+    if (ui.presenceTimer >= ui.presenceEvery && mediaManager_.idle()) {
         ui.presenceTimer = 0.0;
         startMediaCheck();
     }
@@ -631,6 +632,24 @@ void App::drawCellBatchBar() {
     ImGui::AlignTextToFramePadding();
     ImGui::Text("%zu %s", count, tr("cells selected"));
     ImGui::SameLine();
+    if (ImGui::SmallButton(trId("Copy", "cellsCopy"))) {
+        copySelection();
+    }
+    ImGui::SameLine();
+    if (ImGui::SmallButton(trId("Cut", "cellsCut"))) {
+        cutSelection();
+    }
+    ImGui::SameLine();
+    if (ImGui::SmallButton(trId("Paste", "cellsPaste"))) {
+        pasteSelection();
+    }
+    ImGui::SetItemTooltip("%s", tr("Pastes at the selected cell. It also works in another deck."));
+    ImGui::SameLine();
+    if (ImGui::SmallButton(trId("Clear", "cellsClear"))) {
+        clearSelection();
+    }
+    ImGui::SetItemTooltip("%s", tr("Clear the selected cells"));
+    ImGui::SameLine();
     if (ImGui::SmallButton(tr("Move or copy..."))) {
         const std::vector<media::Cell> cells = cellSelection_.cells();
         cellBatch_.layer = cells.front().layer;
@@ -742,7 +761,8 @@ void App::drawCellBatchBar() {
         ImGui::Text("%s (%zu)", tr("Settings for all selected clips"), shared.cells);
         ImGui::TextDisabled("%s", tr("Only the ticked settings are changed. Empty cells are skipped."));
         ImGui::Separator();
-        const char* loops[kLoopModeCount] = {tr("Loop"), tr("Ping-pong"), tr("Once, hold last frame"), tr("Once, then disappear")};
+        const char* loops[] = {tr("Loop"), tr("Ping-pong"), tr("Once, hold last frame"), tr("Once, then disappear"), tr("Random jumps")};
+        static_assert(std::size(loops) == kLoopModeCount);
         changeBox("loop", patch.setLoop, shared.loopMixed);
         ImGui::SetNextItemWidth(ui::px(220.0f));
         int loop = static_cast<int>(patch.loop);
@@ -770,7 +790,8 @@ void App::drawCellBatchBar() {
             ImGui::EndCombo();
         }
         ImGui::EndDisabled();
-        const char* modes[kTriggerModeCount] = {tr("Normal"), tr("Toggle"), tr("Piano")};
+        const char* modes[] = {tr("Normal"), tr("Toggle"), tr("Piano")};
+        static_assert(std::size(modes) == kTriggerModeCount);
         changeBox("trigger", patch.setTrigger, shared.triggerMixed);
         ImGui::SetNextItemWidth(ui::px(220.0f));
         if (ui::beginCombo(tr("Trigger mode"), modes[static_cast<int>(patch.trigger)])) {
@@ -782,7 +803,8 @@ void App::drawCellBatchBar() {
             ImGui::EndCombo();
         }
         ImGui::EndDisabled();
-        const char* starts[kStartModeCount] = {tr("Restart"), tr("Continue")};
+        const char* starts[] = {tr("Restart"), tr("Continue"), tr("Pick up"), tr("Relative pick up")};
+        static_assert(std::size(starts) == kStartModeCount);
         changeBox("start", patch.setStart, shared.startMixed);
         ImGui::SetNextItemWidth(ui::px(220.0f));
         if (ui::beginCombo(tr("Start mode"), starts[static_cast<int>(patch.start)])) {
@@ -979,7 +1001,7 @@ void App::makeClipList(cliplist::Mode mode, const std::string& name, const std::
 
 void App::openClipListEditor(const ClipDef& def) {
     clipListEdit_ = cliplist::Doc{};
-    clipListEditName_ = std::filesystem::path(pathFromUtf8(def.path)).stem().string();
+    clipListEditName_ = utf::fromPath(std::filesystem::path(pathFromUtf8(def.path)).stem());
     std::string error;
     if (!cliplist::load(clipListEditName_, clipListEdit_, error)) {
         toast(trMessage(error));

@@ -568,7 +568,7 @@ std::string videoPathJson(const VideoPathReport& report) {
     out["firstPictureMs"] = report.firstPictureMs;
     out["adapterMatch"] = adapterMatchName(report.adapter);
     out["adapterNote"] = report.adapterText;
-    return out.dump();
+    return out.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 std::string videoPathReportText(const std::string& version, const std::string& platform, const RendererIdentity& renderer, const std::vector<std::pair<std::string, VideoPathReport>>& clips) {

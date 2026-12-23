@@ -7,6 +7,7 @@
 #include "core/official_plugins.hpp"
 #include "core/plugin_params.hpp"
 #include "core/sha256.hpp"
+#include "core/utf.hpp"
 #include "platform/platform.hpp"
 #include "render/effect_library.hpp"
 #include "render/ffgl_host.hpp"
@@ -165,7 +166,7 @@ void drawTypedParameters(PluginHost& host, const PluginSourceDesc& source, bool 
         }
         case PluginParamType::String: {
             char buffer[kPluginMaxStringValue + 1];
-            std::snprintf(buffer, sizeof(buffer), "%s", current.text.c_str());
+            utf::copyTo(buffer, current.text);
             if (ImGui::InputText(param.name.c_str(), buffer, sizeof(buffer))) {
                 next.text = buffer;
                 changed = true;
@@ -583,7 +584,7 @@ void drawOfficialPlugins(PluginHost& host) {
 
 void drawPluginEntry(PluginHost& host, const PluginInfo& info, const std::function<void(const PluginSourceDesc&)>& effectRow) {
     const std::string id = info.entry.manifest.id;
-    const std::string folder = info.entry.directory.filename().string();
+    const std::string folder = utf::fromPath(info.entry.directory.filename());
     ImGui::PushID(folder.c_str());
     const unsigned int preview = pluginpreviews::texture(pluginpreviews::officialPreview(info.entry.directory, id));
     if (preview != 0) {

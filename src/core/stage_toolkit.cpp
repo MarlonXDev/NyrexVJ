@@ -1,5 +1,7 @@
 #include "core/stage_toolkit.hpp"
 
+#include "core/utf.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -295,7 +297,7 @@ std::string cleanStageProfileName(const std::string& name) {
     const size_t last = out.find_last_not_of(' ');
     out = out.substr(first, last - first + 1);
     if (out.size() > kStageProfileNameMax) {
-        out.resize(kStageProfileNameMax);
+        utf::clamp(out, kStageProfileNameMax);
         const size_t end = out.find_last_not_of(' ');
         out = end == std::string::npos ? std::string() : out.substr(0, end + 1);
     }
@@ -336,9 +338,7 @@ void normalizeStageProfile(StageProfile& profile) {
             note.push_back(c);
         }
     }
-    if (note.size() > kStageProfileNoteMax) {
-        note.resize(kStageProfileNoteMax);
-    }
+    utf::clamp(note, kStageProfileNoteMax);
     profile.note = note;
     normalizeDmx(profile.dmx);
     normalizeVrchat(profile.vrchat);

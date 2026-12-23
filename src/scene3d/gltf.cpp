@@ -2,6 +2,7 @@
 
 #include "scene3d/gltf_compression.hpp"
 #include "scene3d/image_decode.hpp"
+#include "core/utf.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -154,18 +155,18 @@ std::string percentDecode(const std::string& text) {
 std::vector<uint8_t> readFileLimited(const std::filesystem::path& path, size_t limit, const Budget& budget) {
     std::error_code ec;
     if (!std::filesystem::is_regular_file(path, ec) || ec) {
-        fail("file not found: " + path.filename().string());
+        fail("file not found: " + utf::fromPath(path.filename()));
     }
     const auto size = std::filesystem::file_size(path, ec);
     if (ec) {
-        fail("file size unavailable: " + path.filename().string());
+        fail("file size unavailable: " + utf::fromPath(path.filename()));
     }
     if (size > limit) {
-        fail("file exceeds the size limit: " + path.filename().string());
+        fail("file exceeds the size limit: " + utf::fromPath(path.filename()));
     }
     std::ifstream in(path, std::ios::binary);
     if (!in) {
-        fail("file could not be opened: " + path.filename().string());
+        fail("file could not be opened: " + utf::fromPath(path.filename()));
     }
     std::vector<uint8_t> data(static_cast<size_t>(size));
     constexpr size_t kChunk = 4u * 1024u * 1024u;
@@ -175,7 +176,7 @@ std::vector<uint8_t> readFileLimited(const std::filesystem::path& path, size_t l
         const size_t step = std::min(kChunk, data.size() - done);
         in.read(reinterpret_cast<char*>(data.data() + done), static_cast<std::streamsize>(step));
         if (static_cast<size_t>(in.gcount()) != step) {
-            fail("file could not be read completely: " + path.filename().string());
+            fail("file could not be read completely: " + utf::fromPath(path.filename()));
         }
         done += step;
     }
@@ -1768,7 +1769,7 @@ GltfResult loadGltfFile(const std::filesystem::path& path, const GltfLimits& lim
         }
         result = loadGltfMemory(data.data(), data.size(), path.parent_path(), remaining);
         if (result.ok) {
-            result.scene.name = path.stem().string();
+            result.scene.name = utf::fromPath(path.stem());
         }
     } catch (const Failure& failure) {
         result.error = failure.message;

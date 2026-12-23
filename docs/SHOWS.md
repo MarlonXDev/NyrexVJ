@@ -20,6 +20,8 @@ A `.nyxpack` file is a different thing: a community package that somebody else m
 | `cues` | `cues.json` | only if you tick Also replace my cue list | none, one entry | 8 MiB |
 | `timeline` | `timeline.json` | only if you tick Also replace my timeline | none, one entry | 4 MiB |
 
+A clip made of numbered pictures is stored picture by picture as `media` with the name `folder/file` (one level only, since 0.137.0). On import such a folder is new, identical or different as a whole: Replace backs it up as a folder, Keep both gives the folder a number. A folder with more than 2048 pictures is not packed and is listed as too large. Versions before 0.137.0 refuse a package with such names.
+
 A package holds at most 4096 entries and 16 GiB. Built-in clips and effects are not packed, because every NyrexVJ has them. Files that Live sources, plugin clips and plugin effects supply are not packed either; they are listed (`requires`) so the person who opens the package sees what the other computer must provide.
 
 **Plugins are never in a package.** There is no kind for them. A show that uses a plugin lists the plugin id and the other computer must have the plugin installed itself, so opening a package can never run code that came from the package.

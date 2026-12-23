@@ -2,6 +2,7 @@
 
 #include "app/ui_common.hpp"
 #include "core/log.hpp"
+#include "core/utf.hpp"
 #include "platform/platform.hpp"
 #include "scene3d/scene_pack.hpp"
 
@@ -27,7 +28,7 @@ const ImVec4 kWarn(1.0f, 0.65f, 0.2f, 1.0f);
 const ImVec4 kBad(1.0f, 0.4f, 0.35f, 1.0f);
 
 void copyInto(char* target, size_t size, const std::string& text) {
-    std::snprintf(target, size, "%s", text.c_str());
+    utf::copyTo(target, size, text);
 }
 
 std::string megabytes(unsigned long long bytes) {
@@ -354,7 +355,7 @@ void App::drawGeneratorTextTab() {
             if (ImGui::Button(tr("Save as clip"))) {
                 std::string error;
                 if (text::saveTextDoc(d.textName, d.textDoc, error)) {
-                    d.textStatus = std::string(tr("Saved. The clip appears in the library as: ")) + textClipName(text::textDocPath(d.textName).stem().string());
+                    d.textStatus = std::string(tr("Saved. The clip appears in the library as: ")) + textClipName(utf::fromPath(text::textDocPath(d.textName).stem()));
                     d.textStatusBad = false;
                     d.textFilesDirty = true;
                     shaderPoll_ = 1.0;
@@ -558,7 +559,7 @@ void App::drawGeneratorParticleTab() {
             if (ImGui::Button(tr("Save as clip"))) {
                 std::string error;
                 if (particles::saveParticleDoc(d.particleName, p, error)) {
-                    d.particleStatus = std::string(tr("Saved. The clip appears in the library as: ")) + particleClipName(particles::particleDocPath(d.particleName).stem().string());
+                    d.particleStatus = std::string(tr("Saved. The clip appears in the library as: ")) + particleClipName(utf::fromPath(particles::particleDocPath(d.particleName).stem()));
                     d.particleStatusBad = false;
                     d.particleFilesDirty = true;
                     shaderPoll_ = 1.0;

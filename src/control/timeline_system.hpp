@@ -2,6 +2,7 @@
 
 #include "control/control_system.hpp"
 #include "control/sync_system.hpp"
+#include "core/composition_shape.hpp"
 #include "core/show_timeline.hpp"
 
 namespace nvj {
@@ -42,6 +43,7 @@ public:
     bool commit(const TimelineDoc& before, const SyncSystem& sync);
     bool undo(SyncSystem& sync);
     bool redo(SyncSystem& sync);
+    void followShape(const ShapeChange& change, SyncSystem& sync);
 
     bool load();
     bool save();

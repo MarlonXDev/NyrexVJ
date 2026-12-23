@@ -263,7 +263,57 @@ void testChainRoundTripKeepsAnimations() {
     }
 }
 
+void testCellsRoundTripIntoAnotherDeck() {
+    nvj::Composition comp;
+    nvj::Layer& upper = comp.layers[2];
+    nvj::Layer& lower = comp.layers[1];
+    upper.setCell(1, 0);
+    upper.playback[1].speed = 1.5f;
+    upper.notes[1] = "Intro";
+    const std::string clipName = nvj::clipLibrary()[0].name;
+    upper.labels.set(1, "Own name", clipName);
+    CHECK(upper.clipFx[1].grow());
+    nvj::setEffect(upper.clipFx[1][0], 1);
+    lower.setCell(3, 1);
+    lower.cellColors[3] = 5;
+    const std::string text = nvj::editclip::copyCells(comp.layers, {{2, 1}, {2, 2}, {1, 3}});
+    CHECK(nvj::editclip::kindOf(text) == Kind::Cells);
+    const nvj::editclip::Pasted pasted = nvj::editclip::parse(text);
+    CHECK(pasted.ok() && pasted.cells.size() == 2);
+
+    comp.deckUsed[1] = true;
+    CHECK(nvj::selectDeck(comp, 1));
+    CHECK(comp.layers[2].cells[1] < 0);
+    nvj::editclip::PasteResult result = nvj::editclip::pasteCells(comp, 3, 4, pasted);
+    CHECK(result.placed == 2 && result.locked == 0 && result.outside == 0);
+    CHECK(comp.layers[3].cells[4] == 0 && comp.layers[2].cells[6] == 1);
+    CHECK(comp.layers[3].playback[4].speed == 1.5f && comp.layers[3].notes[4] == "Intro");
+    CHECK(comp.layers[3].labelFor(4, clipName) == "Own name" && comp.layers[3].clipFx[4].size() == 1 && comp.layers[3].clipFx[4][0].effect == 1);
+    CHECK(comp.layers[2].cellColors[6] == 5);
+
+    nvj::setCellLocked(comp.layers[3], 4, true);
+    result = nvj::editclip::pasteCells(comp, 3, 4, pasted);
+    CHECK(result.placed == 1 && result.locked == 1);
+    result = nvj::editclip::pasteCells(comp, 3, nvj::kColumnCount - 1, pasted);
+    CHECK(result.placed == 1 && result.outside == 1);
+    result = nvj::editclip::pasteCells(comp, 0, 0, pasted);
+    CHECK(result.placed == 2 && comp.layers[1].cells[0] == 0 && comp.layers[0].cells[2] == 1);
+    CHECK(nvj::editclip::pasteCells(comp, -1, 0, pasted).placed == 0);
+
+    CHECK(nvj::editclip::copyCells(comp.layers, {{9, 9}, {40, 2}, {0, -3}}).empty());
+    nvj::Layer single;
+    CHECK(!nvj::editclip::pasteCell(single, 0, pasted));
+    nlohmann::json doc = nlohmann::json::parse(text);
+    doc["cells"][0]["down"] = "x";
+    CHECK(nvj::editclip::parse(doc.dump()).cells.size() == 1);
+    doc["cells"][1]["right"] = 4000;
+    CHECK(!nvj::editclip::parse(doc.dump()).ok());
+    CHECK(!nvj::editclip::parse("{\"nyrexvj-clipboard\":1,\"kind\":\"cells\",\"cells\":7}").ok());
+    CHECK(!nvj::editclip::parse("{\"nyrexvj-clipboard\":1,\"kind\":\"cells\",\"cells\":[]}").ok());
+}
+
 int main() {
+    testCellsRoundTripIntoAnotherDeck();
     testCellRoundTrip();
     testEmptyCellCannotBePasted();
     testEffectRoundTrip();

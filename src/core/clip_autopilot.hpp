@@ -22,6 +22,7 @@ struct AutopilotLayer {
     FollowAction action;
     double lead = 0.0;
     double secondsLeft = -1.0;
+    double passSeconds = -1.0;
     double leadBeats = 0.0;
     const int* cells = nullptr;
     int columns = kColumnCount;
@@ -33,6 +34,7 @@ struct AutopilotDue {
 };
 
 FollowAction resolveFollow(const Layer& layer, int column);
+double earlyLead(double lead, double total);
 
 class AutopilotScheduler {
 public:
@@ -42,6 +44,8 @@ public:
     void arm(int layer, int column, std::uint32_t triggers, double beat, double clock, long long passes, bool automatic);
     void disarm(int layer);
     void reset();
+    void moveLayers(const std::vector<int>& map);
+    void moveColumns(const std::vector<int>& map);
     void update(double beat, bool beatUsable, double now, const std::array<AutopilotLayer, kLayerCount>& layers, std::vector<AutopilotDue>& due);
 
     std::uint64_t issued() const { return issued_; }

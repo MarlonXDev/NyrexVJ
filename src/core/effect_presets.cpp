@@ -1,6 +1,7 @@
 #include "core/effect_presets.hpp"
 
 #include "core/recovery.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <fstream>
@@ -34,9 +35,7 @@ std::string folderName(const std::string& effectName) {
     if (out.empty()) {
         out = "effect";
     }
-    if (out.size() > 64) {
-        out.resize(64);
-    }
+    utf::clamp(out, 64);
     return out;
 }
 
@@ -71,7 +70,7 @@ std::vector<std::string> list(const std::filesystem::path& root, const std::stri
             break;
         }
         if (entry.is_regular_file(ec) && entry.path().extension() == kExtension) {
-            names.push_back(entry.path().stem().string());
+            names.push_back(utf::fromPath(entry.path().stem()));
         }
     }
     std::sort(names.begin(), names.end());

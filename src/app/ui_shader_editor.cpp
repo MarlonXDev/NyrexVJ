@@ -4,6 +4,7 @@
 #include "app/shortcut_keys.hpp"
 #include "app/ui_common.hpp"
 #include "core/log.hpp"
+#include "core/utf.hpp"
 #include "platform/platform.hpp"
 #include "render/clip_library.hpp"
 
@@ -264,7 +265,7 @@ bool loadFromDisk(Dialog& d, const std::string& name) {
     d.model.markSaved();
     d.fileName = name;
     markLoaded(d, read.stamp);
-    std::snprintf(d.nameBuffer, sizeof(d.nameBuffer), "%s", name.c_str());
+    utf::copyTo(d.nameBuffer, name);
     d.model.setCursor(0, false);
     d.scrollTargetX = 0.0f;
     d.scrollTargetY = 0.0f;
@@ -557,7 +558,7 @@ bool handleKeys(Dialog& d, double now, size_t pageLines, Commands& commands) {
             d.replaceOpen = d.replaceOpen || ImGui::IsKeyPressed(ImGuiKey_H, false);
             d.findFocus = true;
             if (model.hasSelection() && model.selectedText().find('\n') == std::string::npos) {
-                std::snprintf(d.findBuffer, sizeof(d.findBuffer), "%s", model.selectedText().c_str());
+                utf::copyTo(d.findBuffer, model.selectedText());
             }
         }
         if (ImGui::IsKeyPressed(ImGuiKey_G, false)) {
@@ -1506,7 +1507,7 @@ void App::drawShaderEditor() {
                 std::string copy = d.fileName;
                 const size_t dot = copy.rfind('.');
                 copy = dot == std::string::npos ? copy + "_copy" : copy.substr(0, dot) + "_copy" + copy.substr(dot);
-                std::snprintf(d.nameBuffer, sizeof(d.nameBuffer), "%s", copy.c_str());
+                utf::copyTo(d.nameBuffer, copy);
                 openSaveAs(d);
             }
             ImGui::SameLine();

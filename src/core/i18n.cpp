@@ -1,6 +1,7 @@
 #include "core/i18n.hpp"
 
 #include "core/log.hpp"
+#include "core/utf.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -494,7 +495,7 @@ UserLanguageReport loadUserLanguages(const std::string& folder) {
     auto problem = [&report](const std::filesystem::path& path, const std::string& text) {
         ++report.skipped;
         if (report.firstProblem.empty()) {
-            report.firstProblem = path.filename().string() + ": " + text;
+            report.firstProblem = utf::fromPath(path.filename()) + ": " + text;
         }
     };
 
@@ -573,7 +574,7 @@ std::string languageTemplate() {
     doc["code"] = "xx";
     doc["name"] = "My language";
     doc["translations"] = translations;
-    return doc.dump(2) + "\n";
+    return doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace) + "\n";
 }
 
 std::string userLanguageDirectory() {

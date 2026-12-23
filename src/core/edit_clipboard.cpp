@@ -27,6 +27,8 @@ const char* kindName(Kind kind) {
         return "layer";
     case Kind::Chain:
         return "chain";
+    case Kind::Cells:
+        return "cells";
     case Kind::None:
         break;
     }
@@ -46,6 +48,9 @@ Kind kindFromName(const std::string& name) {
     if (name == "chain") {
         return Kind::Chain;
     }
+    if (name == "cells") {
+        return Kind::Cells;
+    }
     return Kind::None;
 }
 
@@ -54,7 +59,7 @@ std::string wrap(Kind kind, const char* key, json payload) {
     doc[kMagic] = kVersion;
     doc["kind"] = kindName(kind);
     doc[key] = std::move(payload);
-    return doc.dump();
+    return doc.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 json layerEntry(const Layer& layer) {
@@ -100,6 +105,25 @@ bool open(const std::string& text, json& doc, Kind& kind, std::string& error) {
     return true;
 }
 
+json cellPayload(const Layer& layer, size_t column) {
+    Layer single;
+    writeCell(single, 0, readCell(layer, static_cast<int>(column)));
+    const json entry = layerEntry(single);
+    json payload = json::object();
+    for (const char* key : {"cells", "playback", "transport", "clipTransforms", "cellColors", "clipEffects", "clipOpacity", "labels", "notes", "cellAudio"}) {
+        auto it = entry.find(key);
+        if (it != entry.end()) {
+            payload[key] = *it;
+        }
+    }
+    return payload;
+}
+
+int readPlace(const json& item, const char* key) {
+    const auto found = item.is_object() ? item.find(key) : item.end();
+    return found != item.end() && found->is_number_integer() ? static_cast<int>(std::clamp<long long>(found->get<long long>(), -1, 1000)) : -1;
+}
+
 size_t clearUnknownClips(json& entry, std::vector<std::string>& warnings) {
     size_t cleared = 0;
     auto cells = entry.find("cells");
@@ -134,23 +158,37 @@ std::string copyCell(const Layer& layer, size_t column) {
     if (column >= layer.cells.size()) {
         return std::string();
     }
-    Layer single;
-    single.cells[0] = layer.cells[column];
-    single.playback[0] = layer.playback[column];
-    single.transport[0] = layer.transport[column];
-    single.clipTransform[0] = layer.clipTransform[column];
-    single.clipFx[0] = layer.clipFx[column];
-    single.clipOpacity[0] = layer.clipOpacity[column];
-    single.cellColors[0] = layer.cellColors[column];
-    const json entry = layerEntry(single);
-    json payload = json::object();
-    for (const char* key : {"cells", "playback", "transport", "clipTransforms", "cellColors", "clipEffects", "clipOpacity"}) {
-        auto it = entry.find(key);
-        if (it != entry.end()) {
-            payload[key] = *it;
+    return wrap(Kind::Cell, "layer", cellPayload(layer, column));
+}
+
+std::string copyCells(const std::array<Layer, kLayerCount>& layers, const std::vector<std::pair<int, int>>& cells) {
+    std::vector<std::pair<int, int>> filled;
+    for (const auto& [layer, column] : cells) {
+        if (layer >= 0 && layer < kLayerCount && column >= 0 && column < kColumnCount && layers[static_cast<size_t>(layer)].cells[static_cast<size_t>(column)] >= 0) {
+            filled.emplace_back(layer, column);
         }
     }
-    return wrap(Kind::Cell, "layer", payload);
+    if (filled.empty()) {
+        return std::string();
+    }
+    if (filled.size() == 1) {
+        return copyCell(layers[static_cast<size_t>(filled.front().first)], static_cast<size_t>(filled.front().second));
+    }
+    int top = 0;
+    int left = kColumnCount;
+    for (const auto& [layer, column] : filled) {
+        top = std::max(top, layer);
+        left = std::min(left, column);
+    }
+    json list = json::array();
+    for (const auto& [layer, column] : filled) {
+        json item;
+        item["down"] = top - layer;
+        item["right"] = column - left;
+        item["layer"] = cellPayload(layers[static_cast<size_t>(layer)], static_cast<size_t>(column));
+        list.push_back(std::move(item));
+    }
+    return wrap(Kind::Cells, "cells", std::move(list));
 }
 
 std::string copyEffect(const EffectSlot& slot) {
@@ -212,6 +250,31 @@ Pasted parse(const std::string& text) {
         result.kind = Kind::Chain;
         return result;
     }
+    if (kind == Kind::Cells) {
+        const auto list = doc.find("cells");
+        if (list == doc.end() || !list->is_array() || list->size() > static_cast<size_t>(kLayerCount * kColumnCount)) {
+            result.error = "The clipboard holds nothing that can be pasted here";
+            return result;
+        }
+        for (const json& item : *list) {
+            const auto node = item.is_object() ? item.find("layer") : item.end();
+            const int down = readPlace(item, "down");
+            const int right = readPlace(item, "right");
+            Layer single;
+            if (down < 0 || down >= kLayerCount || right < 0 || right >= kColumnCount || node == item.end() || !readLayerEntry(*node, single, result.warnings) || single.cells[0] < 0) {
+                continue;
+            }
+            CellData data = readCell(single, 0);
+            data.id = 0;
+            result.cells.push_back({down, right, std::move(data)});
+        }
+        if (result.cells.empty()) {
+            result.error = "The clip on the clipboard is not in this library";
+            return result;
+        }
+        result.kind = Kind::Cells;
+        return result;
+    }
     auto node = doc.find("layer");
     if (node == doc.end() || !readLayerEntry(*node, result.layer, result.warnings)) {
         result.error = "The clipboard holds nothing that can be pasted here";
@@ -229,14 +292,42 @@ bool pasteCell(Layer& target, size_t column, const Pasted& pasted) {
     if (!pasted.ok() || pasted.kind != Kind::Cell || column >= target.cells.size() || pasted.layer.cells[0] < 0) {
         return false;
     }
-    target.cells[column] = pasted.layer.cells[0];
-    target.playback[column] = pasted.layer.playback[0];
-    target.transport[column] = pasted.layer.transport[0];
-    target.clipTransform[column] = pasted.layer.clipTransform[0];
-    target.clipFx[column] = pasted.layer.clipFx[0];
-    target.clipOpacity[column] = pasted.layer.clipOpacity[0];
-    target.cellColors[column] = pasted.layer.cellColors[0];
+    CellData data = readCell(pasted.layer, 0);
+    data.id = 0;
+    writeCell(target, static_cast<int>(column), data);
     return true;
+}
+
+PasteResult pasteCells(Composition& comp, int layer, int column, const Pasted& pasted) {
+    PasteResult result;
+    if (!pasted.ok() || pasted.kind != Kind::Cells || layer < 0 || layer >= kLayerCount || column < 0 || column >= kColumnCount) {
+        return result;
+    }
+    int lowest = 0;
+    for (const GridCell& cell : pasted.cells) {
+        lowest = std::max(lowest, cell.layer);
+    }
+    const int top = std::max(layer, lowest);
+    for (const GridCell& cell : pasted.cells) {
+        const int l = top - cell.layer;
+        const int c = column + cell.column;
+        if (l < 0 || l >= kLayerCount || c >= kColumnCount) {
+            ++result.outside;
+            continue;
+        }
+        Layer& target = comp.layers[static_cast<size_t>(l)];
+        if (cellHeld(target, c)) {
+            ++result.locked;
+            continue;
+        }
+        writeCell(target, c, cell.data);
+        target.cellIds.value[static_cast<size_t>(c)] = nextShapeId();
+        comp.layerCount = std::max(comp.layerCount, l + 1);
+        comp.columnCount = std::max(comp.columnCount, c + 1);
+        result.cells.emplace_back(l, c);
+        ++result.placed;
+    }
+    return result;
 }
 
 bool pasteEffect(EffectSlot& target, const Pasted& pasted) {
@@ -253,6 +344,9 @@ bool pasteLayer(Layer& target, const Pasted& pasted) {
     }
     const int keep = target.activeColumn;
     target = pasted.layer;
+    for (size_t c = 0; c < target.cells.size(); ++c) {
+        target.cellIds.value[c] = target.cells[c] >= 0 ? nextShapeId() : 0;
+    }
     const bool valid = keep >= 0 && keep < kColumnCount && target.cells[static_cast<size_t>(keep)] >= 0;
     target.activeColumn = valid ? keep : -1;
     return true;

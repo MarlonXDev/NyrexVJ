@@ -2,6 +2,7 @@
 
 #include "core/log.hpp"
 #include "core/preset.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <fstream>
@@ -67,9 +68,7 @@ bool reservedDeviceName(const std::string& name) {
 
 std::string cleanName(const std::string& name) {
     std::string out = sanitizePresetName(name);
-    if (out.size() > kMaxNameBytes) {
-        out.resize(kMaxNameBytes);
-    }
+    utf::clamp(out, kMaxNameBytes);
     trimToBoundary(out);
     if (reservedDeviceName(out)) {
         out.insert(out.begin(), '_');
@@ -116,7 +115,7 @@ std::vector<std::string> listStems(const fs::path& folder, const std::string& ex
         if (!it->is_regular_file(entryEc) || entryEc) {
             continue;
         }
-        if (lowered(it->path().extension().string()) != extension) {
+        if (lowered(utf::fromPath(it->path().extension())) != extension) {
             continue;
         }
         const std::u8string stem = it->path().stem().u8string();

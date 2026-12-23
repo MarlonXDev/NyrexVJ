@@ -1,5 +1,6 @@
 #include "media/media_image.hpp"
 
+#include "core/utf.hpp"
 #include "scene3d/image_decode.hpp"
 
 #include <algorithm>
@@ -186,6 +187,70 @@ bool isSequencePattern(const std::string& path) {
     const std::string name = slash == std::string::npos ? path : path.substr(slash + 1);
     const size_t mark = name.find("%0");
     return mark != std::string::npos && mark + 3 < name.size() && std::isdigit(static_cast<unsigned char>(name[mark + 2])) && name[mark + 3] == 'd' && isImageFileName(name);
+}
+
+namespace {
+
+struct SequenceParts {
+    std::filesystem::path folder;
+    std::string prefix;
+    size_t digits = 0;
+    std::string suffix;
+
+    bool matches(const std::string& name) const {
+        if (name.size() != prefix.size() + digits + suffix.size() || name.compare(0, prefix.size(), prefix) != 0 || name.compare(prefix.size() + digits, suffix.size(), suffix) != 0) {
+            return false;
+        }
+        for (size_t i = 0; i < digits; ++i) {
+            if (!std::isdigit(static_cast<unsigned char>(name[prefix.size() + i]))) {
+                return false;
+            }
+        }
+        return true;
+    }
+};
+
+bool splitSequence(const std::string& pattern, SequenceParts& out) {
+    if (!isSequencePattern(pattern)) {
+        return false;
+    }
+    const size_t slash = pattern.find_last_of("/\\");
+    const std::string name = slash == std::string::npos ? pattern : pattern.substr(slash + 1);
+    out.folder = utf::toPath(slash == std::string::npos ? std::string(".") : pattern.substr(0, slash));
+    const size_t mark = name.find("%0");
+    for (size_t i = 0; i < mark; ++i) {
+        out.prefix += name[i];
+        if (name[i] == '%' && i + 1 < mark && name[i + 1] == '%') {
+            ++i;
+        }
+    }
+    out.digits = static_cast<size_t>(name[mark + 2] - '0');
+    out.suffix = name.substr(mark + 4);
+    return out.digits > 0;
+}
+
+}
+
+std::filesystem::path sequenceFolder(const std::string& pattern) {
+    SequenceParts parts;
+    return splitSequence(pattern, parts) ? parts.folder : std::filesystem::path();
+}
+
+std::vector<std::filesystem::path> sequenceFiles(const std::string& pattern, size_t limit) {
+    std::vector<std::filesystem::path> files;
+    SequenceParts parts;
+    if (!splitSequence(pattern, parts)) {
+        return files;
+    }
+    std::error_code ec;
+    for (std::filesystem::directory_iterator it(parts.folder, ec), end; !ec && it != end && files.size() < limit; it.increment(ec)) {
+        std::error_code entryEc;
+        if (parts.matches(utf::fromPath(it->path().filename())) && it->is_regular_file(entryEc) && !entryEc) {
+            files.push_back(it->path());
+        }
+    }
+    std::sort(files.begin(), files.end());
+    return files;
 }
 
 int sequenceStartFor(const std::string& pattern) {

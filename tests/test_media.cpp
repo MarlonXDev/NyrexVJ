@@ -12,6 +12,7 @@
 #include "render/clip_library.hpp"
 #include "scene3d/image_decode.hpp"
 
+#include <atomic>
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -186,6 +187,25 @@ void testImport(const fs::path& scratch) {
 
     const nvj::ImportResult video = nvj::importAsset((kData / "test_h264.mp4").string());
     CHECK(video.kind == nvj::ImportKind::Media && video.added);
+
+    std::ofstream(other / "kick.wav") << "RIFF";
+    const nvj::ImportResult sound = nvj::importAsset((other / "kick.wav").string());
+    CHECK(sound.kind == nvj::ImportKind::Media && sound.added && fs::exists(media / "kick.wav"));
+
+    std::ofstream(other / "huge.png") << "x";
+    fs::resize_file(other / "huge.png", nvj::kMaxImportPictureBytes + 1, ec);
+    if (!ec) {
+        CHECK(nvj::importAsset((other / "huge.png").string()).kind == nvj::ImportKind::TooLarge);
+        fs::rename(other / "huge.png", other / "huge.mp4", ec);
+        std::atomic<bool> stop{false};
+        nvj::ImportControl control;
+        control.cancel = &stop;
+        control.progress = [&stop](unsigned long long) { stop.store(true); };
+        CHECK(nvj::importAsset((other / "huge.mp4").string(), &control).kind == nvj::ImportKind::Cancelled);
+        CHECK(!fs::exists(media / "huge.mp4") && !fs::exists(media / "huge.mp4.nvj-part"));
+    }
+    fs::remove(other / "huge.mp4", ec);
+    fs::remove(other / "huge.png", ec);
 
     std::ofstream(other / "notes.txt") << "text";
     CHECK(nvj::importAsset((other / "notes.txt").string()).kind == nvj::ImportKind::Unsupported);

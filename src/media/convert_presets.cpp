@@ -1,4 +1,5 @@
 #include "media/convert_presets.hpp"
+#include "core/utf.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -24,7 +25,7 @@ std::string cleanName(std::string text) {
     while (!out.empty() && (out.back() == ' ' || out.back() == '.')) {
         out.pop_back();
     }
-    return out.substr(0, 120);
+    return utf::cut(out, 120);
 }
 
 void replaceAll(std::string& text, const std::string& from, const std::string& to) {
@@ -47,7 +48,7 @@ std::string presetsToJson(const std::vector<Preset>& presets) {
     for (const Preset& p : presets) {
         list.push_back({{"name", p.name}, {"size", p.size}, {"width", p.width}, {"height", p.height}, {"fit", p.fit}, {"format", p.format}, {"trimIn", p.trimIn}, {"trimOut", p.trimOut}, {"folderMode", static_cast<int>(p.folderMode)}, {"folder", p.folder}, {"pattern", p.pattern}, {"sequenceFps", p.sequenceFps}});
     }
-    return nlohmann::json{{"format", "nyrexvj-convert-presets"}, {"version", 1}, {"presets", list}}.dump(2);
+    return nlohmann::json{{"format", "nyrexvj-convert-presets"}, {"version", 1}, {"presets", list}}.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 std::vector<Preset> presetsFromJson(const std::string& text) {
@@ -82,10 +83,10 @@ std::vector<Preset> presetsFromJson(const std::string& text) {
         p.folderMode = static_cast<FolderMode>(static_cast<int>(number("folderMode", 0, 0, 2)));
         p.sequenceFps = static_cast<float>(number("sequenceFps", 25, 1, 240));
         if (item.contains("folder") && item["folder"].is_string()) {
-            p.folder = item["folder"].get<std::string>().substr(0, 1024);
+            p.folder = utf::cut(item["folder"].get<std::string>(), 1024);
         }
         if (item.contains("pattern") && item["pattern"].is_string()) {
-            p.pattern = item["pattern"].get<std::string>().substr(0, 120);
+            p.pattern = utf::cut(item["pattern"].get<std::string>(), 120);
         }
         out.push_back(p);
         if (out.size() >= 64) {

@@ -1,12 +1,14 @@
 #pragma once
 
 #include "core/composition.hpp"
+#include "core/edit_fields.hpp"
 
 #include <array>
 #include <cstddef>
 #include <deque>
 #include <memory>
 #include <string>
+#include <unordered_set>
 #include <variant>
 #include <vector>
 
@@ -51,6 +53,8 @@ public:
     void observe(const Composition& comp, double dt, bool interacting);
     void checkpoint(const Composition& comp);
     void adopt(const Composition& comp);
+    void beginAutomation(const Composition& comp);
+    void endAutomation(const Composition& comp);
     void followAudioFx(const Composition& comp, int bus, AudioFxParam param);
     void checkpointProject(const Composition& comp, const Project& before);
     void beginTransaction(const Composition& comp);
@@ -76,8 +80,9 @@ private:
         Project project;
         AudioFxSettings audioFx;
         int shape = 0;
+        ShapeOrder order;
         bool operator==(const State& other) const {
-            return deckSettings == other.deckSettings && lfos == other.lfos && beatsPerBar == other.beatsPerBar && deckUsed == other.deckUsed && deckNames == other.deckNames && decks == other.decks && audioFx == other.audioFx && shape == other.shape;
+            return deckSettings == other.deckSettings && lfos == other.lfos && beatsPerBar == other.beatsPerBar && deckUsed == other.deckUsed && deckNames == other.deckNames && decks == other.decks && audioFx == other.audioFx && shape == other.shape && order == other.order;
         }
     };
 
@@ -94,7 +99,8 @@ private:
         ProjectTempo,
         ProjectSize,
         AudioFx,
-        Shape
+        Shape,
+        Order
     };
 
     struct PartId {
@@ -103,7 +109,7 @@ private:
         int index = 0;
     };
 
-    using PartValue = std::variant<Master, Layer, LayerGroup, Lfo, DeckSettings, std::string, bool, int, float>;
+    using PartValue = std::variant<Master, Layer, LayerGroup, Lfo, DeckSettings, std::string, bool, int, float, ShapeOrder>;
 
     struct Change {
         PartId id;
@@ -119,12 +125,25 @@ private:
     static void capture(const Composition& comp, State& out);
     static void captureShared(const Composition& comp, State& out);
     static void captureActive(const Composition& comp, State& out);
-    static bool sameActive(const State& a, const State& b, size_t active);
+    static void captureKept(const Composition& comp, State& out);
+    static bool sameActive(const State& a, const State& b, size_t active, const std::array<int, kLayerCount>& keptHome);
     static std::vector<Change> difference(const State& from, const State& to);
     static PartValue read(const State& state, const PartId& id);
     static void write(Composition& comp, const PartId& id, const PartValue& value);
     static void finish(Composition& comp, int clipCount);
     static size_t stepBytes(const Step& step);
+
+    static constexpr size_t kLiveParts = static_cast<size_t>(kLayerCount + kGroupCount + 1);
+    struct LivePart {
+        PartKind kind = PartKind::Layer;
+        int index = 0;
+    };
+    static LivePart livePart(size_t part);
+    static void readLive(const Composition& comp, size_t part, std::vector<LiveValue>& out);
+    static std::uint64_t packTouched(const PartId& id, const LiveKey& key);
+    static void unpackTouched(std::uint64_t packed, PartId& id, LiveKey& key);
+    void absorb(const PartId& id, const LiveKey& key, double value);
+    void settleAutomation();
 
     void ensure();
     void commit(const State& current, std::vector<Change> extra = {});
@@ -143,6 +162,10 @@ private:
     int scanDeck_ = -1;
     bool scratchSynced_ = false;
     int depth_ = 0;
+    int automationDeck_ = -1;
+    std::array<std::vector<LiveValue>, kLiveParts> liveBefore_;
+    std::vector<LiveValue> liveAfter_;
+    std::unordered_set<std::uint64_t> touched_;
     Result last_result_;
 };
 

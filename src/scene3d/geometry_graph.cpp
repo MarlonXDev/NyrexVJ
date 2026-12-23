@@ -1,6 +1,7 @@
 #include "scene3d/geometry_graph.hpp"
 
 #include "core/graph_workspace_json.hpp"
+#include "core/utf.hpp"
 
 #include "scene3d/geometry_graph_json.hpp"
 #include "scene3d/scene_doc.hpp"
@@ -894,7 +895,7 @@ bool geometryGraphFromJson(const json& in, GeometryGraph& graph, std::vector<std
         const std::string typeKey = textOr(entry, "type", "");
         if (!geoNodeFromKey(typeKey, node.type)) {
             if (notes) {
-                addNote(*notes, "Unknown node type, node left out: " + graph.name + ", " + typeKey.substr(0, 24));
+                addNote(*notes, "Unknown node type, node left out: " + graph.name + ", " + utf::cut(typeKey, 24));
             }
             continue;
         }
@@ -1020,7 +1021,7 @@ std::vector<GraphIssue> geometryGraphIssues(const GeometryGraph& graph) {
 uint64_t geometryGraphHash(const GeometryGraph& graph) {
     json out;
     geometryGraphToJson(graph, out, false);
-    return fnv(out.dump());
+    return fnv(out.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace));
 }
 
 GeoResult evaluateGeometryGraph(const GeometryGraph& graph, const GeoLimits& limits) {

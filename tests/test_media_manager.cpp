@@ -3,6 +3,8 @@
 #include "core/composition.hpp"
 #include "core/media_manager.hpp"
 #include "core/preset.hpp"
+#include "media/media_file_state.hpp"
+#include "media/media_image.hpp"
 #include "render/clip_library.hpp"
 
 #include <atomic>
@@ -53,6 +55,10 @@ std::string pattern(size_t size, unsigned seed) {
         c = static_cast<char>(state >> 24);
     }
     return data;
+}
+
+std::string picture(size_t size, unsigned seed) {
+    return pattern(size, seed) + std::string("\0\0\0\0IEND\xae\x42\x60\x82", 12);
 }
 
 size_t fileCount(const fs::path& folder) {
@@ -290,6 +296,172 @@ void testMoveOverlap() {
     CHECK((*copy)[0].cells[1] == 1);
     CHECK((*copy)[0].cells[2] == 2);
     CHECK((*copy)[0].playback[2].speed == 1.5f);
+}
+
+void testMoveTakesEverythingAlong() {
+    auto layers = makeLayers();
+    fill((*layers)[0], 0, 5, 1.0, 2.0f);
+    fill((*layers)[0], 1, 6, 1.0, 2.0f);
+    (*layers)[0].notes[0] = "Intro";
+    (*layers)[0].labels.set(0, "Own name", "Clip");
+    (*layers)[0].cellColors[0] = 4;
+    (*layers)[0].cellAudio[0] = 9;
+    (*layers)[0].clipOpacity[0] = 0.5f;
+    (*layers)[0].transport[1].follow.kind = FollowKind::Target;
+    (*layers)[0].transport[1].follow.target = 0;
+    (*layers)[0].activeColumn = 0;
+    CellSelection first;
+    first.set(0, 0);
+    CHECK(planCellMove(*layers, first, 0, 4, false).stopsPlaying == 0);
+    CHECK(applyCellMove(*layers, first, 0, 4, false, nullptr) == 1);
+    const Layer& layer = (*layers)[0];
+    CHECK(layer.cells[4] == 5 && layer.notes[4] == "Intro" && layer.labelFor(4, "Clip") == "Own name");
+    CHECK(layer.cellColors[4] == 4 && layer.cellAudio[4] == 9 && layer.clipOpacity[4] == 0.5f);
+    CHECK(layer.notes[0].empty() && layer.cellColors[0] == 0 && layer.cellAudio[0] == -1 && layer.labelFor(0, "Clip").empty());
+    CHECK(layer.transport[1].follow.target == 4);
+    CHECK(layer.activeColumn == 4);
+}
+
+void testSwapAndClear() {
+    auto layers = makeLayers();
+    fill((*layers)[0], 0, 5, 1.0, 2.0f);
+    fill((*layers)[2], 3, 6, 2.0, 0.5f);
+    (*layers)[0].notes[0] = "A";
+    (*layers)[2].notes[3] = "B";
+    CHECK((*layers)[2].clipFx[3].grow());
+    (*layers)[2].clipFx[3][0].effect = 7;
+    CHECK(swapCells(*layers, 0, 0, 2, 3));
+    CHECK((*layers)[0].cells[0] == 6 && (*layers)[2].cells[3] == 5);
+    CHECK((*layers)[0].notes[0] == "B" && (*layers)[2].notes[3] == "A");
+    CHECK((*layers)[0].playback[0].speed == 0.5f && (*layers)[2].playback[3].speed == 2.0f);
+    CHECK((*layers)[0].clipFx[0].size() == 1 && (*layers)[0].clipFx[0][0].effect == 7 && (*layers)[2].clipFx[3].empty());
+    setCellLocked((*layers)[0], 0, true);
+    CHECK(!swapCells(*layers, 0, 0, 2, 3) && !swapCells(*layers, 2, 3, 0, 0));
+    CHECK((*layers)[0].cells[0] == 6);
+
+    fill((*layers)[1], 1, 8, 0.0, 1.0f);
+    (*layers)[2].activeColumn = 3;
+    CellSelection cells;
+    cells.set(0, 0);
+    cells.extend(2, 3);
+    CHECK(clearCells(*layers, cells) == 2);
+    CHECK((*layers)[0].cells[0] == 6 && (*layers)[1].cells[1] < 0 && (*layers)[2].cells[3] < 0);
+    CHECK((*layers)[2].notes[3].empty() && (*layers)[2].playback[3].isDefault());
+    CHECK(clearCells(*layers, cells) == 0);
+}
+
+void testPushingCellsAside() {
+    auto layers = makeLayers();
+    fill((*layers)[0], 0, 5, 1.0, 2.0f);
+    fill((*layers)[0], 1, 6, 2.0, 0.5f);
+    fill((*layers)[0], 3, 7, 3.0, 1.0f);
+    (*layers)[0].notes[1] = "B";
+    (*layers)[0].activeColumn = 1;
+    CHECK(pushCells(*layers, 0, 0));
+    const Layer& layer = (*layers)[0];
+    CHECK(layer.cells[0] < 0 && layer.cells[1] == 5 && layer.cells[2] == 6 && layer.cells[3] < 0 && layer.cells[4] == 7);
+    CHECK(layer.notes[2] == "B" && layer.playback[2].speed == 0.5f && layer.activeColumn == 2);
+    CHECK(pushCells(*layers, 0, 0) && layer.cells[1] == 5);
+    CHECK(pushCells(*layers, 0, 2) && layer.cells[1] == 5 && layer.cells[2] < 0 && layer.cells[3] == 6 && layer.cells[5] == 7);
+    setCellLocked((*layers)[0], 5, true);
+    CHECK(!pushCells(*layers, 0, 1) && layer.cells[1] == 5 && layer.cells[3] == 6 && layer.cells[5] == 7);
+    setCellLocked((*layers)[0], 5, false);
+    fill((*layers)[0], kColumnCount - 1, 8, 0.0, 1.0f);
+    CHECK(!pushCells(*layers, 0, 1) && layer.cells[1] == 5 && layer.cells.back() == 8);
+    CHECK(!pushCells(*layers, 0, kColumnCount) && !pushCells(*layers, -1, 0));
+}
+
+void testLockedLayers() {
+    auto layers = makeLayers();
+    fill((*layers)[0], 0, 5, 1.0, 2.0f);
+    fill((*layers)[0], 1, 6, 1.0, 2.0f);
+    fill((*layers)[1], 0, 7, 1.0, 2.0f);
+    (*layers)[0].locked = true;
+    (*layers)[0].activeColumn = 0;
+    CellSelection playing;
+    playing.set(0, 0);
+    CHECK(clearCells(*layers, playing) == 0 && (*layers)[0].cells[0] == 5);
+    CHECK(!swapCells(*layers, 0, 0, 1, 0) && swapCells(*layers, 0, 1, 1, 0));
+    CHECK(!planCellMove(*layers, playing, 2, 0, false).ok && planCellMove(*layers, playing, 2, 0, true).ok);
+    CHECK(planCellMove(*layers, playing, 0, 5, false).ok);
+    CellSelection other;
+    other.set(1, 0);
+    CHECK(!planCellMove(*layers, other, 0, 0, false).ok && planCellMove(*layers, other, 0, 3, false).ok);
+    CHECK(swapCells(*layers, 0, 0, 0, 1) && (*layers)[0].activeColumn == 1);
+}
+
+void testSequences() {
+    const fs::path root = scratch("nvj_mm_sequence");
+    const fs::path media = root / "media";
+    fs::create_directories(media);
+    for (int i = 0; i < 4; ++i) {
+        writeBytes(root / "Render" / "Flug" / ("bild_000" + std::to_string(i) + ".png"), picture(100, static_cast<unsigned>(i)));
+    }
+    const FolderScan scan = scanFolder(root / "Render", kScanDepth, kScanEntries, kScanFiles, nullptr);
+    size_t sequences = 0;
+    for (const FoundFile& file : scan.files) {
+        sequences += file.sequence ? 1 : 0;
+    }
+    CHECK(sequences == 1);
+    std::vector<MissingItem> missing(1);
+    missing[0].clip = 3;
+    missing[0].name = "Video: Flug";
+    missing[0].kind = Kind::Video;
+    const std::vector<Candidate> found = matchMissing(missing, scan);
+    CHECK(found.size() == 1 && found[0].clip == 3);
+    if (found.empty()) {
+        return;
+    }
+    RelinkResult result = relinkClip("Video: Flug", found[0].path, media, nullptr, nullptr);
+    CHECK(result.ok && !result.alreadyThere);
+    CHECK(fs::exists(media / "Flug" / "bild_0003.png"));
+    CHECK(fileCount(media) == 4 && !hasPartFiles(media));
+    result = relinkClip("Video: Flug", nvj::media::textFromPath(root / "Render" / "Flug"), media, nullptr, nullptr);
+    CHECK(result.ok && result.alreadyThere);
+
+    const fs::path target = root / "projekt" / "media";
+    ImageSequence sequence;
+    CHECK(findImageSequence(root / "Render" / "Flug", sequence) && isSequencePattern(sequence.pattern));
+    const std::vector<CollectInput> inputs{{0, "Video: Flug", sequence.pattern, 1}};
+    const CollectPlan plan = planCollect(inputs, target, nullptr);
+    CHECK(plan.items.size() == 1 && plan.items[0].sequence && plan.count(CollectState::Copy) == 1);
+    CHECK(plan.copyBytes == 4 * picture(100, 0).size());
+    CHECK(runCollect(plan, nullptr, nullptr).copied == 1);
+    CHECK(fileCount(target) == 4);
+    CHECK(planCollect(inputs, target, nullptr).count(CollectState::AlreadyThere) == 1);
+
+    const MediaFileState state = readMediaFileState(sequence.pattern);
+    CHECK(state.present && state.complete && state.bytes == plan.copyBytes);
+}
+
+void testFilesBeingWritten() {
+    const fs::path root = scratch("nvj_mm_writing");
+    const auto complete = [](const fs::path& file) {
+        const std::string text = nvj::media::textFromPath(file);
+        return mediaFileComplete(text, readMediaFileState(text));
+    };
+    const auto box = [](const char* name, const std::string& body) {
+        const size_t size = body.size() + 8;
+        std::string head;
+        for (int shift = 24; shift >= 0; shift -= 8) {
+            head += static_cast<char>((size >> shift) & 255u);
+        }
+        return head + name + body;
+    };
+    const std::string movie = box("ftyp", "isomiso2") + box("mdat", pattern(3000, 1)) + box("moov", pattern(200, 2));
+    writeBytes(root / "clip.mp4", movie);
+    CHECK(complete(root / "clip.mp4"));
+    writeBytes(root / "clip.mp4", movie.substr(0, movie.size() - 50));
+    CHECK(!complete(root / "clip.mp4"));
+    writeBytes(root / "clip.mp4", box("ftyp", "isomiso2") + box("mdat", pattern(3000, 1)));
+    CHECK(!complete(root / "clip.mp4"));
+    writeBytes(root / "still.png", picture(500, 3));
+    CHECK(complete(root / "still.png"));
+    writeBytes(root / "still.png", pattern(500, 3));
+    CHECK(!complete(root / "still.png"));
+    writeBytes(root / "leer.wav", "");
+    CHECK(!complete(root / "leer.wav"));
+    CHECK(!readMediaFileState(nvj::media::textFromPath(root / "fehlt.mp4")).present);
 }
 
 void testShared() {
@@ -824,25 +996,68 @@ void testLibrary() {
         listed = listed || ref.index == static_cast<size_t>(ghost);
     }
     CHECK(listed);
-    std::vector<std::pair<size_t, bool>> presence;
-    for (const MediaFileRef& ref : refs) {
-        presence.emplace_back(ref.index, fs::exists(asPath(ref.path)));
-    }
-    CHECK(applyMediaPresence(presence) >= 1);
+    const auto look = [] {
+        std::vector<MediaPresence> found;
+        for (const MediaFileRef& ref : mediaFileRefs()) {
+            found.push_back(readMediaPresence(ref));
+        }
+        return applyMediaPresence(found);
+    };
+    CHECK(look().changed >= 1);
     CHECK(clipLibrary()[static_cast<size_t>(ghost)].missing);
     CHECK(!clipLibrary()[static_cast<size_t>(ghost)].isFilePlaceholder());
-    CHECK(applyMediaPresence(presence) == 0);
+    CHECK(look().changed == 0);
     CHECK(takeResolvedClips().empty());
 
-    writeBytes(media / "Geist.png", pattern(64, 51));
-    presence.clear();
-    for (const MediaFileRef& ref : mediaFileRefs()) {
-        presence.emplace_back(ref.index, fs::exists(asPath(ref.path)));
-    }
-    CHECK(applyMediaPresence(presence) >= 1);
+    writeBytes(media / "Geist.png", picture(64, 51));
+    MediaPresenceResult result = look();
+    CHECK(result.changed == 0 && result.waiting);
+    CHECK(clipLibrary()[static_cast<size_t>(ghost)].missing);
+    writeBytes(media / "Geist.png", picture(90, 51));
+    result = look();
+    CHECK(result.changed == 0 && result.waiting);
+    result = look();
+    CHECK(result.changed == 1 && !result.waiting);
     CHECK(!clipLibrary()[static_cast<size_t>(ghost)].missing);
+    CHECK(look().changed == 0);
+    CHECK(takeResolvedClips() == std::vector<size_t>{static_cast<size_t>(ghost)});
+
+    writeBytes(media / "Geist.png", picture(4000, 77));
+    CHECK(look().waiting);
+    CHECK(!clipLibrary()[static_cast<size_t>(ghost)].missing);
+    CHECK(look().changed == 1);
+    CHECK(clipLibrary()[static_cast<size_t>(ghost)].bytes == picture(4000, 77).size());
+    CHECK(takeResolvedClips().size() == 1);
+
+    writeBytes(media / "Geist.png", pattern(5000, 78));
+    for (int i = 0; i < kUnfinishedFileChecks; ++i) {
+        CHECK(look().waiting);
+    }
+    CHECK(takeResolvedClips().empty());
+    CHECK(look().changed == 1);
     const std::vector<size_t> back = takeResolvedClips();
     CHECK(std::find(back.begin(), back.end(), static_cast<size_t>(ghost)) != back.end());
+
+    for (int i = 0; i < 3; ++i) {
+        writeBytes(media / "Folge" / ("f_000" + std::to_string(i) + ".png"), picture(50, static_cast<unsigned>(i)));
+    }
+    rescanLibrary();
+    const int flight = clipIndexByName("Video: Folge");
+    CHECK(flight >= 0);
+    if (flight >= 0) {
+        const auto lost = [flight] { return clipLibrary()[static_cast<size_t>(flight)].missing; };
+        look();
+        takeResolvedClips();
+        for (int i = 0; i < 4; ++i) {
+            CHECK(look().changed == 0 && !lost());
+        }
+        CHECK(takeResolvedClips().empty());
+        writeBytes(media / "Folge" / "f_0003.png", picture(50, 9));
+        CHECK(look().waiting && look().changed == 1 && !lost());
+        fs::remove_all(media / "Folge", ec);
+        CHECK(look().changed == 1 && lost());
+        takeResolvedClips();
+    }
 
     const fs::path outside = scratch("nvj_mm_outside");
     writeBytes(outside / "Echo.wav", pattern(128, 52));
@@ -865,6 +1080,12 @@ int main() {
     testSelection();
     testMove();
     testMoveOverlap();
+    testMoveTakesEverythingAlong();
+    testSwapAndClear();
+    testPushingCellsAside();
+    testLockedLayers();
+    testSequences();
+    testFilesBeingWritten();
     testShared();
     testUsage();
     testScanAndMatch();

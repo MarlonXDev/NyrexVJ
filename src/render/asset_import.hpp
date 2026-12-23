@@ -6,7 +6,11 @@
 
 namespace nvj {
 
-enum class ImportKind { Media, Model, Shader, Unsupported, Missing, TooLarge, Failed, Cancelled };
+enum class ImportKind { Media, Model, Shader, Unsupported, Missing, TooLarge, NoSpace, Failed, Cancelled };
+
+constexpr unsigned long long kMaxImportPictureBytes = 256ull * 1024ull * 1024ull;
+constexpr unsigned long long kMaxImportVideoBytes = 512ull * 1024ull * 1024ull * 1024ull;
+constexpr unsigned long long kImportReserveBytes = 512ull * 1024ull * 1024ull;
 
 struct ImportResult {
     ImportKind kind = ImportKind::Failed;

@@ -42,7 +42,7 @@ std::string cuesToJson(const std::vector<Cue>& cues) {
         list.push_back(item);
     }
     doc["cues"] = list;
-    return doc.dump(2);
+    return doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool cuesFromJson(const std::string& text, std::vector<Cue>& cues) {

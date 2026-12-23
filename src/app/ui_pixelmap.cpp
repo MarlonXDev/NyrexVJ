@@ -3,6 +3,7 @@
 #include "app/shortcut_keys.hpp"
 #include "app/ui_common.hpp"
 #include "render/recorder.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -284,7 +285,7 @@ void App::drawPixelFixture(PixelFixture& fixture, bool& changed) {
     };
 
     char name[kPixelMaxNameLength + 1] = {};
-    std::snprintf(name, sizeof(name), "%s", fixture.name.c_str());
+    utf::copyTo(name, fixture.name);
     ImGui::SetNextItemWidth(ui::px(220.0f));
     if (ImGui::InputText(tr("Name"), name, sizeof(name))) {
         fixture.name = name;
@@ -570,7 +571,7 @@ void App::drawPixelPersonalities(bool& changed) {
         if (personalityEditing_) {
             ImGui::Separator();
             char name[kPersonalityMaxNameLength + 1] = {};
-            std::snprintf(name, sizeof(name), "%s", personalityDraft_.name.c_str());
+            utf::copyTo(name, personalityDraft_.name);
             ImGui::SetNextItemWidth(ui::px(220.0f));
             if (ImGui::InputText(tr("Name of the type"), name, sizeof(name))) {
                 personalityDraft_.name = name;
@@ -1201,7 +1202,7 @@ void App::drawPixelMapWindow() {
 
     if (ui::section(tr("Output"))) {
         char host[65] = {};
-        std::snprintf(host, sizeof(host), "%s", pixelEdit_.host.c_str());
+        utf::copyTo(host, pixelEdit_.host);
         ImGui::SetNextItemWidth(ui::px(200.0f));
         if (ImGui::InputText(tr("Art-Net address"), host, sizeof(host))) {
             pixelEdit_.host = host;

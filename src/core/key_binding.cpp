@@ -65,7 +65,7 @@ std::string keyBindingsToJson(const std::vector<KeyBinding>& bindings) {
         }
         list.push_back(entry);
     }
-    return list.dump();
+    return list.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 std::vector<KeyBinding> keyBindingsFromJson(const std::string& text) {

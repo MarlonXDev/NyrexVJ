@@ -42,6 +42,7 @@ public:
     bool cancelClip(int layer);
     bool cancelClip(int layer, int column);
     bool hasClip(int layer, int column) const;
+    int pendingDeck() const;
     void update(const QuantizeClock& clock, double now, std::vector<LaunchRequest>& due);
     void cancelAll();
 

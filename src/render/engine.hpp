@@ -194,6 +194,8 @@ struct Diagnostics {
     std::uint64_t uploadTotalBytes = 0;
 };
 
+struct ShapeChange;
+
 class Engine {
 public:
     bool init();
@@ -201,6 +203,7 @@ public:
     void syncLibrary();
     bool setResolutionIndex(int index);
     void applyComposition(const Composition& source);
+    void followShape(const ShapeChange& change);
     void update(double dt);
     void render();
     bool switchDeck(int index);
@@ -512,6 +515,7 @@ public:
     bool paused = false;
     bool prewarmNext = true;
     void setAsyncPrograms(bool on);
+    int deckHint = -1;
     bool streamListenAnyAddress = false;
 
     struct OfflineOptions {
@@ -773,6 +777,9 @@ private:
     void preloadImages();
     bool imagesOverLimit_ = false;
     std::uint64_t imagePreloadLimit() const;
+    void serviceFreshMedia();
+    bool clipOnScreen(int clip) const;
+    ClipPlayback playbackOnScreen(int clip) const;
     bool ensureGenerator(size_t index);
     std::unique_ptr<GeneratorPlayer> makeGenerator(const ClipDef& def) const;
     void renderGeneratorThumbnail(size_t index);
@@ -808,6 +815,7 @@ private:
     std::map<int, LoopTwin> loopTwins_;
     unsigned long long loopFadeSwaps_ = 0;
     void prewarmMedia();
+    void prewarmNextDeck();
     bool ensureEffect(size_t index);
     enum class ProgramKind { Clip, Effect, Transition, Mixer };
     bool programsPrepared(ProgramKind kind, const std::string& name, const std::function<void(std::vector<std::pair<std::string, std::string>>&)>& sources);
@@ -1045,6 +1053,12 @@ private:
     bool zeroCopy_ = false;
     std::string videoGpuChoice_ = "auto";
     std::vector<std::unique_ptr<MediaPlayer>> media_;
+    struct FreshMedia {
+        std::unique_ptr<MediaPlayer> player;
+        bool started = false;
+        int frames = 0;
+    };
+    std::map<size_t, FreshMedia> freshMedia_;
     std::vector<std::unique_ptr<GeneratorPlayer>> generators_;
     std::vector<size_t> deferredGeneratorThumbs_;
     GeneratorGl generatorGl_;
@@ -1307,6 +1321,7 @@ private:
     std::array<std::array<double, kColumnCount>, kLayerCount> guestPlaced_{};
     std::array<std::array<bool, kColumnCount>, kLayerCount> guestStarted_{};
     void rememberAway(int layer);
+    void resetPlayState();
     std::array<double, kLayerCount> shownClocks() const;
     bool crossfadeActive_ = false;
     float crossfadeTarget_ = 0.5f;

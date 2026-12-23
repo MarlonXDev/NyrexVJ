@@ -1,4 +1,5 @@
 #include "control/mdns.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -292,7 +293,7 @@ bool Responder::running() const {
 bool Responder::start(const Service& service, std::string& error) {
     stop();
     service_ = service;
-    service_.instance = service_.instance.substr(0, 63);
+    service_.instance = utf::cut(service_.instance, 63);
     if (service_.address == 0) {
         service_.address = primaryIpv4();
     }

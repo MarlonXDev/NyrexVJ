@@ -9,6 +9,7 @@
 #include "control/control_targets.hpp"
 #include "core/clip_transport.hpp"
 #include "core/composition_shape.hpp"
+#include "core/utf.hpp"
 
 #include <imgui_internal.h>
 
@@ -490,9 +491,9 @@ void App::drawLayerStripMenu(int row) {
     }
     ImGui::SetNextItemWidth(ui::px(200.0f));
     char nameBuffer[64];
-    std::snprintf(nameBuffer, sizeof(nameBuffer), "%s", layer.name.c_str());
+    utf::copyTo(nameBuffer, layer.name);
     if (ImGui::InputTextWithHint("##layerName", tr("Name of the layer"), nameBuffer, sizeof(nameBuffer))) {
-        layer.name = std::string(nameBuffer).substr(0, kMaxLayerName);
+        layer.name = utf::cut(std::string(nameBuffer), kMaxLayerName);
     }
     if (ImGui::IsItemDeactivatedAfterEdit()) {
         history_.checkpoint(engine_.comp);
@@ -608,6 +609,9 @@ void App::drawLayerStripMenu(int row) {
     ImGui::SetItemTooltip("%s", tr("While locked, this layer keeps its clip: no other clip starts here and the clip cannot be stopped."));
     ImGui::MenuItem(tr("Keep when switching decks"), nullptr, &layer.keepOnDeckSwitch);
     ImGui::SetItemTooltip("%s", tr("This layer stays as it is when you switch to another deck: same clips, same clip playing, same effects. Good for a logo, an overlay or a camera."));
+    if (const int home = engine_.comp.keptHome[static_cast<size_t>(row)]; home >= 0) {
+        ImGui::TextDisabled("%s: %s", tr("Belongs to"), deckDisplayName(engine_.comp, home).c_str());
+    }
     ImGui::MenuItem(tr("Fader start"), nullptr, &layer.faderStart);
     ImGui::SetItemTooltip("%s", tr("Starts the clip from the beginning each time the layer fader comes up from zero."));
     ImGui::MenuItem(tr("Fader stop"), nullptr, &layer.faderStop);

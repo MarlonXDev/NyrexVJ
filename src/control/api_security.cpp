@@ -2,6 +2,7 @@
 
 #include "core/http_message.hpp"
 #include "core/log.hpp"
+#include "core/utf.hpp"
 #include "platform/platform.hpp"
 
 #include <algorithm>
@@ -173,7 +174,7 @@ bool loadSecretFile(const std::string& path, std::string& text) {
     }
 #ifndef _WIN32
     if (secretFileRights(path) == SecretFileRights::TooOpen) {
-        const std::string name = std::filesystem::path(path).filename().string();
+        const std::string name = utf::fromPath(std::filesystem::path(path).filename());
         if (::chmod(path.c_str(), 0600) == 0) {
             logLine("Secret file " + name + " could be read by other users and was made private (mode 0600)");
         } else {
@@ -328,7 +329,7 @@ OriginList parseAllowedOrigins(const std::string& text) {
         const std::string normal = normalizeOrigin(entry);
         if (normal.empty() || list.origins.size() >= kMaxAllowedOrigins) {
             if (list.invalid.size() < kMaxAllowedOrigins) {
-                list.invalid.push_back(entry.substr(0, 80));
+                list.invalid.push_back(utf::cut(entry, 80));
             }
             return;
         }

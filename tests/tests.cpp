@@ -2,6 +2,7 @@
 #include "timer_probe.hpp"
 #include "render/clip_library.hpp"
 #include "core/composition.hpp"
+#include "core/log.hpp"
 #include "core/effect_json.hpp"
 #include "core/edit_history.hpp"
 #include "core/frame_pacer.hpp"
@@ -17,6 +18,7 @@
 #include "core/render_policy.hpp"
 #include "core/settings.hpp"
 #include "core/sha256.hpp"
+#include "core/utf.hpp"
 #include "update/update_logic.hpp"
 #include "update/updater.hpp"
 
@@ -479,6 +481,24 @@ void testDecks() {
     CHECK(nvj::nextPlannedIndex(planned, 23 * 3600.0 + 10.0) == 2);
     CHECK(nvj::nextPlannedIndex(planned, 21 * 3600.0) == 0);
     CHECK(nvj::nextPlannedIndex({}, 0.0) == -1);
+    {
+        const auto evening = std::make_unique<nvj::Composition>();
+        evening->deckUsed[2] = true;
+        evening->master.columnPlan[1] = 22 * 60 + 1;
+        evening->decks[2].master.columnPlan[0] = 23 * 60 + 1;
+        const std::vector<nvj::PlannedColumn> all = nvj::plannedColumns(*evening);
+        CHECK(all.size() == 2);
+        CHECK(all.size() == 2 && all[0].deck == 0 && all[0].column == 1 && all[0].minutes == 22 * 60 && all[1].deck == 2 && all[1].column == 0 && all[1].minutes == 23 * 60);
+        CHECK(nvj::selectDeck(*evening, 2));
+        CHECK(nvj::plannedColumns(*evening).size() == 2);
+        evening->master.columnPlan[3] = 45 + 1;
+        evening->master.columnPlan[4] = 20 * 60 + 15 + 1;
+        std::vector<int> order;
+        for (const nvj::PlannedColumn& item : nvj::plannedColumns(*evening)) {
+            order.push_back(item.minutes);
+        }
+        CHECK(order == std::vector<int>({20 * 60 + 15, 22 * 60, 23 * 60, 45}));
+    }
     comp.master.columnPlan[1] = static_cast<std::uint16_t>(21 * 60 + 30 + 1);
     CHECK(nvj::compositionToJson(comp).find("\"plan\": \"21:30\"") != std::string::npos || nvj::compositionToJson(comp).find("\"plan\":\"21:30\"") != std::string::npos);
     CHECK(nvj::compositionFromJson(nvj::compositionToJson(comp), loaded, error));
@@ -562,8 +582,33 @@ void testPresetFiles() {
     CHECK(loaded.name == "My Look");
     CHECK(loaded.layers[0].activeColumn == comp.layers[0].activeColumn);
     CHECK(!nvj::loadUserPreset("Missing", loaded, error));
+    CHECK(nvj::userPresetExists("My Look") && !nvj::userPresetExists("Missing"));
+    CHECK(nvj::listTrashedPresets().empty());
     CHECK(nvj::deleteUserPreset("My Look"));
-    CHECK(!nvj::deleteUserPreset("My Look"));
+    CHECK(!nvj::deleteUserPreset("My Look") && !nvj::userPresetExists("My Look"));
+    CHECK(nvj::saveUserPreset(comp, "My Look", error) && nvj::deleteUserPreset("My Look"));
+    CHECK(nvj::listTrashedPresets().size() == 2);
+    CHECK(nvj::listUserPresets() == std::vector<std::string>{"Another"});
+    CHECK(nvj::saveUserPreset(comp, "My Look", error));
+    std::string restored;
+    CHECK(nvj::restoreTrashedPreset("My Look", restored) && restored != "My Look" && nvj::userPresetExists(restored));
+    CHECK(nvj::loadUserPreset(restored, loaded, error));
+    CHECK(!nvj::restoreTrashedPreset("../../autosave", restored) && !nvj::restoreTrashedPreset("nothing here", restored));
+    CHECK(nvj::listTrashedPresets().size() == 1);
+    {
+        const std::string umlauts = "Bühne Größe Schlüssel für die Straße übergroß ÄÖÜ ßßß äöü äöü äöü äöü";
+        const std::string clean = nvj::sanitizePresetName(umlauts);
+        CHECK(clean.size() <= 64 && clean.size() > 60 && nvj::utf::valid(clean));
+        CHECK(nvj::saveUserPreset(comp, umlauts, error));
+        CHECK(nvj::loadUserPreset(clean, loaded, error) && loaded.name == clean);
+        nvj::Composition broken = comp;
+        broken.name = std::string("half ") + "\xC3";
+        broken.deckNames[0] = "\xFF\xFE";
+        broken.layers[0].notes[0] = std::string(400, 'n') + "\xE2\x82";
+        CHECK(nvj::saveSession(broken) && nvj::loadSession(loaded));
+        std::error_code ec;
+        std::filesystem::remove(std::filesystem::path(nvj::userDataDir()) / "autosave.json", ec);
+    }
 
     CHECK(!nvj::loadSession(loaded));
     CHECK(nvj::saveSession(comp));

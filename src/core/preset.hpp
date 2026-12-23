@@ -29,6 +29,10 @@ bool readUserPresetText(const std::string& name, std::string& text, std::string&
 bool parseUserPreset(const std::string& name, const std::string& text, Composition& comp, std::string& error, std::vector<std::string>* warnings = nullptr);
 bool loadUserPreset(const std::string& name, Composition& comp, std::string& error, std::vector<std::string>* warnings = nullptr);
 bool deleteUserPreset(const std::string& name);
+bool userPresetExists(const std::string& name);
+std::vector<std::string> listTrashedPresets();
+bool restoreTrashedPreset(const std::string& name, std::string& restored);
+bool saveUserPresetText(const std::string& name, const std::string& text, std::string& error);
 
 bool saveSession(const Composition& comp);
 bool saveSessionText(const std::string& text);

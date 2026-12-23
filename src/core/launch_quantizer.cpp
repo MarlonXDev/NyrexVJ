@@ -105,6 +105,11 @@ bool LaunchQuantizer::hasClip(int layer, int column) const {
     return std::any_of(queue_.begin(), queue_.end(), [&](const Pending& p) { return p.request.kind == LaunchKind::Clip && p.request.a == layer && p.request.b == column; });
 }
 
+int LaunchQuantizer::pendingDeck() const {
+    const auto found = std::find_if(queue_.begin(), queue_.end(), [](const Pending& p) { return p.request.kind == LaunchKind::Deck; });
+    return found != queue_.end() ? found->request.a : -1;
+}
+
 bool LaunchQuantizer::request(const LaunchRequest& request, const QuantizeClock& clock, double now, std::vector<LaunchRequest>& immediate, int gridOverride) {
     const QuantizeGrid grid = gridOverride >= 0 && gridOverride < kQuantizeGridCount ? static_cast<QuantizeGrid>(gridOverride) : grid_;
     const double gridBeats = quantizeGridBeats(grid, clock.beatsPerBar);

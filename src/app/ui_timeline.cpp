@@ -5,6 +5,7 @@
 #include "app/ui_icons.hpp"
 #include "app/ui_targets.hpp"
 #include "core/show_timeline.hpp"
+#include "core/utf.hpp"
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
 #include "render/media_player.hpp"
@@ -1292,7 +1293,7 @@ void App::drawTimelineLibrary() {
         if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_None)) {
             TimelineDragItem item;
             item.kind = static_cast<int>(kind);
-            std::snprintf(item.name, sizeof(item.name), "%s", entry.first.c_str());
+            utf::copyTo(item.name, entry.first);
             ImGui::SetDragDropPayload("NVJ_TL_ITEM", &item, sizeof(item));
             ImGui::TextUnformatted(label.c_str());
             ImGui::EndDragDropSource();
@@ -1383,7 +1384,7 @@ void App::drawTimelineInspector() {
         }
         ImGui::SetItemTooltip("%s", tr("Puts another clip, effect or column into this block and keeps its place"));
         char name[68];
-        std::snprintf(name, sizeof(name), "%s", block.label.c_str());
+        utf::copyTo(name, block.label);
         ImGui::SetNextItemWidth(-FLT_MIN);
         if (ImGui::InputTextWithHint("##inspName", tr("Name on the block"), name, sizeof(name))) {
             timelineBeginEdit();
@@ -1575,7 +1576,7 @@ void App::drawTimelineInspector() {
         ImGui::SameLine();
         ImGui::TextDisabled("%s", trackKindLabel(track.kind));
         char name[68];
-        std::snprintf(name, sizeof(name), "%s", track.name.c_str());
+        utf::copyTo(name, track.name);
         ImGui::SetNextItemWidth(-FLT_MIN);
         if (ImGui::InputTextWithHint("##inspTrackName", tr("Track name"), name, sizeof(name))) {
             timelineBeginEdit();
@@ -2070,7 +2071,7 @@ void App::drawTimelineCanvas() {
         } else if (overHead && ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
             view.menuTrack = static_cast<int>(ti);
             view.targetTrack = static_cast<int>(ti);
-            std::snprintf(view.blockName, sizeof(view.blockName), "%s", track.name.c_str());
+            utf::copyTo(view.blockName, track.name);
             ImGui::OpenPopup("##tlTrackMenu");
         }
         if (renaming) {
@@ -2115,7 +2116,7 @@ void App::drawTimelineCanvas() {
         case 4:
             view.renameTrack = headTrack;
             view.renameFocus = true;
-            std::snprintf(view.renameText, sizeof(view.renameText), "%s", track.name.c_str());
+            utf::copyTo(view.renameText, track.name);
             break;
         default:
             view.targetTrack = headTrack;
@@ -2589,7 +2590,7 @@ void App::drawTimelineCanvas() {
                     if (doubleClick) {
                         view.menuTrack = hit.track;
                         view.menuBlock = hit.block;
-                        std::snprintf(view.blockName, sizeof(view.blockName), "%s", block.label.c_str());
+                        utf::copyTo(view.blockName, block.label);
                         ImGui::OpenPopup("##tlBlockMenu");
                     } else if (!track.locked && picked(view, ti, block.id)) {
                         view.drag = hit.edge == 1 ? TimelineDrag::BlockLeft : (hit.edge == 2 ? TimelineDrag::BlockRight : (hit.edge == 3 ? TimelineDrag::FadeIn : (hit.edge == 4 ? TimelineDrag::FadeOut : TimelineDrag::BlockMove)));
@@ -2879,7 +2880,7 @@ void App::drawTimelineCanvas() {
                         }
                         view.selectTrack = hit.track;
                         view.selectBlock = hit.block;
-                        std::snprintf(view.blockName, sizeof(view.blockName), "%s", block.label.c_str());
+                        utf::copyTo(view.blockName, block.label);
                         ImGui::OpenPopup("##tlBlockMenu");
                     } else {
                         ImGui::OpenPopup("##tlEmptyMenu");

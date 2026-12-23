@@ -1,6 +1,7 @@
 #include "render/engine.hpp"
 
 #include "core/log.hpp"
+#include "core/utf.hpp"
 #include "render/clip_library.hpp"
 #include "render/shader_source.hpp"
 
@@ -139,14 +140,14 @@ void Engine::startPlaygroundBuild() {
         if (error.empty()) {
             status.error.clear();
         } else {
-            status.error = error.size() > kMaxErrorBytes ? error.substr(0, kMaxErrorBytes) : error;
+            status.error = error.size() > kMaxErrorBytes ? utf::cut(error, kMaxErrorBytes) : error;
             status.failures++;
         }
         return;
     }
     const ShaderSource prepared = prepareShaderSource(text);
     if (!prepared.ok) {
-        status.error = prepared.error.size() > kMaxErrorBytes ? prepared.error.substr(0, kMaxErrorBytes) : prepared.error;
+        status.error = prepared.error.size() > kMaxErrorBytes ? utf::cut(prepared.error, kMaxErrorBytes) : prepared.error;
         status.failures++;
         status.lastCompileMs = 0.0;
         return;
@@ -259,7 +260,7 @@ void Engine::finishPlaygroundBuild(bool success, const std::string& errors) {
     status.lastCompileMs = elapsedSeconds(pg.buildStarted) * 1000.0;
     status.compiling = false;
     if (!success) {
-        status.error = errors.size() > kMaxErrorBytes ? errors.substr(0, kMaxErrorBytes) : errors;
+        status.error = errors.size() > kMaxErrorBytes ? utf::cut(errors, kMaxErrorBytes) : errors;
         status.failures++;
         destroyPlaygroundBuild();
         return;

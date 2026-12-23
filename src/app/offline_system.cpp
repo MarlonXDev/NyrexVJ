@@ -67,7 +67,7 @@ std::string offlineTimelineText(const TimelineDoc& doc) {
     json node;
     node["timeline"] = timelineToJson(doc.timeline);
     node["cues"] = cuesToJson(doc.cues);
-    return node.dump();
+    return node.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool offlineTimelineFromText(const std::string& text, TimelineDoc& doc) {
@@ -110,6 +110,9 @@ offline::ShowInventory offlineInventory(const Composition& comp, const OfflineCo
     offline::ShowInventory inv;
     std::set<int> used;
     collectCells(comp.layers, used);
+    if (hasKeptLayers(comp)) {
+        collectCells(captureDeck(comp).layers, used);
+    }
     for (int d = 0; d < kDeckCount; ++d) {
         if (d != comp.activeDeck && comp.deckUsed[static_cast<size_t>(d)]) {
             collectCells(comp.decks[static_cast<size_t>(d)].layers, used);

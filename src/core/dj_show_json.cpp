@@ -353,7 +353,7 @@ std::string djLibraryToJson(const DjLibrary& library) {
         sets.push_back(setJson(set));
     }
     doc["sets"] = sets;
-    return doc.dump(1);
+    return doc.dump(1, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool djLibraryFromJson(const std::string& text, DjLibrary& library) {
@@ -390,7 +390,7 @@ std::string djSetExport(const DjSet& set) {
     doc["format"] = kSetFormat;
     doc["version"] = kDjFormatVersion;
     doc["set"] = setJson(set);
-    return doc.dump(1);
+    return doc.dump(1, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool djSetImport(const std::string& text, DjSet& set) {

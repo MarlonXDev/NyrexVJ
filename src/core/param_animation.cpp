@@ -390,7 +390,7 @@ std::string animationToJson(const ParamAnimation& anim) {
         keys.push_back(nlohmann::json::array({key.x, key.y, easeName(key.ease)}));
     }
     j["envelope"] = keys;
-    return j.dump(2);
+    return j.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool animationFromJson(const std::string& text, ParamAnimation& anim) {

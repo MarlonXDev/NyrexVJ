@@ -246,7 +246,7 @@ std::string bindingsToJson(const std::vector<MidiBinding>& bindings) {
         list.push_back(entry);
     }
     doc["bindings"] = list;
-    return doc.dump(2);
+    return doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool bindingsFromJson(const std::string& text, std::vector<MidiBinding>& bindings) {
@@ -399,7 +399,7 @@ std::string profileToJson(const std::string& name, const std::vector<MidiBinding
     nlohmann::json doc = nlohmann::json::parse(bindingsToJson(bindings));
     doc["format"] = "nyrexvj-midi-profile";
     doc["name"] = name;
-    return doc.dump(2);
+    return doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool profileFromJson(const std::string& text, std::vector<MidiBinding>& bindings, std::string& error) {

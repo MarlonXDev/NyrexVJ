@@ -1,6 +1,7 @@
 #include "core/text_font.hpp"
 
 #include "core/log.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -758,7 +759,7 @@ std::string lowerAscii(std::string text) {
 }
 
 bool fontExtension(const fs::path& path) {
-    const std::string ext = lowerAscii(path.extension().string());
+    const std::string ext = lowerAscii(utf::fromPath(path.extension()));
     return ext == ".ttf" || ext == ".otf" || ext == ".ttc";
 }
 

@@ -9,6 +9,7 @@
 #include "core/log.hpp"
 #include "core/node_files.hpp"
 #include "core/node_transition.hpp"
+#include "core/utf.hpp"
 #include "platform/platform.hpp"
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
@@ -594,7 +595,7 @@ void loadDocument(NodeEditorState& s, const GraphDocument& graph, const std::str
     s.boxing = false;
     s.saveTimer = 0.0;
     s.pan = ImVec2(24.0f, 24.0f);
-    std::snprintf(s.nameBuffer, sizeof(s.nameBuffer), "%s", stem.c_str());
+    utf::copyTo(s.nameBuffer, stem);
     syncOrder(s);
     recompile(s);
 }
@@ -742,7 +743,7 @@ bool createGraph(NodeEditorState& s, const std::string& wanted, const GraphDocum
 bool renameCurrent(NodeEditorState& s, const std::string& wanted) {
     const std::string clean = sanitizeGraphName(wanted);
     if (clean.empty() || clean == s.stem) {
-        std::snprintf(s.nameBuffer, sizeof(s.nameBuffer), "%s", s.stem.c_str());
+        utf::copyTo(s.nameBuffer, s.stem);
         return false;
     }
     const std::string target = uniqueGraphName(graphsFolder(), clean);
@@ -773,7 +774,7 @@ bool renameCurrent(NodeEditorState& s, const std::string& wanted) {
     for (GraphDocument& entry : s.redo) {
         entry.name = target;
     }
-    std::snprintf(s.nameBuffer, sizeof(s.nameBuffer), "%s", target.c_str());
+    utf::copyTo(s.nameBuffer, target);
     s.syncName = copy.mode != GraphMode::Effect ? std::string() : graphEffectName(target);
     s.filesAt = -1.0e9;
     if (copy.mode == GraphMode::Transition || copy.mode == GraphMode::Source) {
@@ -931,7 +932,7 @@ void groupPicked(NodeEditorState& s) {
     }
     s.openGroupName = true;
     const std::string wanted = uniqueSubgraphName(s.graph, "Group");
-    std::snprintf(s.groupName, sizeof(s.groupName), "%s", wanted.c_str());
+    utf::copyTo(s.groupName, wanted);
 }
 
 void enterGroup(NodeEditorState& s, const std::string& name) {
@@ -1310,7 +1311,7 @@ void startRename(NodeEditorState& s, int id) {
         return;
     }
     s.renameNode = id;
-    std::snprintf(s.renameText, sizeof(s.renameText), "%s", node->label.c_str());
+    utf::copyTo(s.renameText, node->label);
     s.openRename = true;
 }
 
@@ -1327,7 +1328,7 @@ void drawExtraPopups(NodeEditorState& s) {
         const bool done = ImGui::InputTextWithHint("##renametext", tr("Name of the node"), s.renameText, sizeof(s.renameText), ImGuiInputTextFlags_EnterReturnsTrue);
         if (done || ImGui::Button(tr("Apply"))) {
             if (GraphNode* node = s.graph.find(s.renameNode)) {
-                node->label = std::string(s.renameText).substr(0, kMaxGraphLabel);
+                node->label = utf::cut(std::string(s.renameText), kMaxGraphLabel);
             }
             ImGui::CloseCurrentPopup();
         }
@@ -1674,7 +1675,7 @@ void drawNodeMenu(NodeEditorState& s) {
                             s.graph.setValue(made, 0, static_cast<float>(number));
                             s.graph.connect(made, 0, copy.id, static_cast<int>(i));
                             GraphControl& control = s.graph.controls[static_cast<size_t>(number - 1)];
-                            control.label = std::string(port.name).substr(0, 24);
+                            control.label = utf::cut(std::string(port.name), 24);
                             control.value = std::clamp(current, 0.0f, 1.0f);
                         }
                     }
@@ -1702,7 +1703,7 @@ void drawCommentPopups(NodeEditorState& s) {
             const GraphComment* c = findGraphComment(s.graph.comments, s.menuComment);
             if (c) {
                 s.editComment = c->id;
-                std::snprintf(s.commentText, sizeof(s.commentText), "%s", c->text.c_str());
+                utf::copyTo(s.commentText, c->text);
                 s.openCommentEdit = true;
             }
         }
@@ -2464,7 +2465,7 @@ void drawCanvas(NodeEditorState& s, const ImVec2& size, bool windowFocused) {
 
 bool inputLabel(const char* id, std::string& value, size_t capacity, const char* hint) {
     char buffer[512];
-    std::snprintf(buffer, sizeof(buffer), "%s", value.c_str());
+    utf::copyTo(buffer, value);
     if (capacity > sizeof(buffer) - 1) {
         capacity = sizeof(buffer) - 1;
     }
@@ -2608,7 +2609,7 @@ void App::drawNodeEditor() {
                     ImGui::TextDisabled("%s", tr("The video plays in a loop. An effect can show one live, video or text picture."));
                 } else {
                     char text[241];
-                    std::snprintf(text, sizeof(text), "%s", coded->code.c_str());
+                    utf::copyTo(text, coded->code);
                     if (ImGui::InputTextMultiline("##nodeText", text, sizeof(text), ImVec2(-FLT_MIN, ui::px(90.0f)))) {
                         coded->code = text;
                     }
@@ -2643,7 +2644,7 @@ void App::drawNodeEditor() {
                     }
                 } else {
                     char path[1024];
-                    std::snprintf(path, sizeof(path), "%s", coded->code.c_str());
+                    utf::copyTo(path, coded->code);
                     ImGui::SetNextItemWidth(ui::px(300.0f));
                     if (ImGui::InputTextWithHint("##nodeImagePath", tr("File path"), path, sizeof(path), ImGuiInputTextFlags_EnterReturnsTrue)) {
                         coded->code = path;
@@ -2683,7 +2684,7 @@ void App::drawNodeEditor() {
                 ImGui::TextWrapped("%s", tr("vec4 nodeCode(vec2 uv, vec4 colour, float a, float b) {   ...your code...   }   uTex is the picture, uTime the time, uBeat the beat. Return a vec4."));
                 ImGui::TextWrapped("%s", tr("An ISF header with INPUTS at the top makes up to four sliders, Value 1 to 4 of the node, and the code can use their names."));
                 std::vector<char> edit(kMaxNodeCode + 1, '\0');
-                std::snprintf(edit.data(), edit.size(), "%s", s.codeBuffer.c_str());
+                utf::copyTo(edit.data(), edit.size(), s.codeBuffer);
                 const float height = std::max(ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() * 2.0f, ui::px(120.0f));
                 if (ImGui::InputTextMultiline("##nodeCodeText", edit.data(), edit.size(), ImVec2(-FLT_MIN, height), ImGuiInputTextFlags_AllowTabInput)) {
                     s.codeBuffer = edit.data();

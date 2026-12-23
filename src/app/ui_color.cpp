@@ -4,6 +4,7 @@
 #include "core/color_lut.hpp"
 #include "core/color_model.hpp"
 #include "core/linear_compose.hpp"
+#include "core/utf.hpp"
 #include "platform/platform.hpp"
 
 #include <imgui.h>
@@ -53,7 +54,7 @@ void App::applyColorSettings() {
             if (!safeCubeName(settings_.colorLut)) {
                 colorLutError_ = "the file name is not allowed";
             } else {
-                CubeParse parsed = loadCubeFile(lutDirectory() / settings_.colorLut);
+                CubeParse parsed = loadCubeFile(lutDirectory() / utf::toPath(settings_.colorLut));
                 if (parsed.ok) {
                     colorLut_ = std::move(parsed.lut);
                     lut = &colorLut_;

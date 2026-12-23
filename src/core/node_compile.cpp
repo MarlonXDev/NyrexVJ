@@ -1,5 +1,6 @@
 #include "core/node_compile.hpp"
 #include "core/composition.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -167,7 +168,7 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
     for (const GraphNode& node : graph.nodes) {
         const NodeSpec* spec = findNodeSpec(node.type);
         if (!spec) {
-            fail(node.id, "Unknown node type '" + node.type.substr(0, 40) + "'");
+            fail(node.id, "Unknown node type '" + utf::cut(node.type, 40) + "'");
             continue;
         }
         if (info.count(node.id)) {
@@ -346,7 +347,7 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
             declarations += "    " + std::string(portTypeGlsl(item.outputTypes[k])) + " " + names.back() + ";\n";
         }
         if (std::string(spec.id) == "code") {
-            std::string own = item.node->code.empty() ? std::string("return colour;") : item.node->code.substr(0, kMaxNodeCode);
+            std::string own = item.node->code.empty() ? std::string("return colour;") : utf::cut(item.node->code, kMaxNodeCode);
             if (own.find('#') != std::string::npos) {
                 fail(id, "Shader Code: lines starting with # are not allowed here");
                 return result;

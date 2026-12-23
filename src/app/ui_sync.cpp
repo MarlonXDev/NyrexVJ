@@ -9,6 +9,7 @@
 #include "core/log.hpp"
 #include "core/plugin_table.hpp"
 #include "core/timecode.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -970,8 +971,8 @@ void App::drawSyncMixxxSection() {
 void App::drawSyncNetworkSection() {
     auto persist = [this]() { saveSettings(settings_); };
     if (!netTextsReady_) {
-        std::snprintf(netHostText_, sizeof(netHostText_), "%s", settings_.netSyncHost.c_str());
-        std::snprintf(netNameText_, sizeof(netNameText_), "%s", settings_.netSyncName.c_str());
+        utf::copyTo(netHostText_, settings_.netSyncHost);
+        utf::copyTo(netNameText_, settings_.netSyncName);
         netTextsReady_ = true;
     }
     const netsync::Role current = netsync::roleFromName(settings_.netSyncRole);
@@ -1060,7 +1061,7 @@ void App::drawSyncNetworkSection() {
     rowLabel(tr("Key"));
     if (current == netsync::Role::Master) {
         char keyText[96] = {};
-        std::snprintf(keyText, sizeof(keyText), "%s", netSync_.keyHex().c_str());
+        utf::copyTo(keyText, netSync_.keyHex());
         ImGui::SetNextItemWidth(ui::px(260.0f));
         ImGui::InputText("##netKey", keyText, sizeof(keyText), ImGuiInputTextFlags_ReadOnly | (showKey ? 0 : ImGuiInputTextFlags_Password));
         ImGui::SameLine();

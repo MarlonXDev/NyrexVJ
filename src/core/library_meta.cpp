@@ -233,7 +233,7 @@ std::string LibraryMeta::toJson() const {
         clips[entry.first] = item;
     }
     doc["clips"] = clips;
-    return doc.dump(2);
+    return doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool LibraryMeta::fromJson(const std::string& text, std::string& error) {

@@ -1,6 +1,7 @@
 #include "core/ndi_sender.hpp"
 
 #include "core/ndi_runtime.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <cstring>
@@ -59,7 +60,7 @@ bool NdiSender::start(const std::string& name) {
     if (!ndi::loadForSending(impl_->api, impl_->error)) {
         return false;
     }
-    impl_->name = name.empty() ? "NyrexVJ" : name.substr(0, 60);
+    impl_->name = name.empty() ? "NyrexVJ" : utf::cut(name, 60);
     ndi::SendCreate create{};
     create.name = impl_->name.c_str();
     create.groups = nullptr;

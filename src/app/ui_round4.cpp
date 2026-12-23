@@ -7,6 +7,7 @@
 #include "core/qr_code.hpp"
 #include "core/show_schedule.hpp"
 #include "core/timecode.hpp"
+#include "core/utf.hpp"
 #include "platform/platform.hpp"
 #include "render/clip_library.hpp"
 #include "scene3d/scene_pack.hpp"
@@ -77,7 +78,7 @@ std::string safeFileStem(const std::string& name) {
     while (!out.empty() && (out.back() == ' ' || out.back() == '.')) {
         out.pop_back();
     }
-    return out.empty() ? std::string("Show") : out.substr(0, 80);
+    return out.empty() ? std::string("Show") : utf::cut(out, 80);
 }
 
 std::string lowerText(const std::string& text) {
@@ -106,7 +107,7 @@ std::string showOverviewHtml(const Composition& comp) {
         if (!comp.deckUsed[static_cast<size_t>(d)]) {
             continue;
         }
-        const DeckData deck = d == comp.activeDeck ? captureDeck(comp) : comp.decks[static_cast<size_t>(d)];
+        const DeckData deck = storedDeck(comp, d);
         int lastColumn = -1;
         for (const Layer& layer : deck.layers) {
             for (int c = 0; c < kColumnCount; ++c) {
@@ -159,7 +160,7 @@ std::string showOverviewCsv(const Composition& comp) {
         if (!comp.deckUsed[static_cast<size_t>(d)]) {
             continue;
         }
-        const DeckData deck = d == comp.activeDeck ? captureDeck(comp) : comp.decks[static_cast<size_t>(d)];
+        const DeckData deck = storedDeck(comp, d);
         for (int l = 0; l < kLayerCount; ++l) {
             const Layer& layer = deck.layers[static_cast<size_t>(l)];
             for (int c = 0; c < kColumnCount; ++c) {
@@ -577,13 +578,23 @@ void App::drawFindInDecksWindow() {
     const std::vector<ClipDef>& library = clipLibrary();
     Composition& comp = engine_.comp;
     int found = 0;
+    const bool elsewhere = findInDecksPick_.deck >= 0 && findInDecksPick_.deck != comp.activeDeck && comp.deckUsed[static_cast<size_t>(findInDecksPick_.deck)];
+    ImGui::BeginDisabled(!elsewhere);
+    const std::string goLabel = (elsewhere ? std::string(tr("Switch live to deck")) + ": " + deckDisplayName(comp, findInDecksPick_.deck) : std::string(tr("Switch live to deck"))) + "###findInDecksGo";
+    if (ImGui::Button(goLabel.c_str())) {
+        switchDeckTo(findInDecksPick_.deck);
+        selectedLayer_ = findInDecksPick_.layer;
+        selectedColumn_ = findInDecksPick_.column;
+        cellSelection_.set(findInDecksPick_.layer, findInDecksPick_.column);
+    }
+    ImGui::EndDisabled();
     ImGui::BeginChild("##findInDecksList", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
     if (!query.empty()) {
         for (int d = 0; d < kDeckCount && found < 200; ++d) {
             if (!comp.deckUsed[static_cast<size_t>(d)]) {
                 continue;
             }
-            const DeckData deck = d == comp.activeDeck ? captureDeck(comp) : comp.decks[static_cast<size_t>(d)];
+            const DeckData deck = storedDeck(comp, d);
             for (int l = 0; l < kLayerCount && found < 200; ++l) {
                 const Layer& layer = deck.layers[static_cast<size_t>(l)];
                 for (int c = 0; c < kColumnCount && found < 200; ++c) {
@@ -597,12 +608,14 @@ void App::drawFindInDecksWindow() {
                     }
                     ++found;
                     const std::string label = deckDisplayName(comp, d) + " / " + tr("Layer ") + std::to_string(l + 1) + " / " + tr("Column") + " " + std::to_string(c + 1) + ":  " + name + "##found" + std::to_string(d) + "_" + std::to_string(l) + "_" + std::to_string(c);
-                    if (ImGui::Selectable(label.c_str())) {
-                        if (d != comp.activeDeck) {
-                            switchDeckTo(d);
+                    const bool picked = findInDecksPick_.deck == d && findInDecksPick_.layer == l && findInDecksPick_.column == c;
+                    if (ImGui::Selectable(label.c_str(), picked)) {
+                        findInDecksPick_ = {d, l, c};
+                        if (d == comp.activeDeck) {
+                            selectedLayer_ = l;
+                            selectedColumn_ = c;
+                            cellSelection_.set(l, c);
                         }
-                        selectedLayer_ = l;
-                        selectedColumn_ = c;
                     }
                 }
             }
@@ -611,7 +624,7 @@ void App::drawFindInDecksWindow() {
             ImGui::TextDisabled("%s", tr("Nothing found"));
         }
     } else {
-        ImGui::TextDisabled("%s", tr("Searches the clips of every deck. Click a result to go to its deck and select the cell."));
+        ImGui::TextDisabled("%s", tr("Searches the clips of every deck. A click on a result selects it. The picture only changes with the button above."));
     }
     ImGui::EndChild();
     ImGui::End();
@@ -728,7 +741,7 @@ void App::drawTwitchSection() {
     bool changed = false;
     changed |= ImGui::Checkbox(tr("Let the chat trigger actions"), &settings_.twitchEnabled);
     char channel[32];
-    std::snprintf(channel, sizeof(channel), "%s", settings_.twitchChannel.c_str());
+    utf::copyTo(channel, settings_.twitchChannel);
     ImGui::SetNextItemWidth(ui::px(200.0f));
     if (ImGui::InputTextWithHint(tr("Channel"), tr("your channel name"), channel, sizeof(channel))) {
         settings_.twitchChannel = channel;
@@ -743,7 +756,7 @@ void App::drawTwitchSection() {
         ChatCommand& mapping = settings_.twitchCommands[static_cast<size_t>(i)];
         ImGui::PushID(i);
         char text[40];
-        std::snprintf(text, sizeof(text), "%s", mapping.command.c_str());
+        utf::copyTo(text, mapping.command);
         ImGui::SetNextItemWidth(ui::px(120.0f));
         if (ImGui::InputTextWithHint("##twitchCommand", "!strobe", text, sizeof(text))) {
             mapping.command = normalizeTwitchCommand(text);
@@ -848,6 +861,13 @@ std::string differenceText(double seconds) {
 
 void App::serviceSchedule() {
     const Composition& comp = engine_.comp;
+    if (scheduleStart_.deck >= 0 && ImGui::GetTime() > scheduleStartUntil_) {
+        scheduleStart_.deck = -1;
+    }
+    if (scheduleStart_.deck == comp.activeDeck) {
+        scheduleStart_.deck = -1;
+        engine_.requestTriggerColumn(scheduleStart_.column);
+    }
     int playing = -1;
     for (const Layer& layer : comp.layers) {
         if (layer.activeColumn >= 0 && layer.activeColumn < kColumnCount) {
@@ -855,11 +875,12 @@ void App::serviceSchedule() {
             break;
         }
     }
-    if (playing != scheduleLastColumn_) {
+    if (playing != scheduleLastColumn_ || comp.activeDeck != scheduleLastDeck_) {
         if (playing >= 0 && comp.master.columnPlan[static_cast<size_t>(playing)] != 0) {
-            scheduleStarted_[static_cast<size_t>(playing)] = localDaySeconds();
+            scheduleStarted_[static_cast<size_t>(comp.activeDeck)][static_cast<size_t>(playing)] = localDaySeconds();
         }
         scheduleLastColumn_ = playing;
+        scheduleLastDeck_ = comp.activeDeck;
     }
 }
 
@@ -874,39 +895,45 @@ void App::drawScheduleWindow() {
         return;
     }
     const Composition& comp = engine_.comp;
-    std::vector<PlannedColumn> plan;
-    for (int c = 0; c < comp.columnCount && c < kColumnCount; ++c) {
-        if (comp.master.columnPlan[static_cast<size_t>(c)] != 0) {
-            plan.push_back({c, static_cast<int>(comp.master.columnPlan[static_cast<size_t>(c)]) - 1});
-        }
-    }
+    const std::vector<PlannedColumn> plan = plannedColumns(comp);
+    const bool severalDecks = std::any_of(plan.begin(), plan.end(), [&comp](const PlannedColumn& row) { return row.deck != comp.activeDeck; });
+    const auto masterOf = [&comp](int deck) -> const Master& { return deck == comp.activeDeck ? comp.master : std::as_const(comp.decks)[static_cast<size_t>(deck)].master; };
     const double now = localDaySeconds();
     const float base = ImGui::GetStyle().FontSizeBase;
     ImGui::PushFont(nullptr, base * 2.2f);
     ImGui::TextUnformatted(clockText(now).c_str());
     ImGui::PopFont();
-    const auto columnLabel = [&comp](int c) {
-        const std::string& name = comp.master.columnNames[static_cast<size_t>(c)];
-        return name.empty() ? std::string(tr("Column ")) + std::to_string(c + 1) : name;
+    const auto columnLabel = [&](int deck, int c) {
+        const std::string& name = masterOf(deck).columnNames[static_cast<size_t>(c)];
+        const std::string column = name.empty() ? std::string(tr("Column ")) + std::to_string(c + 1) : name;
+        return severalDecks ? deckDisplayName(comp, deck) + " / " + column : column;
     };
     if (plan.empty()) {
         ImGui::TextWrapped("%s", tr("No column has a planned time yet. Right click a column header and type a time like 21:30."));
         ImGui::End();
         return;
     }
-    if (scheduleLastColumn_ >= 0 && comp.master.columnPlan[static_cast<size_t>(scheduleLastColumn_)] != 0 && scheduleStarted_[static_cast<size_t>(scheduleLastColumn_)] >= 0.0) {
+    const std::array<double, kColumnCount>& startedHere = scheduleStarted_[static_cast<size_t>(comp.activeDeck)];
+    if (scheduleLastColumn_ >= 0 && comp.master.columnPlan[static_cast<size_t>(scheduleLastColumn_)] != 0 && startedHere[static_cast<size_t>(scheduleLastColumn_)] >= 0.0) {
         const int planned = static_cast<int>(comp.master.columnPlan[static_cast<size_t>(scheduleLastColumn_)]) - 1;
-        const double offset = planOffsetSeconds(planned, scheduleStarted_[static_cast<size_t>(scheduleLastColumn_)]);
+        const double offset = planOffsetSeconds(planned, startedHere[static_cast<size_t>(scheduleLastColumn_)]);
         const ImVec4 colour = std::fabs(offset) < 30.0 ? ui::kAccent : offset > 0.0 ? ImVec4(1.0f, 0.55f, 0.3f, 1.0f) : ImVec4(0.5f, 0.8f, 1.0f, 1.0f);
-        ImGui::TextColored(colour, "%s: %s", columnLabel(scheduleLastColumn_).c_str(), differenceText(offset).c_str());
+        ImGui::TextColored(colour, "%s: %s", columnLabel(comp.activeDeck, scheduleLastColumn_).c_str(), differenceText(offset).c_str());
     }
     const int next = nextPlannedIndex(plan, now);
     if (next >= 0) {
         const double wait = -planOffsetSeconds(plan[static_cast<size_t>(next)].minutes, now);
-        ImGui::Text("%s %s %s %s", tr("Next:"), columnLabel(plan[static_cast<size_t>(next)].column).c_str(), planTimeText(plan[static_cast<size_t>(next)].minutes).c_str(), (std::string("(") + tr("in") + " " + clockText(wait) + ")").c_str());
+        ImGui::Text("%s %s %s %s", tr("Next:"), columnLabel(plan[static_cast<size_t>(next)].deck, plan[static_cast<size_t>(next)].column).c_str(), planTimeText(plan[static_cast<size_t>(next)].minutes).c_str(), (std::string("(") + tr("in") + " " + clockText(wait) + ")").c_str());
         ImGui::SameLine();
-        if (ImGui::SmallButton(tr("Start it now"))) {
-            engine_.requestTriggerColumn(plan[static_cast<size_t>(next)].column);
+        const PlannedColumn& upcoming = plan[static_cast<size_t>(next)];
+        if (upcoming.deck == comp.activeDeck) {
+            if (ImGui::SmallButton(tr("Start it now"))) {
+                engine_.requestTriggerColumn(upcoming.column);
+            }
+        } else if (ImGui::SmallButton(tr("Switch the deck and start"))) {
+            scheduleStart_ = upcoming;
+            scheduleStartUntil_ = ImGui::GetTime() + 40.0;
+            switchDeckTo(upcoming.deck);
         }
     }
     if (ImGui::BeginTable("##schedule", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY)) {
@@ -921,18 +948,18 @@ void App::drawScheduleWindow() {
             ImGui::TableSetColumnIndex(0);
             ImGui::TextUnformatted(planTimeText(row.minutes).c_str());
             ImGui::TableSetColumnIndex(1);
-            const bool current = row.column == scheduleLastColumn_;
+            const bool current = row.column == scheduleLastColumn_ && row.deck == comp.activeDeck;
             if (current) {
-                ImGui::TextColored(ui::kAccent, "%s", columnLabel(row.column).c_str());
+                ImGui::TextColored(ui::kAccent, "%s", columnLabel(row.deck, row.column).c_str());
             } else {
-                ImGui::TextUnformatted(columnLabel(row.column).c_str());
+                ImGui::TextUnformatted(columnLabel(row.deck, row.column).c_str());
             }
-            const std::string& note = comp.master.columnNotes[static_cast<size_t>(row.column)];
+            const std::string& note = masterOf(row.deck).columnNotes[static_cast<size_t>(row.column)];
             if (!note.empty()) {
                 ImGui::SetItemTooltip("%s", note.c_str());
                 ImGui::TextDisabled("%s", note.c_str());
             }
-            const double started = scheduleStarted_[static_cast<size_t>(row.column)];
+            const double started = scheduleStarted_[static_cast<size_t>(row.deck)][static_cast<size_t>(row.column)];
             ImGui::TableSetColumnIndex(2);
             ImGui::TextUnformatted(started >= 0.0 ? clockText(started).c_str() : "-");
             ImGui::TableSetColumnIndex(3);

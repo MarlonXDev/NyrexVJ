@@ -4,17 +4,21 @@
 #include "core/clip_transport.hpp"
 #include "core/composition.hpp"
 #include "core/cell_files.hpp"
+#include "core/collab_bridge.hpp"
 #include "core/composition_shape.hpp"
 #include "core/launch_quantizer.hpp"
+#include "core/media_manager.hpp"
 #include "core/playhead.hpp"
 #include "core/preset.hpp"
 #include "core/routing.hpp"
+#include "core/shape_targets.hpp"
 #include "render/clip_library.hpp"
 
 #include <nlohmann/json.hpp>
 #include <filesystem>
 
 #include <cmath>
+#include <memory>
 #include <set>
 #include <string>
 #include <utility>
@@ -951,28 +955,29 @@ void testShape() {
     {
         Composition watched;
         watched.layerCount = 4;
-        LayerOrderWatch watch;
-        CHECK(followLayerOrder(watched, watch).empty());
-        CHECK(followLayerOrder(watched, watch).empty());
+        ShapeWatch watch;
+        CHECK(followShape(watched, watch).empty());
+        CHECK(followShape(watched, watch).empty());
         CHECK(insertLayer(watched, 0));
-        std::vector<int> map = followLayerOrder(watched, watch);
+        std::vector<int> map = followShape(watched, watch).layers;
         CHECK(map.size() == static_cast<size_t>(kLayerCount) && map[0] == 1 && map[2] == 3);
         const std::string slice = routing::sourceName(routing::Source{routing::SourceKind::Layer, 2, false});
         CHECK(routing::renumberLayerSource(slice, map) == routing::sourceName(routing::Source{routing::SourceKind::Layer, 3, false}));
         CHECK(routing::renumberLayerSource("preview", map) == "preview");
         CHECK(routing::renumberSenderKey("layer3", map) == "layer4" && routing::renumberSenderKey("master", map) == "master");
-        CHECK(followLayerOrder(watched, watch).empty());
+        CHECK(followShape(watched, watch).empty());
         CHECK(moveLayer(watched, 3, 0));
-        map = followLayerOrder(watched, watch);
+        map = followShape(watched, watch).layers;
         CHECK(!map.empty() && map[3] == 0 && map[0] == 1);
         CHECK(duplicateLayer(watched, 0));
-        map = followLayerOrder(watched, watch);
+        map = followShape(watched, watch).layers;
         CHECK(!map.empty() && map[0] == 0 && map[1] == 2);
-        CHECK(watched.layers[0].uid.value != watched.layers[1].uid.value);
+        CHECK(watched.order.layers[0] != watched.order.layers[1]);
         Composition other;
         other.layerCount = 4;
+        restartShapeOrder(other.order);
         watched = other;
-        CHECK(followLayerOrder(watched, watch).empty());
+        CHECK(followShape(watched, watch).empty());
     }
 
     {
@@ -1109,9 +1114,234 @@ void testShape() {
     source.layers[2].setCell(5, 1);
     CHECK(importDeck(decks, source, 0, 3) && decks.decks[3].layers[2].cells[5] == 1 && decks.deckNames[3] == "Imported");
     CHECK(!importDeck(decks, source, 0, decks.activeDeck));
+    CHECK(decks.decks[3].layers[2].activeColumn == 5);
+}
+
+FollowAction toCell(int column) {
+    return action(FollowKind::Target, FollowTime::Beats, 4, 1, column);
+}
+
+void testCellPropertiesMoveWithColumns() {
+    Composition comp;
+    Layer& layer = comp.layers[0];
+    layer.setCell(1, 5);
+    layer.setCell(3, 6);
+    layer.notes[1] = "Intro";
+    layer.labels.set(1, "Own name", "Clip");
+    setCellLocked(layer, 1, true);
+    layer.transport[3].follow = toCell(1);
+    comp.decks[2].layers[0].setCell(1, 7);
+    setCellLocked(comp.decks[2].layers[0], 1, true);
+    comp.deckUsed[2] = true;
+    comp.columnPilot.targets[3] = 1;
+    comp.animations.push_back(TargetAnimation{"layer/1/clip/2", ParamAnimation{}});
+    numberCells(comp);
+    ShapeWatch watch;
+    followShape(comp, watch);
+
+    CHECK(insertColumn(comp, 0));
+    CHECK(layer.cells[2] == 5 && layer.notes[2] == "Intro" && layer.notes[1].empty());
+    CHECK(layer.labelFor(2, "Clip") == "Own name");
+    CHECK(cellLocked(layer, 2) && !cellLocked(layer, 1));
+    CHECK(layer.transport[4].follow.target == 2);
+    CHECK(cellLocked(comp.decks[2].layers[0], 2) && comp.decks[2].layers[0].cells[2] == 7);
+    CHECK(comp.columnPilot.targets[4] == 2);
+    CHECK(comp.animations[0].target == "layer/1/clip/3");
+    ShapeChange change = followShape(comp, watch);
+    CHECK(change.columns.size() == static_cast<size_t>(kColumnCount) && change.columns[1] == 2 && change.layers.empty() && change.cells.empty());
+    CHECK(renumberTarget("column/2", change) == "column/3" && renumberTarget("layer/1/clip/2", change) == "layer/1/clip/3");
+    CHECK(renumberTarget("layer/1/opacity", change) == "layer/1/opacity" && renumberTarget("master/level", change) == "master/level");
+    CHECK(renumberTarget("sound/layer/1/gain", change) == "sound/layer/1/gain");
+
+    CHECK(moveColumn(comp, 2, 6));
+    change = followShape(comp, watch);
+    CHECK(cellLocked(layer, 6) && layer.notes[6] == "Intro" && layer.transport[3].follow.target == 6);
+    CHECK(renumberTarget("layer/1/clip/3", change) == "layer/1/clip/7");
+    CHECK(removeColumn(comp, 6));
+    for (int c = 0; c < kColumnCount; ++c) {
+        CHECK(!cellLocked(layer, c));
+        CHECK(layer.notes[static_cast<size_t>(c)].empty());
+    }
+    CHECK(duplicateColumn(comp, 3) && layer.cells[3] == 6 && layer.cells[4] == 6);
+    CHECK(layer.cellIds.value[3] != 0 && layer.cellIds.value[3] != layer.cellIds.value[4]);
+}
+
+void testPilotsAndTargetsFollowLayers() {
+    Composition comp;
+    comp.columnPilot.masterLayer = 2;
+    comp.groups[0].pilot.masterLayer = 2;
+    comp.decks[1].groups[0].pilot.masterLayer = 1;
+    comp.deckUsed[1] = true;
+    comp.layers[2].setCell(4, 3);
+    numberCells(comp);
+    ShapeWatch watch;
+    followShape(comp, watch);
+    CHECK(moveLayer(comp, 2, 0));
+    CHECK(comp.columnPilot.masterLayer == 0 && comp.groups[0].pilot.masterLayer == 0 && comp.decks[1].groups[0].pilot.masterLayer == 2);
+    ShapeChange change = followShape(comp, watch);
+    CHECK(renumberTarget("layer/3/clip/5", change) == "layer/1/clip/5");
+    CHECK(renumberTarget("sound/layer/3/gain", change) == "sound/layer/1/gain");
+
+    media::CellSelection cells;
+    cells.set(0, 4);
+    CHECK(media::applyCellMove(comp.layers, cells, 1, 6, false, nullptr) == 1);
+    change = followShape(comp, watch);
+    CHECK(change.layers.empty() && change.columns.empty() && change.cells.size() == 1);
+    CHECK(renumberTarget("layer/1/clip/5", change) == "layer/2/clip/7");
+    CHECK(renumberTarget("layer/1/clip/4", change) == "layer/1/clip/4");
+    CHECK(renumberTarget("column/5", change) == "column/5");
+}
+
+void testShowTargetsFollowShape() {
+    ShapeChange change;
+    change.layers = {1, 0, 2};
+    change.columns = {2, 1, 0};
+    TimelineDoc doc;
+    addLane(doc.timeline, "layer/1/opacity");
+    addLane(doc.timeline, "layer/2/clip/1");
+    addLane(doc.timeline, "master/level");
+    TimelineTrack track;
+    track.target = 2;
+    doc.timeline.tracks.push_back(track);
+    track.kind = TrackKind::Column;
+    TimelineBlock block;
+    block.source = "3";
+    track.blocks.push_back(block);
+    doc.timeline.tracks.push_back(track);
+    CHECK(renumberTimeline(doc, change));
+    CHECK(findLane(doc.timeline, "layer/2/opacity") == 0 && findLane(doc.timeline, "layer/1/clip/3") == 1 && findLane(doc.timeline, "master/level") == 2);
+    CHECK(doc.timeline.tracks[0].target == 1 && doc.timeline.tracks[1].target == 2 && doc.timeline.tracks[1].blocks[0].source == "1");
+    CHECK(!renumberTimeline(doc, ShapeChange{}));
+    EventGraph graph;
+    EventNode node;
+    node.type = EventNodeType::Action;
+    node.target = "column/1";
+    graph.nodes.push_back(node);
+    CHECK(renumberEvents(graph, change) && graph.nodes[0].target == "column/3");
+    DjLibrary library;
+    library.sets.emplace_back();
+    library.sets[0].cueSets.emplace_back();
+    library.sets[0].cueSets[0].cues.emplace_back();
+    library.sets[0].cueSets[0].cues[0].target = "layer/2/clip/2";
+    CHECK(renumberDjLibrary(library, change) && library.sets[0].cueSets[0].cues[0].target == "layer/1/clip/2");
+    CHECK(!renumberDjLibrary(library, ShapeChange{}));
+}
+
+void testKeptLayersReturnHome() {
+    Composition comp;
+    comp.deckUsed[1] = true;
+    comp.layers[3].setCell(0, 7);
+    comp.layers[3].activeColumn = 0;
+    comp.layers[3].keepOnDeckSwitch = true;
+    comp.decks[1].layers[3].setCell(2, 9);
+    comp.decks[1].layers[3].opacity = 0.7f;
+    CHECK(selectDeck(comp, 1));
+    CHECK(comp.layers[3].cells[0] == 7 && comp.layers[3].cells[2] < 0 && comp.keptHome[3] == 0);
+    CHECK(storedDeck(comp, 1).layers[3].cells[2] == 9);
+    comp.layers[3].opacity = 0.4f;
+    Composition loaded;
+    std::string error;
+    CHECK(compositionFromJson(compositionToJson(comp), loaded, error));
+    CHECK(loaded.keptHome[3] == 0 && loaded.layers[3].cells[0] == 7);
+    CHECK(storedDeck(loaded, 1).layers[3].cells[2] == 9 && storedDeck(loaded, 0).layers[3].cells[0] == 7);
+    {
+        const auto shared = std::make_unique<Composition>(comp);
+        collab::CueTable cues;
+        std::vector<std::string> warnings;
+        collab::Json project = collab::projectFromShow(*shared, cues);
+        CHECK(collab::applyProjectToShow(*shared, cues, project, warnings, error));
+        CHECK(shared->keptHome[3] == 0 && shared->layers[3].cells[0] == 7 && shared->layers[3].opacity == 0.4f);
+        CHECK(storedDeck(*shared, 1).layers[3].cells[2] == 9);
+    }
+    CHECK(moveLayer(comp, 3, 1));
+    CHECK(comp.keptHome[1] == 0 && comp.keptHome[3] < 0 && comp.layers[1].cells[0] == 7);
+    CHECK(storedDeck(comp, 1).layers[1].cells[2] == 9);
+    CHECK(selectDeck(comp, 0));
+    CHECK(comp.layers[1].cells[0] == 7 && comp.layers[1].opacity == 0.4f && comp.keptHome[1] < 0);
+    CHECK(comp.decks[1].layers[1].cells[2] == 9 && comp.decks[1].layers[1].opacity == 0.7f);
+    comp.layers[1].keepOnDeckSwitch = false;
+    CHECK(selectDeck(comp, 1));
+    CHECK(comp.layers[1].cells[2] == 9 && comp.layers[1].cells[0] < 0);
+}
+
+void testImportedDeckStartsWithAPicture() {
+    Composition source;
+    source.layers[0].setCell(4, 1);
+    source.layers[2].setCell(4, 2);
+    source.layers[3].setCell(6, 2);
+    source.layers[1].setCell(4, 3);
+    source.layers[1].ignoreColumn = true;
+    Composition target;
+    CHECK(importDeck(target, source, 0, 2));
+    const DeckData& deck = target.decks[2];
+    CHECK(deck.layers[0].activeColumn == 4 && deck.layers[2].activeColumn == 4);
+    CHECK(deck.layers[1].activeColumn == -1 && deck.layers[3].activeColumn == -1);
+    source.layers[3].activeColumn = 6;
+    CHECK(importDeck(target, source, 0, 3));
+    CHECK(target.decks[3].layers[3].activeColumn == 6 && target.decks[3].layers[0].activeColumn == -1);
+}
+
+void testNextColumnSkipsEmptyOnes() {
+    Composition comp;
+    comp.columnCount = 8;
+    CHECK(stepFilledColumn(comp, 0, 1) == -1);
+    comp.layers[0].setCell(1, 1);
+    comp.layers[2].setCell(5, 1);
+    CHECK(stepFilledColumn(comp, 1, 1) == 5 && stepFilledColumn(comp, 5, 1) == 1);
+    CHECK(stepFilledColumn(comp, 1, -1) == 5 && stepFilledColumn(comp, -1, 1) == 1 && stepFilledColumn(comp, -1, -1) == 5);
+}
+
+void testEarlyAutopilotLeavesShortClipsTheirTime() {
+    CHECK(earlyLead(2.0, 10.0) == 2.0 && earlyLead(2.0, 3.0) == 1.0 && earlyLead(2.0, 1.0) == 0.0 && earlyLead(0.0, 5.0) == 0.0);
+    const auto cells = cellsOf({0, 1});
+    std::array<AutopilotLayer, kLayerCount> layers{};
+    AutopilotScheduler scheduler;
+    scheduler.arm(0, 0, 1, 0.0, 0.0, 0, false);
+    layers[0] = view(cells, 0, 1, 0.0, action(FollowKind::Next, FollowTime::End, 1, 1), 0, true);
+    layers[0].lead = 2.0;
+    layers[0].passSeconds = 1.0;
+    layers[0].secondsLeft = 1.0;
+    CHECK(run(scheduler, 0.0, 0.0, layers).empty());
+    layers[0].secondsLeft = 0.1;
+    CHECK(run(scheduler, 0.0, 0.9, layers).empty());
+    layers[0].passes = 1;
+    CHECK(run(scheduler, 0.0, 1.0, layers).size() == 1);
+
+    AutopilotScheduler beats;
+    beats.arm(0, 0, 1, 0.0, 0.0, 0, false);
+    layers[0] = view(cells, 0, 1, 0.0, action(FollowKind::Next, FollowTime::Beats, 4));
+    layers[0].leadBeats = 4.0;
+    CHECK(run(beats, 0.0, 0.0, layers).empty());
+    CHECK(run(beats, 3.9, 0.0, layers).empty());
+    CHECK(run(beats, 4.0, 0.0, layers).size() == 1);
+}
+
+void testPendingDeck() {
+    LaunchQuantizer quantizer;
+    QuantizeClock clock;
+    clock.beat = 1.5;
+    clock.bpm = 120.0;
+    clock.beatsPerBar = 4;
+    quantizer.setGrid(QuantizeGrid::Bar);
+    std::vector<LaunchRequest> now;
+    CHECK(quantizer.pendingDeck() == -1);
+    CHECK(quantizer.request({LaunchKind::Deck, 3, 0}, clock, 0.0, now));
+    CHECK(quantizer.pendingDeck() == 3);
+    std::vector<LaunchRequest> due;
+    clock.beat = 4.0;
+    quantizer.update(clock, 1.0, due);
+    CHECK(due.size() == 1 && quantizer.pendingDeck() == -1);
 }
 
 int main() {
+    testCellPropertiesMoveWithColumns();
+    testPilotsAndTargetsFollowLayers();
+    testShowTargetsFollowShape();
+    testKeptLayersReturnHome();
+    testImportedDeckStartsWithAPicture();
+    testNextColumnSkipsEmptyOnes();
+    testEarlyAutopilotLeavesShortClipsTheirTime();
+    testPendingDeck();
     testNames();
     testClamp();
     testChoose();

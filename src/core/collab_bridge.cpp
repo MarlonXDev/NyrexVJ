@@ -144,7 +144,10 @@ Json projectFromShow(const Composition& comp, const CueTable& table, ProjectCach
         deck["name"] = comp.deckNames[index];
         if (i == active) {
             deck["master"] = stripMaster(presetMasterJson(comp.master));
-            deck["layers"] = stripLayers(presetLayersJson(comp.layers));
+            deck["layers"] = stripLayers(presetLayersJson(hasKeptLayers(comp) ? captureDeck(comp).layers : comp.layers));
+        } else if (std::find(comp.keptHome.begin(), comp.keptHome.end(), i) != comp.keptHome.end()) {
+            deck["master"] = stripMaster(presetMasterJson(comp.decks[index].master));
+            deck["layers"] = stripLayers(presetLayersJson(storedDeck(comp, i).layers));
         } else if (cache != nullptr && cache->valid[index] && cache->source[index] == comp.decks[index]) {
             deck["master"] = cache->master[index];
             deck["layers"] = cache->layers[index];
@@ -274,6 +277,7 @@ bool applyProjectToShow(Composition& comp, CueTable& table, const Json& root, st
     parsed.name = comp.name;
     parsed.bpm = comp.bpm;
     parsed.resolution = comp.resolution;
+    parsed.order = comp.order;
     parsed.modulators.macros = comp.modulators.macros;
     parsed.modulators.knobs = comp.modulators.knobs;
 

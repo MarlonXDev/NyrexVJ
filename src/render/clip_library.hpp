@@ -1,5 +1,6 @@
 #pragma once
 
+#include "media/media_file_state.hpp"
 #include "render/shader_source.hpp"
 
 #include <cstddef>
@@ -43,6 +44,9 @@ struct ClipDef {
     std::string error = {};
     long long stamp = 0;
     unsigned long long bytes = 0;
+    long long nextStamp = 0;
+    unsigned long long nextBytes = 0;
+    int nextSeen = 0;
     bool missing = false;
     bool external = false;
 
@@ -61,9 +65,10 @@ struct ClipDef {
 
 constexpr size_t kMaxModelClips = 64;
 constexpr size_t kMaxPackClips = 128;
-constexpr size_t kMaxMediaClips = 128;
+constexpr size_t kMaxMediaClips = 512;
 constexpr size_t kMaxAudioClips = 128;
 constexpr size_t kMaxMissingClips = 256;
+constexpr int kUnfinishedFileChecks = 5;
 constexpr size_t kMaxExternalFiles = 2048;
 constexpr size_t kMaxClipNameBytes = 240;
 constexpr size_t kMaxTextClips = 64;
@@ -113,10 +118,23 @@ size_t missingClipCount();
 struct MediaFileRef {
     size_t index = 0;
     std::string path;
+    long long stamp = 0;
+    unsigned long long bytes = 0;
+};
+
+struct MediaPresence {
+    size_t index = 0;
+    MediaFileState state;
+};
+
+struct MediaPresenceResult {
+    size_t changed = 0;
+    bool waiting = false;
 };
 
 std::vector<MediaFileRef> mediaFileRefs();
-size_t applyMediaPresence(const std::vector<std::pair<size_t, bool>>& present);
+MediaPresence readMediaPresence(const MediaFileRef& ref);
+MediaPresenceResult applyMediaPresence(const std::vector<MediaPresence>& present);
 std::vector<size_t> takeResolvedClips();
 void setExternalMediaFiles(std::vector<std::string> files);
 std::vector<std::string> externalMediaFiles();

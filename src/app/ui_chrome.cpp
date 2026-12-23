@@ -3,6 +3,7 @@
 #include "app/ui_common.hpp"
 #include "core/modulation.hpp"
 #include "core/ndi_sender.hpp"
+#include "core/utf.hpp"
 #include "render/spout_output.hpp"
 #include "scene3d/scene_pack.hpp"
 #include "render/transition_library.hpp"
@@ -266,7 +267,7 @@ void App::drawTransitionDesigner() {
         if (def && !settings.customTransition.empty()) {
             ImGui::SameLine();
             if (ImGui::SmallButton(tr("Edit in shader editor"))) {
-                openShaderEditor(std::filesystem::path(pathFromUtf8(def->path)).filename().string());
+                openShaderEditor(utf::fromPath(std::filesystem::path(pathFromUtf8(def->path)).filename()));
             }
         }
     }

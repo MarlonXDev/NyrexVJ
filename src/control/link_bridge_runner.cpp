@@ -1,6 +1,7 @@
 #include "control/link_bridge_runner.hpp"
 
 #include "core/log.hpp"
+#include "core/utf.hpp"
 
 namespace nvj::linkbridge {
 
@@ -35,9 +36,7 @@ bool Runner::start(const std::filesystem::path& program, const std::vector<std::
                 while (!line.empty() && line.back() == '\r') {
                     line.pop_back();
                 }
-                if (line.size() > 300) {
-                    line.resize(300);
-                }
+                utf::clamp(line, 300);
                 if (!line.empty()) {
                     keep->lines.push_back(line);
                     if (keep->lines.size() > 50) {

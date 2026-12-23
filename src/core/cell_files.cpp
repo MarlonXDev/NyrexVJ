@@ -3,6 +3,7 @@
 #include "core/composition_shape.hpp"
 #include "core/edit_clipboard.hpp"
 #include "core/log.hpp"
+#include "core/utf.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -129,7 +130,7 @@ std::string columnToText(const Composition& comp, int column) {
         cells.push_back(cell.is_discarded() ? json(nullptr) : cell);
     }
     doc["layers"] = cells;
-    return doc.dump(2);
+    return doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool columnFromText(const std::string& text, Composition& comp, int column, std::string& error, std::vector<std::string>* warnings) {
@@ -188,7 +189,7 @@ bool columnFromText(const std::string& text, Composition& comp, int column, std:
     }
     const auto name = doc.find("name");
     if (name != doc.end() && name->is_string()) {
-        comp.master.columnNames[c] = name->get<std::string>().substr(0, 40);
+        comp.master.columnNames[c] = utf::cut(name->get<std::string>(), 40);
     }
     const auto color = doc.find("color");
     if (color != doc.end() && color->is_number_integer()) {
@@ -226,7 +227,7 @@ bool saveCell(const fs::path& folder, const std::string& name, const Layer& laye
     if (!layer.notes[static_cast<size_t>(column)].empty()) {
         cell["note"] = layer.notes[static_cast<size_t>(column)];
     }
-    return writeText(folder / utf8Path(name + ".nyxcell"), cell.dump(2), error);
+    return writeText(folder / utf8Path(name + ".nyxcell"), cell.dump(2, ' ', false, nlohmann::json::error_handler_t::replace), error);
 }
 
 bool loadCell(const fs::path& folder, const std::string& name, Layer& layer, int column, std::string& error) {

@@ -1,4 +1,5 @@
 #include "core/node_compile.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <array>
@@ -30,7 +31,7 @@ std::string cleanLabel(const std::string& text, int index) {
     if (out.empty()) {
         out = "Control " + std::to_string(index + 1);
     }
-    return out.substr(0, 40);
+    return utf::cut(out, 40);
 }
 
 int bufferOf(const GraphNode& node) {
@@ -110,7 +111,7 @@ CompiledGraph compileGraphFile(const GraphDocument& input) {
     for (const GraphNode& node : flat.nodes) {
         const NodeSpec* spec = findNodeSpec(node.type);
         if (spec == nullptr) {
-            fail(shown(node.id), "Unknown node type '" + node.type.substr(0, 40) + "'");
+            fail(shown(node.id), "Unknown node type '" + utf::cut(node.type, 40) + "'");
             return result;
         }
         if (spec->isOutput) {

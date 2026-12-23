@@ -58,7 +58,7 @@ std::string envelope(const char* kind, const json& graph) {
     doc["version"] = 1;
     doc["kind"] = kind;
     doc["graph"] = graph;
-    return doc.dump();
+    return doc.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 std::vector<GraphComment> pickComments(const std::vector<GraphComment>& all, const std::vector<int>& ids) {

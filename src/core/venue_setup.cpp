@@ -3,6 +3,7 @@
 #include "core/log.hpp"
 #include "core/output_map_json.hpp"
 #include "core/recovery.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -172,9 +173,7 @@ std::string uniqueVenueName(const fs::path& directory, const std::string& wanted
     if (!venueExists(directory, base)) {
         return base;
     }
-    if (base.size() > 54) {
-        base.resize(54);
-    }
+    utf::clamp(base, 54);
     for (int n = 2; n < 1000; ++n) {
         const std::string candidate = sanitizeVenueName(base + " " + std::to_string(n));
         if (!venueExists(directory, candidate)) {
@@ -193,7 +192,7 @@ bool saveVenue(const fs::path& directory, const std::string& name, const OutputS
     std::error_code ec;
     fs::create_directories(directory, ec);
     keepNewerCopy(venuePath(directory, clean), "version", 1);
-    if (!writeFileAtomic(venuePath(directory, clean), venueToJson(clean, outputs).dump(2))) {
+    if (!writeFileAtomic(venuePath(directory, clean), venueToJson(clean, outputs).dump(2, ' ', false, nlohmann::json::error_handler_t::replace))) {
         error = "Could not write the venue file";
         return false;
     }
@@ -282,7 +281,7 @@ bool exportVenue(const fs::path& directory, const std::string& name, const fs::p
     if (!target.parent_path().empty()) {
         fs::create_directories(target.parent_path(), ec);
     }
-    if (!writeFileAtomic(target, venueToJson(sanitizeVenueName(name), outputs).dump(2))) {
+    if (!writeFileAtomic(target, venueToJson(sanitizeVenueName(name), outputs).dump(2, ' ', false, nlohmann::json::error_handler_t::replace))) {
         error = "Could not write the file";
         return false;
     }

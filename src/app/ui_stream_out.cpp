@@ -5,6 +5,7 @@
 #include "core/ndi_runtime.hpp"
 #include "core/ndi_sender.hpp"
 #include "core/stream_output.hpp"
+#include "core/utf.hpp"
 #include "media/sdi_probe.hpp"
 #include "media/video_recorder.hpp"
 #include "platform/platform.hpp"
@@ -207,7 +208,7 @@ void App::drawStreamOutControls() {
         const bool running = streamOut_.active();
         ImGui::BeginDisabled(running);
         if (!streamOutTyping_ && streamOutProblem_.empty()) {
-            std::snprintf(streamOutUrl_, sizeof(streamOutUrl_), "%s", settings_.streamOutUrl.c_str());
+            utf::copyTo(streamOutUrl_, settings_.streamOutUrl);
         }
         const bool hidden = stream::maskUrl(streamOutUrl_) != streamOutUrl_;
         ImGuiInputTextFlags flags = ImGuiInputTextFlags_EnterReturnsTrue;

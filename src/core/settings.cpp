@@ -20,6 +20,7 @@
 #include "core/stream_secrets.hpp"
 #include "core/stream_url.hpp"
 #include "core/stage_json.hpp"
+#include "core/utf.hpp"
 #include "core/window_geometry.hpp"
 #include "media/video_types.hpp"
 
@@ -72,7 +73,7 @@ SettingsFileNote inspectSettingsFile(const std::filesystem::path& file, const st
     if (saved == doc.end() || !saved->is_string()) {
         return note;
     }
-    note.savedBy = saved->get<std::string>().substr(0, 40);
+    note.savedBy = utf::cut(saved->get<std::string>(), 40);
     const Version theirs = parseVersion(note.savedBy);
     const Version ours = parseVersion(currentVersion);
     if (!theirs.valid || !ours.valid) {
@@ -84,7 +85,7 @@ SettingsFileNote inspectSettingsFile(const std::filesystem::path& file, const st
     note.newer = true;
     std::filesystem::path backup = file;
     backup += ".from-" + releaseNumbers(theirs);
-    note.backup = backup.filename().string();
+    note.backup = utf::fromPath(backup.filename());
     std::string existing;
     if (readWholeFile(backup, existing) && existing == text) {
         note.backedUp = true;
@@ -120,7 +121,7 @@ bool backupSettingsForVersion(const std::string& version, std::string& backupNam
         backupName.clear();
         return false;
     }
-    backupName = backup.filename().string();
+    backupName = utf::fromPath(backup.filename());
     return true;
 }
 
@@ -430,7 +431,7 @@ bool loadSettings(Settings& settings) {
     result.ndiEnabled = boolean("ndiEnabled", false);
     auto ndiName = doc.find("ndiName");
     if (ndiName != doc.end() && ndiName->is_string() && !ndiName->get<std::string>().empty()) {
-        result.ndiName = ndiName->get<std::string>().substr(0, 60);
+        result.ndiName = utf::cut(ndiName->get<std::string>(), 60);
     }
     result.omtEnabled = boolean("omtEnabled", false);
     {
@@ -447,7 +448,7 @@ bool loadSettings(Settings& settings) {
             };
             const auto text = [&](const char* key) {
                 auto it = entry->find(key);
-                return it != entry->end() && it->is_string() ? it->get<std::string>().substr(0, 256) : std::string();
+                return it != entry->end() && it->is_string() ? utf::cut(it->get<std::string>(), 256) : std::string();
             };
             l.source = text("source") == "shape" ? laser::Source::Shape : laser::Source::Picture;
             l.shape = laser::shapeFromName(text("shape"));
@@ -482,7 +483,7 @@ bool loadSettings(Settings& settings) {
             StreamDeckSettings deck;
             const auto text = [](const nlohmann::json& object, const char* key) {
                 auto it = object.find(key);
-                return it != object.end() && it->is_string() ? it->get<std::string>().substr(0, 256) : std::string();
+                return it != object.end() && it->is_string() ? utf::cut(it->get<std::string>(), 256) : std::string();
             };
             const auto num = [](const nlohmann::json& object, const char* key, double fallback) {
                 auto it = object.find(key);
@@ -526,12 +527,12 @@ bool loadSettings(Settings& settings) {
     {
         auto omtName = doc.find("omtName");
         if (omtName != doc.end() && omtName->is_string()) {
-            result.omtName = omtName->get<std::string>().substr(0, 60);
+            result.omtName = utf::cut(omtName->get<std::string>(), 60);
         }
     }
     auto spoutName = doc.find("spoutName");
     if (spoutName != doc.end() && spoutName->is_string() && !spoutName->get<std::string>().empty()) {
-        result.spoutName = spoutName->get<std::string>().substr(0, 60);
+        result.spoutName = utf::cut(spoutName->get<std::string>(), 60);
     }
     result.oscEnabled = boolean("oscEnabled", false);
     result.oscAllowRemote = boolean("oscAllowRemote", false);
@@ -552,7 +553,7 @@ bool loadSettings(Settings& settings) {
     result.apiWebSocketWrite = boolean("apiWebSocketWrite", false);
     auto apiOrigins = doc.find("apiAllowedOrigins");
     if (apiOrigins != doc.end() && apiOrigins->is_string()) {
-        result.apiAllowedOrigins = apiOrigins->get<std::string>().substr(0, 1024);
+        result.apiAllowedOrigins = utf::cut(apiOrigins->get<std::string>(), 1024);
     }
     auto apiPort = doc.find("apiPort");
     if (apiPort != doc.end() && apiPort->is_number_integer()) {
@@ -573,6 +574,7 @@ bool loadSettings(Settings& settings) {
     result.gamepadInput = boolean("gamepadInput", false);
     result.autoRestart = boolean("autoRestart", false);
     result.presetsNewestFirst = boolean("presetsNewestFirst", false);
+    result.browserSingleClick = boolean("browserSingleClick", false);
     result.twitchEnabled = boolean("twitchEnabled", false);
     result.oscQueryEnabled = boolean("oscQueryEnabled", false);
     result.hoverPreview = boolean("hoverPreview", true);
@@ -582,7 +584,7 @@ bool loadSettings(Settings& settings) {
     }
     {
         const auto channel = doc.find("twitchChannel");
-        result.twitchChannel = channel != doc.end() && channel->is_string() ? channel->get<std::string>().substr(0, 25) : std::string();
+        result.twitchChannel = channel != doc.end() && channel->is_string() ? utf::cut(channel->get<std::string>(), 25) : std::string();
     }
     result.twitchCooldown = number("twitchCooldown", 3.0f, 0.0f, 120.0f);
     {
@@ -595,7 +597,7 @@ bool loadSettings(Settings& settings) {
                 const auto command = entry.find("command");
                 const auto target = entry.find("target");
                 if (command != entry.end() && command->is_string() && target != entry.end() && target->is_string()) {
-                    result.twitchCommands.push_back({command->get<std::string>().substr(0, 32), target->get<std::string>().substr(0, 80)});
+                    result.twitchCommands.push_back({utf::cut(command->get<std::string>(), 32), utf::cut(target->get<std::string>(), 80)});
                 }
             }
         }
@@ -627,7 +629,7 @@ bool loadSettings(Settings& settings) {
     }
     auto oscOutHost = doc.find("oscOutHost");
     if (oscOutHost != doc.end() && oscOutHost->is_string() && !oscOutHost->get<std::string>().empty()) {
-        result.oscOutHost = oscOutHost->get<std::string>().substr(0, 64);
+        result.oscOutHost = utf::cut(oscOutHost->get<std::string>(), 64);
     }
     auto oscOutPort = doc.find("oscOutPort");
     if (oscOutPort != doc.end() && oscOutPort->is_number_integer()) {
@@ -646,7 +648,7 @@ bool loadSettings(Settings& settings) {
             auto name = entry.find("name");
             auto target = entry.find("target");
             if (name != entry.end() && name->is_string() && target != entry.end() && target->is_string()) {
-                result.oscOutParams.push_back({name->get<std::string>().substr(0, 32), target->get<std::string>().substr(0, 80)});
+                result.oscOutParams.push_back({utf::cut(name->get<std::string>(), 32), utf::cut(target->get<std::string>(), 80)});
             }
         }
     }
@@ -654,7 +656,7 @@ bool loadSettings(Settings& settings) {
     if (spoutInputs != doc.end() && spoutInputs->is_array()) {
         for (size_t i = 0; i < spoutInputs->size() && i < result.spoutInputs.size(); ++i) {
             if ((*spoutInputs)[i].is_string()) {
-                result.spoutInputs[i] = (*spoutInputs)[i].get<std::string>().substr(0, 256);
+                result.spoutInputs[i] = utf::cut((*spoutInputs)[i].get<std::string>(), 256);
             }
         }
     }
@@ -664,7 +666,7 @@ bool loadSettings(Settings& settings) {
         if (it != doc.end() && it->is_array()) {
             for (size_t i = 0; i < it->size() && i < target.size(); ++i) {
                 if ((*it)[i].is_string()) {
-                    target[i] = (*it)[i].get<std::string>().substr(0, 256);
+                    target[i] = utf::cut((*it)[i].get<std::string>(), 256);
                 }
             }
         }
@@ -757,7 +759,7 @@ bool loadSettings(Settings& settings) {
     result.mixxxEnabled = boolean("mixxxEnabled", false);
     auto mixxxDevice = doc.find("mixxxDevice");
     if (mixxxDevice != doc.end() && mixxxDevice->is_string()) {
-        result.mixxxDevice = mixxxDevice->get<std::string>().substr(0, 256);
+        result.mixxxDevice = utf::cut(mixxxDevice->get<std::string>(), 256);
     }
     auto mixxxDeck = doc.find("mixxxDeck");
     if (mixxxDeck != doc.end() && mixxxDeck->is_number_integer()) {
@@ -777,11 +779,11 @@ bool loadSettings(Settings& settings) {
     result.netSyncAllowRemote = boolean("netSyncAllowRemote", false);
     auto netHost = doc.find("netSyncHost");
     if (netHost != doc.end() && netHost->is_string() && !netHost->get<std::string>().empty()) {
-        result.netSyncHost = netHost->get<std::string>().substr(0, 64);
+        result.netSyncHost = utf::cut(netHost->get<std::string>(), 64);
     }
     auto netName = doc.find("netSyncName");
     if (netName != doc.end() && netName->is_string()) {
-        result.netSyncName = netName->get<std::string>().substr(0, 60);
+        result.netSyncName = utf::cut(netName->get<std::string>(), 60);
     }
     result.netSyncFollowControls = boolean("netSyncFollowControls", true);
     result.netSyncFollowClips = boolean("netSyncFollowClips", true);
@@ -797,11 +799,11 @@ bool loadSettings(Settings& settings) {
     }
     auto ltcDevice = doc.find("ltcDevice");
     if (ltcDevice != doc.end() && ltcDevice->is_string()) {
-        result.ltcDevice = ltcDevice->get<std::string>().substr(0, 256);
+        result.ltcDevice = utf::cut(ltcDevice->get<std::string>(), 256);
     }
     auto ltcDevice2 = doc.find("ltcDevice2");
     if (ltcDevice2 != doc.end() && ltcDevice2->is_string()) {
-        result.ltcDevice2 = ltcDevice2->get<std::string>().substr(0, 256);
+        result.ltcDevice2 = utf::cut(ltcDevice2->get<std::string>(), 256);
     }
     result.cuesEnabled = boolean("cuesEnabled", true);
     result.timelineEnabled = boolean("timelineEnabled", false);
@@ -814,7 +816,7 @@ bool loadSettings(Settings& settings) {
     result.midiMiddleC4 = boolean("midiMiddleC4", false);
     auto midiOut = doc.find("midiOutDevice");
     if (midiOut != doc.end() && midiOut->is_string()) {
-        result.midiOutDevice = midiOut->get<std::string>().substr(0, 256);
+        result.midiOutDevice = utf::cut(midiOut->get<std::string>(), 256);
     }
     const auto choice = [&doc](const char* key, std::initializer_list<const char*> allowed, const char* fallback) {
         auto it = doc.find(key);
@@ -845,7 +847,7 @@ bool loadSettings(Settings& settings) {
                 AudioExtraInput& target = result.audioExtra[i];
                 const auto device = entry.find("device");
                 if (device != entry.end() && device->is_string()) {
-                    target.device = device->get<std::string>().substr(0, 256);
+                    target.device = utf::cut(device->get<std::string>(), 256);
                 }
                 const auto gain = entry.find("gain");
                 if (gain != entry.end() && gain->is_number()) {
@@ -1018,7 +1020,7 @@ bool loadSettings(Settings& settings) {
     }
     const auto offlineFolder = doc.find("offlineFolder");
     if (offlineFolder != doc.end() && offlineFolder->is_string()) {
-        result.offlineFolder = offlineFolder->get<std::string>().substr(0, 1024);
+        result.offlineFolder = utf::cut(offlineFolder->get<std::string>(), 1024);
     }
     result.collabEnabled = boolean("collabEnabled", false);
     const auto collabPort = doc.find("collabPort");
@@ -1028,22 +1030,22 @@ bool loadSettings(Settings& settings) {
     result.collabAllowRemote = boolean("collabAllowRemote", false);
     const auto collabHost = doc.find("collabHost");
     if (collabHost != doc.end() && collabHost->is_string()) {
-        result.collabHost = collabHost->get<std::string>().substr(0, 64);
+        result.collabHost = utf::cut(collabHost->get<std::string>(), 64);
     }
     const auto collabName = doc.find("collabName");
     if (collabName != doc.end() && collabName->is_string()) {
-        result.collabName = collabName->get<std::string>().substr(0, 40);
+        result.collabName = utf::cut(collabName->get<std::string>(), 40);
     }
     result.collabAutoShare = boolean("collabAutoShare", false);
     result.collabProtectLive = boolean("collabProtectLive", true);
     result.collabTls = boolean("collabTls", true);
     const auto collabTlsCert = doc.find("collabTlsCert");
     if (collabTlsCert != doc.end() && collabTlsCert->is_string()) {
-        result.collabTlsCert = collabTlsCert->get<std::string>().substr(0, 1024);
+        result.collabTlsCert = utf::cut(collabTlsCert->get<std::string>(), 1024);
     }
     const auto collabTlsKey = doc.find("collabTlsKey");
     if (collabTlsKey != doc.end() && collabTlsKey->is_string()) {
-        result.collabTlsKey = collabTlsKey->get<std::string>().substr(0, 1024);
+        result.collabTlsKey = utf::cut(collabTlsKey->get<std::string>(), 1024);
     }
     result.collabJoinTls = boolean("collabJoinTls", false);
     auto djTitleFile = doc.find("djTitleFile");
@@ -1052,7 +1054,7 @@ bool loadSettings(Settings& settings) {
     }
     auto djShowSet = doc.find("djShowSet");
     if (djShowSet != doc.end() && djShowSet->is_string()) {
-        result.djShowSet = djShowSet->get<std::string>().substr(0, 48);
+        result.djShowSet = utf::cut(djShowSet->get<std::string>(), 48);
     }
     result.pixelMapMode = choice("pixelMapMode", {"off", "offline", "live"}, "off");
     result.outputFrameLock = boolean("outputFrameLock", true);
@@ -1105,11 +1107,11 @@ bool loadSettings(Settings& settings) {
     result.recordIntoCell = boolean("recordIntoCell", false);
     auto snapshotFolder = doc.find("snapshotFolder");
     if (snapshotFolder != doc.end() && snapshotFolder->is_string()) {
-        result.snapshotFolder = snapshotFolder->get<std::string>().substr(0, 1024);
+        result.snapshotFolder = utf::cut(snapshotFolder->get<std::string>(), 1024);
     }
     auto recordFolder = doc.find("recordFolder");
     if (recordFolder != doc.end() && recordFolder->is_string()) {
-        result.recordFolder = recordFolder->get<std::string>().substr(0, 1024);
+        result.recordFolder = utf::cut(recordFolder->get<std::string>(), 1024);
     }
     {
         auto out = doc.find("streamOut");
@@ -1697,6 +1699,7 @@ bool writeSettings(const Settings& settings, std::string* problem) {
     doc["gamepadInput"] = settings.gamepadInput;
     doc["autoRestart"] = settings.autoRestart;
     doc["presetsNewestFirst"] = settings.presetsNewestFirst;
+    doc["browserSingleClick"] = settings.browserSingleClick;
     doc["twitchEnabled"] = settings.twitchEnabled;
     doc["oscQueryEnabled"] = settings.oscQueryEnabled;
     doc["hoverPreview"] = settings.hoverPreview;
@@ -1763,7 +1766,7 @@ bool writeSettings(const Settings& settings, std::string* problem) {
     doc["outputs"] = outputs;
     doc["dmx"] = dmxToJson(settings.dmx);
     doc["vrchat"] = vrchatToJson(settings.vrchat);
-    const std::string settingsText = doc.dump(2);
+    const std::string settingsText = doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
     bool written = writeFileAtomic(settingsPath(), settingsText);
     if (!written) {
         std::filesystem::path backup = settingsPath();

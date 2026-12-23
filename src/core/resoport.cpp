@@ -3,6 +3,7 @@
 
 #include "core/resoport_blend.hpp"
 #include "core/sha256.hpp"
+#include "core/utf.hpp"
 #include "media/media_image.hpp"
 #include "scene3d/scene_pack.hpp"
 
@@ -557,9 +558,7 @@ std::string sampleOf(const XmlNode& node) {
         out += shortValue(item.first, 24) + "=\"" + shortValue(item.second, 40) + "\"";
         ++shown;
     }
-    if (out.size() > kMaxSampleLength) {
-        out.resize(kMaxSampleLength);
-    }
+    utf::clamp(out, kMaxSampleLength);
     return out;
 }
 
@@ -843,7 +842,7 @@ bool parseDocument(const std::string& text, Document& out, std::string& error) {
                                         if (xml.nodes[static_cast<size_t>(param)].tag == "ParamText" && paramName == "Text" && !clip.textFound) {
                                             const std::string* value = xml.nodes[static_cast<size_t>(param)].attribute("value");
                                             if (value != nullptr) {
-                                                clip.text = value->size() > kMaxImportedText ? value->substr(0, kMaxImportedText) : *value;
+                                                clip.text = utf::cut(*value, kMaxImportedText);
                                                 clip.textFound = true;
                                             }
                                         } else if (!paramName.empty() && clip.generatorParams.size() < 32) {
@@ -1100,7 +1099,7 @@ std::string foldName(const std::string& utf8) {
 
 RecordedPath parseRecordedPath(const std::string& recorded) {
     RecordedPath out;
-    out.original = recorded.size() > kMaxRecordedPath ? recorded.substr(0, kMaxRecordedPath) : recorded;
+    out.original = recorded.size() > kMaxRecordedPath ? utf::cut(recorded, kMaxRecordedPath) : recorded;
     std::string text = out.original;
     while (!text.empty() && (isSpace(text.front()) || text.front() == '"')) {
         text.erase(text.begin());
@@ -1617,11 +1616,11 @@ nvj::Composition buildComposition(const Document& doc, const std::vector<Resolve
             cell.column = clip.column;
             cell.state = state;
             cell.name = clip.name;
-            cell.recordedPath = clip.path.size() > 260 ? clip.path.substr(0, 260) : clip.path;
+            cell.recordedPath = clip.path.size() > 260 ? utf::cut(clip.path, 260) : clip.path;
             cell.file = file;
             cell.placeholder = placeholder;
             if (state == CellState::TextClip) {
-                cell.text = clip.text.size() > 200 ? clip.text.substr(0, 200) : clip.text;
+                cell.text = clip.text.size() > 200 ? utf::cut(clip.text, 200) : clip.text;
                 cell.notTakenOver = clip.generatorParams;
             }
             if (item != nullptr) {

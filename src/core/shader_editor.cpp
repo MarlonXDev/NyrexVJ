@@ -2,6 +2,7 @@
 #include "scene3d/material.hpp"
 
 #include "core/recovery.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -1767,7 +1768,7 @@ std::string headerBlock(const std::string& name, const std::string& author, cons
                 out.push_back(c);
             }
         }
-        return out.substr(0, 200);
+        return utf::cut(out, 200);
     };
     return "#pragma nyrexvj name \"" + clean(name) + "\"\n#pragma nyrexvj author \"" + clean(author) + "\"\n#pragma nyrexvj info \"" + clean(info) + "\"\n\n";
 }

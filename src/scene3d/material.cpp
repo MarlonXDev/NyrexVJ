@@ -1,4 +1,5 @@
 #include "scene3d/material.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -363,7 +364,7 @@ MaterialShaderInfo parseMaterialShader(std::string_view text) {
             MaterialParam param;
             param.name = parts[1];
             if (!validParamName(param.name)) {
-                return failed(info, "The param name '" + param.name.substr(0, kMaterialMaxParamNameBytes) + "' is not allowed: start with a small letter, use letters, digits and _ only, and do not use GLSL words", lineNumber);
+                return failed(info, "The param name '" + utf::cut(param.name, kMaterialMaxParamNameBytes) + "' is not allowed: start with a small letter, use letters, digits and _ only, and do not use GLSL words", lineNumber);
             }
             if (materialParamIndex(info, param.name) >= 0) {
                 return failed(info, "The param name '" + param.name + "' is used twice", lineNumber);
@@ -411,7 +412,7 @@ MaterialShaderInfo parseMaterialShader(std::string_view text) {
                 }
                 label += parts[w];
             }
-            param.label = label.empty() ? param.name : label.substr(0, kMaterialMaxLabelBytes);
+            param.label = label.empty() ? param.name : utf::cut(label, kMaterialMaxLabelBytes);
             info.params.push_back(std::move(param));
         }
         ++index;

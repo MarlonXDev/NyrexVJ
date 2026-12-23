@@ -1,6 +1,7 @@
 #include "core/media_manager.hpp"
 
 #include "core/sha256.hpp"
+#include "media/media_image.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -178,6 +179,103 @@ bool sameContent(const fs::path& left, const fs::path& right, Cancel cancel) {
         return false;
     }
     return a == b;
+}
+
+struct SequenceSet {
+    std::vector<fs::path> files;
+    unsigned long long bytes = 0;
+};
+
+SequenceSet sequenceSet(const std::string& pattern) {
+    SequenceSet set;
+    set.files = sequenceFiles(pattern, kMaxSequenceFrames);
+    for (const fs::path& file : set.files) {
+        std::error_code ec;
+        const auto size = fs::file_size(file, ec);
+        set.bytes += ec ? 0 : static_cast<unsigned long long>(size);
+    }
+    return set;
+}
+
+std::string patternIn(const std::string& pattern, const fs::path& folder) {
+    const size_t slash = pattern.find_last_of("/\\");
+    std::string base = textFromPath(folder);
+    if (!base.empty() && base.back() != '/' && base.back() != '\\') {
+        base += '/';
+    }
+    return base + (slash == std::string::npos ? pattern : pattern.substr(slash + 1));
+}
+
+bool sameSequence(const SequenceSet& source, const fs::path& folder, Cancel cancel) {
+    for (const fs::path& file : source.files) {
+        std::error_code ec;
+        const fs::path present = folder / file.filename();
+        const auto left = fs::file_size(file, ec);
+        if (ec) {
+            return false;
+        }
+        const auto right = fs::file_size(present, ec);
+        if (ec || left != right || !sameContent(file, present, cancel)) {
+            return false;
+        }
+    }
+    return !source.files.empty();
+}
+
+CopyOutcome copySequence(const std::string& pattern, const fs::path& folder, Cancel cancel, const Progress& progress, std::string& error) {
+    const SequenceSet source = sequenceSet(pattern);
+    std::error_code ec;
+    if (source.files.empty()) {
+        error = "The source file cannot be read";
+        return CopyOutcome::Failed;
+    }
+    if (fs::exists(folder, ec)) {
+        error = "A file with this name is already there";
+        return CopyOutcome::Failed;
+    }
+    fs::path staging = folder;
+    staging += ".nvj-part";
+    fs::remove_all(staging, ec);
+    fs::create_directories(staging, ec);
+    if (ec) {
+        error = "The target file cannot be created";
+        return CopyOutcome::Failed;
+    }
+    unsigned long long finished = 0;
+    for (const fs::path& file : source.files) {
+        const unsigned long long before = finished;
+        const CopyOutcome outcome = copyFileSafely(file, staging / file.filename(), cancel, [&](unsigned long long done, unsigned long long) {
+            finished = before + done;
+            if (progress) {
+                progress(finished, source.bytes);
+            }
+        }, error);
+        if (outcome != CopyOutcome::Done) {
+            fs::remove_all(staging, ec);
+            return outcome;
+        }
+    }
+    fs::rename(staging, folder, ec);
+    if (ec) {
+        fs::remove_all(staging, ec);
+        error = "The copy cannot be moved into place";
+        return CopyOutcome::Failed;
+    }
+    return CopyOutcome::Done;
+}
+
+std::string sequenceFor(const std::string& clipName, const std::string& file) {
+    if (kindOfClipName(clipName) != Kind::Video || file.empty() || file.size() > kMaxPathBytes) {
+        return std::string();
+    }
+    std::error_code ec;
+    const fs::path path = pathFromText(file);
+    const bool folder = fs::is_directory(path, ec) && !ec;
+    if (!path.is_absolute() || (!folder && kindOfFileName(file) != Kind::Image)) {
+        return std::string();
+    }
+    ImageSequence sequence;
+    return findImageSequence(folder ? path : path.parent_path(), sequence) ? sequence.pattern : std::string();
 }
 
 unsigned long long freeSpaceFor(fs::path folder) {
@@ -396,14 +494,17 @@ MovePlan planCellMove(const std::array<Layer, kLayerCount>& layers, const CellSe
             return plan;
         }
         const bool vacated = !duplicate && selection.contains(l, c);
-        if ((!duplicate && cellLocked(source, cell.column)) || cellLocked(layers[static_cast<size_t>(l)], c)) {
+        const Layer& target = layers[static_cast<size_t>(l)];
+        const bool leavesLayer = !duplicate && dLayer != 0;
+        const bool goesAlong = !duplicate && dLayer == 0 && selection.contains(l, c);
+        if ((!duplicate && (leavesLayer ? cellHeld(source, cell.column) : cellLocked(source, cell.column))) || (goesAlong ? cellLocked(target, c) : cellHeld(target, c))) {
             plan.error = "A locked cell is in the way";
             return plan;
         }
         if (layers[static_cast<size_t>(l)].cells[static_cast<size_t>(c)] >= 0 && !vacated) {
             ++plan.overwrites;
         }
-        if (!duplicate && source.activeColumn == cell.column) {
+        if (!duplicate && dLayer != 0 && source.activeColumn == cell.column) {
             ++plan.stopsPlaying;
         }
     }
@@ -426,14 +527,7 @@ size_t applyCellMove(std::array<Layer, kLayerCount>& layers, const CellSelection
     }
     struct Held {
         Cell from;
-        int clip;
-        ClipPlayback playback;
-        ClipTransport transport;
-        Transform transform;
-        std::uint8_t color;
-        ClipChain fx;
-        float opacity;
-        int sound;
+        CellData data;
     };
     int minLayer = kLayerCount;
     int minColumn = kColumnCount;
@@ -445,20 +539,45 @@ size_t applyCellMove(std::array<Layer, kLayerCount>& layers, const CellSelection
     const int dLayer = toLayer - minLayer;
     const int dColumn = toColumn - minColumn;
     std::vector<Held> held;
+    std::array<std::uint32_t, kLayerCount> heldColumns{};
     for (const Cell& cell : cells) {
         const Layer& layer = layers[static_cast<size_t>(cell.layer)];
-        const size_t c = static_cast<size_t>(cell.column);
-        if (layer.cells[c] >= 0) {
-            held.push_back({cell, layer.cells[c], layer.playback[c], layer.transport[c], layer.clipTransform[c], layer.cellColors[c], layer.clipFx[c], layer.clipOpacity[c], layer.cellAudio[c]});
+        if (layer.cells[static_cast<size_t>(cell.column)] >= 0) {
+            held.push_back({cell, readCell(layer, cell.column)});
+            heldColumns[static_cast<size_t>(cell.layer)] |= 1u << cell.column;
+        }
+    }
+    for (Held& item : held) {
+        FollowAction& follow = item.data.transport.follow;
+        if (follow.target >= 0 && follow.target < kColumnCount && ((heldColumns[static_cast<size_t>(item.from.layer)] >> follow.target) & 1u) != 0) {
+            follow.target += dColumn;
+        }
+        if (duplicate) {
+            item.data.id = 0;
         }
     }
     if (!duplicate) {
         for (const Held& item : held) {
             Layer& layer = layers[static_cast<size_t>(item.from.layer)];
-            layer.setCell(static_cast<size_t>(item.from.column), -1);
+            emptyCell(layer, item.from.column);
             if (layer.activeColumn == item.from.column) {
-                layer.activeColumn = -1;
+                layer.activeColumn = dLayer == 0 ? item.from.column + dColumn + kColumnCount : -1;
             }
+        }
+        for (Layer& layer : layers) {
+            layer.activeColumn -= layer.activeColumn >= kColumnCount ? kColumnCount : 0;
+        }
+        for (int l = 0; dLayer == 0 && l < kLayerCount; ++l) {
+            if (heldColumns[static_cast<size_t>(l)] == 0) {
+                continue;
+            }
+            std::vector<int> map(static_cast<size_t>(kColumnCount), -1);
+            for (int c = 0; c < kColumnCount; ++c) {
+                if (((heldColumns[static_cast<size_t>(l)] >> c) & 1u) != 0) {
+                    map[static_cast<size_t>(c)] = c + dColumn;
+                }
+            }
+            shiftFollowTargets(layers[static_cast<size_t>(l)], map);
         }
     }
     CellSelection result;
@@ -467,14 +586,7 @@ size_t applyCellMove(std::array<Layer, kLayerCount>& layers, const CellSelection
         const int l = item.from.layer + dLayer;
         const int c = item.from.column + dColumn;
         Layer& layer = layers[static_cast<size_t>(l)];
-        layer.cells[static_cast<size_t>(c)] = item.clip;
-        layer.playback[static_cast<size_t>(c)] = item.playback;
-        layer.transport[static_cast<size_t>(c)] = item.transport;
-        layer.clipTransform[static_cast<size_t>(c)] = item.transform;
-        layer.clipFx[static_cast<size_t>(c)] = item.fx;
-        layer.clipOpacity[static_cast<size_t>(c)] = item.opacity;
-        layer.cellAudio[static_cast<size_t>(c)] = item.sound;
-        layer.cellColors[static_cast<size_t>(c)] = item.color;
+        writeCell(layer, c, item.data);
         if (first) {
             result.set(l, c);
             first = false;
@@ -497,17 +609,21 @@ bool swapCells(std::array<Layer, kLayerCount>& layers, int layerA, int columnA, 
     }
     Layer& a = layers[static_cast<size_t>(layerA)];
     Layer& b = layers[static_cast<size_t>(layerB)];
-    const size_t ca = static_cast<size_t>(columnA);
-    const size_t cb = static_cast<size_t>(columnB);
-    std::swap(a.cells[ca], b.cells[cb]);
-    std::swap(a.playback[ca], b.playback[cb]);
-    std::swap(a.transport[ca], b.transport[cb]);
-    std::swap(a.clipTransform[ca], b.clipTransform[cb]);
-    std::swap(a.clipFx[ca], b.clipFx[cb]);
-    std::swap(a.clipOpacity[ca], b.clipOpacity[cb]);
-    std::swap(a.cellAudio[ca], b.cellAudio[cb]);
-    std::swap(a.cellColors[ca], b.cellColors[cb]);
+    const bool stays = layerA == layerB;
+    if (cellLocked(a, columnA) || cellLocked(b, columnB) || (!stays && (cellHeld(a, columnA) || cellHeld(b, columnB)))) {
+        return false;
+    }
+    const CellData first = readCell(a, columnA);
+    const CellData second = readCell(b, columnB);
+    emptyCell(a, columnA);
+    emptyCell(b, columnB);
+    writeCell(a, columnA, second);
+    writeCell(b, columnB, first);
     if (layerA == layerB) {
+        std::vector<int> map(static_cast<size_t>(kColumnCount), -1);
+        map[static_cast<size_t>(columnA)] = columnB;
+        map[static_cast<size_t>(columnB)] = columnA;
+        shiftFollowTargets(a, map);
         if (a.activeColumn == columnA) {
             a.activeColumn = columnB;
         } else if (a.activeColumn == columnB) {
@@ -522,6 +638,43 @@ bool swapCells(std::array<Layer, kLayerCount>& layers, int layerA, int columnA, 
         }
     }
     return true;
+}
+
+size_t clearCells(std::array<Layer, kLayerCount>& layers, const CellSelection& selection) {
+    size_t cleared = 0;
+    for (const Cell& cell : selection.cells()) {
+        Layer& layer = layers[static_cast<size_t>(cell.layer)];
+        const bool active = layer.activeColumn == cell.column;
+        if (layer.cells[static_cast<size_t>(cell.column)] < 0 || cellHeld(layer, cell.column)) {
+            continue;
+        }
+        emptyCell(layer, cell.column);
+        if (active) {
+            layer.activeColumn = -1;
+        }
+        ++cleared;
+    }
+    return cleared;
+}
+
+bool pushCells(std::array<Layer, kLayerCount>& layers, int layer, int column) {
+    if (layer < 0 || layer >= kLayerCount || column < 0 || column >= kColumnCount) {
+        return false;
+    }
+    const std::array<int, kColumnCount>& row = layers[static_cast<size_t>(layer)].cells;
+    if (row[static_cast<size_t>(column)] < 0) {
+        return true;
+    }
+    if (row.back() >= 0) {
+        return false;
+    }
+    CellSelection pushed;
+    for (int c = column; c < kColumnCount; ++c) {
+        if (row[static_cast<size_t>(c)] >= 0) {
+            pushed.toggle(layer, c);
+        }
+    }
+    return applyCellMove(layers, pushed, layer, column + 1, false, nullptr) > 0;
 }
 
 bool CellPatch::empty() const {
@@ -610,6 +763,14 @@ size_t applyPatch(std::array<Layer, kLayerCount>& layers, const CellSelection& s
 std::vector<Usage> usageByClip(const Composition& comp, size_t clipCount) {
     std::vector<Usage> usage(clipCount);
     const int active = std::clamp(comp.activeDeck, 0, kDeckCount - 1);
+    if (hasKeptLayers(comp)) {
+        for (int d = 0; d < kDeckCount; ++d) {
+            if (d == active || comp.deckUsed[static_cast<size_t>(d)]) {
+                collectPlaces(storedDeck(comp, d).layers, d, clipCount, usage);
+            }
+        }
+        return usage;
+    }
     collectPlaces(comp.layers, active, clipCount, usage);
     for (int d = 0; d < kDeckCount; ++d) {
         if (d != active) {
@@ -666,7 +827,49 @@ std::string checkLink(const std::string& clipName, const std::string& file) {
     return std::string();
 }
 
+namespace {
+
+RelinkResult relinkSequence(const std::string& clipName, const std::string& pattern, const fs::path& mediaFolder, Cancel cancel, const Progress& progress) {
+    RelinkResult result;
+    const std::string stem = stemOfClipName(clipName);
+    if (!safeFileStem(stem)) {
+        result.error = "The name of the clip cannot be used as a file name";
+        return result;
+    }
+    const fs::path target = mediaFolder / pathFromText(stem);
+    result.target = patternIn(pattern, target);
+    std::error_code ec;
+    if (fs::exists(target, ec)) {
+        const bool same = fs::equivalent(sequenceFolder(pattern), target, ec) || sameSequence(sequenceSet(pattern), target, cancel);
+        result.cancelled = cancelled(cancel);
+        result.ok = same && !result.cancelled;
+        result.alreadyThere = result.ok;
+        if (!result.ok) {
+            result.error = result.cancelled ? "Cancelled" : "A different file with this name is already in the media folder";
+        }
+        return result;
+    }
+    fs::create_directories(mediaFolder, ec);
+    if (freeSpaceFor(mediaFolder) < sequenceSet(pattern).bytes + kReserveBytes) {
+        result.error = "There is not enough free space in that folder.";
+        return result;
+    }
+    const CopyOutcome outcome = copySequence(pattern, target, cancel, progress, result.error);
+    result.ok = outcome == CopyOutcome::Done;
+    result.cancelled = outcome == CopyOutcome::Cancelled;
+    if (result.cancelled) {
+        result.error = "Cancelled";
+    }
+    return result;
+}
+
+}
+
 RelinkResult relinkClip(const std::string& clipName, const std::string& sourceFile, const fs::path& mediaFolder, Cancel cancel, const Progress& progress) {
+    const std::string pattern = sequenceFor(clipName, sourceFile);
+    if (!pattern.empty()) {
+        return relinkSequence(clipName, pattern, mediaFolder, cancel, progress);
+    }
     RelinkResult result;
     const std::string problem = checkLink(clipName, sourceFile);
     if (!problem.empty()) {
@@ -740,8 +943,20 @@ FolderScan scanFolder(const fs::path& folder, int maxDepth, size_t maxEntries, s
         const fs::directory_entry& entry = *it;
         std::error_code entryEc;
         const bool symlink = entry.is_symlink(entryEc);
-        if (!symlink && entry.is_directory(entryEc) && it.depth() >= maxDepth) {
-            it.disable_recursion_pending();
+        if (!symlink && entry.is_directory(entryEc)) {
+            ImageSequence sequence;
+            if (scan.files.size() < maxFiles && findImageSequence(entry.path(), sequence)) {
+                FoundFile found;
+                found.path = textFromPath(entry.path());
+                found.name = textFromPath(entry.path().filename());
+                found.kind = Kind::Video;
+                found.depth = it.depth();
+                found.sequence = true;
+                scan.files.push_back(std::move(found));
+            }
+            if (it.depth() >= maxDepth) {
+                it.disable_recursion_pending();
+            }
         } else if (!symlink && entry.is_regular_file(entryEc)) {
             const std::string name = textFromPath(entry.path().filename());
             const Kind kind = kindOfFileName(name);
@@ -814,6 +1029,9 @@ DuplicateScan findDuplicates(const std::vector<HashInput>& inputs, size_t maxFil
         if (scan.files >= maxFiles) {
             scan.truncated = true;
             break;
+        }
+        if (isSequencePattern(input.path)) {
+            continue;
         }
         std::error_code ec;
         const fs::path path = pathFromText(input.path);
@@ -924,6 +1142,44 @@ size_t CollectPlan::count(CollectState state) const {
     return total;
 }
 
+namespace {
+
+void planSequence(CollectItem& item, const fs::path& folder, Cancel cancel) {
+    item.sequence = true;
+    const SequenceSet source = sequenceSet(item.source);
+    item.bytes = source.bytes;
+    if (source.files.empty()) {
+        item.state = CollectState::Missing;
+        item.detail = "The file is not there";
+        return;
+    }
+    const std::string stem = stemOfClipName(item.name);
+    if (!safeFileStem(stem)) {
+        item.state = CollectState::Blocked;
+        item.detail = "The name cannot be used as a file name";
+        return;
+    }
+    const fs::path target = folder / pathFromText(stem);
+    item.target = patternIn(item.source, target);
+    std::error_code ec;
+    if (!fs::exists(target, ec)) {
+        item.state = CollectState::Copy;
+        return;
+    }
+    if (fs::equivalent(sequenceFolder(item.source), target, ec)) {
+        item.state = CollectState::AlreadyThere;
+        item.detail = "The file is already in the folder";
+    } else if (sameSequence(source, target, cancel)) {
+        item.state = CollectState::AlreadyThere;
+        item.detail = "The same file is already in the folder";
+    } else {
+        item.state = CollectState::Blocked;
+        item.detail = "A different file with this name is already in the folder";
+    }
+}
+
+}
+
 CollectPlan planCollect(const std::vector<CollectInput>& inputs, const fs::path& folder, Cancel cancel) {
     CollectPlan plan;
     plan.folder = folder;
@@ -938,6 +1194,12 @@ CollectPlan planCollect(const std::vector<CollectInput>& inputs, const fs::path&
         item.source = input.path;
         item.references = input.references;
         std::error_code ec;
+        if (isSequencePattern(input.path)) {
+            planSequence(item, folder, cancel);
+            plan.copyBytes += item.state == CollectState::Copy ? item.bytes : 0;
+            plan.items.push_back(std::move(item));
+            continue;
+        }
         const fs::path source = pathFromText(input.path);
         if (input.path.empty() || !fs::is_regular_file(source, ec) || ec) {
             item.state = CollectState::Missing;
@@ -1081,11 +1343,12 @@ CollectResult runCollect(const CollectPlan& plan, Cancel cancel, const Progress&
         fs::create_directories(plan.folder, ec);
         std::string error;
         const unsigned long long before = finished;
-        const CopyOutcome outcome = copyFileSafely(pathFromText(item.source), pathFromText(item.target), cancel, [&](unsigned long long done, unsigned long long) {
+        const Progress relay = [&](unsigned long long done, unsigned long long) {
             if (progress) {
                 progress(before + done, plan.copyBytes);
             }
-        }, error);
+        };
+        const CopyOutcome outcome = item.sequence ? copySequence(item.source, sequenceFolder(item.target), cancel, relay, error) : copyFileSafely(pathFromText(item.source), pathFromText(item.target), cancel, relay, error);
         if (outcome == CopyOutcome::Cancelled) {
             result.cancelled = true;
             break;

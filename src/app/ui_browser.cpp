@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "app/deck_bar_probe.hpp"
 #include "app/plugin_previews.hpp"
 
 #include "app/ui_common.hpp"
@@ -13,6 +14,7 @@
 #include "core/novelty.hpp"
 #include "core/preset.hpp"
 #include "core/routing.hpp"
+#include "core/utf.hpp"
 #include "media/media_image.hpp"
 #include "audio/clip_audio_source.hpp"
 #include "media/video_decoder.hpp"
@@ -37,17 +39,52 @@
 
 namespace nvj {
 
+namespace {
+
+float buttonWidth(const char* label) {
+    return ImGui::CalcTextSize(label, nullptr, true).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+}
+
+float checkboxWidth(const char* label) {
+    return ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(label, nullptr, true).x;
+}
+
+void sameLineIfRoom(float width, float rightEdge) {
+    if (ImGui::GetItemRectMax().x + ImGui::GetStyle().ItemSpacing.x + width < rightEdge) {
+        ImGui::SameLine();
+    }
+}
+
+}
+
+void App::drawSingleClickOption() {
+    if (ImGui::Checkbox(trId("One click is enough", "browserSingleClick"), &settings_.browserSingleClick)) {
+        saveSettings(settings_);
+    }
+    ImGui::SetItemTooltip("%s", tr("On: one click on a clip or a preset uses it at once. Off: one click only selects, a double click uses it."));
+}
+
 void App::drawPresetsTab() {
+    drawSingleClickOption();
     ImGui::TextDisabled("%s", tr("Factory looks"));
-    ImGui::SetItemTooltip("%s", tr("A click loads the look into the current deck. Right click for more."));
+    ImGui::SetItemTooltip("%s", settings_.browserSingleClick ? tr("A click loads the look into the current deck. Right click for more.") : tr("A double click loads the look into the current deck. Drag it onto a deck tab to load it there. Right click for more."));
     const std::vector<Composition>& factory = factoryPresets();
     for (int i = 0; i < static_cast<int>(factory.size()); ++i) {
         const Composition& preset = factory[static_cast<size_t>(i)];
         ImGui::PushID(i);
         const ImVec2 rowStart = ImGui::GetCursorScreenPos();
-        if (ImGui::Selectable(preset.name.c_str(), engine_.comp.deckNames[static_cast<size_t>(engine_.comp.activeDeck)] == preset.name)) {
-            fillDeckFromLook(engine_.comp.activeDeck, preset);
-            toast(std::string(tr("Loaded ")) + preset.name);
+        g_browserProbe.factoryRow = i == 0 ? rowStart.y : g_browserProbe.factoryRow;
+        if (ImGui::Selectable(preset.name.c_str(), factoryPicked_ == i, ImGuiSelectableFlags_AllowDoubleClick)) {
+            factoryPicked_ = i;
+            if (settings_.browserSingleClick || ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+                fillDeckFromLook(engine_.comp.activeDeck, preset);
+                toast(std::string(tr("Loaded ")) + preset.name);
+            }
+        }
+        if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID)) {
+            ImGui::SetDragDropPayload("NVJ_LOOK", &i, sizeof(int));
+            ImGui::TextUnformatted(preset.name.c_str());
+            ImGui::EndDragDropSource();
         }
         if (isNewPreset(preset.name)) {
             ui::newTag(rowStart, preset.name.c_str(), ImGui::GetTextLineHeight());
@@ -72,9 +109,22 @@ void App::drawPresetsTab() {
         ImGui::PopID();
     }
     if (ImGui::Button(trId("Fill the decks with factory looks", "presetBank"))) {
-        loadFactoryBank();
+        ImGui::OpenPopup("##presetBankAsk");
     }
     ImGui::SetItemTooltip("%s", tr("Puts 16 factory looks into the 16 decks."));
+    if (ImGui::BeginPopup("##presetBankAsk")) {
+        ImGui::TextUnformatted(tr("Puts 16 factory looks into the 16 decks."));
+        ImGui::TextDisabled("%s", tr("This replaces everything that is open now."));
+        if (ImGui::Button(trId("Load", "presetBankLoad"))) {
+            loadFactoryBank();
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(trId("Cancel", "presetBankCancel"))) {
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
 
     ImGui::Spacing();
     ImGui::TextDisabled("%s", tr("My presets"));
@@ -88,50 +138,51 @@ void App::drawPresetsTab() {
     if (userPresets_.empty()) {
         ImGui::TextDisabled("%s", tr("Nothing saved yet"));
     }
-    std::string toDelete;
     for (int i = 0; i < static_cast<int>(userPresets_.size()); ++i) {
-        const std::string& name = userPresets_[static_cast<size_t>(i)];
+        const std::string name = userPresets_[static_cast<size_t>(i)];
         ImGui::PushID(1000 + i);
-        if (ImGui::Selectable(name.c_str(), selectedUserPreset_ == name)) {
-            auto loadedStore = std::make_unique<Composition>();
-            Composition& loaded = *loadedStore;
-            std::string error;
-            std::vector<std::string> warnings;
-            if (loadUserPreset(name, loaded, error, &warnings)) {
-                selectedUserPreset_ = name;
-                for (size_t i = 0; i < warnings.size() && i < 8; ++i) {
-                    logLine("Preset " + name + ": " + warnings[i]);
-                }
-                std::string message = std::string(tr("Loaded ")) + name;
-                if (!warnings.empty()) {
-                    char counted[200];
-                    std::snprintf(counted, sizeof(counted), tr("%zu things in it could not be loaded, the log says which"), warnings.size());
-                    message += ": " + std::string(counted);
-                }
-                loadComposition(loaded, message);
-            } else {
-                toast(trMessage(error));
-            }
+        g_browserProbe.presetRow = i == 0 ? ImGui::GetCursorScreenPos().y : g_browserProbe.presetRow;
+        bool load = false;
+        if (ImGui::Selectable(name.c_str(), selectedUserPreset_ == name, ImGuiSelectableFlags_AllowDoubleClick)) {
+            selectedUserPreset_ = name;
+            load = settings_.browserSingleClick || ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
+        }
+        if (!settings_.browserSingleClick) {
+            ImGui::SetItemTooltip("%s\n%s", tr("A double click loads this show."), tr("This replaces everything that is open now."));
         }
         if (ImGui::BeginPopupContextItem("presetmenu")) {
+            load = ImGui::MenuItem(tr("Load")) || load;
             if (ImGui::MenuItem(tr("Overwrite with current"))) {
-                std::snprintf(presetName_, sizeof(presetName_), "%s", name.c_str());
-                saveCurrentPreset();
+                presetToOverwrite_ = name;
             }
             if (ImGui::MenuItem(tr("Delete"))) {
-                toDelete = name;
+                presetToDelete_ = name;
             }
             ImGui::EndPopup();
         }
         ImGui::PopID();
-    }
-    if (!toDelete.empty()) {
-        deleteUserPreset(toDelete);
-        if (selectedUserPreset_ == toDelete) {
-            selectedUserPreset_.clear();
+        if (load) {
+            loadPresetByName(name);
+            break;
         }
-        refreshUserPresets();
-        toast(std::string(tr("Deleted ")) + toDelete);
+    }
+    if (ImGui::SmallButton(trId("Trash", "presetTrash"))) {
+        presetTrash_ = listTrashedPresets();
+        ImGui::OpenPopup("##presetTrashList");
+    }
+    ImGui::SetItemTooltip("%s", tr("Deleted presets. A click brings one back."));
+    if (ImGui::BeginPopup("##presetTrashList")) {
+        if (presetTrash_.empty()) {
+            ImGui::TextDisabled("%s", tr("The trash is empty"));
+        }
+        for (const std::string& name : presetTrash_) {
+            if (ImGui::MenuItem(name.c_str())) {
+                std::string restored;
+                toast(restoreTrashedPreset(name, restored) ? std::string(tr("Restored: ")) + restored : std::string(tr("Could not write the preset file")));
+                refreshUserPresets();
+            }
+        }
+        ImGui::EndPopup();
     }
 
     if (ui::section(tr("Save current look"))) {
@@ -141,9 +192,16 @@ void App::drawPresetsTab() {
         ImGui::InputText("##presetname", presetName_, sizeof(presetName_));
         ImGui::SameLine();
         if (ImGui::Button(trId("Save", "presetSave"))) {
-            saveCurrentPreset();
+            const std::string name = sanitizePresetName(presetName_);
+            const bool exists = std::find(userPresets_.begin(), userPresets_.end(), name) != userPresets_.end();
+            if (exists && name != loadedShow_) {
+                presetToOverwrite_ = name;
+            } else {
+                saveCurrentPreset();
+            }
         }
     }
+    drawPresetPopups();
     drawMaterialPresetSection();
 }
 
@@ -1053,8 +1111,7 @@ void App::assignClipToSelectedCell(int clip) {
     }
     selectedLayer_ = std::clamp(selectedLayer_, 0, kLayerCount - 1);
     selectedColumn_ = std::clamp(selectedColumn_, 0, kColumnCount - 1);
-    if (cellLocked(engine_.comp.layers[static_cast<size_t>(selectedLayer_)], selectedColumn_)) {
-        toast(tr("This cell is locked"));
+    if (refuseHeldCell(engine_.comp.layers[static_cast<size_t>(selectedLayer_)], selectedColumn_)) {
         return;
     }
     engine_.comp.layers[static_cast<size_t>(selectedLayer_)].setCell(static_cast<size_t>(selectedColumn_), clip);
@@ -1253,6 +1310,10 @@ void App::drawClipTile(int index, const ImVec2& size) {
     const ClipDef& clip = library[static_cast<size_t>(index)];
     ImGui::PushID(index);
     const ImVec2 pos = ImGui::GetCursorScreenPos();
+    if (index == g_browserProbe.clip) {
+        g_browserProbe.clipX = pos.x + size.x * 0.5f;
+        g_browserProbe.clipY = pos.y + size.y * 0.5f;
+    }
     const bool clicked = ImGui::InvisibleButton("clip", size);
     const bool hovered = ImGui::IsItemHovered();
     const bool selected = selectedLibraryClip_ == index;
@@ -1381,6 +1442,11 @@ void App::drawClipTile(int index, const ImVec2& size) {
         librarySelection_.clear();
         libraryAnchor_ = index;
         selectedLibraryClip_ = index;
+        if (settings_.browserSingleClick) {
+            assignClipToSelectedCell(index);
+        }
+    }
+    if (!settings_.browserSingleClick && hovered && !ImGui::GetIO().KeyShift && !ImGui::GetIO().KeyCtrl && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
         assignClipToSelectedCell(index);
     }
     if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID)) {
@@ -1416,7 +1482,7 @@ void App::drawClipTile(int index, const ImVec2& size) {
             drawMediaDetails(*player, true);
         }
         ImGui::Separator();
-        ImGui::TextDisabled("%s", tr("Click: put it into the selected cell and play it"));
+        ImGui::TextDisabled("%s", settings_.browserSingleClick ? tr("Click: put it into the selected cell and play it") : tr("Double click: put it into the selected cell and play it"));
         ImGui::TextDisabled("%s", tr("Ctrl+click or Shift+click selects several clips"));
         ImGui::TextDisabled("%s", tr("Drag it onto any cell or column"));
         ImGui::TextDisabled("%s", tr("Right click for more"));
@@ -1620,8 +1686,7 @@ void App::drawLibraryClips() {
     const float rightEdge = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
     for (int k = 0; k < kLibraryKindCount; ++k) {
         if (k > 0) {
-            const float buttonWidth = ImGui::CalcTextSize(kinds[k]).x + ImGui::GetStyle().FramePadding.x * 2.0f;
-            if (ImGui::GetItemRectMax().x + ui::px(4.0f) + buttonWidth < rightEdge) {
+            if (ImGui::GetItemRectMax().x + ui::px(4.0f) + buttonWidth(kinds[k]) < rightEdge) {
                 ImGui::SameLine(0.0f, ui::px(4.0f));
             }
         }
@@ -1631,6 +1696,8 @@ void App::drawLibraryClips() {
         }
         ImGui::PopID();
     }
+    sameLineIfRoom(checkboxWidth(tr("One click is enough")), rightEdge);
+    drawSingleClickOption();
 
     const ImGuiStyle& style = ImGui::GetStyle();
     const float spacing = style.ItemSpacing.x;
@@ -1676,18 +1743,19 @@ void App::drawLibraryClips() {
     ImGui::TextDisabled("%s", tr("Your own shaders: put .glsl, .frag or .fs files into this folder, changes are picked up when you save"));
     ImGui::TextDisabled("%s", shaderDirectory().c_str());
     ImGui::PopTextWrapPos();
+    const float rowEdge = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
     if (ImGui::SmallButton(tr("Open models folder"))) {
         platform::openFolder(modelDirectory());
     }
-    ImGui::SameLine();
+    sameLineIfRoom(buttonWidth(tr("Open media folder")), rowEdge);
     if (ImGui::SmallButton(tr("Open media folder"))) {
         platform::openFolder(mediaDirectory());
     }
-    ImGui::SameLine();
+    sameLineIfRoom(buttonWidth(tr("Open shaders folder")), rowEdge);
     if (ImGui::SmallButton(tr("Open shaders folder"))) {
         platform::openFolder(shaderDirectory());
     }
-    ImGui::SameLine();
+    sameLineIfRoom(buttonWidth(tr("Create example shader")), rowEdge);
     if (ImGui::SmallButton(tr("Create example shader"))) {
         const std::string created = createExampleShader();
         if (created.empty()) {
@@ -1698,22 +1766,22 @@ void App::drawLibraryClips() {
         }
     }
     ImGui::SetItemTooltip("%s", tr("Writes a small shader into the shaders folder that you can open in any text editor"));
-    ImGui::SameLine();
+    sameLineIfRoom(buttonWidth(tr("Scan again")), rowEdge);
     if (ImGui::SmallButton(trId("Scan again", "scanModels"))) {
         rescanModels_ = true;
     }
     ImGui::SetItemTooltip("%s", tr("Looks for new model files without restarting. Removed files stay in the list until the next start."));
-    ImGui::SameLine();
+    sameLineIfRoom(checkboxWidth(tr("Watch the folders")), rowEdge);
     if (ImGui::Checkbox(tr("Watch the folders"), &settings_.watchMediaFolders)) {
         saveSettings(settings_);
     }
     ImGui::SetItemTooltip("%s", tr("Checks the media and model folders every few seconds. New files appear in the Library by themselves."));
-    ImGui::SameLine();
+    sameLineIfRoom(checkboxWidth(tr("Play on hover")), rowEdge);
     if (ImGui::Checkbox(tr("Play on hover"), &settings_.hoverPreview)) {
         saveSettings(settings_);
     }
     ImGui::SetItemTooltip("%s", tr("When the mouse rests on a clip in the Library, its tooltip shows the clip running, without putting it on a layer. Cameras, NDI, Spout and other live sources are left out."));
-    ImGui::SameLine();
+    sameLineIfRoom(buttonWidth(tr("Open Clip Creator")), rowEdge);
     if (ui::accentButton(tr("Open Clip Creator"), false)) {
         openCreator();
     }
@@ -1786,7 +1854,9 @@ void App::drawLibraryAssets() {
                     ImGui::TextDisabled("%s", tr("No pictures, videos or sounds in this folder"));
                 }
                 for (const std::string& file : favoriteFiles_) {
-                    if (ImGui::Selectable((pathToUtf8(pathFromUtf8(file).filename()) + "##" + file).c_str())) {
+                    const bool pickedFile = ImGui::Selectable((pathToUtf8(pathFromUtf8(file).filename()) + "##" + file).c_str(), assetPicked_ == file, ImGuiSelectableFlags_AllowDoubleClick);
+                    assetPicked_ = pickedFile ? file : assetPicked_;
+                    if (pickedFile && (settings_.browserSingleClick || ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))) {
                         const std::vector<ClipDef>& library = clipLibrary();
                         int known = -1;
                         for (size_t k = 0; k < library.size() && known < 0; ++k) {
@@ -1799,10 +1869,10 @@ void App::drawLibraryAssets() {
                             assignClipToSelectedCell(known);
                         } else {
                             queueDroppedFiles({file});
-                            toast(tr("Added to the library. Click it again to put it into the selected cell."));
+                            toast(tr("Added to the library. Use it again to put it into the selected cell."));
                         }
                     }
-                    ImGui::SetItemTooltip("%s", tr("Click puts the file into the selected cell."));
+                    ImGui::SetItemTooltip("%s", settings_.browserSingleClick ? tr("Click puts the file into the selected cell.") : tr("Double click: put it into the selected cell and play it"));
                 }
                 ImGui::Unindent(ui::px(12.0f));
             }
@@ -1839,7 +1909,9 @@ void App::drawLibraryAssets() {
             ImGui::PushID(file.path.c_str());
             const std::string stem = pathToUtf8(pathFromUtf8(file.name).stem());
             const bool video = isVideoFileName(file.name);
-            if (ImGui::Selectable(file.name.c_str(), false)) {
+            const bool pickedFile = ImGui::Selectable(file.name.c_str(), assetPicked_ == file.path, ImGuiSelectableFlags_AllowDoubleClick);
+            assetPicked_ = pickedFile ? file.path : assetPicked_;
+            if (pickedFile && (settings_.browserSingleClick || ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))) {
                 const int clip = clipIndexByName(video ? videoClipName(stem) : imageClipName(stem));
                 if (clip >= 0) {
                     selectedLibraryClip_ = clip;
@@ -1851,7 +1923,7 @@ void App::drawLibraryAssets() {
             const std::string size = formatBytes(file.bytes);
             ImGui::SameLine(std::max(ImGui::GetContentRegionMax().x - ImGui::CalcTextSize(size.c_str()).x - 6.0f, 0.0f));
             ImGui::TextDisabled("%s", size.c_str());
-            ImGui::SetItemTooltip("%s", tr("Click to put it into the selected cell"));
+            ImGui::SetItemTooltip("%s", settings_.browserSingleClick ? tr("Click to put it into the selected cell") : tr("Double click: put it into the selected cell and play it"));
             ImGui::PopID();
         }
     }
@@ -1993,7 +2065,7 @@ void App::drawLibraryEffects() {
                 if (ImGui::BeginDragDropSource()) {
                     EffectPresetDrag drag;
                     drag.effect = i;
-                    std::snprintf(drag.name, sizeof(drag.name), "%s", name.c_str());
+                    utf::copyTo(drag.name, name);
                     ImGui::SetDragDropPayload("NVJ_EFFECT_PRESET", &drag, sizeof(drag));
                     ImGui::Text("%s: %s", effect.name.c_str(), name.c_str());
                     ImGui::EndDragDropSource();

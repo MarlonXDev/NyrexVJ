@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/composition.hpp"
+
 #include <string>
 #include <vector>
 
@@ -14,7 +16,10 @@ double planOffsetSeconds(int planMinutes, double daySeconds);
 struct PlannedColumn {
     int column = 0;
     int minutes = 0;
+    int deck = 0;
 };
+
+std::vector<PlannedColumn> plannedColumns(const Composition& comp);
 
 int nextPlannedIndex(const std::vector<PlannedColumn>& plan, double daySeconds);
 

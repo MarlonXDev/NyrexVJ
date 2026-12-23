@@ -84,7 +84,6 @@ void FailoverSystem::refreshLocal(double now, const FailoverEnv& env) {
     if (now >= nextHash_) {
         nextHash_ = now + 1.0;
         const Composition& comp = engine_.comp;
-        const DeckData active = captureDeck(comp);
         std::vector<std::string> lines;
         for (int d = 0; d < kDeckCount; ++d) {
             const size_t di = static_cast<size_t>(d);
@@ -92,7 +91,7 @@ void FailoverSystem::refreshLocal(double now, const FailoverEnv& env) {
                 continue;
             }
             lines.push_back("deck:" + std::to_string(d) + ":" + comp.deckNames[di]);
-            const DeckData& data = d == comp.activeDeck ? active : comp.decks[di];
+            const DeckData data = storedDeck(comp, d);
             for (size_t l = 0; l < data.layers.size(); ++l) {
                 for (size_t c = 0; c < data.layers[l].cells.size(); ++c) {
                     lines.push_back("cell:" + std::to_string(d) + ":" + std::to_string(l) + ":" + std::to_string(c) + ":" + clipNameAt(data.layers[l].cells[c]));
@@ -105,13 +104,12 @@ void FailoverSystem::refreshLocal(double now, const FailoverEnv& env) {
         nextFiles_ = now + 10.0;
         std::set<int> used;
         const Composition& comp = engine_.comp;
-        const DeckData active = captureDeck(comp);
         for (int d = 0; d < kDeckCount; ++d) {
             const size_t di = static_cast<size_t>(d);
             if (!comp.deckUsed[di]) {
                 continue;
             }
-            const DeckData& data = d == comp.activeDeck ? active : comp.decks[di];
+            const DeckData data = storedDeck(comp, d);
             for (const Layer& layer : data.layers) {
                 for (int clip : layer.cells) {
                     if (clip >= 0) {

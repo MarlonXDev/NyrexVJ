@@ -9,6 +9,7 @@
 #include "core/transform.hpp"
 #include "core/heap_array.hpp"
 #include "core/sparse_array.hpp"
+#include "core/utf.hpp"
 #include "scene3d/scene_world.hpp"
 
 #include <algorithm>
@@ -477,27 +478,13 @@ struct AudioPluginSlot {
 constexpr size_t kMaxCellLabel = 96;
 
 inline void clampCellLabel(std::string& text) {
-    if (text.size() <= kMaxCellLabel) {
-        return;
-    }
-    size_t cut = kMaxCellLabel;
-    while (cut > 0 && (static_cast<unsigned char>(text[cut]) & 0xC0u) == 0x80u) {
-        --cut;
-    }
-    text.resize(cut);
+    utf::clamp(text, kMaxCellLabel);
 }
 
 constexpr size_t kMaxCellNote = 400;
 
 inline void clampCellNote(std::string& text) {
-    if (text.size() <= kMaxCellNote) {
-        return;
-    }
-    size_t cut = kMaxCellNote;
-    while (cut > 0 && (static_cast<unsigned char>(text[cut]) & 0xC0u) == 0x80u) {
-        --cut;
-    }
-    text.resize(cut);
+    utf::clamp(text, kMaxCellNote);
 }
 
 struct CellLabel {
@@ -561,9 +548,20 @@ inline std::array<float, kColumnCount> filledOpacity() {
     return values;
 }
 
-struct LayerUid {
-    std::uint32_t value = 0;
-    bool operator==(const LayerUid&) const { return true; }
+std::uint32_t nextShapeId();
+
+template <size_t Count>
+constexpr std::array<std::uint32_t, Count> numberedIds() {
+    std::array<std::uint32_t, Count> ids{};
+    for (size_t i = 0; i < Count; ++i) {
+        ids[i] = static_cast<std::uint32_t>(i + 1);
+    }
+    return ids;
+}
+
+struct CellIds {
+    std::array<std::uint32_t, kColumnCount> value{};
+    bool operator==(const CellIds&) const { return true; }
 };
 
 struct Layer {
@@ -626,7 +624,7 @@ struct Layer {
     std::string name;
     std::uint8_t color = 0;
     std::uint32_t colorRgb = 0;
-    LayerUid uid;
+    CellIds cellIds;
     bool folded = false;
     int maskMode = 0;
     bool triggerFirst = false;
@@ -650,6 +648,11 @@ struct Layer {
             cellAudio[column] = -1;
             labels.clear(column);
         }
+        if (clip < 0) {
+            cellIds.value[column] = 0;
+        } else if (cells[column] != clip || cellIds.value[column] == 0) {
+            cellIds.value[column] = nextShapeId();
+        }
         guestOf[column] = 0;
         cells[column] = clip;
     }
@@ -659,6 +662,25 @@ struct Layer {
     }
     bool operator==(const Layer&) const = default;
 };
+
+struct CellData {
+    int clip = -1;
+    CellLabel label;
+    ClipPlayback playback;
+    ClipTransport transport;
+    Transform transform;
+    ClipChain fx;
+    float opacity = 1.0f;
+    std::string note;
+    std::uint8_t color = 0;
+    int sound = -1;
+    std::uint32_t id = 0;
+};
+
+CellData readCell(const Layer& layer, int column);
+void writeCell(Layer& layer, int column, const CellData& data);
+void emptyCell(Layer& layer, int column);
+void shiftFollowTargets(Layer& layer, const std::vector<int>& columnMap);
 
 struct Master {
     float level = 1.0f;
@@ -729,6 +751,23 @@ struct TargetAnimation {
     bool operator==(const TargetAnimation&) const = default;
 };
 
+constexpr std::array<int, kLayerCount> noKeptLayers() {
+    std::array<int, kLayerCount> none{};
+    for (int& home : none) {
+        home = -1;
+    }
+    return none;
+}
+
+struct ShapeOrder {
+    std::uint32_t epoch = 0;
+    std::array<std::uint32_t, kLayerCount> layers = numberedIds<kLayerCount>();
+    std::array<std::uint32_t, kColumnCount> columns = numberedIds<kColumnCount>();
+    bool operator==(const ShapeOrder&) const = default;
+};
+
+void restartShapeOrder(ShapeOrder& order);
+
 struct Composition {
     std::string name = "Untitled";
     float bpm = 128.0f;
@@ -747,6 +786,8 @@ struct Composition {
     std::vector<TargetAnimation> animations;
     int layerCount = kDefaultLayerCount;
     int columnCount = kDefaultColumnCount;
+    ShapeOrder order;
+    std::array<int, kLayerCount> keptHome = noKeptLayers();
     int activeDeck = 0;
     std::array<bool, kDeckCount> deckUsed{true};
     std::array<std::string, kDeckCount> deckNames;
@@ -765,6 +806,10 @@ inline bool cellLocked(const Layer& layer, int column) {
     return column >= 0 && column < kColumnCount && column < 32 && ((layer.lockedCells >> static_cast<unsigned>(column)) & 1u) != 0;
 }
 
+inline bool cellHeld(const Layer& layer, int column) {
+    return cellLocked(layer, column) || (layer.locked && column >= 0 && layer.activeColumn == column);
+}
+
 inline void setCellLocked(Layer& layer, int column, bool on) {
     if (column < 0 || column >= kColumnCount || column >= 32) {
         return;
@@ -774,7 +819,18 @@ inline void setCellLocked(Layer& layer, int column, bool on) {
 }
 float globalClipRate(const Composition& comp);
 
+struct KeptLayer {
+    int layer = 0;
+    int home = 0;
+};
+
+bool hasKeptLayers(const Composition& comp);
+std::vector<KeptLayer> releaseKeptLayers(Composition& comp);
+void returnKeptLayers(Composition& comp, const std::vector<KeptLayer>& kept);
+void dropKeptLayers(Composition& comp, int deck);
+
 DeckData captureDeck(const Composition& comp);
+DeckData storedDeck(const Composition& comp, int deck);
 void restoreDeck(Composition& comp, const DeckData& deck);
 DeckData emptyDeck();
 bool selectDeck(Composition& comp, int index);
@@ -785,6 +841,7 @@ int usedDeckCount(const Composition& comp);
 float transitionSeconds(const DeckSettings& settings, float bpm);
 
 int replaceClipEverywhere(Composition& comp, int from, int to, bool keepPlayback);
+void numberCells(Composition& comp);
 
 int resolutionIndexFor(int width, int height);
 

@@ -4,6 +4,7 @@
 #include "app/ui_targets.hpp"
 #include "core/graph_clipboard.hpp"
 #include "core/log.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -437,7 +438,7 @@ void App::drawEventNode(size_t index, bool& changed) {
 
     ImGui::TextWrapped("%s", typeHelp(node.type));
     char label[kEventMaxLabel + 1] = {};
-    std::snprintf(label, sizeof(label), "%s", node.label.c_str());
+    utf::copyTo(label, node.label);
     ImGui::SetNextItemWidth(ui::px(220.0f));
     if (ImGui::InputText(tr("Name"), label, sizeof(label))) {
         node.label = label;
@@ -550,7 +551,7 @@ void App::drawEventNode(size_t index, bool& changed) {
         if (node.action == ActionMode::Url) {
             rowLabel(tr("Web address"));
             char url[kMaxActionUrl + 1];
-            std::snprintf(url, sizeof(url), "%s", node.target.c_str());
+            utf::copyTo(url, node.target);
             ImGui::SetNextItemWidth(-FLT_MIN);
             if (ImGui::InputTextWithHint("##eventUrl", "http://...", url, sizeof(url))) {
                 node.target = url;

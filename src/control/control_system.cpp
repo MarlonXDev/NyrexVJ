@@ -6,6 +6,7 @@
 #include "core/edit_history.hpp"
 #include "core/log.hpp"
 #include "core/recovery.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <filesystem>
@@ -617,7 +618,7 @@ std::vector<std::string> ControlSystem::listProfiles() const {
     std::error_code ec;
     for (const auto& entry : std::filesystem::directory_iterator(profileDirectory(), ec)) {
         if (entry.is_regular_file(ec) && entry.path().extension() == ".json") {
-            const std::string stem = entry.path().stem().string();
+            const std::string stem = utf::fromPath(entry.path().stem());
             if (sanitizeProfileName(stem) == stem) {
                 names.push_back(stem);
             }
@@ -638,7 +639,7 @@ bool ControlSystem::saveProfile(const std::string& name, std::string& error) {
     }
     std::error_code ec;
     std::filesystem::create_directories(profileDirectory(), ec);
-    std::filesystem::path file = profileDirectory() / (clean + ".json");
+    std::filesystem::path file = profileDirectory() / utf::toPath(clean + ".json");
     if (keepNewerCopy(file, "version", 1)) {
         logLine("The profile " + clean + " was made with a newer version of NyrexVJ. A copy was kept as " + clean + ".json.newer");
     }
@@ -671,7 +672,7 @@ bool ControlSystem::loadProfile(const std::string& name, std::string& error) {
         error = "This is not a valid profile name";
         return false;
     }
-    const std::filesystem::path file = profileDirectory() / (clean + ".json");
+    const std::filesystem::path file = profileDirectory() / utf::toPath(clean + ".json");
     std::error_code ec;
     const auto size = std::filesystem::file_size(file, ec);
     if (ec) {

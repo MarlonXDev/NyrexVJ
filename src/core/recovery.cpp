@@ -1,6 +1,7 @@
 #include "core/recovery.hpp"
 
 #include "core/redact.hpp"
+#include "core/utf.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -55,7 +56,7 @@ std::vector<std::pair<std::string, fs::path>> rotatingFiles(const fs::path& data
     std::error_code ec;
     for (const fs::directory_entry& entry : fs::directory_iterator(recoveryDirectory(dataDir), ec)) {
         long long ignored = 0;
-        const std::string name = entry.path().filename().string();
+        const std::string name = utf::fromPath(entry.path().filename());
         if (entry.is_regular_file(ec) && parseRotatingName(name, ignored)) {
             files.emplace_back(name, entry.path());
         }

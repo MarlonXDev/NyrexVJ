@@ -1,5 +1,7 @@
 #include "core/dj_show.hpp"
 
+#include "core/utf.hpp"
+
 #include <algorithm>
 #include <cmath>
 
@@ -260,9 +262,7 @@ void sortDjCues(std::vector<DjCue>& cues) {
 
 std::string freeDjName(const std::vector<std::string>& taken, const std::string& wanted) {
     std::string base = wanted.empty() ? std::string("Untitled") : wanted;
-    if (base.size() > kDjMaxName) {
-        base.resize(kDjMaxName);
-    }
+    utf::clamp(base, kDjMaxName);
     const auto used = [&](const std::string& name) { return std::find(taken.begin(), taken.end(), name) != taken.end(); };
     if (!used(base)) {
         return base;
@@ -270,9 +270,7 @@ std::string freeDjName(const std::vector<std::string>& taken, const std::string&
     for (int n = 2; n < 1000; ++n) {
         const std::string suffix = " " + std::to_string(n);
         std::string candidate = base;
-        if (candidate.size() + suffix.size() > kDjMaxName) {
-            candidate.resize(kDjMaxName - suffix.size());
-        }
+        utf::clamp(candidate, kDjMaxName - suffix.size());
         candidate += suffix;
         if (!used(candidate)) {
             return candidate;

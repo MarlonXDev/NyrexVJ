@@ -587,7 +587,7 @@ std::string paramsToJson(const Params& source) {
     node["backend"] = p.gpu ? "gpu" : "cpu";
     node["gpuCount"] = p.gpuCount;
     node["seed"] = p.seed;
-    return node.dump(2);
+    return node.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool paramsFromJson(const std::string& text, Params& params, std::string& error, std::vector<std::string>* warnings) {

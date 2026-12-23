@@ -82,6 +82,8 @@ struct MovePlan {
 MovePlan planCellMove(const std::array<Layer, kLayerCount>& layers, const CellSelection& selection, int toLayer, int toColumn, bool duplicate);
 size_t applyCellMove(std::array<Layer, kLayerCount>& layers, const CellSelection& selection, int toLayer, int toColumn, bool duplicate, CellSelection* moved);
 bool swapCells(std::array<Layer, kLayerCount>& layers, int layerA, int columnA, int layerB, int columnB);
+size_t clearCells(std::array<Layer, kLayerCount>& layers, const CellSelection& selection);
+bool pushCells(std::array<Layer, kLayerCount>& layers, int layer, int column);
 
 struct CellPatch {
     bool setLoop = false;
@@ -168,6 +170,7 @@ struct FoundFile {
     unsigned long long bytes = 0;
     Kind kind = Kind::None;
     int depth = 0;
+    bool sequence = false;
 };
 
 struct FolderScan {
@@ -238,6 +241,7 @@ struct CollectItem {
     size_t references = 0;
     CollectState state = CollectState::Copy;
     std::string detail;
+    bool sequence = false;
 };
 
 struct CollectPlan {

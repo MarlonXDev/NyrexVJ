@@ -2,6 +2,7 @@
 
 #include "control/tcp_socket.hpp"
 #include "core/log.hpp"
+#include "core/utf.hpp"
 #include "platform/platform.hpp"
 
 #include <algorithm>
@@ -94,9 +95,7 @@ bool TunnelSystem::launch(const std::vector<std::string>& arguments, std::string
                 while (!line.empty() && line.back() == '\r') {
                     line.pop_back();
                 }
-                if (line.size() > 400) {
-                    line.resize(400);
-                }
+                utf::clamp(line, 400);
                 if (!line.empty()) {
                     keep->lines.push_back(line);
                     if (keep->lines.size() > 200) {

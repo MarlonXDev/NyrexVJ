@@ -3,6 +3,7 @@
 #include "app/ui_common.hpp"
 #include "core/i18n.hpp"
 #include "core/text_bitmap.hpp"
+#include "core/utf.hpp"
 #include "render/clip_library.hpp"
 
 #include <algorithm>
@@ -291,7 +292,7 @@ std::vector<std::uint8_t> App::streamDeckKeyPicture(const streamdeck::Model& mod
             std::string error;
             const bool lower = clip >= 0;
             const float pixels = static_cast<float>(n) * (lower ? 0.18f : 0.22f);
-            if (text::renderTextBitmap(label.substr(0, 40), *streamDeckFont_, pixels, bitmap, error)) {
+            if (text::renderTextBitmap(utf::cut(label, 40), *streamDeckFont_, pixels, bitmap, error)) {
                 const int top = lower ? n - static_cast<int>(static_cast<float>(n) * 0.28f) : 0;
                 if (lower) {
                     for (int y = top; y < n; ++y) {
@@ -442,7 +443,7 @@ void App::drawStreamDeckSection() {
                 ImGui::Text("%d", key + 1);
                 ImGui::TableNextColumn();
                 char label[32] = {};
-                std::strncpy(label, binding.label.c_str(), sizeof(label) - 1);
+                utf::copyTo(label, binding.label);
                 ImGui::SetNextItemWidth(-1.0f);
                 if (ImGui::InputText("##label", label, sizeof(label))) {
                     binding.label = label;
@@ -450,7 +451,7 @@ void App::drawStreamDeckSection() {
                 }
                 ImGui::TableNextColumn();
                 char target[100] = {};
-                std::strncpy(target, binding.target.c_str(), sizeof(target) - 1);
+                utf::copyTo(target, binding.target);
                 const bool known = binding.target.empty() || controlTargetIndex(binding.target) >= 0;
                 if (!known) {
                     ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.55f, 0.45f, 1.0f));
@@ -479,14 +480,14 @@ void App::drawStreamDeckSection() {
                 ImGui::PushID(100 + d);
                 ImGui::Text("%s %d", tr("Dial"), d + 1);
                 char target[100] = {};
-                std::strncpy(target, dial.target.c_str(), sizeof(target) - 1);
+                utf::copyTo(target, dial.target);
                 ImGui::SetNextItemWidth(ui::px(220.0f));
                 if (ImGui::InputTextWithHint(trId("Turn", "turn"), "layer/1/opacity", target, sizeof(target))) {
                     dial.target = target;
                     changed = true;
                 }
                 char press[100] = {};
-                std::strncpy(press, dial.press.c_str(), sizeof(press) - 1);
+                utf::copyTo(press, dial.press);
                 ImGui::SetNextItemWidth(ui::px(220.0f));
                 if (ImGui::InputTextWithHint(trId("Press", "press"), "layer/1/bypass", press, sizeof(press))) {
                     dial.press = press;

@@ -1,6 +1,7 @@
 #include "core/plugin_config.hpp"
 
 #include "core/recovery.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -213,9 +214,7 @@ PluginConfig pluginConfigFromJson(const std::string& text) {
                     value.number = item.value().get<double>();
                 } else if (item.value().is_string()) {
                     value.text = item.value().get<std::string>();
-                    if (value.text.size() > kPluginMaxStringValue) {
-                        value.text.resize(kPluginMaxStringValue);
-                    }
+                    utf::clamp(value.text, kPluginMaxStringValue);
                 } else if (item.value().is_boolean()) {
                     value.number = item.value().get<bool>() ? 1.0 : 0.0;
                 } else {
@@ -286,7 +285,7 @@ std::string pluginConfigToJson(const PluginConfig& config) {
         sync["transport"] = config.sync.transport;
         doc["sync"] = sync;
     }
-    return doc.dump(2) + "\n";
+    return doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace) + "\n";
 }
 
 PluginConfig readPluginConfig(const fs::path& dataDir) {
@@ -330,9 +329,7 @@ std::vector<PluginSafeEntry> pluginSafeListFromJson(const std::string& text) {
         if (!validPluginId(entry.id) || inPluginSafeList(entries, entry.id)) {
             continue;
         }
-        if (entry.reason.size() > 120) {
-            entry.reason.resize(120);
-        }
+        utf::clamp(entry.reason, 120);
         entries.push_back(std::move(entry));
     }
     return entries;
@@ -350,7 +347,7 @@ std::string pluginSafeListToJson(const std::vector<PluginSafeEntry>& entries) {
         item["time"] = entry.time;
         doc["disabled"].push_back(item);
     }
-    return doc.dump(2) + "\n";
+    return doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace) + "\n";
 }
 
 std::vector<PluginSafeEntry> readPluginSafeList(const fs::path& dataDir) {

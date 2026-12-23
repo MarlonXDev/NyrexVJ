@@ -278,6 +278,15 @@ bool isSafeItemName(Kind kind, const std::string& name, std::string* reason) {
     if (name.size() > kMaxNameBytes) {
         return fail("The name is too long");
     }
+    const size_t slash = kind == Kind::Media ? name.find('/') : std::string::npos;
+    if (slash != std::string::npos) {
+        const std::string folder = name.substr(0, slash);
+        const std::string file = name.substr(slash + 1);
+        if (file.find('/') != std::string::npos || !isSafeItemName(kind, folder + ".png", reason) || !isSafeItemName(kind, file, reason)) {
+            return file.find('/') != std::string::npos ? fail("The name has a character that is not allowed in file names") : false;
+        }
+        return folder.back() != ' ' && folder.back() != '.' ? true : fail("The name starts or ends with a space or ends with a dot");
+    }
     std::vector<unsigned int> points;
     if (!decodeUtf8(name, points)) {
         return fail("The name is not valid text");

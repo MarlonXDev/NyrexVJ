@@ -9,6 +9,7 @@
 #include "app/ui_targets.hpp"
 #include "control/api_security.hpp"
 #include "core/exposure.hpp"
+#include "core/utf.hpp"
 #include "platform/platform.hpp"
 
 #include <algorithm>
@@ -604,7 +605,7 @@ void App::drawApiSection() {
     ImGui::TextUnformatted(tr("Allowed web origins"));
     ImGui::SameLine();
     char originText[512] = {};
-    std::snprintf(originText, sizeof(originText), "%s", settings_.apiAllowedOrigins.c_str());
+    utf::copyTo(originText, settings_.apiAllowedOrigins);
     ImGui::SetNextItemWidth(ui::px(320.0f));
     ImGui::InputText("##apiOrigins", originText, sizeof(originText));
     if (ImGui::IsItemDeactivatedAfterEdit()) {
@@ -658,7 +659,7 @@ void App::drawApiSection() {
     ImGui::TextUnformatted(tr("Token"));
     ImGui::SameLine();
     char tokenText[96] = {};
-    std::snprintf(tokenText, sizeof(tokenText), "%s", api_.token().c_str());
+    utf::copyTo(tokenText, api_.token());
     ImGui::SetNextItemWidth(ui::px(260.0f));
     ImGui::InputText("##apiToken", tokenText, sizeof(tokenText), ImGuiInputTextFlags_ReadOnly | (showToken ? 0 : ImGuiInputTextFlags_Password));
     ImGui::SameLine();
@@ -726,7 +727,7 @@ void App::drawOscOutSection() {
     ImGui::TextUnformatted(tr("Address"));
     ImGui::SameLine();
     char host[64] = {};
-    std::snprintf(host, sizeof(host), "%s", settings_.oscOutHost.c_str());
+    utf::copyTo(host, settings_.oscOutHost);
     ImGui::SetNextItemWidth(ui::px(150.0f));
     ImGui::InputText("##oscOutHost", host, sizeof(host));
     if (ImGui::IsItemDeactivatedAfterEdit()) {
@@ -794,7 +795,7 @@ void App::drawOscOutSection() {
             OscOutParam& param = settings_.oscOutParams[i];
             ImGui::PushID(static_cast<int>(i));
             char name[40] = {};
-            std::snprintf(name, sizeof(name), "%s", param.name.c_str());
+            utf::copyTo(name, param.name);
             ImGui::SetNextItemWidth(ui::px(120.0f));
             ImGui::InputText("##name", name, sizeof(name));
             if (ImGui::IsItemDeactivatedAfterEdit()) {
@@ -804,7 +805,7 @@ void App::drawOscOutSection() {
                         clean += *c;
                     }
                 }
-                param.name = clean.empty() ? "param" : clean.substr(0, 32);
+                param.name = clean.empty() ? "param" : utf::cut(clean, 32);
                 persist();
             }
             ImGui::SameLine();
@@ -1132,7 +1133,7 @@ void App::drawProfilesSection() {
             if (control_.loadProfile(profiles[i], error)) {
                 profileMessage_ = tr("Profile loaded");
                 profileMessageGood_ = true;
-                std::snprintf(profileName_, sizeof(profileName_), "%s", profiles[i].c_str());
+                utf::copyTo(profileName_, profiles[i]);
             } else {
                 profileMessage_ = trMessage(error);
                 profileMessageGood_ = false;

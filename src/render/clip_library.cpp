@@ -21,6 +21,7 @@
 
 #include "core/log.hpp"
 #include "core/settings.hpp"
+#include "core/utf.hpp"
 #include "audio/clip_audio_source.hpp"
 #include "media/media_image.hpp"
 #include "render/clip_library_extra.hpp"
@@ -57,7 +58,7 @@ int appendModelClips(std::vector<ClipDef>& clips) {
         if (!it->is_regular_file(entryEc) || entryEc) {
             continue;
         }
-        const std::string extension = lowerCase(it->path().extension().string());
+        const std::string extension = lowerCase(utf::fromPath(it->path().extension()));
         if (extension == ".glb" || extension == ".gltf") {
             files.push_back(it->path());
         }
@@ -104,7 +105,7 @@ int appendPackClips(std::vector<ClipDef>& clips) {
         if (!it->is_regular_file(entryEc) || entryEc) {
             continue;
         }
-        if (lowerCase(it->path().extension().string()) == ".nyxclip") {
+        if (lowerCase(utf::fromPath(it->path().extension())) == ".nyxclip") {
             files.push_back(it->path());
         }
     }
@@ -149,7 +150,7 @@ std::vector<AssetFile> listFiles(const std::string& directory, std::initializer_
         if (!it->is_regular_file(entryEc) || entryEc) {
             continue;
         }
-        const std::string extension = lowerCase(it->path().extension().string());
+        const std::string extension = lowerCase(utf::fromPath(it->path().extension()));
         bool match = false;
         for (const char* wanted : extensions) {
             match = match || extension == wanted;
@@ -216,6 +217,9 @@ void fillMedia(ClipDef& def, const std::filesystem::path& file, bool external) {
     def.missing = false;
     def.external = external;
     def.error.clear();
+    def.stamp = 0;
+    def.nextStamp = 0;
+    def.nextBytes = 0;
     const auto size = std::filesystem::file_size(file, ec);
     def.bytes = ec ? 0 : static_cast<unsigned long long>(size);
 }
@@ -1559,34 +1563,71 @@ std::vector<MediaFileRef> mediaFileRefs() {
     for (size_t i = 0; i < library.size(); ++i) {
         const ClipDef& clip = library[i];
         if ((clip.kind == ClipKind::ImageFile || clip.kind == ClipKind::VideoFile || clip.kind == ClipKind::AudioFile) && !clip.path.empty()) {
-            out.push_back({i, clip.path});
+            out.push_back({i, clip.path, clip.missing ? 0 : clip.stamp, clip.bytes});
         }
     }
     return out;
 }
 
-size_t applyMediaPresence(const std::vector<std::pair<size_t, bool>>& present) {
+MediaPresence readMediaPresence(const MediaFileRef& ref) {
+    MediaPresence presence{ref.index, readMediaFileState(ref.path)};
+    const bool same = ref.stamp == presence.state.stamp && ref.bytes == presence.state.bytes;
+    presence.state.complete = presence.state.present && (same || mediaFileComplete(ref.path, presence.state));
+    return presence;
+}
+
+MediaPresenceResult applyMediaPresence(const std::vector<MediaPresence>& present) {
     const LibraryHold hold(libraryGate());
     std::vector<ClipDef>& library = mutableLibrary();
-    size_t changed = 0;
-    for (const auto& item : present) {
-        if (item.first >= library.size()) {
+    MediaPresenceResult result;
+    for (const MediaPresence& item : present) {
+        if (item.index >= library.size()) {
             continue;
         }
-        ClipDef& clip = library[item.first];
+        ClipDef& clip = library[item.index];
         if (clip.path.empty()) {
             continue;
         }
-        const bool gone = !item.second;
-        if (clip.missing != gone) {
-            clip.missing = gone;
-            if (!gone) {
-                resolvedStore().push_back(item.first);
+        const MediaFileState& state = item.state;
+        if (!state.present) {
+            clip.nextStamp = 0;
+            clip.nextBytes = 0;
+            if (!clip.missing) {
+                clip.missing = true;
+                ++result.changed;
             }
-            ++changed;
+            continue;
         }
+        if (!clip.missing && clip.stamp == 0) {
+            clip.stamp = state.stamp;
+            clip.bytes = state.bytes;
+            continue;
+        }
+        if (!clip.missing && clip.stamp == state.stamp && clip.bytes == state.bytes) {
+            clip.nextStamp = 0;
+            clip.nextBytes = 0;
+            continue;
+        }
+        if (clip.nextStamp != state.stamp || clip.nextBytes != state.bytes) {
+            clip.nextStamp = state.stamp;
+            clip.nextBytes = state.bytes;
+            clip.nextSeen = 0;
+            result.waiting = true;
+            continue;
+        }
+        if (++clip.nextSeen < (state.complete ? 1 : kUnfinishedFileChecks)) {
+            result.waiting = true;
+            continue;
+        }
+        clip.missing = false;
+        clip.stamp = state.stamp;
+        clip.bytes = state.bytes;
+        clip.nextStamp = 0;
+        clip.nextBytes = 0;
+        resolvedStore().push_back(item.index);
+        ++result.changed;
     }
-    return changed;
+    return result;
 }
 
 std::vector<size_t> takeResolvedClips() {

@@ -161,6 +161,9 @@ bool MediaManagerSystem::startExternals(std::vector<std::string> folders) {
             ++result.folders;
             result.truncated = result.truncated || scan.truncated;
             for (const media::FoundFile& file : scan.files) {
+                if (file.sequence) {
+                    continue;
+                }
                 if (result.files.size() >= kMaxExternalFiles) {
                     result.truncated = true;
                     break;
@@ -182,15 +185,13 @@ bool MediaManagerSystem::startExternals(std::vector<std::string> folders) {
 
 bool MediaManagerSystem::startPresence(std::vector<MediaFileRef> refs) {
     return begin(MediaTask::Presence, std::string(), [this, refs = std::move(refs)]() {
-        std::vector<std::pair<size_t, bool>> present;
+        std::vector<MediaPresence> present;
         present.reserve(refs.size());
         for (const MediaFileRef& ref : refs) {
             if (cancel_.load()) {
                 return;
             }
-            std::error_code ec;
-            const bool exists = fs::is_regular_file(media::pathFromText(ref.path), ec) && !ec;
-            present.emplace_back(ref.index, exists);
+            present.push_back(readMediaPresence(ref));
         }
         std::lock_guard<std::mutex> lock(mutex_);
         presence_ = std::move(present);
@@ -239,9 +240,9 @@ std::optional<MediaExternalResult> MediaManagerSystem::takeExternals() {
     return out;
 }
 
-std::optional<std::vector<std::pair<size_t, bool>>> MediaManagerSystem::takePresence() {
+std::optional<std::vector<MediaPresence>> MediaManagerSystem::takePresence() {
     std::lock_guard<std::mutex> lock(mutex_);
-    std::optional<std::vector<std::pair<size_t, bool>>> out = std::move(presence_);
+    std::optional<std::vector<MediaPresence>> out = std::move(presence_);
     presence_.reset();
     return out;
 }

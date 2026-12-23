@@ -273,7 +273,7 @@ bool installFromZip(const fs::path& zip, const fs::path& pluginsDir, const Entry
         fs::remove(folder / "official.json", ec);
         nlohmann::json marker = {{"id", entry.id}, {"version", entry.version}};
         std::ofstream out(folder / "official.json", std::ios::binary | std::ios::trunc);
-        out << marker.dump(2) << "\n";
+        out << marker.dump(2, ' ', false, nlohmann::json::error_handler_t::replace) << "\n";
         if (!out) {
             fs::remove_all(staging, ec);
             error = "The plugin could not be unpacked";

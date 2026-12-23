@@ -196,6 +196,7 @@ struct Settings {
     bool gamepadInput = false;
     bool autoRestart = false;
     bool presetsNewestFirst = false;
+    bool browserSingleClick = false;
     bool twitchEnabled = false;
     bool oscQueryEnabled = false;
     bool hoverPreview = true;

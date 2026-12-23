@@ -349,7 +349,7 @@ std::string dmxBindingsToJson(const std::vector<DmxBinding>& bindings) {
         list.push_back(std::move(entry));
     }
     doc["bindings"] = std::move(list);
-    return doc.dump(2);
+    return doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool dmxBindingsFromJson(const std::string& text, std::vector<DmxBinding>& bindings, int& skipped, std::string& error) {

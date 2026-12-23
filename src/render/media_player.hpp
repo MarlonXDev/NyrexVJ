@@ -84,6 +84,7 @@ public:
     const std::string& openedPath() const { return openPath_; }
 
     bool thumbnailDone = false;
+    bool usedByDeck = false;
 
 private:
     struct ImageLoad {

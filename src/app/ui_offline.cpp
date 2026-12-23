@@ -215,6 +215,7 @@ void App::renderClipToFile(int layerIndex, int column) {
     }
     auto onlyStore = std::make_unique<Composition>(engine_.comp);
     Composition& only = *onlyStore;
+    only.keptHome = noKeptLayers();
     for (int l = 0; l < kLayerCount; ++l) {
         Layer& layer = only.layers[static_cast<size_t>(l)];
         if (l != layerIndex) {

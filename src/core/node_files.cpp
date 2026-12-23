@@ -2,6 +2,7 @@
 
 #include "core/log.hpp"
 #include "core/recovery.hpp"
+#include "core/utf.hpp"
 #include "core/venue_setup.hpp"
 
 #include <algorithm>
@@ -106,9 +107,7 @@ std::string uniqueGraphName(const fs::path& folder, const std::string& wanted) {
     if (!graphExists(folder, base)) {
         return base;
     }
-    if (base.size() > 54) {
-        base.resize(54);
-    }
+    utf::clamp(base, 54);
     for (int n = 2; n < 1000; ++n) {
         const std::string candidate = sanitizeGraphName(base + " " + std::to_string(n));
         if (!graphExists(folder, candidate)) {

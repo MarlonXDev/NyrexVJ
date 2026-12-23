@@ -1,5 +1,6 @@
 #include "app/transport_selftest.hpp"
 
+#include "app/deck_selftest.hpp"
 #include "core/clip_transport.hpp"
 #include "core/composition.hpp"
 #include "core/launch_quantizer.hpp"
@@ -650,6 +651,7 @@ int runTransportSelfTest(Engine& engine, const std::string& outputPath) {
     testPersistent(rig, report);
     testPreset(rig, report);
     testLooseClip(rig, report);
+    runDeckChecks(engine, [&report](bool ok, const std::string& name, const std::string& detail) { report.check(ok, name, detail); });
     testCost(rig, report, out);
     rig.reset();
     out["checks"] = report.items();

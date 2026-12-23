@@ -1,5 +1,6 @@
 #include "scene3d/scene_doc.hpp"
 
+#include "core/utf.hpp"
 #include "scene3d/geometry_graph_json.hpp"
 
 #include <nlohmann/json.hpp>
@@ -50,12 +51,7 @@ std::string cleanName(std::string name, const std::string& fallback) {
         }
         out.push_back(c);
     }
-    while (out.size() > kDocMaxNameBytes) {
-        out.pop_back();
-        while (!out.empty() && (static_cast<unsigned char>(out.back()) & 0xC0) == 0x80) {
-            out.pop_back();
-        }
-    }
+    utf::clamp(out, kDocMaxNameBytes);
     const auto first = out.find_first_not_of(' ');
     if (first == std::string::npos) {
         return fallback;
@@ -220,9 +216,7 @@ enum class BindingOwner { Object, Light, Camera };
 
 void addNote(std::vector<std::string>& notes, std::string text) {
     if (notes.size() < kDocMaxNotes) {
-        if (text.size() > 200) {
-            text.resize(200);
-        }
+        utf::clamp(text, 200);
         notes.push_back(std::move(text));
     } else if (notes.size() == kDocMaxNotes) {
         notes.push_back("more notes were left out");
@@ -778,15 +772,7 @@ std::string docCopyName(const SceneDoc& doc, const std::string& name) {
     if (dot != std::string::npos && dot + 4 == base.size() && std::all_of(base.begin() + static_cast<std::ptrdiff_t>(dot) + 1, base.end(), [](char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; })) {
         base.resize(dot);
     }
-    if (base.size() > kDocMaxNameBytes - 4) {
-        base.resize(kDocMaxNameBytes - 4);
-        while (!base.empty() && (static_cast<unsigned char>(base.back()) & 0xC0) == 0x80) {
-            base.pop_back();
-        }
-        if (!base.empty() && (static_cast<unsigned char>(base.back()) & 0x80) != 0) {
-            base.pop_back();
-        }
-    }
+    utf::clamp(base, kDocMaxNameBytes - 4);
     std::set<std::string> used;
     for (const DocObject& o : doc.objects) {
         used.insert(o.name);
@@ -1420,7 +1406,7 @@ std::string docToJson(const SceneDoc& source) {
         }
         root["graphs"] = std::move(graphs);
     }
-    return root.dump(2);
+    return root.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool docFromJson(const std::string& text, SceneDoc& doc, std::string& error) {
@@ -1763,7 +1749,7 @@ std::string materialPresetsToJson(const std::vector<DocMaterialPreset>& presets)
         list.push_back(std::move(entry));
     }
     root["presets"] = std::move(list);
-    return root.dump(2);
+    return root.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool materialPresetsFromJson(const std::string& text, std::vector<DocMaterialPreset>& presets, std::string& error) {

@@ -26,15 +26,35 @@ void clampShape(Composition& comp);
 
 std::string renumberLayerTarget(const std::string& target, const std::vector<int>& map);
 
-struct LayerOrderWatch {
-    std::vector<std::uint32_t> previous;
-    std::uint32_t next = 1;
+struct CellMove {
+    int fromLayer = 0;
+    int fromColumn = 0;
+    int toLayer = 0;
+    int toColumn = 0;
 };
 
-std::vector<int> followLayerOrder(Composition& comp, LayerOrderWatch& watch);
+struct ShapeChange {
+    std::vector<int> layers;
+    std::vector<int> columns;
+    std::vector<CellMove> cells;
+    bool empty() const { return layers.empty() && columns.empty() && cells.empty(); }
+};
+
+struct ShapeWatch {
+    bool ready = false;
+    ShapeOrder order;
+    int deck = -1;
+    std::array<CellIds, kLayerCount> cells{};
+};
+
+ShapeChange followShape(const Composition& comp, ShapeWatch& watch);
+std::string renumberTarget(const std::string& target, const ShapeChange& change);
+void restoreShapeOrder(Composition& comp, const ShapeOrder& order);
+int layerAfter(const ShapeOrder& before, const ShapeOrder& after, int layer);
 
 bool insertDeck(Composition& comp, int at);
 bool moveDeck(Composition& comp, int from, int to);
 bool importDeck(Composition& comp, const Composition& other, int fromDeck, int toDeck);
+void startFirstColumn(std::array<Layer, kLayerCount>& layers);
 
 }

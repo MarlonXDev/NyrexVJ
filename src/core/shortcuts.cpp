@@ -1,6 +1,7 @@
 #include "core/shortcuts.hpp"
 
 #include "core/recovery.hpp"
+#include "core/utf.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -26,6 +27,9 @@ const ActionInfo kActions[] = {
     {Action::Redo, "redo", "Redo", Scope::Global},
     {Action::Copy, "copy", "Copy", Scope::Global},
     {Action::Paste, "paste", "Paste", Scope::Global},
+    {Action::Cut, "cut", "Cut", Scope::Global},
+    {Action::ClearCells, "cells.clear", "Clear the selected cells", Scope::Global},
+    {Action::SaveShow, "show.save", "Save the show", Scope::Global},
     {Action::Settings, "settings", "Open settings", Scope::Global},
     {Action::Record, "record", "Start or stop recording", Scope::Global},
     {Action::Manual, "manual", "Open the manual", Scope::Global},
@@ -385,6 +389,17 @@ Binding defaultBinding(Action action) {
         break;
     case Action::Paste:
         binding.key = "V";
+        binding.ctrl = true;
+        break;
+    case Action::Cut:
+        binding.key = "X";
+        binding.ctrl = true;
+        break;
+    case Action::ClearCells:
+        binding.key = "Delete";
+        break;
+    case Action::SaveShow:
+        binding.key = "S";
         binding.ctrl = true;
         break;
     case Action::Settings:
@@ -919,6 +934,9 @@ bool conflictsWith(Action first, Action second) {
         if (actsOnProject(global) && editor != Scope::Pixelmap) {
             return false;
         }
+        if (global == Action::ClearCells || (global == Action::SaveShow && (editor == Scope::Creator || editor == Scope::Shader))) {
+            return false;
+        }
         if (global == Action::Tap && editor == Scope::Timeline) {
             return false;
         }
@@ -932,7 +950,7 @@ bool conflictsWith(Action first, Action second) {
 }
 
 bool actsOnProject(Action action) {
-    return action == Action::Undo || action == Action::Redo || action == Action::Copy || action == Action::Paste;
+    return action == Action::Undo || action == Action::Redo || action == Action::Copy || action == Action::Paste || action == Action::Cut || action == Action::ClearCells;
 }
 
 bool available(Action action, const Focus& focus) {
@@ -944,6 +962,9 @@ bool available(Action action, const Focus& focus) {
     }
     if (action == Action::Tap) {
         return !focus.timeline;
+    }
+    if (action == Action::SaveShow) {
+        return !focus.creator && !focus.nodes;
     }
     return true;
 }
@@ -1049,7 +1070,7 @@ std::string Table::toJson() const {
         map[kActions[i].id] = format(bindings_[static_cast<size_t>(i)]);
     }
     doc["bindings"] = map;
-    return doc.dump(2) + "\n";
+    return doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace) + "\n";
 }
 
 LoadResult Table::fromJson(const std::string& text) {
@@ -1238,7 +1259,7 @@ bool validPresetName(const std::string& name, std::string& error) {
 namespace {
 
 fs::path presetPath(const fs::path& folder, const std::string& name) {
-    return folder / (name + ".json");
+    return folder / utf::toPath(name + ".json");
 }
 
 }
@@ -1254,7 +1275,7 @@ std::vector<std::string> userPresets(const fs::path& folder) {
         if (!it->is_regular_file(entryEc) || entryEc || it->path().extension() != ".json") {
             continue;
         }
-        const std::string stem = it->path().stem().string();
+        const std::string stem = utf::fromPath(it->path().stem());
         std::string error;
         if (validPresetName(stem, error)) {
             names.push_back(stem);

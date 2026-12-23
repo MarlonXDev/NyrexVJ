@@ -2,6 +2,7 @@
 
 #include "core/generator_files.hpp"
 #include "core/recovery.hpp"
+#include "core/utf.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -98,9 +99,7 @@ VAlign vAlignFromName(const std::string& name) {
 void clampDoc(TextDoc& doc) {
     const DecodeResult decoded = decodeUtf8(doc.text);
     doc.text = encodeUtf8(decoded.text);
-    if (doc.font.size() > 120) {
-        doc.font.resize(120);
-    }
+    utf::clamp(doc.font, 120);
     doc.size = std::clamp(doc.size, 0.02f, 0.9f);
     doc.lineSpacing = std::clamp(doc.lineSpacing, 0.5f, 3.0f);
     doc.tracking = std::clamp(doc.tracking, -0.5f, 2.0f);
@@ -152,7 +151,7 @@ std::string textDocToJson(const TextDoc& source) {
     if (doc.rotation != 0.0f) {
         node["rotation"] = doc.rotation;
     }
-    return node.dump(2);
+    return node.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool textDocFromJson(const std::string& text, TextDoc& doc, std::string& error, std::vector<std::string>* warnings) {

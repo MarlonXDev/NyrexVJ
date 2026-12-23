@@ -3,6 +3,7 @@
 #include "core/i18n.hpp"
 #include "core/log.hpp"
 #include "core/record_plan.hpp"
+#include "core/utf.hpp"
 #include "media/video_decoder.hpp"
 #include "media/video_recorder.hpp"
 #include "platform/platform.hpp"
@@ -667,7 +668,7 @@ void App::drawRecordingPage() {
         ImGui::EndDisabled();
         {
             char snapshot[1024];
-            std::snprintf(snapshot, sizeof(snapshot), "%s", settings_.snapshotFolder.c_str());
+            utf::copyTo(snapshot, settings_.snapshotFolder);
             const std::string snapshotDefault = pathToUtf8(std::filesystem::path(userDataDir()) / "snapshots");
             ImGui::SetNextItemWidth(ui::px(-250.0f));
             if (ImGui::InputTextWithHint(trId("Snapshot folder", "snapFolder"), snapshotDefault.c_str(), snapshot, sizeof(snapshot))) {

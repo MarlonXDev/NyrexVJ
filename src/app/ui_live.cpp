@@ -5,6 +5,7 @@
 #include "core/ndi_runtime.hpp"
 #include "core/omt_runtime.hpp"
 #include "core/stream_url.hpp"
+#include "core/utf.hpp"
 #include "media/stream_capture.hpp"
 #include "platform/platform.hpp"
 
@@ -214,7 +215,7 @@ void App::drawStreamControls(int slot) {
     char* buffer = streamText_[index].data();
     if (!streamTyping_[index]) {
         const std::string& stored = settings_.streamInputs[index];
-        std::snprintf(buffer, streamText_[index].size(), "%s", stored.c_str());
+        utf::copyTo(buffer, streamText_[index].size(), stored);
     }
     const bool hidden = stream::maskUrl(buffer) != buffer;
     ImGuiInputTextFlags flags = ImGuiInputTextFlags_EnterReturnsTrue;

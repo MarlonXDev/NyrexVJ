@@ -1,5 +1,6 @@
 #include "check.hpp"
 #include "core/composition.hpp"
+#include "core/composition_shape.hpp"
 #include "core/edit_clipboard.hpp"
 #include "core/edit_history.hpp"
 #include "control/control_targets.hpp"
@@ -11,6 +12,7 @@
 #include <chrono>
 #include <functional>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <memory>
 #include <string>
@@ -950,9 +952,196 @@ void testPastTheLimitTheOldestStepIsForgotten() {
     CHECK(comp.layers[0].opacity > 0.2f && comp.layers[0].opacity < 1.0f);
 }
 
+struct Animated : Fixture {
+    double time = 0.0;
+    bool guarded = true;
+
+    explicit Animated(bool watch) : guarded(watch) {
+        comp.layers[0].setCell(0, 3);
+        comp.layers[1].setCell(0, 4);
+        comp.layers[1].fx[0].effect = 2;
+        comp.master.fx[0].effect = 1;
+        history.reset(comp);
+    }
+
+    void write() {
+        const float wave = 0.5f + 0.4f * static_cast<float>(std::sin(time * 3.0));
+        comp.layers[1].opacity = wave;
+        comp.layers[1].transform.x = wave * 0.5f;
+        comp.layers[1].fx[0].params[0] = wave;
+        comp.layers[1].clipOpacity[0] = wave;
+        comp.master.fx[0].opacity = wave;
+        comp.groups[0].opacity = wave;
+    }
+
+    void play(double seconds) {
+        for (double end = time + seconds; time < end; time += 1.0 / 60.0) {
+            if (guarded) {
+                history.beginAutomation(comp);
+            }
+            write();
+            if (guarded) {
+                history.endAutomation(comp);
+            }
+            history.observe(comp, 1.0 / 60.0, false);
+        }
+    }
+};
+
+void testWithoutTheWatchAnAnimationSwallowsTheSteps() {
+    Animated show(false);
+    show.play(1.0);
+    show.comp.layers[0].opacity = 0.4f;
+    show.play(1.0);
+    show.comp.layers[2].opacity = 0.6f;
+    show.play(1.0);
+    CHECK(show.history.undoCount() == 0);
+    CHECK(show.history.undo(show.comp, kClips));
+    CHECK(show.comp.layers[0].opacity == 1.0f && show.comp.layers[2].opacity == 1.0f);
+    show.play(0.1);
+    show.history.checkpoint(show.comp);
+    CHECK(!show.history.canRedo());
+}
+
+void testAnAnimationNeitherJoinsNorBlocksSteps() {
+    Animated show(true);
+    nvj::EditHistory& history = show.history;
+    nvj::Composition& comp = show.comp;
+    show.play(2.0);
+    CHECK(!history.canUndo() && history.undoCount() == 0);
+    comp.layers[0].opacity = 0.4f;
+    show.play(1.0);
+    CHECK(history.undoCount() == 1);
+    comp.layers[1].blend = nvj::BlendMultiply;
+    comp.layers[1].fx[0].params[1] = 0.9f;
+    show.play(1.0);
+    CHECK(history.undoCount() == 2);
+    comp.layers[1].fx[1].effect = 5;
+    show.play(1.0);
+    CHECK(history.undoCount() == 3);
+
+    const float before = comp.layers[1].opacity;
+    CHECK(history.undo(comp, kClips));
+    CHECK(history.lastResult().skipped == 0 && history.lastResult().changed == 1);
+    CHECK(comp.layers[1].fx[1].effect == -1);
+    CHECK(comp.layers[1].opacity == before);
+    CHECK(comp.layers[1].blend == nvj::BlendMultiply);
+    show.play(2.0);
+    CHECK(history.canRedo() && history.redoCount() == 1 && history.undoCount() == 2);
+    CHECK(history.undo(comp, kClips));
+    CHECK(comp.layers[1].blend != nvj::BlendMultiply);
+    CHECK(comp.layers[1].fx[0].params[1] != 0.9f);
+    CHECK(comp.layers[0].opacity == 0.4f);
+    show.play(1.0);
+    CHECK(history.undo(comp, kClips));
+    CHECK(comp.layers[0].opacity == 1.0f);
+    CHECK(!history.canUndo() && history.redoCount() == 3);
+    show.play(3.0);
+    CHECK(history.redo(comp, kClips) && history.redo(comp, kClips) && history.redo(comp, kClips));
+    CHECK(history.lastResult().skipped == 0);
+    CHECK(comp.layers[0].opacity == 0.4f && comp.layers[1].blend == nvj::BlendMultiply && comp.layers[1].fx[1].effect == 5 && comp.layers[1].fx[0].params[1] == 0.9f);
+}
+
+void testAnEditOfAnAnimatedValueIsStillAStep() {
+    Fixture fixture;
+    nvj::EditHistory& history = fixture.history;
+    nvj::Composition& comp = fixture.comp;
+    comp.layers[0].opacity = 0.5f;
+    settle(history, comp);
+    CHECK(history.undoCount() == 1);
+    for (int i = 0; i < 30; ++i) {
+        history.beginAutomation(comp);
+        comp.layers[0].opacity = 0.5f + 0.01f * static_cast<float>(i);
+        history.endAutomation(comp);
+        history.observe(comp, 1.0 / 60.0, false);
+    }
+    CHECK(history.undoCount() == 1 && history.canUndo());
+    CHECK(history.undo(comp, kClips));
+    CHECK(history.lastResult().skipped == 0);
+    CHECK(comp.layers[0].opacity == 1.0f);
+}
+
+void testMovingLayersUnderAnAnimation() {
+    Fixture fixture;
+    nvj::EditHistory& history = fixture.history;
+    nvj::Composition& comp = fixture.comp;
+    comp.layerCount = 4;
+    comp.layers[1].setCell(0, 4);
+    comp.layers[2].setCell(0, 5);
+    nvj::numberCells(comp);
+    history.reset(comp);
+    int target = 1;
+    nvj::ShapeWatch watch;
+    nvj::followShape(comp, watch);
+    const auto play = [&](int frames) {
+        for (int i = 0; i < frames; ++i) {
+            const nvj::ShapeChange change = nvj::followShape(comp, watch);
+            if (!change.layers.empty()) {
+                target = change.layers[static_cast<size_t>(target)];
+            }
+            history.beginAutomation(comp);
+            comp.layers[static_cast<size_t>(target)].opacity = 0.2f + 0.01f * static_cast<float>(i % 20);
+            history.endAutomation(comp);
+            history.observe(comp, 1.0 / 60.0, false);
+        }
+    };
+    play(10);
+    {
+        nvj::EditHistory::Transaction batch(history, comp);
+        CHECK(nvj::moveLayer(comp, 1, 2));
+    }
+    play(60);
+    CHECK(target == 2 && comp.layers[2].cells[0] == 4);
+    CHECK(history.undoCount() == 1);
+    CHECK(history.undo(comp, kClips));
+    CHECK(history.lastResult().skipped == 0);
+    CHECK(comp.layers[1].cells[0] == 4 && comp.layers[2].cells[0] == 5);
+    CHECK(comp.layers[2].opacity == 1.0f);
+    play(60);
+    CHECK(target == 1);
+    CHECK(comp.layers[2].opacity == 1.0f && comp.layers[1].opacity < 0.5f);
+    CHECK(history.redo(comp, kClips));
+    CHECK(history.lastResult().skipped == 0);
+    play(10);
+    CHECK(target == 2 && comp.layers[2].cells[0] == 4 && comp.layers[1].opacity == 1.0f);
+}
+
+void testKeptLayersKeepTheirHomeThroughUndo() {
+    Fixture fixture;
+    nvj::EditHistory& history = fixture.history;
+    nvj::Composition& comp = fixture.comp;
+    comp.deckUsed[1] = true;
+    comp.layers[3].setCell(0, 7);
+    comp.layers[3].keepOnDeckSwitch = true;
+    comp.decks[1].layers[3].setCell(0, 9);
+    nvj::numberCells(comp);
+    history.reset(comp);
+    CHECK(nvj::selectDeck(comp, 1));
+    settle(history, comp);
+    CHECK(comp.layers[3].cells[0] == 7);
+    CHECK(history.undoCount() == 0);
+    comp.layers[3].opacity = 0.3f;
+    settle(history, comp);
+    CHECK(history.undoCount() == 1);
+    CHECK(history.undo(comp, kClips));
+    CHECK(history.lastResult().skipped == 0);
+    CHECK(comp.layers[3].opacity == 1.0f && comp.layers[3].cells[0] == 7);
+    CHECK(history.redo(comp, kClips));
+    CHECK(comp.layers[3].opacity == 0.3f);
+    CHECK(nvj::selectDeck(comp, 0));
+    CHECK(comp.layers[3].cells[0] == 7 && comp.layers[3].opacity == 0.3f);
+    CHECK(comp.decks[1].layers[3].cells[0] == 9);
+    CHECK(comp.decks[1].layers[3].opacity == 1.0f);
+}
+
 }
 
 int main() {
+    testWithoutTheWatchAnAnimationSwallowsTheSteps();
+    testAnAnimationNeitherJoinsNorBlocksSteps();
+    testAnEditOfAnAnimatedValueIsStillAStep();
+    testMovingLayersUnderAnAnimation();
+    testKeptLayersKeepTheirHomeThroughUndo();
     testGroupsAreUndone();
     testBatchIsOneStep();
     testNestedTransactionAndBlockedUndo();

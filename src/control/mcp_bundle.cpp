@@ -106,7 +106,7 @@ std::string manifestJson(const std::string& url, const std::string& token, const
         {"entry_point", "server/index.js"},
         {"mcp_config", {{"command", "node"}, {"args", nlohmann::json::array({"${__dirname}/server/index.js"})}, {"env", {{"NYREXVJ_URL", url}, {"NYREXVJ_TOKEN", token}}}}}};
     manifest["compatibility"] = {{"platforms", nlohmann::json::array({"win32", "darwin", "linux"})}, {"runtimes", {{"node", ">=18.0.0"}}}};
-    return manifest.dump(2);
+    return manifest.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 std::string proxyScript() {
@@ -174,7 +174,7 @@ std::string codexCommand(const std::string& url, const std::string& token) {
 std::string desktopConfig(const std::string& url, const std::string& token) {
     nlohmann::json config;
     config["mcpServers"]["nyrexvj"] = {{"command", "npx"}, {"args", nlohmann::json::array({"-y", "mcp-remote", url, "--header", "Authorization: Bearer " + token})}};
-    return config.dump(2);
+    return config.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 }

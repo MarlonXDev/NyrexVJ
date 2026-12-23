@@ -17,6 +17,7 @@
 #include "core/plugin_host.hpp"
 #include "core/plugin_manifest.hpp"
 #include "core/plugin_params.hpp"
+#include "core/utf.hpp"
 #include "render/clip_library.hpp"
 #include "scene3d/scene_pack.hpp"
 #include "render/effect_library_extra.hpp"
@@ -995,7 +996,7 @@ NodeScan refreshNodeEffects(const std::string& forceName) {
         if (match->stamp == def.stamp && match->bytes == def.bytes && def.error != "The effect file is gone" && def.name != forceName) {
             continue;
         }
-        def.path = match->path.string();
+        def.path = utf::fromPath(match->path);
         if (fillGraphDef(def, *match)) {
             scan.changed.push_back(i);
         }
@@ -1021,7 +1022,7 @@ NodeScan refreshNodeEffects(const std::string& forceName) {
         def.paramNames = {nullptr, nullptr, nullptr, nullptr};
         def.defaults = {0.5f, 0.5f, 0.5f, 0.5f};
         def.isGraph = true;
-        def.path = file.path.string();
+        def.path = utf::fromPath(file.path);
         graphNames().emplace_back();
         def.graphSlot = static_cast<int>(graphNames().size()) - 1;
         fillGraphDef(def, file);

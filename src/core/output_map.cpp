@@ -6,6 +6,7 @@
 
 #include "core/output_map_json.hpp"
 #include "core/spatial_mesh.hpp"
+#include "core/utf.hpp"
 
 #include "scene3d/image_decode.hpp"
 
@@ -320,7 +321,7 @@ bool moveSliceToOutput(OutputSpec& from, int index, OutputSpec& to) {
     OutputSlice moved;
     moved.map = sliceMapping(from, index);
     moved.map.fill = false;
-    moved.name = sliceName(from, index).substr(0, 40);
+    moved.name = utf::cut(sliceName(from, index), 40);
     moved.enabled = index == 0 || from.slices[static_cast<size_t>(index - 1)].enabled;
     moved.id = to.nextSliceId++;
     to.slices.push_back(moved);
@@ -334,7 +335,7 @@ bool duplicateSlice(OutputSpec& spec, int index) {
     OutputSlice copy;
     copy.map = sliceMapping(spec, index);
     copy.map.fill = false;
-    copy.name = (sliceName(spec, index) + " copy").substr(0, 40);
+    copy.name = utf::cut(sliceName(spec, index) + " copy", 40);
     copy.id = spec.nextSliceId++;
     spec.slices.push_back(copy);
     return true;
@@ -383,7 +384,7 @@ bool repeatSlice(OutputSpec& spec, int index) {
     }
     map.slice[0] = clampf(map.slice[0] + sx, 0.0f, 1.0f - map.slice[2]);
     map.slice[1] = clampf(map.slice[1] + sy, 0.0f, 1.0f - map.slice[3]);
-    spec.slices.back().name = sliceName(spec, index).substr(0, 36) + " " + std::to_string(sliceCount(spec));
+    spec.slices.back().name = utf::cut(sliceName(spec, index), 36) + " " + std::to_string(sliceCount(spec));
     return true;
 }
 
@@ -499,9 +500,7 @@ void fitSliceToInput(OutputMapping& map) {
 
 void normalizeSpec(OutputSpec& spec) {
     spec.delayFrames = clampDelay(spec.delayFrames);
-    if (spec.ndiName.size() > 60) {
-        spec.ndiName.resize(60);
-    }
+    utf::clamp(spec.ndiName, 60);
     if (spec.guideImage.size() > 1024) {
         spec.guideImage.clear();
     }
@@ -516,9 +515,7 @@ void normalizeSpec(OutputSpec& spec) {
     }
     for (size_t i = 0; i < spec.slices.size(); ++i) {
         OutputSlice& slice = spec.slices[i];
-        if (slice.name.size() > 40) {
-            slice.name.resize(40);
-        }
+        utf::clamp(slice.name, 40);
         if (slice.name.empty()) {
             slice.name = "Slice " + std::to_string(i + 2);
         }
@@ -557,9 +554,7 @@ void normalizeSpec(OutputSpec& spec) {
     }
     for (size_t g = 0; g < spec.sliceGroups.size(); ++g) {
         SliceGroup& group = spec.sliceGroups[g];
-        if (group.name.size() > 40) {
-            group.name.resize(40);
-        }
+        utf::clamp(group.name, 40);
         if (group.name.empty()) {
             group.name = "Group " + std::to_string(g + 1);
         }
@@ -607,7 +602,7 @@ int addSliceGroup(OutputSpec& spec, const std::string& name) {
         return -1;
     }
     SliceGroup group;
-    group.name = name.empty() ? "Group " + std::to_string(spec.sliceGroups.size() + 1) : name.substr(0, 40);
+    group.name = name.empty() ? "Group " + std::to_string(spec.sliceGroups.size() + 1) : utf::cut(name, 40);
     spec.sliceGroups.push_back(std::move(group));
     return static_cast<int>(spec.sliceGroups.size()) - 1;
 }
@@ -1789,7 +1784,7 @@ bool monitorIdFromJson(const nlohmann::json& doc, MonitorId& id) {
         return std::clamp(it->get<int>(), low, high);
     };
     MonitorId result;
-    result.name = name->get<std::string>().substr(0, kMaxMonitorNameLength);
+    result.name = utf::cut(name->get<std::string>(), kMaxMonitorNameLength);
     result.width = number("width", 0, 65535);
     result.height = number("height", 0, 65535);
     result.x = number("x", -1000000, 1000000);
@@ -1897,7 +1892,7 @@ bool readBool(const nlohmann::json& doc, const char* key, bool fallback) {
 std::string readName(const nlohmann::json& doc, const std::string& fallback) {
     auto name = doc.find("name");
     if (name != doc.end() && name->is_string() && !name->get<std::string>().empty()) {
-        return name->get<std::string>().substr(0, 40);
+        return utf::cut(name->get<std::string>(), 40);
     }
     return fallback;
 }
@@ -2147,7 +2142,7 @@ bool outputFromJson(const nlohmann::json& doc, OutputSpec& spec) {
         result.ndi = readBool(*ndi, "enabled", false);
         auto ndiName = ndi->find("name");
         if (ndiName != ndi->end() && ndiName->is_string()) {
-            result.ndiName = ndiName->get<std::string>().substr(0, 60);
+            result.ndiName = utf::cut(ndiName->get<std::string>(), 60);
         }
         result.ndiAlpha = readBool(*ndi, "alpha", false);
         result.ndi16 = readBool(*ndi, "bits16", false);
@@ -2160,7 +2155,7 @@ bool outputFromJson(const nlohmann::json& doc, OutputSpec& spec) {
         result.omt = readBool(*omtEntry, "enabled", false);
         auto omtName = omtEntry->find("name");
         if (omtName != omtEntry->end() && omtName->is_string()) {
-            result.omtName = omtName->get<std::string>().substr(0, 60);
+            result.omtName = utf::cut(omtName->get<std::string>(), 60);
         }
         auto quality = omtEntry->find("quality");
         if (quality != omtEntry->end() && quality->is_number_integer()) {
@@ -2175,7 +2170,7 @@ bool outputFromJson(const nlohmann::json& doc, OutputSpec& spec) {
         result.spout = readBool(*spout, "enabled", false);
         auto spoutName = spout->find("name");
         if (spoutName != spout->end() && spoutName->is_string()) {
-            result.spoutName = spoutName->get<std::string>().substr(0, 60);
+            result.spoutName = utf::cut(spoutName->get<std::string>(), 60);
         }
     }
     result.guideImage.clear();

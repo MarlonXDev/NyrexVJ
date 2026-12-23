@@ -5,6 +5,7 @@
 #include "core/log.hpp"
 #include "core/pixel_map.hpp"
 #include "core/settings.hpp"
+#include "core/utf.hpp"
 #include "render/dmx_strip.hpp"
 
 #include <algorithm>
@@ -682,7 +683,7 @@ void App::drawStageToolConnection() {
         ImGui::TextUnformatted(tr("Send one test value"));
         ImGui::TextDisabled("%s", tr("Sends a single OSC message to the VRChat address above. A running VRChat output overwrites the value on its next update."));
         if (tool.testName[0] == '\0' && !vrchat.params.empty()) {
-            std::snprintf(tool.testName, sizeof(tool.testName), "%s", vrchat.params.front().name.c_str());
+            utf::copyTo(tool.testName, vrchat.params.front().name);
         }
         ImGui::SetNextItemWidth(ui::px(220.0f));
         ImGui::InputText(tr("Parameter name"), tool.testName, sizeof(tool.testName));
@@ -691,7 +692,7 @@ void App::drawStageToolConnection() {
             if (ui::beginCombo("##toolTestPick", tr("Pick"))) {
                 for (const VrchatParam& param : vrchat.params) {
                     if (ImGui::Selectable(param.name.c_str(), false)) {
-                        std::snprintf(tool.testName, sizeof(tool.testName), "%s", param.name.c_str());
+                        utf::copyTo(tool.testName, param.name);
                     }
                 }
                 ImGui::EndCombo();
@@ -734,8 +735,8 @@ void App::drawStageToolProfiles() {
             const std::string label = profile.name + "  (" + std::to_string(profile.dmx.lanes.size()) + " " + tr("channel rows") + ", " + std::to_string(profile.vrchat.params.size()) + " " + tr("parameters") + ")###profile" + std::to_string(i);
             if (ImGui::Selectable(label.c_str(), tool.selected == static_cast<int>(i))) {
                 tool.selected = static_cast<int>(i);
-                std::snprintf(tool.profileName, sizeof(tool.profileName), "%s", profile.name.c_str());
-                std::snprintf(tool.profileNote, sizeof(tool.profileNote), "%s", profile.note.c_str());
+                utf::copyTo(tool.profileName, profile.name);
+                utf::copyTo(tool.profileNote, profile.note);
                 tool.withTargets = profile.targets;
             }
         }
@@ -856,7 +857,7 @@ void App::drawStageToolProfiles() {
         ImGui::TextDisabled("%s", tr("A profile file holds one profile. Importing adds it to the list under a free name and never applies it."));
         if (tool.path[0] == '\0') {
             const std::string defaultPath = (std::filesystem::path(userDataDir()) / "stage-profile.json").string();
-            std::snprintf(tool.path, sizeof(tool.path), "%s", defaultPath.c_str());
+            utf::copyTo(tool.path, defaultPath);
         }
         ImGui::SetNextItemWidth(ui::px(-230.0f));
         ImGui::InputTextWithHint("##profilePath", tr("File path"), tool.path, sizeof(tool.path));

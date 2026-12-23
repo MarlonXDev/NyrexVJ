@@ -2,6 +2,7 @@
 #include "core/composition.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <cmath>
 #include <string>
@@ -118,12 +119,178 @@ int reactModeFromName(const std::string& name) {
     return indexByName(kReactModeNames, EffectReactModeCount, name, ReactParameter);
 }
 
+std::uint32_t nextShapeId() {
+    static std::atomic<std::uint32_t> next{1024};
+    std::uint32_t id = next.fetch_add(1, std::memory_order_relaxed);
+    if (id < 1024) {
+        next.store(1025, std::memory_order_relaxed);
+        id = 1024;
+    }
+    return id;
+}
+
+void restartShapeOrder(ShapeOrder& order) {
+    order = ShapeOrder{};
+    order.epoch = nextShapeId();
+}
+
+CellData readCell(const Layer& layer, int column) {
+    CellData data;
+    if (column < 0 || column >= kColumnCount) {
+        return data;
+    }
+    const size_t c = static_cast<size_t>(column);
+    data.clip = layer.cells[c];
+    data.label = layer.labels[c];
+    data.playback = layer.playback[c];
+    data.transport = layer.transport[c];
+    data.transform = layer.clipTransform[c];
+    data.fx = layer.clipFx[c];
+    data.opacity = layer.clipOpacity[c];
+    data.note = layer.notes[c];
+    data.color = layer.cellColors[c];
+    data.sound = layer.cellAudio[c];
+    data.id = layer.cellIds.value[c];
+    return data;
+}
+
+void writeCell(Layer& layer, int column, const CellData& data) {
+    if (column < 0 || column >= kColumnCount) {
+        return;
+    }
+    if (data.clip < 0) {
+        emptyCell(layer, column);
+        return;
+    }
+    const size_t c = static_cast<size_t>(column);
+    if (!data.note.empty() || layer.cells[c] >= 0) {
+        layer.notes[c] = data.note;
+    }
+    layer.cells[c] = data.clip;
+    layer.labels.clear(c);
+    layer.labels.set(c, data.label.text, data.label.clip);
+    layer.playback[c] = data.playback;
+    layer.transport[c] = data.transport;
+    layer.clipTransform[c] = data.transform;
+    layer.clipFx[c] = data.fx;
+    layer.clipOpacity[c] = data.opacity;
+    layer.cellColors[c] = data.color;
+    layer.cellAudio[c] = data.sound;
+    layer.guestOf[c] = 0;
+    layer.cellIds.value[c] = data.id != 0 ? data.id : nextShapeId();
+}
+
+void emptyCell(Layer& layer, int column) {
+    if (column < 0 || column >= kColumnCount) {
+        return;
+    }
+    const size_t c = static_cast<size_t>(column);
+    layer.setCell(c, -1);
+    layer.notes[c].clear();
+}
+
+void shiftFollowTargets(Layer& layer, const std::vector<int>& columnMap) {
+    const auto follow = [&columnMap](FollowAction& action) {
+        if (action.target >= 0 && action.target < static_cast<int>(columnMap.size()) && columnMap[static_cast<size_t>(action.target)] >= 0) {
+            action.target = columnMap[static_cast<size_t>(action.target)];
+        }
+    };
+    follow(layer.autopilot);
+    for (ClipTransport& transport : layer.transport) {
+        follow(transport.follow);
+    }
+}
+
+void numberCells(Composition& comp) {
+    const auto number = [](std::array<Layer, kLayerCount>& layers) {
+        for (Layer& layer : layers) {
+            for (size_t c = 0; c < layer.cells.size(); ++c) {
+                std::uint32_t& id = layer.cellIds.value[c];
+                if (layer.cells[c] < 0) {
+                    id = 0;
+                } else if (id == 0) {
+                    id = nextShapeId();
+                }
+            }
+        }
+    };
+    number(comp.layers);
+    const bool kept = hasKeptLayers(comp);
+    for (int d = 0; d < kDeckCount; ++d) {
+        if (d == comp.activeDeck ? kept : comp.deckUsed[static_cast<size_t>(d)]) {
+            number(comp.decks[static_cast<size_t>(d)].layers);
+        }
+    }
+}
+
+bool hasKeptLayers(const Composition& comp) {
+    return std::any_of(comp.keptHome.begin(), comp.keptHome.end(), [](int home) { return home >= 0; });
+}
+
+std::vector<KeptLayer> releaseKeptLayers(Composition& comp) {
+    std::vector<KeptLayer> kept;
+    for (int l = 0; l < kLayerCount; ++l) {
+        const size_t i = static_cast<size_t>(l);
+        const int home = comp.keptHome[i];
+        comp.keptHome[i] = -1;
+        if (home < 0 || home >= kDeckCount || home == comp.activeDeck) {
+            continue;
+        }
+        comp.decks[static_cast<size_t>(home)].layers[i] = comp.layers[i];
+        comp.layers[i] = comp.decks[static_cast<size_t>(comp.activeDeck)].layers[i];
+        kept.push_back({l, home});
+    }
+    return kept;
+}
+
+void returnKeptLayers(Composition& comp, const std::vector<KeptLayer>& kept) {
+    for (const KeptLayer& item : kept) {
+        if (item.layer < 0 || item.layer >= kLayerCount || item.home < 0 || item.home >= kDeckCount || item.home == comp.activeDeck) {
+            continue;
+        }
+        const size_t i = static_cast<size_t>(item.layer);
+        comp.decks[static_cast<size_t>(comp.activeDeck)].layers[i] = comp.layers[i];
+        comp.layers[i] = comp.decks[static_cast<size_t>(item.home)].layers[i];
+        comp.keptHome[i] = item.home;
+    }
+}
+
+void dropKeptLayers(Composition& comp, int deck) {
+    for (size_t i = 0; i < comp.keptHome.size(); ++i) {
+        if (comp.keptHome[i] == deck && deck >= 0 && deck != comp.activeDeck) {
+            comp.keptHome[i] = -1;
+            comp.layers[i] = comp.decks[static_cast<size_t>(comp.activeDeck)].layers[i];
+        }
+    }
+}
+
 DeckData captureDeck(const Composition& comp) {
     DeckData deck;
     deck.master = comp.master;
     deck.layers = comp.layers;
     deck.groups = comp.groups;
+    for (size_t i = 0; i < comp.keptHome.size(); ++i) {
+        if (comp.keptHome[i] >= 0) {
+            deck.layers[i] = comp.decks[static_cast<size_t>(comp.activeDeck)].layers[i];
+        }
+    }
     return deck;
+}
+
+DeckData storedDeck(const Composition& comp, int deck) {
+    if (deck == comp.activeDeck) {
+        return captureDeck(comp);
+    }
+    if (deck < 0 || deck >= kDeckCount) {
+        return DeckData{};
+    }
+    DeckData data = comp.decks[static_cast<size_t>(deck)];
+    for (size_t i = 0; i < comp.keptHome.size(); ++i) {
+        if (comp.keptHome[i] == deck) {
+            data.layers[i] = comp.layers[i];
+        }
+    }
+    return data;
 }
 
 void restoreDeck(Composition& comp, const DeckData& deck) {
@@ -197,6 +364,14 @@ bool selectDeck(Composition& comp, int index) {
     }
     const size_t from = static_cast<size_t>(comp.activeDeck);
     const size_t to = static_cast<size_t>(index);
+    std::vector<KeptLayer> kept;
+    for (int l = 0; l < kLayerCount; ++l) {
+        const size_t i = static_cast<size_t>(l);
+        if (comp.layers[i].keepOnDeckSwitch) {
+            kept.push_back({l, comp.keptHome[i] >= 0 ? comp.keptHome[i] : comp.activeDeck});
+        }
+    }
+    releaseKeptLayers(comp);
     comp.decks[from] = captureDeck(comp);
     comp.deckUsed[from] = true;
     if (!comp.deckUsed[to]) {
@@ -205,6 +380,7 @@ bool selectDeck(Composition& comp, int index) {
     }
     restoreDeck(comp, comp.decks[to]);
     comp.activeDeck = index;
+    returnKeptLayers(comp, kept);
     return true;
 }
 

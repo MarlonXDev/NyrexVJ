@@ -66,11 +66,21 @@ How steps are grouped:
 - A change becomes a step after 0.35 s without another change, and never while a mouse button is held or a control is active. A drag is one step.
 - Changes within 0.35 s of each other, in different parts, are one step.
 - A batch (paste, replace everywhere, import) is one step however many parts it touches.
+- A value that an animation, the Show timeline, a cue, the DJ show, the event graph, a knob or another computer writes is not a step and joins none (since 0.137.0). `EditHistory::beginAutomation` and `endAutomation` compare the values that can be automated before and after these writers run, once per frame. The new values go into the baseline and into the steps that touch the same value, so Undo and Redo still find the state they expect, and Redo stays. Undo of another change of the same layer keeps the animated value.
+- Moving layers or columns also records their order, so the targets that followed the move go back with Undo.
 - Undo first closes an edit that is still pending, so the pending edit is the first thing undone.
 - A new edit empties Redo. At most 64 steps and 16 MiB are kept; the oldest goes first.
 - A part that was changed after the step is kept and counted (the message says how many); Undo and Redo never touch a media file or a library entry.
-- Switching a deck is not a step and the active deck is not undone; taking an unused deck into use is (and Undo marks the active deck as used again). Edits made on a deck belong to that deck's stored layers, so Undo does not move a change from one deck to another.
+- Switching a deck is not a step and the active deck is not undone; taking an unused deck into use is (and Undo marks the active deck as used again). Edits made on a deck belong to that deck's stored layers, so Undo does not move a change from one deck to another. A layer with Keep when switching decks belongs to the deck it came from, so its changes are recorded there.
 - The history is not saved. Closing the program or loading a project does not empty it: Undo after a load goes back to the earlier project's decks and layers (not its name, tempo and size, unless the load was a ResoPort Replace). Keeping the history over a restart is an open decision in the ADR and was not built.
+
+## Layers that stay when the deck changes
+
+A layer with Keep when switching decks plays on after a deck switch. Since 0.137.0 the layer that the new deck has at this place is not overwritten: `keptHome` in the composition remembers the deck the live layer belongs to, and going back or switching the setting off and changing the deck brings both layers back to their place. In the file this is the optional list `kept` in `decks` with `layer` and `home`; older versions ignore it and see the layers of the live picture in the active deck.
+
+## Presets that were deleted
+
+Delete moves a preset to `presets/trash/` instead of removing it. A name that is taken there gets a number. The 200 newest files are kept. Trash below My presets lists them and brings one back; a preset with the same name is not overwritten.
 
 ## What a ResoPort import does when it fails
 

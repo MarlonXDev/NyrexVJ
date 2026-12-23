@@ -629,7 +629,7 @@ void testShortcutFocus() {
         CHECK(!sc::available(static_cast<sc::Action>(i), typing));
         CHECK(!sc::available(static_cast<sc::Action>(i), capturing));
     }
-    const sc::Action project[] = {sc::Action::Undo, sc::Action::Redo, sc::Action::Copy, sc::Action::Paste};
+    const sc::Action project[] = {sc::Action::Undo, sc::Action::Redo, sc::Action::Copy, sc::Action::Paste, sc::Action::Cut, sc::Action::ClearCells};
     for (sc::Action action : project) {
         CHECK(sc::actsOnProject(action));
         sc::Focus creator;
@@ -645,6 +645,11 @@ void testShortcutFocus() {
     sc::Focus timeline;
     timeline.timeline = true;
     CHECK(!sc::available(sc::Action::Tap, timeline));
+    sc::Focus sceneEditor;
+    sceneEditor.creator = true;
+    sc::Focus nodeEditor;
+    nodeEditor.nodes = true;
+    CHECK(!sc::available(sc::Action::SaveShow, sceneEditor) && !sc::available(sc::Action::SaveShow, nodeEditor) && sc::available(sc::Action::SaveShow, timeline));
     CHECK(sc::available(sc::Action::Blackout, timeline));
     CHECK(sc::available(sc::Action::NextDeck, timeline));
     CHECK(!sc::actsOnProject(sc::Action::Tap));
@@ -792,12 +797,13 @@ std::string oldProgramFile(const std::string& blackout = "B") {
 }
 
 void testScopes() {
-    CHECK(sc::kGlobalActionCount == 15);
+    CHECK(sc::kGlobalActionCount == 18);
     CHECK(sc::kScopeCount == 7);
-    CHECK(sc::kActionCount == 142);
-    const char* legacy[] = {"tap", "blackout", "fullscreen", "undo", "redo", "copy", "paste", "settings", "record", "manual", "deck.next", "deck.previous", "interface.larger", "interface.smaller", "interface.reset"};
-    for (int i = 0; i < sc::kGlobalActionCount; ++i) {
-        CHECK(std::string(sc::info(static_cast<sc::Action>(i)).id) == legacy[i]);
+    CHECK(sc::kActionCount == 145);
+    const char* expected[] = {"tap", "blackout", "fullscreen", "undo", "redo", "copy", "paste", "cut", "cells.clear", "show.save", "settings", "record", "manual", "deck.next", "deck.previous", "interface.larger", "interface.smaller", "interface.reset"};
+    CHECK(std::size(expected) == static_cast<size_t>(sc::kGlobalActionCount));
+    for (size_t i = 0; i < std::size(expected) && i < static_cast<size_t>(sc::kGlobalActionCount); ++i) {
+        CHECK(std::string(sc::info(static_cast<sc::Action>(i)).id) == expected[i]);
         CHECK(sc::scopeOf(static_cast<sc::Action>(i)) == sc::Scope::Global);
     }
     std::set<std::string> ids;
@@ -833,7 +839,7 @@ void testScopes() {
         }
     }
     CHECK(total == static_cast<size_t>(sc::kActionCount));
-    CHECK(sc::actionsIn(sc::Scope::Global).size() == 33);
+    CHECK(sc::actionsIn(sc::Scope::Global).size() == 36);
     CHECK(sc::actionsIn(sc::Scope::Timeline).size() == 26);
     CHECK(sc::actionsIn(sc::Scope::Node).size() == 24);
     CHECK(sc::actionsIn(sc::Scope::Graph).size() == 13);
@@ -890,6 +896,10 @@ void testConflictRules() {
 
     r = table.set(sc::Action::Blackout, sc::Binding{"Delete", false, false, false});
     CHECK(!r.ok);
+    CHECK(r.conflict == static_cast<int>(sc::Action::ClearCells));
+    CHECK(table.set(sc::Action::ClearCells, sc::Binding{}).ok);
+    r = table.set(sc::Action::Blackout, sc::Binding{"Delete", false, false, false});
+    CHECK(!r.ok);
     CHECK(r.conflict == static_cast<int>(sc::Action::TimelineDelete));
     CHECK(sc::scopeOf(static_cast<sc::Action>(r.conflict)) == sc::Scope::Timeline);
     r = table.set(sc::Action::Blackout, sc::Binding{"Backspace", false, false, false});
@@ -909,6 +919,10 @@ void testConflictRules() {
     r = table.set(sc::Action::CreatorSave, sc::Binding{"F", false, false, false});
     CHECK(!r.ok);
     CHECK(r.conflict == static_cast<int>(sc::Action::GraphFit));
+    r = table.set(sc::Action::GraphUndo, sc::Binding{"S", true, false, false});
+    CHECK(!r.ok);
+    CHECK(r.conflict == static_cast<int>(sc::Action::SaveShow));
+    CHECK(table.set(sc::Action::SaveShow, sc::Binding{"S", true, true, true}).ok);
     CHECK(table.set(sc::Action::GraphUndo, sc::Binding{"S", true, false, false}).ok);
     CHECK(table.set(sc::Action::CreatorSave, sc::Binding{"S", true, false, false}).ok);
     CHECK(table.set(sc::Action::ShaderSave, sc::Binding{"S", true, false, false}).ok);

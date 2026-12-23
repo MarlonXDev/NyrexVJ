@@ -122,7 +122,7 @@ std::string oscQueryTree(const std::vector<ControlTarget>& targets, const std::s
     }
     found = true;
     if (path.empty() || path == "/") {
-        return root.dump();
+        return root.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
     }
     const json* node = &root;
     size_t start = 1;
@@ -149,7 +149,7 @@ std::string oscQueryHostInfo(const std::string& name, int oscPort) {
     info["OSC_PORT"] = oscPort;
     info["OSC_TRANSPORT"] = "UDP";
     info["EXTENSIONS"] = {{"ACCESS", true}, {"VALUE", true}, {"RANGE", true}, {"DESCRIPTION", true}, {"TYPE", true}, {"CLIPMODE", true}, {"LISTEN", false}, {"PATH_CHANGED", false}};
-    return info.dump();
+    return info.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 OscQueryServer::~OscQueryServer() {

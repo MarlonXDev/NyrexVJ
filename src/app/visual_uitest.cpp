@@ -52,6 +52,11 @@ struct VisualTestState {
     std::vector<unsigned char> before;
 };
 
+std::string underMouse() {
+    const ImGuiContext& g = *ImGui::GetCurrentContext();
+    return "mouse at " + std::to_string(static_cast<int>(g.IO.MousePos.x)) + "," + std::to_string(static_cast<int>(g.IO.MousePos.y)) + " over " + (g.HoveredWindow != nullptr ? std::string(g.HoveredWindow->Name) : std::string("nothing"));
+}
+
 ImGuiWindow* activeWindow(const char* text) {
     ImGuiWindow* found = nullptr;
     for (ImGuiWindow* window : ImGui::GetCurrentContext()->Windows) {
@@ -433,7 +438,7 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
     add(showArea, 6);
     shot("visual-slices");
     click([this]() { return sliceView_->toScreen(0.6f, 0.45f); }, false);
-    add(nullptr, 1, nullptr, [this, record]() { record("a click picks the slice under the mouse", selectedSlice_ == 1 && sliceView_->selection == std::vector<int>{1}, "slice " + std::to_string(selectedSlice_ + 1)); });
+    add(nullptr, 1, nullptr, [this, record]() { record("a click picks the slice under the mouse", selectedSlice_ == 1 && sliceView_->selection == std::vector<int>{1}, "slice " + std::to_string(selectedSlice_ + 1) + ", " + underMouse()); });
     drag([this]() { return sliceView_->toScreen(0.6f, 0.45f); }, [this]() { return sliceView_->toScreen(0.7f, 0.55f); });
     add(nullptr, 1, nullptr, [this, record]() {
         const auto& rect = outputs_.specs()[0].slices[0].map.slice;
@@ -466,6 +471,9 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
     shot("visual-slices-picked");
     add([this]() {
         OutputSpec& spec = outputs_.specs()[0];
+        while (spec.slices.size() < 2) {
+            addSlice(spec);
+        }
         spec.slices[1].name = "Floor";
         sliceedit::setCornersFrom(spec.slices[1].map, {0.3f, 0.55f, 0.2f, 0.3f});
         outputs_.setTestPattern(0, true);

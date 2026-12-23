@@ -398,6 +398,22 @@ void App::buildInterfaceTest() {
     const auto shot = [&add](const std::string& name) {
         add([name]() { saveShot(name); }, 1);
     };
+    const auto tidyUp = [this, &add]() {
+        add([this]() {
+            bool* const windows[] = {
+                &animationsOpen_, &batchOpen_, &bigTimecodeOpen_, &clipAudioOpen_, &clipClockOpen_, &collabOpen_, &creatorOpen_, &dashboardOpen_, &djShowOpen_,
+                &eventsOpen_, &failoverOpen_, &findInDecksOpen_, &laserOpen_, &levelMeterOpen_, &liveDrawOpen_, &lineUpWindow_.open, &manualOpen_, &mediaManagerOpen_,
+                &messagesOpen_, &monitorOpen_, &multiviewOpen_, &nodesOpen_, &notesOpen_, &offlineOpen_, &pixelsOpen_, &preShowOpen_, &qrOpen_, &routingOpen_,
+                &scheduleOpen_, &scopesOpen_, &settingsOpen_, &sharedPlayheadOpen_, &stageOpen_, &stageToolOpen_, &timelineOpen_, &undoStepsOpen_, &welcomeOpen_,
+            };
+            for (bool* open : windows) {
+                *open = false;
+            }
+            settings_.monitors.fill(-1);
+            engine_.setStillPicture(false);
+            engine_.setEmergencyPicture(false);
+        }, 4);
+    };
     const auto resizeTo = [this, &add](int width, int height) {
         add([this, width, height]() { glfwSetWindowSize(window_, width, height); }, 40, [width, height]() {
             const ImVec2 size = ImGui::GetIO().DisplaySize;
@@ -3802,6 +3818,7 @@ void App::buildInterfaceTest() {
         }, 4);
     }
     const size_t round4Start = t.steps.size();
+    tidyUp();
     struct Round4Window {
         const char* id;
         bool App::*open;
@@ -3916,6 +3933,7 @@ void App::buildInterfaceTest() {
     });
     const size_t round4End = t.steps.size();
     const size_t round5Start = t.steps.size();
+    tidyUp();
     add([this]() {
         settings_.laser = laser::Settings{};
         settings_.laser.source = laser::Source::Shape;
@@ -4004,6 +4022,7 @@ void App::buildInterfaceTest() {
     }, 4);
     const size_t round5End = t.steps.size();
     const size_t round6Start = t.steps.size();
+    tidyUp();
     const auto clickAt = [&add](std::function<ImVec2()> where, bool shift, bool ctrl, bool alt, bool twice) {
         add([where, shift, ctrl, alt]() {
             ImGuiIO& io = ImGui::GetIO();
@@ -4483,6 +4502,7 @@ void App::buildInterfaceTest() {
     const size_t round6End = t.steps.size();
 
     const size_t sceneStageStart = t.steps.size();
+    tidyUp();
     {
         struct StageState {
             std::unique_ptr<Composition> saved;
@@ -4734,6 +4754,7 @@ void App::buildInterfaceTest() {
     const size_t sceneStageEnd = t.steps.size();
 
     const size_t materialsStart = t.steps.size();
+    tidyUp();
     {
         struct MaterialState {
             std::unique_ptr<Composition> saved;
@@ -4909,17 +4930,22 @@ void App::buildInterfaceTest() {
         }, 4);
     }
     const size_t materialsEnd = t.steps.size();
+    tidyUp();
     buildDeckTest(shot);
     const size_t deckCellsEnd = t.steps.size();
+    tidyUp();
     buildVisualTest(shot);
     const size_t visualEnd = t.steps.size();
     const size_t lightStart = t.steps.size();
+    tidyUp();
     buildLightInterfaceTest(add, record, shot);
     const size_t lightEnd = t.steps.size();
+    tidyUp();
     buildEventNightTest(add, record, shot);
     const size_t eventEnd = t.steps.size();
 
     const size_t streamStart = t.steps.size();
+    tidyUp();
     {
         struct StreamState {
             Settings saved;
@@ -5054,14 +5080,17 @@ void App::buildInterfaceTest() {
     }
     const size_t streamEnd = t.steps.size();
     const size_t audioStart = t.steps.size();
+    tidyUp();
     addAudioUiSteps([](const std::string& name) { saveShot(name); });
     const size_t audioEnd = t.steps.size();
 
     const size_t settingsStart = t.steps.size();
+    tidyUp();
     buildSettingsTest(shot);
     const size_t settingsEnd = t.steps.size();
 
     const size_t backgroundStart = t.steps.size();
+    tidyUp();
     {
         struct BackgroundState {
             std::string folder;
@@ -5152,9 +5181,11 @@ void App::buildInterfaceTest() {
     }
     const size_t backgroundEnd = t.steps.size();
     const size_t nodesStart = t.steps.size();
+    tidyUp();
     buildNodesTest(shot);
     const size_t nodesEnd = t.steps.size();
     const size_t timelineStart = t.steps.size();
+    tidyUp();
     addTimelineUiSteps([](const std::string& name) { saveShot(name); });
     const size_t timelineEnd = t.steps.size();
 

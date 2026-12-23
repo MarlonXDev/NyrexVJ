@@ -48,6 +48,12 @@ ImVec2 browserRow(float top) {
     return ImVec2(browser != nullptr ? browser->Pos.x + 40.0f * ui::scale() : 0.0f, top + ImGui::GetTextLineHeight() * 0.5f);
 }
 
+void scrollBrowserTo(float row) {
+    if (ImGuiWindow* browser = ImGui::FindWindowByName("###browser")) {
+        ImGui::SetScrollY(browser, std::max(row - browser->Pos.y + browser->Scroll.y - 200.0f, 0.0f));
+    }
+}
+
 bool popupOpen(const char* text) {
     for (const ImGuiPopupData& popup : ImGui::GetCurrentContext()->OpenPopupStack) {
         if (popup.Window != nullptr && std::string(popup.Window->Name).find(text) != std::string::npos) {
@@ -272,15 +278,12 @@ void App::buildDeckTest(const std::function<void(const std::string&)>& shot) {
         engine_.comp.layers[0].opacity = 0.9f;
         ImGui::SetWindowFocus("###browser");
     }, 12);
+    add([]() { scrollBrowserTo(g_browserProbe.factoryRow); }, 6);
     click([]() { return browserRow(g_browserProbe.factoryRow); }, 0, 1, false, false);
-    add(nullptr, 2, nullptr, [this, record, cells]() {
-        record("one click on a look only selects it", factoryPicked_ == 0 && engine_.comp.layers[0].opacity == 0.9f, cells());
+    add(nullptr, 2, nullptr, [this, record]() {
+        record("one click on a look only selects it", factoryPicked_ == 0 && engine_.comp.layers[0].opacity == 0.9f, "look " + std::to_string(factoryPicked_) + ", opacity " + std::to_string(engine_.comp.layers[0].opacity) + ", row at " + std::to_string(g_browserProbe.factoryRow));
     });
-    add([]() {
-        if (ImGuiWindow* browser = ImGui::FindWindowByName("###browser")) {
-            ImGui::SetScrollY(browser, std::max(g_browserProbe.presetRow - browser->Pos.y + browser->Scroll.y - 200.0f, 0.0f));
-        }
-    }, 6);
+    add([]() { scrollBrowserTo(g_browserProbe.presetRow); }, 6);
     click([]() { return browserRow(g_browserProbe.presetRow); }, 0, 1, false, false);
     add(nullptr, 2, nullptr, [this, record]() {
         record("one click on a preset only selects it", selectedUserPreset_ == kShow && engine_.comp.layers[0].opacity == 0.9f, selectedUserPreset_);

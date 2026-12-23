@@ -1615,11 +1615,17 @@ void App::frame(double dt, bool drawUi) {
 }
 
 void App::buildLayout(ImGuiID dock) {
+    constexpr float kDeckShare = 0.49f;
+    constexpr float kMostDeckShare = 0.52f;
+    constexpr float kWholeDeck = 432.0f;
+    const ImVec2 room = static_cast<ImGuiViewportP*>(ImGui::GetMainViewport())->GetBuildWorkRect().GetSize();
+    const float wanted = ui::px(kWholeDeck) / std::max(room.y, 1.0f);
+    const float deckShare = wanted > kDeckShare && wanted <= kMostDeckShare ? wanted : kDeckShare;
     ImGui::DockBuilderRemoveNode(dock);
     ImGui::DockBuilderAddNode(dock, ImGuiDockNodeFlags_DockSpace);
-    ImGui::DockBuilderSetNodeSize(dock, static_cast<ImGuiViewportP*>(ImGui::GetMainViewport())->GetBuildWorkRect().GetSize());
+    ImGui::DockBuilderSetNodeSize(dock, room);
     ImGuiID lower = 0;
-    ImGuiID upper = ImGui::DockBuilderSplitNode(dock, ImGuiDir_Up, 0.49f, nullptr, &lower);
+    ImGuiID upper = ImGui::DockBuilderSplitNode(dock, ImGuiDir_Up, deckShare, nullptr, &lower);
     ImGuiID rest = 0;
     ImGuiID monitors = ImGui::DockBuilderSplitNode(lower, ImGuiDir_Left, 0.31f, nullptr, &rest);
     ImGuiID preview = 0;

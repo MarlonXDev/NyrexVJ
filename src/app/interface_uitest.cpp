@@ -1028,6 +1028,25 @@ void App::buildInterfaceTest() {
         record("the Clip Creator has a menu bar and its Shading workspace shows the material presets and values of the selected object", menuBar && presets && values, window ? describe(window) : "missing");
     });
     shot("creator-shading");
+    const auto scrollMaterialDown = []() {
+        for (ImGuiWindow* child : GImGui->Windows) {
+            if (child->Active && std::string(child->Name).find("creatorMaterial") != std::string::npos) {
+                ImGui::SetScrollY(child, child->ScrollMax.y);
+            }
+        }
+    };
+    const auto drawnInShading = [](const char* label) { return !idaudit::placesOf(tr(label), "creatorMaterial").empty(); };
+    add([this]() { creator_->doc.objects[0].material.picture.kind = PictureKind::Below; }, 3);
+    add(scrollMaterialDown, 4, nullptr, [this, record, drawnInShading]() {
+        record("the Shading workspace offers a picture for the surface of an object", drawnInShading("Mirror left/right"), "");
+        creator_->doc.objects[0].kind = PrimitiveKind::Model;
+    });
+    add(nullptr, 3, nullptr, [record, drawnInShading]() { record("the Shading workspace shows the material of a model", drawnInShading("Wireframe"), ""); });
+    add(scrollMaterialDown, 4, nullptr, [this, record, drawnInShading]() {
+        record("and offers a picture for the model", drawnInShading("Mirror left/right"), "");
+        creator_->doc.objects[0].kind = PrimitiveKind::Sphere;
+        creator_->doc.objects[0].material.picture = DocPicture{};
+    });
     add([this]() { setCreatorWorkspace(0); }, 6, nullptr, [record]() {
         bool presets = false;
         for (const ImGuiWindow* child : GImGui->Windows) {

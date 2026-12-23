@@ -1756,6 +1756,15 @@ bool materialEditor(CreatorState& cs, DocObject& o) {
     return changed;
 }
 
+bool materialSection(CreatorState& cs, DocObject& o) {
+    bool changed = o.kind == PrimitiveKind::Model ? shadingEditor(cs, o) : materialEditor(cs, o);
+    if (o.material.shading != MaterialShading::Glass) {
+        const DocPicture& picture = o.material.picture;
+        changed |= sceneui::pictureEditor(o.material.picture, cs.pictureProblem ? cs.pictureProblem({picture.kind, picture.clip}) : nullptr);
+    }
+    return changed;
+}
+
 bool objectInspector(CreatorState& cs, DocObject& o) {
     bool changed = false;
     const char* repeatKinds[] = {tr("Off"), tr("Ring"), tr("Line")};
@@ -1800,11 +1809,7 @@ bool objectInspector(CreatorState& cs, DocObject& o) {
         }
     }
     if (ui::collapsingHeader(tr("Material"), ImGuiTreeNodeFlags_DefaultOpen)) {
-        changed |= o.kind == PrimitiveKind::Model ? shadingEditor(cs, o) : materialEditor(cs, o);
-        if (o.material.shading != MaterialShading::Glass) {
-            const DocPicture& picture = o.material.picture;
-            changed |= sceneui::pictureEditor(o.material.picture, cs.pictureProblem ? cs.pictureProblem({picture.kind, picture.clip}) : nullptr);
-        }
+        changed |= materialSection(cs, o);
     }
     if (ui::collapsingHeader(tr("Animation"), ImGuiTreeNodeFlags_DefaultOpen)) {
         changed |= animationEditor(o.animations);
@@ -3975,16 +3980,9 @@ void App::drawCreator() {
             ImGui::Separator();
         }
         if (cs.selectKind == CreatorSelect::Object && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.objects.size())) {
-            const DocMaterial& selectedMaterial = cs.doc.objects[static_cast<size_t>(cs.selectIndex)].material;
-            cs.materialError = selectedMaterial.shading == MaterialShading::Custom ? engine_.sceneRenderer().materialShaderError(selectedMaterial.shader) : std::string();
             ImGui::PushID(cs.selectIndex);
             changed |= objectInspector(cs, cs.doc.objects[static_cast<size_t>(cs.selectIndex)]);
             ImGui::PopID();
-            if (!cs.requestShaderEditor.empty()) {
-                const std::string name = cs.requestShaderEditor;
-                cs.requestShaderEditor.clear();
-                openShaderEditor(name);
-            }
         } else if (cs.selectKind == CreatorSelect::Light && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.lights.size())) {
             ImGui::PushID(1000 + cs.selectIndex);
             changed |= lightInspector(cs.doc.lights[static_cast<size_t>(cs.selectIndex)]);
@@ -3996,10 +3994,13 @@ void App::drawCreator() {
     };
     const auto drawMaterialArea = [&]() {
         ImGui::BeginChild("creatorMaterialArea", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
-        if (cs.selectKind == CreatorSelect::Object && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.objects.size()) && cs.doc.objects[static_cast<size_t>(cs.selectIndex)].kind != PrimitiveKind::Model) {
+        if (cs.selectKind == CreatorSelect::Object && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.objects.size())) {
             DocObject& object = cs.doc.objects[static_cast<size_t>(cs.selectIndex)];
             ImGui::PushID(cs.selectIndex);
-            if (ImGui::BeginTable("creatorMaterialSplit", 2, ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV)) {
+            if (object.kind == PrimitiveKind::Model) {
+                ui::sectionHeader(tr("Material"));
+                changed |= materialSection(cs, object);
+            } else if (ImGui::BeginTable("creatorMaterialSplit", 2, ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV)) {
                 ImGui::TableSetupColumn("presets", ImGuiTableColumnFlags_WidthStretch, 1.0f);
                 ImGui::TableSetupColumn("values", ImGuiTableColumnFlags_WidthStretch, 1.2f);
                 ImGui::TableNextRow();
@@ -4011,7 +4012,7 @@ void App::drawCreator() {
                 ImGui::TableSetColumnIndex(1);
                 ImGui::BeginChild("creatorMaterialValues", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
                 ui::sectionHeader(tr("Material"));
-                changed |= materialEditor(cs, object);
+                changed |= materialSection(cs, object);
                 ImGui::EndChild();
                 ImGui::EndTable();
             }
@@ -4035,6 +4036,10 @@ void App::drawCreator() {
         return std::max(ui::px(40.0f), total - below - ui::px(6.0f) - ImGui::GetStyle().ItemSpacing.y * 2.0f);
     };
 
+    if (cs.selectKind == CreatorSelect::Object && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.objects.size())) {
+        const DocMaterial& selectedMaterial = cs.doc.objects[static_cast<size_t>(cs.selectIndex)].material;
+        cs.materialError = selectedMaterial.shading == MaterialShading::Custom ? engine_.sceneRenderer().materialShaderError(selectedMaterial.shader) : std::string();
+    }
     if (layout.workspace == 0) {
         if (ImGui::BeginTable("creatorLayout", 3, ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV)) {
             ImGui::TableSetupColumn("list", ImGuiTableColumnFlags_WidthFixed, 230.0f);
@@ -4072,6 +4077,11 @@ void App::drawCreator() {
             ImGui::EndChild();
             ImGui::EndTable();
         }
+    }
+    if (!cs.requestShaderEditor.empty()) {
+        const std::string name = cs.requestShaderEditor;
+        cs.requestShaderEditor.clear();
+        openShaderEditor(name);
     }
 
     if (changed) {

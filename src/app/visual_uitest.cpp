@@ -265,6 +265,13 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
         const std::string& name = engine_.comp.deckSettings.customTransition;
         record("a picked transition is used for the decks and compiled ahead", !name.empty() && engine_.customTransitionError(name).empty() && engine_.transitionReady(name), name + " " + engine_.customTransitionError(name));
     });
+    add([this]() { useTransition(transitionKey(TransitionWipe), 0, 0); }, 1, nullptr, [this, record]() {
+        Layer& target = engine_.comp.layers[0];
+        ClipTransport& clip = target.transport[0];
+        record("a transition picked for one clip gets a time when its layer has none", target.transitionSeconds <= 0.0f && clip.transition == TransitionWipe && clip.transitionSeconds > 0.0f, transitionLabel(clip.transition) + " " + number(clip.transitionSeconds) + " s");
+        clip.transition = kClipInherit;
+        clip.transitionSeconds = kClipSecondsInherit;
+    });
     add([this]() {
         engine_.comp.deckSettings.seconds = 3.0f;
         engine_.comp.deckSettings.syncBeats = false;

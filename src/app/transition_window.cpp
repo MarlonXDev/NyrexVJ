@@ -34,6 +34,7 @@ constexpr double kHoverDelay = 0.25;
 constexpr double kSaveDelay = 0.4;
 constexpr double kWriteSeconds = 3.0;
 constexpr int kClipLookFrames = 60;
+constexpr float kFirstLayerSeconds = 1.0f;
 constexpr const char* kBuiltinFolder = "builtin/";
 
 std::string builtinKey(int type) {
@@ -110,6 +111,13 @@ std::string deckTransitionLabel(const DeckSettings& settings) {
     return settings.customTransition.empty() ? transitionLabel(settings.transition) : transitionTitle(settings.customTransition);
 }
 
+void chooseClipTransition(ClipTransport& clip, const Layer& layer, int type) {
+    clip.transition = type;
+    if (clip.transitionSeconds < 0.0f && layer.transitionSeconds <= 0.0f) {
+        clip.transitionSeconds = kFirstLayerSeconds;
+    }
+}
+
 void App::drawDeckTransitionCombo(const char* id) {
     DeckSettings& settings = engine_.comp.deckSettings;
     if (ui::beginCombo(id, deckTransitionLabel(settings).c_str())) {
@@ -168,10 +176,11 @@ void App::useTransition(const std::string& name, int layer, int column) {
         target.transitionType = type;
         target.transitionRandom = false;
         if (target.transitionSeconds <= 0.0f) {
-            target.transitionSeconds = 1.0f;
+            target.transitionSeconds = kFirstLayerSeconds;
         }
     } else {
-        comp.layers[static_cast<size_t>(layer)].transport[static_cast<size_t>(column)].transition = type;
+        Layer& target = comp.layers[static_cast<size_t>(layer)];
+        chooseClipTransition(target.transport[static_cast<size_t>(column)], target, type);
     }
     history_.checkpoint(comp);
 }

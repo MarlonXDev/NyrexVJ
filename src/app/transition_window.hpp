@@ -16,11 +16,14 @@
 namespace nvj {
 
 class App;
+struct ClipTransport;
 struct DeckSettings;
+struct Layer;
 
 std::string transitionKey(int type);
 std::string transitionLabel(int type);
 std::string deckTransitionLabel(const DeckSettings& settings);
+void chooseClipTransition(ClipTransport& clip, const Layer& layer, int type);
 
 struct TransitionWindow {
     enum class Filter { All, Favorites, BuiltIn, Collection, Own, Video };

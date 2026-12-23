@@ -927,7 +927,7 @@ void App::drawTransportControls(Layer& layer, int column) {
             if (ImGui::Selectable(tr("Layer setting"), transport.transition < 0)) {
                 transport.transition = kClipInherit;
             }
-            drawTransitionChoices(transport.transition < 0 ? std::string() : transitionKey(transport.transition), selectedLayer_, selectedColumn_, [&transport](int type) { transport.transition = type; });
+            drawTransitionChoices(transport.transition < 0 ? std::string() : transitionKey(transport.transition), selectedLayer_, selectedColumn_, [&transport, &layer](int type) { chooseClipTransition(transport, layer, type); });
             ImGui::EndCombo();
         }
         bool ownSeconds = transport.transitionSeconds >= 0.0f;

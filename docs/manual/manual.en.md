@@ -1629,14 +1629,16 @@ The values are the same everywhere:
 | --- | --- |
 | Position X and Y | Minus 200 to 200 percent of the picture. Positive Y moves up |
 | Scale | 0.05 to 8, with Link scale to keep the proportions |
-| Rotation | Minus 360 to 360 degrees |
+| Rotation | Minus 360 to 360 degrees. Rotation X tilts the picture backwards or forwards, Rotation Y turns it to the side, both with perspective |
 | Anchor | 0 to 1, the point the picture turns and scales around. 0.5 is the middle |
 
-A right click on a slider resets it, and Reset transform resets all of them. The clip transform comes first, then the layer transform, then the effects of the layer. A group and the master do it the same way before their own effects.
+A right click on a slider resets it, and Reset transform resets all of them. The clip transform comes first, then the [clip effects](#clip-window/clip-effects), then the layer transform and last the effects of the layer. A group and the master do the same: first their transform, then their effects.
 
 ### With the mouse {#transform-mouse}
 
-In the Preview window, the box next to the label switches on a gizmo for the clip or the layer. Drag inside the frame to move, drag a corner to scale and drag the round handle to turn (Shift snaps to 15 degrees). Drag the green circle to move the anchor. A double click resets everything.
+Select a cell with a clip. At the bottom of the Preview window there is then a list that starts at Gizmo off. Choose Clip gizmo or Layer gizmo, and a yellow frame lies over the picture. Drag inside the frame to move, drag a corner to scale and drag the round handle above it to turn (Shift snaps to 15 degrees).
+
+The green circle is the anchor. It starts in the middle, so grab the picture next to it when you want to move the picture. A double click inside the frame resets everything except the Fit mode.
 
 ### Fit mode {#transform-fit}
 
@@ -1655,7 +1657,7 @@ Three effects move the picture at their place in the chain:
 
 - **Transform** moves it there, for example before a feedback effect or after a colour effect.
 - **Slice Transform** puts the picture into a slice of an output, with the fit mode of the effect and cut by the mask of the slice. The effect finds the slice by a number that never changes, so it still works when you move, rename or reorder slices. If the slice is deleted, the effect shows a warning and the picture passes through unchanged.
-- **Smooth Transform** works like Transform, but the picture glides to new values instead of jumping. Glide is the time it needs for half of the way: 0 follows at once, 1 is four seconds. It counts real seconds, so it looks the same at 30 or 144 frames per second, and it holds still while the show is paused. Anchor and Fit mode are not smoothed.
+- **Smooth Transform** works like Transform, but the picture glides to new values instead of jumping. Glide is the time it needs for half of the way: 0 follows at once, 1 is four seconds. It counts real seconds, so it looks the same at 30 or 144 frames per second, and it holds still while the show is paused. Only the anchor jumps.
 
 Every transform that is not neutral costs one more picture pass, about as much as a simple effect. Strong reductions can look rough.
 
@@ -1664,14 +1666,14 @@ Every transform that is not neutral costs one more picture pass, about as much a
 Position X, Position Y, Scale, Scale X, Scale Y, Rotation, Rotation X and Rotation Y can be moved from outside: for the clip that plays, every layer, every group and the master.
 
 1. Open the transform section in the Clip, Layer or Master window.
-2. Press MIDI learn at its end and choose the value.
+2. Press MIDI learn at its end and choose the value. For a clip and a layer you first choose whether it is always this layer or the one that is selected at the moment.
 3. Move the knob on your controller.
 
 The same values are in every list of controls: for OSC and DMX, for knobs of the Dashboard, for rules, for a lane of the [timeline](#timeline/timeline-lanes) and for [animations](#show-tools/animations). Their names are in [Control ids and kinds](#control/control-targets).
 
 - The middle of a knob is the normal position. Position goes one picture size in each direction, scale from 1/8 to 8, rotation half a turn in each direction.
 - Scale changes width and height together and keeps the proportions. Scale X and Scale Y change one side.
-- There is only one value for each control. Slider, gizmo, MIDI, OSC, timeline and animation all write the same one, and the last one wins.
+- There is only one value for each control. Slider, gizmo, MIDI, OSC, timeline and animation all write the same one, and the last one wins. An animation writes in every frame, so your hand only gets the control back when the animation is off.
 
 > Tip: Put the scale of your logo layer on one knob and its rotation on another. A small turn on the drop is enough.
 
@@ -1730,7 +1732,7 @@ Some of these belong to the cell and some to the layer. This matters when you co
 
 ## Clip transform {#clip-transform}
 
-Clip transform moves, scales and turns the picture of this clip before anything else happens to it. The order is the clip transform, then the layer transform, then the effects of the layer.
+Clip transform moves, scales and turns the picture of this clip before anything else happens to it. After it come the clip effects, then the layer transform and last the effects of the layer.
 
 - **Position X** and **Position Y** go from minus 200 to 200 percent of the picture size. A positive Y moves up. A right click on the slider puts it back to 0.
 - **Scale** goes from 0.05 to 8 and starts at 1. While **Link scale** is ticked, one slider scales both directions. Untick it to get Scale X and Scale Y. The tick is a setting of the program window and not of the clip.
@@ -1739,7 +1741,7 @@ Clip transform moves, scales and turns the picture of this clip before anything 
 - **Fit mode** decides how the clip is fitted into the output: Original size, Fit, Fill or Stretch. Fit is the default. A shader clip is drawn at the size of the output, so the four modes look the same for it.
 - **Reset transform** puts everything back, including Fit mode.
 
-The box in the Preview window next to the label switches a gizmo on: Gizmo off, Clip gizmo or Layer gizmo. With the Clip gizmo you drag the picture, its corners, the round handle and the anchor directly. More about transforms, the Slice Transform effect and Smooth Transform is in [Moving, scaling and turning pictures](#layers/transform).
+The list at the bottom of the Preview window switches a gizmo on: Gizmo off, Clip gizmo or Layer gizmo. With the Clip gizmo you drag the picture, its corners, the round handle and the anchor directly. More about transforms, the Slice Transform effect and Smooth Transform is in [Moving, scaling and turning pictures](#layers/transform).
 
 ## Follow actions and transport {#clip-transport}
 
@@ -1790,7 +1792,7 @@ The section Clip mixing changes how the layer mixes while this clip plays.
 
 ## Effects of one clip {#clip-effects}
 
-A clip can have effects of its own. They travel with the clip and run before its transform and before the effects of the layer.
+A clip can have effects of its own. They travel with the clip and run after its clip transform, but before the transform and the effects of the layer.
 
 1. Select the cell and open the section Clip effects in the Clip window.
 2. Drop an effect from the Library there, or right on the cell in the grid.
@@ -3193,7 +3195,7 @@ Every value of an effect can also move by itself.
 | Beats | The beat grid. Beats per cycle sets the length, from 0.25 to 64 beats |
 | Clip position | The play head of the video on the layer, from its In point to its Out point. A clip without a play head keeps the value where the curve starts |
 | Music | The level of a band such as Bass or Kick, from the same list as the music reaction |
-| Music sets the speed | A clock that runs faster when the band is loud and slower when it is quiet |
+| Music sets the speed | A clock that runs faster when the band is loud and slower when it is quiet. In silence it stands still. It always goes on from where it is, whatever start you choose |
 | Crossfader | The crossfader, from A to B |
 | Mouse X, Mouse Y | The place of the mouse in the window |
 | Clip transition | The change from one deck to the next, while it runs |
@@ -3202,9 +3204,9 @@ Every value of an effect can also move by itself.
 
 | Setting | What it does |
 | --- | --- |
-| Loop, Back and forth, Once, Random | Start again, run back, stop at the end, or jump to a new value at every cycle. Every control gets random values of its own, so two of them never move the same way |
+| Loop, Back and forth, Once, Random | Start again, run back, stop at the end, or jump to a new value at every cycle. Every control gets random values of its own, so two of them never move the same way. Once needs a start, for example with the clip. With Runs all the time the value already stands at the end |
 | Runs all the time | Follows the clock of the program. It goes on while the clip is paused, slowed down or stands still |
-| Starts with the clip | Begins at 0 with every start of the clip and follows its speed and its pause |
+| Starts with the clip | Begins at 0 with every start of the clip. With Time it follows the speed and the pause of the clip, with Beats it counts the beats since the start. A group and the master have no clip, there it runs all the time |
 | Starts when the show is loaded, Starts when a column is triggered | Counts from that moment |
 | Phase lock | Beats only, and not with Runs all the time. On, the animation stays on the beat grid. Off, it starts exactly at the moment of the start and keeps only the tempo |
 | Reverse | Runs the other way round |
@@ -3215,7 +3217,7 @@ Every value of an effect can also move by itself.
 ### The curve and presets {#animation-curve}
 
 - The curve below the settings shapes the run from left to right. Without points it is a straight line.
-- Click into the curve to add a point (up to 16), drag a point to move it. A right click on a point deletes it or sets how the curve comes to it: Linear, Smooth, Sine, Elastic, Bounce, Hold, and In, Out and In/Out versions of these and of Quadratic, Circular, Exponential and Overshoot.
+- Click into the curve to add a point (up to 16), drag a point to move it. A right click on a point deletes it, sets its position and value exactly or chooses how the curve comes to it: Linear, Smooth or Hold, or Sine, Quadratic, Circular, Exponential, Overshoot, Elastic and Bounce. These seven work at the start (In), at the end (Out) or at both ends (In/Out).
 - Straight line removes all points.
 - Presets keeps an animation under a name and puts it on any other value, also of another effect. The files are in the folder `animation_presets` of the data folder, up to 200.
 
@@ -3498,7 +3500,7 @@ Use them on an unscaled camera layer, because the mask follows the camera pictur
 
 Transform, Slice Transform and Smooth Transform move the picture instead of recolouring it. They are the same transform that a clip, a layer, a group and the master have, put into an effect slot, so you can place it anywhere in the chain, for example before a feedback effect. [Moving, scaling and turning pictures](#layers/transform) describes the values, the fit modes and the gizmo, and the file docs/TRANSFORM.md of the project has the details.
 
-They show fields with real values in place of sliders from 0 to 1. Opacity, Blend, the animation and the music reaction work as in every other effect. A transform that sits at its neutral values draws nothing and costs nothing. Every value that is not neutral costs one more picture pass.
+They show fields with real values in place of sliders from 0 to 1. Opacity, Blend, the animation and the music reaction work as in every other effect. A transform that sits at its neutral values draws nothing and costs nothing. As soon as one value is not neutral, it costs one more picture pass.
 
 Three ideas: Rotation with an animation in beats, Scale with a reaction to the bass, and Opacity below 100 percent for a doubled picture.
 
@@ -3506,11 +3508,13 @@ Three ideas: Rotation with an animation in beats, Scale with a reaction to the b
 
 | Effect | What it does | Values |
 | --- | --- | --- |
-| Transform | Moves, scales and turns the picture at this place in the chain. | **Position X** and **Position Y** run from -200 % to 200 % of the picture, and positive Y moves up. **Scale** runs from 0.05 to 8 (with Link scale off there are Scale X and Scale Y). **Rotation** runs from -360 to 360 degrees. **Anchor X** and **Anchor Y** (0 to 1) set the point it turns and scales round. These are fields with real values, not sliders from 0 to 1. |
+| Transform | Moves, scales and turns the picture at this place in the chain. | **Position X** and **Position Y** run from -200 % to 200 % of the picture, and positive Y moves up. **Scale** runs from 0.05 to 8 (with Link scale off there are Scale X and Scale Y). **Rotation**, **Rotation X** and **Rotation Y** run from -360 to 360 degrees, X and Y with perspective. **Anchor X** and **Anchor Y** (0 to 1) set the point it turns and scales round. These are fields with real values, not sliders from 0 to 1. |
 | Slice Transform | Puts the picture at this place in the chain into the rectangle of one slice of an output. | **Slice** chooses the slice, listed as Output 1 / Slice name. **Fit mode** is Fit, Fill, Stretch or Original size. Below them are the same fields as in Transform. |
-| Smooth Transform | The Transform effect with a delay: the picture glides to the values instead of jumping. | **Glide:** **Glide** is the half-life of the glide, from 0 to 4 seconds (4 seconds times the square of the slider): 0 follows at once, 0.25 is 0.25 seconds, 0.5 is 1 second and 1 is 4 seconds. Below it are the same fields as in Transform. |
+| Smooth Transform | The Transform effect with a delay: the picture glides to the values instead of jumping. | **Glide** is the time the picture needs for half of the way, from 0 to 4 seconds. The slider is finer at the lower end: 0 follows at once, 0.25 is a quarter of a second, 0.5 is 1 second and 1 is 4 seconds. Below it are the same fields as in Transform. |
 
-- Slice Transform works on one slice, on several slices of an output (with B and S per slice) or on the whole output, and has four mirror modes and the modes Mask and Inverted mask.
+- **Works on** decides where Slice Transform puts the picture: into this slice, into several slices of the output (B leaves one out, S keeps only that one), over the whole output or into a slice group.
+- **Mirror** flips the picture in the slice: left/right, up/down or both.
+- **Mode** starts at Place in slice. Mask leaves the picture where it is and shows it only inside the slices, Inverted mask only outside.
 
 ## Strokes {#strokes-effect}
 
@@ -5643,7 +5647,7 @@ A recording captures the show as it plays. An offline render calculates a video 
 3. Choose the Audio source. It moves the reactions: a WAV file, which also becomes the sound of the video, Sound of the clips, the Demo signal or silence.
 4. Choose the options from the table below. Leave Clip sound on when your videos have sound.
 5. Press Add to the queue. The job keeps a copy of the show as it is now, so you can go on editing.
-6. Press Run the queue one job after the other, or start a single job in the queue.
+6. Open the Queue tab. Tick Run the queue one job after the other, or start a single job. The tick is off again after every start of the program.
 
 A small window shows the progress, the time left and the memory, with Pause, Continue and Cancel the render.
 
@@ -5651,8 +5655,8 @@ A small window shows the progress, the time left and the memory, with Pause, Con
 | --- | --- |
 | Play the timeline | Plays the blocks, cues and keyframes of the timeline, exactly at the position where the live show has them |
 | Clip sound | Writes the sound of the clips into the video, with the faders, groups and sound effects of the [mixer](#video/clip-sound). A WAV file and the clip sound are mixed together |
-| VRSL strip | Draws the light channels into the picture, so that a video for a VRChat world brings its light along. It needs 1920 x 1080. Off at first |
-| Give shaders a timecode | Runs a timecode from the start time, for shows whose timeline, shaders or controls follow timecode |
+| VRSL strip | Draws the light channels into the picture, so that a video for a VRChat world brings its light along. The picture has to be 16:9, for example 1920 x 1080. With Transparent background the strip does not work. Off at first |
+| Give shaders a timecode | Runs a timecode from the start time, for everything that follows the sources TC second and TC minute. The timeline does not need it, it always runs with the time of the job |
 | Warm-up frames | Pictures before the start, 0 to 600, so that feedback and particles are filled. They are not saved |
 | Transparent background | Keeps the transparency, needs ProRes 4444, HAP Alpha, FFV1 or VP9 |
 | Render even when files are missing | Missing files stay empty. Without it the job does not start |
@@ -5667,9 +5671,13 @@ When a job starts in the middle of the show and there are cues or columns before
 
 ## Rendering one clip {#offline-clip}
 
-Right click a cell with a clip and choose Render this clip to a video file.... NyrexVJ puts a job into the offline queue that renders only this clip, with the effects of its layer, on an otherwise empty composition. The Offline render window opens on the Queue tab, and the job runs like any other.
+1. Tick Allow offline rendering once in Output, Offline render....
+2. Right click a cell with a clip and choose Render this clip to a video file....
+3. The Offline render window opens on the Queue tab. Start the job there like any other.
 
-- The length is the length of the clip divided by its speed. A clip without a fixed length, such as a shader or a text, renders 10 seconds.
+The job renders only this clip, with the effects of its layer, on an otherwise empty composition.
+
+- The length is the length of the clip divided by its speed, at most one hour. A clip without a fixed length, such as a shader or a text, renders 10 seconds.
 - Format, size, frame rate and folder come from the Offline render window as they are set there.
 - Use it to turn a generated clip into a video that plays on a computer without NyrexVJ, or to bake heavy effects into a file.
 
@@ -5680,6 +5688,7 @@ On the same computer, graphics card and driver the same show gives the same pict
 | What | What happens |
 | --- | --- |
 | Clips from NDI, camera, stream or Spout | Skipped. They render as nothing and are counted in the report |
+| Clips with Follow timecode | Play from their beginning when they start. They get no timecode |
 | Plug-in sources, person tracking, optical flow | Not part of the promise, person tracking and optical flow are off during the job |
 | MIDI, OSC, the web page, network sync and the DJ show | Wait until the job is done |
 | A video with a variable frame rate | A picture can land on a neighbour. The report counts it |
@@ -7752,7 +7761,7 @@ Blocks, keyframes, cues, fades and the loop snap to these lines. The keys `,` an
 | Drag a frame over an empty place | Selects every block inside |
 | Drag a selected block | Moves all selected blocks, also to another track of the same kind |
 | Double click an empty place of a track | Adds a block there, you pick what it plays |
-| Right click a block | Name, colour or Use the track colour, Split at the playhead, Duplicate after it, Copy, Playhead to the start of the block, Delete block |
+| Right click or double click a block | Name, colour or Use the track colour, Split at the playhead, Duplicate after it, Copy, Playhead to the start of the block, Delete block |
 | Right click an empty place | Add a block here, Paste here, Move the playhead here |
 | Replace... in the Inspector | Puts another clip, effect or column into the block and keeps its place |
 
@@ -7824,7 +7833,7 @@ The keys work while the timeline window has the focus and you are not typing. El
 | --- | --- |
 | Click or drag on the ruler | Moves the playhead |
 | Shift and drag on the ruler | Marks the loop |
-| Right click on the ruler | First beat here, Set loop start here, Set loop end here, Clear the loop, Move the playhead here, End the show here |
+| Right click on the ruler | Set loop start here, Set loop end here, Clear the loop, Move the playhead here, End the show here, Grid, and First beat here with a grid in bars or beats |
 | Mouse wheel | Scrolls the time |
 | Shift and wheel, or the wheel over the track names | Scrolls the tracks |
 | Ctrl and wheel | Zooms around the pointer |
@@ -7846,7 +7855,7 @@ A lane moves one control over time. It is a curve with keyframes.
 | Smooth | Circle | Eases in and out |
 | Hold | Square | Keeps the value until the next keyframe |
 
-The shape belongs to the keyframe where it starts and applies up to the next one. A right click on a keyframe also has Delete keyframe. A right click on the lane has Add keyframe here and Add keyframe at the playhead. It takes the value that the control has now and works only while the timeline is on.
+The shape belongs to the keyframe where it starts and applies up to the next one. A right click on a keyframe also has Delete keyframe. A right click on the lane has Add keyframe here and Add keyframe at the playhead. The second one takes the value that the control has now. So you can set a slider by hand and then keep it as a keyframe.
 
 ## What a lane can do {#timeline-lane-rules}
 
@@ -7875,6 +7884,7 @@ Limits: 32 lanes, 2048 keyframes per lane, 16,384 keyframes in all, times up to 
 - **Position:** click the ruler to move the playhead. With a timecode the position follows the timecode instead.
 - **Loop:** hold Shift and drag on the ruler, then tick Loop. Without a marked region Loop makes one of 8 seconds from the playhead. Exact times are in Timeline settings, Loop start (s) and Loop end (s). The shortest loop is 0.05 seconds.
 - **Hand moves:** move a slider yourself and the timeline lets go of it. Release hand moves gives everything back.
+- **From outside:** Play, Stop, the next and the previous cue and the position can be put on MIDI, OSC, a key or the Stream Deck. Search for timeline in the list of controls, see [Control ids and kinds](#control/control-targets).
 
 A loop repeats only while the timeline runs on its own transport, never with a timecode. Cues inside the loop fire on every pass.
 
@@ -7917,7 +7927,9 @@ Your hand always wins, whether you use the mouse, MIDI, OSC or the web page. The
 | Until the next keyframe segment | When the playhead reaches the next keyframe, or after a jump. This is the start setting. |
 | Until I release it | Only when you press Release on the lane or Release hand moves. |
 
-When several things write the same control in one frame, the order is: your hand, then the DJ show, then the event rules, then the timeline. One exception: a rule stays away from a control as long as a lane that is not muted holds it, also after Stop.
+When several things write the same control, the order is: your hand, then the DJ show, then the timeline, then the event rules. While the timeline is on, a rule leaves every control alone that has a lane with keyframes, also after Stop. Only a muted lane does not count.
+
+An [animation](#show-tools/animations) on the same control wins against all of them, because it writes in every frame. The lane then shows Moved by hand.
 
 Your hand move is never recorded as a keyframe.
 
@@ -7942,7 +7954,7 @@ The format and the settings names are in docs/TIMELINE.md of the project.
 
 Switched off, the timeline costs nothing you could measure. The largest set of lanes (32 lanes with 512 keyframes each) took about 6 microseconds per frame on the build machine.
 
-Not there yet: play, stop and seek from MIDI, OSC or the web page, several named timelines, recording hand moves into lanes, and keyframes in beats instead of seconds.
+Not there yet: several named timelines, recording hand moves into lanes, and keyframes in beats instead of seconds.
 
 Not tried by the developers: a show of several hours, real LTC and MTC sources, real sound cards for the waveform and a DAW as the source. Run your show once from start to end before the evening.
 
@@ -8362,7 +8374,11 @@ An animation moves a control by itself: opacity, speed, colour, transform, switc
 3. Pick the source, for example Beats, and how long one run takes.
 4. Set the range and the curve, and when it starts: all the time, with the clip, when the show is loaded or when a column is triggered.
 
-It works like the [animation of an effect value](#effects/effect-animation), with the same sources, and can also follow the mouse. The controls of a generator or a shader clip are in the list too, as `layer/1/source/1` to `16`, and the position, scale and rotation of a layer. Phase lock keeps it on the beat grid. An animation writes its control in every frame, so moving the slider by hand has no effect until you remove the animation.
+It works like the [animation of an effect value](#effects/effect-animation), with the same sources, and can also follow the mouse. With Music there are the bands Bass, Mid, High and Level or a range of your own. Phase lock keeps it on the beat grid.
+
+- The controls of a generator or a shader clip are in the list too, as `layer/1/source/1` to `16`, and the position, scale and rotation of a layer. Triggers, for example of a clip or a column, are not in it.
+- An animation writes its control in every frame. You move the slider by hand again when you set the source to Off or press Remove. The control then stays where it is.
+- A show holds up to 128 of them.
 
 ## Looks: keep a mood and fade to it {#looks}
 

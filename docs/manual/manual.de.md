@@ -891,7 +891,7 @@ Jedes Fenster des Programms an einem Ort. Ein Haken zeigt, dass es offen ist, ei
 | --- | --- | --- |
 | Oben | Bereiche des Hauptfensters | Ein Haken für jedes Hauptfenster aus [der Tabelle oben](#tour/all-windows), dazu Alle Fenster einblenden und Fensteranordnung zurücksetzen |
 | Oben | Monitore, Neuer Vorschau-Monitor | Bis zu vier kleine zusätzliche Bilder. Siehe [Monitore](#show-tools/monitors) |
-| Live | Zeitleiste | Die [Die Show-Zeitleiste](#timeline), `F4` |
+| Live | Zeitleiste | [Die Show-Zeitleiste](#timeline), `F4` |
 | Live | Line-up | Die DJs des Abends, `Strg+Umschalt+L`. Siehe [Das Line-up: nächster DJ mit einem Druck](#line-up) |
 | Live | Ereignis-Automatik | Regeln, die auf Ereignisse reagieren. Siehe [Ereignis-Automatik](#timeline/timeline-events) |
 | Live | Looks | Gespeicherte Werte, zu denen die Show blendet. Siehe [Looks](#show-tools/looks) |
@@ -1629,14 +1629,16 @@ Die Werte sind überall dieselben:
 | --- | --- |
 | Position X und Y | Minus 200 bis 200 Prozent des Bildes. Positives Y geht nach oben |
 | Skalierung | 0,05 bis 8, mit Skalierung koppeln für gleiche Proportionen |
-| Drehung | Minus 360 bis 360 Grad |
+| Drehung | Minus 360 bis 360 Grad. Drehung X kippt das Bild nach hinten oder vorn, Drehung Y dreht es zur Seite, beides mit Perspektive |
 | Anker | 0 bis 1, der Punkt, um den sich das Bild dreht und skaliert. 0,5 ist die Mitte |
 
-Ein Rechtsklick auf einen Regler setzt ihn zurück, Transformation zurücksetzen setzt alle zurück. Zuerst kommt die Clip-Transformation, dann die Ebenen-Transformation, dann die Effekte der Ebene. Eine Gruppe und der Master machen es genauso vor ihren eigenen Effekten.
+Ein Rechtsklick auf einen Regler setzt ihn zurück, Transformation zurücksetzen setzt alle zurück. Zuerst kommt die Clip-Transformation, dann kommen die [Clip-Effekte](#clip-window/clip-effects), dann die Ebenen-Transformation und zuletzt die Effekte der Ebene. Eine Gruppe und der Master machen es genauso: erst ihre Transformation, dann ihre Effekte.
 
 ### Mit der Maus {#transform-mouse}
 
-Im Vorschau-Fenster schaltet das Feld neben der Beschriftung ein Gizmo für den Clip oder die Ebene ein. Zieh im Rahmen zum Verschieben, an einer Ecke zum Skalieren und am runden Griff zum Drehen (Umschalt rastet auf 15 Grad ein). Am grünen Kreis verschiebst du den Anker. Ein Doppelklick setzt alles zurück.
+Wähl eine Zelle mit einem Clip. Unten im Vorschau-Fenster steht dann eine Liste, am Anfang auf Gizmo aus. Wähl Clip-Gizmo oder Ebenen-Gizmo, dann liegt ein gelber Rahmen über dem Bild. Zieh im Rahmen zum Verschieben, an einer Ecke zum Skalieren und am runden Griff darüber zum Drehen (Umschalt rastet auf 15 Grad ein).
+
+Der grüne Kreis ist der Anker. Er sitzt am Anfang in der Mitte, fass das Bild zum Verschieben also daneben an. Ein Doppelklick in den Rahmen setzt alles außer der Anpassung zurück.
 
 ### Anpassung {#transform-fit}
 
@@ -1655,7 +1657,7 @@ Drei Effekte bewegen das Bild an ihrer Stelle der Kette:
 
 - **Transform** bewegt es genau dort, zum Beispiel vor einem Rückkopplungs-Effekt oder nach einem Farb-Effekt.
 - **Slice Transform** setzt das Bild in eine Slice einer Ausgabe, mit der Anpassung des Effekts und zugeschnitten von der Maske der Slice. Der Effekt findet die Slice über eine Nummer, die sich nie ändert. Er funktioniert also weiter, wenn du Slices verschiebst, umbenennst oder umsortierst. Wird die Slice gelöscht, zeigt der Effekt eine Warnung, und das Bild läuft unverändert durch.
-- **Smooth Transform** arbeitet wie Transform, aber das Bild gleitet zu neuen Werten, statt zu springen. Gleiten ist die Zeit für den halben Weg: 0 folgt sofort, 1 sind vier Sekunden. Es zählt echte Sekunden, sieht also bei 30 und 144 Bildern pro Sekunde gleich aus, und es bleibt stehen, solange die Show pausiert. Anker und Anpassung werden nicht geglättet.
+- **Smooth Transform** arbeitet wie Transform, aber das Bild gleitet zu neuen Werten, statt zu springen. Gleiten ist die Zeit für den halben Weg: 0 folgt sofort, 1 sind vier Sekunden. Es zählt echte Sekunden, sieht also bei 30 und 144 Bildern pro Sekunde gleich aus, und es bleibt stehen, solange die Show pausiert. Nur der Anker springt.
 
 Jede Transformation, die nicht neutral ist, kostet einen weiteren Bilddurchlauf, etwa so viel wie ein einfacher Effekt. Starke Verkleinerungen können rau aussehen.
 
@@ -1664,14 +1666,14 @@ Jede Transformation, die nicht neutral ist, kostet einen weiteren Bilddurchlauf,
 Position X, Position Y, Skalierung, Skalierung X, Skalierung Y, Drehung, Drehung X und Drehung Y lassen sich von außen bewegen: für den Clip, der gerade läuft, für jede Ebene, jede Gruppe und den Master.
 
 1. Öffne den Bereich Transformation im Clip-, Ebenen- oder Master-Fenster.
-2. Drück an seinem Ende MIDI lernen und wähl den Wert.
+2. Drück an seinem Ende MIDI lernen und wähl den Wert. Bei Clip und Ebene wählst du vorher, ob es immer diese Ebene ist oder die, die gerade ausgewählt ist.
 3. Beweg den Regler an deinem Controller.
 
 Dieselben Werte stehen in jeder Liste von Steuerungen: für OSC und DMX, für Regler des Dashboards, für Regeln, für eine Regler-Spur der [Zeitleiste](#timeline/timeline-lanes) und für [Animationen](#show-tools/animations). Ihre Namen stehen unter [Steuer-IDs und Arten](#control/control-targets).
 
 - Die Mitte eines Reglers ist die normale Lage. Die Position geht in jede Richtung eine Bildgröße weit, die Skalierung von 1/8 bis 8, die Drehung in jede Richtung eine halbe Umdrehung.
 - Skalierung ändert Breite und Höhe zusammen und behält die Proportionen. Skalierung X und Skalierung Y ändern eine Seite.
-- Für jede Steuerung gibt es nur einen Wert. Regler, Gizmo, MIDI, OSC, Zeitleiste und Animation schreiben alle denselben, und der letzte gewinnt.
+- Für jede Steuerung gibt es nur einen Wert. Regler, Gizmo, MIDI, OSC, Zeitleiste und Animation schreiben alle denselben, und der letzte gewinnt. Eine Animation schreibt in jedem Bild, von Hand bewegst du den Regler also erst wieder, wenn sie aus ist.
 
 > Tipp: Leg die Skalierung deiner Logo-Ebene auf einen Regler und ihre Drehung auf einen anderen. Eine kleine Drehung auf den Drop reicht schon.
 
@@ -1730,7 +1732,7 @@ Einiges davon gehört zur Zelle, einiges zur Ebene. Das ist wichtig, wenn du Din
 
 ## Clip-Transformation {#clip-transform}
 
-Die Clip-Transformation verschiebt, skaliert und dreht das Bild dieses Clips, bevor etwas anderes damit passiert. Die Reihenfolge ist die Clip-Transformation, dann die Ebenen-Transformation, dann die Effekte der Ebene.
+Die Clip-Transformation verschiebt, skaliert und dreht das Bild dieses Clips, bevor etwas anderes damit passiert. Danach kommen die Clip-Effekte, dann die Ebenen-Transformation und zuletzt die Effekte der Ebene.
 
 - **Position X** und **Position Y** gehen von minus 200 bis 200 Prozent der Bildgröße. Ein positives Y bewegt nach oben. Ein Rechtsklick auf den Regler setzt ihn auf 0 zurück.
 - **Skalierung** geht von 0,05 bis 8 und startet bei 1. Solange **Skalierung koppeln** angehakt ist, skaliert ein Regler beide Richtungen. Nimm den Haken weg, um Skalierung X und Skalierung Y zu bekommen. Der Haken ist eine Einstellung des Programmfensters und nicht des Clips.
@@ -1739,7 +1741,7 @@ Die Clip-Transformation verschiebt, skaliert und dreht das Bild dieses Clips, be
 - **Anpassung** legt fest, wie der Clip in die Ausgabe eingepasst wird: Originalgröße, Einpassen, Füllen oder Strecken. Einpassen ist der Standard. Ein Shader-Clip wird in der Größe der Ausgabe gezeichnet, die vier Modi sehen für ihn also gleich aus.
 - **Transformation zurücksetzen** setzt alles zurück, auch die Anpassung.
 
-Die Auswahl im Vorschaufenster neben der Beschriftung schaltet ein Gizmo ein: Gizmo aus, Clip-Gizmo oder Ebenen-Gizmo. Mit dem Clip-Gizmo ziehst du das Bild, seine Ecken, den runden Griff und den Anker direkt. Mehr zu Transformationen, zum Effekt Slice Transform und zu Smooth Transform steht unter [Bilder verschieben, skalieren und drehen](#layers/transform).
+Die Liste unten im Vorschau-Fenster schaltet ein Gizmo ein: Gizmo aus, Clip-Gizmo oder Ebenen-Gizmo. Mit dem Clip-Gizmo ziehst du das Bild, seine Ecken, den runden Griff und den Anker direkt. Mehr zu Transformationen, zum Effekt Slice Transform und zu Smooth Transform steht unter [Bilder verschieben, skalieren und drehen](#layers/transform).
 
 ## Folgeaktionen und Transport {#clip-transport}
 
@@ -1790,7 +1792,7 @@ Der Abschnitt Clip-Mischung ändert, wie die Ebene mischt, solange dieser Clip s
 
 ## Effekte eines einzelnen Clips {#clip-effects}
 
-Ein Clip kann eigene Effekte haben. Sie wandern mit dem Clip und laufen vor seiner Transformation und vor den Effekten der Ebene.
+Ein Clip kann eigene Effekte haben. Sie wandern mit dem Clip und laufen nach seiner Clip-Transformation, aber vor der Transformation und den Effekten der Ebene.
 
 1. Wähl die Zelle und öffne im Clip-Fenster den Bereich Clip-Effekte.
 2. Zieh einen Effekt aus der Bibliothek dorthin oder direkt auf die Zelle im Raster.
@@ -3193,7 +3195,7 @@ Jeder Wert eines Effekts kann sich auch von selbst bewegen.
 | Beats | Das Beat-Raster. Beats pro Durchlauf legt die Länge fest, von 0,25 bis 64 Beats |
 | Clip-Position | Der Abspielkopf des Videos auf der Ebene, von seinem Startpunkt bis zu seinem Endpunkt. Ein Clip ohne Abspielkopf hält den Wert dort, wo die Kurve beginnt |
 | Musik | Der Pegel eines Bandes wie Bass oder Kick, aus derselben Liste wie die Musik-Reaktion |
-| Musik bestimmt die Geschwindigkeit | Eine Uhr, die schneller läuft, wenn das Band laut ist, und langsamer, wenn es leise ist |
+| Musik bestimmt die Geschwindigkeit | Eine Uhr, die schneller läuft, wenn das Band laut ist, und langsamer, wenn es leise ist. Bei Stille steht sie. Sie läuft immer weiter, egal welchen Start du wählst |
 | Crossfader | Der Crossfader, von A nach B |
 | Maus X, Maus Y | Die Stelle der Maus im Fenster |
 | Übergang des Clips | Der Wechsel von einem Deck zum nächsten, solange er läuft |
@@ -3202,9 +3204,9 @@ Jeder Wert eines Effekts kann sich auch von selbst bewegen.
 
 | Einstellung | Was sie tut |
 | --- | --- |
-| Schleife, Hin und her, Einmal, Zufall | Von vorn beginnen, zurücklaufen, am Ende stehen bleiben oder bei jedem Durchlauf auf einen neuen Wert springen. Jeder Regler bekommt eigene Zufallswerte, zwei bewegen sich also nie gleich |
+| Schleife, Hin und her, Einmal, Zufall | Von vorn beginnen, zurücklaufen, am Ende stehen bleiben oder bei jedem Durchlauf auf einen neuen Wert springen. Jeder Regler bekommt eigene Zufallswerte, zwei bewegen sich also nie gleich. Einmal braucht einen Start, zum Beispiel mit dem Clip. Mit Läuft die ganze Zeit steht der Wert schon am Ende |
 | Läuft die ganze Zeit | Folgt der Uhr des Programms. Sie läuft weiter, während der Clip pausiert, langsamer läuft oder steht |
-| Startet mit dem Clip | Beginnt bei jedem Start des Clips bei 0 und folgt seinem Tempo und seiner Pause |
+| Startet mit dem Clip | Beginnt bei jedem Start des Clips bei 0. Bei Zeit folgt sie dem Tempo und der Pause des Clips, bei Beats zählt sie die Beats seit dem Start. Eine Gruppe und der Master haben keinen Clip, dort läuft sie die ganze Zeit |
 | Startet beim Laden der Show, Beginnt, wenn eine Spalte ausgelöst wird | Zählt ab diesem Moment |
 | Phasen-Sperre | Nur bei Beats und nicht bei Läuft die ganze Zeit. An bleibt die Animation auf dem Beat-Raster. Aus startet sie genau im Moment des Starts und behält nur das Tempo |
 | Rückwärts | Läuft andersherum |
@@ -3215,7 +3217,7 @@ Jeder Wert eines Effekts kann sich auch von selbst bewegen.
 ### Die Kurve und Presets {#animation-curve}
 
 - Die Kurve unter den Einstellungen formt den Durchlauf von links nach rechts. Ohne Punkte ist sie eine gerade Linie.
-- Klick in die Kurve, um einen Punkt hinzuzufügen (bis zu 16), und zieh einen Punkt, um ihn zu verschieben. Ein Rechtsklick auf einen Punkt löscht ihn oder legt fest, wie die Kurve zu ihm kommt: Linear, Weich, Sinus, Elastisch, Hüpfen, Halten, und In-, Out- und In/Out-Fassungen davon und von Quadratisch, Kreisförmig, Exponentiell und Überschwingen.
+- Klick in die Kurve, um einen Punkt hinzuzufügen (bis zu 16), und zieh einen Punkt, um ihn zu verschieben. Ein Rechtsklick auf einen Punkt löscht ihn, setzt Position und Wert genau oder legt fest, wie die Kurve zu ihm kommt: Linear, Weich oder Halten, oder Sinus, Quadratisch, Kreisförmig, Exponentiell, Überschwingen, Elastisch und Hüpfen. Diese sieben wirken am Anfang (In), am Ende (Out) oder an beiden Enden (In/Out).
 - Gerade Linie entfernt alle Punkte.
 - Presets hebt eine Animation unter einem Namen auf und legt sie auf jeden anderen Wert, auch eines anderen Effekts. Die Dateien liegen im Ordner `animation_presets` des Datenordners, bis zu 200.
 
@@ -3498,7 +3500,7 @@ Nutz sie auf einer Kamera-Ebene ohne Skalierung, denn die Maske folgt dem Kamera
 
 Transform, Slice Transform und Smooth Transform bewegen das Bild, statt es umzufärben. Es ist dieselbe Transformation, die ein Clip, eine Ebene, eine Gruppe und der Master haben, in einen Effekt-Slot gelegt, du kannst sie also an jede Stelle der Kette setzen, zum Beispiel vor einen Rückkopplungs-Effekt. [Bilder verschieben, skalieren und drehen](#layers/transform) beschreibt die Werte, die Anpassungsmodi und den Gizmo, und die Datei docs/TRANSFORM.md des Projekts hat die Einzelheiten.
 
-Sie zeigen Felder mit echten Werten statt Reglern von 0 bis 1. Deckkraft, Mischen, die Animation und die Reaktion auf Musik gehen wie bei jedem anderen Effekt. Eine Transformation, die auf ihren neutralen Werten steht, zeichnet nichts und kostet nichts. Jeder Wert, der nicht neutral ist, kostet einen weiteren Bilddurchlauf.
+Sie zeigen Felder mit echten Werten statt Reglern von 0 bis 1. Deckkraft, Mischen, die Animation und die Reaktion auf Musik gehen wie bei jedem anderen Effekt. Eine Transformation, die auf ihren neutralen Werten steht, zeichnet nichts und kostet nichts. Sobald ein Wert nicht neutral ist, kostet sie einen weiteren Bilddurchlauf.
 
 Drei Ideen: Drehung mit einer Animation in Beats, Skalierung mit einer Reaktion auf den Bass und Deckkraft unter 100 Prozent für ein verdoppeltes Bild.
 
@@ -3506,11 +3508,13 @@ Drei Ideen: Drehung mit einer Animation in Beats, Skalierung mit einer Reaktion 
 
 | Effekt | Was er tut | Werte |
 | --- | --- | --- |
-| Transform | Verschiebt, skaliert und dreht das Bild an dieser Stelle der Kette. | **Position X** und **Position Y** gehen von -200 % bis 200 % des Bildes, positives Y bewegt nach oben. **Skalierung** geht von 0,05 bis 8 (bei ausgeschalteter Skalierung koppeln gibt es Skalierung X und Skalierung Y). **Drehung** geht von -360 bis 360 Grad. **Anker X** und **Anker Y** (0 bis 1) legen den Punkt fest, um den gedreht und skaliert wird. Das sind Felder mit echten Werten, keine Regler von 0 bis 1. |
+| Transform | Verschiebt, skaliert und dreht das Bild an dieser Stelle der Kette. | **Position X** und **Position Y** gehen von -200 % bis 200 % des Bildes, positives Y bewegt nach oben. **Skalierung** geht von 0,05 bis 8 (bei ausgeschalteter Skalierung koppeln gibt es Skalierung X und Skalierung Y). **Drehung**, **Drehung X** und **Drehung Y** gehen von -360 bis 360 Grad, X und Y mit Perspektive. **Anker X** und **Anker Y** (0 bis 1) legen den Punkt fest, um den gedreht und skaliert wird. Das sind Felder mit echten Werten, keine Regler von 0 bis 1. |
 | Slice Transform | Setzt das Bild an dieser Stelle der Kette in das Rechteck einer Slice einer Ausgabe. | **Slice** wählt die Slice, aufgeführt als Ausgabe 1 / Name der Slice. **Anpassung** ist Einpassen, Füllen, Strecken oder Originalgröße. Darunter stehen dieselben Felder wie bei Transform. |
-| Smooth Transform | Der Transform-Effekt mit Verzögerung: Das Bild gleitet zu den Werten, statt zu springen. | **Gleiten:** **Gleiten** ist die Halbwertszeit des Gleitens, von 0 bis 4 Sekunden (4 Sekunden mal das Quadrat des Reglers): 0 folgt sofort, 0,25 sind 0,25 Sekunden, 0,5 ist 1 Sekunde und 1 sind 4 Sekunden. Darunter stehen dieselben Felder wie bei Transform. |
+| Smooth Transform | Der Transform-Effekt mit Verzögerung: Das Bild gleitet zu den Werten, statt zu springen. | **Gleiten** ist die Zeit, die das Bild für den halben Weg braucht, von 0 bis 4 Sekunden. Der Regler ist unten feiner: 0 folgt sofort, 0,25 ist eine Viertelsekunde, 0,5 ist 1 Sekunde und 1 sind 4 Sekunden. Darunter stehen dieselben Felder wie bei Transform. |
 
-- Slice Transform wirkt auf eine Slice, auf mehrere Slices einer Ausgabe (mit B und S pro Slice) oder auf die ganze Ausgabe, und hat vier Spiegelungen und die Modi Maske und Invertierte Maske.
+- **Wirkt auf** legt fest, wohin Slice Transform das Bild setzt: in diese Slice, in mehrere Slices der Ausgabe (B lässt eine aus, S behält nur diese), über die ganze Ausgabe oder in eine Slice-Gruppe.
+- **Spiegeln** spiegelt das Bild in der Slice: links/rechts, oben/unten oder beides.
+- **Modus** steht am Anfang auf Im Slice platzieren. Maske lässt das Bild, wo es ist, und zeigt es nur in den Slices, Invertierte Maske nur außerhalb.
 
 ## Strokes {#strokes-effect}
 
@@ -5643,7 +5647,7 @@ Eine Aufnahme hält die Show fest, während sie läuft. Ein Offline-Render rechn
 3. Wähl die Audioquelle. Sie bewegt die Reaktionen: eine WAV-Datei, die zugleich der Ton des Videos wird, Sound der Clips, das Demo-Signal oder Stille.
 4. Wähl die Optionen aus der Tabelle unten. Lass Clip-Ton an, wenn deine Videos Ton haben.
 5. Drück Zur Warteschlange hinzufügen. Der Job behält eine Kopie der Show, wie sie jetzt ist, du kannst also weiterarbeiten.
-6. Drück Die Warteschlange Job für Job abarbeiten, oder starte einen einzelnen Job in der Warteschlange.
+6. Öffne den Reiter Warteschlange. Hak Die Warteschlange Job für Job abarbeiten an, oder starte einen einzelnen Job. Nach jedem Programmstart ist der Haken wieder aus.
 
 Ein kleines Fenster zeigt Fortschritt, Restzeit und Speicher, mit Pause, Fortsetzen und Rendern abbrechen.
 
@@ -5651,8 +5655,8 @@ Ein kleines Fenster zeigt Fortschritt, Restzeit und Speicher, mit Pause, Fortset
 | --- | --- |
 | Zeitleiste abspielen | Spielt die Blöcke, Cues und Keyframes der Zeitleiste, genau an der Stelle, an der die Live-Show sie hat |
 | Clip-Ton | Schreibt den Ton der Clips ins Video, mit den Fadern, Gruppen und Klangeffekten des [Mixers](#video/clip-sound). Eine WAV-Datei und der Clip-Ton werden zusammengemischt |
-| VRSL-Streifen | Zeichnet die Lichtkanäle ins Bild, damit ein Video für eine VRChat-Welt sein Licht mitbringt. Braucht 1920 x 1080. Am Anfang aus |
-| Shadern einen Timecode geben | Lässt einen Timecode ab der Startzeit laufen, für Shows, deren Zeitleiste, Shader oder Regler dem Timecode folgen |
+| VRSL-Streifen | Zeichnet die Lichtkanäle ins Bild, damit ein Video für eine VRChat-Welt sein Licht mitbringt. Das Bild muss 16:9 sein, zum Beispiel 1920 x 1080. Mit Transparenter Hintergrund geht der Streifen nicht. Am Anfang aus |
+| Shadern einen Timecode geben | Lässt einen Timecode ab der Startzeit laufen, für alles, was den Quellen TC-Sekunde und TC-Minute folgt. Die Zeitleiste braucht ihn nicht, sie läuft immer mit der Zeit des Jobs |
 | Einlauf-Bilder | Bilder vor dem Start, 0 bis 600, damit Rückkopplung und Partikel gefüllt sind. Sie werden nicht gespeichert |
 | Transparenter Hintergrund | Behält die Transparenz, braucht ProRes 4444, HAP Alpha, FFV1 oder VP9 |
 | Auch rendern, wenn Dateien fehlen | Fehlende Dateien bleiben leer. Ohne den Haken startet der Job nicht |
@@ -5667,9 +5671,13 @@ Beginnt ein Job mitten in der Show und liegen davor Cues oder Spalten, spielt Ny
 
 ## Einen Clip rendern {#offline-clip}
 
-Klick mit rechts auf eine Zelle mit einem Clip und wähl Diesen Clip als Videodatei rendern.... NyrexVJ stellt einen Auftrag in die Offline-Warteschlange, der nur diesen Clip mit den Effekten seiner Ebene auf einer sonst leeren Komposition rendert. Das Fenster Offline-Render öffnet sich auf dem Reiter Warteschlange, und der Auftrag läuft wie jeder andere.
+1. Hak einmal unter Ausgabe, Offline-Render... Offline-Rendern erlauben an.
+2. Klick mit rechts auf eine Zelle mit einem Clip und wähl Diesen Clip als Videodatei rendern....
+3. Das Fenster Offline-Render öffnet sich auf dem Reiter Warteschlange. Starte den Auftrag dort wie jeden anderen.
 
-- Die Länge ist die Länge des Clips geteilt durch sein Tempo. Ein Clip ohne feste Länge, etwa ein Shader oder ein Text, rendert 10 Sekunden.
+Der Auftrag rendert nur diesen Clip mit den Effekten seiner Ebene auf einer sonst leeren Komposition.
+
+- Die Länge ist die Länge des Clips geteilt durch sein Tempo, höchstens eine Stunde. Ein Clip ohne feste Länge, etwa ein Shader oder ein Text, rendert 10 Sekunden.
 - Format, Größe, Bildrate und Ordner kommen aus dem Fenster Offline-Render, so wie sie dort eingestellt sind.
 - Nimm es, um einen erzeugten Clip in ein Video zu verwandeln, das auf einem Rechner ohne NyrexVJ läuft, oder um schwere Effekte in eine Datei zu backen.
 
@@ -5680,6 +5688,7 @@ Auf demselben Computer, derselben Grafikkarte und demselben Treiber ergibt diese
 | Was | Was passiert |
 | --- | --- |
 | Clips von NDI, Kamera, Stream oder Spout | Übersprungen. Sie werden als nichts gerendert und im Bericht gezählt |
+| Clips mit Timecode folgen | Spielen von ihrem Anfang, sobald sie starten. Einen Timecode bekommen sie nicht |
 | Plugin-Quellen, Personenerkennung, optischer Fluss | Nicht Teil des Versprechens, Personenerkennung und optischer Fluss sind während des Jobs aus |
 | MIDI, OSC, die Web-Oberfläche, Netzwerk-Sync und die DJ-Show | Warten, bis der Job fertig ist |
 | Ein Video mit variabler Bildrate | Ein Bild kann auf einem Nachbarn landen. Der Bericht zählt das |
@@ -7752,7 +7761,7 @@ Blöcke, Keyframes, Cues, Blenden und die Schleife rasten an diesen Linien ein. 
 | Auf einer leeren Stelle einen Rahmen ziehen | Wählt alle Blöcke darin |
 | Einen gewählten Block ziehen | Bewegt alle gewählten Blöcke, auch auf eine andere Spur derselben Art |
 | Doppelklick auf eine leere Stelle einer Spur | Setzt dort einen Block, du wählst, was er spielt |
-| Rechtsklick auf einen Block | Name, Farbe oder Spurfarbe verwenden, Am Abspielkopf teilen, Dahinter duplizieren, Kopieren, Abspielposition an den Anfang des Blocks, Block löschen |
+| Rechtsklick oder Doppelklick auf einen Block | Name, Farbe oder Spurfarbe verwenden, Am Abspielkopf teilen, Dahinter duplizieren, Kopieren, Abspielposition an den Anfang des Blocks, Block löschen |
 | Rechtsklick auf eine leere Stelle | Hier einen Block hinzufügen, Hier einfügen, Abspielposition hierher setzen |
 | Ersetzen... im Inspektor | Setzt einen anderen Clip, Effekt oder eine andere Spalte in den Block und behält seinen Platz |
 
@@ -7824,7 +7833,7 @@ Die Tasten gelten, solange das Fenster der Zeitleiste den Fokus hat und du nicht
 | --- | --- |
 | Klick oder Ziehen auf dem Lineal | Bewegt die Abspielposition |
 | Umschalt und Ziehen auf dem Lineal | Markiert die Schleife |
-| Rechtsklick auf das Lineal | Erster Schlag hier, Schleifenanfang hier setzen, Schleifenende hier setzen, Schleife entfernen, Abspielposition hierher setzen, Show hier enden lassen |
+| Rechtsklick auf das Lineal | Schleifenanfang hier setzen, Schleifenende hier setzen, Schleife entfernen, Abspielposition hierher setzen, Show hier enden lassen, Raster, und Erster Schlag hier bei einem Raster in Takten oder Beats |
 | Mausrad | Scrollt die Zeit |
 | Umschalt und Mausrad oder das Rad über den Spurnamen | Scrollt die Spuren |
 | Strg und Mausrad | Zoomt um den Mauszeiger |
@@ -7846,7 +7855,7 @@ Eine Regler-Spur bewegt einen Regler über die Zeit. Sie ist eine Kurve mit Keyf
 | Weich | Kreis | Läuft sanft an und aus |
 | Halten | Quadrat | Behält den Wert bis zum nächsten Keyframe |
 
-Die Form gehört zu dem Keyframe, an dem sie beginnt, und gilt bis zum nächsten. Der Rechtsklick auf einen Keyframe hat auch Keyframe löschen. Der Rechtsklick auf die Spur hat Keyframe hier hinzufügen und Keyframe an der Abspielposition hinzufügen. Er nimmt den Wert, den der Regler gerade hat, und geht nur, solange die Zeitleiste an ist.
+Die Form gehört zu dem Keyframe, an dem sie beginnt, und gilt bis zum nächsten. Der Rechtsklick auf einen Keyframe hat auch Keyframe löschen. Der Rechtsklick auf die Spur hat Keyframe hier hinzufügen und Keyframe an der Abspielposition hinzufügen. Der zweite Eintrag nimmt den Wert, den der Regler gerade hat. So stellst du einen Regler von Hand ein und hältst ihn dann als Keyframe fest.
 
 ## Was eine Regler-Spur kann {#timeline-lane-rules}
 
@@ -7875,6 +7884,7 @@ Grenzen: 32 Regler-Spuren, 2048 Keyframes pro Spur, 16.384 Keyframes insgesamt u
 - **Position:** Klick auf das Lineal, um die Abspielposition zu bewegen. Mit einem Timecode folgt sie stattdessen dem Timecode.
 - **Schleife:** Halt Umschalt und zieh auf dem Lineal, dann setz das Häkchen Schleife. Ohne markierten Bereich macht Schleife einen von 8 Sekunden ab der Abspielposition. Genaue Zeiten stehen in den Einstellungen der Zeitleiste unter Schleifenanfang (s) und Schleifenende (s). Die kürzeste Schleife dauert 0,05 Sekunden.
 - **Handeingriffe:** Bewegst du einen Regler selbst, lässt die Zeitleiste ihn los. Handeingriffe freigeben gibt alles zurück.
+- **Von außen:** Abspielen, Stopp, den nächsten und vorigen Cue und die Position kannst du auf MIDI, OSC, eine Taste oder das Stream Deck legen. Such in der Liste der Steuerungen nach Zeitleiste, siehe [Steuer-IDs und Arten](#control/control-targets).
 
 Eine Schleife wiederholt sich nur, solange die Zeitleiste mit ihrem eigenen Transport läuft, nie mit einem Timecode. Cues in der Schleife lösen bei jedem Durchlauf aus.
 
@@ -7917,7 +7927,9 @@ Deine Hand gewinnt immer, egal ob mit Maus, MIDI, OSC oder Webseite. Die Spur ze
 | Bis zum nächsten Keyframe-Segment | Wenn die Abspielposition den nächsten Keyframe erreicht oder nach einem Sprung. So ist es am Anfang eingestellt. |
 | Bis ich ihn freigebe | Erst wenn du Freigeben an der Spur oder Handeingriffe freigeben drückst. |
 
-Schreiben mehrere Dinge im selben Bild auf einen Regler, gilt diese Reihenfolge: deine Hand, dann die DJ-Show, dann die Ereignisregeln, dann die Zeitleiste. Eine Ausnahme gibt es: Eine Regel lässt einen Regler in Ruhe, solange ihn eine Spur hält, die nicht stumm ist, auch nach Stopp.
+Schreiben mehrere Dinge auf denselben Regler, gilt diese Reihenfolge: deine Hand, dann die DJ-Show, dann die Zeitleiste, dann die Ereignisregeln. Solange die Zeitleiste an ist, lässt eine Regel jeden Regler in Ruhe, der eine Spur mit Keyframes hat, auch nach Stopp. Nur eine stumme Spur zählt nicht.
+
+Eine [Animation](#show-tools/animations) auf demselben Regler gewinnt gegen alle, denn sie schreibt in jedem Bild. Die Spur zeigt dann Von Hand bewegt.
 
 Deine Handbewegung wird nie als Keyframe aufgezeichnet.
 
@@ -7942,7 +7954,7 @@ Das Format und die Namen der Einstellungen stehen in docs/TIMELINE.md des Projek
 
 Ausgeschaltet kostet die Zeitleiste nichts, was du messen könntest. Die größte Belegung (32 Regler-Spuren mit je 512 Keyframes) brauchte auf dem Build-Rechner etwa 6 Mikrosekunden pro Bild.
 
-Das gibt es noch nicht: Abspielen, Stopp und Springen per MIDI, OSC oder Webseite, mehrere Zeitleisten mit Namen, Handbewegungen als Keyframes aufnehmen und Keyframes in Beats statt in Sekunden.
+Das gibt es noch nicht: mehrere Zeitleisten mit Namen, Handbewegungen als Keyframes aufnehmen und Keyframes in Beats statt in Sekunden.
 
 Nicht von den Entwicklern ausprobiert: eine Show über mehrere Stunden, echte LTC- und MTC-Quellen, echte Soundkarten für die Wellenform und eine DAW als Quelle. Lass deine Show vor dem Abend einmal ganz durchlaufen.
 
@@ -8362,7 +8374,11 @@ Eine Animation bewegt einen Regler von selbst: Deckkraft, Tempo, Farbe, Transfor
 3. Wähl die Quelle, zum Beispiel Beats, und wie lange ein Durchlauf dauert.
 4. Stell den Bereich und die Kurve ein und wann sie startet: die ganze Zeit, mit dem Clip, beim Laden der Show oder wenn eine Spalte ausgelöst wird.
 
-Sie funktioniert wie die [Animation eines Effektwerts](#effects/effect-animation), mit denselben Quellen, und kann auch der Maus folgen. Auch die Regler eines Generators oder eines Shader-Clips stehen in der Liste, als `layer/1/source/1` bis `16`, und Position, Skalierung und Drehung einer Ebene. Phasen-Sperre hält sie am Beat-Raster. Eine Animation schreibt ihren Regler in jedem Bild. Von Hand bewegst du ihn erst wieder, wenn du die Animation entfernst.
+Sie funktioniert wie die [Animation eines Effektwerts](#effects/effect-animation), mit denselben Quellen, und kann auch der Maus folgen. Bei Musik gibt es die Bänder Bass, Mitten, Höhen und Pegel oder einen eigenen Bereich. Phasen-Sperre hält sie am Beat-Raster.
+
+- Auch die Regler eines Generators oder eines Shader-Clips stehen in der Liste, als `layer/1/source/1` bis `16`, und Position, Skalierung und Drehung einer Ebene. Auslöser, zum Beispiel für einen Clip oder eine Spalte, stehen nicht darin.
+- Eine Animation schreibt ihren Regler in jedem Bild. Von Hand bewegst du ihn wieder, wenn du die Quelle auf Aus stellst oder Entfernen drückst. Der Regler bleibt dann, wo er gerade steht.
+- Eine Show fasst bis zu 128 davon.
 
 ## Looks: eine Stimmung merken und dorthin blenden {#looks}
 

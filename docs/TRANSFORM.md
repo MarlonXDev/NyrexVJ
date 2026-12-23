@@ -9,7 +9,7 @@ Nothing is changed for a composition that does not use it. All values start at t
 | Part | Where | Order |
 | --- | --- | --- |
 | Clip transform | Clip window, Clip transform. One per cell, so a clip in cell 3 keeps its own | first |
-| Layer transform | Layer window, Transform (below the effects, but it acts before them) | after the clip transform, before the effects of the layer |
+| Layer transform | Layer window, Transform (below the effects, but it acts before them) | after the clip transform and the clip effects, before the effects of the layer |
 | Group transform | Master window, Groups, the group, Transform | before the effects of the group |
 | Master transform | Master window, Transform (below the effects, but it acts before them) | after the layers are mixed, before the master effects |
 | Transform effect | any effect slot, Transform | where the slot is |

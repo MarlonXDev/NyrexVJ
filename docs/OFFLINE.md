@@ -32,7 +32,7 @@ While a job runs, a small window shows the progress, the frames per second, the 
 | Clip sound | Writes the sound of the clips into the video, with the faders, groups, sound effects, master and limiter of the show. With an audio file both are mixed. It starts with the setting of Clip sound in Settings, Audio. |
 | VRSL strip | Draws the light channels into the picture as in the live output, at the place chosen in Settings, Stage, so that a video that plays in a VRChat world with VRSL carries its light. Off by default. It grows and shrinks with the picture, which has to be in 16:9, and is not transparent. |
 | Play the timeline | Plays the blocks, cues, lanes and effects of the timeline. A copy of the timeline is stored in the job. On by default. |
-| Give shaders a timecode | Gives shaders the job time as a timecode. |
+| Give shaders a timecode | Runs the job time as a timecode for the modulation sources TC second and TC minute. The timeline does not need it, it always follows the job time. |
 | Warm-up frames | Frames that run before the start (0 to 600) so that feedback effects and particles are filled. They are not saved. The warm-up cannot start before time zero. |
 | Transparent background | Keeps the transparency of layers in the normal blend mode. It needs a format with transparency: ProRes 4444, HAP Alpha, FFV1 or VP9. |
 | Render even when files are missing | Missing images, videos and models then render as nothing. Without this the job does not start. |
@@ -71,7 +71,7 @@ The audit before a job (and the report after it) names these:
 | Video with a variable frame rate or a damaged index | A frame can land on a neighbour; counted as Video frames not exact |
 | Hardware encoders (NVENC, Quick Sync, AMF) | The pictures before the encoder stay the same; the bytes of the file may differ |
 | Another graphics card or driver | Colours can round differently |
-| Timecode input | The job uses its own start time |
+| Timecode input | The job uses its own start time. Clips with Follow timecode play from their beginning |
 | Cues that only work live (recording, streaming, outputs, venue setups, lights, transport and pages) | Left out and named |
 | Blocks with clips or effects that do not exist, columns without clips, clip blocks on locked layers, lanes of controls that do not exist | Left out and named |
 | The loop of the timeline | Not repeated in the file |

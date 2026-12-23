@@ -166,7 +166,7 @@ With the timeline off the cost per frame is one check of a flag. With the larges
 
 These are **Proposed** and wait for the maintainer (see ADR 0031):
 
-- Control ids for the timeline itself (play, pause, stop, seek by OSC, MIDI or the web interface), and REST endpoints for lanes.
+- REST endpoints for lanes.
 - Named show files, export and import of a timeline.
 - Recording hand moves into lanes.
 - Keyframes and blocks that keep their beat when the tempo changes. The grid only places them.

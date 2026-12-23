@@ -813,6 +813,7 @@ void testVideoInBeats(Rig& rig) {
         return length > 0.0 ? player->position() / length * kLength : -1.0;
     };
     rig.run(1.3);
+    videoWorks(rig, video);
     engine.trigger(0, 0);
     rig.frame();
     rig.frame();

@@ -198,7 +198,7 @@ void App::drawFailoverWindow() {
         }
         ImGui::SetItemTooltip("%s", tr("While this PC follows, its picture stays black, so nothing is shown twice. This also blacks the output preview of the standby."));
         float lost = static_cast<float>(settings_.failoverLostAfter);
-        ImGui::SetNextItemWidth(ui::px(260.0f));
+        ImGui::SetNextItemWidth(std::min(ui::px(260.0f), ui::rowFieldWidth()));
         if (ui::sliderFloat(trId("The primary counts as lost after (seconds)", "failoverLost"), &lost, 3.0f, 60.0f, "%.0f s")) {
             settings_.failoverLostAfter = failover::clampLostAfter(lost);
         }

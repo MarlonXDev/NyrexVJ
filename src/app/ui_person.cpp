@@ -1,6 +1,7 @@
 #include "app/app.hpp"
 
 #include "app/ui_common.hpp"
+#include "app/wrapped_checkbox.hpp"
 #include "core/person_mask.hpp"
 #include "core/person_model.hpp"
 #include "media/depth_model.hpp"
@@ -126,7 +127,7 @@ void App::drawPersonModelBox() {
         ImGui::TextColored(kPersonWarn, "%s", tr("The model file is not on this computer yet."));
     }
     if (!ready) {
-        ImGui::Checkbox(trId("I agree that NyrexVJ connects to github.com once to download this file", "personModelConsent"), &personModelConsent_);
+        ui::wrappedCheckbox(tr("I agree that NyrexVJ connects to github.com once to download this file"), "personModelConsent", &personModelConsent_);
         ImGui::SetItemTooltip("%s", tr("Nothing is downloaded before you agree and press the button. The file is checked against a fixed checksum before it is used. Nothing from this computer is sent."));
         ImGui::BeginDisabled(!personModelConsent_ || busy);
         if (ImGui::Button(trId("Download the model", "personModelDownload"))) {
@@ -366,7 +367,7 @@ void App::drawDepthSettings() {
                 ImGui::TextColored(kPersonWarn, "%s", tr("The model file is not on this computer yet."));
             }
             static bool depthConsent = false;
-            ImGui::Checkbox(trId("I agree that NyrexVJ connects to github.com once to download this file", "depthModelConsent"), &depthConsent);
+            ui::wrappedCheckbox(tr("I agree that NyrexVJ connects to github.com once to download this file"), "depthModelConsent", &depthConsent);
             ImGui::SetItemTooltip("%s", tr("Nothing is downloaded before you agree and press the button. The file is checked against a fixed checksum before it is used. Nothing from this computer is sent."));
             ImGui::BeginDisabled(!depthConsent || busy);
             if (ImGui::Button(trId("Download the model", "depthModelDownload"))) {

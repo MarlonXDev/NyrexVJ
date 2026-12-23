@@ -712,7 +712,7 @@ void App::drawSyncPluginSection() {
     }
     bool changed = false;
     rowLabel(tr("Sync provider"));
-    ImGui::SetNextItemWidth(ui::px(280.0f));
+    ImGui::SetNextItemWidth(ui::rowFieldWidth());
     if (ui::beginCombo("##pluginSyncSource", preview.c_str())) {
         if (ImGui::Selectable(tr("None"), choice.source.empty())) {
             choice.source.clear();
@@ -1048,7 +1048,7 @@ void App::drawSyncNetworkSection() {
     if (current == netsync::Role::Master) {
         char keyText[96] = {};
         utf::copyTo(keyText, netSync_.keyHex());
-        ImGui::SetNextItemWidth(ui::px(260.0f));
+        ImGui::SetNextItemWidth(std::min(ui::px(260.0f), ui::rowFieldWidth()));
         ImGui::InputText("##netKey", keyText, sizeof(keyText), ImGuiInputTextFlags_ReadOnly | (showKey ? 0 : ImGuiInputTextFlags_Password));
         ui::sameLineIfRoom(ui::buttonWidth(showKey ? trId("Hide", "netKeyHide") : trId("Show", "netKeyShow")));
         if (ImGui::Button(showKey ? trId("Hide", "netKeyHide") : trId("Show", "netKeyShow"))) {
@@ -1066,7 +1066,7 @@ void App::drawSyncNetworkSection() {
         ImGui::SetItemTooltip("%s", tr("A new key disconnects every follower until it gets the new key."));
         ImGui::TextDisabled("%s", tr("Copy the key to every follower PC. Do not share it or show it on a stream."));
     } else {
-        ImGui::SetNextItemWidth(ui::px(260.0f));
+        ImGui::SetNextItemWidth(std::min(ui::px(260.0f), ui::rowFieldWidth()));
         ImGui::InputTextWithHint("##netKeyPaste", tr("Paste the key of the master"), netKeyText_, sizeof(netKeyText_), ImGuiInputTextFlags_Password);
         ui::sameLineIfRoom(ui::buttonWidth(trId("Use this key", "netKeyUse")));
         if (ImGui::Button(trId("Use this key", "netKeyUse"))) {

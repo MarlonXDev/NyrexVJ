@@ -2,6 +2,7 @@
 
 #include "app/ui_common.hpp"
 #include "app/value_column.hpp"
+#include "app/wrapped_checkbox.hpp"
 #include "control/tunnel_logic.hpp"
 #include "core/collab_doc.hpp"
 #include "core/i18n.hpp"
@@ -409,7 +410,7 @@ void App::drawCollabTunnelDownload() {
     const bool busy = tunnel_.downloading();
     const tunnel::SetupState setup = tunnel_.downloadState();
     wrappedColored(kWarn, tr("The helper program cloudflared is not on this computer yet."));
-    ImGui::Checkbox(trId("I agree that NyrexVJ connects to github.com once to download cloudflared", "tunnelConsent"), &tunnelConsent_);
+    ui::wrappedCheckbox(tr("I agree that NyrexVJ connects to github.com once to download cloudflared"), "tunnelConsent", &tunnelConsent_);
     ImGui::SetItemTooltip("%s", tr("Nothing is downloaded before you agree and press the button. The file comes from the official cloudflare/cloudflared releases on GitHub and is checked against a fixed checksum before it is used. Nothing from this computer is sent."));
     ImGui::BeginDisabled(!tunnelConsent_ || busy);
     if (ImGui::Button(trId("Download cloudflared", "tunnelDownload"))) {

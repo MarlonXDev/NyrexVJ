@@ -140,6 +140,9 @@ void App::finishLineUpStart() {
         lineUpRun_.colors.seconds = deckChanged ? 0.0 : kColorSeconds;
         lineUpRun_.colors.to = {entry.colorA, entry.colorB};
     }
+    if (deckChanged) {
+        serviceLineUpColors(0.0);
+    }
     lineUpRun_.changedAt = steadyNowSeconds();
     lineUpRun_.startsAt = -10.0;
     lineUpRun_.shownAt = -10.0;

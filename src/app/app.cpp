@@ -1799,7 +1799,8 @@ void App::handleShortcuts() {
             switchDeckTo(i);
         }
     }
-    if (shortcutAvailable(Action::Undo) && !(outputEditorFocused_ && outputFocusFrame_ >= ImGui::GetFrameCount() - 1)) {
+    const bool dialogOpen = ImGui::GetTopMostPopupModal() != nullptr;
+    if (!dialogOpen && shortcutAvailable(Action::Undo) && !(outputEditorFocused_ && outputFocusFrame_ >= ImGui::GetFrameCount() - 1)) {
         if (shortcutPressed(Action::Undo)) {
             undoEdit();
         } else if (shortcutPressed(Action::Redo)) {

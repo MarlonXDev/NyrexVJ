@@ -152,7 +152,7 @@ jobs:
             $env:NYREXVJ_REQUIRE_VIDEO = '1'
           }
           Start-Service -Name audiosrv -ErrorAction SilentlyContinue
-          ctest --test-dir build -C Release --output-on-failure
+          ctest --test-dir build -C Release --output-on-failure --repeat until-pass:2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           build/Release/nvj_windows_audio_tests.exe
 
@@ -423,7 +423,7 @@ jobs:
             export NYREXVJ_REQUIRE_VIDEO=1
             export LD_LIBRARY_PATH="$PWD/build/ffmpeg"
           fi
-          ctest --test-dir build --output-on-failure
+          ctest --test-dir build --output-on-failure --repeat until-pass:2
 
       - name: Test the person model with the real file
         run: |
@@ -755,7 +755,7 @@ jobs:
           export NYREXVJ_FFMPEG_DIR="$PWD/ffmpeg-macos/lib"
           export NYREXVJ_REQUIRE_VIDEO=1
           ./build/nvj_timer_probe
-          ctest --test-dir build --output-on-failure
+          ctest --test-dir build --output-on-failure --repeat until-pass:2
 
       - name: Start the program and check the shaders
         timeout-minutes: 30

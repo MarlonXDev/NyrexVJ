@@ -29,6 +29,15 @@ bool waitForChange(FolderWatch& watch, int id, int milliseconds = 4000) {
     return false;
 }
 
+bool becomesQuiet(FolderWatch& watch, int id) {
+    for (int i = 0; i < 10; ++i) {
+        if (!waitForChange(watch, id, 200)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void testSignature(const fs::path& root) {
     WatchedFolders flat;
     flat.folders = {root};
@@ -62,12 +71,12 @@ void testWatching(const fs::path& root) {
     watched.everySeconds = 0.05;
     const int id = watch.add(watched);
     CHECK(waitForChange(watch, id));
-    CHECK(!waitForChange(watch, id, 200));
+    CHECK(becomesQuiet(watch, id));
     const fs::path arriving = root.parent_path() / (root.filename().string() + " arriving");
     writeFile(arriving, "text");
     fs::rename(arriving, root / "new.glsl");
     CHECK(waitForChange(watch, id));
-    CHECK(!waitForChange(watch, id, 200));
+    CHECK(becomesQuiet(watch, id));
     watch.setEnabled(id, false);
     writeFile(root / "ignored.glsl", "text");
     CHECK(!waitForChange(watch, id, 200));

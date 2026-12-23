@@ -24,7 +24,7 @@ const Translation kItalian[] = {
     {"Ctrl + Shift + 1 - 8  deck 9 - 16", "Ctrl + Maiusc + 1 - 8  deck 9 - 16"},
     {"Decks", "Deck"},
     {"Details", "Dettagli"},
-    {"Dissolve", "Dissolvenza"},
+    {"Dissolve", "Dissoluzione"},
     {"Download updates automatically", "Scarica gli aggiornamenti automaticamente"},
     {"Drift", "Deriva"},
     {"Glide", "Scorrimento"},

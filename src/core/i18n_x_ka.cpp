@@ -6162,7 +6162,7 @@ extern const Translation kGeorgian[] = {
     {"Sound attached: ", "ხმა მიმაგრებულია: "},
     {"Sound of the clips", "კლიპების ხმა"},
     {"Spout output", "Spout გამოსავალი"},
-    {"Start at", "დაწყება"},
+    {"Start at", "დაწყების დრო"},
     {"Stay", "დარჩენა"},
     {"Stripes inside the blocks", "ზოლები ბლოკების შიგნით"},
     {"Take out of the parent", "მშობლიდან გამოსვლა"},

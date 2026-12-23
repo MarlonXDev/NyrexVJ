@@ -914,7 +914,7 @@ void App::drawEventWindow() {
         }
     }
 
-    if (ui::section(tr("Status"))) {
+    if (ui::section(trId("Status", "eventStatus"))) {
         const EventState state = runner.state();
         const ImVec4* stateColor = state == EventState::Live || state == EventState::DryRun ? &kGood : (state == EventState::Off ? nullptr : &kWarn);
         valueRow(tr("State"), stateLabel(state), stateColor);

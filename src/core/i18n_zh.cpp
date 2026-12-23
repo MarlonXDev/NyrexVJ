@@ -574,7 +574,7 @@ const Translation kChinese[] = {
     {"Discard", "放弃"},
     {"Double sided", "双面"},
     {"Drag: orbit, mouse wheel: zoom", "拖动：环绕，鼠标滚轮：变焦"},
-    {"Duplicate", "复制"},
+    {"Duplicate", "创建副本"},
     {"Edit in the Clip Creator", "在 Clip Creator 中编辑"},
     {"Everything your scenes can use. Put files into these folders and press Scan again.", "场景可以使用的所有内容。将文件放入这些文件夹，然后点击重新扫描。"},
     {"Exposure", "曝光"},

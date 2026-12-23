@@ -24,7 +24,7 @@ const Translation kFrench[] = {
     {"Ctrl + Shift + 1 - 8  deck 9 - 16", "Ctrl + Maj + 1 - 8  deck 9 - 16"},
     {"Decks", "Decks"},
     {"Details", "Détails"},
-    {"Dissolve", "Fondu"},
+    {"Dissolve", "Dissolution"},
     {"Download updates automatically", "Télécharger les mises à jour automatiquement"},
     {"Drift", "Dérive"},
     {"Glide", "Glissement"},

@@ -4628,7 +4628,7 @@ extern const Translation kCroatian[] = {
     {"Slices that the layout does not reach stay as they are.", "Isječci do kojih raspored ne doseže ostaju kakvi jesu."},
     {"Smaller", "Manje"},
     {"Snap the fixtures", "Poravnaj tijela"},
-    {"Snap the points", "Poravnaj točke"},
+    {"Snap the points", "Privuci točke na mrežu"},
     {"Snap to the grid", "Prianjanje uz mrežu"},
     {"Spread evenly across", "Rasporedi jednoliko vodoravno"},
     {"Spread evenly down", "Rasporedi jednoliko okomito"},

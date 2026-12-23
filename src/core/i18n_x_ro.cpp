@@ -141,7 +141,7 @@ extern const Translation kRomanian[] = {
     {"Blackout", "Blackout"},
     {"Bleed", "Scurgere"},
     {"Block Size", "Mărime bloc"},
-    {"Blur", "Estompare"},
+    {"Blur", "Neclaritate"},
     {"Brightness", "Luminozitate"},
     {"Browser", "Browser"},
     {"Bypass", "Ocolire"},

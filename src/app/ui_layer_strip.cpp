@@ -826,7 +826,7 @@ void App::drawCompositionStripMenu() {
             fader.behavior = CrossfaderBehavior::JumpBack;
         }
         ImGui::SetItemTooltip("%s", tr("The first click jumps to the button, a second click on the same button goes back to where the crossfader was."));
-        if (ImGui::MenuItem(tr("Fade"), nullptr, fader.behavior == CrossfaderBehavior::Fade)) {
+        if (ImGui::MenuItem(trId("Fade", "crossfaderFade"), nullptr, fader.behavior == CrossfaderBehavior::Fade)) {
             fader.behavior = CrossfaderBehavior::Fade;
         }
         ImGui::SetItemTooltip("%s", tr("The crossfader slides to the button over the fade time."));

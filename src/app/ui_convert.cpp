@@ -1,6 +1,7 @@
 #include "app/app.hpp"
 
 #include "app/ui_common.hpp"
+#include "app/value_column.hpp"
 #include "core/log.hpp"
 #include "core/utf.hpp"
 #include "media/hap_convert.hpp"
@@ -452,7 +453,7 @@ void App::drawFfmpegSection() {
         const Row rows[] = {{tr("FFmpeg libraries"), caps.loaded}, {tr("DXV decoder"), caps.dxvDecoder}, {tr("HAP encoder"), caps.hapEncoderWorks}, {tr("QuickTime (MOV) writer"), caps.movMuxer}};
         for (const Row& row : rows) {
             ImGui::TextUnformatted(row.label);
-            ImGui::SameLine(ImGui::GetFontSize() * 14.0f);
+            ui::toValueColumn(182.0f);
             ImGui::TextColored(row.ok ? kGood : kWarn, "%s", row.ok ? tr("Works") : tr("Missing"));
         }
         if (caps.loaded && !caps.problem.empty() && !caps.ready()) {
@@ -949,7 +950,7 @@ void App::drawBatchConverter() {
         anyQueued = anyQueued || job.state == 0;
     }
     ImGui::BeginDisabled(running || !anyQueued);
-    if (ImGui::Button(tr("Start"))) {
+    if (ImGui::Button(trId("Start", "batchStart"))) {
         batchStop_->store(false);
         for (BatchJob& job : batchJobs_) {
             if (job.state == 0) {

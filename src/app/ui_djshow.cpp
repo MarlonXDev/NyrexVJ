@@ -370,7 +370,7 @@ void App::drawDjShowLive() {
     }
 
     const bool djIdle = mode == DjMode::Off || !runner.hasSet();
-    if (ui::section(tr("Status"))) {
+    if (ui::section(trId("Status", "djShowStatus"))) {
         const DjState state = runner.state();
         const ImVec4* stateColor = state == DjState::Playing ? &kGood : (state == DjState::Off || state == DjState::Idle ? nullptr : &kWarn);
         valueRow(tr("State"), stateLabel(state), stateColor);

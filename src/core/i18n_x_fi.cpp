@@ -4628,7 +4628,7 @@ extern const Translation kFinnish[] = {
     {"Slices that the layout does not reach stay as they are.", "Viipaleet, joihin asettelu ei ulotu, pysyvät ennallaan."},
     {"Smaller", "Pienempi"},
     {"Snap the fixtures", "Kohdista valaisimet"},
-    {"Snap the points", "Kohdista pisteet"},
+    {"Snap the points", "Tartuta pisteet ruudukkoon"},
     {"Snap to the grid", "Kohdista ruudukkoon"},
     {"Spread evenly across", "Levitä tasaisesti vaakasuunnassa"},
     {"Spread evenly down", "Levitä tasaisesti pystysuunnassa"},

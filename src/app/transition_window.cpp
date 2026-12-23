@@ -187,9 +187,11 @@ void App::useTransition(const std::string& name, int layer, int column) {
 
 void App::drawTransitionChoices(const std::string& current, int layer, int column, const std::function<void(int)>& choose) {
     for (int t = 0; t < TransitionTypeCount; ++t) {
+        ImGui::PushID(t);
         if (ImGui::Selectable(tr(transitionName(t)), current == builtinKey(t))) {
             choose(t);
         }
+        ImGui::PopID();
     }
     bool titled = false;
     for (const TransitionDef& def : transitionLibrary()) {

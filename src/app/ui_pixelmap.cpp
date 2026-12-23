@@ -955,7 +955,7 @@ void App::drawPixelPointEditor(PixelFixture& fixture, bool& changed) {
             pixelAlignChoice_ = align;
         }
         ImGui::SameLine();
-        if (ImGui::Button(tr("Line up the points"))) {
+        if (ImGui::Button(trId("Line up the points", "pixelLineUp"))) {
             alignPoints(points, pixelPointsPicked_, static_cast<PointAlign>(align));
             changed = true;
         }
@@ -1163,7 +1163,7 @@ void App::drawPixelMapWindow() {
         ImGui::TextDisabled("%s", mode == PixelMode::Off ? tr("Switch on Offline test or Live to see the colours. The squares show where each pixel reads the picture.") : tr("What is sent, drawn where each pixel reads the picture."));
     }
 
-    if (ui::section(tr("Status"))) {
+    if (ui::section(trId("Status", "pixelStatus"))) {
         const PixelStats& stats = output.stats();
         const ImVec4* stateColor = nullptr;
         std::string stateText = modeLabel(mode);

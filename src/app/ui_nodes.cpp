@@ -2784,7 +2784,7 @@ void App::drawNodeEditor() {
         ImGui::EndDisabled();
 
         if (!s.stack.empty()) {
-            if (ImGui::Button(tr("Back"))) {
+            if (ImGui::Button(trId("Back", "nodeBack"))) {
                 leaveGroup(s);
             }
             ImGui::SetItemTooltip("%s", tr("Leave the group and go back to the level above"));

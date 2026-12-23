@@ -1549,7 +1549,7 @@ void App::drawOutputOmt(OutputSpec& spec, int index) {
         spec.omtName = name;
     }
     ImGui::SetItemTooltip("%s", tr("Name of the OMT source. Empty uses the default name. Press Enter to apply."));
-    const char* const qualities[] = {tr("Automatic"), tr("Low"), tr("Medium"), tr("High")};
+    const char* const qualities[] = {tr("Automatic"), tr("Fast"), tr("Balanced"), tr("Fine")};
     const int values[] = {0, 1, 50, 100};
     int pick = 0;
     for (int q = 0; q < 4; ++q) {

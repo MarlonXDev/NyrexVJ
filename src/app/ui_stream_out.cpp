@@ -860,11 +860,15 @@ void App::drawStreamOutControls() {
             stopStreamOut();
         }
     } else {
-        ImGui::BeginDisabled(!streamout::planTargets(settings_.streamOut).ok());
+        const streamout::Plan plan = streamout::planTargets(settings_.streamOut);
+        ImGui::BeginDisabled(!plan.ok());
         if (ui::accentButton(trId("Start network output", "streamOutStart"), true)) {
             startStreamOut();
         }
         ImGui::EndDisabled();
+        if (!plan.ok()) {
+            ImGui::SetItemTooltip("%s", trMessage(plan.error).c_str());
+        }
     }
     drawStreamStatus(status);
     ImGui::PushTextWrapPos(0.0f);

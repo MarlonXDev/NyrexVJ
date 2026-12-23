@@ -85,7 +85,7 @@ bool App::senderRunning(int kind) const {
     case 0:
         return spout_.active();
     case 1:
-        return ndi_.active();
+        return ndi_.active() || omt_.active();
     case 2:
         return recorder_.recording();
     }

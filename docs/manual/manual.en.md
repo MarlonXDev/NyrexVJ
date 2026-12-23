@@ -2152,10 +2152,6 @@ A right click on a preset has Load, Overwrite with current and Delete. Overwriti
 
 > Note: While the Clip Creator, the shader editor or the node effect editor is in front, `Ctrl+S` saves what is open there and not the show.
 
-### The trash {#preset-trash}
-
-A deleted preset is not gone. **Trash** below My presets lists what you deleted. A click brings a preset back. When its name is taken in the meantime, it gets a number. The files are in `presets/trash` in the data folder, and the newest 200 are kept.
-
 | A preset holds | It does not hold |
 | --- | --- |
 | Every deck in use with its layers, cells, effects, colours, groups and master | The media files. It knows a clip only by its name |
@@ -2165,6 +2161,10 @@ A deleted preset is not gone. **Trash** below My presets lists what you deleted.
 A preset is a small file in the `presets` folder, so you can copy it to another computer. If a media file is not in the library there, its cell shows a missing clip that plays again once you link the file. The message after loading says how many things could not be loaded, and the log names them. To take the files along as well, use a [show package](#presets/show-packages).
 
 Loading a preset replaces the open composition. The audience sees no cut: the last picture stays until the first clips of the new show are ready, at most four seconds, then the transition of the old show runs. Load a show with its transition in Settings, Output switches this off. A beat loop, the autopilots and starts that wait for the beat begin fresh. When the tempo comes from outside, for example from Ableton Link, a MIDI clock or DJ players, NyrexVJ keeps that tempo. Undo brings back the decks and layers, but not the name, the tempo or the picture size. A preset from a newer version of NyrexVJ is refused.
+
+### The trash {#preset-trash}
+
+A deleted preset is not gone. **Trash** below My presets lists what you deleted. A click brings a preset back. When its name is taken in the meantime, it gets a number. The files are in `presets/trash` in the data folder, and the newest 200 are kept.
 
 ## The session {#session}
 

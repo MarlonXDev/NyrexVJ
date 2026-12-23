@@ -2152,10 +2152,6 @@ Ein Rechtsklick auf ein Preset hat Laden, Mit aktuellem Look überschreiben und 
 
 > Hinweis: Ist der Clip Creator, der Shader-Editor oder der Knoten-Effekt-Editor vorn, speichert `Strg+S` das, was dort offen ist, und nicht die Show.
 
-### Der Papierkorb {#preset-trash}
-
-Ein gelöschtes Preset ist nicht weg. **Papierkorb** unter Meine Presets listet, was du gelöscht hast. Ein Klick holt ein Preset zurück. Ist sein Name inzwischen vergeben, bekommt es eine Nummer. Die Dateien liegen in `presets/trash` im Datenordner, und die neuesten 200 bleiben.
-
 | Ein Preset enthält | Es enthält nicht |
 | --- | --- |
 | Jedes benutzte Deck mit Ebenen, Zellen, Effekten, Farben, Gruppen und Master | Die Mediendateien. Es kennt einen Clip nur über seinen Namen |
@@ -2165,6 +2161,10 @@ Ein gelöschtes Preset ist nicht weg. **Papierkorb** unter Meine Presets listet,
 Ein Preset ist eine kleine Datei im Ordner `presets`, du kannst sie also auf einen anderen Computer kopieren. Fehlt dort eine Mediendatei in der Bibliothek, zeigt ihre Zelle einen fehlenden Clip, der wieder spielt, sobald du die Datei verknüpfst. Die Meldung nach dem Laden sagt, wie viele Dinge nicht geladen werden konnten, und das Protokoll nennt sie. Willst du die Dateien gleich mitnehmen, nimm ein [Show-Paket](#presets/show-packages).
 
 Das Laden ersetzt die offene Komposition. Das Publikum sieht keinen harten Schnitt: Das letzte Bild bleibt, bis die ersten Clips der neuen Show bereit sind, höchstens vier Sekunden, dann läuft der Übergang der alten Show. Eine Show mit Übergang laden unter Einstellungen, Ausgabe schaltet das aus. Eine Beat-Schleife, die Autopiloten und Starts, die auf den Beat warten, fangen neu an. Kommt das Tempo von außen, zum Beispiel aus Ableton Link, einer MIDI-Clock oder von DJ-Playern, behält NyrexVJ dieses Tempo. Rückgängig bringt Decks und Ebenen zurück, aber nicht Name, Tempo oder Bildgröße. Ein Preset aus einer neueren Version von NyrexVJ wird abgelehnt.
+
+### Der Papierkorb {#preset-trash}
+
+Ein gelöschtes Preset ist nicht weg. **Papierkorb** unter Meine Presets listet, was du gelöscht hast. Ein Klick holt ein Preset zurück. Ist sein Name inzwischen vergeben, bekommt es eine Nummer. Die Dateien liegen in `presets/trash` im Datenordner, und die neuesten 200 bleiben.
 
 ## Die Sitzung {#session}
 

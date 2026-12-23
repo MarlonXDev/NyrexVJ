@@ -21,5 +21,6 @@ private:
 };
 
 bool playsBehindTheView(const Engine& engine, int layer, int column);
+void explainWhyItStays(bool playsOnAir);
 
 }

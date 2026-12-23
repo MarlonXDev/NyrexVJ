@@ -852,6 +852,7 @@ void App::drawDeck() {
                         EditHistory::Transaction batch(history_, engine_.comp);
                         shape(removePickedColumns(), tr("Columns removed"));
                     }
+                    explainWhyItStays(pickedOnAir);
                 }
                 ImGui::Separator();
                 if (ImGui::MenuItem(tr("Insert a column before"), nullptr, false, comp.columnCount < kColumnCount)) {
@@ -875,10 +876,12 @@ void App::drawDeck() {
                     shape(moveColumn(comp, c, c + 1), tr("Column moved"));
                 }
                 ImGui::Separator();
-                if (ImGui::MenuItem(tr("Remove this column"), nullptr, false, comp.columnCount > 1 && !playsBehindTheView(engine_, -1, c))) {
+                const bool columnOnAir = playsBehindTheView(engine_, -1, c);
+                if (ImGui::MenuItem(tr("Remove this column"), nullptr, false, comp.columnCount > 1 && !columnOnAir)) {
                     EditHistory::Transaction batch(history_, engine_.comp);
                     shape(removeColumn(comp, c), tr("Column removed"));
                 }
+                explainWhyItStays(columnOnAir);
                 ImGui::EndPopup();
             }
             ImGui::SameLine(0.0f, 0.0f);

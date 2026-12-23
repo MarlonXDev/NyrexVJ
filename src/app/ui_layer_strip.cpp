@@ -594,14 +594,18 @@ void App::drawLayerStripMenu(int row) {
                 selectedLayer_ = row - 1;
             }
         }
-        if (ImGui::MenuItem(tr("Remove this layer"), nullptr, false, comp.layerCount > 1 && !playsBehindTheView(engine_, row, -1))) {
+        const bool layerOnAir = playsBehindTheView(engine_, row, -1);
+        if (ImGui::MenuItem(tr("Remove this layer"), nullptr, false, comp.layerCount > 1 && !layerOnAir)) {
             EditHistory::Transaction batch(history_, engine_.comp);
             engine_.clearLayer(row);
             if (removeLayer(comp, row)) {
                 selectedLayer_ = std::clamp(selectedLayer_, 0, comp.layerCount - 1);
             }
         }
-        ImGui::SetItemTooltip(tr("A composition has 1 to %d layers. Controllers and shortcuts follow the position, so Layer 2 is always the second layer from the bottom."), kLayerCount);
+        if (!layerOnAir) {
+            ImGui::SetItemTooltip(tr("A composition has 1 to %d layers. Controllers and shortcuts follow the position, so Layer 2 is always the second layer from the bottom."), kLayerCount);
+        }
+        explainWhyItStays(layerOnAir);
     }
     ImGui::Separator();
     if (ImGui::MenuItem(tr("Stop clip"))) {

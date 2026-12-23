@@ -30,6 +30,12 @@ bool playsBehindTheView(const Engine& engine, int layer, int column) {
     return false;
 }
 
+void explainWhyItStays(bool playsOnAir) {
+    if (playsOnAir) {
+        ImGui::SetItemTooltip("%s", tr("A clip on air plays there. Columns and layers belong to all decks, so removing it would stop that clip."));
+    }
+}
+
 int App::deckToPrepare(int direction) const {
     const Composition& comp = engine_.comp;
     const int from = engine_.preparedDeck() >= 0 ? engine_.preparedDeck() : comp.activeDeck;

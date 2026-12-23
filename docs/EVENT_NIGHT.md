@@ -23,7 +23,7 @@ One deck can be edited while another one is on air. The engine always runs the d
 - undo and redo only touch parts of the prepared deck (`EditHistory::undo(..., onlyDeck)`). A clip that was chosen for the start and cleared is chosen again when undo brings it back. They stop at a show load, and at a moved, added or removed layer or column that is older than another edit,
 - the row of the composition is hidden, because it belongs to the picture on air,
 - controls that belong to the whole show are locked: the sound fader of a layer, knobs, the column autopilot, freezing and resetting the feedback,
-- a column or a layer that plays on air cannot be removed (`playsBehindTheView`), and a video that plays on air cannot be dragged or stepped (`Engine::clipOnAir`).
+- a column or a layer that plays on air cannot be removed (`playsBehindTheView`), and the menu says why (`explainWhyItStays`); a video that plays on air cannot be dragged or stepped (`Engine::clipOnAir`).
 
 The preview renders the prepared deck with an own feedback set into small targets of 480 pixels, at most 30 times a second, 8 times when the graphics card is over 85 percent of the frame, never during a transition and only while the preview asks for it. A clip that also plays on air is drawn with its running player and is not moved. Take on air is a normal deck change; the clips that were chosen start in it.
 

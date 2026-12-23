@@ -7046,7 +7046,7 @@ If you need a new deck during the show, press Prepare first and then **+** behin
 
 A layer with Keep when switching decks belongs to the deck on air. You see it in the prepared deck, but it is locked there. The block Comp above the layers belongs to the picture on air as well, so it is hidden meanwhile.
 
-What belongs to the whole show is locked too: the audio fader of a layer, knobs, the column autopilot and the buttons for the feedback. A column or a layer that plays on air cannot be removed, and a video that plays on air cannot be dragged or stepped.
+What belongs to the whole show is locked too: the audio fader of a layer, knobs, the column autopilot and the buttons for the feedback. A column or a layer that plays on air cannot be removed, because columns and layers belong to all decks. The menu item is grey then, and its tooltip says why. A video that plays on air cannot be dragged or stepped.
 
 The preview is small and runs with at most 30 pictures a second, less when the graphics card is busy, and it pauses during a transition.
 

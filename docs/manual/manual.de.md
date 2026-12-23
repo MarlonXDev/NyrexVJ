@@ -7046,7 +7046,7 @@ Brauchst du während der Show ein neues Deck, drück zuerst Vorbereiten und dann
 
 Eine Ebene mit Beim Deckwechsel behalten gehört zum laufenden Deck. Du siehst sie im vorbereiteten Deck, sie ist dort aber gesperrt. Auch der Block Komp über den Ebenen gehört zum Bild auf Sendung und ist deshalb solange ausgeblendet.
 
-Gesperrt ist auch, was zur ganzen Show gehört: der Audio-Fader einer Ebene, Drehregler, der Spalten-Autopilot und die Knöpfe für die Rückkopplung. Eine Spalte oder Ebene, die gerade auf Sendung spielt, lässt sich nicht entfernen, und ein Video, das auf Sendung läuft, nicht spulen.
+Gesperrt ist auch, was zur ganzen Show gehört: der Audio-Fader einer Ebene, Drehregler, der Spalten-Autopilot und die Knöpfe für die Rückkopplung. Eine Spalte oder Ebene, die gerade auf Sendung spielt, lässt sich nicht entfernen, denn Spalten und Ebenen gehören zu allen Decks. Der Menüpunkt ist dann grau, und sein Tooltip nennt den Grund. Ein Video, das auf Sendung läuft, lässt sich nicht spulen.
 
 Die Vorschau ist klein und läuft mit höchstens 30 Bildern pro Sekunde, mit weniger, wenn die Grafikkarte viel zu tun hat, und sie pausiert während eines Übergangs.
 

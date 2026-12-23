@@ -3631,7 +3631,7 @@ The tables above explain the older effects slider by slider. The effects here ca
 | Frame Slices | Nested frames that turn against each other. | Frames, Shrink, Spin, Beat Push |
 | Melt | The picture runs down like wax. | Amount, Drip, Speed, Shine |
 | Prism Shards | Shards that shift the picture and split its colours. | Shards, Offset, Rotation, Rainbow, Beat Shuffle, Mix |
-| Shattered Pane | A broken pane of glass whose pieces shift with the kick. | Cells, Offset, Edge Glow, Shift, Beat Kick |
+| Shattered Pane | A broken pane of glass whose pieces shift with the kick. | Cells, Offset, Edge Glow, Colour shift, Beat Kick |
 | Static | Noise and rolling lines of a television without signal. | Amount, Size, Roll, Mono |
 | Interlace | Lines and offset of an old interlaced picture. | Lines, Offset, Darkness, Speed |
 | Rolling Shutter | Bends the picture like a shaking phone camera. | Amount, Speed, Shake, Beat Push |

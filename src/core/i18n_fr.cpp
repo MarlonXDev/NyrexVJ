@@ -1339,7 +1339,7 @@ const Translation kFrench[] = {
     {"Beat clock", "Horloge de beat"},
     {"Beat clock, timecode, DJ players and cues.", "Horloge de beat, timecode, platines DJ et cues."},
     {"Beat in bar", "Temps dans la mesure"},
-    {"Beats", "Temps"},
+    {"Beats", "Beats"},
     {"Choose the MIDI device on the Control page. Clock, start, stop and MTC use the same port.", "Choisissez le périphérique MIDI sur la page Contrôle. Horloge, démarrage, arrêt et MTC utilisent le même port."},
     {"Choose what the cue does", "Choisissez ce que fait le cue"},
     {"Clock", "Horloge"},

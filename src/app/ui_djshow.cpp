@@ -721,7 +721,7 @@ void App::drawDjShowSets() {
                         changed = true;
                     }
                     const std::string cuePreview = song.cueSet.empty() ? std::string(tr("None")) : song.cueSet;
-                    if (ui::beginCombo(tr("Cue set"), cuePreview.c_str())) {
+                    if (ui::beginCombo(trId("Cue set", "songCueSet"), cuePreview.c_str())) {
                         if (ImGui::Selectable(tr("None"), song.cueSet.empty())) {
                             song.cueSet.clear();
                             changed = true;

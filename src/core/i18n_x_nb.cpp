@@ -131,7 +131,7 @@ extern const Translation kNorwegian[] = {
     {"B  blackout", "B  blackout"},
     {"BLACKOUT", "BLACKOUT"},
     {"Bass", "Bass"},
-    {"Beat", "Takt"},
+    {"Beat", "Slag"},
     {"Beat Flash", "Taktblink"},
     {"Beat Kick", "Taktspark"},
     {"Beat Pulse", "Taktpuls"},

@@ -109,6 +109,7 @@ void App::drawAnimationsWindow() {
             if (++shown > 15) {
                 break;
             }
+            ImGui::PushID(index);
             if (ImGui::Selectable(targetName(index).c_str())) {
                 EditHistory::Transaction batch(history_, engine_.comp);
                 TargetAnimation item;
@@ -117,6 +118,7 @@ void App::drawAnimationsWindow() {
                 list.push_back(item);
                 filter[0] = '\0';
             }
+            ImGui::PopID();
         }
     }
     ImGui::Separator();

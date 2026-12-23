@@ -131,7 +131,7 @@ extern const Translation kHungarian[] = {
     {"B  blackout", "B  elsötétítés"},
     {"BLACKOUT", "ELSÖTÉTÍTÉS"},
     {"Bass", "Basszus"},
-    {"Beat", "Ütem"},
+    {"Beat", "Ütés"},
     {"Beat Flash", "Ütemvillanás"},
     {"Beat Kick", "Ütemlökés"},
     {"Beat Pulse", "Ütempulzus"},

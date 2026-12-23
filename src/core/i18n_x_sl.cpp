@@ -369,7 +369,7 @@ extern const Translation kSlovenian[] = {
     {"Source Color", "Barva vira"},
     {"Space  tap tempo", "Preslednica  tap tempo"},
     {"Speed", "Hitrost"},
-    {"Spin", "Vrtenje"},
+    {"Spin", "Sukanje"},
     {"Spout (OBS)", "Spout (OBS)"},
     {"Spout is only available on Windows.", "Spout je na voljo samo v sistemu Windows."},
     {"Spread", "Razpon"},

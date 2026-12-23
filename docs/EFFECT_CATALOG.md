@@ -288,7 +288,7 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Video Wall 3D | Cells 0.40, Tilt 0.50, Gap 0.30, Flicker 0.30, Hue Shift 0.30, Beat Flash 0.40 | 3D |
 | Torus Screen 3D | Size 0.50, Speed 0.40, Tilt 0.50, Repeat 0.30, Glow 0.40, Backdrop 0.15 | 3D |
 | Twisted Pillar 3D | Twist 0.50, Speed 0.40, Width 0.50, Glow 0.40, Backdrop 0.20 | 3D |
-| Shattered Pane | Cells 0.40, Offset 0.40, Edge Glow 0.50, Shift 0.30, Beat Kick 0.50 | - |
+| Shattered Pane | Cells 0.40, Offset 0.40, Edge Glow 0.50, Colour shift 0.30, Beat Kick 0.50 | - |
 | Layer Dive 3D | Layers 0.50, Speed 0.40, Spread 0.50, Fade out 0.50, Spin 0.20, Beat Push 0.30 | 3D |
 | Kick Shockwave | Strength 0.50, Width 0.40, Speed 0.50, Colour Split 0.40, Center X 0.50, Center Y 0.50 | - |
 | Echo Zoom Burst | Echoes 0.50, Zoom 0.40, Decay 0.50, Spin 0.20, Hue Shift 0.30, Beat Kick 0.60 | - |

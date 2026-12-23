@@ -609,7 +609,7 @@ extern const Translation kSwahili[] = {
     {"Only .glb files can be used in your own scenes", "Faili za .glb pekee zinaweza kutumika katika matukio yako"},
     {"Open Clip Creator", "Fungua Clip Creator"},
     {"Open scenes folder", "Fungua folda ya matukio"},
-    {"Orbit", "Zunguka"},
+    {"Orbit", "Obiti"},
     {"Orbit speed", "Kasi ya kuzunguka"},
     {"Plane", "Bapa"},
     {"Play", "Cheza"},

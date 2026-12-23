@@ -369,7 +369,7 @@ extern const Translation kUkrainian[] = {
     {"Source Color", "Колір джерела"},
     {"Space  tap tempo", "Space  тап-темп"},
     {"Speed", "Швидкість"},
-    {"Spin", "Обертання"},
+    {"Spin", "Крутіння"},
     {"Spout (OBS)", "Spout (OBS)"},
     {"Spout is only available on Windows.", "Spout доступний лише у Windows."},
     {"Spread", "Розкид"},

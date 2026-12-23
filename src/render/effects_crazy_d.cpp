@@ -101,7 +101,7 @@ vec4 effect(vec2 uv, vec4 p) {
 }
 )glsl", true));
 
-    fx.push_back(wide("Shattered Pane", {"Cells", "Offset", "Edge Glow", "Shift", "Beat Kick"}, {0.4f, 0.4f, 0.5f, 0.3f, 0.5f}, R"glsl(
+    fx.push_back(wide("Shattered Pane", {"Cells", "Offset", "Edge Glow", "Colour shift", "Beat Kick"}, {0.4f, 0.4f, 0.5f, 0.3f, 0.5f}, R"glsl(
 vec4 effect(vec2 uv, vec4 p) {
     vec2 q = (uv - 0.5) * vec2(uAspect, 1.0);
     vec2 impact = vec2(0.1, 0.05);

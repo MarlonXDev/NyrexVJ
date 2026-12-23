@@ -3631,7 +3631,7 @@ Die Tabellen oben erklären die älteren Effekte Regler für Regler. Die Effekte
 | Frame Slices | Ineinanderliegende Rahmen, die sich gegeneinander drehen. | Rahmen, Schrumpfen, Rotation, Beat-Stoß |
 | Melt | Das Bild läuft wie Wachs nach unten. | Stärke, Tropfen, Geschwindigkeit, Glanz |
 | Prism Shards | Splitter, die das Bild versetzen und in Farben zerlegen. | Splitter, Versatz, Drehung, Regenbogen, Beat-Shuffle, Mischung |
-| Shattered Pane | Eine zerbrochene Scheibe, deren Teile mit der Kick verrutschen. | Zellen, Versatz, Kantenglühen, Verschiebung, Beat-Kick |
+| Shattered Pane | Eine zerbrochene Scheibe, deren Teile mit der Kick verrutschen. | Zellen, Versatz, Kantenglühen, Farbverschiebung, Beat-Kick |
 | Static | Rauschen und laufende Streifen eines Fernsehers ohne Signal. | Stärke, Größe, Rollen, Mono |
 | Interlace | Zeilen und Versatz eines alten Halbbildes. | Linien, Versatz, Dunkelheit, Geschwindigkeit |
 | Rolling Shutter | Verbiegt das Bild wie eine wackelnde Handykamera. | Stärke, Geschwindigkeit, Wackeln, Beat-Stoß |

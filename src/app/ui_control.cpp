@@ -689,10 +689,12 @@ void App::drawKeyMapSection() {
                 const std::vector<int>& shown = targetsMatching(filter);
                 for (size_t row = 0; row < shown.size() && row < 200; ++row) {
                     const std::string& candidate = controlTargets()[static_cast<size_t>(shown[row])].id;
+                    ImGui::PushID(shown[row]);
                     if (ImGui::Selectable(targetName(shown[row]).c_str(), candidate == binding.target)) {
                         binding.target = candidate;
                         persist();
                     }
+                    ImGui::PopID();
                 }
                 ImGui::EndCombo();
             }
@@ -1591,11 +1593,13 @@ void App::drawBindingsSection() {
                         if (optionFilter[0] != '\0' && binding.options.size() < kMaxMidiCycleOptions) {
                             const std::vector<int>& shown = targetsMatching(optionFilter);
                             for (size_t row = 0; row < shown.size() && row < 12; ++row) {
+                                ImGui::PushID(shown[row]);
                                 if (ImGui::Selectable(targetName(shown[row]).c_str())) {
                                     binding.options.push_back(controlTargets()[static_cast<size_t>(shown[row])].id);
                                     optionFilter[0] = '\0';
                                     control_.markDirty();
                                 }
+                                ImGui::PopID();
                             }
                         }
                     }

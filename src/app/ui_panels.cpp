@@ -1325,9 +1325,11 @@ void App::drawEffectRack(EffectChain& slots) {
                             if (!def.paramNames[static_cast<size_t>(p)]) {
                                 continue;
                             }
+                            ImGui::PushID(p);
                             if (ImGui::Selectable(tr(def.paramNames[static_cast<size_t>(p)]), slot.reactParam == p)) {
                                 slot.reactParam = p;
                             }
+                            ImGui::PopID();
                         }
                         ImGui::EndCombo();
                     }

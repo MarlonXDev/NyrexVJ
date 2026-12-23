@@ -77,7 +77,7 @@ Status codes: 200 done, 400 a request that cannot be read or a value out of rang
 
 ### What the API does not do
 
-By design (see the ADR) these are not in version 1 and wait for a maintainer decision: saving or deleting presets, recording, listing videos with their codec, uploading files, several users with different rights, encryption (TLS), and any form of discovery. The WebSocket stream below covers the live state and the control ids; it adds none of these. Show sync over several computers (Prompt 20) and shared editing (Prompt 33) are separate topics and not part of this interface.
+By design (see the ADR) these are not in version 1 and wait for a maintainer decision: saving or deleting presets, uploading files, several users with different rights, encryption (TLS), and any form of discovery. The WebSocket stream below covers the live state and the control ids; it adds none of these. Show sync over several computers (Prompt 20) and shared editing (Prompt 33) are separate topics and not part of this interface.
 
 ## Your own page
 

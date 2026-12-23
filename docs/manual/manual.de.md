@@ -317,7 +317,7 @@ Du baust also ein paar Spalten, die für sich gut aussehen. Am Abend wechselst d
 Plan ungefähr eine Stunde ein. Du darfst mit den Werks-Looks anfangen, das merkt niemand.
 
 1. Öffne Datei, Neue leere Komposition, oder behalte Neon Club und bau ihn um.
-2. Füll Ebene 1 mit ruhigen Hintergründen, zum Beispiel Plasma, Tunnel und Noise Flow. Zieh sie aus der Bibliothek in die unterste Zeile, oder mach einen Doppelklick darauf, dann kommen sie in die gewählte Zelle.
+2. Füll Ebene 1 mit ruhigen Hintergründen, zum Beispiel Plasma, Tunnel und Noise Flow. Zieh sie aus der Bibliothek in die unterste Zeile, oder klick eine Zelle an und mach einen Doppelklick auf den Clip. Er kommt in diese Zelle und läuft sofort.
 3. Füll Ebene 2 mit Sachen, die auf den Beat gehen, zum Beispiel Bars, Equalizer und Grid Pulse, und stell ihren Mischmodus auf Addieren. Schwarz zählt dann als nichts.
 4. Lass die oberste Ebene frei für das Logo oder den Namen des DJs. Ein Text-Clip ist in einer Minute gemacht, siehe [Text-Clips](#generators/text-clips).
 5. Probier jede Spalte mit `1` bis `8`. Jede muss allein funktionieren, und zwar mit Musik.
@@ -348,7 +348,7 @@ Ein Look darf zwei oder drei Minuten stehen. Wechsel, wenn der Track wechselt, u
 ## Drei Dinge, die dir den Abend retten {#evening-safe}
 
 - **Tempo.** Läuft das Bild neben dem Beat, tipp achtmal `Leertaste`. Stimmt nur der Takt nicht, drück im Fenster Trigger genau auf der Eins Takt beginnt hier.
-- **Rückgängig.** `Strg+Z` nimmt eine Änderung an einem Clip oder Regler zurück. Der laufende Clip wird dabei nie gestoppt.
+- **Rückgängig.** `Strg+Z` nimmt eine Änderung an einem Clip oder Regler zurück. Was läuft, läuft weiter, außer du nimmst genau diesen Clip zurück.
 - **Bildrate.** Schau ab und zu auf die Statusleiste. Wird die Zahl orange, lies [Wenn es ruckelt](#stutter).
 
 ## Am Ende {#evening-end}
@@ -466,7 +466,7 @@ Ziel: einen Text-Clip machen, zum Beispiel einen Namen oder einen Titel, und abs
 3. Tipp unter Speichern einen Namen ins Feld und drück auf Als Clip speichern. Eine Zeile sagt Gespeichert. In der Bibliothek heißt der Clip `Text: Name`, mit deinem Namen.
 4. Such den Clip im Reiter Bibliothek (tipp seinen Namen in Suchen) und zieh ihn auf eine Zelle der obersten Ebene.
 
-Wenn es nicht klappt: Zeichen, die sich nicht zeigen lassen, werden übersprungen, und eine Zeile im Fenster sagt es dir. Eigene Schriften kommen in den Schriften-Ordner, den der Knopf Schriften-Ordner öffnen öffnet. Mehr unter [Text-Clips](#generators/text-clips) und [Schriften und Zeichen](#generators/text-fonts).
+Wenn es nicht klappt: Steht ein Fragezeichen im Bild, hat die Schrift dieses Zeichen nicht. Nimm dann eine andere. Eigene Schriften kommen in den Schriften-Ordner, den der Knopf Schriften-Ordner öffnen öffnet. Mehr unter [Text-Clips](#generators/text-clips) und [Schriften und Zeichen](#generators/text-fonts).
 
 ## Deinen Look speichern und zurückholen {#recipe-preset}
 
@@ -499,11 +499,11 @@ Ziel: die Show im Browser eines Handys oder Tablets im selben Netzwerk spielen.
 
 1. Öffne Einstellungen, Steuerung. Hak im Bereich Web-Oberfläche Web-Oberfläche einschalten an. Eine grüne Zeile sagt Lauscht auf Port 9020.
 2. Hak Andere Geräte im Netzwerk erlauben an. Lies die orange Warnung: Wer in deinem Netzwerk das Token hat, kann NyrexVJ steuern, und die Verbindung ist nicht verschlüsselt. Mach das nur in einem Netzwerk, dem du vertraust.
-3. Öffne am Handy im Browser die Adresse dieses Computers mit dem Port, zum Beispiel `http://192.168.1.20:9020`. Die IP-Adresse ist die deines Computers.
-4. Die Seite fragt nach dem Zugangstoken. Drück in NyrexVJ auf Anzeigen oder Token kopieren, tipp oder füg das Token in die Seite ein und drück Verbinden.
+3. Öffne am Handy im Browser die IP-Adresse dieses Computers mit dem Port, zum Beispiel `http://192.168.1.20:9020`. Unter Windows steht sie in den Windows-Einstellungen unter Netzwerk und Internet, in den Eigenschaften deiner Verbindung, hinter IPv4-Adresse.
+4. Die Seite fragt nach dem Zugangstoken. Drück in NyrexVJ auf Anzeigen oder Token kopieren, tipp oder füg das Token in die Seite ein und drück Verbinden. Lass die Seite danach offen. Schließt du sie, fragt sie beim nächsten Mal wieder.
 5. Die Seite hat Master-Pegel, Blackout, Tap-Tempo, die Decks, Spalten, Ebenen und Presets. Auf demselben Computer öffnet der Knopf Web-Oberfläche öffnen die Seite schon angemeldet.
 
-Wenn es nicht klappt: Fehlt die grüne Zeile, sagt eine rote Meldung unter den Optionen warum, und Erneut versuchen startet die Oberfläche noch einmal. Ein echtes Handy wurde in einem Test nie benutzt. Mehr unter [Die Web-Oberfläche](#control/web).
+Wenn es nicht klappt: Fehlt die grüne Zeile, sagt eine rote Meldung unter den Optionen warum, und Erneut versuchen startet die Oberfläche noch einmal. Lädt die Seite nur am Handy nicht, sperrt meistens die [Firewall](#control/web-access), oder das Handy ist in einem anderen WLAN, zum Beispiel im Gast-WLAN. Ein echtes Handy wurde in einem Test nie benutzt. Mehr unter [Die Web-Oberfläche](#control/web).
 
 # Spickzettel: Tasten und Handgriffe {#cheat-sheet}
 
@@ -954,7 +954,7 @@ Dazu passen: [Das Clip-Fenster](#clip-window) für den einzelnen Clip, [Decks un
 
 Ein Deck beginnt mit 4 Ebenen und 8 Spalten und kann auf 16 Ebenen und 32 Spalten wachsen, siehe [Größere Raster](#clip-grid/grid-size).
 
-- **Zelle.** Enthält einen Clip. Ein Klick spielt ihn auf seiner Ebene ab, und die Ebene spielt ihn weiter, bis du eine andere Zelle derselben Ebene startest oder die Ebene stoppst.
+- **Zelle.** Enthält einen Clip. Ein Klick spielt ihn auf seiner Ebene ab, und die Ebene spielt ihn weiter, bis du eine andere Zelle derselben Ebene startest oder die Ebene stoppst. Auch ein Klick auf eine leere Zelle stoppt den Clip dieser Ebene.
 - **Zeile.** Eine Ebene. Ebene 1 liegt unten, höhere Ebenen werden über niedrigere gezeichnet. Das Raster zeigt sie wie einen Stapel.
 - **Spalte.** Eine Zelle pro Ebene. Ein Klick auf den Spaltenkopf oder die Taste `1` bis `8` startet alle Zellen dieser Spalte auf einmal. So wechselst du einen ganzen Look mit einer Taste: Bau deine Looks als Spalten.
 
@@ -968,13 +968,14 @@ Die Zelle, die du anklickst, ist die gewählte Zelle. Ein kleines Dreieck in ihr
 
 | Du willst | So geht es |
 | --- | --- |
-| Einen Clip in eine Zelle legen | Zieh ihn aus der Bibliothek auf die Zelle, oder wähl die Zelle und mach einen Doppelklick auf den Clip in der Bibliothek. Beim Doppelklick spielt er auch gleich |
-| Eine Zelle der gewählten Ebene in einer anderen Spalte füllen | Zieh den Clip auf den Spaltenkopf |
+| Einen Clip in eine Zelle legen | Zieh ihn aus der Bibliothek auf die Zelle, oder wähl die Zelle mit `Strg+Klick` und mach einen Doppelklick auf den Clip in der Bibliothek. Beim Doppelklick spielt er auch gleich |
+| Schnell einen Clip suchen | Doppelklick auf eine leere Zelle, tipp einen Teil des Namens und drück `Enter`. Läuft auf der Ebene gerade ein Clip, stoppt er dabei |
+| Eine Zelle der gewählten Ebene in einer anderen Spalte füllen | Zieh den Clip auf den Spaltenkopf. Er spielt auch gleich |
 | Aus einer Liste wählen | Rechtsklick auf die Zelle, Clip zuweisen |
 | Den Clip tauschen und die Einstellungen der Zelle behalten | Rechtsklick, Clip ersetzen..., tipp einen Teil des Namens und drück `Enter`. Oder zieh einen Clip aus der Bibliothek auf die Zelle und halt dabei `Alt` |
 | Einen Clip kopieren, tauschen oder verschieben | Zieh die Zelle, siehe [Zellen ziehen](#clip-grid/drag-cells) |
 | Einen Clip mit seinen Einstellungen kopieren | Rechtsklick, Zelle kopieren, dann in einer anderen Zelle Zelle einfügen. Die Tasten sind `Strg+C` und `Strg+V`, auch in ein anderes Deck |
-| Eine Zelle leeren | Rechtsklick, Zelle leeren, oder wähl sie und drück `Entf` |
+| Eine Zelle leeren | Rechtsklick, Zelle leeren, oder wähl sie mit `Strg+Klick` und drück `Entf` |
 | Einen Effekt-Clip machen | Zieh einen Effekt aus der Bibliothek auf eine leere Zelle. Er wirkt auf alle Ebenen darunter, solange er läuft. Mit Alt kommt er mit Deckkraft 0 |
 | Eine Tondatei mit einem Video spielen | Zieh die Tondatei auf die Video-Zelle. Das Video wird auf die Länge des Tons gedehnt. Das Zellenmenü entfernt den Ton wieder |
 
@@ -998,7 +999,7 @@ Gesperrte Zellen ändern sich nie. Ist etwas im Weg, zum Beispiel eine gesperrte
 
 ### Ein ganzer Ordner als Deck {#drop-folder}
 
-Zieh einen Ordner von deinem Computer auf das Fenster. NyrexVJ macht daraus ein Deck mit dem Namen des Ordners und füllt es mit seinen Bildern und Videos, bis zu drei Ordner tief, höchstens 256 Clips und 16 in jeder Ebene. Ist das aktuelle Deck leer, nimmt es dieses, sonst das nächste freie. Das neue Deck geht nicht von selbst live. Sounds aus dem Ordner werden nicht benutzt.
+Zieh einen Ordner von deinem Computer auf das Fenster. NyrexVJ macht daraus ein Deck mit dem Namen des Ordners und füllt es mit seinen Bildern und Videos, bis zu drei Ordner tief, höchstens 256 Clips und 32 in jeder Ebene. Ist das aktuelle Deck leer, nimmt es dieses, sonst das nächste freie. Das neue Deck geht nicht von selbst live. Sounds aus dem Ordner werden nicht benutzt.
 
 > Tipp: Leg auf deiner Platte einen Ordner für jeden DJ oder jede Stimmung an und zieh sie nacheinander hinein. In einer Minute stehen deine Decks.
 
@@ -1102,7 +1103,7 @@ Klick mit rechts auf eine Zelle, einen Spaltenkopf, den Namen einer Ebene oder e
 | Spalte aus den gewählten Zellen bauen | Kopiert die markierten Zellen, eine pro Ebene, in eine neue Spalte am Ende |
 | Diese Spalte stoppen | Stoppt ihre Clips. Der kleine Stopp-Knopf am Kopf macht dasselbe |
 | Spalte davor einfügen, Spalte dahinter einfügen, Diese Spalte duplizieren | Bis zu 32 Spalten |
-| Nach links, Nach rechts, Diese Spalte entfernen | Verschiebt die Spalte mit allem darin oder nimmt sie weg |
+| Nach links, Nach rechts, Diese Spalte entfernen | Verschiebt die Spalte mit allem darin oder nimmt sie weg, und zwar in jedem Deck |
 
 `Umschalt+Klick` auf mehrere Köpfe wählt sie zusammen aus. Dann hat das Menü Gewählte Spalten verdoppeln, Gewählte Spalten nach links, Gewählte Spalten nach rechts und Gewählte Spalten entfernen.
 
@@ -1113,10 +1114,11 @@ Ein Rechtsklick auf den Namen einer Ebene oder auf ihre Leiste öffnet es.
 | Eintrag | Was er macht |
 | --- | --- |
 | Name | Ein # im Namen wird zur Nummer der Ebene. Leer heißt L und die Nummer |
+| Laufender Clip: Clip-Tempo, Rückwärts abspielen, Schleifenmodus | Nur solange auf der Ebene ein Clip läuft. Sie gelten für diesen Clip |
 | Farbe, Beliebige Farbe | Färbt den Block der Ebene |
 | Diese Ebene einklappen | Die Zeile wird ganz niedrig. Ein Doppelklick auf den Namen der Ebene klappt sie auch ein und aus |
 | Ebene darüber einfügen, Ebene darunter einfügen, Diese Ebene duplizieren | Bis zu 16 Ebenen |
-| Nach oben, Nach unten, Diese Ebene entfernen | Controller und Tasten folgen dem Platz: Ebene 2 ist immer die zweite von unten |
+| Nach oben, Nach unten, Diese Ebene entfernen | Ändert die Ebene in jedem Deck. Controller und Tasten folgen dem Platz: Ebene 2 ist immer die zweite von unten |
 | Clip stoppen, Vorheriger Clip, Nächster Clip | Dasselbe wie die Knöpfe der Leiste |
 | Inhalt sperren, Fader-Start, Ersten Clip beim Laden starten | Siehe [Sperren, Fader-Start und der erste Clip](#clip-grid/layer-lock) |
 | Beim Deckwechsel behalten | Die Ebene bleibt mit Clips und Effekten live, wenn das Deck wechselt, für ein Logo oder eine Kamera. Das andere Deck behält seine eigene Ebene an dieser Stelle und bekommt sie zurück, wenn du den Eintrag ausschaltest. Darunter nennt Gehört zu das Deck, aus dem die laufende Ebene kommt |
@@ -1129,6 +1131,8 @@ Ein Rechtsklick auf den Namen einer Ebene oder auf ihre Leiste öffnet es.
 | Übergang | Ein Typ und eine Dauer von 0 bis 60 Sekunden, siehe [Der Ebenen-Übergang](#layers/layer-transition). Zufälliger Übergang nimmt bei jedem Wechsel einen anderen. Autopilot startet den nächsten Clip früher beginnt den Wechsel, bevor der Clip zu Ende ist |
 | MIDI lernen | Wähl einen Regler der Leiste, dann beweg einen Regler oder drück eine Taste am Controller |
 | Fader und Übergang zurücksetzen | Setzt M, A und V und den Übergang zurück |
+| Ebene kopieren, Ebene einfügen | Die ganze Ebene mit Clips und Effekten, siehe [Kopieren, einfügen und die Reihenfolge ändern](#presets/clipboard) |
+| Effekte auf andere Ebenen | Kopiert nur die Effekte, siehe [Effekte auf andere Ebenen](#layers/effects-to-layers) |
 
 ### Deck-Reiter und mehr {#menu-more}
 
@@ -1166,7 +1170,7 @@ Links neben dem Clip-Raster sitzt eine schmale Leiste mit einem Block für jede 
 
 | Teil des Blocks | Was er macht |
 | --- | --- |
-| **L1**, **L2** und so weiter | Das Namenskürzel mit dem Mischmodus daneben. Ein Klick wählt die Ebene, und das Kürzel wird mintgrün |
+| **L1**, **L2** und so weiter | Das Namenskürzel mit dem Mischmodus daneben. Ein Klick wählt die Ebene, und das Kürzel leuchtet in der Akzentfarbe |
 | **X** | Stoppt den Clip der Ebene |
 | **B** | Bypass, blendet die Ebene aus und behält ihren Clip |
 | **S** | Solo, zeigt nur die Ebenen mit Solo |
@@ -1175,6 +1179,7 @@ Links neben dem Clip-Raster sitzt eine schmale Leiste mit einem Block für jede 
 | **V** (grüner Fader) | Die Deckkraft der Ebene |
 | **A** und **B** unter den Fadern | Legen die Ebene auf Crossfader-Bus A oder Bus B. Ein Klick auf den leuchtenden Knopf geht zurück auf Neutral |
 | **<** und **>** | Der vorherige und der nächste Clip der Zeile. Leere Zellen werden übersprungen. Die Knöpfe leuchten, solange der Auto Pilot der Ebene läuft |
+| Dünner Balken ganz unten | Nur bei einem Video: wie weit es ist. Ein Klick darauf spult dorthin, live |
 
 Der farbige Buchstabe eines Faders ist sein Griff. Ein Doppelklick setzt einen Fader zurück. Ein dünner farbiger Rand links am Block zeigt, ob die Ebene spielt, im Bypass ist oder Solo hat.
 
@@ -1196,7 +1201,7 @@ Der Block über den Ebenen trägt das Kürzel **Komp** und enthält die Regler d
 | **Schwarz** | Der Blackout: Die Ausgabe wird schwarz, und jeder Clip läuft weiter. In einer schmalen Leiste steht dort **BO** |
 | **T** | Der Übergang zwischen Decks: Typ, Beat-Sync, Beats oder Sekunden |
 
-Ein Rechtsklick auf das Kürzel oder einen Knopf öffnet ein Menü mit Alle Clips stoppen, Blackout, Crossfader, Übergang, MIDI lernen und Fader zurücksetzen.
+Ein Rechtsklick auf das Kürzel oder einen Knopf öffnet ein Menü mit Alle Clips stoppen, Blackout, Crossfader, Übergang, [Tempo aller Clips](#clip-window/all-clips-speed), MIDI lernen und Fader zurücksetzen.
 
 ### Größe, Breite und Speichern {#layer-strip-settings}
 
@@ -1261,7 +1266,7 @@ Mit einem Start-Raster drückst du ein bisschen zu früh, und der Clip setzt tro
 2. Wähl Beat, Takt, 2 Takte, 4 Takte, 8 Takte, 16 Takte oder 32 Takte. Aus startet alles sofort.
 3. Klick einen Clip, eine Spalte oder ein Deck an. Der Start wartet auf den nächsten Schritt des Rasters. Der kleine Zähler neben dem Menü zeigt, wie viele Starts warten.
 
-Das Raster gilt für jeden Weg, etwas zu starten: Klick, die Tasten `1` bis `8`, Deck-Knopf, MIDI, OSC, Web-Oberfläche, Cues, Zeitleiste, Folgeaktionen und den Ebenen-Autopilot. Jetzt abspielen im Vorschau-Fenster und ein Klick auf einen Clip in der Bibliothek bleiben sofort, weil du den Clip dort ausdrücklich jetzt wolltest.
+Das Raster gilt für jeden Weg, etwas zu starten: Klick, die Tasten `1` bis `8`, Deck-Knopf, MIDI, OSC, Web-Oberfläche, Cues, Zeitleiste, Folgeaktionen und den Ebenen-Autopilot. Jetzt abspielen im Vorschau-Fenster und ein Doppelklick auf einen Clip in der Bibliothek bleiben sofort, weil du den Clip dort ausdrücklich jetzt wolltest.
 
 ### Ein Raster für einen Clip {#quantize-clip}
 
@@ -1285,8 +1290,8 @@ Dazu passen: [Das Clip-Raster](#clip-grid), [Presets und Sitzungen](#presets), [
 
 Die Deck-Leiste wechselt die Decks. Sie ist die erste Zeile der Transportleiste direkt unter dem Clip-Raster. Jedes Deck ist ein vollständiger Satz: alle Ebenen und Spalten der Show, Effekte, Farben. Ein neues Deck übernimmt mit einem Übergang statt mit einem harten Schnitt.
 
-- **Reiter.** In der Standard-Optik ist jedes benutzte Deck ein Reiter mit seinem Namen. Das Deck, auf dem du bist, leuchtet in der Akzentfarbe, und ein Deck, das gerade ausblendet, bleibt in einer abgedunkelten Akzentfarbe, bis der Übergang endet. Leere Decks haben keinen Reiter. Der Knopf **+** am Ende der Reiter startet das nächste freie Deck.
-- **Auswahl.** Passen die Reiter nicht in die Breite, klappen sie zu einem Knopf zusammen, Deck und die Nummer. Er öffnet eine Auswahl mit allen 16 Decks in zwei Reihen zu acht. Leere Decks sind dort abgedunkelt und starten leer, wenn du sie anklickst.
+- **Reiter.** In der Standard-Optik ist jedes benutzte Deck ein Reiter mit seinem Namen. Das Deck, auf dem du bist, leuchtet in der Akzentfarbe, und ein Deck, das gerade ausblendet, bleibt in einer abgedunkelten Akzentfarbe, bis der Übergang endet. Leere Decks haben keinen Reiter. Der Knopf **+** am Ende der Reiter geht auf das nächste freie Deck. Es ist leer, live wird das Bild also schwarz. Drück während der Show zuerst Vorbereiten, siehe [Ein Deck vorbereiten](#line-up/prepare-deck).
+- **Auswahl.** Wird es eng, werden die Reiter schmaler, und dann zeigen sie nur noch ihre Nummer. Passt auch das nicht, klappen sie zu einem Knopf zusammen, Deck und die Nummer. Er öffnet eine Auswahl mit allen 16 Decks in zwei Reihen zu acht. Leere Decks sind dort abgedunkelt und starten leer, wenn du sie anklickst.
 - **Hoher Kontrast.** Mit der Optik Hoher Kontrast zeigt die Leiste statt der Reiter 16 nummerierte Knöpfe und die Beschriftung Decks und klappt zur Auswahl zusammen, wenn das Fenster schmal ist.
 - **Vorheriges und nächstes.** Die Knöpfe **<** und **>** gehen zum vorherigen und nächsten benutzten Deck. Hältst du den Zeiger über ein Deck, siehst du seinen Namen und den Hinweis, dass ein Klick weich dorthin wechselt.
 
@@ -1358,11 +1363,11 @@ Fenster, Übergänge zeigt jeden Übergang als kleines Bild, auf halbem Weg durc
 1. Beweg die Maus auf ein Bild und lass sie einen Moment dort. Der Übergang läuft rechts in der Vorschau.
 2. Grenz die Liste mit dem Suchfeld ein (Name, Autor oder ein Wort wie wave) oder mit den Knöpfen Alle, Favoriten, Eingebaut, GL Transitions, Deine Übergänge und Video.
 3. Doppelklick auf den, der dir gefällt. Er gilt für die Stelle, von der aus du das Fenster geöffnet hast, sonst für die Decks.
-4. Die Knöpfe unter der Vorschau setzen ihn für eine bestimmte Stelle: Für Decks benutzen, die gewählte Ebene oder den Clip in der gewählten Zelle. Ein oranger Knopf ist die Stelle, die ihn gerade benutzt.
+4. Die Knöpfe unter der Vorschau setzen ihn für eine bestimmte Stelle: Für Decks benutzen, die gewählte Ebene oder den Clip in der gewählten Zelle. Ein Knopf in der Akzentfarbe ist die Stelle, die ihn gerade benutzt.
 
-Ein Rechtsklick auf ein Bild, Zu Favoriten hinzufügen, nimmt es auch in die kurzen Listen auf. Manche Übergänge haben eigene Einstellungen, unter Shader-Regler unter der Vorschau. Sie werden mit der Show gespeichert, und ein Rechtsklick auf einen Regler setzt ihn zurück. Eine Ebene braucht eine Übergangszeit über 0. Wählst du einen Übergang für eine Ebene, bekommt sie eine Sekunde, falls sie keine hatte.
+Ein Rechtsklick auf ein Bild, Zu Favoriten hinzufügen, nimmt es auch in die kurzen Listen auf. Manche Übergänge haben eigene Einstellungen, unter Shader-Regler unter der Vorschau. Sie werden mit der Show gespeichert, und ein Rechtsklick auf einen Regler setzt ihn zurück. Eine Ebene braucht eine Übergangszeit über 0. Wählst du einen Übergang für eine Ebene, bekommt sie eine Sekunde, falls sie keine hatte. Ein Clip nimmt die Zeit seiner Ebene, und hat die keine, bekommt er eine eigene von einer Sekunde.
 
-> Tipp: Such dir deine Übergänge vor der Show aus und markier sie als Favoriten. NyrexVJ bereitet jeden Übergang, den die Show benutzt, im Hintergrund vor. Ein Wechsel in den ersten Sekunden nach dem Laden kann noch Ausblenden nehmen, weil der andere nicht fertig ist.
+> Tipp: Such dir deine Übergänge vor der Show aus und markier sie als Favoriten. NyrexVJ bereitet jeden Übergang, den die Show benutzt, im Hintergrund vor. Ein Wechsel in den ersten Sekunden nach dem Laden, oder gleich nachdem du einen anderen gewählt hast, kann noch Ausblenden nehmen, weil der andere nicht fertig ist.
 
 ### Ein Video als Übergang {#video-transitions}
 
@@ -1371,11 +1376,12 @@ Ein Logo, das über das Bild fliegt, während dahinter das Deck wechselt, heißt
 1. Bring das Video in die Bibliothek. Ein Logo braucht Transparenz, zum Beispiel ProRes 4444, HAP Alpha, WebM mit Alpha oder einen Ordner mit PNG-Bildern.
 2. Drück im Fenster Übergänge auf Neuer Video-Übergang... und wähl den Clip.
 3. Wähl unter Typ Läuft über den Wechsel (Stinger) oder Seine Helligkeit deckt das neue Bild auf (Luma-Matte). Die zugeklappte Liste zeigt den kurzen Namen, Stinger oder Luma-Matte.
-4. Stinger: Stell Wechsel bei auf den Moment, in dem das Video das ganze Bild bedeckt. Weicher Wechsel mischt beide Bilder um diesen Moment herum. Schwarz ist durchsichtig hilft bei einem Video auf schwarzem Grund.
-5. Luma-Matte: Helle Stellen zuerst mit einer Weichen Kante, oder ohne den Haken ist das Video selbst die Maske. Invertieren dreht es um.
-6. So lang wie das Video nimmt die Länge des Videos statt der Übergangszeit. Ton spielt seinen Ton mit eigenem Pegel.
+4. Stinger: Stell Wechsel bei auf den Moment, in dem das Video das ganze Bild bedeckt, in Prozent seiner Länge (anfangs 50). Weicher Wechsel mischt beide Bilder um diesen Moment herum. Schwarz ist durchsichtig hilft bei einem Video auf schwarzem Grund.
+5. Luma-Matte: Mit Helle Stellen zuerst kommt das neue Bild dort zuerst, wo das Video hell ist, und Weiche Kante macht die Grenze weich. Ohne den Haken ist das Video selbst die Maske, Weiß zeigt das neue Bild. Invertieren dreht es um.
+6. So lang wie das Video ist anfangs an: Der Übergang dauert so lange wie das Video, höchstens 60 Sekunden. Ohne den Haken gilt die Übergangszeit, und das Video läuft schneller oder langsamer. Ton spielt seinen Ton mit eigenem Pegel.
+7. Drück Für Decks benutzen, oder einen der anderen Knöpfe unter der Vorschau. Vorher ändert sich in der Show nichts.
 
-Ein Standbild geht auch und bleibt die ganze Zeit stehen. Bis zu 8 Video-Übergänge werden gleichzeitig bereitgehalten. Ihr Ton geht auf die Hauptausgabe des [Clip-Tons](#video/clip-sound), der dafür an sein muss. Auch in einem [Offline-Render](#recording/record-offline) mit eingeschaltetem Clip-Ton ist er dabei.
+Ein Standbild geht auch und bleibt die ganze Zeit stehen. Bis zu 8 Video-Übergänge werden gleichzeitig bereitgehalten. Ihr Ton geht auf die Hauptausgabe des [Clip-Tons](#video/clip-sound), der dafür an sein muss. Auch in einem [Offline-Render](#recording/record-offline) mit eingeschaltetem Clip-Ton ist er dabei. Löschen fragt nach und nimmt nur den Übergang weg, das Video bleibt in der Bibliothek.
 
 ## Eigene Übergänge {#custom-transitions}
 
@@ -1395,7 +1401,7 @@ Du kannst Übergänge dazunehmen, die jemand anderes gemacht hat oder die du sel
 
 Beispiel-Übergang erstellen, bei eingeschaltetem Knopf Deine Übergänge, schreibt eine kleine funktionierende Datei in den Ordner, und Im Shader-Editor bearbeiten öffnet eine Datei aus dem Shader-Ordner. In einer Datei ist `colFrom(vUv)` das alte Bild, `colTo(vUv)` das neue, und `uProgress` läuft von 0 bis 1.
 
-Eine Datei mit einem Fehler ist im Fenster rot und sagt, warum. Ein Übergang, der ein drittes Bild braucht, wird abgelehnt. Ist eine Datei gelöscht oder lässt sich nicht kompilieren, nimmt der Wechsel Ausblenden oder den eingebauten Übergang daneben, und die Show läuft weiter. Du reparierst die Datei, und der nächste Wechsel benutzt sie.
+Eine Datei mit einem Fehler hat im Fenster einen roten Namen. Klick sie an, dann steht rechts, warum. Ein Übergang, der ein drittes Bild braucht, wird abgelehnt. Ist eine Datei gelöscht oder lässt sich nicht kompilieren, nimmt der Wechsel Ausblenden oder den eingebauten Übergang daneben, und die Show läuft weiter. Du reparierst die Datei, und der nächste Wechsel benutzt sie.
 
 ## Auto-Wechsel {#auto-cycle}
 
@@ -1408,7 +1414,7 @@ Auto-Wechsel zählt auf der Beat-Uhr, wechselt also bei Vielfachen dieser Beat-Z
 Klick mit rechts auf einen Deck-Knopf oder Reiter. Das Menü zeigt den Namen des Decks. Das sind die wichtigsten Einträge, die ganze Liste steht unter [Deck-Reiter und mehr](#clip-grid/menu-more):
 
 - **Vorbereiten** öffnet das Deck zum Bearbeiten, während das Publikum noch das andere sieht, siehe [Ein Deck vorbereiten, während ein anderes läuft](#line-up/prepare-deck). Der Knopf Vorbereiten rechts neben den Reitern macht dasselbe.
-- **Umbenennen...** öffnet ein kleines Feld für einen kurzen Namen (bis zu 47 Byte). Mit Enter übernimmst du ihn. Ein leerer Name geht zurück auf Deck und die Nummer.
+- **Umbenennen...** öffnet ein kleines Feld für einen kurzen Namen (bis zu 47 Zeichen, Umlaute zählen doppelt). Mit Enter übernimmst du ihn. Ein leerer Name geht zurück auf Deck und die Nummer.
 - **Aktuelles Deck hierher kopieren** kopiert alles vom Deck, auf dem du bist, mit seinem Namen in dieses Deck. Beim aktuellen Deck ist der Eintrag ausgegraut.
 - **Mit Werks-Look füllen** listet die Werks-Looks. Ein Klick legt diesen Look in dieses Deck. Ein Look, der mit der aktuellen Version gekommen ist, ist in der Liste mit neu markiert.
 - **Deck leeren** leert das Deck, behält es aber. Ist es das Deck, auf dem du bist, wird es sofort und ohne Übergang geleert.
@@ -1507,16 +1513,16 @@ Der Mischmodus bestimmt, wie sich die Ebene mit dem Bild darunter mischt. Du wä
 
 ## Die Ebenen darunter maskieren {#layer-mask}
 
-Ebenen darunter maskieren im Rechtsklick-Menü einer Ebene macht aus der Ebene eine Maske. Die Ebene selbst ist nicht zu sehen. Seine Helligkeit stanzt das Bild von allem darunter aus: Wo die Maske weiß ist, bleiben die Ebenen darunter, wo sie schwarz ist, werden sie schwarz, und Grau dunkelt sie ab. Ein Text-Clip, eine Form aus dem Clip Creator oder ein Schwarzweiß-Video sind gute Masken.
+Ebenen darunter maskieren im Rechtsklick-Menü einer Ebene macht aus der Ebene eine Maske. Die Ebene selbst ist nicht zu sehen. Ihre Helligkeit stanzt das Bild von allem darunter aus: Wo die Maske weiß ist, bleiben die Ebenen darunter, wo sie schwarz ist, werden sie schwarz, und Grau dunkelt sie ab. Ein Text-Clip, eine Form aus dem Clip Creator oder ein Schwarzweiß-Video sind gute Masken.
 
 - Die Ebenen über der Maske bleiben unberührt, du kannst also einen Rahmen oder ein Logo über das ausgestanzte Bild legen.
 - Die Deckkraft der Masken-Ebene bestimmt, wie stark sie stanzt: Bei null wird nichts ausgestanzt.
 - Die Effekte der Masken-Ebene verändern die Maske, ein Weichzeichner gibt ihr zum Beispiel weiche Kanten.
-- Solange der Schalter an ist, wird der Mischmodus der Ebene nicht benutzt. Schalt sie aus, und die Ebene wird wieder mit ihrem Mischmodus gezeichnet.
+- Solange der Schalter an ist, wird der Mischmodus der Ebene nicht benutzt. Schalt ihn aus, und die Ebene wird wieder mit ihrem Mischmodus gezeichnet.
 
 Nur die Ebene darunter maskieren im selben Menü stanzt nur die Ebene direkt unter der Masken-Ebene aus. Diese Ebene wird dort durchsichtig, wo die Maske dunkel ist, und behält ihre eigene Deckkraft und ihren Mischmodus, und die Ebenen weiter unten bleiben, wie sie sind, und scheinen durch. So kannst du ein Video in die Form eines Textes stanzen und den Hintergrund darunter behalten. Auf Ebene 1, der untersten Ebene, ist der Eintrag grau, weil darunter nichts zum Ausstanzen liegt.
 
-Der Schalter wird mit der Komposition gespeichert. Eine Komposition ohne Maske wird wie bisher gespeichert. Ein Programm vor 0.123 kennt Nur die Ebene darunter maskieren nicht und zeichnet eine solche Ebene als normalen Ebenen.
+Der Schalter wird mit der Komposition gespeichert. Eine Komposition ohne Maske wird wie bisher gespeichert. Ein NyrexVJ vor 0.123 kennt Nur die Ebene darunter maskieren nicht und zeichnet eine solche Ebene als normale Ebene.
 
 ## Bypass, Solo und Stopp {#bypass-solo}
 
@@ -1534,9 +1540,9 @@ Anfangs liegen alle Ebenen in einem Stapel, und du siehst sie alle. Willst du zw
 
 Ebenen auf Neutral berührt der Crossfader nicht, sie liegen über der Mischung, zum Beispiel ein Logo. Mit dem Haken Neutrale Ebenen unter A und B im Bereich Mixer liegen sie stattdessen darunter. Der Haken Monitor im selben Bereich zeigt kleine Bilder von A, B und der Mischung. Sie werden nur gezeichnet, solange er an ist.
 
-Die Kurve bestimmt, wie stark A und B unterwegs sind. Mit x als Position des Crossfaders von 0 (A) bis 1 (B):
+Die Liste Verlauf im Bereich Mixer bestimmt, wie stark A und B unterwegs sind. Mit x als Position des Crossfaders von 0 (A) bis 1 (B):
 
-| Kurve | Anteil von A | Anteil von B | Gut für |
+| Verlauf | Anteil von A | Anteil von B | Gut für |
 | --- | --- | --- | --- |
 | Linear | 1 - x | x | Die Summe bleibt 1 |
 | Konstante Leistung | cos(x pi/2) | sin(x pi/2) | Kein Loch in der Mitte, wenn A und B verschiedene Bilder sind |
@@ -1553,7 +1559,7 @@ Wähl für eine Ebene im Fenster Ebene Gruppe 1 bis Gruppe 8. Im Master-Fenster,
 
 - Ein Mischmodus wirkt innerhalb des Busses oder der Gruppe der Ebene. Leg eine Ebene mit Multiplizieren auf denselben Bus wie die Ebenen, auf die sie wirken soll.
 - Der Crossfader ändert den Deck-Übergang nicht. Ein Deck blendet wie immer ins nächste, und solange das läuft, werden die Busse und Gruppen beider Decks benutzt.
-- Position und Kurve sind in jedem Deck gleich, die Gruppen gehören zum Deck.
+- Position und Verlauf sind in jedem Deck gleich, die Gruppen gehören zum Deck.
 - Das Bild eines Busses ist durchsichtig, wo keine Ebene gezeichnet wurde. Eine Ebene allein auf ihrem Bus sieht also genauso aus wie in der einfachen Mischung.
 - Crossfader, Crossfader auf A und Crossfader auf B stehen wie jedes andere Ziel in der Liste unter Einstellungen, Steuerung. Du kannst sie also auf einen Controller legen.
 
@@ -1575,12 +1581,12 @@ Die Tasten A, - und B am Crossfader schieben ihn auf A, in die Mitte oder auf B.
 Eine Ebene kann von ihrem alten Clip in den neuen überblenden, wenn der Clip wechselt. Das ist der Ebenen-Übergang, und er ist nicht der Deck-Übergang.
 
 1. Klick mit rechts auf den Block der Ebene in der Ebenenleiste und öffne Übergang.
-2. Wähl Aus, einen der Übergänge der Decks oder Zufälliger Übergang, der bei jedem Clip-Wechsel einen auslost. Übergänge... am Ende der Liste öffnet das [Fenster mit allen](#decks/transition-window).
+2. Wähl Aus, einen der Übergänge der Decks oder Zufälliger Übergang, der bei jedem Clip-Wechsel einen der 20 eingebauten auslost. Übergänge... am Ende der Liste öffnet das [Fenster mit allen](#decks/transition-window).
 3. Stell die Dauer ein, von 0 bis 60 Sekunden. Bei 0 wechselt der Clip sofort.
 
 Über 0 blendet das letzte Bild der Ebene, nach ihren Effekten aufgenommen, mit dem gewählten Typ in den neuen Clip, so wie ein Deck in das nächste überblendet. Mit Autopilot startet den nächsten Clip früher im selben Menü beginnt der nächste Clip eine Übergangsdauer vor dem Ende des laufenden. Ein Clip, der kürzer ist als der Übergang, läuft erst einmal ganz durch, der Autopilot hetzt also nie durch kurze Clips.
 
-Solange eine Ebene eine Dauer über 0 hat, hält sie für die Überblendung zwei zusätzliche Bilder in der Größe der Komposition und gibt sie nach 300 Bildern ohne Überblendung wieder frei. Eine Ebene mit Dauer 0 hält nichts und kostet keinen Durchlauf. Der Übergang wird mit der Ebene gespeichert, Presets, Decks und Shows tragen ihn also mit. Seine Dauer kannst du über MIDI, OSC und die anderen Steuerungen als `layer/N/transition-time` spielen. Die Typen sind unter [Decks und Übergänge](#decks/transitions) erklärt.
+Solange eine Ebene mit einer Dauer über 0 einen Clip spielt, hält sie für die Überblendung zwei zusätzliche Bilder in ihrer Größe. Braucht sie keine Ebene mehr, sind sie nach 300 Bildern wieder frei. Eine Ebene mit Dauer 0 kostet nichts. Der Übergang wird mit der Ebene gespeichert, Presets, Decks und Shows tragen ihn also mit. Seine Dauer kannst du über MIDI, OSC und die anderen Steuerungen als `layer/N/transition-time` spielen. Die Typen sind unter [Decks und Übergänge](#decks/transitions) erklärt.
 
 ## Das Effekt-Rack einer Ebene {#layer-effects}
 
@@ -1598,7 +1604,7 @@ Der Master und die Gruppen haben dasselbe Rack. Die Regler, die Reaktion auf die
 Das Rechtsklick-Menü einer Ebene hat Effekte auf andere Ebenen. Damit wandern Effektketten zwischen Ebenen, ohne die Clips anzufassen.
 
 - **Diese Effekte auf alle Ebenen kopieren.** Jede Ebene bekommt dieselben Effekte mit denselben Werten wie diese Ebene. Die Effekte, die die anderen Ebenen vorher hatten, werden ersetzt.
-- **Nur die Effekte hier einfügen.** Nach Kopieren auf einer Ebene nimmt das nur die Effekte der kopierten Ebene. Die Clips dieser Ebene bleiben.
+- **Nur die Effekte hier einfügen.** Hast du vorher auf einer anderen Ebene Ebene kopieren gewählt, nimmt das nur deren Effekte. Die Clips dieser Ebene bleiben.
 - **Nur die Effekte in alle Ebenen einfügen.** Dasselbe für alle Ebenen auf einmal.
 
 Jeder davon ist ein Schritt für Rückgängig. Liegt statt einer Ebene eine Zelle oder ein Effekt in der Zwischenablage, sind die beiden Einfügen-Punkte ausgegraut.
@@ -1711,13 +1717,13 @@ Das Fenster ist eine Spalte aus Bereichen. Welche du siehst, hängt von der Art 
 | Ein Hinweis, dass die Datei fehlt | einem Clip, dessen Datei weg ist |
 | Shader-Meldungen und Shader-Regler, mit MIDI lernen | Shader-Dateien, Quellen aus dem Knoten-Editor und der Clip Strobe |
 | Spout-Eingang, NDI-Eingang, Kamera oder Capture-Karte, Netzwerk-Stream-Eingang, Plugin-Quelle | den passenden Live-Quellen |
-| Kamera, Licht, Glühen und Nebel, Glas und Gemeinsame 3D-Welt | 3D-Modellen und 3D-Szenen |
+| Kamera, Glas, Licht, Glühen und Nebel und Gemeinsame 3D-Welt | 3D-Modellen und 3D-Szenen |
 | Look, Farbe und Farbkorrektur | jedem Clip |
 
 Einiges davon gehört zur Zelle, einiges zur Ebene. Das ist wichtig, wenn du Dinge kopierst oder ersetzt.
 
-- **Die Zelle** behält Wiedergabe (mit den Werten der Shader-Regler), Clip-Transformation, Transport und Folgeaktion. Derselbe Clip in zwei Zellen kann verschiedene Werte haben. Ein anderer Clip in der Zelle setzt sie auf die Standardwerte zurück. Wie du die Einstellungen mitnimmst, steht unter [Das Raster füllen](#clip-grid/filling).
-- **Die Ebene** behält Ebenen-Autopilot, Kamera, Gemeinsame 3D-Welt, Look, Farbe und Farbkorrektur. Sie bleiben, wenn du den Clip auf dieser Ebene wechselst. Der Zufallswert gehört zur ganzen Komposition.
+- **Die Zelle** behält Wiedergabe (mit den Werten der Shader-Regler), Clip-Transformation, Clip-Effekte, Transport, Clip-Mischung und Folgeaktion. Derselbe Clip in zwei Zellen kann verschiedene Werte haben. Ein anderer Clip in der Zelle setzt sie auf die Standardwerte zurück. Wie du die Einstellungen mitnimmst, steht unter [Das Raster füllen](#clip-grid/filling).
+- **Die Ebene** behält Ebenen-Autopilot, Kamera, Glas, Licht, Glühen und Nebel, Gemeinsame 3D-Welt, Look, Farbe und Farbkorrektur. Sie bleiben, wenn du den Clip auf dieser Ebene wechselst. Der Zufallswert gehört zur ganzen Komposition.
 
 ## Clip-Transformation {#clip-transform}
 
@@ -1806,11 +1812,11 @@ Du findest die Wahl im Ebenen-Autopilot und in den Folgeaktionen. Die Runde gilt
 
 ## Tempo und Richtung aller Clips {#all-clips-speed}
 
-Klick mit rechts auf die Kompositionszeile und öffne Tempo aller Clips. Die Einstellung wirkt zusätzlich zum Tempo jeder Ebene und Clips, die Clips behalten also ihr Tempo im Verhältnis zueinander.
+Klick mit rechts auf den Block **Komp** in der Ebenenleiste und öffne Tempo aller Clips. Die Einstellung wirkt zusätzlich zum Tempo jeder Ebene und jedes Clips, die Clips behalten also ihr Tempo im Verhältnis zueinander.
 
 - **<<** spielt alle Clips rückwärts, **||** hält alle an und **>>** spielt sie wieder vorwärts.
 - **Geschwindigkeit** geht von 0 bis zum Vierfachen. Normal setzt sie auf 1 zurück.
-- Solange das Tempo nicht normal ist, sagt das der Tooltip der Kompositionszeile, und sie zeigt eine kleine Markierung.
+- Solange das Tempo nicht normal ist, sagt das der Tooltip des Blocks, und er zeigt eine kleine Markierung.
 
 Es wirkt auf Videos, Bildfolgen und jeden Clip, der auf der Uhr der Ebene läuft, etwa Shader, Text und 3D-Szenen. Live-Quellen wie Kameras und NDI werden nicht gebremst. Die Einstellung wird mit der Komposition gespeichert, eine mit normalem Tempo wie bisher.
 
@@ -1923,7 +1929,7 @@ Das Suchfeld daneben findet Einträge über ihren Namen, in der Ansicht Clips au
 
 ## Clips filtern {#filters}
 
-In der Ansicht Clips grenzt eine Reihe von 12 Filter-Knöpfen die Liste ein: Alle, 2D, 3D, Modelle, Szenen, Spout, Medien, Shader, Live, Generatoren, Favoriten und Routing. Die Reihe bricht um, wenn der Reiter schmal ist. Das Suchfeld arbeitet zusätzlich zum Filter, ein Filter und ein Suchwort zusammen zeigen also nur Clips, die zu beidem passen.
+In der Ansicht Clips grenzt eine Reihe von 13 Filter-Knöpfen die Liste ein: Alle, 2D, 3D, Modelle, Szenen, Spout, Medien, Shader, Live, Generatoren, Favoriten, Routing und Zuletzt. Die Reihe bricht um, wenn der Reiter schmal ist. Das Suchfeld arbeitet zusätzlich zum Filter, ein Filter und ein Suchwort zusammen zeigen also nur Clips, die zu beidem passen.
 
 | Filter | Was er zeigt |
 | --- | --- |
@@ -1937,8 +1943,9 @@ In der Ansicht Clips grenzt eine Reihe von 12 Filter-Knöpfen die Liste ein: All
 | Shader | Deine eigenen Shader-Dateien und ISF-Generatoren |
 | Live | NDI-Eingangs-, Kamera-, Stream- und Plugin-Quellen-Clips |
 | Generatoren | Text-Clips und Partikel-Clips, auch die eingebauten Partikel-Clips |
-| Favoriten | Die Clips, die du mit einem Stern markiert hast, aus allen oben genannten |
+| Favoriten | Die Clips, die du zu den Favoriten hinzugefügt hast, aus allen oben genannten |
 | Routing | Die Clips, die ein Bild aus dem Programm selbst nehmen, siehe [Video-Routing](#outputs/video-routing), und die Logos und die Kamera, die dem [Line-up](#line-up/dj-clips) folgen |
+| Zuletzt | Die Clips, die du zuletzt gespielt hast, der neueste zuerst |
 
 Audiodateien aus dem Medien-Ordner erscheinen in Alle und 2D, und in Favoriten, wenn du sie markiert hast. Medien zeigt nur Bilder und Videos.
 
@@ -1947,7 +1954,8 @@ Audiodateien aus dem Medien-Ordner erscheinen in Alle und 2D, und in Favoriten, 
 Jeder Clip ist eine Kachel mit seinem Bild und seinem Namen. Es sind so viele Kacheln pro Zeile, wie in den Reiter passen. Auf der Kachel siehst du vielleicht:
 
 - Eine kleine Markierung **neu** neben dem Namen, oder bei langem Namen in einer Ecke, bei Clips, die mit der aktuellen Version gekommen sind. Sie verschwindet mit der nächsten Nebenversion.
-- Ein **Abzeichen** oben rechts, das die Art nennt: Spout, NDI, Kamera, Plugin, Stream, Audio, Video, Bild, Text, Partikel, Routing oder Rückkopplung, oder 3D bei 3D-Clips.
+- Ein **Abzeichen** oben rechts, das die Art nennt: Kamera, Plugin, Audio, Video, Bild, Text, Partikel, Folge oder Stapel, oder 3D bei 3D-Clips. Folge und Stapel sind [Clip-Listen](#library/clip-lists).
+- Eine **farbige Karte** statt eines Bildes bei Spout, NDI, Streams, Routing, Rückkopplung und den Bildern des Line-ups. Auf ihr steht, was hereinkommt.
 - Eine kleine **Raute** oben links bei einem Favoriten.
 - Ein rotes Band **Datei fehlt**, wenn der Clip einen Pfad hat, die Datei aber weg ist.
 - Einen blauen Rahmen, wenn die Kachel zu einer Auswahl gehört, siehe [Mehrere Clips auswählen](#library/library-select).
@@ -1995,7 +2003,9 @@ Favoriten und Tags stehen in `library_meta.json` im Datenordner und nicht in Pre
 Strg+Klick fügt in der Bibliothek einen Clip hinzu oder nimmt ihn heraus, Umschalt+Klick wählt den Bereich ab dem zuletzt angeklickten Clip, in der Reihenfolge der Liste, wie sie gerade gefiltert ist. Gewählte Kacheln bekommen einen blauen Rahmen. Eine Leiste unter der Liste sagt, wie viele Clips gewählt sind, zum Beispiel 3 Clips ausgewählt, und bietet diese Knöpfe:
 
 - **Als Favorit markieren** und **Favorit entfernen** für alle gewählten Clips.
+- **In eine Reihe legen** und **Als Diashow**, siehe [unten](#library/library-more).
 - **Auswahl aufheben**.
+- Ein Feld **Name der Liste** mit zwei Knöpfen, die aus der Auswahl einen einzigen Clip machen, siehe [Clip-Listen](#library/clip-lists).
 - Ein Feld **Tag** mit dem Knopf **Tag allen hinzufügen**. Eine Meldung sagt, wie viele Clips ein Tag bekommen haben.
 
 Ein normaler Klick hebt die Auswahl auf und wählt nur diesen Clip. Ein Clip, den das Projekt nennt, der aber weder Pfad noch Datei hat, steht hier nicht, du findest ihn in der [Medienverwaltung](#video/media-manager).
@@ -2014,20 +2024,22 @@ Das Ersetzen ist für einen Clip gedacht, den du noch hast. Ist eine Datei weg, 
 
 | Funktion | Was sie macht |
 | --- | --- |
-| Zuletzt | Zeigt die Clips, die du zuletzt gespielt hast |
-| Beim Drüberfahren abspielen | Zeigt einen Clip laufend in seinem Tooltip |
-| In eine Reihe legen | Legt die gewählten Clips in die nächsten leeren Zellen einer Ebene |
-| Als Diashow | Legt Bilder in eine Reihe, die nach einer Zahl an Beats weitergehen und ineinander überblenden |
-| Ordner beobachten | Holt neue Dateien von selbst herein |
-| Neueste zuerst | Sortiert die Presets nach Datum |
+| Zuletzt | Der letzte Filter-Knopf der Ansicht Clips. Zeigt die Clips, die du zuletzt gespielt hast |
+| Beim Drüberfahren abspielen | Unten in der Ansicht Clips. Zeigt einen Clip laufend in seinem Tooltip |
+| In eine Reihe legen | In der Leiste für mehrere gewählte Clips. Legt sie in die leeren Zellen der gewählten Ebene, ab der gewählten Zelle |
+| Als Diashow | In derselben Leiste. Legt Bilder in eine Reihe, die nach einer Zahl an Beats weitergehen und ineinander überblenden. Beats und Blendzeit stehen daneben |
+| Ordner beobachten | Unten in der Ansicht Clips. Holt neue Dateien von selbst herein |
+| Neueste zuerst | Im Reiter Presets. Sortiert deine Presets nach Datum, noch ein Klick nach Namen |
 
 ## Clip-Listen: mehrere Clips als einer {#clip-lists}
 
 Eine Clip-Liste ist ein Clip in der Bibliothek, der bis zu 16 andere enthält.
 
-1. Wähl die Clips in der Bibliothek mit `Strg` oder `Umschalt`, klick mit rechts und öffne Clip-Liste.
-2. Wähl Als ein Clip, der sie nacheinander spielt. Jeder Clip läuft dann so viele Beats, wie bei ihm steht, und 0 spielt ein Video einmal bis zum Ende.
-3. Oder wähl Als ein Clip, der sie übereinander zeigt. Dann hat jeder Clip seine eigene Deckkraft und seinen eigenen Mischmodus.
+1. Wähl die Clips in der Bibliothek mit `Strg` oder `Umschalt`. Unter der Liste erscheint eine Leiste. Tipp dort bei Name der Liste einen Namen ein, erst dann gehen die zwei Knöpfe daneben.
+2. Drück Als ein Clip, der sie nacheinander spielt. Jeder Clip läuft dann so viele Beats, wie bei ihm steht, und 0 spielt ein Video einmal bis zum Ende.
+3. Oder drück Als ein Clip, der sie übereinander zeigt. Dann hat jeder Clip seine eigene Deckkraft und seinen eigenen Mischmodus.
+
+Die neue Liste kommt in die Bibliothek und gleich in die gewählte Zelle.
 
 Willst du die Liste später ändern, klick sie mit rechts an und wähl Clip-Liste bearbeiten.... Das Fenster zeigt ihre Clips vom ersten bis zum letzten. Beats, oder Deckkraft und Mischmodus, gehören zu jedem Clip, Nach oben schiebt ihn nach vorn und Entfernen nimmt ihn heraus. Die gewählten Bibliotheks-Clips hinzufügen hängt weitere an. Drück am Ende Speichern.
 
@@ -2040,7 +2052,7 @@ Die Ansicht Effekte listet in einer Spalte jeden Effekt auf, der in einen Effekt
 | Klick | Der Effekt kommt in den ersten freien Slot der gewählten Ebene |
 | `Umschalt+Klick` | Das Vorschaufenster zeigt den Effekt über dem Ausgabebild. Das Publikum sieht nichts. Ein zweiter `Umschalt+Klick` oder Effektvorschau beenden hört damit auf |
 | Ziehen | Lass ihn auf einem Slot einer Ebene, einer Gruppe, eines Clips oder des Masters los, oder auf einer Zelle. Halt dabei `Alt`, dann kommt er mit Deckkraft 0 dazu, und du blendest ihn ein, wann du willst |
-| Rechtsklick | In der Vorschau zeigen, **Zu Ebene hinzufügen 4** bis **Zu Ebene hinzufügen 1**, **Zum Master hinzufügen**, und **Im Knoten-Editor bearbeiten** bei einem Effekt aus Knoten |
+| Rechtsklick | In der Vorschau zeigen, **Zu Ebene hinzufügen** mit der Nummer der Ebene, **Zum Master hinzufügen**, und **Im Knoten-Editor bearbeiten** bei einem Effekt aus Knoten |
 | Klick auf den Stern | Markiert einen Favoriten. Nur Favoriten zeigt nur diese |
 | Klick auf den Pfeil vor einem Namen | Zeigt die Presets dieses Effekts. Klick eins an oder zieh es auf einen Slot |
 
@@ -2111,8 +2123,9 @@ Der Reiter Presets beginnt mit 42 fertigen Looks. Jeder ist ein ganzes Deck mit 
 
 | Du willst | So geht es |
 | --- | --- |
-| Einen Look ausprobieren | Mach einen Doppelklick darauf. Er lädt ins aktuelle Deck und stellt das Tempo auf das Tempo des Looks |
-| Ihn in ein Deck legen, ohne das Tempo anzufassen | Zieh ihn auf den Reiter des Decks, oder Rechtsklick, In aktuelles Deck laden oder In Deck laden |
+| Einen Look ausprobieren | Mach einen Doppelklick darauf. Er lädt ins aktuelle Deck, ist sofort zu sehen und stellt das Tempo auf das Tempo des Looks |
+| Einen Look ansehen, ohne dass es das Publikum sieht | Öffne zuerst ein Deck mit [Vorbereiten](#line-up/prepare-deck). Dann lädt der Doppelklick in dieses Deck, und Bild und Tempo bleiben |
+| Ihn in ein anderes Deck legen | Zieh ihn auf den Reiter des Decks, oder Rechtsklick, In Deck laden. Das Tempo bleibt, wie es ist |
 | Alle Decks auf einmal füllen | Drück Decks mit Werks-Looks füllen. Es fragt vorher und legt dann 16 Looks in die 16 Decks, von Hyperdrive in Deck 1 bis Cyber Rain in Deck 16 |
 | Mit einem einzelnen Klick laden, wie in älteren Versionen | Hak oben im Reiter Ein Klick genügt an. Lass es für Events aus |
 | Es zurücknehmen | `Strg+Z`. Das Tempo bleibt, wie es ist |
@@ -2141,7 +2154,7 @@ Ein gelöschtes Preset ist nicht weg. **Papierkorb** unter Meine Presets listet,
 | Ein Preset enthält | Es enthält nicht |
 | --- | --- |
 | Jedes benutzte Deck mit Ebenen, Zellen, Effekten, Farben, Gruppen und Master | Die Mediendateien. Es kennt einen Clip nur über seinen Namen |
-| Makros, LFOs, Crossfader und den Clip-Ton-Mixer | Die Bibliothek, die Zeitleiste und die Cue-Liste |
+| Makros, LFOs, Crossfader, den Clip-Ton-Mixer und das [Line-up](#line-up) | Die Bibliothek, die Zeitleiste und die Cue-Liste |
 | Tempo, Schläge pro Takt und Bildgröße | Den Aufbau der Ausgaben. Das ist ein [Venue-Setup](#outputs/venues) |
 
 Ein Preset ist eine kleine Datei im Ordner `presets`, du kannst sie also auf einen anderen Computer kopieren. Fehlt dort eine Mediendatei in der Bibliothek, zeigt ihre Zelle einen fehlenden Clip, der wieder spielt, sobald du die Datei verknüpfst. Die Meldung nach dem Laden sagt, wie viele Dinge nicht geladen werden konnten, und das Protokoll nennt sie. Willst du die Dateien gleich mitnehmen, nimm ein [Show-Paket](#presets/show-packages).
@@ -2154,7 +2167,7 @@ Die Sitzung ist der Zustand des Programms, wie du ihn verlassen hast. Beim näch
 
 - Sie wird beim Schließen des Programms und alle 30 Sekunden in `autosave.json` geschrieben, solange sich etwas geändert hat. Ein Offline-Render und ein zweites NyrexVJ, das nebenher läuft, schreiben sie nicht.
 - Die letzten zehn automatischen Sicherungen liegen im Ordner `recovery`, ein neuer höchstens alle zwei Minuten. Eine Clip-Creator-Szene, die du nicht gespeichert hast, wird dort ebenfalls aufgehoben.
-- Nach einem Absturz wird die alte Sitzung nicht von selbst geladen. Stattdessen öffnet sich das Fenster Arbeit wiederherstellen, siehe [Autosave und Wiederherstellung](#files/data-autosave).
+- Nach einem Absturz wird die alte Sitzung nicht von selbst geladen. Stattdessen öffnet sich das Fenster Arbeit wiederherstellen, siehe [Autosave und Wiederherstellung](#files/data-autosave). Hast du [Nach einem Absturz von selbst neu starten](#interface/crash-recovery) eingeschaltet, startet NyrexVJ allein und lädt die neueste Sicherung ohne Frage.
 
 ## Show-Pakete {#show-packages}
 
@@ -2171,7 +2184,7 @@ Ein Show-Paket ist eine einzelne Datei mit deiner aktuellen Show und allen Datei
 5. Drück Prüfen, was hineinkommt. NyrexVJ listet jede Datei, die die Show benutzt, mit Art und Größe.
 6. Drück Paket erstellen. Abbrechen stoppt und lässt keine halbe Datei zurück.
 
-Dateien, die fehlen, zu groß sind oder einen unbrauchbaren Namen haben, werden aufgelistet und weggelassen, und du siehst, warum. Eingebaute Clips und Effekte werden nicht eingepackt, weil jedes NyrexVJ sie hat. Plugins kommen nie hinein, nur ihre Namen stehen in der Liste. Live-Quellen wie Spout, NDI und Kameras kommen vom anderen Computer.
+Dateien, die fehlen, zu groß sind oder einen unbrauchbaren Namen haben, werden aufgelistet und weggelassen, und du siehst, warum. Eingebaute Clips und Effekte werden nicht eingepackt, weil jedes NyrexVJ sie hat. Plugins kommen nie hinein, nur ihre Namen stehen in der Liste. Live-Quellen wie Spout, NDI und Kameras kommen vom anderen Computer. Text-Clips, Partikel-Clips und Clip-Listen kopierst du von Hand, siehe [Was mitkommt und was nicht](#move-show/move-what).
 
 NyrexVJ kann nicht wissen, ob du eine Datei weitergeben darfst. Schreib in die letzte Spalte, woher sie stammt oder welche Lizenz sie hat. Wer das Paket importiert, sieht das.
 
@@ -2282,7 +2295,7 @@ Ein Rückgängig nimmt den Import zurück. Komposition von vor dem Import wieder
 | Video- und Bild-Clips | An derselben Ebene und Spalte, mit ihren Namen als Beschriftung. Bis zu 16 Ebenen, 32 Spalten und 16 Decks |
 | Deckkraft und Mischmodus der Ebenen | Werden übernommen. Aus echten Dateien sind nur Alpha und Add bekannt, die anderen Modi werden über ihren Namen gefunden und als angenähert markiert |
 | Ebenen-Gruppen | Bis zu acht, mit Deckkraft und Mischmodus |
-| Namen der Decks und der Komposition | Werden übernommen, Deck-Namen auf 40 Byte gekürzt |
+| Namen der Decks und der Komposition | Werden übernommen, Deck-Namen auf 40 Zeichen gekürzt. Umlaute zählen doppelt |
 | Tempo | Wenn die Datei eins zwischen 40 und 240 BPM hat |
 | Bildgröße | Jede Größe, solange deine Grafikkarte sie schafft |
 | Position X, Skalierung und Text-Clips | Nur wenn du Auch Werte übernehmen, die nur angenähert sind (Position, Skalierung, Text-Clips) anhakst. Von einem Text kommen nur die Wörter |
@@ -2323,14 +2336,15 @@ Eine `.pack`- oder `.avc2`-Datei wird nie entpackt, weil ihr Format nicht dokume
 
 | Rückgängig nimmt zurück | Rückgängig lässt in Ruhe |
 | --- | --- |
-| Regler, Clips in Zellen, Effekte, Gruppen, LFOs, Deck-Einstellungen und Decks | Einen Clip abspielen, eine Spalte starten, eine Ebene leeren |
+| Regler, Clips in Zellen, Effekte, Gruppen, LFOs, Deck-Einstellungen, Decks und das Line-up | Einen Clip abspielen, eine Spalte starten, eine Ebene leeren |
 | Aktionen an vielen Zellen, als einen Schritt | Crossfader, Makro-Regler, Ton-Mixer und Tempo |
 | Das Laden eines Presets, eines Looks oder einer Show, außer Name, Tempo und Bildgröße | Einstellungen, Zuordnungen und gespeicherte Presets |
 
 - **Ein Schritt** sind die Änderungen zwischen zwei Pausen von 0,35 Sekunden.
 - **Nur, was du geändert hast.** Rückgängig setzt einen Teil nur zurück, wenn er noch den Wert dieses Schritts hat. Ein Teil, der später noch einmal geändert wurde, von dir oder von jemand anderem in einer gemeinsamen Sitzung, bleibt, wie er ist, und die Meldung sagt es.
 - **Was sich von selbst bewegt, ist kein Schritt.** Animationen, die Zeitleiste, Cues, Ereignisse, Regler und andere Computer schreiben ständig Werte. Rückgängig lässt die in Ruhe und nimmt nur zurück, was eine Hand geändert hat. Ein Fader, den du über MIDI bewegst, zählt als deine Hand.
-- **Die Show läuft weiter.** Rückgängig startet oder stoppt nie einen Clip.
+- **Das Bild kommt mit.** Nimmst du einen geladenen Look, eine geladene Show oder einen geleerten Clip zurück, läuft auch wieder, was vorher lief. Hast du inzwischen etwas anderes gestartet oder gestoppt, bleibt das so. Einen Clip zu starten ist selbst kein Schritt.
+- **Beim Vorbereiten** nimmt Rückgängig Schritte im vorbereiteten Deck und im Line-up zurück. Was du vorher im Deck auf Sendung geändert hast, bleibt.
 - **Dateien bleiben unberührt.** Rückgängig löscht, verschiebt oder benennt keine Datei um.
 - **Wie weit zurück.** Bis zu 64 Schritte und etwa 16 MB Speicher. Beim Schließen des Programms ist der Verlauf weg.
 - **Wo es wirkt.** In den Fenstern Deck, Ebene, Master und Bibliothek. Die Zeitleiste, der Knoten-Editor und der Clip Creator haben ihren eigenen Verlauf, solange sie den Fokus haben. MIDI, OSC und DMX haben kein Ziel für Rückgängig, ein Controller kann deine Arbeit also nie aus Versehen zurücknehmen.
@@ -2398,15 +2412,15 @@ Richte es einmal ein, am besten zu Hause:
 
 Es kommt sofort, über alles, auch über Blackout und über eine Ausgabe mit Einfrieren. Die Taste geht in jedem Fenster, auch in einem Ausgabefenster und während du tippst. Ist es an und ein Clip oder Effekt viel zu langsam, zeichnet NyrexVJ die Show nur noch ab und zu. So bleibt das Programm bedienbar, und du kannst den Übeltäter in Ruhe ausschalten.
 
-**Von selbst:** Hak Von selbst einschalten, wenn eine laufende Live-Quelle kein Bild hat an und stell Nach ein, am Anfang 5 Sekunden. Fällt der Stream eines DJs oder eine Kamera aus, kommt das Notfallbild, und es geht, wenn das Bild wieder da ist. Nimmst du es von Hand weg, bleibt es weg, bis die Quelle einmal wieder da war.
+**Von selbst:** Hak Von selbst einschalten, wenn eine laufende Live-Quelle kein Bild hat an und stell Nach ein, am Anfang 5 Sekunden. Fällt der Stream eines DJs oder eine Kamera aus, kommt das Notfallbild, und es geht, wenn das Bild wieder da ist. Nimmst du es von Hand weg, bleibt es weg, bis die Quelle einmal wieder da war. Es zählt nur eine Quelle, die man auch sieht, also keine auf einer ausgeschalteten oder heruntergezogenen Ebene. Während eines Blackouts und hinter dem Standbild wartet es.
 
-Ist Auch in der Aufnahme zeigen aus, nimmt eine Aufnahme hinter dem Standbild oder dem Notfallbild das echte Bild der Show weiter auf.
+Ist Auch in der Aufnahme zeigen aus, nimmt eine Aufnahme hinter dem Standbild oder dem Notfallbild das echte Bild der Show weiter auf. Das gilt für das Hauptbild. Eine Aufnahme eines Ausgangs oder eines Crossfader-Busses zeigt sie immer.
 
 > Tipp: Leg das Notfallbild auf einen Knopf deines Controllers, den du im Dunkeln findest, aber nicht aus Versehen triffst. Die Steuerung heißt `output/emergency`.
 
 ## Auflösung {#resolution}
 
-Die Liste Auflösung legt fest, wie groß NyrexVJ das Bild zeichnet. Die Ausgabefenster skalieren es auf ihre eigene Größe.
+Die Liste Auflösung im Master-Fenster legt fest, wie groß NyrexVJ das Bild zeichnet. Dieselbe Liste steht unter Einstellungen, Ausgabe. Die Ausgabefenster skalieren das Bild auf ihre eigene Größe.
 
 | Größe | Gut für |
 | --- | --- |
@@ -2418,7 +2432,7 @@ Die Liste Auflösung legt fest, wie groß NyrexVJ das Bild zeichnet. Die Ausgabe
 | 1920 x 480 bis 5120 x 1440 | Breite LED-Wände |
 | 1080 x 1080, 2048 x 2048, 4096 x 4096 | Quadratische Flächen und eine [Kuppel](#outputs/dome) |
 
-Eigene Größe... nimmt jede Breite und Höhe von 16 Pixeln bis zur Grenze deiner Grafikkarte, oft 16384. Das Fenster sagt, wie viel Grafikspeicher das braucht, und wird über 1 GB orange. Die Größe wird mit der Show gespeichert. Ein großes Bild kostet Bildrate, weil jeder Effekt für jedes Pixel rechnet.
+Eigene Größe... am Ende der Liste nimmt jede Breite und Höhe von 16 Pixeln bis zur Grenze deiner Grafikkarte, oft 16384. Das kleine Fenster sagt, wie viel Grafikspeicher das braucht, über 1 GB in Orange. Anwenden stellt die Größe ein. Sie wird mit der Show gespeichert. Ein großes Bild kostet Bildrate, weil jeder Effekt für jedes Pixel rechnet.
 
 > Tipp: Für eine LED-Wand nimm genau die Pixel der Wand, zum Beispiel 1536 x 384. Dann ist jedes Pixel deines Bildes eine Lampe, und kleine Schrift bleibt scharf.
 
@@ -2504,7 +2518,7 @@ Nimm dir fünf Minuten und ein Blatt Papier.
 
 ## Weitere Decks {#build-more}
 
-1. Rechtsklick auf ein freies Deck, Aktuelles Deck hierher kopieren, und bau die Kopie um. Das geht schneller, als neu anzufangen. Auch ein Ordner mit Videos, den du auf das Fenster ziehst, wird zu einem Deck.
+1. Rechtsklick auf den Deck-Reiter, Hier ein leeres Deck einfügen. Dann Rechtsklick auf den neuen, leeren Reiter, Aktuelles Deck hierher kopieren. Klick ihn an und bau die Kopie um. Das geht schneller, als neu anzufangen. Auch ein Ordner mit Videos, den du auf das Fenster ziehst, wird zu einem Deck.
 2. Ein Deck aus einer anderen Show holst du mit Deck aus einer gespeicherten Show holen im Menü des Deck-Reiters.
 3. Stell den Deck-Übergang im Fenster Trigger ein. Ausblenden mit 4 Beats passt zu fast jeder Musik.
 4. Lass ein ruhiges Deck frei für Ansagen, Pausen und Pannen.
@@ -3216,18 +3230,18 @@ Der Effekt Strobe blitzt auf einem Clip, auf einer Ebene oder auf dem ganzen Bil
 | Triolen | Blitzt dreimal, wo er zweimal blitzen würde |
 | Ausblenden | Lässt jeden Blitz ausklingen, statt ihn abzuschneiden |
 | Blitze hintereinander | So viele Blitze, dann eine gleich lange Pause |
-| Kick, Snare | Blitzt auf den Schlägen der Musik statt auf der Beat-Uhr. Braucht eine [Audioquelle](#audio/sources) |
+| Kick, Snare | Blitzt auf den Schlägen der Musik statt auf der Beat-Uhr. Blitze hintereinander sagt dann, wie viele nach jedem Schlag kommen. Braucht eine [Audioquelle](#audio/sources) |
 | Höchstens Blitze pro Sekunde (0 = ohne Grenze) | Am Anfang 3, gemeinsam für alle Strobes mit Grenze. Ist die Rate schneller, fällt jeder zweite Blitz weg, bis es passt |
 
-In der Bibliothek liegt auch ein Clip Strobe, mit denselben Einstellungen unter Shader-Regler im Clip-Fenster. Er nimmt die erste Farbe der Ebene, und Farbe sagt, wie stark sie ist.
+In der Bibliothek liegt auch ein Clip Strobe. Unter Shader-Regler im Clip-Fenster hat er Rate, Ausblenden, Blitze hintereinander, Zufall, Trigger (Beat, Kick, Snare oder beide), Farbe, Invertieren und dieselbe Grenze. Er nimmt die erste Farbe der Ebene, und Farbe sagt, wie stark sie ist.
 
-> Warnung: Blitzendes Licht kann bei manchen Menschen Anfälle auslösen. Die Grenze von 3 Blitzen pro Sekunde folgt der üblichen Empfehlung für das Fernsehen. Setzt du die Grenze höher, häng eine deutliche Warnung an den Eingang deiner Welt oder deines Clubs, und nimm es für Sekunden, nicht für Minuten.
+> Warnung: Blitzendes Licht kann bei manchen Menschen Anfälle auslösen. Die Grenze von 3 Blitzen pro Sekunde folgt der üblichen Empfehlung für das Fernsehen. Sie senkt die Gefahr, schließt sie aber nicht aus. Setzt du die Grenze höher, häng eine deutliche Warnung an den Eingang deiner Welt oder deines Clubs, und nimm es für Sekunden, nicht für Minuten.
 
 Alle Strobes mit einer Grenze teilen sie sich, Effekte und Clips, auf jeder Ebene und auf dem Master. Zusammen blitzen sie in jeder Sekunde höchstens dreimal. Sind ihre Grenzen verschieden, gilt für die Summe die höchste.
 
 Die Grenze kennt nichts anderes, was blitzt. Sie gilt nicht für:
 
-- einen Strobe mit der Grenze 0, auch einen aus einer Show von vor 0.137
+- einen Strobe mit der Grenze 0, auch den Effekt aus einer Show von vor 0.137
 - Videos, Kameras, Streams, eigene Shader und Effekte aus dem Knoten-Editor
 - andere Effekte und Clips mit Beat-Blitz, Flackern oder Kick-Puls, zum Beispiel Hyperspace, Mirror Ball 3D oder Flicker Strobe Bars 3D
 - das Gate einer Audio-Reaktion, Animationen, LFOs und Drehregler auf der Deckkraft oder der Helligkeit
@@ -3236,7 +3250,7 @@ Die Grenze kennt nichts anderes, was blitzt. Sie gilt nicht für:
 
 Der Effekt Flash Guard am Ende der Master-Kette beruhigt das ganze Bild, egal was darin blitzt. Nimm beides, wenn deine Gäste nicht mit Blitzlicht rechnen.
 
-Shows aus Versionen vor 0.137 behalten ihr altes Tempo: Ein Strobe, der dort gespeichert wurde, wird ohne Grenze geladen. Stell den Regler auf 3, wenn du die Grenze auch dort willst.
+Shows aus Versionen vor 0.137 behalten ihr altes Tempo: Der Effekt Strobe wird dort ohne Grenze geladen. Stell den Regler auf 3, wenn du die Grenze auch dort willst. Der Clip Strobe hat sie auch in alten Shows. Er blitzt einmal pro Beat, sie bremst ihn also erst über 180 BPM.
 
 ## Transparente Flächen {#effect-alpha}
 
@@ -3528,7 +3542,13 @@ Das Bild wird mit seinem Dateinamen gespeichert. Auf einem anderen Computer muss
 
 ## Der Text-Effekt {#text-effect}
 
-- Der Text-Effekt animiert pro Zeichen, Wort oder Zeile, vom Anfang, vom Ende, von der Mitte oder zufällig, mit Abstand zwischen den Teilen, und hat Hereindrehen, Hineinzoomen, Hereinfallen und Drehung.
+Der Effekt Text schreibt ein paar Worte über das Bild eines Clips, einer Ebene oder des Masters. Er hat eine feste Schrift und bewegt sich nicht von selbst. Für eine Animation, eine andere Schrift, einen Umriss oder die Uhrzeit nimm einen [Text-Clip](#generators/text-clips).
+
+1. Wähl in einem Effekt-Slot Text.
+2. Tipp die Worte in das Feld Anzuzeigender Text. Ein `|` beginnt eine neue Zeile. Platz ist für 240 Zeichen, Umlaute zählen doppelt.
+3. Stell Größe, Position X, Position Y und Farbe ein. Farbe 0 ist Weiß, 1 ist Schwarz, dazwischen liegt der Farbkreis.
+
+Die Worte können auch aus einem anderen Programm kommen, siehe [Einen Text von außen ändern](#generators/text-remote).
 
 ## Motion Mask und Beat Stutter {#motion-mask}
 
@@ -4462,14 +4482,14 @@ Eine Live-Quelle ist ein Clip, dessen Bild von außen kommt: aus einem anderen P
 | --- | --- | --- |
 | Spout Input 1 bis 4 | Ein Programm auf demselben Windows-Computer | Nichts weiter |
 | NDI Input 1 bis 4 | Ein Programm oder Computer im Netzwerk | Die kostenlose NDI-Runtime |
-| Camera 1 bis 4 | Eine Webcam, eine Capture-Karte, ein Bildschirm oder ein Fenster | Die FFmpeg-Bibliotheken |
+| Camera 1 bis 4 | Eine Webcam, eine Capture-Karte, der Desktop oder ein Fenster | Die FFmpeg-Bibliotheken |
 | Stream Input 1 bis 4 | Ein RTSP-, SRT-, UDP-, HLS- oder MPEG-TS-Stream | Die FFmpeg-Bibliotheken |
 
 Dazu passen: [DJs aus der Ferne über einen Stream](#remote-djs), [In eine VRChat-Welt streamen](#stream-to-vrchat) und [Ausgaben, Mapping und OBS](#outputs).
 
 ## Spout-Eingang {#spout-input}
 
-Spout reicht das Bild eines anderen Programms auf demselben Computer an NyrexVJ weiter, fast ohne Verzögerung. Es geht mit Unreal Engine, TouchDesigner, OBS mit dem Spout-Plugin und vielen Spielen. Spout gibt es nur unter Windows.
+Spout reicht das Bild eines anderen Programms auf demselben Computer an NyrexVJ weiter, fast ohne Verzögerung. Es geht mit Unreal Engine, TouchDesigner, OBS mit dem Spout-Plugin und vielen Spielen. Spout gibt es nur unter Windows, auf einem Mac empfangen dieselben Clips Syphon.
 
 1. Leg den Clip Spout Input 1 in eine Zelle und wähl ihn aus.
 2. Such im Clip-Fenster unter Spout-Sender den Sender aus. Automatisch nimmt den ersten, der nicht NyrexVJ selbst ist. Die Liste aktualisiert sich etwa einmal pro Sekunde von selbst.
@@ -4506,7 +4526,7 @@ Ist der Sender eine Kamera mit Motor, erscheint unter dem Zustand Kamerasteuerun
 
 ## Kameras und Capture-Karten {#cameras}
 
-Vier Clips, Camera 1 bis 4, zeigen eine Webcam, eine Capture-Karte, einen deiner Bildschirme oder unter Windows ein offenes Fenster. Sie brauchen die [FFmpeg-Bibliotheken](#video/ffmpeg).
+Vier Clips, Camera 1 bis 4, zeigen eine Webcam, eine Capture-Karte oder deinen Desktop. Unter Windows ist das der ganze Desktop mit allen Bildschirmen, oder ein einzelnes offenes Fenster. Sie brauchen die [FFmpeg-Bibliotheken](#video/ffmpeg).
 
 1. Steck das Gerät zuerst an.
 2. Leg den Clip Camera 1 in eine Zelle, wähl ihn aus und such im Clip-Fenster das Gerät. Aktualisieren sucht sofort noch einmal.
@@ -4563,14 +4583,17 @@ Ein Passwort in der Adresse wird im Fenster und im Protokoll versteckt. Es steht
 
 ### Wenn ein Stream nicht kommt {#stream-trouble}
 
-Das Clip-Fenster sagt, warum. Bei SRT hängt es einen Hinweis an:
+Das Clip-Fenster sagt, warum. Das bedeuten die Meldungen:
 
 | Meldung | Was du prüfst |
 | --- | --- |
+| Der Server ist nicht erreichbar | Adresse, Port, Firewall und ob der Server läuft |
+| Server returned 404 Not Found | Ob schon jemand sendet, und den Namen oder Schlüssel am Ende der Adresse |
 | Kein SRT-Sender hat rechtzeitig geantwortet | Adresse, Port, Firewall und Netzwerk |
 | Die SRT-Verbindung ist sofort fehlgeschlagen | Den Namen des Computers und die Passphrase |
 | Die SRT-Verbindung wurde sofort abgelehnt | Die Passphrase muss auf beiden Seiten gleich sein, oder keine Seite benutzt eine |
 | Server returned 401 Unauthorized | Benutzername und Passwort der RTSP-Kamera oder des Servers |
+| Unter dieser Adresse gibt es keinen Videostream | Der Link führt zu einer Webseite. Nimm den Link zum Stream selbst, er endet auf `.ts` oder `.m3u8` |
 
 Ist NyrexVJ der Listener, zeigt eine falsche Passphrase gar nichts, weil der Sender still abgelehnt wird. `mode=rendezvous` wird nicht unterstützt.
 
@@ -4597,13 +4620,14 @@ NyrexVJ ist selbst kein Server. Sollen Zuschauer das Bild abholen, schick es an 
 
 ### Ziele {#network-targets}
 
-Jedes Ziel hat einen Haken, einen Namen, eine Adresse und einen Schlüssel. Ziel hinzufügen macht Platz für bis zu vier. Alle bekommen dasselbe Video aus einem Encoder. Während die Ausgabe läuft, schaltet der Haken ein einzelnes Ziel ein oder aus.
+Jedes Ziel hat einen Haken, einen Namen, eine Adresse und einen Schlüssel. Ziel hinzufügen macht Platz für bis zu vier. Alle bekommen dasselbe Video aus einem Encoder. Während die Ausgabe läuft, schaltet der Haken ein einzelnes Ziel ein oder aus. Ohne Haken kannst du auch seine Adresse ändern. Hinzufügen und entfernen geht nur, solange die Ausgabe steht.
 
 | Bei einem Ziel steht | Was es heißt |
 | --- | --- |
 | Sendet und eine Zahl | Es klappt. Die Zahl ist die echte Bitrate |
+| Warte auf einen Empfänger... | Nur bei `mode=listener`: Der Port ist offen, und noch hat sich niemand verbunden |
 | Verbindung fehlgeschlagen, neuer Versuch | Der Server antwortet nicht. NyrexVJ versucht es in wachsenden Abständen wieder, spätestens alle 10 Sekunden, so lange es dauert |
-| Abgelehnt | Der Server nimmt den Schlüssel oder die Anmeldung nicht an, oder er hält noch deinen alten Stream. NyrexVJ versucht es 90 Sekunden lang weiter, dann hält dieses Ziel an. Ein Ziel, das seit dem Programmstart schon gesendet hat, wird nie aufgegeben. Adresse und Schlüssel kannst du ändern, solange dort Abgelehnt steht, sie gelten sofort. Die Meldung steht auch in der Menüleiste, bis der Stream wieder läuft |
+| Abgelehnt | Der Server nimmt den Schlüssel oder die Anmeldung nicht an, oder er hält noch deinen alten Stream. NyrexVJ versucht es 90 Sekunden lang weiter, dann hält dieses Ziel an, und war es das einzige, endet die Ausgabe. Ein Ziel, das seit dem Programmstart schon gesendet hat, wird nie aufgegeben. Adresse und Schlüssel kannst du ändern, solange dort Abgelehnt steht, sie gelten sofort. Die Meldung steht auch in der Menüleiste, bis der Stream wieder läuft |
 
 Daneben stehen Verworfene Bilder und Neuverbindungen. Ein langsames oder totes Ziel lässt Bilder aus und macht beim nächsten Schlüsselbild weiter. Die anderen Ziele und die Show merken nichts davon.
 
@@ -4630,7 +4654,7 @@ Die letzten vier stehen unter Erweitert. Die Einstellungen sind gesperrt, solang
 
 Wähl bei Ton Aus, Testton, einen deiner Eingänge, den Mix aller Eingänge oder den Sound der Clips. Der Stream trägt ihn als AAC in Stereo mit 48 kHz und 128 bis 320 kbit/s.
 
-- Der Balken zeigt den Pegel. Nach drei Sekunden Stille steht dort Kein Signal.
+- Solange die Ausgabe läuft, zeigen zwei Balken den Pegel links und rechts. Nach drei Sekunden Stille steht darunter Kein Signal.
 - Ton-Versatz verschiebt den Ton gegen das Bild, von -2000 bis 2000 ms. Eine positive Zahl spielt ihn später. Das geht auch live.
 - Ein Stream, der mit Aus gestartet wurde, hat keine Tonspur. Willst du den Ton erst später einschalten, fang mit einer Quelle an.
 
@@ -4650,10 +4674,10 @@ Der Abschnitt Video-Verbindungen auf derselben Seite kann das Bild über eine De
 
 Nicht jedes Live-Bild kommt von außen. Zwei Arten von Clips holen sich ihr Bild aus dem Programm oder aus deinem eigenen Code.
 
-- Route-Clips und Feedback-Clips spielen das Bild einer anderen Ebene, mehrerer Ebenen zusammen oder des Masters. Du findest sie in der Bibliothek unter dem Filter Routing. Die Einzelheiten stehen unter [Video-Routing](#outputs/video-routing).
+- Routing-Clips spielen das Bild einer anderen Ebene, mehrerer Ebenen zusammen oder des Masters. Du findest sie in der Bibliothek unter dem Filter Routing. Die Einzelheiten stehen unter [Video-Routing](#outputs/video-routing).
 - Plugin Source 1 bis Plugin Source 4 zeigen das Bild eines Video-Quellen-Plugins: 1280 x 720, etwa 30-mal pro Sekunde. Die Einzelheiten stehen unter [Was ein Plugin ist](#plugins/plugin-what).
 
-Die Plugin-Source-Clips nutzen denselben Live-Weg wie die anderen Quellen, mit denselben Zuständen, demselben Platzhalter und denselben drei Sekunden, bevor eine Quelle geschlossen wird. Ein Route-Clip öffnet kein Gerät. Er kopiert nur ein Bild auf der Grafikkarte.
+Die Plugin-Source-Clips nutzen denselben Live-Weg wie die anderen Quellen, mit denselben Zuständen, demselben Platzhalter und denselben drei Sekunden, bevor eine Quelle geschlossen wird. Ein Routing-Clip öffnet kein Gerät. Er kopiert nur ein Bild auf der Grafikkarte.
 
 ## Personen im Kamerabild finden {#person-detection}
 
@@ -4761,12 +4785,14 @@ NyrexVJ sendet Bild und Ton selbst: über RTMP an Dienste wie VRCDN, TopazChat u
 
 1. Stell unter Einstellungen, Ausgabe die Auflösung auf 1920 x 1080 und die Bildratenbegrenzung auf 60.
 2. Öffne Ausgabe, Einstellungen der Netzwerk-Ausgabe.... Das ist der Abschnitt Netzwerk-Ausgabe (RTMP, SRT, RTSP) unter Einstellungen, Stream.
-3. Wähl bei Preset deinen Dienst: VRChat, VRCDN, TopazChat oder Twitch. Das stellt Größe, Bildrate, Bitrate, Schlüsselbild und die Qualität des Tons ein. Jeden Wert kannst du danach noch ändern.
-4. Tipp den Server in Adresse ein, zum Beispiel `rtmp://topaz.chat/live`. Bei einer RTMP-Adresse erscheint darunter das Feld Streamschlüssel. Fügst du eine Adresse mit dem Schlüssel am Ende ein, legt NyrexVJ den Schlüssel in sein eigenes Feld.
+3. Wähl bei Preset deinen Dienst: VRCDN, TopazChat oder Twitch. Steht er nicht in der Liste, nimm VRChat, das ist ein guter Anfang für jeden anderen Server. Das Preset stellt Größe, Bildrate, Bitrate, Schlüsselbild und die Qualität des Tons ein. Jeden Wert kannst du danach noch ändern.
+4. Tipp den Server deines Dienstes in Adresse ein, zum Beispiel `rtmp://server/live`. Für TopazChat und Twitch trägt das Preset ihn ein, wenn das Feld leer ist. Unter einer RTMP-Adresse erscheint das Feld Streamschlüssel, da kommt dein Schlüssel hinein. Fügst du eine Adresse mit dem Schlüssel am Ende ein, legt NyrexVJ ihn selbst in dieses Feld.
 5. Lass Bild von auf Komposition, oder wähl eine [Ausgabe mit Mapping](#outputs/virtual-screens), zum Beispiel wenn nur dieser Stream den DMX-Streifen tragen soll.
-6. Stell Ton auf deine Musik, siehe unten, und schau auf den Pegel: Der Balken muss sich bewegen.
-7. Drück Netzwerk-Ausgabe starten. Nach einem Moment steht bei jedem Ziel Sendet mit seiner echten Bitrate, und in der Statusleiste auch.
+6. Stell Ton auf deine Musik, siehe unten.
+7. Drück Netzwerk-Ausgabe starten. Nach einem Moment steht bei jedem Ziel Sendet mit seiner echten Bitrate, und in der Statusleiste auch. Beim Ton erscheinen zwei Balken, die sich mit der Musik bewegen müssen.
 8. Gib in der Welt den Link für Zuschauer in den Videoplayer ein und warte bis zu 15 Sekunden.
+
+Zum Schluss drückst du an derselben Stelle Netzwerk-Ausgabe beenden. Größe, Bildrate, Bitrate, Codec und die Werte unter Erweitert sind gesperrt, solange die Ausgabe läuft: Beende sie, ändere den Wert und starte sie neu. Bild von und die Quelle des Tons kannst du auch zwischendurch ändern.
 
 ### Die Werte der Presets {#direct-values}
 
@@ -4789,7 +4815,7 @@ Fang mit einer Quelle an und nicht mit Aus: Ein Stream, der ohne Ton gestartet w
 
 ### Mehrere Ziele zugleich {#direct-targets}
 
-Ziel hinzufügen legt einen zweiten Server an, bis zu vier gehen. Jedes Ziel hat einen Haken, einen Namen, eine Adresse und einen Schlüssel. Alle bekommen dasselbe Video, es wird also nur einmal kodiert. Ein langsames oder verlorenes Ziel stört die anderen nicht, und du kannst jedes ein- und ausschalten, während die Ausgabe läuft.
+Ziel hinzufügen legt einen zweiten Server an, bis zu vier gehen. Jedes Ziel hat einen Haken, einen Namen, eine Adresse und einen Schlüssel. Alle bekommen dasselbe Video, es wird also nur einmal kodiert. Ein langsames oder verlorenes Ziel stört die anderen nicht, und du kannst jedes ein- und ausschalten, während die Ausgabe läuft. Hinzufügen und entfernen geht nur, solange sie steht. Leg ein Ersatz-Ziel also vorher an und lass seinen Haken weg.
 
 > Hinweis: Die Netzwerk-Ausgabe wurde mit Testservern geprüft, nicht mit den echten Diensten und nicht in einer echten VRChat-Welt. Probier deinen ganzen Weg vor dem Event aus.
 
@@ -4821,7 +4847,7 @@ Ziel hinzufügen legt einen zweiten Server an, bis zu vier gehen. Jedes Ziel hat
 
 ## Das solltest du sehen {#stream-check}
 
-- Beim direkten Weg zeigt die Statusleiste die Netzwerk-Ausgabe mit Sendet, und Verworfene Bilder bleibt bei null.
+- Beim direkten Weg zeigt die Statusleiste die Netzwerk-Ausgabe mit Sendet, und auf der Seite Stream bleibt Verworfene Bilder bei null.
 - Mit OBS zeigt die Statusleiste von NyrexVJ Spout. In OBS bewegt sich das Bild, der Tonpegel schlägt aus und die verlorenen Bilder bleiben bei null.
 - In der Welt kommt das Bild nach ein paar Sekunden. Eine Verzögerung zwischen dir und den Gästen ist normal: ungefähr ein bis drei Sekunden mit einem Link `rtspt://`, zehn Sekunden und mehr mit einem Link auf `.m3u8`.
 
@@ -4833,11 +4859,12 @@ Laufen die Visuals in der Welt der Musik voraus, weil du den DJ direkt hörst, s
 
 | Was du siehst | Wahrscheinliche Ursache | Was du tust |
 | --- | --- | --- |
-| Netzwerk-Ausgabe starten ist grau | Eine Adresse oder der Schlüssel fehlt, oder kein Format funktioniert | Füll beides aus. Sagt die Seite, dass FFmpeg fehlt, richte es unter Einstellungen, Video ein |
-| Bei einem Ziel steht Abgelehnt | Falscher Streamschlüssel, Benutzername oder falsches Passwort. Oder der Server hält nach einem Stromausfall oder Absturz noch den alten Stream, das kann eine Minute dauern | Prüf den Schlüssel und korrigier ihn, er gilt sofort. Nach einem Stromausfall warte einfach, NyrexVJ versucht es von selbst wieder. Nach 90 Sekunden ohne Erfolg hält das Ziel an, dann drück Erneut versuchen |
+| Netzwerk-Ausgabe starten ist grau | Die Adresse oder der Schlüssel fehlt, oder der Codec ist HEVC, und das nimmt RTMP nicht | Lass die Maus auf dem Knopf stehen, dann steht da der Grund |
+| Der Knopf zum Starten fehlt ganz | FFmpeg fehlt, oder kein Encoder funktioniert | Richte FFmpeg unter Einstellungen, Video ein |
+| Bei einem Ziel steht Abgelehnt | Falscher Streamschlüssel, Benutzername oder falsches Passwort. Oder der Server hält nach einem Stromausfall oder Absturz noch den alten Stream, das kann eine Minute dauern | Prüf den Schlüssel und korrigier ihn, er gilt sofort. Nach einem Stromausfall warte einfach, NyrexVJ versucht es von selbst wieder. Nach 90 Sekunden ohne Erfolg hält das Ziel an. Dann drück Erneut versuchen, oder Netzwerk-Ausgabe starten, wenn es das einzige war |
 | Bei einem Ziel ist die Verbindung fehlgeschlagen | Der Server ist offline, oder eine Firewall blockiert ihn | NyrexVJ versucht es von selbst wieder, spätestens alle 10 Sekunden. Prüf die Adresse |
 | Am Balken beim Ton steht Kein Signal | Der gewählte Eingang ist still | Schau auf die Quelle unter Einstellungen, Audio, siehe [Es kommt kein Ton an](#troubleshooting/no-sound) |
-| Schwarz ist in der Welt grau, oder die Lampen von VRSL stimmen nicht | Der Farbbereich passt nicht | Stell unter Erweitert Farbbereich auf Voller Bereich |
+| Schwarz ist in der Welt grau, oder die Lampen von VRSL stimmen nicht | Der Farbbereich passt nicht | Beende die Ausgabe, stell unter Erweitert Farbbereich auf Voller Bereich und starte sie neu |
 | Spout2 Capture ist schwarz | Kein Sender gewählt, oder OBS läuft auf einer anderen Grafikkarte | Wähl den Sender NyrexVJ. Stell auf einem Laptop beide Programme in den Windows-Grafikeinstellungen auf dieselbe Karte |
 | In OBS gibt es kein Spout2 Capture | Das Plugin fehlt | Installier es und starte OBS neu |
 | Die Welt sagt, dass der Link nicht erlaubt ist | Die Adresse steht nicht auf der Liste von VRChat | Jeder Gast muss in den Einstellungen von VRChat Allow Untrusted URLs einschalten, oder du nimmst einen Dienst, der auf der Liste steht |
@@ -4872,19 +4899,19 @@ Es gibt zwei Wege, die Flächen in NyrexVJ zu füllen:
 
 ## Mit Slices auf einer Ausgabe {#screens-slices}
 
-1. Öffne Ausgabe, Ausgänge und Mapping.... Bleib auf dem Reiter Ausgabe 1.
-2. Klapp Hilfsbild und LED-Raster auf, drück ... neben dem Feld und such das Template aus. Der Plan liegt jetzt hinter dem Editor. Nur du siehst ihn, er wird nie gesendet.
-3. Hak Ganzes Fenster füllen an.
+1. Öffne Ausgabe, Ausgänge und Mapping.... Bleib auf dem Reiter Ausgabe 1, hak Virtueller Screen an und stell 1920 x 1080 ein. Dann ist kein Fenster im Weg, und die Größe stimmt auf den Pixel.
+2. Klapp bei den Slices Hilfsbild und LED-Raster auf, such mit ... das Template aus und drück Verwenden. Der Plan liegt jetzt halb durchsichtig auf der Zeichenfläche unter Ecken und Verzerrung. Nur du siehst ihn, er wird nie gesendet.
+3. Hak unter Bildausschnitt Ganzes Fenster füllen an.
 4. Zieh für den ersten Bildschirm unter Bildausschnitt den Rahmen auf den Teil deines Bildes, den er zeigen soll, oder lass Ganzes Bild. Zieh dann die vier Ecken der Slice auf die Fläche des Templates. Kennst du die Fläche in Pixeln, tipp sie unter Ecken als Zahlen ein.
-5. Drück Slice hinzufügen für den nächsten Bildschirm und mach dasselbe. Bis zu 16 Slices gehen. Gib jeder einen Namen.
+5. Drück Slice hinzufügen für den nächsten Bildschirm und mach dasselbe. Bis zu 16 Slices gehen. Ab der zweiten kannst du jeder einen Namen geben, die erste heißt immer Slice 1.
 6. Soll ein Bildschirm nur eine Ebene zeigen, wähl diese Ebene im Abschnitt der Slices unter Bild von.
 7. Hak Testbild an. Jede Slice zeigt jetzt ihren Namen und ihre Größe, so siehst du in der Welt, welche Fläche zu welchem Bildschirm gehört.
 8. Sende diese Ausgabe, siehe unten.
 9. Speicher die Arbeit: Tipp unter Venue-Setups den Namen der Welt ein und drück Speichern unter.
 
-**Direkt aus NyrexVJ.** Hak im Reiter der Ausgabe Virtueller Screen an und stell 1920 x 1080 ein. Dann ist kein Fenster im Weg. Wähl unter Einstellungen, Stream bei Bild von Ausgabe 1 mit Mapping und starte die Netzwerk-Ausgabe.
+**Direkt aus NyrexVJ.** Wähl unter Einstellungen, Stream bei Bild von Ausgabe 1 mit Mapping und starte die Netzwerk-Ausgabe. Der virtuelle Screen öffnet sich dabei von selbst.
 
-**Mit OBS.** Klapp auf demselben Reiter Spout-Ausgabe auf und hak Diese Ausgabe mit Spout senden an. Drück Öffnen, der Sender läuft nur, solange die Ausgabe offen ist. Wähl in OBS in der Quelle Spout2 Capture diesen neuen Sender und nicht den des Hauptbilds.
+**Mit OBS.** Klapp auf demselben Reiter Spout-Ausgabe auf und hak Diese Ausgabe mit Spout senden an. Drück Öffnen, der Sender läuft nur, solange die Ausgabe offen ist. Wähl in OBS in der Quelle Spout2 Capture diesen neuen Sender, er heißt NyrexVJ Output 1, und nicht den des Hauptbilds.
 
 > Hinweis: Per Spout an OBS senden im Menü Ausgabe schickt das Hauptbild ohne Slices. Auch die Netzwerk-Ausgabe schickt keine Slices, solange bei Bild von Komposition steht.
 
@@ -4928,7 +4955,7 @@ Hier kommt das Bild auf einen Projektor, auf zwei Projektoren nebeneinander oder
 ## Ein Bildschirm oder Projektor {#proj-one}
 
 1. Öffne Ausgabe, Ausgänge und Mapping.... Der Reiter Ausgabe 1 ist offen.
-2. Wähl den Bildschirm in der Liste der Anzeigen.
+2. Wähl den Projektor in der Liste Bildschirm.
 3. Drück Öffnen und dann Vollbild. Das Bild füllt den Bildschirm.
 4. Hak Testbild an. Stell Schärfe und Lage des Projektors so ein, dass die äußere Linie auf allen Seiten zu sehen ist.
 5. Steht der Projektor schräg, zieh im Editor die vier Ecken auf die Ecken der Wand. Mit den Verzerrungspunkten biegst du das Bild für eine runde Wand.
@@ -4939,11 +4966,11 @@ Hier kommt das Bild auf einen Projektor, auf zwei Projektoren nebeneinander oder
 
 ## Zwei oder mehr Projektoren für ein breites Bild {#proj-two}
 
-1. Gib jedem Projektor eine Ausgabe: Schalt Ausgabe 2 mit Diesen Ausgang verwenden ein und wähl ihre Anzeige.
-2. Stell unter Ausgänge anordnen Spalten auf 2, Zeilen auf 1 und Überlappung auf ungefähr 15 Prozent und drück Ausgänge anordnen. NyrexVJ stellt die Bildausschnitte und die weichen Kanten ein.
+1. Gib jedem Projektor eine Ausgabe: Schalt Ausgabe 2 mit Diesen Ausgang verwenden ein und wähl ihren Bildschirm.
+2. Stell weiter unten unter Mehrere Projektoren Spalten auf 2, Zeilen auf 1 und Überlappung auf ungefähr 15 Prozent und drück Ausgänge anordnen. NyrexVJ stellt die Bildausschnitte und die weichen Kanten ein. Ausgaben, die es dafür nicht braucht, schaltet es aus.
 3. Öffne alle Ausgaben im Vollbild und schalt auf beiden das Testbild ein.
 4. Beweg die Projektoren oder die Ecken, bis die Linien der Überlappung aufeinanderliegen.
-5. Schalt das Testbild aus und spiel ein helles, gleichmäßiges Bild. Ist die Überlappung zu hell oder zu dunkel, ändere Kurve und Gamma im Abschnitt der Kantenüberblendung.
+5. Schalt das Testbild aus und spiel ein helles, gleichmäßiges Bild. Ist die Überlappung zu hell oder zu dunkel, ändere unter Kantenüberblendung Verlauf und Gamma.
 6. Ist die Überlappung bei einem schwarzen Bild heller, heb Schwarzwert ein wenig an.
 7. Speicher das Venue-Setup.
 
@@ -4953,13 +4980,13 @@ Bis zu vier Ausgaben gehen. Nimm Bildschirme mit derselben Bildwiederholrate, so
 
 Ein LED-Prozessor ist für den PC ein Bildschirm. Die Wand zeigt davon oft nur einen Teil, von der linken oberen Ecke an.
 
-1. Schließ den Prozessor an und wähl ihn als Anzeige einer Ausgabe.
+1. Schließ den Prozessor an, wähl ihn bei einer Ausgabe unter Bildschirm und drück Öffnen und dann Vollbild.
 2. Frag nach der Größe der Wand in Pixeln, zum Beispiel 1536 x 768. Gib deiner Show dieselbe Größe: Master, Auflösung, Eigene Größe.... Dann ist jeder Pixel deines Bildes eine Lampe, und nichts wird gestaucht.
-3. Hak Ganzes Fenster füllen an, sonst verschieben schwarze Balken die Zahlen. Tipp dann unter Ecken als Zahlen X 0, Y 0, Breite 1536 und Höhe 768 ein. Die Slice liegt jetzt genau in dieser Größe in der linken oberen Ecke.
-4. Hat die Wand mehrere Teile, drück für jeden Slice hinzufügen und stell seinen Bildausschnitt mit der Maus ein, siehe [Genau arbeiten im Bildausschnitt](#outputs/slice-picture).
+3. Hak unter Bildausschnitt Ganzes Fenster füllen an. Klapp dann unter Ecken und Verzerrung Ecken als Zahlen auf und tipp X 0, Y 0, Breite 1536 und Höhe 768 ein. Die Slice liegt jetzt genau in dieser Größe in der linken oberen Ecke. Neben den Zahlen steht die Größe des Fensters. Sie muss zur Auflösung des Prozessors passen.
+4. Hat die Wand mehrere Teile, drück für jeden Slice hinzufügen. Stell seinen Bildausschnitt mit der Maus ein, siehe [Genau arbeiten im Bildausschnitt](#outputs/slice-picture), und seinen Platz an der Wand mit Ecken als Zahlen.
 5. Hak Testbild an. Jeder Teil zeigt seinen Namen und seine Größe in Pixeln. Vergleich das mit dem Plan der Wand.
-6. Klapp Hilfsbild und LED-Raster auf, dann siehst du im Editor die Grenzen der einzelnen Panels.
-7. Stell die Helligkeitsgrenze der Ausgabe unter das Maximum. Ein weißes Bild mit voller Leistung ist hart für die Augen und für das Netzteil.
+6. Füllt die Wand die ganze Ausgabe, klapp Hilfsbild und LED-Raster auf und trag bei LED-Panels ein, wie viele quer und nach unten hängen. Dann siehst du im Editor ihre Grenzen.
+7. Zieh unter Farbe dieses Ausgangs die Helligkeitsgrenze herunter, zum Beispiel auf 70 %. Ein weißes Bild mit voller Leistung ist hart für die Augen und für das Netzteil.
 8. Speicher das Venue-Setup.
 
 LED-Streifen und Matrizen ohne Prozessor, die über Art-Net laufen, gehören zum [LED-Pixel-Mapping](#stage/pixelmap).
@@ -4974,7 +5001,7 @@ LED-Streifen und Matrizen ohne Prozessor, die über Art-Net laufen, gehören zum
 
 | Was du siehst | Was du tust |
 | --- | --- |
-| Das Bild ist auf dem falschen Bildschirm | Verlass das Vollbild mit `Esc`, wähl in der Liste die richtige Anzeige und drück Vollbild |
+| Das Bild ist auf dem falschen Bildschirm | Verlass das Vollbild mit `Esc`, wähl in der Liste Bildschirm den richtigen und drück Vollbild |
 | Bildschirm fehlt | Kabel ab oder Projektor aus. Das Fenster wartet und geht von allein zurück, wenn die Anzeige wieder da ist |
 | Statt des Bildes ist der Desktop zu sehen | Das Fenster ist nicht im Vollbild. Drück darin `F11` |
 | Der Kreis ist ein Ei | Die Auflösung des Projektors passt nicht, oder Ganzes Fenster füllen ist bei einem anderen Format an |
@@ -5005,31 +5032,33 @@ Spout reicht das fertige Bild ohne Bildschirmaufnahme und fast ohne Last an OBS 
 ### Andere Wege {#obs-other}
 
 - **NDI.** Über NDI senden im Menü Ausgabe schickt das Hauptbild über das Netzwerk, an OBS mit dem NDI-Plugin, an Resolume, vMix oder NDI Studio Monitor. Das geht auf jedem System und auch von einem Computer zum anderen.
+- **Syphon auf dem Mac.** Derselbe Schalter Per Spout an OBS senden sendet dort per Syphon. Nimm in OBS die Quelle Syphon Client.
 - **Fensteraufnahme.** Öffne das Ausgabefenster und nimm es in OBS auf. Das geht immer, kostet aber mehr.
 
-Spout und NDI des Hauptbilds starten beim nächsten Mal wieder, wenn sie beim Schließen von NyrexVJ an waren. Sie enthalten die Komposition oder die Ebene, die du unter [Video-Routing](#outputs/video-routing) wählst, nicht das Mapping eines Ausgabefensters. Für das gemappte Bild hat jede Ausgabe ihr eigenes Spout (Windows) und NDI, siehe [NDI und Spout pro Ausgabe](#outputs/ndi-output).
+Spout, NDI und OMT des Hauptbilds starten beim nächsten Mal wieder, wenn sie beim Schließen von NyrexVJ an waren. Sie enthalten die Komposition oder die Ebene, die du unter [Video-Routing](#outputs/video-routing) wählst, nicht das Mapping eines Ausgabefensters. Für das gemappte Bild hat jede Ausgabe ihr eigenes Spout (Windows) und NDI, siehe [NDI und Spout pro Ausgabe](#outputs/ndi-output).
 
 ## Video-Routing {#video-routing}
 
-Ein Route-Clip spielt das Bild einer anderen Ebene, mehrerer Ebenen zusammen oder des Masters in einer eigenen Ebene. So benutzt du ein Bild zweimal, zum Beispiel groß im Hintergrund und klein mit einem Effekt davor.
+Ein Routing-Clip spielt das Bild einer anderen Ebene, mehrerer Ebenen zusammen oder des Masters in einer eigenen Ebene. So benutzt du ein Bild zweimal, zum Beispiel groß im Hintergrund und klein mit einem Effekt davor.
 
-1. Öffne die Bibliothek, Filter Routing, und leg einen Route-Clip in eine Zelle.
+1. Öffne die Bibliothek, Filter Routing, und leg einen dieser Clips in eine Zelle.
 2. Spiel ihn wie jeden anderen Clip. Seine Effekte, Deckkraft, Mischmodus und Farbkorrektur wirken auf das geroutete Bild.
 3. Ausgabe, Video-Routing... zeigt jede Quelle mit einer kleinen Live-Vorschau und wer sie benutzt.
 
 | Clip | Was er zeigt |
 | --- | --- |
-| Route: eine Ebene | Das Bild der Ebene nach ihren Effekten, vor Deckkraft und Mischmodus |
-| Route: die ersten Ebenen zusammen | Die Mischung dieser Ebenen |
-| Route: Master | Das Bild nach den Master-Effekten, vor Master-Pegel und Farbkorrektur |
-| Feedback | Dieselben Quellen, aber ein Bild später. Eine Ebene kann sogar ihr eigenes Bild benutzen |
+| Route: Layer 1 bis Layer 15 | Das Bild dieser Ebene nach ihren Effekten, vor Deckkraft und Mischmodus |
+| Route: Selected layer | Dasselbe von der Ebene, die gerade gewählt ist |
+| Route: Group 1-2 bis Group 1-15 | Die Mischung der ersten Ebenen, bis zu dieser Nummer |
+| Effect clip: Layers below | Alle Ebenen darunter zusammen. Die Effekte dieser Ebene wirken dann auf alles, was unter ihr liegt |
+| Feedback: Layer, Group, Layer group oder Master | Ein Bild später: eine Ebene, die ersten Ebenen, eine Ebenengruppe oder der Master. Eine Ebene kann sogar ihr eigenes Bild benutzen. Der Master ist das Bild nach den Master-Effekten, vor Master-Pegel und Farbkorrektur |
 
 - Eine Wahl, die eine Schleife ergäbe, wird gesperrt. Die Ebene zeichnet nichts, und das Fenster sagt Gesperrt, das wäre eine Schleife. Nimm einen Feedback-Clip, wenn du mit Absicht eine Schleife willst.
-- Läuft die Quelle nicht, ist der Route-Clip durchsichtig.
+- Läuft die Quelle nicht, ist der Routing-Clip durchsichtig.
 
 ### Nur eine Ebene an OBS schicken {#video-routing-send}
 
-Unter Bilder, die an andere Programme gehen, haben Spout, NDI und Aufnahme je eine Wahl: Master, eine Ebene, die ersten Ebenen zusammen oder Ausgewählte Ebene. Alles außer Master geht ohne Master-Effekte, Pegel und Farbkorrektur hinaus. Die Ausgabefenster zeigen immer den Master. Fügst du Ebenen ein, entfernst oder verschiebst du sie, folgt die Wahl ihrer Ebene.
+Unter Bilder, die an andere Programme gehen, haben Spout, NDI und Aufnahme je eine Wahl: Master, eine Ebene, die ersten Ebenen zusammen oder eine Ebenengruppe. OMT sendet dasselbe wie NDI. Alles außer Master geht ohne Master-Effekte, Pegel und Farbkorrektur hinaus. Die Ausgabefenster zeigen immer den Master. Fügst du Ebenen ein, entfernst oder verschiebst du sie, folgt die Wahl ihrer Ebene.
 
 > Tipp: Soll OBS nur den Hintergrund bekommen, wähl für Spout Ebene 1 und lass die Ausgabefenster auf dem Master.
 
@@ -5087,10 +5116,10 @@ Eine Slice zeigt einen Teil des Bildes in einem Teil der Ausgabe. Du brauchst Sl
 
 1. Öffne den Reiter der Ausgabe unter Einstellungen, Ausgabe, Ausgabefenster und drück Slice hinzufügen. Duplizieren und Entfernen stehen daneben.
 2. Öffne Bildausschnitt. Du siehst das Bild, das die Slice nimmt, in seiner echten Form, mit einem Rahmen für jede Slice. Zieh den Rahmen auf den Teil, den du zeigen willst, und zieh an den orangen Quadraten, um seine Größe zu ändern.
-3. Zieh die Slice auf der Zeichenfläche darunter an ihren Platz in der Ausgabe. Die anderen Slices siehst du dort in Blau.
+3. Öffne Ecken und Verzerrung. Die Zeichenfläche dort ist die Ausgabe, und eine neue Slice füllt sie ganz. Zieh ihre vier orangen Quadrate an den richtigen Platz. Die anderen Slices siehst du dort in Blau.
 4. Gib ihr einen Namen. Diese Slice anzeigen schaltet sie ein und aus.
 
-- **Ganzes Fenster füllen** streckt das Bild über das Fenster. Ist es aus, behält das Bild seine Proportionen und bekommt schwarze Balken.
+- **Ganzes Fenster füllen** streckt das Bild über das Fenster. Ist es aus, behält das Bild seine Proportionen und bekommt schwarze Balken. Der Haken steht bei der ersten Slice und gilt für alle.
 - **Horizontal spiegeln** und Vertikal spiegeln drehen es für Rückprojektion um.
 - Spätere Slices werden über frühere gezeichnet. Wo eine Slice eine Maske hat, scheint die darunter durch.
 - Die erste Slice bestimmt den Rahmen des Fensters. Entfernst du sie, wird die zweite zur ersten.
@@ -5107,9 +5136,10 @@ Eine Slice zeigt einen Teil des Bildes in einem Teil der Ausgabe. Du brauchst Sl
 | Genaue Werte eintippen | X, Y, Breite und Höhe unter der Ansicht sind Pixel. Die Regler darunter sind Prozent |
 | Slices kopieren | Kopieren und Einfügen, oder `Strg+C` und `Strg+V`, auch in eine andere Ausgabe. Wo derselbe Bereich schon benutzt wird, liegen die Kopien ein Stück weiter rechts unten |
 | Mehrere ausrichten | Ausrichten... bringt Kanten oder Mitten auf eine Linie. Gleiche Abstände verteilt sie gleichmäßig |
+| Gewählte Slices löschen | `Entf`. Eine Slice bleibt immer übrig |
 | Näher herangehen | Das Mausrad zoomt, die mittlere Maustaste verschiebt die Ansicht, Alle anzeigen geht zurück |
 
-Solange eine Slice ein aufrechtes Rechteck ist, hat auch Ecken als Zahlen unter Ecken und Verzerrung X, Y, Breite und Höhe, in Pixeln der Ausgabe. Das ist der schnellste Weg für LED-Wände, deren Prozessor genaue Zahlen will. Hak vorher Ganzes Fenster füllen an, sonst können schwarze Balken die Zahlen verschieben.
+Solange eine Slice ein aufrechtes Rechteck ist, hat auch Ecken als Zahlen unter Ecken und Verzerrung X, Y, Breite und Höhe, in Pixeln der Ausgabe. Das ist der schnellste Weg für LED-Wände, deren Prozessor genaue Zahlen will. Öffne die Ausgabe vorher im Vollbild, denn die Zahlen gelten für die Größe ihres Fensters. Hak auch Ganzes Fenster füllen an. Ohne den Haken rutschen die Slices weg, sobald du den Bildausschnitt der ersten änderst.
 
 > Tipp: Schalt Testbild ein. Dann zeigt jede Slice ihren Namen und ihre Größe in Pixeln, und du siehst an der Wand, welches Panel zu welcher Slice gehört.
 
@@ -5131,14 +5161,16 @@ Ein Controller, eine Taste oder OSC schaltet eine Slice mit `output/1/slice/2` e
 | Ganzes Bild, Linke Hälfte, Rechte Hälfte, Obere Hälfte, Untere Hälfte | Setzen den Bildausschnitt mit einem Klick |
 | Drehung | Dreht den Bildausschnitt um seine Mitte, für Bildschirme, die schräg hängen |
 | Slice-Raster | Spalten, Zeilen und Slice-Raster erstellen ersetzen alle Slices durch ein Raster gleich großer |
-| Hilfsbild und LED-Raster | Ein Foto oder Plan der Bühne unter der Fläche mit einer Deckkraft des Hilfsbilds, und die Ränder der LED-Panels, zum Beispiel 8 quer und 4 nach unten. Beides ist nur im Editor zu sehen |
-| An anderen Slices einrasten | Punkte rasten an den Kanten anderer Slices ein. Mit Umschalt setzt du einen Punkt frei |
+| Hilfsbild und LED-Raster | Ein Foto oder Plan der Bühne auf der Zeichenfläche: Such es mit ... aus und drück Verwenden. Deckkraft des Hilfsbilds macht es blasser. LED-Panels zeichnet die Ränder der Panels dazu, zum Beispiel 8 quer und 4 nach unten. Beides ist nur im Editor zu sehen |
+| Am Raster einrasten, An anderen Slices einrasten | Punkte rasten auf einem Raster von 1 bis 10 Prozent ein oder an anderen Slices. Mit Umschalt setzt du einen Punkt frei |
 
 Jedes Zahlenfeld rechnet auch, zum Beispiel `1920/3`.
 
 ## Polygon-Slices und virtuelle Screens {#polygon-slices}
 
-**Polygon-Slice** ist eine Slice mit bis zu 32 Punkten. Fang mit Dreieck, Fünfeck, Sechseck, Stern oder Kreis an und zieh die Punkte. Jeder Punkt hat einen Platz im Bild und einen Platz in der Ausgabe. Ausgang wie Eingang setzt alle Punkte dorthin, wo sie im Bild sind, und Zurück zum Rechteck macht wieder eine normale Slice daraus. Verzerrung und Kantenüberblendung gehen bei Polygon-Slices nicht, Weiche Kante schon.
+**Polygon-Slice** ist eine Slice mit bis zu 32 Punkten. Leg die Slice zuerst mit ihren Ecken an ihren Platz und drück dann Dreieck, Fünfeck, Sechseck, Stern oder Kreis, die Form füllt genau diese Fläche. In der Liste darunter hat jeder Punkt seinen Platz im Bild und seinen Platz auf der Ausgabe, als Zahlen von 0 bis 1, von oben links gezählt. Zieh an einer Zahl, oder klick doppelt darauf und tipp sie ein. Punkt hinzufügen macht einen neuen, das x am Anfang der Zeile nimmt einen weg.
+
+Die ganze Form ziehst du unter Bildausschnitt an ihren Platz im Bild. Ausgang wie Eingang setzt dann alle Punkte auf der Ausgabe an dieselbe Stelle, und Zurück zum Rechteck macht wieder eine normale Slice daraus. Verzerrung und Kantenüberblendung gehen bei Polygon-Slices nicht, Weiche Kante schon.
 
 ### Virtuelle Screens {#virtual-screens}
 
@@ -5154,7 +5186,7 @@ Ein virtueller Screen öffnet sich von selbst, sobald etwas sein Bild benutzt. W
 
 Ein Slice-Layout ist ein gespeicherter Satz von Bildausschnitten, den du auf jeder Ausgabe wieder benutzen kannst, zum Beispiel links, Mitte und rechts.
 
-1. Öffne Einstellungen, Ausgabe, Slice-Layouts.
+1. Öffne Einstellungen, Ausgabe und klapp im Reiter der Ausgabe Slice-Layouts auf.
 2. Wähl ein Layout. Eingebaut sind Ganzes Bild, Links und rechts, Oben und unten, Drei Spalten, Drei Zeilen, Vier Viertel und Mitte und zwei Seiten.
 3. Drück Bildausschnitte verwenden. Das setzt Bildausschnitt, Name und Sichtbarkeit der Slices und fügt Slices hinzu, wenn das Layout mehr braucht. Verwenden und andere Slices entfernen nimmt den Rest auch weg.
 
@@ -5178,10 +5210,10 @@ Eine Maske schneidet eine Slice auf eine Form zu, zum Beispiel um einen Pfeiler 
 
 | Art | So geht es |
 | --- | --- |
-| Polygon | Schalt Maske verwenden ein und wähl Maske über der Zeichenfläche. Rechteck, Ellipse, Dreieck und Sechseck sind gute Anfänge. Zieh an den grünen Punkten, Doppelklick setzt einen dazu, Rechtsklick nimmt einen weg. Bis zu 32 Punkte |
+| Polygon | Schalt Maske verwenden ein und wähl Maske über der Zeichenfläche. Rechteck, Ellipse, Dreieck und Sechseck sind gute Anfänge. Zieh an den grünen Punkten, Doppelklick setzt einen dazu, Rechtsklick nimmt einen weg. Zieh einen Rahmen, um mehrere zusammen zu bewegen. Bis zu 32 Punkte |
 | Gekrümmte Kanten | Kanten glätten macht aus den Ecken Kurven mit je zwei blauen Griffen. Mit Alt bewegst du einen Griff allein. Gerade Kanten geht zurück |
 | Freihand | Drück, zeichne um die Fläche herum und lass los. Der Strich wird eine normale Maske, die du bearbeiten kannst |
-| Bild | Such mit ... die Bilddatei aus und drück Bild verwenden. PNG, JPG, BMP, TGA und SVG gehen, bis 8192 Pixel. Weiße oder deckende Teile zeigen die Slice |
+| Bild | Such mit ... die Bilddatei aus und drück Bild verwenden. PNG, JPG, BMP, TGA und SVG gehen, bis 8192 Pixel und 16 MB. Weiße oder deckende Teile zeigen die Slice |
 
 - **Weiche Kante** verwischt den Rand um bis zu 25 Prozent der Bildhöhe, **Invertieren** versteckt das Innere statt des Äußeren.
 - **Maske hinzufügen** legt eine weitere Maske für die Slice an. Du bearbeitest immer Maske Nummer 1, und **Nächster** tauscht sie mit der nächsten. Alle Masken schneiden die Slice gemeinsam aus, eine umgekehrte Maske macht also ein Loch. **Diese Maske entfernen** nimmt eine weg.
@@ -5315,7 +5347,7 @@ Duplizieren, Löschen und Ordner öffnen verwalten die Liste. Exportieren schrei
 
 Jede Ausgabe kann ihr eigenes Bild an ein anderes Programm schicken, genau wie das Fenster es zeigt, mit Slices, Masken, Verzerrung und Farbe.
 
-1. Öffne das Ausgabefenster. Der Sender läuft nur, solange es offen ist.
+1. Öffne das Ausgabefenster. Der Sender läuft nur, solange es offen ist. Mit Haken bei [Virtueller Screen](#outputs/virtual-screens) sendet die Ausgabe ohne ein Fenster, drück auch dann Öffnen.
 2. Hak im Reiter der Ausgabe Diese Ausgabe mit Spout senden (Windows, derselbe Computer) oder Diesen Ausgang als NDI senden (Netzwerk) an und tipp einen Namen.
 3. Wähl den Namen im anderen Programm.
 
@@ -5333,7 +5365,7 @@ Open Media Transport (OMT) ist ein offener Weg, Video über das Netzwerk zu schi
 
 1. Hol dir libomt und libvmx von der Release-Seite von OMT. Leg sie neben NyrexVJ oder in den Ordner omt des Datenordners und drück unter Einstellungen, Stream, OMT auf Erneut suchen.
 2. Über OMT senden schickt das Hauptbild. Diesen Ausgang als OMT senden im Reiter einer Ausgabe schickt diese Ausgabe, mit Namen und Qualität.
-3. Zum Empfangen nimm einen Stream-Input-Clip und wähl eine Quelle unter OMT-Quelle, oder tipp `omt://host:port` als Adresse.
+3. Zum Empfangen nimm einen Stream-Input-Clip, hak Netzwerk-Stream-Eingänge erlauben an und wähl eine Quelle unter OMT-Quelle, oder tipp `omt://host:port` als Adresse.
 
 Das Bild wird nur zurückgelesen, solange ein Empfänger verbunden ist. OMT wurde mit einer Ersatz-Bibliothek getestet, probier es also erst mit deinem Empfänger aus.
 
@@ -5435,7 +5467,7 @@ Für ein Video, das in einer VRChat-Welt mit VRSL-Licht läuft, hak dazu VRSL-St
 
 ## Das solltest du sehen {#recrender-check}
 
-- Bei der Aufnahme bleiben die verworfenen Bilder auf der Seite Aufnahme bei null.
+- Bei der Aufnahme steht auf der Seite Aufnahme Keine Bilder verworfen.
 - Die Datei läuft in einem normalen Player, ist so lang wie das Set und hat Ton.
 - Der Bericht eines Render-Jobs nennt bei den Befunden nichts.
 
@@ -5468,7 +5500,7 @@ NyrexVJ kann die Show aufnehmen, während du spielst, einen Moment als Standbild
 3. Sobald sie läuft, zeigt die Statusleiste REC, die aufgenommene Zeit und in Orange die verworfenen Bilder.
 4. Dieselben Tasten stoppen wieder. Beim Stoppen wird die Datei gespeichert.
 
-Die Dateien liegen im Ordner Recordings des Datenordners, zum Beispiel `NyrexVJ_2026-11-25_20-15-00.mp4`. Ordner öffnen öffnet ihn. Schließt du das Programm während einer Aufnahme, speichert es die Datei zuerst.
+Die Dateien liegen im Ordner Recordings des Datenordners, zum Beispiel `NyrexVJ_2026-11-25_20-15-00.mp4`. Ordner öffnen öffnet ihn. Einen anderen trägst du unter Datei bei Ordner ein, zum Beispiel auf einer schnellen Platte. Schließt du das Programm während einer Aufnahme, speichert es die Datei zuerst.
 
 Abbrechen und löschen stoppt und wirft die Datei weg. Es fragt vorher, und Weiter aufnehmen macht weiter, als wäre nichts gewesen. Solange Startet dasteht, bricht Abbrechen den Start ab.
 
@@ -5500,7 +5532,7 @@ Hak Eine neue Datei für jeden DJ an, dann teilt sich die Aufnahme von selbst: G
 
 Normalerweise nimmt die Aufnahme das Hauptbild, dasselbe, das in die Vorschau, an Spout und an NDI geht. Bild von bietet mehr:
 
-- eine Ausgabe mit ihren Slices, ihrer Verzerrung und ihren Masken. Die Ausgabe muss offen sein. Wie die Ausgabe unter Größe meint dann die Größe dieser Ausgabe, eine hochkante Ausgabe ergibt also eine hochkante Datei.
+- eine Ausgabe mit ihren Slices, ihrer Verzerrung und ihren Masken. Die Ausgabe muss offen sein, sonst wird das Hauptbild aufgenommen. Ein [virtueller Screen](#outputs/virtual-screens) öffnet sich von selbst. Wie die Ausgabe unter Größe meint dann die Größe dieser Ausgabe, eine hochkante Ausgabe ergibt also eine hochkante Datei.
 - Crossfader-Bus A oder Crossfader-Bus B.
 - Wie im Video-Routing eingestellt, zum Beispiel eine einzelne Ebene, siehe [Nur eine Ebene an OBS schicken](#outputs/video-routing-send).
 
@@ -5531,9 +5563,9 @@ MP4- und VP9-Dateien bekommen AAC-Ton, die anderen unkomprimierten Ton. HAP brau
 | --- | --- |
 | Größe | Wie die Ausgabe, 1280 x 720, 1920 x 1080, 2560 x 1440, 3840 x 2160 oder Benutzerdefiniert, insgesamt bis zu 3840 x 2160 Pixel |
 | Bildrate | 24, 25, 30, 48, 50, 60, 90 oder 120. Die Show selbst behält ihr eigenes Tempo |
-| Qualität | Die Bitrate von H.264, HEVC und VP9. Die anderen Formate haben eine feste Qualität |
+| Qualität | Für H.264, HEVC, VP9 und Motion JPEG. Mehr Qualität heißt größere Dateien. Die anderen Formate haben eine feste Qualität |
 
-Eine H.264-Aufnahme mit 1920 x 1080 braucht bei der Qualität, die anfangs eingestellt ist, etwa 4,5 GB pro Stunde bei 30 Bildern pro Sekunde und etwa 9 GB bei 60. Dazu kommt Arbeitsspeicher, etwa 110 MB bei 1920 x 1080 und etwa 380 MB bei 3840 x 2160. Einstellungen, Aufnahme zeigt beides.
+Eine H.264-Aufnahme mit 1920 x 1080 braucht bei der Qualität, die anfangs eingestellt ist, etwa 4,5 GB pro Stunde bei 30 Bildern pro Sekunde und etwa 9 GB bei 60. Dazu kommt Arbeitsspeicher, etwa 110 MB bei 1920 x 1080 und etwa 380 MB bei 3840 x 2160. Einstellungen, Aufnahme zeigt den Arbeitsspeicher und den freien Platz auf der Platte.
 
 Ein Bild mit einer anderen Form bekommt schwarze Balken. Verzerrt wird es nie. Ändert sich die Größe der Ausgabe während einer Aufnahme, behält die Datei ihre Größe, und das Bild wird skaliert.
 
@@ -5659,7 +5691,7 @@ Mit Transparenter Hintergrund behält das Video die Transparenz deiner Ebenen. E
 | Speicher | Der Job bricht ab, wenn das Programm mehr belegt als die Speichergrenze in MB: anfangs 3.072, 512 bis 65.536 |
 | Platte | Der Job bricht ab, wenn weniger als 256 MiB frei sind |
 | Länge | Der Start bis zu 24 Stunden, die Länge 0,05 Sekunden bis 6 Stunden, höchstens 1.500.000 Bilder |
-| Größe | Höchstens 3840 x 2160 Pixel insgesamt |
+| Größe | Höchstens 3840 x 2160 Pixel insgesamt. Auch die Größe der Show steht in der Liste, und sie ist die erste Wahl, wenn die Show nicht 16:9 ist |
 | Warteschlange | Höchstens 64 Jobs, einer läuft zur Zeit |
 
 Die Dateien kommen in den Ordner `offline` im Datenordner, außer du wählst einen anderen. Eine vorhandene Datei wird nie überschrieben. Die Einstellungen stehen in `settings.json` unter diesen Schlüsseln:
@@ -5870,7 +5902,7 @@ Ein Lichtprogramm wie Nyrex Magic DMX oder QLC+ kann den VRSL-Streifen direkt f�
 ### Wenn nichts ankommt {#light-input-trouble}
 
 - **Ein roter Text zum Port.** HNode, QLC+ oder ein anderes Programm empfängt schon auf Port 6454. Schließ es, oder tipp hier und im Lichtprogramm einen anderen Port ein. NyrexVJ versucht es alle zwei Sekunden von selbst wieder.
-- **Das Lichtprogramm läuft auf einem anderen PC**, oder es sendet an eine Broadcast-Adresse wie 2.255.255.255: Hak Pakete von anderen Computern annehmen an. sACN hört immer ins Netzwerk. Wähl die Netzwerkkarte, wenn der PC mehrere hat.
+- **Das Lichtprogramm läuft auf einem anderen PC**, oder es sendet an eine Broadcast-Adresse wie 2.255.255.255: Hak Pakete von anderen Computern annehmen an. sACN hört immer ins Netzwerk. Wähl die Netzwerkkarte, wenn der PC mehrere hat. Kommt trotzdem nichts an, sperrt meistens die [Firewall](#control/web-access).
 - **Weitere Universen, die ankommen** nennt Nummern außerhalb deiner neun. Ändere dann Erstes Universum.
 
 Den Port und den Schalter für andere Computer teilt sich dieser Eingang mit dem [DMX-Eingang](#control/dmx-in) unter Einstellungen, Steuerung.
@@ -6148,7 +6180,7 @@ Zeigt ein Podest Streifen auf dem Boden, ändere im Bereich Vorschau die Tiefenr
 4. Schau auf die Vorschau. Sie zeigt die Punkte, die der DAC bekommt.
 5. Drück Laser scharf schalten. Laser stoppen oder Blackout macht ihn sofort dunkel. Nach einem Start von NyrexVJ ist der Laser nie scharf.
 
-Antwortet NyrexVJ eine halbe Sekunde lang nicht, zum Beispiel während eine sehr große Show lädt, geht der Laser von selbst aus und danach wieder an. Er läuft weiter, solange das Fenster minimiert ist.
+Antwortet NyrexVJ eine halbe Sekunde lang nicht, zum Beispiel während eine sehr große Show lädt oder ein Offline-Rendern läuft, geht der Laser von selbst aus und danach wieder an. Er läuft weiter, solange das Fenster minimiert ist.
 
 ### Nach einem Not-Aus oder einer verlorenen Verbindung {#laser-stop}
 
@@ -6210,7 +6242,7 @@ Mit einem Controller spielst du, ohne die Maus zu suchen. Hier schließt du das 
 
 Es gibt zwei Wege, und beide enden in derselben Tabelle.
 
-**Direkt am Regler.** Rechtsklick auf einen Fader oder Knopf in der Ebenenleiste, MIDI lernen wählen und den Regler am Controller bewegen. Die Bereiche mit Position, Größe und Drehung im Clip-, Ebenen- und Master-Fenster und die Regler von Generatoren und Shadern haben einen eigenen Knopf MIDI lernen.
+**Direkt am Regler.** Rechtsklick auf einen Fader oder Knopf in der Ebenenleiste, MIDI lernen wählen und den Regler am Controller bewegen. Die Bereiche mit Position, Größe und Drehung im Clip-, Ebenen- und Master-Fenster und die Regler von Effekten, Generatoren und Shadern haben einen eigenen Knopf MIDI lernen.
 
 **Aus der Liste.**
 
@@ -6229,7 +6261,7 @@ Es gibt zwei Wege, und beide enden in derselben Tabelle.
 | Zwei Pads | Vorheriges Deck, Nächstes Deck | Für den nächsten Stil oder den nächsten DJ |
 | Ein Regler | Crossfader | Wenn du mit Seite A und B spielst |
 | Ein Regler | Makro 1 | Er kann vieles auf einmal bewegen, siehe [Makros](#modulation/macros) |
-| Ein Pad | Tempo tippen | Wenn der Beat davonläuft |
+| Ein Pad | Tap-Tempo | Wenn der Beat davonläuft |
 | Ein Fader | Licht-Master | Wenn du auch das Licht der Welt fährst, siehe [Licht-Master](#stage/light-master) |
 | Ein Pad, das du nicht aus Versehen triffst | Aufnahme starten, zum Beenden halten | Ein Tippen startet die Aufnahme, eine Sekunde Halten beendet sie |
 
@@ -6256,6 +6288,7 @@ Es gibt zwei Wege, und beide enden in derselben Tabelle.
 | Das Gerät ist da, aber es kommt keine Nachricht an | Ein anderes Programm hält es fest. Schließ dieses Programm oder nimm einen zweiten MIDI-Port des Controllers |
 | Ein Regler springt, wenn du ihn anfasst | Hak Fader holen den Wert erst ab an, siehe [Nichts springt](#control/midi-pickup) |
 | Ein Endlosregler läuft sofort bis zum Anschlag | Drück in der Zeile Lernen und dreh den Regler ein paar Schritte nach rechts. Der Modus wird dann Endlosregler |
+| Ein Fader tut nichts, die anderen schon | Er sendet wahrscheinlich Pitch Bend, wie viele Controller im Mackie-Modus. NyrexVJ liest Noten und Controller (CC). Stell den Fader am Gerät auf CC um |
 | Ein Pad geht aus, sobald du loslässt | Stell den Modus auf Umschalter |
 | Die Lichter bleiben dunkel | Hak die Rückmeldung an und prüf das Rückmelde-Gerät. Nimm bei einem Launchpad den Port mit MIDI im Namen. Manche Controller brauchen für Licht von außen einen eigenen Modus |
 | Nach dem Abziehen des Kabels geht nichts mehr | Warte eine Sekunde, der Controller verbindet sich von selbst. Tut er das nicht, schau, ob ihn inzwischen ein anderes Programm genommen hat |
@@ -6313,11 +6346,14 @@ In der Tabelle ist L die Ebene von 1 bis 16, C die Spalte von 1 bis 32, S der Ef
 | `layer/L/transform/` mit `x`, `y`, `scale`, `scale-x`, `scale-y`, `rotation`, `rotation-x`, `rotation-y` | Wert | Position, Größe und Drehung der Ebene. Die Mitte eines Reglers ist die normale Lage, siehe [Mit einem Controller bewegen](#layers/transform-live) |
 | `layer/L/clip-transform/`, `group/G/transform/`, `master/transform/` mit denselben Namen | Wert | Dasselbe für den Clip, der gerade läuft, für eine Gruppe und für das ganze Bild |
 | `layer/L/source/1` bis `16`, `selected-clip/source/1` bis `16` | Wert | Die Regler eines Generators, eines Shaders oder eines ISF-Clips, gezählt in der Reihenfolge der Regler |
-| `layer/L/camera-orbit`, `camera-tilt`, `camera-fov`, `world-x`, `world-y`, `world-z`, `world-yaw` | Wert | Kamera und Weltposition eines 3D-Clips |
+| `layer/L/camera-orbit`, `camera-tilt`, `camera-fov`, `world-x`, `world-y`, `world-z`, `world-yaw`, `glass-refraction`, `glass-dispersion` | Wert | Kamera, Weltposition und Glas eines 3D-Clips |
 | `layer/L/scene-light`, `scene-sky`, `scene-sky-background`, `scene-glow`, `scene-beams`, `scene-fog`, `scene-fog-start`, `scene-fog-height`, `scene-fog-color` | Wert | Licht, Himmel, Glühen, Lichtstrahl und Nebel eines 3D-Clips, siehe [Licht, Glühen und Nebel](#clip-window/scene-look) |
 | `layer/L/bypass`, `solo`, `bus-a`, `bus-b`, `autopilot-next`, `autopilot-previous`, `autopilot-random` | an / aus | Schalter einer Ebene, die beiden Seiten des Crossfaders und der Auto Pilot |
 | `layer/L/clear`, `clip/C`, `previous`, `next` | Auslöser | Die Ebene stoppen, den Clip der Spalte C starten, zum vorherigen oder nächsten Clip gehen |
-| `layer/L/blend-select`, `blend-next`, `blend-previous`, `blend-random`, `loop-select`, `loop-next`, `reverse`, `clip-select`, `column-select` | Wert, Auslöser | Mischmodus, Schleifenmodus, Richtung und Clip von außen wählen |
+| `layer/L/blend-select`, `blend-next`, `blend-previous`, `blend-random`, `loop-select`, `loop-next`, `reverse`, `clip-select` | Wert, Auslöser, an / aus | Mischmodus, Schleifenmodus, Richtung und Clip von außen wählen |
+| `column-select` | Wert | Eine Spalte über die Zahl starten: Der MIDI-Wert 0 ist Spalte 1, 1 ist Spalte 2 und so weiter. `layer/L/clip-select` macht dasselbe auf einer Ebene |
+| `layer/L/cue/1` bis `8`, `continue`, `random-jump`, `random-jump-beat` | Auslöser | Zu einem [Cue-Punkt](#show-tools/cue-points) springen, nach einer Pausenmarke weiterspielen, an eine zufällige Stelle springen, sofort oder auf den Beat |
+| `midi-page/1` bis `8`, `key-page/1` bis `8`, beide auch mit `next` und `previous` | Auslöser | Die [Seite](#control/midi-pages) der MIDI-Zuordnungen oder der Tasten wechseln |
 | `selected/...`, `selected-clip/trigger`, `opacity`, `speed` | Wert, Auslöser | Dasselbe für die Ebene oder den Clip, der gerade gewählt ist |
 | `layer/L/fx/S/enable`, `master/fx/S/enable` | an / aus | Effekt-Slot S an oder aus |
 | `layer/L/fx/S/opacity`, `layer/L/fx/S/param/P`, und dasselbe unter `master/fx/S/` | Wert | Deckkraft und Parameter P des Effekts in Slot S |
@@ -6371,6 +6407,8 @@ Der Fader am Controller steht unten, die Ebene auf dem Bildschirm bei 80 Prozent
 
 Regler ohne Anschlag schicken Schritte statt Werte. Drück Lernen und dreh den Regler ein paar Schritte nach rechts. NyrexVJ findet von selbst heraus, was er schickt, und stellt den Modus auf Endlosregler. Rät es falsch, klick mit rechts auf den Modus und wähl unter Regler sendet: Zweierkomplement (1 / 127), Vorzeichenbit (1 / 65) oder Versatz (65 / 63). Die Zahlen sind die Werte für einen Schritt nach rechts und einen Schritt nach links, die Anleitung des Controllers nennt sie.
 
+Ist der Regler zu langsam oder zu schnell, klick mit rechts auf den Modus und stell Schritt ein. Anfangs bewegt ein Schritt den Wert um 2 Prozent.
+
 ## Rückmeldung an den Controller {#midi-feedback}
 
 Leuchtende Pads und Motor-Fader können zeigen, was NyrexVJ gerade tut. Das geht unter Windows und macOS, unter Linux noch nicht.
@@ -6402,7 +6440,7 @@ Ein Profil hebt alle deine Zuordnungen unter einem Namen auf. Nimm eins für jed
 - Fertige Profile stehen in der Liste für Akai APC mini, APC mini mk2 und APC40 mk2, Korg nanoKONTROL2, Novation Launchpad X und Launchpad Mini mk3.
 - Nimm bei einem Launchpad den Port mit MIDI im Namen, zum Beispiel LPX MIDI, als Gerät und als Rückmelde-Gerät. NyrexVJ schaltet es in den Programmer-Modus und wieder zurück.
 - Für ein eigenes tippst du neben Profilname einen Namen und drückst Profil speichern.
-- Laden ersetzt die aktuellen Zuordnungen durch das gewählte Profil.
+- Laden ersetzt die aktuellen Zuordnungen durch das gewählte Profil. Speicher deine vorher, sonst sind sie weg.
 
 Profile sind einfache Dateien im Ordner `midi_profiles` im Datenordner, du kannst eins also auf einen anderen Computer kopieren oder einem Freund schicken. Ein Name darf 48 Buchstaben, Zahlen, Leerzeichen, Punkte, Bindestriche und Unterstriche haben. Eine beschädigte Datei oder eine aus einer neueren Version wird abgelehnt, und deine Zuordnungen bleiben, wie sie waren.
 
@@ -6410,8 +6448,8 @@ Profile sind einfache Dateien im Ordner `midi_profiles` im Datenordner, du kanns
 
 ## Seiten, Kurven und Gamepads {#midi-pages}
 
-- **Seiten.** Zuordnungen und Tastenkürzel können auf einer von 8 Seiten liegen, so erledigt ein kleiner Controller viele Aufgaben. Die Steuerungen MIDI-Seite und Tastenseite wechseln zwischen ihnen. Eine Zuordnung auf Alle Seiten wirkt immer.
-- **Kurve.** Ein Wert von 0,2 bis 5 macht einen Regler unten oder oben feiner.
+- **Seiten.** MIDI-Zuordnungen und [Tasten auf Reglern](#show-tools/keys) können auf einer von 8 Seiten liegen, so erledigt ein kleiner Controller viele Aufgaben. Klick mit rechts auf den Modus einer Zeile und wähl die Seite. Alle Seiten wirkt immer. Die Zahlen 1 bis 8 über der Liste und die Steuerungen MIDI-Seite und Tastenseite wechseln die Seite.
+- **Verlauf.** Das ist die Kurve eines Reglers, von 0,2 bis 5. Über 1 ist er unten feiner, unter 1 oben. Du findest ihn nach einem Rechtsklick auf den Modus Automatisch.
 - **Gamepads und Joysticks.** Setz auf der Seite Steuerung unter Gamepad das Häkchen bei Gamepads und Joysticks nutzen. Bis zu vier schicken MIDI-Nachrichten auf Kanal 16, du ordnest sie also zu wie einen Controller: Knöpfe sind Noten, Sticks und Schultertasten sind Controller. Gamepad 1 benutzt die Noten 0 bis 14 und die Controller 0 bis 5, Gamepad 2 beginnt bei Note 16 und Controller 8, und so weiter.
 - **Notennamen.** Die Zeilen zeigen Noten mit ihrem Namen. Notennamen wählt, ob das mittlere C C3 oder C4 heißt.
 
@@ -6434,7 +6472,7 @@ Die vier Drehregler des Stream Deck + drehen eine Steuerung und drücken eine an
 
 1. Hak OSC-Nachrichten empfangen an. NyrexVJ hört auf Port 9010.
 2. Kommen die Nachrichten von einem Handy oder einem anderen Computer, hak Nachrichten von anderen Computern annehmen an. Dann kann jeder in deinem Netzwerk NyrexVJ steuern, mach das also nur in einem Netzwerk, dem du vertraust.
-3. Schick eine Zahl von 0 bis 1 an eine Adresse. Die Seite zeigt unter Letzte Nachricht, was wirklich ankommt.
+3. Schick eine Zahl von 0 bis 1 an eine Adresse. Die Seite zeigt unter Letzte Nachricht, was wirklich ankommt. Kommt von einem anderen Gerät nichts an, sperrt meistens die [Firewall](#control/web-access).
 
 Eine Adresse ist `/nyrex/` und dann eine [Steuer-ID](#control/control-targets). Die Seite listet alle auf, und ein Klick kopiert eine. Ein paar Beispiele:
 
@@ -6451,7 +6489,8 @@ Eine Adresse ist `/nyrex/` und dann eine [Steuer-ID](#control/control-targets). 
 | `/nyrex/layer/2/fx/1/param/1` | Der erste Regler des ersten Effekts von Ebene 2 |
 | `/nyrex/macro/1` | Das erste Makro |
 
-- Gelesen werden Zahlen, wahr, falsch und Texte wie `5s`, `1200ms`, `40%` und `on`. Eine Nachricht ohne Wert löst einen Auslöser aus oder schaltet einen Schalter um.
+- Gelesen werden Zahlen, wahr, falsch und Texte wie `40%` und `on`, für die Übergangszeit einer Ebene auch `5s` und `1200ms`. Eine Nachricht ohne Wert löst einen Auslöser aus oder schaltet einen Schalter um.
+- Ein Text `+`, `-` oder `*` vor der Zahl ändert den Wert, statt ihn zu setzen: `+` und 0,1 hebt eine Deckkraft um 10 Prozent. Ein `?` allein fragt nach dem Wert, und NyrexVJ antwortet dem Absender.
 - VRChat benutzt Port 9000, deshalb nimmt NyrexVJ einen anderen. Lässt sich der Port nicht öffnen, nennt die Seite den Grund.
 - Im Netzwerk bekannt geben (Zeroconf/Bonjour) lässt NyrexVJ in der Liste von Apps wie TouchOSC auftauchen. Das geht nur, solange Nachrichten von anderen Rechnern angenommen werden.
 - OSCQuery: alle Steuerungen anderen Apps zeigen nennt Apps wie TouchOSC, Chataigne oder Vezér jede Steuerung, auf Port 9012.
@@ -6529,7 +6568,7 @@ Um den Weg in beide Richtungen zu testen, schick `/nyrex/ping` mit einer ganzen 
 Ein Lichtpult, eine DMX-Faderbox oder ein Programm wie QLC+ kann NyrexVJ so bewegen wie ein MIDI-Controller.
 
 1. Hak DMX über Art-Net empfangen an. Der Port ist 6454.
-2. Ist das Pult ein anderes Gerät, hak Pakete von anderen Computern annehmen an. Mach das nur in einem Netzwerk, dem du vertraust.
+2. Ist das Pult ein anderes Gerät, hak Pakete von anderen Computern annehmen an. Mach das nur in einem Netzwerk, dem du vertraust. Kommt trotzdem nichts an, sperrt meistens die [Firewall](#control/web-access).
 3. Drück DMX-Zuordnung hinzufügen, such aus, was sie steuern soll, und beweg einen Fader am Pult. NyrexVJ nimmt den ersten Kanal, der sich bewegt. Mit Per Nummer hinzufügen tippst du Universum und Kanal selbst.
 4. Invertieren dreht den Fader um, 16 Bit nimmt zwei Kanäle zusammen.
 
@@ -6544,7 +6583,7 @@ Die Statuszeile zeigt, wie viele Pakete ankamen und wie viele Steuerungen sich g
 
 ## Der MIDI-, OSC- und DMX-Monitor {#control-monitor}
 
-Fenster, MIDI-, OSC- und DMX-Monitor zeigt jede Nachricht, die ankommt und hinausgeht. Schau zuerst dort nach, wenn ein Controller nichts tut: Ist die Nachricht da, stimmt die Zuordnung nicht, ist sie nicht da, liegt es am Kabel oder am Gerät. Du kannst die Nachrichten kopieren, zum Beispiel für eine Frage an die Maintainer.
+Fenster, MIDI-, OSC- und DMX-Monitor zeigt jede Nachricht, die ankommt und hinausgeht. Er steht auch im Menü Ausgabe. Schau zuerst dort nach, wenn ein Controller nichts tut: Ist die Nachricht da, stimmt die Zuordnung nicht, ist sie nicht da, liegt es am Kabel oder am Gerät. Du kannst die Nachrichten kopieren, zum Beispiel für eine Frage an die Maintainer.
 
 ## Twitch-Chat als Auslöser {#twitch-chat}
 
@@ -6552,7 +6591,7 @@ Zuschauer können mit einer Nachricht im Twitch-Chat etwas in deiner Show auslö
 
 1. Öffne Einstellungen, Steuerung, Twitch-Chat, setz das Häkchen bei Chat darf Aktionen auslösen und tipp den Namen des Kanals ein.
 2. Drück Befehl hinzufügen, tipp ihn ein, zum Beispiel `!drop`, und wähl, was er auslöst. Es gehen nur Steuerungen, die etwas auslösen oder schalten.
-3. Stell die Wartezeit zwischen zwei Aufrufen ein, damit niemand deine Show überfluten kann.
+3. Stell die Wartezeit zwischen zwei Aufrufen ein, damit niemand deine Show überfluten kann. Sie zählt für jeden Befehl einzeln.
 
 NyrexVJ liest den Chat, ohne sich anzumelden, und sendet nichts.
 
@@ -6562,9 +6601,9 @@ Eine Seite im Browser, die die Show steuert, auch vom Handy aus.
 
 1. Öffne Einstellungen, Steuerung, Web-Oberfläche und hak Web-Oberfläche einschalten an.
 2. Klick auf Web-Oberfläche öffnen. Die Seite geht in deinem Browser auf, auf `127.0.0.1` Port 9020.
-3. Fürs Handy hak Andere Geräte im Netzwerk erlauben an, öffne auf dem Handy die Adresse, die die Seite zeigt, und tipp das Token ein. Token kopieren kopiert es.
+3. Fürs Handy hak Andere Geräte im Netzwerk erlauben an, öffne auf dem Handy die IP-Adresse dieses Computers mit dem Port, zum Beispiel `http://192.168.1.20:9020`, und tipp das Token ein. Anzeigen macht es sichtbar, Token kopieren kopiert es. Alle Schritte stehen unter [NyrexVJ vom Handy steuern](#recipes/recipe-phone).
 
-Die Seite hat den Master-Pegel, Blackout, Tap-Tempo, die Decks, die Spalten, das Clip-Raster mit Deckkraft, Bypass, Solo und Leeren, die Werks-Looks, deine eigenen Looks und die Ausgaben.
+Die Seite hat den Master-Pegel, Blackout, Tap-Tempo, die Decks, alle Spalten und das ganze Clip-Raster mit Deckkraft, Bypass, Solo und Leeren. Darunter lädst du Presets, dort heißen sie Werks-Looks und Deine Looks, und du siehst, welche Ausgänge offen sind.
 
 > Warnung: Wer das Token hat, kann deine Show steuern. Zeig es nicht in einem Stream. Neues Token ersetzt es und meldet jede offene Seite ab. Die Verbindung ist nicht verschlüsselt, nimm das Handy also nur in einem Netzwerk, dem du vertraust.
 
@@ -6572,9 +6611,11 @@ Die Seite hat den Master-Pegel, Blackout, Tap-Tempo, die Decks, die Spalten, das
 
 Der Abschnitt Netzwerkzugriff am Ende von Einstellungen, Steuerung listet jeden Teil von NyrexVJ auf, der gerade Verbindungen von anderen Computern annimmt, mit Port und Schutz. Eine eigene Verschlüsselung hat nur die Zusammenarbeit. Für die anderen nimm in einem fremden Netz ein VPN oder einen SSH-Tunnel, siehe [Fernzugriff hinter einem TLS-Proxy](#control/web-remote).
 
+Kommt von einem anderen Gerät nichts an, obwohl der Teil hier steht, sperrt meistens die Firewall von Windows. Windows fragt normalerweise beim ersten Mal, ob NyrexVJ Verbindungen annehmen darf: Erlaub es für private Netzwerke. Hast du damals abgelehnt, such im Startmenü nach Firewall und erlaub NyrexVJ dort. Das gilt genauso für OSC, DMX und den Netzwerk-Sync.
+
 ### Eine eigene Webseite {#web-own}
 
-Hostest du eine Steuerseite unter einer anderen Adresse, tipp diese Adresse unter Erlaubte Web-Origins ein, mehrere mit Leerzeichen dazwischen. Das Token wird trotzdem gebraucht. Eine Seite in der Liste darf alles, was das Token darf, trag also nur deine eigenen ein.
+Hostest du eine Steuerseite unter einer anderen Adresse, tipp diese Adresse unter Erlaubte Web-Origins ein, mehrere mit Leerzeichen dazwischen. Das Token wird trotzdem gebraucht. Eine Seite in der Liste darf alles, was das Token darf, trag also nur deine eigenen ein. Ohne eigenen Server geht es auch: Leg deine Seite mit einer `index.html` in den Ordner `web` im Datenordner, dann steht sie unter `http://127.0.0.1:9020/custom/`.
 
 ### WebSocket-Stream {#web-socket}
 
@@ -6611,13 +6652,13 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json
      -d '{"value":0.4}' http://127.0.0.1:9020/api/v1/controls/master/level
 ```
 
-Der Pfad in der ersten Zeile ist der Datenordner unter Linux. Ein Schreibzugriff läuft durch dasselbe Steuersystem wie eine OSC-Nachricht, es gibt also keinen zweiten Satz von Regeln. Die API kann keine Presets speichern oder löschen, die Struktur einer Komposition nicht ändern, nicht aufnehmen, keine Dateien hochladen und keine mehreren Benutzer verwalten. Die häufigen Statuscodes sind 200 für erledigt, 400 für eine Anfrage, die sich nicht lesen lässt, oder einen Wert außerhalb des Bereichs, 401 für ein fehlendes oder falsches Token, 403 für einen Host oder Origin, der nicht erlaubt ist, 404 für etwas Unbekanntes, 409 für eine leere Zelle oder ein leeres Deck, 429 für zu viele Anfragen und 503, wenn das Programm nicht innerhalb einer Sekunde antwortete.
+Der Pfad in der ersten Zeile ist der Datenordner unter Linux. Ein Schreibzugriff läuft durch dasselbe Steuersystem wie eine OSC-Nachricht, es gibt also keinen zweiten Satz von Regeln. Aufnahme und Stream haben auch Steuer-IDs, zum Beispiel `record/start`. Die API kann keine Presets speichern oder löschen, keine Dateien hochladen und keine mehreren Benutzer verwalten. Die häufigen Statuscodes sind 200 für erledigt, 400 für eine Anfrage, die sich nicht lesen lässt, oder einen Wert außerhalb des Bereichs, 401 für ein fehlendes oder falsches Token, 403 für einen Host oder Origin, der nicht erlaubt ist, 404 für etwas Unbekanntes, 409 für eine leere Zelle oder ein leeres Deck, 429 für zu viele Anfragen und 503, wenn das Programm nicht innerhalb einer Sekunde antwortete.
 
-- Die REST-API hat Animationen von Reglern, Monitorbilder, Audio-Effekte, eine Dateiprüfung, die Medienliste und das Verschieben und Tauschen von Ebenen, Spalten und Zellen (docs/API.md).
+- Es gibt auch Anfragen, die Ebenen und Spalten hinzufügen, entfernen, verschieben und tauschen, Dateien von diesem Computer in die Bibliothek aufnehmen und Effekte in den Master, eine Gruppe oder einen Clip legen, und solche für Animationen von Reglern, Monitorbilder, Audio-Effekte, eine Dateiprüfung und die Medienliste. Alle stehen in docs/API.md.
 
 ## KI-Assistenten über MCP {#mcp}
 
-Derselbe Server beantwortet unter `POST /api/v1/mcp` das Model Context Protocol (MCP). Ein KI-Assistent, der MCP spricht, kann dann den Zustand von NyrexVJ lesen und Clips starten, Steuerungen setzen und Decks wechseln, nach denselben Regeln wie die REST-API. Die Anfrage braucht denselben Token wie jede andere API-Anfrage.
+Derselbe Server beantwortet unter `POST /api/v1/mcp` das Model Context Protocol (MCP). Ein KI-Assistent, der MCP spricht, kann dann den Zustand von NyrexVJ lesen und Clips starten, Steuerungen setzen und Decks wechseln, nach denselben Regeln wie die REST-API. Die Anfrage braucht dasselbe Token wie jede andere API-Anfrage.
 
 | Werkzeug | Was es tut |
 | --- | --- |
@@ -6628,8 +6669,11 @@ Derselbe Server beantwortet unter `POST /api/v1/mcp` das Model Context Protocol 
 | `activate_deck` | Zu einem Deck wechseln |
 | `load_preset` | Ein Werks- oder eigenes Preset laden |
 | `set_cell`, `clear_cell` | Einen Clip aus der Bibliothek in eine Zelle legen, über seine Nummer aus `list_clips` oder seinen Namen, oder eine Zelle leeren |
-| `set_effect`, `clear_effect` | Einen Effekt mit seinen Standardwerten in einen Slot einer Ebene, einer Gruppe, eines Clips oder des Masters legen oder den Slot leeren |
+| `set_effect`, `clear_effect` | Einen Effekt mit seinen Standardwerten in einen Slot einer Ebene legen oder den Slot leeren |
+| `set_owner_effect` | Dasselbe für den Master, eine Gruppe oder einen Clip. Ohne Namen wird der Slot leer |
 | `set_blend_mode` | Den Mischmodus einer Ebene über seinen Namen setzen |
+| `add_layer`, `remove_layer`, `add_column`, `remove_column` | Eine Ebene oder Spalte hinzufügen oder mit allem darin entfernen |
+| `import_files` | Dateien von diesem Computer in die Bibliothek aufnehmen |
 
 Der Endpunkt spricht JSON-RPC 2.0 mit den Methoden `initialize`, `ping`, `tools/list` und `tools/call` und beantwortet jede Anfrage mit einfachem JSON. Er sendet keinen Strom von Server-Ereignissen, ein Assistent, der sich nur mit Server-Sent Events verbindet, kann ihn also nicht nutzen. Trag im Assistenten die Adresse der Web-Oberfläche mit `/api/v1/mcp` am Ende ein und den Header `Authorization: Bearer` mit dem Token.
 
@@ -6638,7 +6682,7 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/jso
      -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' http://127.0.0.1:9020/api/v1/mcp
 ```
 
-> Warnung: Ein Assistent mit dem Token kann während einer Show Clips starten und stoppen. Gib ihm den Token nur, wenn du das willst, und lass die Web-Oberfläche auf dem eigenen Rechner oder hinter dem TLS-Proxy, der weiter unten beschrieben ist.
+> Warnung: Ein Assistent mit dem Token kann während einer Show Clips starten und stoppen und ganze Ebenen entfernen. Gib ihm das Token nur, wenn du das willst, und lass die Web-Oberfläche auf dem eigenen Rechner oder hinter dem TLS-Proxy, der weiter unten beschrieben ist.
 
 Drei Knöpfe unter Einstellungen, Steuerung, Web-Oberfläche richten es für dich ein:
 
@@ -6694,7 +6738,7 @@ Ein Client, der nicht schnell genug liest, wird mit 1013 getrennt, und der Serve
 
 - Der Server lauscht nur auf `127.0.0.1`. Andere Geräte im Netzwerk erlauben lässt ihn auf allen Adressen lauschen und zeigt eine Warnung. Unter Windows wird der Port exklusiv geöffnet, kein anderes Programm kann ihn also mitbenutzen.
 - Das Token sind 256 zufällige Bits vom Betriebssystem, gespeichert in der Datei `api_token` im Datenordner und nicht in `settings.json`, und es wird nie ins Protokoll geschrieben. Es läuft nicht ab. Neues Token ersetzt es und meldet jede offene Seite ab.
-- Wer das Token hat, kann alles, was die API kann, auch mitten in einer Show einen Look laden. Ein Programm, das als du läuft, kann die Token-Datei lesen.
+- Wer das Token hat, kann alles, was die API kann, auch mitten in einer Show ein Preset laden. Ein Programm, das als du läuft, kann die Token-Datei lesen.
 - Eine Browserseite muss vom Server selbst kommen. Der Host-Header muss `localhost`, `127.x.x.x` oder `[::1]` mit dem richtigen Port sein (oder die IPv4-Adresse dieses Computers, wenn andere Geräte erlaubt sind), und ein Origin einer anderen Seite wird mit 403 abgelehnt, wenn du ihn nicht unter Erlaubte Web-Origins eingetragen hast. So kann eine Webseite in deinem Browser keine Knöpfe in deiner Show drücken.
 - Eine Anfrage braucht auch von einem eingetragenen Origin ein gültiges Token. Eine eingetragene Seite kann alles, was das Token kann, trag also nur Seiten ein, die du selbst kontrollierst.
 - Eine Adresse darf 40 Anfragen pro Sekunde senden (im Schub 80). Fünf falsche Token innerhalb einer Minute sperren diese Adresse für eine Minute. Es sind höchstens 32 Verbindungen und 8 pro Adresse offen, und ein Anfrage-Inhalt über 64 KiB wird abgelehnt.
@@ -6745,6 +6789,7 @@ Listen zum Abhaken. Die ersten beiden sind für die Tage und die Stunde davor, d
 - Speicher sie mit `Strg+S` und exportier ein Show-Paket auf einen USB-Stick.
 - Frag nach dem Ablauf, den Namen und Logos der DJs und den Startzeiten, und füll damit das [Line-up](#line-up).
 - Stell ein [Notfallbild](#master/emergency-picture) ein und probier die Taste `Strg+Umschalt+E` einmal aus.
+- Schalt [Nach einem Absturz von selbst neu starten](#interface/crash-recovery) ein.
 - Frag nach der Server-Adresse, dem Stream-Schlüssel und dem Link für Zuschauer. Teste den Link in der Welt.
 - Teste das Licht: Alle 255 in der Welt, dann Aus.
 - Lass die Show einmal über Nacht laufen, und lass den [Spalten-Autopiloten](#show-tools/column-pilot) die Spalten wechseln. Was erst nach Stunden schiefgeht, zeigt sich dann jetzt und nicht am Abend.
@@ -6766,11 +6811,12 @@ Listen zum Abhaken. Die ersten beiden sind für die Tage und die Stunde davor, d
 | Er prüft | Wenn er meckert |
 | --- | --- |
 | Mediendateien | Verknüpf die fehlenden Dateien in der Medienverwaltung |
-| Ausgaben | Öffne das Ausgabefenster oder wähl die richtige Anzeige |
-| Audio-Eingang | Spiel Musik und wähl das Gerät neu |
-| Timecode | Nur wichtig, wenn du ihn benutzt |
-| Speicherplatz | Mach Platz, bevor du aufnimmst |
-| Bildrate | Siehe [Wenn es ruckelt](#stutter) |
+| Ausgabefenster | Öffne sie mit `F8`. Geht dein Bild nur über Spout, NDI oder den Stream hinaus, ist das Ausrufezeichen in Ordnung |
+| Audio-Eingang | Wähl das Gerät oder das Programm neu |
+| Speicherplatz | Es sind weniger als 5 GB frei. Gemessen wird das Laufwerk mit dem Datenordner. Schau auch auf das Laufwerk für die Aufnahmen |
+| Bildrate | Sie ist unter 50, siehe [Wenn es ruckelt](#stutter) |
+| Blackout | Drück `B` |
+| Timecode | Die Zeile steht nur da, solange einer ankommt. Fehlt sie, obwohl du ihn brauchst, sieh unter Einstellungen, Sync nach |
 
 **Zehn Minuten vorher**
 
@@ -6778,7 +6824,7 @@ Listen zum Abhaken. Die ersten beiden sind für die Tage und die Stunde davor, d
 - Beat: einmal getippt, oder die Quelle der Clock zeigt Eingerastet.
 - Bild: Eine ruhige Spalte läuft, Blackout ist aus, der Master-Pegel steht auf 1.
 - Ausgabe: Das Bild ist in OBS, auf dem Projektor oder in der Welt. Sendest du direkt aus NyrexVJ, zeigt die Statusleiste die Bitrate. Jemand anders hat es bestätigt.
-- Line-up: DANACH zeigt den ersten DJ und Bereit.
+- Line-up: DANACH zeigt den ersten DJ und Bereit. Drück Nächster DJ, wenn er anfängt.
 - Licht: Ein Makro bewegt die Lampen in der Welt, und der [Licht-Master](#stage/light-master) ist oben.
 - Controller: Die ersten vier Fader und Blackout gehen.
 - Testmuster und Testbild sind aus, die Template-Ebene ist aus, Standbild und Notfallbild sind aus, die Notizen sind offen.
@@ -6793,8 +6839,8 @@ Schau alle paar Minuten auf vier Dinge: Bildrate, Audio-Anzeigen, den Stream (ve
 | --- | --- | --- |
 | Hässliches oder falsches Bild | Zahlentaste einer sicheren Spalte, oder `Strg+Umschalt+E` für das Notfallbild | In Ruhe nach dem Grund suchen |
 | Du musst etwas umbauen | `Strg+Umschalt+F`, das Publikum behält das letzte Bild | Noch einmal `Strg+Umschalt+F`, wenn du fertig bist |
-| Bild schwarz | Einmal `B`, Master-Pegel hoch | [Das Bild ist schwarz](#troubleshooting/black-picture) |
-| Bild steht | Eine andere Spalte starten | [Schwarze Ausgabe](#troubleshooting/black-output) |
+| Bild schwarz | Steht oben im Menü rot BLACKOUT, drück `B`. Sonst Master-Pegel hoch | [Das Bild ist schwarz](#troubleshooting/black-picture) |
+| Bild steht | Steht oben im Menü Standbild, drück `Strg+Umschalt+F`. Sonst eine andere Spalte starten | [Schwarze Ausgabe](#troubleshooting/black-output) |
 | Es ruckelt | Oberste Ebene mit X stoppen, dann Ebenen-Auflösung auf Ausgewogen | [Wenn es ruckelt](#stutter/stutter-now) |
 | Die Visuals reagieren nicht | Auf die Anzeigen sehen, Programm oder Gerät neu wählen | [Es kommt kein Ton an](#troubleshooting/no-sound) |
 | Der Beat ist daneben | Achtmal `Leertaste`, dann auf der Eins Takt beginnt hier | [Der Beat stimmt nicht](#troubleshooting/no-beat) |
@@ -6802,7 +6848,7 @@ Schau alle paar Minuten auf vier Dinge: Bildrate, Audio-Anzeigen, den Stream (ve
 | Der Stream eines DJs ist weg | Das Notfallbild, oder eine Spalte ohne seine Kamera | [DJs aus der Ferne über einen Stream](#remote-djs/remote-trouble) |
 | Licht hängt oder ist falsch | Licht-Makro runter, Testmuster aus | [Das Licht stimmt nicht](#troubleshooting/light-wrong) |
 | Controller tot | Mit Maus und Tasten weiterspielen | [Der Controller tut nichts](#troubleshooting/controller-dead) |
-| NyrexVJ hat sich geschlossen | Starten, im Fenster Arbeit wiederherstellen die erste Zeile wählen, Auswahl wiederherstellen | [Das Programm ist abgestürzt](#troubleshooting/crash) |
+| NyrexVJ hat sich geschlossen | Starten und Auswahl wiederherstellen drücken, die neueste Sicherung ist schon gewählt. Dann Ausgabefenster (`F8`), Stream und Aufnahme wieder starten | [Das Programm ist abgestürzt](#troubleshooting/crash) |
 
 > Tipp: Auf der Tanzfläche kennt niemand deinen Plan. Ein ruhiges Bild für eine Minute ist kein Fehler.
 
@@ -6830,7 +6876,7 @@ Mehrere DJs hintereinander heißt: andere Namen, andere Logos, andere Stile und 
 **Ein Deck, das zu allen passt**
 
 1. Bau ein Deck, das dir gefällt.
-2. Öffne die Bibliothek, drück den Filter Routing und zieh Logo of the DJ auf die oberste Ebene. Leg Text: Name of the DJ auf die Ebene darunter.
+2. Öffne die Bibliothek und tipp `DJ` in das Suchfeld. Zieh Logo of the DJ auf die oberste Ebene und Text: Name of the DJ auf die Ebene darunter.
 3. Schalt im Menü dieser zwei Ebenen Beim Deckwechsel behalten ein. Logo und Name bleiben den ganzen Abend an ihrem Platz, und nur der Inhalt wechselt mit dem DJ.
 4. Hat der Club ein eigenes Logo, das immer zu sehen sein muss? Gib ihm eine eigene Ebene mit demselben Schalter.
 5. Starte alle drei Ebenen einmal, damit ihre Clips laufen.
@@ -6839,8 +6885,8 @@ Mehrere DJs hintereinander heißt: andere Namen, andere Logos, andere Stile und 
 
 1. Öffne Zeitleiste, Line-up, drück Liste einfügen... und übernimm den Ablauf.
 2. Zieh die Logos der DJs auf das NyrexVJ-Fenster. Sie erscheinen in der Bibliothek.
-3. Klick den ersten DJ in der Liste an. Zieh sein Logo auf das Feld Logo und stell die zwei Farben ein. Die generierten Clips richten sich nach den Farben.
-4. Ein anderer Stil braucht ein anderes Deck: Rechtsklick auf ein freies Deck, Aktuelles Deck hierher kopieren, Hintergründe ändern und dem Deck einen Namen geben. Wähl es dann als Deck dieses DJs.
+3. Klick den ersten DJ in der Liste an. Zieh sein Logo auf das Feld Logo, hak Farben an und stell die zwei Farben ein. Die generierten Clips richten sich nach den Farben.
+4. Ein anderer Stil braucht ein anderes Deck: Rechtsklick auf den Reiter deines Decks, Hier ein leeres Deck einfügen. Rechtsklick auf den neuen Reiter, Aktuelles Deck hierher kopieren. Klick ihn an, ändere die Hintergründe und gib dem Deck einen Namen. Wähl es dann als Deck dieses DJs.
 5. Mach das für jeden DJ. Nicht jeder braucht ein eigenes Deck. Mit Das laufende Deck bleibt ändern sich nur Name, Logo und Farben.
 6. Speicher mit `Strg+S`. Das Line-up wird mit der Show gespeichert.
 
@@ -6860,7 +6906,7 @@ Mehrere DJs hintereinander heißt: andere Namen, andere Logos, andere Stile und 
 3. Wenn der erste Track kommt, drück den Knopf Nächster DJ oder `Strg+Bild ab`. Deck, Clips, Name, Logo, Farben und Live-Bild wechseln zusammen.
 4. Tipp das Tempo neu, wenn der Beat nicht von selbst folgt. Der neue DJ spielt fast nie dieselben BPM.
 5. Schau auf die Audio-Anzeigen. Ein neuer DJ ist oft lauter oder leiser. Ist die [Automatische Verstärkung](#audio/analysis-gain) an, bleiben deine Visuals trotzdem gleich.
-6. Nimm den Namen nach einer oder zwei Minuten mit X in der Ebenenleiste weg. Für die letzten Minuten gibt es den Clip Text: Next DJ with time.
+6. Nimm den Namen nach einer oder zwei Minuten mit X in der Ebenenleiste weg. Klick den Clip vor dem nächsten Wechsel wieder an, sonst fehlt der nächste Name. Für die letzten Minuten gibt es den Clip Text: Next DJ with time.
 
 > Tipp: Hak unter Einstellungen, Aufnahme, Datei Eine neue Datei für jeden DJ an. Dann bekommt jeder eine Aufnahme mit seinem Namen, siehe [Eine Aufnahme für jeden DJ](#line-up/lineup-record).
 
@@ -6875,9 +6921,11 @@ Mehrere DJs hintereinander heißt: andere Namen, andere Logos, andere Stile und 
 | Was du siehst | Was du tust |
 | --- | --- |
 | Nach dem Wechsel steht das falsche Logo da | Eine Ebene trägt ein festes Logo und hat Beim Deckwechsel behalten an. Leg dort Logo of the DJ hin |
+| Das Logo bewegt sich beim Wechsel mit | Der Übergang verschiebt das ganze Bild, zum Beispiel Schieben, Zoom oder Würfel. Wähl im Fenster Trigger Ausblenden, dann steht es still |
 | Kein Logo oder kein Name | Dieser DJ hat in der Liste keins, oder die Ebene mit dem Clip wurde gestoppt. Klick den Clip noch einmal an |
 | Das neue Deck fängt schwarz an | Darin startet kein Clip. Wähl für diesen DJ eine Spalte, oder drück Vorbereiten und klick die Clips an |
-| Auf Nächster DJ steht Wartet | Im Fenster Trigger ist die [Quantisierung](#clip-grid/quantize) an. Der Wechsel kommt mit dem nächsten Beat oder Takt |
+| Das Deck wechselt nicht, nur Name und Logo | Das Deck dieses DJs ist leer oder es steht auf Das laufende Deck bleibt. Wähl ihm ein Deck mit Clips |
+| Auf Nächster DJ steht Wartet | Im Fenster Trigger ist die [Quantisierung](#clip-grid/quantize) an. Der Wechsel kommt mit dem nächsten Beat oder Takt. Bei 32 Takten dauert das bis zu einer Minute |
 | Der Wechsel ist zu hart oder zu lang | Typ und Länge im Fenster Trigger, zum Beispiel Ausblenden mit 8 Beats |
 | Die DJs spielen in anderer Reihenfolge als geplant | Zieh die Zeilen in der Liste um. Ein Rechtsklick auf eine Zeile, Jetzt starten, bringt jeden DJ auf Sendung |
 | Du hast zu früh gedrückt | Voriger DJ oder `Strg+Bild auf` |
@@ -6911,7 +6959,7 @@ Darunter steht die Liste mit Zeit, DJ, Spielt und Zustand. Der DJ, der spielt, h
 Diese Schreibweisen gehen: `22:00 Name`, `22:00 - 23:00 Name`, `Name (22:00)`, `10 PM Name`, Aufzählungszeichen, Nummern und die Zeitstempel von Discord. Links fallen weg. In einer Liste mit Zeiten fallen auch eine Überschrift darüber und alles nach einer Leerzeile weg, ein Name direkt nach der letzten Zeit zählt aber mit, zum Beispiel Closing. Mit Die vorhandene Liste ersetzen geht die alte Liste weg, ohne kommen die neuen Namen dazu. Ein DJ, der schon in der Liste steht, behält Deck, Logo, Farben und Live-Quelle.
 
 - **Einzeln:** DJ hinzufügen legt eine Zeile an. Klick sie an und füll ihre Felder aus.
-- **Die Reihenfolge:** Zieh eine Zeile an eine andere Stelle. Ein Rechtsklick auf eine Zeile hat Jetzt starten, Vorbereiten, Nach oben, Nach unten, Duplizieren und Entfernen.
+- **Die Reihenfolge:** Zieh eine Zeile an eine andere Stelle. Ein Rechtsklick auf eine Zeile hat Jetzt starten, Vorbereiten, Nach oben, Nach unten, Duplizieren und Entfernen. Der DJ auf Sendung lässt sich nicht entfernen.
 - **Mehr:** Kopieren legt die Liste als Text in die Zwischenablage. Speichern und Laden bewahren sie als Datei auf, für den nächsten Abend mit denselben Leuten. Neu starten geht zurück zum Anfang des Abends, Leeren macht die Liste leer.
 
 Die Liste fasst bis zu 48 DJs und wird mit der Show gespeichert. `Strg+Z` nimmt jede Änderung zurück.
@@ -6928,17 +6976,18 @@ Klick eine Zeile an, dann öffnen sich ihre Felder unter der Liste. Du musst nic
 | Spalte | Diese Spalte startet mit dem Deck. So wie das Deck zuletzt war behält die Clips, die du dort zuletzt gewählt hast |
 | Logo | Der Clip Logo of the DJ zeigt dieses Bild, Video, diesen Text oder Partikel-Clip. Du kannst ihn aus der Bibliothek auf das Feld ziehen |
 | Live-Quelle | Der Clip Live picture of the DJ zeigt diesen Stream, diese Kamera, diesen NDI- oder Spout-Eingang |
-| Farben | Farbe A und Farbe B aller Ebenen |
+| Farben | Farbe A und Farbe B aller Ebenen. Ohne den Haken bleiben die Farben, wie sie sind |
 | Hinweis | Nur für dich, zum Beispiel "will am Ende Schwarz" |
 
 ## Der Wechsel {#lineup-next}
 
-Drück Nächster DJ oder `Strg+Bild ab`. NyrexVJ wechselt das Deck mit dem Übergang der Show, startet die Spalte, setzt die Farben und blendet innerhalb einer Sekunde auf den neuen Namen, das neue Logo und das neue Live-Bild um. Wenn du willst, beginnt auch eine [neue Aufnahmedatei](#line-up/lineup-record).
+Drück Nächster DJ oder `Strg+Bild ab`. NyrexVJ wechselt das Deck mit dem Übergang der Show, startet die Spalte, setzt die Farben und zeigt den neuen Namen, das neue Logo und das neue Live-Bild. Bleibt das Deck, blenden sie in einer Sekunde um. Wenn du willst, beginnt auch eine [neue Aufnahmedatei](#line-up/lineup-record).
 
+- Am Anfang des Abends steht bei ON AIR Noch niemand. Der erste Druck bringt den ersten DJ der Liste auf Sendung.
 - Voriger DJ oder `Strg+Bild auf` geht zurück.
 - Ist im Fenster Trigger die [Quantisierung](#clip-grid/quantize) an, wartet der Wechsel auf den Beat. Bis dahin steht auf dem Knopf Wartet.
 - Ein zweiter Druck innerhalb einer Sekunde tut nichts, ein doppelter Druck überspringt also nie einen DJ.
-- Auch ein Controller, ein Stream Deck, OSC und die Webseite können ihn drücken. Die Namen sind `dj/next` und `dj/previous`, siehe [Steuerung](#control/control-targets).
+- Auch eine Taste, ein Controller, ein Stream Deck und OSC können ihn drücken. Die Namen sind `dj/next` und `dj/previous`, siehe [Steuerung](#control/control-targets).
 
 Wer spielt, wird 12 Stunden mit der Show gespeichert. Musst du NyrexVJ am Abend neu starten, geht es beim selben DJ weiter. Lädst du eine andere Show, die kein eigenes Line-up hat, bleibt das laufende, nur ohne die Decks, denn die gehören zur anderen Show.
 
@@ -6952,7 +7001,7 @@ Die Liste Zur geplanten Zeit legt fest, was passiert, wenn die Zeit des nächste
 | Mich fragen | Oben im Fenster erscheint eine Frage: Jetzt starten, In 5 Minuten oder Auslassen |
 | Von selbst starten | Ein Countdown läuft, dann kommt der Wechsel ohne Frage. Dieselben drei Knöpfe halten ihn auf oder ziehen ihn vor |
 
-Hinweis vorher stellt ein, wie lang der Countdown ist, am Anfang 60 Sekunden und bis zu 600. Ein Start, der um mehr als Höchstens zu spät verpasst wurde, fällt weg, am Anfang 120 Sekunden. Beim Einschalten startet nie etwas, dessen Zeit schon vorbei ist, und ein PC, der im [Netzwerk-Sync](#sync) einem anderen folgt, startet nichts von selbst.
+Hinweis vorher stellt ein, wie lang der Countdown ist, am Anfang 60 Sekunden und bis zu 600. Ein Start, der um mehr als Höchstens zu spät verpasst wurde, fällt weg, am Anfang 120 Sekunden. Beim Einschalten startet nie etwas, dessen Zeit schon vorbei ist, und ein PC, der im [Netzwerk-Sync](#sync) einem anderen folgt, startet nichts von selbst. Auch während eines Offline-Renders startet nichts.
 
 > Tipp: DJs sind selten auf die Sekunde pünktlich. Mich fragen ist die sichere Wahl: Du wirst erinnert und drückst, wenn der erste Track des neuen DJs wirklich kommt.
 
@@ -6962,7 +7011,7 @@ NyrexVJ schaut die ganze Zeit auf den nächsten DJ und sagt, was noch fehlt:
 
 | Grund | Was du tust |
 | --- | --- |
-| Das Deck ist leer, Spalte 3 ist leer, In diesem Deck startet kein Clip | Öffne das Deck mit Vorbereiten, füll es und klick an, was starten soll |
+| Das Deck ist leer, Spalte 3 ist leer, In diesem Deck startet kein Clip | Öffne das Deck mit Vorbereiten, füll es und klick an, was starten soll. Ist das Deck leer und du drückst trotzdem, bleibt das laufende, und nur Name, Logo und Farben wechseln |
 | Fehlende Mediendateien: 2 | [Verknüpf die Dateien](#video/media-manager) wieder |
 | Das Logo fehlt | Wähl einen anderen Clip als Logo |
 | Die Live-Quelle ist nicht eingerichtet | Trag die Adresse ein oder wähl die Kamera, im Clip-Fenster dieses Eingangs |
@@ -6983,17 +7032,23 @@ Du kannst das Deck des nächsten DJs verändern, während das Publikum noch das 
 
 Fertig geht zurück, ohne live etwas zu ändern. Deine Arbeit im Deck bleibt.
 
+Brauchst du während der Show ein neues Deck, drück zuerst Vorbereiten und dann **+** hinter den Reitern. Das leere Deck öffnet sich dann nur zum Vorbereiten. Ohne Vorbereiten geht es sofort auf Sendung, und das Bild wird schwarz.
+
 | Während du vorbereitest | Es gehört zu |
 | --- | --- |
 | Maus, Clip-Fenster, Ebenen-Fenster, Effekte, Rückgängig | Dem vorbereiteten Deck |
 | Controller, OSC, Webseite, Zeitleiste, Regeln, die Tasten für Spalten und Decks | Dem laufenden Deck |
 | Das Fenster Ausgabe | Dem laufenden Deck |
 
-Eine Ebene mit Beim Deckwechsel behalten gehört zum laufenden Deck. Du siehst sie im vorbereiteten Deck, sie ist dort aber gesperrt. Auch der Block Komp über den Ebenen gehört zum Bild auf Sendung und ist deshalb solange ausgeblendet. Die Vorschau ist klein und läuft mit höchstens 30 Bildern pro Sekunde, mit weniger, wenn die Grafikkarte viel zu tun hat, und sie pausiert während eines Übergangs.
+Eine Ebene mit Beim Deckwechsel behalten gehört zum laufenden Deck. Du siehst sie im vorbereiteten Deck, sie ist dort aber gesperrt. Auch der Block Komp über den Ebenen gehört zum Bild auf Sendung und ist deshalb solange ausgeblendet.
+
+Gesperrt ist auch, was zur ganzen Show gehört: der Audio-Fader einer Ebene, Drehregler, der Spalten-Autopilot und die Knöpfe für die Rückkopplung. Eine Spalte oder Ebene, die gerade auf Sendung spielt, lässt sich nicht entfernen, und ein Video, das auf Sendung läuft, nicht spulen.
+
+Die Vorschau ist klein und läuft mit höchstens 30 Bildern pro Sekunde, mit weniger, wenn die Grafikkarte viel zu tun hat, und sie pausiert während eines Übergangs.
 
 ## Name, Logo und Kamera als Clips {#dj-clips}
 
-Tipp `DJ` in das Suchfeld der Bibliothek oder wähl den Filter Routing. Diese Clips wechseln von selbst mit dem Line-up, mit einer weichen Blende von einer Sekunde. Die Namen sind in jeder Sprache englisch:
+Tipp `DJ` in das Suchfeld der Bibliothek. Diese Clips wechseln von selbst mit dem Line-up. Der Filter Routing zeigt nur die drei Bilder, die Texte stehen unter Generatoren. Die Namen sind in jeder Sprache englisch:
 
 | Clip | Was er zeigt |
 | --- | --- |
@@ -7078,7 +7133,7 @@ Bei mehreren DJs legst du die Eingänge nicht einzeln ins Raster. Wähl Stream I
 | --- | --- |
 | Stream Input bleibt auf Verbinde | Teste die Adresse in VLC. Prüf Port und Firewall des Servers |
 | Die Adresse wird abgelehnt | NyrexVJ nimmt `rtsp://`, `rtspt://`, `srt://`, `udp://` und Weblinks, die auf `.ts` oder `.m3u8` enden. Die Seite eines Kanals bei YouTube oder Twitch geht nicht |
-| Bild und Ton passen nicht zusammen | Beide müssen aus demselben Stream kommen. Nimmst du die Kamera in NyrexVJ und den Ton aus einem Player, ist der Player später oder früher dran. Stell in OBS beim Ton einen Synchronisationsversatz ein |
+| Bild und Ton passen nicht zusammen | Beide müssen aus demselben Stream kommen. Nimmst du die Kamera in NyrexVJ und den Ton aus einem Player, ist der Player später oder früher dran. Gleich das auf dem direkten Weg mit Ton-Versatz in der Netzwerk-Ausgabe aus, in OBS mit einem Synchronisationsversatz beim Ton |
 | Die Kamera ruckelt | Profil Weich. Bitte den DJ um 30 Bilder pro Sekunde und eine kleinere Bitrate |
 | Die Visuals reagieren auf deinen Voicechat | Siehe [Nur den Ton eines Programms](#one-program-sound) |
 | Die Verbindung zum DJ ist weg | Das letzte Bild bleibt stehen. Drück `Strg+Umschalt+E` oder wechsel die Spalte, starte deinen eigenen Track, ruf den DJ an. Der Eingang verbindet sich von selbst neu |
@@ -7114,11 +7169,12 @@ Fällt ein PC aus, ist das Bild weg. Mit einem zweiten PC gibt es drei Stufen de
 
 ## Hot-Standby einschalten {#backup-standby}
 
-1. Öffne auf beiden PCs Ausgabe, Hot-Standby... und hak Hot-Standby verwenden an.
+1. Öffne auf beiden PCs Ausgabe, Hot-Standby... und hak Hot-Standby verwenden an. Erlaub den UDP-Port 9030 jetzt auch in der Firewall des zweiten PCs, denn nach einer Übernahme meldet sich der Haupt-PC dort.
 2. Öffne auf beiden PCs die Ausgabe. Der zweite hält sein Bild schwarz. Steuert deine Show Licht oder LEDs, richte auch das auf beiden PCs ein. Der zweite sendet nichts, bis er übernimmt.
-3. Schau auf dem zweiten PC auf die Tabelle Bereitschaft dieses PCs, bis dort Bereit steht.
+3. Schau auf dem zweiten PC auf die Tabelle Bereitschaft dieses PCs, bis dort Bereit steht. Prüfen ist nur eine Warnung. In der ersten halben Minute nach dem Start ist sie normal.
 4. Entscheide, wer umschaltet. Von Hand: Übernehmen... auf dem zweiten PC. Von allein: Automatisch übernehmen, wenn der Primär-PC verloren geht anhaken.
-5. Prob es: Schließ NyrexVJ auf dem Haupt-PC und übernimm. Stell dann den Umschalter oder die Quelle in OBS um.
+5. Prob es. Von Hand: Schließ NyrexVJ auf dem Haupt-PC, drück auf dem zweiten Übernehmen... und dann Jetzt übernehmen. Von allein: Zieh das Netzwerkkabel des Haupt-PCs heraus und warte, denn Schließen zählt nicht als Ausfall. Stell danach den Umschalter oder die Quelle in OBS um.
+6. Geh zurück: Starte NyrexVJ auf dem Haupt-PC, oder steck sein Kabel wieder ein. Er wird zum Standby. Steht dort Bereit, drück auf ihm Übernehmen... und Jetzt übernehmen, und stell den Umschalter zurück. Hat der zweite PC von allein übernommen, drück danach auf ihm Erneut scharf schalten, sonst tut er es kein zweites Mal.
 
 > Warnung: NyrexVJ schaltet weder das Kabel noch den Projektor noch OBS um. Jemand muss das Bild auf den zweiten PC legen. Übt das einmal, bevor es losgeht.
 
@@ -7126,7 +7182,7 @@ Fällt ein PC aus, ist das Bild weg. Mit einem zweiten PC gibt es drei Stufen de
 
 - Der zweite PC zeigt Synchron und Bereit, und sein Bild an der Ausgabe ist schwarz.
 - Nach einer Übernahme kommt sein Bild innerhalb weniger Sekunden, und der Beat läuft weiter.
-- Kommt der Haupt-PC zurück, ist er der Standby und bleibt schwarz.
+- Kommt der Haupt-PC zurück, zeigt er noch bis zu fünf Sekunden sein Bild. Dann ist er der Standby und wird schwarz.
 
 ## Wenn es nicht klappt {#backup-trouble}
 
@@ -7137,6 +7193,7 @@ Fällt ein PC aus, ist das Bild weg. Mit einem zweiten PC gibt es drei Stufen de
 | Nicht bereit, Clips fehlen | Importier das Show-Paket auf dem zweiten PC |
 | Beide PCs zeigen ein Bild | Das Netzwerk zwischen ihnen ist weg. Der Umschalter entscheidet, was das Publikum sieht |
 | Der Controller tut nach der Übernahme nichts | Steck ihn an den zweiten PC. MIDI wandert nicht von allein mit |
+| Der zweite PC übernimmt nicht von allein | Er muss vorher zehn Sekunden bereit gewesen sein. Hat er es schon einmal getan, drück Erneut scharf schalten. Hat jemand NyrexVJ auf dem Haupt-PC geschlossen, übernimm von Hand |
 
 # Show-Sync und Timecode {#sync}
 
@@ -7386,7 +7443,7 @@ Hot-Standby nutzt zwei PCs für eine Show. Der **Primär-PC** fährt die Show. D
 | Automatisch übernehmen, wenn der Primär-PC verloren geht | Anfangs aus |
 | Port als Leader | 0 heißt Port des Primär-PCs, richtig für zwei PCs |
 
-**Licht und LEDs:** Richte Art-Net, sACN und das LED-Pixel-Mapping auf beiden PCs ein. Der Standby sendet nichts, solange er wartet, auch keinen Blackout, und stört das Licht des Primär-PCs also nicht. Er fängt in dem Moment an, in dem er übernimmt. Bis dahin zeigen Einstellungen, Bühne und das Fenster Pixel-Mapping Standby (Follower). Ist die Option darüber aus, senden beide PCs an dieselben Lampen. Die Werte für VRChat über OSC werden nicht zurückgehalten.
+**Licht und LEDs:** Richte Art-Net, sACN und das LED-Pixel-Mapping auf beiden PCs ein. Der Standby sendet nichts, solange er wartet, auch keinen Blackout, und stört das Licht des Primär-PCs also nicht. Er fängt in dem Moment an, in dem er übernimmt, auch mit einem Laser, der dort scharf ist. Bis dahin zeigen Einstellungen, Bühne und das Fenster Pixel-Mapping Standby (Follower). Ist die Option darüber aus, senden beide PCs an dieselben Lampen. Die Werte für VRChat über OSC werden nicht zurückgehalten.
 
 ### Von Hand oder von selbst {#sync-failover-how}
 
@@ -7394,7 +7451,9 @@ Hot-Standby nutzt zwei PCs für eine Show. Der **Primär-PC** fährt die Show. D
 
 **Von selbst** übernimmt der Standby nur, wenn er vorher zehn Sekunden bereit war, der Primär-PC so lange nicht antwortet wie eingestellt und nicht mit Absicht geschlossen wurde, und wenn auf dem Standby alles in Ordnung ist. Das passiert einmal. Erneut scharf schalten macht ihn für ein weiteres Mal bereit.
 
-Kommt der alte Primär-PC zurück, tritt er zurück und wird zum neuen Standby, mit schwarzem Bild und ohne Licht zu senden.
+Kommt der alte Primär-PC zurück, sendet er noch bis zu fünf Sekunden Bild und Licht. Dann tritt er zurück und wird zum neuen Standby, mit schwarzem Bild und ohne Licht zu senden. Zurück geht es auf demselben Weg: Drück auf ihm Übernehmen..., sobald er bereit ist.
+
+**Offline-Rendern:** Auf dem wartenden Standby kannst du ein Video rendern, sein Ausgang bleibt dabei schwarz. Er übernimmt erst wieder von selbst, wenn er danach zehn Sekunden bereit war. Render nicht auf dem Primär-PC, solange die Show läuft. Er antwortet dann nicht, und ein Standby, der von selbst übernimmt, hält das für einen Ausfall.
 
 > Warnung: NyrexVJ schaltet **keine** Projektoren, Videokabel oder Streams um. Ein Bildmischer vor den Projektoren oder eine Quelle in OBS muss auf den Standby wechseln. Ohne das sieht das Publikum von der Übernahme nichts. Er entscheidet auch, welches Bild gilt, wenn das Netzwerk zwischen den PCs getrennt ist und beide glauben, dass sie führen.
 
@@ -7408,7 +7467,7 @@ Die Tabelle Bereitschaft dieses PCs hat elf Prüfungen. Eine, die durchfällt, m
 | --- | --- | --- |
 | Verbindung zum Primär-PC | es keinen Master gibt oder er noch nicht synchron ist | nie |
 | Gleiche Programmversion | die Versionen nicht zusammenpassen | nie |
-| Uhr | es keinen brauchbaren Versatz gibt | der Umlauf über 50 ms oder der Jitter über 15 ms liegt |
+| Clock | es keinen brauchbaren Versatz gibt | der Umlauf über 50 ms oder der Jitter über 15 ms liegt |
 | Show-Zustand ist aktuell | der neueste Zustand älter als 1 Sekunde ist | nie |
 | Clips passen zum Primär-PC | ein Clip des Masters hier fehlt | in einer Zelle ein anderer Clip liegt oder ein Deck hier nicht benutzt wird |
 | Clip-Dateien auf diesem PC | eine Clip-Datei auf der Platte fehlt | nie |
@@ -7897,7 +7956,7 @@ Der Modus bleibt gespeichert. Hast du das Programm in Live geschlossen, startet 
 | Musik | Jeder Beat, Jeder Takt, Ein Beat aus dem Audio, Eine Snare aus dem Audio, Eine Hi-Hat aus dem Audio, Ein Build-up in der Musik, Ein Breakdown in der Musik, Der Drop in der Musik, Der Ton ist still, Der Ton ist wieder da |
 | Andere | Eine Steuerung ändert sich, Die Regeln starten |
 
-Der Ton gilt unter etwa -48 dB als still, oder wenn ein Eingang weg ist, der vorher ging. Wie der Drop erkannt wird, steht unter [Snare, Hi-Hat, Build-up, Breakdown und Drop](#audio/music-events). Eine Live-Quelle ist eine Kamera, NDI, Spout oder ein Netzwerk-Stream auf einer sichtbaren Ebene. Du kannst eine bestimmte wählen oder Jede Live-Quelle stehen lassen.
+Der Ton gilt unter etwa -48 dB als still, oder wenn ein Eingang weg ist, der vorher ging. Wie der Drop erkannt wird, steht unter [Snare, Hi-Hat, Build-up, Breakdown und Drop](#audio/music-events). Eine Live-Quelle ist eine Kamera, NDI, Spout oder ein Netzwerk-Stream auf einer sichtbaren Ebene. Du kannst eine bestimmte wählen oder Egal welche Live-Quelle stehen lassen.
 
 ### Regeln mit mehreren Schritten {#events-nodes}
 
@@ -7932,6 +7991,7 @@ Die Zeichenfläche ist dieselbe für die Regeln, für den [Geometrie-Graphen](#c
 | Du willst | So geht es |
 | --- | --- |
 | Ordnung halten | Mit Einrasten halten sich Knoten an ein Raster, `Alt` bewegt frei. Knoten anordnen sortiert sie |
+| Mehr Platz haben | Klapp im Fenster der Regeln Modus und Status zu oder zieh das Fenster größer. Die Zeichenfläche steht darunter |
 | Dich zurechtfinden | Übersicht zeigt eine kleine Karte in der Ecke, klick oder zieh darin. Alles anzeigen passt die Ansicht an |
 | Einen Knoten finden | Suchen, tipp einen Teil des Namens und drück `Enter` |
 | Einen Knoten dazwischensetzen | Doppelklick auf eine Verbindung, oder leg einen losen Knoten darauf ab |
@@ -8095,7 +8155,7 @@ Es findet alle Fenster, die Bereiche des Hauptfensters, die Seiten der Einstellu
 
 ### Clip in allen Decks finden {#find-clip}
 
-1. Wähl Fenster, Clip in allen Decks finden und tipp einen Teil des Namens.
+1. Wähl Fenster, Clip in allen Decks finden und tipp einen Teil des Namens. Auch der Name, den du einer Zelle gegeben hast, zählt.
 2. Klick einen Treffer an. Das wählt ihn nur aus, das Bild ändert sich nicht.
 3. Live umschalten auf Deck, der Knopf ganz oben, bringt das Deck mit diesem Clip auf die Ausgabe, mit dem normalen Übergang.
 
@@ -8229,7 +8289,9 @@ Du kannst jede Taste der Computertastatur auf jeden Regler legen, auch ohne MIDI
 | Wert setzen | Setzt einen festen Wert |
 | Maus X, Maus Y | Bewegt den Regler mit der Maus, solange du die Taste hältst |
 
-Mit einem Rechtsklick legst du eine Taste nur auf eine Tastenseite. Die Steuerungen MIDI-Seite und Tastenseite wechseln die Seiten.
+In der Spalte Wert stehen zwei Zahlen: Die rechte gilt beim Drücken, die linke beim Loslassen oder beim zweiten Druck. Mit einem Rechtsklick auf den Modus legst du eine Taste nur auf eine Tastenseite. Die Zahlen 1 bis 8 über der Liste und die Steuerung Tastenseite wechseln die Seite.
+
+Nimm eine Taste, die noch frei ist. Steht sie in der Liste orange, ist sie schon ein Tastenkürzel und tut beides: `B` auf einem Regler schaltet auch den Blackout. Lass die Maus darauf stehen, dann steht da, welches Kürzel es ist. Welche frei sind, zeigt [das Tastaturbild](#interface/keyboard-picture). Solange du in ein Feld tippst, wirken die Tasten nicht, und solange ein Editor vorn ist, nur die mit `Strg` oder `Alt` und die F-Tasten.
 
 ## MIDI-Modi und Rückmeldefarben {#midi-modes}
 
@@ -8242,9 +8304,9 @@ Jede MIDI-Zuordnung hat einen Modus. Ein Rechtsklick auf den Modus zeigt weitere
 | Halten | An, solange die Taste gehalten wird |
 | Wert setzen | Ein Druck setzt einen festen Wert |
 | Endlosregler | Relative Encoder ohne Anschlag |
-| Durchschalten | Jeder Druck startet das nächste von mehreren Zielen |
+| Durchschalten | Jeder Druck startet das nächste von mehreren Zielen. Nach dem Rechtsklick fügst du bis zu 32 hinzu und wählst die Reihenfolge |
 
-Die Farben für die Lichter des Controllers (leer, geladen, spielt) stellst du je Zuordnung ein. Mit Alle Geräte als Eingang hören die Zuordnungen auf jeden MIDI-Controller.
+Die Farben für die Lichter des Controllers (Leer, Geladen, Läuft, Wartet) stellst du je Zuordnung ein. Mit Alle Geräte als Eingang hören die Zuordnungen auf jeden MIDI-Controller.
 
 ## Animationen auf jedem Regler {#animations}
 
@@ -8266,15 +8328,16 @@ Ein Look merkt sich die Deckkraft, die Farben, die Positionen, die Effektwerte u
 3. Ändere das Bild und speicher einen zweiten Look.
 4. Klick den ersten an. Das Bild geht dorthin, und der Balken im Knopf zeigt, wie weit es ist.
 
-Wähl einen Look, um ihn einzustellen:
+Unter den Knöpfen stehen die Einstellungen des Looks, den du zuletzt angeklickt hast. Ein Klick blendet aber immer sofort dorthin. Willst du einen Look nur einstellen, klick ihn mit rechts an und schließ das Menü wieder.
 
 | Einstellung | Was sie macht |
 | --- | --- |
-| Zeit, Beats | Wie lange der Weg dauert, in Sekunden oder in Beats |
+| Zeit, Beats | Wie lange der Weg dauert, bis zu 20 Sekunden oder 32 Beats. Anfangs sind es 2 Sekunden, bei 0 springt das Bild. Ein neuer Look nimmt die Zeit des letzten in der Reihe |
 | Weich ein- und auslaufen | Beginnt und endet weich |
-| Was er ändert | Lass Arten von Werten weg, zum Beispiel die Positionen, oder ganze Ebenen |
+| Was er ändert | Lass Arten von Werten weg oder ganze Ebenen. Zu Deckkraft gehören auch Geschwindigkeit, Mischmodus, Bypass und Solo, zu Position auch Kamera und Licht von 3D-Clips |
 
 - Ein Rechtsklick hat Umbenennen, Überschreiben, Farbe, Nach links, Nach rechts, MIDI lernen und Löschen.
+- Looks gehören zur Show und gehen auf jedem Deck. Sie ändern immer das Deck auf Sendung, auch während du ein anderes vorbereitest. Effektwerte ändern sie nur, wo dieselbe Ebene denselben Effekt hat.
 - **Mischung aus zwei Looks** erscheint, sobald es zwei gibt. Wähl beide und beweg den Fader zwischen ihnen, wie einen Crossfader für Stimmungen.
 - Schalter und Mischmodi wechseln in der Mitte des Wegs. Ein Regler, den du bewegst, während ein Look läuft, bleibt, wo du ihn hinstellst.
 - Was nicht mehr in der Show ist, zum Beispiel ein entfernter Effekt, fällt weg und steht unter dem Look.
@@ -8788,15 +8851,15 @@ Ein Geometrie-Graph baut eine Form in kleinen Schritten: mit einer Form anfangen
 
 ### Einen bauen {#geometry-first}
 
-1. Wähl Hinzufügen, Geometrie-Graph und drück Neuer Graph.
-2. Die Liste darunter zeigt die Knoten. Knoten hinzufügen hängt eine Zeile an, Knoten entfernen nimmt eine weg.
-3. Jeder Knoten nennt als Eingang den Knoten davor. Bring sie in diese Reihenfolge: Grundform, Unterteilen, Rauschen, Instanz, Ausgabe.
-4. Wähl in der Grundform eine Form, in Unterteilen 2 Stufen, in Rauschen eine Stärke und in Instanz einen Ring.
-5. Schau auf die Zeile unter der Liste. Sie zeigt Eckpunkte, Dreiecke und Kopien.
+1. Wähl Hinzufügen, Geometrie-Graph. Du bekommst einen Stein aus fünf Knoten: Grundform, Unterteilen, Rauschen, Material und Ausgabe. Hat die Szene schon einen Graphen, benutzt das Objekt diesen, und Neuer Graph gibt ihm einen eigenen.
+2. Ändere etwas in der Liste der Knoten: eine andere Form in der Grundform, mehr Stufen in Unterteilen, mehr Stärke in Rauschen.
+3. Drück unten Knoten hinzufügen und wähl Instanz. Sie bekommt den letzten Knoten vor der Ausgabe als Eingang. Wähl bei Muster Ring.
+4. Klapp Ausgabe auf und wähl als Eingang die Instanz. Jetzt stehen zwölf Steine im Kreis. Knoten entfernen nimmt einen Knoten wieder weg.
+5. Schau auf die Zeile über der Liste. Sie zeigt Eckpunkte, Dreiecke und Instanzen.
 
 Zeichenfläche öffnen zeigt dieselben Knoten mit Verbindungen, Kommentaren, Suche, Kopieren und Einfügen, siehe [Auf der Zeichenfläche arbeiten](#timeline/events-canvas-tools). Graph duplizieren macht eine Kopie zum Ausprobieren, Graph löschen entfernt den Graphen.
 
-Der Knopf **Beispiele** hat drei fertige Graphen: Crystal Ring, Twisted Tower und Asteroid Field. Ein Beispiel ersetzt die Knoten des offenen Graphen, und Rückgängig holt sie zurück.
+In der Zeichenfläche hat der Knopf **Beispiele** drei fertige Graphen: Crystal Ring, Twisted Tower und Asteroid Field. Ein Beispiel ersetzt die Knoten des offenen Graphen, und Rückgängig holt sie zurück.
 
 ### Die Knoten {#geometry-nodes}
 
@@ -9019,6 +9082,8 @@ Creator, Text und Partikel... öffnet ein Fenster mit den Reitern Text und Parti
 
 Ändern kannst du ihn später mit Bearbeiten... im Clip-Fenster. Speicherst du, ändert sich der Clip sofort, auch während er läuft.
 
+Mit dem [Line-up](#line-up) brauchst du keinen Clip für jeden DJ: Der fertige Clip Text: Name of the DJ wechselt den Namen von selbst, siehe [Name, Logo und Kamera als Clips](#line-up/dj-clips).
+
 ## Text-Clips {#text-clips}
 
 Der Hintergrund eines Textes ist durchsichtig, die Ebene darunter bleibt um die Buchstaben herum sichtbar.
@@ -9033,20 +9098,20 @@ Der Hintergrund eines Textes ist durchsichtig, die Ebene darunter bleibt um die 
 | Position X, Position Y, Drehung | Wo der Text sitzt und wie weit er gedreht ist |
 | Waagerechte und senkrechte Ausrichtung | Links, Mitte, Rechts und Oben, Mitte, Unten |
 | Farbe | Ebenenfarbe, Weiß, Regenbogen, Eigene Farbe oder Verlauf. Ein Verlauf hat zwei Farben und einen Winkel und läuft über den ganzen Text |
-| Umriss, Glühen, Schatten | Wie stark sie sind. Neben Umriss und Glühen steht eine Farbe |
+| Umriss, Glühen, Schatten | Wie stark sie sind. Steht Umriss oder Glühen über 0, erscheint darunter seine Farbe |
 
 ### Animationen {#text-animations}
 
 | Einstellung | Was sie macht |
 | --- | --- |
 | Animation | Schreibmaschine, Einblenden, Nach oben gleiten, Welle, Pulsieren, Dem Audiopegel folgen, Hüpfen, Hereindrehen, Hineinzoomen, Hereinfallen, Laufschrift, Neon, Durchflug, Wort für Wort oder Zeile für Zeile |
-| Animationstempo, Animationsstärke | Wie schnell und wie stark |
+| Animationstempo, Animationsstärke | Wie schnell und wie stark. Bei der Laufschrift wählt die Stärke die Richtung: unter 0,5 nach links, ab 0,5 nach rechts |
 | Animieren | Die Bewegung läuft pro Zeichen, pro Wort, pro Zeile oder für den ganzen Text |
 | Reihenfolge | Vom Anfang, vom Ende, aus der Mitte oder zufällig |
 | Pause zwischen den Teilen | Zeit zwischen zwei Teilen. 0 nimmt das Timing der Animation. Mit Beat-Sync ist es eine Länge in Beats |
 | Beat-Sync | Die Animation zählt Beats statt Sekunden. Bei Tempo 1 kommt auf jedem Beat ein neues Wort, auf jedem vierten eine neue Zeile, und die Schreibmaschine schreibt vier Buchstaben pro Beat |
 
-Die Animationen laufen nach der Uhr von NyrexVJ und bleiben im Takt.
+Pulsieren und Hüpfen folgen immer dem Beat. Die meisten anderen zählen Sekunden und treffen den Takt erst, wenn du Beat-Sync anhakst.
 
 ### Text im Takt {#text-lyrics}
 
@@ -9062,7 +9127,9 @@ Die Worte eines Textes, der gerade läuft, können aus einem anderen Programm ko
 - **OSC:** Schick einen Text an `/nyrex/layer/1/text`. Die Zahl ist die Ebene.
 - **Web-API:** `PUT /api/v1/layers/1/text` mit `{"text": "Hallo"}`, siehe [REST-API](#control/web-api).
 
-Das ändert den Text-Clip, der auf dieser Ebene läuft, oder den Effekt Text, wenn dort kein Text-Clip ist. Ein leerer Text holt den Text der Datei zurück. Nichts davon wird gespeichert.
+Das ändert den Text-Clip, der auf dieser Ebene läuft, auch auf anderen Ebenen mit demselben Clip. Ein leerer Text holt den Text der Datei zurück, und nichts davon wird gespeichert.
+
+Läuft dort kein Text-Clip, bekommt der [Effekt Text](#effects/text-effect) des Clips oder der Ebene die neuen Worte. Das ist, als hättest du sie eingetippt: Sie bleiben und werden mit der Show gespeichert.
 
 ### Live-Werte im Text {#text-live}
 
@@ -9087,9 +9154,9 @@ Du kannst sie mit eigenen Worten mischen, zum Beispiel `Jetzt: {title}` oder `{d
 
 ## Schriften und Zeichen {#text-fonts}
 
-Schriften-Ordner öffnen zeigt den Ordner für deine eigenen `.ttf`-, `.otf`- und `.ttc`-Dateien. Umlaute, Akzente, Griechisch, Kyrillisch, Japanisch und Chinesisch gehen, solange die Schrift die Zeichen hat.
+Schriften-Ordner öffnen zeigt den Ordner für deine eigenen `.ttf`-, `.otf`- und `.ttc`-Dateien. Kopier sie hinein, schließ das Fenster Text und Partikel und öffne es wieder. Dann stehen sie in der Liste, mit dem Zusatz eigene Schrift. Umlaute, Akzente, Griechisch, Kyrillisch, Japanisch und Chinesisch gehen, solange die Schrift die Zeichen hat.
 
-Fehlt der Schrift ein Zeichen, steht dort ein Fragezeichen, und das Fenster sagt es. Arabische und indische Schriften, Text von rechts nach links, Ligaturen und farbige Emojis gehen nicht.
+Fehlt der Schrift ein Zeichen, sucht NyrexVJ es in einer japanischen oder chinesischen Schrift deines Systems. Gibt es das auch dort nicht, steht an der Stelle ein Fragezeichen, und das Fenster sagt es. Arabische und indische Schriften, Text von rechts nach links, Ligaturen und farbige Emojis gehen nicht.
 
 > Warnung: Nimm nur Schriften aus Quellen, denen du vertraust. Eine Schrift ist eine Datei, die ein Programm lesen muss, und eine manipulierte kann Schaden anrichten.
 
@@ -9353,7 +9420,7 @@ ISF-Dateien, das Format von VDMX und anderen mit einem Kopf zwischen `/*{` und `
 | Eingang `float` | Ein Regler. Ein Standardwert außerhalb des Bereichs wird in den Bereich gesetzt, und das Clip-Fenster sagt es. |
 | Eingang `long` (`VALUES`, `LABELS`) | Ein Menü. `VALUES` enthält die Zahlen, die der Shader als `int` bekommt. |
 | Eingang `bool` | Ein Schalter. |
-| Eingang `event` | Ein Knopf. Der Shader sieht ihn für ein Bild, jedes Mal wenn du ihn drückst. In einem Filter löst er auch jedes Mal aus, wenn MIDI, eine Animation oder die Zeitleiste den Regler von 0 auf 1 bringt. |
+| Eingang `event` | Ein Knopf. Der Shader sieht ihn für ein Bild, jedes Mal wenn du ihn drückst oder wenn MIDI, eine Animation oder die Zeitleiste den Regler von 0 auf 1 bringt. |
 | Eingang `point2D` | Zwei Regler. Ohne `MAX` gilt der Bereich 0 bis 1920 mal 0 bis 1080. |
 | Eingang `color` | Eine Farbe mit Alpha. |
 | Eingang `image` namens `inputImage` | Das Bild, auf dem der Filter arbeitet. |
@@ -9456,7 +9523,7 @@ Die Namen `uProgress`, `uFrom`, `uTo`, `colFrom` und `colTo` können nicht für 
 - Die Datei hat genau einen Bild-Durchgang. Puffer, `picture`, Medien-Kanäle, `alpha` und `filter` werden mit einer Meldung abgelehnt. Die Zeilen `channel 0 from` und `channel 1 to` hat eine Übergangs-Datei von selbst, sie werden nicht geschrieben.
 - Zwischen Decks ist das Ergebnis immer deckend. Zwischen zwei Clips einer Ebene können beide Bilder durchsichtig sein, und das Alpha, das die Datei schreibt, bleibt.
 - Regler mit `param` funktionieren wie in einem Clip. Ihre Werte werden mit der Show gespeichert, einmal für jeden Übergang, und erscheinen im Fenster Übergänge und im Trigger-Fenster unter Shader-Regler.
-- Eine Datei im Format von GL Transitions, mit einer Funktion `vec4 transition(vec2 uv)`, geht so, wie sie ist. Ihre Parameter werden Regler, ein Kommentar wie `// = 0.3` dahinter ist der Standardwert.
+- Eine Datei im Format von GL Transitions, mit einer Funktion `vec4 transition(vec2 uv)`, geht so, wie sie ist. Ihre Parameter werden Regler, ein Kommentar wie `// = 0.3` dahinter ist der Standardwert, und ein Wert in der Zeile selbst wie in `uniform float size = 0.3;` auch.
 - Eine ISF-Datei mit den Eingängen `startImage` und `endImage` und einem Float-Eingang `progress` wird ebenfalls als Übergang gelesen, und `progress` wird zu `uProgress`. Sie darf nicht zusätzlich ein `inputImage` haben, Bilder importieren oder Durchgänge mit einem `TARGET` benutzen.
 - Eine Datei mit einem Fehler bleibt in der Liste, mit `(!)` markiert, und zeigt ihre Meldung in Rot.
 - Ist die Datei weg, in etwas verändert, das kein Übergang ist, oder lässt sie sich nicht kompilieren, benutzt der Deck-Wechsel den eingebauten Übergang, der daneben gewählt ist, die Meldung bleibt sichtbar und sonst ändert sich nichts.
@@ -9644,7 +9711,7 @@ Der [Geometrie-Graph](#creator/geometry-graphs) des Clip Creators hat drei eigen
 | Unbenutzte auswählen | Wählt alles, was den Ausgang nicht erreicht |
 | Kosten | Listet, was jeder Knoten kostet, das Teuerste zuerst. Ein Klick auf eine Zeile zeigt den Knoten |
 | Suchen | Findet einen Knoten über einen Teil seines Namens. `Enter` nimmt den ersten und schiebt die Ansicht zu ihm |
-| Einrasten | Knoten rasten beim Bewegen an einem Raster ein. Mit Alt bewegst du sie frei |
+| Einrasten | Knoten rasten beim Bewegen an einem Raster ein. Drückst du Alt erst während des Ziehens, bewegen sie sich frei. Alt schon vor dem Klick macht eine Kopie |
 | Übersicht | Eine kleine Karte des Graphen. Klicken oder Ziehen darin verschiebt die Ansicht |
 | Fluss | Punkte, die über die Verbindungen laufen und zeigen, wohin das Bild fließt |
 | Werte | Die aktuellen Zahlen an Anschlüssen und Verbindungen, siehe [Live-Zahlen und der Monitor](#nodes/nodes-live) |
@@ -9676,7 +9743,7 @@ Ein Bild, ein Rauschen oder eine Form hat an jeder Stelle einen anderen Wert, de
 
 1. Drück Monitor. Das Fenster Knoten-Monitor zeigt das Bild am gewählten Knoten, mit dem Clip der gewählten Ebene.
 2. Klick einen Knoten nach dem anderen an, von links nach rechts. Wo das Bild falsch wird, liegt der Fehler.
-3. Klick auf einen Punkt im Bild. Wert darunter zeigt die Zahlen an dieser Stelle, und die Verbindungen des Knotens zeigen sie auch.
+3. Klick auf einen Punkt im Bild. Unter dem Bild steht bei Wert, welche Zahlen an dieser Stelle herauskommen, und die Verbindungen des Knotens zeigen sie auch.
 4. Rechtsklick auf einen Knoten und Im Monitor anzeigen heftet ihn an. Dann arbeitest du an einem anderen Knoten und siehst diesen weiter. Lösen lässt den Monitor wieder der Auswahl folgen.
 
 Hat ein Knoten mehrere Ausgänge, gibt es eine Liste für den Ausgang. Ein Übergang hat den Regler Fortschritt, ein Mixer den Regler Deckkraft. Der Monitor geht bei jeder Art von Graph und in Gruppen, und wenn er einen Knoten nicht zeigen kann, sagt er warum. Solange sein Fenster zu ist, kostet er nichts.
@@ -9692,10 +9759,10 @@ Hat ein Knoten mehrere Ausgänge, gibt es eine Liste für den Ausgang. Ein Über
 | Einen passenden Knoten hinzufügen | Eine Verbindung ziehen und auf einer leeren Stelle loslassen. Das Menü listet nur Knoten, die sie annehmen, und der gewählte ist gleich verbunden. Auch Knoten zeigen, die nicht passen listet alle |
 | Einen Knoten in eine Verbindung setzen | Doppelklick auf die Verbindung und einen Knoten wählen, oder einen losen Knoten darauf fallen lassen |
 | Eine Verbindung entfernen | Den verbundenen Eingang wegziehen |
-| Einen Wert ändern | Am Wertefeld ziehen, oder doppelklicken und eine Zahl oder eine Formel eintippen |
+| Einen Wert ändern | Am Wertefeld ziehen (mit Umschalt feiner), oder doppelklicken und eine Zahl oder eine Formel eintippen |
 | Die Einstellungen eines Knotens öffnen | Doppelklick auf seinen Titel |
 | Einen Eingang zum Regler machen | Rechtsklick auf den Knoten, Einen Eingang zum Regler machen |
-| Einen Knoten kopieren | Mit Alt ziehen |
+| Einen Knoten kopieren | Erst Alt drücken, dann den Knoten ziehen |
 | Mehrere wählen | Strg+Klick auf Knoten, oder Umschalt+Ziehen auf einer leeren Stelle für einen Rahmen |
 | Die Ansicht verschieben | Mittlere Maustaste, an einer leeren Stelle ziehen oder das Mausrad (mit Umschalt seitlich) |
 | Zoomen | Strg und Mausrad |
@@ -9783,7 +9850,7 @@ Eine Gruppe macht aus mehreren Knoten einen. So bleibt ein großer Graph übersi
 4. Mit Deine Gruppen im Hinzufügen-Menü setzt du sie noch einmal ein. Änderst du eine Gruppe, ändert sich jede Kopie davon in diesem Effekt.
 
 - Gruppen können Gruppen enthalten, bis zu 4 Stufen.
-- In einer Gruppe wird kein Shader gebaut. Der Effekt wird geprüft, wenn du zurückgehst. Die Live-Zahlen und der Monitor gehen auch in einer Gruppe.
+- In einer Gruppe zeigt die Zeile unter dem Graphen keine Fehler. Ob der ganze Effekt stimmt, siehst du dort, wenn du zurückgehst. Gespeichert wird trotzdem nach jeder Änderung, ein laufender Effekt ändert sich also gleich mit. Die Live-Zahlen und der Monitor gehen auch in einer Gruppe.
 - Rückgängig beginnt neu, wenn du eine Gruppe öffnest oder verlässt.
 - Der Output-Knoten kann nicht in einer Gruppe liegen.
 
@@ -9913,10 +9980,10 @@ Es gibt 171 Knoten. Ihre Namen, Pins und Optionen sind in jeder Sprache englisch
 | Knoten | Was er macht | Eingänge | Optionen | Ausgänge |
 | --- | --- | --- | --- | --- |
 | Picture | Das Bild, das in den Effekt kommt, mit Alpha. | - | - | Colour |
-| Previous Picture | Das fertige Bild des vorigen Frames, für Feedback. Braucht einen zweiten Bildpuffer. | - | - | Colour |
+| Previous Picture | Das Bild, das dieser Effekt im vorigen Frame gemacht hat, für Spuren und Echos. Braucht einen zweiten Bildpuffer. | - | - | Colour |
 | UV | Die Position im Bild, von 0 bis 1 ab der linken unteren Ecke. | - | - | UV |
 | Centered UV | Die Position mit 0,0 in der Mitte, x mit dem Seitenverhältnis korrigiert. | - | - | UV |
-| Time | Sekunden seit dem Start des Programms. | - | - | Seconds |
+| Time | Die laufende Zeit in Sekunden. In einer Quelle folgt sie Geschwindigkeit und Pause des Clips. | - | - | Seconds |
 | Beat | Die Beat-Position, sie zählt mit jedem Beat um eins hoch. | - | - | Beats |
 | Audio | Die Audio-Analyse: Bass, Mitten, Höhen, der Gesamtpegel und der Kick-Impuls. | - | - | Bass, Mid, High, Level, Kick |
 | Spectrum | Das Audio-Spektrum an einer Position von 0 (tief) bis 1 (hoch). | Position | - | Value |
@@ -10046,7 +10113,7 @@ Es gibt 171 Knoten. Ihre Namen, Pins und Optionen sind in jeder Sprache englisch
 | Polygon | Eine regelmäßige Form mit 3 bis 12 Seiten. | Position, Sides, Radius, Softness | - | Mask |
 | Star | Ein Stern mit 2 bis 16 Zacken; Inner legt fest, wie tief die Zacken gehen. | Position, Points, Radius, Inner, Softness | - | Mask |
 | Ring | Eine Kreislinie mit einer Dicke. | Position, Radius, Thickness, Softness | - | Mask |
-| Line | Eine gerade Linie durch die Position in einem Winkel. | Position, Angle, Width, Softness | - | Mask |
+| Line | Eine gerade Linie durch die Mitte, mit Winkel und Breite. | Position, Angle, Width, Softness | - | Mask |
 | Checker | Ein Schachbrettmuster mit quadratischen Feldern. | UV, Cells | - | Value |
 | Stripes | Weiche Streifen in einem Winkel, die sich bewegen können. | UV, Frequency, Angle, Speed | - | Value |
 | Path | Eine Linie durch bis zu sechs Punkte, offen oder geschlossen. Gibt den Abstand zur Linie, ob du innen bist und die Stelle auf der Linie. Trim schneidet ein Stück heraus, Move verschiebt einzelne Punkte. | UV, Trim From, Trim To, Move 1, Move 2, Move 3, Move 4, Move 5, Move 6 | Points (2 bis 6, ganze Zahlen); Closed (Open, Closed); X 1 bis X 6 und Y 1 bis Y 6 (-2 bis 2) | Distance, Inside, Along |
@@ -10186,6 +10253,7 @@ Macht eine Änderung den Graphen ungültig, läuft die letzte gute Version des E
 | --- | --- |
 | Knoten und Verbindungen in einem Graphen | 96 und 256 |
 | Knoten und Verbindungen nach dem Einsetzen der Gruppen | 384 und 1.024 |
+| Knoten in den Gruppen aller Sammlungen zusammen | 4.096 |
 | Regler eines Effekts | 16, mit Beschriftungen bis 24 Zeichen |
 | Zugriffe auf das Bild pro Pixel | 64 (Blur zählt seine Messpunkte, Edges zählt 4) |
 | Verschiedene Live-Werte (Makros, MIDI, OSC, Werte des Programms, Uhr, Datum) | 32 |
@@ -10505,11 +10573,14 @@ Du hast die Show zu Hause gebaut und spielst sie auf einem anderen Rechner. Ein 
 | Kommt im Paket mit | Bleibt zurück |
 | --- | --- |
 | Decks, Clips, Effekte, Farben, Makros | Plugins. Der andere PC braucht sie installiert |
-| Deine Bilder, Videos, Shader, Modelle, Texte, Bildfolgen, eigenen Übergänge und Video-Übergänge | Die Wahl von Audiogerät, Kamera, NDI-Sender |
-| Das Line-up mit Decks und Farben | Das Notfallbild, es gehört zu den Einstellungen des PCs |
+| Deine Bilder, Videos, Shader, Modelle, Bildfolgen, eigenen Übergänge und Video-Übergänge | Text-Clips, Partikel-Clips, Clip-Listen und eigene Schriften, siehe unten |
+| Das Line-up mit Decks, Logos und Farben | Das Notfallbild, es gehört zu den Einstellungen des PCs |
+| Deine eigenen Knoten-Effekte | Die Bilder und LUTs in ihnen und Mixer aus Knoten, siehe [Einen Effekt weitergeben](#nodes/nodes-files) |
 | Presets und Venue-Setups, die du anhakst | OBS mit seinen Szenen und dem Stream-Schlüssel |
 | Cue-Liste und Zeitleiste, wenn du sie anhakst | Grafiktreiber und FFmpeg |
-| MIDI-, OSC- und DMX-Zuordnungen und Tastenkürzel, mit Meine Steuerung einpacken | Die Schalter für Spout und NDI |
+| MIDI-, OSC- und DMX-Zuordnungen und Tastenkürzel, mit Meine Steuerung einpacken | Die Wahl von Audiogerät, Kamera und NDI-Sender und die Schalter für Spout und NDI |
+
+Text-Clips, Partikel-Clips und Clip-Listen kopierst du von Hand, sonst bleiben ihre Zellen auf dem anderen PC leer. Nimm dafür die Ordner `texts`, `particles`, `cliplists` und `fonts` aus deinem [Datenordner](#files/data-where) und leg sie in den Datenordner des anderen PCs. Auch Videos, die nur in einer Clip-Liste stehen, fehlen im Paket. Prüfen, was hineinkommt nennt diese Clips bei den Live-Quellen, mit dem Wort Generator davor.
 
 ## Packen {#move-pack}
 
@@ -11169,7 +11240,7 @@ Du findest sie unter Ausgabe- und Speicherwächter: Ausgabebild überwachen und 
 
 Nichts davon musst du einschalten.
 
-- **Kein Ruhezustand während der Show.** Solange ein Ausgabefenster, ein Stream, eine Aufnahme oder ein Offline-Render läuft oder jemand dein Bild über NDI, OMT, SDI oder die Webcam empfängt, geht der Computer nicht in den Ruhezustand, und der Bildschirm bleibt an. Danach gelten wieder die normalen Einstellungen deines Systems. Bei Spout sieht NyrexVJ nicht, ob ein anderes Programm das Bild holt. Ist Spout dein einziger Ausgang, schalt Ruhezustand und Bildschirmschoner in Windows von Hand aus.
+- **Kein Ruhezustand während der Show.** Solange ein Ausgabefenster, ein Stream, eine Aufnahme oder ein Offline-Render läuft, dieser Computer als [Hot-Standby](#sync/sync-failover) wartet oder jemand dein Bild über NDI, OMT, SDI oder die Webcam empfängt, geht der Computer nicht in den Ruhezustand, und der Bildschirm bleibt an. Danach gelten wieder die normalen Einstellungen deines Systems. Bei Spout sieht NyrexVJ nicht, ob ein anderes Programm das Bild holt. Ist Spout dein einziger Ausgang, schalt Ruhezustand und Bildschirmschoner in Windows von Hand aus.
 - **Langsame Empfänger bremsen dich nicht.** NDI, OMT, SDI und die Webcam senden in eigenen Threads. Ist ein Empfänger langsam, springt nur sein Bild.
 - **Langsame Laufwerke halten dich nicht auf.** Ein Video auf einem USB-Stick oder Netzlaufwerk, das nicht mehr antwortet, behält sein letztes Bild. Den Clip wechseln oder das Programm schließen kannst du wie immer.
 - **Alles ist vorbereitet.** Effekte, Shader und Übergänge der geladenen Show werden im Hintergrund gebaut, ein Deckwechsel wartet also nicht auf den Grafiktreiber.
@@ -11189,7 +11260,7 @@ Steck bei einem Laptop das Netzteil an. NyrexVJ bittet Windows, es nicht zu brem
 | 3D-Modelle | Nach der Zahl der Dreiecke, auf jeder Ebene, die sie zeigt |
 | Live-Quellen | Schließen drei Sekunden nach der letzten Nutzung |
 
-Mehrere einfache Effekte hintereinander lassen sich als ein [Der Knoten-Effekt-Editor](#nodes) bauen, das ist ein einziger Durchgang.
+Mehrere einfache Effekte hintereinander lassen sich als ein einziger [Knoten-Effekt](#nodes) bauen, das ist nur ein Durchgang.
 
 ## Gemessene Zahlen {#perf-numbers}
 
@@ -11265,7 +11336,7 @@ Abschnitte, die sich ein- und ausschalten lassen, zum Beispiel Art-Net-Ausgabe o
 
 ### Eine Seite zurücksetzen {#settings-reset}
 
-Diese Seite zurücksetzen oben rechts auf einer Seite stellt ihre Werte auf den Anfang zurück. Es fragt vorher nach. Deine Geräte, Ordner, Namen, Adressen, Zuordnungen und Listen bleiben, wie sie sind. Auf den Seiten Stream, Plugins, Fehlerbericht und Info gibt es den Knopf nicht, und `Strg+Z` macht das Zurücksetzen nicht rückgängig.
+Diese Seite zurücksetzen oben rechts auf einer Seite stellt ihre Werte auf den Anfang zurück. Es fragt vorher nach. Deine Geräte, Ordner, Namen, Adressen, Ports, Universen, Zuordnungen und Listen bleiben, wie sie sind. Auf den Seiten Stream, Plugins, Fehlerbericht und Info gibt es den Knopf nicht, und auf der Seite Aufnahme ist er gesperrt, solange eine Aufnahme läuft. `Strg+Z` macht das Zurücksetzen nicht rückgängig.
 
 ## Wohin eine Einstellung gewandert ist {#settings-moved}
 
@@ -12550,7 +12621,7 @@ Wörter, die VJs, DJs und Lichtleute benutzen, als wüsste sie jeder, jedes in e
 | [Lineares Licht](#color/color-linear) | Mischt die Ebenen so, wie sich echtes Licht addiert. Experimentell, am Anfang aus. |
 | [Look](#show-tools/looks) | Die Werte aller Ebenen, Effekte und des Masters unter einem Namen. Du blendest dorthin, und die Clips laufen weiter. Ein Werks-Look ist ein fertiges Preset. |
 | [LTC](#sync/timecode) | Timecode, der als Ton über einen Audio-Eingang ankommt. |
-| [Luma Matte](#decks/video-transitions) | Ein Video in Graustufen, das bei einem Wechsel entscheidet, wo das neue Bild zuerst erscheint. |
+| [Luma-Matte](#decks/video-transitions) | Ein Video in Graustufen, das bei einem Wechsel entscheidet, wo das neue Bild zuerst erscheint. |
 | [LUT](#color/color-lut) | Eine Tabelle, die jede Farbe in eine andere umrechnet, also ein fertiger Farblook. |
 | [Makro](#modulation/macros) | Ein Regler, der viele Werte auf einmal bewegt. |
 | [Maske](#outputs/warp-masks) | Eine Form, die einen Teil der Ausgabe verdeckt, zum Beispiel neben einer runden Leinwand. |
@@ -12589,7 +12660,7 @@ Wörter, die VJs, DJs und Lichtleute benutzen, als wüsste sie jeder, jedes in e
 | [Steuerziel](#modulation/control-targets) | Etwas, das sich von außen bewegen lässt, etwa `master/level`. MIDI, OSC, Webseite und Zeitleiste benutzen dieselben Namen. |
 | [Stinger](#decks/video-transitions) | Ein kurzes Video mit Transparenz, zum Beispiel ein fliegendes Logo, das über einen Wechsel läuft. |
 | [Stream-Schlüssel](#stream-to-vrchat) | Das Geheimnis, mit dem du auf deinen Kanal streamst. Wer es hat, kann als du streamen. |
-| [Strobe](#effects/strobe) | Blitzlicht. Neue blitzen höchstens dreimal pro Sekunde, denn schnellere Blitze können Gästen mit Epilepsie schaden. |
+| [Strobe](#effects/strobe) | Blitzlicht. Neue blitzen zusammen höchstens dreimal pro Sekunde, denn schnellere Blitze können Gästen mit Epilepsie schaden. |
 | [Tap-Tempo](#modulation/tempo-details) | Du tippst die Leertaste im Takt, und NyrexVJ übernimmt das Tempo. |
 | [Timecode](#sync/timecode) | Ein Signal, das auf das Bild genau sagt, wo in der Show du bist. Es kommt als LTC oder MTC. |
 | [Token](#control/web) | Der Schlüssel zur Web-Oberfläche. Er steht in den Einstellungen. |

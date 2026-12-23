@@ -1,0 +1,147 @@
+wait 60
+seconds 8
+front ###audio
+front ###deck
+
+open "Line-up"
+wait 10
+place ###lineUpWindow 420 60 900 640
+click "=23:00" ###lineUpWindow
+away
+seconds 6
+picture line-up
+close "Line-up"
+
+send deck/prepare 1
+wait 20
+front ###deck
+clickcell 1 3
+clickcell 2 3
+clickcell 3 2
+away
+seconds 5
+picture prepare-deck
+send deck/prepare 0
+wait 10
+
+front ###master
+click "Still picture" ###master
+wait 10
+send column/4 1
+away
+seconds 4
+picture still-picture
+click "Still picture" ###master
+wait 10
+send column/1 1
+
+settings 3 "Still picture and emergency picture" "Emergency picture"
+wait 10
+place ###settingsWindow 340 60 980 640
+away
+seconds 5
+picture emergency-picture
+closeall
+
+open "Event automation"
+wait 10
+place ###eventWindow 420 60 860 620
+click "Status" ###eventWindow
+away
+wait 20
+picture event-rules
+close "Event automation"
+
+open "Transitions"
+wait 10
+place ###transitionsWindow 330 30 1240 760
+seconds 4
+pointat transitionGrid 560 420
+seconds 3
+picture transitions
+click "Video" ###transitionsWindow
+wait 10
+clickat transitionGrid 60 40
+away
+seconds 2.6
+picture video-transition
+close "Transitions"
+
+settings 6
+wait 10
+place ###settingsWindow 340 60 980 640
+scroll settingsPage "Input from a light program" 10
+away
+seconds 3
+picture light-input
+
+settings 14
+wait 10
+place ###settingsWindow 340 20 980 840
+seconds 4
+scroll settingsPage "Start network output" 300
+click "Start network output" settingsPage
+away
+seconds 12
+picture settings-stream
+click "Stop network output" settingsPage
+closeall
+
+settings 3
+wait 10
+place ###settingsWindow 240 20 1120 840
+click "Open all" settingsPage
+wait 20
+click "=Output 1 *|Ausgabe 1 *" settingsPage
+away
+seconds 3
+scroll settingsPage "Slices of this output" 10
+away
+seconds 2
+picture world-screens
+scrollto settingsPage 0
+click "=Output 2 *|Ausgabe 2 *" settingsPage
+away
+seconds 3
+scroll settingsPage "Slices of this output" 10
+clickat settingsPage 430 300
+clickat settingsPage 640 300 ctrl
+away
+seconds 2
+picture slices
+scrollto settingsPage 0
+click "Close all" settingsPage
+closeall
+
+open "Timeline"
+wait 20
+place ###timeline 130 150 1320 620
+click "Fit" ###timeline
+send timeline/position 0.28
+clickat ###timeline 470 148
+away
+seconds 3
+picture timeline
+close "Timeline"
+
+open "Offline render"
+wait 10
+place ###offlineWindow 380 20 860 840
+away
+seconds 5
+picture offline-render
+close "Offline render"
+
+open "Looks"
+wait 10
+place ###looksWindow 700 80 660 560
+click "look" ###looksWindow 2
+away
+seconds 4
+picture looks
+close "Looks"
+
+size 1920 1080
+send deck/6 1
+seconds 20
+output club-stage

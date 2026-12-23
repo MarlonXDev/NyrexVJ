@@ -20,7 +20,8 @@ The source is the only place that is edited by hand. The program embeds it at bu
 | `CMakeLists.txt` | `nyrexvj_embed_text(nvjManualEn ...)` and `nvjManualDe` embed the two files. The program holds no manual file at run time. |
 | `tests/test_manual.cpp`, `tests/data/manual_fixture.md`, `tests/data/manual_fixture.outline.txt` | `nvj_manual_tests`. |
 | `scripts/build_manual_site.py` | Generates the website pages from the manual and checks the website. |
-| `scripts/make_manual_shots.py`, `scripts/manual_shots/seed/` | Makes the pictures of the website with the program itself. |
+| `scripts/make_manual_shots.py`, `scripts/manual_shots/` | Makes the pictures of the website with the program itself. |
+| `src/app/picture_script.cpp` | Carries out the steps of these pictures inside the program. |
 | `site/manual/`, `site/de/handbuch/`, `site/assets/manual/` | Generated pages and the pictures. Do not edit the pages by hand. |
 
 ## In the program
@@ -97,11 +98,39 @@ The script stops with a message if one of the new places does not exist, or if a
 
 ## Making the pictures
 
-`scripts/make_manual_shots.py --binary <NyrexVJ>` starts the program 16 times per language with `--screenshot`, cuts the regions listed in the script and writes WebP files to `site/assets/manual/en/` and `de/`. It needs a display with a screen larger than 1600 x 900 (for example `Xvfb :98 -screen 0 1920x1080x24`), because the window is 1600 x 900 and the mouse pointer is moved to the screen corner outside it, so that no tooltip is open. The node editor and the timeline start from `scripts/manual_shots/seed/` (four example effects and a small timeline with three lanes and three cues). Use `--only name` to remake single pictures and `--langs en` for one language.
+`scripts/make_manual_shots.py --binary <NyrexVJ>` starts the program twice per language, lets it play a written sequence and cuts the pictures out of the saved windows. The WebP files go to `site/assets/manual/en/` and `de/`.
 
-`--readme` makes the four pictures of the two readmes instead (`docs/screenshot-main.png`, `screenshot-audio.png`, `screenshot-creator.png` and `screenshot-nodes.png`, with `-de` added to the name for German). The whole window is cut at the top of the status bar, so none of the pictures, in the readmes or on the website, shows the version number and they stay valid after a release.
+- `scripts/manual_shots/tour.txt` goes through the windows of a new installation, `evening.txt` through a night with four DJs: line-up, prepared deck, emergency picture, outputs, stream and timeline.
+- `CUTS` in `make_manual_shots.py` names, for every file, the sequence, the picture in it and the windows (or the box) that are cut out.
+- `scripts/manual_shots/show.py` writes the data folder: decks, line-up, looks, outputs, timeline, rules, two 3D scenes, a text and a video for a transition. All names in it are made up.
+- `scripts/manual_shots/helpers.py` plays a loop in a PulseAudio server of its own under the name of a browser, takes the stream with FFmpeg and sends Art-Net like a light program, everything on 127.0.0.1. It also sets the time zone so that the clock of the program says 22:46.
 
-The pictures show the Mesa software renderer's output of the clips, so frame rates in them (4 or 5 FPS) are not what a graphics card gives. Make new pictures after a change of the interface and run the website script again.
+It needs a display with a screen larger than 1600 x 900 (for example `Xvfb :98 -screen 0 1920x1080x24`), because the window is 1600 x 900 and the mouse pointer is moved to the screen corner outside it, and it needs `pulseaudio`, `paplay`, `pactl` and `ffmpeg`. If one of them is missing the script says which pictures suffer. `--only name` remakes single pictures (the whole sequence still runs), `--langs en` and `--runs tour` limit the runs, `--keep folder` keeps the saved windows and `--cut-only` cuts them again without the program.
+
+The program plays a sequence when `--interface-uitest` finds the name of the file in `NYREXVJ_UITEST_SCRIPT` and a folder for the pictures in `NYREXVJ_UITEST_SHOTS`. One command per line, quotes keep words together. A label is the English text of the interface and is translated by the program. `=` in front of it means that it stands on the screen just like this, and `=English|German` gives one for each language. A window is named by the end of its internal name, for example `###settingsWindow`, `settingsPage` or `##Combo` for an open list.
+
+| Command | What it does |
+| --- | --- |
+| `wait 20`, `seconds 3` | Waits for frames or for time. |
+| `open "Line-up"`, `close "Line-up"`, `closeall` | Opens or closes a window of the menu Window. `closeall` closes all of them, the settings and every menu. |
+| `settings 6 ["Section" "Setting"]` | Opens a page of the settings and scrolls to a setting. |
+| `place WINDOW x y width height`, `front WINDOW` | Moves a window, brings it to the front. |
+| `scroll WINDOW "Label" 20`, `scrollto WINDOW 0` | Scrolls until the label is 20 pixels below the top, or to a position. |
+| `click "Label" WINDOW [number] [right] [double] [ctrl]` | Clicks the first item with this label, or the one with this number (from 0). `point` only goes there. |
+| `clickat WINDOW x y`, `pointat WINDOW x y` | The same for a place in a window. `screen` as the window counts from the corner of the program. |
+| `clickcell layer column`, `pointcell layer column` | The same for a cell of the deck, from 1. |
+| `hold`, `release`, `wheel 3`, `away` | Holds the left button, lets it go, turns the wheel, takes the pointer away. |
+| `key Ctrl+F`, `type "vsync"` | Presses a key, types a text. |
+| `send deck/2 1` | Moves a control, with the names that MIDI and OSC use. |
+| `size 960 540` | Sets the picture size. |
+| `picture name` | Saves the window as `name.png` and the places of all windows in `areas.txt`. |
+| `output name` | Saves the finished picture of the show. |
+
+A label that is not on the screen, an unknown window or an unknown command goes into the log as `Picture script: ...`, the script prints it, and the program ends with an error.
+
+`--readme` also makes the four pictures of the two readmes (`docs/screenshot-main.png`, `screenshot-audio.png`, `screenshot-creator.png` and `screenshot-nodes.png`, with `-de` added to the name for German). The window is cut at the top of the status bar, so none of the pictures shows the version number and they stay valid after a release.
+
+The clips in the pictures are drawn by the software renderer of Mesa. The window Output leaves out the frame rate while a sequence runs, because it would say nothing about a graphics card. Look at every new picture before it is committed. Make new pictures after a change of the interface and run the website script again.
 
 ## Not checked
 

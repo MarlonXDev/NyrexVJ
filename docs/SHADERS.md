@@ -377,4 +377,4 @@ If a shader does not compile, its tile stays dark and the Clip window shows the 
 
 ## Not built
 
-In the editor: autocompletion, search and replace, several open files at once, a shader debugger, recovery files for unsaved text, a preview of image filters, and media channels in the preview. Also not built: ISF vertex shaders.
+In the editor: autocompletion, several open files at once, a shader debugger, recovery files for unsaved text, a preview of image filters, and media channels in the preview. Also not built: ISF vertex shaders.

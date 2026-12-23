@@ -1,0 +1,247 @@
+wait 60
+front ###communityPackagesWindow
+away
+wait 20
+picture community-packages
+key Escape
+
+size 1920 1080
+send column/1 1
+front ###clip
+front ###audio
+front ###deck
+away
+seconds 4
+picture main-window
+size 960 540
+
+front ###status
+away
+seconds 2
+picture status-window
+
+settings 6
+wait 10
+scroll settingsPage "Draw the strip into the video" 80
+click "Draw the strip into the video" settingsPage
+closeall
+front ###master
+away
+wait 20
+picture master-window
+settings 6
+wait 10
+scroll settingsPage "Draw the strip into the video" 80
+click "Draw the strip into the video" settingsPage
+closeall
+
+front ###trigger
+click "##transition" ###trigger
+wait 10
+scroll ##Combo "=transition_iris" 60
+click "=transition_iris" ##Combo
+away
+wait 20
+picture trigger-window
+front ###clip
+
+front ###browser
+click "Library" ###browser
+click "Clips" ###browser
+away
+seconds 5
+picture library
+click "Effects" ###browser
+away
+seconds 3
+picture effects-library
+click "Presets" ###browser
+wait 10
+scroll ###browser "Trash" 330
+away
+wait 10
+picture presets
+click "Trash" ###browser
+wait 12
+picture preset-trash
+closeall
+
+front ###audio
+away
+seconds 3
+picture audio-tab
+click "##audiosource" ###audio
+away
+seconds 2
+picture one-program
+closeall
+
+settings 0
+away
+seconds 1
+picture settings-general
+settings 2
+seconds 3
+picture settings-audio
+settings 3
+seconds 2
+picture settings-output
+settings 5
+seconds 2
+picture settings-control
+settings 6
+seconds 2
+picture settings-stage
+settings 7
+seconds 2
+picture settings-sync
+settings 10
+seconds 3
+picture settings-performance
+settings 15
+seconds 3
+picture settings-video
+settings 3
+key Ctrl+F
+type "vsync"
+wait 30
+picture settings-search
+key Escape
+closeall
+
+click "Window" ##MainMenuBar
+away
+wait 10
+picture window-menu
+closeall
+
+front ###deck
+pointcell 2 6
+hold
+pointcell 2 5
+pointcell 2 4
+wait 10
+picture drag-swap
+key Escape
+release
+away
+
+open "User manual"
+wait 20
+click "=Quick start in 10 minutes|Schnellstart in 10 Minuten" ###manualWindow
+away
+seconds 3
+picture manual-window
+close "User manual"
+
+click "File" ##MainMenuBar
+click "Export show package..." ##Menu_00
+wait 20
+click "Check what goes in" ###showPackageWindow
+away
+seconds 3
+picture show-packages
+front ###showPackageWindow
+key Escape
+
+open "Text and particles"
+wait 20
+click "Text" ###generatorWindow
+click "##savedTexts" ###generatorWindow
+wait 10
+click "=Friday Night|Freitagnacht" ##Combo
+away
+seconds 5
+picture generators
+click "Particles" ###generatorWindow
+click "##startFrom" ###generatorWindow
+wait 10
+scroll ##Combo "=GPU Nebula" 60
+click "=GPU Nebula" ##Combo
+away
+seconds 10
+picture gpu-particles
+close "Text and particles"
+
+open "Effect chains"
+wait 20
+click "=Neon Glow" ###chainWindow
+away
+seconds 3
+picture effect-chains
+close "Effect chains"
+
+open "Clip Creator"
+wait 20
+click "File" ###creator
+click "Open" ##Menu_00
+wait 10
+click "=Gold sphere|Goldkugel" ##Menu_01
+seconds 5
+click "##row" creatorList 1
+away
+seconds 5
+picture creator
+click "File" ###creator
+click "Open" ##Menu_00
+wait 10
+click "=LED wall|LED-Wand" ##Menu_01
+seconds 5
+click "##row" creatorList 1
+wait 10
+scroll creatorInspector "Material" 14
+away
+seconds 5
+picture led-wall
+close "Clip Creator"
+
+open "Node effect editor"
+wait 20
+click "Examples" ###nodeeditor
+away
+wait 20
+picture node-examples
+click "Open" ###nodeExamples 5
+wait 20
+click "Examples" ###nodeeditor
+wait 10
+key Home
+click "Monitor" ###nodeeditor
+wait 10
+clickat ###nodeeditor 560 330
+away
+seconds 5
+picture node-editor
+close "Node effect editor"
+
+click "Output" ##MainMenuBar
+click "Snapshot into a clip" ##Menu_00
+seconds 3
+click "File" ##MainMenuBar
+click "Save the show" ##Menu_00
+wait 10
+click "Save" ###saveShow
+seconds 3
+click "Output" ##MainMenuBar
+click "Send via NDI" ##Menu_00
+seconds 6
+open "Messages"
+wait 10
+place ###messagesWindow 470 24 560 230
+away
+wait 10
+picture messages
+close "Messages"
+
+front ###master
+wait 10
+scroll ###master "Copy effects" 14
+click "##effect" ###master 0
+type "Strobe"
+wait 10
+click "=Strobe" ##Combo
+wait 10
+scroll ###master "Copy effects" 14
+away
+seconds 2
+picture strobe-limit

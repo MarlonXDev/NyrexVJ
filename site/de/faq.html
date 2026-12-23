@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NyrexVJ - Fragen und Antworten</title>
-<meta name="description" content="Antworten auf häufige Fragen zu NyrexVJ: Lizenz, Systeme, Updates, VRChat, OBS, Ton, Leistung, Videoformate, Datenschutz und Hilfe.">
+<meta name="description" content="Antworten auf häufige Fragen zu NyrexVJ: der Ton eines Programms, macOS, Streams an mehrere Orte, Upload, Abstürze, VRChat auf demselben PC, Updates, Lizenz und Hilfe.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#1f1f1e">
@@ -37,43 +37,78 @@
 <div class="wrap">
 <h1>Fragen und Antworten</h1>
 <p class="lead">Kurze Antworten. Die meisten führen zu dem Kapitel im Handbuch, in dem die lange steht.</p>
+<p class="small">Geprüft an Version 0.137.0.</p>
 </div>
 </div>
-<section class="sec follow">
 <div class="wrap">
+<div class="guide">
+<nav class="side" id="groups" aria-label="Auf dieser Seite"><ul><li><a href="#general">Allgemein</a></li><li><a href="#sound">Ton</a></li><li><a href="#stream">Streamen und VRChat</a></li><li><a href="#show">Während der Show</a></li><li><a href="#install">Installieren und aktualisieren</a></li><li><a href="#help">Hilfe und Mitmachen</a></li></ul></nav>
+<div>
+<section class="qa" id="general">
 <h2>Allgemein</h2>
 <div class="faq">
 <details><summary>Kostet es etwas?</summary><p>Nein. NyrexVJ ist Open Source unter der MIT-Lizenz. Du darfst es auf bezahlten Events benutzen, ändern und weitergeben. Es gibt kein Konto und keine Werbung.</p></details>
 <details><summary>Ist es reif für ein echtes Event?</summary><p>Entscheide das nach deiner eigenen Probe. Es ist jung, ändert sich oft, und die meiste Hardware wurde nie in einem festgehaltenen Test ausprobiert. <a href="events.html#tested">Was getestet wurde</a></p></details>
-<details><summary>Brauche ich Internet?</summary><p>Nur für die Suche nach Updates und für Dinge, die du anforderst, etwa die FFmpeg-Bibliotheken, ein offizielles Plugin oder das Modell zum Erkennen von Personen. Die Show selbst läuft offline.</p></details>
+<details><summary>Brauche ich Internet?</summary><p>Nur für die Suche nach Updates, für einen Stream und für Dinge, die du anforderst, etwa die FFmpeg-Bibliotheken, ein offizielles Plugin oder das Modell zum Erkennen von Personen. Die Show selbst läuft offline.</p></details>
 <details><summary>Sammelt das Programm Daten über mich?</summary><p>Nein. Es fragt GitHub nach neuen Versionen, das kannst du abschalten, und schickt nichts über dich oder deine Show. Ein Fehlerbericht ist eine Datei, die du selbst liest und hochlädst.</p></details>
 </div>
+</section>
+<section class="qa" id="sound">
+<h2>Ton</h2>
+<div class="faq">
+<details><summary>Kann es nur auf YouTube Music oder nur auf den Browser hören?</summary><p>Ja. Starte die Musik, öffne den Tab Audio, Audioquelle, und wähl den Browser unter Ein Programm. Anrufe, Spiele und Töne von Nachrichten bewegen das Bild dann nicht. Es braucht Windows 10 ab Version 2004 oder Linux mit PulseAudio oder PipeWire. Ausprobiert wurde es unter Linux, ein festgehaltener Test unter Windows fehlt noch. <a href="handbuch/one-program-sound.html">Nur den Ton eines Programms</a></p></details>
+<details><summary>Kann es auf einen einzelnen Tab hören?</summary><p>Nein, ein Browser wird als Ganzes gehört. Nimm einen zweiten Browser nur für die Musik, zum Beispiel Edge für die Musik und Chrome für alles andere. YouTube Music, das du aus dem Menü eines Browsers als App installierst, gehört weiter zu diesem Browser.</p></details>
+<details><summary>Geht das auf dem Mac?</summary><p>Nein. Unter macOS schickst du das Programm an ein virtuelles Gerät wie BlackHole und wählst dieses Gerät in NyrexVJ. Auch der ganze Systemton braucht dort diesen Weg.</p></details>
+<details><summary>Ich habe den Browser geschlossen. Muss ich ihn neu wählen?</summary><p>Nein. NyrexVJ merkt sich das Programm unter seinem Namen, wartet und verbindet sich von selbst, wenn es wieder spielt. Bis dahin folgen die Visuals der Beat-Uhr.</p></details>
+<details><summary>Nichts bewegt sich mit der Musik. Warum?</summary><p>Schau auf die Anzeigen im Tab Audio. Stehen sie still, kommt kein Ton an: Wähl eine andere Quelle. Bewegen sie sich, hört noch kein Effekt und keine Ebene darauf. <a href="handbuch/troubleshooting.html#no-reaction">Die Visuals reagieren nicht</a></p></details>
+</div>
+</section>
+<section class="qa" id="stream">
+<h2>Streamen und VRChat</h2>
+<div class="faq">
+<details><summary>Geht es mit VRChat?</summary><p>Ja, als Stream in die Welt, mit einem Streifen für VRSL-Lichter und mit Parametern für deinen Avatar. <a href="vrchat.html">NyrexVJ und VRChat</a></p></details>
+<details><summary>Kann es mit Ton streamen?</summary><p>Ja. Wähl unter Einstellungen, Stream einen Eingang, ein Programm, den Mix oder die Clips als Ton der Netzwerk-Ausgabe. Ein Stream, der ohne Ton gestartet wurde, bleibt stumm, wähl die Quelle also vorher.</p></details>
+<details><summary>Kann ich an mehrere Orte gleichzeitig streamen?</summary><p>Ja, an bis zu vier. Alle bekommen dasselbe Bild mit derselben Bitrate, der Dienst mit der niedrigsten Grenze bestimmt sie also. Brauchen die Orte verschiedene Bitraten, streame an einen aus NyrexVJ und an den anderen aus OBS.</p></details>
+<details><summary>Wie schnell muss mein Upload sein?</summary><p>Zähl die Bitraten aller Ziele zusammen, Bild und Ton, und hab eineinhalb Mal so viel. Ein Ziel mit 4000 kbit/s und Ton braucht etwa 6 Mbit/s, zwei etwa 13, vier etwa 25. Miss ihn zur Uhrzeit des Events.</p></details>
+<details><summary>Kann jemand meinen Streamschlüssel lesen?</summary><p>Er ist auf der Seite verdeckt und liegt in stream_secrets.json im Datenordner, getrennt von den Einstellungen. Er steht nicht in der Show, dem Protokoll oder einem Fehlerbericht. Drück nicht auf Anzeigen daneben, während du deinen Bildschirm teilst.</p></details>
+<details><summary>OBS zeigt nichts. Was nun?</summary><p>Unter Windows braucht OBS das Spout2-Plugin, und im Menü Ausgabe muss Per Spout an OBS senden angekreuzt sein. <a href="handbuch/troubleshooting.html#obs-nothing">OBS zeigt nichts</a></p></details>
+</div>
+</section>
+<section class="qa" id="show">
+<h2>Während der Show</h2>
+<div class="faq">
+<details><summary>Läuft es neben VRChat auf einem PC?</summary><p>Dafür ist es gedacht, aber beide wollen die Grafikkarte. Setz eine Bildratenbegrenzung und halt Grafikspeicher für VRChat frei, dann probier es mit der Welt und dem Headset aus, die du benutzt. Eine Messung neben VRChat ist nicht festgehalten. <a href="vrchat.html#same-pc">Ein PC für alles</a></p></details>
+<details><summary>Was passiert nach einem Absturz?</summary><p>Der nächste Start zeigt die gespeicherten Stände mit Uhrzeit, und du wählst einen. Die Show wird nach einer Änderung alle 30 Sekunden gespeichert, es geht also höchstens die letzte halbe Minute verloren. Unter Einstellungen, Allgemein kannst du das Programm von selbst neu starten und den letzten Stand laden lassen. <a href="handbuch/interface.html#crash-recovery">Nach einem Absturz</a></p></details>
+<details><summary>Es ruckelt. Was hilft?</summary><p>Setz eine Bildratenbegrenzung, stell die Ebenen-Auflösung auf Ausgewogen und schau auf der Seite Leistung, welcher Clip oder Effekt die Zeit braucht. <a href="handbuch/stutter.html">Wenn es ruckelt</a></p></details>
+<details><summary>Warum spielt mein Video nicht?</summary><p>Unter Windows und Linux sind die FFmpeg-Bibliotheken nicht dabei. Unter Einstellungen, Video gibt es einen Knopf, der sie holt. Unter macOS stecken sie in der App. <a href="handbuch/troubleshooting.html#video-no-play">Ein Video spielt nicht</a></p></details>
+<details><summary>Ich habe aus Versehen etwas geändert. Kann ich es zurücknehmen?</summary><p>Strg+Z nimmt bis zu 64 Änderungen an der Show zurück: Clips, Effekte, Ebenen, Gruppen und Decks. Gelöschte Presets liegen in einem Papierkorb. Einstellungen gehören nicht dazu. <a href="handbuch/presets.html#undo">Rückgängig und Wiederholen</a></p></details>
+<details><summary>Kann ich meine Resolume-Clips und Shows benutzen?</summary><p>Videos ja, auch DXV, am besten in HAP umgewandelt. Eine Komposition wird zum Teil übernommen. <a href="compare.html">NyrexVJ und Resolume Arena</a></p></details>
+<details><summary>Darf ich die eingebauten Clips im Stream oder in einem Video benutzen?</summary><p>Ja. Sie gehören zum Programm und seiner MIT-Lizenz und werden von eigenen Shadern gezeichnet. Deine eigenen Medien und Pakete von anderen haben ihre eigenen Rechte.</p></details>
+</div>
+</section>
+<section class="qa" id="install">
 <h2>Installieren und aktualisieren</h2>
 <div class="faq">
 <details><summary>Windows zeigt eine blaue Warnung. Ist das normal?</summary><p>Ja, weil die Datei nicht signiert ist. Wähl Weitere Informationen, dann Trotzdem ausführen. Wenn du sichergehen willst, vergleich vorher die Prüfsumme auf der Download-Seite.</p></details>
 <details><summary>macOS sagt, dass es die App nicht prüfen kann.</summary><p>Die App ist nicht von Apple signiert. Öffne die Systemeinstellungen, Datenschutz und Sicherheit, und wähl unter der Meldung zu NyrexVJ Trotzdem öffnen. Das machst du einmal.</p></details>
 <details><summary>Welchen Computer brauche ich?</summary><p>Eine Grafikkarte mit einem Treiber für OpenGL 3.3. Wie stark sie sein muss, hängt von den Clips ab: Flache Muster brauchen wenig, Flüge durch 3D-Räume viel. <a href="download.html#requirements">Systemanforderungen</a></p></details>
 <details><summary>Wie laufen Updates? Kann ich zurück?</summary><p>Das Programm bereitet eine neue Version im Hintergrund vor und wartet, bis du neu startest. Einstellungen, Updates, Versionen zeigt die älteren und installiert die, die du wählst. <a href="handbuch/install.html#updates-intro">Updates</a></p></details>
+<details><summary>Kann ein Update meine Show unterbrechen?</summary><p>Nein. Es startet das Programm nie von selbst neu, und solange eine Ausgabe, ein Stream oder eine Aufnahme läuft, bietet es nur an, beim Beenden zu installieren.</p></details>
 <details><summary>Wo liegen meine Dateien?</summary><p>Im Datenordner, den Datei, Datenordner öffnen zeigt. Updates ersetzen darin nie etwas. <a href="handbuch/files.html">Dateien und der Datenordner</a></p></details>
 </div>
-<h2>Eine Show spielen</h2>
-<div class="faq">
-<details><summary>Geht es mit VRChat?</summary><p>Ja, als Stream in die Welt, mit einem Streifen für VRSL-Lichter und mit Parametern für deinen Avatar. <a href="vrchat.html">NyrexVJ und VRChat</a></p></details>
-<details><summary>OBS zeigt nichts. Was nun?</summary><p>Unter Windows braucht OBS das Spout2-Plugin, und in NyrexVJ muss Per Spout an OBS senden angekreuzt sein. <a href="handbuch/troubleshooting.html#obs-nothing">OBS zeigt nichts</a></p></details>
-<details><summary>Kann es mit Ton streamen?</summary><p>Die Netzwerk-Ausgabe trägt nur das Bild. Für einen Stream mit Ton schick das Bild an OBS und nimm den Ton dort dazu. Eine Aufnahme hat Ton.</p></details>
-<details><summary>Warum spielt mein Video nicht?</summary><p>Unter Windows und Linux sind die FFmpeg-Bibliotheken nicht dabei. Unter Einstellungen, Leistung gibt es einen Knopf, der sie holt. Unter macOS stecken sie in der App. <a href="handbuch/troubleshooting.html#video-no-play">Ein Video spielt nicht</a></p></details>
-<details><summary>Es ruckelt. Was hilft?</summary><p>Setz eine Bildratenbegrenzung, stell die Layer-Auflösung auf Ausgewogen und schau auf der Seite Leistung, welcher Clip oder Effekt die Zeit braucht. <a href="handbuch/performance.html#perf-symptoms">Tipps nach Symptom</a></p></details>
-<details><summary>Kann ich meine Resolume-Clips und Shows benutzen?</summary><p>Videos ja, auch DXV, am besten in HAP umgewandelt. Eine Komposition wird zum Teil übernommen. <a href="compare.html">NyrexVJ und Resolume Arena</a></p></details>
-<details><summary>Darf ich die eingebauten Clips im Stream oder in einem Video benutzen?</summary><p>Ja. Sie gehören zum Programm und seiner MIT-Lizenz und werden von eigenen Shadern gezeichnet. Deine eigenen Medien und Pakete von anderen haben ihre eigenen Rechte.</p></details>
-</div>
+</section>
+<section class="qa" id="help">
 <h2>Hilfe und Mitmachen</h2>
 <div class="faq">
-<details><summary>Wo bekomme ich Hilfe?</summary><p>Drück F1 für das Handbuch, oder fang mit der <a href="handbuch/troubleshooting.html">Fehlersuche</a> an. Für Fehler und Ideen öffne ein <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issue auf GitHub</a>.</p></details>
-<details><summary>Was gehört in einen Fehlerbericht?</summary><p>Was du getan hast, was du erwartet hast und was passiert ist. Einstellungen, Fehlerbericht schreibt Version, System und das Ende des Protokolls in eine Datei, die du anhängen kannst. <a href="handbuch/troubleshooting.html#trouble-report">Einen Bericht zusammenstellen</a></p></details>
+<details><summary>Wo bekomme ich Hilfe?</summary><p>Drück F1 für das Handbuch, oder fang mit der <a href="handbuch/troubleshooting.html#symptoms">Fehlersuche</a> an, sie geht nach dem, was du siehst. Für Fehler und Ideen öffne ein <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issue auf GitHub</a>.</p></details>
+<details><summary>Was gehört in einen Fehlerbericht?</summary><p>Was du getan hast, was du erwartet hast und was passiert ist. Einstellungen, Fehlerbericht schreibt Version, System, das Ende des Protokolls und nach einem Absturz die Stelle im Programm in eine Datei, die du anhängen kannst. <a href="handbuch/troubleshooting.html#trouble-report">Einen Bericht zusammenstellen</a></p></details>
 <details><summary>Kann ich beim Projekt helfen?</summary><p>Ja. Tests auf echter Hardware helfen am meisten, ebenso Korrekturen der Übersetzungen, die meist maschinell entstanden sind. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></p></details>
 </div>
-</div>
 </section>
+<a class="up" href="#groups">Auf dieser Seite</a>
+</div>
+</div>
+</div>
 </main>
 <footer class="footer">
 <div class="wrap">

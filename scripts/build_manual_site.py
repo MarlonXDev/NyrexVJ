@@ -20,6 +20,7 @@ SITE = ROOT / "site"
 GITHUB = "https://github.com/MarlonXDev/NyrexVJ"
 BLOB = GITHUB + "/blob/main/"
 ALLOWED_HOSTS = {"github.com", "docs.github.com"}
+TICK_BOX = '<input type="checkbox">'
 MAX_MANUAL_BYTES = 2 << 20
 
 SPLIT_CHAPTERS = {
@@ -1279,8 +1280,9 @@ def lint_page(name, text, known, problems):
         problems.add(f"{name}: contains an inline event handler")
     if re.search(r"javascript:", text, re.I):
         problems.add(f"{name}: contains a javascript: link")
-    if re.search(r"<(iframe|object|embed|form|input)\b", text, re.I):
-        problems.add(f"{name}: contains an element that is not allowed")
+    for tag in re.findall(r"<(?:iframe|object|embed|form|input)\b[^>]*>", text, re.I):
+        if tag != TICK_BOX:
+            problems.add(f"{name}: contains an element that is not allowed: {tag[:60]}")
     for host in HOST_RE.findall(text):
         if host not in ALLOWED_HOSTS and not is_local_address(host):
             problems.add(f"{name}: link to host '{host}' is not allowed")

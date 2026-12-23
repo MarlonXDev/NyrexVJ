@@ -1,0 +1,94 @@
+[Window][deck]
+Pos=0,16
+Size=1600,421
+Collapsed=0
+DockId=0x00000001
+
+[Window][output]
+Pos=0,623
+Size=495,277
+Collapsed=0
+DockId=0x00000006,0
+
+[Window][preview]
+Pos=0,438
+Size=495,184
+Collapsed=0
+DockId=0x00000005,0
+
+[Window][master]
+Pos=496,438
+Size=386,440
+Collapsed=0
+DockId=0x00000007,0
+
+[Window][layer]
+Pos=496,438
+Size=386,440
+Collapsed=0
+DockId=0x00000007,1
+
+[Window][clip]
+Pos=883,438
+Size=365,440
+Collapsed=0
+DockId=0x00000009,0
+
+[Window][trigger]
+Pos=883,438
+Size=365,440
+Collapsed=0
+DockId=0x00000009,1
+
+[Window][browser]
+Pos=1249,438
+Size=351,440
+Collapsed=0
+DockId=0x0000000A,1
+
+[Window][audio]
+Pos=1249,438
+Size=351,440
+Collapsed=0
+DockId=0x0000000A,0
+
+[Window][status]
+Pos=1590,890
+Size=351,440
+Collapsed=0
+
+[Window][WindowOverViewport_11111111]
+Pos=0,16
+Size=1600,862
+Collapsed=0
+
+[Window][Debug##Default]
+Pos=60,60
+Size=400,400
+Collapsed=0
+
+[Window][settingsWindow]
+Pos=30,20
+Size=744,870
+Collapsed=0
+
+[Docking][Data]
+DockSpace         ID=0x08BD597D Window=0x1BBC0F80 Pos=0,16 Size=1600,862 Split=Y
+  DockNode        ID=0x00000001 Parent=0x08BD597D SizeRef=1600,421 NoTabBar=1 Selected=0xFE30E671
+  DockNode        ID=0x00000002 Parent=0x08BD597D SizeRef=1600,438 Split=X
+    DockNode      ID=0x00000003 Parent=0x00000002 SizeRef=495,438 Split=Y
+      DockNode    ID=0x00000005 Parent=0x00000003 SizeRef=495,184 Selected=0x5F351C67
+      DockNode    ID=0x00000006 Parent=0x00000003 SizeRef=495,253 Selected=0x754BEF4C
+    DockNode      ID=0x00000004 Parent=0x00000002 SizeRef=1104,438 Split=X
+      DockNode    ID=0x00000007 Parent=0x00000004 SizeRef=386,438 Selected=0x421DAE18
+      DockNode    ID=0x00000008 Parent=0x00000004 SizeRef=717,438 Split=X
+        DockNode  ID=0x00000009 Parent=0x00000008 SizeRef=365,438 Selected=0x9BBB5084
+        DockNode  ID=0x0000000A Parent=0x00000008 SizeRef=351,438 CentralNode=1 Selected=0xEF50E2D5
+
+[NyrexLayerStrip][Strip]
+Width=144
+Scale=1.00
+Collapsed=0
+Composition=1
+Speed=1
+Countdown=1

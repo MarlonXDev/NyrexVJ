@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NyrexVJ für Events - Zuverlässigkeit, Reserve-PC, Line-up und Checklisten</title>
-<meta name="description" content="Was NyrexVJ tut, wenn während einer Show etwas ausfällt, wie ein zweiter PC übernimmt, wie du das Line-up planst, und Checklisten für die Woche davor, den Tag davor und den Abend selbst.">
+<title>NyrexVJ für Events - Aufbau, Checklisten, Ausfälle und Reserve-PC</title>
+<meta name="description" content="So baust du einen Abend mit NyrexVJ auf: Checklisten zum Abhaken für die Woche, den Tag und die Stunde davor, was bei einem Ausfall während der Show passiert und wie ein zweiter PC übernimmt.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#1f1f1e">
@@ -36,78 +36,96 @@
 <div class="head">
 <div class="wrap">
 <h1>NyrexVJ für Events</h1>
-<p class="lead">Was passiert, wenn etwas ausfällt, wie ein zweiter PC bereitsteht, wie du das Line-up im Blick behältst, und Listen zum Abhaken, bevor es losgeht.</p>
+<p class="lead">Wie du einen Abend aufbaust, Listen zum Abhaken, bevor es losgeht, was bei einem Ausfall passiert, und wie ein zweiter PC bereitsteht.</p>
+<p class="small">Geprüft an Version 0.137.0.</p>
 </div>
 </div>
 <div class="wrap">
 <div class="guide">
-<nav class="side" aria-label="Auf dieser Seite"><ul><li><a href="#failures">Wenn etwas ausfällt</a></li><li><a href="#watch">Was dich warnt</a></li><li><a href="#backup">Ein zweiter PC</a></li><li><a href="#lineup">Das Line-up</a></li><li><a href="#checklist">Checklisten</a></li><li><a href="#tested">Was getestet wurde</a></li></ul></nav>
+<nav class="side" id="groups" aria-label="Auf dieser Seite"><ul><li><a href="#setup">Den Abend aufbauen</a></li><li><a href="#checklist">Checklisten</a></li><li><a href="#failures">Wenn etwas ausfällt</a></li><li><a href="#watch">Was dich warnt</a></li><li><a href="#backup">Ein zweiter PC</a></li><li><a href="#lineup">Das Line-up</a></li><li><a href="#tested">Was getestet wurde</a></li></ul></nav>
 <div>
+<section class="group" id="setup">
+<h2>Den Abend aufbauen</h2>
+<p class="lead">Vom Ton bis zum Sicherheitsnetz, in der Reihenfolge, in der du es anschließt. Die fetten Namen sind die Stellen im Programm, die Links führen zu den Schritten.</p>
+<ul class="list">
+<li><a href="handbuch/audio.html#sources">Ton vom Mischpult</a><span>Verbinde den Booth- oder Rec-Ausgang des Mischpults mit einem Line-Eingang und wähl ihn im Menü <b>Audio</b> unter Eingänge. Der Pegel muss sich mit der Musik bewegen.</span></li>
+<li><a href="handbuch/one-program-sound.html">Ton von diesem PC</a><span>Wenn die Musik auf dem PC mit NyrexVJ läuft, wähl das Programm statt des ganzen Systemtons. Töne von Nachrichten bleiben dann draußen. Unter macOS gibt es das nicht.</span></li>
+<li><a href="handbuch/sync.html#sync-sources">Tempo</a><span><b>Einstellungen, Sync</b> nimmt den Beat von Pro DJ Link, Ableton Link, Mixxx oder MIDI-Clock. Ohne sie kommt er aus dem Ton, oder du tippst ihn mit der Leertaste.</span></li>
+<li><a href="handbuch/projector-led.html">Projektor oder LED-Wand</a><span>Wähl den Bildschirm unter <b>Einstellungen, Ausgabe</b>, dann Menü <b>Ausgabe, Ausgabefenster öffnen</b>. Das Testbild zeigt Kanten und Ecken, bevor du mappst.</span></li>
+<li><a href="vrchat.html#night">Stream</a><span><b>Einstellungen, Stream, Netzwerk-Ausgabe</b> schickt Bild und Ton an bis zu vier Adressen gleichzeitig. Für eine VRChat-Welt gibt es eine eigene Seite.</span></li>
+<li><a href="handbuch/stage.html#artnet">Licht</a><span><b>Einstellungen, Bühne</b> schickt Art-Net oder sACN an die Lampen oder das Pult oder nimmt sie von einem Lichtprogramm an.</span></li>
+<li><a href="handbuch/record-render.html">Aufnahme</a><span>Menü <b>Ausgabe, Aufnahme starten</b>. Die Datei enthält das fertige Bild mit Stereoton. Prüf vorher den freien Platz.</span></li>
+<li><a href="handbuch/interface.html#crash-recovery">Falls das Programm abbricht</a><span>Kreuz unter <b>Einstellungen, Allgemein</b> den Punkt <b>Nach einem Absturz von selbst neu starten</b> an. Dann lädt es den letzten gespeicherten Stand ohne Rückfrage.</span></li>
+</ul>
+</section>
+<section class="group" id="checklist">
+<h2>Checklisten</h2>
+<p class="lead">Hak sie hier ab oder druck die Seite aus. Die Haken werden nicht gespeichert. Wenn du die Seite schließt, sind sie weg.</p>
+<h3>Die Woche davor</h3>
+<ul class="ticks"><li><label><input type="checkbox"> <span>Bau die Show auf dem PC, der sie spielt, oder bring sie als Show-Paket mit und öffne sie dort.</span></label></li><li><label><input type="checkbox"> <span>Wandle große Videos in HAP um.</span></label></li><li><label><input type="checkbox"> <span>Installier die Version, mit der du spielst. Wähl unter Einstellungen, Updates die stabilen Releases, oder schalte die Suche beim Start aus.</span></label></li><li><label><input type="checkbox"> <span>Spiel die ganze Kette einmal durch: Ton, NyrexVJ, Stream oder Projektor, Licht.</span></label></li><li><label><input type="checkbox"> <span>Frag jeden DJ nach Logo, Startzeit und dem Link zum Stream. Frag den Veranstalter nach Serveradresse, Streamschlüssel und dem Link für Zuschauer.</span></label></li></ul>
+<h3>Der Tag davor</h3>
+<ul class="ticks"><li><label><input type="checkbox"> <span>Trag bei den Spalten die geplanten Zeiten ein und schau in den Showplan.</span></label></li><li><label><input type="checkbox"> <span>Speichere mit Strg+S und exportiere ein Show-Paket auf einen USB-Stick.</span></label></li><li><label><input type="checkbox"> <span>Leg Blackout auf ein Pad, das du im Dunkeln findest.</span></label></li><li><label><input type="checkbox"> <span>Lass die Show eine Stunde laufen, mit allem, was morgen offen ist, und schau auf Bildrate und Speicher.</span></label></li><li><label><input type="checkbox"> <span>Teste den Stream mit dem Testton und die Lichter mit Alle 255 und dann Aus.</span></label></li></ul>
+<h3>Eine Stunde davor</h3>
+<ul class="ticks"><li><label><input type="checkbox"> <span>Starte den PC neu, schließ Programme, die du nicht brauchst, und halt Updates des Systems an.</span></label></li><li><label><input type="checkbox"> <span>Lade die Show und öffne Fenster, Check vor der Show. Jede Zeile sollte OK zeigen.</span></label></li><li><label><input type="checkbox"> <span>Schau auf Pegel und Beat, während der DJ einen Track spielt.</span></label></li><li><label><input type="checkbox"> <span>Lass jemand anderen das Bild an der Wand oder in der Welt und den Ton des Streams bestätigen.</span></label></li><li><label><input type="checkbox"> <span>Schalte unter Einstellungen, Leistung Ausgabebild überwachen und Bei knappem Speicher warnen ein.</span></label></li><li><label><input type="checkbox"> <span>Sperr die Oberfläche im Menü Ansicht mit einer PIN, wenn du den PC verlässt.</span></label></li></ul>
+<h3>Während der Show</h3>
+<ul class="ticks"><li><label><input type="checkbox"> <span>Schau alle paar Minuten auf die Bildrate unten links, den Tonpegel und die verworfenen Bilder des Streams.</span></label></li><li><label><input type="checkbox"> <span>Es muss sofort dunkel sein: B, oder Strg+Umschalt+B aus jedem Fenster, auch während du tippst.</span></label></li><li><label><input type="checkbox"> <span>Wenn ein Clip ausfällt, starte eine andere Spalte. Such den Grund nach dem Set.</span></label></li><li><label><input type="checkbox"> <span>Fällt die Bildrate, stopp zuerst die oberste Ebene, dann stell die Ebenen-Auflösung auf Ausgewogen.</span></label></li><li><label><input type="checkbox"> <span>Lass die Update-Karte liegen. Solange eine Ausgabe, ein Stream oder eine Aufnahme läuft, wartet ein Update, bis du das Programm beendest.</span></label></li></ul>
+<h3>Danach</h3>
+<ul class="ticks"><li><label><input type="checkbox"> <span>Stopp die Aufnahme und warte, bis die Datei gespeichert ist, dann stopp den Stream.</span></label></li><li><label><input type="checkbox"> <span>Speichere die Show unter einem neuen Namen und schreib auf, was gefehlt hat.</span></label></li><li><label><input type="checkbox"> <span>Wenn etwas schiefging, öffne Einstellungen, Fehlerbericht, solange du es noch weißt. Er schreibt Version, System und Protokoll in eine Datei.</span></label></li></ul>
+<p>Was du zuerst tust, wenn etwas schiefgeht, steht im Handbuch. <a href="handbuch/event-checklists.html#during-event">Während des Events</a></p>
+</section>
 <section class="group" id="failures">
 <h2>Wenn etwas ausfällt</h2>
-<p class="lead">Dateien lesen, Videos dekodieren, Netzwerk und Aufnahme laufen neben dem Bild her und nicht in seinem Weg. Ein Teil, der ausfällt, soll den Rest nicht mitreißen.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Was passiert</th><th scope="col">Was NyrexVJ tut</th></tr></thead><tbody><tr><th scope="row">Eine Videodatei ist kaputt oder zu kurz</th><td>Der Clip wird markiert, und das Protokoll nennt den Grund. Die anderen Ebenen laufen weiter.</td></tr><tr><th scope="row">Ein Shader hat einen Fehler</th><td>Die letzte Fassung, die lief, spielt weiter, und die Meldung nennt die Zeile.</td></tr><tr><th scope="row">Eine Kamera, eine NDI-Quelle oder ein Stream fällt aus</th><td>Die Ebene behält das letzte Bild, und die Quelle verbindet sich von selbst neu.</td></tr><tr><th scope="row">Ein Projektor oder Bildschirm verliert den Strom</th><td>Seine Ausgabe wartet in einem Fenster und geht wieder auf Vollbild, wenn der Bildschirm zurück ist. Sie springt nie auf einen anderen Bildschirm.</td></tr><tr><th scope="row">Die Netzwerk-Ausgabe verliert ihren Empfänger</th><td>Die Show läuft weiter. Der Stream versucht es nach einer halben Sekunde wieder, dann seltener, höchstens alle 10 Sekunden.</td></tr><tr><th scope="row">Die Aufnahme kommt nicht mit, oder die Platte ist voll</th><td>Der Datei fehlen Bilder, oder sie wird sauber beendet. Die Show wartet nicht darauf.</td></tr><tr><th scope="row">Das Audiogerät verschwindet</th><td>Das Fenster sagt es, die Clips laufen mit der Beat-Uhr weiter, und der Eingang kann von selbst zurückkommen.</td></tr><tr><th scope="row">Das Programm bricht ab</th><td>Es kann von selbst neu starten und den letzten Zwischenstand laden. Nach fünf Abstürzen hintereinander hört es auf. Das schaltest du in den Einstellungen ein.</td></tr></tbody></table></div>
-<p>Die Sitzung wird alle 30 Sekunden gespeichert, wenn sich etwas geändert hat, daneben liegen ältere Kopien. Dateien werden zuerst in eine temporäre Datei geschrieben, ein Absturz lässt die alte also ganz.</p>
+<p class="lead">Dateien, Dekodieren, Netzwerk und Aufnahme arbeiten neben dem Bild und nicht in seinem Weg. Ein Teil, der ausfällt, soll den Rest nicht mitreißen.</p>
+<div class="tablewrap"><table class="cases"><thead><tr><th scope="col">Was passiert</th><th scope="col">Was NyrexVJ tut</th></tr></thead><tbody><tr><th scope="row">Eine Videodatei ist kaputt oder zu kurz</th><td>Der Clip wird markiert, und das Protokoll nennt den Grund. Die anderen Ebenen laufen weiter.</td></tr><tr><th scope="row">Ein USB-Stick oder Netzlaufwerk antwortet nicht mehr</th><td>Das Video behält sein letztes Bild. Du kannst den Clip trotzdem wechseln.</td></tr><tr><th scope="row">Ein Shader hat einen Fehler</th><td>Die letzte Fassung, die lief, spielt weiter, und die Meldung nennt die Zeile.</td></tr><tr><th scope="row">Eine Kamera, eine NDI-Quelle oder ein Stream fällt aus</th><td>Die Ebene behält das letzte Bild, und die Quelle verbindet sich von selbst neu.</td></tr><tr><th scope="row">Ein Projektor oder Bildschirm verliert den Strom</th><td>Seine Ausgabe wartet in einem Fenster und geht wieder auf Vollbild, wenn der Bildschirm zurück ist. Sie springt nie auf einen anderen Bildschirm.</td></tr><tr><th scope="row">Ein Stream-Ziel ist langsam oder weg</th><td>Die anderen Ziele und die Show laufen weiter. Es versucht es nach einer halben Sekunde wieder, dann seltener, höchstens alle 10 Sekunden. Ein falscher Streamschlüssel hält dieses Ziel mit einer Meldung an.</td></tr><tr><th scope="row">Die Aufnahme kommt nicht mit, oder die Platte ist voll</th><td>Der Datei fehlen Bilder, oder sie wird sauber beendet. Die Show wartet nicht darauf.</td></tr><tr><th scope="row">Das Audiogerät oder das Musikprogramm verschwindet</th><td>Die Clips laufen mit der Beat-Uhr weiter, und der Eingang verbindet sich von selbst neu, wenn Gerät oder Programm zurück sind.</td></tr><tr><th scope="row">Ein MIDI-Controller wird ausgesteckt</th><td>Er geht etwa eine Sekunde nach dem Einstecken wieder. Fader können warten, bis sie den Wert erreichen, damit nichts springt.</td></tr><tr><th scope="row">Das Lichtprogramm schickt nichts mehr</th><td>Die Lichter halten ihre letzten Werte oder blenden aus, je nach Einstellung.</td></tr><tr><th scope="row">Ein Fehler in NyrexVJ selbst</th><td>Er wird abgefangen und ins Protokoll geschrieben, die Show wird gespeichert und läuft weiter.</td></tr><tr><th scope="row">NyrexVJ stürzt ab</th><td>Der nächste Start bietet die gespeicherten Stände an. Wenn du es erlaubt hast, startet das Programm von selbst neu und lädt den letzten. Nach fünf Abstürzen hintereinander hört es auf.</td></tr></tbody></table></div>
+<p>Die Show wird alle 30 Sekunden gespeichert, wenn sich etwas geändert hat, daneben liegen ältere Kopien. Dateien werden zuerst in eine temporäre Datei geschrieben, ein Absturz lässt die alte also ganz.</p>
 </section>
 <section class="group" id="watch">
 <h2>Was dich warnt</h2>
 <p class="lead">Diese Werkzeuge melden nur und greifen nie selbst ein. Was zu tun ist, entscheidest du.</p>
-<div class="row even after">
-<figure><img src="../assets/pictures/de/preshow.webp" width="460" height="130" loading="lazy" alt="Das Fenster Check vor der Show: Mediendateien, Speicherplatz und Alles umgehen sind mit OK markiert, drei andere Zeilen haben eine Warnung"></figure>
-<div><h3>Check vor der Show</h3><p>Eine Liste für Mediendateien, Ausgänge, Ton, Speicherplatz und Bildrate. In diesem Beispiel ist keine Ausgabe offen, es kommt kein Ton an, und die Bildrate ist zu niedrig. <a href="handbuch/show-tools.html#show-windows">Fenster für die Show</a></p></div>
-</div>
 <div class="pair">
-<div><h3>Ausgabewächter</h3><p>AUSGABE SCHWARZ erscheint, wenn das Bild drei Sekunden ohne Grund schwarz bleibt, AUSGABE EINGEFROREN, wenn es fünf Sekunden steht, obwohl sich etwas bewegen sollte. <a href="handbuch/performance.html#perf-watch">Ausgabe- und Speicherwächter</a></p></div>
-<div><h3>Bildrate und Speicher</h3><p>Die Statusleiste zeigt die Bildrate farbig. Die Seite Leistung nennt den Clip oder Effekt, der die Zeit braucht, und warnt vor langsamen Bildern und knappem Grafikspeicher. <a href="handbuch/performance.html#perf-read">Die Seite Leistung lesen</a></p></div>
-<div><h3>Multiview und Pegel</h3><p>Ein Fenster zeigt Programm, Vorschau und Ebenen nebeneinander. Andere zeigen den Tonpegel, den Timecode und eine große Uhr für den laufenden Clip. <a href="handbuch/show-tools.html#show-windows">Fenster für die Show</a></p></div>
-<div><h3>Reset des Grafiktreibers</h3><p>Wenn du es einschaltest, bemerkt NyrexVJ einen Reset des Treibers, speichert die Show und startet neu. <a href="handbuch/performance.html#perf-frame">Bildrate und Budget</a></p></div>
+<figure class="inset"><a class="zoom" href="../assets/pictures/de/preshow.webp"><img src="../assets/pictures/de/preshow.webp" width="460" height="130" loading="lazy" alt="Das Fenster Check vor der Show mit je einer Zeile für Mediendateien, Ausgabefenster, Ton, Speicherplatz und Bildrate"></a></figure>
+<div><h3><a href="handbuch/show-tools.html#show-windows">Check vor der Show</a></h3><p>Menü Fenster, Check vor der Show: eine Liste für Mediendateien, Ausgabefenster, Ton, Speicherplatz, Bildrate und Blackout.</p></div>
+<div><h3><a href="handbuch/performance.html#perf-watch">Ausgabewächter</a></h3><p>AUSGABE SCHWARZ erscheint, wenn das Bild drei Sekunden ohne Grund schwarz bleibt, AUSGABE EINGEFROREN, wenn es fünf Sekunden steht, obwohl sich etwas bewegen sollte.</p></div>
+<div><h3><a href="handbuch/interface.html#tool-windows">Nachrichten</a></h3><p>Warnungen bleiben in der Menüleiste, bis du sie schließt. Ein Klick öffnet die letzten 20 Nachrichten mit Uhrzeit.</p></div>
+<div><h3><a href="handbuch/performance.html#perf-read">Bildrate und Speicher</a></h3><p>Die Statusleiste zeigt die Bildrate farbig. Die Seite Leistung nennt den Clip oder Effekt, der die Zeit braucht, und warnt vor langsamen Bildern und knappem Grafikspeicher.</p></div>
+<div><h3><a href="handbuch/show-tools.html#show-windows">Multiview und Pegel</a></h3><p>Ein Fenster zeigt Programm, Vorschau, Ebenen und Ausgänge nebeneinander. Andere zeigen den Tonpegel, den Timecode und eine große Uhr für den laufenden Clip.</p></div>
+<div><h3><a href="handbuch/outputs.html#driver-reset">Reset des Grafiktreibers</a></h3><p>Wenn du es einschaltest, bemerkt NyrexVJ einen Reset des Treibers, speichert die Show und startet neu.</p></div>
 </div>
 </section>
 <section class="group" id="backup">
 <h2>Ein zweiter PC als Reserve</h2>
-<p class="lead">Mit Hot-Standby spielt ein zweiter PC dieselbe Show mit schwarzem Bild und kann übernehmen.</p>
+<p class="lead">Mit Hot-Standby spielt ein zweiter PC dieselbe Show mit schwarzem Bild und kann übernehmen. <a href="handbuch/backup-pc.html">Ein Reserve-PC für den Abend</a></p>
 <ol class="steps">
-<li><h3>Beide PCs verbinden</h3><p>Richte den Netzwerk-Sync ein: Der Haupt-PC ist Master, der Reserve-PC folgt, und beide haben denselben Schlüssel und dieselben Mediendateien. <a href="handbuch/sync.html#sync-network">Netzwerk-Sync</a></p></li>
-<li><h3>Hot-Standby einschalten</h3><p>Auf beiden PCs, unter Ausgabe, Hot-Standby. Eine Tabelle auf dem Reserve-PC zeigt elf Prüfungen und sagt, ob er bereit ist.</p></li>
-<li><h3>Übernehmen</h3><p>Von Hand mit einem Knopf und einer Bestätigung. Wenn du es erlaubst, übernimmt der Reserve-PC von selbst, sobald der Haupt-PC so lange nicht antwortet, wie du eingestellt hast. <a href="handbuch/sync.html#sync-failover">Hot-Standby</a></p></li>
+<li><h3>Beide PCs verbinden</h3><p>Richte den Netzwerk-Sync unter <b>Einstellungen, Sync</b> ein: Der Haupt-PC ist Master, der Reserve-PC folgt, und beide haben denselben Schlüssel und dieselben Mediendateien.</p></li>
+<li><h3>Hot-Standby einschalten</h3><p>Auf beiden PCs, Menü <b>Ausgabe, Hot-Standby</b>. Eine Tabelle auf dem Reserve-PC zeigt elf Prüfungen und sagt, ob er bereit ist.</p></li>
+<li><h3>Übernehmen</h3><p>Von Hand mit einem Knopf und einer Bestätigung. Wenn du es erlaubst, übernimmt der Reserve-PC von selbst, sobald der Haupt-PC so lange nicht antwortet, wie du eingestellt hast.</p></li>
 </ol>
 <div class="note"><strong class="note-label">Was es nicht tut</strong><p>NyrexVJ schaltet keine Projektoren, Videokabel oder Streams um. Ein Videomischer oder eine zweite Szene in OBS muss auf den Reserve-PC wechseln. Getestet wurde das mit zwei Programmen auf einem Computer, nicht mit zwei echten PCs.</p></div>
 </section>
 <section class="group" id="lineup">
 <h2>Das Line-up</h2>
-<p class="lead">Ein Deck für jeden DJ ist ein einfacher Weg, einen Abend zu planen. Diese Teile helfen, ihn einzuhalten.</p>
-<figure><img src="../assets/pictures/de/timeline.webp" width="1122" height="524" loading="lazy" alt="Die Show-Zeitleiste mit Spuren für Clips und Effekte, Kurven und Cues"><figcaption>Für einen vorbereiteten Teil des Abends, etwa eine Eröffnung, gibt es die Show-Zeitleiste.</figcaption></figure>
+<p class="lead">Ein Deck für jeden DJ ist ein einfacher Weg, einen Abend zu planen. Diese Teile helfen, ihn einzuhalten. <a href="handbuch/several-djs.html">Ein Abend mit mehreren DJs</a></p>
 <div class="pair">
-<div><h3>Geplante Zeiten</h3><p>Eine Spalte kann eine Zeit wie 21:30 haben. Der Showplan zeigt, wie früh oder spät die letzte gestartet ist, und zählt bis zur nächsten herunter, mit einem Knopf zum Starten. <a href="handbuch/show-tools.html#show-schedule">Geplante Zeit</a></p></div>
-<div><h3>Namen auf der Leinwand</h3><p>Text-Clips zeigen einen Namen, die Uhrzeit oder einen Countdown bis zum nächsten Set, zum Beispiel {countdown 22:00}. <a href="handbuch/generators.html#text-clips">Text-Clips mit Live-Werten</a></p></div>
-<div><h3>Ein Logo, das bleibt</h3><p>Eine Ebene kann mit ihrem Clip bleiben, wenn du das Deck wechselst. <a href="handbuch/clip-grid.html#menu-layer">Beim Deckwechsel behalten</a></p></div>
-<div><h3>Show-Notizen</h3><p>Ein Textfenster für den Ablauf und Merkzettel. Es wird mit der Show gespeichert und reist im Show-Paket mit. <a href="handbuch/timeline.html#show-notes">Show-Notizen</a></p></div>
+<div><h3><a href="handbuch/show-tools.html#show-schedule">Geplante Zeiten</a></h3><p>Eine Spalte kann eine Zeit wie 21:30 haben. Der Showplan listet die Spalten aller Decks auf, zeigt, wie früh oder spät die letzte gestartet ist, und zählt bis zur nächsten herunter, mit einem Knopf zum Starten.</p></div>
+<div><h3><a href="handbuch/generators.html#text-clips">Namen auf der Leinwand</a></h3><p>Text-Clips zeigen einen Namen, die Uhrzeit, den laufenden Track oder einen Countdown bis zum nächsten Set, zum Beispiel {countdown 22:00}.</p></div>
+<div><h3><a href="handbuch/clip-grid.html#menu-layer">Ein Logo, das bleibt</a></h3><p>Eine Ebene kann mit ihrem Clip bleiben, wenn du das Deck wechselst.</p></div>
+<div><h3><a href="handbuch/decks.html#deck-switch">Das Deck wechseln</a></h3><p>Die ersten Videos des nächsten Decks sind vor dem Wechsel offen. Lass die Maus eine Sekunde auf seinem Reiter ruhen, dann klick.</p></div>
+<div><h3><a href="handbuch/timeline.html#show-notes">Show-Notizen</a></h3><p>Ein Textfenster für den Ablauf und Merkzettel. Es wird mit der Show gespeichert und reist im Show-Paket mit.</p></div>
+<div><h3><a href="handbuch/timeline.html">Ein vorbereiteter Teil</a></h3><p>Für eine Eröffnung oder einen Showact gibt es die Zeitleiste mit Clips, Effekten und Kurven. Sie kann Timecode folgen.</p></div>
 </div>
-</section>
-<section class="group" id="checklist">
-<h2>Checklisten</h2>
-<p class="lead">Druck die Seite aus oder lass sie auf dem Handy offen.</p>
-<h3>Die Woche davor</h3>
-<ul class="points"><li>Bau die Show auf dem PC, der sie spielt, oder bring sie als Show-Paket mit und öffne sie dort.</li><li>Wandle große Videos in HAP um.</li><li>Installier die Version, mit der du spielst, und wähl unter Einstellungen, Updates die stabilen Releases, oder schalte die Prüfung beim Start aus.</li><li>Spiel die ganze Kette einmal durch: NyrexVJ, OBS oder der Server und die Welt oder der Projektor.</li><li>Frag jeden DJ nach Logo, Startzeit und dem Link zum Stream.</li></ul>
-<h3>Der Tag davor</h3>
-<ul class="points"><li>Trag bei den Spalten die geplanten Zeiten ein und prüf den Showplan.</li><li>Speichere die Show als Preset und exportiere ein Show-Paket auf einen USB-Stick.</li><li>Leg Blackout auf ein Pad, das du im Dunkeln findest.</li><li>Lass die Show eine Stunde laufen, mit allem, was morgen offen ist, und schau auf Bildrate und Speicher.</li></ul>
-<h3>Eine Stunde davor</h3>
-<ul class="points"><li>Schließ Programme, die du nicht brauchst, und halt Updates des Systems an.</li><li>Öffne Zeitleiste, Check vor der Show. Er prüft Mediendateien, Ausgänge, Ton, Timecode, Speicherplatz und Bildrate.</li><li>Schalte Ausgabebild überwachen und Bei knappem Speicher warnen ein.</li><li>Schau auf die Anzeigen, während der DJ einen Track spielt, und prüf den Beat.</li><li>Sperr die Oberfläche mit einer PIN, wenn du den PC verlässt.</li></ul>
-<h3>Während der Show</h3>
-<ul class="points"><li>Drück Später, wenn die Update-Karte erscheint.</li><li>Wenn ein Clip ausfällt, nimm einen anderen. Such den Grund nach dem Set.</li><li>Behalt die Bildrate unten links im Blick. Fällt sie, überbrück zuerst den schwersten Effekt.</li></ul>
-<h3>Danach</h3>
-<ul class="points"><li>Speichere die Show unter einem neuen Namen.</li><li>Wenn etwas schiefging, öffne Einstellungen, Fehlerbericht, solange du es noch weißt. Er schreibt Version, System und Protokoll in eine Datei.</li></ul>
 </section>
 <section class="group" id="tested">
 <h2>Was getestet wurde und was nicht</h2>
 <p class="lead">Lies das, bevor du dich an einem wichtigen Abend auf NyrexVJ verlässt.</p>
 <dl class="spec">
 <div><dt>Bei jeder Änderung getestet</dt><dd>Das Programm wird für Windows, Linux und macOS gebaut, und seine Unit-Tests laufen auf allen dreien. Unter Linux läuft auch das echte Programm durch Selbsttests, einen Dauerlauf und Bildvergleiche, gezeichnet vom Prozessor und ohne Grafikkarte.</dd></div>
-<div><dt>Mit Ersatz getestet</dt><dd>NDI, OMT, MIDI unter Linux, Art-Net, der Streifen, Avatar-Parameter, Kameras, DJ-Player, Stream Deck, Laser und Hot-Standby wurden mit Programmen getestet, die das echte Gerät ersetzen.</dd></div>
-<div><dt>Nicht festgehalten</dt><dd>Im Projekt ist kein Test auf einer echten Grafikkarte, einem echten Windows- oder Mac-Rechner, mit Projektor, Lichtknoten, Laser oder in VRChat festgehalten, und kein Lauf über mehrere Stunden auf so einem Rechner.</dd></div>
-<div><dt>Wie du helfen kannst</dt><dd>Erzähl dem Projekt, was ging und was nicht. Der Testplan nennt, was offen ist. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">Testplan</a>, <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/KNOWN_ISSUES.md" target="_blank" rel="noopener noreferrer">bekannte Probleme</a>, <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">Kompatibilität</a>, <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues auf GitHub</a></dd></div>
+<div><dt>Mit Ersatz getestet</dt><dd>Streams mit Servern auf demselben Computer. NDI, OMT, MIDI unter Linux, Art-Net, der Streifen, Avatar-Parameter, Kameras, DJ-Player, Stream Deck, Laser und Hot-Standby mit Programmen, die das echte Gerät ersetzen.</dd></div>
+<div><dt>Nicht festgehalten</dt><dd>Im Projekt ist kein Test auf einer echten Grafikkarte, einem echten Windows- oder Mac-Rechner, mit Projektor, Lichtknoten, Laser, Streaming-Dienst oder in VRChat festgehalten, und kein Lauf über mehrere Stunden auf so einem Rechner. Der Ton eines einzelnen Programms wurde unter Linux ausprobiert, nicht unter Windows.</dd></div>
+<div><dt>Deinen PC ausprobieren</dt><dd>Ein Skript lässt das Programm stundenlang allein mit deinen Clips arbeiten und sagt am Ende, ob es durchgehalten hat. Deine Shows fasst es nicht an. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TESTING.md" target="_blank" rel="noopener noreferrer">Dauerläufe im Testplan</a></dd></div>
+<div><dt>Wie du helfen kannst</dt><dd>Erzähl dem Projekt, was ging und was nicht. Die Listen nennen, was offen ist. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/KNOWN_ISSUES.md" target="_blank" rel="noopener noreferrer">Bekannte Probleme</a>, <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/COMPATIBILITY.md" target="_blank" rel="noopener noreferrer">Kompatibilität</a>, <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues auf GitHub</a></dd></div>
 </dl>
 </section>
+<a class="up" href="#groups">Auf dieser Seite</a>
 </div>
 </div>
 </div>

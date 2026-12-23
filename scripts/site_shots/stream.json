@@ -1,0 +1,27 @@
+{
+  "url": "rtmp://ingest.example.org/live",
+  "profile": 1,
+  "codec": "h264",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "quality": 60,
+  "targets": [
+    {
+      "url": "rtmp://ingest.example.org/live",
+      "on": true,
+      "name": "Club"
+    },
+    {
+      "url": "rtmp://backup.example.org/live",
+      "on": true,
+      "name": "Backup"
+    }
+  ],
+  "service": "vrchat",
+  "rateMode": 1,
+  "bitrate": 4000,
+  "keyframeMs": 1000,
+  "sound": "1",
+  "soundBitrate": 192
+}

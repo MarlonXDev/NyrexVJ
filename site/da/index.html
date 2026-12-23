@@ -79,7 +79,7 @@
 <a class="btn alt" href="getting-started.html">Kom i gang</a>
 </div>
 <p class="small">Open source under MIT-licensen, gratis og uden konto.</p>
-<figure class="screen"><img src="../assets/pictures/en/main-window.webp" width="1600" height="875" alt="Hovedvinduet i NyrexVJ"><figcaption>Øverst er klipgitteret. Under det er outputtet, forhåndsvisningen, indstillingerne for laget og klippet samt biblioteket.</figcaption></figure>
+<figure class="screen"><a class="zoom" href="../assets/pictures/en/main-window.webp"><img src="../assets/pictures/en/main-window.webp" width="1600" height="875" alt="Hovedvinduet i NyrexVJ"></a><figcaption>Øverst er klipgitteret. Under det er outputtet, forhåndsvisningen, indstillingerne for laget og klippet samt biblioteket.</figcaption></figure>
 </div>
 </section>
 <section class="sec">
@@ -103,7 +103,7 @@
 <div class="wrap">
 <div class="rows">
 <div class="row">
-<figure><img src="../assets/pictures/en/clip-grid.webp" width="1112" height="412" loading="lazy" alt="Klipgitteret med fire lag og otte kolonner"></figure>
+<figure><a class="zoom" href="../assets/pictures/en/clip-grid.webp"><img src="../assets/pictures/en/clip-grid.webp" width="1112" height="412" loading="lazy" alt="Klipgitteret med fire lag og otte kolonner"></a></figure>
 <div>
 <h2>Spil klip på lag</h2>
 <p>Hver række i gitteret er et lag, hver kolonne et øjeblik i showet. Klik på en celle for at spille dens klip, eller tryk på 1 til 8 for at starte en hel kolonne. En start kan vente på det næste beat.</p>
@@ -111,16 +111,16 @@
 </div>
 </div>
 <div class="row flip">
-<figure><img src="../assets/pictures/en/audio.webp" width="1104" height="370" loading="lazy" alt="Lydvinduet med spektrum og niveaumålere"></figure>
+<figure><a class="zoom" href="../assets/pictures/en/audio.webp"><img src="../assets/pictures/en/audio.webp" width="1104" height="370" loading="lazy" alt="Lydvinduet med spektrum og niveaumålere"></a></figure>
 <div>
 <h2>Lad billedet følge musikken</h2>
-<p>NyrexVJ lytter til lyden fra din computer, en mikrofon eller en linjeindgang. Bas, mellemtone, diskant og kick kan bevæge hver værdi i en effekt, hvert lag og masteren.</p>
+<p>NyrexVJ lytter til hele computeren, til ét program som browseren (Windows og Linux), til en mikrofon eller en linjeindgang. Bas, mellemtone, diskant og kick kan bevæge hver værdi i en effekt, hvert lag og masteren.</p>
 <p>Tempoet kommer fra dine tryk, fra lyden eller fra DJ'en: Pro DJ Link, Ableton Link, Mixxx, MIDI-clock eller timecode.</p>
 <ul class="links"><li><a href="features.html#music">Musik og tempo</a></li></ul>
 </div>
 </div>
 <div class="row">
-<figure><img src="../assets/pictures/en/creator.webp" width="1122" height="658" loading="lazy" alt="Clip Creator med en glødende kugle"></figure>
+<figure><a class="zoom" href="../assets/pictures/en/creator.webp"><img src="../assets/pictures/en/creator.webp" width="1122" height="658" loading="lazy" alt="Clip Creator med en glødende kugle"></a></figure>
 <div>
 <h2>Byg dine egne klip og effekter</h2>
 <p>Clip Creator bygger 3D-scener af former, modeller, lys og glas. Node-editoren gør forbundne noder til en effekt uden en linje kode. Skriver du kode, er der en editor til GLSL-, Shadertoy- og ISF-shadere.</p>
@@ -128,10 +128,10 @@
 </div>
 </div>
 <div class="row flip">
-<figure><img src="../assets/pictures/en/outputs.webp" width="1000" height="680" loading="lazy" alt="Udgangsindstillingerne med slices og NDI"></figure>
+<figure><a class="zoom" href="../assets/pictures/en/outputs.webp"><img src="../assets/pictures/en/outputs.webp" width="1000" height="680" loading="lazy" alt="Udgangsindstillingerne med de fire outputvinduer"></a></figure>
 <div>
 <h2>Send billedet derhen, hvor du skal bruge det</h2>
-<p>Spout på Windows og Syphon på macOS giver billedet videre til OBS. NDI, OMT, SRT og RTSP bærer det over netværket. Op til fire outputvinduer forsyner projektorer og skærme med slices, masker, warping og bløde kanter.</p>
+<p>Spout på Windows og Syphon på macOS giver billedet videre til OBS. Programmet kan også streame selv, med lyd og til op til fire steder på én gang. Op til fire outputvinduer forsyner projektorer og skærme med slices, masker, warping og bløde kanter.</p>
 <ul class="links"><li><a href="features.html#outputs">Outputs og mapping</a></li></ul>
 </div>
 </div>
@@ -141,7 +141,7 @@
 <section class="sec">
 <div class="wrap">
 <div class="row">
-<figure><img src="../assets/pictures/output/vrsl-strip.webp" width="1280" height="720" loading="lazy" alt="Et outputbillede med en stribe grå blokke langs den øverste kant"></figure>
+<figure><a class="zoom" href="../assets/pictures/output/vrsl-strip.webp"><img src="../assets/pictures/output/vrsl-strip.webp" width="1280" height="720" loading="lazy" alt="Et outputbillede med en stribe grå blokke langs den øverste kant"></a></figure>
 <div>
 <h2>Lavet med VRChat-events i tankerne</h2>
 <p>Billedet kommer ind i verdenen som en videostream. En stribe grå blokke i det samme billede bærer de DMX-kanaler, som VRSL læser til lyset i verdenen. Værdier fra musikken går til din avatar over OSC.</p>
@@ -168,7 +168,7 @@
 <dl class="spec">
 <div><dt>Systemer</dt><dd>Windows 10 eller nyere (64 bit), macOS 11 eller nyere på Apple silicon og Intel, Linux (x64) med glibc 2.35 eller nyere</dd></div>
 <div><dt>Styring</dt><dd>MIDI, OSC, DMX over Art-Net, Stream Deck, gamepad, en webside til din telefon, REST og WebSocket</dd></div>
-<div><dt>Billede ud</dt><dd>Fire outputvinduer, Spout, Syphon, NDI, OMT, SRT, RTSP, laser og optagelse til fil</dd></div>
+<div><dt>Billede ud</dt><dd>Fire outputvinduer, Spout, Syphon, NDI, OMT, RTMP, SRT, RTSP, laser og optagelse til fil</dd></div>
 <div><dt>Sprog</dt><dd><span data-fact="languages">45</span> sprog i brugerfladen, manualen på engelsk og tysk</dd></div>
 <div><dt>Pris og licens</dt><dd>Gratis, MIT-licens, kildekode på GitHub</dd></div>
 </dl>

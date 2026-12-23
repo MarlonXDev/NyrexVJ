@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NyrexVJ questions and answers</title>
-<meta name="description" content="Answers to common questions about NyrexVJ: licence, systems, updates, VRChat, OBS, sound, performance, video formats, privacy and help.">
+<meta name="description" content="Answers to common questions about NyrexVJ: the sound of one program, macOS, streaming to several places, upload speed, crashes, VRChat on the same PC, updates, licence and help.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#1f1f1e">
@@ -39,43 +39,78 @@
 <div class="wrap">
 <h1>Questions and answers</h1>
 <p class="lead">Short answers. Most of them lead to the chapter of the manual that has the long one.</p>
+<p class="small">Checked against version 0.137.0.</p>
 </div>
 </div>
-<section class="sec follow">
 <div class="wrap">
-<h2>NyrexVJ in general</h2>
+<div class="guide">
+<nav class="side" id="groups" aria-label="On this page"><ul><li><a href="#general">In general</a></li><li><a href="#sound">Sound</a></li><li><a href="#stream">Streaming and VRChat</a></li><li><a href="#show">During the show</a></li><li><a href="#install">Installing and updating</a></li><li><a href="#help">Help and taking part</a></li></ul></nav>
+<div>
+<section class="qa" id="general">
+<h2>In general</h2>
 <div class="faq">
 <details><summary>Does it cost anything?</summary><p>No. NyrexVJ is open source under the MIT licence. You may use it at paid events, change it and pass it on. There is no account and there are no ads.</p></details>
 <details><summary>Is it ready for a real event?</summary><p>Decide that after your own rehearsal. It is young, it changes often and most hardware was never tried in a recorded test. <a href="events.html#tested">What has been tested</a></p></details>
-<details><summary>Do I need the internet?</summary><p>Only to check for updates and for things you ask for, such as the FFmpeg libraries, an official plugin or the model for finding people. The show itself runs offline.</p></details>
+<details><summary>Do I need the internet?</summary><p>Only to check for updates, for a stream and for things you ask for, such as the FFmpeg libraries, an official plugin or the model for finding people. The show itself runs offline.</p></details>
 <details><summary>Does the program collect data about me?</summary><p>No. It asks GitHub for new versions, which you can switch off, and sends nothing about you or your show. A problem report is a file that you read and upload yourself.</p></details>
 </div>
+</section>
+<section class="qa" id="sound">
+<h2>Sound</h2>
+<div class="faq">
+<details><summary>Can it listen to only YouTube Music or only the browser?</summary><p>Yes. Start the music, open the tab Audio, Audio source, and choose the browser under One program. Calls, games and message sounds then do not move the picture. It needs Windows 10 version 2004 or newer, or Linux with PulseAudio or PipeWire. It was tried on Linux, a recorded test on Windows is still missing. <a href="../manual/one-program-sound.html">Only the sound of one program</a></p></details>
+<details><summary>Can it listen to a single tab?</summary><p>No, a browser is heard as a whole. Use a second browser only for the music, for example Edge for the music and Chrome for everything else. YouTube Music installed as an app from the menu of a browser still belongs to that browser.</p></details>
+<details><summary>Does that work on a Mac?</summary><p>No. On macOS you send the program to a virtual device such as BlackHole and choose that device in NyrexVJ. The whole system sound needs the same way there.</p></details>
+<details><summary>I closed the browser. Do I have to choose it again?</summary><p>No. NyrexVJ remembers the program by its name, waits and connects again by itself when it plays. Until then the visuals follow the beat clock.</p></details>
+<details><summary>Nothing moves with the music. Why?</summary><p>Look at the meters in the tab Audio. If they stand still, no sound arrives: choose another source. If they move, no effect or layer listens to them yet. <a href="../manual/troubleshooting.html#no-reaction">The visuals do not react</a></p></details>
+</div>
+</section>
+<section class="qa" id="stream">
+<h2>Streaming and VRChat</h2>
+<div class="faq">
+<details><summary>Does it work with VRChat?</summary><p>Yes, as a stream into the world, with a strip for VRSL lights and with parameters for your avatar. <a href="vrchat.html">NyrexVJ and VRChat</a></p></details>
+<details><summary>Can it stream with sound?</summary><p>Yes. In Settings, Stream choose an input, one program, the mix or the clips as the sound of the network output. A stream that was started without sound stays silent, so choose the source first.</p></details>
+<details><summary>Can I stream to several places at once?</summary><p>Yes, to up to four. All of them get the same picture at the same bit rate, so the service with the lowest limit sets it. If the places need different bit rates, stream to one of them from NyrexVJ and to the other from OBS.</p></details>
+<details><summary>How fast must my upload be?</summary><p>Add up the bit rates of all targets, picture and sound, and have one and a half times as much. One target with 4000 kbit/s and sound needs about 6 Mbit/s, two need about 13, four about 25. Measure it at the time of the event.</p></details>
+<details><summary>Can somebody read my stream key?</summary><p>It is hidden on the page and saved in stream_secrets.json in the data folder, apart from the settings. It is not in the show, the log or a problem report. Do not press Show next to it while you share your screen.</p></details>
+<details><summary>OBS shows nothing. What now?</summary><p>On Windows OBS needs the Spout2 plugin, and Send to OBS via Spout has to be ticked in the menu Output. <a href="../manual/troubleshooting.html#obs-nothing">OBS shows nothing</a></p></details>
+</div>
+</section>
+<section class="qa" id="show">
+<h2>During the show</h2>
+<div class="faq">
+<details><summary>Does it run beside VRChat on one PC?</summary><p>It is made for that, but both want the graphics card. Set a frame rate limit and keep graphics memory free for VRChat, then try it with the world and the headset that you will use. No measurement next to VRChat is recorded. <a href="vrchat.html#same-pc">One PC for everything</a></p></details>
+<details><summary>What happens after a crash?</summary><p>The next start shows the saved states with their time, and you pick one. The show is saved every 30 seconds after a change, so at most the last half minute is lost. In Settings, General you can let the program start again by itself and load the last state. <a href="../manual/interface.html#crash-recovery">After a crash</a></p></details>
+<details><summary>It stutters. What helps?</summary><p>Set a frame rate limit, set Layer resolution to Balanced, and look on the Performance page at which clip or effect takes the time. <a href="../manual/stutter.html">When it stutters</a></p></details>
+<details><summary>Why does my video not play?</summary><p>On Windows and Linux the FFmpeg libraries are not included. Settings, Video has a button that fetches them. On macOS they are inside the app. <a href="../manual/troubleshooting.html#video-no-play">A video does not play</a></p></details>
+<details><summary>I changed something by mistake. Can I take it back?</summary><p>Ctrl+Z takes back up to 64 changes to the show: clips, effects, layers, groups and decks. Deleted presets lie in a trash. Settings are not part of it. <a href="../manual/presets.html#undo">Undo and redo</a></p></details>
+<details><summary>Can I use my Resolume clips and shows?</summary><p>Videos yes, also DXV, best converted to HAP. A composition is taken over in part. <a href="compare.html">NyrexVJ and Resolume Arena</a></p></details>
+<details><summary>May I use the built-in clips on stream or in a video?</summary><p>Yes. They are part of the program and its MIT licence, and they are drawn by its own shaders. Your own media and packages from others have their own rights.</p></details>
+</div>
+</section>
+<section class="qa" id="install">
 <h2>Installing and updating</h2>
 <div class="faq">
 <details><summary>Windows shows a blue warning. Is that normal?</summary><p>Yes, because the file is not signed. Choose More info, then Run anyway. If you want to be sure, compare the checksum on the download page first.</p></details>
 <details><summary>macOS says that it cannot check the app.</summary><p>The app is not signed by Apple. Open System Settings, Privacy and Security, and choose Open Anyway below the message about NyrexVJ. You do this once.</p></details>
 <details><summary>What computer do I need?</summary><p>A graphics card with a driver for OpenGL 3.3. How strong it has to be depends on the clips: flat patterns need little, flights through 3D rooms need a lot. <a href="download.html#requirements">System requirements</a></p></details>
 <details><summary>How do updates work? Can I go back?</summary><p>The program prepares a new version in the background and waits until you restart. Settings, Updates, Versions lists the older ones and installs the one you pick. <a href="../manual/install.html#updates-intro">Updates</a></p></details>
+<details><summary>Can an update interrupt my show?</summary><p>No. It never restarts the program by itself, and while an output, a stream or a recording runs, it only offers to install when you close the program.</p></details>
 <details><summary>Where are my files?</summary><p>In the data folder, which File, Open data folder shows. Updates never replace anything in it. <a href="../manual/files.html">Files and the data folder</a></p></details>
 </div>
-<h2>Playing a show</h2>
-<div class="faq">
-<details><summary>Does it work with VRChat?</summary><p>Yes, as a stream into the world, with a strip for VRSL lights and with parameters for your avatar. <a href="vrchat.html">NyrexVJ and VRChat</a></p></details>
-<details><summary>OBS shows nothing. What now?</summary><p>On Windows OBS needs the Spout2 plugin, and Send to OBS via Spout has to be ticked in NyrexVJ. <a href="../manual/troubleshooting.html#obs-nothing">OBS shows nothing</a></p></details>
-<details><summary>Can it stream with sound?</summary><p>The network output carries the picture only. For a stream with sound send the picture to OBS and add the sound there. A recording has sound.</p></details>
-<details><summary>Why does my video not play?</summary><p>On Windows and Linux the FFmpeg libraries are not included. Settings, Performance has a button that fetches them. On macOS they are inside the app. <a href="../manual/troubleshooting.html#video-no-play">A video does not play</a></p></details>
-<details><summary>It stutters. What helps?</summary><p>Set a frame rate limit, set Layer resolution to Balanced, and look on the Performance page at which clip or effect takes the time. <a href="../manual/performance.html#perf-symptoms">Tips by symptom</a></p></details>
-<details><summary>Can I use my Resolume clips and shows?</summary><p>Videos yes, also DXV, best converted to HAP. A composition is taken over in part. <a href="compare.html">NyrexVJ and Resolume Arena</a></p></details>
-<details><summary>May I use the built-in clips on stream or in a video?</summary><p>Yes. They are part of the program and its MIT licence, and they are drawn by its own shaders. Your own media and packages from others have their own rights.</p></details>
-</div>
+</section>
+<section class="qa" id="help">
 <h2>Help and taking part</h2>
 <div class="faq">
-<details><summary>Where do I get help?</summary><p>Press F1 for the manual, or start with <a href="../manual/troubleshooting.html">troubleshooting</a>. For bugs and ideas open an <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">issue on GitHub</a>.</p></details>
-<details><summary>What should be in a bug report?</summary><p>What you did, what you expected and what happened. Settings, Problem report writes the version, the system and the end of the log into a file you can attach. <a href="../manual/troubleshooting.html#trouble-report">Collecting a report</a></p></details>
+<details><summary>Where do I get help?</summary><p>Press F1 for the manual, or start with <a href="../manual/troubleshooting.html#symptoms">troubleshooting</a>, which goes by what you see. For bugs and ideas open an <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">issue on GitHub</a>.</p></details>
+<details><summary>What should be in a bug report?</summary><p>What you did, what you expected and what happened. Settings, Problem report writes the version, the system, the end of the log and, after a crash, the place in the program into a file you can attach. <a href="../manual/troubleshooting.html#trouble-report">Collecting a report</a></p></details>
 <details><summary>Can I help with the project?</summary><p>Yes. Tests on real hardware help most, and so do corrections of the translations, which were mostly made by machine. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></p></details>
 </div>
-</div>
 </section>
+<a class="up" href="#groups">On this page</a>
+</div>
+</div>
+</div>
 </main>
 <footer class="footer">
 <div class="wrap">

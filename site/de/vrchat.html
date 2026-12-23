@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NyrexVJ und VRChat - Visuals, Licht und Avatare für deine Welt</title>
-<meta name="description" content="So kommt NyrexVJ in eine VRChat-Welt: das Bild als Videostream, Licht über einen VRSL-Streifen oder HNode, Avatar-Parameter per OSC und DJs, die von einem anderen Ort spielen.">
+<title>NyrexVJ und VRChat - eine Clubnacht vom Ton bis zum Licht</title>
+<meta name="description" content="So spielst du mit NyrexVJ eine Clubnacht in einer VRChat-Welt: der Ton des DJs, der Stream mit Bild und Ton, Licht über VRSL, mehrere Leinwände, dein Avatar und was du vorher prüfst.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#1f1f1e">
@@ -36,37 +36,67 @@
 <div class="head">
 <div class="wrap">
 <h1>NyrexVJ und VRChat</h1>
-<p class="lead">NyrexVJ läuft außerhalb von VRChat. Eine Welt sieht es über zwei Dinge, die VRChat schon mitbringt: einen Videoplayer und, für deinen eigenen Avatar, OSC. Diese Seite zeigt, was wohin geht und was du dafür brauchst.</p>
+<p class="lead">NyrexVJ läuft außerhalb von VRChat. Die Welt sieht es über einen Videoplayer, der deinen Stream spielt, und dein eigener Avatar hört auf OSC. Diese Seite geht eine Clubnacht durch, vom Ton des DJs bis zur letzten Prüfung.</p>
+<p class="small">Geprüft an Version 0.137.0.</p>
 </div>
 </div>
 <div class="wrap">
 <div class="guide">
-<nav class="side" aria-label="Auf dieser Seite"><ul><li><a href="#stream">Das Bild</a></li><li><a href="#screens">Mehrere Leinwände</a></li><li><a href="#light">Das Licht</a></li><li><a href="#avatar">Dein Avatar</a></li><li><a href="#remote">DJs von anderswo</a></li><li><a href="#same-pc">Ein PC für alles</a></li><li><a href="#limits">Was nicht geht</a></li></ul></nav>
+<nav class="side" id="groups" aria-label="Auf dieser Seite"><ul><li><a href="#path">Was wohin geht</a></li><li><a href="#night">Eine Clubnacht in sechs Schritten</a></li><li><a href="#check">Bevor es losgeht</a></li><li><a href="#stream">Wohin der Stream geht</a></li><li><a href="#screens">Mehrere Leinwände</a></li><li><a href="#light">Das Licht</a></li><li><a href="#avatar">Dein Avatar</a></li><li><a href="#remote">DJs von anderswo</a></li><li><a href="#same-pc">Ein PC für alles</a></li><li><a href="#limits">Was nicht geht</a></li></ul></nav>
 <div>
+<section class="group" id="path">
+<h2>Was wohin geht</h2>
+<p class="lead">Die Welt spricht nie mit deinem Computer. Alles, was die Gäste sehen und hören, nimmt diesen Weg.</p>
+<ol class="path"><li><h3>Der DJ</h3><p>Spielt die Musik, oft als Stream von einem anderen Ort.</p></li><li><h3>Dein PC</h3><p>NyrexVJ hört die Musik, zeichnet das Bild und schreibt das Licht hinein.</p></li><li><h3>Ein Streaming-Dienst</h3><p>Nimmt einen Stream von dir und gibt ihn an jeden Gast weiter: VRCDN, TopazChat oder ein eigener Server.</p></li><li><h3>Die Welt</h3><p>Ihr Videoplayer zeigt das Bild auf den Leinwänden, und VRSL liest das Licht aus dem Streifen.</p></li></ol>
+<p class="after">Dein Avatar hat einen eigenen Weg: NyrexVJ schickt ihm Werte per OSC, auf demselben PC.</p>
+</section>
+<section class="group" id="night">
+<h2>Eine Clubnacht in sechs Schritten</h2>
+<p class="lead">Hier verlassen Bild, Ton und Licht NyrexVJ in einem Stream, ohne zweites Programm. Wenn du mit OBS streamst, sind die Schritte 1 bis 3 dieselben.</p>
+<ol class="steps">
+<li><h3>Die Musik wählen</h3><p>Öffne den Stream des DJs in einem eigenen Programm, zum Beispiel VLC oder einem zweiten Browser. Öffne in NyrexVJ den Tab <b>Audio</b>, <b>Audioquelle</b>, und klick dieses Programm unter <b>Ein Programm, zum Beispiel der Browser</b> an. Stimmen in VRChat und Töne von Nachrichten bleiben dann aus dem Bild und aus deinem Stream heraus.</p><p>Unter macOS hat diese Liste keine Programme. Schick die Musik dort über ein virtuelles Gerät wie BlackHole und wähl das.</p><p><a href="handbuch/one-program-sound.html">Nur den Ton eines Programms</a></p></li>
+<li><h3>Ein Bild mit 1920 × 1080 einrichten</h3><p>Stell unter <b>Einstellungen, Ausgabe</b> die Auflösung auf 1920 x 1080. Wähl dann Ausgabe 1, kreuz <b>Virtueller Screen</b> an und gib ihm dieselbe Größe. Dafür geht kein Fenster auf, und der Stream kann diese Ausgabe mit ihren Slices und dem Lichtstreifen nehmen.</p><p><a href="handbuch/outputs.html#polygon-slices">Polygon-Slices und virtuelle Screens</a></p></li>
+<li><h3>Das Licht dazunehmen</h3><p>Nur für Welten mit VRSL. Kreuz unter <b>Einstellungen, Bühne</b> den Punkt <b>Streifen ins Video zeichnen</b> an, stell <b>Zeichnen in</b> auf Ausgabe 1 und wähl den Rand, den die Welt liest. VRSL schaut auf den unteren Rand, wenn die Welt nicht anders gebaut ist, frag also den Erbauer.</p><p>Die Kanäle kommen aus der Liste darunter oder von einem Lichtprogramm wie QLC+ über <b>Eingang von einem Lichtprogramm</b>.</p><p><a href="handbuch/vrsl-light.html">VRSL-Licht durch das Bild</a></p></li>
+<li><h3>Den Stream einrichten</h3><p>Öffne <b>Einstellungen, Stream, Netzwerk-Ausgabe</b>. Wähl das Preset deines Dienstes und gib Serveradresse und Streamschlüssel ein. Stell <b>Bild von</b> auf Ausgabe 1 mit Mapping und <b>Ton</b> auf den Eingang mit der Musik. Drück <b>Netzwerk-Ausgabe starten</b>. Jedes Ziel zeigt dann Sendet und seine Bitrate.</p><p><a href="handbuch/stream-to-vrchat.html">In eine VRChat-Welt streamen</a></p></li>
+<li><h3>In der Welt öffnen</h3><p>Gib den Link des Dienstes für Zuschauer in den Videoplayer der Welt ein und stell den Player auf Live-Streams, auf vielen Tafeln heißt das AVPro, Stream oder Live. Warte bis zu 15 Sekunden. Der Link für Zuschauer ist ein anderer als die Adresse, an die du sendest.</p><p><a href="handbuch/troubleshooting.html#no-vrchat-stream">Der Stream erscheint nicht in VRChat</a></p></li>
+<li><h3>Bild und Ton zusammenbringen</h3><p>Wenn die Musik in deinem Stream mitreist, kommt beides gleichzeitig an. Wenn die Gäste die Musik auf einem anderen Weg und später als dein Bild hören, öffne <b>Audio, Beat-Verfolgung</b> und verschieb <b>Verzögerung</b>, bis ein Drop im Bild auf den Drop in der Welt trifft. Ein Bild, das später ankommt als der Ton, lässt sich nicht schneller machen.</p></li>
+</ol>
+</section>
+<section class="group" id="check">
+<h2>Bevor es losgeht</h2>
+<p class="lead">Geh das mit einem Freund oder einem zweiten Konto in der Welt durch. Was du auf deinem eigenen PC siehst, sagt nichts darüber, was die Gäste bekommen.</p>
+<ul class="ticks"><li><label><input type="checkbox"> <span>Der Pegel unter Audio bewegt sich mit der Musik und bleibt still, wenn nur Stimmen zu hören sind.</span></label></li><li><label><input type="checkbox"> <span>Jedes Ziel auf der Seite Stream zeigt Sendet, und die Zahl der verworfenen Bilder wächst nicht.</span></label></li><li><label><input type="checkbox"> <span>Der Gast sieht das Bild auf den richtigen Leinwänden und hört die Musik einmal, ohne Echo.</span></label></li><li><label><input type="checkbox"> <span>Das Testmuster Einzelkanal bewegt das Licht, das es soll. Danach ist das Muster wieder aus.</span></label></li><li><label><input type="checkbox"> <span>Die Taste B macht das Bild schwarz, Licht-Blackout schaltet das Licht aus, und beides kommt zurück.</span></label></li><li><label><input type="checkbox"> <span>Mit offenem VRChat und laufendem Stream bleibt die Bildrate unten links an deiner Grenze.</span></label></li><li><label><input type="checkbox"> <span>Die Show ist mit Strg+S gespeichert, und ein Show-Paket liegt auf einem USB-Stick.</span></label></li></ul>
+<p>Die Listen für den Tag davor, den Abend und danach stehen auf der Seite für Events. <a href="events.html#checklist">Checklisten</a></p>
+</section>
 <section class="group" id="stream">
-<h2>Das Bild in der Welt</h2>
-<p class="lead">Ein Videoplayer in der Welt spielt einen Link zu einem Stream. NyrexVJ liefert das Bild für diesen Stream auf einem von zwei Wegen.</p>
+<h2>Wohin der Stream geht</h2>
+<p class="lead">NyrexVJ kann den Stream selbst schicken. OBS ist der bessere Weg, wenn du eine Kamera, einen Chat oder eigene Szenen dazunehmen willst.</p>
 <div class="pair">
-<div><h3>Über OBS</h3><p>NyrexVJ gibt sein Bild per Spout an OBS, unter macOS per Syphon. OBS nimmt den Ton des DJs dazu und schickt beides an den Streaming-Server, von dem deine Welt spielt. Das ist der richtige Weg, wenn der Stream Ton braucht. <a href="handbuch/outputs.html#obs">Das Bild an OBS senden</a></p></div>
-<div><h3>Direkt an einen Server</h3><p>Die Netzwerk-Ausgabe veröffentlicht das Bild auf einem RTSP-Server wie MediaMTX oder schickt es per SRT. Das braucht kein OBS, verbindet sich von selbst neu und trägt nur das Bild, ohne Ton. <a href="handbuch/live-sources.html#network-output">Netzwerk-Ausgabe</a></p></div>
+<div><h3><a href="handbuch/stream-to-vrchat.html#direct-way">Direkt aus NyrexVJ</a></h3><p>RTMP und RTMPS gehen an einen Dienst, SRT und RTSP an einen Server wie MediaMTX. Bild und Stereoton reisen zusammen. NyrexVJ ist selbst kein Server, die Gäste öffnen also immer den Link des Dienstes.</p></div>
+<div><h3><a href="handbuch/stream-to-vrchat.html#obs-way">Über OBS</a></h3><p>NyrexVJ gibt sein Bild per Spout an OBS, unter macOS per Syphon. OBS nimmt den Ton des DJs dazu und schickt beides.</p></div>
+<div><h3>Mehrere Orte gleichzeitig</h3><p>Bis zu vier Ziele bekommen dasselbe Bild mit derselben Bitrate, der Dienst mit der niedrigsten Grenze entscheidet also. Ist ein Ziel langsam oder weg, laufen die anderen und die Show weiter.</p></div>
+<div><h3>Wie viel Upload du brauchst</h3><p>Zähl die Bitraten aller Ziele zusammen und hab eineinhalb Mal so viel. Zwei Ziele mit 4000 kbit/s für das Bild und 192 für den Ton brauchen etwa 13 Mbit/s.</p></div>
 </div>
-<div class="note"><strong class="note-label">Welche Links eine Welt annimmt</strong><p>Das hängt vom Videoplayer der Welt und von VRChat ab, nicht von NyrexVJ. Adressen, die VRChat nicht kennt, spielen nur bei Leuten, die in ihren VRChat-Einstellungen nicht vertrauenswürdige URLs erlauben. Teste den Link vor dem Event in der Welt, mit einem zweiten Konto oder einem Freund.</p></div>
+<h3>Was die Presets einstellen</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Preset</th><th scope="col">Bild</th><th scope="col">kbit/s</th><th scope="col">Schlüsselbild</th></tr></thead><tbody><tr><th scope="row">VRChat</th><td>1080p30</td><td>4000</td><td>1 s</td></tr><tr><th scope="row">VRCDN</th><td>1080p30</td><td>3500</td><td>1 s</td></tr><tr><th scope="row">TopazChat</th><td>720p30</td><td>2000</td><td>1 s</td></tr><tr><th scope="row">Twitch</th><td>1080p30</td><td>6000</td><td>2 s</td></tr></tbody></table></div>
+<p>Die Werte sind Vorschläge, und die Dienste können ihre Grenzen ändern. Mit einem Lichtstreifen nimm 5000 kbit/s oder mehr, wo der Dienst es erlaubt.</p>
+<div class="note"><strong class="note-label">Welche Links eine Welt annimmt</strong><p>Das hängt vom Videoplayer der Welt und von VRChat ab, nicht von NyrexVJ. Adressen, die VRChat nicht kennt, spielen nur bei Leuten, die in ihren VRChat-Einstellungen nicht vertrauenswürdige URLs erlauben.</p></div>
 </section>
 <section class="group" id="screens">
 <h2>Ein Stream, mehrere Leinwände</h2>
 <p class="lead">Eine Welt hat einen Stream, kann das Bild aber in Stücke schneiden und jedes auf eine andere Leinwand legen.</p>
-<p>Teile das Bild so auf, dass jede Leinwand ihren eigenen Bereich hat. Slices zeigen einen Teil der Komposition, eine Ebene oder eine Gruppe und lassen sich verschieben, drehen und maskieren. Ein Ausgang mit dieser Aufteilung kann ein virtueller Bildschirm ohne Fenster sein und per NDI, Spout oder OMT hinausgehen. <a href="handbuch/outputs.html#slices">Slices und Bildausschnitt</a></p>
-<p>Die Netzwerk-Ausgabe schickt immer das Hauptbild ohne Slices. Für einen Stream mit dieser Aufteilung geh über OBS. Eine Aufnahme kann einen Ausgang mit seiner Aufteilung nehmen.</p>
+<p>Gib jeder Leinwand ihren eigenen Bereich im Bild. Slices einer Ausgabe zeigen einen Teil der Komposition, eine Ebene oder eine Gruppe und lassen sich verschieben, drehen und maskieren. Wenn der Stream sein Bild von dieser Ausgabe nimmt, bekommt die Welt die fertige Aufteilung. Frag den Erbauer der Welt nach den Bereichen. <a href="handbuch/world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a></p>
 </section>
 <section class="group" id="light">
 <h2>Das Licht in der Welt</h2>
-<p class="lead">Welten mit VRSL lesen ihr Licht aus dem Video. NyrexVJ kann es in sein Bild schreiben.</p>
-<figure><img src="../assets/pictures/output/vrsl-strip.webp" width="1280" height="720" loading="lazy" alt="Das Ausgabebild mit einem Streifen aus 120 mal 13 grauen Blöcken am oberen Rand"><figcaption>Ein Bild mit dem Streifen am oberen Rand. Jeder Block ist ein DMX-Kanal, Schwarz ist 0 und Weiß ist 255.</figcaption></figure>
+<p class="lead">Welten mit VRSL lesen ihr Licht aus dem Video. NyrexVJ schreibt es in sein Bild.</p>
+<figure class="mid"><a class="zoom" href="../assets/pictures/output/vrsl-strip.webp"><img src="../assets/pictures/output/vrsl-strip.webp" width="1280" height="720" loading="lazy" alt="Das Ausgabebild mit einem Streifen aus 120 mal 13 grauen Blöcken am oberen Rand"></a><figcaption>Ein Bild mit dem Streifen am oberen Rand. Jeder Block ist ein DMX-Kanal, Schwarz ist 0 und Weiß ist 255.</figcaption></figure>
 <div class="pair">
-<div><h3>Der Streifen im Bild</h3><p>120 mal 13 graue Blöcke am oberen oder unteren Rand, bei 1920 x 1080 je 16 Pixel groß. Wähl die Kanalanordnung mit 40 Spalten pro Universum, darin haben drei Universen Platz. Lass den Rand in deinen Visuals frei und gib dem Stream genug Bitrate, denn starke Kompression verändert die Grauwerte. <a href="handbuch/stage.html#strip">Der Streifen im Video</a></p></div>
-<div><h3>Über HNode</h3><p>NyrexVJ schickt Art-Net oder sACN an HNode oder ein Lichtprogramm, auf demselben PC oder im Netzwerk. Dieses Programm schreibt das Licht dann ins Video. <a href="handbuch/stage.html#artnet">Art-Net</a></p></div>
-<div><h3>Was einen Kanal bewegt</h3><p>Ein fester Wert, Bass, Mitten, Höhen, Pegel, Kick, ein LFO, ein Makro, der Beat oder der Takt. Ein Makro auf einem MIDI-Regler kann Licht und Bild gemeinsam dimmen. <a href="handbuch/stage.html#channels">Kanäle</a></p></div>
-<div><h3>Prüfen</h3><p>Das VRChat-Bühnenwerkzeug zeigt, wo jeder Kanal im Streifen landet, meldet doppelt belegte Kanäle und schickt Testmuster für einen Kanal, eine Rampe oder ein Lauflicht. <a href="handbuch/stage.html#vrchat-toolkit">VRChat-Bühnenwerkzeug</a></p></div>
+<div><h3><a href="handbuch/stage.html#strip">Der Streifen im Bild</a></h3><p>120 mal 13 Blöcke mit 16 Pixeln bei 1920 x 1080 fassen drei Universen. Der Streifen kann an jedem Rand liegen, in zwei kleineren Größen, oder neun Universen in Rot, Grün und Blau tragen, wenn die Welt den erweiterten Modus von VRSL hat.</p></div>
+<div><h3><a href="handbuch/vrsl-light.html#vrsl-crop">Platz und Bitrate</a></h3><p>Lass diesen Rand in deinen Visuals frei. Starke Kompression verändert die Werte der Blöcke, gib dem Stream also genug Bitrate. In eine einzelne Ausgabe gezeichnet, bleibt der Streifen vom Projektor und den anderen Ausgaben weg.</p></div>
+<div><h3><a href="handbuch/stage.html#channels">Aus deinem Lichtprogramm</a></h3><p>QLC+, Nyrex Magic DMX oder ein Pult schickt Art-Net oder sACN an NyrexVJ. Eine Tabelle zeigt jedes Universum, das ankommt, und wenn das Programm aufhört, bleibt das Licht stehen oder blendet aus.</p></div>
+<div><h3><a href="handbuch/hnode.html">Mit HNode</a></h3><p>NyrexVJ schickt Art-Net oder sACN an HNode, auf demselben PC oder im Netzwerk, und HNode schreibt das Licht ins Video.</p></div>
+<div><h3><a href="handbuch/stage.html#vrchat-toolkit">Prüfen</a></h3><p>Das VRChat-Bühnenwerkzeug zeigt, wo jeder Kanal im Streifen landet, meldet doppelt belegte Kanäle und hat Testmuster für einen Kanal und für die Ecken.</p></div>
 </div>
 </section>
 <section class="group" id="avatar">
@@ -74,43 +104,41 @@
 <p class="lead">Bis zu 32 Werte gehen per OSC als Avatar-Parameter an VRChat: float, int oder bool.</p>
 <ol class="steps">
 <li><h3>OSC in VRChat einschalten</h3><p>Im Action-Menü unter Options, OSC, Enabled.</p></li>
-<li><h3>Den Parameter in NyrexVJ anlegen</h3><p>Einstellungen, Bühne, VRChat-Parameter: Gib den Namen so ein, wie er im Avatar heißt, und wähl, was ihn antreibt, zum Beispiel Kick.</p></li>
+<li><h3>Den Parameter in NyrexVJ anlegen</h3><p>Gib unter <b>Einstellungen, Bühne, VRChat-Avatar-Parameter</b> den Namen so ein, wie er im Avatar heißt, und wähl, was ihn antreibt, zum Beispiel Kick.</p></li>
 <li><h3>An VRChat senden ankreuzen</h3><p>Die Adresse 127.0.0.1 und der Port 9000 stimmen, wenn beide Programme auf einem PC laufen. <a href="handbuch/stage.html#vrchat-details">VRChat im Detail</a></p></li>
 </ol>
 <p>Nur dein eigener Avatar bekommt diese Werte. Andere sehen das, was VRChat davon synchronisiert.</p>
 </section>
 <section class="group" id="remote">
 <h2>DJs, die von einem anderen Ort spielen</h2>
-<p class="lead">In VRChat sitzt der DJ selten im selben Raum wie der VJ. Verbindungen zwischen DJ-Playern und dem VJ gehen nur in einem lokalen Netzwerk, die Musik muss also anders kommen.</p>
+<p class="lead">In VRChat sitzt der DJ selten im selben Raum wie der VJ. Die Verbindungen zwischen DJ-Playern und dem VJ gehen nur in einem lokalen Netzwerk, Ton, Kamera und Titel müssen also anders zu dir kommen. <a href="handbuch/remote-djs.html">DJs aus der Ferne über einen Stream</a></p>
 <div class="pair">
-<div><h3>Dem Ton folgen</h3><p>Spiel den Stream des DJs auf deinem PC ab und wähl den Systemton als Quelle. NyrexVJ folgt dann dem Bass, dem Kick und dem Tempo von dem, was du hörst. <a href="handbuch/audio.html#sources">Eine Quelle wählen</a></p></div>
-<div><h3>Den DJ zeigen</h3><p>Vier Clips nehmen einen RTSP-, SRT- oder UDP-Stream an, zum Beispiel die Kamera oder die Logo-Schleife des DJs. Sie bringen das Bild, nicht den Ton. <a href="handbuch/live-sources.html#network-streams">Netzwerk-Streams</a></p></div>
-<div><h3>Den Beat ausrichten</h3><p>Eine Latenz von minus 500 bis plus 500 Millisekunden verschiebt die Beat-Uhr, wenn das Bild gegenüber dem Ton zu früh oder zu spät ist. <a href="handbuch/sync.html#sync-clock">Eine Beat-Uhr</a></p></div>
-<div><h3>Nach Titel starten</h3><p>Wenn ein Werkzeug den laufenden Titel in eine Textdatei schreibt oder per OSC schickt, kann ein Song der DJ-Show von selbst starten. <a href="handbuch/show-tools.html#dj-titles">Songs nach Titel</a></p></div>
+<div><h3><a href="handbuch/live-sources.html#network-streams">Den DJ zeigen</a></h3><p>Vier Clips nehmen das Bild eines Streams an, auch vom rtspt-Link eines Dienstes. Ein .m3u8-Link geht auch, ist aber 5 bis 30 Sekunden zu spät. Die Clips bringen das Bild und nicht den Ton.</p></div>
+<div><h3><a href="handbuch/show-tools.html#dj-titles">Der Titel auf der Leinwand</a></h3><p>Ein Text-Clip mit {title} zeigt den laufenden Track. Der Titel kommt aus einer Textdatei, per OSC oder über die Weboberfläche, und ein Song der DJ-Show kann damit starten.</p></div>
+<div><h3><a href="handbuch/sync.html#sync-clock">Den Beat ausrichten</a></h3><p>Eine Latenz von minus 500 bis plus 500 Millisekunden verschiebt die Beat-Uhr, wenn das Bild gegenüber dem Ton etwas zu früh oder zu spät ist.</p></div>
 </div>
 </section>
 <section class="group" id="same-pc">
 <h2>VRChat, OBS und NyrexVJ auf einem PC</h2>
-<p class="lead">Alle drei wollen die Grafikkarte. Diese Einstellungen lassen den anderen beiden Platz.</p>
-<figure><img src="../assets/pictures/de/performance.webp" width="1000" height="680" loading="lazy" alt="Die Seite Leistung der Einstellungen mit der Bildratenbegrenzung, dem Frame-Budget und der Layer-Auflösung"></figure>
-<ul class="points after">
-<li>Setz eine Bildratenbegrenzung. Ein Stream mit 30 oder 60 Bildern pro Sekunde hat von mehr nichts.</li>
-<li>Stell die Layer-Auflösung auf Ausgewogen oder Automatisch. Die Ebenen werden dann kleiner gezeichnet, die Ausgabe behält ihre Größe.</li>
-<li>Gib dem Grafikspeicher ein Budget. Zuerst werden Clips freigegeben, die nicht spielen, ein laufender Clip nie.</li>
-<li>Benutz HAP-Videos. Das Programm kann deine umwandeln.</li>
-<li>Ebenen, die auf null stehen, werden nicht gezeichnet, versteckte Ebenen kosten also fast nichts.</li>
+<p class="lead">Alle wollen die Grafikkarte. Diese Einstellungen lassen den anderen Platz.</p>
+<ul class="points">
+<li>Setz unter <b>Einstellungen, Leistung</b> eine Bildratenbegrenzung, die der PC locker hält. Für einen Stream mit 30 Bildern pro Sekunde reichen 60.</li>
+<li>Stell <b>Für andere Programme frei halten</b> auf 1024 oder 1536. NyrexVJ gibt dann Clips frei, die nicht spielen, wenn der Grafikspeicher knapp wird. Der Treiber muss den freien Speicher melden, NVIDIA und AMD tun das.</li>
+<li>Stell die <b>Ebenen-Auflösung</b> auf Ausgewogen oder Automatisch. Die Ebenen werden dann kleiner gezeichnet, die Ausgabe behält ihre Größe.</li>
+<li>Lade die Show eine Minute, bevor sie beginnt, damit Effekte und Clips im Hintergrund bereit sind. Benutz HAP-Videos, das Programm kann deine umwandeln.</li>
+<li>Schick nicht den ganzen Systemton in den Stream. Darin steckt VRChat, und die Gäste würden den Stream noch einmal als Echo hören.</li>
 </ul>
-<p><a href="handbuch/performance.html">Das Kapitel über Leistung</a></p>
+<p><a href="handbuch/stutter.html#stutter-vrchat">Einstellungen für eine Grafikkarte neben VRChat</a></p>
 </section>
 <section class="group" id="limits">
 <h2>Was nicht geht</h2>
 <ul class="points">
 <li>NyrexVJ kann kein OSC an eine Welt schicken, nur an deinen eigenen Avatar. Welten empfangen kein OSC.</li>
-<li>Die Verzögerung des Streams kommt vom Server und vom Videoplayer der Welt. NyrexVJ kann sie nicht verkürzen.</li>
-<li>Der Streifen trägt graue Blöcke. Der RGB-Modus und die senkrechte Anordnung von VRSL sind nicht gebaut.</li>
-<li>Der Streifen, Art-Net und OSC wurden mit Programmen getestet, die die echten ersetzen. Im Projekt ist kein Test in einer VRChat-Welt festgehalten, prüf deinen Aufbau also zuerst mit den Testmustern. <a href="events.html#tested">Was getestet wurde</a></li>
+<li>Die Verzögerung des Streams kommt vom Dienst und vom Videoplayer der Welt. NyrexVJ kann sie nicht verkürzen.</li>
+<li>Stream, Streifen, Art-Net und OSC wurden mit Programmen getestet, die die echten ersetzen. Im Projekt ist kein Test mit VRCDN, TopazChat oder Twitch festgehalten und keiner in einer VRChat-Welt, prob den ganzen Weg also vor dem Event. <a href="events.html#tested">Was getestet wurde</a></li>
 </ul>
 </section>
+<a class="up" href="#groups">Auf dieser Seite</a>
 </div>
 </div>
 </div>

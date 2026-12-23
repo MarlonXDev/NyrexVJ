@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NyrexVJ-Funktionen - Clips, Effekte, Musik, 3D, Ausgänge und Shows</title>
-<meta name="description" content="Alles, was NyrexVJ kann, geordnet und mit einem Bild je Gruppe: Clips und Decks, Effekte, Musik, Video, 3D, Knoten, Ausgänge, Steuerung, Zeitleiste, Licht und Netzwerk.">
+<title>NyrexVJ-Funktionen - Clips, Effekte, Musik, 3D, Streams und Shows</title>
+<meta name="description" content="Alles, was NyrexVJ kann, in dreizehn Gruppen: Clips und Decks, Effekte, Musik, Video, 3D, Ausgänge, Streams, Steuerung, Zeitleiste, Licht, mehrere Computer und Stabilität.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#1f1f1e">
@@ -36,154 +36,190 @@
 <div class="head">
 <div class="wrap">
 <h1>Funktionen</h1>
-<p class="lead">Was NyrexVJ kann, in elf Gruppen. Jeder Eintrag führt zu der Stelle im Handbuch, die ihn erklärt. Dort steht auch, was ein besonderes Gerät braucht oder nur mit einem Ersatz getestet wurde.</p>
+<p class="lead">Was NyrexVJ kann, in dreizehn Gruppen. Die Überschrift jedes Eintrags führt zu der Seite, die ihn erklärt. Dort steht auch, was ein besonderes Gerät braucht oder nur mit einem Ersatz getestet wurde.</p>
+<p class="small">Geprüft an Version 0.137.0.</p>
 </div>
 </div>
 <div class="wrap">
 <div class="guide">
-<nav class="side" aria-label="Gruppen auf dieser Seite"><ul><li><a href="#clips">Clips und Decks</a></li><li><a href="#effects">Effekte und Looks</a></li><li><a href="#music">Musik und Tempo</a></li><li><a href="#media">Video und Live-Bilder</a></li><li><a href="#create">3D, Knoten und Shader</a></li><li><a href="#outputs">Ausgänge und Mapping</a></li><li><a href="#control">Steuerung</a></li><li><a href="#shows">Zeitleiste und Shows</a></li><li><a href="#light">Licht, Laser und LED</a></li><li><a href="#network">Mehrere Computer</a></li><li><a href="#program">Das Programm selbst</a></li></ul></nav>
+<nav class="side" id="groups" aria-label="Gruppen auf dieser Seite"><ul><li><a href="#clips">Clips und Decks</a></li><li><a href="#effects">Effekte und Looks</a></li><li><a href="#music">Musik und Tempo</a></li><li><a href="#media">Video und Live-Bilder</a></li><li><a href="#create">3D, Knoten und Shader</a></li><li><a href="#outputs">Ausgänge und Mapping</a></li><li><a href="#stream">Streamen und aufnehmen</a></li><li><a href="#control">Steuerung</a></li><li><a href="#shows">Zeitleiste und Shows</a></li><li><a href="#light">Licht, Laser und LED</a></li><li><a href="#network">Mehrere Computer</a></li><li><a href="#stability">Stabilität und Tempo</a></li><li><a href="#program">Das Programm selbst</a></li></ul></nav>
 <div>
 <section class="group" id="clips">
 <h2>Clips und Decks</h2>
 <p class="lead">Im Raster spielst du. Zeilen sind Ebenen, Spalten sind Momente der Show, und ein Deck ist ein ganzes Raster.</p>
-<figure><img src="../assets/pictures/de/clip-grid.webp" width="1112" height="412" loading="lazy" alt="Das Clip-Raster mit vier Ebenen und acht Spalten voller Clips"></figure>
+<figure><a class="zoom" href="../assets/pictures/de/clip-grid.webp"><img src="../assets/pictures/de/clip-grid.webp" width="1112" height="412" loading="lazy" alt="Das Clip-Raster mit vier Ebenen und acht Spalten voller Clips"></a></figure>
 <div class="pair">
-<div><h3>Ebenen, Spalten und Decks</h3><p>Eine Show beginnt mit 4 Ebenen und 8 Spalten und kann auf 16 Ebenen, 32 Spalten und 16 Decks wachsen. Ebenen haben Deckkraft, Mischmodus, Bypass und Solo. <a href="handbuch/clip-grid.html#grid-size">Größere Raster</a></p></div>
-<div><h3>Start auf dem Beat</h3><p>Ein Start wartet bis zum nächsten Beat, Takt, zwei oder vier Takten. Eine Spalte kann ihre eigene Einstellung haben. <a href="handbuch/clip-grid.html#quantize">Start auf dem Beat</a></p></div>
-<div><h3>Übergänge</h3><p>Von Deck zu Deck blendest du mit einem von <span data-fact="transitions">20</span> Übergängen, in Sekunden oder Beats. Eine Shaderdatei oder ein Knotengraph kann dein eigener Übergang sein. <a href="handbuch/decks.html#transitions">Übergänge</a></p></div>
-<div><h3>Clips, die von selbst weitergehen</h3><p>Ein Clip kann festlegen, was danach spielt: der nächste, ein zufälliger oder ein bestimmter, nach seinem Ende oder nach einer Zahl von Beats oder Bildern. Autopiloten machen das für Ebenen und Spalten. <a href="handbuch/clip-window.html#clip-transport">Folgeaktionen</a></p></div>
-<div><h3>Crossfader und Gruppen</h3><p>Leg Ebenen auf Seite A oder B und misch sie mit einem Crossfader. Bis zu acht Gruppen haben eigene Deckkraft, Mischmodus und Effekte. <a href="handbuch/layers.html#crossfader-mixer">Crossfader und Gruppen</a></p></div>
-<div><h3>Zellen, die du schützen kannst</h3><p>Sperr eine Zelle, gib ihr eine Notiz, eine Farbe und einen Namen oder speichere sie als Datei. Eine Ebene, etwa ein Logo, kann beim Deckwechsel bleiben. <a href="handbuch/clip-grid.html#menu-cell">Raster, Zellen und Spalten</a></p></div>
+<div><h3><a href="handbuch/clip-grid.html#grid-size">Ebenen, Spalten und Decks</a></h3><p>Eine Show beginnt mit 4 Ebenen und 8 Spalten und kann auf 16 Ebenen, 32 Spalten und 16 Decks wachsen. Ebenen haben Deckkraft, Mischmodus, Bypass und Solo.</p></div>
+<div><h3><a href="handbuch/clip-grid.html#quantize">Start auf dem Beat</a></h3><p>Ein Start wartet bis zum nächsten Beat oder Takt oder auf die nächsten 2 bis 32 Takte. Eine Spalte kann ihre eigene Einstellung haben.</p></div>
+<div><h3><a href="handbuch/decks.html#transitions">Übergänge</a></h3><p>Von Deck zu Deck blendest du mit einem von <span data-fact="transitions">20</span> Übergängen, in Sekunden oder Beats. Eine Shaderdatei oder ein Knotengraph kann dein eigener Übergang sein.</p></div>
+<div><h3><a href="handbuch/clip-window.html#clip-transport">Clips, die von selbst weitergehen</a></h3><p>Ein Clip kann festlegen, was danach spielt: der nächste, ein zufälliger oder ein bestimmter. Autopiloten machen dasselbe für ganze Ebenen und Spalten.</p></div>
+<div><h3><a href="handbuch/layers.html#crossfader-mixer">Crossfader und Gruppen</a></h3><p>Leg Ebenen auf Seite A oder B und misch sie mit einem Crossfader. Bis zu acht Gruppen haben eigene Deckkraft, Mischmodus und Effekte.</p></div>
+<div><h3><a href="handbuch/clip-grid.html#cell-selection">Mit Zellen arbeiten</a></h3><p>Kopiere, schneide aus, füge ein oder leere viele Zellen auf einmal, auch in ein anderes Deck. Zieh einen Clip auf eine volle Zelle, und die beiden tauschen den Platz. Eine gesperrte Zelle wird nie ersetzt.</p></div>
+<div><h3><a href="handbuch/video.html#add-media">Dateien und Ordner</a></h3><p>Zieh Dateien auf das Fenster. Ein Ordner wird zu einem eigenen Deck, und eine Datei, die du unter demselben Namen neu exportierst, wird neu geladen.</p></div>
 </div>
 </section>
 <section class="group" id="effects">
 <h2>Effekte und Looks</h2>
 <p class="lead">Effekte wirken auf einen Clip, eine Ebene, eine Gruppe oder das ganze Bild, und jeder Wert kann der Musik folgen.</p>
-<figure><img src="../assets/pictures/output/hologram-stage.webp" width="1280" height="720" loading="lazy" alt="Ein Look, bei dem ein leuchtender Gang als Hologramm auf einer Bühne steht"></figure>
 <div class="pair">
-<div><h3><span data-fact="effects">237</span> Effekte</h3><p>Leuchten, Unschärfe, Glitch, Kaleidoskope, Farbe, Masken, Feedback-Spuren und Effekte, die das Bild auf einen Würfel, eine Kugel, einen Tunnel oder eine Spiegelkugel legen. <a href="handbuch/effects.html#effect-ref">Alle Effekte</a></p></div>
-<div><h3>Ketten und Racks</h3><p>Eine Kette fasst bis zu 32 Effekte, jeder mit Deckkraft und Mischmodus. Ein Rack fasst einige davon unter einem Schalter zusammen. Ketten lassen sich speichern und weitergeben. <a href="handbuch/effects.html#slots">Effektplätze</a></p></div>
-<div><h3>Animierte Werte</h3><p>Ein Wert kann auch einer Kurve folgen, die du zeichnest, angetrieben von Sekunden, Beats, der Clip-Position oder der Maus. <a href="handbuch/effects.html#effect-animation">Einen Wert animieren</a></p></div>
-<div><h3>Effekt-Clips</h3><p>Zieh einen Effekt auf eine leere Zelle, dann wirkt er auf alle Ebenen darunter, solange die Zelle spielt. <a href="handbuch/clip-grid.html#filling">Effekt-Clips</a></p></div>
-<div><h3><span data-fact="looks">42</span> Werks-Looks</h3><p>Fertige Decks als Ausgangspunkt, mit Clips, Farben und Effekten. Deine eigenen Looks speicherst du als Presets. <a href="handbuch/presets.html#factory-looks">Werks-Looks</a></p></div>
-<div><h3>Farbe</h3><p>.cube-LUTs mit zehn eingebauten Looks, HDR-Videos als SDR, Komposition mit 16 Bit und Farbeinstellungen je Ausgang. <a href="handbuch/color.html">Farbe</a></p></div>
+<figure class="inset"><a class="zoom" href="../assets/pictures/output/hologram-stage.webp"><img src="../assets/pictures/output/hologram-stage.webp" width="1280" height="720" loading="lazy" alt="Ein Look, bei dem ein leuchtender Gang als Hologramm auf einer Bühne steht"></a></figure>
+<div><h3><a href="handbuch/effects.html#effect-ref"><span data-fact="effects">237</span> Effekte</a></h3><p>Leuchten, Unschärfe, Glitch, Kaleidoskope, Farbe, Masken, Feedback-Spuren und Effekte, die das Bild auf einen Würfel, eine Kugel, einen Tunnel oder eine Spiegelkugel legen.</p></div>
+<div><h3><a href="handbuch/presets.html#factory-looks"><span data-fact="looks">42</span> Werks-Looks</a></h3><p>Fertige Decks als Ausgangspunkt, mit Clips, Farben und Effekten. Deine eigenen Looks speicherst du als Presets.</p></div>
+<div><h3><a href="handbuch/effects.html#slots">Ketten und Racks</a></h3><p>Eine Kette fasst bis zu 32 Effekte, jeder mit Deckkraft und Mischmodus, und ein Rack legt einige davon unter einen Schalter. Auf einer leeren Zelle wirkt ein Effekt auf alle Ebenen darunter.</p></div>
+<div><h3><a href="handbuch/effects.html#effect-animation">Animierte Werte</a></h3><p>Ein Wert kann auch einer Kurve folgen, die du zeichnest, angetrieben von Sekunden, Beats, der Clip-Position oder der Maus.</p></div>
+<div><h3><a href="handbuch/layers.html#transform">Position, Größe und Drehung</a></h3><p>Verschieb, skaliere und dreh Clips, Ebenen, Gruppen und das ganze Bild während der Show, mit Maus, MIDI, OSC, DMX oder Zeitleiste.</p></div>
+<div><h3><a href="handbuch/color.html">Farbe</a></h3><p>.cube-LUTs mit zehn eingebauten Looks, HDR-Videos als SDR, Komposition mit 16 Bit und Farbeinstellungen je Ausgang.</p></div>
 </div>
 </section>
 <section class="group" id="music">
 <h2>Musik und Tempo</h2>
 <p class="lead">Eine Analyse und eine Beat-Uhr treiben alles an, was sich mit der Musik bewegt.</p>
-<figure><img src="../assets/pictures/de/audio.webp" width="1104" height="370" loading="lazy" alt="Das Audio-Fenster mit Spektrum, Anzeigen und den Einstellungen der Analyse"></figure>
 <div class="pair">
-<div><h3>Bis zu acht Eingänge</h3><p>Systemton, Mikrofone und Line-Eingänge können gleichzeitig laufen. Jeder hat eigene Werte für Bass, Mitten, Höhen, Pegel und Kick. <a href="handbuch/audio.html#multi-input">Mehrere Eingänge und ein Mix</a></p></div>
-<div><h3>Beat-Uhr</h3><p>Sie folgt dem Tippen, dem Ton, MIDI-Clock, LTC- und MTC-Timecode, den Beats von Pro DJ Link, Mixxx oder Ableton Link. Automatisch nimmt die beste vorhandene Quelle. <a href="handbuch/sync.html#sync-sources">Quellen und Vorrang</a></p></div>
-<div><h3>LFOs</h3><p>Wellen im Takt, auch mit Stufen, die du selbst setzt. Eine Verzögerung je Ebene lässt eine Welle über die Ebenen laufen. <a href="handbuch/modulation.html#lfos">LFOs</a></p></div>
-<div><h3>Dashboard</h3><p>64 Regler mit Namen. Ein Regler bewegt bis zu 16 Werte, jeden mit eigenem Bereich und eigener Kurve. <a href="handbuch/modulation.html#dashboard">Dashboard</a></p></div>
-<div><h3>Clip-Ton</h3><p>Videos und Audiodateien spielen ihren Ton über einen Mixer mit Equalizer, Filter, Kompressor, Delay und Hall. Aus, bis du ihn einschaltest. <a href="handbuch/video.html#clip-sound">Clip-Ton</a></p></div>
-<div><h3>Vorhören und weitere Tonausgänge</h3><p>Hör eine Ebene zuerst im Kopfhörer und schick Ebenen an bis zu vier weitere Tonausgänge. <a href="handbuch/video.html#sound-outputs">Weitere Tonausgänge</a></p></div>
+<figure class="inset"><a class="zoom" href="../assets/pictures/de/audio.webp"><img src="../assets/pictures/de/audio.webp" width="1104" height="370" loading="lazy" alt="Das Audio-Fenster mit Spektrum, Anzeigen und den Einstellungen der Analyse"></a></figure>
+<div><h3><a href="handbuch/one-program-sound.html">Der Ton eines Programms</a></h3><p>Die Visuals können nur dem Browser mit YouTube Music folgen oder allem außer VRChat. Das geht unter Windows 10 ab Version 2004 und unter Linux, nicht unter macOS. Ein Browser wird als Ganzes gehört, nicht ein einzelner Tab.</p></div>
+<div><h3><a href="handbuch/audio.html#multi-input">Bis zu acht Eingänge</a></h3><p>Programme, Systemton, Mikrofone und Line-Eingänge können gleichzeitig laufen. Jeder hat eigene Werte für Bass, Mitten, Höhen, Pegel und Kick, und ein verlorenes Gerät verbindet sich von selbst neu.</p></div>
+<div><h3><a href="handbuch/sync.html#sync-sources">Beat-Uhr</a></h3><p>Sie folgt dem Tippen, dem Ton bis 200 BPM, MIDI-Clock, LTC- und MTC-Timecode, den Beats von Pro DJ Link, Mixxx oder Ableton Link. Automatisch nimmt die beste vorhandene Quelle.</p></div>
+<div><h3><a href="handbuch/audio.html#analysis">Build-up und Drop</a></h3><p>Snare, Hi-Hat, Build-up, Breakdown und Drop können einen Wert bewegen oder eine Regel auslösen. Es sind Schätzungen, die zu Clubmusik mit klarem Bass passen, probier sie also mit deiner Musik aus.</p></div>
+<div><h3><a href="handbuch/remote-djs.html#remote-sound">Ton, der später ankommt</a></h3><p>Eine Verzögerung bis 30 Sekunden hält die Analyse zurück, wenn das Publikum die Musik später hört als du, zum Beispiel über einen Stream.</p></div>
+<div><h3><a href="handbuch/modulation.html#lfos">LFOs und Regler</a></h3><p>LFOs sind Wellen im Takt, auch mit Stufen, die du selbst setzt. Das Dashboard hat 64 eigene Regler, jeder bewegt bis zu 16 Werte.</p></div>
+<div><h3><a href="handbuch/video.html#clip-sound">Clip-Ton</a></h3><p>Videos und Audiodateien spielen ihren Ton über einen Mixer mit Effekten. Hör eine Ebene zuerst im Kopfhörer und schick Ebenen an bis zu vier weitere Tonausgänge.</p></div>
 </div>
 </section>
 <section class="group" id="media">
 <h2>Video und Live-Bilder</h2>
 <p class="lead">Zieh Dateien auf das Fenster, oder hol das Bild eines anderen Programms, einer Kamera oder eines Streams herein.</p>
-<figure><img src="../assets/pictures/de/library.webp" width="1104" height="441" loading="lazy" alt="Die Bibliothek mit Vorschaubildern der Clips und Filtern für jede Art"></figure>
 <div class="pair">
-<div><h3>Videos</h3><p>H.264, HEVC, AV1, ProRes, HAP, DXV und was deine FFmpeg-Bibliotheken sonst noch können. HAP geht komprimiert an die Grafikkarte und kostet fast keine Prozessorzeit. <a href="handbuch/video.html#formats">Formate und Codecs</a></p></div>
-<div><h3>Ein Video abspielen</h3><p>In- und Out-Punkt, Cue-Punkte, Tempo, rückwärts, Pingpong, Schleifen in Beats und eine weiche Schleife, die das Ende in den Anfang blendet. <a href="handbuch/video.html#playback">Wiedergabe</a></p></div>
-<div><h3>Andere Programme und Kameras</h3><p>Spout unter Windows, Syphon unter macOS, NDI, OMT, Webcams, Capture-Karten, die als Kamera erscheinen, und dein eigener Bildschirm. <a href="handbuch/live-sources.html">Live-Quellen</a></p></div>
-<div><h3>Streams</h3><p>Vier Clips nehmen einen RTSP-, SRT- oder UDP-Stream an, zum Beispiel die Kamera eines Gastes. Sie bleiben zu, bis du sie erlaubst. <a href="handbuch/live-sources.html#network-streams">Netzwerk-Streams</a></p></div>
-<div><h3>Text</h3><p>Text-Clips mit Animationen und Live-Werten: Uhrzeit, Datum, Tempo, ein Countdown, eine Zeile aus einer Untertiteldatei. <a href="handbuch/generators.html#text-clips">Text-Clips</a></p></div>
-<div><h3>Medienverwaltung</h3><p>Findet Clips ohne Datei, verknüpft sie neu, findet Doppeltes und kopiert die Medien eines Projekts in einen Ordner. <a href="handbuch/video.html#media-manager">Medienverwaltung</a></p></div>
+<figure class="inset"><a class="zoom" href="../assets/pictures/de/library.webp"><img src="../assets/pictures/de/library.webp" width="1104" height="441" loading="lazy" alt="Die Bibliothek mit Vorschaubildern der Clips und Filtern für jede Art"></a></figure>
+<div><h3><a href="handbuch/video.html#formats">Videos</a></h3><p>H.264, HEVC, AV1, ProRes, HAP, DXV und was deine FFmpeg-Bibliotheken sonst noch können. HAP geht komprimiert an die Grafikkarte und kostet fast keine Prozessorzeit.</p></div>
+<div><h3><a href="handbuch/video.html#playback">Ein Video abspielen</a></h3><p>In- und Out-Punkt, Cue-Punkte, Tempo, rückwärts, Pingpong, Schleifen in Beats und eine weiche Schleife, die das Ende in den Anfang blendet.</p></div>
+<div><h3><a href="handbuch/live-sources.html">Andere Programme und Kameras</a></h3><p>Spout unter Windows, Syphon unter macOS, NDI, OMT, Webcams, Capture-Karten, die als Kamera erscheinen, und dein eigener Bildschirm.</p></div>
+<div><h3><a href="handbuch/live-sources.html#network-streams">Streams</a></h3><p>Vier Clips nehmen das Bild eines Streams über RTSP, SRT, UDP, HLS oder MPEG-TS an, auch von einem rtspt-Link, wie ihn VRChat benutzt. Sie bringen keinen Ton und bleiben zu, bis du sie erlaubst.</p></div>
+<div><h3><a href="handbuch/generators.html#text-clips">Text</a></h3><p>Text-Clips mit Animationen und Live-Werten: Uhrzeit, Datum, Tempo, ein Countdown, der Titel des laufenden Tracks, eine Zeile aus einer Untertiteldatei.</p></div>
+<div><h3><a href="handbuch/video.html#media-manager">Medienverwaltung</a></h3><p>Findet Clips ohne Datei, verknüpft sie neu, findet Doppeltes und kopiert die Medien eines Projekts in einen Ordner.</p></div>
 </div>
 </section>
 <section class="group" id="create">
 <h2>3D, Knoten und Shader</h2>
 <p class="lead">Drei Werkzeuge für eigene Clips und Effekte.</p>
-<figure><img src="../assets/pictures/de/creator.webp" width="1122" height="658" loading="lazy" alt="Der Clip Creator mit einer goldenen Kugel, ihrem Material und ihrer Reaktion auf die Musik"><figcaption>Der Clip Creator</figcaption></figure>
-<figure><img src="../assets/pictures/de/nodes.webp" width="1054" height="645" loading="lazy" alt="Der Node-Editor mit einem Graphen, der das Bild in Wellen biegt und die Farben verschiebt"><figcaption>Der Node-Editor</figcaption></figure>
+<div class="duo">
+<figure><a class="zoom" href="../assets/pictures/de/creator.webp"><img src="../assets/pictures/de/creator.webp" width="1122" height="658" loading="lazy" alt="Der Clip Creator mit einer goldenen Kugel, ihrem Material und ihrer Reaktion auf die Musik"></a><figcaption>Der Clip Creator</figcaption></figure>
+<figure><a class="zoom" href="../assets/pictures/de/nodes.webp"><img src="../assets/pictures/de/nodes.webp" width="1054" height="645" loading="lazy" alt="Der Knoten-Editor mit einem Graphen, der das Bild in Wellen biegt und die Farben verschiebt"></a><figcaption>Der Knoten-Editor</figcaption></figure>
+</div>
 <div class="pair">
-<div><h3>Clip Creator</h3><p>Bau Szenen aus Formen, .glb- und .gltf-Modellen, Lichtern und bis zu acht Kameras. Größe, Leuchten, Farbe und Oberfläche können auf die Musik reagieren. <a href="handbuch/creator.html">Der Clip Creator</a></p></div>
-<div><h3>Glas</h3><p>Objekte aus Glas brechen das Bild der Ebenen darunter und spalten es in Farben auf. <a href="handbuch/creator.html#glass-over-video">Glas über einem Video</a></p></div>
-<div><h3>Gemeinsame 3D-Welten</h3><p>Ebenen können in denselben Raum zeichnen, sodass sich Objekte verschiedener Ebenen verdecken. <a href="handbuch/creator.html#shared-worlds">Gemeinsame 3D-Welten</a></p></div>
-<div><h3>Node-Editor</h3><p>Verbinde über hundert Arten von Knoten für Bild, Ton, Beat, Mathematik, Farbe und Formen. Aus dem Graphen wird ein Shader: ein Effekt, eine Quelle, ein Mischer oder ein Übergang. <a href="handbuch/nodes.html">Der Node-Editor</a></p></div>
-<div><h3>Shader-Editor</h3><p>GLSL im Stil von Shadertoy, ISF-Dateien und Material-Shader für 3D-Objekte, mit Live-Vorschau und den Meldungen des Compilers. Ein Fehler hält den laufenden Clip nicht an. <a href="handbuch/shaders.html#shader-editor">Der Shader-Editor</a></p></div>
-<div><h3>Partikel</h3><p>Funken, Schnee, Glut, Konfetti und eigene Einstellungen. Ein experimenteller Modus rechnet bis zu einer Million Partikel auf der Grafikkarte. <a href="handbuch/generators.html#particle-clips">Partikel-Clips</a></p></div>
+<div><h3><a href="handbuch/creator.html">Clip Creator</a></h3><p>Bau Szenen aus Formen, .glb- und .gltf-Modellen, bis zu acht Lichtern und bis zu acht Kameras. Größe, Leuchten, Farbe und Oberfläche können auf die Musik reagieren.</p></div>
+<div><h3><a href="handbuch/creator.html#creator-lights">Nebel, Leuchten und Schatten</a></h3><p>3D-Szenen haben Nebel, einen Himmel, Leuchten, weiche Schatten, glatte Kanten und Scheinwerfer mit sichtbaren Strahlen. Clip-Fenster, MIDI und Zeitleiste bewegen sie live. Auf einer echten Grafikkarte noch nicht ausprobiert.</p></div>
+<div><h3><a href="handbuch/creator.html#creator-material">LED-Wände in einer 3D-Bühne</a></h3><p>Ein Video, ein Live-Eingang oder die Ebenen darunter können auf jedem Objekt einer Szene laufen. Die eingebaute Bühne Club Stage Mesh hat LED-Wände und Scheinwerfer, die der Musik folgen.</p></div>
+<div><h3><a href="handbuch/creator.html#creator-objects">3D-Text</a></h3><p>Buchstaben mit Tiefe und Fase für einen Namen, die Uhrzeit oder einen Countdown, mit denselben Live-Werten wie Text-Clips.</p></div>
+<div><h3><a href="handbuch/creator.html#glass-over-video">Glas und gemeinsame Welten</a></h3><p>Objekte aus Glas brechen das Bild der Ebenen darunter. Mehrere Ebenen können in denselben 3D-Raum zeichnen, sodass sich ihre Objekte verdecken.</p></div>
+<div><h3><a href="handbuch/nodes.html">Knoten-Editor</a></h3><p>Verbinde über hundert Arten von Knoten für Bild, Ton, Beat, MIDI, OSC, Text und Mathematik. Einige merken sich Werte über die Zeit. Aus dem Graphen wird ein Effekt, eine Quelle, ein Mischer oder ein Übergang, und 15 Beispiele öffnen sich als Kopie.</p></div>
+<div><h3><a href="handbuch/shaders.html#shader-editor">Shader-Editor</a></h3><p>GLSL im Stil von Shadertoy, ISF-Dateien mit Ton und Material-Shader für 3D-Objekte, mit Live-Vorschau und den Meldungen des Compilers. Ein Fehler hält den laufenden Clip nicht an.</p></div>
+<div><h3><a href="handbuch/generators.html#particle-clips">Partikel</a></h3><p>Funken, Schnee, Glut, Konfetti und eigene Einstellungen. Ein experimenteller Modus rechnet bis zu einer Million Partikel auf der Grafikkarte.</p></div>
 </div>
 </section>
 <section class="group" id="outputs">
 <h2>Ausgänge und Mapping</h2>
 <p class="lead">Eine Show, viele Wege aus dem Computer, und sie können gleichzeitig laufen.</p>
-<figure><img src="../assets/pictures/de/outputs.webp" width="1000" height="680" loading="lazy" alt="Die Ausgabe-Einstellungen mit vier Ausgängen, NDI und der Liste der Slices"></figure>
 <div class="pair">
-<div><h3>Vier Ausgabefenster</h3><p>Jeder Ausgang hat seinen eigenen Bildschirm, bis zu 16 Slices, Verformung, Masken, weiche Kanten und Farbkorrektur. Ausgang 2 bis 4 können auch virtuelle Bildschirme ohne Fenster sein. <a href="handbuch/outputs.html#output-windows">Ausgabefenster</a></p></div>
-<div><h3>3D-Mapping und Kuppeln</h3><p>Beschreib Wände in Metern und stell virtuelle Projektoren auf, oder leg ein rundes Bild auf eine Kuppel. <a href="handbuch/outputs.html#spatial">3D-Mapping</a></p></div>
-<div><h3>An OBS und andere Programme</h3><p>Spout unter Windows und Syphon unter macOS, ohne Bildschirmaufnahme. Unter Linux kann die Ausgabe als Webcam erscheinen. <a href="handbuch/outputs.html#obs">Das Bild an OBS senden</a></p></div>
-<div><h3>Über das Netzwerk</h3><p>NDI und OMT für jeden Ausgang, SRT und RTSP für das Hauptbild. Der Stream verbindet sich von selbst neu und hat keinen Ton. <a href="handbuch/live-sources.html#network-output">Netzwerk-Ausgabe</a></p></div>
-<div><h3>Aufnahme</h3><p>H.264, HEVC, ProRes, HAP, FFV1 oder VP9 mit Ton von deinem Eingang. Ist der Encoder zu langsam, fehlen Bilder in der Datei und nicht in der Show. <a href="handbuch/recording.html">Aufnahme</a></p></div>
-<div><h3>Offline-Render</h3><p>Eine Show oder einen einzelnen Clip Bild für Bild als Video rendern, auch mit transparentem Hintergrund. <a href="handbuch/recording.html#record-offline">Offline-Render</a></p></div>
+<figure class="inset r3"><a class="zoom" href="../assets/pictures/de/outputs.webp"><img src="../assets/pictures/de/outputs.webp" width="1000" height="680" loading="lazy" alt="Die Ausgabe-Einstellungen mit vier Ausgängen, NDI und der Liste der Slices"></a></figure>
+<div><h3><a href="handbuch/outputs.html#output-windows">Vier Ausgänge</a></h3><p>Jeder Ausgang hat seinen eigenen Bildschirm, bis zu 16 Slices, Verformung, Masken, weiche Kanten und Farbkorrektur. Jeder kann auch ein virtueller Screen ohne Fenster sein.</p></div>
+<div><h3><a href="handbuch/outputs.html#spatial">3D-Mapping und Kuppeln</a></h3><p>Beschreib Wände in Metern und stell virtuelle Projektoren auf, oder leg ein rundes Bild auf eine Kuppel.</p></div>
+<div><h3><a href="handbuch/outputs.html#obs">An OBS und andere Programme</a></h3><p>Spout unter Windows und Syphon unter macOS, ohne Bildschirmaufnahme. Unter Linux kann die Ausgabe als Webcam erscheinen.</p></div>
+<div><h3><a href="handbuch/outputs.html#ndi-output">Im eigenen Netzwerk</a></h3><p>NDI und OMT bringen das Hauptbild und jeden Ausgang auf andere Computer. Ein langsamer Empfänger bremst die Show nicht.</p></div>
+<div><h3><a href="handbuch/show-tools.html#monitors">Monitore und Multiview</a></h3><p>Eigene Fenster zeigen das fertige Bild eines Ausgangs, einer Ebene oder einer Gruppe, oder viele davon nebeneinander.</p></div>
+</div>
+</section>
+<section class="group" id="stream">
+<h2>Streamen und aufnehmen</h2>
+<p class="lead">NyrexVJ kann sein Bild mit Ton selbst an einen Streaming-Dienst schicken oder in eine Datei schreiben.</p>
+<div class="pair">
+<div><h3><a href="handbuch/stream-to-vrchat.html">Direkt an einen Dienst</a></h3><p>RTMP, SRT und RTSP, mit Presets für VRChat, VRCDN, TopazChat und Twitch, die Größe, Bitrate und Schlüsselbild setzen. Getestet mit Testservern, nicht mit diesen Diensten.</p></div>
+<div><h3><a href="vrchat.html#stream">Mehrere Orte gleichzeitig</a></h3><p>Ein Encoder versorgt bis zu vier Ziele. Jedes zeigt Bitrate, verworfene Bilder und Neuverbindungen und lässt sich schalten, während die anderen laufen.</p></div>
+<div><h3><a href="handbuch/stream-to-vrchat.html#direct-way">Ton im Stream</a></h3><p>Stereoton von einem Eingang, einem Programm, dem Mix oder den Clips, mit Versatz zum Bild und Pegelanzeige. Ein Testton prüft den Weg, bevor der DJ anfängt.</p></div>
+<div><h3><a href="handbuch/live-sources.html#network-output-lost">Wenn die Verbindung abbricht</a></h3><p>Das Ziel verbindet sich von selbst neu, die Show und die anderen Ziele laufen weiter. Ein falscher Streamschlüssel hält nur dieses eine Ziel mit einer Meldung an.</p></div>
+<div><h3><a href="handbuch/files.html#data-secrets">Der Streamschlüssel</a></h3><p>Er hat ein eigenes Feld und liegt in einer eigenen Datei. Er steht nicht in der Show, der Einstellungsdatei, dem Protokoll oder einem Fehlerbericht.</p></div>
+<div><h3><a href="handbuch/recording.html">Aufnahme</a></h3><p>H.264, HEVC, ProRes, HAP, FFV1 oder VP9 mit Stereoton, vom ganzen Bild oder einem Ausgang. Ist der Encoder zu langsam, fehlen Bilder in der Datei und nicht in der Show.</p></div>
+<div><h3><a href="handbuch/recording.html#record-offline">Offline-Render</a></h3><p>Eine Show mit ihrer Zeitleiste oder einen einzelnen Clip Bild für Bild als Video rendern, mit dem Ton der Clips, transparentem Hintergrund oder dem VRSL-Streifen.</p></div>
 </div>
 </section>
 <section class="group" id="control">
 <h2>Steuerung</h2>
 <p class="lead">Jeder Regler hat einen Namen. MIDI, OSC, DMX, die Webseite und Skripte benutzen dieselbe Liste.</p>
-<figure><img src="../assets/pictures/de/control.webp" width="1000" height="680" loading="lazy" alt="Die Seite Steuerung der Einstellungen mit OSC, der Weboberfläche und MIDI"></figure>
 <div class="pair">
-<div><h3>MIDI</h3><p>Regler wählen, Knopf bewegen, fertig. Mit acht Seiten Zuordnungen, Lichtern am Controller und Profilen für Akai APC mini, APC40 mk2 und Korg nanoKONTROL2. <a href="handbuch/control.html#midi">MIDI</a></p></div>
-<div><h3>OSC</h3><p>Empfang auf Port 9010, Senden von Pegeln, Spektrum, Beat und eigenen Werten an andere Programme. OSCQuery zeigt Apps wie TouchOSC alle Regler. <a href="handbuch/control.html#osc">OSC-Eingang</a></p></div>
-<div><h3>Handy und Web</h3><p>Eine Webseite für Master, Blackout, Decks, Spalten, Ebenen und Presets, geschützt mit einem Token. Derselbe Server bietet eine REST-API, einen WebSocket-Stream und einen MCP-Zugang. <a href="handbuch/control.html#web">Die Weboberfläche</a></p></div>
-<div><h3>Stream Deck und Gamepads</h3><p>Ein Elgato Stream Deck läuft ohne die Elgato-Software, als Clip-Raster mit Bildern oder mit eigenen Tasten. Gamepads kommen als MIDI an. <a href="handbuch/control.html#stream-deck">Stream Deck</a></p></div>
-<div><h3>DMX-Eingang</h3><p>Ein Lichtpult kann über Art-Net jeden Regler bewegen. <a href="handbuch/control.html#dmx-in">DMX-Eingang</a></p></div>
-<div><h3>Twitch-Chat</h3><p>Befehle im Chat können eine Aktion auslösen, mit einer Pause zwischen zwei Aufrufen. <a href="handbuch/control.html#twitch-chat">Modulation und Steuerung</a></p></div>
+<figure class="inset r3"><a class="zoom" href="../assets/pictures/de/control.webp"><img src="../assets/pictures/de/control.webp" width="1000" height="680" loading="lazy" alt="Die Seite Steuerung der Einstellungen mit OSC, der Weboberfläche und MIDI"></a></figure>
+<div><h3><a href="handbuch/control.html#midi">MIDI</a></h3><p>Regler wählen, Knopf bewegen, fertig. Acht Seiten Zuordnungen, Lichter am Controller und Fader, die warten können, bis sie den Wert erreichen. Die Profile für APC mini, APC40 mk2, Launchpad X und Mini mk3 und nanoKONTROL2 stammen aus den Unterlagen der Hersteller.</p></div>
+<div><h3><a href="handbuch/control.html#control-targets">Vom Pult starten und stoppen</a></h3><p>Aufnahme, Stream, Zeitleiste, Standbild und Licht haben Regler für MIDI, OSC, Tasten und Stream Deck. Zum Stoppen von Aufnahme oder Stream hältst du die Taste eine Sekunde.</p></div>
+<div><h3><a href="handbuch/control.html#osc">OSC</a></h3><p>Empfang auf Port 9010, Senden von Pegeln, Spektrum, Beat und eigenen Werten an andere Programme. OSCQuery zeigt Apps wie TouchOSC alle Regler.</p></div>
+<div><h3><a href="handbuch/modulation.html#more-sources">Körperbewegung</a></h3><p>Höhe oder Tempo einer Hand können das Bild bewegen, über das VMC-Protokoll, das SlimeVR spricht. Nicht mit echten Trackern ausprobiert.</p></div>
+<div><h3><a href="handbuch/control.html#web">Handy und Web</a></h3><p>Eine Webseite für Master, Blackout, Decks, Spalten, Ebenen und Presets, geschützt mit einem Token. Derselbe Server bietet eine REST-API, einen WebSocket-Stream und einen MCP-Zugang.</p></div>
+<div><h3><a href="handbuch/control.html#stream-deck">Stream Deck und Gamepads</a></h3><p>Ein Elgato Stream Deck läuft ohne die Elgato-Software, als Clip-Raster mit Bildern oder mit eigenen Tasten. Gamepads kommen als MIDI an.</p></div>
+<div><h3><a href="handbuch/control.html#dmx-in">DMX und Twitch</a></h3><p>Ein Lichtpult kann über Art-Net jeden Regler bewegen. Befehle im Twitch-Chat können eine Aktion auslösen, mit einer Pause zwischen zwei Aufrufen.</p></div>
 </div>
 </section>
 <section class="group" id="shows">
 <h2>Zeitleiste und Shows</h2>
 <p class="lead">Spiel von Hand, oder bereite vor, was von selbst passieren soll.</p>
-<figure><img src="../assets/pictures/de/timeline.webp" width="1122" height="524" loading="lazy" alt="Die Show-Zeitleiste mit der Bibliothek links, Spuren mit Clips und Effekten in der Mitte und dem Inspektor rechts"></figure>
+<figure><a class="zoom" href="../assets/pictures/de/timeline.webp"><img src="../assets/pictures/de/timeline.webp" width="1122" height="524" loading="lazy" alt="Die Show-Zeitleiste mit der Bibliothek links, Spuren mit Clips und Effekten in der Mitte und dem Inspektor rechts"></a></figure>
 <div class="pair">
-<div><h3>Show-Zeitleiste</h3><p>Spuren für Clips, Effekte, Spalten und Ton und Kurven für jeden Regler. Sie läuft allein oder folgt LTC- oder MTC-Timecode. <a href="handbuch/timeline.html">Die Show-Zeitleiste</a></p></div>
-<div><h3>DJ-Show</h3><p>Gib einem Song einen Auslöser oder einen Teil seines Titels, dann spielt eine Liste von Cues ab dem Songanfang im Takt. <a href="handbuch/timeline.html#timeline-dj-show">DJ-Show-Automation</a></p></div>
-<div><h3>Regeln</h3><p>Wenn etwas passiert, tu etwas: bei jedem vierten Takt, wenn ein Wert eine Grenze überschreitet, wenn der Timecode weg ist. <a href="handbuch/timeline.html#timeline-events">Ereignis-Automatik</a></p></div>
-<div><h3>Showplan</h3><p>Spalten können eine geplante Zeit haben. Ein Fenster zeigt, wie früh oder spät du bist, und zählt bis zur nächsten herunter. <a href="handbuch/show-tools.html#show-schedule">Geplante Zeiten</a></p></div>
-<div><h3>Show-Pakete</h3><p>Eine .nyxshow-Datei mit der Show und allen Dateien, die sie braucht, für einen anderen Computer. Der Import zeigt vorher, was passiert. <a href="handbuch/presets.html#show-packages">Show-Pakete</a></p></div>
-<div><h3>Import aus Resolume</h3><p>ResoPort übernimmt Medienclips, Ebenen, Mischmodi und Decknamen aus einer .avc-Datei und meldet, was fehlt. <a href="handbuch/presets.html#resoport">ResoPort</a></p></div>
+<div><h3><a href="handbuch/timeline.html">Show-Zeitleiste</a></h3><p>Spuren für Clips, Effekte, Spalten und Ton und Kurven für jeden Regler, auf einem Raster aus Sekunden oder Takten. Clips folgen der Position, wenn du springst, eine Schleife spielst oder pausierst. Sie läuft allein oder folgt LTC- oder MTC-Timecode.</p></div>
+<div><h3><a href="handbuch/timeline.html#timeline-dj-show">DJ-Show</a></h3><p>Gib einem Song einen Auslöser oder einen Teil seines Titels, dann spielt eine Liste von Cues ab dem Songanfang im Takt.</p></div>
+<div><h3><a href="handbuch/timeline.html#timeline-events">Regeln</a></h3><p>Wenn etwas passiert, tu etwas: bei jedem vierten Takt, beim Drop, wenn ein Wert eine Grenze überschreitet, wenn der Timecode weg ist.</p></div>
+<div><h3><a href="handbuch/show-tools.html#show-schedule">Showplan</a></h3><p>Spalten können eine geplante Zeit haben. Ein Fenster listet sie für alle Decks auf, zeigt, wie früh oder spät du bist, und zählt bis zur nächsten herunter.</p></div>
+<div><h3><a href="handbuch/presets.html#show-packages">Show-Pakete</a></h3><p>Eine .nyxshow-Datei mit der Show und allen Dateien, die sie braucht, für einen anderen Computer. Der Import zeigt vorher, was passiert.</p></div>
+<div><h3><a href="handbuch/presets.html#resoport">Import aus Resolume</a></h3><p>ResoPort übernimmt Medienclips, Ebenen, Mischmodi und Decknamen aus einer .avc-Datei und meldet, was fehlt.</p></div>
 </div>
 </section>
 <section class="group" id="light">
 <h2>Licht, Laser und LED</h2>
 <p class="lead">Die Werte, die das Bild bewegen, können auch Licht bewegen.</p>
-<figure><img src="../assets/pictures/de/stage.webp" width="1000" height="680" loading="lazy" alt="Die Seite Bühne der Einstellungen mit Art-Net, dem DMX-Streifen und den Kanälen"></figure>
 <div class="pair">
-<div><h3>Art-Net und sACN</h3><p>Bis zu 128 Kanäle in vier Universen, jeder aus einem festen Wert, der Musik, einem LFO, einem Makro oder dem Beat. <a href="handbuch/stage.html#artnet">Art-Net</a></p></div>
-<div><h3>VRSL-Streifen</h3><p>Dieselben Kanäle als graue Blöcke im Video, für die Lichter in VRChat-Welten. <a href="vrchat.html#light">Licht in der Welt</a></p></div>
-<div><h3>LED-Pixel-Mapping</h3><p>Matrizen, Streifen, Ringe und einzelne Punkte lesen das Bild und schicken es per Art-Net an LED-Controller. Bis zu 64 Geräte. <a href="handbuch/stage.html#pixelmap">LED-Pixel-Mapping</a></p></div>
-<div><h3>Laser</h3><p>Der Umriss des Bildes oder eine Form geht an einen Ether Dream oder einen Helios DAC. Der Laser bleibt dunkel, bis du ihn scharf schaltest. <a href="handbuch/stage.html#laser">Laser-Ausgabe</a></p></div>
-<div><h3>Bühnen-Simulator</h3><p>Ein 3D-Raum zeigt, wo Projektoren, Wände und LED-Flächen landen, bevor du aufbaust. <a href="handbuch/stage.html#stagesim">Bühnen-Simulator</a></p></div>
+<figure class="inset r3"><a class="zoom" href="../assets/pictures/de/stage.webp"><img src="../assets/pictures/de/stage.webp" width="1000" height="680" loading="lazy" alt="Die Seite Bühne der Einstellungen mit Art-Net, dem DMX-Streifen und den Kanälen"></a></figure>
+<div><h3><a href="handbuch/stage.html#artnet">Art-Net und sACN</a></h3><p>Bis zu 128 Kanäle in neun Universen, jeder aus einem festen Wert, der Musik, einem LFO, einem Makro oder dem Beat.</p></div>
+<div><h3><a href="vrchat.html#light">VRSL-Streifen</a></h3><p>Dieselben Kanäle als Blöcke im Video, für die Lichter in VRChat-Welten: an jedem Rand, in drei Größen, mit drei oder neun Universen, im ganzen Bild oder nur in einem Ausgang.</p></div>
+<div><h3><a href="handbuch/vrsl-light.html">Licht aus einem anderen Programm</a></h3><p>QLC+, Nyrex Magic DMX oder ein Pult schickt Art-Net oder sACN, und NyrexVJ schreibt es in den Streifen. Je Universum wählst du eigene Kanäle, den Eingang oder den höheren Wert.</p></div>
+<div><h3><a href="handbuch/stage.html#channels">Licht-Master und Licht-Blackout</a></h3><p>Dimm das Licht oder schalte es getrennt vom Bild ab. Wenn das Programm endet oder ein Ausgang abgeschaltet wird, gehen die Lichter auf null.</p></div>
+<div><h3><a href="handbuch/stage.html#pixelmap">LED-Pixel-Mapping</a></h3><p>Matrizen, Streifen, Ringe und einzelne Punkte lesen das Bild und schicken es per Art-Net an LED-Controller. Bis zu 64 Geräte.</p></div>
+<div><h3><a href="handbuch/stage.html#laser">Laser</a></h3><p>Der Umriss des Bildes oder eine Form geht an einen Ether Dream oder einen Helios DAC. Der Laser bleibt dunkel, bis du ihn scharf schaltest, und wird mit dem Blackout sofort dunkel.</p></div>
+<div><h3><a href="handbuch/stage.html#stagesim">Bühnen-Simulator</a></h3><p>Ein 3D-Raum zeigt, wo Projektoren, Wände und LED-Flächen landen, bevor du aufbaust.</p></div>
 </div>
 </section>
 <section class="group" id="network">
 <h2>Mehrere Computer</h2>
 <p class="lead">Eine Show auf mehr als einem PC spielen oder gemeinsam bauen.</p>
-<figure><img src="../assets/pictures/de/sync.webp" width="1000" height="680" loading="lazy" alt="Die Seite Sync der Einstellungen mit der Beat-Uhr und ihren Quellen"></figure>
 <div class="pair">
-<div><h3>Netzwerk-Sync</h3><p>Bis zu acht PCs folgen Beat, Tempo, Clips und Reglern eines Masters. Die Mediendateien müssen auf jedem PC liegen. <a href="handbuch/sync.html#sync-network">Netzwerk-Sync</a></p></div>
-<div><h3>Hot-Standby</h3><p>Ein zweiter PC folgt mit schwarzem Bild und übernimmt von Hand oder von selbst. <a href="events.html#backup">Ein zweiter PC als Reserve</a></p></div>
-<div><h3>Zusammen arbeiten</h3><p>Mehrere Leute bearbeiten ein Projekt von ihren eigenen Rechnern. Änderungen am Teil, der gerade live ist, warten, bis du sie übernimmst. <a href="handbuch/sync.html#sync-collab">Zusammenarbeit</a></p></div>
-<div><h3>Community-Pakete</h3><p>Eine .nyxpack-Datei bringt Presets, Shader, Knoten-Effekte, Masken und Venue-Setups von jemand anderem und lässt sich wieder entfernen. <a href="handbuch/presets.html#community-packages">Community-Pakete</a></p></div>
+<figure class="inset"><a class="zoom" href="../assets/pictures/de/sync.webp"><img src="../assets/pictures/de/sync.webp" width="1000" height="680" loading="lazy" alt="Die Seite Sync der Einstellungen mit der Beat-Uhr und ihren Quellen"></a></figure>
+<div><h3><a href="handbuch/sync.html#sync-network">Netzwerk-Sync</a></h3><p>Bis zu acht PCs folgen Beat, Tempo, Clips und Reglern eines Masters. Die Mediendateien müssen auf jedem PC liegen.</p></div>
+<div><h3><a href="events.html#backup">Hot-Standby</a></h3><p>Ein zweiter PC folgt mit schwarzem Bild und übernimmt von Hand oder von selbst.</p></div>
+<div><h3><a href="handbuch/sync.html#sync-collab">Zusammen arbeiten</a></h3><p>Mehrere Leute bearbeiten ein Projekt von ihren eigenen Rechnern. Änderungen am Teil, der gerade live ist, warten, bis du sie übernimmst.</p></div>
+<div><h3><a href="handbuch/presets.html#community-packages">Community-Pakete</a></h3><p>Eine .nyxpack-Datei bringt Presets, Shader, Knoten-Effekte, Masken und Venue-Setups von jemand anderem und lässt sich wieder entfernen.</p></div>
+</div>
+</section>
+<section class="group" id="stability">
+<h2>Stabilität und Tempo</h2>
+<p class="lead">Was das Bild an einem langen Abend am Laufen hält.</p>
+<div class="pair">
+<figure class="inset"><a class="zoom" href="../assets/pictures/de/performance.webp"><img src="../assets/pictures/de/performance.webp" width="1000" height="680" loading="lazy" alt="Die Seite Leistung der Einstellungen mit der Bildratenbegrenzung und dem Grafikspeicher"></a></figure>
+<div><h3><a href="handbuch/interface.html#crash-recovery">Nach einem Absturz</a></h3><p>Die Show wird nach einer Änderung alle 30 Sekunden gespeichert. Der nächste Start bietet die gespeicherten Stände an, oder das Programm startet von selbst neu und lädt den letzten.</p></div>
+<div><h3><a href="events.html#failures">Fehler im Programm selbst</a></h3><p>Ein interner Fehler wird abgefangen, die Show gespeichert, der Fehler kommt ins Protokoll, und das Bild läuft weiter. Ein echter Absturz beendet das Programm trotzdem, dann hilft der Punkt davor.</p></div>
+<div><h3><a href="handbuch/performance.html">Das Bild wartet nicht</a></h3><p>Dateien, Encoder, Sender und Geräte arbeiten neben dem Zeichnen, ein langsamer Empfänger oder ein hängendes Laufwerk hält die Show also nicht auf. Die Effekte aller Decks werden im Hintergrund im Voraus gebaut.</p></div>
+<div><h3><a href="vrchat.html#same-pc">Platz für VRChat und OBS</a></h3><p>Stell ein, wie viel Grafikspeicher für andere Programme frei bleibt, und NyrexVJ gibt Clips frei, die nicht spielen. Der Treiber muss den freien Speicher melden, NVIDIA und AMD tun das.</p></div>
+<div><h3><a href="handbuch/performance.html#perf-frame">Der Computer bleibt wach</a></h3><p>Solange eine Ausgabe, ein Stream oder eine Aufnahme läuft, geht der Computer nicht schlafen, und der Bildschirm bleibt an.</p></div>
 </div>
 </section>
 <section class="group" id="program">
 <h2>Das Programm selbst</h2>
-<p class="lead">Hilfe, Sprachen, Fenster, Plugins und Updates.</p>
-<figure><img src="../assets/pictures/de/manual-window.webp" width="1042" height="704" loading="lazy" alt="Das Handbuch im Programm mit der Kapitelliste und der Seite über die erste Show"></figure>
+<p class="lead">Hilfe, Einstellungen, Sprachen, Plugins und Updates.</p>
 <div class="pair">
-<div><h3>Ein Handbuch im Programm</h3><p>Drück F1. <span data-fact="chapters">61</span> Kapitel mit Suche und Bildern, auf Englisch und Deutsch, ohne Internet. Derselbe Text steht auf dieser Seite. <a href="handbuch/index.html">Das Handbuch</a></p></div>
-<div><h3>Sprachen und Farben</h3><p><span data-fact="languages">45</span> Sprachen für die Oberfläche, <span data-fact="themes">11</span> Farbschemata, Größen von 70 bis 250 Prozent und hoher Kontrast. Außer Englisch und Deutsch sind die Übersetzungen maschinell entstanden. <a href="handbuch/languages.html">Sprachen</a></p></div>
-<div><h3>Arbeitsbereiche und Tasten</h3><p>Speichere Anordnungen der Fenster, ändere jede Taste und finde jede Aktion über ihren Namen mit Strg+Umschalt+P. <a href="handbuch/interface.html">Oberfläche und Arbeitsbereiche</a></p></div>
-<div><h3>Rückgängig</h3><p>Änderungen an Clips, Effekten, Ebenen und Decks lassen sich zurücknehmen, und das Fenster Rückgängig-Schritte listet sie auf. <a href="handbuch/presets.html#undo">Rückgängig und Wiederholen</a></p></div>
-<div><h3>Plugins</h3><p>Offizielle Plugins installierst du mit einem Klick. FFGL-Effekte sowie CLAP- und VST3-Toneffekte lassen sich laden, das ist experimentell. <a href="plugins.html">Offizielle Plugins</a></p></div>
-<div><h3>Updates</h3><p>Das Programm sucht nach neuen Versionen, prüft den Download und wartet, bis du neu startest. Du kannst zu einer älteren Version zurück. <a href="handbuch/install.html#updates-intro">Updates</a></p></div>
+<figure class="inset"><a class="zoom" href="../assets/pictures/de/manual-window.webp"><img src="../assets/pictures/de/manual-window.webp" width="1042" height="704" loading="lazy" alt="Das Handbuch im Programm mit der Kapitelliste und dem Schnellstart"></a></figure>
+<div><h3><a href="handbuch/index.html">Ein Handbuch im Programm</a></h3><p>Drück F1. <span data-fact="chapters">61</span> Kapitel mit Suche und Bildern, auf Englisch und Deutsch, ohne Internet. Derselbe Text steht auf dieser Seite.</p></div>
+<div><h3><a href="handbuch/settings.html">Ein Ort für alle Einstellungen</a></h3><p>Die Seiten stehen in fünf Gruppen. Die Suche findet eine einzelne Einstellung über Alltagswörter wie Beamer oder Handy, öffnet ihre Seite und markiert sie.</p></div>
+<div><h3><a href="handbuch/presets.html#undo">Rückgängig</a></h3><p>Strg+Z nimmt bis zu 64 Änderungen an Clips, Effekten, Ebenen, Gruppen und Decks zurück, auch während die Zeitleiste Werte bewegt. Einstellungen gehören nicht dazu.</p></div>
+<div><h3><a href="handbuch/languages.html">Sprachen und Farben</a></h3><p><span data-fact="languages">45</span> Sprachen für die Oberfläche, <span data-fact="themes">11</span> Farbschemata, Größen von 70 bis 250 Prozent und hoher Kontrast. Außer Englisch und Deutsch sind die Übersetzungen maschinell entstanden.</p></div>
+<div><h3><a href="handbuch/interface.html">Arbeitsbereiche und Tasten</a></h3><p>Speichere Anordnungen der Fenster, ändere jede Taste und finde jedes Fenster, jede Einstellung und jede Aktion über den Namen mit Strg+Umschalt+P.</p></div>
+<div><h3><a href="plugins.html">Plugins</a></h3><p>Offizielle Plugins installierst du mit einem Klick. FFGL-Effekte sowie CLAP- und VST3-Toneffekte lassen sich laden, das ist experimentell.</p></div>
+<div><h3><a href="handbuch/install.html#updates-intro">Updates</a></h3><p>Das Programm prüft eine neue Version und wartet, bis du neu startest. Solange eine Ausgabe, ein Stream oder eine Aufnahme läuft, installiert es erst beim Beenden. Du kannst zu einer älteren Version zurück.</p></div>
 </div>
 </section>
+<a class="up" href="#groups">Auf dieser Seite</a>
 </div>
 </div>
 </div>

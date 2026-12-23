@@ -570,6 +570,19 @@ void App::buildEventNightTest(const UiTestAdd& step, const UiTestRecord& write, 
     add(nullptr, 20, nullptr, [record, namesBuilt, playing]() {
         record("the name changes once while both decks show the 3D scene", playing() == "Closing" && namesBuilt() == 2, playing() + ", " + std::to_string(namesBuilt()) + " texts built");
     });
+    add([this]() {
+        engine_.comp.lineupNow = LineUpProgress{};
+        auto plain = std::make_unique<Composition>();
+        plain->name = "Show without a line-up";
+        loadComposition(*plain, plain->name);
+    }, 4, nullptr, [this, record, playing]() {
+        const std::vector<LineUpEntry>& entries = engine_.comp.lineup.entries;
+        record("a show without a line-up keeps the one that is there, also before the first DJ", entries.size() == 4 && entries[1].name == "DJ Nachtlicht" && entries[1].deck < 0 && playing().empty(), std::to_string(entries.size()) + " entries");
+    });
+    add([this]() { history_.undo(engine_.comp, static_cast<int>(clipLibrary().size())); }, 4, nullptr, [this, record]() {
+        const std::vector<LineUpEntry>& entries = engine_.comp.lineup.entries;
+        record("undo brings the show back with its decks", engine_.comp.name != "Show without a line-up" && entries.size() == 4 && entries.back().deck == 1, engine_.comp.name);
+    });
 
     add([this, state]() {
         settingsOpen_ = false;

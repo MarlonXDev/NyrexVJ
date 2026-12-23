@@ -380,15 +380,15 @@ void App::settleLineUp() {
 
 void App::adoptLineUp(const LineUp& before, const LineUpProgress& progress) {
     Composition& comp = engine_.comp;
-    const std::int64_t wall = unixNow();
-    if (comp.lineup.entries.empty() && !before.entries.empty() && progressFromThisEvening(progress, wall)) {
+    if (comp.lineup.entries.empty() && !before.entries.empty()) {
         comp.lineup = before;
         comp.lineupNow = progress;
         for (LineUpEntry& entry : comp.lineup.entries) {
             entry.deck = -1;
             entry.column = -1;
         }
-    } else if (!progressFromThisEvening(comp.lineupNow, wall)) {
+    }
+    if (!progressFromThisEvening(comp.lineupNow, unixNow())) {
         comp.lineupNow = LineUpProgress{};
     }
     lineUpRun_ = LineUpRun{};

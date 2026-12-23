@@ -6991,7 +6991,7 @@ Drück Nächster DJ oder `Strg+Bild ab`. NyrexVJ wechselt das Deck mit dem Über
 - Ein zweiter Druck innerhalb einer Sekunde tut nichts, ein doppelter Druck überspringt also nie einen DJ.
 - Auch eine Taste, ein Controller, ein Stream Deck und OSC können ihn drücken. Die Namen sind `dj/next` und `dj/previous`, siehe [Steuerung](#control/control-targets).
 
-Wer spielt, wird 12 Stunden mit der Show gespeichert. Musst du NyrexVJ am Abend neu starten, geht es beim selben DJ weiter. Lädst du eine andere Show, die kein eigenes Line-up hat, bleibt das laufende, nur ohne die Decks, denn die gehören zur anderen Show.
+Wer spielt, wird 12 Stunden mit der Show gespeichert. Musst du NyrexVJ am Abend neu starten, geht es beim selben DJ weiter. Lädst du eine Show ohne Line-up, zum Beispiel eine ältere, bleibt dein Line-up, auch wenn noch niemand gespielt hat. Nur Decks und Spalten sind dann leer, denn die gehören zur anderen Show. Eine Show mit eigenem Line-up ersetzt es.
 
 ## Start nach der Uhr {#lineup-time}
 

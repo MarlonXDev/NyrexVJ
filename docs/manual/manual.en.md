@@ -6991,7 +6991,7 @@ Press Next DJ, or `Ctrl+Page Down`. NyrexVJ changes the deck with the transition
 - A second press within one second does nothing, so a double press never skips a DJ.
 - A key, a controller, a Stream Deck and OSC can press it too. The names are `dj/next` and `dj/previous`, see [Control](#control/control-targets).
 
-Who plays is saved with the show for 12 hours. When you have to restart NyrexVJ in the evening, it goes on at the same DJ. When you load another show that has no line-up of its own, the running one stays, only without the decks, because they belong to the other show.
+Who plays is saved with the show for 12 hours. When you have to restart NyrexVJ in the evening, it goes on at the same DJ. When you load a show without a line-up, for example an older one, your line-up stays, also when nobody has played yet. Only its decks and columns are empty then, because they belong to the other show. A show with a line-up of its own replaces it.
 
 ## Start by the clock {#lineup-time}
 

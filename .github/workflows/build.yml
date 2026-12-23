@@ -56,6 +56,8 @@ jobs:
           python scripts/release_evidence.py --check
           python scripts/test_stagelinq_anonymise.py
           python scripts/test_archive_versions.py
+          python scripts/test_crash_places.py
+          python scripts/test_run_selftests.py
 
       - name: Get the FFmpeg headers and libraries
         shell: pwsh
@@ -149,7 +151,17 @@ jobs:
             Copy-Item "$($env:FFMPEG_SDK)/bin/*.dll" build/Release/ffmpeg/
             $env:NYREXVJ_REQUIRE_VIDEO = '1'
           }
+          Start-Service -Name audiosrv -ErrorAction SilentlyContinue
           ctest --test-dir build -C Release --output-on-failure
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          build/Release/nvj_windows_audio_tests.exe
+
+      - name: Keep the names of the functions for crash reports
+        uses: actions/upload-artifact@v6
+        with:
+          name: NyrexVJ-symbols-windows
+          path: build/Release/NyrexVJ.map
+          if-no-files-found: warn
 
       - name: Test the smoke run script (informational, 4 of 32 tests failed on the first Windows run and were repaired, not run on Windows again yet)
         shell: pwsh
@@ -205,6 +217,85 @@ jobs:
             dist/NyrexVJ.exe
             dist/SHA256SUMS.txt
 
+  windows-run:
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 110
+    continue-on-error: true
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [basics, interface, picture]
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: NyrexVJ-windows-x64
+          path: program
+
+      - name: Get the FFmpeg libraries
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $url = 'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-win64-lgpl-shared-8.1.zip'
+          Invoke-WebRequest -Uri $url -OutFile ffmpeg.zip
+          Expand-Archive -Path ffmpeg.zip -DestinationPath ffmpeg-sdk
+          New-Item -ItemType Directory -Path program/ffmpeg -Force | Out-Null
+          Copy-Item ffmpeg-sdk/*/bin/*.dll program/ffmpeg/
+          'NYREXVJ_REQUIRE_VIDEO=1' | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Get the software OpenGL of Mesa, a hosted Windows runner has no graphics card
+        shell: pwsh
+        run: |
+          $version = '26.2.4'
+          Invoke-WebRequest -Uri "https://github.com/pal1000/mesa-dist-win/releases/download/$version/mesa3d-$version-release-msvc.7z" -OutFile mesa.7z
+          $hash = (Get-FileHash mesa.7z -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne '351fc8c8b695878ffb3eaa044b3ead08672a48b1a045e3c3e3975811df0f6695') {
+            Write-Error "The Mesa archive has the checksum $hash"
+            exit 1
+          }
+          7z x mesa.7z -omesa -y | Out-Null
+          foreach ($name in 'opengl32.dll', 'libgallium_wgl.dll', 'libglapi.dll') {
+            if (Test-Path "mesa/x64/$name") { Copy-Item "mesa/x64/$name" program/ }
+          }
+          Get-ChildItem program | Format-Table Name, Length
+
+      - name: Use a screen of 1920 x 1080
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Get-DisplayResolution
+
+      - name: Smoke run of NyrexVJ.exe with software OpenGL
+        if: matrix.part == 'basics'
+        shell: pwsh
+        continue-on-error: true
+        env:
+          GALLIUM_DRIVER: llvmpipe
+        run: |
+          $work = Join-Path $env:RUNNER_TEMP 'selftests/files/smoke'
+          python scripts/smoke_run.py --binary program/NyrexVJ.exe --work $work --out (Join-Path $work 'smoke-report.json') --summary $env:GITHUB_STEP_SUMMARY --crash-control
+
+      - name: Self tests of NyrexVJ.exe with software OpenGL (${{ matrix.part }})
+        shell: pwsh
+        env:
+          GALLIUM_DRIVER: llvmpipe
+        run: |
+          Start-Service -Name audiosrv -ErrorAction SilentlyContinue
+          python scripts/run_selftests.py --binary program/NyrexVJ.exe --part ${{ matrix.part }} --work (Join-Path $env:RUNNER_TEMP 'selftests') --summary $env:GITHUB_STEP_SUMMARY
+
+      - name: Keep the files of the self tests
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: windows-run-${{ matrix.part }}
+          path: ${{ runner.temp }}\selftests\files
+          if-no-files-found: ignore
+
   linux:
     runs-on: ubuntu-22.04
     timeout-minutes: 120
@@ -244,6 +335,8 @@ jobs:
           python3 scripts/test_long_run.py
           python3 scripts/test_stagelinq_anonymise.py
           python3 scripts/test_archive_versions.py
+          python3 scripts/test_crash_places.py
+          python3 scripts/test_run_selftests.py
           python3 scripts/test_measure_perf_matrix.py
           python3 scripts/test_measure_video_quality.py
           python3 scripts/test_ki_matrix.py
@@ -421,6 +514,7 @@ jobs:
       - name: Package
         run: |
           mkdir -p dist pack/NyrexVJ-linux-x64
+          nm --defined-only build/NyrexVJ | gzip -9 > NyrexVJ-linux-symbols.txt.gz
           strip -s build/NyrexVJ
           cp build/NyrexVJ dist/NyrexVJ-linux-x64
           chmod 755 dist/NyrexVJ-linux-x64
@@ -439,6 +533,13 @@ jobs:
             dist/NyrexVJ-linux-x64
             dist/NyrexVJ-linux-x64.tar.gz
             dist/SHA256SUMS-linux.txt
+
+      - name: Keep the names of the functions for crash reports
+        uses: actions/upload-artifact@v6
+        with:
+          name: NyrexVJ-symbols-linux
+          path: NyrexVJ-linux-symbols.txt.gz
+          if-no-files-found: warn
 
       - name: Keep the test log
         if: failure()

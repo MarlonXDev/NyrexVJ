@@ -101,11 +101,21 @@ The result is `nyrexvj-smoke-report` (schema version 1): `status` (`passed`, `fa
 
 The class of the renderer comes from the soak report. A smoke run on a hosted runner is `software-gl` at best and never hardware evidence; on a real PC the same script gives `gpu-reported`, and the hardware result still needs a person and an entry in `tests/hardware/results.json`. The soak run reads no pixel of the output and the smoke run looks at one picture only, so a soak that turns black half way still passes the gates (see KI-44).
 
+### The self tests on Windows
+
+`scripts/run_selftests.py` runs the self tests that are built into the program one after the other, each with an empty data folder and a time limit, and goes on after a failure. At the end it prints a table, and for a failure the lines that say why, the crash report and the end of the output. The job `windows-run` uses it for `NyrexVJ.exe` in three parts (`basics`, `interface`, `picture`), with Mesa llvmpipe as software OpenGL beside the program. The script works on every system:
+
+```
+python3 scripts/run_selftests.py --binary build/NyrexVJ --part basics --work selftests
+python3 scripts/run_selftests.py --binary build/NyrexVJ --only stress --only record
+```
+
 ## What the continuous build proves and what it does not
 
 | Job | Runs | Proves | Does not prove |
 | --- | --- | --- | --- |
 | windows | Build, `ctest` (unit tests, including the file format tests), the consistency checks, and an informational smoke run of `NyrexVJ.exe` (`continue-on-error`) | The program compiles and the unit tests pass on Windows (run 47180027269: 105 of 105 tests, 391 s) | The program running on Windows. The one smoke run on record ended with `no-context` after 0.3 s, so no stage of `NyrexVJ.exe` was judged |
+| windows-run | The smoke run, the interface test and most self tests with the finished `NyrexVJ.exe` and Mesa llvmpipe, informational (`continue-on-error`) | The program starts, draws, records, runs its interface and ends on Windows, as far as the table of the run says passed | A real graphics card and its driver, Spout, projectors, VRChat, sound (a hosted runner has no output device) |
 | linux | Build, `ctest`, the self tests, the smoke run (shaders, a 10 s soak through the `smoke` gate, a screenshot that must not be black, a crash and the start after it), a 6 s soak and a 20 s media soak through the `smoke` gate, restart test | The program runs on Linux with Mesa llvmpipe on a virtual display, starts, draws, changes clips, ends without a crash or an OpenGL error, and starts again after a crash | A real graphics card, a driver, a projector, audio devices, MIDI, NDI or Spout, VRChat |
 | linux scene variants | The 3D loader and renderer with and without Meshopt and Draco | The loader builds in both configurations | Real graphics cards |
 | soak (manual only) | `workflow_dispatch` with a length in seconds, up to 7200 | A long software run with changing media: crash freedom and growth | The same as above, and no video (the workflow builds without FFmpeg) |

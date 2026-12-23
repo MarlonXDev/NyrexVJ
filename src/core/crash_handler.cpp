@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <atomic>
 #include <csignal>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -11,9 +12,17 @@
 
 #ifdef _WIN32
 #include <windows.h>
+
+#include <psapi.h>
 #else
+#include <dlfcn.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <unistd.h>
+#if defined(__GLIBC__) || defined(__APPLE__)
+#include <execinfo.h>
+#define NYREXVJ_CRASH_FRAMES 1
+#endif
 #endif
 
 namespace nvj {
@@ -26,7 +35,13 @@ char gRestartExe[1024] = {};
 char gRestartDelay[16] = {};
 char gRestartCount[16] = {};
 volatile std::sig_atomic_t gRestart = 0;
-volatile std::sig_atomic_t gWritten = 0;
+
+constexpr int kMaxFrames = 48;
+constexpr int kReportNone = 0;
+constexpr int kReportWriting = 1;
+constexpr int kReportDone = 2;
+
+std::atomic<int> gReport{kReportNone};
 
 constexpr int kMarkerFree = 0;
 constexpr int kMarkerClaiming = 1;
@@ -44,11 +59,33 @@ bool validSlot(int slot) {
     return slot >= 0 && slot < kCrashMarkerSlots;
 }
 
+const char* fileNameOf(const char* path) {
+    const char* name = path;
+    for (const char* letter = path; *letter != '\0'; ++letter) {
+        if (*letter == '\\' || *letter == '/') {
+            name = letter + 1;
+        }
+    }
+    return name;
+}
+
 #ifndef _WIN32
-void putText(int fd, const char* text) {
+using ReportFile = int;
+using CrashPlace = void;
+
+bool openReport(ReportFile& file) {
+    file = ::open(gReportPath, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0666);
+    return file >= 0;
+}
+
+void closeReport(ReportFile file) {
+    ::close(file);
+}
+
+void putText(ReportFile file, const char* text) {
     size_t left = std::strlen(text);
     while (left > 0) {
-        const ssize_t written = ::write(fd, text, left);
+        const ssize_t written = ::write(file, text, left);
         if (written <= 0) {
             return;
         }
@@ -57,66 +94,138 @@ void putText(int fd, const char* text) {
     }
 }
 
-void putNumber(int fd, unsigned long long value) {
-    char reversed[24];
-    size_t count = 0;
-    do {
-        reversed[count++] = static_cast<char>('0' + value % 10);
-        value /= 10;
-    } while (value != 0 && count < sizeof(reversed));
-    char text[24];
-    for (size_t i = 0; i < count; ++i) {
-        text[i] = reversed[count - 1 - i];
-    }
-    text[count] = '\0';
-    putText(fd, text);
-}
-
-void writeReport(const char* reason, unsigned long code) {
-    if (gWritten != 0 || gReportPath[0] == '\0') {
-        return;
-    }
-    gWritten = 1;
-    const int fd = ::open(gReportPath, O_WRONLY | O_CREAT | O_TRUNC, 0666);
-    if (fd < 0) {
-        return;
-    }
-    putText(fd, "NyrexVJ ");
-    putText(fd, gVersion);
-    putText(fd, "\nreason: ");
-    putText(fd, reason);
-    putText(fd, "\ncode: ");
-    putNumber(fd, code);
-    putText(fd, "\ntime: ");
-    putNumber(fd, static_cast<unsigned long long>(std::time(nullptr)));
-    putText(fd, "\n");
-    for (int i = 0; i < kCrashMarkerSlots; ++i) {
-        if (gMarkers[i].state.load() == kMarkerInCall) {
-            putText(fd, "plugin: ");
-            putText(fd, gMarkers[i].id);
-            putText(fd, "\n");
-        }
-    }
-    ::close(fd);
+void waitShortly() {
+    ::poll(nullptr, 0, 50);
 }
 #else
-void writeReport(const char* reason, unsigned long code) {
-    if (gWritten != 0 || gReportPath[0] == '\0') {
-        return;
-    }
-    gWritten = 1;
-    std::FILE* file = std::fopen(gReportPath, "wb");
-    if (file == nullptr) {
-        return;
-    }
-    std::fprintf(file, "NyrexVJ %s\nreason: %s\ncode: %lu\ntime: %lld\n", gVersion, reason, code, static_cast<long long>(std::time(nullptr)));
+using ReportFile = HANDLE;
+using CrashPlace = EXCEPTION_POINTERS;
+
+bool openReport(ReportFile& file) {
+    file = CreateFileA(gReportPath, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    return file != INVALID_HANDLE_VALUE;
+}
+
+void closeReport(ReportFile file) {
+    CloseHandle(file);
+}
+
+void putText(ReportFile file, const char* text) {
+    DWORD written = 0;
+    WriteFile(file, text, static_cast<DWORD>(std::strlen(text)), &written, nullptr);
+}
+
+void waitShortly() {
+    Sleep(50);
+}
+#endif
+
+void putNumber(ReportFile file, unsigned long long value, unsigned base = 10) {
+    char text[32] = {};
+    size_t first = sizeof(text) - 1;
+    do {
+        text[--first] = "0123456789abcdef"[value % base];
+        value /= base;
+    } while (value != 0 && first > 0);
+    putText(file, text + first);
+}
+
+void writeSummary(ReportFile file, const char* reason, unsigned long code) {
+    putText(file, "NyrexVJ ");
+    putText(file, gVersion);
+    putText(file, "\nreason: ");
+    putText(file, reason);
+    putText(file, "\ncode: ");
+    putNumber(file, code);
+    putText(file, "\ntime: ");
+    putNumber(file, static_cast<unsigned long long>(std::time(nullptr)));
+    putText(file, "\n");
     for (int i = 0; i < kCrashMarkerSlots; ++i) {
         if (gMarkers[i].state.load() == kMarkerInCall) {
-            std::fprintf(file, "plugin: %s\n", gMarkers[i].id);
+            putText(file, "plugin: ");
+            putText(file, gMarkers[i].id);
+            putText(file, "\n");
         }
     }
-    std::fclose(file);
 }
+
+void writeFrame(ReportFile file, const char* module, unsigned long long place) {
+    putText(file, "frame: ");
+    if (module != nullptr) {
+        putText(file, fileNameOf(module));
+        putText(file, "+");
+    }
+    putText(file, "0x");
+    putNumber(file, place, 16);
+    putText(file, "\n");
+}
+
+#ifdef _WIN32
+bool readable(DWORD64 address) {
+    MEMORY_BASIC_INFORMATION block{};
+    return VirtualQuery(reinterpret_cast<const void*>(address), &block, sizeof(block)) != 0 && block.State == MEM_COMMIT && (block.Protect & (PAGE_NOACCESS | PAGE_GUARD)) == 0;
+}
+
+void writeAddress(ReportFile file, DWORD64 address) {
+    MEMORY_BASIC_INFORMATION block{};
+    char path[MAX_PATH] = {};
+    void* place = reinterpret_cast<void*>(address);
+    const bool known = VirtualQuery(place, &block, sizeof(block)) != 0 && block.AllocationBase != nullptr && GetMappedFileNameA(GetCurrentProcess(), place, path, MAX_PATH) != 0;
+    writeFrame(file, known ? path : nullptr, known ? address - reinterpret_cast<DWORD64>(block.AllocationBase) : address);
+}
+
+void writeAccess(ReportFile file, const EXCEPTION_RECORD& record) {
+    if (record.ExceptionCode != EXCEPTION_ACCESS_VIOLATION || record.NumberParameters < 2) {
+        return;
+    }
+    putText(file, "access: ");
+    putText(file, record.ExceptionInformation[0] == 0 ? "read 0x" : (record.ExceptionInformation[0] == 1 ? "write 0x" : "run 0x"));
+    putNumber(file, record.ExceptionInformation[1], 16);
+    putText(file, "\n");
+}
+
+void writePlace(ReportFile file, CrashPlace* place) {
+    if (place != nullptr && place->ExceptionRecord != nullptr) {
+        writeAccess(file, *place->ExceptionRecord);
+    }
+#if defined(_M_X64) || defined(__x86_64__)
+    CONTEXT context{};
+    if (place != nullptr && place->ContextRecord != nullptr) {
+        context = *place->ContextRecord;
+    } else {
+        RtlCaptureContext(&context);
+    }
+    for (int i = 0; i < kMaxFrames; ++i) {
+        writeAddress(file, context.Rip);
+        DWORD64 base = 0;
+        PRUNTIME_FUNCTION entry = RtlLookupFunctionEntry(context.Rip, &base, nullptr);
+        if (entry != nullptr) {
+            void* handlerData = nullptr;
+            DWORD64 establisher = 0;
+            RtlVirtualUnwind(UNW_FLAG_NHANDLER, base, context.Rip, entry, &context, &handlerData, &establisher, nullptr);
+        } else if (readable(context.Rsp)) {
+            context.Rip = *reinterpret_cast<const DWORD64*>(context.Rsp);
+            context.Rsp += 8;
+        }
+        if (context.Rip == 0 || !readable(context.Rsp)) {
+            break;
+        }
+    }
+#endif
+}
+#elif defined(NYREXVJ_CRASH_FRAMES)
+void writePlace(ReportFile file, CrashPlace*) {
+    void* frames[kMaxFrames];
+    const int count = ::backtrace(frames, kMaxFrames);
+    for (int i = 0; i < count; ++i) {
+        const auto address = reinterpret_cast<std::uintptr_t>(frames[i]);
+        Dl_info module{};
+        const bool known = ::dladdr(frames[i], &module) != 0 && module.dli_fname != nullptr && module.dli_fbase != nullptr;
+        writeFrame(file, known ? module.dli_fname : nullptr, known ? address - reinterpret_cast<std::uintptr_t>(module.dli_fbase) : address);
+    }
+}
+#else
+void writePlace(ReportFile, CrashPlace*) {}
 #endif
 
 const char* signalName(int signal) {
@@ -164,24 +273,42 @@ void restartAfterCrash() {
 }
 #endif
 
-void onSignal(int signal) {
-    writeReport(signalName(signal), static_cast<unsigned long>(signal));
+void handleCrash(const char* reason, unsigned long code, CrashPlace* place) {
+    int expected = kReportNone;
+    if (!gReport.compare_exchange_strong(expected, kReportWriting)) {
+        for (int i = 0; i < 10 && gReport.load() == kReportWriting; ++i) {
+            waitShortly();
+        }
+        return;
+    }
+    ReportFile file{};
+    const bool writing = gReportPath[0] != '\0' && openReport(file);
+    if (writing) {
+        writeSummary(file, reason, code);
+    }
     restartAfterCrash();
+    if (writing) {
+        writePlace(file, place);
+        closeReport(file);
+    }
+    gReport.store(kReportDone);
+}
+
+void onSignal(int signal) {
     std::signal(signal, SIG_DFL);
+    handleCrash(signalName(signal), static_cast<unsigned long>(signal), nullptr);
     std::raise(signal);
 }
 
 void onTerminate() {
-    writeReport("uncaught C++ exception", 0);
-    restartAfterCrash();
+    handleCrash("uncaught C++ exception", 0, nullptr);
     std::abort();
 }
 
 #ifdef _WIN32
 LONG WINAPI onException(EXCEPTION_POINTERS* info) {
     const unsigned long code = info != nullptr && info->ExceptionRecord != nullptr ? info->ExceptionRecord->ExceptionCode : 0;
-    writeReport("unhandled exception", code);
-    restartAfterCrash();
+    handleCrash("unhandled exception", code, info);
     return EXCEPTION_CONTINUE_SEARCH;
 }
 #endif
@@ -191,13 +318,19 @@ LONG WINAPI onException(EXCEPTION_POINTERS* info) {
 void installCrashHandler(const std::string& reportPath, const std::string& version) {
     std::snprintf(gReportPath, sizeof(gReportPath), "%s", reportPath.c_str());
     std::snprintf(gVersion, sizeof(gVersion), "%s", version.c_str());
-    gWritten = 0;
+    gReport.store(kReportNone);
+#ifdef NYREXVJ_CRASH_FRAMES
+    void* firstUse[2];
+    ::backtrace(firstUse, 2);
+#endif
     std::signal(SIGSEGV, onSignal);
     std::signal(SIGABRT, onSignal);
     std::signal(SIGFPE, onSignal);
     std::signal(SIGILL, onSignal);
     std::set_terminate(onTerminate);
 #ifdef _WIN32
+    ULONG reserve = 64 * 1024;
+    SetThreadStackGuarantee(&reserve);
     SetUnhandledExceptionFilter(onException);
 #endif
 }

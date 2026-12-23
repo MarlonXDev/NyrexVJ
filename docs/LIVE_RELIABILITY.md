@@ -31,6 +31,19 @@ Two things to know about the picture watch. It looks at the final picture of the
 
 | An error inside the program (an exception, for example not enough memory for one file) | Yes, since 0.137.0. The main loop catches it, writes it to the log, brings the interface back to a clean state and goes on with the next frame; every thread the program starts has the same net and ends alone instead of ending the program | Log line and a message, at most every 10 seconds | The session is saved once more when it happens, at most every 10 seconds | `--stress` (counted as `caughtErrors`), the job pool and sender tests throw on purpose | A crash (a wrong memory access, in the program or in a driver) is not an exception and still ends the program; the restart and the saved session are what is left then |
 
+## Finding the place of a crash
+
+`recovery/crash-report.txt` in the data folder holds the version, the reason, the plugins that were running and, since 0.137.0, the places of the last calls, the newest first: `frame: NyrexVJ.exe+0x1a2b3c`. On Windows `access:` says which address was read or written. The recovery window and the problem report (Settings, Problem report) show it.
+
+The function names are not in the program. Every build keeps them for 90 days as `NyrexVJ-symbols-windows` and `NyrexVJ-symbols-linux` in its GitHub Actions run. Take the file of the same version:
+
+```
+python3 scripts/crash_places.py crash-report.txt NyrexVJ.map
+python3 scripts/crash_places.py problem-report.txt NyrexVJ-linux-symbols.txt.gz
+```
+
+A line outside the program (`nvoglv64.dll`, a plugin, a codec) keeps its number. If such a line is the newest one, the crash happened there; the first line of NyrexVJ below it is the call that led to it.
+
 ## What must never wait
 
 Drawing the interface, rendering the show and presenting the output windows happen on one thread. Whatever waits there makes everything stand still. Since 0.137.0 these run somewhere else:

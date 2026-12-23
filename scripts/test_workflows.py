@@ -195,6 +195,27 @@ class ReleaseGuards(unittest.TestCase):
         self.assertTrue(smoke[0].get("continue-on-error"))
         self.assertLess(steps_of(windows).index(smoke[0]), steps_of(windows).index(status))
 
+    def test_the_run_on_windows_is_informational_and_uses_checked_files(self):
+        run = self.jobs["windows-run"]
+        self.assertEqual(run["needs"], "windows")
+        self.assertTrue(run["continue-on-error"])
+        self.assertEqual(run["permissions"], {"contents": "read"})
+        self.assertFalse(run["strategy"]["fail-fast"])
+        self.assertNotIn("windows-run", self.jobs["publish"]["needs"])
+        with open(os.path.join(ROOT, "scripts", "run_selftests.py"), encoding="utf-8") as handle:
+            script = handle.read()
+        for part in run["strategy"]["matrix"]["part"]:
+            self.assertIn("    \"%s\": [" % part, script)
+        mesa = step_named(run, "Get the software OpenGL of Mesa, a hosted Windows runner has no graphics card")["run"]
+        self.assertIn("Get-FileHash", mesa)
+        self.assertRegex(mesa, "'[0-9a-f]{64}'")
+        self.assertEqual(step_named(run, "Keep the files of the self tests")["if"], "always()")
+
+    def test_the_function_names_for_crash_reports_are_kept(self):
+        for job_name, path in (("windows", "build/Release/NyrexVJ.map"), ("linux", "NyrexVJ-linux-symbols.txt.gz")):
+            step = step_named(self.jobs[job_name], "Keep the names of the functions for crash reports")
+            self.assertEqual(step["with"]["path"], path)
+
     def test_the_python_checks_run_in_both_jobs_before_the_build(self):
         for job_name in ("windows", "linux"):
             job = self.jobs[job_name]

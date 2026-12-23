@@ -5,6 +5,8 @@
 #include "core/settings.hpp"
 #include "core/stage.hpp"
 #include "core/stage_json.hpp"
+#include "core/utf.hpp"
+#include "core/vrchat_chat.hpp"
 
 #include <cstdint>
 #include <chrono>
@@ -15,6 +17,8 @@
 #include <cmath>
 #include <cstdlib>
 #include <nlohmann/json.hpp>
+#include <optional>
+#include <string>
 #include <vector>
 
 namespace {
@@ -413,6 +417,240 @@ void testVrchatSending() {
     CHECK(output.vrchatPackets() >= 1);
 }
 
+std::string repeated(const std::string& part, int count) {
+    std::string out;
+    for (int i = 0; i < count; ++i) {
+        out += part;
+    }
+    return out;
+}
+
+void testChatboxLimits() {
+    using nvj::fitChatbox;
+    const std::string note = "\xF0\x9F\x8E\xB6";
+    const std::string flag = "\xF0\x9F\x87\xA9\xF0\x9F\x87\xAA";
+    const std::string couple = "\xF0\x9F\x91\xA9\xE2\x80\x8D\xF0\x9F\x91\xA9";
+    CHECK(fitChatbox("Artist - Title") == "Artist - Title");
+    CHECK(fitChatbox("").empty());
+    CHECK(fitChatbox(" \n \r\n").empty());
+    CHECK(fitChatbox("  \nTitle \r\n\r\n") == "Title");
+    CHECK(fitChatbox("A\r\nB\rC\tD\x01\x7F") == "A\nB\nC D");
+    CHECK(fitChatbox("A\xFF" "B") == "A\xEF\xBF\xBD" "B");
+    CHECK(fitChatbox(std::string(144, 'x')) == std::string(144, 'x'));
+    CHECK(fitChatbox(std::string(500, 'x')) == std::string(144, 'x'));
+    CHECK(fitChatbox(repeated("\xC3\xA4", 200)) == repeated("\xC3\xA4", 144));
+    CHECK(fitChatbox(repeated("\xE3\x81\x82", 200)) == repeated("\xE3\x81\x82", 144));
+    CHECK(fitChatbox(std::string(142, 'x') + note) == std::string(142, 'x') + note);
+    CHECK(fitChatbox(std::string(143, 'x') + note) == std::string(143, 'x'));
+    CHECK(fitChatbox(repeated(note, 100)) == repeated(note, 72));
+    CHECK(fitChatbox(std::string(143, 'x') + "e\xCC\x81") == std::string(143, 'x'));
+    CHECK(fitChatbox(std::string(142, 'x') + "e\xCC\x81") == std::string(142, 'x') + "e\xCC\x81");
+    CHECK(fitChatbox(std::string(140, 'x') + flag) == std::string(140, 'x') + flag);
+    CHECK(fitChatbox(std::string(142, 'x') + flag) == std::string(142, 'x'));
+    CHECK(fitChatbox(std::string(138, 'x') + flag + flag) == std::string(138, 'x') + flag);
+    CHECK(fitChatbox(std::string(141, 'x') + couple) == std::string(141, 'x'));
+    CHECK(fitChatbox("e" + repeated("\xCC\x81", 300)) == "e" + repeated("\xCC\x81", 143));
+    CHECK(fitChatbox("1\n2\n3\n4\n5\n6\n7\n8\n9") == "1\n2\n3\n4\n5\n6\n7\n8\n9");
+    CHECK(fitChatbox("1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11") == "1\n2\n3\n4\n5\n6\n7\n8\n9");
+    CHECK(fitChatbox("1\n2\n3\n4\n5\n6\n7\n\n\n10") == "1\n2\n3\n4\n5\n6\n7");
+
+    unsigned int random = 12345;
+    int broken = 0;
+    const std::vector<std::string> parts = {"a", " ", "\n", "\xC3\xBC", "\xE2\x82\xAC", note, flag, "\xCC\x81", "\xE2\x80\x8D", "\xEF\xB8\x8F", "\t", "\x02", "\xC3", "\xF0\x9F"};
+    for (int round = 0; round < 400; ++round) {
+        std::string text;
+        random = random * 1103515245u + 12345u;
+        const int count = static_cast<int>((random >> 16) % 260u);
+        for (int i = 0; i < count; ++i) {
+            random = random * 1103515245u + 12345u;
+            text += parts[(random >> 16) % parts.size()];
+        }
+        const std::string fitted = fitChatbox(text);
+        size_t units = 0;
+        for (const char c : fitted) {
+            const unsigned char byte = static_cast<unsigned char>(c);
+            units += (byte & 0xC0u) != 0x80u ? (byte >= 0xF0u ? 2u : 1u) : 0u;
+        }
+        const size_t lines = static_cast<size_t>(std::count(fitted.begin(), fitted.end(), '\n')) + 1;
+        broken += !nvj::utf::valid(fitted) || units > nvj::kChatboxUnits || lines > nvj::kChatboxLines || fitChatbox(fitted) != fitted ? 1 : 0;
+    }
+    CHECK(broken == 0);
+}
+
+void testChatboxWords() {
+    using nvj::chatboxText;
+    nvj::TokenValues nothing;
+    nvj::TokenValues evening;
+    evening.title = "Artist - Title";
+    evening.lineup.dj = "DJ A";
+    evening.lineup.next = "DJ B";
+    CHECK(chatboxText(nvj::kDefaultVrchatChat, evening, 0) == "Artist - Title");
+    CHECK(chatboxText(nvj::kDefaultVrchatChat, nothing, 0).empty());
+    CHECK(chatboxText("Now: {title}\n{dj} > {next}", evening, 0) == "Now: Artist - Title\nDJ A > DJ B");
+    CHECK(chatboxText("Now: {title}\n{dj} > {next}", nothing, 0).empty());
+    evening.title.clear();
+    CHECK(chatboxText("Now: {title}\n{dj}", evening, 0) == "Now: \nDJ A");
+    CHECK(chatboxText("Welcome", nothing, 0) == "Welcome");
+    CHECK(chatboxText("{nothing} {", nothing, 0) == "{nothing} {");
+    CHECK(chatboxText("", evening, 0).empty());
+    CHECK(chatboxText("{time}", nothing, 0).size() == 5);
+    CHECK(chatboxText("{title} {time}", nothing, 0).size() == 5);
+    evening.title = std::string(300, 't');
+    CHECK(chatboxText("{title}", evening, 0).size() == nvj::kChatboxUnits);
+}
+
+void testChatboxTiming() {
+    using Text = std::optional<std::string>;
+    nvj::ChatboxClock clock;
+    CHECK(!clock.next(0.0, ""));
+    CHECK(clock.next(1.0, "A") == Text("A"));
+    CHECK(!clock.next(1.1, "B"));
+    CHECK(!clock.next(2.9, "B"));
+    CHECK(clock.next(3.0, "C") == Text("C"));
+    CHECK(clock.shown() == "C");
+    CHECK(!clock.next(5.5, "C"));
+    CHECK(!clock.next(24.9, "C"));
+    CHECK(clock.next(25.0, "C") == Text("C"));
+    CHECK(!clock.next(26.0, ""));
+    CHECK(clock.next(27.0, "") == Text(""));
+    CHECK(clock.shown().empty());
+    CHECK(!clock.next(60.0, "") && !clock.next(600.0, ""));
+    CHECK(clock.next(601.0, "D") == Text("D"));
+    clock.forget();
+    CHECK(!clock.next(602.0, "D"));
+    CHECK(clock.next(603.0, "D") == Text("D"));
+
+    nvj::ChatboxClock evening;
+    std::string wanted;
+    std::string last;
+    double sentAt = -100.0;
+    double changedAt = 0.0;
+    int sent = 0;
+    int early = 0;
+    int wrong = 0;
+    int late = 0;
+    for (int frame = 0; frame < 60 * 3600; ++frame) {
+        const double now = static_cast<double>(frame) / 60.0;
+        if (frame % 5000 == 700) {
+            wanted = "Title " + std::to_string(frame);
+            changedAt = now;
+        } else if (frame % 25000 == 20000) {
+            wanted.clear();
+            changedAt = now;
+        } else if (frame > 150000 && frame < 160000) {
+            wanted = "Fast " + std::to_string(frame);
+            changedAt = now;
+        }
+        if (const Text text = evening.next(now, wanted)) {
+            early += now - sentAt < nvj::kChatboxGapSeconds ? 1 : 0;
+            wrong += *text != wanted || (text->empty() && last.empty()) ? 1 : 0;
+            sentAt = now;
+            last = *text;
+            ++sent;
+        }
+        if (last != wanted) {
+            late += now - sentAt >= nvj::kChatboxGapSeconds || now - changedAt > nvj::kChatboxGapSeconds ? 1 : 0;
+        } else if (!last.empty()) {
+            late += now - sentAt > 25.0 ? 1 : 0;
+        }
+    }
+    CHECK(early == 0 && wrong == 0 && late == 0);
+    CHECK(sent > 100 && sent < 3600 / 2);
+}
+
+std::vector<nvj::OscMessage> chatMessages(nvj::UdpSocket& receiver) {
+    std::vector<std::vector<unsigned char>> packets;
+    drain(receiver, packets);
+    std::vector<nvj::OscMessage> out;
+    for (const auto& packet : packets) {
+        std::vector<nvj::OscMessage> messages;
+        CHECK(nvj::parseOscPacket(packet.data(), packet.size(), messages));
+        for (nvj::OscMessage& message : messages) {
+            if (message.address == "/chatbox/input") {
+                out.push_back(std::move(message));
+            }
+        }
+    }
+    return out;
+}
+
+void testChatboxSending() {
+    using Type = nvj::OscArgument::Type;
+    nvj::UdpSocket receiver;
+    nvj::UdpSocket second;
+    std::string error;
+    CHECK(receiver.open(49001, false, error));
+    CHECK(second.open(49002, false, error));
+
+    nvj::DmxConfig dmx;
+    nvj::VrchatConfig vrchat;
+    vrchat.port = 49001;
+    nvj::StageOutput output;
+    output.configure(dmx, vrchat);
+    CHECK(!output.vrchatSending() && !output.wantsChat());
+    output.update(0.1, noSource);
+
+    vrchat.chat = true;
+    output.configure(dmx, vrchat);
+    CHECK(output.vrchatSending() && output.wantsChat());
+    output.setChat("T\xC3\xA4nk - Lied");
+    CHECK(!output.wantsChat());
+    for (int i = 0; i < 20; ++i) {
+        output.update(0.05, noSource);
+    }
+    std::vector<nvj::OscMessage> messages = chatMessages(receiver);
+    CHECK(messages.size() == 1 && output.vrchatPackets() == 1);
+    if (messages.size() == 1) {
+        const std::vector<nvj::OscArgument>& arguments = messages[0].arguments;
+        CHECK(arguments.size() == 3);
+        CHECK(arguments[0].type == Type::Text && arguments[0].text == "T\xC3\xA4nk - Lied");
+        CHECK(arguments[1].type == Type::True && arguments[2].type == Type::False);
+    }
+    CHECK(output.chatShown() == "T\xC3\xA4nk - Lied");
+
+    output.setQuiet(true);
+    CHECK(!output.wantsChat() && output.chatShown().empty());
+    std::this_thread::sleep_for(std::chrono::milliseconds(2050));
+    output.setChat("Next");
+    output.update(0.1, noSource);
+    CHECK(chatMessages(receiver).empty());
+    output.setQuiet(false);
+    output.setChat("Next");
+    output.update(0.1, noSource);
+    messages = chatMessages(receiver);
+    CHECK(messages.size() == 1 && messages[0].arguments[0].text == "Next");
+
+    vrchat.port = 49002;
+    output.configure(dmx, vrchat);
+    messages = chatMessages(receiver);
+    CHECK(messages.size() == 1 && messages[0].arguments[0].text.empty());
+    std::this_thread::sleep_for(std::chrono::milliseconds(2050));
+    output.update(0.1, noSource);
+    messages = chatMessages(second);
+    CHECK(messages.size() == 1 && messages[0].arguments[0].text == "Next");
+
+    vrchat.chat = false;
+    output.configure(dmx, vrchat);
+    output.update(0.1, noSource);
+    CHECK(chatMessages(second).empty() && output.vrchatSending());
+    std::this_thread::sleep_for(std::chrono::milliseconds(2050));
+    output.update(0.1, noSource);
+    messages = chatMessages(second);
+    CHECK(messages.size() == 1 && messages[0].arguments[0].text.empty());
+    CHECK(!output.vrchatSending());
+    output.update(0.1, noSource);
+    CHECK(chatMessages(second).empty());
+
+    vrchat.chat = true;
+    output.configure(dmx, vrchat);
+    std::this_thread::sleep_for(std::chrono::milliseconds(2050));
+    output.setChat("Last");
+    output.update(0.1, noSource);
+    output.stop();
+    messages = chatMessages(second);
+    CHECK(messages.size() == 2 && messages[0].arguments[0].text == "Last" && messages[1].arguments[0].text.empty());
+}
+
 
 struct Pixel {
     int x = -1;
@@ -617,6 +855,8 @@ void testJson() {
     param.binding.source = 18;
     param.binding.fixed = 0.25f;
     vr.params = {param};
+    vr.chat = true;
+    vr.chatText = "Now: {title}\n{dj}";
     nvj::VrchatConfig vrBack;
     nvj::vrchatFromJson(nvj::vrchatToJson(vr), vrBack);
     CHECK(vrBack == vr);
@@ -631,10 +871,14 @@ void testJson() {
     nvj::vrchatFromJson(nlohmann::json::parse("{\"params\": [{\"name\": \"bad name\"}, {\"name\": \"ok\", \"type\": 9}]}"), vrBack);
     CHECK(vrBack.params.size() == 1);
     CHECK(vrBack.params[0].type == nvj::VrchatType::Int);
+    CHECK(!vrBack.chat && vrBack.chatText == nvj::kDefaultVrchatChat);
+    nvj::vrchatFromJson(nlohmann::json{{"chat", true}, {"chatText", repeated("\xC3\xA4", 900)}}, vrBack);
+    CHECK(vrBack.chat && vrBack.chatText.size() == nvj::kMaxVrchatChat && nvj::utf::valid(vrBack.chatText));
 
     nvj::Settings settings;
     CHECK(!settings.dmx.artnetEnabled);
     CHECK(!settings.vrchat.enabled);
+    CHECK(!settings.vrchat.chat);
 }
 
 }
@@ -653,5 +897,9 @@ int main() {
     testJson();
     testArtnetSending();
     testVrchatSending();
+    testChatboxLimits();
+    testChatboxWords();
+    testChatboxTiming();
+    testChatboxSending();
     return testing::finish();
 }

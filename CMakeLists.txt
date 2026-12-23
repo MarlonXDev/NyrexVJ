@@ -556,6 +556,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/streamdeck.cpp
     src/control/streamdeck_system.cpp
     src/core/stage.cpp
+    src/core/vrchat_chat.cpp
     src/core/dmx_input.cpp
     src/core/remote_input.cpp
     src/core/stage_json.cpp

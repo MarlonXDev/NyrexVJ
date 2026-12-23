@@ -2,6 +2,7 @@
 
 #include "core/composition.hpp"
 #include "core/output_map.hpp"
+#include "core/utf.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -118,6 +119,7 @@ void normalizeVrchat(VrchatConfig& config) {
     if (config.host.empty()) {
         config.host = "127.0.0.1";
     }
+    utf::clamp(config.chatText, kMaxVrchatChat);
     std::vector<VrchatParam> kept;
     for (VrchatParam& param : config.params) {
         if (kept.size() >= kMaxVrchatParams || !validVrchatName(param.name)) {

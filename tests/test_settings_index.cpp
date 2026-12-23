@@ -81,6 +81,8 @@ void testSearch() {
     CHECK(found("youtube", nvj::SettingsAudio, "Audio source"));
     CHECK(found("obs", nvj::SettingsStream, nvj::tr("Spout (OBS)")));
     CHECK(found("beamer", nvj::SettingsOutput, "Output windows"));
+    CHECK(found("chatbox", nvj::SettingsStage, "Show the title in the VRChat chatbox"));
+    CHECK(found("vrchat title", nvj::SettingsStage, "Show the title in the VRChat chatbox"));
     CHECK(found("gain", nvj::SettingsAudio, "Gain", 1));
     CHECK(nvj::searchSettings("e", 7).size() == 7);
     const std::vector<nvj::SettingsHit> audio = nvj::searchSettings("audio", 40);
@@ -172,6 +174,8 @@ void testReset() {
     names.dmx.input.sacnFirst = 7;
     names.dmx.input.followers = "10.1.2.6";
     names.vrchat.port = 7003;
+    names.vrchat.chat = true;
+    names.vrchat.chatText = "{dj} live";
     names.midiPickup = true;
     names.midiDevice = "my-midi";
     names.keyBindings.resize(1);
@@ -193,6 +197,7 @@ void testReset() {
     CHECK(names.dmx.artnetPort == 7002 && names.dmx.artnetNet == 3 && names.dmx.artnetFirstUniverse == 4 && names.dmx.sacnFirstUniverse == 5);
     CHECK(names.dmx.input.artnetFirst == 6 && names.dmx.input.sacnFirst == 7 && names.dmx.input.followers == "10.1.2.6");
     CHECK(names.vrchat.port == 7003);
+    CHECK(names.vrchat.chat == fresh.vrchat.chat && names.vrchat.chatText == "{dj} live");
     CHECK(names.midiPickup == fresh.midiPickup && names.midiDevice == "my-midi");
     CHECK(names.keyBindings.size() == 1 && names.oscOutParams.size() == 2 && names.twitchCommands.size() == 3 && names.streamDeck.keys.size() == 4);
     CHECK(names.streamOut.targets.size() == targets);

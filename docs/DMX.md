@@ -109,6 +109,16 @@ VRChat listens for OSC on port 9000 of the machine it runs on (address 127.0.0.1
 
 The name must exist as a parameter of the avatar (letters, digits, `_`, `-`, `.` and `/` inside the name, at most 64 characters, no duplicates), otherwise VRChat ignores it. Values are sent when they change and once per second as a refresh. Up to 32 parameters can be set. VRChat decides which parameters of an avatar may be driven and how they are synced, that is outside NyrexVJ.
 
+### The title in the chatbox
+
+Show the title in the VRChat chatbox (off at first) sends a text to `/chatbox/input` with the arguments text, true, false: VRChat shows it at once, without its keyboard and without a sound. Address and port are those of the parameters, and it works without any parameters and with Send to VRChat off.
+
+- **Text:** a pattern of at most 400 bytes with the same words in braces as a text clip (`{title}`, `{dj}`, `{next}`, `{time}` and the others in `core/text_tokens`), at first `{title}`. When every known word in it is empty, nothing is shown, so `Now: {title}` does not leave a lonely "Now:".
+- **Limits:** 144 UTF-16 units and 9 lines. A longer text is cut at a whole character: combining marks, joined emoji, skin tones and flags stay in one piece. Control codes are removed and spaces at both ends are trimmed.
+- **Timing:** a text goes out when it changes, at most one message every 2 seconds, and again every 22 seconds, because VRChat hides it after about 30 seconds. An empty text is sent once and clears the chatbox. A packet that could not be sent is tried again after 2 seconds.
+- **Off:** switching it off, another address and closing the program send one empty text. A PC that waits as a standby sends no text, and none is sent during an offline render.
+- **Profiles** of the stage toolkit do not hold the switch and the text. A profile that changes the VRChat address switches the chatbox off, like Send to VRChat.
+
 ## Test patterns
 
 Off, All 255, Ramp (0 to 255 over the 512 channels of every universe) and Chase (one channel after the other in universe 1) replace the channels on Art-Net and in the strip, to check the cabling and the strip layout. They are not saved, and are off at every start. The VRChat stage toolkit (below) adds three more: Single channel (one channel of one universe at a value), Sector (the 13 blocks of one column) and Strip corners (the four corner blocks). While a pattern runs, all nine universes are sent when Art-Net is on.
@@ -161,7 +171,8 @@ A second, separate part sends the finished output picture to LED matrices, strip
 - Tested automatically: the value mapping, the Art-Net packet bytes, the strip layout and the settings (`nvj_stage_tests`), real UDP delivery of Art-Net and OSC over loopback, and the rendered strip (block position, size and value) on Linux with software OpenGL.
 - Tested automatically for the toolkit: the channel report and the checks, the profiles and their JSON (`nvj_stagetool_tests`), the real ArtDmx and OSC delivery, an ArtPoll answered by a simulated node on the same computer, the listener fed by a simulated VRChat, the profile store and what happens when nothing is switched on (`NyrexVJ --stagetool-selftest`), and the window itself (`--interface-uitest`).
 - Tested automatically for the light: the order of the blocks against the formulas of VRSL and HNode, the position and size of every strip, the light master and blackout, the merge of input and own channels, input loss, sACN parsing with priorities and sequence numbers, the packets at the end (`nvj_stage_tests`, `nvj_light_input_tests`), and the drawn strip with its pixels, Art-Net into the strip and the pages (`NyrexVJ --interface-uitest`, section `light`).
-- Not tested: a real Art-Net node, HNode, QLC+, Nyrex Magic DMX, sACN multicast over a real network, a real VRSL world, VRChat itself, the strip after video compression and a long run next to VRChat (`M-VST-1` in the hardware matrix).
+- Tested automatically for the chatbox: the limits, the words, the timing and the packets over loopback (`nvj_stage_tests`), profiles and checks (`nvj_stagetool_tests`), and the switch in the settings (`NyrexVJ --interface-uitest`, section `light`).
+- Not tested: a real Art-Net node, HNode, QLC+, Nyrex Magic DMX, sACN multicast over a real network, a real VRSL world, VRChat itself (parameters and chatbox), the strip after video compression and a long run next to VRChat (`M-VST-1` in the hardware matrix).
 - Tested automatically for the DMX input: the parser, the bank, the mappings, learn, the overlap and loop checks and the file (`nvj_dmx_input_tests`), real ArtDmx over loopback UDP, and the Control page of the settings with a mapping that moves a control (`--interface-uitest`). Not tested: a real lighting desk, a real node or QLC+ as the sender, and several computers (`M-DIN-1`).
 - Tested automatically for fixture types and editing: the built-in and own types, the library file, the bytes for dimmer, fixed and unused channels, the layout file, snapping, the point tools, the editing of many fixtures and the patch one after the other (`nvj_fixture_edit_tests`, `nvj_pixelmap_tests`), and the windows (`--interface-uitest`). Not tested: real lights with a dimmer or fixed channels, and the point editor with a mouse (`M-FXT-1`).
 

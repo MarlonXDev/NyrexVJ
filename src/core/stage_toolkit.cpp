@@ -173,8 +173,8 @@ std::vector<ToolIssue> buildStageChecks(const StageCheckInput& input) {
             add(StageLevel::Warning, "Art-Net or the strip is on, but no channel rows are set");
         }
     }
-    if (vrchat != nullptr && vrchat->enabled) {
-        if (vrchat->params.empty()) {
+    if (vrchat != nullptr && (vrchat->enabled || vrchat->chat)) {
+        if (vrchat->params.empty() && !vrchat->chat) {
             add(StageLevel::Warning, "VRChat output is on, but no parameters are set");
         }
         if (!isLoopbackHost(vrchat->host)) {
@@ -361,6 +361,8 @@ void normalizeStageProfile(StageProfile& profile) {
     profile.dmx.lightLevel = 1.0f;
     profile.dmx.blackoutLight = true;
     profile.vrchat.enabled = false;
+    profile.vrchat.chat = false;
+    profile.vrchat.chatText = kDefaultVrchatChat;
     if (!profile.targets) {
         profile.dmx.artnetHost = kDefaultHost;
         profile.dmx.artnetPort = kArtNetPort;
@@ -446,8 +448,9 @@ StageApplyReport applyStageProfile(const StageProfile& input, DmxConfig& dmx, Vr
             dmx.artnetEnabled = false;
             report.artnetSwitchedOff = true;
         }
-        if (vrchat.enabled && (vrchat.host != profile.vrchat.host || vrchat.port != profile.vrchat.port)) {
+        if ((vrchat.enabled || vrchat.chat) && (vrchat.host != profile.vrchat.host || vrchat.port != profile.vrchat.port)) {
             vrchat.enabled = false;
+            vrchat.chat = false;
             report.vrchatSwitchedOff = true;
         }
         dmx.artnetHost = profile.dmx.artnetHost;

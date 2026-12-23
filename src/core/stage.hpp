@@ -12,6 +12,8 @@ constexpr int kDmxUniverses = 9;
 constexpr int kDmxChannels = 512;
 constexpr size_t kMaxDmxLanes = 128;
 constexpr size_t kMaxVrchatParams = 32;
+constexpr size_t kMaxVrchatChat = 400;
+constexpr const char* kDefaultVrchatChat = "{title}";
 constexpr int kVrslColumns = 120;
 constexpr int kVrslRows = 13;
 constexpr int kVrslBlock = 16;
@@ -116,6 +118,8 @@ struct VrchatConfig {
     int port = 9000;
     int rate = 30;
     std::vector<VrchatParam> params;
+    bool chat = false;
+    std::string chatText = kDefaultVrchatChat;
 
     bool operator==(const VrchatConfig& other) const = default;
 };

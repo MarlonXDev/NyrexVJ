@@ -186,6 +186,7 @@ const SettingsEntry kEntries[] = {
     {SettingsStage, "Channels", nullptr, "dmx fixture lanes add channel licht lampen kanäle", true},
     {SettingsStage, "Test patterns", nullptr, "dmx chase ramp full", true},
     {SettingsStage, "VRChat avatar parameters", "Send to VRChat", "osc avatar", true},
+    {SettingsStage, "VRChat avatar parameters", "Show the title in the VRChat chatbox", "osc chat text song track dj line-up titel lied", true},
     {SettingsStage, "sACN output (E1.31)", "Send sACN", "dmx light console", true},
     {SettingsStage, "sACN output (E1.31)", "Multicast", "network", true},
 

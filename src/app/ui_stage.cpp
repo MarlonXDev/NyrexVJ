@@ -330,12 +330,31 @@ void App::drawStagePage() {
         ImGui::TextDisabled("%zu / %zu", dmx.lanes.size(), kMaxDmxLanes);
     }
 
-    if (ui::switchSection(tr("VRChat avatar parameters"), vrchat.enabled)) {
+    if (ui::switchSection(tr("VRChat avatar parameters"), vrchat.enabled || vrchat.chat)) {
         ImGui::TextWrapped("%s", tr("Sends values to VRChat over OSC as /avatar/parameters/<name>, so an avatar can follow the music or the beat. VRChat must have OSC enabled."));
         if (ImGui::Checkbox(trId("Send to VRChat", "vrcSend"), &vrchat.enabled)) {
             persist();
         }
-        ImGui::BeginDisabled(!vrchat.enabled);
+        if (ImGui::Checkbox(trId("Show the title in the VRChat chatbox", "vrcChat"), &vrchat.chat)) {
+            persist();
+        }
+        ImGui::SetItemTooltip("%s", tr("The text stands above your head for everybody who sees your chatbox. It goes to the address below, and VRChat must have OSC enabled."));
+        if (vrchat.chat) {
+            ui::fieldLabel(tr("Text"));
+            char chatText[kMaxVrchatChat + 1] = {};
+            utf::copyTo(chatText, vrchat.chatText);
+            if (ImGui::InputTextMultiline("##vrcChatText", chatText, sizeof(chatText), ImVec2(ui::rowFieldWidth(), ImGui::GetTextLineHeight() * 3.5f))) {
+                vrchat.chatText = chatText;
+                persist();
+            }
+            ImGui::SetItemTooltip("%s", tr("Words in braces are filled in, the same ones as in text clips: {title}, {dj}, {next}, {time} and more. When all of them are empty, nothing is shown. VRChat shows at most 144 letters and 9 lines."));
+            const std::string& shown = stage_.chatShown();
+            ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
+            ImGui::TextWrapped("%s", stage_.quiet() ? tr("Standby (follower)") : (shown.empty() ? tr("Nothing to show yet.") : shown.c_str()));
+            ImGui::PopStyleColor();
+        }
+        const bool sends = vrchat.enabled || vrchat.chat;
+        ImGui::BeginDisabled(!sends);
         ui::fieldLabel(tr("Address"));
         if (textField("##vrcHost", vrchat.host, 64, ui::rowFieldWidth())) {
             persist();
@@ -344,12 +363,14 @@ void App::drawStagePage() {
         if (ui::inputInt(trId("Port", "vrcPort"), &vrchat.port, 0, 0)) {
             persist();
         }
+        ImGui::EndDisabled();
+        ImGui::BeginDisabled(!vrchat.enabled);
         ImGui::SetNextItemWidth(ui::px(160.0f));
         if (ui::sliderInt(trId("Updates per second", "vrcRate"), &vrchat.rate, 1, 60)) {
             persist();
         }
         ImGui::EndDisabled();
-        if (!vrchat.enabled) {
+        if (!sends) {
             ImGui::TextDisabled("%s", tr("VRChat output is off"));
         } else if (stage_.vrchatSending()) {
             ImGui::TextColored(kGood, "%s%s:%d", tr("Sending to "), vrchat.host.c_str(), vrchat.port);
@@ -358,7 +379,7 @@ void App::drawStagePage() {
         } else if (!stage_.vrchatError().empty()) {
             ImGui::TextColored(kBad, "%s", trMessage(stage_.vrchatError()).c_str());
         }
-        if (vrchat.enabled && vrchat.host != "127.0.0.1" && vrchat.host != "localhost") {
+        if (sends && vrchat.host != "127.0.0.1" && vrchat.host != "localhost") {
             warnText(tr("Data is sent to another address. Only use addresses in a network you trust."));
         }
 

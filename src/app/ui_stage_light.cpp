@@ -4,10 +4,14 @@
 #include "control/udp_socket.hpp"
 #include "core/dmx_input.hpp"
 #include "core/stage.hpp"
+#include "core/timecode.hpp"
+#include "core/vrchat_chat.hpp"
+#include "render/generators.hpp"
 
 #include <algorithm>
 #include <cfloat>
 #include <cstdio>
+#include <ctime>
 #include <string>
 
 namespace nvj {
@@ -102,6 +106,20 @@ void App::updateStage(double dt) {
     stage_.setLight(light);
     stage_.setQuiet(failover_.holding());
     stage_.configure(settings_.dmx, settings_.vrchat);
+    if (stage_.wantsChat()) {
+        GeneratorFrame words;
+        words.clock = engine_.time();
+        words.beat = engine_.beat();
+        words.bpm = engine_.comp.bpm;
+        words.beatsPerBar = engine_.comp.beatsPerBar;
+        words.title = djShow_.lastTitle();
+        words.lineup = &engine_.lineUpShown().tokens;
+        if (sync_.timecodeActive()) {
+            words.timecodeSeconds = sync_.timecodeSeconds();
+            words.timecodeFps = exactFps(sync_.timecode().rate);
+        }
+        stage_.setChat(chatboxText(settings_.vrchat.chatText, liveTextValues(words), static_cast<long long>(std::time(nullptr))));
+    }
     stage_.update(dt, [this](int id) { return engine_.sourceValue(id); });
     if (stageTool_.active) {
         stageTool_.probe.update(dt);

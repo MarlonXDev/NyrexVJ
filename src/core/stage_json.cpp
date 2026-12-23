@@ -300,6 +300,8 @@ nlohmann::json vrchatToJson(const VrchatConfig& config) {
         params.push_back(entry);
     }
     doc["params"] = params;
+    doc["chat"] = config.chat;
+    doc["chatText"] = config.chatText;
     return doc;
 }
 
@@ -312,6 +314,8 @@ void vrchatFromJson(const nlohmann::json& doc, VrchatConfig& config) {
     text(doc, "host", config.host, 64);
     integer(doc, "port", config.port);
     integer(doc, "rate", config.rate);
+    boolean(doc, "chat", config.chat);
+    text(doc, "chatText", config.chatText, kMaxVrchatChat);
     auto params = doc.find("params");
     if (params != doc.end() && params->is_array()) {
         for (const nlohmann::json& entry : *params) {

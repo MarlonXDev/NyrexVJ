@@ -24,6 +24,7 @@ namespace {
 
 constexpr int kInputPort = 46871;
 constexpr int kMotionPort = 46872;
+constexpr int kChatPort = 46873;
 
 void scrollSettings(float share) {
     ImGuiWindow* best = nullptr;
@@ -44,6 +45,34 @@ std::array<int, 3> pixelAt(const std::vector<unsigned char>& rgba, int width, in
     }
     return {rgba[at], rgba[at + 1], rgba[at + 2]};
 }
+
+struct UiChatbox {
+    UdpSocket socket;
+    std::vector<OscMessage> messages;
+
+    size_t read() {
+        std::array<unsigned char, 2048> buffer{};
+        std::uint32_t address = 0;
+        std::uint16_t port = 0;
+        for (int size = 1; size > 0;) {
+            size = socket.receiveFrom(buffer.data(), static_cast<int>(buffer.size()), address, port);
+            if (size > 0) {
+                parseOscPacket(buffer.data(), static_cast<size_t>(size), messages);
+            }
+        }
+        return messages.size();
+    }
+
+    std::string text(size_t index) const {
+        const bool complete = index < messages.size() && messages[index].address == "/chatbox/input" && messages[index].arguments.size() == 3 && messages[index].arguments[1].type == OscArgument::Type::True && messages[index].arguments[2].type == OscArgument::Type::False;
+        return complete ? messages[index].arguments[0].text : std::string("no message ") + std::to_string(index);
+    }
+
+    std::string last() {
+        const size_t count = read();
+        return count > 0 ? text(count - 1) : std::string("no message");
+    }
+};
 
 class UiFakeDac {
 public:
@@ -212,6 +241,27 @@ void App::buildLightInterfaceTest(const UiTestAdd& step, const UiTestRecord& rec
     shot("light-stage-strip-new");
     add([]() { scrollSettings(0.85f); }, 4);
     shot("light-stage-channels");
+    const auto chatbox = std::make_shared<UiChatbox>();
+    add([this, chatbox, record]() {
+        std::string error;
+        record("a port for the messages of the chatbox opens", chatbox->socket.open(kChatPort, false, error), error);
+        settings_.vrchat = VrchatConfig{};
+        settings_.vrchat.port = kChatPort;
+        settings_.vrchat.chat = true;
+        djShow_.title("Artist - Title");
+    }, 600, [chatbox]() { return chatbox->read() >= 1; }, [chatbox, record]() { record("the title goes to the chatbox of VRChat", chatbox->text(0) == "Artist - Title", chatbox->text(0)); });
+    add([]() { scrollSettings(1.0f); }, 6);
+    shot("light-vrchat-chatbox");
+    add([this]() { djShow_.clearTitle(); }, 600, [chatbox]() { return chatbox->last().empty(); }, [chatbox, record]() { record("without a title the chatbox is cleared", chatbox->last().empty(), chatbox->last()); });
+    add([this, chatbox]() {
+        chatbox->messages.clear();
+        settings_.vrchat.chat = false;
+        djShow_.title("Artist - Title");
+    }, 40, nullptr, [this, chatbox, record]() {
+        record("switched off nothing more goes to the chatbox", chatbox->read() == 0 && !stage_.vrchatSending(), std::to_string(chatbox->messages.size()));
+        djShow_.clearTitle();
+        settings_.vrchat = VrchatConfig{};
+    });
     add([this]() {
         settings_.dmx.input.loss = DmxLoss::Fade;
         settings_.dmx.input.lossSeconds = 0.5f;

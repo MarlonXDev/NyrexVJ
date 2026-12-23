@@ -3,6 +3,7 @@
 #include "core/stage_toolkit.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <random>
 
@@ -13,7 +14,12 @@ namespace {
 constexpr int kEndRepeats = 3;
 constexpr double kReopenSeconds = 2.0;
 constexpr double kSendAtOnce = 1.0e9;
+constexpr double kChatAskSeconds = 0.25;
 const std::array<std::uint8_t, kDmxChannels> kZeros{};
+
+double steadySeconds() {
+    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
 
 }
 
@@ -39,6 +45,7 @@ void StageOutput::setQuiet(bool quiet) {
     sacnActive_.fill(false);
     artnetAccumulator_ = kSendAtOnce;
     sacnAccumulator_ = kSendAtOnce;
+    chat_.forget();
 }
 
 void StageOutput::configure(const DmxConfig& dmxIn, const VrchatConfig& vrchatIn) {
@@ -61,6 +68,9 @@ void StageOutput::configure(const DmxConfig& dmxIn, const VrchatConfig& vrchatIn
     if (!dmx.sacnEnabled || sacnChanged) {
         closeSacn();
     }
+    if (vrchat.host != vrchat_.host || vrchat.port != vrchat_.port) {
+        clearChat();
+    }
     dmx_ = dmx;
     vrchat_ = vrchat;
     configured_ = true;
@@ -81,26 +91,30 @@ void StageOutput::configure(const DmxConfig& dmxIn, const VrchatConfig& vrchatIn
         sacnAccumulator_ = 0.0;
     }
 
-    if (!vrchat_.enabled) {
+    if (!vrchat_.enabled && !vrchat_.chat && chat_.shown().empty()) {
         vrchatSocket_.close();
         vrchatError_.clear();
     } else if (vrchatTargetChanged) {
-        vrchatSocket_.close();
-        vrchatError_.clear();
-        if (!validStageHost(vrchat_.host)) {
-            vrchatError_ = "The VRChat address must be an IPv4 address or localhost";
-        } else {
-            std::string error;
-            if (!vrchatSocket_.connectTo(vrchat_.host, vrchat_.port, error)) {
-                vrchatError_ = error;
-            }
-        }
+        openVrchat();
         vrchatAccumulator_ = 0.0;
         vrchatRefresh_ = 0.0;
     }
     if (paramsChanged || vrchatTargetChanged) {
         memory_.assign(vrchat_.params.size(), Memory{});
         vrchatRefresh_ = 0.0;
+    }
+}
+
+void StageOutput::openVrchat() {
+    vrchatSocket_.close();
+    vrchatError_.clear();
+    if (!validStageHost(vrchat_.host)) {
+        vrchatError_ = "The VRChat address must be an IPv4 address or localhost";
+        return;
+    }
+    std::string error;
+    if (!vrchatSocket_.connectTo(vrchat_.host, vrchat_.port, error)) {
+        vrchatError_ = error;
     }
 }
 
@@ -428,11 +442,54 @@ void StageOutput::update(double dt, const SourceFunction& source) {
             sendVrchat(source);
         }
     }
+    updateChat();
+}
+
+bool StageOutput::wantsChat() const {
+    return vrchat_.chat && !quiet_ && vrchatSocket_.isOpen() && steadySeconds() - chatAskedAt_ >= kChatAskSeconds;
+}
+
+void StageOutput::setChat(const std::string& text) {
+    chatAskedAt_ = steadySeconds();
+    chatText_ = text;
+}
+
+void StageOutput::updateChat() {
+    if (quiet_ || !vrchatSocket_.isOpen()) {
+        return;
+    }
+    const std::optional<std::string> text = chat_.next(steadySeconds(), vrchat_.chat ? chatText_ : std::string());
+    if (text && !sendChat(*text)) {
+        chat_.forget();
+    }
+    if (!vrchat_.enabled && !vrchat_.chat && chat_.shown().empty()) {
+        vrchatSocket_.close();
+    }
+}
+
+bool StageOutput::sendChat(const std::string& text) {
+    OscMessage message;
+    message.address = "/chatbox/input";
+    message.arguments = {OscArgument::fromText(text), OscArgument::fromBool(true), OscArgument::fromBool(false)};
+    const std::vector<unsigned char> packet = encodeOscMessage(message);
+    if (!vrchatSocket_.send(packet.data(), static_cast<int>(packet.size()))) {
+        return false;
+    }
+    ++vrchatPackets_;
+    return true;
+}
+
+void StageOutput::clearChat() {
+    if (!chat_.shown().empty() && !quiet_ && vrchatSocket_.isOpen()) {
+        sendChat(std::string());
+    }
+    chat_.forget();
 }
 
 void StageOutput::stop() {
     closeArtnet();
     closeSacn();
+    clearChat();
     vrchatSocket_.close();
     configured_ = false;
 }

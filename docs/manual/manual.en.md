@@ -5846,6 +5846,7 @@ NyrexVJ can move light as well as pictures. The same bass, macros and LFOs that 
 | The same with HNode on another PC | [Light with HNode](#hnode) |
 | Lamps over Art-Net or sACN | [A first test](#stage/stage-first) |
 | LED panels and strips that show the picture | [LED pixel mapping](#stage/pixelmap) |
+| Show the title of the track above your head in VRChat | [The title in the VRChat chatbox](#stage/vrchat-chatbox) |
 | A plan of the room with projectors | [Stage simulator](#stage/stagesim) |
 | A laser | [Laser output](#stage/laser) |
 
@@ -5855,7 +5856,7 @@ Everything starts in Settings, Stage. You make a list of channels there, and thr
 
 - **Art-Net and sACN** send the channels over the network, for example to HNode, QLC+ or a lighting console.
 - **The DMX strip** draws the same channels as a row of grey blocks into the picture. That is how VRSL reads light from a video stream. A light program can fill this strip as well.
-- **VRChat parameters** send values to your avatar over OSC.
+- **VRChat parameters** send values to your avatar over OSC. The title of the track can stand in your [chatbox](#stage/vrchat-chatbox).
 
 ![The Stage page of the settings](settings-stage.webp)
 
@@ -6027,6 +6028,24 @@ Values can go to your own avatar, for example to let it glow with the kick.
 - The name goes out as `/avatar/parameters/` and the name. Letters, digits, `_`, `-`, `.` and `/` are allowed, at most 64 characters. A name that is not valid shows Invalid name in red.
 - A value goes out when it changes, and all values once a second. Updates per second go from 1 to 60, 30 at first. There can be 32 parameters.
 - VRChat decides which parameters may be driven and how other players see them. It ignores a name that the avatar does not have.
+
+## The title in the VRChat chatbox {#vrchat-chatbox}
+
+The title of the playing track can stand above your head in VRChat. Everybody who sees your chatbox sees it.
+
+1. Turn OSC on in VRChat, as in [VRChat parameters](#stage/vrchat).
+2. In Settings, Stage, in the section VRChat avatar parameters, tick Show the title in the VRChat chatbox. The address and the port below count here too, and Send to VRChat does not have to be on for it.
+3. Write into the field Text what should stand there. At first it holds `{title}`. The same words work as in a [text clip](#generators/text-live), for example `{dj}, next {next}`.
+4. Look at the grey line below the field. It shows what was sent last.
+
+- NyrexVJ has to know the title, from a text file or over OSC. How that works is in [Triggers for a song](#timeline/dj-show-triggers).
+- A new text goes out at most every two seconds. VRChat hides it after about 30 seconds, so NyrexVJ sends it again every 22 seconds.
+- VRChat shows at most 144 characters and 9 lines. NyrexVJ cuts off what goes beyond that.
+- When all words in braces are empty, nothing is shown, not even the text around them. Untick the option or close NyrexVJ and the chatbox is cleared.
+- What you type into the chatbox yourself is replaced by the next text.
+- A PC that waits as a [standby](#sync/sync-failover) sends no text. During an offline render none is sent either.
+
+> Note: This was tested with a receiver on the same computer, not with VRChat itself. Try it once before the event.
 
 ## Test patterns {#stage-test}
 
@@ -7447,7 +7466,7 @@ Hot standby uses two PCs for one show. The **primary** runs the show. The **stan
 | Take over automatically when the primary is lost | Off at first |
 | Port as leader | 0 means the port of the primary, right for two PCs |
 
-**Light and LEDs:** set up Art-Net, sACN and the LED pixel mapping on both PCs. The standby sends nothing while it waits, not even a blackout, so it does not disturb the light of the primary. It starts in the moment it takes over, also with a laser that is armed there. Until then Settings, Stage and the window Pixel mapping show Standby (follower). With the option above switched off, both PCs send to the same lights. The values for VRChat over OSC are not held back.
+**Light and LEDs:** set up Art-Net, sACN and the LED pixel mapping on both PCs. The standby sends nothing while it waits, not even a blackout, so it does not disturb the light of the primary. It starts in the moment it takes over, also with a laser that is armed there. Until then Settings, Stage and the window Pixel mapping show Standby (follower). With the option above switched off, both PCs send to the same lights. The text for the VRChat chatbox is held back too, the values for the avatar are not.
 
 ### By hand or by itself {#sync-failover-how}
 
@@ -11496,7 +11515,7 @@ Light for real lamps and for VRChat. [Stage: DMX, VRSL and VRChat](#stage) expla
 | sACN output (E1.31) | Send sACN, Multicast, Address, First universe, Network card and Priority | Off, multicast, universe 1, priority 100 |
 | Test patterns | Off, All 255, Ramp or Chase | Off |
 | Channels | The rows: up to 128 over nine universes of 512 channels, each with a source, a range, **M** for the light master and optionally 16 bit | |
-| VRChat avatar parameters | Send to VRChat, Address, Port, Updates per second, and up to 32 parameters, each a Float, Bool or Int | Off, 127.0.0.1, port 9000, 30 per second (1 to 60) |
+| VRChat avatar parameters | Send to VRChat, [Show the title in the VRChat chatbox](#stage/vrchat-chatbox) with the field Text, Address, Port, Updates per second, and up to 32 parameters, each a Float, Bool or Int | Off, text `{title}`, 127.0.0.1, port 9000, 30 per second (1 to 60) |
 
 ## Control {#settings-control}
 

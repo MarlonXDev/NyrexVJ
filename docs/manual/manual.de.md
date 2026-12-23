@@ -5846,6 +5846,7 @@ NyrexVJ kann nicht nur Bilder bewegen, sondern auch Licht. Derselbe Bass, diesel
 | Dasselbe mit HNode auf einem anderen PC | [Licht mit HNode](#hnode) |
 | Lampen über Art-Net oder sACN | [Ein erster Test](#stage/stage-first) |
 | LED-Panels und LED-Streifen, die das Bild zeigen | [LED-Pixel-Mapping](#stage/pixelmap) |
+| Den Titel des Tracks in VRChat über deinem Kopf zeigen | [Der Titel in der VRChat-Chatbox](#stage/vrchat-chatbox) |
 | Einen Plan des Raums mit Projektoren | [Bühnen-Simulator](#stage/stagesim) |
 | Einen Laser | [Laser-Ausgabe](#stage/laser) |
 
@@ -5855,7 +5856,7 @@ Alles beginnt unter Einstellungen, Bühne. Dort legst du eine Liste von Kanälen
 
 - **Art-Net und sACN** schicken die Kanäle über das Netzwerk, zum Beispiel an HNode, QLC+ oder ein Lichtpult.
 - **Der DMX-Streifen** zeichnet dieselben Kanäle als Reihe grauer Blöcke ins Bild. So liest VRSL Licht aus einem Videostream. Auch ein Lichtprogramm kann diesen Streifen füllen.
-- **VRChat-Parameter** schicken Werte über OSC an deinen Avatar.
+- **VRChat-Parameter** schicken Werte über OSC an deinen Avatar. Der Titel des Tracks kann in deiner [Chatbox](#stage/vrchat-chatbox) stehen.
 
 ![Die Seite Bühne in den Einstellungen](settings-stage.webp)
 
@@ -6027,6 +6028,24 @@ Werte können an deinen eigenen Avatar gehen, zum Beispiel damit er mit der Kick
 - Der Name geht als `/avatar/parameters/` und der Name hinaus. Erlaubt sind Buchstaben, Ziffern, `_`, `-`, `.` und `/`, höchstens 64 Zeichen. Ein ungültiger Name zeigt in Rot Ungültiger Name.
 - Ein Wert geht hinaus, wenn er sich ändert, und alle Werte einmal pro Sekunde. Updates pro Sekunde gehen von 1 bis 60, anfangs 30. Es kann 32 Parameter geben.
 - VRChat entscheidet, welche Parameter bewegt werden dürfen und wie andere Spieler sie sehen. Einen Namen, den der Avatar nicht hat, ignoriert es.
+
+## Der Titel in der VRChat-Chatbox {#vrchat-chatbox}
+
+Der Titel des laufenden Tracks kann in VRChat über deinem Kopf stehen. Ihn sehen alle, die deine Chatbox sehen.
+
+1. Schalt OSC in VRChat ein, so wie unter [VRChat-Parameter](#stage/vrchat).
+2. Hak unter Einstellungen, Bühne im Abschnitt VRChat-Avatar-Parameter Den Titel in der VRChat-Chatbox zeigen an. Adresse und Port darunter gelten auch hier, An VRChat senden muss dafür nicht an sein.
+3. Schreib in das Feld Text, was dort stehen soll. Am Anfang steht darin `{title}`. Es gehen dieselben Wörter wie in einem [Text-Clip](#generators/text-live), zum Beispiel `{dj}, danach {next}`.
+4. Schau auf die graue Zeile unter dem Feld. Sie zeigt, was zuletzt gesendet wurde.
+
+- Den Titel muss NyrexVJ kennen, aus einer Textdatei oder über OSC. Wie das geht, steht unter [Auslöser für einen Song](#timeline/dj-show-triggers).
+- Ein neuer Text geht höchstens alle zwei Sekunden hinaus. VRChat blendet ihn nach etwa 30 Sekunden aus, deshalb schickt NyrexVJ ihn alle 22 Sekunden noch einmal.
+- VRChat zeigt höchstens 144 Zeichen und 9 Zeilen. Was darüber geht, schneidet NyrexVJ ab.
+- Sind alle Wörter in Klammern leer, steht nichts da, auch nicht der Text um sie herum. Nimmst du den Haken weg oder schließt du NyrexVJ, wird die Chatbox geleert.
+- Was du selbst in die Chatbox schreibst, wird vom nächsten Text ersetzt.
+- Ein PC, der als [Standby](#sync/sync-failover) wartet, sendet keinen Text. Während eines Offline-Renders wird auch keiner gesendet.
+
+> Hinweis: Getestet wurde das mit einem Empfänger auf demselben Computer, nicht mit VRChat selbst. Probier es vor dem Event einmal aus.
 
 ## Testmuster {#stage-test}
 
@@ -7447,7 +7466,7 @@ Hot-Standby nutzt zwei PCs für eine Show. Der **Primär-PC** fährt die Show. D
 | Automatisch übernehmen, wenn der Primär-PC verloren geht | Anfangs aus |
 | Port als Leader | 0 heißt Port des Primär-PCs, richtig für zwei PCs |
 
-**Licht und LEDs:** Richte Art-Net, sACN und das LED-Pixel-Mapping auf beiden PCs ein. Der Standby sendet nichts, solange er wartet, auch keinen Blackout, und stört das Licht des Primär-PCs also nicht. Er fängt in dem Moment an, in dem er übernimmt, auch mit einem Laser, der dort scharf ist. Bis dahin zeigen Einstellungen, Bühne und das Fenster Pixel-Mapping Standby (Follower). Ist die Option darüber aus, senden beide PCs an dieselben Lampen. Die Werte für VRChat über OSC werden nicht zurückgehalten.
+**Licht und LEDs:** Richte Art-Net, sACN und das LED-Pixel-Mapping auf beiden PCs ein. Der Standby sendet nichts, solange er wartet, auch keinen Blackout, und stört das Licht des Primär-PCs also nicht. Er fängt in dem Moment an, in dem er übernimmt, auch mit einem Laser, der dort scharf ist. Bis dahin zeigen Einstellungen, Bühne und das Fenster Pixel-Mapping Standby (Follower). Ist die Option darüber aus, senden beide PCs an dieselben Lampen. Der Text für die VRChat-Chatbox wird auch zurückgehalten, die Werte für den Avatar nicht.
 
 ### Von Hand oder von selbst {#sync-failover-how}
 
@@ -11496,7 +11515,7 @@ Licht für echte Lampen und für VRChat. [Bühne: DMX, VRSL und VRChat](#stage) 
 | sACN-Ausgabe (E1.31) | sACN senden, Multicast, Adresse, Erstes Universum, Netzwerkkarte und Priorität | Aus, Multicast, Universum 1, Priorität 100 |
 | Testmuster | Aus, Alle 255, Rampe oder Lauflicht | Aus |
 | Kanäle | Die Zeilen: bis zu 128 über neun Universen mit je 512 Kanälen, jede mit einer Quelle, einem Bereich, **M** für den Licht-Master und auf Wunsch 16 Bit | |
-| VRChat-Avatar-Parameter | An VRChat senden, Adresse, Port, Updates pro Sekunde und bis zu 32 Parameter, jeder ein Float, Bool oder Int | Aus, 127.0.0.1, Port 9000, 30 pro Sekunde (1 bis 60) |
+| VRChat-Avatar-Parameter | An VRChat senden, [Den Titel in der VRChat-Chatbox zeigen](#stage/vrchat-chatbox) mit dem Feld Text, Adresse, Port, Updates pro Sekunde und bis zu 32 Parameter, jeder ein Float, Bool oder Int | Aus, Text `{title}`, 127.0.0.1, Port 9000, 30 pro Sekunde (1 bis 60) |
 
 ## Steuerung {#settings-control}
 

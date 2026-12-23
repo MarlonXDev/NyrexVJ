@@ -332,6 +332,15 @@ void testChecks() {
     checks = buildStageChecks(input);
     CHECK(!hasIssue(checks, "VRChat listens on port 9000 unless it was started with the --osc option"));
     CHECK(!hasIssue(checks, "Data is sent to another address. Only use addresses in a network you trust."));
+    vrchat.chat = true;
+    vrchat.params.clear();
+    checks = buildStageChecks(input);
+    CHECK(hasIssue(checks, "Data is sent to another address. Only use addresses in a network you trust."));
+    CHECK(!hasIssue(checks, "VRChat output is on, but no parameters are set"));
+    vrchat.enabled = true;
+    CHECK(!hasIssue(buildStageChecks(input), "VRChat output is on, but no parameters are set"));
+    vrchat.enabled = false;
+    vrchat.chat = false;
 
     input.pixelConflicts = {"1, 2"};
     checks = buildStageChecks(input);
@@ -695,6 +704,19 @@ void testProfiles() {
     CHECK(withTargets.targets);
     CHECK(withTargets.dmx.artnetHost == "192.168.4.20" && withTargets.vrchat.host == "192.168.4.30");
     CHECK(!withTargets.dmx.artnetEnabled && !withTargets.vrchat.enabled);
+
+    VrchatConfig chatting = vrchat;
+    chatting.enabled = false;
+    chatting.chat = true;
+    chatting.chatText = "{title} {dj}";
+    CHECK(captureStageProfile("Club B", "", dmx, chatting, true) == withTargets);
+    DmxConfig ignored = dmx;
+    const VrchatConfig before = chatting;
+    CHECK(!applyStageProfile(profile, ignored, chatting).vrchatSwitchedOff && chatting == before);
+    CHECK(!applyStageProfile(withTargets, ignored, chatting).vrchatSwitchedOff && chatting == before);
+    chatting.host = "192.168.4.99";
+    CHECK(applyStageProfile(withTargets, ignored, chatting).vrchatSwitchedOff);
+    CHECK(!chatting.chat && !chatting.enabled && chatting.chatText == "{title} {dj}" && chatting.host == "192.168.4.30");
 
     DmxConfig liveDmx;
     VrchatConfig liveVrchat;

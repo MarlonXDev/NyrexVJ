@@ -148,6 +148,7 @@ void resetStage(Settings& s, const Settings& fresh) {
     vrchat.params = s.vrchat.params;
     vrchat.host = s.vrchat.host;
     vrchat.port = s.vrchat.port;
+    vrchat.chatText = s.vrchat.chatText;
     s.vrchat = vrchat;
 }
 

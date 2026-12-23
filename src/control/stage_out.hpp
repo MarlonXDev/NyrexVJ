@@ -4,6 +4,7 @@
 #include "control/udp_socket.hpp"
 #include "core/dmx_input.hpp"
 #include "core/stage.hpp"
+#include "core/vrchat_chat.hpp"
 
 #include <array>
 #include <cstdint>
@@ -65,6 +66,9 @@ public:
     unsigned long long artnetPackets() const { return artnetPackets_; }
     unsigned long long vrchatPackets() const { return vrchatPackets_; }
     std::vector<OscMessage> composeVrchat(const SourceFunction& source, bool refresh);
+    bool wantsChat() const;
+    void setChat(const std::string& text);
+    const std::string& chatShown() const { return chat_.shown(); }
 
 private:
     struct Memory {
@@ -86,6 +90,10 @@ private:
     void closeArtnet();
     void closeSacn();
     void sendVrchat(const SourceFunction& source);
+    void openVrchat();
+    void updateChat();
+    bool sendChat(const std::string& text);
+    void clearChat();
     bool universeUsed(int index) const;
 
     DmxConfig dmx_;
@@ -124,6 +132,9 @@ private:
     double chaseClock_ = 0.0;
     std::array<std::uint8_t, kDmxUniverses> sequence_{};
     std::vector<Memory> memory_;
+    ChatboxClock chat_;
+    std::string chatText_;
+    double chatAskedAt_ = -1.0e9;
 };
 
 }

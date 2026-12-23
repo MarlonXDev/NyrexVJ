@@ -292,7 +292,7 @@ void App::drawStageToolOverview() {
             const StripArea area = stripArea(shape, engine_.width(), engine_.height());
             valueRow(tr("VRSL strip"), std::string(tr("On")) + ", " + placeName(dmx) + ", " + layoutName(shape.pad) + ", " + fixed(area.width, 0) + " x " + fixed(area.height, 0) + " px", &kGood);
         }
-        if (!vrchat.enabled) {
+        if (!vrchat.enabled && !vrchat.chat) {
             valueRow(tr("VRChat OSC"), tr("Off, nothing is sent"));
         } else if (!stage_.vrchatError().empty()) {
             valueRow(tr("VRChat OSC"), trMessage(stage_.vrchatError()), &kBad);

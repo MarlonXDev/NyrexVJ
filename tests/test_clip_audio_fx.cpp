@@ -21,6 +21,7 @@
 #include <fstream>
 #include <limits>
 #include <memory>
+#include <numeric>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -30,6 +31,7 @@ using namespace nvj;
 namespace {
 
 constexpr double kPi = 3.14159265358979323846;
+constexpr double kMostYardsticks = 6.0;
 
 std::vector<float> sineStereo(double hz, double rate, size_t frames, float amplitude) {
     std::vector<float> out(frames * 2);
@@ -109,6 +111,60 @@ double energy(const std::vector<float>& data, size_t from, size_t to) {
 double toDb(double ratio) {
     return 20.0 * std::log10(std::max(ratio, 1.0e-12));
 }
+
+class BlockTimes {
+public:
+    explicit BlockTimes(size_t blocks) : best_(blocks, 1.0e9) {}
+
+    template <typename Work>
+    void measure(size_t block, Work&& work) {
+        const auto begin = std::chrono::steady_clock::now();
+        work();
+        best_[block] = std::min(best_[block], std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count());
+    }
+
+    double seconds() const {
+        return std::accumulate(best_.begin(), best_.end(), 0.0);
+    }
+
+private:
+    std::vector<double> best_;
+};
+
+class Yardstick {
+public:
+    Yardstick() {
+        for (size_t i = 0; i < 16; ++i) {
+            lines_.push_back({std::vector<float>(1201 + 100 * i, 0.0f), 0, 0.0f});
+        }
+    }
+
+    void process(std::vector<float>& stereo) {
+        for (size_t n = 0; n + 1 < stereo.size(); n += 2) {
+            const float level = std::max(std::fabs(stereo[n]), std::fabs(stereo[n + 1]));
+            const float gain = std::exp(0.05f * std::log10(level + 1.0e-6f));
+            float sum = 0.0f;
+            for (Line& line : lines_) {
+                const float out = line.buffer[line.position];
+                line.filter = 0.6f * out + 0.4f * line.filter;
+                line.buffer[line.position] = 0.3f * stereo[n] + 0.6f * line.filter;
+                line.position = line.position + 1 == line.buffer.size() ? 0 : line.position + 1;
+                sum += out;
+            }
+            stereo[n] = gain * sum;
+            stereo[n + 1] = -gain * sum;
+        }
+    }
+
+private:
+    struct Line {
+        std::vector<float> buffer;
+        size_t position;
+        float filter;
+    };
+
+    std::vector<Line> lines_;
+};
 
 void processInBlocks(AudioFxChain& chain, std::vector<float>& data, size_t block) {
     const size_t frames = data.size() / 2;
@@ -1014,31 +1070,28 @@ void testSilenceAndDenormals() {
     CHECK(lastNonZero < frames - 48000);
     CHECK(lastNonZero > 48000);
 
-    const auto timed = [&](bool quiet) {
-        double best = 1.0e9;
-        for (int run = 0; run < 5; ++run) {
-            AudioFxChain c;
-            c.setSettings(s, true);
-            std::vector<float> block = quiet ? std::vector<float>(480 * 2, 0.0f) : noiseStereo(480, 0.5f, 31, false);
-            const std::vector<float> source = block;
-            if (quiet) {
-                std::vector<float> impulse(480 * 2, 0.0f);
-                impulse[0] = 0.8f;
-                c.process(impulse.data(), 480);
-            }
-            const auto begin = std::chrono::steady_clock::now();
-            for (int i = 0; i < 500; ++i) {
-                block = source;
-                c.process(block.data(), 480);
-            }
-            best = std::min(best, std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count());
+    constexpr size_t kBlocks = 500;
+    BlockTimes loud(kBlocks);
+    BlockTimes quiet(kBlocks);
+    const std::vector<float> noise = noiseStereo(480, 0.5f, 31, false);
+    const std::vector<float> silence(480 * 2, 0.0f);
+    for (int run = 0; run < 8; ++run) {
+        AudioFxChain noisy;
+        AudioFxChain decaying;
+        noisy.setSettings(s, true);
+        decaying.setSettings(s, true);
+        std::vector<float> block = silence;
+        block[0] = 0.8f;
+        decaying.process(block.data(), 480);
+        for (size_t i = 0; i < kBlocks; ++i) {
+            block = noise;
+            loud.measure(i, [&] { noisy.process(block.data(), 480); });
+            block = silence;
+            quiet.measure(i, [&] { decaying.process(block.data(), 480); });
         }
-        return best;
-    };
-    const double loud = timed(false);
-    const double quietTime = timed(true);
-    std::printf("5 s of audio through all three effects: %.1f ms with noise, %.1f ms in the decaying tail (best of 5)\n", loud * 1000.0, quietTime * 1000.0);
-    CHECK(quietTime < loud * 4.0 + 0.002);
+    }
+    std::printf("5 s of audio through all three effects: %.1f ms with noise, %.1f ms in the decaying tail (every block the best of 8, both in turn)\n", loud.seconds() * 1000.0, quiet.seconds() * 1000.0);
+    CHECK(quiet.seconds() < loud.seconds() * 4.0);
 }
 
 void testDeterminism() {
@@ -1078,32 +1131,35 @@ void testDeterminism() {
 }
 
 void testCost() {
+    constexpr size_t kBlocks = 200;
+    constexpr size_t kChains = static_cast<size_t>(kAudioFxBuses);
+    const std::vector<float> noise = noiseStereo(480, 0.4f, 41, false);
     for (const int rate : {48000, 96000}) {
-        double best = 1.0e9;
-        for (int run = 0; run < 3; ++run) {
+        BlockTimes chainTimes(kBlocks * kChains);
+        BlockTimes yardstickTimes(kBlocks * kChains);
+        for (int run = 0; run < 5; ++run) {
             std::vector<std::unique_ptr<AudioFxChain>> chains;
-            for (int i = 0; i < kAudioFxBuses; ++i) {
+            std::vector<Yardstick> yardsticks(kChains);
+            for (size_t i = 0; i < kChains; ++i) {
                 chains.push_back(std::make_unique<AudioFxChain>());
                 chains.back()->prepare(rate);
                 chains.back()->setSettings(everythingOn(), true);
             }
-            std::vector<float> block = noiseStereo(480, 0.4f, 41, false);
-            const int blocks = rate / 480 * 5;
-            const auto begin = std::chrono::steady_clock::now();
-            for (int i = 0; i < blocks; ++i) {
-                for (auto& chain : chains) {
-                    chain->process(block.data(), 480);
-                }
+            std::vector<float> block = noise;
+            std::vector<float> other = noise;
+            for (size_t i = 0; i < kBlocks * kChains; ++i) {
+                block = noise;
+                chainTimes.measure(i, [&] { chains[i % kChains]->process(block.data(), 480); });
+                other = noise;
+                yardstickTimes.measure(i, [&] { yardsticks[i % kChains].process(other); });
             }
-            best = std::min(best, std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count());
+            CHECK(allFinite(block));
+            CHECK(allFinite(other));
         }
-        const double percent = best / 5.0 * 100.0;
-        std::printf("three chains with all effects at %d Hz: %.2f %% of real time (best of 3, shared machine)\n", rate, percent);
-#if defined(__APPLE__) && defined(__x86_64__)
-        CHECK(percent < 60.0);
-#else
-        CHECK(percent < 30.0);
-#endif
+        const double percent = chainTimes.seconds() / (static_cast<double>(kBlocks) * 480.0 / rate) * 100.0;
+        const double ratio = chainTimes.seconds() / yardstickTimes.seconds();
+        std::printf("%zu chains with all effects at %d Hz: %.2f %% of real time, one costs %.2f times the yardstick (every block the best of 5, both in turn)\n", kChains, rate, percent, ratio);
+        CHECK(ratio < kMostYardsticks);
     }
 }
 

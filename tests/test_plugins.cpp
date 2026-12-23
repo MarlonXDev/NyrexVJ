@@ -2913,7 +2913,7 @@ void testIsolatedMemoryLimit() {
         PluginHost host(dir, true, limits);
         CHECK(waitFor(host, [&]() { return settled(host, "broken"); }, 5.0));
         host.assignModulation(0, "broken/mod");
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(__SANITIZE_ADDRESS__) || defined(__SANITIZE_THREAD__)
         const float expected = 0.9f;
 #else
         const float expected = limit == 512u ? 0.1f : 0.9f;
@@ -3742,12 +3742,17 @@ void testTypedParameterFaults() {
         PluginHost two(boxed, true, workerLimits());
         CHECK(waitFor(one, [&]() { return stateOf(one, "test-typed") == PluginState::Loaded; }, 5.0));
         CHECK(waitFor(two, [&]() { return stateOf(two, "test-typed") == PluginState::Loaded; }, 5.0));
-        CHECK(one.find("test-typed")->sources.size() == 32 && two.find("test-typed")->sources.size() == 32);
-        CHECK(two.find("test-typed")->sources[31].key == "test-typed/filler31");
-        one.assignModulation(0, "test-typed/filler31");
-        two.assignModulation(0, "test-typed/filler31");
-        CHECK(valueReaches(one, 0, 31.0f / 32.0f, 3.0));
-        CHECK(valueReaches(two, 0, 31.0f / 32.0f, 3.0));
+        const PluginInfo* a = one.find("test-typed");
+        const PluginInfo* b = two.find("test-typed");
+        const bool complete = a != nullptr && b != nullptr && a->sources.size() == 32 && b->sources.size() == 32;
+        CHECK(complete);
+        if (complete) {
+            CHECK(b->sources[31].key == "test-typed/filler31");
+            one.assignModulation(0, "test-typed/filler31");
+            two.assignModulation(0, "test-typed/filler31");
+            CHECK(valueReaches(one, 0, 31.0f / 32.0f, 3.0));
+            CHECK(valueReaches(two, 0, 31.0f / 32.0f, 3.0));
+        }
         one.stopAll();
         two.stopAll();
     }

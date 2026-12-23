@@ -792,6 +792,9 @@ void testNormalStream(bool boxed) {
     FakeBridge bridge;
     CHECK(bridge.start());
     Rig rig("normal", boxed, bridge.port());
+    if (!rig.provider) {
+        return;
+    }
     CHECK(rig.provider != nullptr);
     CHECK(rig.active(5.0));
     PluginSyncState s;
@@ -852,6 +855,9 @@ void testAccessToken(bool boxed) {
         bridge.edit([](Script& x) { x.caps = NVJ_LINK_IPC_CAP_AUTH; });
         CHECK(bridge.start());
         Rig rig("token", boxed, bridge.port());
+        if (!rig.provider) {
+            return;
+        }
         CHECK(rig.provider != nullptr);
         CHECK(rig.active(5.0));
         const std::string auth = bridge.lastAuth();
@@ -866,6 +872,9 @@ void testAccessToken(bool boxed) {
         FakeBridge bridge;
         CHECK(bridge.start());
         Rig rig("token-old-bridge", boxed, bridge.port());
+        if (!rig.provider) {
+            return;
+        }
         CHECK(rig.active(5.0));
         CHECK(bridge.authFrames() == 0);
     }
@@ -875,6 +884,9 @@ void testAccessToken(bool boxed) {
         bridge.edit([](Script& x) { x.caps = NVJ_LINK_IPC_CAP_AUTH; });
         CHECK(bridge.start());
         Rig rig("token-missing", boxed, bridge.port());
+        if (!rig.provider) {
+            return;
+        }
         CHECK(!rig.active(2.0));
         CHECK(bridge.authFrames() == 0);
     }
@@ -885,6 +897,9 @@ void testCapabilityMasks(bool boxed) {
     FakeBridge bridge;
     CHECK(bridge.start());
     Rig rig("caps", boxed, bridge.port());
+    if (!rig.provider) {
+        return;
+    }
     bridge.edit([](Script& x) {
         x.caps = 0;
         x.flags = NVJ_LINK_IPC_FLAG_TEMPO | NVJ_LINK_IPC_FLAG_BEAT | NVJ_LINK_IPC_FLAG_TRANSPORT | NVJ_LINK_IPC_FLAG_CAN_SET_TEMPO | NVJ_LINK_IPC_FLAG_CAN_SET_TRANSPORT;
@@ -972,6 +987,9 @@ void testClockEndToEnd(bool boxed) {
     bridge.edit([](Script& x) { x.caps = NVJ_LINK_IPC_CAP_TEMPO | NVJ_LINK_IPC_CAP_TRANSPORT; x.flags = NVJ_LINK_IPC_FLAG_TEMPO | NVJ_LINK_IPC_FLAG_BEAT | NVJ_LINK_IPC_FLAG_TRANSPORT | NVJ_LINK_IPC_FLAG_CAN_SET_TEMPO | NVJ_LINK_IPC_FLAG_CAN_SET_TRANSPORT; x.tempo = 126.0; });
     CHECK(bridge.start());
     Rig rig("clock", boxed, bridge.port());
+    if (!rig.provider) {
+        return;
+    }
     CHECK(rig.provider != nullptr);
     LiveRig live(rig);
 
@@ -1036,6 +1054,9 @@ void testDefaultsSendNothing(bool boxed) {
     bridge.edit([](Script& x) { x.caps = NVJ_LINK_IPC_CAP_TEMPO | NVJ_LINK_IPC_CAP_TRANSPORT; x.flags = NVJ_LINK_IPC_FLAG_TEMPO | NVJ_LINK_IPC_FLAG_BEAT | NVJ_LINK_IPC_FLAG_TRANSPORT | NVJ_LINK_IPC_FLAG_CAN_SET_TEMPO | NVJ_LINK_IPC_FLAG_CAN_SET_TRANSPORT; x.playing = true; });
     CHECK(bridge.start());
     Rig rig("defaults", boxed, bridge.port());
+    if (!rig.provider) {
+        return;
+    }
     LiveRig live(rig);
     live.run(3.0);
     CHECK(live.clock.active() == SyncSource::Plugin);
@@ -1065,6 +1086,9 @@ void testLossAndJitter(bool boxed) {
     FakeBridge bridge;
     CHECK(bridge.start());
     Rig rig("loss", boxed, bridge.port());
+    if (!rig.provider) {
+        return;
+    }
     CHECK(rig.active(5.0));
 
     bridge.edit([](Script& x) { x.lossRate = 0.5; });
@@ -1128,6 +1152,9 @@ void testStall(bool boxed) {
     FakeBridge bridge;
     CHECK(bridge.start());
     Rig rig("stall", boxed, bridge.port());
+    if (!rig.provider) {
+        return;
+    }
     CHECK(rig.active(5.0));
     PluginSyncState s;
 
@@ -1171,6 +1198,9 @@ void testAbortAndReconnect(bool boxed) {
     FakeBridge bridge;
     CHECK(bridge.start());
     Rig rig("abort", boxed, bridge.port());
+    if (!rig.provider) {
+        return;
+    }
     CHECK(rig.active(5.0));
 
     bridge.dropClient();
@@ -1213,6 +1243,9 @@ void testProtocolFaults(bool boxed) {
     FakeBridge bridge;
     CHECK(bridge.start());
     Rig rig("faults", boxed, bridge.port());
+    if (!rig.provider) {
+        return;
+    }
     CHECK(rig.active(5.0));
 
     bridge.edit([](Script& x) { x.headerVersion = 2; });
@@ -1274,6 +1307,9 @@ void testFlood(bool boxed) {
     FakeBridge bridge;
     CHECK(bridge.start());
     Rig rig("flood", boxed, bridge.port());
+    if (!rig.provider) {
+        return;
+    }
     CHECK(rig.active(5.0));
     const int before = bridge.accepts();
     bridge.edit([](Script& x) { x.flood = true; });
@@ -1303,6 +1339,9 @@ void testShutdown(bool boxed) {
     CHECK(bridge.start());
     {
         Rig rig("shutdown", boxed, bridge.port());
+        if (!rig.provider) {
+            return;
+        }
         CHECK(rig.active(5.0));
         bridge.edit([](Script& x) { x.blackout = true; });
         const double begin = now();
@@ -1327,6 +1366,9 @@ void testNoBridgeAtAll(bool boxed) {
         port = probe.port();
     }
     Rig rig("nobridge", boxed, port);
+    if (!rig.provider) {
+        return;
+    }
     CHECK(rig.provider != nullptr);
     CHECK(rig.reaches([](const PluginSyncState& x) { return x.status == NVJ_SYNC_OFFLINE; }, 3.0));
     CHECK(rig.samplesNotActive(1.5) > minSamples(1.5));

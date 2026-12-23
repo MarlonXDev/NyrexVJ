@@ -42,6 +42,11 @@ constexpr int kSendFlags = MSG_NOSIGNAL;
 constexpr int kChannelFd = 3;
 constexpr int kSharedFd = 4;
 constexpr int kFirstFreeFd = 5;
+#if defined(__SANITIZE_ADDRESS__) || defined(__SANITIZE_THREAD__)
+constexpr bool kLimitsAddressSpace = false;
+#else
+constexpr bool kLimitsAddressSpace = true;
+#endif
 #ifdef __APPLE__
 constexpr int kMemoryLimitExit = 86;
 #endif
@@ -461,7 +466,7 @@ void prepareWorkerProcess(const WorkerArguments& arguments) {
     core.rlim_cur = 0;
     core.rlim_max = 0;
     ::setrlimit(RLIMIT_CORE, &core);
-    if (arguments.memoryMiB > 0) {
+    if (kLimitsAddressSpace && arguments.memoryMiB > 0) {
         struct rlimit space;
         space.rlim_cur = static_cast<rlim_t>(arguments.memoryMiB) * 1024u * 1024u;
         space.rlim_max = space.rlim_cur;

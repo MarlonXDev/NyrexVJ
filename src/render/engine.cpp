@@ -4890,6 +4890,7 @@ void Engine::applyComposition(const Composition& source) {
         }
         layerClock_[static_cast<size_t>(l)] = 0.0;
         layerStartBeat_[static_cast<size_t>(l)] = beat_;
+        startMedia(l);
     }
     ++contentCount_;
     loadTime_ = time_;
@@ -5572,6 +5573,11 @@ bool Engine::switchDeck(int index) {
         ++triggerCounts_[static_cast<size_t>(l)];
         armAutopilot(l, false);
     }
+    for (int l = 0; l < kLayerCount; ++l) {
+        if (layerClock_[static_cast<size_t>(l)] == 0.0) {
+            startMedia(l);
+        }
+    }
     if (smooth) {
         transition_.active = true;
         transition_.elapsed = 0.0f;
@@ -5682,6 +5688,9 @@ void Engine::loadLook(const Composition& look) {
     beatLoop_.fill(BeatLoop{});
     awayKnown_ = {};
     layerStartBeat_.fill(beat_);
+    for (int l = 0; l < kLayerCount; ++l) {
+        startMedia(l);
+    }
     ++contentCount_;
     loadTime_ = time_;
     loadBeat_ = beat_;
@@ -5874,7 +5883,8 @@ void Engine::trigger(int layer, int column) {
     double clock = 0.0;
     const size_t li = static_cast<size_t>(layer);
     const size_t ci = static_cast<size_t>(column);
-    if ((start == StartMode::PickUp || start == StartMode::Relative) && awayKnown_[li][ci]) {
+    const bool resumes = (start == StartMode::PickUp || start == StartMode::Relative) && awayKnown_[li][ci];
+    if (resumes) {
         clock = awayClock_[li][ci];
         if (start == StartMode::Relative) {
             clock += std::max(clock_ - awayAt_[li][ci], 0.0) * static_cast<double>(std::max(effective_[li].speed, 0.0f)) * std::fabs(static_cast<double>(globalClipRate(comp)));
@@ -5885,6 +5895,12 @@ void Engine::trigger(int layer, int column) {
     }
     layerClock_[li] = clock;
     layerStartBeat_[li] = beat_;
+    MediaPlayer* player = mediaPlayer(l.cells[ci]);
+    if (!resumes) {
+        startMedia(layer);
+    } else if (start == StartMode::PickUp && player != nullptr) {
+        player->rebase(beat_);
+    }
     restartShaderLayer(layer);
     armAutopilot(layer, automatic);
 }

@@ -19,6 +19,20 @@ bool Engine::layerHeld(int layer) const {
     return layer >= 0 && layer < kLayerCount && heldLayers_[static_cast<size_t>(layer)];
 }
 
+void Engine::startMedia(int layer) {
+    const size_t li = static_cast<size_t>(layer);
+    const Layer& source = comp.layers[li];
+    if (source.activeColumn < 0 || source.activeColumn >= kColumnCount) {
+        return;
+    }
+    const int clip = source.cells[static_cast<size_t>(source.activeColumn)];
+    MediaPlayer* player = mediaPlayer(clip);
+    const double clock = layerClock_[li];
+    if (player != nullptr && (!drawnInLayer(clip) || player->state() != MediaState::Ready || player->lastClock() <= clock)) {
+        player->jumpTo(clock, clock * beatClock_.bpm() / 60.0, beat_);
+    }
+}
+
 void Engine::driveLayer(int layer, const LayerDrive& drive) {
     if (layer < 0 || layer >= kLayerCount || !std::isfinite(drive.seconds) || !std::isfinite(drive.step) || !std::isfinite(drive.from)) {
         return;

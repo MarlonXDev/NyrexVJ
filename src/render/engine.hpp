@@ -1489,6 +1489,7 @@ private:
     void copyBackdrop(const RenderTarget& target);
     void initScenePictures();
     bool drawnInLayer(int clip) const;
+    void startMedia(int layer);
     void playShared(int clip, MediaPlayer& player, double clock);
     void addSceneRoutes(const std::array<int, kLayerCount>& clipOf, std::vector<routing::Consumer>& consumers) const;
     void serviceScenePictures();

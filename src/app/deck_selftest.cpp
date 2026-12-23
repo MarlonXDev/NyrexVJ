@@ -784,6 +784,51 @@ void testVideos(Rig& rig) {
     rig.check(noticed && swapped && !gap && engine.mediaPlayer(video)->ready(), "a video that is exported again changes without a gap", std::string(noticed ? "" : "not noticed, ") + (gap ? "gap" : "no gap"));
 }
 
+void testVideoInBeats(Rig& rig) {
+    std::error_code ec;
+    const fs::path file = "tests/data/test_flow_30.mp4";
+    if (!fs::exists(file, ec)) {
+        rig.check(true, "video in beats: skipped, the test video is not in this folder");
+        return;
+    }
+    fs::copy_file(file, rig.media("Deck Beats.mp4"), ec);
+    const int video = rig.find(videoClipName("Deck Beats"));
+    if (video < 0 || !videoWorks(rig, video)) {
+        rig.check(true, "video in beats: skipped, no video libraries on this computer");
+        return;
+    }
+    Engine& engine = rig.engine();
+    constexpr double kLength = 16.0;
+    const auto show = rig.emptyShow();
+    show->bpm = 120.0f;
+    show->deckUsed[1] = true;
+    show->layers[0].setCell(0, video);
+    show->layers[0].setCell(1, rig.red);
+    show->layers[0].playback[0].syncBeats = static_cast<float>(kLength);
+    show->layers[0].transport[0].start = StartMode::PickUp;
+    engine.applyComposition(*show);
+    const auto beats = [&]() {
+        const MediaPlayer* player = engine.mediaPlayer(video);
+        const double length = player->videoInfo().duration;
+        return length > 0.0 ? player->position() / length * kLength : -1.0;
+    };
+    rig.run(1.3);
+    engine.trigger(0, 0);
+    rig.frame();
+    rig.frame();
+    const double first = beats();
+    rig.check(first >= 0.0 && first < 0.2, "a video with a length in beats starts at its beginning the first time too", "beat " + std::to_string(first));
+    rig.run(1.0);
+    const double left = beats();
+    rig.check(std::fabs(left - first - 2.0) < 0.2, "a video with a length in beats keeps the tempo", "from beat " + std::to_string(first) + " to " + std::to_string(left));
+    engine.trigger(0, 1);
+    rig.run(1.7);
+    engine.trigger(0, 0);
+    rig.frame();
+    const double again = beats();
+    rig.check(std::fabs(again - left) < 0.2, "a video with a length in beats goes on where it was", "from beat " + std::to_string(left) + " to " + std::to_string(again));
+}
+
 }
 
 void runDeckChecks(Engine& engine, const DeckCheck& check) {
@@ -807,6 +852,7 @@ void runDeckChecks(Engine& engine, const DeckCheck& check) {
     testChangedPicture(rig);
     testPictureFolder(rig);
     testVideos(rig);
+    testVideoInBeats(rig);
 }
 
 }

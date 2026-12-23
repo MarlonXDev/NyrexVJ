@@ -1571,6 +1571,39 @@ void testTransportModes() {
     }
 }
 
+void testStartInBeats() {
+    const auto at = [](const nvj::PlaybackDriver& driver, double seconds) { return std::fabs(driver.position() - seconds) < 1.0e-6; };
+    nvj::ClipPlayback playback;
+    playback.syncBeats = 8.0f;
+    Transport t;
+    CHECK(t.open("test_index_mjpeg.avi", playback));
+    const double beat = t.decoder.info().duration / 8.0;
+    CHECK(t.step(0.0, 0.0));
+    CHECK(t.step(0.0, 101.25));
+    CHECK(!at(t.driver, 0.0));
+    t.driver.jumpTo(0.0, 0.0, 166.0);
+    CHECK(t.step(0.0, 166.0));
+    CHECK(at(t.driver, 0.0));
+    CHECK(t.step(0.5, 167.0));
+    CHECK(at(t.driver, beat));
+    t.driver.rebase(180.0);
+    CHECK(t.step(0.51, 180.5));
+    CHECK(at(t.driver, beat * 1.5));
+    t.driver.jumpTo(12.5, 25.0, 25.0);
+    CHECK(t.step(12.5, 25.0));
+    CHECK(at(t.driver, beat));
+
+    Transport plain;
+    CHECK(plain.open("test_index_mjpeg.avi", nvj::ClipPlayback{}));
+    CHECK(plain.step(0.3, 0.6));
+    plain.driver.scrubTo(2.0);
+    CHECK(plain.step(0.3, 0.6));
+    CHECK(at(plain.driver, 2.0));
+    plain.driver.jumpTo(1.0, 2.0, 2.0);
+    CHECK(plain.step(1.0, 2.0));
+    CHECK(at(plain.driver, 1.0));
+}
+
 void testPrerollReady() {
     for (const char* file : {"test_index_mjpeg.avi", "test_index_h264.mp4"}) {
         nvj::ClipPlayback playback;
@@ -2143,6 +2176,7 @@ int main() {
         testReversePlayback();
         testReverseHap();
         testTransportModes();
+        testStartInBeats();
         testPrerollReady();
         testManyDecoders();
         testMediaOutage(scratch);

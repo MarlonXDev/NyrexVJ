@@ -165,7 +165,7 @@ jobs:
           if-no-files-found: ignore
 
   thread:
-    name: data races, tests with threads and stress run
+    name: data races, tests with threads, stress run and two programs
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
@@ -202,7 +202,7 @@ jobs:
           Xvfb :99 -screen 0 1280x720x24 &
           sleep 2
 
-      - name: Run the unit tests with threads and the stress run
+      - name: Run the unit tests with threads, the stress run and two programs over the network
         if: ${{ !cancelled() }}
         run: |
           sudo sysctl vm.mmap_rnd_bits=28
@@ -212,7 +212,7 @@ jobs:
             export NYREXVJ_REQUIRE_VIDEO=1
             export LD_LIBRARY_PATH="$PWD/build/ffmpeg"
           fi
-          python3 -B scripts/run_sanitizers.py --kind thread --part tests --part stress --build build --work "$RUNNER_TEMP/sanitizers" --stress-seconds "$STRESS_SECONDS" --summary "$GITHUB_STEP_SUMMARY"
+          python3 -B scripts/run_sanitizers.py --kind thread --part tests --part stress --part network --build build --work "$RUNNER_TEMP/sanitizers" --stress-seconds "$STRESS_SECONDS" --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the reports
         if: always()

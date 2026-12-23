@@ -229,6 +229,15 @@ class Reports(unittest.TestCase):
         self.assertIn("    nvj::Counter::read() const  src/core/counter.cpp:7", groups[0]["lines"])
         self.assertEqual(hidden, {"libgallium": 12, "libLLVM": 3})
 
+    def test_a_crash_is_a_report_with_either_kind_of_check(self):
+        crash = MEMORY.replace("heap-buffer-overflow on address 0x502000000054", "SEGV on unknown address 0x000000000000")
+        for text in (crash, crash.replace("AddressSanitizer", "ThreadSanitizer")):
+            groups, _ = self.groups(text)
+            self.assertEqual([(group["family"], group["title"], group["own"]) for group in groups], [("memory", "SEGV", True)])
+        for kind, name in (("address", "ASAN_OPTIONS"), ("thread", "TSAN_OPTIONS")):
+            self.assertIn(":handle_segv=2:", run_sanitizers.options_for(kind, "reports", "stress", True)[name])
+            self.assertIn(":handle_segv=1:", run_sanitizers.options_for(kind, "reports", "tests", False)[name])
+
     def test_a_check_that_could_not_start_is_never_overlooked(self):
         groups, _ = self.groups("FATAL: ThreadSanitizer: unexpected memory mapping 0x55d0-0x55e0\n")
         self.assertEqual((groups[0]["family"], groups[0]["own"]), ("stopped", True))

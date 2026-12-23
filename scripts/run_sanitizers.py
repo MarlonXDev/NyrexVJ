@@ -67,7 +67,7 @@ OWN = re.compile(r"(?:^|/)((?:src|tests|plugins)/(?:[\w.-]+/)*[\w.-]+\.(?:c|cc|c
 FOREIGN = re.compile(r"/_deps/|/third_party/|^/usr/|libsanitizer|sysdeps|-src/|/gcc/")
 RUNTIME = re.compile(r"libsanitizer|^/usr/include/|/c\+\+/|sysdeps|^(?:\.\./)?(?:nptl|csu|stdlib|posix|string|malloc)/")
 RUNTIME_MODULES = ("libasan", "libubsan", "libtsan", "liblsan", "libstdc++", "libc.so")
-MEMORY = re.compile(r"^==(?:[^=]*==)?\d+==ERROR: AddressSanitizer: (.+)$")
+MEMORY = re.compile(r"^==(?:[^=]*==)?\d+==ERROR: (?:Address|Thread)Sanitizer: (.+)$")
 THREADS = re.compile(r"^WARNING: ThreadSanitizer: (.+?)(?: \(pid=\d+\))?$")
 UNDEFINED = re.compile(r"^(\S+):(\d+):(\d+): runtime error: (.+)$")
 LEAK = re.compile(r"^((?:Direct|Indirect) leak) of (\d+) byte\(s\) in (\d+) object\(s\) allocated from:$")
@@ -294,9 +294,9 @@ def read_folder(files):
 
 def options_for(kind, reports, name, program):
     common = "log_path=%s:log_exe_name=1" % os.path.join(reports, name)
-    if kind == "thread":
-        return {"TSAN_OPTIONS": "%s:suppressions=%s:history_size=4:second_deadlock_stack=1:print_suppressions=1:allocator_may_return_null=1" % (common, SUPPRESSIONS)}
     signals = "handle_segv=2:handle_sigbus=2:handle_sigfpe=2:handle_sigill=2" if program else "handle_segv=1"
+    if kind == "thread":
+        return {"TSAN_OPTIONS": "%s:suppressions=%s:%s:history_size=4:second_deadlock_stack=1:print_suppressions=1:allocator_may_return_null=1" % (common, SUPPRESSIONS, signals)}
     leaks = 0 if program else 1
     return {
         "ASAN_OPTIONS": "%s:halt_on_error=0:detect_leaks=%d:%s:detect_stack_use_after_return=1:strict_string_checks=1:detect_odr_violation=1:quarantine_size_mb=64:allocator_may_return_null=1" % (common, leaks, signals),

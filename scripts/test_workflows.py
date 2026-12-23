@@ -350,6 +350,7 @@ class SlowChecks(unittest.TestCase):
         self.assertFalse(job["strategy"]["fail-fast"])
         self.assertEqual(job["needs"], "address")
         self.assertIn("needs.address.outputs.built == 'yes'", job["if"])
+        self.assertIn("--kind thread --part tests --part stress --part network ", text_of(load("sanitizers.yml")["jobs"]["thread"]))
 
     def test_the_slow_runs_do_not_depend_on_the_one_ffmpeg_file_that_is_replaced_every_day(self):
         downloads = [("sanitizers.yml", job, name, needed) for job, name, needed in (

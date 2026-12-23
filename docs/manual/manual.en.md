@@ -6061,7 +6061,7 @@ The title of the playing track can stand above your head in VRChat. Everybody wh
 
 1. Turn OSC on in VRChat, as in [VRChat parameters](#stage/vrchat).
 2. In Settings, Stage, in the section VRChat avatar parameters, tick Show the title in the VRChat chatbox. The address and the port below count here too, and Send to VRChat does not have to be on for it.
-3. Write into the field Text what should stand there. At first it holds `{title}`. The same words work as in a [text clip](#generators/text-live), for example `{dj}, next {next}`.
+3. Write into the field Text what should stand there. At first it holds `{title}`. The same words work as in a [text clip](#generators/text-live), for example `{dj}, next {next}`. The text counts as soon as you leave the field, nobody reads it before.
 4. Look at the grey line below the field. It shows what was sent last.
 
 - NyrexVJ has to know the title, from a text file or over OSC. How that works is in [Triggers for a song](#timeline/dj-show-triggers).

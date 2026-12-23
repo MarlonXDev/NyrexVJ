@@ -343,8 +343,12 @@ void App::drawStagePage() {
             ui::fieldLabel(tr("Text"));
             char chatText[kMaxVrchatChat + 1] = {};
             utf::copyTo(chatText, vrchat.chatText);
+            static std::string typedChat;
             if (ImGui::InputTextMultiline("##vrcChatText", chatText, sizeof(chatText), ImVec2(ui::rowFieldWidth(), ImGui::GetTextLineHeight() * 3.5f))) {
-                vrchat.chatText = chatText;
+                typedChat = chatText;
+            }
+            if (ImGui::IsItemDeactivatedAfterEdit()) {
+                vrchat.chatText = typedChat;
                 persist();
             }
             ImGui::SetItemTooltip("%s", tr("Words in braces are filled in, the same ones as in text clips: {title}, {dj}, {next}, {time} and more. When all of them are empty, nothing is shown. VRChat shows at most 144 letters and 9 lines."));

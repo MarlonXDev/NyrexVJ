@@ -6061,7 +6061,7 @@ Der Titel des laufenden Tracks kann in VRChat über deinem Kopf stehen. Ihn sehe
 
 1. Schalt OSC in VRChat ein, so wie unter [VRChat-Parameter](#stage/vrchat).
 2. Hak unter Einstellungen, Bühne im Abschnitt VRChat-Avatar-Parameter Den Titel in der VRChat-Chatbox zeigen an. Adresse und Port darunter gelten auch hier, An VRChat senden muss dafür nicht an sein.
-3. Schreib in das Feld Text, was dort stehen soll. Am Anfang steht darin `{title}`. Es gehen dieselben Wörter wie in einem [Text-Clip](#generators/text-live), zum Beispiel `{dj}, danach {next}`.
+3. Schreib in das Feld Text, was dort stehen soll. Am Anfang steht darin `{title}`. Es gehen dieselben Wörter wie in einem [Text-Clip](#generators/text-live), zum Beispiel `{dj}, danach {next}`. Der Text gilt, sobald du das Feld verlässt, vorher liest ihn niemand.
 4. Schau auf die graue Zeile unter dem Feld. Sie zeigt, was zuletzt gesendet wurde.
 
 - Den Titel muss NyrexVJ kennen, aus einer Textdatei oder über OSC. Wie das geht, steht unter [Auslöser für einen Song](#timeline/dj-show-triggers).

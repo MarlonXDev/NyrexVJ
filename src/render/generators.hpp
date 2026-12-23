@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/deck_handover.hpp"
 #include "core/particles.hpp"
 #include "core/text_doc.hpp"
 #include "core/text_font.hpp"
@@ -86,6 +87,7 @@ public:
     virtual void release() = 0;
     virtual unsigned long long gpuBytes() const = 0;
     virtual void setExact(bool) {}
+    virtual void leaveWithDeck(int) {}
 
     GeneratorState state() const { return state_; }
     const std::string& error() const { return error_; }
@@ -135,6 +137,7 @@ public:
     void release() override;
     unsigned long long gpuBytes() const override;
     void setExact(bool exact) override { exact_ = exact; }
+    void leaveWithDeck(int layer) override;
 
     void setDocument(const text::TextDoc& doc);
     void setLiveText(const std::string& text);
@@ -205,6 +208,7 @@ public:
     GeneratorState poll(int outputHeight) override;
     bool draw(GeneratorGl& gl, const GeneratorFrame& frame, int instance) override;
     bool drawThumbnail(GeneratorGl& gl, const GeneratorFrame& frame);
+    void leaveWithDeck(int layer) override;
     void reload() override;
     void release() override;
     unsigned long long gpuBytes() const override;

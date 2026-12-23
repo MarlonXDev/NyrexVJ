@@ -1024,9 +1024,12 @@ void applyBlend(int mode) {
 }
 
 constexpr unsigned long long kHiddenPreviewInterval = 8;
-constexpr int kStrobeClipKey = 1000000;
 constexpr int kPreviewInstance = kLayerCount * 2;
 constexpr int kMonitorInstance = kLayerCount * 2 + 2;
+
+bool remembersMusic(const ParamAnimation& anim) {
+    return anim.source == AnimMusicSpeed || (anim.source == AnimMusic && anim.fall > 0.0f);
+}
 
 bool chainHasFeedback(const EffectChain& slots) {
     const std::vector<EffectDef>& library = effectLibrary();
@@ -4964,14 +4967,14 @@ void Engine::pullClockTempo() {
 
 void Engine::computeEffective() {
     audio_ = audioInput_.active ? audioInput_ : virtualAudio(beat_, time_);
-    computeEffectiveFor(comp.layers, comp.master, effective_, effectiveLevel_, effectiveMasterGrade_);
+    computeEffectiveFor(comp.layers, comp.groups, comp.master, effective_, effectiveLevel_, effectiveMasterGrade_);
     if (transition_.active && !transition_.frozen) {
         outMaster_.level = comp.master.level;
-        computeEffectiveFor(outLayers_, outMaster_, outEffective_, outLevel_, outGrade_);
+        computeEffectiveFor(outLayers_, outGroups_, outMaster_, outEffective_, outLevel_, outGrade_);
     }
 }
 
-void Engine::computeEffectiveFor(const std::array<Layer, kLayerCount>& layers, const Master& master, std::array<Effective, kLayerCount>& effective, float& level, ColorGrade& grade) const {
+void Engine::computeEffectiveFor(const std::array<Layer, kLayerCount>& layers, const std::array<LayerGroup, kGroupCount>& groups, const Master& master, std::array<Effective, kLayerCount>& effective, float& level, ColorGrade& grade) const {
     for (int l = 0; l < kLayerCount; ++l) {
         const Layer& layer = layers[static_cast<size_t>(l)];
         Effective& eff = effective[static_cast<size_t>(l)];
@@ -5013,7 +5016,7 @@ void Engine::computeEffectiveFor(const std::array<Layer, kLayerCount>& layers, c
         }
         eff.scale = std::clamp(eff.scale, 0.25f, 4.0f);
         if (layer.group >= 1 && layer.group <= kGroupCount) {
-            eff.speed *= std::clamp(comp.groups[static_cast<size_t>(layer.group - 1)].speed, 0.1f, 4.0f);
+            eff.speed *= std::clamp(groups[static_cast<size_t>(layer.group - 1)].speed, 0.1f, 4.0f);
         }
         eff.speed = std::clamp(eff.speed, 0.1f, 6.0f);
         eff.grade.hue = std::clamp(eff.grade.hue, -0.5f, 0.5f);
@@ -5377,7 +5380,7 @@ void Engine::update(double dt) {
             layerClock_[i] += step * static_cast<double>(effective_[i].speed) * globalRate;
         }
         if (transition_.active && !transition_.frozen) {
-            outClocks_[i] += step * static_cast<double>(outEffective_[i].speed);
+            outClocks_[i] += step * static_cast<double>(outEffective_[i].speed) * globalRate;
         }
     }
 }
@@ -5421,7 +5424,11 @@ bool Engine::switchDeck(int index) {
             outLayers_ = comp.layers;
             outGroups_ = comp.groups;
             outMaster_ = comp.master;
-            outClocks_ = layerClock_;
+            outClocks_ = shownClocks();
+            outTimes_ = DeckTimes{layerStartBeat_, triggerCounts_, mediaStretch_, loadTime_, loadBeat_, columnTime_, columnBeat_};
+            for (size_t l = 0; l < staying_.size(); ++l) {
+                staying_[l] = comp.layers[l].keepOnDeckSwitch;
+            }
             transition_.frozen = false;
             for (auto& [clip, turn] : mediaDrawn_) {
                 turn.instance = outgoingInstance(turn.instance);
@@ -5429,9 +5436,8 @@ bool Engine::switchDeck(int index) {
         }
     }
     feedbackSet_ ^= 1;
-    for (int c = 0; c < kChainsPerSet * kMaxEffectSlots; ++c) {
-        releaseFeedback(feedback_[static_cast<size_t>(feedbackSet_ * kChainsPerSet * kMaxEffectSlots + c)]);
-    }
+    forgetChains();
+    handOverRoutes(carryShaders);
     struct Carry {
         bool on = false;
         int column = -1;
@@ -5571,7 +5577,7 @@ bool Engine::switchDeck(int index) {
         audio_ = audioInput_.active ? audioInput_ : virtualAudio(beat_, time_);
         if (!transition_.frozen) {
             outMaster_.level = comp.master.level;
-            computeEffectiveFor(outLayers_, outMaster_, outEffective_, outLevel_, outGrade_);
+            computeEffectiveFor(outLayers_, outGroups_, outMaster_, outEffective_, outLevel_, outGrade_);
         }
     } else {
         endTransition();
@@ -5615,9 +5621,7 @@ void Engine::clearDeck(int index) {
         loadBeat_ = beat_;
         restartShaders(false);
         transition_ = Transition{};
-        for (int c = 0; c < kChainsPerSet * kMaxEffectSlots; ++c) {
-            releaseFeedback(feedback_[static_cast<size_t>(feedbackSet_ * kChainsPerSet * kMaxEffectSlots + c)]);
-        }
+        forgetChains();
         return;
     }
     dropKeptLayers(comp, index);
@@ -5673,9 +5677,7 @@ void Engine::loadLook(const Composition& look) {
     loadTime_ = time_;
     loadBeat_ = beat_;
     restartShaders(false);
-    for (int c = 0; c < kChainsPerSet * kMaxEffectSlots; ++c) {
-        releaseFeedback(feedback_[static_cast<size_t>(feedbackSet_ * kChainsPerSet * kMaxEffectSlots + c)]);
-    }
+    forgetChains();
     if (look.bpm > 0.0f && look.bpm != comp.bpm && beatClock_.active() == SyncSource::Manual) {
         comp.bpm = std::clamp(look.bpm, 40.0f, 240.0f);
     }
@@ -6365,25 +6367,30 @@ bool Engine::routeClipTarget(int& layer, int& column) {
     return true;
 }
 
-void Engine::addAnimExtras(const ParamAnimation& anim, AnimInput& input) {
+void Engine::addAnimExtras(const ParamAnimation& anim, MusicState* state, AnimInput& input) {
     input.mouseX = mouseX;
     input.mouseY = mouseY;
-    if (anim.source != AnimMusicSpeed) {
+    if (anim.source != AnimMusic && anim.source != AnimMusicSpeed) {
         return;
     }
-    if (musicTime_.size() > 4096) {
-        musicTime_.clear();
+    const float level = anim.useRange ? spectrumRangeLevel(audio_.spectrum.data(), kSpectrumBins, anim.rangeLow, anim.rangeHigh) : sourceValue(anim.band);
+    if (state == nullptr) {
+        input.music = level;
+        return;
     }
-    MusicClock& clock = musicTime_[&anim];
-    if (clock.stamp != time_) {
-        const float level = anim.useRange ? spectrumRangeLevel(audio_.spectrum.data(), kSpectrumBins, anim.rangeLow, anim.rangeHigh) : sourceValue(anim.band);
+    if (anim.source == AnimMusic) {
+        state->held = fallOff(state->held, level, anim.fall, frameDelta_);
+        input.music = state->held;
+        return;
+    }
+    if (state->stamp != time_) {
         const double rate = std::clamp(static_cast<double>(level) * static_cast<double>(std::clamp(anim.gain, 0.0f, kMaxAnimGain)), 0.0, 8.0);
-        if (clock.stamp >= 0.0) {
-            clock.seconds += std::clamp(time_ - clock.stamp, 0.0, 0.25) * rate;
+        if (state->stamp >= 0.0) {
+            state->seconds += std::clamp(time_ - state->stamp, 0.0, 0.25) * rate;
         }
-        clock.stamp = time_;
+        state->stamp = time_;
     }
-    input.musicTime = clock.seconds;
+    input.musicTime = state->seconds;
 }
 
 AnimInput Engine::targetAnimInput(const ParamAnimation& anim, int layer) {
@@ -6413,20 +6420,10 @@ AnimInput Engine::targetAnimInput(const ParamAnimation& anim, int layer) {
             }
         }
     }
-    if (anim.source == AnimMusic) {
-        const float raw = anim.useRange ? spectrumRangeLevel(audio_.spectrum.data(), kSpectrumBins, anim.rangeLow, anim.rangeHigh) : sourceValue(anim.band);
-        if (anim.fall > 0.0f) {
-            if (musicFall_.size() > 4096) {
-                musicFall_.clear();
-            }
-            float& held = musicFall_[&anim];
-            held = fallOff(held, raw, anim.fall, frameDelta_);
-            input.music = held;
-        } else {
-            input.music = raw;
-        }
+    if (targetMusic_.size() > 4096) {
+        targetMusic_.clear();
     }
-    addAnimExtras(anim, input);
+    addAnimExtras(anim, remembersMusic(anim) ? &targetMusic_[&anim] : nullptr, input);
     return input;
 }
 
@@ -6447,11 +6444,11 @@ float Engine::routeSourceFactor(const Layer& layer) const {
     }
     const routing::Source& source = sources[static_cast<size_t>(index)];
     if (source.kind == routing::SourceKind::Layer && source.index >= 0 && source.index < kLayerCount) {
-        const Layer& from = comp.layers[static_cast<size_t>(source.index)];
-        return from.bypass ? 0.0f : std::clamp(effective_[static_cast<size_t>(source.index)].opacity, 0.0f, 1.0f);
+        const Layer& from = (pass_.layers != nullptr ? *pass_.layers : comp.layers)[static_cast<size_t>(source.index)];
+        return from.bypass ? 0.0f : std::clamp((pass_.effective != nullptr ? *pass_.effective : effective_)[static_cast<size_t>(source.index)].opacity, 0.0f, 1.0f);
     }
     if (source.kind == routing::SourceKind::LayerGroup && source.index >= 0 && source.index < kGroupCount) {
-        const LayerGroup& group = comp.groups[static_cast<size_t>(source.index)];
+        const LayerGroup& group = (pass_.groups != nullptr ? *pass_.groups : comp.groups)[static_cast<size_t>(source.index)];
         return group.bypass ? 0.0f : std::clamp(group.opacity, 0.0f, 1.0f);
     }
     return 1.0f;
@@ -6835,25 +6832,6 @@ void Engine::restartShaderLayer(int layer) {
     const auto it = shaderStates_.find(layer);
     if (it != shaderStates_.end()) {
         it->second.restart = true;
-    }
-}
-
-void Engine::restartShaders(bool carryOver) {
-    for (int l = 0; l < kLayerCount; ++l) {
-        auto current = shaderStates_.extract(l);
-        auto previous = shaderStates_.extract(kLayerCount + l);
-        if (previous) {
-            previous.mapped().destroy();
-        }
-        if (current) {
-            if (carryOver) {
-                current.key() = kLayerCount + l;
-                shaderStates_.insert(std::move(current));
-            } else {
-                current.mapped().restart = true;
-                shaderStates_.insert(std::move(current));
-            }
-        }
     }
 }
 
@@ -7328,8 +7306,8 @@ void Engine::drawLayerSource(int clipIndex, int instance, const Layer& source, c
             mediaAirFrame_[static_cast<size_t>(clipIndex)] = frameId_;
         }
         const float rate = globalClipRate(comp);
-        const std::ptrdiff_t layerIndex = &source - comp.layers.data();
-        const float stretch = layerIndex >= 0 && layerIndex < kLayerCount ? mediaStretch_[static_cast<size_t>(layerIndex)] : 1.0f;
+        const std::ptrdiff_t layerIndex = &source - (pass_.layers != nullptr ? *pass_.layers : comp.layers).data();
+        const float stretch = !preparedPass_ && layerIndex >= 0 && layerIndex < kLayerCount ? mediaStretch_[static_cast<size_t>(layerIndex)] : 1.0f;
         mediaBeat_ = instance >= 0 && instance < kLayerCount ? drivenBeats_[static_cast<size_t>(instance)] : -1.0;
         if (rate < 0.0f || rate == 0.0f || stretch != 1.0f) {
             ClipPlayback adjusted = playback;
@@ -7695,20 +7673,7 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
             input.columnSeconds = columnTime_ >= 0.0 ? std::max(time_ - columnTime_, 0.0) : -1.0;
             input.columnBeats = columnTime_ >= 0.0 ? std::max(beat_ - columnBeat_, 0.0) : -1.0;
             input.beatPhase = beat_;
-            if (anim.source == AnimMusic) {
-                const float raw = anim.useRange ? spectrumRangeLevel(audio_.spectrum.data(), kSpectrumBins, anim.rangeLow, anim.rangeHigh) : sourceValue(anim.band);
-                if (anim.fall > 0.0f) {
-                    if (musicFall_.size() > 4096) {
-                        musicFall_.clear();
-                    }
-                    float& held = musicFall_[&anim];
-                    held = fallOff(held, raw, anim.fall, frameDelta_);
-                    input.music = held;
-                } else {
-                    input.music = raw;
-                }
-            }
-            addAnimExtras(anim, input);
+            addAnimExtras(anim, remembersMusic(anim) ? &chainMusic_[chainSlotKey(feedback, s) * kParamCount + static_cast<int>(p)] : nullptr, input);
             params[p] = evaluateAnimation(anim, input);
         }
         if (slot.effect == strobeIndex) {
@@ -7970,6 +7935,13 @@ RenderTarget* Engine::runPlanEffect(size_t effectIndex, int stateKey, const Effe
 }
 
 RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, const std::array<LayerGroup, kGroupCount>& groups, const Master& master, const std::array<Effective, kLayerCount>& effective, const std::array<double, kLayerCount>& clocks, int feedbackSet, bool updatePreviews, RenderTarget* landing) {
+    struct PassEnd {
+        DeckPass& pass;
+        DeckPass outer;
+        ~PassEnd() { pass = outer; }
+    };
+    const PassEnd passEnd{pass_, pass_};
+    pass_ = DeckPass{&layers, &groups, &effective};
     const int chainBase = feedbackSet * kChainsPerSet;
     const int deck = updatePreviews ? 0 : 1;
 
@@ -8049,7 +8021,8 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         }
         const size_t activeColumn = static_cast<size_t>(layer.activeColumn);
         sceneDepthWanted_ = isSceneClip(clipIndex) && transformIsIdentity(layer.clipTransform[activeColumn]) && transformIsIdentity(layer.transform) && (chainReadsDepth(layer.clipFx[activeColumn]) || chainReadsDepth(layer.fx));
-        drawLayerSource(clipIndex, deck * kLayerCount + l, layer, layer.playback[activeColumn], effective[li].scale, clocks[li], *layerSource, worldOwner, inWorld, layer.clipTransform[activeColumn].fit);
+        const int instance = deck == 1 && !preparedPass_ && generatorStays(l, clipIndex) ? l : deck * kLayerCount + l;
+        drawLayerSource(clipIndex, instance, layer, layer.playback[activeColumn], effective[li].scale, clocks[li], *layerSource, worldOwner, inWorld, layer.clipTransform[activeColumn].fit);
         chainDepth_ = sceneDepthWanted_ ? sceneRenderer_.depthPicture() : 0;
         sceneDepthWanted_ = false;
         RenderTarget* scopeIn = layerSource;
@@ -8940,7 +8913,10 @@ void Engine::render() {
         if (!transition_.frozen) {
             const DeckRoute leaving = planDeckRoute(graphOptimizer_, finalIsNeutral(outGrade_, outLevel_, blackout, holdOutput), chainIsEmpty(outMaster_.fx, effectCount), false);
             lineUpPass_ = &lineUpOut_;
+            followStayingLayers();
+            swapOutTimes();
             RenderTarget* previous = renderDeck(outLayers_, outGroups_, outMaster_, outEffective_, outClocks_, feedbackSet_ ^ 1, false, leaving == DeckRoute::Land ? &deckTex_[0] : nullptr);
+            swapOutTimes();
             settleDeck(previous, outGrade_, outLevel_, deckTex_[0]);
             lineUpPass_ = &lineUpAir_;
         }

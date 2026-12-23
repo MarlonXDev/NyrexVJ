@@ -330,7 +330,10 @@ ScenePicture Engine::scenePicture(const PictureSource& source, const Layer& laye
     if (view == SceneView::Thumbnail || (alone && layered)) {
         return {testPicture_.texture, testPicture_.width, testPicture_.height};
     }
-    const std::string key = pictureKey(source, instance);
+    std::string key = pictureKey(source, instance);
+    if (clip >= 0 && lineUpPass_ != &lineUpAir_ && (clipLibrary()[static_cast<size_t>(clip)].isLineUp() || clipLibrary()[static_cast<size_t>(clip)].kind == ClipKind::TextFile)) {
+        key += lineUpPass_ == &lineUpOut_ ? " of the old deck" : " prepared";
+    }
     auto known = scenePictures_.find(key);
     if (known == scenePictures_.end()) {
         if (scenePictures_.size() >= kPictureMaxTargets) {

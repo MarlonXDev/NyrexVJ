@@ -3,6 +3,7 @@
 #include "core/render_policy.hpp"
 
 #include <algorithm>
+#include <utility>
 
 namespace nvj {
 
@@ -14,6 +15,64 @@ int activeClip(const Layer& layer) {
     return layer.activeColumn >= 0 && layer.activeColumn < kColumnCount ? layer.cells[static_cast<size_t>(layer.activeColumn)] : -1;
 }
 
+}
+
+void Engine::swapOutTimes() {
+    std::swap(layerStartBeat_, outTimes_.startBeats);
+    std::swap(triggerCounts_, outTimes_.triggers);
+    std::swap(mediaStretch_, outTimes_.stretch);
+    std::swap(loadTime_, outTimes_.loadTime);
+    std::swap(loadBeat_, outTimes_.loadBeat);
+    std::swap(columnTime_, outTimes_.columnTime);
+    std::swap(columnBeat_, outTimes_.columnBeat);
+}
+
+bool Engine::generatorStays(int layer, int clip) const {
+    return staying_[static_cast<size_t>(layer)] && clip >= 0 && clipLibrary()[static_cast<size_t>(clip)].isGenerator();
+}
+
+void Engine::followStayingLayers() {
+    const std::array<double, kLayerCount> clocks = shownClocks();
+    for (size_t l = 0; l < staying_.size(); ++l) {
+        if (staying_[l] && activeClip(comp.layers[l]) == activeClip(outLayers_[l])) {
+            outClocks_[l] = clocks[l];
+        }
+    }
+}
+
+void Engine::restartShaders(bool carryOver) {
+    for (int l = 0; l < kLayerCount; ++l) {
+        if (carryOver) {
+            moveInstances(shaderStates_, l, 0, [](ShaderPassState& state) { state.destroy(); });
+            moveInstances(strobes_, l, kStrobeClipKey, [](const strobe::State&) {});
+            const bool stays = generatorStays(l, activeClip(outLayers_[static_cast<size_t>(l)]));
+            for (const std::unique_ptr<GeneratorPlayer>& generator : generators_) {
+                if (generator && !stays) {
+                    generator->leaveWithDeck(l);
+                }
+            }
+            continue;
+        }
+        for (const InstanceRange& range : layerInstances(l)) {
+            for (auto it = shaderStates_.lower_bound(range.first); it != shaderStates_.end() && it->first < range.first + range.count; ++it) {
+                it->second.restart = true;
+            }
+        }
+    }
+}
+
+void Engine::forgetChains() {
+    const int first = feedbackSet_ * kChainsPerSet * kMaxEffectSlots;
+    const int last = first + kChainsPerSet * kMaxEffectSlots;
+    for (int key = first; key < last; ++key) {
+        releaseFeedback(feedback_[static_cast<size_t>(key)]);
+    }
+    for (auto it = shaderStates_.lower_bound(kEffectKeyBase + first); it != shaderStates_.end() && it->first < kEffectKeyBase + last; ++it) {
+        it->second.restart = true;
+    }
+    strobes_.erase(strobes_.lower_bound(first), strobes_.lower_bound(last));
+    smoothStates_.erase(smoothStates_.lower_bound(first), smoothStates_.lower_bound(last));
+    std::erase_if(chainMusic_, [first, last](const auto& item) { return item.first >= first * kParamCount && item.first < last * kParamCount; });
 }
 
 std::vector<Engine::RunningVideo> Engine::runningVideos() const {

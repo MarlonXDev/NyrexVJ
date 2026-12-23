@@ -5,15 +5,18 @@
 #include "core/launch_quantizer.hpp"
 #include "core/utf.hpp"
 #include "render/clip_library.hpp"
+#include "render/effect_library.hpp"
 #include "render/engine.hpp"
 
 #include <stb_image_write.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <memory>
 #include <string>
 #include <system_error>
@@ -92,6 +95,13 @@ public:
     int picture(const std::string& stem, const Color& color, int width) {
         paint(media(stem + ".png"), color, width);
         return find(imageClipName(stem));
+    }
+
+    int shader(const std::string& stem, const std::string& body) {
+        std::error_code ec;
+        fs::create_directories(root_ / "shaders", ec);
+        std::ofstream(root_ / "shaders" / utf::toPath(stem + ".glsl"), std::ios::binary) << body;
+        return find("Shader: " + stem);
     }
 
     int find(const std::string& clip) {
@@ -340,6 +350,142 @@ void testKeptLayerInATransition(Rig& rig) {
     rig.check(started && moving && gone.empty(), "a layer that stays does not disappear while the deck changes", gone);
 }
 
+double difference(const std::vector<unsigned char>& a, const std::vector<unsigned char>& b) {
+    if (a.empty() || a.size() != b.size()) {
+        return 255.0;
+    }
+    double sum = 0.0;
+    for (size_t i = 0; i < a.size(); ++i) {
+        sum += std::abs(static_cast<int>(a[i]) - static_cast<int>(b[i]));
+    }
+    return sum / static_cast<double>(a.size());
+}
+
+std::unique_ptr<Composition> twoDecks(Rig& rig, float seconds) {
+    auto show = rig.emptyShow();
+    show->deckSettings.transition = TransitionFade;
+    show->deckSettings.seconds = seconds;
+    show->deckUsed[1] = true;
+    return show;
+}
+
+void placeClip(Layer& layer, int clip) {
+    layer.setCell(0, clip);
+    layer.activeColumn = 0;
+}
+
+EffectSlot& invert(Layer& layer, const ParamAnimation& animation) {
+    EffectSlot& slot = layer.fx[0];
+    setEffect(slot, effectIndexByName("Invert"));
+    slot.params[0] = 0.0f;
+    slot.params[1] = 0.0f;
+    slot.animations[0] = animation;
+    return slot;
+}
+
+void testTheOldDeckGoesOn(Rig& rig) {
+    Engine& engine = rig.engine();
+    engine.applyComposition(*rig.emptyShow());
+    rig.settle(5);
+    const auto nothing = rig.output();
+    const auto left = [&](const Composition& show, double seconds) {
+        engine.applyComposition(show);
+        rig.settle(30);
+        rig.run(seconds);
+        const double full = difference(rig.output(), nothing);
+        engine.switchDeck(1);
+        rig.frame();
+        return full > 1.0 ? difference(rig.output(), nothing) / full : 0.0;
+    };
+    const auto snow = twoDecks(rig, 4.0f);
+    placeClip(snow->layers[0], clipIndexByName("Particles: Snow"));
+    const double flakes = left(*snow, 5.0);
+    rig.check(flakes > 0.7 && flakes < 1.3, "the particles of the old deck do not start again when the deck changes", std::to_string(flakes));
+
+    const auto kept = twoDecks(rig, 1.0f);
+    placeClip(kept->layers[0], clipIndexByName("Particles: Snow"));
+    kept->layers[0].keepOnDeckSwitch = true;
+    kept->groups[0].speed = 2.0f;
+    kept->layers[0].group = 1;
+    const double staying = left(*kept, 5.0);
+    rig.run(0.5);
+    const auto middle = rig.output();
+    rig.run(0.7);
+    const double later = difference(rig.output(), nothing) / std::max(difference(middle, nothing), 0.01);
+    rig.check(staying > 0.7 && staying < 1.3 && !engine.transitioning() && later > 0.6 && later < 1.6, "the particles of a layer that stays go on before and after the change", std::to_string(staying) + ", " + std::to_string(later));
+
+    const auto trail = twoDecks(rig, 4.0f);
+    placeClip(trail->layers[0], rig.red);
+    trail->layers[0].scale = 0.3f;
+    placeClip(trail->layers[1], clipIndexByName("Feedback: Master"));
+    trail->layers[1].blend = BlendLighten;
+    trail->layers[1].clipTransform[0].scaleX = 1.2f;
+    trail->layers[1].clipTransform[0].scaleY = 1.2f;
+    const double feedback = left(*trail, 1.0);
+    rig.check(feedback > 0.7 && feedback < 1.3, "a feedback clip of the old deck keeps its picture when the deck changes", std::to_string(feedback));
+
+    ParamAnimation once;
+    once.source = AnimBeats;
+    once.play = AnimOnce;
+    once.start = AnimStartClip;
+    once.beats = 2.0f;
+    ParamAnimation loud;
+    loud.source = AnimMusicSpeed;
+    loud.play = AnimPingPong;
+    loud.seconds = 40.0f;
+    loud.gain = 8.0f;
+    const std::array<std::pair<ParamAnimation, std::string>, 2> animations{{{once, "that ran since the start of the clip"}, {loud, "that follows the music"}}};
+    for (const auto& [animation, name] : animations) {
+        const auto show = twoDecks(rig, 4.0f);
+        placeClip(show->layers[0], rig.red);
+        invert(show->layers[0], animation);
+        engine.applyComposition(*show);
+        rig.settle(30);
+        rig.run(4.0);
+        const Color before = rig.centre();
+        engine.switchDeck(1);
+        rig.frame();
+        const Color after = rig.centre();
+        rig.check(!sameColor(before, kRed) && sameColor(before, after), "an animation of the old deck " + name + " does not jump when the deck changes", ::nvj::show(before) + " then " + ::nvj::show(after));
+    }
+
+    const int clock = rig.shader("Deck Clock", "void mainImage(out vec4 c, in vec2 p) { c = vec4(fract(iTime / 60.0), 0.0, 0.0, 1.0); }\n");
+    const auto fast = twoDecks(rig, 8.0f);
+    placeClip(fast->layers[0], clock);
+    fast->layers[0].group = 1;
+    fast->groups[0].speed = 3.0f;
+    fast->clipSpeed = 2.0f;
+    placeClip(fast->layers[1], rig.green);
+    fast->layers[1].blend = BlendAdd;
+    engine.applyComposition(*fast);
+    rig.settle(30);
+    rig.run(1.0);
+    const Color start = rig.centre();
+    engine.switchDeck(1);
+    rig.run(1.0);
+    const Color end = rig.centre();
+    const double share = static_cast<double>(end.g) / std::max(start.g, 1);
+    const double gone = (static_cast<double>(end.r) / std::max(share, 0.01) - static_cast<double>(start.r)) * 60.0 / 255.0;
+    rig.check(start.r > 10 && share > 0.5 && gone > 5.0 && gone < 7.0, "the clips of the old deck keep their speed while the deck changes", std::to_string(gone) + " seconds in one");
+
+    const auto echo = twoDecks(rig, 4.0f);
+    placeClip(echo->layers[0], rig.red);
+    echo->layers[0].clipFx[0].resize(1);
+    setEffect(echo->layers[0].clipFx[0][0], effectIndexByName("Trails"));
+    placeClip(echo->decks[1].layers[0], rig.blue);
+    echo->decks[1].layers[0].clipFx[0].resize(1);
+    setEffect(echo->decks[1].layers[0].clipFx[0][0], effectIndexByName("Trails"));
+    engine.applyComposition(*echo);
+    rig.settle(20);
+    engine.switchDeck(1);
+    rig.run(0.1);
+    const FeedbackStats before = engine.feedbackStats();
+    rig.run(0.5);
+    const FeedbackStats after = engine.feedbackStats();
+    rig.check(engine.transitioning() && before.created + before.reused > 0 && before.created == after.created && before.reused == after.reused, "feedback effects of two clips on one layer keep their memory during the transition",
+              std::to_string(after.created - before.created) + " new, " + std::to_string(after.reused - before.reused) + " cleared");
+}
+
 std::unique_ptr<Composition> showWith(Rig& rig, int clip) {
     auto show = rig.emptyShow();
     show->layers[0].setCell(0, clip);
@@ -489,17 +635,6 @@ bool videoWorks(Rig& rig, int clip) {
     return player != nullptr && rig.wait([player]() { player->touch(); return player->poll() != MediaState::Loading; }) && player->state() == MediaState::Ready;
 }
 
-double difference(const std::vector<unsigned char>& a, const std::vector<unsigned char>& b) {
-    if (a.empty() || a.size() != b.size()) {
-        return 255.0;
-    }
-    double sum = 0.0;
-    for (size_t i = 0; i < a.size(); ++i) {
-        sum += std::abs(static_cast<int>(a[i]) - static_cast<int>(b[i]));
-    }
-    return sum / static_cast<double>(a.size());
-}
-
 int videoJumps(Rig& rig, int video, int frames) {
     const MediaPlayer* player = rig.engine().mediaPlayer(video);
     const double length = player->playhead().length();
@@ -623,6 +758,7 @@ void runDeckChecks(Engine& engine, const DeckCheck& check) {
     testTempoOfASync(rig);
     testKeptLayer(rig);
     testKeptLayerInATransition(rig);
+    testTheOldDeckGoesOn(rig);
     testShowsBehindTheHeldPicture(rig);
     testDeckChangesUnderTheEmergencyPicture(rig);
     testClipsOnAirBehindTheView(rig);

@@ -2,6 +2,7 @@
 
 #include "core/deck_handover.hpp"
 
+#include <map>
 #include <set>
 
 namespace {
@@ -31,6 +32,22 @@ void testInstances() {
     CHECK(outgoingInstance(layer + kLayerCount) == layer + kLayerCount);
     CHECK(outgoingInstance(-1) == -1);
     CHECK(outgoingInstance(kLayerCount * 2) == kLayerCount * 2);
+}
+
+void testMovedStores() {
+    constexpr int kBase = 500;
+    const int listed = kClipListInstanceBase + 2 * kClipListInstanceStride + 7;
+    std::map<int, int> store{{kBase + 2, 20}, {kBase + 3, 30}, {kBase + 2 + kLayerCount, 99}, {kBase + listed, 27}, {40, 1}};
+    int dropped = 0;
+    moveInstances(store, 2, kBase, [&dropped](int value) { dropped += value; });
+    CHECK(dropped == 99);
+    CHECK(store.size() == 4);
+    CHECK(store.count(kBase + 2) == 0 && store.at(kBase + 2 + kLayerCount) == 20);
+    CHECK(store.at(kBase + 3) == 30 && store.at(40) == 1);
+    CHECK(store.count(kBase + listed) == 0 && store.at(kBase + outgoingInstance(listed)) == 27);
+    moveInstances(store, 2, kBase, [&dropped](int value) { dropped += value; });
+    CHECK(store.count(kBase + 2 + kLayerCount) == 0);
+    CHECK(dropped == 99 + 20 + 27);
 }
 
 void testOneVideoInTwoLayers() {
@@ -105,6 +122,7 @@ void testVideosThatRunOn() {
 
 int main() {
     testInstances();
+    testMovedStores();
     testOneVideoInTwoLayers();
     testTheNextLayerTakesOverAtOnce();
     testTwoLayersStartTogether();

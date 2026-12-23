@@ -292,7 +292,7 @@ void Engine::renderPreparedDeck() {
     const DeckData& deck = std::as_const(comp.decks)[static_cast<size_t>(prepared_.deck)];
     float level = 1.0f;
     ColorGrade grade;
-    computeEffectiveFor(prepared_.layers, deck.master, prepared_.effective, level, grade);
+    computeEffectiveFor(prepared_.layers, deck.groups, deck.master, prepared_.effective, level, grade);
     const double rate = std::fabs(static_cast<double>(globalClipRate(comp)));
     for (size_t l = 0; l < prepared_.layers.size(); ++l) {
         prepared_.clocks[l] += comp.layers[l].keepOnDeckSwitch ? 0.0 : step * static_cast<double>(prepared_.effective[l].speed) * rate;

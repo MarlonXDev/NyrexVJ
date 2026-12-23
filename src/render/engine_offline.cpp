@@ -61,8 +61,8 @@ void Engine::forgetPlayState() {
     groupTime_.fill(0.0);
     groupBag_.fill(0);
     randomJumpSeed_ = 0x9E3779B97F4A7C15ull;
-    musicFall_.clear();
-    musicTime_.clear();
+    chainMusic_.clear();
+    targetMusic_.clear();
     groupSound_.fill(0.0f);
     smoothStates_.clear();
     strobes_.clear();

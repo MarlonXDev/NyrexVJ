@@ -123,9 +123,10 @@ std::uint32_t Engine::clipStartStamp(int owner) const {
     if (owner >= 1 && owner <= kLayerCount) {
         return triggerCounts_[static_cast<size_t>(owner - 1)];
     }
+    const std::array<Layer, kLayerCount>& layers = pass_.layers != nullptr ? *pass_.layers : comp.layers;
     std::uint32_t total = 0;
     for (int l = 0; l < kLayerCount; ++l) {
-        if (owner <= kLayerCount || comp.layers[static_cast<size_t>(l)].group == owner - kLayerCount) {
+        if (owner <= kLayerCount || layers[static_cast<size_t>(l)].group == owner - kLayerCount) {
             total += triggerCounts_[static_cast<size_t>(l)];
         }
     }

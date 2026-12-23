@@ -179,6 +179,28 @@ void Engine::destroyRouteSlot(int deck, int slot) {
     capture.current = 0;
 }
 
+void Engine::handOverRoutes(bool carryOver) {
+    if (carryOver) {
+        std::swap(routeCaptures_[0], routeCaptures_[1]);
+        for (int slot = 0; slot < routing::kSlotCount; ++slot) {
+            const int leaving = routing::kSlotCount + slot;
+            const std::uint64_t shown = routeCache_.contains(slot) ? routeCache_.lastUse(slot) : 0;
+            const std::uint64_t older = routeCache_.contains(leaving) ? routeCache_.lastUse(leaving) : 0;
+            routeCache_.drop(slot);
+            routeCache_.drop(leaving);
+            if (shown != 0) {
+                routeCache_.use(leaving, shown);
+            }
+            if (older != 0) {
+                routeCache_.use(slot, older);
+            }
+        }
+    }
+    for (RouteCapture& capture : routeCaptures_[0]) {
+        capture.frame.fill(0);
+    }
+}
+
 void Engine::serviceRouting() {
     for (int k = 0; k < routing::kSenderCount; ++k) {
         const size_t index = static_cast<size_t>(k);

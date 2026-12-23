@@ -500,6 +500,10 @@ text::TextColor TextPlayer::colorAt(const text::PlacedGlyph& glyph, const Genera
     return frame.colorA;
 }
 
+void TextPlayer::leaveWithDeck(int layer) {
+    moveInstances(beatStarts_, layer, 0, [](const BeatStart&) {});
+}
+
 bool TextPlayer::draw(GeneratorGl& gl, const GeneratorFrame& frame, int instance) {
     if (state_ != GeneratorState::Ready || texture_ == 0 || atlas_.pixelHeight <= 0.0f || frame.width <= 0 || frame.height <= 0) {
         return false;
@@ -903,6 +907,10 @@ void ParticlePlayer::rebuild(GeneratorGl& gl, Slot& slot) {
     }
     slot.version = version_;
     slot.epoch = gpuEpoch_;
+}
+
+void ParticlePlayer::leaveWithDeck(int layer) {
+    moveInstances(slots_, layer, 0, [](const Slot&) {});
 }
 
 bool ParticlePlayer::draw(GeneratorGl& gl, const GeneratorFrame& frame, int instance) {

@@ -1119,7 +1119,7 @@ private:
     void computeEffective();
     void pushCompTempo();
     void pullClockTempo();
-    void computeEffectiveFor(const std::array<Layer, kLayerCount>& layers, const Master& master, std::array<Effective, kLayerCount>& effective, float& level, ColorGrade& grade) const;
+    void computeEffectiveFor(const std::array<Layer, kLayerCount>& layers, const std::array<LayerGroup, kGroupCount>& groups, const Master& master, std::array<Effective, kLayerCount>& effective, float& level, ColorGrade& grade) const;
     bool ensureTransitionTargets();
     void updateQuality();
     bool adaptSceneEffects();
@@ -1168,6 +1168,10 @@ private:
     void drawMediaAgain(int clip, float scale, FitMode fit);
     void keepStills(int clip);
     bool drawStill(int clip, int instance, const RenderTarget& target);
+    void swapOutTimes();
+    void followStayingLayers();
+    bool generatorStays(int layer, int clip) const;
+    void handOverRoutes(bool carryOver);
     std::uint64_t preparedBytes() const;
     void stepCover(double dt);
     bool ensureCoverProgram();
@@ -1267,6 +1271,7 @@ private:
     void trimMemory(std::uint64_t estimate, std::uint64_t target);
     std::vector<char> activeAndNextCells(size_t count, bool includeNext) const;
     void restartShaders(bool carryOver);
+    void forgetChains();
     void restartShaderLayer(int layer);
     void clearShaderStates(int clipIndex);
     int resolveMediaClip(const std::string& name) const;
@@ -1444,12 +1449,13 @@ private:
     std::array<double, kClipTimecodeInputs> clipTimecodeSeconds_{};
     std::array<double, kClipTimecodeInputs> clipTimecodeFps_{25.0, 25.0};
     std::uint64_t randomJumpSeed_ = 0x9E3779B97F4A7C15ull;
-    std::unordered_map<const ParamAnimation*, float> musicFall_;
-    struct MusicClock {
+    struct MusicState {
+        float held = 0.0f;
         double seconds = 0.0;
         double stamp = -1.0;
     };
-    std::unordered_map<const ParamAnimation*, MusicClock> musicTime_;
+    std::unordered_map<int, MusicState> chainMusic_;
+    std::unordered_map<const ParamAnimation*, MusicState> targetMusic_;
     std::vector<std::array<float, 3>> paletteColors_;
     std::array<float, 8> groupSound_{};
     bool busCaptureWanted_ = false;
@@ -1495,7 +1501,7 @@ private:
     GLint pictureLinear_ = -1;
     GLint pictureSize_ = -1;
     RenderTarget testPicture_;
-    void addAnimExtras(const ParamAnimation& anim, AnimInput& input);
+    void addAnimExtras(const ParamAnimation& anim, MusicState* state, AnimInput& input);
     float chainClipPosition_ = -1.0f;
     RenderTarget chainPreviewB_;
     std::array<FeedbackTarget, kMaxEffectSlots> chainPreviewFeedback_;
@@ -1606,6 +1612,23 @@ private:
         RenderTarget target;
     };
     std::array<OutStill, kLayerCount> outStills_;
+    struct DeckTimes {
+        std::array<double, kLayerCount> startBeats{};
+        std::array<std::uint32_t, kLayerCount> triggers{};
+        std::array<float, kLayerCount> stretch{};
+        double loadTime = 0.0;
+        double loadBeat = 0.0;
+        double columnTime = -1.0;
+        double columnBeat = 0.0;
+    };
+    DeckTimes outTimes_;
+    std::array<bool, kLayerCount> staying_{};
+    struct DeckPass {
+        const std::array<Layer, kLayerCount>* layers = nullptr;
+        const std::array<LayerGroup, kGroupCount>* groups = nullptr;
+        const std::array<Effective, kLayerCount>* effective = nullptr;
+    };
+    DeckPass pass_;
     long long cycleSlot_ = -1;
     int feedbackSet_ = 0;
     std::vector<RenderTarget> clipThumbs_;

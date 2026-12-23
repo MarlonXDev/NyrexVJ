@@ -4778,8 +4778,13 @@ void App::buildInterfaceTest() {
             hit.label = tr("Smooth 3D edges");
             openSettingsAt(hit);
             ui::labelFinder.rect = ImRect();
-        }, 40, []() { return ui::labelFinder.active && ui::labelFinder.rect.GetHeight() > 1.0f; }, [record]() {
-            record("scene-stage: the settings show the smooth edges of 3D scenes", ui::labelFinder.active && ui::labelFinder.rect.GetHeight() > 1.0f, "");
+        }, 40, [this]() { return ui::labelFinder.active && !settingsTargetScroll_ && settingsTargetFrames_ > 4; }, [record]() {
+            const ImRect row = ui::labelFinder.rect;
+            bool visible = false;
+            for (const ImGuiWindow* child : GImGui->Windows) {
+                visible = visible || (child->Active && std::string(child->Name).find("settingsPage") != std::string::npos && child->InnerRect.Contains(row.GetCenter()));
+            }
+            record("scene-stage: the settings show the smooth edges of 3D scenes", ui::labelFinder.active && row.GetHeight() > 1.0f && visible, "");
         });
         shot("scene-stage-settings");
         add([this, state, packPath]() {

@@ -1713,6 +1713,7 @@ The window is one column of sections. Which of them you see depends on the kind 
 | --- | --- |
 | Video or Image, with the details of the file | video and image files |
 | Playback | video files |
+| Spout input, NDI input, Camera or capture card, Network stream input, Plugin source | the matching live sources |
 | Clip transform | every clip |
 | Clip effects | every clip, see [Effects of one clip](#clip-window/clip-effects) |
 | Transport and Clip mixing | every clip |
@@ -1721,7 +1722,6 @@ The window is one column of sections. Which of them you see depends on the kind 
 | Edit... and Open folder | text and particle clips |
 | A note that the file is missing | a clip whose file is gone |
 | Shader messages and Shader controls, with MIDI learn | shader files, sources from the node editor, and the clip Strobe |
-| Spout input, NDI input, Camera or capture card, Network stream input, Plugin source | the matching live sources |
 | Camera, Glass, Light, glow and fog and Shared 3D world | 3D models and 3D scenes |
 | Look, Color and Grade | every clip |
 

@@ -1702,6 +1702,16 @@ void App::drawClipPanel() {
         }
     }
 
+    if (def.kind == ClipKind::SpoutSource) {
+        ImGui::Spacing();
+        drawSpoutInputControls(def.sceneIndex);
+    }
+
+    if (def.isLive()) {
+        ImGui::Spacing();
+        drawLiveInputControls(def);
+    }
+
     drawTransformSection(layer.clipTransform[static_cast<size_t>(clipColumn)], trId("Clip transform", "hdrClipTransform"), "clipTransform", {true, 0, clipTransformLearn(selectedLayer_)});
 
     {
@@ -1795,16 +1805,6 @@ void App::drawClipPanel() {
         if (ImGui::SmallButton(tr("Open shaders folder"))) {
             platform::openFolder(shaderDirectory());
         }
-    }
-
-    if (def.kind == ClipKind::SpoutSource) {
-        ImGui::Spacing();
-        drawSpoutInputControls(def.sceneIndex);
-    }
-
-    if (def.isLive()) {
-        ImGui::Spacing();
-        drawLiveInputControls(def);
     }
 
     if (engine_.isSceneClip(clip)) {

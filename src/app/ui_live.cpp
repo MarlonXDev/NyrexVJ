@@ -74,7 +74,9 @@ ImVec4 stateColor(LiveState state) {
 void drawStatus(const LiveInputInfo& info) {
     const LiveStatus& status = info.status;
     if (!info.active) {
+        ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("%s", tr("Idle: the source is opened when a layer shows this clip."));
+        ImGui::PopTextWrapPos();
         if (!info.startError.empty()) {
             ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.4f, 0.35f, 1.0f));
             ImGui::TextWrapped("%s", trMessage(info.startError).c_str());

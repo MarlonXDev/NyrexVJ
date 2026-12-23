@@ -1713,6 +1713,7 @@ Das Fenster ist eine Spalte aus Bereichen. Welche du siehst, hängt von der Art 
 | --- | --- |
 | Video oder Bild, mit den Angaben zur Datei | Video- und Bilddateien |
 | Wiedergabe | Videodateien |
+| Spout-Eingang, NDI-Eingang, Kamera oder Capture-Karte, Netzwerk-Stream-Eingang, Plugin-Quelle | den passenden Live-Quellen |
 | Clip-Transformation | jedem Clip |
 | Clip-Effekte | jedem Clip, siehe [Effekte eines einzelnen Clips](#clip-window/clip-effects) |
 | Transport und Clip-Mischung | jedem Clip |
@@ -1721,7 +1722,6 @@ Das Fenster ist eine Spalte aus Bereichen. Welche du siehst, hängt von der Art 
 | Bearbeiten... und Ordner öffnen | Text- und Partikel-Clips |
 | Ein Hinweis, dass die Datei fehlt | einem Clip, dessen Datei weg ist |
 | Shader-Meldungen und Shader-Regler, mit MIDI lernen | Shader-Dateien, Quellen aus dem Knoten-Editor und der Clip Strobe |
-| Spout-Eingang, NDI-Eingang, Kamera oder Capture-Karte, Netzwerk-Stream-Eingang, Plugin-Quelle | den passenden Live-Quellen |
 | Kamera, Glas, Licht, Glühen und Nebel und Gemeinsame 3D-Welt | 3D-Modellen und 3D-Szenen |
 | Look, Farbe und Farbkorrektur | jedem Clip |
 

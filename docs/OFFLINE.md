@@ -44,10 +44,10 @@ The window shows the estimated file size and warns when the folder may not have 
 
 A job is built so that the same show, the same options and the same computer, graphics card and driver give the same pictures.
 
-- **The render owns the clock.** Frame `n` is the time `start + n / fps`, worked out from the number and never added up, so a long job does not drift. The engine moves one step of `1 / fps` per frame. Nothing that is drawn reads the wall clock.
+- **The render owns the clock.** Frame `n` is the time `start + n / fps`, worked out from the number and never added up, so a long job does not drift. The engine moves one step of `1 / fps` per frame. Only the Clock and Date nodes, texts with the time of day and the date in shaders read the real time, see below.
 - **Every frame waits for its pictures.** Text, images, 3D scenes, generators and video frames must be ready before a frame is taken. The wait is limited (20 seconds per clip, 8 seconds per video frame). A wait and a timeout are counted and shown in the report.
 - **The beat clock is the job's.** It is set to manual at the tempo of the show and moved to the start time. It does not follow MIDI clock, Pro DJ Link or the audio during the job.
-- **Feedback, shaders and particles start cold.** Feedback is emptied, shaders restart, particle state is released, and the warm-up frames fill them in a defined way.
+- **Feedback, shaders, nodes with a memory and particles start cold.** Feedback is emptied, shaders restart, Smooth, Counter, Sample and Hold and the like begin again, particle state is released, and the warm-up frames fill them in a defined way. This also holds for a job that starts in the middle of the show: a Counter counts from the first warm-up frame.
 - **Audio has a defined source.** A WAV file (PCM or float, 1 to 16 channels, 8 to 384 kHz) is mixed to mono, cut into the exact samples of each frame (rounded, so the sum over the job is exact) and analysed with the same analyser as the live input. A file that is shorter than the job ends in silence.
 - **The timeline plays as in the live show.** The job uses the same runner, the same block player and the same router of the controls as the live program (`TimelineBlocks`, `ControlRouter`), with its own copies, so nothing of the open show is touched. Clip blocks with their clip start and fades, sound blocks, effect blocks, column blocks, cues, lanes, looks, dashboard knobs and the animations of the Animations window are in the file. Between two frames of the video no position is skipped, and a block or cue that begins between two frames starts its clip with the exact time that has passed since then.
 - **A start in the middle.** When cues or column blocks lie before the start of the job, the job first plays the show from zero without drawing it, so that their clips run where they would run live. The window counts these frames as Frames before the start.
@@ -61,7 +61,9 @@ The audit before a job (and the report after it) names these:
 
 | Source | What happens |
 | --- | --- |
-| Clips from NDI, camera, stream or Spout | Skipped: they render as nothing and are counted |
+| Clips and nodes with a picture from NDI, camera, stream or Spout | Skipped: they render as nothing and are counted |
+| Clock and Date nodes, texts with `{time}`, `{seconds}`, `{date}` or `{countdown ...}`, `iDate`, `uDate` and `uWallClock` in shaders | They show the time at which the job starts plus the time of the frame. The audit names nodes and shaders, not text clips |
+| MIDI and OSC nodes | They keep the values they have when the job starts |
 | Plug-in sources and plug-in modulation | Not driven by the offline clock; not part of the promise |
 | Person tracking | Switched off for the job |
 | Optical flow interpolation | Switched off for the job (it runs on a worker thread) |

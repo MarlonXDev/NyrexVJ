@@ -85,6 +85,37 @@ bool followsMouse(const Composition& comp) {
     return layers || groups || targets || mouseIn(comp.master.fx);
 }
 
+bool namesClock(const std::string& code) {
+    return code.find("iDate") != std::string::npos || code.find("uDate") != std::string::npos || code.find("uWallClock") != std::string::npos;
+}
+
+void surveyInputs(const NodeInputs& inputs, offline::ShowInventory& inv) {
+    for (const NodeSignal& signal : inputs.signals) {
+        inv.wallClock = inv.wallClock || signal.kind == NodeSignalKind::Clock || signal.kind == NodeSignalKind::Date;
+        inv.liveNodes = inv.liveNodes || (signal.kind >= NodeSignalKind::MidiController && signal.kind <= NodeSignalKind::OscAddress);
+    }
+    for (const NodePicture& picture : inputs.pictures) {
+        for (const char* token : {"{time}", "{seconds}", "{date}", "{countdown "}) {
+            inv.wallClock = inv.wallClock || (picture.kind == NodePictureKind::Text && picture.name.find(token) != std::string::npos);
+        }
+    }
+}
+
+void surveyPlan(const std::shared_ptr<const ShaderPlan>& plan, offline::ShowInventory& inv) {
+    if (!plan) {
+        return;
+    }
+    inv.feedback = inv.feedback || plan->keepsState();
+    inv.wallClock = inv.wallClock || namesClock(plan->common) || std::any_of(plan->passes.begin(), plan->passes.end(), [](const ShaderPassSource& pass) { return namesClock(pass.code); });
+    surveyInputs(plan->node, inv);
+}
+
+void surveyEffect(const EffectDef& effect, offline::ShowInventory& inv) {
+    inv.feedback = inv.feedback || effect.usesPrevious;
+    surveyPlan(effect.plan, inv);
+    surveyInputs(effect.node, inv);
+}
+
 void surveyTimeline(const Composition& comp, const OfflineTimeline& view, offline::ShowInventory& inv, std::set<int>& used) {
     const ShowTimeline& timeline = view.doc->timeline;
     offline::TimelineInventory& found = inv.timeline;
@@ -117,8 +148,11 @@ void surveyTimeline(const Composition& comp, const OfflineTimeline& view, offlin
                 continue;
             }
             if (track.kind == TrackKind::Effect) {
-                if (effectIndexByName(block.source) < 0) {
+                const int effect = effectIndexByName(block.source);
+                if (effect < 0) {
                     note(found.missingEffects, block.source);
+                } else {
+                    surveyEffect(effectLibrary()[static_cast<size_t>(effect)], inv);
                 }
                 continue;
             }
@@ -237,9 +271,8 @@ offline::ShowInventory offlineInventory(const Composition& comp, const OfflineCo
         case ClipKind::Shader:
         case ClipKind::ShaderFile:
             ++inv.shaderClips;
-            if (clip.plan && clip.plan->keepsState()) {
-                inv.feedback = true;
-            }
+            inv.wallClock = inv.wallClock || namesClock(clip.body);
+            surveyPlan(clip.plan, inv);
             break;
         case ClipKind::BuiltinScene:
             ++inv.sceneClips;
@@ -295,8 +328,8 @@ offline::ShowInventory offlineInventory(const Composition& comp, const OfflineCo
     const auto scanFx = [&](const EffectChain& slots) {
         const std::vector<EffectDef>& effects = effectLibrary();
         for (const EffectSlot& slot : slots) {
-            if (slot.effect >= 0 && static_cast<size_t>(slot.effect) < effects.size() && slot.enabled && effects[static_cast<size_t>(slot.effect)].usesPrevious) {
-                inv.feedback = true;
+            if (slot.effect >= 0 && static_cast<size_t>(slot.effect) < effects.size() && slot.enabled) {
+                surveyEffect(effects[static_cast<size_t>(slot.effect)], inv);
             }
         }
     };
@@ -304,11 +337,17 @@ offline::ShowInventory offlineInventory(const Composition& comp, const OfflineCo
     for (const Layer& layer : comp.layers) {
         scanFx(layer.fx);
     }
+    for (const LayerGroup& group : comp.groups) {
+        scanFx(group.fx);
+    }
     for (int d = 0; d < kDeckCount; ++d) {
         if (d != comp.activeDeck && comp.deckUsed[static_cast<size_t>(d)]) {
             scanFx(comp.decks[static_cast<size_t>(d)].master.fx);
             for (const Layer& layer : comp.decks[static_cast<size_t>(d)].layers) {
                 scanFx(layer.fx);
+            }
+            for (const LayerGroup& group : comp.decks[static_cast<size_t>(d)].groups) {
+                scanFx(group.fx);
             }
         }
     }

@@ -717,7 +717,7 @@ bool fillGraphDef(EffectDef& def, const GraphFileInfo& file) {
         def.textureReads = compiled.textureReads;
         def.node = compiled.inputs;
         applyIsfControls(def, prepared.plan.get());
-        return true;
+        return oldHash != def.hash || !oldError.empty();
     }
     if (!compiled.ok) {
         def.error = compiled.firstError();

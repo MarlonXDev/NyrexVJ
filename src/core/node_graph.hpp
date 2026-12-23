@@ -213,6 +213,7 @@ struct GroupInterface {
 };
 
 GroupInterface groupInterface(const GraphDocument& body);
+std::vector<float> groupInputValues(const GraphDocument& body);
 std::string groupTypeFor(const GraphDocument& body);
 bool groupSpecsFull();
 int refreshGroupNodes(GraphDocument& graph);

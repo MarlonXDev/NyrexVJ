@@ -164,7 +164,7 @@ A graph can use up to 32 different live values. The same value read by several n
 - **Image File** and **LUT** take a file: a picture (or **Snapshot of the output**, saved as a PNG in the folder `snapshots` of the data folder) and a .cube file from the LUT folder. Files are read in the background, never while a frame is drawn. A file that is missing gives a clear picture and a line in the log.
 - **NDI Picture**, **Spout Picture** and **Camera Picture** use the inputs 1 to 4 of Settings, Live inputs. **Video Clip** plays a video of the Library in a loop.
 - **Text** draws a text with a clear background. Its settings have the text (up to 240 characters), the font (the fonts of the text clips, own ones from the fonts folder too), the size, the alignment and the colour. Two text nodes can have different settings.
-- A graph can use up to 6 different pictures (files, live pictures, video and text together) and 2 LUTs. The same picture in several nodes counts once. All graphs of a show together keep at most 24 text and video pictures open; one that was not drawn for five seconds is closed.
+- A graph can use up to 6 different pictures (files, live pictures, video and text together) and 2 LUTs. The same picture in several nodes counts once. All graphs of a show together keep at most 24 text and video pictures open; one that was not drawn for five seconds is closed, with more than 8 open after half a second.
 
 ### Shader Code
 
@@ -208,6 +208,7 @@ A **Macro** node reads one of the 64 composition macros, so a graph can be drive
 | Depth of groups inside groups | 4 |
 | Inputs and outputs of a group | 8 on each side |
 | Nodes and links after the groups are put in | 384 and 1,024 |
+| Nodes in the groups of all collections, counted once for each Collection node | 4,096 |
 | Comments in a graph | 32, 200 bytes each |
 | Fragment on the clipboard | 256 KiB |
 

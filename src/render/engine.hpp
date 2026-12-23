@@ -676,7 +676,10 @@ private:
         std::string error;
         std::string runtimeError;
         std::string note;
+        bool stale = false;
+        unsigned long long staleSince = 0;
         std::vector<PassProgram> passes;
+        std::shared_ptr<const ShaderPlan> plan;
         bool ready() const { return id != 0 || !passes.empty(); }
         GLint time = -1;
         GLint beat = -1;
@@ -696,6 +699,8 @@ private:
     struct EffectProgram {
         GLuint id = 0;
         bool tried = false;
+        bool stale = false;
+        unsigned long long staleSince = 0;
         GLint tex = -1;
         GLint prev = -1;
         GLint params = -1;
@@ -722,10 +727,12 @@ private:
         GLint alphaSource = -1;
         bool usesPrevious = false;
         NodeLocations node;
+        NodeInputs inputs;
         std::vector<PassProgram> passes;
         std::shared_ptr<const ShaderPlan> plan;
         std::string error;
         std::string runtimeError;
+        bool ready() const { return id != 0 || !passes.empty(); }
     };
 
     struct Effective {
@@ -1077,8 +1084,12 @@ private:
         std::string error;
     };
     std::map<std::string, MixerProgram> mixers_;
+    std::map<std::string, MixerProgram> replacedMixers_;
+    void dropReplacedMixer(const std::string& name);
     const MixerProgram* readyMixer(const std::string& name);
     void prepareNodeInputs(const NodeInputs& inputs, bool thumbnail = false);
+    bool nodeInputsLoaded(const NodeInputs& inputs);
+    bool replaceable(unsigned long long staleSince, const NodeInputs& inputs);
     void prepareNodePicture(const NodePicture& picture, NodePictureState& state, bool thumbnail);
     void drawNodeText(const NodePicture& picture, NodePictureState& state, bool wait);
     void drawNodeVideo(const NodePicture& picture, NodePictureState& state);
@@ -1199,6 +1210,7 @@ private:
     bool ensureFadeTargets(int layer, int width, int height);
     void destroyFadeTargets();
     void setAudioUniforms(GLint audio, GLint kick, GLint audioTex);
+    std::chrono::system_clock::time_point wallNow() const;
     void setClockUniforms(GLint wallClock, GLint date);
     const WallClock& frameWallClock();
     struct AudioRow {
@@ -1215,6 +1227,8 @@ private:
     bool* chainUsed(int chain) { return &feedbackUsed_[static_cast<size_t>(chain * kMaxEffectSlots)]; }
     void drawLayerSource(int clipIndex, int instance, const Layer& layer, const ClipPlayback& playback, float scale, double clock, const RenderTarget& target, bool worldOwner = false, bool inWorld = false, FitMode fit = FitMode::Fit);
     void releaseClipProgram(ClipProgram& clip);
+    void dropClip(size_t index);
+    void dropEffect(size_t index);
     bool buildAdvancedClip(size_t index, const ClipDef& def, ClipProgram& clip);
     bool buildPlanPasses(const ShaderPlan& plan, bool shadertoy, const std::string& name, std::vector<PassProgram>& passes, std::string& errors);
     PassProgram passProgramFor(GLuint program, const ShaderPlan& plan) const;
@@ -1452,12 +1466,14 @@ private:
     void copyBackdrop(const RenderTarget& target);
     void initScenePictures();
     bool drawnInLayer(int clip) const;
+    void playShared(int clip, MediaPlayer& player, double clock);
     void addSceneRoutes(const std::array<int, kLayerCount>& clipOf, std::vector<routing::Consumer>& consumers) const;
     void serviceScenePictures();
     void releaseScenePictures();
     size_t scenePictureBytes() const;
     std::map<std::string, ScenePictureTarget> scenePictures_;
     std::map<int, unsigned long long> mediaDrawn_;
+    std::map<int, unsigned long long> sharedMedia_;
     GLuint pictureProgram_ = 0;
     GLint pictureTexture_ = -1;
     GLint pictureLinear_ = -1;
@@ -1547,6 +1563,7 @@ private:
     double previewStart_ = -2.0;
     PreparedDeck prepared_;
     const RenderTarget& airPicture() const { return preparedPass_ ? prepared_.out : out_; }
+    unsigned long long restartGap() const { return preparedPass_ ? kShaderPreparedGapFrames : kShaderRestartGapFrames; }
     DeckView deckView_;
     bool preparedPass_ = false;
     bool sparePlayers_ = false;

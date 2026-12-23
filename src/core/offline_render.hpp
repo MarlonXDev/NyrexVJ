@@ -134,6 +134,8 @@ struct ShowInventory {
     bool timecodeSource = false;
     bool soundPlugins = false;
     bool mouse = false;
+    bool wallClock = false;
+    bool liveNodes = false;
 };
 
 bool jobSound(const JobSpec& spec);

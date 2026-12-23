@@ -14,12 +14,18 @@
 
 namespace nvj {
 
+std::chrono::system_clock::time_point Engine::wallNow() const {
+    if (!offline_) {
+        return std::chrono::system_clock::now();
+    }
+    const std::chrono::duration<double> rendered(std::max(time_ - offlineStart_, 0.0));
+    return offlineWallStart_ + std::chrono::duration_cast<std::chrono::system_clock::duration>(rendered);
+}
+
 const WallClock& Engine::frameWallClock() {
     if (wallClockFrame_ != frameId_) {
         wallClockFrame_ = frameId_;
-        const std::chrono::system_clock::time_point now = std::chrono::system_clock::now();
-        const std::chrono::duration<double> rendered(offline_ ? std::max(time_ - offlineStart_, 0.0) : 0.0);
-        wallClock_ = wallClockAt(offline_ ? offlineWallStart_ + std::chrono::duration_cast<std::chrono::system_clock::duration>(rendered) : now);
+        wallClock_ = wallClockAt(wallNow());
     }
     return wallClock_;
 }
@@ -191,7 +197,8 @@ void Engine::drawNodeText(const NodePicture& picture, NodePictureState& state, b
     }
     state.text->setExact(wait || offline_);
     state.text->touch();
-    const bool ready = state.text->poll(airPicture().height) == GeneratorState::Ready;
+    const auto baked = [&]() { return state.text->poll(airPicture().height) == GeneratorState::Ready; };
+    const bool ready = offline_ ? offlineAwait(baked, [&]() { return state.text->state() == GeneratorState::Failed; }) : baked();
     state.target.bind();
     glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
     glClear(GL_COLOR_BUFFER_BIT);
@@ -209,28 +216,30 @@ void Engine::drawNodeText(const NodePicture& picture, NodePictureState& state, b
 
 void Engine::drawNodeVideo(const NodePicture& picture, NodePictureState& state) {
     constexpr unsigned long long kLookupFrames = 60;
-    const bool stale = state.clip < 0 || static_cast<size_t>(state.clip) >= clipLibrary().size() || clipLibrary()[static_cast<size_t>(state.clip)].name != picture.name;
-    if (stale && (state.clipChecked == 0 || frameId_ - state.clipChecked > kLookupFrames)) {
+    const auto known = [&]() { return state.clip >= 0 && static_cast<size_t>(state.clip) < clipLibrary().size() && clipLibrary()[static_cast<size_t>(state.clip)].name == picture.name; };
+    if (!known() && (state.clipChecked == 0 || frameId_ - state.clipChecked > kLookupFrames)) {
         state.clip = clipIndexByName(picture.name);
         state.clipChecked = frameId_;
     }
     state.ok = false;
-    if (state.clip < 0 || stale) {
+    if (!known()) {
         state.target.bind();
         glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
         glClear(GL_COLOR_BUFFER_BIT);
         return;
     }
     MediaPlayer* player = mediaPlayer(state.clip);
-    if (player == nullptr || !ensureMedia(static_cast<size_t>(state.clip))) {
+    if (player == nullptr || !ensureClip(static_cast<size_t>(state.clip))) {
         return;
     }
-    bool playing = false;
-    for (const Layer& layer : comp.layers) {
-        playing = playing || (layer.activeColumn >= 0 && layer.activeColumn < kColumnCount && layer.cells[static_cast<size_t>(layer.activeColumn)] == state.clip);
-    }
+    playShared(state.clip, *player, time_);
     state.target.bind();
-    state.ok = drawMedia(*player, 1.0f, false, playing ? player->lastClock() : time_, nullptr, FitMode::Fill);
+    glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    if (player->texture() != 0 && player->width() > 0 && player->height() > 0) {
+        drawMediaQuad(*player, 1.0f, false, FitMode::Fill);
+        state.ok = true;
+    }
 }
 
 void Engine::prepareNodePicture(const NodePicture& picture, NodePictureState& state, bool thumbnail) {
@@ -254,7 +263,10 @@ void Engine::prepareNodePicture(const NodePicture& picture, NodePictureState& st
         return;
     }
     const int slot = std::clamp(picture.number - 1, 0, 3);
-    if (picture.kind == NodePictureKind::Spout) {
+    if (offline_) {
+        ++offlineSkippedLive_;
+        state.ok = false;
+    } else if (picture.kind == NodePictureKind::Spout) {
         prepareSpout(slot);
         state.target.bind();
         state.ok = drawSpout(slot, 1.0f, FitMode::Fill);
@@ -298,9 +310,17 @@ void Engine::prepareNodeInputs(const NodeInputs& inputs, bool thumbnail) {
     }
 }
 
+bool Engine::nodeInputsLoaded(const NodeInputs& inputs) {
+    prepareNodeInputs(inputs);
+    return std::none_of(inputs.pictures.begin(), inputs.pictures.end(), [this](const NodePicture& picture) {
+        const auto found = nodePictures_.find(picture.key());
+        return found != nodePictures_.end() && !found->second.ok && found->second.loading();
+    });
+}
+
 void Engine::releaseNodePictures(bool all) {
     for (auto it = nodePictures_.begin(); it != nodePictures_.end();) {
-        const unsigned long long idle = nodePictures_.size() >= kMaxOpenNodePictures ? 2 : kNodePictureIdleFrames;
+        const unsigned long long idle = nodePictures_.size() >= kMaxOpenNodePictures ? 2 : (nodePictures_.size() > kManyNodePictures ? kNodePictureShortIdle : kNodePictureIdleFrames);
         if (all || (frameId_ > it->second.used && frameId_ - it->second.used > idle)) {
             it->second.release();
             it = nodePictures_.erase(it);

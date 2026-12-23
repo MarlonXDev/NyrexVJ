@@ -165,7 +165,7 @@ std::string copyEffectFragment(const GraphDocument& graph, const std::vector<int
     return envelope("effect", json::parse(graphToJson(part)));
 }
 
-PasteResult pasteEffectFragment(GraphDocument& graph, const std::string& text, float x, float y) {
+PasteResult pasteEffectFragment(GraphDocument& graph, const std::string& text, float x, float y, const GraphDocument* whole) {
     PasteResult result;
     json inner;
     if (!parseEnvelope(text, "effect", inner, result.error)) {
@@ -178,6 +178,15 @@ PasteResult pasteEffectFragment(GraphDocument& graph, const std::string& text, f
         return result;
     }
     GraphDocument work = graph;
+    GraphDocument taken;
+    const GraphDocument* const own = &graph;
+    for (const GraphDocument* used : {own, whole}) {
+        for (size_t i = 0; used != nullptr && i < used->subgraphs.size(); ++i) {
+            if (taken.findSubgraph(used->subgraphs[i].name) == nullptr) {
+                taken.subgraphs.emplace_back().name = used->subgraphs[i].name;
+            }
+        }
+    }
     std::map<std::string, std::string> renamed;
     for (const GraphDocument& body : fragment.subgraphs) {
         const GraphDocument* existing = work.findSubgraph(body.name);
@@ -185,12 +194,13 @@ PasteResult pasteEffectFragment(GraphDocument& graph, const std::string& text, f
             renamed[body.name] = body.name;
             continue;
         }
-        if (work.subgraphs.size() >= kMaxSubgraphs) {
+        if (taken.subgraphs.size() >= kMaxSubgraphs) {
             result.error = "Too many groups in the effect: " + std::to_string(kMaxSubgraphs);
             return result;
         }
         GraphDocument copy = body;
-        copy.name = uniqueSubgraphName(work, body.name);
+        copy.name = uniqueSubgraphName(taken, body.name);
+        taken.subgraphs.emplace_back().name = copy.name;
         for (GraphNode& node : copy.nodes) {
             if (!node.ref.empty()) {
                 const auto it = renamed.find(node.ref);

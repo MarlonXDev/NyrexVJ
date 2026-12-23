@@ -9,6 +9,7 @@
 namespace nvj {
 
 constexpr unsigned long long kShaderRestartGapFrames = 3;
+constexpr unsigned long long kShaderPreparedGapFrames = 120;
 constexpr unsigned long long kShaderIdleReleaseFrames = 240;
 constexpr double kShaderRestartBackSeconds = 0.25;
 

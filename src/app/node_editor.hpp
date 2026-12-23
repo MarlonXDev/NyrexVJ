@@ -44,6 +44,8 @@ struct NodeEditorState {
     bool examplesOpen = false;
     std::vector<std::string> fonts;
     double fontsAt = -1.0e9;
+    std::vector<std::string> cubes;
+    double cubesAt = -1.0e9;
     bool hasGraph = false;
     std::string stem;
     GraphDocument graph;
@@ -157,6 +159,7 @@ struct NodeEditorState {
 };
 
 GraphDocument nodeEditorRoot(const NodeEditorState& s);
+bool saveNodeEditor(NodeEditorState& s);
 void nodeEditorStatus(NodeEditorState& s, const std::string& text);
 bool nodeHasPanel(const std::string& type);
 bool openExampleGraph(NodeEditorState& s, const ExampleGraph& example);

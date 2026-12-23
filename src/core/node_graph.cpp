@@ -478,6 +478,14 @@ GroupInterface groupInterface(const GraphDocument& body) {
     return face;
 }
 
+std::vector<float> groupInputValues(const GraphDocument& body) {
+    std::vector<float> values;
+    for (const GroupPort& port : groupInterface(body).inputs) {
+        values.push_back(port.value);
+    }
+    return values;
+}
+
 std::string groupTypeFor(const GraphDocument& body) {
     const GroupInterface face = groupInterface(body);
     if (face.inputs.size() > kMaxGroupPorts || face.outputs.size() > kMaxGroupPorts) {
@@ -485,7 +493,7 @@ std::string groupTypeFor(const GraphDocument& body) {
     }
     std::string key = cleanLabel(body.name) + "|";
     for (const GroupPort& port : face.inputs) {
-        key += "i" + std::to_string(static_cast<int>(port.type)) + ":" + port.name + ":" + std::to_string(port.value) + ";";
+        key += "i" + std::to_string(static_cast<int>(port.type)) + ":" + port.name + ";";
     }
     for (const GroupPort& port : face.outputs) {
         key += "o" + std::to_string(static_cast<int>(port.type)) + ":" + port.name + ";";
@@ -641,11 +649,11 @@ int refreshGroupNodes(GraphDocument& graph) {
             }
             return -1;
         };
-        std::vector<float> values(after->inputs.size(), 0.0f);
+        std::vector<float> values = groupInputValues(*body);
+        values.resize(after->inputs.size(), 0.0f);
         std::vector<int> inputMap(before ? before->inputs.size() : 0, -1);
         std::vector<int> outputMap(before ? before->outputs.size() : 0, -1);
         for (size_t k = 0; k < after->inputs.size(); ++k) {
-            values[k] = after->inputs[k].value;
             const int old = before ? matchPort(before->inputs, after->inputs[k]) : -1;
             if (old >= 0) {
                 inputMap[static_cast<size_t>(old)] = static_cast<int>(k);
@@ -728,9 +736,7 @@ std::string makeGroupNode(GraphDocument& target, const GraphDocument& body, floa
     node.ref = body.name;
     node.x = std::isfinite(x) ? x : 0.0f;
     node.y = std::isfinite(y) ? y : 0.0f;
-    for (const PortSpec& port : spec->inputs) {
-        node.values.push_back(port.value);
-    }
+    node.values = groupInputValues(body);
     target.nodes.push_back(std::move(node));
     nodeId = target.nodes.back().id;
     return std::string();
@@ -1468,6 +1474,10 @@ bool parseNodes(const json& nodes, GraphDocument& result, std::string& error, co
             }
         }
         const size_t given = node.values.size();
+        if (const GraphDocument* found = table != nullptr && isGroupType(node.type) ? table->findSubgraph(node.ref) : nullptr) {
+            const std::vector<float> usual = groupInputValues(*found);
+            node.values.insert(node.values.end(), usual.begin() + static_cast<std::ptrdiff_t>(std::min(given, usual.size())), usual.end());
+        }
         fillNodeValues(*spec, node.values);
         for (size_t i = 0; i < given; ++i) {
             node.values[i] = clampNodeValue(*spec, i, node.values[i]);

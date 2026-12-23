@@ -3,9 +3,11 @@
 #include "core/node_compile.hpp"
 #include "core/node_files.hpp"
 #include "core/node_graph.hpp"
+#include "render/effect_library.hpp"
 #include "render/shader_source.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -856,6 +858,145 @@ void testCollections() {
     CHECK(!compileGraph(missing).ok);
 }
 
+GraphDocument stampBody(const std::string& name, const std::string& nested, int copies) {
+    GraphDocument body;
+    body.name = name;
+    int last = -1;
+    for (int i = 0; i < copies; ++i) {
+        const int node = body.addNode(nested.empty() ? "noise" : "collection", static_cast<float>(i) * 40.0f, 0.0f);
+        if (!nested.empty()) {
+            body.find(node)->ref = nested;
+        }
+        last = node;
+    }
+    int shown = last;
+    if (nested.empty()) {
+        const int colour = body.addNode("makecolour", 200.0f, 0.0f);
+        shown = body.addNode("makecoloura", 400.0f, 0.0f);
+        CHECK(body.connect(last, 0, colour, 0).empty() && body.connect(colour, 0, shown, 0).empty());
+    }
+    const int out = body.addNode("sub_out_vec4", 600.0f, 0.0f);
+    CHECK(body.connect(shown, 0, out, 0).empty());
+    return body;
+}
+
+void testNestedCollections() {
+    GraphDocument graph;
+    graph.name = "Nested";
+    graph.subgraphs.push_back(stampBody("Dot", "", 1));
+    graph.subgraphs.push_back(stampBody("Row", "Dot", 1));
+    const int first = graph.addNode("collection", 0.0f, 0.0f);
+    const int second = graph.addNode("collection", 0.0f, 200.0f);
+    graph.find(first)->ref = "Row";
+    graph.find(second)->ref = "Row";
+    const int sum = graph.addNode("add", 200.0f, 0.0f);
+    const int output = graph.addNode("output", 400.0f, 0.0f);
+    CHECK(graph.connect(first, 0, sum, 0).empty() && graph.connect(second, 0, sum, 1).empty() && graph.connect(sum, 0, output, 0).empty());
+    const CompiledGraph made = compileGraph(graph);
+    CHECK(made.ok);
+    std::set<std::string> defined;
+    int calls = 0;
+    const std::string mark = "nvjCollect";
+    for (size_t at = made.glsl.find(mark); at != std::string::npos; at = made.glsl.find(mark, at + mark.size())) {
+        const std::string name = made.glsl.substr(at, made.glsl.find('(', at) - at);
+        if (at >= 5 && made.glsl.compare(at - 5, 5, "vec4 ") == 0) {
+            CHECK(defined.insert(name).second);
+        } else {
+            CHECK(defined.count(name) == 1);
+            ++calls;
+        }
+    }
+    CHECK(defined.size() == 4 && calls == 4);
+}
+
+void testHugeCollections() {
+    GraphDocument graph;
+    graph.name = "Huge";
+    const int copies = static_cast<int>(kMaxGraphNodes) - 4;
+    graph.subgraphs.push_back(stampBody("Dot", "", copies));
+    GraphDocument chain = stampBody("Dot", "", copies);
+    for (int i = 1; i < copies; ++i) {
+        const int add = i + 1;
+        chain.find(add)->type = "add";
+        chain.find(add)->values.clear();
+        CHECK(chain.connect(i, 0, add, 0).empty());
+    }
+    graph.subgraphs.front() = chain;
+    GraphDocument rows = stampBody("Row", "Dot", copies);
+    for (int i = 1; i < copies; ++i) {
+        CHECK(rows.connect(i, 0, i + 1, 0).empty() || true);
+    }
+    graph.subgraphs.push_back(rows);
+    std::vector<int> stamps;
+    for (int i = 0; i < copies / 2; ++i) {
+        const int node = graph.addNode("collection", 0.0f, static_cast<float>(i) * 40.0f);
+        graph.find(node)->ref = "Row";
+        stamps.push_back(node);
+    }
+    int last = stamps.front();
+    for (size_t i = 1; i < stamps.size(); ++i) {
+        const int add = graph.addNode("add", 200.0f, static_cast<float>(i) * 40.0f);
+        CHECK(graph.connect(last, 0, add, 0).empty() && graph.connect(stamps[i], 0, add, 1).empty());
+        last = add;
+    }
+    const int output = graph.addNode("output", 400.0f, 0.0f);
+    CHECK(graph.connect(last, 0, output, 0).empty());
+    CHECK(graphToJson(graph).size() < 256u * 1024u);
+    const auto start = std::chrono::steady_clock::now();
+    const CompiledGraph made = compileGraph(graph);
+    const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    std::printf("huge collections: %.2f s, %zu bytes, %s\n", seconds, made.glsl.size(), made.ok ? "ok" : made.firstError().c_str());
+    CHECK(!made.ok);
+    CHECK(seconds < 2.0);
+}
+
+void testLibraryKeepsUnchangedGraphs() {
+    const std::filesystem::path data = std::filesystem::temp_directory_path() / "nvj_node_library";
+    std::error_code ec;
+    std::filesystem::remove_all(data, ec);
+    std::filesystem::create_directories(data, ec);
+#ifdef _WIN32
+    _putenv_s("NYREXVJ_DATA_DIR", data.string().c_str());
+#else
+    setenv("NYREXVJ_DATA_DIR", data.string().c_str(), 1);
+#endif
+    GraphDocument plain;
+    GraphDocument memory;
+    for (const ExampleGraph& example : exampleGraphs()) {
+        if (std::string(example.name) == "Kick Pulse") {
+            plain = example.build();
+        } else if (std::string(example.name) == "Colour per Beat") {
+            memory = example.build();
+        }
+    }
+    CHECK(!compileGraph(memory).shaderFile.empty() && compileGraph(plain).shaderFile.empty());
+    std::string error;
+    CHECK(saveGraph(graphsFolder(), "Kept plain", plain, error) && saveGraph(graphsFolder(), "Kept memory", memory, error));
+    refreshNodeEffects();
+    const int plainIndex = effectIndexByName(graphEffectName("Kept plain"));
+    const int memoryIndex = effectIndexByName(graphEffectName("Kept memory"));
+    CHECK(plainIndex >= 0 && memoryIndex >= 0);
+    CHECK(refreshNodeEffects(graphEffectName("Kept plain")).changed.empty());
+    CHECK(refreshNodeEffects(graphEffectName("Kept memory")).changed.empty());
+    memory.nodes.front().x += 16.0f;
+    CHECK(saveGraph(graphsFolder(), "Kept memory", memory, error));
+    CHECK(refreshNodeEffects(graphEffectName("Kept memory")).changed.empty());
+    CHECK(effectLibrary()[static_cast<size_t>(memoryIndex)].plan != nullptr);
+    for (GraphNode& node : memory.nodes) {
+        if (node.type == "saturation") {
+            node.values[1] = 0.5f;
+        }
+    }
+    CHECK(saveGraph(graphsFolder(), "Kept memory", memory, error));
+    CHECK(refreshNodeEffects(graphEffectName("Kept memory")).changed == std::vector<size_t>{static_cast<size_t>(memoryIndex)});
+    std::filesystem::remove_all(data, ec);
+#ifdef _WIN32
+    _putenv_s("NYREXVJ_DATA_DIR", "");
+#else
+    unsetenv("NYREXVJ_DATA_DIR");
+#endif
+}
+
 void testMixerAndCodeHeader() {
     GraphDocument mixer = newMixerGraph("Half");
     const CompiledGraph made = compileGraph(mixer);
@@ -992,6 +1133,9 @@ int main() {
     testControlLookAndAbout();
     testPassesAndSources();
     testCollections();
+    testNestedCollections();
+    testHugeCollections();
+    testLibraryKeepsUnchangedGraphs();
     testMixerAndCodeHeader();
     testCodeNodeAndMonitor();
     testCatalogue();

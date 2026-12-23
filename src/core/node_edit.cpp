@@ -174,6 +174,35 @@ NodeChange changeNodeKind(GraphDocument& graph, int id, const std::string& type)
     return change;
 }
 
+GraphDocument graphWithLevel(const GraphDocument& root, const std::string& group, const GraphDocument& level) {
+    GraphDocument whole = root;
+    whole.controls = level.controls;
+    whole.author = level.author;
+    whole.credits = level.credits;
+    whole.license = level.license;
+    whole.locked = level.locked;
+    size_t at = 0;
+    while (at < whole.subgraphs.size() && whole.subgraphs[at].name != group) {
+        ++at;
+    }
+    if (at == whole.subgraphs.size()) {
+        return whole;
+    }
+    for (const GraphDocument& made : level.subgraphs) {
+        if (whole.findSubgraph(made.name) == nullptr) {
+            whole.subgraphs.insert(whole.subgraphs.begin() + static_cast<std::ptrdiff_t>(at), made);
+            ++at;
+        }
+    }
+    GraphDocument& body = whole.subgraphs[at];
+    body.nodes = level.nodes;
+    body.links = level.links;
+    body.nextId = level.nextId;
+    body.comments = level.comments;
+    refreshAllGroupNodes(whole);
+    return whole;
+}
+
 bool readNumberInput(const std::string& text, float current, float& value) {
     const size_t first = text.find_first_not_of(" \t");
     if (first == std::string::npos) {

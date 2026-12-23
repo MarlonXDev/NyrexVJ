@@ -474,6 +474,16 @@ void App::buildNodesTest(const std::function<void(const std::string&)>& shot) {
         eventsOpen_ = true;
         ImGui::SetWindowFocus("###eventWindow");
     }, 14);
+    add([]() {
+        ImGui::SetWindowPos("###eventWindow", ImVec2(60.0f, 24.0f));
+        ImGui::SetWindowSize("###eventWindow", ImVec2(1000.0f, 870.0f));
+        ImGui::SetWindowFocus("###eventWindow");
+    }, 6);
+    add([this]() {
+        if (ImGuiWindow* window = ImGui::FindWindowByName("###eventWindow")) {
+            ImGui::SetScrollY(window, window->Scroll.y + eventCanvas_.origin.y - window->Pos.y - 60.0f);
+        }
+    }, 6);
     drag([this]() { return onCanvas(eventCanvas_, 80.0f, 256.0f + kCanvasTitleHeight * 0.5f); }, [this]() { return onCanvas(eventCanvas_, 80.0f + 101.0f, 256.0f + kCanvasTitleHeight * 0.5f + 37.0f); });
     add(nullptr, 3, [this, record]() {
         const EventNode& node = eventEdit_.nodes[2];

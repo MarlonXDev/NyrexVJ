@@ -1319,14 +1319,35 @@ void Engine::reloadShaderClips(const std::vector<size_t>& indices) {
         if (index >= clips_.size()) {
             continue;
         }
-        releaseClipProgram(clips_[index]);
-        clips_[index] = ClipProgram{};
         forgetPrepared(ProgramKind::Clip, std::to_string(index));
-        clearShaderStates(static_cast<int>(index));
+        if (clips_[index].ready() && asyncPrograms_ && !offline_ && clipLibrary()[index].error.empty()) {
+            clips_[index].stale = true;
+            clips_[index].staleSince = frameId_;
+        } else {
+            dropClip(index);
+        }
         if (std::find(reloadThumbs_.begin(), reloadThumbs_.end(), index) == reloadThumbs_.end()) {
             reloadThumbs_.push_back(index);
         }
     }
+}
+
+void Engine::dropClip(size_t index) {
+    releaseClipProgram(clips_[index]);
+    clips_[index] = ClipProgram{};
+    clearShaderStates(static_cast<int>(index));
+}
+
+void Engine::dropEffect(size_t index) {
+    EffectProgram& effect = effects_[index];
+    if (effect.id) {
+        glDeleteProgram(effect.id);
+    }
+    for (const PassProgram& pass : effect.passes) {
+        glDeleteProgram(pass.id);
+    }
+    effect = EffectProgram{};
+    clearShaderStates(kEffectStateBase + static_cast<int>(index));
 }
 
 void Engine::syncEffects() {
@@ -1342,18 +1363,14 @@ void Engine::reloadNodeEffects(const std::vector<size_t>& indices) {
         if (index >= effects_.size() || index >= library.size()) {
             continue;
         }
-        if (!library[index].error.empty() && (effects_[index].id || !effects_[index].passes.empty())) {
-            continue;
-        }
-        if (effects_[index].id) {
-            glDeleteProgram(effects_[index].id);
-        }
-        for (const PassProgram& pass : effects_[index].passes) {
-            glDeleteProgram(pass.id);
-        }
-        effects_[index] = EffectProgram{};
         forgetPrepared(ProgramKind::Effect, std::to_string(index));
-        clearShaderStates(kEffectStateBase + static_cast<int>(index));
+        const bool keeps = effects_[index].ready() && !library[index].error.empty();
+        if (keeps || (effects_[index].ready() && asyncPrograms_ && !offline_)) {
+            effects_[index].stale = !keeps;
+            effects_[index].staleSince = frameId_;
+        } else {
+            dropEffect(index);
+        }
     }
 }
 
@@ -2160,6 +2177,7 @@ GeneratorFrame Engine::generatorFrame(const Layer& source, float scale, double c
     frame.beatsPerBar = comp.beatsPerBar;
     frame.title = trackTitle_;
     frame.lineup = &lineUpPass_->shown.tokens;
+    frame.wall = static_cast<long long>(std::chrono::system_clock::to_time_t(wallNow()));
     if (clipTimecodeRunning_[0]) {
         frame.timecodeSeconds = clipTimecodeSeconds_[0];
         frame.timecodeFps = clipTimecodeFps_[0];
@@ -3053,6 +3071,11 @@ ScenePlayer* Engine::scenePlayer(int clip) {
     return isSceneClip(clip) ? scenes_[static_cast<size_t>(clip)].get() : nullptr;
 }
 
+bool Engine::replaceable(unsigned long long staleSince, const NodeInputs& inputs) {
+    constexpr unsigned long long kPatienceFrames = 180;
+    return offline_ || inputs.pictures.empty() || frameId_ - staleSince > kPatienceFrames || nodeInputsLoaded(inputs);
+}
+
 bool Engine::ensureClip(size_t index) {
     if (index >= clips_.size()) {
         return false;
@@ -3086,11 +3109,17 @@ bool Engine::ensureClip(size_t index) {
         return true;
     }
     ClipProgram& clip = clips_[index];
-    if (clip.tried) {
+    if (clip.tried && !clip.stale) {
         return clip.ready();
     }
     if (!clipPrepared(index)) {
-        return false;
+        return clip.stale;
+    }
+    if (clip.stale) {
+        if (clipLibrary()[index].plan && !replaceable(clip.staleSince, clipLibrary()[index].plan->node)) {
+            return true;
+        }
+        dropClip(index);
     }
     forgetPrepared(ProgramKind::Clip, std::to_string(index));
     clip.tried = true;
@@ -3209,6 +3238,7 @@ bool Engine::buildAdvancedClip(size_t index, const ClipDef& def, ClipProgram& cl
         return false;
     }
     clip.passes = std::move(passes);
+    clip.plan = def.plan;
     return true;
 }
 
@@ -3217,11 +3247,17 @@ bool Engine::ensureEffect(size_t index) {
         return false;
     }
     EffectProgram& effect = effects_[index];
-    if (effect.tried) {
-        return effect.id != 0 || !effect.passes.empty();
+    if (effect.tried && !effect.stale) {
+        return effect.ready();
     }
     if (!effectPrepared(index)) {
-        return false;
+        return effect.stale;
+    }
+    if (effect.stale) {
+        if (!replaceable(effect.staleSince, effectLibrary()[index].node)) {
+            return true;
+        }
+        dropEffect(index);
     }
     forgetPrepared(ProgramKind::Effect, std::to_string(index));
     effect.tried = true;
@@ -3283,6 +3319,7 @@ bool Engine::ensureEffect(size_t index) {
     effect.alphaSource = glGetUniformLocation(program, "uAlphaSource");
     effect.usesPrevious = def.usesPrevious;
     effect.node = def.isGraph ? nodeLocationsFor(program) : NodeLocations{};
+    effect.inputs = def.node;
     return true;
 }
 
@@ -5611,11 +5648,17 @@ void Engine::nudgeBeat(float amount) {
 
 void Engine::setMixer(const std::string& name, const std::string& body, const std::array<float, kParamCount>& controls, const std::string& error, const NodeInputs& inputs) {
     MixerProgram& mixer = mixers_[name];
-    if (mixer.body == body && mixer.error == error && mixer.controls == controls) {
+    if (mixer.body == body && mixer.error == error) {
+        mixer.controls = controls;
+        mixer.inputs = inputs;
         return;
     }
     if (mixer.id) {
-        glDeleteProgram(mixer.id);
+        dropReplacedMixer(name);
+        replacedMixers_[name] = mixer;
+    }
+    if (!error.empty() || !asyncPrograms_ || offline_) {
+        dropReplacedMixer(name);
     }
     forgetPrepared(ProgramKind::Mixer, name);
     mixer = MixerProgram{};
@@ -5634,7 +5677,16 @@ void Engine::removeMixer(const std::string& name) {
     if (found->second.id) {
         glDeleteProgram(found->second.id);
     }
+    dropReplacedMixer(name);
     mixers_.erase(found);
+}
+
+void Engine::dropReplacedMixer(const std::string& name) {
+    const auto found = replacedMixers_.find(name);
+    if (found != replacedMixers_.end()) {
+        glDeleteProgram(found->second.id);
+        replacedMixers_.erase(found);
+    }
 }
 
 std::vector<std::string> Engine::mixerNames() const {
@@ -5664,8 +5716,10 @@ const Engine::MixerProgram* Engine::readyMixer(const std::string& name) {
     }
     if (!mixer.id) {
         if (!mixerPrepared(name, mixer.body)) {
-            return nullptr;
+            const auto before = replacedMixers_.find(name);
+            return before != replacedMixers_.end() ? &before->second : nullptr;
         }
+        dropReplacedMixer(name);
         forgetPrepared(ProgramKind::Mixer, name);
         std::string error;
         mixer.id = buildProgram(clipVertexSource(), assembleMixerSource(mixer.body), &error);
@@ -6828,11 +6882,15 @@ bool Engine::allocateShaderState(ShaderPassState& state, size_t clipIndex, const
 void Engine::drawShaderInstance(size_t clipIndex, int instance, const std::array<float, 3>& colorA, const std::array<float, 3>& colorB, bool rainbow, float scale, double clock, const RenderTarget& target, const ShaderValues& stored) {
     ClipProgram& clip = clips_[clipIndex];
     const ClipDef& def = clipLibrary()[clipIndex];
+    if (!clip.plan) {
+        return;
+    }
+    const ShaderPlan& plan = *clip.plan;
     ShaderPassState& state = shaderStates_[instance];
     if (!state.matches(clipIndex, target.width, target.height)) {
         std::string error;
         std::string note;
-        if (!allocateShaderState(state, clipIndex, *def.plan, target.width, target.height, error, note)) {
+        if (!allocateShaderState(state, clipIndex, plan, target.width, target.height, error, note)) {
             if (clip.runtimeError != error) {
                 logLine("Shader '" + def.name + "': " + error);
             }
@@ -6849,26 +6907,29 @@ void Engine::drawShaderInstance(size_t clipIndex, int instance, const std::array
         }
         state.lastDrawn = frameId_;
         state.lastClock = clock;
-    } else if (state.restart || frameId_ - state.lastDrawn > kShaderRestartGapFrames || clock < state.lastClock - kShaderRestartBackSeconds) {
+    } else if (state.restart || frameId_ - state.lastDrawn > restartGap() || clock < state.lastClock - kShaderRestartBackSeconds) {
         state.clear();
     }
     clip.runtimeError.clear();
-    const ShaderValues values = resolveShaderValues(*def.plan, stored);
+    const ShaderValues values = resolveShaderValues(plan, stored);
     if (!clip.passes.empty() && clip.passes.back().flash >= 0) {
         flash_ = strobeLight(kStrobeClipKey + instance, strobeClipSettings(values));
     }
-    runShaderPasses(*def.plan, clip.passes, state, colorA, colorB, rainbow, scale, clock, static_cast<float>(beat_), comp.bpm, target, false, values, nullptr, 1.0f);
+    runShaderPasses(plan, clip.passes, state, colorA, colorB, rainbow, scale, clock, static_cast<float>(beat_), comp.bpm, target, false, values, nullptr, 1.0f);
     state.lastDrawn = frameId_;
     state.lastClock = clock;
 }
 
 void Engine::renderShaderThumbnail(size_t clipIndex, const RenderTarget& target) {
-    const ClipDef& def = clipLibrary()[clipIndex];
     ClipProgram& clip = clips_[clipIndex];
+    if (!clip.plan) {
+        return;
+    }
+    const ShaderPlan& plan = *clip.plan;
     ShaderPassState state;
     std::string error;
     std::string note;
-    if (!allocateShaderState(state, clipIndex, *def.plan, target.width, target.height, error, note)) {
+    if (!allocateShaderState(state, clipIndex, plan, target.width, target.height, error, note)) {
         return;
     }
     const Layer defaults;
@@ -6876,7 +6937,7 @@ void Engine::renderShaderThumbnail(size_t clipIndex, const RenderTarget& target)
     constexpr int kWarmFrames = 8;
     for (int k = 0; k < kWarmFrames; ++k) {
         const double clock = 2.6 - static_cast<double>(kWarmFrames - 1 - k) / 30.0;
-        runShaderPasses(*def.plan, clip.passes, state, defaults.colorA, defaults.colorB, false, 1.0f, clock, 2.3f, 128.0f, target, true, resolveShaderValues(*def.plan, unsetShaderValues()), nullptr, 1.0f);
+        runShaderPasses(plan, clip.passes, state, defaults.colorA, defaults.colorB, false, 1.0f, clock, 2.3f, 128.0f, target, true, resolveShaderValues(plan, unsetShaderValues()), nullptr, 1.0f);
     }
     state.destroy();
 }
@@ -6898,7 +6959,7 @@ void Engine::runShaderPasses(const ShaderPlan& plan, const std::vector<PassProgr
         bool drawn = false;
         if (!thumbnail && state.mediaClip[m] >= 0 && isMediaClip(state.mediaClip[m])) {
             const size_t mediaIndex = static_cast<size_t>(state.mediaClip[m]);
-            if (ensureMedia(mediaIndex)) {
+            if (ensureClip(mediaIndex)) {
                 media_[mediaIndex]->touch();
                 drawn = drawMedia(*media_[mediaIndex], 1.0f, false, clock, nullptr);
             }
@@ -7077,7 +7138,7 @@ void Engine::renderClipThumbnails(int maxCount) {
     int done = 0;
     while (!reloadThumbs_.empty() && done < maxCount) {
         const size_t i = reloadThumbs_.back();
-        if (i < clips_.size() && !thumbnailPrograms(i)) {
+        if (i < clips_.size() && (!thumbnailPrograms(i) || (clips_[i].stale && ensureClip(i) && clips_[i].stale))) {
             break;
         }
         reloadThumbs_.pop_back();
@@ -7087,7 +7148,7 @@ void Engine::renderClipThumbnails(int maxCount) {
             glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
             glClear(GL_COLOR_BUFFER_BIT);
             if (ensureClip(i) && !clipLibrary()[i].isRoute() && !clipLibrary()[i].isLineUp()) {
-                if (clipLibrary()[i].isAdvancedShader()) {
+                if (clips_[i].plan) {
                     renderShaderThumbnail(i, clipThumbs_[i]);
                 } else {
                     drawClip(clips_[i], 2.6f, 2.3f, 128.0f, static_cast<float>(kThumbWidth), static_cast<float>(kThumbHeight), defaults.colorA, defaults.colorB, false, 1.0f);
@@ -7121,7 +7182,7 @@ void Engine::renderClipThumbnails(int maxCount) {
             glClear(GL_COLOR_BUFFER_BIT);
             continue;
         }
-        if (clipLibrary()[i].isAdvancedShader()) {
+        if (clips_[i].plan) {
             renderShaderThumbnail(i, clipThumbs_[i]);
         } else {
             drawClip(clips_[i], 2.6f, 2.3f, 128.0f, static_cast<float>(kThumbWidth), static_cast<float>(kThumbHeight), defaults.colorA, defaults.colorB, false, 1.0f);
@@ -7233,7 +7294,7 @@ void Engine::drawLayerSource(int clipIndex, int instance, const Layer& source, c
     } else if (static_cast<size_t>(clipIndex) < generators_.size() && generators_[static_cast<size_t>(clipIndex)]) {
         drawGenerator(static_cast<size_t>(clipIndex), instance, layer, scale, clock, target);
     } else if (liveClip && drawLive(clipDef, scale, fit)) {
-    } else if (clipDef.isAdvancedShader()) {
+    } else if (clips_[static_cast<size_t>(clipIndex)].plan) {
         drawShaderInstance(static_cast<size_t>(clipIndex), instance, layer.colorA, layer.colorB, layer.rainbow, scale, clock, target, playback.values);
     } else if (liveClip || !spoutClip || !drawSpout(clipDef.sceneIndex, scale, fit)) {
         drawClip(clips_[static_cast<size_t>(clipIndex)], static_cast<float>(clock), static_cast<float>(beat_), comp.bpm, static_cast<float>(target.width), static_cast<float>(target.height), layer.colorA, layer.colorB, layer.rainbow, scale);
@@ -7625,11 +7686,11 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
             }
         }
 
-        if (chainDepth_ == 0 && !preparedPass_ && (isDepthEffect(effectLibrary()[static_cast<size_t>(slot.effect)].name) || effectLibrary()[static_cast<size_t>(slot.effect)].node.depth)) {
+        if (chainDepth_ == 0 && !preparedPass_ && (isDepthEffect(effectLibrary()[static_cast<size_t>(slot.effect)].name) || effect.inputs.depth)) {
             captureDepthInput(*in, frameId_);
         }
         if (effectLibrary()[static_cast<size_t>(slot.effect)].isGraph) {
-            prepareNodeInputs(effectLibrary()[static_cast<size_t>(slot.effect)].node);
+            prepareNodeInputs(effect.inputs);
         }
         GLuint pluginTexture = 0;
         bool pluginReady = false;
@@ -7683,7 +7744,7 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
         } else if (isDepthEffect(effectLibrary()[static_cast<size_t>(slot.effect)].name)) {
             bindEffectDepth(effect.id, chainDepth_);
         } else if (effectLibrary()[static_cast<size_t>(slot.effect)].isGraph) {
-            bindNodeInputs(effect.node, effectLibrary()[static_cast<size_t>(slot.effect)].node, nullptr, width / height, false);
+            bindNodeInputs(effect.node, effect.inputs, nullptr, width / height, false);
         }
         if (effect.fxBlend >= 0) {
             glUniform1i(effect.fxBlend, std::clamp(slot.blend, 0, BlendModeCount - 1));
@@ -7821,13 +7882,13 @@ RenderTarget* Engine::runPlanEffect(size_t effectIndex, int stateKey, const Effe
         }
         state.lastDrawn = frameId_;
         state.lastClock = time_;
-    } else if (state.restart || frameId_ - state.lastDrawn > kShaderRestartGapFrames) {
+    } else if (state.restart || frameId_ - state.lastDrawn > restartGap()) {
         state.clear();
     }
     state.started = state.startsKnown && state.starts != chainStarts_;
     state.starts = chainStarts_;
     state.startsKnown = true;
-    if (plan.node.depth) {
+    if (plan.node.depth && chainDepth_ == 0 && !preparedPass_) {
         captureDepthInput(*in, frameId_);
     }
     effect.runtimeError.clear();

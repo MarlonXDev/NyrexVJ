@@ -19,7 +19,7 @@ struct PasteResult {
 };
 
 std::string copyEffectFragment(const GraphDocument& graph, const std::vector<int>& nodes, const std::vector<int>& comments);
-PasteResult pasteEffectFragment(GraphDocument& graph, const std::string& text, float x, float y);
+PasteResult pasteEffectFragment(GraphDocument& graph, const std::string& text, float x, float y, const GraphDocument* whole = nullptr);
 
 std::string copyEventFragment(const EventGraph& graph, const std::vector<int>& nodes, const std::vector<int>& comments);
 PasteResult pasteEventFragment(EventGraph& graph, const std::string& text, float x, float y);

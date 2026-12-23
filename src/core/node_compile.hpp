@@ -34,6 +34,8 @@ struct CompiledGraph {
     std::string firstError() const;
 };
 
+constexpr size_t kMaxCollectionNodes = 4096;
+
 struct CompileOptions {
     size_t limit = kMaxGraphNodes;
     bool passes = false;
@@ -42,6 +44,7 @@ struct CompileOptions {
     NodeInputs* inputs = nullptr;
     std::vector<int>* memory = nullptr;
     bool step = false;
+    size_t* copies = nullptr;
 };
 
 struct MonitorPlace {

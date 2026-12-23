@@ -106,7 +106,7 @@ int Engine::nextColdEffect() const {
             if (cold >= 0) {
                 return;
             }
-            if (slot.effect < 0 || static_cast<size_t>(slot.effect) >= effects_.size() || effects_[static_cast<size_t>(slot.effect)].tried) {
+            if (slot.effect < 0 || static_cast<size_t>(slot.effect) >= effects_.size() || (effects_[static_cast<size_t>(slot.effect)].tried && !effects_[static_cast<size_t>(slot.effect)].stale)) {
                 continue;
             }
             const EffectDef& def = effectLibrary()[static_cast<size_t>(slot.effect)];
@@ -167,7 +167,7 @@ bool Engine::thumbnailPrograms(size_t index) {
     for (size_t i = index; i < clips_.size() && ahead < kThumbnailsAhead; ++i) {
         const ClipDef& def = clipLibrary()[i];
         const bool shader = !(i < scenes_.size() && scenes_[i]) && !(i < media_.size() && media_[i]) && !(i < generators_.size() && generators_[i]) && !def.isRoute() && !def.isClipList() && !def.isLive() && def.kind != ClipKind::SpoutSource;
-        if (!shader || clips_[i].tried) {
+        if (!shader || (clips_[i].tried && !clips_[i].stale)) {
             continue;
         }
         ++ahead;

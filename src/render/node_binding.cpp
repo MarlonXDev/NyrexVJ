@@ -172,6 +172,10 @@ std::shared_ptr<NodeImageJob> NodeImageLoader::request(const std::string& path, 
 NodePictureState::NodePictureState() = default;
 NodePictureState::~NodePictureState() = default;
 
+bool NodePictureState::loading() const {
+    return job != nullptr || (text && text->baking());
+}
+
 void NodePictureState::release() {
     target.destroy();
     if (image != 0) {

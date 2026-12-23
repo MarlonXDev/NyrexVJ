@@ -162,8 +162,8 @@ void Engine::renderNodeMonitor() {
         monitor.ready = false;
         return;
     }
-    if (!ensureEffect(index)) {
-        monitor.waiting = !effects_[index].tried;
+    if (!ensureEffect(index) || effects_[index].stale) {
+        monitor.waiting = effects_[index].stale || !effects_[index].tried;
         monitor.error = effects_[index].error;
         monitor.ready = monitor.ready && monitor.waiting;
         return;

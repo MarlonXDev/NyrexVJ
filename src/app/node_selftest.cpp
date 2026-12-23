@@ -22,6 +22,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <map>
+#include <thread>
 #include <vector>
 
 namespace nvj {
@@ -581,6 +582,111 @@ void testMemory(NodeRun& run, int red, int black) {
     run.check("loading a show starts every memory again", opened[0] <= 1 && opened[1] <= 1, "after loading " + text(opened));
 }
 
+int litPixels(NodeRun& run) {
+    std::vector<unsigned char> bytes;
+    int width = 0;
+    int height = 0;
+    run.engine().readOutput(bytes, width, height);
+    int lit = 0;
+    for (size_t i = 0; i + 3 < bytes.size(); i += 4) {
+        lit += std::max({bytes[i], bytes[i + 1], bytes[i + 2]}) > 200 ? 1 : 0;
+    }
+    return lit;
+}
+
+void testChangesWhileRunning(NodeRun& run, int red, int black) {
+    constexpr int kPatience = 600;
+    const auto wait = [&run]() {
+        run.step(1);
+        std::this_thread::sleep_for(std::chrono::milliseconds(3));
+    };
+    GraphDocument counting = newGraph("nt kept");
+    const int control = counting.addNode("control", 0.0f, 0.0f);
+    counting.controls[0].label = "Pulse";
+    counting.controls[0].value = 0.0f;
+    const int counter = counting.addNode("counter", 0.0f, 0.0f);
+    setConstant(counting, counter, 0, 0.0f);
+    counting.connect(control, 0, counter, 0);
+    const int small = counting.addNode("multiply", 0.0f, 0.0f);
+    counting.connect(counter, 0, small, 0);
+    counting.setValue(small, 1, 0.1f);
+    showNumbers(counting, {{small, 0}});
+    run.clear();
+    const auto slot = [&run]() -> EffectSlot& { return run.engine().comp.layers[0].fx[0]; };
+    setEffect(slot(), run.addEffect("nt kept", counting));
+    run.place(0, black);
+    run.step(2);
+    for (int i = 0; i < 3; ++i) {
+        slot().params[0] = 1.0f;
+        run.step(2);
+        slot().params[0] = 0.0f;
+        run.step(2);
+    }
+    const Rgb before = run.pixel();
+    counting.find(counter)->x += 64.0f;
+    run.addEffect("nt kept", counting);
+    run.step(2);
+    const Rgb after = run.pixel();
+    run.check("moving a node of a running effect keeps its memory", std::abs(before[0] - 77) <= 2 && std::abs(after[0] - before[0]) <= 1, "before " + text(before) + ", after " + text(after));
+
+    const auto paint = [](float green) {
+        GraphDocument graph = newGraph("nt live");
+        const int colour = graph.addNode("colour", 0.0f, 0.0f);
+        setConstant(graph, colour, 0, 0.0f);
+        setConstant(graph, colour, 1, green);
+        setConstant(graph, colour, 2, 0.0f);
+        graph.connect(colour, 0, outputNode(graph), 0);
+        return graph;
+    };
+    run.clear();
+    run.engine().setAsyncPrograms(true);
+    setEffect(slot(), run.addEffect("nt live", paint(0.4f)));
+    run.place(0, red);
+    Rgb now{255, 0, 0};
+    for (int i = 0; i < kPatience && now[0] > 1; ++i) {
+        wait();
+        now = run.pixel();
+    }
+    run.check("an effect that is compiled in the background comes in", now[0] <= 1 && std::abs(now[1] - 102) <= 2, text(now));
+    run.addEffect("nt live", paint(0.8f));
+    int bare = 0;
+    for (int i = 0; i < kPatience && now[1] < 200; ++i) {
+        wait();
+        now = run.pixel();
+        bare += now[0] > 1 ? 1 : 0;
+    }
+    run.check("a changed effect never shows the layer without it", now[1] >= 200 && bare == 0, text(now) + ", " + std::to_string(bare) + " bare frames");
+
+    const auto title = [](float blue) {
+        GraphDocument graph = newGraph("nt title");
+        const int node = graph.addNode("text_picture", 0.0f, 0.0f);
+        graph.find(node)->code = "MMMMM";
+        setConstant(graph, node, 0, 0.5f);
+        setConstant(graph, node, 2, 1.0f - blue);
+        setConstant(graph, node, 3, 0.0f);
+        setConstant(graph, node, 4, blue);
+        graph.connect(node, 0, outputNode(graph), 0);
+        return graph;
+    };
+    run.clear();
+    setEffect(slot(), run.addEffect("nt title", title(0.0f)));
+    run.place(0, black);
+    int lit = 0;
+    for (int i = 0; i < kPatience && lit < 1000; ++i) {
+        wait();
+        lit = litPixels(run);
+    }
+    run.addEffect("nt title", title(1.0f));
+    int empty = 0;
+    for (int i = 0; i < 60; ++i) {
+        wait();
+        empty += litPixels(run) < lit / 2 ? 1 : 0;
+    }
+    run.check("a changed text never leaves a gap", lit >= 1000 && empty == 0, std::to_string(lit) + " lit pixels, " + std::to_string(empty) + " empty frames");
+    run.engine().setAsyncPrograms(false);
+    run.clear();
+}
+
 void testMonitor(NodeRun& run, int red) {
     int looked = 0;
     std::string broken;
@@ -837,6 +943,7 @@ void runNodeSelfTest(Engine& engine, const fs::path& root, const NodeTestRecord&
     testLiveInputsInEveryKind(run, red, black);
     testTextNode(run, black);
     testMemory(run, red, black);
+    testChangesWhileRunning(run, red, black);
     testMonitor(run, red);
     testNumbersAgainstTheCard(run, red);
     const char* folder = std::getenv("NYREXVJ_NODE_PICTURES");

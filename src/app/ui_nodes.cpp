@@ -5,6 +5,7 @@
 #include "app/shortcut_keys.hpp"
 #include "app/ui_common.hpp"
 
+#include "core/color_lut.hpp"
 #include "core/expression.hpp"
 #include "core/graph_clipboard.hpp"
 #include "core/log.hpp"
@@ -26,6 +27,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <map>
 
 namespace nvj {
 
@@ -353,7 +355,10 @@ void loadLevel(NodeEditorState& s, const GraphDocument& root) {
             s.graph.subgraphs.assign(root.subgraphs.begin(), root.subgraphs.begin() + static_cast<std::ptrdiff_t>(index));
             s.graph.controls = root.controls;
             s.graph.mode = root.mode;
-            s.graph.linkLimit = kMaxFlatLinks;
+            s.graph.author = root.author;
+            s.graph.credits = root.credits;
+            s.graph.license = root.license;
+            s.graph.locked = root.locked;
         }
     }
     s.root = root;
@@ -636,7 +641,7 @@ bool writeCurrent(NodeEditorState& s) {
     }
     std::string error;
     if (!saveGraph(graphsFolder(), s.stem, copy, error)) {
-        setStatus(s, error);
+        setStatus(s, trMessage(error));
         return false;
     }
     if (saveGraphShader(pathFromUtf8(shaderDirectory()), s.stem, copy, error)) {
@@ -716,7 +721,7 @@ bool openStem(NodeEditorState& s, const std::string& stem) {
     std::string error;
     const std::filesystem::path file = findGraphPath(graphsFolder(), stem);
     if (file.empty() || !readGraphFile(file, graph, error)) {
-        setStatus(s, error.empty() ? std::string(tr("The effect file was not found")) : error);
+        setStatus(s, error.empty() ? std::string(tr("The effect file was not found")) : trMessage(error));
         return false;
     }
     if (!writeCurrent(s)) {
@@ -724,6 +729,17 @@ bool openStem(NodeEditorState& s, const std::string& stem) {
     }
     loadDocument(s, graph, stem);
     return true;
+}
+
+std::filesystem::path freeFileIn(const std::filesystem::path& folder, const std::filesystem::path& name) {
+    std::error_code ec;
+    std::filesystem::path file = folder / name;
+    for (int n = 2; n < 1000 && std::filesystem::exists(file, ec); ++n) {
+        file = folder / name.stem();
+        file += " " + std::to_string(n);
+        file += name.extension();
+    }
+    return file;
 }
 
 bool createGraph(NodeEditorState& s, const std::string& wanted, const GraphDocument* source, GraphMode kind = GraphMode::Effect) {
@@ -738,7 +754,7 @@ bool createGraph(NodeEditorState& s, const std::string& wanted, const GraphDocum
     graph.name = stem;
     std::string error;
     if (!saveGraph(graphsFolder(), stem, graph, error)) {
-        setStatus(s, error);
+        setStatus(s, trMessage(error));
         return false;
     }
     loadDocument(s, graph, stem);
@@ -762,7 +778,7 @@ bool renameCurrent(NodeEditorState& s, const std::string& wanted) {
     copy.name = target;
     std::string error;
     if (!saveGraph(graphsFolder(), target, copy, error)) {
-        setStatus(s, error);
+        setStatus(s, trMessage(error));
         return false;
     }
     deleteGraph(graphsFolder(), previous, error);
@@ -925,7 +941,8 @@ void copyPicked(NodeEditorState& s, bool cut) {
 }
 
 void pastePicked(NodeEditorState& s, const std::string& text, float x, float y) {
-    const PasteResult result = pasteEffectFragment(s.graph, text, x, y);
+    const GraphDocument whole = assembleRoot(s);
+    const PasteResult result = pasteEffectFragment(s.graph, text, x, y, &whole);
     if (!result.ok) {
         setStatus(s, trMessage(result.error));
         return;
@@ -975,7 +992,7 @@ void groupPicked(NodeEditorState& s) {
         return;
     }
     s.openGroupName = true;
-    const std::string wanted = uniqueSubgraphName(s.graph, "Group");
+    const std::string wanted = uniqueSubgraphName(assembleRoot(s), "Group");
     utf::copyTo(s.groupName, wanted);
 }
 
@@ -989,8 +1006,12 @@ void enterGroup(NodeEditorState& s, const std::string& name) {
         setStatus(s, tr("The group does not exist"));
         return;
     }
+    const bool stored = saveNodeEditor(s);
     s.stack.push_back(name);
     loadLevel(s, root);
+    if (!stored) {
+        s.saved = GraphDocument();
+    }
 }
 
 void leaveGroup(NodeEditorState& s) {
@@ -998,8 +1019,12 @@ void leaveGroup(NodeEditorState& s) {
         return;
     }
     GraphDocument root = assembleRoot(s);
+    const bool stored = saveNodeEditor(s);
     s.stack.pop_back();
     loadLevel(s, root);
+    if (!stored) {
+        s.saved = GraphDocument();
+    }
     s.compiledValid = false;
 }
 
@@ -1540,12 +1565,16 @@ void drawNodeMenu(NodeEditorState& s) {
     }
     if (ImGui::MenuItem(tr("Duplicate"), editorShortcutText(shortcuts::Action::NodeDuplicate).c_str(), false, !spec->isOutput)) {
         duplicatePicked(s);
+        ImGui::EndPopup();
+        return;
     }
     if (ImGui::MenuItem(tr("Group the selection"), editorShortcutText(shortcuts::Action::NodeGroup).c_str(), false, !s.picked.empty())) {
         groupPicked(s);
     }
     if (ImGui::MenuItem(tr("Delete"), editorShortcutText(shortcuts::Action::NodeDelete).c_str(), false, !spec->isOutput)) {
         removeSelected(s);
+        ImGui::EndPopup();
+        return;
     }
     if (ImGui::MenuItem(tr("Rename..."), editorShortcutText(shortcuts::Action::NodeRename).c_str())) {
         startRename(s, s.menuNode);
@@ -1597,6 +1626,8 @@ void drawNodeMenu(NodeEditorState& s) {
     }
     if (ImGui::MenuItem(tr("Pack into a vector or colour"), editorShortcutText(shortcuts::Action::NodePack).c_str(), false, s.picked.size() == 2 || s.picked.size() == 3)) {
         packPicked(s);
+        ImGui::EndPopup();
+        return;
     }
     if (ImGui::MenuItem(tr("Remove all links of the selection"), editorShortcutText(shortcuts::Action::NodeDisconnect).c_str())) {
         disconnectPicked(s);
@@ -1665,10 +1696,7 @@ void drawNodeMenu(NodeEditorState& s) {
                 s.graph.disconnect(s.menuNode, 0);
                 if (GraphNode* target = s.graph.find(s.menuNode)) {
                     target->type = type;
-                    target->values.clear();
-                    if (const NodeSpec* made = findNodeSpec(type)) {
-                        fillNodeValues(*made, target->values);
-                    }
+                    target->values = groupInputValues(*body);
                 }
             }
         }
@@ -1800,7 +1828,8 @@ void drawCommentPopups(NodeEditorState& s) {
         ImGui::SameLine();
         if (ImGui::Button(tr("Group")) || enter) {
             int groupNode = -1;
-            const std::string error = groupSelection(s.graph, s.picked, s.groupName, groupNode);
+            const GraphDocument whole = assembleRoot(s);
+            const std::string error = whole.subgraphs.size() >= kMaxSubgraphs ? "Too many groups in the effect: " + std::to_string(kMaxSubgraphs) : groupSelection(s.graph, s.picked, uniqueSubgraphName(whole, s.groupName), groupNode);
             if (!error.empty()) {
                 setStatus(s, trMessage(error));
             } else {
@@ -1877,7 +1906,7 @@ void finishLink(NodeEditorState& s, const View& view, const ImVec2& mouse) {
         if (error.empty()) {
             connected = true;
         } else {
-            setStatus(s, error);
+            setStatus(s, trMessage(error));
         }
     }
     if (!connected && s.linkRestore && (!s.linkMoved || toPort)) {
@@ -1887,6 +1916,7 @@ void finishLink(NodeEditorState& s, const View& view, const ImVec2& mouse) {
         s.menuLinkNode = s.linkNode;
         s.menuLinkPort = s.linkPort;
         s.menuLinkFromOutput = s.linkFromOutput;
+        s.menuInsertLink = -1;
         s.menuCanvas = ImVec2((mouse.x - view.origin.x - view.pan.x) / view.k, (mouse.y - view.origin.y - view.pan.y) / view.k);
         s.openAddMenu = true;
     }
@@ -2545,19 +2575,11 @@ bool inputLabel(const char* id, std::string& value, size_t capacity, const char*
 }
 
 GraphDocument nodeEditorRoot(const NodeEditorState& s) {
-    if (s.stack.empty()) {
-        return s.graph;
-    }
-    GraphDocument root = s.root;
-    GraphDocument* body = root.findSubgraph(s.stack.back());
-    if (body) {
-        body->nodes = s.graph.nodes;
-        body->links = s.graph.links;
-        body->nextId = s.graph.nextId;
-        body->comments = s.graph.comments;
-        refreshAllGroupNodes(root);
-    }
-    return root;
+    return s.stack.empty() ? s.graph : graphWithLevel(s.root, s.stack.back(), s.graph);
+}
+
+bool saveNodeEditor(NodeEditorState& s) {
+    return s.graph == s.saved || writeCurrent(s);
 }
 
 void nodeEditorStatus(NodeEditorState& s, const std::string& text) {
@@ -2593,7 +2615,7 @@ bool App::importNodeGraph(const std::string& path) {
     std::string name;
     std::string error;
     if (!importGraph(graphsFolder(), pathFromUtf8(path), name, error)) {
-        warn(std::string(tr("Could not import the effect: ")) + error);
+        warn(std::string(tr("Could not import the effect: ")) + trMessage(error));
         return false;
     }
     GraphDocument imported;
@@ -2622,9 +2644,10 @@ void App::drawNodeEditor() {
     }
     NodeEditorState& s = *nodes_;
     if (!nodesOpen_) {
-        if (s.hadFocus || s.hasGraph) {
-            if (writeCurrent(s)) {
-                s.hadFocus = false;
+        if (s.hadFocus) {
+            s.hadFocus = false;
+            if (!saveNodeEditor(s)) {
+                warn(s.status);
             }
             if (!s.syncName.empty() || s.syncTransitions) {
                 syncNodeEffects(s.syncName);
@@ -2756,7 +2779,8 @@ void App::drawNodeEditor() {
         ImGui::SetItemTooltip("%s", tr("Name of the effect. It appears in the library as Node: and the name."));
         nextTool(buttonWidth(tr("Duplicate")));
         if (ImGui::Button(tr("Duplicate"))) {
-            createGraph(s, s.stem + " copy", &s.graph);
+            const GraphDocument whole = nodeEditorRoot(s);
+            createGraph(s, s.stem + " copy", &whole);
         }
         nextTool(buttonWidth(tr("Delete")));
         if (ImGui::Button(tr("Delete"))) {
@@ -2861,7 +2885,7 @@ void App::drawNodeEditor() {
         if (exportGraph(graphsFolder(), s.stem, pathFromUtf8(s.pathBuffer), error)) {
             toast(std::string(tr("Exported: ")) + s.stem);
         } else {
-            setStatus(s, error);
+            setStatus(s, trMessage(error));
         }
     }
     ImGui::EndDisabled();
@@ -2919,7 +2943,7 @@ void App::drawNodeEditor() {
                 s.syncName.clear();
                 s.syncTransitions = false;
             } else {
-                setStatus(s, error);
+                setStatus(s, trMessage(error));
             }
             ImGui::CloseCurrentPopup();
         }
@@ -3054,11 +3078,12 @@ void App::drawNodeEditor() {
                     ImGui::BulletText("%s: %s", tr("Video clip"), node->code.c_str());
                     continue;
                 }
-                const bool there = PathFacts::instance().look(pathFromUtf8(node->code)).file;
-                copyable = copyable || there;
+                const bool lut = node->type == "lut";
+                const bool there = PathFacts::instance().look(lut ? lutDirectory() / pathFromUtf8(node->code) : pathFromUtf8(node->code)).file;
+                copyable = copyable || (there && !lut);
                 ImGui::Bullet();
                 ImGui::SameLine();
-                ImGui::TextColored(there ? ImGui::GetStyleColorVec4(ImGuiCol_Text) : ImVec4(1.0f, 0.45f, 0.4f, 1.0f), "%s: %s", node->type == "lut" ? "LUT" : tr("Picture"), pathToUtf8(pathFromUtf8(node->code).filename()).c_str());
+                ImGui::TextColored(there ? ImGui::GetStyleColorVec4(ImGuiCol_Text) : ImVec4(1.0f, 0.45f, 0.4f, 1.0f), "%s: %s", lut ? "LUT" : tr("Picture"), pathToUtf8(pathFromUtf8(node->code).filename()).c_str());
                 if (there) {
                     ImGui::SetItemTooltip("%s", node->code.c_str());
                 } else {
@@ -3070,22 +3095,22 @@ void App::drawNodeEditor() {
                 const std::filesystem::path folder = graphsFolder() / pathFromUtf8(s.stem + " files");
                 std::error_code ec;
                 std::filesystem::create_directories(folder, ec);
-                int copied = 0;
+                std::map<std::filesystem::path, std::filesystem::path> placed;
                 for (GraphNode* node : fileNodes) {
-                    if (node->type == "video_picture") {
-                        continue;
-                    }
                     const std::filesystem::path from = pathFromUtf8(node->code);
-                    if (!std::filesystem::is_regular_file(from, ec) || from.parent_path() == folder) {
+                    if (node->type != "image" || !std::filesystem::is_regular_file(from, ec) || from.parent_path() == folder) {
                         continue;
                     }
-                    const std::filesystem::path to = folder / from.filename();
-                    std::filesystem::copy_file(from, to, std::filesystem::copy_options::overwrite_existing, ec);
-                    if (!ec) {
-                        node->code = pathToUtf8(to);
-                        ++copied;
+                    if (placed.count(from) == 0) {
+                        const std::filesystem::path to = freeFileIn(folder, from.filename());
+                        if (!std::filesystem::copy_file(from, to, ec)) {
+                            continue;
+                        }
+                        placed[from] = to;
                     }
+                    node->code = pathToUtf8(placed[from]);
                 }
+                const size_t copied = placed.size();
                 toast(std::string(tr("Files copied next to the effect")) + ": " + std::to_string(copied));
             }
             ImGui::EndDisabled();

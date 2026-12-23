@@ -6,7 +6,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <ctime>
 #include <map>
 
 namespace nvj {
@@ -142,6 +141,23 @@ bool Engine::drawnInLayer(int clip) const {
     return known != mediaDrawn_.end() && known->second + 2 >= frameId_;
 }
 
+void Engine::playShared(int clip, MediaPlayer& player, double clock) {
+    if (sparePlayers_ && mediaBusyOnAir(clip)) {
+        return;
+    }
+    if (!sparePlayers_) {
+        mediaAirFrame_.resize(media_.size(), 0);
+        mediaAirFrame_[static_cast<size_t>(clip)] = frameId_;
+    }
+    const auto known = sharedMedia_.find(clip);
+    const bool first = known == sharedMedia_.end() || known->second != frameId_;
+    sharedMedia_[clip] = frameId_;
+    if (first && !drawnInLayer(clip)) {
+        player.setPlayback(ClipPlayback{});
+        player.update(clock, beat_);
+    }
+}
+
 const char* Engine::scenePictureClip(const std::string& name, int& clip) const {
     clip = name.empty() ? -1 : pictureClipIndex(name, frameId_);
     const std::vector<ClipDef>& library = clipLibrary();
@@ -266,11 +282,7 @@ const char* Engine::drawScenePicture(const PictureSource& source, const Layer& l
         return nullptr;
     }
     if (MediaPlayer* player = mediaPlayer(clip)) {
-        if (!drawnInLayer(clip) && !(sparePlayers_ && mediaBusyOnAir(clip))) {
-            const ClipPlayback plain;
-            player->setPlayback(plain);
-            player->update(clock, beat_);
-        }
+        playShared(clip, *player, clock);
         if (player->texture() == 0 || !sizeScenePicture(target, player->width(), player->height())) {
             return player->texture() == 0 ? "The clip for the picture is loading" : failed;
         }
@@ -343,7 +355,8 @@ void Engine::prepareScene(ScenePlayer& player, SceneFrame& frame, const Layer& l
         frame.pictures[i] = scenePicture(scene.pictures[i], layer, instance, clock, view);
     }
     if (!scene.texts.empty() && view != SceneView::Thumbnail) {
-        player.texts().update(scene, liveTextValues(generatorFrame(layer, 1.0f, clock, out_.width, out_.height)), static_cast<long long>(std::time(nullptr)), offline_);
+        const GeneratorFrame words = generatorFrame(layer, 1.0f, clock, out_.width, out_.height);
+        player.texts().update(scene, liveTextValues(words), words.wall, offline_);
     }
 }
 

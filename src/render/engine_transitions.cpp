@@ -129,7 +129,7 @@ bool Engine::ensureCustomTransition(const std::string& name) {
     }
     const bool loaded = loadTransitionPlan(static_cast<size_t>(index));
     if (loaded && !transitionPrepared(name)) {
-        return false;
+        return program.tried && !program.passes.empty() && program.error.empty();
     }
     forgetPrepared(ProgramKind::Transition, name);
     for (const PassProgram& pass : program.passes) {

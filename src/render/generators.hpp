@@ -36,6 +36,7 @@ struct GeneratorFrame {
     double timecodeFps = 25.0;
     std::string title;
     const LineUpTokens* lineup = nullptr;
+    long long wall = -1;
 };
 
 

@@ -457,9 +457,13 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
                 fail(id, "Collections can be inside one other collection, not deeper");
                 return result;
             }
+            *options.copies += found->nodes.size();
+            if (*options.copies > kMaxCollectionNodes) {
+                fail(id, "The groups make the effect too large, the limit is: " + std::to_string(kMaxCollectionNodes));
+                return result;
+            }
             GraphDocument inner = *found;
             inner.mode = graph.mode;
-            inner.subgraphs = table->subgraphs;
             int outs = 0;
             for (GraphNode& member : inner.nodes) {
                 if (isBoundaryInType(member.type)) {
@@ -488,7 +492,9 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
             nested.limit = kMaxFlatNodes;
             CompiledGraph made;
             if (hasGroupNodes(inner)) {
+                inner.subgraphs = table->subgraphs;
                 const FlatGraph flat = flattenGraph(inner);
+                *options.copies += flat.graph.nodes.size();
                 if (!flat.error.empty()) {
                     fail(id, "Collection: " + flat.error);
                     return result;
@@ -502,9 +508,10 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
                 return result;
             }
             std::string text = made.functions + made.effectBody;
-            const std::string tag = "nodeCode";
-            for (size_t at = text.find(tag); at != std::string::npos; at = text.find(tag, at + tag.size() + 8)) {
-                text.insert(at + tag.size(), "C" + std::to_string(id) + "x");
+            for (const std::string tag : {"nodeCode", "nvjCollect"}) {
+                for (size_t at = text.find(tag); at != std::string::npos; at = text.find(tag, at + tag.size())) {
+                    text.insert(at + tag.size(), "C" + std::to_string(id) + "x");
+                }
             }
             const std::string head = "vec4 effect(vec2 uv, vec4 p) {";
             const size_t headAt = text.rfind(head);
@@ -682,6 +689,10 @@ CompiledGraph compileGraphWith(const GraphDocument& graph, const CompileOptions&
     }
     if (options.table == nullptr) {
         options.table = &graph;
+    }
+    size_t copies = 0;
+    if (options.copies == nullptr) {
+        options.copies = &copies;
     }
     if (!hasGroupNodes(graph)) {
         return compileFlat(graph, options);

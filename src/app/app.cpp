@@ -655,6 +655,9 @@ void App::shutdown() {
     netSync_.shutdown(steadyNowSeconds());
     api_.shutdown();
     finishAutosave(3.0);
+    if (nodes_) {
+        saveNodeEditor(*nodes_);
+    }
     if (!recoveryPending()) {
         saveSession(engine_.comp);
     }

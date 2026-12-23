@@ -19,6 +19,7 @@ bool nodeFitsInto(const GraphDocument& graph, const NodeSpec& spec, const GraphL
 bool nodeKindReplaceable(const NodeSpec& spec);
 NodeChange changeNodeKind(GraphDocument& graph, int id, const std::string& type);
 int copyNodeValues(const GraphNode& from, GraphNode& to);
+GraphDocument graphWithLevel(const GraphDocument& root, const std::string& group, const GraphDocument& level);
 bool readNumberInput(const std::string& text, float current, float& value);
 
 }

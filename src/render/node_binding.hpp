@@ -24,6 +24,8 @@ constexpr GLuint kNodeDepthUnit = 26;
 constexpr GLuint kNodePreviousUnit = 27;
 constexpr GLuint kNodeUnitEnd = 28;
 constexpr unsigned long long kNodePictureIdleFrames = 300;
+constexpr unsigned long long kNodePictureShortIdle = 30;
+constexpr size_t kManyNodePictures = 8;
 constexpr size_t kMaxOpenNodePictures = 24;
 
 struct NodeLocations {
@@ -100,6 +102,7 @@ struct NodePictureState {
     bool ok = false;
 
     GLuint texture() const { return image != 0 ? image : target.texture; }
+    bool loading() const;
     void release();
 };
 

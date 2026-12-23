@@ -27,6 +27,7 @@ namespace {
 
 constexpr double kMonitorRebuildSeconds = 0.2;
 constexpr double kFontListSeconds = 5.0;
+constexpr double kCubeListSeconds = 2.0;
 
 constexpr const char* kPlainTitle = "Settings";
 
@@ -148,14 +149,18 @@ void drawTextPanel(NodeEditorState& s, GraphNode& node) {
     ImGui::ColorEdit3("##nodeTextColour", &node.values[base + 2], ImGuiColorEditFlags_Float);
 }
 
-void drawLutPanel(GraphNode& node) {
-    const std::vector<std::string> cubes = listCubeFiles(lutDirectory());
+void drawLutPanel(NodeEditorState& s, GraphNode& node) {
+    const double now = ImGui::GetTime();
+    if (now - s.cubesAt > kCubeListSeconds) {
+        s.cubesAt = now;
+        s.cubes = listCubeFiles(lutDirectory());
+    }
     ImGui::SetNextItemWidth(ui::px(260.0f));
     if (ui::beginCombo("##nodeLut", node.code.empty() ? tr("Choose a .cube file") : node.code.c_str())) {
-        if (cubes.empty()) {
+        if (s.cubes.empty()) {
             ImGui::TextDisabled("%s", tr("No .cube files in the LUT folder yet"));
         }
-        for (const std::string& cube : cubes) {
+        for (const std::string& cube : s.cubes) {
             if (ImGui::Selectable(cube.c_str(), cube == node.code)) {
                 node.code = cube;
             }
@@ -296,7 +301,7 @@ void App::drawNodePanels(NodeEditorState& s) {
         } else if (node->type == "text_picture") {
             drawTextPanel(s, *node);
         } else if (node->type == "lut") {
-            drawLutPanel(*node);
+            drawLutPanel(s, *node);
         } else if (node->type == "osc_address") {
             drawOscPanel(*node, nodeSignals_, settings_.oscEnabled);
         } else if (node->type == "midi_cc" || node->type == "midi_note") {

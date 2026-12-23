@@ -674,6 +674,10 @@ void testTimelineAudit() {
     CHECK(texts(Severity::Warning).find("Audio plugins") != std::string::npos);
     inv.mouse = true;
     CHECK(texts(Severity::Warning).find("mouse") != std::string::npos);
+    CHECK(texts(Severity::Warning).find("time of day") == std::string::npos && texts(Severity::Warning).find("MIDI and OSC nodes") == std::string::npos);
+    inv.wallClock = true;
+    inv.liveNodes = true;
+    CHECK(texts(Severity::Warning).find("time of day") != std::string::npos && texts(Severity::Warning).find("MIDI and OSC nodes") != std::string::npos);
 
     CHECK(nameList({}).empty() && nameList({"a"}) == "a" && nameList({"a", "b"}) == "a, b");
     CHECK(nameList({"a", "b", "c", "d", "e", "f", "g"}) == "a, b, c, d, e, +2");

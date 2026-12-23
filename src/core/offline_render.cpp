@@ -324,6 +324,12 @@ std::vector<Finding> auditShow(const ShowInventory& inv, const JobSpec& spec, co
     if (inv.mouse) {
         out.push_back({Severity::Warning, "Not reproducible", "Animations that follow the mouse stand still in the middle."});
     }
+    if (inv.wallClock) {
+        out.push_back({Severity::Warning, "Not reproducible", "The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same."});
+    }
+    if (inv.liveNodes) {
+        out.push_back({Severity::Warning, "Not reproducible", "MIDI and OSC nodes keep the values they have when the job starts."});
+    }
     if (spec.vrslStrip && spec.width * 9 != spec.height * 16) {
         out.push_back({Severity::Warning, "VRSL strip", "The VRSL strip needs a picture in 16:9."});
     }

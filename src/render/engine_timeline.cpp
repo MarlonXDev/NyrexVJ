@@ -97,6 +97,10 @@ void Engine::warmClip(int clip, double seconds) {
             return;
         }
     }
+    const auto shared = sharedMedia_.find(clip);
+    if (shared != sharedMedia_.end() && shared->second + 2 >= frameId_) {
+        return;
+    }
     const size_t index = static_cast<size_t>(clip);
     if (!isMediaClip(clip)) {
         const ClipDef& def = clipLibrary()[index];

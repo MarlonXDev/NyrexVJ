@@ -506,7 +506,7 @@ bool TextPlayer::draw(GeneratorGl& gl, const GeneratorFrame& frame, int instance
     const float k = textPx / atlas_.pixelHeight;
     const float blockWidth = (doc_.wrap > 0.0f ? doc_.wrap : 1.0f) * static_cast<float>(frame.width);
     if (hasTokens_) {
-        const long long wall = static_cast<long long>(std::time(nullptr));
+        const long long wall = frame.wall >= 0 ? frame.wall : static_cast<long long>(std::time(nullptr));
         const TokenValues values = liveTextValues(frame);
         std::u32string live = text::decodeUtf8(expandTextTokens(doc_.text, values, wall)).text;
         const bool newNames = namesDj_ && upcomingDj_ != values.lineup.next;

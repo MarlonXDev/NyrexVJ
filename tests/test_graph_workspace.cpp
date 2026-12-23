@@ -5,6 +5,7 @@
 #include "core/graph_clipboard.hpp"
 #include "core/graph_workspace.hpp"
 #include "core/node_compile.hpp"
+#include "core/node_edit.hpp"
 #include "core/node_files.hpp"
 #include "core/node_graph.hpp"
 #include "core/node_transition.hpp"
@@ -1158,6 +1159,137 @@ void testRefreshAllGroups() {
     CHECK(compileGraph(g).ok || !compileGraph(g).errors.empty());
 }
 
+GraphDocument levelOf(const GraphDocument& root, const std::string& name) {
+    size_t index = 0;
+    while (index < root.subgraphs.size() && root.subgraphs[index].name != name) {
+        ++index;
+    }
+    GraphDocument level = root.subgraphs[index];
+    level.subgraphs.assign(root.subgraphs.begin(), root.subgraphs.begin() + static_cast<std::ptrdiff_t>(index));
+    level.controls = root.controls;
+    level.mode = root.mode;
+    return level;
+}
+
+GraphDocument twoGroups() {
+    GraphDocument g;
+    g.name = "Levels";
+    const int time = g.addNode("time", 0.0f, 0.0f);
+    const int sine = g.addNode("sine", 200.0f, 0.0f);
+    const int size = g.addNode("abs", 400.0f, 0.0f);
+    const int colour = g.addNode("makecolour", 600.0f, 0.0f);
+    const int alpha = g.addNode("makecoloura", 800.0f, 0.0f);
+    const int output = g.addNode("output", 1000.0f, 0.0f);
+    CHECK(g.connect(time, 0, sine, 0).empty() && g.connect(sine, 0, size, 0).empty() && g.connect(size, 0, colour, 0).empty());
+    CHECK(g.connect(colour, 0, alpha, 0).empty() && g.connect(alpha, 0, output, 0).empty());
+    int first = -1;
+    int second = -1;
+    CHECK(groupSelection(g, {time, sine, size}, "Group", first).empty());
+    CHECK(groupSelection(g, {colour}, "Group", second).empty());
+    CHECK(g.subgraphs.size() == 2 && g.subgraphs[0].name == "Group" && g.subgraphs[1].name == "Group 2");
+    return g;
+}
+
+int nodeOfType(const GraphDocument& graph, const std::string& type) {
+    for (const GraphNode& node : graph.nodes) {
+        if (node.type == type) {
+            return node.id;
+        }
+    }
+    return -1;
+}
+
+void testGroupMadeInsideAGroup() {
+    const GraphDocument root = twoGroups();
+    const CompiledGraph before = compileGraph(root);
+    CHECK(before.ok);
+    GraphDocument level = levelOf(root, "Group");
+    int made = -1;
+    CHECK(groupSelection(level, {nodeOfType(level, "sine"), nodeOfType(level, "abs")}, uniqueSubgraphName(root, "Group"), made).empty());
+    const GraphDocument whole = graphWithLevel(root, "Group", level);
+    CHECK(whole.subgraphs.size() == 3);
+    GraphDocument loaded;
+    std::string error;
+    CHECK(graphFromJson(graphToJson(whole), loaded, error));
+    CHECK(error.empty());
+    CHECK(loaded == whole);
+    const CompiledGraph after = compileGraph(loaded);
+    CHECK(after.ok);
+    CHECK(normalize(after.glsl) == normalize(before.glsl));
+    CHECK(graphWithLevel(whole, "Group", levelOf(whole, "Group")) == whole);
+}
+
+void testGroupPastedInsideAGroup() {
+    const GraphDocument root = twoGroups();
+    int second = -1;
+    for (const GraphNode& node : root.nodes) {
+        second = node.ref == "Group 2" ? node.id : second;
+    }
+    const std::string fragment = copyEffectFragment(root, {second}, {});
+    GraphDocument level = levelOf(root, "Group");
+    const PasteResult pasted = pasteEffectFragment(level, fragment, 0.0f, 300.0f, &root);
+    CHECK(pasted.ok && pasted.nodes.size() == 1);
+    const GraphDocument whole = graphWithLevel(root, "Group", level);
+    CHECK(whole.subgraphs.size() == 3);
+    GraphDocument loaded;
+    std::string error;
+    CHECK(graphFromJson(graphToJson(whole), loaded, error));
+    CHECK(error.empty());
+    CHECK(compileGraph(loaded).ok);
+
+    GraphDocument full = root;
+    while (full.subgraphs.size() < kMaxSubgraphs) {
+        GraphDocument body = full.subgraphs[0];
+        body.name = uniqueSubgraphName(full, "Group");
+        full.subgraphs.push_back(body);
+    }
+    GraphDocument small = levelOf(full, "Group");
+    CHECK(!pasteEffectFragment(small, fragment, 0.0f, 300.0f, &full).ok);
+}
+
+void testControlsChangedInsideAGroup() {
+    GraphDocument root = twoGroups();
+    root.author = "Somebody";
+    GraphDocument level = levelOf(root, "Group");
+    level.author = root.author;
+    level.controls[2].label = "Speed";
+    level.controls[2].value = 0.75f;
+    level.license = "CC BY 4.0";
+    const GraphDocument whole = graphWithLevel(root, "Group", level);
+    CHECK(whole.controls[2].label == "Speed" && whole.controls[2].value == 0.75f);
+    CHECK(whole.author == "Somebody" && whole.license == "CC BY 4.0");
+}
+
+void testGroupTypesDoNotRunOut() {
+    GraphDocument g = twoGroups();
+    GraphDocument* body = g.findSubgraph("Group 2");
+    int input = -1;
+    for (const GraphNode& node : body->nodes) {
+        input = isBoundaryInType(node.type) ? node.id : input;
+    }
+    CHECK(input > 0);
+    for (int i = 0; i < 700; ++i) {
+        g.findSubgraph("Group 2")->setValue(input, 0, static_cast<float>(i) * 0.001f);
+        refreshAllGroupNodes(g);
+    }
+    CHECK(!groupSpecsFull());
+    CHECK(compileGraph(g).ok);
+    GraphDocument body2;
+    body2.name = "Later";
+    const int in = body2.addNode("sub_in_float", 0.0f, 0.0f);
+    const int out = body2.addNode("sub_out_float", 200.0f, 0.0f);
+    body2.setValue(in, 0, 0.5f);
+    CHECK(body2.connect(in, 0, out, 0).empty());
+    std::string stored;
+    CHECK(addSubgraph(g, body2, stored).empty());
+    int node = -1;
+    CHECK(addGroupNode(g, stored, 0.0f, 0.0f, node).empty());
+    CHECK(g.find(node) != nullptr && g.find(node)->values.size() == 1 && g.find(node)->values[0] == 0.5f);
+    g.findSubgraph(stored)->setValue(in, 0, 0.125f);
+    CHECK(addGroupNode(g, stored, 0.0f, 0.0f, node).empty());
+    CHECK(g.find(node)->values[0] == 0.125f);
+}
+
 }
 
 double medianMilliseconds(int runs, const std::function<void()>& work) {
@@ -1330,5 +1462,9 @@ int main(int argc, char** argv) {
     testClipboardGroups();
     testClipboardEventAndGeometry();
     testRefreshAllGroups();
+    testGroupMadeInsideAGroup();
+    testGroupPastedInsideAGroup();
+    testControlsChangedInsideAGroup();
+    testGroupTypesDoNotRunOut();
     return testing::finish();
 }

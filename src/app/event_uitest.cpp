@@ -10,6 +10,8 @@
 #include "core/text_doc.hpp"
 #include "core/utf.hpp"
 #include "render/clip_library.hpp"
+#include "scene3d/scene_doc.hpp"
+#include "scene3d/scene_pack.hpp"
 
 #include <glad/gl.h>
 #include <imgui.h>
@@ -46,11 +48,16 @@ struct EventTestState {
     std::unique_ptr<Composition> comp;
     EventGraph graph;
     std::array<int, 4> clips{-1, -1, -1, -1};
+    int stage = -1;
     Language language = Language::English;
     fs::path recordings;
     std::string recordFolder;
     bool records = false;
 };
+
+fs::path stageFile() {
+    return pathFromUtf8(clipsDirectory()) / "Event Stage.nyxclip";
+}
 
 fs::path pictureFile(const char* name) {
     return pathFromUtf8(mediaDirectory()) / (std::string(name) + ".png");
@@ -524,6 +531,45 @@ void App::buildEventNightTest(const UiTestAdd& step, const UiTestRecord& write, 
     add([this]() { openSettingsAt(SettingsHit{SettingsOutput, "Still picture and emergency picture", "Emergency picture"}); }, 40);
     both("event-settings");
 
+    const auto namesBuilt = [this, state]() {
+        ScenePlayer* player = engine_.scenePlayer(state->stage);
+        return player != nullptr ? player->texts().builds() : static_cast<size_t>(0);
+    };
+    add([this, state]() {
+        ScenePack pack;
+        pack.doc = makeDefaultDoc();
+        pack.doc.objects = {makeDefaultObject(PrimitiveKind::Text)};
+        pack.doc.objects.front().text.text = "{dj}";
+        std::error_code ec;
+        std::string error;
+        fs::create_directories(stageFile().parent_path(), ec);
+        writeScenePackFile(stageFile(), pack, error);
+        rescanLibrary();
+        engine_.syncLibrary();
+        state->stage = clipIndexByName(packClipName("Event Stage"));
+        engine_.comp.layers[1].setCell(0, state->stage);
+        engine_.comp.decks[1] = DeckData{};
+        engine_.comp.decks[1].layers[0].setCell(0, state->clips[3]);
+        engine_.comp.decks[1].layers[1].setCell(0, state->stage);
+        engine_.comp.deckUsed[1] = true;
+        engine_.comp.lineup.entries.back().deck = 1;
+        engine_.comp.lineup.entries.back().column = 0;
+        engine_.comp.deckSettings.seconds = 1.0f;
+        engine_.trigger(1, 0);
+    }, 400, [namesBuilt]() { return namesBuilt() > 0; }, [this, record, namesBuilt]() {
+        record("a 3D text shows the name of the DJ", namesBuilt() == 1, std::to_string(namesBuilt()) + " texts built");
+        prepareDeckNumber(1);
+    });
+    add(nullptr, 40, nullptr, [this, record, namesBuilt]() {
+        record("the deck of the next DJ is prepared with the same 3D scene and the text on air stays", engine_.preparedPicture() != 0 && namesBuilt() == 1, std::to_string(namesBuilt()) + " texts built");
+        lineUpRun_.changedAt = -10.0;
+        nextDj();
+    });
+    add(nullptr, 400, [this]() { return engine_.comp.activeDeck == 1 && !engine_.transitioning(); });
+    add(nullptr, 20, nullptr, [record, namesBuilt, playing]() {
+        record("the name changes once while both decks show the 3D scene", playing() == "Closing" && namesBuilt() == 2, playing() + ", " + std::to_string(namesBuilt()) + " texts built");
+    });
+
     add([this, state]() {
         settingsOpen_ = false;
         lineUpWindow_ = LineUpWindow{};
@@ -541,6 +587,9 @@ void App::buildEventNightTest(const UiTestAdd& step, const UiTestRecord& write, 
         for (const char* name : kNames) {
             fs::remove(pictureFile(name), ec);
         }
+        fs::remove(stageFile(), ec);
+        rescanLibrary();
+        engine_.syncLibrary();
         needsLayout_ = true;
     }, 30);
 }

@@ -425,6 +425,7 @@ const char* const kPbrMain = R"glsl(void main() {
     color += emissive;
     color *= uExposure * (1.0 + 0.12 * uKick);
 #ifdef NVJ_LOOK
+    color = nyrexBounded(color);
     float glowWeight = 1.0;
     if ((uPictureUse & 2) != 0) {
         float shine = uPictureLight * (1.0 + uBoost);
@@ -452,6 +453,9 @@ const char* const kLook = R"glsl(
 uniform vec4 uFogColor;
 uniform vec4 uFogShape;
 uniform int uDither;
+vec3 nyrexBounded(vec3 light) {
+    return any(isnan(light)) ? vec3(0.0) : clamp(light, 0.0, 4096.0);
+}
 vec3 nyrexToDisplay(vec3 light) {
     vec3 x = max(light, vec3(0.0));
     return pow(clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0), vec3(1.0 / 2.2));
@@ -510,7 +514,7 @@ vec3 nyrexLookOutput(vec3 shown, vec3 world, out float glowWeight) {
     if (uHdr == 0 && uFogShape.y <= 0.0) {
         return shown;
     }
-    vec3 light = nyrexFromDisplay(shown) * pow(max(shown, vec3(1.0)), vec3(2.2));
+    vec3 light = nyrexBounded(nyrexFromDisplay(shown) * pow(max(shown, vec3(1.0)), vec3(2.2)));
     light = nyrexLookLight(light, world);
     return uHdr != 0 ? light : nyrexDither(nyrexToDisplay(light));
 }

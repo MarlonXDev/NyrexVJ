@@ -129,6 +129,33 @@ void testLetters() {
     CHECK(letters > 85);
 }
 
+void testFontFiles() {
+    namespace fs = std::filesystem;
+    const fs::path folder = fs::temp_directory_path() / "nvj_font_file_test";
+    const fs::path file = folder / "font.ttf";
+    fs::create_directories(folder);
+    fs::copy_file(fontPath("Roboto-Medium.ttf"), file, fs::copy_options::overwrite_existing);
+    const auto advance = [](const text::FontFace& face) {
+        text::GlyphOutline outline;
+        return face.outline(U'R', 0.002f, outline) ? outline.advance : 0.0f;
+    };
+    text::FontFace first;
+    text::FontFace second;
+    std::string error;
+    CHECK(text::loadFontFile(file, first, error) && text::loadFontFile(file, second, error));
+    const float wide = advance(first);
+    CHECK(wide > 0.0f && advance(second) == wide);
+    first = text::FontFace();
+    CHECK(advance(second) == wide);
+    fs::copy_file(fontPath("DroidSans.ttf"), file, fs::copy_options::overwrite_existing);
+    CHECK(text::loadFontFile(file, first, error) && advance(first) > 0.0f && advance(first) != wide);
+    CHECK(advance(second) == wide);
+    fs::remove(file);
+    text::FontFace gone;
+    CHECK(!text::loadFontFile(file, gone, error) && !gone.loaded() && !error.empty());
+    fs::remove_all(folder);
+}
+
 void checkClosed(const SceneMesh& mesh, bool strict) {
     std::map<std::array<long, 3>, int> places;
     std::vector<int> place(mesh.positions.size());
@@ -357,6 +384,7 @@ void testPictures() {
 int main() {
     testFill();
     testLetters();
+    testFontFiles();
     testBlocks();
     testDocument();
     testPictures();

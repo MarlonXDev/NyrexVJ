@@ -5,6 +5,7 @@
 
 #include "core/color_lut.hpp"
 #include "core/composition_shape.hpp"
+#include "core/effect_pace.hpp"
 #include "core/slice_mask.hpp"
 #include "core/text_bitmap.hpp"
 
@@ -3824,8 +3825,10 @@ void Engine::setSceneEffects(const std::string& key, int antialias) {
 }
 
 bool Engine::adaptSceneEffects() {
+    static EffectPace pace;
     const bool automatic = sceneRenderer_.effects() == SceneEffects::Automatic && !offline_;
     if (!automatic) {
+        pace = EffectPace{};
         sceneQuality_.reset();
         sceneRenderer_.setQualityLevel(0);
         return false;
@@ -3834,16 +3837,13 @@ bool Engine::adaptSceneEffects() {
         return false;
     }
     const int last = kSceneQualityLevels - 1;
-    const bool layersFirst = qualityMode_ == QualityAuto && qualityController_.steps() > 0;
-    if (!layersFirst) {
-        const int before = sceneQuality_.steps();
-        sceneQuality_.update(gpuMs_, qualityBudgetMs_);
-        if (sceneQuality_.steps() != before) {
-            logLine("3D effects at quality step " + std::to_string(sceneQuality_.steps()) + " of " + std::to_string(last));
-        }
-        sceneRenderer_.setQualityLevel(sceneQuality_.steps());
+    const int before = sceneQuality_.steps();
+    const bool effectsHandleLoad = pace.update(sceneQuality_, qualityController_, qualityMode_ == QualityAuto, last, gpuMs_, qualityBudgetMs_, frameId_);
+    if (sceneQuality_.steps() != before) {
+        logLine("3D effects at quality step " + std::to_string(sceneQuality_.steps()) + " of " + std::to_string(last));
     }
-    return sceneQuality_.steps() < last && !layersFirst;
+    sceneRenderer_.setQualityLevel(sceneQuality_.steps());
+    return effectsHandleLoad;
 }
 
 void Engine::updateQuality() {

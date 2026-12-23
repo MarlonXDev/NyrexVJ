@@ -1,6 +1,7 @@
 #include "check.hpp"
 
 #include "control/control_system.hpp"
+#include "core/effect_pace.hpp"
 #include "core/preset.hpp"
 #include "core/settings.hpp"
 #include "scene3d/doc_build.hpp"
@@ -10,6 +11,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
@@ -402,6 +404,49 @@ void testBuild() {
     CHECK(!validateScene(broken, error));
 }
 
+void testEffectPace() {
+    constexpr double kBudget = 15.0;
+    constexpr int kLowest = kSceneQualityLevels - 1;
+    struct Rig {
+        QualityController effects;
+        QualityController layers;
+        EffectPace pace;
+        unsigned long long frame = 0;
+        int changes = 0;
+
+        void run(const std::array<double, kSceneQualityLevels>& effectMs, double otherMs, int frames, bool looksInUse) {
+            for (int i = 0; i < frames; ++i, ++frame) {
+                const int before = effects.steps();
+                const double share = layers.scale();
+                const double ms = ((looksInUse ? effectMs[static_cast<size_t>(before)] : 0.0) + otherMs) * share * share;
+                if (!looksInUse || !pace.update(effects, layers, true, kLowest, ms, kBudget, frame)) {
+                    layers.update(ms, kBudget);
+                }
+                changes += effects.steps() != before ? 1 : 0;
+            }
+        }
+    };
+
+    Rig beams;
+    beams.run({22.0, 19.0, 16.0, 13.0, 4.0}, 3.5, 36000, true);
+    CHECK(beams.effects.steps() == kLowest && beams.layers.steps() == 0);
+    CHECK(beams.changes < 20);
+    beams.run({6.0, 5.0, 4.0, 3.0, 1.0}, 2.0, 3600, true);
+    CHECK(beams.effects.steps() == 0);
+
+    Rig crowded;
+    crowded.run({}, 52.0, 2000, false);
+    CHECK(crowded.layers.steps() == 4 && crowded.effects.steps() == 0);
+    crowded.run({12.0, 10.0, 8.0, 6.0, 3.0}, 50.0, 2000, true);
+    CHECK(crowded.effects.steps() == kLowest);
+    crowded.run({3.0, 2.5, 2.0, 1.5, 1.0}, 2.0, 6000, true);
+    CHECK(crowded.effects.steps() == 0 && crowded.layers.steps() == 0);
+
+    Rig calm;
+    calm.run({6.0, 5.0, 4.0, 3.0, 2.0}, 5.0, 6000, true);
+    CHECK(calm.changes == 0 && calm.layers.steps() == 0);
+}
+
 }
 
 int main() {
@@ -416,5 +461,6 @@ int main() {
     testDocument();
     testLights();
     testBuild();
+    testEffectPace();
     return testing::finish();
 }

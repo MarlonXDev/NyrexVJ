@@ -16,6 +16,7 @@ namespace nvj {
 namespace {
 
 constexpr std::chrono::milliseconds kPause{30};
+constexpr size_t kMostJobs = 4;
 
 template <typename Result, typename Work>
 void startJob(std::future<Result>& job, Work work) {
@@ -149,18 +150,28 @@ void SceneTexts::update(const Scene& scene, const TokenValues& values, long long
             entries_[i].current = scene.texts[i].shown;
         }
     }
+    std::vector<Entry*> longestWaitFirst;
+    size_t running = 0;
     for (Entry& entry : entries_) {
         if (entry.job.valid() && entry.job.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
             take(entry);
         }
+        running += entry.job.valid() ? 1 : 0;
+        longestWaitFirst.push_back(&entry);
+    }
+    std::stable_sort(longestWaitFirst.begin(), longestWaitFirst.end(), [](const Entry* a, const Entry* b) { return a->started < b->started; });
+    for (Entry* const waiting : longestWaitFirst) {
+        Entry& entry = *waiting;
         std::string wanted = expandTextTokens(entry.source.text, values, wallSeconds);
         if (wanted.size() > kText3dMaxBytes * 4) {
             wanted.resize(kText3dMaxBytes * 4);
         }
+        entry.replaced = entry.replaced || wanted != entry.current;
         const auto now = std::chrono::steady_clock::now();
-        if (!entry.job.valid() && wanted != entry.current && (wait || now - entry.started >= kPause)) {
+        if (!entry.job.valid() && wanted != entry.current && (wait || (running < kMostJobs && now - entry.started >= kPause))) {
             entry.started = now;
             startJob(entry.job, [builder = entry.builder, style = entry.source.style, wanted]() { return run(builder, style, wanted); });
+            running += entry.job.valid() ? 1 : 0;
         }
         while (wait && entry.job.valid()) {
             entry.job.wait();

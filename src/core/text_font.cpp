@@ -10,6 +10,7 @@
 #include <cstring>
 #include <fstream>
 #include <map>
+#include <mutex>
 #include <set>
 #include <system_error>
 
@@ -38,6 +39,13 @@ std::uint32_t be16(const unsigned char* p) {
     return (static_cast<std::uint32_t>(p[0]) << 8) | static_cast<std::uint32_t>(p[1]);
 }
 
+using FontBytes = std::vector<unsigned char>;
+
+std::shared_ptr<const FontBytes> guarded(FontBytes bytes) {
+    bytes.resize(bytes.size() + kGuardBytes, 0);
+    return std::make_shared<const FontBytes>(std::move(bytes));
+}
+
 struct Table {
     std::uint64_t offset = 0;
     std::uint64_t length = 0;
@@ -56,7 +64,7 @@ struct Tables {
 }
 
 struct FontFace::Impl {
-    std::vector<unsigned char> bytes;
+    std::shared_ptr<const FontBytes> bytes;
     size_t size = 0;
     stbtt_fontinfo info{};
     int collectionIndex = 0;
@@ -71,7 +79,7 @@ bool glyphRange(const FontFace::Impl& impl, std::uint32_t glyph, std::uint64_t& 
     if (glyph >= t.glyphs) {
         return false;
     }
-    const unsigned char* at = impl.bytes.data() + t.loca;
+    const unsigned char* at = impl.bytes->data() + t.loca;
     if (t.locaFormat == 0) {
         start = static_cast<std::uint64_t>(be16(at + static_cast<size_t>(glyph) * 2)) * 2;
         end = static_cast<std::uint64_t>(be16(at + static_cast<size_t>(glyph) * 2 + 2)) * 2;
@@ -98,7 +106,7 @@ bool validateGlyph(const FontFace::Impl& impl, std::uint32_t glyph, int depth, i
     if (length < 10) {
         return false;
     }
-    const unsigned char* d = impl.bytes.data() + impl.tables.glyf + start;
+    const unsigned char* d = impl.bytes->data() + impl.tables.glyf + start;
     const int contours = static_cast<std::int16_t>(be16(d));
     if (contours >= 0) {
         if (contours == 0) {
@@ -188,7 +196,7 @@ bool validateGlyph(const FontFace::Impl& impl, std::uint32_t glyph, int depth, i
 }
 
 bool validateFont(FontFace::Impl& impl, int offset, std::string& error) {
-    const std::vector<unsigned char>& bytes = impl.bytes;
+    const FontBytes& bytes = *impl.bytes;
     const std::uint64_t size = impl.size;
     const std::string bad = "The file is not a font that can be used";
     if (static_cast<std::uint64_t>(offset) + 12 > size) {
@@ -352,18 +360,27 @@ FontFace::~FontFace() = default;
 FontFace::FontFace(FontFace&&) noexcept = default;
 FontFace& FontFace::operator=(FontFace&&) noexcept = default;
 
+struct AtlasBaker {
+    static const FontFace::Impl* impl(const FontFace& face) { return face.impl_.get(); }
+    static bool open(FontFace& face, std::shared_ptr<const FontBytes> bytes, int collectionIndex, std::string& error);
+};
+
 bool FontFace::load(std::vector<unsigned char> bytes, int collectionIndex, std::string& error) {
     impl_.reset();
     if (bytes.size() < 64 || bytes.size() > kMaxFontBytes) {
         error = "The font file is empty or too large";
         return false;
     }
-    auto impl = std::make_unique<Impl>();
-    impl->size = bytes.size();
+    return AtlasBaker::open(*this, guarded(std::move(bytes)), collectionIndex, error);
+}
+
+bool AtlasBaker::open(FontFace& face, std::shared_ptr<const FontBytes> bytes, int collectionIndex, std::string& error) {
+    face.impl_.reset();
+    auto impl = std::make_unique<FontFace::Impl>();
+    impl->size = bytes->size() - kGuardBytes;
     impl->bytes = std::move(bytes);
-    impl->bytes.resize(impl->size + kGuardBytes, 0);
     impl->collectionIndex = std::max(collectionIndex, 0);
-    const int offset = stbtt_GetFontOffsetForIndex(impl->bytes.data(), impl->collectionIndex);
+    const int offset = stbtt_GetFontOffsetForIndex(impl->bytes->data(), impl->collectionIndex);
     if (offset < 0 || static_cast<size_t>(offset) >= impl->size) {
         error = "The file is not a font that can be used";
         return false;
@@ -371,16 +388,16 @@ bool FontFace::load(std::vector<unsigned char> bytes, int collectionIndex, std::
     if (!validateFont(*impl, offset, error)) {
         return false;
     }
-    if (!stbtt_InitFont(&impl->info, impl->bytes.data(), offset)) {
+    if (!stbtt_InitFont(&impl->info, impl->bytes->data(), offset)) {
         error = "The file is not a font that can be used";
         return false;
     }
     impl->info.gpos = 0;
     impl->info.svg = 0;
     if (impl->info.kern != 0) {
-        const unsigned char* kern = impl->bytes.data() + impl->info.kern;
+        const unsigned char* kern = impl->bytes->data() + impl->info.kern;
         std::uint64_t kernLength = 0;
-        const unsigned char* directory = impl->bytes.data() + offset;
+        const unsigned char* directory = impl->bytes->data() + offset;
         const std::uint32_t count = be16(directory + 4);
         for (std::uint32_t i = 0; i < count; ++i) {
             const unsigned char* record = directory + 12 + static_cast<size_t>(i) * 16;
@@ -393,7 +410,7 @@ bool FontFace::load(std::vector<unsigned char> bytes, int collectionIndex, std::
         }
     }
     impl->ok = true;
-    impl_ = std::move(impl);
+    face.impl_ = std::move(impl);
     return true;
 }
 
@@ -549,12 +566,54 @@ bool readFontFile(const fs::path& path, std::vector<unsigned char>& bytes, std::
     return true;
 }
 
-bool loadFontFile(const fs::path& path, FontFace& face, std::string& error) {
-    std::vector<unsigned char> bytes;
-    if (!readFontFile(path, bytes, error)) {
-        return false;
+namespace {
+
+std::shared_ptr<const FontBytes> bytesInUse(const fs::path& path, std::string& error) {
+    struct Known {
+        std::uintmax_t size = 0;
+        fs::file_time_type changed;
+        std::weak_ptr<const FontBytes> bytes;
+    };
+    static std::mutex& mutex = *new std::mutex();
+    static std::map<fs::path, Known>& known = *new std::map<fs::path, Known>();
+    std::error_code ec;
+    Known now;
+    now.size = fs::file_size(path, ec);
+    now.changed = ec ? fs::file_time_type() : fs::last_write_time(path, ec);
+    const bool dated = !ec;
+    const auto held = [&]() {
+        const auto found = known.find(path);
+        const bool same = dated && found != known.end() && found->second.size == now.size && found->second.changed == now.changed;
+        return same ? found->second.bytes.lock() : nullptr;
+    };
+    {
+        const std::lock_guard<std::mutex> lock(mutex);
+        if (auto bytes = held()) {
+            return bytes;
+        }
     }
-    return face.load(std::move(bytes), 0, error);
+    FontBytes read;
+    if (!readFontFile(path, read, error)) {
+        return nullptr;
+    }
+    std::shared_ptr<const FontBytes> fresh = guarded(std::move(read));
+    const std::lock_guard<std::mutex> lock(mutex);
+    if (auto bytes = held()) {
+        return bytes;
+    }
+    std::erase_if(known, [](const auto& item) { return item.second.bytes.expired(); });
+    if (dated) {
+        now.bytes = fresh;
+        known[path] = now;
+    }
+    return fresh;
+}
+
+}
+
+bool loadFontFile(const fs::path& path, FontFace& face, std::string& error) {
+    std::shared_ptr<const FontBytes> bytes = bytesInUse(path, error);
+    return bytes && AtlasBaker::open(face, std::move(bytes), 0, error);
 }
 
 const GlyphInfo* Atlas::find(char32_t codepoint) const {
@@ -574,10 +633,6 @@ float Atlas::kerningFor(char32_t left, char32_t right) const {
     }
     return it->amount;
 }
-
-struct AtlasBaker {
-    static const FontFace::Impl* impl(const FontFace& face) { return face.impl_.get(); }
-};
 
 namespace {
 
@@ -616,7 +671,7 @@ bool tryPack(const BakeRequest& request, float pixelHeight, int side, std::vecto
         packRange.array_of_unicode_codepoints = range.codepoints.data();
         packRange.num_chars = static_cast<int>(range.codepoints.size());
         packRange.chardata_for_range = range.packed.data();
-        if (!stbtt_PackFontRanges(&context, font->bytes.data(), font->collectionIndex, &packRange, 1)) {
+        if (!stbtt_PackFontRanges(&context, font->bytes->data(), font->collectionIndex, &packRange, 1)) {
             ok = false;
             break;
         }

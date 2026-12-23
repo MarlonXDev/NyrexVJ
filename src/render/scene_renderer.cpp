@@ -912,11 +912,12 @@ void SceneRenderer::chooseLook(Pass& pass) {
     key.height = pass.target.height;
     key.light = look.light;
     key.weights = look.weights;
-    look.samples = affordableSamples(std::min(antialias_ >= 0 ? antialias_ : wanted.antialias, quality.samples), key);
+    const int smooth = antialias_ >= 0 ? antialias_ : wanted.antialias;
+    look.samples = affordableSamples(std::min(smooth, quality.samples), key);
     const bool foggy = look.fog.shape.density > 0.0f;
     const bool lit = look.shadows.count > 0 || pass.lights.spots > 0 || pass.lights.count > static_cast<int>(kScenePlainLights);
     look.extended = look.light || foggy || look.sky > 0.0f || lit || pictures || (look.samples > 0 && mask);
-    if (look.samples > 0 || look.extended) {
+    if (smooth > 0 || look.extended) {
         lookFrame_ = frame_;
     }
     const bool sun = pass.scene.lights.empty() || std::any_of(pass.scene.lights.begin(), pass.scene.lights.end(), [](const SceneLight& light) { return light.kind == LightKind::Directional; });
@@ -1150,6 +1151,9 @@ void SceneRenderer::bindGeometry(Pass& pass, const Program& q, const SceneInstan
 }
 
 void SceneRenderer::drawMesh(Pass& pass, const ScenePlayer::GpuMesh& mesh, int cull) {
+    if (mesh.indexCount <= 0) {
+        return;
+    }
     if (cull != pass.cullMode) {
         if (cull == 0) {
             glDisable(GL_CULL_FACE);

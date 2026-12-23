@@ -873,6 +873,16 @@ void testDocument() {
     SceneDoc readCrowd;
     CHECK(docFromJson(crowd.dump(), readCrowd, error));
     CHECK(readCrowd.graphs.size() == kGeoMaxGraphs);
+    for (nlohmann::json& g : crowd["graphs"]) {
+        g["name"] = std::string(kGeoMaxNameBytes, 'A');
+    }
+    SceneDoc readTwins;
+    CHECK(docFromJson(crowd.dump(), readTwins, error));
+    std::set<std::string> twins;
+    for (const GeometryGraph& g : readTwins.graphs) {
+        twins.insert(g.name);
+    }
+    CHECK(readTwins.graphs.size() == kGeoMaxGraphs && twins.size() == kGeoMaxGraphs);
 
     SceneDoc ops = docWith(makeDefaultGeometryGraph());
     CHECK(docGraphIndex(ops, "Rock") == 0 && docGraphIndex(ops, "Nope") == -1);

@@ -261,6 +261,9 @@ const char* Engine::drawScenePicture(const PictureSource& source, const Layer& l
     }
     const size_t index = static_cast<size_t>(clip);
     const ClipDef& def = clipLibrary()[index];
+    if (def.isLineUp() && lineUpDepth_ > 0) {
+        return "This kind of clip cannot be shown on an object";
+    }
     if (!ensureClip(index)) {
         const bool broken = (index < media_.size() && media_[index] && media_[index]->state() == MediaState::Failed) || (!isMediaClip(clip) && !def.isGenerator());
         return broken ? failed : "The clip for the picture is loading";
@@ -331,7 +334,12 @@ ScenePicture Engine::scenePicture(const PictureSource& source, const Layer& laye
     auto known = scenePictures_.find(key);
     if (known == scenePictures_.end()) {
         if (scenePictures_.size() >= kPictureMaxTargets) {
-            return {};
+            const auto oldest = std::min_element(scenePictures_.begin(), scenePictures_.end(), [](const auto& a, const auto& b) { return a.second.used < b.second.used; });
+            if (oldest->second.used + 1 >= frameId_) {
+                return {};
+            }
+            oldest->second.target.destroy();
+            scenePictures_.erase(oldest);
         }
         known = scenePictures_.emplace(key, ScenePictureTarget{}).first;
     }
@@ -354,10 +362,21 @@ void Engine::prepareScene(ScenePlayer& player, SceneFrame& frame, const Layer& l
     for (size_t i = 0; i < scene.pictures.size() && i < frame.pictures.size(); ++i) {
         frame.pictures[i] = scenePicture(scene.pictures[i], layer, instance, clock, view);
     }
-    if (!scene.texts.empty() && view != SceneView::Thumbnail) {
-        const GeneratorFrame words = generatorFrame(layer, 1.0f, clock, out_.width, out_.height);
-        player.texts().update(scene, liveTextValues(words), words.wall, offline_);
+    if (scene.texts.empty() || view == SceneView::Thumbnail) {
+        return;
     }
+    const auto place = std::find_if(scenes_.begin(), scenes_.end(), [&player](const std::unique_ptr<ScenePlayer>& item) { return item.get() == &player; });
+    if (place != scenes_.end()) {
+        mediaAirFrame_.resize(scenes_.size(), 0);
+        unsigned long long& wordsOnAir = mediaAirFrame_[static_cast<size_t>(place - scenes_.begin())];
+        const bool onAir = !sparePlayers_ && lineUpPass_ == &lineUpAir_;
+        if (onAir ? wordsOnAir == frameId_ : wordsOnAir + 1 >= frameId_) {
+            return;
+        }
+        wordsOnAir = onAir ? frameId_ : wordsOnAir;
+    }
+    const GeneratorFrame words = generatorFrame(layer, 1.0f, clock, out_.width, out_.height);
+    player.texts().update(scene, liveTextValues(words), words.wall, offline_);
 }
 
 void Engine::prepareScenePreview(ScenePlayer& player, SceneFrame& frame) {

@@ -1,6 +1,7 @@
 #include "app/scene_look_selftest.hpp"
 
 #include "core/log.hpp"
+#include "core/text_tokens.hpp"
 #include "render/scene_player.hpp"
 #include "render/scene_renderer.hpp"
 #include "scene3d/builtin_docs.hpp"
@@ -22,6 +23,7 @@
 #include <fstream>
 #include <functional>
 #include <memory>
+#include <thread>
 #include <vector>
 
 namespace nvj {
@@ -113,7 +115,7 @@ public:
         logLine("Scene self test look: " + name + ": " + (condition ? "passed" : "FAILED") + (detail.empty() ? std::string() : " (" + detail + ")"));
     }
 
-    Picture shoot(const SceneDoc& doc, const std::string& name, const std::function<void(SceneFrame&)>& change = {}, const DocAssets& assets = {}) {
+    Picture shoot(const SceneDoc& doc, const std::string& name, const std::function<void(SceneFrame&)>& change = {}, const DocAssets& assets = {}, const std::function<void(ScenePlayer&)>& prepare = {}) {
         ScenePlayer player(name, [doc, assets](const GltfLimits& limits) { return buildSceneFromDoc(doc, assets, limits); });
         Picture picture;
         if (!player.wait()) {
@@ -130,6 +132,9 @@ public:
             change(frame);
         }
         while (glGetError() != GL_NO_ERROR) {
+        }
+        if (prepare) {
+            prepare(player);
         }
         renderer_.beginFrame();
         const auto begin = std::chrono::steady_clock::now();
@@ -318,6 +323,22 @@ void checkGlow(Studio& studio) {
     int largest = 0;
     const double change = difference(lit, same, &largest);
     studio.expect("a scene without bright light looks the same with glow on", lit.ok && change < 1.2, "difference " + number(change) + ", most " + std::to_string(largest));
+    SceneDoc polished = stageDoc();
+    polished.objects[2].material.color = {1.0f, 1.0f, 1.0f};
+    polished.objects[2].material.metallic = 1.0f;
+    polished.objects[2].material.roughness = 0.0f;
+    polished.lights[0].intensity = 60.0f;
+    const Picture bare = studio.shoot(polished, "polished");
+    polished.look.glow.enabled = true;
+    const Picture shiny = studio.shoot(polished, "polished glow");
+    int white = 0;
+    int holes = 0;
+    for (size_t i = 0; i < bare.rgba.size() && bare.ok && shiny.ok; i += 4) {
+        const bool bright = std::min({bare.rgba[i], bare.rgba[i + 1], bare.rgba[i + 2]}) > 250;
+        white += bright ? 1 : 0;
+        holes += bright && std::min({shiny.rgba[i], shiny.rgba[i + 1], shiny.rgba[i + 2]}) < 240 ? 1 : 0;
+    }
+    studio.expect("the reflection of a strong light on polished metal stays white with glow", white > 10 && holes == 0, std::to_string(holes) + " dark of " + std::to_string(white) + " white pixels");
     doc.background.transparent = true;
     doc.objects.erase(doc.objects.begin());
     doc.objects[1].material.emissive = {1.0f, 0.4f, 0.1f};
@@ -483,6 +504,14 @@ void checkSpots(Studio& studio) {
     renderer.setQualityLevel(kSceneQualityLevels - 1);
     const Picture lowest = studio.shoot(heavy, "effects lowest");
     studio.expect("the automatic quality can drop beams and smooth edges", lowest.ok && lowest.drawn.samples == 0 && lowest.drawn.beams == 0 && lowest.drawn.shadowSize == 512);
+    for (int i = 0; i < 4; ++i) {
+        studio.shoot(stageDoc(), "effects not wanted");
+    }
+    const bool idle = !renderer.looksInUse();
+    SceneDoc smooth = stageDoc();
+    smooth.look.antialias = 4;
+    const Picture dropped = studio.shoot(smooth, "edges lowest");
+    studio.expect("the automatic quality can give dropped smooth edges back", idle && dropped.ok && dropped.drawn.samples == 0 && renderer.looksInUse());
     renderer.setQualityLevel(0);
     renderer.setAntialias(4);
     const Picture forced = studio.shoot(stageDoc(), "edges forced");
@@ -645,6 +674,38 @@ void checkText(Studio& studio) {
     doc.camera.yawDegrees = 30.0f;
     doc.camera.pitchDegrees = 18.0f;
     studio.shoot(doc, "text bevel");
+    doc.objects[0].text.text = "{title}";
+    const auto say = [](const std::string& title, bool wait) {
+        return [title, wait](ScenePlayer& player) {
+            TokenValues values;
+            values.title = title;
+            player.texts().update(player.scene(), values, 0, wait);
+        };
+    };
+    const auto whole = [](const Picture& shown) { return shown.light(0.0f, 0.0f, 1.0f, 1.0f); };
+    const Picture silent = studio.shoot(doc, "text live without words", {}, {}, say("", true));
+    const Picture early = studio.shoot(doc, "text live not ready", {}, {}, say("DJ Nova", false));
+    const Picture spoken = studio.shoot(doc, "text live", {}, {}, say("DJ Nova", true));
+    studio.expect("a live text without words draws nothing", silent.ok && spoken.ok && whole(spoken) > whole(silent) + 1.0, number(whole(silent)) + " against " + number(whole(spoken)));
+    studio.expect("a live text shows nothing until its letters are ready", early.ok && difference(early, silent) == 0.0, "difference " + number(difference(early, silent)));
+    const DocObject one = doc.objects[0];
+    for (int i = 1; i < 24; ++i) {
+        doc.objects.push_back(one);
+        doc.objects.back().text.text = "{title} " + std::to_string(i);
+        doc.objects.back().position = {0.0f, 0.4f * static_cast<float>(i), 0.0f};
+    }
+    size_t built = 0;
+    studio.shoot(doc, "text live many", {}, {}, [&built](ScenePlayer& player) {
+        TokenValues values;
+        const auto begin = std::chrono::steady_clock::now();
+        for (int step = 0; built < 48 && std::chrono::steady_clock::now() - begin < std::chrono::seconds(60); ++step) {
+            values.title = built < 24 ? "First" : "Second";
+            player.texts().update(player.scene(), values, 0, false);
+            built = player.texts().builds();
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+    });
+    studio.expect("every one of many live texts gets its turn", built >= 48, std::to_string(built) + " texts built");
 }
 
 void checkWireframe(Studio& studio) {

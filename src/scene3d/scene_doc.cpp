@@ -1396,11 +1396,11 @@ void sanitizeDoc(SceneDoc& doc) {
         sanitizeGeometryGraph(graph, nullptr);
     }
     for (size_t i = 0; i < doc.graphs.size(); ++i) {
-        for (size_t j = 0; j < i; ++j) {
-            if (doc.graphs[i].name == doc.graphs[j].name) {
-                doc.graphs[i].name = cleanName(doc.graphs[i].name + " " + std::to_string(i + 1), "Graph");
-                j = static_cast<size_t>(-1);
-            }
+        std::string base = doc.graphs[i].name;
+        utf::clamp(base, kDocMaxNameBytes - 4);
+        size_t number = i + 1;
+        while (docGraphIndex(doc, doc.graphs[i].name) < static_cast<int>(i)) {
+            doc.graphs[i].name = cleanName(base + " " + std::to_string(number++), "Graph");
         }
     }
     for (DocLight& l : doc.lights) {

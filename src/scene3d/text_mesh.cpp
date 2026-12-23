@@ -18,6 +18,7 @@ constexpr double kFlatCorner = 1e-10;
 constexpr float kCurveSteps[] = {0.0005f, 0.002f, 0.006f};
 constexpr size_t kFinestLetters = 24;
 constexpr size_t kFineLetters = 80;
+constexpr size_t kMostKeptLetters = 256;
 constexpr float kHardCorner = 0.82f;
 constexpr float kMiterLimit = 0.5f;
 constexpr float kFreeShare = 0.45f;
@@ -609,7 +610,7 @@ Text3dMesh Text3dBuilder::build(const std::u32string& source, size_t triangleLim
     std::vector<Placed> placed;
     std::vector<float> widths(1, 0.0f);
     const int detail = source.size() <= kFinestLetters ? 0 : (source.size() <= kFineLetters ? 1 : 2);
-    if (detail_ != detail) {
+    if (detail_ != detail || letters_.size() > kMostKeptLetters) {
         detail_ = detail;
         letters_.clear();
     }

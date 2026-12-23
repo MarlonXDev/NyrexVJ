@@ -419,6 +419,9 @@ void App::drawPreShowCheckWindow() {
     std::snprintf(frames, sizeof(frames), tr("Interface frame rate: %.0f fps"), static_cast<double>(fps));
     row(fps >= 50.0f, frames);
     row(!engine_.blackout, engine_.blackout ? std::string(tr("Blackout is on, the output is black")) : std::string(tr("Blackout is off")));
+    if (engine_.pictureCovered()) {
+        row(false, std::string(engine_.emergencyPicture() ? tr("Emergency picture") : tr("Still picture")) + ": " + tr("On"));
+    }
     if (sync_.timecodeActive()) {
         row(true, std::string(tr("Timecode: ")) + formatTimecode(sync_.timecode()));
     }

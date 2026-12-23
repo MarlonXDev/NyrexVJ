@@ -229,7 +229,7 @@ def main_light(word):
 
 def gold_sphere(word):
     sphere = {"name": word("Sphere", "Kugel"), "kind": "sphere", "material": {"color": [0.9, 0.55, 0.15], "metallic": 1.0, "roughness": 0.25}}
-    spot = {"name": word("Spotlight", "Scheinwerfer"), "type": "spot", "position": [1.6, 2.6, 1.6], "target": [0.0, 0.0, 0.0], "color": [0.35, 0.65, 1.0], "intensity": 40.0, "angle": 40.0, "softness": 0.3, "beam": 0.6, "shadow": True}
+    spot = {"name": word("Spotlight", "Scheinwerfer"), "type": "spot", "position": [1.6, 2.6, 1.6], "target": [0.0, 0.0, 0.0], "color": [0.35, 0.65, 1.0], "intensity": 18.0, "angle": 32.0, "softness": 0.4, "beam": 0.0, "shadow": True}
     return scene(word("Gold sphere", "Goldkugel"), [sphere, floor(word)], [main_light(word), spot])
 
 

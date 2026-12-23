@@ -101,13 +101,13 @@ The script stops with a message if one of the new places does not exist, or if a
 `scripts/make_manual_shots.py --binary <NyrexVJ>` starts the program twice per language, lets it play a written sequence and cuts the pictures out of the saved windows. The WebP files go to `site/assets/manual/en/` and `de/`.
 
 - `scripts/manual_shots/tour.txt` goes through the windows of a new installation, `evening.txt` through a night with four DJs: line-up, prepared deck, emergency picture, outputs, stream and timeline.
-- `CUTS` in `make_manual_shots.py` names, for every file, the sequence, the picture in it and the windows (or the box) that are cut out.
+- `CUTS` in `make_manual_shots.py` names, for every file, the sequence, the picture in it and the windows (or the box) that are cut out. A number behind the windows is the largest height, so that a picture ends between two rows.
 - `scripts/manual_shots/show.py` writes the data folder: decks, line-up, looks, outputs, timeline, rules, two 3D scenes, a text and a video for a transition. All names in it are made up.
-- `scripts/manual_shots/helpers.py` plays a loop in a PulseAudio server of its own under the name of a browser, takes the stream with FFmpeg and sends Art-Net like a light program, everything on 127.0.0.1. It also sets the time zone so that the clock of the program says 22:46.
+- `scripts/manual_shots/helpers.py` plays music without a gap in a PulseAudio server of its own under the name of a browser, takes the stream with FFmpeg and sends Art-Net like a light program, everything on 127.0.0.1. It also sets the time zone so that the clock of the program says 22:46.
 
-It needs a display with a screen larger than 1600 x 900 (for example `Xvfb :98 -screen 0 1920x1080x24`), because the window is 1600 x 900 and the mouse pointer is moved to the screen corner outside it, and it needs `pulseaudio`, `paplay`, `pactl` and `ffmpeg`. If one of them is missing the script says which pictures suffer. `--only name` remakes single pictures (the whole sequence still runs), `--langs en` and `--runs tour` limit the runs, `--keep folder` keeps the saved windows and `--cut-only` cuts them again without the program.
+It needs a display with a screen larger than 1600 x 900 (for example `Xvfb :98 -screen 0 1920x1080x24`), because the window is 1600 x 900, and it needs `pulseaudio`, `pacat`, `pactl` and `ffmpeg`. The script puts the real mouse pointer on the status bar of the program and nobody may move it: when it stands outside the window, GLFW reports its place in every frame and all clicks of the sequence go nowhere. If one of them is missing the script says which pictures suffer. `--only name` remakes single pictures (the whole sequence still runs), `--langs en` and `--runs tour` limit the runs, `--keep folder` keeps the saved windows and `--cut-only` cuts them again without the program. Each run has a data folder of its own, so two runs can go at the same time on two displays. Start the program from a folder with a neutral name, because the page Video of the settings shows where FFmpeg was loaded from.
 
-The program plays a sequence when `--interface-uitest` finds the name of the file in `NYREXVJ_UITEST_SCRIPT` and a folder for the pictures in `NYREXVJ_UITEST_SHOTS`. One command per line, quotes keep words together. A label is the English text of the interface and is translated by the program. `=` in front of it means that it stands on the screen just like this, and `=English|German` gives one for each language. A window is named by the end of its internal name, for example `###settingsWindow`, `settingsPage` or `##Combo` for an open list.
+The program plays a sequence when `--interface-uitest` finds the name of the file in `NYREXVJ_UITEST_SCRIPT` and a folder for the pictures in `NYREXVJ_UITEST_SHOTS`. One command per line, quotes keep words together. A label is the English text of the interface and is translated by the program. `=` in front of it means that it stands on the screen just like this, and `=English|German` gives one for each language. A command behind `en: ` or `de: ` only counts for this language. A window is named by the end of its internal name, for example `###settingsWindow`, `settingsPage` or `##Combo` for an open list.
 
 | Command | What it does |
 | --- | --- |
@@ -126,7 +126,9 @@ The program plays a sequence when `--interface-uitest` finds the name of the fil
 | `picture name` | Saves the window as `name.png` and the places of all windows in `areas.txt`. |
 | `output name` | Saves the finished picture of the show. |
 
-A label that is not on the screen, an unknown window or an unknown command goes into the log as `Picture script: ...`, the script prints it, and the program ends with an error.
+A label that is not on the screen, an unknown window or an unknown command goes into the log as `Picture script: ...`, the script prints it, and the program ends with an error. A wait for a label takes 240 frames, so look at the log early.
+
+Tabs, the closed field of a list and everything that is scrolled out of view tell the program no label. Use `clickat screen` for the first two and `scrollto` before `scroll` for the last. `size 320 180` makes a sequence much faster while the picture of the show is not seen. The preview of a transition runs all the time, so the moment in `video-transition` depends on the speed of the computer: when the logo is cut off, change the `seconds` before that picture and take it again.
 
 A picture of the whole window is cut at the top of the status bar, so it does not show the version number and stays valid after a release. The two readmes have no pictures of their own, they show the main window of the website, see [WEBSITE.md](WEBSITE.md).
 

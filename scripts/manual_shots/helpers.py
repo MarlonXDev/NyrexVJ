@@ -101,7 +101,7 @@ class Sound:
         return {"PULSE_SERVER": f"unix:{self.folder}/native"} if self.source else {}
 
     def __enter__(self):
-        if not all(shutil.which(name) for name in ("pulseaudio", "paplay", "pactl")):
+        if not all(shutil.which(name) for name in ("pulseaudio", "pacat", "pactl")):
             print("PulseAudio is missing, the pictures of the sound show the demo signal", file=sys.stderr)
             return self
         shutil.rmtree(self.folder, ignore_errors=True)
@@ -124,11 +124,19 @@ class Sound:
         write_music(music)
         self.processes.append(subprocess.Popen([sys.executable, str(Path(__file__).resolve())], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         name, program = PLAYING
-        command = ["paplay", f"--client-name={name}", f"--property=application.name={name}", f"--property=application.process.binary={program}", str(music)]
+        with wave.open(str(music), "rb") as sound:
+            layout = [f"--rate={sound.getframerate()}", f"--channels={sound.getnchannels()}", "--format=s16le"]
+            bars = sound.readframes(sound.getnframes())
+        command = ["pacat", "--playback", *layout, f"--client-name={name}", f"--property=application.name={name}", f"--property=application.process.binary={program}"]
+        player = subprocess.Popen(command, env=env, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.processes.append(player)
 
         def play():
-            while not self.stop.is_set():
-                subprocess.run(command, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            try:
+                while not self.stop.is_set():
+                    player.stdin.write(bars)
+            except OSError:
+                pass
 
         threading.Thread(target=play, daemon=True).start()
         self.source = f"app:{program}"
@@ -146,11 +154,14 @@ class Sound:
 
 
 class StreamServer:
-    def __init__(self, work):
+    def __init__(self, wanted):
+        self.wanted = wanted
         self.process = None
         self.address = os.environ.get("NYREXVJ_MANUAL_STREAM", STREAM_ADDRESS)
 
     def __enter__(self):
+        if not self.wanted:
+            return self
         ffmpeg = shutil.which("ffmpeg")
         if ffmpeg is None:
             print("ffmpeg is missing, the picture of the stream shows a server that does not answer", file=sys.stderr)
@@ -201,7 +212,7 @@ def demo_pack(binary, work, env):
         "id": "neon-starter",
         "version": "1.2",
         "name": "Neon Starter Pack",
-        "author": "Marlon",
+        "author": "NyrexFur",
         "description": "A few presets and a glow shader to get started.",
         "license": "MIT",
         "homepage": "https://example.invalid/neon",

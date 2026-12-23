@@ -1,5 +1,5 @@
-wait 60
-seconds 8
+wait 40
+seconds 4
 front ###audio
 front ###deck
 
@@ -8,7 +8,7 @@ wait 10
 place ###lineUpWindow 420 60 900 640
 click "=23:00" ###lineUpWindow
 away
-seconds 6
+seconds 3
 picture line-up
 close "Line-up"
 
@@ -33,43 +33,29 @@ seconds 4
 picture still-picture
 click "Still picture" ###master
 wait 10
+send deck/6 1
+seconds 3
+send column/1 1
+size 1920 1080
+seconds 30
+output club-stage
+size 960 540
+send deck/2 1
+seconds 3
 send column/1 1
 
-settings 3 "Still picture and emergency picture" "Emergency picture"
-wait 10
-place ###settingsWindow 340 60 980 640
-away
-seconds 5
-picture emergency-picture
-closeall
-
-open "Event automation"
-wait 10
-place ###eventWindow 420 60 860 620
-click "Status" ###eventWindow
-away
+settings 3
 wait 20
-picture event-rules
-close "Event automation"
-
-open "Transitions"
-wait 10
-place ###transitionsWindow 330 30 1240 760
-seconds 4
-pointat transitionGrid 560 420
-seconds 3
-picture transitions
-click "Video" ###transitionsWindow
-wait 10
-clickat transitionGrid 60 40
+place ###settingsWindow 340 60 980 640
+scrollto settingsPage 0
 away
-seconds 2.6
-picture video-transition
-close "Transitions"
+seconds 3
+picture emergency-picture
 
 settings 6
 wait 10
-place ###settingsWindow 340 60 980 640
+place ###settingsWindow 340 60 980 620
+point "Input from a light program" settingsPage
 scroll settingsPage "Input from a light program" 10
 away
 seconds 3
@@ -77,71 +63,107 @@ picture light-input
 
 settings 14
 wait 10
-place ###settingsWindow 340 20 980 840
-seconds 4
-scroll settingsPage "Start network output" 300
+place ###settingsWindow 340 60 980 568
+scrollto settingsPage 300
 click "Start network output" settingsPage
 away
-seconds 12
+seconds 14
+scroll settingsPage "Stop network output" 476
+wait 10
 picture settings-stream
 click "Stop network output" settingsPage
-closeall
 
 settings 3
 wait 10
 place ###settingsWindow 240 20 1120 840
+scrollto settingsPage 0
 click "Open all" settingsPage
-wait 20
-click "=Output 1 *|Ausgabe 1 *" settingsPage
+wait 10
+clickat screen 498 458
 away
-seconds 3
-scroll settingsPage "Slices of this output" 10
+wait 5
+scrollto settingsPage 520
+click "Picture area" settingsPage
+scroll settingsPage "Corners and warp" 10
 away
 seconds 2
 picture world-screens
+scroll settingsPage "Picture area" 200
+click "Picture area" settingsPage
 scrollto settingsPage 0
-click "=Output 2 *|Ausgabe 2 *" settingsPage
+clickat screen 585 458
 away
-seconds 3
-scroll settingsPage "Slices of this output" 10
-clickat settingsPage 430 300
-clickat settingsPage 640 300 ctrl
+wait 5
+scrollto settingsPage 520
+wait 5
+scroll settingsPage "Picture area" 10
+clickat screen 641 350
+clickat screen 1163 350 ctrl
 away
 seconds 2
 picture slices
 scrollto settingsPage 0
 click "Close all" settingsPage
 closeall
+size 320 180
+
+open "Event automation"
+wait 10
+place ###eventWindow 420 60 860 620
+click "Status" ###eventWindow
+away
+wait 10
+picture event-rules
+close "Event automation"
+
+open "Transitions"
+wait 10
+place ###transitionsWindow 330 30 1240 760
+seconds 4
+en: clickat transitionGrid 693 516
+de: clickat transitionGrid 431 516
+away
+seconds 3.4
+picture transitions
+place ###transitionsWindow 330 30 880 540
+click "Video" ###transitionsWindow
+wait 10
+clickat transitionGrid 60 40
+away
+seconds 1.6
+picture video-transition
+close "Transitions"
 
 open "Timeline"
 wait 20
 place ###timeline 130 150 1320 620
+de: pointat screen 368 550
+de: hold
+de: pointat screen 378 550
+de: release
 click "Fit" ###timeline
 send timeline/position 0.28
-clickat ###timeline 470 148
+en: clickat screen 600 298
+de: clickat screen 680 321
 away
 seconds 3
 picture timeline
 close "Timeline"
-
-open "Offline render"
-wait 10
-place ###offlineWindow 380 20 860 840
-away
-seconds 5
-picture offline-render
-close "Offline render"
 
 open "Looks"
 wait 10
 place ###looksWindow 700 80 660 560
 click "look" ###looksWindow 2
 away
-seconds 4
+seconds 3
 picture looks
 close "Looks"
 
-size 1920 1080
-send deck/6 1
-seconds 20
-output club-stage
+size 960 540
+open "Offline render"
+wait 10
+place ###offlineWindow 380 20 860 840
+away
+seconds 4
+picture offline-render
+close "Offline render"

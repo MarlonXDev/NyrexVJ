@@ -22,34 +22,36 @@ OUT = ROOT / "site" / "assets" / "manual"
 
 WINDOW = (0, 0, 1600, 875)
 SCREEN = (1600, 900)
+POINTER = (1100, 888)
 RUNS = ("tour", "evening")
+LANGS = ("en", "de")
 
 CUTS = {
     "main-window": ("tour", "main-window", WINDOW),
-    "clip-grid": ("tour", "main-window", (0, 20, 1290, 392)),
-    "transport-bar": ("tour", "main-window", (0, 384, 1140, 48)),
-    "clip-window": ("tour", "main-window", ["###clip"]),
+    "clip-grid": ("tour", "main-window", (0, 20, 1290, 373)),
+    "transport-bar": ("tour", "main-window", (0, 394, 1214, 50)),
+    "clip-window": ("tour", "main-window", ["###clip", 406]),
     "status-window": ("tour", "status-window", ["###status"]),
     "master-window": ("tour", "master-window", ["###master"]),
-    "trigger-window": ("tour", "trigger-window", ["###trigger"]),
+    "trigger-window": ("tour", "trigger-window", ["###trigger", 388]),
     "library": ("tour", "library", ["###browser"]),
     "effects-library": ("tour", "effects-library", ["###browser"]),
     "presets": ("tour", "presets", ["###browser"]),
     "preset-trash": ("tour", "preset-trash", ["###browser", "##Popup"]),
-    "audio-tab": ("tour", "audio-tab", ["###audio"]),
-    "one-program": ("tour", "one-program", ["###audio", "##Combo"]),
+    "audio-tab": ("tour", "audio-tab", ["###audio", 411]),
+    "one-program": ("tour", "one-program", ["###audio", "##Combo", 411]),
     "settings-general": ("tour", "settings-general", ["###settingsWindow"]),
     "settings-audio": ("tour", "settings-audio", ["###settingsWindow"]),
     "settings-output": ("tour", "settings-output", ["###settingsWindow"]),
     "settings-control": ("tour", "settings-control", ["###settingsWindow"]),
     "settings-stage": ("tour", "settings-stage", ["###settingsWindow"]),
     "settings-sync": ("tour", "settings-sync", ["###settingsWindow"]),
-    "settings-performance": ("tour", "settings-performance", ["###settingsWindow"]),
+    "settings-performance": ("tour", "settings-performance", ["###settingsWindow", 418]),
     "settings-video": ("tour", "settings-video", ["###settingsWindow"]),
     "settings-search": ("tour", "settings-search", ["###settingsWindow"]),
     "window-menu": ("tour", "window-menu", ["##Menu_00"]),
     "messages": ("tour", "messages", (0, 0, 1040, 262)),
-    "drag-swap": ("tour", "drag-swap", (0, 20, 1062, 360)),
+    "drag-swap": ("tour", "drag-swap", (0, 20, 1160, 352)),
     "manual-window": ("tour", "manual-window", ["###manualWindow"]),
     "show-packages": ("tour", "show-packages", ["###showPackageWindow"]),
     "community-packages": ("tour", "community-packages", ["###communityPackagesWindow"]),
@@ -60,7 +62,6 @@ CUTS = {
     "led-wall": ("tour", "led-wall", ["###creator"]),
     "node-editor": ("tour", "node-editor", ["###nodeeditor"]),
     "node-examples": ("tour", "node-examples", ["###nodeExamples"]),
-    "strobe-limit": ("tour", "strobe-limit", ["###master"]),
     "line-up": ("evening", "line-up", ["###lineUpWindow"]),
     "prepare-deck": ("evening", "prepare-deck", WINDOW),
     "still-picture": ("evening", "still-picture", ["###output"]),
@@ -68,7 +69,7 @@ CUTS = {
     "event-rules": ("evening", "event-rules", ["###eventWindow"]),
     "transitions": ("evening", "transitions", ["###transitionsWindow"]),
     "video-transition": ("evening", "video-transition", ["###transitionsWindow"]),
-    "looks": ("evening", "looks", ["###looksWindow"]),
+    "looks": ("evening", "looks", ["###looksWindow", 392]),
     "slices": ("evening", "slices", ["###settingsWindow"]),
     "world-screens": ("evening", "world-screens", ["###settingsWindow"]),
     "light-input": ("evening", "light-input", ["###settingsWindow"]),
@@ -80,7 +81,7 @@ CUTS = {
 PICTURE_SIZES = {"club-stage": (1280, 720)}
 
 
-def move_pointer_away(display):
+def warp_pointer(display, x, y):
     try:
         x11 = ctypes.CDLL("libX11.so.6")
         x11.XOpenDisplay.restype = ctypes.c_void_p
@@ -88,12 +89,14 @@ def move_pointer_away(display):
         if not handle:
             return
         root = x11.XDefaultRootWindow(ctypes.c_void_p(handle))
-        screen_w = x11.XDisplayWidth(ctypes.c_void_p(handle), 0)
-        screen_h = x11.XDisplayHeight(ctypes.c_void_p(handle), 0)
-        x11.XWarpPointer(ctypes.c_void_p(handle), 0, ctypes.c_ulong(root), 0, 0, 0, 0, screen_w - 2, screen_h - 2)
+        x11.XWarpPointer(ctypes.c_void_p(handle), 0, ctypes.c_ulong(root), 0, 0, 0, 0, x, y)
         x11.XFlush(ctypes.c_void_p(handle))
     except OSError:
         pass
+
+
+def move_pointer_away(display):
+    warp_pointer(display, 32000, 32000)
 
 
 def environment(data, shots, script):
@@ -106,23 +109,36 @@ def environment(data, shots, script):
     return env
 
 
+def steps_of(run, lang):
+    steps = []
+    for line in (KIT / f"{run}.txt").read_text(encoding="utf-8").splitlines():
+        only, cut, step = line.partition(": ")
+        if cut and only in LANGS:
+            if only == lang:
+                steps.append(step)
+        else:
+            steps.append(line)
+    return steps
+
+
 def run_program(binary, lang, run, work, prefix, limit):
-    data = work / lang / "data"
+    home = work / lang / run
+    data = home / "data"
     shots = work / f"{lang}-{run}"
     for folder in (data, shots):
         shutil.rmtree(folder, ignore_errors=True)
         folder.mkdir(parents=True)
     script = shots / "script.txt"
-    script.write_text((KIT / f"{run}.txt").read_text(encoding="utf-8"), encoding="utf-8")
+    script.write_text("".join(f"{line}\n" for line in steps_of(run, lang)), encoding="utf-8")
     env = environment(data, shots, script)
     show.prepare(run, lang, data)
     extra = []
-    with helpers.Sound(work) as sound, helpers.StreamServer(work) as server, helpers.LightProgram():
+    with helpers.Sound(home) as sound, helpers.StreamServer(run == "evening") as server, helpers.LightProgram():
         env.update(sound.environment())
         show.connect(data, run, sound.source, server.address)
         if run == "tour":
             extra = ["--community-packages", "1", "--pack-file", str(helpers.demo_pack(binary, work, env))]
-        move_pointer_away(env.get("DISPLAY", ":0"))
+        warp_pointer(env.get("DISPLAY", ":0"), *POINTER)
         command = [*prefix, str(binary), "--interface-uitest", "--no-update-check", "--no-welcome", "--lang", lang, *extra]
         with open(shots / "log.txt", "wb") as log:
             result = subprocess.run(command, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, timeout=limit)
@@ -145,7 +161,9 @@ def areas_of(shots):
     return areas
 
 
-def area_of(areas, picture, windows):
+def area_of(areas, picture, parts):
+    windows = [part for part in parts if isinstance(part, str)]
+    heights = [part for part in parts if not isinstance(part, str)]
     boxes = []
     for wanted in windows:
         found = [box for window, box in areas.get(picture, []) if wanted in window]
@@ -155,7 +173,7 @@ def area_of(areas, picture, windows):
     left = max(min(x for x, _, _, _ in boxes), 0)
     top = max(min(y for _, y, _, _ in boxes), 0)
     right = min(max(x + w for x, _, w, _ in boxes), SCREEN[0])
-    bottom = min(max(y + h for _, y, _, h in boxes), WINDOW[3])
+    bottom = min(max(y + h for _, y, _, h in boxes), WINDOW[3], *(top + height for height in heights))
     return round(left), round(top), round(right - left), round(bottom - top)
 
 
@@ -182,8 +200,7 @@ def save(image, path, size=None, quality=82):
 
 
 def pictures_in(run):
-    lines = (KIT / f"{run}.txt").read_text(encoding="utf-8").splitlines()
-    return {line.split()[1] for line in lines if line.startswith(("picture ", "output "))}
+    return {line.split()[1] for line in steps_of(run, LANGS[0]) if line.startswith(("picture ", "output "))}
 
 
 def make(args, work):

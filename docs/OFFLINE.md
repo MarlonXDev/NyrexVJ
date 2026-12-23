@@ -26,7 +26,7 @@ While a job runs, a small window shows the progress, the frames per second, the 
 
 | Option | What it does |
 | --- | --- |
-| Format, size, frame rate, quality | The same choices as the live recording. Only formats that work on this computer are listed. At most 3840 x 2160 pixels, at least 16. |
+| Format, size, frame rate, quality | The same choices as the live recording. Only formats that work on this computer are listed. At most 3840 x 2160 pixels, at least 16. The picture size of the show is in the list too, and it is the first choice when the show is not 16:9. |
 | Start in seconds, Length in seconds | The job renders the show from the start time for the length. 0.05 seconds to 6 hours, a start up to 24 hours. At most 1,500,000 frames. |
 | Audio source | What drives the audio reactive parts. **Demo signal**: the engine's own virtual signal, which moves with the beat. **Silence**: they see nothing. **Audio file**: a WAV file, which also becomes the sound of the video. **Sound of the clips**: the sound of the clips of the show, as in the live program with this choice. The live audio input is never used. |
 | Clip sound | Writes the sound of the clips into the video, with the faders, groups, sound effects, master and limiter of the show. With an audio file both are mixed. It starts with the setting of Clip sound in Settings, Audio. |

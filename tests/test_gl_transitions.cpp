@@ -107,6 +107,30 @@ void testRefusals() {
     CHECK(!nvj::prepareShaderSource(many + "vec4 transition(vec2 uv) { return mix(getFromColor(uv), getToColor(uv), progress); }\n").ok);
 }
 
+void testDesktopFiles() {
+    const std::string body = "vec4 transition(vec2 uv) { return mix(getFromColor(uv), getToColor(uv), progress); }\n";
+    const nvj::ShaderSource source = nvj::prepareShaderSource("uniform float size = 0.25;\nuniform vec2 centre = vec2(0.5, 0.75), shift = vec2(\n0.125);\nuniform bool turned = true; // = false\nuniform float wide /* = 2.0 */ = 3.0;\n" + body);
+    CHECK(source.ok && source.plan && source.plan->params.size() == 5);
+    if (source.plan) {
+        const nvj::ShaderParam* size = paramNamed(*source.plan, "Size");
+        const nvj::ShaderParam* centre = paramNamed(*source.plan, "Centre");
+        const nvj::ShaderParam* shift = paramNamed(*source.plan, "Shift");
+        const nvj::ShaderParam* turned = paramNamed(*source.plan, "Turned");
+        const nvj::ShaderParam* wide = paramNamed(*source.plan, "Wide");
+        CHECK(size && size->def[0] == 0.25f);
+        CHECK(centre && centre->def[0] == 0.5f && centre->def[1] == 0.75f);
+        CHECK(shift && shift->def[0] == 0.125f && shift->def[1] == 0.125f);
+        CHECK(turned && turned->def[0] == 1.0f);
+        CHECK(wide && wide->def[0] == 3.0f);
+    }
+    const nvj::ShaderSource list = nvj::prepareShaderSource("uniform float weights[4];\n" + body);
+    CHECK(!list.ok && contains(list.error, "weights") && contains(list.error, "float[]"));
+    const nvj::ShaderSource other = nvj::prepareShaderSource("uniform vec2[2] points;\n" + body);
+    CHECK(!other.ok && contains(other.error, "points") && contains(other.error, "vec2[]"));
+    CHECK(!nvj::prepareShaderSource("uniform float open = vec2(1.0").ok);
+    CHECK(!nvj::prepareShaderSource("uniform float open[" + body).ok);
+}
+
 void testCollection() {
     const std::vector<nvj::TransitionDef>& library = nvj::transitionLibrary();
     size_t shipped = 0;
@@ -212,6 +236,7 @@ int main() {
     testInfo();
     testControls();
     testRefusals();
+    testDesktopFiles();
     testCollection();
     testNames();
     testSetups();

@@ -59,6 +59,7 @@ private:
     std::string source;
     sliceedit::Grip grip = sliceedit::Grip::None;
     bool banding = false;
+    bool pressWaits = false;
     Vec2f pressedAt;
     std::vector<int> dragSlices;
     std::vector<sliceedit::Rect> dragStart;

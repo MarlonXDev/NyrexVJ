@@ -397,7 +397,11 @@ void TextPlayer::startBake(int pixelHeight) {
     input.field = wantsField();
     jobVersion_ = docVersion_;
     lastBake_ = std::chrono::steady_clock::now();
-    job_ = std::async(std::launch::async, [input]() { return bakeText(input); });
+    job_ = std::async(std::launch::async, [input, shown = hasTokens_ ? bakedText_ : decoded_]() {
+        TextBakeOutput output = bakeText(input);
+        output.text = shown;
+        return output;
+    });
 }
 
 void TextPlayer::consume(TextBakeOutput output) {
@@ -503,8 +507,6 @@ bool TextPlayer::draw(GeneratorGl& gl, const GeneratorFrame& frame, int instance
     const float scale = std::max(frame.scale, 0.05f);
     const float textPx = doc_.size * static_cast<float>(frame.height) * scale;
     wantedHeight_ = textBakeHeight(textPx);
-    const float k = textPx / atlas_.pixelHeight;
-    const float blockWidth = (doc_.wrap > 0.0f ? doc_.wrap : 1.0f) * static_cast<float>(frame.width);
     if (hasTokens_) {
         const long long wall = frame.wall >= 0 ? frame.wall : static_cast<long long>(std::time(nullptr));
         const TokenValues values = liveTextValues(frame);
@@ -529,7 +531,16 @@ bool TextPlayer::draw(GeneratorGl& gl, const GeneratorFrame& frame, int instance
             layoutKey_ = -1;
         }
     }
-    const long long key = (static_cast<long long>(frame.width) << 40) ^ (static_cast<long long>(frame.height) << 24) ^ (static_cast<long long>(std::lround(scale * 100.0f)) << 8) ^ static_cast<long long>(docVersion_ * 7919 + bakeCount_);
+    while (exact_ && bakedVersion_ != docVersion_) {
+        if (!job_.valid()) {
+            startBake(std::max(wantedHeight_, bakedRequest_));
+        }
+        consume(job_.get());
+    }
+    const float k = textPx / atlas_.pixelHeight;
+    const float blockWidth = (doc_.wrap > 0.0f ? doc_.wrap : 1.0f) * static_cast<float>(frame.width);
+    const bool example = hasTokens_ && liveText_.empty() && instance < 0;
+    const long long key = (static_cast<long long>(example) << 62) ^ (static_cast<long long>(frame.width) << 40) ^ (static_cast<long long>(frame.height) << 24) ^ (static_cast<long long>(std::lround(scale * 100.0f)) << 8) ^ (static_cast<long long>(docVersion_) * 7919 + bakeCount_);
     if (key != layoutKey_) {
         text::LayoutParams params;
         params.wrapWidth = doc_.wrap > 0.0f ? blockWidth / k : 0.0f;
@@ -538,7 +549,11 @@ bool TextPlayer::draw(GeneratorGl& gl, const GeneratorFrame& frame, int instance
         params.hAlign = doc_.hAlign;
         params.vAlign = doc_.vAlign;
         params.kerning = doc_.kerning;
-        layout_ = text::layoutText(atlas_, hasTokens_ && !liveText_.empty() ? liveText_ : bakedText_, params);
+        const auto known = [this](char32_t c) { return c <= U' ' || atlas_.find(c) != nullptr; };
+        if (hasTokens_ && (bakedVersion_ == docVersion_ || std::all_of(liveText_.begin(), liveText_.end(), known))) {
+            bakedText_ = liveText_;
+        }
+        layout_ = text::layoutText(atlas_, example ? decoded_ : bakedText_, params);
         layoutKey_ = key;
     }
     if (layout_.glyphs.empty()) {

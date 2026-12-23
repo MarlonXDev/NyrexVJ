@@ -429,6 +429,90 @@ void testReload(Runner& run) {
     run.record("saving a text file reloads the running clip", !scan.changed.empty() && after != before, "lit pixels " + std::to_string(before) + " then " + std::to_string(after));
 }
 
+int litThumbnail(Engine& engine, int clip) {
+    const GLuint texture = engine.clipThumbnail(clip);
+    GLint width = 0;
+    GLint height = 0;
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &width);
+    glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &height);
+    Frame frame;
+    frame.width = width;
+    frame.height = height;
+    frame.pixels.resize(static_cast<size_t>(width) * static_cast<size_t>(height) * 4u);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, frame.pixels.data());
+    glBindTexture(GL_TEXTURE_2D, 0);
+    return texture == 0 ? 0 : frame.count(60);
+}
+
+void testPlaceholders(Runner& run) {
+    if (text::availableFonts().empty()) {
+        return;
+    }
+    save("song", probeDoc("{title}"));
+    run.rescan();
+    const int song = run.textClip("song");
+    run.clearAll();
+    run.setAudio(0.0f);
+    run.engine().setTrackTitle(std::string());
+    run.place(0, song);
+    const bool ready = run.settle(song);
+    const auto* player = dynamic_cast<const TextPlayer*>(run.engine().generatorPlayer(song));
+    if (!ready || player == nullptr) {
+        run.record("a placeholder without a text shows nothing", false, "the text clip did not load");
+        return;
+    }
+    const auto baked = [&]() {
+        for (int i = 0; i < 400; ++i) {
+            run.step(1);
+            if (!player->baking()) {
+                break;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+        run.step(2);
+    };
+    const int none = run.read().count(60);
+    run.record("a placeholder without a text shows nothing", none == 0, std::to_string(none) + " lit pixels");
+
+    run.engine().setTrackTitle("WXYZ");
+    run.step(1);
+    const int first = player->glyphCount();
+    baked();
+    run.record("a new title appears with its own letters", first == 0 && player->glyphCount() == 4 && run.read().count(60) > 100, std::to_string(first) + " letters in the first picture, then " + std::to_string(player->glyphCount()));
+
+    run.engine().setClipText(song, "HI");
+    int most = 0;
+    for (int i = 0; i < 20; ++i) {
+        run.step(1);
+        most = std::max(most, player->glyphCount());
+    }
+    baked();
+    run.record("a sent text replaces a placeholder without a flash", most <= 4 && player->glyphCount() == 2, "at most " + std::to_string(most) + " letters, then " + std::to_string(player->glyphCount()));
+
+    run.clearAll();
+    run.step(2);
+    run.engine().setClipText(song, "WELCOM");
+    run.engine().setClipText(song, "WELCOME");
+    baked();
+    run.place(0, song);
+    run.step(1);
+    run.record("a text sent before the start is there in the first picture", player->glyphCount() == 7, std::to_string(player->glyphCount()) + " letters");
+    run.engine().setClipText(song, std::string());
+    run.engine().setTrackTitle(std::string());
+
+    const int before = litThumbnail(run.engine(), song);
+    save("song", probeDoc("I"));
+    const ShaderScan scan = refreshGeneratorClips();
+    run.engine().reloadGeneratorClips(scan.changed);
+    run.clearAll();
+    run.step(1);
+    baked();
+    const int after = litThumbnail(run.engine(), song);
+    run.record("the small picture shows the placeholder, and after a change the new text", before > after * 2 && after > 0, "lit pixels " + std::to_string(before) + " then " + std::to_string(after));
+}
+
 void testParticles(Runner& run) {
     save("steady", probeParticles());
     particles::Params level = probeParticles();
@@ -623,6 +707,7 @@ int runGeneratorSelfTest(Engine& engine, int benchFrames, const std::string& out
     testText(run);
     testTextLimitsAndErrors(run);
     testReload(run);
+    testPlaceholders(run);
     testParticles(run);
     testShaderFailure(run);
     report["resolution"] = std::to_string(engine.width()) + "x" + std::to_string(engine.height());

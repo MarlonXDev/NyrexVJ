@@ -49,6 +49,17 @@ Rect fitted(Rect rect) {
     return rect;
 }
 
+void place(OutputMapping& map, const Rect& rect) {
+    if (isPolySlice(map)) {
+        const float scaleX = rect[2] / std::max(map.slice[2], kSmallestSide);
+        const float scaleY = rect[3] / std::max(map.slice[3], kSmallestSide);
+        for (Vec2f& point : map.polyIn) {
+            point = {std::clamp(rect[0] + (point.x - map.slice[0]) * scaleX, -0.5f, 1.5f), std::clamp(rect[1] + (point.y - map.slice[1]) * scaleY, -0.5f, 1.5f)};
+        }
+    }
+    map.slice = rect;
+}
+
 Rect boundsOf(const std::vector<Rect>& rects) {
     if (rects.empty()) {
         return {0.0f, 0.0f, 1.0f, 1.0f};

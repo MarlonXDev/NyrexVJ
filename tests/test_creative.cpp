@@ -1596,6 +1596,12 @@ void testTextBitmap() {
     CHECK(renderTextBitmap("", face, 64.0f, none, error) && none.empty());
     FontFace missing;
     CHECK(!renderTextBitmap("x", missing, 64.0f, none, error));
+    TextBitmap effect;
+    CHECK(renderEffectText("NYREX", face, effect, error) && effect.height > one.height);
+    const std::string longest(kMaxEffectTextBytes, 'W');
+    CHECK(!renderTextBitmap(longest, face, static_cast<float>(kEffectTextPixels), effect, error));
+    CHECK(renderEffectText(longest, face, effect, error) && !effect.empty() && effect.width <= kMaxBitmapSide);
+    CHECK(!renderEffectText("x", missing, effect, error));
 }
 
 int main() {

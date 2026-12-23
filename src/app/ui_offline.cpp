@@ -17,6 +17,7 @@
 #include <array>
 #include <cstdio>
 #include <filesystem>
+#include <iterator>
 #include <string>
 #include <system_error>
 
@@ -44,6 +45,18 @@ constexpr SizeChoice kSizes[] = {
 };
 constexpr int kSizeCount = 4;
 constexpr int kSizeCustom = kSizeCount;
+
+bool offered(const PictureSize& show) {
+    return std::any_of(std::begin(kSizes), std::end(kSizes), [&show](const SizeChoice& size) { return size.width == show.width && size.height == show.height; });
+}
+
+void useShowShape(const PictureSize& show, int& choice, int& width, int& height) {
+    if (show.width * 9 != show.height * 16) {
+        choice = kSizeCustom;
+        width = show.width;
+        height = show.height;
+    }
+}
 
 std::string fixed(double value, int digits) {
     char buffer[48];
@@ -248,6 +261,9 @@ void App::renderClipToFile(int layerIndex, int column) {
     only.deckUsed.fill(false);
     only.deckUsed[static_cast<size_t>(only.activeDeck)] = true;
     only.deckSettings.autoCycle = false;
+    if (!offlineSoundKnown_) {
+        useShowShape(pictureSizeOf(engine_.comp.resolution), offlineSizeChoice_, offlineWidth_, offlineHeight_);
+    }
     offline::JobSpec spec = offlineSpecFromShow();
     spec.name = library[static_cast<size_t>(clip)].name;
     spec.timeline = false;
@@ -452,6 +468,12 @@ void App::drawOfflineNewJob() {
                         offlineHeight_ = kSizes[i].height;
                     }
                 }
+                const PictureSize show = pictureSizeOf(engine_.comp.resolution);
+                if (!offered(show) && ImGui::Selectable(pictureSizeLabel(engine_.comp.resolution).c_str(), offlineSizeChoice_ == kSizeCustom && offlineWidth_ == show.width && offlineHeight_ == show.height)) {
+                    offlineSizeChoice_ = kSizeCustom;
+                    offlineWidth_ = show.width;
+                    offlineHeight_ = show.height;
+                }
                 if (ImGui::Selectable(tr("Custom"), offlineSizeChoice_ == kSizeCustom)) {
                     offlineSizeChoice_ = kSizeCustom;
                 }
@@ -489,6 +511,7 @@ void App::drawOfflineNewJob() {
     }
     if (!offlineSoundKnown_) {
         offlineSoundKnown_ = true;
+        useShowShape(pictureSizeOf(engine_.comp.resolution), offlineSizeChoice_, offlineWidth_, offlineHeight_);
         offlineClipSound_ = settings_.clipAudio;
         offlineAudioMode_ = settings_.audioMain == "clips" ? static_cast<int>(offline::AudioMode::Clips) : offlineAudioMode_;
     }

@@ -29,6 +29,7 @@
 #include <future>
 #include <iterator>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace nvj {
@@ -1630,6 +1631,7 @@ void App::drawOutputMapping(int index) {
     }
     OutputMapping& map = sliceMapping(spec, selectedSlice_);
     if (areaShown) {
+        const sliceedit::Rect before = map.slice;
         if (ImGui::SmallButton(tr("Whole picture"))) {
             map.slice = {0.0f, 0.0f, 1.0f, 1.0f};
         }
@@ -1666,6 +1668,9 @@ void App::drawOutputMapping(int index) {
         percentSlider(trId("Top", "sy"), map.slice[1], 0.0f, 1.0f - kMinSliceSide);
         percentSlider(trId("Width", "sw"), map.slice[2], kMinSliceSide, 1.0f);
         percentSlider(trId("Height", "sh"), map.slice[3], kMinSliceSide, 1.0f);
+        if (map.slice != before) {
+            sliceedit::place(map, std::exchange(map.slice, before));
+        }
         ImGui::SetNextItemWidth(-FLT_MIN);
         ui::sliderFloat(trId("Rotation", "sr"), &map.inputRotation, -180.0f, 180.0f, tr("%.1f deg"));
         ImGui::SetItemTooltip("%s", tr("Turns the input area around its middle, for screens that hang at an angle in the stage design. You can type calculations like 90/4 in every field here."));

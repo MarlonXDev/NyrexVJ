@@ -1,6 +1,7 @@
 #include "render/engine.hpp"
 
 #include "core/log.hpp"
+#include "core/strobe_budget.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -64,6 +65,8 @@ void Engine::forgetPlayState() {
     musicTime_.clear();
     groupSound_.fill(0.0f);
     smoothStates_.clear();
+    strobes_.clear();
+    strobe::sharedFlashBudget() = {};
     loopTwins_.clear();
     mediaStretch_.fill(1.0f);
     clipTimecodeRunning_.fill(false);

@@ -522,7 +522,20 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
         const auto& rect = outputs_.specs()[0].slices[0].map.slice;
         record("dragging a corner scales it and it snaps to the edge of the picture", std::fabs(rect[0] + rect[2] - 1.0f) < 0.0005f && std::fabs(rect[1] + rect[3] - 1.0f) < 0.0005f, areaText(rect));
     });
-    add([this]() { outputs_.specs()[0].slices[0].map.slice = {0.5f, 0.25f, 0.2f, 0.4f}; }, 2);
+    click([this]() { return ImVec2(sliceView_->viewFrom.x + ui::px(45.0f), sliceView_->viewFrom.y + sliceView_->viewSize.y + ImGui::GetStyle().ItemSpacing.y + ImGui::GetFrameHeight() * 0.5f); }, false);
+    add([]() { ImGui::GetIO().AddInputCharactersUTF8("120"); }, 4);
+    click([this]() { return sliceView_->toScreen(0.1f, 0.1f); }, false);
+    add(nullptr, 1, nullptr, [this, record]() {
+        const float width = static_cast<float>(engine_.width());
+        const float first = outputs_.specs()[0].map.slice[0] * width;
+        const float second = outputs_.specs()[0].slices[0].map.slice[0] * width;
+        record("a typed number stays with its slice when the next slice is clicked", selectedSlice_ == 0 && std::fabs(first) < 0.05f && std::fabs(second - 120.0f) < 0.05f, "slice " + std::to_string(selectedSlice_ + 1) + ", left " + number(first) + " and " + number(second));
+    });
+    add([this]() {
+        outputs_.specs()[0].map.slice = {0.0f, 0.0f, 0.25f, 0.5f};
+        outputs_.specs()[0].slices[0].map.slice = {0.5f, 0.25f, 0.2f, 0.4f};
+    }, 2);
+    click([this]() { return sliceView_->toScreen(0.6f, 0.45f); }, false);
     press(ImGuiKey_LeftArrow, false, false);
     press(ImGuiKey_DownArrow, true, false);
     add(nullptr, 1, nullptr, [this, record]() {

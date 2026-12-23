@@ -4,8 +4,10 @@
 #include "core/output_map.hpp"
 #include "core/output_map_json.hpp"
 #include "core/slice_edit.hpp"
+#include "core/slice_layout.hpp"
 #include "core/slice_mask.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -84,6 +86,43 @@ void testPick() {
     const std::vector<Rect> rects{{0.0f, 0.0f, 1.0f, 1.0f}, {0.2f, 0.2f, 0.3f, 0.3f}};
     CHECK(edit::pick(rects, {true, true}, 0.3f, 0.3f) == 1 && edit::pick(rects, {true, false}, 0.3f, 0.3f) == 0 && edit::pick(rects, {false, true}, 0.9f, 0.9f) == -1);
     CHECK(edit::gripAt(rects[1], 0.2f, 0.2f, 0.01f, 0.01f) == Grip::TopLeft && edit::gripAt(rects[1], 0.5f, 0.35f, 0.01f, 0.01f) == Grip::Right && edit::gripAt(rects[1], 0.35f, 0.35f, 0.01f, 0.01f) == Grip::Move && edit::gripAt(rects[1], 0.7f, 0.35f, 0.01f, 0.01f) == Grip::None);
+}
+
+void testFreeShape() {
+    nvj::OutputMapping map;
+    map.slice = {0.2f, 0.2f, 0.4f, 0.4f};
+    nvj::makePolySlice(map, 5, false);
+    const std::vector<nvj::Vec2f> before = map.polyIn;
+    const std::vector<nvj::Vec2f> shown = map.polyOut;
+    edit::place(map, {0.5f, 0.1f, 0.2f, 0.8f});
+    CHECK(same(map.slice, {0.5f, 0.1f, 0.2f, 0.8f}) && map.polyOut == shown && map.polyIn.size() == before.size());
+    for (size_t i = 0; i < before.size(); ++i) {
+        CHECK(near(map.polyIn[i].x, 0.5f + (before[i].x - 0.2f) * 0.5f) && near(map.polyIn[i].y, 0.1f + (before[i].y - 0.2f) * 2.0f));
+    }
+    nvj::OutputSpec spec = nvj::defaultOutputs()[0];
+    CHECK(nvj::addSlice(spec));
+    spec.slices[0].map = map;
+    spec.slices[0].map.slice = {0.0f, 0.0f, 0.25f, 0.5f};
+    edit::setCornersFrom(spec.slices[0].map, {0.1f, 0.2f, 0.3f, 0.4f});
+    nvj::makePolySlice(spec.slices[0].map, 4, false);
+    const nvj::OutputMapping first = spec.slices[0].map;
+    CHECK(nvj::repeatSlice(spec, 1));
+    const nvj::OutputMapping& second = spec.slices[1].map;
+    CHECK(nvj::applySliceLayout(spec, {"Halves", {{"", {0.0f, 0.0f, 0.5f, 1.0f}, true}, {"Right", {0.5f, 0.0f, 0.5f, 1.0f}, true}}}, nvj::SliceApplyMode::KeepOthers).ok);
+    const nvj::OutputMapping& right = spec.slices[0].map;
+    float widest = 0.0f;
+    for (size_t i = 0; i < first.polyOut.size(); ++i) {
+        for (size_t k = 0; k < first.polyOut.size(); ++k) {
+            widest = std::max(widest, first.polyOut[i].x - first.polyOut[k].x);
+        }
+    }
+    for (size_t i = 0; i < first.polyIn.size(); ++i) {
+        CHECK(near(second.polyIn[i].x, first.polyIn[i].x + 0.25f) && near(second.polyIn[i].y, first.polyIn[i].y) && near(second.polyOut[i].x, first.polyOut[i].x + widest) && near(second.polyOut[i].y, first.polyOut[i].y));
+        CHECK(near(right.polyIn[i].x, 0.5f + first.polyIn[i].x * 2.0f) && near(right.polyIn[i].y, first.polyIn[i].y * 2.0f) && right.polyOut[i] == first.polyOut[i]);
+    }
+    nvj::OutputMapping plain;
+    edit::place(plain, {0.25f, 0.0f, 0.5f, 1.0f});
+    CHECK(same(plain.slice, {0.25f, 0.0f, 0.5f, 1.0f}) && plain.polyIn.empty());
 }
 
 void testCorners() {
@@ -187,6 +226,7 @@ int main() {
     testAlign();
     testSnap();
     testPick();
+    testFreeShape();
     testCorners();
     testSwitch();
     testMask();

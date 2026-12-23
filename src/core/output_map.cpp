@@ -5,6 +5,7 @@
 #include "core/frame_lock.hpp"
 
 #include "core/output_map_json.hpp"
+#include "core/slice_edit.hpp"
 #include "core/spatial_mesh.hpp"
 #include "core/utf.hpp"
 
@@ -382,6 +383,14 @@ bool repeatSlice(OutputSpec& spec, int index) {
     float maxX = 0.0f;
     float maxY = 0.0f;
     cornerBounds(map, minX, minY, maxX, maxY);
+    if (isPolySlice(map)) {
+        const auto [left, right] = std::minmax_element(map.polyOut.begin(), map.polyOut.end(), [](const Vec2f& a, const Vec2f& b) { return a.x < b.x; });
+        const auto [top, bottom] = std::minmax_element(map.polyOut.begin(), map.polyOut.end(), [](const Vec2f& a, const Vec2f& b) { return a.y < b.y; });
+        minX = left->x;
+        maxX = right->x;
+        minY = top->y;
+        maxY = bottom->y;
+    }
     float dx = maxX - minX;
     float dy = 0.0f;
     if (maxX + dx > 1.0001f) {
@@ -392,14 +401,17 @@ bool repeatSlice(OutputSpec& spec, int index) {
         corner.x += dx;
         corner.y += dy;
     }
+    for (Vec2f& point : map.polyOut) {
+        point.x += dx;
+        point.y += dy;
+    }
     float sx = map.slice[2];
     float sy = 0.0f;
     if (map.slice[0] + 2.0f * map.slice[2] > 1.0001f) {
         sx = -map.slice[0];
         sy = map.slice[3];
     }
-    map.slice[0] = clampf(map.slice[0] + sx, 0.0f, 1.0f - map.slice[2]);
-    map.slice[1] = clampf(map.slice[1] + sy, 0.0f, 1.0f - map.slice[3]);
+    sliceedit::place(map, {clampf(map.slice[0] + sx, 0.0f, 1.0f - map.slice[2]), clampf(map.slice[1] + sy, 0.0f, 1.0f - map.slice[3]), map.slice[2], map.slice[3]});
     spec.slices.back().name = utf::cut(sliceName(spec, index), 36) + " " + std::to_string(sliceCount(spec));
     return true;
 }

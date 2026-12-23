@@ -210,10 +210,21 @@ const videotrans::Doc* Engine::videoTransitionDoc(const std::string& name) const
 }
 
 bool Engine::transitionReady(const std::string& name) {
-    if (const videotrans::Doc* doc = videoTransitionDoc(name)) {
-        return primedWipe(name) != nullptr || (offline_ && clipIndexByName(doc->clip) >= 0);
+    const videotrans::Doc* doc = videoTransitionDoc(name);
+    if (!doc) {
+        return ensureCustomTransition(name);
     }
-    return ensureCustomTransition(name);
+    if (!offline_) {
+        return primedWipe(name) != nullptr;
+    }
+    auto idle = std::find_if(videoWipes_.begin(), videoWipes_.end(), [&name](const std::unique_ptr<VideoWipe>& wipe) { return wipe->name == name && !wipe->running; });
+    if (idle == videoWipes_.end()) {
+        videoWipes_.push_back(std::make_unique<VideoWipe>());
+        videoWipes_.back()->name = name;
+        idle = videoWipes_.end() - 1;
+    }
+    VideoWipe& wipe = **idle;
+    return offlineAwait([&]() { return primeWipe(wipe, *doc); }, [&]() { return wipe.clip < 0 || (wipe.player && wipe.player->state() == MediaState::Failed); });
 }
 
 void Engine::mixPictures(const RenderTarget& a, const RenderTarget& b, const PictureMix& mix, const RenderTarget& destination) {
@@ -281,23 +292,13 @@ Engine::VideoWipe* Engine::primedWipe(const std::string& name) {
     return nullptr;
 }
 
-Engine::VideoWipe* Engine::runningWipe(const std::string& name, const videotrans::Doc& doc, double start) {
+Engine::VideoWipe* Engine::runningWipe(const std::string& name, const videotrans::Doc&, double start) {
     for (const std::unique_ptr<VideoWipe>& wipe : videoWipes_) {
         if (wipe->running && wipe->name == name && std::fabs(wipe->start - start) < 1.0e-6) {
             return wipe.get();
         }
     }
-    VideoWipe* wipe = primedWipe(name);
-    if (!wipe && offline_) {
-        const auto idle = std::find_if(videoWipes_.begin(), videoWipes_.end(), [&name](const std::unique_ptr<VideoWipe>& item) { return item->name == name && !item->running; });
-        if (idle == videoWipes_.end()) {
-            videoWipes_.push_back(std::make_unique<VideoWipe>());
-            videoWipes_.back()->name = name;
-        }
-        VideoWipe& fresh = idle == videoWipes_.end() ? *videoWipes_.back() : **idle;
-        const bool ready = offlineAwait([&]() { return primeWipe(fresh, doc); }, [&]() { return fresh.clip < 0 || (fresh.player && fresh.player->state() == MediaState::Failed); });
-        wipe = ready ? &fresh : nullptr;
-    }
+    VideoWipe* wipe = transitionReady(name) ? primedWipe(name) : nullptr;
     if (wipe) {
         wipe->running = true;
         wipe->start = start;
@@ -459,12 +460,17 @@ void Engine::serviceVideoWipes() {
     if (previewWanted_ && videoTransitionDoc(previewCustom_) && std::find(names.begin(), names.end(), previewCustom_) == names.end()) {
         names.push_back(previewCustom_);
     }
+    const auto readier = [](const VideoWipe& a, const VideoWipe& b) {
+        const bool first = a.player && a.player->ready();
+        const bool second = b.player && b.player->ready();
+        return first == second ? a.drawn < b.drawn : first;
+    };
     std::vector<const VideoWipe*> kept;
     for (const std::string& name : names) {
         const videotrans::Doc& doc = *videoTransitionDoc(name);
         VideoWipe* idle = nullptr;
         for (const std::unique_ptr<VideoWipe>& wipe : videoWipes_) {
-            if (wipe->name == name && !wipe->running && !idle) {
+            if (wipe->name == name && !wipe->running && (!idle || readier(*wipe, *idle))) {
                 idle = wipe.get();
             }
         }
@@ -606,8 +612,9 @@ void Engine::renderTransitionStill() {
         if (def.video || still.version == def.version) {
             continue;
         }
-        if (!ensureCustomTransition(name)) {
-            const CustomTransitionProgram& program = customTransitions_[name];
+        const bool ready = ensureCustomTransition(name);
+        const CustomTransitionProgram& program = customTransitions_[name];
+        if (!ready || program.version != def.version) {
             if (program.tried && program.version == def.version) {
                 still.version = def.version;
                 still.drawn = false;

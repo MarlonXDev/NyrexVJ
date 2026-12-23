@@ -406,6 +406,26 @@ Scan scanUniforms(const std::string& text) {
             } else if (wordChar(text[i])) {
                 word.push_back(text[i]);
                 ++i;
+            } else if (text[i] == '=' || text[i] == '[') {
+                finishName();
+                const bool list = text[i] == '[';
+                const size_t from = ++i;
+                int depth = 0;
+                while (i < text.size() && text[i] != ';' && (list ? text[i] != ']' : text[i] != ',' || depth > 0) && text.compare(i, 2, "//") != 0 && text.compare(i, 2, "/*") != 0) {
+                    depth += text[i] == '(' ? 1 : (text[i] == ')' ? -1 : 0);
+                    if (text[i] == '\n') {
+                        scan.body.push_back('\n');
+                    }
+                    ++i;
+                }
+                if (list) {
+                    (found.empty() ? type : found.back().type) += "[]";
+                } else if (!found.empty()) {
+                    if (const auto value = Expression(text.substr(from, i - from)).read()) {
+                        found.back().value = *value;
+                        found.back().given = true;
+                    }
+                }
             } else {
                 finishName();
                 if (text[i] == '\n') {

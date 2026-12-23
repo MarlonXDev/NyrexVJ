@@ -31,6 +31,7 @@ PixelRect toPixels(const Rect& rect, int width, int height);
 Rect fromPixels(const PixelRect& pixels, int width, int height);
 
 Rect fitted(Rect rect);
+void place(OutputMapping& map, const Rect& rect);
 Rect boundsOf(const std::vector<Rect>& rects);
 std::vector<Rect> moved(const std::vector<Rect>& rects, float dx, float dy);
 std::vector<Rect> stretched(const std::vector<Rect>& rects, const Rect& from, const Rect& to);

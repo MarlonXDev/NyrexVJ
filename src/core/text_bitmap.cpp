@@ -101,4 +101,13 @@ bool renderTextBitmap(const std::string& utf8, const FontFace& face, float pixel
     return true;
 }
 
+bool renderEffectText(const std::string& utf8, const FontFace& face, TextBitmap& out, std::string& error) {
+    for (int pixels = kEffectTextPixels; pixels >= kMinPixelHeight; pixels /= 2) {
+        if (renderTextBitmap(utf8, face, static_cast<float>(pixels), out, error)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 }

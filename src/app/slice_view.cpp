@@ -159,7 +159,7 @@ std::vector<Rect> SliceView::areas(const OutputSpec& spec) const {
 void SliceView::place(OutputSpec& spec, const std::vector<int>& slices, const std::vector<Rect>& rects, const Picture& picture, bool round) {
     for (size_t i = 0; i < slices.size() && i < rects.size(); ++i) {
         if (slices[i] < sliceCount(spec)) {
-            sliceMapping(spec, slices[i]).slice = sliceedit::fitted(round ? onPixels(rects[i], picture.width, picture.height) : rects[i]);
+            sliceedit::place(sliceMapping(spec, slices[i]), sliceedit::fitted(round ? onPixels(rects[i], picture.width, picture.height) : rects[i]));
         }
     }
 }
@@ -204,7 +204,7 @@ void SliceView::pasteSlices(OutputSpec& spec) {
         fresh.name = item.name;
         fresh.enabled = item.enabled;
         fresh.map = item.map;
-        fresh.map.slice = places[pasted.size()];
+        sliceedit::place(fresh.map, places[pasted.size()]);
         pasted.push_back(sliceCount(spec) - 1);
     }
     if (!pasted.empty()) {
@@ -374,7 +374,8 @@ void SliceView::handleMouse(OutputSpec& spec, const Picture& picture, bool hover
     if (hovered && grip == Grip::None && !banding) {
         ImGui::SetMouseCursor(cursorFor(under));
     }
-    if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+    const bool pressed = hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+    if (std::exchange(pressWaits, pressed && io.WantTextInput) || (pressed && !pressWaits)) {
         std::vector<bool> free;
         for (int i = 0; i < sliceCount(spec); ++i) {
             free.push_back(sliceMapping(spec, i).source == source);

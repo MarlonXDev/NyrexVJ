@@ -203,7 +203,7 @@ A GL Transitions file has no header of its own: a function `vec4 transition(vec2
 
 | In the file | In NyrexVJ |
 | --- | --- |
-| `uniform float size; // = 0.3` | a slider from 0 to 1 with the default 0.3; a comment `@range(a, b)` in front of it sets the limits, otherwise they follow from the default |
+| `uniform float size; // = 0.3` | a slider from 0 to 1 with the default 0.3; a comment `@range(a, b)` in front of it sets the limits, otherwise they follow from the default; `uniform float size = 0.3;` is read as well |
 | `uniform int`, `uniform bool` | a whole number, a switch |
 | `uniform vec2`, `uniform ivec2` | a point |
 | `uniform vec3`, `uniform vec4` with values from 0 to 1 | a colour, otherwise a constant |

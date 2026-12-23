@@ -654,7 +654,7 @@ const EffectText* effectTextFor(const std::string& resource) {
     const text::FontFace* face = effectTextFont();
     text::TextBitmap bitmap;
     std::string error;
-    if (face == nullptr || !text::renderTextBitmap(key, *face, static_cast<float>(text::kEffectTextPixels), bitmap, error) || bitmap.empty()) {
+    if (face == nullptr || !text::renderEffectText(key, *face, bitmap, error) || bitmap.empty()) {
         return nullptr;
     }
     std::vector<std::uint8_t> flipped(bitmap.alpha.size());
@@ -2157,6 +2157,9 @@ bool Engine::setClipText(int clip, const std::string& text) {
         return false;
     }
     player->setLiveText(text);
+    if (player->state() == GeneratorState::Ready) {
+        player->poll(out_.height);
+    }
     return true;
 }
 
@@ -2206,7 +2209,8 @@ bool Engine::ensureGenerator(size_t index) {
     if (player.poll(preparedPass_ ? prepared_.out.height : out_.height) != GeneratorState::Ready) {
         return false;
     }
-    if (!player.thumbnailDone && !offline_) {
+    const TextPlayer* text = dynamic_cast<const TextPlayer*>(&player);
+    if (!player.thumbnailDone && !offline_ && (text == nullptr || !text->baking())) {
         renderGeneratorThumbnail(index);
     }
     return true;
@@ -2230,6 +2234,9 @@ void Engine::renderGeneratorThumbnail(size_t index) {
         particle->drawThumbnail(generatorGl_, frame);
     } else {
         player.draw(generatorGl_, frame, -1);
+        player.poll(out_.height);
+        const TextPlayer* text = dynamic_cast<const TextPlayer*>(&player);
+        player.thumbnailDone = text == nullptr || !text->baking();
     }
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
@@ -2263,11 +2270,15 @@ void Engine::serviceGenerators() {
         }
     }
     for (std::unique_ptr<GeneratorPlayer>& player : generators_) {
-        if (player && player->state() == GeneratorState::Ready && player->idleSeconds() > kIdleSeconds) {
-            if (dynamic_cast<TextPlayer*>(player.get()) != nullptr) {
-                player->release();
-                logLine("Text '" + player->label() + "' was unloaded because it was not used for two minutes");
-            }
+        TextPlayer* text = player && player->state() == GeneratorState::Ready ? dynamic_cast<TextPlayer*>(player.get()) : nullptr;
+        if (text == nullptr) {
+            continue;
+        }
+        if (text->baking()) {
+            text->poll(out_.height);
+        } else if (text->idleSeconds() > kIdleSeconds) {
+            text->release();
+            logLine("Text '" + text->label() + "' was unloaded because it was not used for two minutes");
         }
     }
 }
@@ -2295,7 +2306,7 @@ bool Engine::drawTextPreview(const text::TextDoc& doc, RenderTarget& target, dou
     }
     const Layer defaults;
     GeneratorFrame frame = generatorFrame(defaults, 1.0f, clock, target.width, target.height);
-    const bool drawn = textEditor_->draw(generatorGl_, frame, 0);
+    const bool drawn = textEditor_->draw(generatorGl_, frame, -1);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     return drawn;
 }
@@ -3658,6 +3669,7 @@ bool Engine::createTargets(int width, int height) {
     linB_.destroy();
     destroyMixTargets();
     releaseRouting();
+    releaseSliceMasks(true);
     return makeTarget(layerA_, width, height) && makeTarget(layerB_, width, height) && makeTarget(compA_, width, height) && makeTarget(compB_, width, height) && makeTarget(out_, width, height);
 }
 
@@ -3715,6 +3727,9 @@ RenderTarget* Engine::applyLayerFade(int layer, int clipIndex, const Layer& sour
         }
     }
     if (seconds > 0.0f && isNamedTransition(type)) {
+        if (offline_) {
+            transitionReady(namedTransitionName(type));
+        }
         const double own = transitionOwnSeconds(namedTransitionName(type));
         seconds = own > 0.0 ? static_cast<float>(own) : seconds;
     }
@@ -5376,6 +5391,9 @@ bool Engine::switchDeck(int index) {
     }
     lineUpOut_ = lineUpAir_;
     const std::string& ownTransition = comp.deckSettings.customTransition;
+    if (offline_ && !ownTransition.empty()) {
+        transitionReady(ownTransition);
+    }
     const double ownSeconds = transitionOwnSeconds(ownTransition);
     const float duration = ownSeconds > 0.0 ? static_cast<float>(ownSeconds) : transitionSeconds(comp.deckSettings, comp.bpm);
     const int previousDeck = comp.activeDeck;

@@ -87,7 +87,7 @@ The change of a slice is used in the next frame: moving the slice rectangle in t
 
 Several slices: put one Slice Transform on each layer, each with its own slice, to feed several surfaces with different layers. Two Slice Transform effects in one chain run one after the other and the second works on the result of the first.
 
-A mask is drawn on the output, the effect works in the picture. `maskOverInput` (`src/core/slice_mask.*`) therefore carries the mask back through the corners, the warp, the mirror switches and the turned picture area, so it lies on the same part of the picture as on the screen. It is made again only when the slice or its mask changes.
+A mask is drawn on the output, the effect works in the picture. `maskOverInput` (`src/core/slice_mask.*`) therefore carries the mask back through the corners, the warp, the mirror switches and the turned picture area, so it lies on the same part of the picture as on the screen. It is made again only when the slice, its mask or the picture size changes.
 
 The mask is applied once in the effect and once again in the output window. A soft edge (feather) therefore looks a little tighter than the mask alone.
 

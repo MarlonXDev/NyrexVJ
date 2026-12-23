@@ -3,6 +3,7 @@
 #include "core/json_field.hpp"
 #include "core/log.hpp"
 #include "core/recovery.hpp"
+#include "core/slice_edit.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -316,7 +317,7 @@ SliceApplyResult applySliceLayout(OutputSpec& spec, const SliceLayout& source, S
     for (int i = 0; i < wanted; ++i) {
         const SliceCell& entry = value.cells[static_cast<size_t>(i)];
         OutputMapping& map = sliceMapping(spec, i);
-        map.slice = entry.rect;
+        sliceedit::place(map, entry.rect);
         normalizeMapping(map);
         if (i > 0) {
             OutputSlice& slice = spec.slices[static_cast<size_t>(i - 1)];

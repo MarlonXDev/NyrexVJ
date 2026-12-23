@@ -31,6 +31,7 @@
 #include <functional>
 #include <fstream>
 #include <iterator>
+#include <set>
 #include <string>
 #include <thread>
 #include <vector>
@@ -1201,6 +1202,139 @@ void testVideoTransitions(Runner& run) {
     forgetTransition(stinger);
     forgetTransition(matte);
     useCustom(run, std::string(), 1.0f);
+}
+
+void testChangedTransitionStill(Runner& run) {
+    Engine& engine = run.engine();
+    engine.setAsyncPrograms(true);
+    const auto written = [&run](const char* colour) { return run.addTransition("still_probe", "#pragma nyrexvj transition\nvoid main() { fragColor = vec4(" + std::string(colour) + ", 1.0); }\n"); };
+    const auto still = [&](const std::string& name, int red, int green) {
+        std::array<unsigned char, 4> pixel{};
+        for (int i = 0; i < 600; ++i) {
+            engine.requestTransitionStill(name);
+            run.step(1);
+            const GLuint texture = engine.transitionStillTexture(name);
+            if (texture != 0) {
+                GLint width = 0;
+                GLint height = 0;
+                glBindTexture(GL_TEXTURE_2D, texture);
+                glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &width);
+                glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &height);
+                std::vector<unsigned char> pixels(static_cast<size_t>(width) * static_cast<size_t>(height) * 4u);
+                glPixelStorei(GL_PACK_ALIGNMENT, 1);
+                glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+                glBindTexture(GL_TEXTURE_2D, 0);
+                std::copy_n(pixels.begin(), 4, pixel.begin());
+                if (std::abs(pixel[0] - red) < 3 && std::abs(pixel[1] - green) < 3) {
+                    break;
+                }
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(3));
+        }
+        return pixel;
+    };
+    const std::string name = written("1.0, 0.0, 0.0");
+    const std::array<unsigned char, 4> before = still(name, 255, 0);
+    written("0.0, 1.0, 0.0");
+    const std::array<unsigned char, 4> after = still(name, 0, 255);
+    engine.setAsyncPrograms(false);
+    run.record("the small picture of a changed transition file is drawn again", before[0] > 250 && after[0] < 5 && after[1] > 250, "before (" + std::to_string(before[0]) + "," + std::to_string(before[1]) + "), after (" + std::to_string(after[0]) + "," + std::to_string(after[1]) + ")");
+    forgetTransition(name);
+}
+
+void testFilmTransitions(Runner& run) {
+    std::error_code ec;
+    const fs::path film = "tests/data/test_flow_30.mp4";
+    if (!fs::exists(film, ec)) {
+        run.record("video transition with a film: skipped", true, "the test video is not in this folder");
+        return;
+    }
+    const int red = run.add("vtf_red", kRedSolid);
+    const int blue = run.add("vtf_blue", kBlue);
+    fs::copy_file(film, run.root() / "media" / "vtf_film.mp4", fs::copy_options::overwrite_existing, ec);
+    rescanLibrary();
+    Engine& engine = run.engine();
+    engine.syncLibrary();
+    videotrans::Doc doc;
+    doc.clip = videoClipName("vtf_film");
+    doc.fit = FitMode::Stretch;
+    const std::string name = videoTransitionName("vtf_film");
+    addVideoTransition("vtf_film", doc);
+    using Picture = std::vector<unsigned char>;
+    const auto picture = [&engine]() {
+        Picture pixels;
+        int width = 0;
+        int height = 0;
+        engine.readOutput(pixels, width, height);
+        return pixels;
+    };
+    run.step(300);
+    run.clearAll();
+    useCustom(run, name, 0.25f);
+    run.place(0, red);
+    if (!waitForTransition(run, name)) {
+        run.record("video transition with a film: skipped", true, "no video libraries on this computer");
+        useCustom(run, std::string(), 1.0f);
+        return;
+    }
+    engine.switchDeck(1);
+    run.place(0, blue);
+    run.step(1);
+    const Picture first = picture();
+    for (int i = 0; i < 1000 && !engine.transitionReady(name); ++i) {
+        run.stepWith(1, 0.0);
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    const bool second = engine.transitionReady(name);
+    Picture last;
+    for (int i = 0; i < 120 && engine.transitioning(); ++i) {
+        last = picture();
+        run.step(1);
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    run.step(1);
+    engine.switchDeck(0);
+    run.step(1);
+    run.record("a video transition right after itself starts with its first picture", second && !first.empty() && last != first && picture() == first, second ? "two players" : "only one player");
+    for (int i = 0; i < 120 && engine.transitioning(); ++i) {
+        run.step(1);
+    }
+
+    const Composition show = engine.comp;
+    const auto rendered = [&](std::vector<Picture>& pictures, float& progress) {
+        Engine::OfflineOptions options;
+        options.width = 320;
+        options.height = 180;
+        std::string error;
+        if (!engine.beginOffline(show, options, error)) {
+            return error;
+        }
+        engine.settleOffline(2);
+        engine.switchDeck(1);
+        for (int i = 0; i < 15; ++i) {
+            run.stepWith(1, i == 0 ? 1.0 / 60.0 : 1.0 / 30.0);
+            pictures.push_back(picture());
+        }
+        progress = engine.transitionProgress();
+        engine.endOffline();
+        return error;
+    };
+    const auto distinct = [](const std::vector<Picture>& pictures) {
+        return std::set<Picture>(pictures.begin(), pictures.end()).size();
+    };
+    std::vector<Picture> used;
+    std::vector<Picture> fresh;
+    float usedProgress = 0.0f;
+    float freshProgress = 0.0f;
+    waitForTransition(run, name);
+    const std::string firstError = rendered(used, usedProgress);
+    useCustom(run, std::string(), 0.25f);
+    run.step(120);
+    const std::string secondError = rendered(fresh, freshProgress);
+    run.record("offline render: a video transition shows every picture of its video", firstError.empty() && distinct(used) == 15, std::to_string(distinct(used)) + " of 15 pictures " + firstError);
+    run.record("offline render: a video transition that the live show does not use is as long as its video", secondError.empty() && std::fabs(freshProgress - 29.0f / 60.0f) < 0.01f && used == fresh, "progress " + std::to_string(freshProgress) + ", " + std::to_string(distinct(fresh)) + " of 15 pictures " + secondError);
+    run.clearAll();
+    forgetTransition(name);
 }
 
 void testShippedTransitions(Runner& run) {
@@ -5410,6 +5544,8 @@ int runShaderSelfTest(Engine& engine, int benchFrames, const std::string& output
         testCustomTransitionPreview(run);
         testLayerTransitionAlpha(run);
         testVideoTransitions(run);
+        testChangedTransitionStill(run);
+        testFilmTransitions(run);
         testShippedTransitions(run);
         report["checks"] = run.items();
         report["failed"] = run.failed();
@@ -5483,6 +5619,8 @@ int runShaderSelfTest(Engine& engine, int benchFrames, const std::string& output
     testCustomTransitionPreview(run);
     testLayerTransitionAlpha(run);
     testVideoTransitions(run);
+    testChangedTransitionStill(run);
+    testFilmTransitions(run);
     testShippedTransitions(run);
     testStrobeLimit(run);
     testNodeTransition(run);

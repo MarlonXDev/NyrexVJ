@@ -21,5 +21,6 @@ struct TextBitmap {
 
 std::string effectTextLines(const std::string& resource);
 bool renderTextBitmap(const std::string& utf8, const FontFace& face, float pixelHeight, TextBitmap& out, std::string& error);
+bool renderEffectText(const std::string& utf8, const FontFace& face, TextBitmap& out, std::string& error);
 
 }

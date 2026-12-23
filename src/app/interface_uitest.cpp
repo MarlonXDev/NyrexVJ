@@ -399,6 +399,12 @@ void App::buildInterfaceTest() {
     const auto shot = [&add](const std::string& name) {
         add([name]() { saveShot(name); }, 1);
     };
+    if (const char* script = std::getenv("NYREXVJ_UITEST_SCRIPT"); script != nullptr && *script) {
+        frameRateShown_ = false;
+        add(nullptr, 20);
+        buildPictureScript(script, shot);
+        return;
+    }
     const auto tidyUp = [this, &add]() {
         add([this]() {
             bool* const windows[] = {

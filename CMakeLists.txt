@@ -930,6 +930,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/shader_editor_uitest.cpp
     src/app/interface_uitest.cpp
     src/app/deck_uitest.cpp
+    src/app/picture_script.cpp
     src/app/visual_uitest.cpp
     src/app/interface_light_uitest.cpp
     src/app/interface_nodes_uitest.cpp

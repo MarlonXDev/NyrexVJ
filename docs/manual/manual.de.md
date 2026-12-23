@@ -1055,7 +1055,7 @@ Die Clips nehmen ihre Schleifen-, Tempo- und Transport-Einstellungen und ihre Cl
 
 ### Was mitwandert {#cell-follow}
 
-Verschiebst du eine Zelle, eine Spalte oder eine Ebene, wandert alles mit, was darauf zeigt: Sperren, Notizen und Namen, die Ziele von Folgeaktionen, die führende Ebene des Spalten-Autopiloten, Regler, Animationen, Spuren der Zeitleiste, Cues, Ereignisse und die Cue-Listen der DJs. Rückgängig stellt alles zurück.
+Verschiebst du eine Zelle, eine Spalte, eine Ebene oder ein Deck, wandert alles mit, was darauf zeigt: Sperren, Notizen und Namen, die Ziele von Folgeaktionen, die führende Ebene des Spalten-Autopiloten, Regler, Animationen, Spuren der Zeitleiste, Cues, Ereignisse, die Cue-Listen der DJs, das Line-up, geplante Starts, das Deck, das du gerade vorbereitest, und ein Clip oder ein Deck, das auf den nächsten Takt wartet. Rückgängig stellt alles zurück.
 
 Zuordnungen für MIDI, OSC, DMX und die Tastatur bleiben mit Absicht am Platz. Der dritte Knopf deines Controllers startet die dritte Spalte, egal was darin liegt.
 
@@ -1141,7 +1141,7 @@ Das Menü eines Deck-Reiters:
 | Aktuelles Deck hierher kopieren | Ersetzt dieses Deck durch eine Kopie des laufenden |
 | Mit Werks-Look füllen | Legt einen fertigen Look in dieses Deck |
 | Deck aus einer gespeicherten Show holen | Kopiert ein Deck aus einer anderen Show-Datei. Es startet mit den Spalten, die beim Speichern jener Show liefen, oder mit seiner ersten gefüllten Spalte. Das laufende Deck lässt sich nicht ersetzen, wechsel also vorher |
-| Hier ein leeres Deck einfügen, Nach links, Nach rechts | Ändert die Reihenfolge |
+| Hier ein leeres Deck einfügen, Nach links, Nach rechts | Ändert die Reihenfolge. Controller und Tasten richten sich nach dem Platz: Deck 2 ist immer der zweite Reiter |
 | Deck leeren | Macht das Deck leer |
 | Deck schließen | Blendet das Deck mit allem darin aus. Der Knopf Geschlossen neben den Reitern holt es zurück |
 | Deck entfernen | Löscht es |
@@ -1370,7 +1370,7 @@ Ein Logo, das über das Bild fliegt, während dahinter das Deck wechselt, heißt
 
 1. Bring das Video in die Bibliothek. Ein Logo braucht Transparenz, zum Beispiel ProRes 4444, HAP Alpha, WebM mit Alpha oder einen Ordner mit PNG-Bildern.
 2. Drück im Fenster Übergänge auf Neuer Video-Übergang... und wähl den Clip.
-3. Wähl unter Typ Läuft über den Wechsel (Stinger) oder Seine Helligkeit deckt das neue Bild auf (Luma-Matte).
+3. Wähl unter Typ Läuft über den Wechsel (Stinger) oder Seine Helligkeit deckt das neue Bild auf (Luma-Matte). Die zugeklappte Liste zeigt den kurzen Namen, Stinger oder Luma-Matte.
 4. Stinger: Stell Wechsel bei auf den Moment, in dem das Video das ganze Bild bedeckt. Weicher Wechsel mischt beide Bilder um diesen Moment herum. Schwarz ist durchsichtig hilft bei einem Video auf schwarzem Grund.
 5. Luma-Matte: Helle Stellen zuerst mit einer Weichen Kante, oder ohne den Haken ist das Video selbst die Maske. Invertieren dreht es um.
 6. So lang wie das Video nimmt die Länge des Videos statt der Übergangszeit. Ton spielt seinen Ton mit eigenem Pegel.
@@ -1770,7 +1770,7 @@ Der Abschnitt Clip-Mischung ändert, wie die Ebene mischt, solange dieser Clip s
 
 | Einstellung | Was sie macht |
 | --- | --- |
-| Blendmodus des Clips | Ersetzt den Mischmodus der Ebene. Wie die Ebene behält ihn |
+| Mischmodus des Clips | Ersetzt den Mischmodus der Ebene. Wie die Ebene behält ihn |
 | Übergang des Clips | Der Übergang in diesen Clip. Übergänge... am Ende der Liste öffnet das [Fenster mit allen](#decks/transition-window) |
 | Eigene Übergangszeit | Die Länge dieses Übergangs. So kann ein einzelner Clip hart schneiden, während die anderen überblenden |
 | Ton dieses Clips stummschalten | Behält das Bild, stoppt den Ton |
@@ -2593,6 +2593,8 @@ Ein DJ dreht im Lauf des Abends auf, der nächste spielt leisere Stücke, und de
 
 Neue Installationen haben sie an. Einstellungen aus einer Version vor 0.137 laden mit ausgeschalteter Automatik, damit deine vorhandenen Shows aussehen wie bisher.
 
+Unter Windows kommen Soundgeräte mit mehr als zwei Kanälen, zum Beispiel Voicemeeter oder ein 7.1-Headset, lauter an als in den Versionen vor 0.137. Hast du die Verstärkung für so ein Gerät hochgestellt, nimm sie wieder zurück.
+
 ### Das Tempo aus der Musik {#analysis-tempo}
 
 Erkanntes Tempo zeigt die Schätzung, und Verwenden übernimmt sie einmal. BPM mit Audio synchronisieren hält das Tempo dauerhaft am erkannten Beat. Das klappt am besten mit Musik mit klarer Kick. Für eine gleichmäßige Show mit einem DJ ist es oft besser, das Tempo selbst zu tappen oder einer Clock zu folgen, siehe [Woher das Tempo kommt](#audio/beat-sources).
@@ -3215,13 +3217,26 @@ Der Effekt Strobe blitzt auf einem Clip, auf einer Ebene oder auf dem ganzen Bil
 | Ausblenden | Lässt jeden Blitz ausklingen, statt ihn abzuschneiden |
 | Blitze hintereinander | So viele Blitze, dann eine gleich lange Pause |
 | Kick, Snare | Blitzt auf den Schlägen der Musik statt auf der Beat-Uhr. Braucht eine [Audioquelle](#audio/sources) |
-| Höchstens Blitze pro Sekunde (0 = ohne Grenze) | Am Anfang 3. Ist die Rate schneller, fällt jeder zweite Blitz weg, bis es passt |
+| Höchstens Blitze pro Sekunde (0 = ohne Grenze) | Am Anfang 3, gemeinsam für alle Strobes mit Grenze. Ist die Rate schneller, fällt jeder zweite Blitz weg, bis es passt |
 
 In der Bibliothek liegt auch ein Clip Strobe, mit denselben Einstellungen unter Shader-Regler im Clip-Fenster. Er nimmt die erste Farbe der Ebene, und Farbe sagt, wie stark sie ist.
 
-> Warnung: Blitzendes Licht kann bei manchen Menschen Anfälle auslösen. Die Grenze von 3 Blitzen pro Sekunde folgt der üblichen Empfehlung für das Fernsehen. Sie gilt nur für einen Strobe: Zwei davon oder ein Strobe über einem blitzenden Video können öfter blitzen. Setzt du die Grenze höher, häng eine deutliche Warnung an den Eingang deiner Welt oder deines Clubs, und nimm es für Sekunden, nicht für Minuten.
+> Warnung: Blitzendes Licht kann bei manchen Menschen Anfälle auslösen. Die Grenze von 3 Blitzen pro Sekunde folgt der üblichen Empfehlung für das Fernsehen. Setzt du die Grenze höher, häng eine deutliche Warnung an den Eingang deiner Welt oder deines Clubs, und nimm es für Sekunden, nicht für Minuten.
 
-Shows aus Versionen vor 0.137 behalten ihr altes Tempo: Ein Strobe, der dort gespeichert wurde, wird ohne Grenze geladen. Stell den Regler auf 3, wenn du die Grenze auch dort willst. Auch der Effekt Flash Guard am Ende der Master-Kette beruhigt schnelle Wechsel des ganzen Bildes.
+Alle Strobes mit einer Grenze teilen sie sich, Effekte und Clips, auf jeder Ebene und auf dem Master. Zusammen blitzen sie in jeder Sekunde höchstens dreimal. Sind ihre Grenzen verschieden, gilt für die Summe die höchste.
+
+Die Grenze kennt nichts anderes, was blitzt. Sie gilt nicht für:
+
+- einen Strobe mit der Grenze 0, auch einen aus einer Show von vor 0.137
+- Videos, Kameras, Streams, eigene Shader und Effekte aus dem Knoten-Editor
+- andere Effekte und Clips mit Beat-Blitz, Flackern oder Kick-Puls, zum Beispiel Hyperspace, Mirror Ball 3D oder Flicker Strobe Bars 3D
+- das Gate einer Audio-Reaktion, Animationen, LFOs und Drehregler auf der Deckkraft oder der Helligkeit
+- Übergänge wie Blitz oder Über Weiß, schnelle Wechsel von Clips und Decks und mehrfach gedrücktes Blackout
+- die Lampen über Art-Net und sACN, den Laser und was andere Programme ins Bild mischen
+
+Der Effekt Flash Guard am Ende der Master-Kette beruhigt das ganze Bild, egal was darin blitzt. Nimm beides, wenn deine Gäste nicht mit Blitzlicht rechnen.
+
+Shows aus Versionen vor 0.137 behalten ihr altes Tempo: Ein Strobe, der dort gespeichert wurde, wird ohne Grenze geladen. Stell den Regler auf 3, wenn du die Grenze auch dort willst.
 
 ## Transparente Flächen {#effect-alpha}
 
@@ -4588,7 +4603,7 @@ Jedes Ziel hat einen Haken, einen Namen, eine Adresse und einen Schlüssel. Ziel
 | --- | --- |
 | Sendet und eine Zahl | Es klappt. Die Zahl ist die echte Bitrate |
 | Verbindung fehlgeschlagen, neuer Versuch | Der Server antwortet nicht. NyrexVJ versucht es in wachsenden Abständen wieder, spätestens alle 10 Sekunden, so lange es dauert |
-| Abgelehnt | Der Server nimmt den Schlüssel oder die Anmeldung nicht an. Nach drei Ablehnungen hält dieses Ziel an. Korrigier es und drück Erneut versuchen |
+| Abgelehnt | Der Server nimmt den Schlüssel oder die Anmeldung nicht an, oder er hält noch deinen alten Stream. NyrexVJ versucht es 90 Sekunden lang weiter, dann hält dieses Ziel an. Ein Ziel, das seit dem Programmstart schon gesendet hat, wird nie aufgegeben. Adresse und Schlüssel kannst du ändern, solange dort Abgelehnt steht, sie gelten sofort. Die Meldung steht auch in der Menüleiste, bis der Stream wieder läuft |
 
 Daneben stehen Verworfene Bilder und Neuverbindungen. Ein langsames oder totes Ziel lässt Bilder aus und macht beim nächsten Schlüsselbild weiter. Die anderen Ziele und die Show merken nichts davon.
 
@@ -4819,7 +4834,7 @@ Laufen die Visuals in der Welt der Musik voraus, weil du den DJ direkt hörst, s
 | Was du siehst | Wahrscheinliche Ursache | Was du tust |
 | --- | --- | --- |
 | Netzwerk-Ausgabe starten ist grau | Eine Adresse oder der Schlüssel fehlt, oder kein Format funktioniert | Füll beides aus. Sagt die Seite, dass FFmpeg fehlt, richte es unter Einstellungen, Video ein |
-| Bei einem Ziel steht Abgelehnt | Falscher Streamschlüssel, Benutzername oder falsches Passwort | Korrigier es und drück Erneut versuchen. Nach drei Ablehnungen hört NyrexVJ auf |
+| Bei einem Ziel steht Abgelehnt | Falscher Streamschlüssel, Benutzername oder falsches Passwort. Oder der Server hält nach einem Stromausfall oder Absturz noch den alten Stream, das kann eine Minute dauern | Prüf den Schlüssel und korrigier ihn, er gilt sofort. Nach einem Stromausfall warte einfach, NyrexVJ versucht es von selbst wieder. Nach 90 Sekunden ohne Erfolg hält das Ziel an, dann drück Erneut versuchen |
 | Bei einem Ziel ist die Verbindung fehlgeschlagen | Der Server ist offline, oder eine Firewall blockiert ihn | NyrexVJ versucht es von selbst wieder, spätestens alle 10 Sekunden. Prüf die Adresse |
 | Am Balken beim Ton steht Kein Signal | Der gewählte Eingang ist still | Schau auf die Quelle unter Einstellungen, Audio, siehe [Es kommt kein Ton an](#troubleshooting/no-sound) |
 | Schwarz ist in der Welt grau, oder die Lampen von VRSL stimmen nicht | Der Farbbereich passt nicht | Stell unter Erweitert Farbbereich auf Voller Bereich |
@@ -5090,7 +5105,7 @@ Eine Slice zeigt einen Teil des Bildes in einem Teil der Ausgabe. Du brauchst Sl
 | An der Kante einer anderen Slice ausrichten | Einrasten ist an: Kanten halten an anderen Slices und am Bild. Halt `Alt`, um frei zu setzen |
 | Um einzelne Pixel verschieben | Die Pfeiltasten, zehn Pixel mit `Umschalt` |
 | Genaue Werte eintippen | X, Y, Breite und Höhe unter der Ansicht sind Pixel. Die Regler darunter sind Prozent |
-| Slices kopieren | Kopieren und Einfügen, oder `Strg+C` und `Strg+V`, auch in eine andere Ausgabe |
+| Slices kopieren | Kopieren und Einfügen, oder `Strg+C` und `Strg+V`, auch in eine andere Ausgabe. Wo derselbe Bereich schon benutzt wird, liegen die Kopien ein Stück weiter rechts unten |
 | Mehrere ausrichten | Ausrichten... bringt Kanten oder Mitten auf eine Linie. Gleiche Abstände verteilt sie gleichmäßig |
 | Näher herangehen | Das Mausrad zoomt, die mittlere Maustaste verschiebt die Ansicht, Alle anzeigen geht zurück |
 
@@ -5531,7 +5546,7 @@ Hak Ton aufnehmen an. Der Ton ist in Stereo und kommt aus der Audioquelle unter 
 - Ton und Bild bleiben im Takt. Hängt ein Audiogerät, wird Stille eingefügt, läuft es voraus, wird etwas Ton verworfen. Ton korrigiert zeigt, wie viel.
 - Eine [Verzögerung](#audio/audio-delay) für einen Stream geht auch in die Datei, Bild und Ton passen also auch dort zusammen.
 
-Nur den Ton aufnehmen, oben unter Einstellungen, Aufnahme, schreibt eine WAV-Datei in Stereo ohne Bild.
+Nur den Ton aufnehmen, oben unter Einstellungen, Aufnahme, schreibt eine WAV-Datei in Stereo ohne Bild. Die Datei bleibt auch nach einem Absturz oder bei voller Festplatte abspielbar. Bei 4 GB, also nach etwa sechs Stunden, geht es in einer zweiten Datei weiter.
 
 ## Die Show geht vor {#record-safe}
 
@@ -6135,6 +6150,19 @@ Zeigt ein Podest Streifen auf dem Boden, ändere im Bereich Vorschau die Tiefenr
 
 Antwortet NyrexVJ eine halbe Sekunde lang nicht, zum Beispiel während eine sehr große Show lädt, geht der Laser von selbst aus und danach wieder an. Er läuft weiter, solange das Fenster minimiert ist.
 
+### Nach einem Not-Aus oder einer verlorenen Verbindung {#laser-stop}
+
+Nach einem Not-Aus des Ether Dream oder wenn die Verbindung zum DAC abreißt, entschärft sich der Laser und bleibt aus. NyrexVJ hebt nie einen Not-Aus auf und schaltet den Laser nie von selbst wieder ein. Das Fenster sagt in Rot, warum, und derselbe Text steht als Warnung in der Menüleiste:
+
+- Not-Aus. Der Laser bleibt aus, bis du ihn wieder scharf schaltest.
+- Verbindung verloren. Der Laser bleibt aus, bis du ihn wieder scharf schaltest.
+
+1. Such den Grund und mach den Bereich sicher.
+2. Warte, bis der DAC verbunden ist. NyrexVJ verbindet sich von selbst neu, es kommt aber nur die Verbindung zurück, nicht der Strahl.
+3. Drück noch einmal Laser scharf schalten. Beim Ether Dream hebt das auch den Not-Aus auf. Ist seine Stopp-Taste noch gedrückt, geht der Laser sofort wieder aus.
+
+Auch ein anderer DAC in der Liste entschärft den Laser. Ein Helios meldet keinen Not-Aus, dort zählt nur die verlorene Verbindung, und sie fällt nur auf, solange der Laser scharf ist.
+
 | Einstellung | Was sie tut |
 | --- | --- |
 | Detail, Glättung, Kürzeste Linie | Nur bei Ausgabebild: wie fein die Umrisse nachgezeichnet werden, wie stark sie geglättet werden und ab welcher Länge eine Linie überhaupt gezeichnet wird |
@@ -6150,7 +6178,7 @@ Antwortet NyrexVJ eine halbe Sekunde lang nicht, zum Beispiel während eine sehr
 
 Ein Helios braucht libusb, das NyrexVJ nicht mitliefert. Leg unter Windows libusb-1.0.dll neben NyrexVJ und gib dem Helios den WinUSB-Treiber, zum Beispiel mit Zadig. Unter Linux und macOS installier libusb aus der Paketverwaltung.
 
-> Hinweis: Die Laser-Ausgabe wurde mit einem simulierten DAC getestet, nicht mit einem echten Laser.
+> Hinweis: Die Laser-Ausgabe wurde mit einem simulierten DAC getestet, nicht mit einem echten Laser. Der Not-Aus eines echten Ether Dream wurde nicht ausprobiert.
 
 ## Grenzen und was nicht gebaut ist {#stage-limits}
 
@@ -6880,7 +6908,7 @@ Darunter steht die Liste mit Zeit, DJ, Spielt und Zustand. Der DJ, der spielt, h
 2. Drück Liste einfügen.... Der Text aus der Zwischenablage steht schon im Feld, und die Vorschau darunter zeigt, was darin gefunden wurde.
 3. Drück Übernehmen.
 
-Diese Schreibweisen gehen: `22:00 Name`, `22:00 - 23:00 Name`, `Name (22:00)`, `10 PM Name`, Aufzählungszeichen, Nummern und die Zeitstempel von Discord. Mit Die vorhandene Liste ersetzen geht die alte Liste weg, ohne kommen die neuen Namen dazu. Ein DJ, der schon in der Liste steht, behält Deck, Logo, Farben und Live-Quelle.
+Diese Schreibweisen gehen: `22:00 Name`, `22:00 - 23:00 Name`, `Name (22:00)`, `10 PM Name`, Aufzählungszeichen, Nummern und die Zeitstempel von Discord. Links fallen weg. In einer Liste mit Zeiten fallen auch eine Überschrift darüber und alles nach einer Leerzeile weg, ein Name direkt nach der letzten Zeit zählt aber mit, zum Beispiel Closing. Mit Die vorhandene Liste ersetzen geht die alte Liste weg, ohne kommen die neuen Namen dazu. Ein DJ, der schon in der Liste steht, behält Deck, Logo, Farben und Live-Quelle.
 
 - **Einzeln:** DJ hinzufügen legt eine Zeile an. Klick sie an und füll ihre Felder aus.
 - **Die Reihenfolge:** Zieh eine Zeile an eine andere Stelle. Ein Rechtsklick auf eine Zeile hat Jetzt starten, Vorbereiten, Nach oben, Nach unten, Duplizieren und Entfernen.
@@ -6961,7 +6989,7 @@ Fertig geht zurück, ohne live etwas zu ändern. Deine Arbeit im Deck bleibt.
 | Controller, OSC, Webseite, Zeitleiste, Regeln, die Tasten für Spalten und Decks | Dem laufenden Deck |
 | Das Fenster Ausgabe | Dem laufenden Deck |
 
-Eine Ebene mit Beim Deckwechsel behalten gehört zum laufenden Deck. Du siehst sie im vorbereiteten Deck, sie ist dort aber gesperrt. Die Vorschau ist klein und läuft mit höchstens 30 Bildern pro Sekunde, mit weniger, wenn die Grafikkarte viel zu tun hat, und sie pausiert während eines Übergangs.
+Eine Ebene mit Beim Deckwechsel behalten gehört zum laufenden Deck. Du siehst sie im vorbereiteten Deck, sie ist dort aber gesperrt. Auch der Block Komp über den Ebenen gehört zum Bild auf Sendung und ist deshalb solange ausgeblendet. Die Vorschau ist klein und läuft mit höchstens 30 Bildern pro Sekunde, mit weniger, wenn die Grafikkarte viel zu tun hat, und sie pausiert während eines Übergangs.
 
 ## Name, Logo und Kamera als Clips {#dj-clips}
 
@@ -7087,7 +7115,7 @@ Fällt ein PC aus, ist das Bild weg. Mit einem zweiten PC gibt es drei Stufen de
 ## Hot-Standby einschalten {#backup-standby}
 
 1. Öffne auf beiden PCs Ausgabe, Hot-Standby... und hak Hot-Standby verwenden an.
-2. Öffne auf beiden PCs die Ausgabe. Der zweite hält sein Bild schwarz.
+2. Öffne auf beiden PCs die Ausgabe. Der zweite hält sein Bild schwarz. Steuert deine Show Licht oder LEDs, richte auch das auf beiden PCs ein. Der zweite sendet nichts, bis er übernimmt.
 3. Schau auf dem zweiten PC auf die Tabelle Bereitschaft dieses PCs, bis dort Bereit steht.
 4. Entscheide, wer umschaltet. Von Hand: Übernehmen... auf dem zweiten PC. Von allein: Automatisch übernehmen, wenn der Primär-PC verloren geht anhaken.
 5. Prob es: Schließ NyrexVJ auf dem Haupt-PC und übernimm. Stell dann den Umschalter oder die Quelle in OBS um.
@@ -7353,10 +7381,12 @@ Hot-Standby nutzt zwei PCs für eine Show. Der **Primär-PC** fährt die Show. D
 | Einstellung unter Ausgabe, Hot-Standby... | Was sie macht |
 | --- | --- |
 | Hot-Standby verwenden | Hak es auf beiden PCs an. Der Netzwerk-Sync muss schon laufen |
-| Ausgänge des Standby schwarz halten | Anfangs an |
+| Ausgänge des Standby schwarz halten | Anfangs an. Solange der Standby wartet, ist sein Bild schwarz, und er sendet kein Art-Net, kein sACN und keine Daten für LED-Pixel |
 | Der Primär-PC gilt als verloren nach (Sekunden) | 3 bis 60, anfangs 5 |
 | Automatisch übernehmen, wenn der Primär-PC verloren geht | Anfangs aus |
 | Port als Leader | 0 heißt Port des Primär-PCs, richtig für zwei PCs |
+
+**Licht und LEDs:** Richte Art-Net, sACN und das LED-Pixel-Mapping auf beiden PCs ein. Der Standby sendet nichts, solange er wartet, auch keinen Blackout, und stört das Licht des Primär-PCs also nicht. Er fängt in dem Moment an, in dem er übernimmt. Bis dahin zeigen Einstellungen, Bühne und das Fenster Pixel-Mapping Standby (Follower). Ist die Option darüber aus, senden beide PCs an dieselben Lampen. Die Werte für VRChat über OSC werden nicht zurückgehalten.
 
 ### Von Hand oder von selbst {#sync-failover-how}
 
@@ -7364,7 +7394,7 @@ Hot-Standby nutzt zwei PCs für eine Show. Der **Primär-PC** fährt die Show. D
 
 **Von selbst** übernimmt der Standby nur, wenn er vorher zehn Sekunden bereit war, der Primär-PC so lange nicht antwortet wie eingestellt und nicht mit Absicht geschlossen wurde, und wenn auf dem Standby alles in Ordnung ist. Das passiert einmal. Erneut scharf schalten macht ihn für ein weiteres Mal bereit.
 
-Kommt der alte Primär-PC zurück, tritt er zurück und wird zum neuen Standby, mit schwarzem Bild.
+Kommt der alte Primär-PC zurück, tritt er zurück und wird zum neuen Standby, mit schwarzem Bild und ohne Licht zu senden.
 
 > Warnung: NyrexVJ schaltet **keine** Projektoren, Videokabel oder Streams um. Ein Bildmischer vor den Projektoren oder eine Quelle in OBS muss auf den Standby wechseln. Ohne das sieht das Publikum von der Übernahme nichts. Er entscheidet auch, welches Bild gilt, wenn das Netzwerk zwischen den PCs getrennt ist und beide glauben, dass sie führen.
 

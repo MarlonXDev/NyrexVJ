@@ -283,6 +283,7 @@ private:
     void buildInterfaceTest();
     void buildDeckTest(const std::function<void(const std::string&)>& shot);
     void buildVisualTest(const std::function<void(const std::string&)>& shot);
+    void buildPictureScript(const std::string& path, const std::function<void(const std::string&)>& shot);
     using UiTestAdd = std::function<void(std::function<void()>, int, std::function<bool()>, std::function<void()>)>;
     using UiTestRecord = std::function<void(const std::string&, bool, const std::string&)>;
     using UiTestShot = std::function<void(const std::string&)>;
@@ -1885,6 +1886,7 @@ private:
     std::string warningTopic_;
     std::deque<Notice> notices_;
     bool messagesOpen_ = false;
+    bool frameRateShown_ = true;
     Question question_;
     bool questionAsked_ = false;
     bool questionOpen_ = false;

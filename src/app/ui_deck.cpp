@@ -1393,7 +1393,11 @@ void App::drawOutput() {
         drawStillInset(ImGui::GetItemRectMin(), size);
     }
     ImGui::SetCursorPosY(ImGui::GetWindowHeight() - ImGui::GetTextLineHeightWithSpacing() - ImGui::GetStyle().WindowPadding.y * 0.5f);
-    ImGui::TextDisabled("%d x %d   %.0f FPS   %.0f BPM", engine_.width(), engine_.height(), ImGui::GetIO().Framerate, engine_.comp.bpm);
+    if (frameRateShown_) {
+        ImGui::TextDisabled("%d x %d   %.0f FPS   %.0f BPM", engine_.width(), engine_.height(), ImGui::GetIO().Framerate, engine_.comp.bpm);
+    } else {
+        ImGui::TextDisabled("%d x %d   %.0f BPM", engine_.width(), engine_.height(), engine_.comp.bpm);
+    }
     if (spout_.active()) {
         ImGui::SameLine();
         ImGui::TextColored(ui::kAccent, "Spout");

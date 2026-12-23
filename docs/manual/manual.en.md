@@ -1055,7 +1055,7 @@ The clips take their loop, speed, transport settings and clip transform with the
 
 ### What moves along {#cell-follow}
 
-When you move a cell, a column or a layer, everything that points at it moves along: locks, notes and names, the targets of follow actions, the leading layer of the column autopilot, knobs, animations, lanes and tracks of the timeline, cues, events and the cue lists of DJs. Undo puts them back.
+When you move a cell, a column, a layer or a deck, everything that points at it moves along: locks, notes and names, the targets of follow actions, the leading layer of the column autopilot, knobs, animations, lanes and tracks of the timeline, cues, events, the cue lists of DJs, the line-up, planned starts, the deck you are preparing, and a clip or a deck that waits for the next bar. Undo puts them back.
 
 MIDI, OSC, DMX and keyboard assignments stay with the place, on purpose. The third button of your controller starts the third column, whatever is in it.
 
@@ -1141,7 +1141,7 @@ The menu of a deck tab:
 | Copy the current deck here | Replaces this deck with a copy of the one that plays |
 | Fill with factory look | Puts a ready look into this deck |
 | Take a deck from a saved show | Copies one deck out of another show file. It starts with the columns that were playing when that show was saved, or with its first filled column. The deck that plays cannot be replaced, so switch to another one first |
-| Insert an empty deck here, Move left, Move right | Changes the order |
+| Insert an empty deck here, Move left, Move right | Changes the order. Controllers and keys follow the position: deck 2 is always the second tab |
 | Clear deck | Empties the deck |
 | Close deck | Hides the deck with everything in it. The button Closed next to the tabs brings it back |
 | Remove deck | Deletes it |
@@ -1370,7 +1370,7 @@ A logo that flies over the picture while the deck changes behind it is called a 
 
 1. Bring the video into the Library. A logo needs transparency, for example ProRes 4444, HAP Alpha, WebM with alpha or a folder of PNG pictures.
 2. In the window Transitions press New video transition... and choose the clip.
-3. Under Type choose Runs over the change (stinger) or Its brightness reveals the new picture (luma matte).
+3. Under Type choose Runs over the change (stinger) or Its brightness reveals the new picture (luma matte). The closed list shows the short name, Stinger or Luma matte.
 4. Stinger: set Change at to the moment when the video covers the whole picture. Soft change mixes both pictures around it. Black is transparent helps with a video on a black background.
 5. Luma matte: Bright parts first with a Soft edge, or without the tick the video itself is the mask. Invert turns it round.
 6. As long as the video takes the length of the video instead of the transition time. Sound plays its sound with a level of its own.
@@ -2593,6 +2593,8 @@ A DJ turns up during the evening, the next one plays quieter tracks, and your vi
 
 New installations have it on. Settings from a version before 0.137 load with it off, so that your existing shows look as before.
 
+On Windows, sound devices with more than two channels, for example Voicemeeter or a 7.1 headset, arrive louder than in the versions before 0.137. If you turned Gain up for one of them, turn it down again.
+
 ### The tempo from the music {#analysis-tempo}
 
 Detected tempo shows the estimate, and Use takes it over once. Sync BPM to audio keeps the tempo locked to the detected beat all the time. It works best with music that has a clear kick. For a steady show with a DJ it is often better to tap the tempo yourself or to follow a clock, see [Where the tempo comes from](#audio/beat-sources).
@@ -3215,13 +3217,26 @@ The effect Strobe flashes on a clip, on a layer or on the whole picture.
 | Fade out | Lets each flash die away instead of cutting it off |
 | Flashes in a row | So many flashes, then a rest of the same length |
 | Kick, Snare | Flashes on the hits of the music instead of the beat clock. Needs an [audio source](#audio/sources) |
-| Most flashes per second (0 = no limit) | 3 at first. When the rate is faster, every second flash is left out until it fits |
+| Most flashes per second (0 = no limit) | 3 at first, shared by all Strobes with a limit. When the rate is faster, every second flash is left out until it fits |
 
 The Library also has a clip Strobe, with the same settings under Shader controls in the Clip window. It uses the first colour of the layer, and Colour says how strong it is.
 
-> Warning: Flashing light can trigger seizures in some people. The limit of 3 flashes per second follows the usual recommendation for television. It counts for one Strobe only: two of them, or a Strobe over a flashing video, can flash more often. When you raise the limit, put a clear warning at the entrance of your world or your club, and use it for seconds, not for minutes.
+> Warning: Flashing light can trigger seizures in some people. The limit of 3 flashes per second follows the usual recommendation for television. When you raise the limit, put a clear warning at the entrance of your world or your club, and use it for seconds, not for minutes.
 
-Shows from versions before 0.137 keep their old speed: a Strobe that was saved there is loaded without a limit. Set the control to 3 if you want the limit there too. The effect Flash Guard at the end of the master chain also calms down fast changes of the whole picture.
+All Strobes that have a limit share it, effects and clips, on every layer and on the master. Together they flash at most 3 times in any second. When their limits differ, the highest one counts for the sum.
+
+The limit does not know anything else that flashes. It does not cover:
+
+- a Strobe with the limit 0, also one from a show made before 0.137
+- videos, cameras, streams, your own shaders and effects from the node editor
+- other effects and clips with Beat Flash, Flicker or Kick Pulse, for example Hyperspace, Mirror Ball 3D or Flicker Strobe Bars 3D
+- the Gate of an audio reaction, animations, LFOs and knobs on the opacity or the brightness
+- transitions such as Flash or To White, quick changes of clips and decks, and Blackout pressed again and again
+- the lights on Art-Net and sACN, the laser, and what other programs add to the picture
+
+The effect Flash Guard at the end of the master chain calms down the whole picture, whatever flashes in it. Use both when your guests did not expect flashing light.
+
+Shows from versions before 0.137 keep their old speed: a Strobe that was saved there is loaded without a limit. Set the control to 3 if you want the limit there too.
 
 ## Transparent areas {#effect-alpha}
 
@@ -4588,7 +4603,7 @@ Every target has a check box, a name, an address and a key. Add a target makes r
 | --- | --- |
 | Sending and a number | It works. The number is the real bit rate |
 | Connection failed, trying again | The server does not answer. NyrexVJ tries again in growing steps, every 10 seconds at the latest, for as long as it takes |
-| Refused | The server does not accept the key or the login. After three refusals this target stops. Correct it and press Try again |
+| Refused | The server does not accept the key or the login, or it still holds your old stream. NyrexVJ goes on trying for 90 seconds, then this target stops. A target that was already live since the program started is never given up. You can correct the address and the key while it says Refused, they are used at once. The message also stands in the menu bar until the stream runs again |
 
 Dropped frames and Reconnects stand next to it. A slow or dead target skips pictures and goes on at the next key frame. The other targets and the show do not notice it.
 
@@ -4819,7 +4834,7 @@ If the visuals run ahead of the music in the world, because you hear the DJ dire
 | What you see | Likely cause | What to do |
 | --- | --- | --- |
 | Start network output is grey | An address or the key is missing, or no format works | Fill in both. If the page says that FFmpeg is missing, set it up in Settings, Video |
-| A target says Refused | Wrong stream key, user name or password | Correct it and press Try again. After three refusals NyrexVJ stops trying |
+| A target says Refused | Wrong stream key, user name or password. Or the server still holds the old stream after a power cut or a crash, which can take a minute | Check the key and correct it, it is used at once. After a power cut just wait, NyrexVJ tries again by itself. After 90 seconds without success the target stops, then press Try again |
 | A target says that the connection failed | The server is offline, or a firewall blocks it | NyrexVJ tries again by itself, every 10 seconds at the latest. Check the address |
 | The bar at the sound says No signal | The chosen input is silent | Look at the source in Settings, Audio, see [No sound arrives](#troubleshooting/no-sound) |
 | Black is grey in the world, or the lamps of VRSL are wrong | The colour range does not fit | Under Advanced set Color range to Full range |
@@ -5090,7 +5105,7 @@ A slice shows a part of the picture in a part of the output. You need slices whe
 | Line up at the edge of another slice | Snap is on: edges stop at other slices and at the picture. Hold `Alt` to place freely |
 | Move by single pixels | The arrow keys, ten pixels with `Shift` |
 | Type exact values | X, Y, Width and Height below the view are pixels. The sliders under them are percent |
-| Copy slices | Copy and Paste, or `Ctrl+C` and `Ctrl+V`, also into another output |
+| Copy slices | Copy and Paste, or `Ctrl+C` and `Ctrl+V`, also into another output. Where the same area is already in use, the copies lie a little further to the right and down |
 | Line several up | Align... puts edges or middles into one line. Same gaps spreads them out evenly |
 | Look closer | The mouse wheel zooms, the middle mouse button moves the view, Show all goes back |
 
@@ -5531,7 +5546,7 @@ Tick Record sound. The sound is in stereo and comes from the audio source in Set
 - Sound and picture stay in step. When an audio device stalls, silence is added, and when it runs ahead, some sound is dropped. Sound corrected shows how much.
 - A [delay](#audio/audio-delay) for a stream goes into the file as well, so picture and sound fit there too.
 
-Record only the sound, at the top of Settings, Recording, writes a stereo WAV file without a picture.
+Record only the sound, at the top of Settings, Recording, writes a stereo WAV file without a picture. The file stays playable after a crash or when the disk runs full. At 4 GB, that is after about six hours, it goes on in a second file.
 
 ## The show comes first {#record-safe}
 
@@ -6135,6 +6150,19 @@ If a platform shows stripes on the floor, change Depth order in the section Prev
 
 When NyrexVJ does not answer for half a second, for example while a very large show loads, the laser goes dark by itself and comes back afterwards. It keeps running while the window is minimised.
 
+### After an emergency stop or a lost connection {#laser-stop}
+
+After an emergency stop of the Ether Dream, or when the connection to the DAC is lost, the laser disarms itself and stays off. NyrexVJ never lifts an emergency stop and never starts the laser again by itself. The window says why in red, and the same text stands as a warning in the menu bar:
+
+- Emergency stop. The laser stays off until you arm it again.
+- Connection lost. The laser stays off until you arm it again.
+
+1. Find the reason and make the area safe.
+2. Wait until the DAC is connected. NyrexVJ connects again by itself, but only the connection comes back, not the beam.
+3. Press Arm the laser again. On the Ether Dream this also lifts the emergency stop. If its stop button is still pressed, the laser goes off again at once.
+
+Choosing another DAC disarms the laser too. A Helios does not report an emergency stop, so there only the lost connection counts, and it is noticed only while the laser is armed.
+
 | Setting | What it does |
 | --- | --- |
 | Detail, Smoothing, Shortest line | Output picture only: how fine the outlines are traced, how much they are smoothed, and from which length a line is drawn at all |
@@ -6150,7 +6178,7 @@ Save 10 seconds as ILDA writes the frames of the next 10 seconds as an ILDA file
 
 A Helios needs libusb, which NyrexVJ does not ship. On Windows put libusb-1.0.dll next to NyrexVJ and give the Helios the WinUSB driver, for example with Zadig. On Linux and macOS install libusb from the package manager.
 
-> Note: The laser output was tested with a simulated DAC, not with a real laser.
+> Note: The laser output was tested with a simulated DAC, not with a real laser. The emergency stop of a real Ether Dream was not tried.
 
 ## Limits and what is not built {#stage-limits}
 
@@ -6880,7 +6908,7 @@ Below them is the list with Time, DJ, Plays and State. The DJ on air has a red r
 2. Press Paste a list.... The text from the clipboard is in the field already, and the preview below shows what was found in it.
 3. Press Take over.
 
-These ways of writing are understood: `22:00 Name`, `22:00 - 23:00 Name`, `Name (22:00)`, `10 PM Name`, bullets, numbers and the time stamps of Discord. With Replace the list that is there the old list goes, without it the new names are added. A DJ who is in the list already keeps deck, logo, colours and live source.
+These ways of writing are understood: `22:00 Name`, `22:00 - 23:00 Name`, `Name (22:00)`, `10 PM Name`, bullets, numbers and the time stamps of Discord. Links are left out. In a list with times, a heading above it and everything after an empty line are left out too, but a name directly after the last time counts, for example Closing. With Replace the list that is there the old list goes, without it the new names are added. A DJ who is in the list already keeps deck, logo, colours and live source.
 
 - **One by one:** Add a DJ adds a line. Click it and fill in its fields.
 - **The order:** drag a row to another place. A right click on a row has Start now, Prepare, Move up, Move down, Duplicate and Remove.
@@ -6961,7 +6989,7 @@ Done goes back without changing anything on air. Your work in the deck stays.
 | Controllers, OSC, web page, timeline, rules, the keys for columns and decks | The deck on air |
 | The Output window | The deck on air |
 
-A layer with Keep when switching decks belongs to the deck on air. You see it in the prepared deck, but it is locked there. The preview is small and runs with at most 30 pictures a second, less when the graphics card is busy, and it pauses during a transition.
+A layer with Keep when switching decks belongs to the deck on air. You see it in the prepared deck, but it is locked there. The block Comp above the layers belongs to the picture on air as well, so it is hidden meanwhile. The preview is small and runs with at most 30 pictures a second, less when the graphics card is busy, and it pauses during a transition.
 
 ## Name, logo and camera as clips {#dj-clips}
 
@@ -7087,7 +7115,7 @@ If one PC fails, the picture is gone. With a second PC you have three levels of 
 ## Switch on hot standby {#backup-standby}
 
 1. On both PCs open Output, Hot standby... and tick Use hot standby.
-2. Open the output on both PCs. The second one keeps its picture black.
+2. Open the output on both PCs. The second one keeps its picture black. If your show drives light or LEDs, set them up on both PCs as well. The second one sends nothing until it takes over.
 3. Look at the table Readiness of this PC on the second PC until it says Ready.
 4. Decide who switches. By hand: Take over... on the second PC. By itself: tick Take over automatically when the primary is lost.
 5. Rehearse it: close NyrexVJ on the main PC and take over. Then change the switcher or the source in OBS.
@@ -7353,10 +7381,12 @@ Hot standby uses two PCs for one show. The **primary** runs the show. The **stan
 | Setting in Output, Hot standby... | What it does |
 | --- | --- |
 | Use hot standby | Tick it on both PCs. The network sync must run already |
-| Keep the outputs of the standby black | On at first |
+| Keep the outputs of the standby black | On at first. While the standby waits, its picture is black and it sends no Art-Net, no sACN and no LED pixel data |
 | The primary counts as lost after (seconds) | 3 to 60, 5 at first |
 | Take over automatically when the primary is lost | Off at first |
 | Port as leader | 0 means the port of the primary, right for two PCs |
+
+**Light and LEDs:** set up Art-Net, sACN and the LED pixel mapping on both PCs. The standby sends nothing while it waits, not even a blackout, so it does not disturb the light of the primary. It starts in the moment it takes over. Until then Settings, Stage and the window Pixel mapping show Standby (follower). With the option above switched off, both PCs send to the same lights. The values for VRChat over OSC are not held back.
 
 ### By hand or by itself {#sync-failover-how}
 
@@ -7364,7 +7394,7 @@ Hot standby uses two PCs for one show. The **primary** runs the show. The **stan
 
 **By itself** the standby takes over only when it was ready for ten seconds before, the primary does not answer for the set time and did not close on purpose, and nothing is wrong on the standby. This happens once. Arm again makes it ready for another time.
 
-When the old primary comes back, it steps down and becomes the new standby, with its picture black.
+When the old primary comes back, it steps down and becomes the new standby, with its picture black and its light outputs quiet.
 
 > Warning: NyrexVJ does **not** switch projectors, video cables or streams. A video switcher in front of the projectors, or a source in OBS, has to move to the standby. Without it the audience sees nothing of the takeover. It also decides which picture counts when the network between the two PCs is cut and both think that they lead.
 

@@ -5,20 +5,24 @@
 namespace nvj {
 
 void KeyMapper::apply(const std::vector<KeyBinding>& bindings, const std::vector<KeyEvent>& events, ControlRouter& router) {
-    if (latched_.size() != bindings.size()) {
-        latched_.assign(bindings.size(), false);
+    const size_t count = bindings.size();
+    if (latched_.size() != count * 2) {
+        latched_.assign(count * 2, false);
     }
     const auto& targets = controlTargets();
-    for (size_t i = 0; i < bindings.size() && i < events.size(); ++i) {
+    for (size_t i = 0; i < count && i < events.size(); ++i) {
         const KeyBinding& binding = bindings[i];
         const KeyEvent& event = events[i];
+        const size_t down = count + i;
+        const bool released = latched_[down] && event.released && !event.pressed;
+        latched_[down] = event.pressed || (latched_[down] && !event.released);
         const int target = controlTargetIndex(binding.target);
         if (target < 0) {
             continue;
         }
         const ControlKind kind = targets[static_cast<size_t>(target)].kind;
         if (binding.mode <= KeyMode::Hold && controlFollowsKey(targets[static_cast<size_t>(target)])) {
-            if (event.pressed || event.released) {
+            if (event.pressed || released) {
                 router.set(target, event.pressed ? 1.0f : 0.0f, false);
             }
             continue;
@@ -47,7 +51,7 @@ void KeyMapper::apply(const std::vector<KeyBinding>& bindings, const std::vector
         case KeyMode::Hold:
             if (event.pressed) {
                 router.set(target, binding.high, false);
-            } else if (event.released) {
+            } else if (released) {
                 router.set(target, binding.low, false);
             }
             break;

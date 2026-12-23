@@ -1428,6 +1428,16 @@ void App::frame(double dt, bool drawUi) {
     serviceBackground(dt);
 
     if (!drawUi) {
+        for (const shortcuts::Action action : takeKeysWhileMinimised(shortcuts_)) {
+            if (uiLocked_ || offlineBusy) {
+                break;
+            }
+            if (action == shortcuts::Action::BlackoutAnywhere) {
+                engine_.blackout = !engine_.blackout;
+            } else if (action == shortcuts::Action::EmergencyAnywhere) {
+                toggleEmergencyPicture();
+            }
+        }
         autosaveTick(dt);
         return;
     }
@@ -1702,19 +1712,23 @@ void App::applyKeyBindings() {
     const float width = std::max(io.DisplaySize.x, 1.0f);
     const float height = std::max(io.DisplaySize.y, 1.0f);
     const bool editorInFront = shortcutFocus().editor();
+    const bool blocked = uiLocked_ || shortcutBlocked();
     std::vector<KeyEvent> events(bindings.size());
     for (size_t i = 0; i < bindings.size(); ++i) {
         const KeyBinding& binding = bindings[i];
         const auto found = names.find(binding.key);
-        if (found == names.end() || !(binding.page <= 0 || binding.page == control_.router().page(true))) {
+        if (found == names.end()) {
             continue;
         }
         const ImGuiKey key = static_cast<ImGuiKey>(found->second);
+        KeyEvent& event = events[i];
+        event.released = !ImGui::IsKeyDown(key);
+        if (blocked || !(binding.page <= 0 || binding.page == control_.router().page(true))) {
+            continue;
+        }
         const bool plain = !binding.ctrl && !binding.alt && !shortcuts::isFunctionKey(binding.key);
         const bool mods = !(plain && editorInFront) && io.KeyCtrl == binding.ctrl && io.KeyShift == binding.shift && io.KeyAlt == binding.alt;
-        KeyEvent& event = events[i];
         event.pressed = mods && ImGui::IsKeyPressed(key, false);
-        event.released = ImGui::IsKeyReleased(key);
         event.held = mods && ImGui::IsKeyDown(key);
         event.axisX = std::clamp(io.MousePos.x / width, 0.0f, 1.0f);
         event.axisY = std::clamp(1.0f - io.MousePos.y / height, 0.0f, 1.0f);
@@ -1731,10 +1745,10 @@ void App::handleShortcuts() {
     if (shortcutPressed(Action::EmergencyAnywhere)) {
         toggleEmergencyPicture();
     }
-    if (io.WantTextInput || shortcutCapture_ >= 0) {
+    applyKeyBindings();
+    if (uiLocked_ || shortcutBlocked()) {
         return;
     }
-    applyKeyBindings();
     for (int i = 0; i < shortcuts::kColumnKeyCount; ++i) {
         if (shortcutPressed(shortcuts::columnAction(i))) {
             engine_.requestTriggerColumn(i);
@@ -2509,7 +2523,7 @@ void App::drawQuitConfirm() {
     ImGui::Spacing();
     const float gap = ImGui::GetStyle().ItemSpacing.x;
     const ImVec2 buttonSize((ImGui::GetContentRegionAvail().x - gap) * 0.5f, base * 2.6f);
-    if (ui::accentButton(tr("Quit"), true, buttonSize) || ImGui::IsKeyPressed(ImGuiKey_Enter, false)) {
+    if (ui::accentButton(tr("Quit"), true, buttonSize) || (!ImGui::GetIO().NavVisible && ImGui::IsKeyPressed(ImGuiKey_Enter, false))) {
         quitConfirmed_ = true;
         glfwSetWindowShouldClose(window_, GLFW_TRUE);
         ImGui::CloseCurrentPopup();

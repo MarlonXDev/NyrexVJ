@@ -148,6 +148,58 @@ void testReset() {
     CHECK(performance.gpuMemoryBudgetMb == fresh.gpuMemoryBudgetMb && performance.gpuMemoryReserveMb == fresh.gpuMemoryReserveMb);
     CHECK(performance.uiScale == 1.7f);
 
+    nvj::Settings installed;
+    nvj::applyNewInstallDefaults(installed);
+    nvj::Settings video = settings;
+    video.hdrToSdr = !installed.hdrToSdr;
+    video.colorLut = "my.cube";
+    nvj::resetSettingsValues(video, nvj::SettingsVideo);
+    CHECK(video.hdrToSdr == installed.hdrToSdr);
+    CHECK(video.colorLut == "my.cube");
+
+    nvj::Settings names = settings;
+    names.recordName = "{dj} live";
+    names.recordPerDj = true;
+    names.oscOutHost = "10.1.2.4";
+    names.oscOutPort = 7000;
+    names.netSyncHost = "10.1.2.5";
+    names.netSyncPort = 7001;
+    names.dmx.artnetPort = 7002;
+    names.dmx.artnetNet = 3;
+    names.dmx.artnetFirstUniverse = 4;
+    names.dmx.sacnFirstUniverse = 5;
+    names.dmx.input.artnetFirst = 6;
+    names.dmx.input.sacnFirst = 7;
+    names.dmx.input.followers = "10.1.2.6";
+    names.vrchat.port = 7003;
+    names.midiPickup = true;
+    names.midiDevice = "my-midi";
+    names.keyBindings.resize(1);
+    names.oscOutParams.resize(2);
+    names.twitchCommands.resize(3);
+    names.streamDeck.keys.resize(4);
+    names.streamOut.targets.resize(1);
+    names.cover.clip = "my logo";
+    names.cover.fade = fresh.cover.fade + 1.0f;
+    names.cover.byItself = !fresh.cover.byItself;
+    names.softShowLoad = !fresh.softShowLoad;
+    const size_t targets = names.streamOut.targets.size();
+    for (int page = 0; page < nvj::SettingsPageCount; ++page) {
+        nvj::resetSettingsValues(names, page);
+    }
+    CHECK(names.recordName == "{dj} live" && names.recordPerDj == fresh.recordPerDj);
+    CHECK(names.oscOutHost == "10.1.2.4" && names.oscOutPort == 7000);
+    CHECK(names.netSyncHost == "10.1.2.5" && names.netSyncPort == 7001);
+    CHECK(names.dmx.artnetPort == 7002 && names.dmx.artnetNet == 3 && names.dmx.artnetFirstUniverse == 4 && names.dmx.sacnFirstUniverse == 5);
+    CHECK(names.dmx.input.artnetFirst == 6 && names.dmx.input.sacnFirst == 7 && names.dmx.input.followers == "10.1.2.6");
+    CHECK(names.vrchat.port == 7003);
+    CHECK(names.midiPickup == fresh.midiPickup && names.midiDevice == "my-midi");
+    CHECK(names.keyBindings.size() == 1 && names.oscOutParams.size() == 2 && names.twitchCommands.size() == 3 && names.streamDeck.keys.size() == 4);
+    CHECK(names.streamOut.targets.size() == targets);
+    CHECK(names.cover.clip == "my logo" && names.cover.fade == fresh.cover.fade && names.cover.byItself == fresh.cover.byItself);
+    CHECK(names.softShowLoad == fresh.softShowLoad);
+    CHECK(names.audioDevice == "my-device" && names.recordFolder == "/somewhere" && names.dmx.lanes.size() == 2);
+
     nvj::Settings same = settings;
     nvj::resetSettingsValues(same, nvj::SettingsAbout);
     nvj::resetSettingsValues(same, -1);

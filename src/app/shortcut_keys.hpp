@@ -1,10 +1,12 @@
 #pragma once
 
+#include "core/key_binding.hpp"
 #include "core/shortcuts.hpp"
 
 #include <imgui.h>
 
 #include <string>
+#include <vector>
 
 namespace nvj {
 
@@ -18,5 +20,8 @@ std::string editorShortcutText(shortcuts::Action action);
 std::string editorShortcutHint(shortcuts::Action action);
 void drawChangedKeysNote(shortcuts::Scope scope);
 void connectOutputKeys(bool on);
+std::vector<shortcuts::Action> takeKeysWhileMinimised(const shortcuts::Table& table);
+int shortcutOnKey(const shortcuts::Table& table, const KeyBinding& key);
+std::vector<shortcuts::Action> leaveKeysToControls(shortcuts::Table& table, const std::vector<KeyBinding>& keys);
 
 }

@@ -215,13 +215,19 @@ void App::drawSettingsPagePicker() {
 }
 
 void App::drawSettingsWindow() {
-    const bool controlPage = settingsOpen_ && settingsPage_ == SettingsControl;
-    if (controlPageShown_ && !controlPage) {
-        control_.stopLearning();
-        keyLearn_ = -1;
-    }
-    controlPageShown_ = controlPage;
+    const auto follow = [this](bool shown) {
+        const bool controlPage = shown && settingsPage_ == SettingsControl;
+        if (controlPageShown_ && !controlPage) {
+            control_.stopLearning();
+            keyLearn_ = -1;
+        }
+        controlPageShown_ = controlPage;
+        if (!shown || ImGui::GetIO().AppFocusLost || !ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows)) {
+            shortcutCapture_ = -1;
+        }
+    };
     if (!settingsOpen_) {
+        follow(false);
         return;
     }
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -234,7 +240,11 @@ void App::drawSettingsWindow() {
         ImGui::SetNextWindowFocus();
         settingsFocus_ = false;
     }
-    if (!ui::beginTool(trId("Settings", "settingsWindow"), &settingsOpen_, ImGuiWindowFlags_NoCollapse)) {
+    const bool capturing = shortcutCapture_ >= 0;
+    const bool shown = ui::beginTool(trId("Settings", "settingsWindow"), &settingsOpen_, ImGuiWindowFlags_NoCollapse);
+    settingsOpen_ = settingsOpen_ || (capturing && ImGui::IsKeyPressed(ImGuiKey_Escape, false));
+    follow(shown);
+    if (!shown) {
         ImGui::End();
         return;
     }
@@ -326,13 +336,24 @@ void App::drawSettingsHeader(int page) {
     ImGui::TextColored(ui::kAccent, "%s", tr(info.title));
     ImGui::PopFont();
     if (info.resets) {
+        const auto recording = [this, page]() { return page == SettingsRecording && recorder_.active(); };
         ImGui::SameLine(std::max(right - buttonWidth, ImGui::GetCursorPosX() + ui::px(12.0f)));
+        ImGui::BeginDisabled(recording());
         if (ImGui::Button(trId("Reset this page", "settingsReset"))) {
             const std::string title = tr(info.title);
-            ask({std::string(tr("Reset this page")) + ": " + title, tr("The values on this page go back to their defaults. Chosen devices, folders, names, addresses, mappings and lists that you made stay as they are."), tr("Reset"), [this, page]() {
+            const char* text = page == SettingsShortcuts ? tr("Replaces all shortcuts with the ones of the preset. Your current shortcuts are only kept if you saved them as a preset.") : tr("The values on this page go back to their defaults. Chosen devices, folders, names, addresses, mappings and lists that you made stay as they are.");
+            ask({std::string(tr("Reset this page")) + ": " + title, text, tr("Reset"), [this, page, recording]() {
+                     if (recording()) {
+                         warn(tr("Stop the recording first."));
+                         return;
+                     }
                      resetSettingsPage(page);
                      toast(std::string(tr("Page reset: ")) + tr(settingsPageInfo(page).title));
                  }, std::string()});
+        }
+        ImGui::EndDisabled();
+        if (recording()) {
+            ImGui::SetItemTooltip("%s", tr("Stop the recording first."));
         }
     }
     ui::helpText(tr(info.hint));

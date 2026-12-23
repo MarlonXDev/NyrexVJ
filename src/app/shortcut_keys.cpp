@@ -3,6 +3,9 @@
 #include "core/i18n.hpp"
 #include "core/shortcuts.hpp"
 
+#include <imgui_internal.h>
+
+#include <algorithm>
 #include <cstdlib>
 
 namespace nvj {
@@ -156,6 +159,75 @@ void drawChangedKeysNote(shortcuts::Scope scope) {
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextDisabled("%s", tr("Some keys of this window were changed in Settings, Shortcuts. The text above names the default keys."));
     ImGui::PopTextWrapPos();
+}
+
+std::vector<shortcuts::Action> takeKeysWhileMinimised(const shortcuts::Table& table) {
+    std::vector<shortcuts::Action> pressed;
+    ImGuiContext* context = ImGui::GetCurrentContext();
+    if (context == nullptr || context->InputEventsQueue.empty()) {
+        return pressed;
+    }
+    ImGuiIO& io = context->IO;
+    bool ctrl = io.KeyCtrl;
+    bool shift = io.KeyShift;
+    bool alt = io.KeyAlt;
+    for (const ImGuiInputEvent& event : context->InputEventsQueue) {
+        if (event.Type != ImGuiInputEventType_Key) {
+            continue;
+        }
+        const ImGuiKey key = event.Key.Key;
+        if (key == ImGuiMod_Ctrl) {
+            ctrl = event.Key.Down;
+        } else if (key == ImGuiMod_Shift) {
+            shift = event.Key.Down;
+        } else if (key == ImGuiMod_Alt) {
+            alt = event.Key.Down;
+        } else if (event.Key.Down) {
+            for (int i = 0; i < shortcuts::kActionCount; ++i) {
+                const shortcuts::Action action = static_cast<shortcuts::Action>(i);
+                const shortcuts::Binding& binding = table.get(action);
+                if (shortcuts::worksEverywhere(action) && !binding.empty() && imguiKeyFor(binding.key) == key && binding.ctrl == ctrl && binding.shift == shift && binding.alt == alt) {
+                    pressed.push_back(action);
+                }
+            }
+        }
+    }
+    io.ClearEventsQueue();
+    io.ClearInputKeys();
+    io.ClearInputMouse();
+    return pressed;
+}
+
+int shortcutOnKey(const shortcuts::Table& table, const KeyBinding& key) {
+    for (int i = 0; i < shortcuts::kActionCount; ++i) {
+        const shortcuts::Action action = static_cast<shortcuts::Action>(i);
+        const shortcuts::Binding& binding = table.get(action);
+        if (shortcuts::scopeOf(action) != shortcuts::Scope::Global || binding.empty() || binding.ctrl != key.ctrl || binding.shift != key.shift || binding.alt != key.alt) {
+            continue;
+        }
+        if (key.key == ImGui::GetKeyName(imguiKeyFor(binding.key))) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+std::vector<shortcuts::Action> leaveKeysToControls(shortcuts::Table& table, const std::vector<KeyBinding>& keys) {
+    using shortcuts::Action;
+    std::vector<Action> left;
+    for (const KeyBinding& key : keys) {
+        const int index = shortcutOnKey(table, key);
+        if (index < 0) {
+            continue;
+        }
+        const Action action = static_cast<Action>(index);
+        const bool newer = action == Action::Cut || action == Action::ClearCells || action == Action::SaveShow || (action >= Action::BlackoutAnywhere && action <= Action::TakeDeck);
+        if (newer && table.isDefault(action)) {
+            table.set(action, shortcuts::Binding{});
+            left.push_back(action);
+        }
+    }
+    return left;
 }
 
 std::string capturedKeyName(bool* escape) {

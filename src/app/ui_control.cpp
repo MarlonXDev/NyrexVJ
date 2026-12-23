@@ -5,6 +5,7 @@
 #include "nyrexvj_build_info.h"
 #include "control/mcp_bundle.hpp"
 
+#include "app/shortcut_keys.hpp"
 #include "app/ui_common.hpp"
 #include "app/ui_scene_look.hpp"
 #include "app/ui_targets.hpp"
@@ -561,8 +562,14 @@ void App::drawKeyMapSection() {
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
             const std::string keyText = shortcuts::format(shortcuts::Binding{binding.key, binding.ctrl, binding.shift, binding.alt});
+            const int shortcut = shortcutOnKey(shortcuts_, binding);
             ImGui::AlignTextToFramePadding();
-            ImGui::TextUnformatted(keyText.c_str());
+            if (shortcut >= 0) {
+                ImGui::TextColored(ui::kWarn, "%s", keyText.c_str());
+                ImGui::SetItemTooltip("%s: %s", tr("That shortcut is already used"), tr(shortcuts::info(static_cast<shortcuts::Action>(shortcut)).label));
+            } else {
+                ImGui::TextUnformatted(keyText.c_str());
+            }
             ImGui::TableNextColumn();
             ImGui::SetNextItemWidth(-FLT_MIN);
             if (ui::beginCombo("##keyTarget", targetLabelById(binding.target).c_str())) {

@@ -378,6 +378,38 @@ void App::buildSettingsTest(const std::function<void(const std::string&)>& shot)
     pressInOutput(GLFW_KEY_B);
     add(nullptr, 2, [this, record]() { record("live safety: a key that an output window gets reaches the program", engine_.blackout, ""); });
     pressInOutput(GLFW_KEY_B);
+    add([this]() { openSettings(SettingsAudio); }, 5);
+    press(ImGuiKey_F, true, false);
+    const auto typing = std::make_shared<bool>(false);
+    add([typing]() { *typing = ImGui::GetIO().WantTextInput; }, 1);
+    pressInOutput(GLFW_KEY_B);
+    add(nullptr, 2, [this, typing, record]() { record("live safety: a key in an output window acts although the cursor was in a text field", *typing && engine_.blackout, *typing ? "typing before" : "no text field"); });
+    pressInOutput(GLFW_KEY_B);
+    add([this]() {
+        openSettings(SettingsShortcuts);
+        engine_.blackout = false;
+    }, 6);
+    add([this]() { shortcutCapture_ = static_cast<int>(sc::Action::Tap); }, 3);
+    press(ImGuiKey_Escape, false, false);
+    add(nullptr, 2, [this, record]() { record("settings: Esc ends the recording of a key and leaves the window open", shortcutCapture_ < 0 && settingsOpen_, settingsOpen_ ? "open" : "closed"); });
+    add([this]() { shortcutCapture_ = static_cast<int>(sc::Action::Tap); }, 3);
+    add([this]() { settingsOpen_ = false; }, 4);
+    press(ImGuiKey_B, true, true);
+    add(nullptr, 2, [this, record]() { record("live safety: Blackout works after the settings were closed while they waited for a key", shortcutCapture_ < 0 && engine_.blackout, ""); });
+    press(ImGuiKey_B, true, true);
+    add([this]() {
+        engine_.blackout = false;
+        uiLockPin_ = "1234";
+        uiLocked_ = true;
+        ImGui::GetIO().AddKeyEvent(ImGuiKey_B, true);
+        ImGui::GetIO().AddKeyEvent(ImGuiKey_B, false);
+    }, 6, [this, record]() {
+        record("live safety: no key reaches the show while the interface is locked", uiLocked_ && !engine_.blackout, "");
+        uiLocked_ = false;
+        uiLockPin_.clear();
+        ImGui::ClosePopupsOverWindow(nullptr, false);
+    });
+    add([]() { ImGui::SetWindowFocus("###deck"); }, 4);
     press(ImGuiKey_2, false, false);
     const auto secondColumn = [playing]() {
         const std::array<int, kLayerCount> columns = playing();
@@ -408,6 +440,15 @@ void App::buildSettingsTest(const std::function<void(const std::string&)>& shot)
     shot("question-close-outputs");
     press(ImGuiKey_Escape, false, false);
     add(nullptr, 4, [this, record]() { record("live safety: Cancel keeps the outputs open", !questionOpen_ && outputs_.anyOpen(), ""); });
+    add([this]() { settings_.uiKeyboardNav = true; }, 3);
+    press(ImGuiKey_F8, false, false);
+    press(ImGuiKey_RightArrow, false, false);
+    press(ImGuiKey_Enter, false, false);
+    add(nullptr, 4, [this, record]() {
+        record("live safety: with keyboard navigation Enter on Cancel is a no", !questionOpen_ && outputs_.anyOpen(), outputs_.anyOpen() ? "open" : "closed");
+        settings_.uiKeyboardNav = false;
+    });
+    add(nullptr, 3);
     press(ImGuiKey_F8, false, false);
     press(ImGuiKey_Enter, false, false);
     add(nullptr, 6, [this, record]() { record("live safety: after a yes the outputs are closed", !outputs_.anyOpen(), ""); });

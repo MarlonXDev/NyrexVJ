@@ -184,7 +184,12 @@ ImGuiKey interfaceKey(int key, int scancode) {
 }
 
 void outputKeyToInterface(int key, int scancode, bool down, int mods) {
-    ImGuiIO& io = ImGui::GetIO();
+    ImGuiContext& context = *ImGui::GetCurrentContext();
+    ImGuiIO& io = context.IO;
+    if (down && context.WantTextInputNextFrame == 1) {
+        ImGui::ClearActiveID();
+        context.WantTextInputNextFrame = 0;
+    }
     io.AddKeyEvent(ImGuiMod_Ctrl, (mods & GLFW_MOD_CONTROL) != 0);
     io.AddKeyEvent(ImGuiMod_Shift, (mods & GLFW_MOD_SHIFT) != 0);
     io.AddKeyEvent(ImGuiMod_Alt, (mods & GLFW_MOD_ALT) != 0);
@@ -219,6 +224,9 @@ void App::loadShortcuts() {
     }
     for (const std::string& note : result.notes) {
         logLine("shortcuts.json: " + note);
+    }
+    for (const shortcuts::Action action : leaveKeysToControls(shortcuts_, settings_.keyBindings)) {
+        logLine(std::string("The default key of ") + shortcuts::info(action).id + " is on a control, so the shortcut has none");
     }
 }
 

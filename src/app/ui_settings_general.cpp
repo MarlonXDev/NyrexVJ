@@ -262,6 +262,7 @@ void App::resetSettingsPage(int page) {
         armCrashRestart();
         break;
     case SettingsAppearance:
+        settings_.uiScale = recommendedInterfaceScale();
         uiScaleEdit_ = settings_.uiScale;
         break;
     case SettingsRecording:

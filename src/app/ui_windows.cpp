@@ -204,7 +204,7 @@ void App::drawCommandPalette() {
         const std::function<void()> open = std::exchange(openAgain(), nullptr);
         open();
     }
-    if (!uiLocked_ && !io.WantTextInput && io.KeyCtrl && io.KeyShift && !io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_P, false)) {
+    if (!uiLocked_ && !shortcutBlocked() && shortcuts_.find(shortcuts::Binding{"P", true, true, false}) < 0 && io.KeyCtrl && io.KeyShift && !io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_P, false)) {
         paletteRequest_ = true;
     }
     if (paletteRequest_) {

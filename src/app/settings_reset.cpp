@@ -51,7 +51,6 @@ void resetSync(Settings& s, const Settings& fresh) {
     s.mixxxEnabled = fresh.mixxxEnabled;
     s.mixxxDeck = fresh.mixxxDeck;
     s.netSyncRole = fresh.netSyncRole;
-    s.netSyncPort = fresh.netSyncPort;
     s.netSyncAllowRemote = fresh.netSyncAllowRemote;
     s.netSyncFollowControls = fresh.netSyncFollowControls;
     s.netSyncFollowClips = fresh.netSyncFollowClips;
@@ -66,6 +65,11 @@ void resetOutput(Settings& s, const Settings& fresh) {
     s.outputFrameLock = fresh.outputFrameLock;
     s.hardwareSwapGroup = fresh.hardwareSwapGroup;
     s.swapGroupBarrier = fresh.swapGroupBarrier;
+    s.softShowLoad = fresh.softShowLoad;
+    CoverSettings cover = fresh.cover;
+    cover.clip = s.cover.clip;
+    cover.color = s.cover.color;
+    s.cover = cover;
 }
 
 void resetRecording(Settings& s, const Settings& fresh) {
@@ -81,7 +85,6 @@ void resetRecording(Settings& s, const Settings& fresh) {
     s.recordLengthKind = fresh.recordLengthKind;
     s.recordLength = fresh.recordLength;
     s.recordIntoCell = fresh.recordIntoCell;
-    s.recordName = fresh.recordName;
     s.recordPerDj = fresh.recordPerDj;
 }
 
@@ -130,14 +133,21 @@ void resetStage(Settings& s, const Settings& fresh) {
     dmx.lanes = s.dmx.lanes;
     dmx.artnetHost = s.dmx.artnetHost;
     dmx.artnetBind = s.dmx.artnetBind;
+    dmx.artnetPort = s.dmx.artnetPort;
+    dmx.artnetNet = s.dmx.artnetNet;
+    dmx.artnetFirstUniverse = s.dmx.artnetFirstUniverse;
     dmx.sacnHost = s.dmx.sacnHost;
     dmx.sacnBind = s.dmx.sacnBind;
+    dmx.sacnFirstUniverse = s.dmx.sacnFirstUniverse;
+    dmx.input.artnetFirst = s.dmx.input.artnetFirst;
+    dmx.input.sacnFirst = s.dmx.input.sacnFirst;
     dmx.input.sacnBind = s.dmx.input.sacnBind;
     dmx.input.followers = s.dmx.input.followers;
     s.dmx = dmx;
     VrchatConfig vrchat = fresh.vrchat;
     vrchat.params = s.vrchat.params;
     vrchat.host = s.vrchat.host;
+    vrchat.port = s.vrchat.port;
     s.vrchat = vrchat;
 }
 
@@ -160,12 +170,12 @@ void resetControl(Settings& s, const Settings& fresh) {
     s.apiWebSocket = fresh.apiWebSocket;
     s.apiWebSocketWrite = fresh.apiWebSocketWrite;
     s.midiFeedback = fresh.midiFeedback;
+    s.midiPickup = fresh.midiPickup;
     s.midiMiddleC4 = fresh.midiMiddleC4;
     s.gamepadInput = fresh.gamepadInput;
     s.twitchEnabled = fresh.twitchEnabled;
     s.twitchCooldown = fresh.twitchCooldown;
     s.oscOutEnabled = fresh.oscOutEnabled;
-    s.oscOutPort = fresh.oscOutPort;
     s.oscOutRate = fresh.oscOutRate;
     s.oscOutSpectrum = fresh.oscOutSpectrum;
     s.oscOutBundles = fresh.oscOutBundles;
@@ -248,6 +258,7 @@ void resetUpdates(Settings& s, const Settings& fresh) {
 
 void resetSettingsValues(Settings& settings, int page) {
     const auto fresh = std::make_unique<Settings>();
+    applyNewInstallDefaults(*fresh);
     switch (page) {
     case SettingsAudio:
         resetAudio(settings, *fresh);

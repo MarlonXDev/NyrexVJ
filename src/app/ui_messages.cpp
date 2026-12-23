@@ -193,7 +193,8 @@ void App::drawQuestion() {
     const float gap = ImGui::GetStyle().ItemSpacing.x;
     const ImVec2 size((ImGui::GetContentRegionAvail().x - gap) * 0.5f, std::ceil(base * 2.0f));
     const bool settled = !ImGui::IsWindowAppearing();
-    const bool accepted = ui::accentButton((question_.yes + "###questionYes").c_str(), true, size) || (settled && ImGui::IsKeyPressed(ImGuiKey_Enter, false));
+    const bool enter = settled && !ImGui::GetIO().NavVisible && ImGui::IsKeyPressed(ImGuiKey_Enter, false);
+    const bool accepted = ui::accentButton((question_.yes + "###questionYes").c_str(), true, size) || enter;
     ImGui::SameLine();
     const bool refused = ImGui::Button(((question_.no.empty() ? std::string(tr("Cancel")) : question_.no) + "###questionNo").c_str(), size) || (settled && ImGui::IsKeyPressed(ImGuiKey_Escape, false));
     if (accepted || refused) {

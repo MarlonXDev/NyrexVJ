@@ -271,6 +271,81 @@ bool sawLast(int key, bool down, int mods) {
     return !seenKeys.empty() && seenKeys.back().key == key && seenKeys.back().down == down && seenKeys.back().mods == mods;
 }
 
+void testKeysWhileMinimised() {
+    ImGuiIO& io = ImGui::GetIO();
+    sc::Table table;
+    frame(nullptr);
+    CHECK(nvj::takeKeysWhileMinimised(table).empty());
+    const auto tap = [&io](ImGuiKey key, bool ctrl, bool shift) {
+        io.AddKeyEvent(ImGuiMod_Ctrl, ctrl);
+        io.AddKeyEvent(ImGuiMod_Shift, shift);
+        io.AddKeyEvent(key, true);
+        io.AddKeyEvent(key, false);
+        io.AddKeyEvent(ImGuiMod_Ctrl, false);
+        io.AddKeyEvent(ImGuiMod_Shift, false);
+    };
+    tap(ImGuiKey_B, true, true);
+    tap(ImGuiKey_B, false, false);
+    tap(ImGuiKey_1, false, false);
+    tap(ImGuiKey_E, true, true);
+    tap(ImGuiKey_B, true, true);
+    CHECK((nvj::takeKeysWhileMinimised(table) == std::vector<sc::Action>{sc::Action::BlackoutAnywhere, sc::Action::EmergencyAnywhere, sc::Action::BlackoutAnywhere}));
+    CHECK(nvj::takeKeysWhileMinimised(table).empty());
+    bool late = false;
+    for (int i = 0; i < 4; ++i) {
+        frame([&]() { late = late || ImGui::IsKeyPressed(ImGuiKey_B, false) || ImGui::IsKeyPressed(ImGuiKey_1, false) || ImGui::IsKeyDown(ImGuiKey_E); });
+    }
+    CHECK(!late);
+
+    io.AddKeyEvent(ImGuiMod_Ctrl, true);
+    CHECK(nvj::takeKeysWhileMinimised(table).empty());
+    io.AddKeyEvent(ImGuiMod_Ctrl, true);
+    io.AddKeyEvent(ImGuiMod_Shift, true);
+    io.AddKeyEvent(ImGuiKey_B, true);
+    CHECK(nvj::takeKeysWhileMinimised(table).size() == 1);
+    table.set(sc::Action::BlackoutAnywhere, sc::Binding{"F12", false, false, false});
+    tap(ImGuiKey_B, true, true);
+    CHECK(nvj::takeKeysWhileMinimised(table).empty());
+    tap(ImGuiKey_F12, false, false);
+    CHECK(nvj::takeKeysWhileMinimised(table).size() == 1);
+    frame(nullptr);
+}
+
+nvj::KeyBinding controlKey(const char* name, bool ctrl, bool shift) {
+    nvj::KeyBinding key;
+    key.key = name;
+    key.ctrl = ctrl;
+    key.shift = shift;
+    key.target = "layer/1/opacity";
+    return key;
+}
+
+void testKeysOnControls() {
+    sc::Table table;
+    CHECK(nvj::shortcutOnKey(table, controlKey("B", false, false)) == static_cast<int>(sc::Action::Blackout));
+    CHECK(nvj::shortcutOnKey(table, controlKey("RightArrow", true, false)) == static_cast<int>(sc::Action::NextColumn));
+    CHECK(nvj::shortcutOnKey(table, controlKey("1", false, false)) == static_cast<int>(sc::Action::TriggerColumn1));
+    CHECK(nvj::shortcutOnKey(table, controlKey("B", false, true)) == -1);
+    CHECK(nvj::shortcutOnKey(table, controlKey("Keypad1", false, false)) == -1);
+    CHECK(nvj::shortcutOnKey(table, controlKey("G", false, false)) == -1);
+    CHECK(nvj::shortcutOnKey(table, controlKey("", false, false)) == -1);
+
+    CHECK(nvj::leaveKeysToControls(table, {}).empty());
+    const std::vector<nvj::KeyBinding> keys = {controlKey("E", true, false), controlKey("Delete", false, false), controlKey("PageDown", true, false), controlKey("B", false, false), controlKey("1", false, false), controlKey("L", true, false)};
+    const std::vector<sc::Action> left = nvj::leaveKeysToControls(table, keys);
+    CHECK((left == std::vector<sc::Action>{sc::Action::PrepareDeck, sc::Action::ClearCells, sc::Action::NextDj}));
+    CHECK(table.get(sc::Action::PrepareDeck).empty() && table.get(sc::Action::ClearCells).empty() && table.get(sc::Action::NextDj).empty());
+    CHECK(table.get(sc::Action::Blackout).key == "B" && table.get(sc::Action::TriggerColumn1).key == "1");
+    CHECK(table.get(sc::Action::PreviousDj).key == "PageUp");
+    CHECK(nvj::leaveKeysToControls(table, keys).empty());
+
+    sc::Table own;
+    own.set(sc::Action::PrepareDeck, sc::Binding{});
+    CHECK(own.set(sc::Action::TakeDeck, sc::Binding{"E", true, false, false}).ok);
+    CHECK(nvj::leaveKeysToControls(own, {controlKey("E", true, false)}).empty());
+    CHECK(own.get(sc::Action::TakeDeck).key == "E");
+}
+
 void testOutputKeys() {
     int first = 0;
     int second = 0;
@@ -323,6 +398,8 @@ int main() {
     testRepeat();
     testEditorShortcuts();
     testNavigationKeysStayWithTheFocusRing();
+    testKeysWhileMinimised();
+    testKeysOnControls();
     ImGui::DestroyContext(context);
     return testing::finish();
 }

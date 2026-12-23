@@ -77,7 +77,7 @@ void OfflineSound::begin(int fps, double startSeconds, const WavData* backing) {
     driver_->configureFollow(exactFollow());
     driver_->setLatencySeconds(backing != nullptr ? static_cast<double>(Limiter::kLookahead) / static_cast<double>(kRate) : 0.0);
     heads_.reset();
-    open_.fill(false);
+    open_.fill(std::string());
     analyzer_ = AudioAnalyzer();
     analyzer_.configure(kRate);
     analyzer_.setActive(true);
@@ -99,9 +99,11 @@ void OfflineSound::follow(Engine& engine, double seconds) {
         }
         bool opened = false;
         for (int layer = 0; layer < kSoundLanes; ++layer) {
-            const bool open = driver_->feeder().status(layer).open;
-            opened = opened || (open && !open_[static_cast<size_t>(layer)]);
-            open_[static_cast<size_t>(layer)] = open;
+            const FeedStatus status = driver_->feeder().status(layer);
+            std::string& before = open_[static_cast<size_t>(layer)];
+            const std::string now = status.open ? status.path : std::string();
+            opened = opened || (!now.empty() && now != before);
+            before = now;
         }
         if (!opened) {
             break;

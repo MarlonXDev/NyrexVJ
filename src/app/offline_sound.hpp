@@ -8,6 +8,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace nvj {
@@ -34,7 +35,7 @@ private:
     std::unique_ptr<ClipAudioDriver> driver_;
     ClipSoundHeads heads_;
     ClipSoundInfo info_;
-    std::array<bool, kSoundLanes> open_{};
+    std::array<std::string, kSoundLanes> open_;
     AudioAnalyzer analyzer_;
     Limiter limiter_;
     const WavData* backing_ = nullptr;

@@ -88,19 +88,20 @@ void ClipSoundHeads::build(Engine& engine, const Composition& comp, const FeedFn
             request.path = companion != nullptr ? companion->path : def.path;
             const int soundKey = companion != nullptr ? attached : clip;
             const FeedStatus fed = feed(l);
+            const bool opened = fed.open && fed.duration > 0.0 && fed.path == request.path;
             if (audio.clip != soundKey || audio.column != column) {
                 audio = AudioHead{};
                 audio.clip = soundKey;
                 audio.column = column;
             }
-            if (companion != nullptr && fed.open && fed.duration > 0.0) {
+            if (companion != nullptr && opened) {
                 const MediaPlayer* picture = engine.mediaPlayer(clip);
                 const double pictureSeconds = picture != nullptr && picture->state() == MediaState::Ready ? picture->videoInfo().duration : 0.0;
                 if (pictureSeconds > 0.0) {
                     stretch = static_cast<float>(std::clamp(pictureSeconds / fed.duration, 0.1, 10.0));
                 }
             }
-            if (fed.open && fed.duration > 0.0) {
+            if (opened) {
                 const double layerClock = engine.layerClock(l);
                 audio.head.configure(playback, fed.duration, 1.0 / 30.0);
                 if (!audio.started) {
@@ -134,7 +135,7 @@ void ClipSoundHeads::build(Engine& engine, const Composition& comp, const FeedFn
         }
         engine.setMediaStretch(l, stretch);
         const FeedStatus fed = feed(l);
-        if (fed.failed) {
+        if (fed.failed && fed.path == request.path) {
             about.note = fed.error;
         }
     }

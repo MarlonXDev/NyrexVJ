@@ -37,6 +37,7 @@ constexpr double kVideoSeconds = 6.0;
 constexpr const char* kClockName = "nvj_show_clock";
 constexpr const char* kVideoName = "nvj_show_video";
 constexpr const char* kToneName = "nvj_show_tone";
+constexpr const char* kPauseName = "nvj_show_pause";
 constexpr const char* kMissingName = "Not in the library";
 constexpr const char* kClockShader = "void mainImage(out vec4 c, in vec2 p) { vec2 uv = p / iResolution.xy; float t = max(iTime, 0.0) + 0.001; c = uv.x < 0.5 ? vec4(floor(t) / 64.0, fract(t), 0.25, 1.0) : vec4(fract(t), 0.0, 1.0 - fract(t), 1.0); }\n";
 
@@ -140,13 +141,12 @@ void keepFrame(void* user, const uint8_t* rgba, int width, int height, int64_t) 
     frames->shots.push_back(std::move(shot));
 }
 
-void writeTone(const fs::path& path) {
+void writeTone(const fs::path& path, int length, double loudness) {
     constexpr int kRate = 48000;
-    constexpr int kSeconds = 10;
-    std::vector<int16_t> samples(static_cast<size_t>(kRate * kSeconds));
+    std::vector<int16_t> samples(static_cast<size_t>(kRate * length));
     for (size_t i = 0; i < samples.size(); ++i) {
         const double seconds = static_cast<double>(i) / kRate;
-        const double level = 0.1 + 0.08 * std::floor(seconds);
+        const double level = loudness * (0.1 + 0.08 * std::floor(seconds));
         samples[i] = static_cast<int16_t>(std::lround(std::sin(2.0 * 3.14159265358979 * 440.0 * seconds) * level * 32767.0));
     }
     const uint32_t bytes = static_cast<uint32_t>(samples.size() * 2u);
@@ -236,7 +236,9 @@ private:
             std::ofstream file(shaderFile_, std::ios::binary | std::ios::trunc);
             file << kClockShader;
         }
-        writeTone(toneFile_);
+        pauseFile_ = fs::u8path(mediaDirectory()) / (std::string(kPauseName) + ".wav");
+        writeTone(toneFile_, 10, 1.0);
+        writeTone(pauseFile_, 1, 0.0);
         rescanLibrary();
         engine_.syncLibrary();
         savedComp_ = std::make_unique<Composition>(engine_.comp);
@@ -244,7 +246,7 @@ private:
         engine_.setResolutionIndex(0);
         const RecordCapabilities caps = probeRecordCapabilities();
         const bool usable = caps.available(RecordProfile::Ffv1);
-        check_(usable && clipIndexByName(shaderClipName(kClockName)) >= 0 && clipIndexByName(audioClipName(kToneName)) >= 0, "The show test has its shader, its sound and a lossless format", "");
+        check_(usable && clipIndexByName(shaderClipName(kClockName)) >= 0 && clipIndexByName(audioClipName(kToneName)) >= 0 && clipIndexByName(audioClipName(kPauseName)) >= 0, "The show test has its shader, its sound and a lossless format", "");
         if (!usable || clipIndexByName(shaderClipName(kClockName)) < 0) {
             return false;
         }
@@ -280,7 +282,7 @@ private:
             app_.frame(kFrame, false);
         }
         std::error_code ec;
-        for (const fs::path& file : {shaderFile_, videoFile_, toneFile_}) {
+        for (const fs::path& file : {shaderFile_, videoFile_, toneFile_, pauseFile_}) {
             fs::remove(file, ec);
         }
         rescanLibrary();
@@ -332,6 +334,7 @@ private:
         placeBlock(timeline, layerFx, block(1.25, 1.0, "Invert", 0.0, 0.5, 0.25));
         placeBlock(timeline, masterFx, block(7.0, 1.0, "Invert", 0.0, 0.5, 0.0));
         placeBlock(timeline, columns, block(5.5, 2.5, "2", 3.0));
+        placeBlock(timeline, sounds, block(0.5, 0.5, audioClipName(kPauseName)));
         placeBlock(timeline, sounds, block(1.0, 5.0, audioClipName(kToneName), 2.0, 1.0, 1.0));
         timeline.lanes.push_back(laneOf("layer/3/transform/y", {{5.5, 0.625f, KeyShape::Linear}, {8.0, 0.605f, KeyShape::Linear}}));
         timeline.lanes.push_back(laneOf("layer/1/clip-transform/scale", {{0.0, 0.5f, KeyShape::Hold}, {3.0, 0.45f, KeyShape::Linear}, {5.0, 0.48f, KeyShape::Linear}}));
@@ -777,6 +780,7 @@ private:
     fs::path shaderFile_;
     fs::path videoFile_;
     fs::path toneFile_;
+    fs::path pauseFile_;
     std::unique_ptr<Composition> savedComp_;
     TimelineDoc savedDoc_;
     TimelineDoc doc_;

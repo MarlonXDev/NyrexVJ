@@ -1,5 +1,6 @@
 #include "render/engine.hpp"
 #include "audio/live_sound.hpp"
+#include "core/at_exit.hpp"
 #include "core/clip_list.hpp"
 #include "core/generator_files.hpp"
 #include "core/transform_control.hpp"
@@ -7488,9 +7489,11 @@ void Engine::renderPreview() {
         previewClock_ += std::clamp(time_ - previewLastTime_, 0.0, 0.25);
         previewLastTime_ = time_;
         static const Layer plain;
-        sparePlayers_ = true;
-        drawLayerSource(clipIndex, kLayerCount * 2, plain, plain.playback[0], 1.0f, previewClock_, previewA_, false, false, plain.clipTransform[0].fit);
-        sparePlayers_ = false;
+        {
+            sparePlayers_ = true;
+            const AtExit back([this]() { sparePlayers_ = false; });
+            drawLayerSource(clipIndex, kLayerCount * 2, plain, plain.playback[0], 1.0f, previewClock_, previewA_, false, false, plain.clipTransform[0].fit);
+        }
         previewResult_ = &previewA_;
         return;
     }
@@ -7525,9 +7528,11 @@ void Engine::renderPreview() {
         profiler_.mark(PassKind::Preview, 0, -1, 0, clipLibrary()[static_cast<size_t>(clipIndex)].name);
     }
     const size_t previewCell = static_cast<size_t>(previewColumn_);
-    sparePlayers_ = true;
-    drawLayerSource(clipIndex, kLayerCount * 2, layer, layer.playback[previewCell], previewScale, previewClock_, previewA_, false, false, layer.clipTransform[previewCell].fit);
-    sparePlayers_ = false;
+    {
+        sparePlayers_ = true;
+        const AtExit back([this]() { sparePlayers_ = false; });
+        drawLayerSource(clipIndex, kLayerCount * 2, layer, layer.playback[previewCell], previewScale, previewClock_, previewA_, false, false, layer.clipTransform[previewCell].fit);
+    }
     RenderTarget* previewIn = &previewA_;
     RenderTarget* previewOut = &previewB_;
     applyTransform(layer.clipTransform[previewCell], previewIn, previewOut);
@@ -8938,13 +8943,18 @@ void Engine::render() {
         settleDeck(master, effectiveMasterGrade_, effectiveLevel_, deckTex_[1]);
         if (!transition_.frozen) {
             const DeckRoute leaving = planDeckRoute(graphOptimizer_, finalIsNeutral(outGrade_, outLevel_, blackout, holdOutput), chainIsEmpty(outMaster_.fx, effectCount), false);
-            lineUpPass_ = &lineUpOut_;
-            followStayingLayers();
-            swapOutTimes();
-            RenderTarget* previous = renderDeck(outLayers_, outGroups_, outMaster_, outEffective_, outClocks_, feedbackSet_ ^ 1, false, leaving == DeckRoute::Land ? &deckTex_[0] : nullptr);
-            swapOutTimes();
+            RenderTarget* previous = nullptr;
+            {
+                lineUpPass_ = &lineUpOut_;
+                followStayingLayers();
+                swapOutTimes();
+                const AtExit back([this]() {
+                    swapOutTimes();
+                    lineUpPass_ = &lineUpAir_;
+                });
+                previous = renderDeck(outLayers_, outGroups_, outMaster_, outEffective_, outClocks_, feedbackSet_ ^ 1, false, leaving == DeckRoute::Land ? &deckTex_[0] : nullptr);
+            }
             settleDeck(previous, outGrade_, outLevel_, deckTex_[0]);
-            lineUpPass_ = &lineUpAir_;
         }
         RenderTarget* mixed = colour && graphOptimizer_ ? &compA_ : &out_;
         PictureMix mix;

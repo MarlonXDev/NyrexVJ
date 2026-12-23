@@ -1,5 +1,6 @@
 #include "render/engine.hpp"
 
+#include "core/at_exit.hpp"
 #include "core/log.hpp"
 
 #include <algorithm>
@@ -268,8 +269,8 @@ void Engine::drawCoverPicture() {
     } else {
         static const Layer plain;
         sparePlayers_ = true;
+        const AtExit back([this]() { sparePlayers_ = false; });
         drawLayerSource(cover_.clip, kCoverInstance, plain, plain.playback[0], 1.0f, cover_.clock, scratch, false, false, FitMode::Fit);
-        sparePlayers_ = false;
     }
     fillTarget(cover_.picture, cover_.settings.color);
     drawWithLevel(scratch.texture, cover_.picture, 1.0f, false, false);

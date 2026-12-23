@@ -1,5 +1,7 @@
 #include "render/engine.hpp"
 
+#include "core/at_exit.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -309,19 +311,21 @@ void Engine::renderPreparedDeck() {
     preparedPass_ = true;
     sparePlayers_ = true;
     lineUpPass_ = &lineUpPrepared_;
+    const AtExit back([&]() {
+        lineUpPass_ = &lineUpAir_;
+        sparePlayers_ = false;
+        preparedPass_ = false;
+        swapPreparedTargets();
+        worldLayers_ = worlds;
+        mixIdle_ = mixIdle;
+        linearFailed_ = linearFailed;
+        mixActiveSeen_ = mixSeen;
+        busCaptureWanted_ = busWanted;
+        holdOutput = wasHeld;
+        blackout = wasBlack;
+    });
     RenderTarget* result = renderDeck(prepared_.layers, deck.groups, deck.master, prepared_.effective, prepared_.clocks, feedbackSet_ ^ 1, false);
     finalPass(*result, grade, 1.0f, out_);
-    lineUpPass_ = &lineUpAir_;
-    sparePlayers_ = false;
-    preparedPass_ = false;
-    swapPreparedTargets();
-    worldLayers_ = worlds;
-    mixIdle_ = mixIdle;
-    linearFailed_ = linearFailed;
-    mixActiveSeen_ = mixSeen;
-    busCaptureWanted_ = busWanted;
-    holdOutput = wasHeld;
-    blackout = wasBlack;
     prepared_.drawn = true;
 }
 

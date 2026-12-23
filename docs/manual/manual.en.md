@@ -617,13 +617,15 @@ This chapter shows where everything is. Read it once from the top, then come bac
 
 Every single item is explained in [Every menu item](#tour/menu-reference). If you know the name of something but not its place, press `Ctrl+Shift+P` and type it. That also finds single settings.
 
-![The main window of NyrexVJ with the clip grid, the deck buttons and the transport bar on top, and Output, Preview, Master and Layer, Clip and Trigger and the Browser below](main-window.webp)
+![The main window of NyrexVJ with the clip grid, the deck buttons and the transport bar on top, and Output, Preview, Master, Clip and Audio below](main-window.webp)
 
 ### Messages in the menu bar {#menu-messages}
 
 On the right of the menus NyrexVJ writes what it has to tell you. Good news disappears after four seconds. A warning is orange and stays until you press x or a new one comes.
 
 A click on the message opens **Messages** with the last 20 of them and the time of each. A click on a line copies it, for example for a question to the project. The window is also in the menu Window. Older messages are in the log file, see [Settings, Problem report](#settings/settings-report).
+
+![A warning in the menu bar and the list of messages](messages.webp)
 
 ## Every window and where it starts {#all-windows}
 
@@ -887,6 +889,8 @@ The list looks for programs and devices by itself. More in [Choosing a source](#
 
 Every window of the program in one place. A tick shows that it is open, a second click closes it.
 
+![The menu Window with all tool windows](window-menu.webp)
+
 | Group | Item | What it is for |
 | --- | --- | --- |
 | Top | Panels of the main window | One tick for each main window from [the table above](#tour/all-windows), Show all windows and Reset window layout |
@@ -997,6 +1001,8 @@ A small text next to the mouse says what will happen before you let go.
 | With `Ctrl` onto a filled cell | Copies the clip over the other one |
 | With `Shift` | Moves the cell with its settings |
 | Onto the left edge of a filled cell, a coloured line shows it | Pushes the clips of this layer one column to the right and puts the clip in between |
+
+![A small text says what happens before you let go](drag-swap.webp)
 
 Locked cells are never changed. When something is in the way, for example a locked cell or a full last column, nothing changes and a message says why.
 
@@ -1363,6 +1369,8 @@ The transition settings are saved with the project and are the same for every de
 
 Window, Transitions shows every transition as a small picture, half way through the change. The entry Transitions... at the end of every transition list opens it too, for the place of that list. Besides the built-in ones you find more than 200 from the free project GL Transitions (gl-transitions.com), each with the name of its author.
 
+![The window Transitions with small pictures of all transitions](transitions.webp)
+
 1. Move the mouse over a picture and leave it there for a moment. The transition runs in the preview on the right.
 2. Narrow the list with the search field (name, author or a word such as wave) or with the buttons All, Favorites, Built-in, GL Transitions, Your transitions and Video.
 3. Double click the one you like. It is used for the place that you opened the window from, otherwise for the decks.
@@ -1384,6 +1392,8 @@ A logo that flies over the picture while the deck changes behind it is called a 
 6. As long as the video is on at first: the transition lasts as long as the video, at most 60 seconds. Without the tick the transition time counts, and the video runs faster or slower. Sound plays its sound with a level of its own.
 7. Press Use for decks, or one of the other buttons under the preview. Nothing changes in the show before that.
 
+![A video with a logo runs over the change](video-transition.webp)
+
 A still picture works as well and stays for the whole time. Up to 8 video transitions are kept ready at the same time. Their sound goes to the main output of the [clip sound](#video/clip-sound), which has to be on. An [offline render](#recording/record-offline) with Clip sound switched on holds it as well. Delete asks first and takes away only the transition, the video stays in the Library.
 
 ## Your own transitions {#custom-transitions}
@@ -1400,7 +1410,7 @@ You can add transitions that somebody else made or that you write yourself:
 2. It appears in the window Transitions under Your transitions, and in all short lists. There is room for 512.
 3. Use it like every other one, for decks, for layers and for single clips. Between the clips of a layer transparent parts stay transparent.
 
-![The Trigger window with a transition of your own, its sliders and the preview](trigger-window.webp)
+![The Trigger window with a transition of your own, its sliders and the button Transitions...](trigger-window.webp)
 
 Create example transition, with the button Your transitions switched on, writes a small working file into the folder, and Edit in shader editor opens a file from the shaders folder. In a file, `colFrom(vUv)` is the old picture, `colTo(vUv)` the new one, and `uProgress` runs from 0 to 1.
 
@@ -1703,7 +1713,7 @@ The Clip window shows the clip in the selected cell. If that cell is empty but t
 
 At the top you see a picture of the clip and its name. Under it stands the place of the cell, for example Layer 2, Column 5, and the kind of the clip in the accent colour, for example Video file, Image file, Shader file, 3D scene, Text clip, NDI input or Camera or capture card. A shader with several passes also shows the number of its Buffers, and a shader that writes alpha shows Alpha output.
 
-![The Clip window with speed, scale, colours and the colour grade](clip-window.webp)
+![The Clip window with the sections Transport and Clip mixing](clip-window.webp)
 
 ## What the window shows {#clip-order}
 
@@ -2166,6 +2176,8 @@ Loading a preset replaces the open composition. The audience sees no cut: the la
 
 A deleted preset is not gone. **Trash** below My presets lists what you deleted. A click brings a preset back. When its name is taken in the meantime, it gets a number. The files are in `presets/trash` in the data folder, and the newest 200 are kept.
 
+![The trash with two deleted presets](preset-trash.webp)
+
 ## The session {#session}
 
 The session is the state of the program as you left it. The next start opens exactly like that, unless you turn off Restore last session on start in Settings, General, or start with `--fresh`.
@@ -2388,7 +2400,7 @@ The same two controls are at other places, and they are the same values:
 
 The fader **M** in the Comp block is stored with the master as well. It multiplies the opacity of every layer and the level of all sound, and 1.0 changes nothing.
 
-![The Master window with level, blackout, resolution and the colour grade](master-window.webp)
+![The Master window with level, blackout, still picture, emergency picture, light master and effects](master-window.webp)
 
 ## Still picture and emergency picture {#cover}
 
@@ -2406,6 +2418,8 @@ Press Still picture once. The audience goes on seeing the picture of this moment
 
 The sound goes on, and so does the strip of the [VRSL light](#vrsl-light), so the lamps keep moving. To freeze a single output only, use Freeze in Settings, Output, Output windows.
 
+![The window Output while the still picture is on](still-picture.webp)
+
 ### Emergency picture {#emergency-picture}
 
 Set it up once, best at home:
@@ -2414,6 +2428,8 @@ Set it up once, best at home:
 2. Choose a clip under Emergency picture, for example the logo of the club or a calm loop. You can also drag a clip from the Library onto the field. With Only the color the screen shows one colour. The clip is loaded from then on and is there without waiting.
 3. Set Fade, the time for the way back to the show.
 4. Press `Ctrl+Shift+E` to try it, and once more to go back.
+
+![The settings of the emergency picture with a logo](emergency-picture.webp)
 
 It comes at once, over everything, also over Blackout and over an output with Freeze. The key works in every window, also in an output window and while you type. While it is on and a clip or an effect is much too slow, NyrexVJ draws the show only now and then. So the program stays usable, and you can switch the culprit off in peace.
 
@@ -2578,7 +2594,7 @@ The list Source is at the top of the Audio window. The same list is in the menu 
 
 Below the list you see at once whether it works. In Settings, Audio the line Level says Sound arrives or No signal. If the chosen source delivers no sound for a few seconds, the Audio window, the Status window and the status bar say so.
 
-![The Audio window with the spectrum and the Bass, Mid, High and Level meters](audio-tab.webp)
+![The Audio window listens to one program, with the spectrum and the Bass, Mid, High and Level meters](audio-tab.webp)
 
 Choosing a source never stops the picture. While a device opens, the word Connecting stands under the list. Even when the driver of a device hangs, you can choose another source in the meantime.
 
@@ -2815,6 +2831,8 @@ This works on Windows 10 version 2004 or newer, on Windows 11, and on Linux with
 4. Click the program, for example Google Chrome.
 5. Below the list, Only this program is chosen. That is what you want for music.
 6. Look at the meters: they move with the music. Then let somebody speak in the voice chat. The meters must not react to it.
+
+![The list Source with the programs that play sound right now](one-program.webp)
 
 NyrexVJ remembers the name of the program. After a restart of the computer it is still chosen.
 
@@ -3829,6 +3847,8 @@ The ending of a file name only says that a file is a video. Whether it plays dep
 
 Video clips, the conversion of DXV videos, recording and cameras need the FFmpeg libraries. NyrexVJ does not contain them, and everything else works without them. If they are missing, the Clip window of a video says "Video clips need the FFmpeg libraries" and offers Set up FFmpeg, Open FFmpeg folder and Check again.
 
+![The page Video of the settings](settings-video.webp)
+
 ### Let NyrexVJ download it {#ffmpeg-download}
 
 1. Open Settings, Video and go to FFmpeg.
@@ -4815,6 +4835,8 @@ NyrexVJ sends picture and sound itself: over RTMP to services such as VRCDN, Top
 7. Press Start network output. After a moment each target says Sending with its real bit rate, and so does the status bar. Two bars appear at the sound, they have to move with the music.
 8. In the world put the link for viewers into the video player and wait up to 15 seconds.
 
+![The page Stream with one target that is sending](settings-stream.webp)
+
 At the end press Stop network output in the same place. Size, frame rate, bit rate, codec and the values under Advanced are locked while the output runs: stop it, change the value and start it again. Picture from and the source of the sound can be changed in between.
 
 ### The values of the presets {#direct-values}
@@ -4931,6 +4953,8 @@ There are two ways to fill the areas in NyrexVJ:
 7. Tick Test pattern. Every slice now shows its name and its size, so you see in the world which area belongs to which screen.
 8. Send this output, see below.
 9. Save the work: in the section Venue setups type the name of the world and press Save as.
+
+![A template behind the slices of an output](world-screens.webp)
 
 **Straight from NyrexVJ.** In Settings, Stream choose Output 1 with mapping under Picture from and start the network output. The virtual screen opens by itself.
 
@@ -5163,6 +5187,8 @@ A slice shows a part of the picture in a part of the output. You need slices whe
 | Line several up | Align... puts edges or middles into one line. Same gaps spreads them out evenly |
 | Remove the picked slices | `Delete`. One slice always stays |
 | Look closer | The mouse wheel zooms, the middle mouse button moves the view, Show all goes back |
+
+![Three slices in the picture area, two of them are picked](slices.webp)
 
 While a slice is an upright rectangle, Corners as numbers under Corners and warp has X, Y, Width and Height too, in pixels of the output. That is the quickest way for LED walls whose processor wants exact numbers. Open the output in fullscreen first, because the numbers count for the size of its window. Tick Fill the whole window as well. Without the tick the slices slide away as soon as you change the picture area of the first one.
 
@@ -5649,6 +5675,8 @@ A recording captures the show as it plays. An offline render calculates a video 
 5. Press Add to the queue. The job keeps a copy of the show as it is now, so you can go on editing.
 6. Open the Queue tab. Tick Run the queue one job after the other, or start a single job. The tick is off again after every start of the program.
 
+![The offline render window after the check](offline-render.webp)
+
 A small window shows the progress, the time left and the memory, with Pause, Continue and Cancel the render.
 
 | Option | What it does |
@@ -5929,6 +5957,8 @@ A light program such as Nyrex Magic DMX or QLC+ can fill the VRSL strip directly
 | Own channels | Only the rows of NyrexVJ |
 | Input | Only the light program |
 | Highest value | Both. For each channel the larger value wins |
+
+![Three universes arrive from a light program](light-input.webp)
 
 ### When nothing arrives {#light-input-trouble}
 
@@ -6997,6 +7027,8 @@ Open it with Timeline, Line-up, with Window, Line-up or with `Ctrl+Shift+L`. The
 | The line below | Your note for the next DJ |
 | Previous DJ, Prepare, Next DJ | Three large buttons |
 
+![The window Line-up with four DJs, the next one is ready](line-up.webp)
+
 Below them is the list with Time, DJ, Plays and State. The DJ on air has a red row, the next one an orange row.
 
 ## Fill the list {#lineup-fill}
@@ -7078,6 +7110,8 @@ You can change the deck of the next DJ while the audience still sees the current
 3. Click the clips or a column that should start with the deck. Nothing changes on air. Dragging, copying, deleting, effects, names and undo work as always.
 4. Look at the Preview. It shows the whole deck with everything you chose. Without the tick at Show the whole deck it shows only the selected clip.
 5. Press Take on air, or `Ctrl+Shift+T`, when the moment comes. The show changes to the deck with the transition. For the deck of the next DJ the button is called Next DJ with the name, and does everything that belongs to it.
+
+![Deck 2 is prepared while deck 1 is on air](prepare-deck.webp)
 
 Done goes back without changing anything on air. Your work in the deck stays.
 
@@ -7671,7 +7705,7 @@ Related: [Show sync and timecode](#sync), [An evening with several DJs](#several
 | React to something that happens, not to a time | [Event automation](#timeline/timeline-events) |
 | Give every song of a DJ set its own looks | [DJ show automation](#timeline/timeline-dj-show) |
 
-![The show timeline with three lanes, keyframes and cues](timeline.webp)
+![The show timeline with three tracks, a lane with keyframes and two cues](timeline.webp)
 
 ## Turning it on {#timeline-on}
 
@@ -7990,6 +8024,8 @@ Most rules are one sentence: when this happens, do that. The section Rules at th
 3. A list of all controls opens. Type emergency and click Emergency picture.
 4. In the column Then choose On.
 5. Set Run the rules to Live. As long as the rules are off, an orange line reminds you.
+
+![Three simple rules in the event automation](event-rules.webp)
 
 Each row is one rule, with When on the left, Then on the right and an X to remove it. When offers a list with a live source, a time or a number of seconds where the rule needs it. Undo and Redo below take back changes of the rules only.
 
@@ -8393,6 +8429,8 @@ A look remembers the opacity, the colours, the positions, the effect values and 
 3. Change the picture and store a second look.
 4. Click the first one. The picture goes there, and the bar in the button shows how far it is.
 
+![The window Looks with four looks](looks.webp)
+
 Below the buttons are the settings of the look that you clicked last. But a click always fades there at once. To set up a look only, right click it and close the menu again.
 
 | Setting | What it does |
@@ -8727,6 +8765,8 @@ Your 3D stage can play the show. A video, a camera, NDI, Spout, a stream, a shad
 6. If a model shows the picture the wrong way round, tick Mirror left/right or Mirror up/down.
 7. Save the scene and put it on a layer above the layers it should show.
 
+![A cube as an LED wall that shows the layers below](led-wall.webp)
+
 | Good to know | |
 | --- | --- |
 | Layers below | The mix of all layers under the layer of the scene. In the Clip Creator a test pattern stands in for it |
@@ -8741,6 +8781,8 @@ A missing clip leaves the wall dark, and the clip window says why.
 ### The ready-made stage {#creator-club-stage}
 
 The Library has the 3D scene **Club Stage Mesh**: a stage with LED walls and four spotlights that follow the bass and the kick.
+
+![The clip Club Stage Mesh with a layer on its LED walls](club-stage.webp)
 
 1. Play a video on layer 1.
 2. Play Club Stage Mesh on layer 2, with the blend mode Normal. The walls show your video.
@@ -9737,6 +9779,8 @@ To edit an effect that sits on a layer, press Edit nodes below it in the effect 
 ## Examples {#nodes-examples}
 
 Press Examples at the top of the editor. A window lists 15 finished graphs with a sentence about each. Open makes a copy of your own that you can change, the original in the list stays as it is.
+
+![The menu Examples of the node editor](node-examples.webp)
 
 | Example | Kind | What you see | What you learn |
 | --- | --- | --- | --- |
@@ -11406,6 +11450,8 @@ The pages are in five groups on the left. In a narrow window they are a drop-dow
 2. Type a word. The search knows the names in your language, the English names and many everyday words, for example projector, headphones or phone.
 3. Pick a result with the arrow keys and press `Enter`, or click it. The page opens, scrolls to the setting and marks it for about two seconds.
 4. `Esc` clears the search.
+
+![The search in the settings with two results](settings-search.webp)
 
 `Ctrl+Shift+P` finds single settings too, together with windows and actions, see [Find an action](#show-tools/find-action). Single shortcuts are not in the search, look on the page Shortcuts for them.
 

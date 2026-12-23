@@ -617,13 +617,15 @@ Dieses Kapitel zeigt, wo alles ist. Lies es einmal von oben und komm danach zu d
 
 Jeder einzelne Eintrag steht unter [Jeder Menüeintrag](#tour/menu-reference). Wenn du den Namen von etwas kennst, aber nicht den Ort, drück `Strg+Umschalt+P` und tipp ihn ein. Das findet auch einzelne Einstellungen.
 
-![Das Hauptfenster von NyrexVJ mit dem Clip-Raster, den Deck-Knöpfen und der Transportleiste oben und Ausgabe, Vorschau, Master und Ebenen, Clip und Trigger und dem Browser darunter](main-window.webp)
+![Das Hauptfenster von NyrexVJ mit dem Clip-Raster, den Deck-Knöpfen und der Transportleiste oben und Ausgabe, Vorschau, Master, Clip und Audio darunter](main-window.webp)
 
 ### Meldungen in der Menüleiste {#menu-messages}
 
 Rechts neben den Menüs schreibt NyrexVJ, was es dir zu sagen hat. Gute Nachrichten verschwinden nach vier Sekunden. Eine Warnung ist orange und bleibt, bis du x drückst oder eine neue kommt.
 
 Ein Klick auf die Meldung öffnet **Nachrichten** mit den letzten 20 und der Uhrzeit von jeder. Ein Klick auf eine Zeile kopiert sie, zum Beispiel für eine Frage an das Projekt. Das Fenster steht auch im Menü Fenster. Ältere Meldungen stehen in der Protokolldatei, siehe [Einstellungen, Fehlerbericht](#settings/settings-report).
+
+![Eine Warnung in der Menüleiste und die Liste der Meldungen](messages.webp)
 
 ## Jedes Fenster und wo es startet {#all-windows}
 
@@ -887,6 +889,8 @@ Die Liste sucht von selbst nach Programmen und Geräten. Mehr unter [Eine Quelle
 
 Jedes Fenster des Programms an einem Ort. Ein Haken zeigt, dass es offen ist, ein zweiter Klick schließt es.
 
+![Das Menü Fenster mit allen Werkzeug-Fenstern](window-menu.webp)
+
 | Gruppe | Eintrag | Wofür er da ist |
 | --- | --- | --- |
 | Oben | Bereiche des Hauptfensters | Ein Haken für jedes Hauptfenster aus [der Tabelle oben](#tour/all-windows), dazu Alle Fenster einblenden und Fensteranordnung zurücksetzen |
@@ -997,6 +1001,8 @@ Ein kleiner Text neben der Maus sagt dir, was passiert, bevor du loslässt.
 | Mit `Strg` auf eine volle Zelle | Kopiert den Clip über den anderen |
 | Mit `Umschalt` | Verschiebt die Zelle mit ihren Einstellungen |
 | Auf den linken Rand einer vollen Zelle, eine farbige Linie zeigt ihn | Schiebt die Clips dieser Ebene eine Spalte nach rechts und setzt den Clip dazwischen |
+
+![Ein kleiner Text sagt vor dem Loslassen, was passiert](drag-swap.webp)
 
 Gesperrte Zellen ändern sich nie. Ist etwas im Weg, zum Beispiel eine gesperrte Zelle oder eine volle letzte Spalte, ändert sich nichts, und eine Meldung sagt, warum.
 
@@ -1363,6 +1369,8 @@ Die Übergangs-Einstellungen werden mit dem Projekt gespeichert und gelten für 
 
 Fenster, Übergänge zeigt jeden Übergang als kleines Bild, auf halbem Weg durch den Wechsel. Der Eintrag Übergänge... am Ende jeder Liste mit Übergängen öffnet es auch, und zwar für die Stelle dieser Liste. Neben den eingebauten findest du mehr als 200 aus dem freien Projekt GL Transitions (gl-transitions.com), jeden mit dem Namen seines Autors.
 
+![Das Fenster Übergänge mit kleinen Bildern aller Übergänge](transitions.webp)
+
 1. Beweg die Maus auf ein Bild und lass sie einen Moment dort. Der Übergang läuft rechts in der Vorschau.
 2. Grenz die Liste mit dem Suchfeld ein (Name, Autor oder ein Wort wie wave) oder mit den Knöpfen Alle, Favoriten, Eingebaut, GL Transitions, Deine Übergänge und Video.
 3. Doppelklick auf den, der dir gefällt. Er gilt für die Stelle, von der aus du das Fenster geöffnet hast, sonst für die Decks.
@@ -1384,6 +1392,8 @@ Ein Logo, das über das Bild fliegt, während dahinter das Deck wechselt, heißt
 6. So lang wie das Video ist anfangs an: Der Übergang dauert so lange wie das Video, höchstens 60 Sekunden. Ohne den Haken gilt die Übergangszeit, und das Video läuft schneller oder langsamer. Ton spielt seinen Ton mit eigenem Pegel.
 7. Drück Für Decks benutzen, oder einen der anderen Knöpfe unter der Vorschau. Vorher ändert sich in der Show nichts.
 
+![Ein Video mit Logo läuft über den Wechsel](video-transition.webp)
+
 Ein Standbild geht auch und bleibt die ganze Zeit stehen. Bis zu 8 Video-Übergänge werden gleichzeitig bereitgehalten. Ihr Ton geht auf die Hauptausgabe des [Clip-Tons](#video/clip-sound), der dafür an sein muss. Auch in einem [Offline-Render](#recording/record-offline) mit eingeschaltetem Clip-Ton ist er dabei. Löschen fragt nach und nimmt nur den Übergang weg, das Video bleibt in der Bibliothek.
 
 ## Eigene Übergänge {#custom-transitions}
@@ -1400,7 +1410,7 @@ Du kannst Übergänge dazunehmen, die jemand anderes gemacht hat oder die du sel
 2. Sie erscheint im Fenster Übergänge unter Deine Übergänge und in allen kurzen Listen. Platz ist für 512.
 3. Benutz sie wie jeden anderen, für Decks, für Ebenen und für einzelne Clips. Zwischen den Clips einer Ebene bleiben durchsichtige Stellen durchsichtig.
 
-![Das Trigger-Fenster mit einem eigenen Übergang, seinen Reglern und der Vorschau](trigger-window.webp)
+![Das Trigger-Fenster mit einem eigenen Übergang, seinen Reglern und dem Knopf Übergänge...](trigger-window.webp)
 
 Beispiel-Übergang erstellen, bei eingeschaltetem Knopf Deine Übergänge, schreibt eine kleine funktionierende Datei in den Ordner, und Im Shader-Editor bearbeiten öffnet eine Datei aus dem Shader-Ordner. In einer Datei ist `colFrom(vUv)` das alte Bild, `colTo(vUv)` das neue, und `uProgress` läuft von 0 bis 1.
 
@@ -1703,7 +1713,7 @@ Das Clip-Fenster zeigt den Clip der gewählten Zelle. Ist die Zelle leer, aber d
 
 Oben siehst du ein Bild des Clips und seinen Namen. Darunter stehen der Ort der Zelle, zum Beispiel Ebene 2, Spalte 5, und die Art des Clips in der Akzentfarbe, zum Beispiel Videodatei, Bilddatei, Shader-Datei, 3D-Szene, Text-Clip, NDI-Eingang oder Kamera oder Capture-Karte. Ein Shader mit mehreren Durchläufen zeigt auch die Zahl seiner Puffer, und ein Shader, der Alpha schreibt, zeigt Alpha-Ausgabe.
 
-![Das Clip-Fenster mit Geschwindigkeit, Skalierung, Farben und Farbkorrektur](clip-window.webp)
+![Das Clip-Fenster mit den Abschnitten Transport und Clip-Mischung](clip-window.webp)
 
 ## Was das Fenster zeigt {#clip-order}
 
@@ -2166,6 +2176,8 @@ Das Laden ersetzt die offene Komposition. Das Publikum sieht keinen harten Schni
 
 Ein gelöschtes Preset ist nicht weg. **Papierkorb** unter Meine Presets listet, was du gelöscht hast. Ein Klick holt ein Preset zurück. Ist sein Name inzwischen vergeben, bekommt es eine Nummer. Die Dateien liegen in `presets/trash` im Datenordner, und die neuesten 200 bleiben.
 
+![Der Papierkorb mit zwei gelöschten Presets](preset-trash.webp)
+
 ## Die Sitzung {#session}
 
 Die Sitzung ist der Zustand des Programms, wie du ihn verlassen hast. Beim nächsten Start öffnet es sich genau so, außer du schaltest Letzte Sitzung beim Start wiederherstellen unter Einstellungen, Allgemein aus oder startest mit `--fresh`.
@@ -2388,7 +2400,7 @@ Dieselben beiden Regler gibt es an weiteren Stellen, und es sind dieselben Werte
 
 Auch der Fader **M** im Block Komp wird mit dem Master gespeichert. Er multipliziert die Deckkraft jeder Ebene und die Lautstärke des ganzen Tons, 1,0 ändert nichts.
 
-![Das Master-Fenster mit Pegel, Blackout, Auflösung und der Farbkorrektur](master-window.webp)
+![Das Master-Fenster mit Pegel, Blackout, Standbild, Notfallbild, Licht-Master und Effekten](master-window.webp)
 
 ## Standbild und Notfallbild {#cover}
 
@@ -2406,6 +2418,8 @@ Drück einmal Standbild. Das Publikum sieht weiter das Bild von diesem Moment. D
 
 Der Ton läuft weiter, und auch der Streifen für das [VRSL-Licht](#vrsl-light), die Lampen bewegen sich also weiter. Willst du nur einen einzelnen Ausgang einfrieren, nimm Einfrieren unter Einstellungen, Ausgabe, Ausgabefenster.
 
+![Das Fenster Ausgabe, während das Standbild an ist](still-picture.webp)
+
 ### Notfallbild {#emergency-picture}
 
 Richte es einmal ein, am besten zu Hause:
@@ -2414,6 +2428,8 @@ Richte es einmal ein, am besten zu Hause:
 2. Wähl unter Notfallbild einen Clip, zum Beispiel das Logo des Clubs oder eine ruhige Schleife. Du kannst auch einen Clip aus der Bibliothek auf das Feld ziehen. Mit Nur die Farbe ist der Bildschirm einfarbig. Der Clip ist ab dann geladen und ohne Warten da.
 3. Stell mit Überblenden die Zeit für den Weg zurück zur Show ein.
 4. Drück `Strg+Umschalt+E` zum Ausprobieren und noch einmal, um zurückzugehen.
+
+![Die Einstellungen des Notfallbilds mit einem Logo](emergency-picture.webp)
 
 Es kommt sofort, über alles, auch über Blackout und über eine Ausgabe mit Einfrieren. Die Taste geht in jedem Fenster, auch in einem Ausgabefenster und während du tippst. Ist es an und ein Clip oder Effekt viel zu langsam, zeichnet NyrexVJ die Show nur noch ab und zu. So bleibt das Programm bedienbar, und du kannst den Übeltäter in Ruhe ausschalten.
 
@@ -2578,7 +2594,7 @@ Die Liste Quelle steht ganz oben im Audio-Fenster. Dieselbe Liste findest du im 
 
 Unter der Liste siehst du sofort, ob es klappt. Unter Einstellungen, Audio steht in der Zeile Pegel Ton kommt an oder Kein Signal. Liefert die gewählte Quelle einige Sekunden lang keinen Ton, sagen dir das das Audio-Fenster, das Status-Fenster und die Statusleiste.
 
-![Das Audio-Fenster mit Spektrum und den Anzeigen für Bass, Mitten, Höhen und Pegel](audio-tab.webp)
+![Das Audio-Fenster hört ein Programm mit, mit Spektrum und den Anzeigen für Bass, Mitten, Höhen und Pegel](audio-tab.webp)
 
 Das Bild bleibt nie stehen, wenn du eine Quelle wählst. Solange ein Gerät öffnet, steht Verbinde unter der Liste. Hängt der Treiber eines Geräts, kannst du in der Zwischenzeit trotzdem eine andere Quelle wählen.
 
@@ -2815,6 +2831,8 @@ Das geht unter Windows 10 ab Version 2004, unter Windows 11 und unter Linux mit 
 4. Klick das Programm an, zum Beispiel Google Chrome.
 5. Unter der Liste ist Nur dieses Programm gewählt. Für Musik ist das genau richtig.
 6. Schau auf die Anzeigen: Sie bewegen sich mit der Musik. Lass dann jemanden im Voicechat reden. Darauf dürfen die Anzeigen nicht reagieren.
+
+![Die Liste Quelle mit den Programmen, die gerade Ton spielen](one-program.webp)
 
 NyrexVJ merkt sich den Namen des Programms. Auch nach einem Neustart des Computers ist es noch gewählt.
 
@@ -3829,6 +3847,8 @@ Die Endung eines Dateinamens sagt nur, dass eine Datei ein Video ist. Ob es absp
 
 Videoclips, die Umwandlung von DXV-Videos, die Aufnahme und Kameras brauchen die FFmpeg-Bibliotheken. NyrexVJ enthält sie nicht, und alles andere geht auch ohne sie. Fehlen sie, sagt das Clip-Fenster eines Videos "Video-Clips brauchen die FFmpeg-Bibliotheken" und bietet FFmpeg einrichten, FFmpeg-Ordner öffnen und Erneut prüfen an.
 
+![Die Seite Video der Einstellungen](settings-video.webp)
+
 ### NyrexVJ herunterladen lassen {#ffmpeg-download}
 
 1. Öffne Einstellungen, Video und geh zu FFmpeg.
@@ -4815,6 +4835,8 @@ NyrexVJ sendet Bild und Ton selbst: über RTMP an Dienste wie VRCDN, TopazChat u
 7. Drück Netzwerk-Ausgabe starten. Nach einem Moment steht bei jedem Ziel Sendet mit seiner echten Bitrate, und in der Statusleiste auch. Beim Ton erscheinen zwei Balken, die sich mit der Musik bewegen müssen.
 8. Gib in der Welt den Link für Zuschauer in den Videoplayer ein und warte bis zu 15 Sekunden.
 
+![Die Seite Stream mit einem Ziel, das sendet](settings-stream.webp)
+
 Zum Schluss drückst du an derselben Stelle Netzwerk-Ausgabe beenden. Größe, Bildrate, Bitrate, Codec und die Werte unter Erweitert sind gesperrt, solange die Ausgabe läuft: Beende sie, ändere den Wert und starte sie neu. Bild von und die Quelle des Tons kannst du auch zwischendurch ändern.
 
 ### Die Werte der Presets {#direct-values}
@@ -4931,6 +4953,8 @@ Es gibt zwei Wege, die Flächen in NyrexVJ zu füllen:
 7. Hak Testbild an. Jedes Slice zeigt jetzt seinen Namen und seine Größe, so siehst du in der Welt, welche Fläche zu welchem Bildschirm gehört.
 8. Sende diese Ausgabe, siehe unten.
 9. Speicher die Arbeit: Tipp unter Venue-Setups den Namen der Welt ein und drück Speichern unter.
+
+![Ein Template hinter den Slices einer Ausgabe](world-screens.webp)
 
 **Direkt aus NyrexVJ.** Wähl unter Einstellungen, Stream bei Bild von Ausgabe 1 mit Mapping und starte die Netzwerk-Ausgabe. Der virtuelle Screen öffnet sich dabei von selbst.
 
@@ -5163,6 +5187,8 @@ Ein Slice zeigt einen Teil des Bildes in einem Teil der Ausgabe. Du brauchst Sli
 | Mehrere ausrichten | Ausrichten... bringt Kanten oder Mitten auf eine Linie. Gleiche Abstände verteilt sie gleichmäßig |
 | Gewählte Slices löschen | `Entf`. Ein Slice bleibt immer übrig |
 | Näher herangehen | Das Mausrad zoomt, die mittlere Maustaste verschiebt die Ansicht, Alle anzeigen geht zurück |
+
+![Drei Slices im Bildausschnitt, zwei davon sind gewählt](slices.webp)
 
 Solange ein Slice ein aufrechtes Rechteck ist, hat auch Ecken als Zahlen unter Ecken und Verzerrung X, Y, Breite und Höhe, in Pixeln der Ausgabe. Das ist der schnellste Weg für LED-Wände, deren Prozessor genaue Zahlen will. Öffne die Ausgabe vorher im Vollbild, denn die Zahlen gelten für die Größe ihres Fensters. Hak auch Ganzes Fenster füllen an. Ohne den Haken rutschen die Slices weg, sobald du den Bildausschnitt des ersten änderst.
 
@@ -5649,6 +5675,8 @@ Eine Aufnahme hält die Show fest, während sie läuft. Ein Offline-Render rechn
 5. Drück Zur Warteschlange hinzufügen. Der Job behält eine Kopie der Show, wie sie jetzt ist, du kannst also weiterarbeiten.
 6. Öffne den Reiter Warteschlange. Hak Die Warteschlange Job für Job abarbeiten an, oder starte einen einzelnen Job. Nach jedem Programmstart ist der Haken wieder aus.
 
+![Das Fenster Offline-Render nach der Prüfung](offline-render.webp)
+
 Ein kleines Fenster zeigt Fortschritt, Restzeit und Speicher, mit Pause, Fortsetzen und Rendern abbrechen.
 
 | Option | Was sie macht |
@@ -5929,6 +5957,8 @@ Ein Lichtprogramm wie Nyrex Magic DMX oder QLC+ kann den VRSL-Streifen direkt f�
 | Eigene Kanäle | Nur die Zeilen von NyrexVJ |
 | Eingang | Nur das Lichtprogramm |
 | Höchster Wert | Beides. Für jeden Kanal gewinnt der größere Wert |
+
+![Drei Universen kommen von einem Lichtprogramm an](light-input.webp)
 
 ### Wenn nichts ankommt {#light-input-trouble}
 
@@ -6997,6 +7027,8 @@ Dazu passen: [Decks und Übergänge](#decks), [Showplan](#show-tools/show-schedu
 | Die Zeile darunter | Deinen Hinweis zum nächsten DJ |
 | Voriger DJ, Vorbereiten, Nächster DJ | Drei große Knöpfe |
 
+![Das Fenster Line-up mit vier DJs, der nächste ist bereit](line-up.webp)
+
 Darunter steht die Liste mit Zeit, DJ, Spielt und Zustand. Der DJ, der spielt, hat eine rote Zeile, der nächste eine orange.
 
 ## Die Liste füllen {#lineup-fill}
@@ -7078,6 +7110,8 @@ Du kannst das Deck des nächsten DJs verändern, während das Publikum noch das 
 3. Klick die Clips oder eine Spalte an, die mit dem Deck starten sollen. Live ändert sich nichts. Ziehen, Kopieren, Löschen, Effekte, Namen und Rückgängig gehen wie immer.
 4. Schau in die Vorschau. Sie zeigt das ganze Deck mit allem, was du gewählt hast. Ohne den Haken bei Ganzes Deck zeigen zeigt sie nur den gewählten Clip.
 5. Drück Live schalten oder `Strg+Umschalt+T`, wenn der Moment da ist. Die Show wechselt mit dem Übergang auf das Deck. Beim Deck des nächsten DJs heißt der Knopf Nächster DJ mit dem Namen und macht alles, was dazugehört.
+
+![Deck 2 wird vorbereitet, während Deck 1 auf Sendung ist](prepare-deck.webp)
 
 Fertig geht zurück, ohne live etwas zu ändern. Deine Arbeit im Deck bleibt.
 
@@ -7671,7 +7705,7 @@ Dazu passen: [Show-Sync und Timecode](#sync), [Ein Abend mit mehreren DJs](#seve
 | Auf etwas reagieren, das passiert, statt auf eine Zeit | Die [Ereignis-Automatik](#timeline/timeline-events) |
 | Jedem Song eines DJ-Sets eigene Looks geben | Die [DJ-Show-Automation](#timeline/timeline-dj-show) |
 
-![Die Show-Zeitleiste mit drei Spuren, Keyframes und Cues](timeline.webp)
+![Die Show-Zeitleiste mit drei Spuren, einer Regler-Spur mit Keyframes und zwei Cues](timeline.webp)
 
 ## Einschalten {#timeline-on}
 
@@ -7990,6 +8024,8 @@ Die meisten Regeln sind ein Satz: Wenn das passiert, mach das. Dafür ist der Ab
 3. Eine Liste mit allen Steuerungen öffnet sich. Tipp Notfall und klick Notfallbild an.
 4. Wähl in der Spalte Dann die Einstellung An.
 5. Stell Regeln ausführen auf Live. Solange die Regeln aus sind, erinnert dich eine orange Zeile daran.
+
+![Drei einfache Regeln in der Ereignis-Automatik](event-rules.webp)
 
 Jede Zeile ist eine Regel, links Wenn, rechts Dann und ein X zum Entfernen. Wenn hat dazu eine Liste mit Live-Quellen, eine Uhrzeit oder eine Zahl von Sekunden, wo die Regel sie braucht. Rückgängig und Wiederherstellen darunter nehmen nur Änderungen an den Regeln zurück.
 
@@ -8393,6 +8429,8 @@ Ein Look merkt sich die Deckkraft, die Farben, die Positionen, die Effektwerte u
 3. Ändere das Bild und speicher einen zweiten Look.
 4. Klick den ersten an. Das Bild geht dorthin, und der Balken im Knopf zeigt, wie weit es ist.
 
+![Das Fenster Looks mit vier Looks](looks.webp)
+
 Unter den Knöpfen stehen die Einstellungen des Looks, den du zuletzt angeklickt hast. Ein Klick blendet aber immer sofort dorthin. Willst du einen Look nur einstellen, klick ihn mit rechts an und schließ das Menü wieder.
 
 | Einstellung | Was sie macht |
@@ -8727,6 +8765,8 @@ Deine 3D-Bühne kann die Show abspielen. Ein Video, eine Kamera, NDI, Spout, ein
 6. Zeigt ein Modell das Bild verkehrt herum, hak Links/rechts spiegeln oder Oben/unten spiegeln an.
 7. Speicher die Szene und leg sie auf eine Ebene über den Ebenen, die sie zeigen soll.
 
+![Ein Würfel als LED-Wand, die die Ebenen darunter zeigt](led-wall.webp)
+
 | Gut zu wissen | |
 | --- | --- |
 | Ebenen darunter | Der Mix aller Ebenen unter der Ebene der Szene. Im Clip Creator steht dafür ein Testbild |
@@ -8741,6 +8781,8 @@ Fehlt ein Clip, bleibt die Wand dunkel, und das Clip-Fenster sagt, warum.
 ### Die fertige Bühne {#creator-club-stage}
 
 In der Bibliothek liegt die 3D-Szene **Club Stage Mesh**: eine Bühne mit LED-Wänden und vier Scheinwerfern, die dem Bass und der Kick folgen.
+
+![Der Clip Club Stage Mesh mit einer Ebene auf seinen LED-Wänden](club-stage.webp)
 
 1. Spiel ein Video auf Ebene 1.
 2. Spiel Club Stage Mesh auf Ebene 2, mit dem Mischmodus Normal. Die Wände zeigen dein Video.
@@ -9737,6 +9779,8 @@ Einen Effekt, der auf einer Ebene liegt, bearbeitest du mit Knoten bearbeiten un
 ## Beispiele {#nodes-examples}
 
 Drück oben im Editor auf Beispiele. Ein Fenster listet 15 fertige Graphen mit je einem Satz dazu. Öffnen macht eine eigene Kopie, die du verändern kannst, das Original in der Liste bleibt, wie es ist.
+
+![Das Menü Beispiele des Knoten-Editors](node-examples.webp)
 
 | Beispiel | Art | Was du siehst | Was du lernst |
 | --- | --- | --- | --- |
@@ -11406,6 +11450,8 @@ Die Seiten stehen links in fünf Gruppen. In einem schmalen Fenster sind sie sta
 2. Tipp ein Wort. Die Suche kennt die Namen in deiner Sprache, die englischen Namen und viele Alltagswörter, zum Beispiel Beamer, Kopfhörer oder Handy.
 3. Wähl einen Treffer mit den Pfeiltasten und drück `Enter`, oder klick ihn an. Die Seite öffnet sich, springt zur Einstellung und markiert sie etwa zwei Sekunden lang.
 4. `Esc` leert die Suche.
+
+![Die Suche in den Einstellungen mit zwei Treffern](settings-search.webp)
 
 Auch `Strg+Umschalt+P` findet einzelne Einstellungen, zusammen mit Fenstern und Aktionen, siehe [Aktion finden](#show-tools/find-action). Einzelne Tastenkürzel stehen nicht in der Suche, die findest du auf der Seite Tastenkürzel.
 

@@ -38,6 +38,7 @@ public:
     bool active() const { return mode_ != Mode::Off; }
     bool lost() const;
     bool opening() const { return mode_ == Mode::Device && opening_; }
+    bool awaited() const { return opening() || (lost() && reconnect_); }
     bool waiting() const { return deviceActive() && input_->waiting(); }
     bool deviceActive() const { return mode_ == Mode::Device && input_ != nullptr && input_->running(); }
     int sampleRate() const { return mode_ == Mode::Device && input_ != nullptr ? input_->sampleRate() : 0; }

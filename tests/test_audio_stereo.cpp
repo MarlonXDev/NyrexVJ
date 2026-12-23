@@ -7,6 +7,7 @@
 #include "audio/stream_blend.hpp"
 #include "check.hpp"
 #include "core/delay_line.hpp"
+#include "core/exit_guard.hpp"
 #include "media/stream_sound.hpp"
 
 #include <algorithm>
@@ -14,10 +15,17 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <limits>
 #include <memory>
 #include <string>
 #include <thread>
 #include <vector>
+
+#ifndef _WIN32
+#include <csignal>
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
 
 namespace {
 
@@ -84,6 +92,7 @@ struct Wire {
     std::atomic<bool> letGo{false};
     std::atomic<int> epoch{0};
     std::atomic<int> refusals{0};
+    std::atomic<int> asked{0};
     std::atomic<int> opened{0};
     std::atomic<int> closed{0};
     std::atomic<int> listed{0};
@@ -101,6 +110,7 @@ public:
     }
     nvj::ProgramSoundSupport programSupport() override { return nvj::ProgramSoundSupport::Available; }
     bool start(const std::string& id, std::string& error) override {
+        ++wire_->asked;
         std::this_thread::sleep_for(std::chrono::milliseconds(id == "slow" ? 200 : 0));
         if (id == "missing") {
             error = "Audio device not found";
@@ -451,6 +461,98 @@ void testFeedsKeepSides() {
     CHECK(hub.recorderRate() == 44100);
 }
 
+void testBrokenSamplesStayOutside() {
+    auto wire = std::make_shared<Wire>();
+    nvj::AudioHub hub(factoryFor(wire));
+    StereoSink recorder;
+    StereoSink stream;
+    hub.setRecorder(&recorder);
+    hub.setFeed(nvj::SoundFeed::Stream, &stream);
+    hub.setFeedRoute(nvj::SoundFeed::Stream, nvj::kAudioRouteMix);
+    CHECK(hub.input(0).select("wire"));
+    size_t offset = 0;
+    for (int i = 0; i < 120; ++i) {
+        feed(wire, 800, offset);
+        if (i % 10 == 5) {
+            wire->queue[200] = std::numeric_limits<float>::quiet_NaN();
+            wire->queue[301] = std::numeric_limits<float>::infinity();
+            wire->queue[402] = -std::numeric_limits<float>::infinity();
+            wire->queue[503] = 1.0e30f;
+        }
+        hub.update(1.0 / 60.0, 120.0f);
+    }
+    const auto usable = [](const std::vector<float>& samples) { return !samples.empty() && std::all_of(samples.begin(), samples.end(), [](float sample) { return std::isfinite(sample) && std::fabs(sample) <= 8.0f; }); };
+    CHECK(usable(recorder.samples) && usable(stream.samples));
+    CHECK(strengthOf(recorder.samples, 0, 48000, 300.0) > 0.45);
+}
+
+void testSoundTrackBeforeTheDeviceIsOpen() {
+    auto wire = std::make_shared<Wire>();
+    wire->rate = 44100;
+    nvj::AudioHub hub(factoryFor(wire));
+    StereoSink recorder;
+    hub.setRecorder(&recorder);
+    CHECK(hub.recorderRate() == 0);
+    hub.input(0).choose(nvj::AudioSystem::demoId());
+    CHECK(hub.recorderRate() == 0);
+    hub.input(0).choose("slow");
+    CHECK(hub.input(0).opening() && hub.recorderRate() == 48000);
+    hub.setRecorderRoute(nvj::kAudioRouteMix);
+    CHECK(hub.recorderRate() == 48000);
+    hub.setRecorderRoute(0);
+    hub.lockRecorderRoute(true);
+    for (int i = 0; i < 1000 && !hub.input(0).deviceActive(); ++i) {
+        hub.update(0.002, 120.0f);
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    CHECK(hub.input(0).deviceActive());
+    size_t offset = 0;
+    for (int i = 0; i < 60; ++i) {
+        feed(wire, 735, offset);
+        hub.update(1.0 / 60.0, 120.0f);
+    }
+    CHECK((recorder.rates == std::vector<int>{48000}));
+    CHECK(strengthOf(recorder.samples, 1, 48000, 3000.0, 2000) > 0.3);
+    hub.lockRecorderRoute(false);
+    CHECK(hub.recorderRate() == 44100);
+
+    ++wire->epoch;
+    wire->refusals = 1000;
+    CHECK(hub.input(0).lost() && hub.recorderRate() == 48000);
+    hub.setRecorderRoute(nvj::kAudioRouteMix);
+    for (int i = 0; i < 120; ++i) {
+        hub.update(1.0 / 60.0, 120.0f);
+    }
+    CHECK(hub.recorderRate() == 48000);
+    hub.setInMix(0, false);
+    hub.update(1.0 / 60.0, 120.0f);
+    CHECK(hub.recorderRate() == 0);
+    hub.setRecorderRoute(0);
+    hub.setReconnect(false);
+    CHECK(hub.input(0).lost() && hub.recorderRate() == 0);
+}
+
+void testStudioRatesFitTheFile() {
+    auto wire = std::make_shared<Wire>();
+    wire->rate = 192000;
+    nvj::AudioHub hub(factoryFor(wire));
+    StereoSink recorder;
+    hub.setRecorder(&recorder);
+    CHECK(hub.input(0).select("wire"));
+    CHECK(hub.recorderRate() == 48000);
+    hub.lockRecorderRoute(true);
+    size_t offset = 0;
+    for (int i = 0; i < 60; ++i) {
+        feed(wire, 3200, offset);
+        hub.update(1.0 / 60.0, 120.0f);
+    }
+    CHECK((recorder.rates == std::vector<int>{48000}));
+    CHECK(std::fabs(static_cast<double>(recorder.samples.size() / 2) - 48000.0) < 200.0);
+    hub.lockRecorderRoute(false);
+    wire->rate = 96000;
+    CHECK(hub.recorderRate() == 96000);
+}
+
 void testStreamHearsInput() {
     auto wire = std::make_shared<Wire>();
     wire->rate = 44100;
@@ -629,6 +731,35 @@ void testHangingDevicesStepAside() {
     CHECK(watch.worst() < 100.0);
 }
 
+void testHangingDeviceCannotKeepTheProgram() {
+#ifndef _WIN32
+    const pid_t child = fork();
+    if (child == 0) {
+        {
+            auto wire = std::make_shared<Wire>();
+            nvj::AudioSystem system(factoryFor(wire));
+            system.choose("hanging");
+            while (wire->asked.load() == 0) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
+            nvj::endProcessAfter(0.3, 7);
+        }
+        std::_Exit(1);
+    }
+    int status = 0;
+    pid_t ended = 0;
+    for (int i = 0; child > 0 && i < 800 && ended == 0; ++i) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        ended = waitpid(child, &status, WNOHANG);
+    }
+    if (child > 0 && ended == 0) {
+        kill(child, SIGKILL);
+        waitpid(child, &status, 0);
+    }
+    CHECK(child > 0 && ended == child && WIFEXITED(status) && WEXITSTATUS(status) == 7);
+#endif
+}
+
 void testProgramThatRefusesIsTriedAgain() {
     auto wire = std::make_shared<Wire>();
     wire->refusals = 6;
@@ -696,6 +827,7 @@ void testScanner() {
 }
 
 int main() {
+    testHangingDeviceCannotKeepTheProgram();
     testFolding();
     testMatcherKeepsChannels();
     testResampler();
@@ -706,6 +838,9 @@ int main() {
     testBlend();
     testProgramIds();
     testFeedsKeepSides();
+    testBrokenSamplesStayOutside();
+    testSoundTrackBeforeTheDeviceIsOpen();
+    testStudioRatesFitTheFile();
     testStreamHearsInput();
     testClipSoundRoute();
     testAnalysisDelay();

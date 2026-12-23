@@ -733,6 +733,17 @@ void testMusicDelay() {
     CHECK(rig.clock.locked() && rig.settledPhaseError(1.0) < 0.06);
 }
 
+void testLongMusicDelayAtHighFrameRates() {
+    Rig rig(true);
+    rig.peer->bpm = 128.0;
+    rig.stepSeconds = 1.0 / 500.0;
+    rig.config.musicDelaySeconds = 30.0;
+    rig.clock.setTempo(120.0);
+    rig.run(36.0);
+    std::printf("a plugin peer delayed by 30 s at 500 pictures a second: %.2f BPM\n", rig.clock.bpm());
+    CHECK(rig.clock.active() == rig.following() && near(rig.clock.bpm(), 128.0, 0.1));
+}
+
 void testStageLinqNeverDrivesTheClock() {
     nvj::SyncSystem system;
     nvj::BeatClock clock;
@@ -788,6 +799,7 @@ int main() {
     testTwoProgramsOnOneSession();
     testFlappingNetwork();
     testMusicDelay();
+    testLongMusicDelayAtHighFrameRates();
     testStageLinqNeverDrivesTheClock();
     return testing::finish();
 }

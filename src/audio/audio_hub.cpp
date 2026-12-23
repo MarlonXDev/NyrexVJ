@@ -7,6 +7,7 @@ namespace nvj {
 namespace {
 
 constexpr double kClipQuietSeconds = 0.5;
+constexpr int kHighestTrackRate = 96000;
 
 bool listInputs(const AudioSystem::InputFactory& factory, InputList& list) {
     const std::unique_ptr<AudioInput> input = factory();
@@ -159,10 +160,22 @@ int AudioHub::feedRate(SoundFeed feed) const {
         return clipPlaying_ ? clipRate_ : 0;
     }
     if (route == kAudioRouteMix) {
-        return mixer_.active() ? AudioMixer::kRate : 0;
+        return mixer_.active() || mixAwaited() ? AudioMixer::kRate : 0;
     }
     const AudioSystem& source = *inputs_[static_cast<size_t>(route)];
-    return source.deviceActive() ? source.sampleRate() : 0;
+    if (!source.deviceActive()) {
+        return source.awaited() ? AudioMixer::kRate : 0;
+    }
+    return source.sampleRate() <= kHighestTrackRate ? source.sampleRate() : AudioMixer::kRate;
+}
+
+bool AudioHub::mixAwaited() const {
+    for (size_t slot = 0; slot < inputs_.size(); ++slot) {
+        if (inMix_[slot] && inputs_[slot]->awaited()) {
+            return true;
+        }
+    }
+    return false;
 }
 
 bool AudioHub::wantsClipSound() const {

@@ -44,6 +44,10 @@ struct AudioChunk {
     float data[kAudioChunkSamples];
 };
 
+float usableSample(float sample, float loudest) {
+    return std::isfinite(sample) ? std::clamp(sample, -loudest, loudest) : 0.0f;
+}
+
 std::string describeError(const FfmpegApi& api, int code) {
     char text[256] = {0};
     if (api.av_strerror(code, text, sizeof(text)) < 0) {
@@ -591,14 +595,13 @@ struct VideoRecorder::Impl {
             for (int c = 0; c < width; ++c) {
                 float* target = reinterpret_cast<float*>(audioFrame->data[c]);
                 for (int i = 0; i < count; ++i) {
-                    target[i] = samples[i * width + c];
+                    target[i] = usableSample(samples[i * width + c], 8.0f);
                 }
             }
         } else {
             int16_t* target = reinterpret_cast<int16_t*>(audioFrame->data[0]);
             for (int i = 0; i < count * width; ++i) {
-                const float clipped = std::clamp(samples[i], -1.0f, 1.0f);
-                target[i] = static_cast<int16_t>(std::lround(clipped * 32767.0f));
+                target[i] = static_cast<int16_t>(std::lround(usableSample(samples[i], 1.0f) * 32767.0f));
             }
         }
         audioFrame->pts = audioPts;

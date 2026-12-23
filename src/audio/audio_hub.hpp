@@ -120,6 +120,7 @@ private:
     void eachAnalyzer(Change change);
     void applyRoutes();
     void updateClipSound(double dt);
+    bool mixAwaited() const;
     void shareDevices(const std::vector<AudioDevice>& devices);
 
     BackgroundScan<InputList> scanner_;

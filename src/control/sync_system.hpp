@@ -149,7 +149,7 @@ private:
     int linkStartStopApplied_ = -1;
     MixxxTracker mixxx_;
     MixxxInput mixxxInput_;
-    DelayLine<SyncObservation> musicDelay_{8192};
+    DelayLine<SyncObservation> musicDelay_{65536};
     std::unique_ptr<AudioInput> ltcInput_;
     std::string ltcDeviceApplied_;
     std::string ltcError_;

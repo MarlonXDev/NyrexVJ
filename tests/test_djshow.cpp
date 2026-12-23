@@ -2038,6 +2038,14 @@ void testTitleDelay() {
     system.setTitleDelay(0.0);
     CHECK(system.lastTitle() == "Fourth" && system.titles() == 4);
     CHECK(system.title("Fifth") && system.lastTitle() == "Fifth");
+    system.clearTitle();
+    CHECK(system.lastTitle().empty());
+    CHECK(system.title("Fifth") && system.lastTitle() == "Fifth");
+    system.setTitleDelay(1.0);
+    CHECK(system.title("Sixth"));
+    system.clearTitle();
+    frames(120);
+    CHECK(system.lastTitle().empty());
 }
 
 int main() {

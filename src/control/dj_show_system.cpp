@@ -271,6 +271,12 @@ bool DjShowSystem::title(const std::string& text) {
     return true;
 }
 
+void DjShowSystem::clearTitle() {
+    lastTitle_.clear();
+    newestTitle_.clear();
+    titleDelay_.clear();
+}
+
 void DjShowSystem::setTitleDelay(double seconds) {
     const bool delayed = titleDelay_.active();
     if (delayed && !(seconds > 0.0) && titleDelay_.size() > 0) {

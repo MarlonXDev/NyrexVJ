@@ -36,6 +36,7 @@
 #include "control/link_bridge_setup.hpp"
 #include "control/netsync_show.hpp"
 #include "core/ui_scale.hpp"
+#include "core/exit_guard.hpp"
 #include "core/frame_pacer.hpp"
 #include "core/frame_stats.hpp"
 #include "core/library_kind.hpp"
@@ -1403,6 +1404,7 @@ int main(int argc, char** argv) {
         }
     }
     app.shutdown();
+    nvj::endProcessAfter(10.0, exitCode);
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();

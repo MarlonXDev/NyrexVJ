@@ -1,6 +1,7 @@
 #include "audio/clip_audio_driver.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <utility>
 
@@ -131,6 +132,17 @@ bool ClipAudioDriver::outputBusy() {
         return true;
     }
     return false;
+}
+
+bool ClipAudioDriver::waitForOutput(double seconds) {
+    const auto began = std::chrono::steady_clock::now();
+    while (outputBusy()) {
+        if (std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count() >= seconds) {
+            return false;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    return true;
 }
 
 void ClipAudioDriver::closeOutput() {

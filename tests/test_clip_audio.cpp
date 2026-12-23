@@ -16,6 +16,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <limits>
 #include <memory>
 #include <random>
@@ -27,6 +28,11 @@
 #include <vector>
 #include <chrono>
 #include <thread>
+
+#ifndef _WIN32
+#include <csignal>
+#include <sys/resource.h>
+#endif
 
 using namespace nvj;
 
@@ -1434,8 +1440,122 @@ void testWavWriter() {
     CHECK(!bad.start((fs::temp_directory_path() / "no-such-folder-nvj" / "x.wav").string(), error));
 }
 
+struct SoundFile {
+    bool valid = false;
+    std::uint32_t rate = 0;
+    std::uint32_t data = 0;
+    std::uint64_t bytes = 0;
+    std::vector<std::int16_t> samples;
+};
+
+SoundFile readSoundFile(const std::filesystem::path& path) {
+    SoundFile found;
+    std::ifstream in(path, std::ios::binary);
+    const std::vector<char> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    found.bytes = bytes.size();
+    if (bytes.size() < 44 || std::string(bytes.data(), 4) != "RIFF" || std::string(bytes.data() + 36, 4) != "data") {
+        return found;
+    }
+    std::memcpy(&found.rate, bytes.data() + 24, 4);
+    std::memcpy(&found.data, bytes.data() + 40, 4);
+    std::uint32_t whole = 0;
+    std::memcpy(&whole, bytes.data() + 4, 4);
+    found.valid = whole == found.data + 36 && 44 + static_cast<std::uint64_t>(found.data) <= found.bytes;
+    if (found.valid) {
+        found.samples.resize(found.data / 2);
+        std::memcpy(found.samples.data(), bytes.data() + 44, found.samples.size() * 2);
+    }
+    return found;
+}
+
+void testSoundFileSurvivesACrash() {
+    namespace fs = std::filesystem;
+    const fs::path file = fs::temp_directory_path() / "nvj_sound_open.wav";
+    WavWriter writer;
+    std::string error;
+    CHECK(writer.start(file.string(), error));
+    const std::vector<float> piece(800 * 2, 0.25f);
+    for (int i = 0; i < 60 * 20; ++i) {
+        writer.pushStereo(piece.data(), 800, 48000);
+    }
+    const SoundFile open = readSoundFile(file);
+    std::printf("a sound file that is still open has %.1f of 20 s\n", open.data / 192000.0);
+    CHECK(open.valid && open.data >= 14u * 192000u);
+    CHECK(!open.samples.empty() && std::all_of(open.samples.begin(), open.samples.end(), [](std::int16_t sample) { return sample == 8192; }));
+    writer.stop();
+    const SoundFile closed = readSoundFile(file);
+    CHECK(closed.valid && closed.data == 20u * 192000u && closed.bytes == 44u + closed.data);
+    std::error_code ec;
+    fs::remove(file, ec);
+}
+
+void testLongSoundGoesOnInASecondFile() {
+    namespace fs = std::filesystem;
+    const fs::path file = fs::temp_directory_path() / "nvj_sound_long.wav";
+    const fs::path next = fs::temp_directory_path() / "nvj_sound_long (2).wav";
+    WavWriter writer;
+    std::string error;
+    CHECK(writer.start(file.string(), error, 500000));
+    std::vector<float> piece(800 * 2);
+    int count = 0;
+    for (int i = 0; i < 180; ++i) {
+        for (float& sample : piece) {
+            sample = static_cast<float>(count++ % 1000) / 1000.0f;
+        }
+        writer.pushStereo(piece.data(), 800, 48000);
+    }
+    CHECK(writer.recording() && std::fabs(writer.seconds() - 3.0) < 1e-6);
+    writer.stop();
+    CHECK(std::fabs(writer.seconds() - 3.0) < 1e-6 && !writer.takeFailure() && writer.path() == file.string());
+    const SoundFile first = readSoundFile(file);
+    const SoundFile second = readSoundFile(next);
+    CHECK(first.valid && second.valid && first.data <= 500000 && first.data > 490000 && first.data + second.data == 576000);
+    std::vector<std::int16_t> whole = first.samples;
+    whole.insert(whole.end(), second.samples.begin(), second.samples.end());
+    bool steady = whole.size() == 288000;
+    for (size_t i = 0; i < whole.size(); ++i) {
+        steady = steady && std::abs(whole[i] - static_cast<int>(static_cast<double>(i % 1000) * 32.767)) <= 1;
+    }
+    CHECK(steady);
+    std::error_code ec;
+    fs::remove(file, ec);
+    fs::remove(next, ec);
+}
+
+void testSoundFileOnAFullDisk() {
+#ifndef _WIN32
+    namespace fs = std::filesystem;
+    const fs::path file = fs::temp_directory_path() / "nvj_sound_full.wav";
+    WavWriter writer;
+    std::string error;
+    CHECK(writer.start(file.string(), error));
+    const std::vector<float> piece(4800 * 2, 0.25f);
+    rlimit before{};
+    CHECK(getrlimit(RLIMIT_FSIZE, &before) == 0);
+    const auto handler = std::signal(SIGXFSZ, SIG_IGN);
+    rlimit full = before;
+    full.rlim_cur = 1000000;
+    CHECK(setrlimit(RLIMIT_FSIZE, &full) == 0);
+    for (int i = 0; i < 100; ++i) {
+        writer.pushStereo(piece.data(), 4800, 48000);
+    }
+    CHECK(!writer.recording() && writer.takeFailure() && !writer.takeFailure());
+    writer.stop();
+    CHECK(setrlimit(RLIMIT_FSIZE, &before) == 0);
+    std::signal(SIGXFSZ, handler);
+    const SoundFile found = readSoundFile(file);
+    std::printf("a sound file on a full disk keeps %.1f of 5.2 s\n", found.data / 192000.0);
+    CHECK(found.valid && found.data > 900000);
+    std::error_code ec;
+    fs::remove(file, ec);
+#endif
+}
+
 int main() {
     testWavWriter();
+    testSoundFileSurvivesACrash();
+    testLongSoundGoesOnInASecondFile();
+    testSoundFileOnAFullDisk();
     testTypes();
     testFilters();
     testGainRamp();

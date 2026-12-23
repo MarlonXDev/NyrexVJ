@@ -521,6 +521,62 @@ void testClockThroughBreakdown() {
     }
 }
 
+void testLostSoundDoesNotShiftTheBeat() {
+    Song song(60.0);
+    song.full(0, 126);
+    for (const bool stall : {false, true}) {
+        for (const bool improved : {false, true}) {
+            AudioAnalyzer analyzer;
+            analyzer.configure(kRate);
+            analyzer.setActive(true);
+            analyzer.setImproved(improved);
+            nvj::BeatClock clock;
+            clock.setMode(nvj::SyncMode::Audio);
+            clock.setTempo(120.0);
+            nvj::AudioClockOptions options;
+            options.follow = true;
+            double before = 0.0;
+            double after = 0.0;
+            size_t arrived = 0;
+            size_t until = 0;
+            const auto pass = [&](double dt) {
+                arrived = until;
+                analyzer.advance(dt);
+                clock.advance(dt, true);
+                nvj::driveClockFromAudio(clock, analyzer.features(), options);
+                const double time = static_cast<double>(until) / kRate;
+                const double off = std::fabs(phaseOff(clock.beat(), time * song.bpm / 60.0));
+                if (time > 14.0 && time < 19.9) {
+                    before = std::max(before, off);
+                }
+                if (time > 27.0 && time < 50.0) {
+                    after = std::max(after, off);
+                }
+            };
+            while (until + 12000 < song.samples.size()) {
+                const bool now = until == static_cast<size_t>(20.0 * kRate);
+                if (now && stall) {
+                    until += 12000;
+                    analyzer.push(song.samples.data() + until - 8192, 8192);
+                    pass(0.25);
+                    continue;
+                }
+                if (now) {
+                    for (int i = 0; i < 6; ++i) {
+                        until += 800;
+                        pass(1.0 / 60.0);
+                    }
+                }
+                until += 800;
+                analyzer.push(song.samples.data() + arrived, until - arrived);
+                pass(1.0 / 60.0);
+            }
+            std::printf("%s, %s: off the beat by %.3f beats before and %.3f beats 7 to 30 s after\n", stall ? "stall of 250 ms" : "100 ms of sound lost", improved ? "improved" : "classic", before, after);
+            CHECK(before < 0.12 && after < 0.12);
+        }
+    }
+}
+
 void testQuantisedStartWaits() {
     const Song song = clubSong();
     AudioAnalyzer analyzer;
@@ -607,6 +663,7 @@ int main() {
     testAutomaticGain();
     testFastMusic();
     testClockThroughBreakdown();
+    testLostSoundDoesNotShiftTheBeat();
     testQuantisedStartWaits();
     testSources();
     return testing::finish();

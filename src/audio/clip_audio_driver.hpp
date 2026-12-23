@@ -80,6 +80,7 @@ public:
     void keepOutput(const OutputWish& wish, double now);
     void closeOutput();
     bool outputBusy();
+    bool waitForOutput(double seconds);
     const std::string& outputMessage() const { return outputMessage_; }
     bool outputRunning() const { return manual_ || (output_ && output_->running()); }
     std::string outputDescription() const { return manual_ ? std::string("Simulated output (clock of the program)") : output_ ? output_->description() : std::string(); }

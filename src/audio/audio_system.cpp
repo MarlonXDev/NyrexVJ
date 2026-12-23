@@ -13,6 +13,7 @@ namespace {
 constexpr double kDelaySettleSeconds = 0.25;
 constexpr double kStuckSeconds = 1.5;
 constexpr size_t kMaxStuck = 4;
+constexpr float kLoudest = 8.0f;
 
 class ClosedInput final : public AudioInput {
 public:
@@ -26,6 +27,15 @@ public:
     int sampleRate() const override { return 48000; }
     void drain(std::vector<float>& stereo) override { stereo.clear(); }
 };
+
+float cleanSamples(std::vector<float>& samples) {
+    float peak = 0.0f;
+    for (float& sample : samples) {
+        sample = std::isfinite(sample) ? std::clamp(sample, -kLoudest, kLoudest) : 0.0f;
+        peak = std::max(peak, std::fabs(sample));
+    }
+    return peak;
+}
 
 }
 
@@ -184,10 +194,7 @@ void AudioSystem::update(double dt, float demoBpm) {
         input_->drain(stereo_);
         const bool running = input_->running();
         const int rate = input_->sampleRate();
-        float peak = 0.0f;
-        for (float sample : stereo_) {
-            peak = std::max(peak, std::fabs(sample));
-        }
+        const float peak = cleanSamples(stereo_);
         if (running) {
             if (lostFor_ > 0.5 || waiting() == analyzer_.features().active) {
                 analyzer_.setActive(!waiting());

@@ -670,7 +670,6 @@ void App::shutdown() {
     settings_.recordFolder = recordFolder_;
     saveSettings(settings_);
     settingsSaver().finish(5.0);
-    clipAudio_.shutdown();
     mediaManager_.shutdown();
     importJob_.stop();
     finishShowSave();
@@ -682,6 +681,7 @@ void App::shutdown() {
     if (recordProbe_.valid()) {
         recordProbe_.wait();
     }
+    clipAudio_.shutdown();
     spout_.stop();
     ndi_.stop();
     omt_.stop();

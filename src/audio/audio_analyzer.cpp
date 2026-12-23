@@ -13,6 +13,7 @@ constexpr float kLowFrequency = 30.0f;
 constexpr float kHighFrequency = 16000.0f;
 constexpr double kStepsPerSecond = 187.5;
 constexpr double kMaxPendingSeconds = 0.4;
+constexpr double kLeadWindow = 1.0;
 constexpr double kReferenceStep = 1.0 / 60.0;
 constexpr double kAutoTarget = 0.0398;
 constexpr float kAutoLowest = 0.1f;
@@ -171,7 +172,9 @@ void AudioAnalyzer::reset() {
     silentRun_ = 0;
     stepCount_ = 0;
     wall_ = 0.0;
-    lead_ = 0.0;
+    leadNow_ = 0.0;
+    leadBefore_ = 0.0;
+    leadFor_ = 0.0;
     leadKnown_ = false;
     gaps_.reset();
     autoGain_ = 1.0f;
@@ -605,10 +608,16 @@ void AudioAnalyzer::advance(double dt) {
         pendingHead_ = 0;
     }
     const double lead = clock_ - wall_;
-    lead_ = leadKnown_ ? std::max(lead_ - dt * 0.002, lead) : lead;
-    leadKnown_ = true;
+    leadFor_ += dt;
+    if (!leadKnown_ || leadFor_ >= kLeadWindow) {
+        leadBefore_ = leadKnown_ ? leadNow_ : lead;
+        leadNow_ = lead;
+        leadFor_ = 0.0;
+        leadKnown_ = true;
+    }
+    leadNow_ = std::max(leadNow_, lead);
     if (features_.beatNow) {
-        features_.beatAge = std::max(0.0, clock_ - lastBeatAt_) + std::clamp(lead_ - lead, 0.0, 0.5);
+        features_.beatAge = std::max(0.0, clock_ - lastBeatAt_) + std::clamp(std::max(leadNow_, leadBefore_) - lead, 0.0, 0.5);
     }
 }
 

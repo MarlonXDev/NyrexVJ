@@ -1,14 +1,17 @@
 #include "core/wav_writer.hpp"
 
-#include <filesystem>
-
 #include <algorithm>
 #include <cmath>
+#include <system_error>
 #include <vector>
 
 namespace nvj {
 
 namespace {
+
+constexpr std::uint64_t kHeaderBytes = 44;
+constexpr std::uint64_t kFrameBytes = 4;
+constexpr std::uint64_t kHeaderEverySeconds = 5;
 
 void put16(unsigned char* at, std::uint16_t value) {
     at[0] = static_cast<unsigned char>(value & 0xff);
@@ -27,20 +30,70 @@ WavWriter::~WavWriter() {
     stop();
 }
 
-bool WavWriter::start(const std::string& pathUtf8, std::string& error) {
+bool WavWriter::start(const std::string& pathUtf8, std::string& error, std::uint64_t maxBytes) {
     stop();
     std::lock_guard<std::mutex> lock(mutex_);
-    file_.open(std::filesystem::u8path(pathUtf8), std::ios::in | std::ios::out | std::ios::binary | std::ios::trunc);
-    if (!file_.is_open()) {
+    path_ = pathUtf8;
+    maxBytes_ = std::min(maxBytes, kMaxSoundFileBytes);
+    rate_ = 0;
+    part_ = 1;
+    finishedSeconds_ = 0.0;
+    failed_.store(false);
+    if (!openPart()) {
         error = "The sound file could not be created";
         return false;
     }
-    path_ = pathUtf8;
-    dataBytes_ = 0;
-    rate_ = 0;
-    writeHeader();
     recording_.store(true);
     return true;
+}
+
+std::filesystem::path WavWriter::partPath() const {
+    std::filesystem::path file = std::filesystem::u8path(path_);
+    if (part_ > 1) {
+        const std::filesystem::path extension = file.extension();
+        file.replace_extension();
+        file += " (" + std::to_string(part_) + ")";
+        file += extension;
+    }
+    return file;
+}
+
+bool WavWriter::openPart() {
+    dataBytes_ = 0;
+    file_.clear();
+    file_.open(partPath(), std::ios::in | std::ios::out | std::ios::binary | std::ios::trunc);
+    writeHeader();
+    return file_.is_open();
+}
+
+void WavWriter::closePart() {
+    if (file_) {
+        writeHeader();
+    }
+    const bool whole = static_cast<bool>(file_);
+    file_.close();
+    if (!whole || !file_) {
+        std::error_code problem;
+        const std::uint64_t size = std::filesystem::file_size(partPath(), problem);
+        if (!problem && size >= kHeaderBytes) {
+            dataBytes_ = std::min(dataBytes_, (size - kHeaderBytes) / kFrameBytes * kFrameBytes);
+            file_.clear();
+            file_.open(partPath(), std::ios::in | std::ios::out | std::ios::binary);
+            writeHeader();
+            file_.close();
+        }
+    }
+    file_.clear();
+    finishedSeconds_ += partSeconds();
+    dataBytes_ = 0;
+}
+
+void WavWriter::giveUp() {
+    if (file_.is_open()) {
+        closePart();
+    }
+    recording_.store(false);
+    failed_.store(true);
 }
 
 void WavWriter::writeHeader() {
@@ -64,22 +117,24 @@ void WavWriter::writeHeader() {
     file_.seekp(0, std::ios::beg);
     file_.write(reinterpret_cast<const char*>(header), sizeof(header));
     file_.seekp(0, std::ios::end);
+    headerBytes_ = dataBytes_;
 }
 
 void WavWriter::stop() {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (!file_.is_open()) {
-        recording_.store(false);
-        return;
+    if (file_.is_open()) {
+        closePart();
     }
-    writeHeader();
-    file_.close();
     recording_.store(false);
+}
+
+double WavWriter::partSeconds() const {
+    return rate_ > 0 ? static_cast<double>(dataBytes_ / kFrameBytes) / static_cast<double>(rate_) : 0.0;
 }
 
 double WavWriter::seconds() const {
     std::lock_guard<std::mutex> lock(mutex_);
-    return rate_ > 0 ? static_cast<double>(dataBytes_) / 4.0 / static_cast<double>(rate_) : 0.0;
+    return finishedSeconds_ + partSeconds();
 }
 
 void WavWriter::pushStereo(const float* stereo, size_t frames, int sampleRate) {
@@ -99,8 +154,13 @@ void WavWriter::pushStereo(const float* stereo, size_t frames, int sampleRate) {
         stereo = converted_.data();
         frames = converted_.size() / 2;
     }
-    if (dataBytes_ + frames * 4 > kMaxSoundFileBytes) {
-        return;
+    if (dataBytes_ > 0 && dataBytes_ + frames * kFrameBytes > maxBytes_) {
+        closePart();
+        ++part_;
+        if (!openPart()) {
+            giveUp();
+            return;
+        }
     }
     pcm_.resize(frames * 2);
     for (size_t i = 0; i < pcm_.size(); ++i) {
@@ -108,8 +168,13 @@ void WavWriter::pushStereo(const float* stereo, size_t frames, int sampleRate) {
         pcm_[i] = static_cast<std::int16_t>(std::lround(value * 32767.0f));
     }
     file_.write(reinterpret_cast<const char*>(pcm_.data()), static_cast<std::streamsize>(pcm_.size() * sizeof(std::int16_t)));
-    if (file_) {
-        dataBytes_ += pcm_.size() * sizeof(std::int16_t);
+    if (!file_) {
+        giveUp();
+        return;
+    }
+    dataBytes_ += pcm_.size() * sizeof(std::int16_t);
+    if (dataBytes_ - headerBytes_ >= static_cast<std::uint64_t>(rate_) * kFrameBytes * kHeaderEverySeconds) {
+        writeHeader();
     }
 }
 

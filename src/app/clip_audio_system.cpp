@@ -14,6 +14,12 @@
 
 namespace nvj {
 
+namespace {
+
+constexpr double kClosingSeconds = 2.0;
+
+}
+
 void ClipAudioSystem::keepOutput(ClipAudioDriver& driver, const std::string& device, int channel, const char* label, double now) {
     const std::string before = driver.outputMessage();
     driver.keepOutput({device, channelsForOutput(channel), channel - 1}, now);
@@ -203,9 +209,15 @@ void ClipAudioSystem::stop() {
 void ClipAudioSystem::shutdown() {
     if (running_) {
         stop();
+    } else {
+        driver_.closeOutput();
     }
-    driver_.stopOutput();
-    leaving_.clear();
+    double patience = driver_.waitForOutput(kClosingSeconds) ? kClosingSeconds : 0.0;
+    std::erase_if(leaving_, [&](const std::unique_ptr<ClipAudioDriver>& driver) {
+        const bool closed = driver->waitForOutput(patience);
+        patience = closed ? patience : 0.0;
+        return closed;
+    });
 }
 
 namespace {
@@ -266,7 +278,7 @@ void syncAudioPlugins(const Composition& comp, ClipAudioMixer& mixer, bool runni
 
 void ClipAudioSystem::update(Engine& engine, const Composition& comp, const ClipAudioConfig& config, double now) {
     dropClosedDrivers();
-    syncAudioPlugins(comp, driver_.mixer(), running_ || driver_.outputBusy());
+    syncAudioPlugins(comp, driver_.mixer(), running_ || driver_.outputBusy() || driver_.outputRunning());
     const bool wanted = config.enabled && !engine.offline();
     if (!wanted || config.device != device_ || normalizedOutputChannel(config.channel) != channel_) {
         if (running_) {

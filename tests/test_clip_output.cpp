@@ -229,6 +229,19 @@ void testClosingNeverWaits() {
     CHECK(rig.socket->playing.load() == 0);
 }
 
+void testEndWaitsOnlySoLong() {
+    Rig rig;
+    CHECK(rig.until(0.016, [&] { return rig.driver->outputRunning(); }));
+    rig.socket->hangOnStop = true;
+    rig.driver->closeOutput();
+    rig.worst = 0.0;
+    rig.time([&] { CHECK(!rig.driver->waitForOutput(0.3)); });
+    CHECK(rig.worst >= 300.0 && rig.worst < 1500.0);
+    rig.socket->letGo = true;
+    CHECK(rig.driver->waitForOutput(10.0) && rig.driver->waitForOutput(0.0));
+    CHECK(rig.socket->playing.load() == 0 && !rig.driver->outputRunning());
+}
+
 void testScan() {
     std::atomic<int> looks{0};
     std::atomic<bool> broken{false};
@@ -270,6 +283,7 @@ int main() {
     testLostOutputComesBack();
     testUnsteadyOutputIsNotHammered();
     testClosingNeverWaits();
+    testEndWaitsOnlySoLong();
     testScan();
     return testing::finish();
 }

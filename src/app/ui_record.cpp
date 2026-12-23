@@ -355,6 +355,9 @@ void App::cancelRecording() {
 }
 
 void App::serviceRecording() {
+    if (soundRecorder_.takeFailure()) {
+        warn(std::string(tr("Recording failed")) + ". " + tr("The file could not be written, the disk may be full"));
+    }
     if (recordProbe_.valid() && recordProbe_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
         recordCaps_ = recordProbe_.get();
         recordCapsKnown_ = true;

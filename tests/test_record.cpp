@@ -18,6 +18,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -917,6 +918,35 @@ void testStereo(const RecordCapabilities& caps, const fs::path& scratch) {
     }
 }
 
+void testBrokenSamples(const RecordCapabilities& caps, const fs::path& scratch) {
+    for (RecordProfile profile : {RecordProfile::H264Software, RecordProfile::MotionJpeg}) {
+        if (!caps.available(profile)) {
+            continue;
+        }
+        const std::string path = (scratch / (std::string("broken.") + recordProfileInfo(profile).extension)).string();
+        const RecordSettings settings = testSettings(profile, false);
+        VideoRecorder recorder;
+        std::string error;
+        std::string detail;
+        CHECK(recorder.open(settings, path, 48000, error, detail));
+        for (int64_t index = 0; index < 30; ++index) {
+            submitIndex(recorder, settings.width, settings.height, index, false);
+            std::vector<float> samples = sine(1600, static_cast<size_t>(index) * 1600, 48000.0);
+            if (index == 10) {
+                samples[100] = std::numeric_limits<float>::quiet_NaN();
+                samples[200] = std::numeric_limits<float>::infinity();
+                samples[300] = -1.0e30f;
+            }
+            recorder.submitAudio(samples.data(), samples.size(), static_cast<double>(index + 1) / 30.0);
+        }
+        recorder.finish(1.0);
+        CHECK(recorder.waitUntilDone(60.0));
+        const RecordStats stats = recorder.stats();
+        std::printf("  %-11s broken samples: %s%s\n", recordProfileInfo(profile).id, stats.state == RecordState::Finished ? "the file is complete" : "the recording ended: ", stats.error.c_str());
+        CHECK(stats.state == RecordState::Finished && std::fabs(stats.audioSeconds - 1.0) < 0.05);
+    }
+}
+
 void testSoundOffset(const RecordCapabilities& caps) {
     CHECK(AudioSync(48000).fill(0.5) == 24000);
     AudioSync sync(48000);
@@ -1533,6 +1563,7 @@ void testRecorderSuite(const fs::path& scratch) {
     testEveryProfile(caps, scratch);
     std::printf("alpha channel round trip:\n");
     testStereo(caps, scratch);
+    testBrokenSamples(caps, scratch);
     testSoundOffset(caps);
     testLongSoundBlocks(caps, scratch);
     testExceptionInTheEncoder(caps, scratch);

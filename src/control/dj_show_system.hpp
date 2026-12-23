@@ -68,7 +68,7 @@ public:
     unsigned long long tapped() const { return tapped_; }
 
     bool title(const std::string& text);
-    void clearTitle() { lastTitle_.clear(); }
+    void clearTitle();
     void setTitleDelay(double seconds);
     const std::string& lastTitle() const { return lastTitle_; }
     unsigned long long titles() const { return titles_; }

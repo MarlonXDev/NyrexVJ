@@ -77,7 +77,9 @@ private:
     size_t silentRun_ = 0;
     std::uint64_t stepCount_ = 0;
     double wall_ = 0.0;
-    double lead_ = 0.0;
+    double leadNow_ = 0.0;
+    double leadBefore_ = 0.0;
+    double leadFor_ = 0.0;
     bool leadKnown_ = false;
     GapFiller gaps_;
     std::vector<float> hopSamples_;

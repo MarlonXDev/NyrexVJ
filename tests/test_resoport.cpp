@@ -595,7 +595,11 @@ void testCellsAndClasses() {
     sized.height = 2880;
     Report sizedReport;
     buildComposition(sized, resolved, [](const std::string&) { return 3; }, sizedReport);
-    CHECK(findClass(classify(sized, sizedReport), "picture size", Fidelity::Approximate) != nullptr);
+    CHECK(findClass(classify(sized, sizedReport), "picture size", Fidelity::Exact) != nullptr);
+    sized.width = 40000;
+    Report hugeReport;
+    buildComposition(sized, resolved, [](const std::string&) { return 3; }, hugeReport);
+    CHECK(findClass(classify(sized, hugeReport), "picture size", Fidelity::Approximate) != nullptr);
 
     Document empty;
     CHECK(parseDocument("<Composition/>", empty, error));

@@ -54,6 +54,7 @@ void App::serviceFolderWatch() {
         }
         mediaWatchPrimed_ = true;
     }
+    scanTransitions();
     if (folderWatch_.takeChange(libraryWatchId_)) {
         shaderPoll_ = 1.0;
     }
@@ -65,7 +66,6 @@ void App::serviceFolderWatch() {
         shaderPoll_ = 0.0;
         refreshLibraryFolders();
     }
-    scanTransitions();
 }
 
 void App::refreshLibraryFolders() {

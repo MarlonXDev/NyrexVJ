@@ -363,8 +363,8 @@ std::string liveItemName(const ControlTarget& target) {
 }
 
 std::string targetLabel(const ControlTarget& target) {
-    if (target.item >= ControlItem::GroupOpacity && target.item <= ControlItem::DeckTake) {
-        return liveItemName(target);
+    if (const std::string live = liveItemName(target); !live.empty()) {
+        return live;
     }
     if (target.item == ControlItem::AudioFx) {
         std::string strip = tr("Master");

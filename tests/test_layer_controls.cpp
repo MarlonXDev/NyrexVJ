@@ -289,7 +289,7 @@ void testLayerFade() {
     LayerFade bad;
     stepLayerFade(bad, 1, 0, 1.0f, 999, 1.0);
     step = stepLayerFade(bad, 2, 1, 1.0f, 999, 2.0);
-    CHECK(step.blend && step.type == TransitionTypeCount - 1);
+    CHECK(step.blend && step.type == TransitionFade);
     step = stepLayerFade(bad, 3, 2, std::numeric_limits<float>::quiet_NaN(), TransitionFade, 3.0);
     CHECK(!step.blend && !step.swapToFrom);
     LayerFade clock;

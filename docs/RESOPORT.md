@@ -25,7 +25,7 @@ The original `.avc` file and the original media are only read. NyrexVJ never wri
 | --- | --- | --- |
 | Composition name | exact | |
 | Tempo (40 to 240 BPM) | exact | outside that range, or when the tempo controller of the file is empty (both real files), the tempo of the open composition stays; also stays when decks are added; a tempo that the file holds outside the range is named in the conflict list and the report |
-| Picture size | exact when NyrexVJ offers it, otherwise approximate | a size that NyrexVJ does not offer is not rounded to the nearest one: the default 1920 x 1080 is used and the dialog and the report say so; the size stays when decks are added |
+| Picture size | exact from 16 to 16384 pixels on each side, otherwise approximate | a size outside of these limits is not rounded to the nearest one: the default 1920 x 1080 is used and the dialog and the report say so; the size stays when decks are added |
 | Decks (up to 16), their names | exact | every deck the file declares is kept with its name, also an empty one; names are cut at 40 bytes without breaking a character; more than 16 are not supported (NyrexVJ has 16) |
 | File version | verified for Resolume 7.22.4 and 7.29.0 only | any other version is read with the layout of the verified ones and the report and the dialog say that it was not checked against a real file |
 | Layers (up to 4): opacity | exact | more layers are not supported |

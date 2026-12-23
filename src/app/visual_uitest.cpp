@@ -4,6 +4,7 @@
 #include "app/slice_view.hpp"
 #include "app/transition_window.hpp"
 #include "app/ui_common.hpp"
+#include "app/ui_targets.hpp"
 #include "core/log.hpp"
 #include "core/utf.hpp"
 #include "render/clip_library.hpp"
@@ -202,7 +203,7 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
         needsLayout_ = true;
         openTransitionWindow(-1, -1);
     }, 30);
-    add([]() { placeWindow("###transitionsWindow", 330.0f, 90.0f, 1240.0f, 820.0f); }, 90);
+    add([]() { placeWindow("###transitionsWindow", 330.0f, 30.0f, 1240.0f, 860.0f); }, 90);
     shot("visual-transitions");
     add(nullptr, 1, nullptr, [this, record]() {
         size_t shipped = 0;
@@ -226,10 +227,10 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
         record("a picked transition is used for the decks and compiled ahead", !name.empty() && engine_.customTransitionError(name).empty() && engine_.transitionReady(name), name + " " + engine_.customTransitionError(name));
     });
     add([this]() {
-        engine_.comp.deckSettings.seconds = 1.0f;
+        engine_.comp.deckSettings.seconds = 3.0f;
         engine_.comp.deckSettings.syncBeats = false;
         engine_.requestSwitchDeck(1);
-    }, 6, nullptr, [this, record]() {
+    }, 60, [this]() { return engine_.transitioning(); }, [this, record]() {
         record("the deck change runs with it", engine_.transitioning() && engine_.activeCustomTransition() == engine_.comp.deckSettings.customTransition, engine_.activeCustomTransition());
     });
     add(nullptr, 300, [this]() { return !engine_.transitioning(); });
@@ -304,7 +305,7 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
         engine_.comp.layers[0].grade.hue = 0.0f;
         history_.checkpoint(engine_.comp);
     }, 6);
-    add([]() { placeWindow("###looksWindow", 1130.0f, 110.0f, 580.0f, 620.0f); }, 6);
+    add([]() { placeWindow("###looksWindow", 1000.0f, 110.0f, 580.0f, 620.0f); }, 6);
     shot("visual-looks-empty");
     click([]() { return inside("###looksWindow", 45.0f, 45.0f); }, false);
     press(ImGuiKey_Enter, false, false);
@@ -320,7 +321,7 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
         const LookBook& book = engine_.comp.looks;
         record("two clicks on New look store two looks", book.list.size() == 2 && book.list[0].name != book.list[1].name, std::to_string(book.list.size()) + " looks");
         if (book.list.size() == 2) {
-            engine_.comp.looks.list[0].time = 1.0f;
+            engine_.comp.looks.list[0].time = 4.0f;
             engine_.comp.looks.list[1].color = 4;
             engine_.comp.looks.from = book.list[0].id;
             engine_.comp.looks.to = book.list[1].id;
@@ -334,7 +335,7 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
         record("a click on a look goes there softly", looks_.running() && opacity > 0.2f && opacity < 1.0f, "opacity " + number(opacity));
     });
     shot("visual-looks-running");
-    add(nullptr, 200, [this]() { return !looks_.running(); }, [this, record]() {
+    add(nullptr, 900, [this]() { return !looks_.running(); }, [this, record]() {
         record("the look is reached", engine_.comp.layers[0].opacity == 1.0f && engine_.comp.layers[1].opacity == 0.0f, "opacity " + number(engine_.comp.layers[0].opacity) + " and " + number(engine_.comp.layers[1].opacity));
         history_.undo(engine_.comp, static_cast<int>(clipLibrary().size()));
         record("undo takes the whole change back", engine_.comp.layers[0].opacity == 0.2f && engine_.comp.layers[1].opacity == 0.6f, "opacity " + number(engine_.comp.layers[0].opacity) + " and " + number(engine_.comp.layers[1].opacity));
@@ -343,7 +344,19 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
         setEffect(engine_.comp.layers[0].fx[0], -1);
         recallLook(0, true);
     });
-    add([this]() { lookWindow_->selected = engine_.comp.looks.list[0].id; }, 100, [this]() { return !looks_.running(); });
+    add(nullptr, 1, nullptr, [record]() {
+        size_t unnamed = 0;
+        std::string first;
+        for (const ControlTarget& target : controlTargets()) {
+            const std::string label = targetLabel(target);
+            if (label.empty() || label.ends_with(" / ")) {
+                first = unnamed == 0 ? target.id : first;
+                ++unnamed;
+            }
+        }
+        record("every target for MIDI, OSC and keys has a name", unnamed == 0, std::to_string(unnamed) + " without a name " + first);
+    });
+    add([this]() { lookWindow_->selected = engine_.comp.looks.list.empty() ? 0 : engine_.comp.looks.list[0].id; }, 100, [this]() { return !looks_.running(); });
     shot("visual-looks-missing-effect");
     add([this]() {
         lookWindow_->open = false;
@@ -376,7 +389,7 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
         generatorDialog_.textDoc = doc;
         generatorDialog_.textReady = false;
     }, 10);
-    add([]() { placeWindow("###generatorWindow", 260.0f, 70.0f, 1200.0f, 880.0f); }, 200, [this]() { return engine_.textEditorPlayer() != nullptr && engine_.textEditorPlayer()->state() == GeneratorState::Ready; });
+    add([]() { placeWindow("###generatorWindow", 260.0f, 24.0f, 1200.0f, 870.0f); }, 200, [this]() { return engine_.textEditorPlayer() != nullptr && engine_.textEditorPlayer()->state() == GeneratorState::Ready; });
     add(nullptr, 30);
     shot("visual-text");
     add([this]() { generatorDialog_.textDoc.animation = text::Animation::None; }, 30, nullptr, [this]() { savePicture(engine_.generatorPreviewTexture(), "visual-text-picture"); });
@@ -406,7 +419,7 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
     }, 90, [this]() { return outputs_.isOpen(0) && outputs_.frameTexture(0) != 0; });
     add([this]() {
         multiviewOpen_ = false;
-        placeWindow("###settingsWindow", 240.0f, 40.0f, 1300.0f, 1000.0f);
+        placeWindow("###settingsWindow", 240.0f, 30.0f, 1300.0f, 860.0f);
     }, 8);
     const auto showArea = [this]() {
         ImGuiWindow* page = activeWindow("settingsPage");

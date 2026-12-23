@@ -3,6 +3,7 @@
 #include "app/engine_host.hpp"
 #include "app/timeline_blocks.hpp"
 #include "core/knob_runner.hpp"
+#include "core/looks.hpp"
 #include "core/show_timeline.hpp"
 
 #include <functional>
@@ -20,6 +21,8 @@ public:
     TimelineBlocks& blocks() { return blocks_; }
     int selectedLayer() const { return selectedLayer_; }
     void setHeld(std::function<bool(const std::string&)> held) { held_ = std::move(held); }
+    void beginStep(double dt) { lookTime_ = dt; }
+    void finishStep();
 
     LaneKind laneKind(const std::string& target) const override;
     bool read(const std::string& target, float& value) const override;
@@ -33,6 +36,11 @@ public:
     float source(int band) const override;
 
 private:
+    void setLive(ControlItem item, int index, float value);
+    void playLook(int index);
+    void blendLooks(float share);
+    void advanceLooks(double seconds);
+
     Engine& engine_;
     int selectedLayer_ = 0;
     int selectedColumn_ = 0;
@@ -40,6 +48,9 @@ private:
     ControlRouter router_;
     TimelineBlocks blocks_;
     std::function<bool(const std::string&)> held_;
+    LookPlayer looks_;
+    double lookTime_ = 0.0;
+    float lookBlend_ = 0.0f;
 };
 
 }

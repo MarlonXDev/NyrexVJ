@@ -705,6 +705,7 @@ void OfflineSystem::playShow(double seconds, double dt) {
     engine_.setAudioInputs(AudioInputBands{});
     engine_.setMixxx(MixxxSignals{});
     engine_.setTimecode(run.spec.timecode, seconds);
+    controls.beginStep(dt);
     if (run.spec.timeline) {
         TimelineInputs inputs;
         inputs.clock = seconds;
@@ -721,6 +722,7 @@ void OfflineSystem::playShow(double seconds, double dt) {
     if (knobsInUse(engine_.comp.modulators.knobs)) {
         run.knobs.update(engine_.comp.modulators.knobs, engine_.comp.activeDeck, true, controls);
     }
+    controls.finishStep();
     writeTargetAnimations(engine_, controls.router(), controls.selectedLayer());
     engine_.update(dt);
 }

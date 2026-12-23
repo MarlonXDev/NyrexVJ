@@ -8,6 +8,7 @@
 #include "core/preset.hpp"
 #include "core/preset_json.hpp"
 #include "render/clip_library.hpp"
+#include "render/effect_library.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -1093,7 +1094,8 @@ void testMovedClipsAndSourceValuesAreNoSteps() {
     nvj::Composition& comp = fixture.comp;
     nvj::Layer& layer = comp.layers[3];
     layer.setCell(2, 6);
-    layer.fx[1].effect = 4;
+    layer.fx[1].effect = nvj::effectIndexByName("Transform");
+    CHECK(layer.fx[1].effect >= 0);
     history.reset(comp);
     for (int i = 1; i <= 90; ++i) {
         const float wave = 0.01f * static_cast<float>(i);

@@ -16,6 +16,7 @@ namespace {
 
 constexpr float kNavigationWidth = 210.0f;
 constexpr float kNarrowWindow = 640.0f;
+constexpr float kWindowMargin = 8.0f;
 constexpr size_t kMaxHits = 40;
 constexpr double kTargetSeconds = 2.6;
 
@@ -32,7 +33,7 @@ void keepWindowOnScreen() {
     if (window->DockIsActive || window->ViewportId != viewport->ID) {
         return;
     }
-    const float margin = ui::px(8.0f);
+    const float margin = ui::px(kWindowMargin);
     const ImVec2 room(viewport->WorkSize.x - margin * 2.0f, viewport->WorkSize.y - margin * 2.0f);
     const ImVec2 size(std::min(window->SizeFull.x, std::max(room.x, 160.0f)), std::min(window->SizeFull.y, std::max(room.y, 120.0f)));
     const ImVec2 lowest(viewport->WorkPos.x + margin, viewport->WorkPos.y + margin);
@@ -227,7 +228,8 @@ void App::drawSettingsWindow() {
     const float height = std::clamp(viewport->WorkSize.y / ui::scale() * 0.68f, 460.0f, 760.0f);
     ui::setNextWindowSize(ImVec2(980.0f, height), ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x + viewport->WorkSize.x - ui::px(16.0f), viewport->WorkPos.y + viewport->WorkSize.y - ui::px(16.0f)), ImGuiCond_FirstUseEver, ImVec2(1.0f, 1.0f));
-    ui::setNextWindowSizeConstraints(ImVec2(360.0f, 300.0f), ImVec2(FLT_MAX, FLT_MAX));
+    const float room = viewport->WorkSize.y / ui::scale() - kWindowMargin * 2.0f;
+    ui::setNextWindowSizeConstraints(ImVec2(360.0f, std::clamp(room, 60.0f, 300.0f)), ImVec2(FLT_MAX, FLT_MAX));
     if (settingsFocus_) {
         ImGui::SetNextWindowFocus();
         settingsFocus_ = false;

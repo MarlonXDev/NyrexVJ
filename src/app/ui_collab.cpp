@@ -1,6 +1,7 @@
 #include "app/app.hpp"
 
 #include "app/ui_common.hpp"
+#include "app/value_column.hpp"
 #include "control/tunnel_logic.hpp"
 #include "core/collab_doc.hpp"
 #include "core/i18n.hpp"
@@ -48,7 +49,7 @@ const std::array<ImVec4, 8> kPeople = {
 
 void rowLabel(const char* label) {
     ImGui::TextDisabled("%s", label);
-    ImGui::SameLine(ui::px(kLabelColumn));
+    ui::toValueColumn(kLabelColumn);
 }
 
 void valueRow(const char* label, const std::string& value, const ImVec4* color = nullptr) {

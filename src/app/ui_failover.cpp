@@ -1,6 +1,7 @@
 #include "app/app.hpp"
 
 #include "app/ui_common.hpp"
+#include "app/value_column.hpp"
 #include "core/failover.hpp"
 
 #include <algorithm>
@@ -118,7 +119,7 @@ std::string checkDetail(const failover::Check& check) {
 void rowLabel(const char* label) {
     ImGui::AlignTextToFramePadding();
     ImGui::TextDisabled("%s", label);
-    ImGui::SameLine(kLabelColumn);
+    ui::toValueColumn(kLabelColumn);
 }
 
 void valueRow(const char* label, const std::string& value, const ImVec4* color = nullptr) {

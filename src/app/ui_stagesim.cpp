@@ -1,6 +1,7 @@
 #include "app/app.hpp"
 
 #include "app/ui_common.hpp"
+#include "app/value_column.hpp"
 #include "core/utf.hpp"
 #include "core/venue_setup.hpp"
 #include "platform/platform.hpp"
@@ -35,7 +36,7 @@ std::string fixed(double value, int digits) {
 
 void rowLabel(const char* label) {
     ImGui::TextDisabled("%s", label);
-    ImGui::SameLine(ui::px(kLabelColumn));
+    ui::toValueColumn(kLabelColumn);
 }
 
 void valueRow(const char* label, const std::string& value, const ImVec4* color = nullptr) {
@@ -325,7 +326,7 @@ void App::drawStageLayout(bool& changed) {
                 preview = std::to_string(wall.fixture + 1) + ": " + (exists ? pixelConfig.fixtures[static_cast<size_t>(wall.fixture)].name : std::string(tr("(missing)")));
             }
             ImGui::TextDisabled("%s", tr("Pixel fixture"));
-            ImGui::SameLine(ui::px(kLabelColumn));
+            ui::toValueColumn(kLabelColumn);
             ImGui::SetNextItemWidth(-FLT_MIN);
             if (ui::beginCombo("##fixture", preview.c_str())) {
                 if (ImGui::Selectable(tr("(not linked)"), wall.fixture < 0)) {
@@ -532,7 +533,7 @@ void App::drawStageSimWindow() {
         {
             const std::string current = stageChoices_.empty() ? std::string() : viewLabel(stageChoices_[static_cast<size_t>(std::clamp(stageChoice_, 0, static_cast<int>(stageChoices_.size()) - 1))]);
             ImGui::TextDisabled("%s", tr("Camera"));
-            ImGui::SameLine(ui::px(kLabelColumn));
+            ui::toValueColumn(kLabelColumn);
             ImGui::SetNextItemWidth(-FLT_MIN);
             if (ui::beginCombo("##stageCamera", stageLocked_ || stageChoices_.empty() ? tr("Free camera") : current.c_str())) {
                 if (ImGui::Selectable(tr("Free camera"), !stageLocked_)) {
@@ -639,7 +640,7 @@ void App::drawStageSimWindow() {
     if (ui::section(tr("Preview"))) {
         StageViewSettings& edit = stageEdit_.settings;
         ImGui::TextDisabled("%s", tr("Picture on the surfaces"));
-        ImGui::SameLine(ui::px(kLabelColumn));
+        ui::toValueColumn(kLabelColumn);
         ImGui::SetNextItemWidth(-FLT_MIN);
         if (ui::beginCombo("##stageSurfacePicture", pictureLabel(edit.picture))) {
             for (int i = 0; i < kStagePictureCount; ++i) {
@@ -653,7 +654,7 @@ void App::drawStageSimWindow() {
         }
         ImGui::SetItemTooltip("%s", tr("Program output shows the live picture. The other choices are fixed test pictures for checking where the outputs land."));
         ImGui::TextDisabled("%s", tr("Preview size"));
-        ImGui::SameLine(ui::px(kLabelColumn));
+        ui::toValueColumn(kLabelColumn);
         ImGui::SetNextItemWidth(-FLT_MIN);
         if (ui::beginCombo("##stageSize", sizeLabel(edit.size))) {
             for (int i = 0; i < kStageSizeCount; ++i) {
@@ -665,7 +666,7 @@ void App::drawStageSimWindow() {
             ImGui::EndCombo();
         }
         ImGui::TextDisabled("%s", tr("Depth order"));
-        ImGui::SameLine(ui::px(kLabelColumn));
+        ui::toValueColumn(kLabelColumn);
         ImGui::SetNextItemWidth(-FLT_MIN);
         if (ui::beginCombo("##stageDepth", depthLabel(edit.depthMode))) {
             for (int i = 0; i < kStageDepthModeCount; ++i) {

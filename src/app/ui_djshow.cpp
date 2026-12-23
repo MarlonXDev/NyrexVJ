@@ -3,6 +3,7 @@
 
 #include "app/ui_common.hpp"
 #include "app/ui_targets.hpp"
+#include "app/value_column.hpp"
 #include "core/log.hpp"
 #include "core/settings.hpp"
 #include "core/utf.hpp"
@@ -34,7 +35,7 @@ std::string fixed(double value, int digits) {
 
 void rowLabel(const char* label) {
     ImGui::TextDisabled("%s", label);
-    ImGui::SameLine(ui::px(kLabelColumn));
+    ui::toValueColumn(kLabelColumn);
 }
 
 void valueRow(const char* label, const std::string& value, const ImVec4* color = nullptr) {

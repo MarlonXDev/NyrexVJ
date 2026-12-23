@@ -2,6 +2,7 @@
 
 #include "app/shortcut_keys.hpp"
 #include "app/ui_common.hpp"
+#include "app/value_column.hpp"
 #include "render/recorder.hpp"
 #include "core/utf.hpp"
 
@@ -31,7 +32,7 @@ std::string fixed(double value, int digits) {
 
 void rowLabel(const char* label) {
     ImGui::TextDisabled("%s", label);
-    ImGui::SameLine(ui::px(kLabelColumn));
+    ui::toValueColumn(kLabelColumn);
 }
 
 void valueRow(const char* label, const std::string& value, const ImVec4* color = nullptr) {
@@ -520,7 +521,7 @@ void App::drawPixelPersonalities(bool& changed) {
             const bool used = pixelPersonalityInUse(pixelEdit_, entry.name);
             ImGui::PushID(static_cast<int>(i));
             ImGui::TextUnformatted(entry.name.c_str());
-            ImGui::SameLine(ui::px(kLabelColumn));
+            ui::toValueColumn(kLabelColumn);
             ImGui::TextDisabled("%d %s", static_cast<int>(entry.channels.size()), tr("channels"));
             ImGui::SameLine();
             if (ImGui::SmallButton(tr("Edit"))) {
@@ -723,7 +724,7 @@ void App::drawPixelPersonalities(bool& changed) {
                 const Personality& entry = fixtureLibrary_[i];
                 ImGui::PushID(1000 + static_cast<int>(i));
                 ImGui::TextUnformatted(entry.name.c_str());
-                ImGui::SameLine(ui::px(kLabelColumn));
+                ui::toValueColumn(kLabelColumn);
                 ImGui::TextDisabled("%d %s", static_cast<int>(entry.channels.size()), tr("channels"));
                 ImGui::SameLine();
                 const bool here = std::any_of(pixelEdit_.personalities.begin(), pixelEdit_.personalities.end(), [&](const Personality& other) { return other.name == entry.name; });

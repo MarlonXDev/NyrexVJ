@@ -2,6 +2,7 @@
 
 #include "app/link_adapter_blob.hpp"
 #include "app/ui_common.hpp"
+#include "app/value_column.hpp"
 #include "core/log.hpp"
 #include "core/plugin_manifest.hpp"
 #include "platform/platform.hpp"
@@ -31,7 +32,7 @@ void warnLine(const std::string& text) {
 void labelRow(const char* label, const std::string& value, const ImVec4* color = nullptr) {
     ImGui::AlignTextToFramePadding();
     ImGui::TextDisabled("%s", label);
-    ImGui::SameLine(kLabelColumn);
+    ui::toValueColumn(kLabelColumn);
     if (color != nullptr) {
         ImGui::TextColored(*color, "%s", value.c_str());
     } else {

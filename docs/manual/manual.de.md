@@ -1328,7 +1328,7 @@ Hat jeder DJ ein Deck, lass das [Line-up](#line-up) sie wechseln: Ein Druck änd
 
 | Übergang | Aussehen |
 | --- | --- |
-| Ausblenden (Fade) | Weiche Überblendung |
+| Überblenden (Fade) | Ein Bild geht weich in das andere über |
 | Auflösen (Dissolve) | Körniges Durchbrennen mit leuchtender Kante |
 | Zoom | Zieht durch das alte Bild ins neue |
 | Wischen (Wipe) | Weiche diagonale Wischblende |
@@ -1352,7 +1352,7 @@ Hat jeder DJ ein Deck, lass das [Line-up](#line-up) sie wechseln: Ein Druck änd
 Diese 20 sind eingebaut. Dazu kommen mehr als 200 weitere, siehe [das Fenster dafür](#decks/transition-window).
 
 1. Öffne das Trigger-Fenster, Bereich Übergang, oder nimm die Liste Übergang in der Transportleiste.
-2. Wähl den Typ. Anfangs ist es Ausblenden. In der Liste stehen auch deine Favoriten und deine eigenen Übergänge, und ihre letzte Zeile Übergänge... öffnet das große Fenster.
+2. Wähl den Typ. Anfangs ist es Überblenden. In der Liste stehen auch deine Favoriten und deine eigenen Übergänge, und ihre letzte Zeile Übergänge... öffnet das große Fenster.
 3. Stell die Länge in Sekunden ein (0 bis 10, anfangs 1,5), oder hak Beat-Sync an und zähl in Beats (1 bis 32, anfangs 4), dann folgt der Wechsel dem Tempo. Bei 128 BPM sind 4 Beats 1,875 Sekunden.
 
 Wechselst du mitten in einem Übergang noch einmal, friert NyrexVJ das Bild ein, das du gerade siehst, und blendet von dort weiter. Es gibt also nie einen Sprung.
@@ -1370,7 +1370,7 @@ Fenster, Übergänge zeigt jeden Übergang als kleines Bild, auf halbem Weg durc
 
 Ein Rechtsklick auf ein Bild, Zu Favoriten hinzufügen, nimmt es auch in die kurzen Listen auf. Manche Übergänge haben eigene Einstellungen, unter Shader-Regler unter der Vorschau. Sie werden mit der Show gespeichert, und ein Rechtsklick auf einen Regler setzt ihn zurück. Eine Ebene braucht eine Übergangszeit über 0. Wählst du einen Übergang für eine Ebene, bekommt sie eine Sekunde, falls sie keine hatte. Ein Clip nimmt die Zeit seiner Ebene, und hat die keine, bekommt er eine eigene von einer Sekunde.
 
-> Tipp: Such dir deine Übergänge vor der Show aus und markier sie als Favoriten. NyrexVJ bereitet jeden Übergang, den die Show benutzt, im Hintergrund vor. Ein Wechsel in den ersten Sekunden nach dem Laden, oder gleich nachdem du einen anderen gewählt hast, kann noch Ausblenden nehmen, weil der andere nicht fertig ist.
+> Tipp: Such dir deine Übergänge vor der Show aus und markier sie als Favoriten. NyrexVJ bereitet jeden Übergang, den die Show benutzt, im Hintergrund vor. Ein Wechsel in den ersten Sekunden nach dem Laden, oder gleich nachdem du einen anderen gewählt hast, kann noch Überblenden nehmen, weil der andere nicht fertig ist.
 
 ### Ein Video als Übergang {#video-transitions}
 
@@ -1404,7 +1404,7 @@ Du kannst Übergänge dazunehmen, die jemand anderes gemacht hat oder die du sel
 
 Beispiel-Übergang erstellen, bei eingeschaltetem Knopf Deine Übergänge, schreibt eine kleine funktionierende Datei in den Ordner, und Im Shader-Editor bearbeiten öffnet eine Datei aus dem Shader-Ordner. In einer Datei ist `colFrom(vUv)` das alte Bild, `colTo(vUv)` das neue, und `uProgress` läuft von 0 bis 1.
 
-Eine Datei mit einem Fehler hat im Fenster einen roten Namen. Klick sie an, dann steht rechts, warum. Ein Übergang, der ein drittes Bild braucht, wird abgelehnt. Ist eine Datei gelöscht oder lässt sich nicht kompilieren, nimmt der Wechsel Ausblenden oder den eingebauten Übergang daneben, und die Show läuft weiter. Du reparierst die Datei, und der nächste Wechsel benutzt sie.
+Eine Datei mit einem Fehler hat im Fenster einen roten Namen. Klick sie an, dann steht rechts, warum. Ein Übergang, der ein drittes Bild braucht, wird abgelehnt. Ist eine Datei gelöscht oder lässt sich nicht kompilieren, nimmt der Wechsel Überblenden oder den eingebauten Übergang daneben, und die Show läuft weiter. Du reparierst die Datei, und der nächste Wechsel benutzt sie.
 
 ## Auto-Wechsel {#auto-cycle}
 
@@ -1575,7 +1575,7 @@ Die Tasten A, - und B am Crossfader schieben ihn auf A, in die Mitte oder auf B.
 | Springen | Der Crossfader springt sofort zur Taste. |
 | Springen und zurück | Der Crossfader bleibt bei der Taste, solange du sie hältst, und geht beim Loslassen dorthin zurück, wo er war. Gut für ein kurzes Aufblitzen der anderen Seite. |
 | Sprung, zweiter Klick geht zurück | Der erste Klick springt zur Taste. Ein zweiter Klick auf dieselbe Taste geht dorthin zurück, wo der Crossfader war. |
-| Ausblenden | Der Crossfader gleitet in der Blendzeit zur Taste, 0,05 bis 30 Sekunden, anfangs 1 Sekunde. Bewegst du ihn von Hand, hört das Gleiten auf. |
+| Überblenden | Der Crossfader gleitet in der Blendzeit zur Taste, 0,05 bis 30 Sekunden, anfangs 1 Sekunde. Bewegst du ihn von Hand, hört das Gleiten auf. |
 
 `Strg+Umschalt+Pfeil links`, `Strg+Umschalt+Pfeil runter` und `Strg+Umschalt+Pfeil rechts` drücken A, - und B von der Tastatur aus und folgen derselben Wahl. Wahl und Blendzeit werden mit der Komposition gespeichert.
 
@@ -2412,7 +2412,7 @@ Richte es einmal ein, am besten zu Hause:
 
 1. Öffne Einstellungen, Ausgabe, Standbild und Notfallbild. Ein Rechtsklick auf den Knopf Notfallbild, Wählen..., führt auch dorthin.
 2. Wähl unter Notfallbild einen Clip, zum Beispiel das Logo des Clubs oder eine ruhige Schleife. Du kannst auch einen Clip aus der Bibliothek auf das Feld ziehen. Mit Nur die Farbe ist der Bildschirm einfarbig. Der Clip ist ab dann geladen und ohne Warten da.
-3. Stell mit Ausblenden die Zeit für den Weg zurück zur Show ein.
+3. Stell mit Überblenden die Zeit für den Weg zurück zur Show ein.
 4. Drück `Strg+Umschalt+E` zum Ausprobieren und noch einmal, um zurückzugehen.
 
 Es kommt sofort, über alles, auch über Blackout und über eine Ausgabe mit Einfrieren. Die Taste geht in jedem Fenster, auch in einem Ausgabefenster und während du tippst. Ist es an und ein Clip oder Effekt viel zu langsam, zeichnet NyrexVJ die Show nur noch ab und zu. So bleibt das Programm bedienbar, und du kannst den Übeltäter in Ruhe ausschalten.
@@ -2525,7 +2525,7 @@ Nimm dir fünf Minuten und ein Blatt Papier.
 
 1. Rechtsklick auf den Deck-Reiter, Hier ein leeres Deck einfügen. Dann Rechtsklick auf den neuen, leeren Reiter, Aktuelles Deck hierher kopieren. Klick ihn an und bau die Kopie um. Das geht schneller, als neu anzufangen. Auch ein Ordner mit Videos, den du auf das Fenster ziehst, wird zu einem Deck.
 2. Ein Deck aus einer anderen Show holst du mit Deck aus einer gespeicherten Show holen im Menü des Deck-Reiters.
-3. Stell den Deck-Übergang im Fenster Trigger ein. Ausblenden mit 4 Beats passt zu fast jeder Musik.
+3. Stell den Deck-Übergang im Fenster Trigger ein. Überblenden mit 4 Beats passt zu fast jeder Musik.
 4. Lass ein ruhiges Deck frei für Ansagen, Pausen und Pannen.
 5. Mehrere DJs? Schreib das [Line-up](#line-up) und gib jedem ein Deck, ein Logo und Farben.
 
@@ -6970,12 +6970,12 @@ Mehrere DJs hintereinander heißt: andere Namen, andere Logos, andere Stile und 
 | Was du siehst | Was du tust |
 | --- | --- |
 | Nach dem Wechsel steht das falsche Logo da | Eine Ebene trägt ein festes Logo und hat Beim Deckwechsel behalten an. Leg dort Logo of the DJ hin |
-| Das Logo bewegt sich beim Wechsel mit | Der Übergang verschiebt das ganze Bild, zum Beispiel Schieben, Zoom oder Würfel. Wähl im Fenster Trigger Ausblenden, dann steht es still |
+| Das Logo bewegt sich beim Wechsel mit | Der Übergang verschiebt das ganze Bild, zum Beispiel Schieben, Zoom oder Würfel. Wähl im Fenster Trigger Überblenden, dann steht es still |
 | Kein Logo oder kein Name | Dieser DJ hat in der Liste keins, oder die Ebene mit dem Clip wurde gestoppt. Klick den Clip noch einmal an |
 | Das neue Deck fängt schwarz an | Darin startet kein Clip. Wähl für diesen DJ eine Spalte, oder drück Vorbereiten und klick die Clips an |
 | Das Deck wechselt nicht, nur Name und Logo | Das Deck dieses DJs ist leer oder es steht auf Das laufende Deck bleibt. Wähl ihm ein Deck mit Clips |
 | Auf Nächster DJ steht Wartet | Im Fenster Trigger ist die [Quantisierung](#clip-grid/quantize) an. Der Wechsel kommt mit dem nächsten Beat oder Takt. Bei 32 Takten dauert das bis zu einer Minute |
-| Der Wechsel ist zu hart oder zu lang | Typ und Länge im Fenster Trigger, zum Beispiel Ausblenden mit 8 Beats |
+| Der Wechsel ist zu hart oder zu lang | Typ und Länge im Fenster Trigger, zum Beispiel Überblenden mit 8 Beats |
 | Die DJs spielen in anderer Reihenfolge als geplant | Zieh die Zeilen in der Liste um. Ein Rechtsklick auf eine Zeile, Jetzt starten, bringt jeden DJ auf Sendung |
 | Du hast zu früh gedrückt | Voriger DJ oder `Strg+Bild auf` |
 
@@ -11483,7 +11483,7 @@ Die Bildgröße und die Ausgabefenster. [Ausgaben, Mapping und OBS](#outputs) er
 | Auflösung | Die Bildgröße der Show, aus der Liste oder mit Eigene Größe..., siehe [Auflösung](#master/resolution). Sie wird mit der Show gespeichert, ein Preset kann sie also setzen | 1920 x 1080 |
 | Bildratenbegrenzung | 30, 60, 90, 120, 144 oder Unbegrenzt | 60 |
 | Mit Bildschirmfrequenz synchronisieren (VSync) | Wartet auf den Bildschirm. Schalt es aus, um so schnell wie möglich zu rendern | An |
-| Standbild und Notfallbild | Der Clip oder die Farbe für das Notfallbild, Ausblenden, Von selbst einschalten, wenn eine laufende Live-Quelle kein Bild hat mit Nach, Blende nach dem Standbild, Auch in der Aufnahme zeigen, siehe [Standbild und Notfallbild](#master/cover) | Nur die Farbe, 0,4 s, aus, 1 s, an |
+| Standbild und Notfallbild | Der Clip oder die Farbe für das Notfallbild, Überblenden, Von selbst einschalten, wenn eine laufende Live-Quelle kein Bild hat mit Nach, Blende nach dem Standbild, Auch in der Aufnahme zeigen, siehe [Standbild und Notfallbild](#master/cover) | Nur die Farbe, 0,4 s, aus, 1 s, an |
 | Eine Show mit Übergang laden | Das letzte Bild bleibt, bis die ersten Clips der neuen Show bereit sind, dann läuft der Übergang, siehe [Deine eigenen Presets](#presets/own-presets) | An |
 | Ausgabefenster | Alle öffnen und Alle schließen, Vollbild oder Fenster. Vor dem Schließen kommt eine Nachfrage | |
 | Ein Reiter pro Ausgang | Bis zu vier Ausgänge: Diesen Ausgang verwenden, Virtueller Screen, Öffnen oder Schließen, Testbild, Einfrieren, Bildschirm und Verzögerung | |

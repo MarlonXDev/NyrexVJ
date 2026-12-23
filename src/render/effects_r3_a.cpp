@@ -280,7 +280,7 @@ vec4 effect(vec2 uv, vec4 p) {
 }
 )glsl", false));
 
-    fx.push_back(wide("Iterate", {"Copies", "Zoom", "Rotate", "Position X", "Position Y", "Fade"}, {0.4f, 0.4f, 0.55f, 0.5f, 0.5f, 0.4f}, R"glsl(
+    fx.push_back(wide("Iterate", {"Copies", "Zoom", "Rotate", "Position X", "Position Y", "Fade out"}, {0.4f, 0.4f, 0.55f, 0.5f, 0.5f, 0.4f}, R"glsl(
 vec4 effect(vec2 uv, vec4 p) {
     vec2 c = (uv - 0.5) * vec2(uAspect, 1.0);
     int n = int(mix(2.0, 12.0, p.x));

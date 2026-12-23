@@ -551,7 +551,7 @@ vec4 effect(vec2 uv, vec4 p) {
 }
 )glsl", true, false});
 
-    fx.push_back({"Floor Reflect", {"Horizon", "Fade", "Ripple", "Blur"}, {0.5f, 0.5f, 0.4f, 0.4f}, R"glsl(
+    fx.push_back({"Floor Reflect", {"Horizon", "Fade out", "Ripple", "Blur"}, {0.5f, 0.5f, 0.4f, 0.4f}, R"glsl(
 vec4 effect(vec2 uv, vec4 p) {
     float hz = mix(0.35, 0.75, p.x);
     float k = 1.0 / max(1.0 - hz, 0.05);
@@ -881,7 +881,7 @@ vec4 effect(vec2 uv, vec4 p) {
 }
 )glsl", true, false});
 
-    fx.push_back({"Parallax Stack", {"Layers", "Spread", "Sway", "Fade"}, {0.5f, 0.5f, 0.5f, 0.5f}, R"glsl(
+    fx.push_back({"Parallax Stack", {"Layers", "Spread", "Sway", "Fade out"}, {0.5f, 0.5f, 0.5f, 0.5f}, R"glsl(
 vec4 effect(vec2 uv, vec4 p) {
     float n = floor(mix(3.0, 8.0, p.x) + 0.5);
     vec2 sway = vec2(sin(uTime * 0.6), cos(uTime * 0.45)) * mix(0.0, 0.08, p.z) * (1.0 + uKick);

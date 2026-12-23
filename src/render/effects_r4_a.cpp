@@ -704,7 +704,7 @@ vec4 effect(vec2 uv, vec4 p) {
 }
 )glsl"));
 
-    fx.push_back(wide("Long Shadow", {"Length", "Angle", "Darkness", "Fade"}, {0.4f, 0.875f, 0.6f, 0.5f}, R"glsl(
+    fx.push_back(wide("Long Shadow", {"Length", "Angle", "Darkness", "Fade out"}, {0.4f, 0.875f, 0.6f, 0.5f}, R"glsl(
 vec4 effect(vec2 uv, vec4 p) {
     vec4 s = texture(uTex, uv);
     float ang = p.y * 6.28318;

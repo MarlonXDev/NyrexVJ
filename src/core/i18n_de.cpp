@@ -221,7 +221,7 @@ const Translation kGerman[] = {
     {"F11  output window fullscreen", "F11  Ausgabefenster Vollbild"},
     {"F11 fullscreen, Esc leaves it", "F11 Vollbild, Esc beendet es"},
     {"Factory", "Werkseinstellungen"},
-    {"Fade", "Ausblenden"},
+    {"Fade", "Überblenden"},
     {"Falloff", "Abfall"},
     {"Feedback", "Rückkopplung"},
     {"File", "Datei"},

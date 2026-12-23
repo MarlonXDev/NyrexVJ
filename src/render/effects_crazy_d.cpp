@@ -127,7 +127,7 @@ vec4 effect(vec2 uv, vec4 p) {
 }
 )glsl", false));
 
-    fx.push_back(wide("Layer Dive 3D", {"Layers", "Speed", "Spread", "Fade", "Spin", "Beat Push"}, {0.5f, 0.4f, 0.5f, 0.5f, 0.2f, 0.3f}, R"glsl(
+    fx.push_back(wide("Layer Dive 3D", {"Layers", "Speed", "Spread", "Fade out", "Spin", "Beat Push"}, {0.5f, 0.4f, 0.5f, 0.5f, 0.2f, 0.3f}, R"glsl(
 vec4 effect(vec2 uv, vec4 p) {
     vec2 sp = (uv - 0.5) * vec2(uAspect, 1.0);
     int layers = int(mix(3.0, 10.0, p.x));

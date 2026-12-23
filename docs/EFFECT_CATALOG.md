@@ -189,7 +189,7 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Sphere Map | Radius 0.50, Rotation 0.00, Spin 0.60, Light 0.70 | 3D |
 | Cube Spin | Size 0.50, Spin 0.50, Tilt 0.40, Edges 0.60 | 3D |
 | Cylinder Wrap | Radius 0.50, Spin 0.60, Tilt 0.40, Height 0.50 | 3D |
-| Floor Reflect | Horizon 0.50, Fade 0.50, Ripple 0.40, Blur 0.40 | 3D |
+| Floor Reflect | Horizon 0.50, Fade out 0.50, Ripple 0.40, Blur 0.40 | 3D |
 | Plane 3D | Tilt X 0.50, Tilt Y 0.50, Perspective 0.40, Swing 0.60 | 3D |
 | Line Art | Sensitivity 0.55, Thickness 0.30, Glow 0.50, Source Color 0.00 | - |
 | Mirror Fold | Folds 0.45, Angle 0.30, Zoom 0.45, Drift 0.60 | - |
@@ -202,7 +202,7 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Wormhole | Twist 0.60, Depth 0.50, Speed 0.55, Glow 0.55 | 3D |
 | Carousel | Cards 0.40, Spin 0.60, Radius 0.45, Tilt 0.62 | 3D |
 | Tilt Shift | Focus 0.50, Blur 0.60, Band 0.25, Saturate 0.50 | 3D |
-| Parallax Stack | Layers 0.50, Spread 0.50, Sway 0.50, Fade 0.50 | 3D |
+| Parallax Stack | Layers 0.50, Spread 0.50, Sway 0.50, Fade out 0.50 | 3D |
 | Kaleido Neon | Segments 0.35, Edge Glow 0.70, Hue 0.00, Zoom 0.50 | - |
 | Mandala Fold | Folds 0.55, Offset 0.40, Rotate 0.30, Glow 0.60 | - |
 | Hue Feedback | Feedback 0.75, Zoom 0.55, Twist 0.55, Hue Drift 0.40 | feedback |
@@ -289,7 +289,7 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Torus Screen 3D | Size 0.50, Speed 0.40, Tilt 0.50, Repeat 0.30, Glow 0.40, Backdrop 0.15 | 3D |
 | Twisted Pillar 3D | Twist 0.50, Speed 0.40, Width 0.50, Glow 0.40, Backdrop 0.20 | 3D |
 | Shattered Pane | Cells 0.40, Offset 0.40, Edge Glow 0.50, Shift 0.30, Beat Kick 0.50 | - |
-| Layer Dive 3D | Layers 0.50, Speed 0.40, Spread 0.50, Fade 0.50, Spin 0.20, Beat Push 0.30 | 3D |
+| Layer Dive 3D | Layers 0.50, Speed 0.40, Spread 0.50, Fade out 0.50, Spin 0.20, Beat Push 0.30 | 3D |
 | Kick Shockwave | Strength 0.50, Width 0.40, Speed 0.50, Colour Split 0.40, Center X 0.50, Center Y 0.50 | - |
 | Echo Zoom Burst | Echoes 0.50, Zoom 0.40, Decay 0.50, Spin 0.20, Hue Shift 0.30, Beat Kick 0.60 | - |
 | Sphere Dots 3D | Size 0.68, Light Angle 0.30, Shine 0.50, Gap 0.20, Beat Pulse 0.30 | 3D |
@@ -307,7 +307,7 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Freeze | Amount 1.00, Block Size 0.00, Rate 0.25 | feedback |
 | Goo | Strength 0.35, Speed 0.35, Size 0.40, Detail 0.50 | - |
 | Heat | Contrast 0.60, Offset 0.60, Mix 1.00 | - |
-| Iterate | Copies 0.40, Zoom 0.40, Rotate 0.55, Position X 0.50, Position Y 0.50, Fade 0.40 | 3D |
+| Iterate | Copies 0.40, Zoom 0.40, Rotate 0.55, Position X 0.50, Position Y 0.50, Fade out 0.40 | 3D |
 | Snow | Density 0.50, Size 0.40, Speed 0.35, Keep Image 0.15, Sway 0.40 | - |
 | Static | Amount 0.60, Size 0.10, Roll 0.30, Mono 1.00 | - |
 | Stop Motion | Rate 0.30, Beat Sync 0.00, Jitter 0.00 | feedback |
@@ -355,7 +355,7 @@ The opacity and blend row was implemented with 0.98.0, the rows Smoothed transfo
 | Split Flap | Columns 0.40, Rows 0.30, Flip Every 0.30, Shading 0.60 | - |
 | Edge Blur | Amount 0.50, Focus Size 0.40, Shape 0.00, Darken 0.00 | - |
 | Reeded Glass | Ribs 0.40, Refraction 0.50, Blur 0.30, Highlight 0.30, Angle 0.00 | - |
-| Long Shadow | Length 0.40, Angle 0.88, Darkness 0.60, Fade 0.50 | alpha |
+| Long Shadow | Length 0.40, Angle 0.88, Darkness 0.60, Fade out 0.50 | alpha |
 | Sparkle | Amount 0.60, Threshold 0.45, Size 0.40, Speed 0.50, Hue 0.00 | - |
 | Frame | Thickness 0.20, Margin 0.10, Roundness 0.30, Hue 0.00, Brightness 1.00, Light Run 0.50, Light Speed 0.40 | - |
 | Linear Cloner | Count 0.25, Spacing 0.50, Size 0.35, Angle 0.00, Scroll 0.50 | alpha |

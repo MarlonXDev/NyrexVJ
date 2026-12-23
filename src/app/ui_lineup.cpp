@@ -243,6 +243,7 @@ void App::drawLineUpNow(float width) {
     const double day = localDaySeconds();
     const bool wide = width > ui::px(600.0f);
     const float room = wide ? width * 0.5f - ui::px(12.0f) : width;
+    const float top = ImGui::GetCursorPosY();
 
     ImGui::BeginGroup();
     ImGui::TextColored(kOnAir, "%s", tr("ON AIR"));
@@ -294,6 +295,12 @@ void App::drawLineUpNow(float width) {
     }
     ImGui::EndGroup();
 
+    const float spacing = ImGui::GetStyle().ItemSpacing.y;
+    const float reserved = wide ? ImGui::GetFontSize() * 8.0f + spacing * 5.0f : 0.0f;
+    const float missing = top + reserved - ImGui::GetCursorPosY() - spacing;
+    if (missing > 0.0f) {
+        ImGui::Dummy(ImVec2(0.0f, missing));
+    }
     ImGui::Spacing();
     const float height = ImGui::GetFrameHeight() * 2.0f;
     const float gap = ImGui::GetStyle().ItemSpacing.x;

@@ -109,20 +109,16 @@ void App::pickDeckTab(int index) {
 void App::moveDeckTo(int from, int to) {
     Composition& comp = engine_.comp;
     history_.checkpoint(comp);
-    const int prepared = engine_.preparedDeck();
     if (moveDeck(comp, from, to)) {
-        engine_.renumberPreparedDeck(movedDeckIndex(prepared, from, to));
-        lineUpRun_.wanted = 0;
+        followShapeChange();
     }
 }
 
 void App::insertDeckAt(int index) {
     Composition& comp = engine_.comp;
     history_.checkpoint(comp);
-    const int prepared = engine_.preparedDeck();
     if (insertDeck(comp, index)) {
-        engine_.renumberPreparedDeck(insertedDeckIndex(prepared, index));
-        lineUpRun_.wanted = 0;
+        followShapeChange();
     }
 }
 

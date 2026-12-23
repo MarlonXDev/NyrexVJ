@@ -298,6 +298,25 @@ inline float rowFieldWidth() {
     return std::min(room, px(320.0f));
 }
 
+inline float buttonWidth(const char* label) {
+    return ImGui::CalcTextSize(label, nullptr, true).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+}
+
+inline float rowFieldWidthBeside(float width) {
+    const float room = std::max(px(40.0f), ImGui::GetCurrentWindowRead()->WorkRect.Max.x - ImGui::GetCursorScreenPos().x);
+    const float rest = room - width - ImGui::GetStyle().ItemSpacing.x;
+    return std::min(rest >= px(110.0f) ? rest : room, px(320.0f));
+}
+
+inline void besideField(float width) {
+    const float left = ImGui::GetItemRectMin().x;
+    if (ImGui::GetItemRectMax().x + ImGui::GetStyle().ItemSpacing.x + width <= ImGui::GetCurrentWindowRead()->WorkRect.Max.x + 1.0f) {
+        ImGui::SameLine();
+        return;
+    }
+    ImGui::SetCursorScreenPos(ImVec2(left, ImGui::GetCursorScreenPos().y));
+}
+
 inline bool startsRow(const char* label) {
     if (!rowsActive || visibleEnd(label) == label) {
         return false;

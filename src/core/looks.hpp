@@ -84,6 +84,7 @@ public:
     void advance(Composition& comp, double dt, float bpm);
     void finish(Composition& comp);
     void stop();
+    void followDecks(const std::vector<int>& decks);
     bool running() const { return !fades_.empty(); }
     bool runs(std::uint32_t look) const;
     float share() const;

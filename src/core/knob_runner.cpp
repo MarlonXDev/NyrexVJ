@@ -1,6 +1,6 @@
 #include "core/knob_runner.hpp"
 
-#include "core/composition.hpp"
+#include "core/composition_shape.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -65,6 +65,22 @@ void KnobRunner::idle() {
     }
     lastKnobs_ = KnobSet{};
     lastDeck_ = -1;
+}
+
+void KnobRunner::follow(const KnobSet& knobs, const std::vector<int>& decks) {
+    if (lastDeck_ < 0) {
+        return;
+    }
+    lastDeck_ = movedIndex(decks, lastDeck_);
+    for (size_t i = 0; i < runtime_.size(); ++i) {
+        const std::vector<KnobBinding>& bindings = knobs[i].bindings;
+        std::vector<Channel>& channels = runtime_[i].bindings;
+        for (size_t b = 0; b < bindings.size() && b < channels.size(); ++b) {
+            channels[b].target = bindings[b].target;
+        }
+    }
+    lastKnobs_ = knobs;
+    cached_ = false;
 }
 
 void KnobRunner::update(const KnobSet& knobs, int activeDeck, bool allowed, KnobHost& host) {

@@ -171,6 +171,26 @@ void testDeckSwitch() {
     CHECK(near(comp.layers[0].opacity, 1.0f));
 }
 
+void testMovedDeck() {
+    nvj::Composition comp = show();
+    comp.deckUsed[1] = true;
+    comp.decks[1].layers[0].opacity = 0.3f;
+    nvj::Look look = lookNow(comp, 2.0f);
+    comp.layers[0].opacity = 0.0f;
+    nvj::LookPlayer player;
+    player.start(nvj::planLook(comp, look), comp, look);
+    run(player, comp, 1.0);
+    nvj::ShapeWatch watch;
+    nvj::followShape(comp, watch);
+    CHECK(nvj::moveDeck(comp, 0, 1) && comp.activeDeck == 1);
+    player.followDecks(nvj::followShape(comp, watch).decks);
+    player.advance(comp, 0.05, comp.bpm);
+    CHECK(player.running() && comp.layers[0].opacity > 0.4f && comp.layers[0].opacity < 0.7f);
+    CHECK(comp.decks[0].layers[0].opacity == 0.3f);
+    run(player, comp, 1.1);
+    CHECK(!player.running() && near(comp.layers[0].opacity, 1.0f) && comp.decks[0].layers[0].opacity == 0.3f);
+}
+
 void testBlend() {
     nvj::Composition comp = show();
     const nvj::Look a = lookNow(comp, 1.0f);
@@ -280,6 +300,7 @@ int main() {
     testMovedLayers();
     testShares();
     testDeckSwitch();
+    testMovedDeck();
     testBlend();
     testStoreAndFile();
     testUndo();

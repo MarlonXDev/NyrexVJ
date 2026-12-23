@@ -254,6 +254,25 @@ void followPlaying(Composition& comp, const PlayingCells& cells, const ShapeOrde
     }
 }
 
+void followPilot(Composition& comp, const PlayingColumns& here, const ShapeOrder& before, const PlayingColumns& there, const PlayingColumns& left) {
+    ColumnPilot& pilot = comp.columnPilot;
+    for (int c = 0; c < kColumnCount && before.columns != comp.order.columns; ++c) {
+        const size_t to = static_cast<size_t>(c);
+        const int place = columnAfter(comp.order, before, c);
+        const size_t from = static_cast<size_t>(std::max(place, 0));
+        const bool untouched = here.pilot.actions[from] == left.pilot.actions[from] && here.pilot.targets[from] == left.pilot.targets[from] && here.pilot.beatsAt[from] == left.pilot.beatsAt[from];
+        if (place < 0 || untouched) {
+            pilot.actions[to] = there.pilot.actions[to];
+            pilot.targets[to] = there.pilot.targets[to];
+            pilot.beatsAt[to] = there.pilot.beatsAt[to];
+        }
+    }
+    if (before.layers != comp.order.layers) {
+        pilot.masterLayer = here.pilot.masterLayer == left.pilot.masterLayer ? there.pilot.masterLayer : pilot.masterLayer;
+        comp.leadLayer = here.leadLayer == left.leadLayer ? there.leadLayer : comp.leadLayer;
+    }
+}
+
 }
 
 PlayingColumns playingColumns(const Composition& comp) {
@@ -261,6 +280,8 @@ PlayingColumns playingColumns(const Composition& comp) {
     const size_t active = activeIndex(comp);
     playing.deck = static_cast<int>(active);
     playing.kept = comp.keptHome;
+    playing.pilot = comp.columnPilot;
+    playing.leadLayer = comp.leadLayer;
     const auto shown = [](const Layer& layer) { return static_cast<std::int8_t>(std::clamp(layer.activeColumn, -1, kColumnCount - 1)); };
     for (size_t d = 0; d < playing.columns.size(); ++d) {
         const std::array<Layer, kLayerCount>& layers = d == active ? comp.layers : comp.decks[d].layers;
@@ -1026,6 +1047,7 @@ bool EditHistory::step(Composition& comp, int clipCount, bool undoing, int onlyD
     } else {
         returnGuests(comp, guests, orderBefore);
         followPlaying(comp, cells, orderBefore, there, left, onlyDeck);
+        followPilot(comp, here, orderBefore, there, left);
         for (KeptLayer& item : held) {
             item.layer = layerAfter(orderBefore, comp.order, item.layer);
             item.home = deckAfter(orderBefore, comp.order, item.home);

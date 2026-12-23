@@ -645,6 +645,14 @@ void App::buildInterfaceTest() {
         const ImGuiWindow* browser = ImGui::FindWindowByName("###browser");
         record("Reset window layout shows every window again", hiddenWindows_.empty() && browser && browser->Active, hiddenWindows_.empty() ? "all shown" : "still hidden");
     });
+    add([]() { ImGui::SetWindowFocus("###audio"); }, 4, nullptr, [this]() { saveWorkspaceAs("uitest-front"); });
+    add([]() { ImGui::SetWindowFocus("###status"); }, 4);
+    add([this]() { requestWorkspace("uitest-front"); }, 6, nullptr, [record]() {
+        const ImGuiWindow* audio = ImGui::FindWindowByName("###audio");
+        const ImGuiWindow* status = ImGui::FindWindowByName("###status");
+        record("Loading a workspace brings the tab to the front that was in front when it was saved", audio && status && audio->DockTabIsVisible && !status->DockTabIsVisible, audio && audio->DockTabIsVisible ? "Audio in front" : (status && status->DockTabIsVisible ? "Status in front" : "another tab in front"));
+    });
+    add([this]() { resetWindowLayout(); }, 6);
 
     add([]() {
         ui::testValueCellLabel = "Level###masterLevel";

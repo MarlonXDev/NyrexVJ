@@ -1,5 +1,6 @@
 #include "core/looks.hpp"
 
+#include "core/composition_shape.hpp"
 #include "render/effect_library.hpp"
 #include "scene3d/scene_look.hpp"
 
@@ -634,6 +635,12 @@ void LookPlayer::finish(Composition& comp) {
         fade.length = 0.0;
     }
     advance(comp, 0.0, comp.bpm);
+}
+
+void LookPlayer::followDecks(const std::vector<int>& decks) {
+    for (Fade& fade : fades_) {
+        fade.deck = movedIndex(decks, fade.deck);
+    }
 }
 
 void LookPlayer::stop() {

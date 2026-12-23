@@ -4826,6 +4826,8 @@ void Engine::followShape(const ShapeChange& change) {
             column = place(column, change.columns);
         }
     }
+    quantizer_.follow(change);
+    renumberPreparedDeck(movedIndex(change.decks, prepared_.deck));
 }
 
 void Engine::applyComposition(const Composition& source) {

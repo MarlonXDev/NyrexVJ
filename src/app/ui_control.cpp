@@ -866,13 +866,14 @@ void App::drawOscOutSection() {
     ui::fieldLabel(tr("Address"));
     char host[64] = {};
     utf::copyTo(host, settings_.oscOutHost);
-    ImGui::SetNextItemWidth(ui::rowFieldWidth());
+    const float portWidth = ImGui::CalcTextSize("Port").x + ImGui::GetStyle().ItemSpacing.x + ui::px(90.0f);
+    ImGui::SetNextItemWidth(ui::rowFieldWidthBeside(portWidth));
     ImGui::InputText("##oscOutHost", host, sizeof(host));
     if (ImGui::IsItemDeactivatedAfterEdit()) {
         settings_.oscOutHost = host[0] ? host : "127.0.0.1";
         persist();
     }
-    ImGui::SameLine();
+    ui::besideField(portWidth);
     ImGui::TextUnformatted("Port");
     ImGui::SameLine();
     int port = settings_.oscOutPort;
@@ -1119,7 +1120,8 @@ void App::drawMidiSection() {
     auto persist = [this]() { saveSettings(settings_); };
     const std::vector<std::string>& devices = control_.midiDevices();
     ui::fieldLabel(tr("Device"));
-    ImGui::SetNextItemWidth(ui::rowFieldWidth());
+    const float refresh = ui::buttonWidth(tr("Refresh devices"));
+    ImGui::SetNextItemWidth(ui::rowFieldWidthBeside(refresh));
     const bool anyDevice = settings_.midiDevice == ControlSystem::kAnyMidiDevice;
     const std::string current = settings_.midiDevice.empty() ? std::string(tr("None")) : (anyDevice ? std::string(tr("All devices")) : settings_.midiDevice);
     if (ui::beginCombo("##midiDevice", current.c_str())) {
@@ -1144,7 +1146,7 @@ void App::drawMidiSection() {
         }
         ImGui::EndCombo();
     }
-    ImGui::SameLine();
+    ui::besideField(refresh);
     if (ImGui::Button(trId("Refresh devices", "midiRefresh"))) {
         control_.refreshMidiDevices();
     }
@@ -1189,7 +1191,7 @@ void App::drawMidiSection() {
     }
     ImGui::BeginDisabled(!settings_.midiFeedback || !control_.midiOutSupported());
     ui::fieldLabel(tr("Feedback device"));
-    ImGui::SetNextItemWidth(ui::rowFieldWidth());
+    ImGui::SetNextItemWidth(ui::rowFieldWidthBeside(refresh));
     const std::vector<std::string>& outputs = control_.midiOutDevices();
     const std::string currentOut = settings_.midiOutDevice.empty() ? std::string(tr("None")) : settings_.midiOutDevice;
     if (ui::beginCombo("##midiOutDevice", currentOut.c_str())) {
@@ -1210,7 +1212,7 @@ void App::drawMidiSection() {
         }
         ImGui::EndCombo();
     }
-    ImGui::SameLine();
+    ui::besideField(refresh);
     if (ImGui::Button(trId("Refresh devices", "midiOutRefresh"))) {
         control_.refreshMidiOutDevices();
     }

@@ -2,6 +2,7 @@
 
 #include "app/ui_common.hpp"
 #include "app/ui_targets.hpp"
+#include "core/composition_shape.hpp"
 #include "core/crash_handler.hpp"
 #include "core/log.hpp"
 #include "core/qr_code.hpp"
@@ -26,8 +27,10 @@
 #include <ctime>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <string>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 namespace nvj {
@@ -734,10 +737,6 @@ constexpr double kPlanReadSeconds = 0.5;
 constexpr double kPlanEarlySeconds = 1800.0;
 constexpr std::int64_t kSameEveningSeconds = 12 * 3600;
 
-std::uint32_t plannedNumber(int deck, int column) {
-    return static_cast<std::uint32_t>(deck * kColumnCount + column + 1);
-}
-
 std::string clockText(double daySeconds) {
     const long long whole = static_cast<long long>(daySeconds) % 86400;
     char out[16];
@@ -765,6 +764,23 @@ std::string differenceText(double seconds) {
     return std::string(amount) + " " + (seconds > 0.0 ? tr("late") : tr("early"));
 }
 
+}
+
+void followRun(ScheduleRun& run, const ShapeChange& change) {
+    const auto moved = [&change](std::uint32_t number) { return movedPlannedNumber(number, change); };
+    run.plan.renumber(moved);
+    std::map<std::uint32_t, std::pair<std::int64_t, double>> started;
+    for (const auto& [number, when] : run.started) {
+        started[moved(number)] = when;
+    }
+    run.started = std::move(started);
+    for (size_t i = 0; i < run.rows.size() && i < run.starts.size(); ++i) {
+        PlannedColumn& row = run.rows[i];
+        row.deck = movedIndex(change.decks, row.deck);
+        row.column = movedIndex(change.columns, row.column);
+        run.starts[i].key = planKey(plannedNumber(row.deck, row.column), row.minutes);
+    }
+    run.startsAt = -10.0;
 }
 
 void App::startPlannedColumn(const PlannedColumn& row) {

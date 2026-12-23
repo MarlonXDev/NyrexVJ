@@ -24,6 +24,7 @@ class KnobRunner {
 public:
     void update(const KnobSet& knobs, int activeDeck, bool allowed, KnobHost& host);
     void idle();
+    void follow(const KnobSet& knobs, const std::vector<int>& decks);
 
     KnobStatus bindingStatus(int knob, size_t binding) const;
     KnobStatus sourceStatus(int knob) const;

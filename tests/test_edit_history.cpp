@@ -1556,6 +1556,55 @@ void testUndoOfALookBringsThePictureBack() {
     CHECK(comp.layers[0].cells[0] == 30);
 }
 
+void testPilotRulesOfARemovedColumnComeBack() {
+    for (const int columns : {8, nvj::kColumnCount}) {
+        Fixture fixture;
+        nvj::EditHistory& history = fixture.history;
+        nvj::Composition& comp = fixture.comp;
+        fillLayers(comp, 3, 8, 0);
+        comp.layerCount = columns == nvj::kColumnCount ? nvj::kLayerCount : 4;
+        comp.columnCount = columns;
+        comp.columnPilot.on = true;
+        comp.columnPilot.actions[3] = static_cast<std::uint8_t>(nvj::PilotAction::Goto);
+        comp.columnPilot.targets[3] = 6;
+        comp.columnPilot.beatsAt[3] = 8.0f;
+        comp.columnPilot.actions[6] = static_cast<std::uint8_t>(nvj::PilotAction::Goto);
+        comp.columnPilot.targets[6] = 3;
+        comp.columnPilot.masterLayer = 1;
+        comp.leadLayer = 1;
+        history.reset(comp);
+        const nvj::ColumnPilot before = comp.columnPilot;
+        const auto edit = [&](bool done) {
+            CHECK(done);
+            history.checkpoint(comp);
+        };
+        edit(nvj::removeColumn(comp, 3));
+        CHECK(comp.columnPilot.actions[5] == before.actions[6] && !(comp.columnPilot == before));
+        edit(nvj::insertColumn(comp, 0));
+        edit(nvj::removeLayer(comp, 1));
+        CHECK(comp.leadLayer == -1);
+        edit(nvj::insertLayer(comp, 0));
+        const nvj::ColumnPilot after = comp.columnPilot;
+        for (int round = 0; round < 2; ++round) {
+            for (int i = 0; i < 4; ++i) {
+                CHECK(history.undo(comp, kClips));
+            }
+            CHECK(comp.columnPilot == before && comp.leadLayer == 1);
+            for (int i = 0; i < 4; ++i) {
+                CHECK(history.redo(comp, kClips));
+            }
+            CHECK(comp.columnPilot == after && comp.leadLayer == -1);
+        }
+        comp.columnPilot.beatsAt[1] = 2.0f;
+        comp.leadLayer = 2;
+        for (int i = 0; i < 4; ++i) {
+            CHECK(history.undo(comp, kClips));
+        }
+        CHECK(comp.columnPilot.beatsAt[0] == 2.0f && comp.columnPilot.actions[3] == before.actions[3] && comp.columnPilot.targets[3] == 6 && comp.columnPilot.beatsAt[3] == 8.0f && comp.columnPilot.targets[6] == 3);
+        CHECK(comp.leadLayer == 2);
+    }
+}
+
 void testGuestsStayThroughUndo() {
     Fixture fixture;
     nvj::EditHistory& history = fixture.history;
@@ -1754,6 +1803,7 @@ int main() {
     testUndoOfALoadBringsThePictureBack();
     testAnUndoneLoadMixesNothing();
     testUndoOfALookBringsThePictureBack();
+    testPilotRulesOfARemovedColumnComeBack();
     testGuestsStayThroughUndo();
     testAMoveIsASmallStep();
     testTheAudioPluginMovesWithItsLayer();

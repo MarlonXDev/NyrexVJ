@@ -20,7 +20,4 @@ bool deckCanBeViewed(const Composition& comp, int deck);
 bool openDeckView(Composition& comp, int deck, DeckView& view);
 void closeDeckView(Composition& comp, DeckView& view);
 
-int movedDeckIndex(int deck, int from, int to);
-int insertedDeckIndex(int deck, int at);
-
 }

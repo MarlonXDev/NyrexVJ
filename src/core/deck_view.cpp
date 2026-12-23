@@ -64,21 +64,4 @@ void closeDeckView(Composition& comp, DeckView& view) {
     view = DeckView{};
 }
 
-int movedDeckIndex(int deck, int from, int to) {
-    if (deck < 0) {
-        return deck;
-    }
-    if (deck == from) {
-        return to;
-    }
-    if (from < to) {
-        return deck > from && deck <= to ? deck - 1 : deck;
-    }
-    return deck >= to && deck < from ? deck + 1 : deck;
-}
-
-int insertedDeckIndex(int deck, int at) {
-    return deck >= at ? deck + 1 : deck;
-}
-
 }

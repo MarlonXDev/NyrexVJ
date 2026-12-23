@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <utility>
 
 namespace nvj {
 
@@ -121,6 +122,20 @@ void PlanClock::armFromNow(const std::vector<PlannedStart>& starts, double daySe
         if (offset >= 0.0 && offset <= kPlanMaxGraceSeconds) {
             settled_[start.key] = now;
         }
+    }
+}
+
+void PlanClock::renumber(const std::function<std::uint32_t(std::uint32_t)>& moved) {
+    const auto place = [&moved](std::uint64_t key) { return (static_cast<std::uint64_t>(moved(static_cast<std::uint32_t>(key >> 16))) << 16) | (key & 0xFFFFu); };
+    for (std::map<std::uint64_t, std::int64_t>* times : {&settled_, &postponed_}) {
+        std::map<std::uint64_t, std::int64_t> after;
+        for (const auto& [key, when] : *times) {
+            after[place(key)] = when;
+        }
+        *times = std::move(after);
+    }
+    if (notice_.key != 0) {
+        notice_.key = place(notice_.key);
     }
 }
 

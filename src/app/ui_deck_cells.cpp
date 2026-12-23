@@ -58,12 +58,33 @@ void App::followShowTargets(const ShapeChange& change) {
     if (renumberEvents(graph, change)) {
         events_.setGraph(graph);
     }
-    renumberEvents(eventEdit_, change);
+    for (EventGraph* edited : {&eventEdit_, &eventBefore_}) {
+        renumberEvents(*edited, change);
+    }
+    eventHistory_.rewrite([&change](EventGraph& step) { renumberEvents(step, change); });
     DjLibrary library = djShow_.library();
     if (renumberDjLibrary(library, change)) {
         djShow_.setLibrary(library);
     }
     timelineBlocks_.followShape(change);
+    looks_.followDecks(change.decks);
+    knobs_.follow(engine_.comp.modulators.knobs, change.decks);
+    followRun(lineUpRun_, change);
+    followRun(scheduleRun_, change);
+    std::array<double, kColumnCount> never{};
+    never.fill(-1.0);
+    scheduleStarted_ = movedItems(scheduleStarted_, change.decks, never);
+    for (std::array<double, kColumnCount>& started : scheduleStarted_) {
+        started = movedItems(started, change.columns, -1.0);
+    }
+    scheduleStart_.deck = movedIndex(change.decks, scheduleStart_.deck);
+    scheduleStart_.column = movedIndex(change.columns, scheduleStart_.column);
+    scheduleLastDeck_ = movedIndex(change.decks, scheduleLastDeck_);
+    scheduleLastColumn_ = movedIndex(change.columns, scheduleLastColumn_);
+    findInDecksPick_.deck = movedIndex(change.decks, findInDecksPick_.deck);
+    findInDecksPick_.layer = movedIndex(change.layers, findInDecksPick_.layer);
+    findInDecksPick_.column = movedIndex(change.columns, findInDecksPick_.column);
+    renameDeck_ = movedIndex(change.decks, renameDeck_);
 }
 
 bool App::refuseHeldCell(const Layer& layer, int column) {

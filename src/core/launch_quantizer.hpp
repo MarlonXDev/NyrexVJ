@@ -5,6 +5,8 @@
 
 namespace nvj {
 
+struct ShapeChange;
+
 enum class QuantizeGrid { Off = 0, Beat, Bar, TwoBars, FourBars, EightBars, SixteenBars, ThirtyTwoBars };
 
 constexpr int kQuantizeGridCount = 8;
@@ -45,6 +47,7 @@ public:
     int pendingDeck() const;
     void update(const QuantizeClock& clock, double now, std::vector<LaunchRequest>& due);
     void cancelAll();
+    void follow(const ShapeChange& change);
 
     size_t pending() const { return queue_.size(); }
     double secondsToNext(const QuantizeClock& clock) const;

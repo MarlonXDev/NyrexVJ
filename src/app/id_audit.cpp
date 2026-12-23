@@ -22,6 +22,7 @@ struct Seen {
     int y = 0;
     float middleX = 0.0f;
     float middleY = 0.0f;
+    float right = 0.0f;
 };
 
 struct State {
@@ -135,6 +136,18 @@ std::vector<Place> placesOf(const std::string& label, const std::string& window)
     return places;
 }
 
+std::vector<std::string> labelsPast(unsigned int window, float right) {
+    const State& s = state();
+    std::vector<std::string> labels;
+    for (const auto& [key, seen] : s.seen) {
+        if (static_cast<unsigned int>(key >> 32) == window && seen.right > right) {
+            labels.push_back(labelOf(s, seen) + " (" + std::to_string(static_cast<int>(seen.right - right)) + ")");
+        }
+    }
+    std::sort(labels.begin(), labels.end());
+    return labels;
+}
+
 std::string describe(const Duplicate& duplicate) {
     char head[160];
     std::snprintf(head, sizeof(head), "id 0x%08X, %d extra item(s) in %d frame(s), first in frame %lld, at %d,%d and %d,%d in the window", duplicate.id, duplicate.extraItems, duplicate.frames, duplicate.firstFrame, duplicate.firstX, duplicate.firstY, duplicate.secondX, duplicate.secondY);
@@ -203,6 +216,7 @@ void onItem(ImGuiContext* context, ImGuiID id, const ImRect& bounds, const ImGui
         seen.y = boundsY;
         seen.middleX = (bounds.Min.x + bounds.Max.x) * 0.5f;
         seen.middleY = (bounds.Min.y + bounds.Max.y) * 0.5f;
+        seen.right = bounds.Max.x;
         return;
     }
     if (allow || seen.allowDuplicate) {

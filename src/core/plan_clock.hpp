@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -47,6 +48,7 @@ public:
     void postpone(double seconds, std::int64_t now);
     void armFromNow(const std::vector<PlannedStart>& starts, double daySeconds, std::int64_t now);
     void forget();
+    void renumber(const std::function<std::uint32_t(std::uint32_t)>& moved);
 
 private:
     void forgetOld(std::int64_t now);

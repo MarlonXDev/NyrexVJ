@@ -267,7 +267,35 @@ void App::buildSettingsTest(const std::function<void(const std::string&)>& shot)
         const ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow");
         record("settings: the window opens again where it was and as large as it was", window != nullptr && closeTo(window->Rect().Min, place->Min) && closeTo(window->Rect().Max, place->Max), placeText(window) + ", before " + rectText(*place));
     });
-    add([]() { ImGui::SetWindowSize("###settingsWindow", ImVec2(420.0f, 480.0f)); }, 6);
+    const auto cutOff = std::make_shared<std::string>();
+    for (const float width : {420.0f, 560.0f, 760.0f}) {
+        for (int page = 0; page < SettingsPageCount; ++page) {
+            add([this, page, width]() {
+                ImGui::SetWindowSize("###settingsWindow", ImVec2(width, 480.0f));
+                openSettings(page);
+                ui::labelFinder.openAll = true;
+            }, 6, [page, width, cutOff]() {
+                ui::labelFinder.openAll = false;
+                const ImGuiWindow* window = settingsPageWindow();
+                if (window == nullptr) {
+                    *cutOff += std::string(settingsPageInfo(page).title) + ": no page; ";
+                    return;
+                }
+                for (const std::string& label : idaudit::labelsPast(window->ID, window->WorkRect.Max.x + ImGui::GetStyle().ItemSpacing.x)) {
+                    *cutOff += std::string(settingsPageInfo(page).title) + " at " + std::to_string(static_cast<int>(width)) + ": " + label + "; ";
+                }
+            });
+        }
+    }
+    add(nullptr, 1, [record, cutOff]() {
+        if (idaudit::compiledIn()) {
+            record("settings: nothing sticks out of a page in a narrow window", cutOff->empty(), cutOff->empty() ? "three widths, every page" : *cutOff);
+        }
+    });
+    add([this]() {
+        ImGui::SetWindowSize("###settingsWindow", ImVec2(420.0f, 480.0f));
+        openSettings(SettingsControl);
+    }, 6);
     shot("settings-narrow");
     add([]() {
         const ImGuiWindow* browser = ImGui::FindWindowByName("###browser");

@@ -19,6 +19,8 @@ struct PlayingColumns {
     int deck = 0;
     std::array<int, kLayerCount> kept = noKeptLayers();
     std::array<std::array<std::int8_t, kLayerCount>, kDeckCount> columns{};
+    ColumnPilot pilot;
+    int leadLayer = -1;
 };
 
 PlayingColumns playingColumns(const Composition& comp);

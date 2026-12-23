@@ -2,10 +2,13 @@
 
 #include "core/composition.hpp"
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
 namespace nvj {
+
+struct ShapeChange;
 
 constexpr int kMinutesPerDay = 1440;
 
@@ -23,5 +26,7 @@ struct PlannedColumn {
 std::vector<PlannedColumn> plannedColumns(const Composition& comp);
 
 int nextPlannedIndex(const std::vector<PlannedColumn>& plan, double daySeconds);
+std::uint32_t plannedNumber(int deck, int column);
+std::uint32_t movedPlannedNumber(std::uint32_t number, const ShapeChange& change);
 
 }

@@ -1,5 +1,7 @@
 #include "core/launch_quantizer.hpp"
 
+#include "core/composition_shape.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -193,6 +195,23 @@ void LaunchQuantizer::update(const QuantizeClock& clock, double now, std::vector
 
 void LaunchQuantizer::cancelAll() {
     queue_.clear();
+}
+
+void LaunchQuantizer::follow(const ShapeChange& change) {
+    for (Pending& pending : queue_) {
+        LaunchRequest& request = pending.request;
+        switch (request.kind) {
+        case LaunchKind::Clip:
+            followCell(change, request.a, request.b, true);
+            break;
+        case LaunchKind::Column:
+            request.a = movedIndex(change.columns, request.a);
+            break;
+        case LaunchKind::Deck:
+            request.a = movedIndex(change.decks, request.a);
+            break;
+        }
+    }
 }
 
 double LaunchQuantizer::secondsToNext(const QuantizeClock& clock) const {

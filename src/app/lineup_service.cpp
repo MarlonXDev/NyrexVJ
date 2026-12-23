@@ -1,6 +1,7 @@
 #include "app/app.hpp"
 
 #include "app/ui_common.hpp"
+#include "core/composition_shape.hpp"
 #include "core/i18n.hpp"
 #include "core/log.hpp"
 #include "core/show_schedule.hpp"
@@ -39,6 +40,15 @@ std::array<float, 3> mixed(const std::array<float, 3>& from, const std::array<fl
     return {from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share, from[2] + (to[2] - from[2]) * share};
 }
 
+}
+
+void followRun(LineUpRun& run, const ShapeChange& change) {
+    for (int* deck : {&run.deck, &run.fromDeck, &run.colors.deck}) {
+        *deck = movedIndex(change.decks, *deck);
+    }
+    run.column = movedIndex(change.columns, run.column);
+    run.colors.from = movedItems(run.colors.from, change.layers, {});
+    run.colors.last = movedItems(run.colors.last, change.layers, {});
 }
 
 int App::playingDj() const {

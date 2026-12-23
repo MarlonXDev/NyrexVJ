@@ -68,6 +68,9 @@ struct ScheduleRun {
     double startsAt = -10.0;
 };
 
+void followRun(LineUpRun& run, const ShapeChange& change);
+void followRun(ScheduleRun& run, const ShapeChange& change);
+
 struct ShowChange {
     bool waiting = false;
     double since = 0.0;

@@ -7,6 +7,7 @@
 #include "media/media_file_state.hpp"
 #include "media/media_image.hpp"
 #include "render/clip_library.hpp"
+#include "render/effect_library.hpp"
 
 #include <atomic>
 #include <algorithm>
@@ -920,6 +921,18 @@ void testLibrary() {
     CHECK(audio >= 0);
     CHECK(clipLibrary()[static_cast<size_t>(video)].kind == ClipKind::VideoFile);
     CHECK(clipLibrary()[static_cast<size_t>(audio)].kind == ClipKind::AudioFile);
+    CHECK(clipIndexByName("IMAGE: geist") == ghost && clipIndexByName("video: PHANTOM") == video);
+    CHECK(clipIndexByName("Image: Gei") == -1 && clipIndexByName("") == -1);
+    for (size_t i = 0; i < clipLibrary().size(); ++i) {
+        const int found = clipIndexByName(clipLibrary()[i].name);
+        CHECK(found == static_cast<int>(i) || (found >= 0 && found < static_cast<int>(i)));
+    }
+    for (size_t i = 0; i < effectLibrary().size(); ++i) {
+        const int found = effectIndexByName(effectLibrary()[i].name);
+        CHECK(found == static_cast<int>(i) || (found >= 0 && found < static_cast<int>(i)));
+    }
+    const int added = registerEffect("Own effect of this test", std::string(), false, {});
+    CHECK(added >= 0 && effectIndexByName("own EFFECT of this test") == added && effectIndexByName("no such effect") == -1);
     CHECK(clipIndexOrMissing("Shader: gibt es nicht") == -1);
     CHECK(clipIndexOrMissing("Image: kaputt\x01") == -1);
     CHECK(clipIndexOrMissing("Image: " + std::string(300, 'x')) == -1);

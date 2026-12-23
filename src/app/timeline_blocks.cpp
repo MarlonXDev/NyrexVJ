@@ -397,6 +397,7 @@ void TimelineBlocks::clear() {
 }
 
 void TimelineBlocks::followShape(const ShapeChange& change) {
+    deck_ = movedIndex(change.decks, deck_);
     if (!change.layers.empty()) {
         const std::array<LayerRun, kLayerCount> before = layers_;
         layers_ = placed(before, change.layers);

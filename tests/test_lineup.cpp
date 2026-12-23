@@ -221,8 +221,6 @@ void testDecksAndColumnsThatMove() {
     CHECK(insertDeck(*comp, 0) && comp->lineup.entries[0].deck == 2);
     CHECK(moveDeck(*comp, 2, 0) && comp->lineup.entries[0].deck == 0);
     CHECK(removeColumn(*comp, 1) && comp->lineup.entries[0].column == -1);
-    CHECK(movedDeckIndex(2, 2, 0) == 0 && movedDeckIndex(0, 2, 0) == 1 && movedDeckIndex(1, 2, 0) == 2 && movedDeckIndex(3, 2, 0) == 3);
-    CHECK(movedDeckIndex(1, 0, 2) == 0 && movedDeckIndex(-1, 0, 2) == -1 && insertedDeckIndex(1, 1) == 2 && insertedDeckIndex(0, 1) == 0);
 }
 
 void testReadiness() {

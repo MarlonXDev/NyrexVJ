@@ -428,7 +428,8 @@ void App::drawSyncTimecodeSection() {
         }
     }
     rowLabel(tr("LTC input"));
-    ImGui::SetNextItemWidth(ui::rowFieldWidth());
+    const float ltcRefresh = ui::buttonWidth(tr("Refresh"));
+    ImGui::SetNextItemWidth(ui::rowFieldWidthBeside(ltcRefresh));
     if (ui::beginCombo("##ltcDevice", currentName.c_str())) {
         if (ImGui::Selectable(tr("Off"), settings_.ltcDevice.empty())) {
             settings_.ltcDevice.clear();
@@ -447,7 +448,7 @@ void App::drawSyncTimecodeSection() {
         }
         ImGui::EndCombo();
     }
-    ImGui::SameLine();
+    ui::besideField(ltcRefresh);
     if (ImGui::Button(trId("Refresh", "ltcRefresh"))) {
         sync_.refreshLtcDevices();
     }
@@ -850,7 +851,8 @@ void App::drawSyncMixxxSection() {
     }
     const std::vector<std::string>& devices = input.devices();
     rowLabel(tr("MIDI port"));
-    ImGui::SetNextItemWidth(ui::px(280.0f));
+    const float refresh = ui::buttonWidth(tr("Refresh devices"));
+    ImGui::SetNextItemWidth(ui::rowFieldWidthBeside(refresh));
     const std::string current = settings_.mixxxDevice.empty() ? std::string(tr("None")) : settings_.mixxxDevice;
     if (ui::beginCombo("##mixxxDevice", current.c_str())) {
         if (ImGui::Selectable(tr("None"), settings_.mixxxDevice.empty())) {
@@ -868,7 +870,7 @@ void App::drawSyncMixxxSection() {
         ImGui::EndCombo();
     }
     ImGui::SetItemTooltip("%s", tr("The MIDI port that the Mixxx mapping sends to. Use a port of its own: a loopback port on Windows, Midi Through or a virtual port on Linux. Not the port of your controller."));
-    ImGui::SameLine();
+    ui::besideField(refresh);
     if (ImGui::Button(trId("Refresh devices", "mixxxRefresh"))) {
         input.refreshDevices();
     }

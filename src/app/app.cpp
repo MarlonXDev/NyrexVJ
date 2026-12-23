@@ -1154,6 +1154,7 @@ void App::frame(double dt, bool drawUi) {
     control_.dmxReceiver().setOwnPorts({stage_.artnetLocalPort(), pixels_.output().localPort()});
     control_.configure(control);
     if (!offlineBusy) {
+        followShapeChange();
         control_.setSelectedLayer(prepareUi_.airLayer);
         control_.update(dt);
     }
@@ -1511,6 +1512,10 @@ void App::frame(double dt, bool drawUi) {
     drawSettingsWindow();
     drawUpdateCard();
     drawConversionCards();
+    if (tabFocusFrames_ < 0) {
+        tabFocusFrames_ = 0;
+        ImGui::SetWindowFocus(nullptr);
+    }
     drawWelcome();
     drawRecovery();
     drawSaveShowPopup();
@@ -1959,10 +1964,6 @@ void App::followStep(const Composition& before) {
     followShapeChange();
     Composition& comp = engine_.comp;
     if (before.order.epoch == comp.order.epoch) {
-        if (before.order.decks != comp.order.decks) {
-            engine_.renumberPreparedDeck(deckAfter(before.order, comp.order, engine_.preparedDeck()));
-            lineUpRun_.wanted = 0;
-        }
         return;
     }
     keepOpenShow(before);

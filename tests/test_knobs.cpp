@@ -579,6 +579,34 @@ void testPauseAndDeckSwitch() {
     CHECK(runner.overriddenCount() == 0);
 }
 
+void testMovedPlacesKeepTheHand() {
+    KnobSet knobs = makeKnobs();
+    FakeHost host;
+    KnobRunner runner;
+    addTarget(knobs, 0, "layer/2/opacity");
+    host.values["macro/1"] = 0.5f;
+    frame(runner, knobs, host, 2);
+    CHECK(close(host.get("layer/2/opacity"), 0.5f));
+    host.values["layer/2/opacity"] = 0.9f;
+    frame(runner, knobs, host, 2);
+    CHECK(runner.knobOverridden(0));
+
+    std::vector<int> decks = {1, 2, 0};
+    runner.follow(knobs, decks);
+    frame(runner, knobs, host, 0);
+    CHECK(runner.knobOverridden(0) && close(host.get("layer/2/opacity"), 0.9f));
+
+    knobs[0].bindings[0].target = "layer/3/opacity";
+    host.values["layer/3/opacity"] = 0.9f;
+    host.values["layer/2/opacity"] = 0.2f;
+    runner.follow(knobs, {});
+    frame(runner, knobs, host, 0);
+    CHECK(runner.knobOverridden(0) && close(host.get("layer/3/opacity"), 0.9f) && close(host.get("layer/2/opacity"), 0.2f));
+
+    frame(runner, knobs, host, 1);
+    CHECK(!runner.knobOverridden(0) && close(host.get("layer/3/opacity"), 0.5f));
+}
+
 void testNormalizeKnob() {
     Knob knob;
     knob.name = std::string(60, 'a');
@@ -753,6 +781,7 @@ int main() {
     testScopes();
     testHeldAndUnusable();
     testPauseAndDeckSwitch();
+    testMovedPlacesKeepTheHand();
     testNormalizeKnob();
     testJson();
     testJsonDamaged();

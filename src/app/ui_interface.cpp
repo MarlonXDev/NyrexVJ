@@ -159,6 +159,7 @@ void App::recoverInterfaceFiles(const StartOptions& options) {
         }
     }
     needsLayout_ = !std::filesystem::exists(layoutFile, ec);
+    tabFocusFrames_ = needsLayout_ ? 0 : -1;
 }
 
 namespace {
@@ -403,6 +404,7 @@ void App::applyPendingWorkspace() {
             }
             ImGui::LoadIniSettingsFromMemory(migration.layout.c_str(), migration.layout.size());
             needsLayout_ = false;
+            tabFocusFrames_ = -1;
             const ImVec2 size = ImGui::GetMainViewport()->Size;
             const bool differs = header.width > 0 && header.height > 0 && (std::abs(header.width - static_cast<int>(size.x)) > 40 || std::abs(header.height - static_cast<int>(size.y)) > 40);
             char text[192];

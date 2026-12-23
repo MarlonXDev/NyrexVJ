@@ -6,12 +6,15 @@
 #include "core/cell_files.hpp"
 #include "core/collab_bridge.hpp"
 #include "core/composition_shape.hpp"
+#include "core/edit_history.hpp"
 #include "core/launch_quantizer.hpp"
 #include "core/media_manager.hpp"
+#include "core/plan_clock.hpp"
 #include "core/playhead.hpp"
 #include "core/preset.hpp"
 #include "core/routing.hpp"
 #include "core/shape_targets.hpp"
+#include "core/show_schedule.hpp"
 #include "render/clip_library.hpp"
 
 #include <nlohmann/json.hpp>
@@ -1231,6 +1234,241 @@ void testShowTargetsFollowShape() {
     CHECK(!renumberDjLibrary(library, ShapeChange{}));
 }
 
+struct ShowParts {
+    TimelineDoc timeline;
+    EventGraph events;
+    DjLibrary library;
+    LaunchQuantizer launches;
+    ShapeWatch watch;
+
+    explicit ShowParts(const std::string& target) {
+        timeline.cues.push_back(Cue{1.0, target, 1.0f});
+        EventNode node;
+        node.type = EventNodeType::Action;
+        node.target = target;
+        events.nodes.push_back(node);
+        library.sets.emplace_back();
+        library.sets[0].cueSets.emplace_back();
+        library.sets[0].cueSets[0].cues.push_back(DjCue{4.0, target, 1.0f});
+        launches.setGrid(QuantizeGrid::Bar);
+    }
+
+    ShapeChange follow(const Composition& comp) {
+        ShapeChange change = followShape(comp, watch);
+        renumberTimeline(timeline, change);
+        renumberEvents(events, change);
+        renumberDjLibrary(library, change);
+        launches.follow(change);
+        return change;
+    }
+
+    bool names(const std::string& target) const {
+        return timeline.cues[0].target == target && events.nodes[0].target == target && library.sets[0].cueSets[0].cues[0].target == target;
+    }
+};
+
+QuantizeClock barClock(double beat) {
+    QuantizeClock clock;
+    clock.beat = beat;
+    clock.bpm = 120.0;
+    clock.beatsPerBar = 4;
+    return clock;
+}
+
+void testMovedDecksTakeTheirNumbersAlong() {
+    Composition comp;
+    for (size_t d = 0; d < 4; ++d) {
+        comp.deckUsed[d] = true;
+        comp.deckNames[d] = std::string(1, static_cast<char>('A' + d));
+    }
+    KnobBinding binding;
+    binding.target = "deck/3";
+    comp.modulators.knobs[0].scope = KnobScope::Deck;
+    comp.modulators.knobs[0].scopeIndex = 2;
+    comp.modulators.knobs[1].bindings.push_back(binding);
+    comp.animations.push_back(TargetAnimation{"deck/3", ParamAnimation{}});
+    LineUpEntry entry;
+    entry.name = "DJ C";
+    entry.deck = 2;
+    addLineUpEntry(comp.lineup, entry);
+    ShowParts parts("deck/3");
+    CHECK(parts.follow(comp).empty());
+    std::vector<LaunchRequest> now;
+    CHECK(parts.launches.request({LaunchKind::Deck, 2, 0}, barClock(1.5), 0.0, now));
+    EditHistory history;
+    history.reset(comp);
+    const auto stands = [&](int deck) {
+        const std::string target = "deck/" + std::to_string(deck + 1);
+        return comp.deckNames[static_cast<size_t>(deck)] == "C" && parts.names(target) && parts.launches.pendingDeck() == deck && comp.lineup.entries[0].deck == deck && comp.modulators.knobs[0].scopeIndex == deck && comp.modulators.knobs[1].bindings[0].target == target && comp.animations[0].target == target;
+    };
+    CHECK(stands(2));
+
+    CHECK(moveDeck(comp, 2, 0));
+    ShapeChange change = parts.follow(comp);
+    CHECK(change.decks.size() == static_cast<size_t>(kDeckCount) && change.decks[2] == 0 && change.decks[0] == 1 && change.decks[3] == 3 && change.layers.empty() && change.columns.empty() && change.cells.empty());
+    CHECK(stands(0));
+    for (const char* other : {"deck/next", "deck/take", "deck/", "deck/17", "deck/1/x", "column/3", "layer/3/opacity"}) {
+        CHECK(renumberTarget(other, change) == other);
+    }
+    CHECK(movedPlannedNumber(plannedNumber(2, 5), change) == plannedNumber(0, 5) && movedPlannedNumber(plannedNumber(3, 31), change) == plannedNumber(3, 31) && movedPlannedNumber(0, change) == 0);
+    history.checkpoint(comp);
+    CHECK(insertDeck(comp, 0));
+    parts.follow(comp);
+    CHECK(stands(1));
+    history.checkpoint(comp);
+
+    comp.deckUsed[3] = false;
+    comp.decks[3] = emptyDeck();
+    CHECK(comp.activeDeck == 2 && parts.follow(comp).empty() && stands(1));
+    history.checkpoint(comp);
+    for (const int deck : {1, 0, 2}) {
+        CHECK(history.undo(comp, 100));
+        parts.follow(comp);
+        CHECK(stands(deck));
+    }
+    for (const int deck : {0, 1, 1}) {
+        CHECK(history.redo(comp, 100));
+        parts.follow(comp);
+        CHECK(stands(deck));
+    }
+}
+
+void testAPlannedStartIsNotRepeatedAfterAMove() {
+    Composition comp;
+    comp.deckUsed[1] = true;
+    comp.deckUsed[2] = true;
+    comp.columnCount = 8;
+    comp.decks[2].master.columnPlan[5] = 22 * 60 + 1;
+    ShapeWatch watch;
+    followShape(comp, watch);
+    const auto starts = [&comp]() {
+        std::vector<PlannedStart> list;
+        for (const PlannedColumn& row : plannedColumns(comp)) {
+            list.push_back({planKey(plannedNumber(row.deck, row.column), row.minutes), row.minutes, false});
+        }
+        return list;
+    };
+    PlanTiming timing;
+    timing.mode = PlanMode::Auto;
+    timing.graceSeconds = 120.0;
+    const std::int64_t wall = 1766520000;
+    const double evening = 22.0 * 3600.0;
+    PlanClock clock;
+    CHECK(starts().size() == 1 && clock.update(starts(), timing, evening + 1.0, wall) == starts()[0].key);
+    const auto follow = [&]() {
+        const ShapeChange change = followShape(comp, watch);
+        clock.renumber([&change](std::uint32_t number) { return movedPlannedNumber(number, change); });
+    };
+    CHECK(moveDeck(comp, 2, 1));
+    follow();
+    CHECK(clock.update(starts(), timing, evening + 10.0, wall + 9) == 0);
+    CHECK(insertColumn(comp, 0));
+    follow();
+    CHECK(clock.update(starts(), timing, evening + 20.0, wall + 19) == 0);
+
+    timing.mode = PlanMode::Ask;
+    PlanClock asking;
+    CHECK(asking.update(starts(), timing, evening + 30.0, wall) == 0 && asking.notice().key == starts()[0].key);
+    asking.accept();
+    CHECK(moveDeck(comp, 1, 0));
+    const ShapeChange change = followShape(comp, watch);
+    asking.renumber([&change](std::uint32_t number) { return movedPlannedNumber(number, change); });
+    CHECK(asking.notice().key == starts()[0].key && asking.update(starts(), timing, evening + 31.0, wall + 1) == starts()[0].key);
+}
+
+void testWaitingLaunchesFollowTheirPlace() {
+    Composition comp;
+    comp.deckUsed[1] = true;
+    comp.layers[2].setCell(4, 3);
+    comp.decks[1].layers[0].setCell(5, 8);
+    numberCells(comp);
+    ShowParts parts("layer/3/clip/5");
+    parts.follow(comp);
+    std::vector<LaunchRequest> now;
+    CHECK(parts.launches.request({LaunchKind::Clip, 2, 4}, barClock(1.5), 0.0, now));
+    CHECK(parts.launches.request({LaunchKind::Column, 4, 0}, barClock(1.5), 0.0, now));
+    CHECK(moveLayer(comp, 2, 0));
+    parts.follow(comp);
+    CHECK(parts.launches.hasClip(0, 4) && !parts.launches.hasClip(2, 4) && parts.names("layer/1/clip/5"));
+    CHECK(insertColumn(comp, 1));
+    parts.follow(comp);
+    CHECK(parts.launches.hasClip(0, 5) && parts.names("layer/1/clip/6"));
+    comp.decks[1].layers[0].setCell(5, 8);
+    media::CellSelection cells;
+    cells.set(0, 5);
+    CHECK(media::applyCellMove(comp.layers, cells, 1, 7, false, nullptr) == 1);
+    const ShapeChange change = parts.follow(comp);
+    CHECK(change.cells.size() == 1 && change.cells[0].usedElsewhere);
+    CHECK(parts.launches.hasClip(1, 7) && parts.names("layer/1/clip/6"));
+    std::vector<LaunchRequest> due;
+    parts.launches.update(barClock(4.0), 1.0, due);
+    CHECK(due.size() == 2 && due[0].kind == LaunchKind::Clip && due[0].a == 1 && due[0].b == 7 && due[1].kind == LaunchKind::Column && due[1].a == 5);
+}
+
+void testReferencesToARemovedPlaceComeBack() {
+    Composition comp;
+    comp.layerCount = 5;
+    comp.columnCount = 8;
+    comp.layers[2].setCell(3, 4);
+    numberCells(comp);
+    ShowParts column("column/4");
+    ShowParts layer("layer/3/opacity");
+    column.follow(comp);
+    layer.follow(comp);
+    EditHistory history;
+    history.reset(comp);
+    const auto edit = [&](bool done) {
+        CHECK(done);
+        history.checkpoint(comp);
+        column.follow(comp);
+        layer.follow(comp);
+    };
+    edit(removeColumn(comp, 3));
+    edit(insertColumn(comp, 0));
+    edit(duplicateColumn(comp, 2));
+    edit(removeLayer(comp, 2));
+    edit(insertLayer(comp, 0));
+    edit(duplicateLayer(comp, 1));
+    for (int i = 0; i < 6; ++i) {
+        CHECK(history.undo(comp, 100));
+        column.follow(comp);
+        layer.follow(comp);
+    }
+    CHECK(comp.layers[2].cells[3] == 4 && comp.layerCount == 5 && comp.columnCount == 8);
+    CHECK(column.names("column/4") && layer.names("layer/3/opacity"));
+}
+
+void testTheCopyOfAKeptLayerIsWhatYouSee() {
+    Composition comp;
+    comp.deckUsed[0] = true;
+    comp.deckUsed[1] = true;
+    comp.layers[1].setCell(0, 7);
+    comp.layers[1].activeColumn = 0;
+    comp.layers[1].opacity = 0.4f;
+    comp.layers[1].keepOnDeckSwitch = true;
+    comp.decks[1].layers[1].setCell(2, 9);
+    comp.decks[1].layers[1].activeColumn = 2;
+    comp.decks[1].layers[2].setCell(4, 5);
+    numberCells(comp);
+    CHECK(selectDeck(comp, 1) && comp.keptHome[1] == 0);
+    CHECK(duplicateLayer(comp, 1));
+    CHECK(comp.layers[1].cells[0] == 7 && comp.layers[1].activeColumn == 0 && comp.keptHome[1] == 0);
+    CHECK(comp.layers[2].cells[0] == 7 && comp.layers[2].cells[2] < 0 && comp.layers[2].opacity == 0.4f && comp.layers[2].activeColumn == -1 && comp.keptHome[2] == 0);
+    CHECK(comp.layers[3].cells[4] == 5 && comp.keptHome[3] < 0);
+    const DeckData own = storedDeck(comp, 1);
+    CHECK(own.layers[1].cells[2] == 9 && own.layers[1].activeColumn == 2 && own.layers[2].cells[2] == 9 && own.layers[2].activeColumn == -1);
+    std::set<std::uint32_t> ids;
+    const std::array<const Layer*, 4> rows = {&comp.layers[1], &comp.layers[2], &own.layers[1], &own.layers[2]};
+    for (const Layer* layer : rows) {
+        const size_t column = layer->cells[0] >= 0 ? 0 : 2;
+        ids.insert(layer->cellIds.value[column]);
+    }
+    CHECK(ids.size() == 4 && ids.count(0) == 0);
+    CHECK(selectDeck(comp, 0));
+    CHECK(comp.layers[1].cells[0] == 7 && comp.layers[2].cells[0] == 7 && comp.keptHome[1] < 0 && comp.keptHome[2] < 0);
+    CHECK(comp.decks[1].layers[1].cells[2] == 9 && comp.decks[1].layers[2].cells[2] == 9);
+}
+
 void testKeptLayersReturnHome() {
     Composition comp;
     comp.deckUsed[1] = true;
@@ -1373,6 +1611,11 @@ int main() {
     testCellPropertiesMoveWithColumns();
     testPilotsAndTargetsFollowLayers();
     testShowTargetsFollowShape();
+    testMovedDecksTakeTheirNumbersAlong();
+    testAPlannedStartIsNotRepeatedAfterAMove();
+    testWaitingLaunchesFollowTheirPlace();
+    testReferencesToARemovedPlaceComeBack();
+    testTheCopyOfAKeptLayerIsWhatYouSee();
     testKeptLayersReturnHome();
 #ifndef _WIN32
     testShowIsWrittenOnASmallStack();

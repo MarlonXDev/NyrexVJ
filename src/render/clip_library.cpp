@@ -7,6 +7,7 @@
 #include "core/clip_list.hpp"
 #include "core/generator_files.hpp"
 #include "core/library_gate.hpp"
+#include "core/name_index.hpp"
 #include "scene3d/material.hpp"
 
 #include <algorithm>
@@ -1695,17 +1696,8 @@ std::vector<std::string> externalMediaFiles() {
 }
 
 int clipIndexByName(const std::string& name) {
-    std::string lower = name;
-    std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    const std::vector<ClipDef>& library = clipLibrary();
-    for (size_t i = 0; i < library.size(); ++i) {
-        std::string candidate = library[i].name;
-        std::transform(candidate.begin(), candidate.end(), candidate.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-        if (candidate == lower) {
-            return static_cast<int>(i);
-        }
-    }
-    return -1;
+    static NameIndex index;
+    return index.find(clipLibrary(), name);
 }
 
 const std::string& clipVertexSource() {

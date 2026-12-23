@@ -171,7 +171,7 @@ void applySharedLayerOrder(Composition& comp, const std::vector<int>& from) {
 }
 
 void applyLayerOrder(Composition& comp, const std::vector<int>& from, int count, int removed = -1) {
-    std::vector<KeptLayer> held = releaseKeptLayers(comp);
+    const std::vector<KeptLayer> held = releaseKeptLayers(comp);
     for (std::array<Layer, kLayerCount>* set : everyLayerSet(comp)) {
         permute(*set, from);
         if (removed >= 0) {
@@ -180,16 +180,16 @@ void applyLayerOrder(Composition& comp, const std::vector<int>& from, int count,
     }
     permute(comp.audioMix.fx.layers, from);
     const std::vector<int> map = inverse(from);
-    std::vector<int> kept = map;
+    std::vector<int> routes = map;
     if (removed >= 0) {
-        kept[static_cast<size_t>(removed)] = -1;
+        routes[static_cast<size_t>(removed)] = -1;
         comp.audioMix.fx.layers.back() = AudioFxChainSettings{};
         if (comp.leadLayer == removed) {
             comp.leadLayer = -1;
         }
     }
     for (std::array<Layer, kLayerCount>* set : everyLayerSet(comp)) {
-        followRouteCells(*set, kept);
+        followRouteCells(*set, routes);
     }
     forEachDeckGroups(comp, [&map](std::array<LayerGroup, kGroupCount>& groups) {
         for (LayerGroup& group : groups) {
@@ -198,11 +198,14 @@ void applyLayerOrder(Composition& comp, const std::vector<int>& from, int count,
     });
     applySharedLayerOrder(comp, from);
     permuteIds(comp.order.layers, from);
-    std::erase_if(held, [removed](const KeptLayer& item) { return item.layer == removed; });
-    for (KeptLayer& item : held) {
-        item.layer = movedIndex(map, item.layer);
+    std::vector<KeptLayer> kept;
+    for (size_t l = 0; l < from.size(); ++l) {
+        const auto source = std::find_if(held.begin(), held.end(), [&from, l](const KeptLayer& item) { return item.layer == from[l]; });
+        if (source != held.end() && source->layer != removed) {
+            kept.push_back({static_cast<int>(l), source->home});
+        }
     }
-    returnKeptLayers(comp, held);
+    returnKeptLayers(comp, kept);
     comp.layerCount = std::clamp(count, 1, kLayerCount);
 }
 
@@ -256,12 +259,20 @@ void applySharedColumnOrder(Composition& comp, const std::vector<int>& from) {
 void applySharedDeckOrder(Composition& comp, const std::vector<int>& from) {
     permute(comp.deckColors, from);
     permute(comp.deckClosed, from);
-    const std::vector<int> map = inverse(from);
+    ShapeChange change;
+    change.decks = inverse(from);
     for (Knob& knob : comp.modulators.knobs) {
         if (knob.scope == KnobScope::Deck) {
-            knob.scopeIndex = movedIndex(map, knob.scopeIndex);
+            knob.scopeIndex = movedIndex(change.decks, knob.scopeIndex);
+        }
+        for (KnobBinding& binding : knob.bindings) {
+            binding.target = renumberTarget(binding.target, change);
         }
     }
+    for (TargetAnimation& item : comp.animations) {
+        item.target = renumberTarget(item.target, change);
+    }
+    renumberLineUpDecks(comp.lineup, change.decks);
 }
 
 int placeAfter(std::span<const std::uint32_t> before, std::span<const std::uint32_t> after, int index) {
@@ -363,7 +374,7 @@ void applyColumnOrder(Composition& comp, const std::vector<int>& from, int count
 
 int spareColumn(Composition& comp) {
     const std::vector<std::array<Layer, kLayerCount>*> sets = everyLayerSet(comp);
-    for (int c = kColumnCount - 1; c >= comp.columnCount; --c) {
+    for (int c = comp.columnCount; c < kColumnCount; ++c) {
         const bool filled = std::any_of(sets.begin(), sets.end(), [c](const std::array<Layer, kLayerCount>* set) {
             return std::any_of(set->begin(), set->end(), [c](const Layer& layer) { return layer.cells[static_cast<size_t>(c)] >= 0; });
         });
@@ -397,7 +408,8 @@ ShapeChange followShape(const Composition& comp, ShapeWatch& watch) {
     if (watch.ready && watch.order.epoch == comp.order.epoch) {
         change.layers = movedIds(watch.order.layers, comp.order.layers);
         change.columns = movedIds(watch.order.columns, comp.order.columns);
-        if (watch.deck == comp.activeDeck) {
+        change.decks = movedIds(watch.order.decks, comp.order.decks);
+        if (movedIndex(change.decks, watch.deck) == comp.activeDeck) {
             for (int l = 0; l < kLayerCount; ++l) {
                 const std::array<std::uint32_t, kColumnCount>& before = watch.cells[static_cast<size_t>(l)].value;
                 if (change.layers.empty() && change.columns.empty() && before == cells[static_cast<size_t>(l)].value) {
@@ -422,7 +434,9 @@ ShapeChange followShape(const Composition& comp, ShapeWatch& watch) {
                     }
                 }
             }
-            std::erase_if(change.cells, [&comp](const CellMove& move) { return cellUsedInOtherDeck(comp, move.fromLayer, move.fromColumn); });
+            for (CellMove& move : change.cells) {
+                move.usedElsewhere = cellUsedInOtherDeck(comp, move.fromLayer, move.fromColumn);
+            }
         }
     }
     watch.ready = true;
@@ -432,12 +446,30 @@ ShapeChange followShape(const Composition& comp, ShapeWatch& watch) {
     return change;
 }
 
+void followCell(const ShapeChange& change, int& layer, int& column, bool ownDeckOnly) {
+    layer = movedIndex(change.layers, layer);
+    column = movedIndex(change.columns, column);
+    for (const CellMove& move : change.cells) {
+        if (move.fromLayer == layer && move.fromColumn == column && (ownDeckOnly || !move.usedElsewhere)) {
+            layer = move.toLayer;
+            column = move.toColumn;
+            return;
+        }
+    }
+}
+
 std::string renumberTarget(const std::string& target, const ShapeChange& change) {
     static const std::string soundPrefix = "sound/layer/";
     const bool sound = target.compare(0, soundPrefix.size(), soundPrefix) == 0;
     const std::string layerPrefix = sound ? soundPrefix : "layer/";
     static const std::string columnPrefix = "column/";
+    static const std::string deckPrefix = "deck/";
     static const std::string clipPart = "/clip/";
+    if (target.compare(0, deckPrefix.size(), deckPrefix) == 0) {
+        size_t at = deckPrefix.size();
+        int number = 0;
+        return readNumber(target, at, number) && at == target.size() ? deckPrefix + std::to_string(movedIndex(change.decks, number - 1) + 1) : target;
+    }
     if (target.compare(0, columnPrefix.size(), columnPrefix) == 0) {
         size_t at = columnPrefix.size();
         int number = 0;
@@ -454,24 +486,15 @@ std::string renumberTarget(const std::string& target, const ShapeChange& change)
     if (!readNumber(target, at, layer) || at >= target.size() || target[at] != '/') {
         return target;
     }
-    int movedLayer = movedIndex(change.layers, layer - 1);
-    if (sound || target.compare(at, clipPart.size(), clipPart) != 0) {
-        return layerPrefix + std::to_string(movedLayer + 1) + target.substr(at);
-    }
     size_t end = at + clipPart.size();
     int column = 0;
-    if (!readNumber(target, end, column) || end != target.size()) {
-        return layerPrefix + std::to_string(movedLayer + 1) + target.substr(at);
+    if (sound || target.compare(at, clipPart.size(), clipPart) != 0 || !readNumber(target, end, column) || end != target.size()) {
+        return layerPrefix + std::to_string(movedIndex(change.layers, layer - 1) + 1) + target.substr(at);
     }
-    int movedColumn = movedIndex(change.columns, column - 1);
-    for (const CellMove& move : change.cells) {
-        if (move.fromLayer == movedLayer && move.fromColumn == movedColumn) {
-            movedLayer = move.toLayer;
-            movedColumn = move.toColumn;
-            break;
-        }
-    }
-    return layerPrefix + std::to_string(movedLayer + 1) + clipPart + std::to_string(movedColumn + 1);
+    --layer;
+    --column;
+    followCell(change, layer, column, false);
+    return layerPrefix + std::to_string(layer + 1) + clipPart + std::to_string(column + 1);
 }
 
 int layerAfter(const ShapeOrder& before, const ShapeOrder& after, int layer) {
@@ -506,6 +529,7 @@ void restoreShapeOrder(Composition& comp, const ShapeOrder& order) {
         }
         if (!columns.empty()) {
             applySharedColumnOrder(comp, columns);
+            renumberLineUpColumns(comp.lineup, inverse(columns));
         }
         if (!decks.empty()) {
             applySharedDeckOrder(comp, decks);
@@ -539,7 +563,7 @@ bool insertLayer(Composition& comp, int at) {
         return false;
     }
     std::vector<int> from = identity(kLayerCount);
-    for (int i = kLayerCount - 1; i > at; --i) {
+    for (int i = comp.layerCount; i > at; --i) {
         from[static_cast<size_t>(i)] = i - 1;
     }
     from[static_cast<size_t>(at)] = -1;
@@ -553,12 +577,13 @@ bool duplicateLayer(Composition& comp, int at) {
         return false;
     }
     std::vector<int> from = identity(kLayerCount);
-    for (int i = kLayerCount - 1; i > at; --i) {
+    for (int i = comp.layerCount; i > at; --i) {
         from[static_cast<size_t>(i)] = i - 1;
     }
     from[static_cast<size_t>(at + 1)] = at;
-    std::vector<std::array<Layer, kLayerCount>*> sets = everyLayerSet(comp);
     applyLayerOrder(comp, from, comp.layerCount + 1);
+    std::vector<std::array<Layer, kLayerCount>*> sets = everyLayerSet(comp);
+    sets.push_back(&comp.decks[static_cast<size_t>(comp.activeDeck)].layers);
     for (std::array<Layer, kLayerCount>* set : sets) {
         Layer& copy = (*set)[static_cast<size_t>(at + 1)];
         copy.activeColumn = -1;
@@ -678,11 +703,6 @@ bool insertDeck(Composition& comp, int at) {
     for (KeptLayer& item : held) {
         item.home += item.home >= at ? 1 : 0;
     }
-    std::vector<int> decks = identity(kDeckCount);
-    for (int& deck : decks) {
-        deck += deck >= at ? 1 : 0;
-    }
-    renumberLineUpDecks(comp.lineup, decks);
     returnKeptLayers(comp, held);
     return true;
 }
@@ -706,7 +726,6 @@ bool moveDeck(Composition& comp, int from, int to) {
     for (KeptLayer& item : held) {
         item.home = map[static_cast<size_t>(item.home)];
     }
-    renumberLineUpDecks(comp.lineup, map);
     returnKeptLayers(comp, held);
     return true;
 }

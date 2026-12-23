@@ -82,6 +82,15 @@ public:
         redo_.clear();
     }
 
+    template <typename Change>
+    void rewrite(Change change) {
+        for (std::deque<T>* steps : {&undo_, &redo_}) {
+            for (T& step : *steps) {
+                change(step);
+            }
+        }
+    }
+
     void record(const T& before) {
         undo_.push_back(before);
         while (undo_.size() > depth_) {

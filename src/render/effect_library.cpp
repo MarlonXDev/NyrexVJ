@@ -11,6 +11,7 @@
 #include <sstream>
 
 #include "core/library_gate.hpp"
+#include "core/name_index.hpp"
 #include "core/node_compile.hpp"
 #include "core/node_files.hpp"
 #include "core/plugin_config.hpp"
@@ -1238,17 +1239,8 @@ IsfScan refreshIsfEffects() {
 }
 
 int effectIndexByName(const std::string& name) {
-    std::string lower = name;
-    std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    const std::vector<EffectDef>& library = effectLibrary();
-    for (size_t i = 0; i < library.size(); ++i) {
-        std::string candidate = library[i].name;
-        std::transform(candidate.begin(), candidate.end(), candidate.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-        if (candidate == lower) {
-            return static_cast<int>(i);
-        }
-    }
-    return -1;
+    static NameIndex index;
+    return index.find(effectLibrary(), name);
 }
 
 void setEffect(EffectSlot& slot, int effectIndex) {

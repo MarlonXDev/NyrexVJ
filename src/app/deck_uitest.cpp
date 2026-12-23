@@ -7,6 +7,7 @@
 #include "core/preset.hpp"
 #include "core/utf.hpp"
 #include "render/clip_library.hpp"
+#include "render/effect_library.hpp"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -27,6 +28,7 @@ namespace {
 namespace fs = std::filesystem;
 
 constexpr const char* kShow = "Bühne Uitest";
+constexpr const char* kFullShow = "Volle Show Uitest";
 
 struct DeckTestState {
     std::unique_ptr<Composition> saved;
@@ -393,6 +395,65 @@ void App::buildDeckTest(const std::function<void(const std::string&)>& shot) {
     });
     add(nullptr, 20);
     shot("deck-from-folder");
+
+    add([this]() {
+        Composition& comp = engine_.comp;
+        comp.deckUsed[1] = true;
+        LineUpEntry entry;
+        entry.name = "DJ with a deck";
+        entry.deck = 1;
+        addLineUpEntry(comp.lineup, entry);
+        history_.checkpoint(comp);
+        prepareDeckNumber(1);
+        moveDeckTo(1, 5);
+    }, 4, nullptr, [this, record]() {
+        const std::vector<LineUpEntry>& entries = engine_.comp.lineup.entries;
+        record("a DJ and the preparation keep their deck when its tab is moved", !entries.empty() && entries.back().deck == 5 && engine_.preparedDeck() == 5, "line-up " + std::to_string(entries.empty() ? -1 : entries.back().deck + 1) + ", prepared " + std::to_string(engine_.preparedDeck() + 1));
+    });
+    add([this]() { undoEdit(); }, 4, nullptr, [this, record]() {
+        const std::vector<LineUpEntry>& entries = engine_.comp.lineup.entries;
+        record("undo of the move takes both back", !entries.empty() && entries.back().deck == 1 && engine_.preparedDeck() == 1, "line-up " + std::to_string(entries.empty() ? -1 : entries.back().deck + 1) + ", prepared " + std::to_string(engine_.preparedDeck() + 1));
+        prepareDeckNumber(-1);
+    });
+
+    const auto loading = std::make_shared<std::pair<double, double>>();
+    add([this, loading]() {
+        auto full = std::make_unique<Composition>();
+        full->layerCount = kLayerCount;
+        full->columnCount = kColumnCount;
+        const int clips = static_cast<int>(clipLibrary().size());
+        const int effects = static_cast<int>(effectLibrary().size());
+        for (int d = 0; d < kDeckCount; ++d) {
+            full->deckUsed[static_cast<size_t>(d)] = true;
+            std::array<Layer, kLayerCount>& layers = d == full->activeDeck ? full->layers : full->decks[static_cast<size_t>(d)].layers;
+            for (int l = 0; l < kLayerCount; ++l) {
+                Layer& layer = layers[static_cast<size_t>(l)];
+                layer.triggerFirst = false;
+                for (int c = 0; c < kColumnCount; ++c) {
+                    layer.setCell(static_cast<size_t>(c), (d * 31 + l * 7 + c) % clips);
+                    layer.playback[static_cast<size_t>(c)].speed = 1.25f;
+                }
+                for (int e = 0; e < 3; ++e) {
+                    setEffect(layer.fx[static_cast<size_t>(e)], (d + l + e) % effects);
+                    layer.fx[static_cast<size_t>(e)].enabled = false;
+                }
+            }
+        }
+        std::string error;
+        saveUserPresetText(kFullShow, compositionToJson(*full), error);
+        history_.checkpoint(engine_.comp);
+        const double start = steadyNowSeconds();
+        loadPresetByName(kFullShow);
+        loading->first = (steadyNowSeconds() - start) * 1000.0;
+        const double step = steadyNowSeconds();
+        history_.checkpoint(engine_.comp);
+        loading->second = (steadyNowSeconds() - step) * 1000.0;
+    }, 4, nullptr, [this, record, loading]() {
+        const bool there = engine_.comp.layerCount == kLayerCount && engine_.comp.decks[15].layers[15].cells[31] >= 0;
+        record("a show with 16 full decks is loaded without a long stop", there && loading->first < 3000.0, std::to_string(static_cast<int>(loading->first)) + " ms, the step for undo " + std::to_string(static_cast<int>(loading->second)) + " ms");
+        deleteUserPreset(kFullShow);
+        undoEdit();
+    });
 
     add([this, state]() {
         std::error_code ec;

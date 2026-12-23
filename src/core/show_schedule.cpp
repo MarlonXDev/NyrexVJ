@@ -1,5 +1,7 @@
 #include "core/show_schedule.hpp"
 
+#include "core/composition_shape.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -123,6 +125,18 @@ int nextPlannedIndex(const std::vector<PlannedColumn>& plan, double daySeconds) 
         }
     }
     return best;
+}
+
+std::uint32_t plannedNumber(int deck, int column) {
+    return static_cast<std::uint32_t>(deck * kColumnCount + column + 1);
+}
+
+std::uint32_t movedPlannedNumber(std::uint32_t number, const ShapeChange& change) {
+    const int place = static_cast<int>(number) - 1;
+    if (place < 0 || place >= kDeckCount * kColumnCount) {
+        return number;
+    }
+    return plannedNumber(movedIndex(change.decks, place / kColumnCount), movedIndex(change.columns, place % kColumnCount));
 }
 
 }

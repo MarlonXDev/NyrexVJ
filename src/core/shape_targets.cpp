@@ -16,10 +16,6 @@ bool follow(std::string& target, const ShapeChange& change) {
     return true;
 }
 
-int movedIndex(const std::vector<int>& map, int index) {
-    return index >= 0 && index < static_cast<int>(map.size()) && map[static_cast<size_t>(index)] >= 0 ? map[static_cast<size_t>(index)] : index;
-}
-
 bool followColumnBlock(std::string& source, const ShapeChange& change) {
     const int column = std::atoi(source.c_str());
     if (column < 1 || column > kColumnCount) {

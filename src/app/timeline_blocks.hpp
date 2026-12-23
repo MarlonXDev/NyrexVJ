@@ -1,6 +1,7 @@
 #pragma once
 
 #include "control/timeline_system.hpp"
+#include "core/composition_shape.hpp"
 #include "core/timeline_follow.hpp"
 #include "render/engine.hpp"
 
@@ -17,6 +18,7 @@ public:
 
     bool update(const ShowTimeline& timeline, const FollowTick& tick, bool live);
     void clear();
+    void followShape(const ShapeChange& change);
     void beforeCue() override;
     void afterCue(double late) override;
     double wall() const { return wall_; }

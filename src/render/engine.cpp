@@ -4757,6 +4757,9 @@ void Engine::followShape(const ShapeChange& change) {
         move(guestStarted_);
         move(faderOpacity_);
         move(triggerCounts_);
+        move(drives_);
+        move(drivenBeats_);
+        move(heldLayers_);
         autopilot_.moveLayers(change.layers);
     }
     if (!change.columns.empty()) {

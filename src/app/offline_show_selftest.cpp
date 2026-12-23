@@ -635,6 +635,7 @@ private:
         compareLive("A loop inside a clip block moves the clip back", last_, {kClipArea}, true);
         setLoop(timeline, false, 0.0, 0.0);
         checkDeckSwitch();
+        checkMovedShape();
         runner.stop();
         app_.setTimelineEnabled(false);
         app_.frame(kFrame, false);
@@ -685,6 +686,51 @@ private:
         liveFrame();
         liveFrame();
         check_(plays() && looseThings(engine_.comp.layers) == before, "Blocks go on after another show was loaded", std::to_string(looseThings(engine_.comp.layers)));
+    }
+
+    void checkMovedShape() {
+        TimelineRunner& runner = app_.timelineSystem().runner();
+        const std::vector<TimelineTrack>& tracks = app_.timelineSystem().timeline().tracks;
+        const auto loose = [this](size_t layer) {
+            const Layer& item = engine_.comp.layers[layer];
+            return item.activeColumn >= 0 && item.guestOf[static_cast<size_t>(item.activeColumn)] == Engine::kLooseGuest;
+        };
+        const auto rest = [this]() {
+            for (int i = 0; i < 3; ++i) {
+                last_ = liveFrame();
+            }
+        };
+        engine_.comp.layerCount = std::max(engine_.comp.layerCount, 5);
+        engine_.comp.columnCount = std::max(engine_.comp.columnCount, 6);
+        runner.pause();
+        runner.seek(1.5);
+        waitForVideo();
+        const int things = looseThings(engine_.comp.layers);
+        const std::uint32_t clipStarts = engine_.triggerCount(0);
+        const std::uint32_t videoStarts = engine_.triggerCount(1);
+        const bool swapped = loose(0) && loose(1) && moveLayer(engine_.comp, 0, 3);
+        rest();
+        check_(swapped && loose(3) && loose(0) && engine_.triggerCount(3) == clipStarts && engine_.triggerCount(0) == videoStarts && tracks[0].target == 4 && tracks[1].target == 1 && looseThings(engine_.comp.layers) == things, "A moved layer keeps its running block without a new start", std::to_string(engine_.triggerCount(3) - clipStarts) + " starts, track on layer " + std::to_string(tracks[0].target));
+        compareLive("A moved layer shows the same moment of its block", last_, {kClipArea}, true);
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(120));
+        runner.seek(6.5);
+        rest();
+        const std::uint32_t columnStarts = engine_.triggerCount(1);
+        const bool shifted = engine_.comp.layers[1].activeColumn == 1 && moveColumn(engine_.comp, 1, 4);
+        rest();
+        check_(shifted && engine_.comp.layers[1].activeColumn == 4 && engine_.triggerCount(1) == columnStarts && tracks[4].blocks[0].source == "5", "A moved column keeps its running block without a new start", std::to_string(engine_.triggerCount(1) - columnStarts) + " starts, column " + tracks[4].blocks[0].source);
+        compareLive("A moved column shows the same moment of its block", last_, {kColumnArea}, false);
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(120));
+        runner.seek(1.5);
+        rest();
+        const bool gone = loose(3) && removeLayer(engine_.comp, 3);
+        rest();
+        check_(gone && !loose(3), "The block of a removed layer does not start on the layer behind it", std::to_string(looseThings(engine_.comp.layers)));
+        engine_.applyComposition(comp_);
+        app_.timelineSystem().apply(doc_, app_.syncSystem());
+        rest();
     }
 
     void savePictures() {

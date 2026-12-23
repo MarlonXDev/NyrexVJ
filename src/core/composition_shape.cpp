@@ -139,10 +139,6 @@ bool readNumber(const std::string& text, size_t& at, int& number) {
     return at > start;
 }
 
-int mapped(const std::vector<int>& map, int index) {
-    return index >= 0 && index < static_cast<int>(map.size()) && map[static_cast<size_t>(index)] >= 0 ? map[static_cast<size_t>(index)] : index;
-}
-
 void applySharedLayerOrder(Composition& comp, const std::vector<int>& from) {
     permute(comp.audioMix.layers, from);
     const std::vector<int> map = inverse(from);
@@ -198,7 +194,7 @@ void applyLayerOrder(Composition& comp, const std::vector<int>& from, int count,
     permuteIds(comp.order.layers, from);
     std::erase_if(held, [removed](const KeptLayer& item) { return item.layer == removed; });
     for (KeptLayer& item : held) {
-        item.layer = mapped(map, item.layer);
+        item.layer = movedIndex(map, item.layer);
     }
     returnKeptLayers(comp, held);
     comp.layerCount = std::clamp(count, 1, kLayerCount);
@@ -347,6 +343,10 @@ std::vector<int> identity(int size) {
 
 }
 
+int movedIndex(const std::vector<int>& map, int index) {
+    return index >= 0 && index < static_cast<int>(map.size()) && map[static_cast<size_t>(index)] >= 0 ? map[static_cast<size_t>(index)] : index;
+}
+
 ShapeChange followShape(const Composition& comp, ShapeWatch& watch) {
     ShapeChange change;
     std::array<CellIds, kLayerCount> cells;
@@ -367,7 +367,7 @@ ShapeChange followShape(const Composition& comp, ShapeWatch& watch) {
                     if (id == 0) {
                         continue;
                     }
-                    const CellMove expected{mapped(change.layers, l), mapped(change.columns, c), 0, 0};
+                    const CellMove expected{movedIndex(change.layers, l), movedIndex(change.columns, c), 0, 0};
                     if (cells[static_cast<size_t>(expected.fromLayer)].value[static_cast<size_t>(expected.fromColumn)] == id) {
                         continue;
                     }
@@ -403,7 +403,7 @@ std::string renumberTarget(const std::string& target, const ShapeChange& change)
         if (!readNumber(target, at, number) || (at < target.size() && target[at] != '/')) {
             return target;
         }
-        return columnPrefix + std::to_string(mapped(change.columns, number - 1) + 1) + target.substr(at);
+        return columnPrefix + std::to_string(movedIndex(change.columns, number - 1) + 1) + target.substr(at);
     }
     if (target.compare(0, layerPrefix.size(), layerPrefix) != 0) {
         return target;
@@ -413,7 +413,7 @@ std::string renumberTarget(const std::string& target, const ShapeChange& change)
     if (!readNumber(target, at, layer) || at >= target.size() || target[at] != '/') {
         return target;
     }
-    int movedLayer = mapped(change.layers, layer - 1);
+    int movedLayer = movedIndex(change.layers, layer - 1);
     if (sound || target.compare(at, clipPart.size(), clipPart) != 0) {
         return layerPrefix + std::to_string(movedLayer + 1) + target.substr(at);
     }
@@ -422,7 +422,7 @@ std::string renumberTarget(const std::string& target, const ShapeChange& change)
     if (!readNumber(target, end, column) || end != target.size()) {
         return layerPrefix + std::to_string(movedLayer + 1) + target.substr(at);
     }
-    int movedColumn = mapped(change.columns, column - 1);
+    int movedColumn = movedIndex(change.columns, column - 1);
     for (const CellMove& move : change.cells) {
         if (move.fromLayer == movedLayer && move.fromColumn == movedColumn) {
             movedLayer = move.toLayer;

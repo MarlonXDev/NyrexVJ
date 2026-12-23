@@ -48,6 +48,7 @@ struct ShapeWatch {
 };
 
 ShapeChange followShape(const Composition& comp, ShapeWatch& watch);
+int movedIndex(const std::vector<int>& map, int index);
 std::string renumberTarget(const std::string& target, const ShapeChange& change);
 void restoreShapeOrder(Composition& comp, const ShapeOrder& order);
 int layerAfter(const ShapeOrder& before, const ShapeOrder& after, int layer);

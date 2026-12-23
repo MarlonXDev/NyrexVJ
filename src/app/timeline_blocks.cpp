@@ -57,6 +57,17 @@ void forget(Run& run) {
     run.follower = follower;
 }
 
+template <class Item>
+std::array<Item, kLayerCount> placed(const std::array<Item, kLayerCount>& items, const std::vector<int>& map) {
+    std::array<Item, kLayerCount> after{};
+    for (size_t i = 0; i < items.size() && i < map.size(); ++i) {
+        if (map[i] >= 0) {
+            after[static_cast<size_t>(map[i])] = items[i];
+        }
+    }
+    return after;
+}
+
 int looseSlot(EffectChain& chain, int rank) {
     int seen = 0;
     for (int s = 0; s < kMaxEffectSlots; ++s) {
@@ -383,6 +394,34 @@ void TimelineBlocks::clear() {
     tidyEffects();
     clock_.reset();
     idle_ = true;
+}
+
+void TimelineBlocks::followShape(const ShapeChange& change) {
+    if (!change.layers.empty()) {
+        const std::array<LayerRun, kLayerCount> before = layers_;
+        layers_ = placed(before, change.layers);
+        for (size_t l = 0; l < before.size() && l < change.layers.size(); ++l) {
+            if (change.layers[l] < 0 && layers_[l].block == 0) {
+                layers_[l] = before[l];
+                layers_[l].column = -1;
+            }
+        }
+        ours_ = placed(ours_, change.layers);
+        for (EffectRun& run : effects_) {
+            run.target = run.target >= 1 ? movedIndex(change.layers, run.target - 1) + 1 : run.target;
+        }
+        for (ColumnRun& run : columns_) {
+            run.started = placed(run.started, change.layers);
+            run.stamps = placed(run.stamps, change.layers);
+            run.clocks = placed(run.clocks, change.layers);
+        }
+    }
+    for (LayerRun& run : layers_) {
+        run.column = movedIndex(change.columns, run.column);
+    }
+    for (ColumnRun& run : columns_) {
+        run.column = movedIndex(change.columns, run.column);
+    }
 }
 
 void TimelineBlocks::beforeCue() {

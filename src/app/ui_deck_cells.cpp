@@ -36,10 +36,6 @@ bool deckHasClips(const std::array<Layer, kLayerCount>& layers) {
     return std::any_of(layers.begin(), layers.end(), [](const Layer& layer) { return firstFilledColumn(layer) >= 0; });
 }
 
-int movedIndex(const std::vector<int>& map, int index) {
-    return index >= 0 && index < static_cast<int>(map.size()) && map[static_cast<size_t>(index)] >= 0 ? map[static_cast<size_t>(index)] : index;
-}
-
 }
 
 bool App::deckFocused() const {
@@ -65,13 +61,7 @@ void App::followShowTargets(const ShapeChange& change) {
     if (renumberDjLibrary(library, change)) {
         djShow_.setLibrary(library);
     }
-    for (BlockRun& run : blockRuns_) {
-        run.layer = movedIndex(change.layers, run.layer);
-        run.column = movedIndex(change.columns, run.column);
-        if (run.fxTarget >= 1) {
-            run.fxTarget = movedIndex(change.layers, run.fxTarget - 1) + 1;
-        }
-    }
+    timelineBlocks_.followShape(change);
 }
 
 bool App::refuseHeldCell(const Layer& layer, int column) {

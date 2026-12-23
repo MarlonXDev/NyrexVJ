@@ -7548,7 +7548,8 @@ float Engine::strobeLight(int key, const strobe::Settings& settings) {
     const int place = instance % perSet;
     const int row = !clip && place >= kClipChainBase ? place - kClipChainBase : place;
     const bool preview = preparedPass_ || (clip ? instance == kPreviewInstance || instance == kMonitorInstance : key >= static_cast<int>(feedback_.size()));
-    const bool hidden = instance / perSet == feedbackSet_ && row < kLayerCount && !layerVisible(effective_[static_cast<size_t>(row)].opacity);
+    const bool live = clip ? instance < kLayerCount : instance / perSet == feedbackSet_;
+    const bool hidden = live && row < kLayerCount && !layerVisible(effective_[static_cast<size_t>(row)].opacity);
     if (preview || hidden) {
         return strobe::step(strobes_[key], settings, input);
     }

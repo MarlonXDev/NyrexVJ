@@ -5,12 +5,261 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
-#include <cstring>
+#include <condition_variable>
+#include <mutex>
+#include <system_error>
+#include <thread>
 
 namespace nvj {
 
+namespace {
+
+constexpr auto kRefillPause = std::chrono::milliseconds(10);
+
+}
+
+struct ClipAudioFeeder::Lane {
+    struct Piece {
+        std::array<float, kVoiceChunkFrames * 2> data{};
+        size_t frames = 0;
+        double startTimeline = 0.0;
+        bool end = false;
+        unsigned loops = 0;
+    };
+
+    Lane(AudioVoice& target, SourceFactory open) : voice(&target), factory(std::move(open)) {}
+
+    bool serve();
+    void run();
+    void close();
+
+    mutable std::mutex mutex;
+    std::condition_variable wake;
+    std::condition_variable left;
+    AudioVoice* voice;
+    SourceFactory factory;
+    FeedCommand wanted;
+    FeedStatus status;
+    bool stopping = false;
+    bool running = false;
+    std::thread thread;
+
+private:
+    bool flush();
+    void apply(const FeedCommand& command);
+    bool openFile(const std::string& path);
+    void place(double seconds);
+    bool fill();
+    bool hungry();
+    void decode();
+    bool handOver();
+
+    FeedCommand applied;
+    bool hasApplied = false;
+    std::unique_ptr<AudioFileSource> source;
+    std::string openedPath;
+    bool ended = false;
+    uint32_t generation = 0;
+    size_t written = 0;
+    Piece piece;
+};
+
+bool ClipAudioFeeder::Lane::flush() {
+    const std::lock_guard<std::mutex> lock(mutex);
+    if (voice == nullptr) {
+        return false;
+    }
+    generation = voice->generation() + 1;
+    voice->setGeneration(generation);
+    written = 0;
+    return true;
+}
+
+bool ClipAudioFeeder::Lane::openFile(const std::string& path) {
+    SourceFactory open;
+    {
+        const std::lock_guard<std::mutex> lock(mutex);
+        open = factory;
+    }
+    source.reset();
+    openedPath = path;
+    std::string error;
+    source = open(path, error);
+    if (source && !source->ok()) {
+        source.reset();
+    }
+    const std::lock_guard<std::mutex> lock(mutex);
+    if (wanted.path != path) {
+        return false;
+    }
+    applied = wanted;
+    if (!source) {
+        ended = true;
+        status.failed = true;
+        status.error = error.empty() ? "the file could not be opened" : error;
+        return false;
+    }
+    const AudioFileInfo& info = source->info();
+    status.open = true;
+    status.failed = false;
+    status.error.clear();
+    status.duration = info.duration;
+    status.sampleRate = info.sampleRate;
+    status.channels = info.channels;
+    status.codec = info.codec;
+    return true;
+}
+
+void ClipAudioFeeder::Lane::place(double seconds) {
+    const bool placed = source->seek(std::max(seconds, 0.0));
+    ended = !placed;
+    const std::lock_guard<std::mutex> lock(mutex);
+    if (wanted.path != openedPath) {
+        return;
+    }
+    status.ended = false;
+    status.failed = !placed;
+    status.error = placed ? std::string() : std::string("the sound could not be positioned");
+    status.seeks += placed ? 1 : 0;
+}
+
+void ClipAudioFeeder::Lane::apply(const FeedCommand& command) {
+    applied = command;
+    hasApplied = true;
+    ended = false;
+    if (!flush()) {
+        return;
+    }
+    if (command.path.empty()) {
+        source.reset();
+        openedPath.clear();
+        return;
+    }
+    if ((!source || openedPath != command.path) && !openFile(command.path)) {
+        return;
+    }
+    place(applied.startSeconds);
+}
+
+void ClipAudioFeeder::Lane::decode() {
+    const bool ranged = applied.loop && applied.loopOut > applied.loopIn + 0.01;
+    const double limit = ranged ? applied.loopOut : applied.endAt;
+    const double tiny = 0.5 / static_cast<double>(kClipAudioRate);
+    piece.frames = 0;
+    piece.end = false;
+    piece.loops = 0;
+    piece.startTimeline = source->position();
+    int wraps = 0;
+    size_t filledAtWrap = static_cast<size_t>(-1);
+    while (piece.frames < kVoiceChunkFrames) {
+        size_t want = kVoiceChunkFrames - piece.frames;
+        if (limit > 0.0) {
+            const double remaining = limit - source->position();
+            want = remaining <= tiny ? 0 : std::min<size_t>(want, static_cast<size_t>(std::ceil(remaining * static_cast<double>(kClipAudioRate))));
+        }
+        size_t got = 0;
+        if (want > 0) {
+            got = source->read(piece.data.data() + piece.frames * 2, want);
+            piece.frames += got;
+        }
+        const bool reachedLimit = limit > 0.0 && source->position() >= limit - tiny;
+        const bool exhausted = (want > 0 && got < want) || source->atEnd();
+        if (!reachedLimit && !exhausted) {
+            continue;
+        }
+        const bool again = applied.loop && piece.frames != filledAtWrap && ++wraps <= 6;
+        filledAtWrap = piece.frames;
+        if (!again || !source->seek(ranged ? applied.loopIn : 0.0)) {
+            piece.end = true;
+            break;
+        }
+        ++piece.loops;
+    }
+    std::fill(piece.data.begin() + static_cast<std::ptrdiff_t>(piece.frames * 2), piece.data.end(), 0.0f);
+}
+
+bool ClipAudioFeeder::Lane::hungry() {
+    const std::lock_guard<std::mutex> lock(mutex);
+    return voice != nullptr && !stopping && wanted.serial == applied.serial && std::min(voice->chunksQueued(), written) < kTargetChunks && voice->beginWrite() != nullptr;
+}
+
+bool ClipAudioFeeder::Lane::handOver() {
+    const std::lock_guard<std::mutex> lock(mutex);
+    VoiceChunk* chunk = voice != nullptr ? voice->beginWrite() : nullptr;
+    if (chunk == nullptr) {
+        return false;
+    }
+    chunk->generation = generation;
+    chunk->frames = static_cast<uint32_t>(piece.frames);
+    chunk->end = piece.end;
+    chunk->startTimeline = piece.startTimeline;
+    std::copy(piece.data.begin(), piece.data.end(), chunk->data);
+    voice->commitWrite();
+    ++written;
+    if (wanted.path == openedPath) {
+        ++status.chunks;
+        status.loops += piece.loops;
+        status.ended = piece.end;
+    }
+    return true;
+}
+
+bool ClipAudioFeeder::Lane::fill() {
+    bool worked = false;
+    while (source && !ended && hungry()) {
+        decode();
+        if (!handOver()) {
+            break;
+        }
+        ended = piece.end;
+        worked = true;
+    }
+    return worked;
+}
+
+bool ClipAudioFeeder::Lane::serve() {
+    FeedCommand command;
+    bool fresh = false;
+    {
+        const std::lock_guard<std::mutex> lock(mutex);
+        fresh = !hasApplied || wanted.serial != applied.serial;
+        if (fresh) {
+            command = wanted;
+        }
+    }
+    if (fresh) {
+        apply(command);
+    }
+    return fill() || fresh;
+}
+
+void ClipAudioFeeder::Lane::close() {
+    source.reset();
+    openedPath.clear();
+    hasApplied = false;
+}
+
+void ClipAudioFeeder::Lane::run() {
+    for (;;) {
+        const bool worked = serve();
+        std::unique_lock<std::mutex> lock(mutex);
+        const auto called = [this]() { return stopping || wanted.serial != applied.serial; };
+        if (!worked && source && !ended) {
+            wake.wait_for(lock, kRefillPause, called);
+        } else if (!worked) {
+            wake.wait(lock, called);
+        }
+        if (stopping) {
+            return;
+        }
+    }
+}
+
 ClipAudioFeeder::ClipAudioFeeder(ClipAudioMixer& mixer) : mixer_(mixer) {
     factory_ = [](const std::string& path, std::string& error) { return openAudioSource(path, error); };
+    for (int layer = 0; layer < kSoundLanes; ++layer) {
+        lanes_[static_cast<size_t>(layer)] = std::make_shared<Lane>(mixer_.voice(layer), factory_);
+    }
 }
 
 ClipAudioFeeder::~ClipAudioFeeder() {
@@ -18,224 +267,124 @@ ClipAudioFeeder::~ClipAudioFeeder() {
 }
 
 void ClipAudioFeeder::setSourceFactory(SourceFactory factory) {
-    std::lock_guard<std::mutex> lock(mutex_);
     factory_ = std::move(factory);
+    for (const std::shared_ptr<Lane>& lane : lanes_) {
+        const std::lock_guard<std::mutex> lock(lane->mutex);
+        lane->factory = factory_;
+    }
+}
+
+void ClipAudioFeeder::launch(const std::shared_ptr<Lane>& lane) {
+    {
+        const std::lock_guard<std::mutex> lock(lane->mutex);
+        if (lane->running) {
+            return;
+        }
+        lane->running = true;
+    }
+    if (lane->thread.joinable()) {
+        lane->thread.join();
+    }
+    try {
+        lane->thread = std::thread([lane]() {
+            const bool complete = runGuarded("Clip sound decoder", [&lane]() { lane->run(); });
+            runGuarded("Clip sound decoder", [&lane]() { lane->close(); });
+            const std::lock_guard<std::mutex> lock(lane->mutex);
+            if (!complete) {
+                lane->status.open = false;
+                lane->status.failed = true;
+                lane->status.error = "the file could not be opened";
+            }
+            lane->running = false;
+            lane->left.notify_all();
+        });
+    } catch (const std::system_error& problem) {
+        const std::lock_guard<std::mutex> lock(lane->mutex);
+        lane->running = false;
+        lane->status.failed = true;
+        lane->status.error = problem.what();
+    }
 }
 
 void ClipAudioFeeder::start() {
     if (threaded_) {
         return;
     }
-    stopFlag_.store(false);
     threaded_ = true;
-    thread_ = std::thread(guarded("Clip sound decoder", [this]() { run(); }));
+    for (const std::shared_ptr<Lane>& lane : lanes_) {
+        if (!lane->wanted.path.empty()) {
+            launch(lane);
+        }
+    }
 }
 
 void ClipAudioFeeder::stop() {
     if (!threaded_) {
         return;
     }
-    stopFlag_.store(true);
-    wake_.notify_all();
-    if (thread_.joinable()) {
-        thread_.join();
-    }
     threaded_ = false;
+    for (const std::shared_ptr<Lane>& lane : lanes_) {
+        const std::lock_guard<std::mutex> lock(lane->mutex);
+        lane->stopping = true;
+        lane->wake.notify_all();
+    }
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(kLeaveSeconds));
+    for (int layer = 0; layer < kSoundLanes; ++layer) {
+        std::shared_ptr<Lane>& lane = lanes_[static_cast<size_t>(layer)];
+        std::unique_lock<std::mutex> lock(lane->mutex);
+        const bool ended = lane->left.wait_until(lock, deadline, [&lane]() { return !lane->running; });
+        if (ended) {
+            lane->stopping = false;
+            lock.unlock();
+            if (lane->thread.joinable()) {
+                lane->thread.join();
+            }
+            continue;
+        }
+        lane->voice = nullptr;
+        logLine("A sound file does not answer and is left behind: " + lane->status.path);
+        lock.unlock();
+        lane->thread.detach();
+        lane = std::make_shared<Lane>(mixer_.voice(layer), factory_);
+    }
 }
 
 void ClipAudioFeeder::command(int layer, const FeedCommand& command) {
     if (layer < 0 || layer >= kSoundLanes) {
         return;
     }
+    const std::shared_ptr<Lane>& lane = lanes_[static_cast<size_t>(layer)];
     {
-        std::lock_guard<std::mutex> lock(mutex_);
-        lanes_[static_cast<size_t>(layer)].wanted = command;
+        const std::lock_guard<std::mutex> lock(lane->mutex);
+        if (command.path != lane->status.path) {
+            const unsigned long long seeks = lane->status.seeks;
+            lane->status = FeedStatus{};
+            lane->status.path = command.path;
+            lane->status.seeks = seeks;
+        }
+        lane->wanted = command;
+        lane->wake.notify_all();
     }
-    wake_.notify_all();
+    if (threaded_ && !command.path.empty()) {
+        launch(lane);
+    }
 }
 
 FeedStatus ClipAudioFeeder::status(int layer) const {
     if (layer < 0 || layer >= kSoundLanes) {
         return FeedStatus{};
     }
-    std::lock_guard<std::mutex> lock(mutex_);
-    return lanes_[static_cast<size_t>(layer)].status;
-}
-
-bool ClipAudioFeeder::apply(int layer, Lane& lane, const FeedCommand& command) {
-    AudioVoice& voice = mixer_.voice(layer);
-    lane.generation = ++generationCounter_;
-    voice.setGeneration(lane.generation);
-    lane.ended = false;
-    if (command.path.empty()) {
-        lane.source.reset();
-        lane.openedPath.clear();
-        std::lock_guard<std::mutex> lock(mutex_);
-        lane.status = FeedStatus{};
-        return true;
-    }
-    if (!lane.source || lane.openedPath != command.path) {
-        std::string error;
-        SourceFactory factory;
-        {
-            std::lock_guard<std::mutex> lock(mutex_);
-            factory = factory_;
-        }
-        std::unique_ptr<AudioFileSource> source = factory(command.path, error);
-        std::lock_guard<std::mutex> lock(mutex_);
-        if (!source || !source->ok()) {
-            lane.source.reset();
-            lane.openedPath = command.path;
-            lane.status = FeedStatus{};
-            lane.status.failed = true;
-            lane.status.error = error.empty() ? "the file could not be opened" : error;
-            lane.ended = true;
-            return true;
-        }
-        lane.source = std::move(source);
-        lane.openedPath = command.path;
-        const AudioFileInfo& info = lane.source->info();
-        const unsigned long long seeks = lane.status.seeks;
-        lane.status = FeedStatus{};
-        lane.status.seeks = seeks;
-        lane.status.open = true;
-        lane.status.duration = info.duration;
-        lane.status.sampleRate = info.sampleRate;
-        lane.status.channels = info.channels;
-        lane.status.codec = info.codec;
-    }
-    if (!lane.source->seek(std::max(command.startSeconds, 0.0))) {
-        std::lock_guard<std::mutex> lock(mutex_);
-        lane.status.failed = true;
-        lane.status.error = "the sound could not be positioned";
-        lane.ended = true;
-        return true;
-    }
-    std::lock_guard<std::mutex> lock(mutex_);
-    ++lane.status.seeks;
-    lane.status.ended = false;
-    lane.status.failed = false;
-    lane.status.error.clear();
-    return true;
-}
-
-bool ClipAudioFeeder::fill(int layer, Lane& lane) {
-    if (!lane.source || lane.ended) {
-        return false;
-    }
-    AudioVoice& voice = mixer_.voice(layer);
-    const FeedCommand& command = lane.applied;
-    const bool ranged = command.loop && command.loopOut > command.loopIn + 0.01;
-    const double limit = ranged ? command.loopOut : command.endAt;
-    const double tiny = 0.5 / static_cast<double>(kClipAudioRate);
-    bool worked = false;
-    while (voice.chunksQueued() < kTargetChunks) {
-        VoiceChunk* chunk = voice.beginWrite();
-        if (chunk == nullptr) {
-            break;
-        }
-        chunk->generation = lane.generation;
-        chunk->end = false;
-        chunk->startTimeline = lane.source->position();
-        size_t filled = 0;
-        bool sourceDone = false;
-        int wraps = 0;
-        size_t filledAtWrap = static_cast<size_t>(-1);
-        while (filled < kVoiceChunkFrames) {
-            size_t want = kVoiceChunkFrames - filled;
-            if (limit > 0.0) {
-                const double remaining = limit - lane.source->position();
-                want = remaining <= tiny ? 0 : std::min<size_t>(want, static_cast<size_t>(std::ceil(remaining * static_cast<double>(kClipAudioRate))));
-            }
-            size_t got = 0;
-            if (want > 0) {
-                got = lane.source->read(chunk->data + filled * 2, want);
-                filled += got;
-            }
-            const bool reachedLimit = limit > 0.0 && lane.source->position() >= limit - tiny;
-            const bool exhausted = (want > 0 && got < want) || lane.source->atEnd();
-            if (!reachedLimit && !exhausted) {
-                continue;
-            }
-            if (!command.loop) {
-                sourceDone = true;
-                break;
-            }
-            if (filled == filledAtWrap || ++wraps > 6) {
-                sourceDone = true;
-                break;
-            }
-            filledAtWrap = filled;
-            if (!lane.source->seek(ranged ? command.loopIn : 0.0)) {
-                sourceDone = true;
-                break;
-            }
-            std::lock_guard<std::mutex> lock(mutex_);
-            ++lane.status.loops;
-        }
-        if (filled < kVoiceChunkFrames) {
-            std::memset(chunk->data + filled * 2, 0, (kVoiceChunkFrames - filled) * 2 * sizeof(float));
-        }
-        chunk->frames = static_cast<uint32_t>(filled);
-        chunk->end = sourceDone;
-        voice.commitWrite();
-        worked = true;
-        {
-            std::lock_guard<std::mutex> lock(mutex_);
-            ++lane.status.chunks;
-            if (sourceDone) {
-                lane.status.ended = true;
-            }
-        }
-        if (sourceDone) {
-            lane.ended = true;
-            break;
-        }
-    }
-    return worked;
-}
-
-bool ClipAudioFeeder::serve(int layer) {
-    Lane& lane = lanes_[static_cast<size_t>(layer)];
-    FeedCommand wanted;
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        wanted = lane.wanted;
-    }
-    bool worked = false;
-    if (!lane.hasApplied || wanted.serial != lane.applied.serial) {
-        lane.applied = wanted;
-        lane.hasApplied = true;
-        apply(layer, lane, wanted);
-        worked = true;
-    }
-    if (fill(layer, lane)) {
-        worked = true;
-    }
-    return worked;
+    const std::shared_ptr<Lane>& lane = lanes_[static_cast<size_t>(layer)];
+    const std::lock_guard<std::mutex> lock(lane->mutex);
+    return lane->status;
 }
 
 bool ClipAudioFeeder::pump() {
     bool worked = false;
-    for (int layer = 0; layer < kSoundLanes; ++layer) {
-        if (serve(layer)) {
-            worked = true;
-        }
+    for (const std::shared_ptr<Lane>& lane : lanes_) {
+        worked = lane->serve() || worked;
     }
     return worked;
-}
-
-void ClipAudioFeeder::run() {
-    while (!stopFlag_.load()) {
-        const auto begin = std::chrono::steady_clock::now();
-        const bool worked = pump();
-        const double spent = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
-        busy_.store(busy_.load(std::memory_order_relaxed) + spent, std::memory_order_relaxed);
-        if (!worked) {
-            std::unique_lock<std::mutex> lock(mutex_);
-            wake_.wait_for(lock, std::chrono::milliseconds(4));
-        }
-    }
 }
 
 }

@@ -30,7 +30,7 @@ The sound is not a separate player with its own time. Every frame, NyrexVJ reads
 - **Loops.** A loop plays without a gap at the seam. A loop shorter than a piece of the sound buffer is handled inside the piece.
 - **Preparing.** The file of the clip that is active on a layer is opened in the background as soon as the clip starts, also while the layer is hidden, so showing the layer does not wait for the file.
 
-Everything about the files runs on a worker thread, and the sound card is fed by its own thread. The render thread only reads the play heads and writes a few numbers. It never reads a file and never waits for the sound card. The sound thread takes no lock at all. The few locks between the render thread and the file thread guard small numbers and are never held while a file is opened, read or decoded.
+Everything about the files runs on worker threads, one for each layer that has sound (`ClipAudioFeeder`), and the sound card is fed by its own thread. A file that opens, reads or jumps slowly, for example on a network drive, holds up only its own layer. When the sound output changes or the program closes, a file that does not answer is left behind after 0.1 s. The render thread only reads the play heads and writes a few numbers. It never reads a file and never waits for the sound card. The sound thread takes no lock at all. The few locks between the render thread and the file thread guard small numbers and are never held while a file is opened, read or decoded.
 
 ## The mixer
 

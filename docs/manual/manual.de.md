@@ -11256,7 +11256,7 @@ Nichts davon musst du einschalten.
 
 - **Kein Ruhezustand während der Show.** Solange ein Ausgabefenster, ein Stream, eine Aufnahme oder ein Offline-Render läuft, dieser Computer als [Hot-Standby](#sync/sync-failover) wartet oder jemand dein Bild über NDI, OMT, SDI oder die Webcam empfängt, geht der Computer nicht in den Ruhezustand, und der Bildschirm bleibt an. Danach gelten wieder die normalen Einstellungen deines Systems. Bei Spout sieht NyrexVJ nicht, ob ein anderes Programm das Bild holt. Ist Spout dein einziger Ausgang, schalt Ruhezustand und Bildschirmschoner in Windows von Hand aus.
 - **Langsame Empfänger bremsen dich nicht.** NDI, OMT, SDI und die Webcam senden in eigenen Threads. Ist ein Empfänger langsam, springt nur sein Bild.
-- **Langsame Laufwerke halten dich nicht auf.** Ein Video auf einem USB-Stick oder Netzlaufwerk, das nicht mehr antwortet, behält sein letztes Bild. Den Clip wechseln oder das Programm schließen kannst du wie immer.
+- **Langsame Laufwerke halten dich nicht auf.** Ein Video auf einem USB-Stick oder Netzlaufwerk, das nicht mehr antwortet, behält sein letztes Bild, und der Ton der anderen Clips läuft weiter. Den Clip wechseln oder das Programm schließen kannst du wie immer.
 - **Alles ist vorbereitet.** Effekte, Shader und Übergänge der geladenen Show werden im Hintergrund gebaut, ein Deckwechsel wartet also nicht auf den Grafiktreiber.
 - **Ein Fehler beendet die Show nicht.** Fängt NyrexVJ einen internen Fehler ab, speichert es die Show, sagt Ein interner Fehler wurde abgefangen und die Show gespeichert, und läuft weiter. Schick dann bitte das Protokoll, siehe [Einen Bericht zusammenstellen](#troubleshooting/trouble-report).
 

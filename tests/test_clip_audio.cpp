@@ -14,14 +14,17 @@
 
 #include <algorithm>
 #include <cmath>
+#include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <limits>
 #include <memory>
+#include <mutex>
 #include <random>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iterator>
 #include <cstdint>
 #include <string>
@@ -887,6 +890,183 @@ void testFeeder() {
     }
 }
 
+struct Gate {
+    std::mutex mutex;
+    std::condition_variable wake;
+    bool open = false;
+    int waiting = 0;
+    int opened = 0;
+    int closed = 0;
+
+    template <typename Ready>
+    bool reaches(Ready ready) {
+        std::unique_lock<std::mutex> lock(mutex);
+        return wake.wait_for(lock, std::chrono::seconds(20), ready);
+    }
+    void pass() {
+        std::unique_lock<std::mutex> lock(mutex);
+        ++waiting;
+        wake.notify_all();
+        wake.wait(lock, [this]() { return open; });
+        --waiting;
+    }
+    bool blocks() {
+        return reaches([this]() { return waiting > 0; });
+    }
+    void count(int& counter) {
+        const std::lock_guard<std::mutex> lock(mutex);
+        ++counter;
+        wake.notify_all();
+    }
+    void release() {
+        const std::lock_guard<std::mutex> lock(mutex);
+        open = true;
+        wake.notify_all();
+    }
+    bool everyFileClosed() {
+        return reaches([this]() { return waiting == 0 && closed == opened; });
+    }
+};
+
+struct SlowReader : ToneReader {
+    std::shared_ptr<Gate> gate;
+    std::string where;
+    int reads = 0;
+    int seeks = 0;
+
+    SlowReader(std::shared_ptr<Gate> blocking, std::string step) : ToneReader(48000, 660.0, 60.0), gate(std::move(blocking)), where(std::move(step)) { gate->count(gate->opened); }
+    ~SlowReader() override { gate->count(gate->closed); }
+    bool seek(double seconds) override {
+        if (where == "seek" && ++seeks > 1) {
+            gate->pass();
+        }
+        return ToneReader::seek(seconds);
+    }
+    size_t read(float* stereo, size_t frames) override {
+        if (where == "read" && ++reads > 3) {
+            gate->pass();
+        }
+        return ToneReader::read(stereo, frames);
+    }
+};
+
+SourceFactory slowFactory(const std::shared_ptr<Gate>& gate, const std::string& where) {
+    return [gate, where, tones = toneFactory()](const std::string& path, std::string& error) -> std::unique_ptr<AudioFileSource> {
+        if (path != "slow") {
+            return tones(path, error);
+        }
+        if (where == "open") {
+            gate->pass();
+        }
+        return std::make_unique<AudioFileSource>(std::make_unique<SlowReader>(gate, where));
+    };
+}
+
+bool becomes(const std::function<bool()>& ready) {
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+    while (!ready()) {
+        if (std::chrono::steady_clock::now() > until) {
+            return false;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    return true;
+}
+
+FeedCommand feedOf(unsigned serial, const std::string& path, double start = 0.0) {
+    FeedCommand command;
+    command.serial = serial;
+    command.path = path;
+    command.startSeconds = start;
+    return command;
+}
+
+void testSlowFilesLeaveTheOthersAlone() {
+    for (const char* where : {"open", "read", "seek"}) {
+        const std::shared_ptr<Gate> gate = std::make_shared<Gate>();
+        std::unique_ptr<ClipAudioMixer> mixer = std::make_unique<ClipAudioMixer>();
+        ClipAudioFeeder feeder(*mixer);
+        feeder.setSourceFactory(slowFactory(gate, where));
+        feeder.start();
+        const auto full = [&mixer](int layer) { return mixer->voice(layer).chunksQueued() + 1 >= ClipAudioFeeder::kTargetChunks; };
+        feeder.command(0, feedOf(1, "tone:48000:440:3600"));
+        CHECK(becomes([&]() { return full(0); }));
+        feeder.command(1, feedOf(2, "slow"));
+        if (std::string(where) == "seek") {
+            CHECK(becomes([&]() { return full(1); }));
+            feeder.command(1, feedOf(3, "slow", 30.0));
+        }
+        CHECK(gate->blocks());
+        MixerControl control = activeControl({0});
+        control.mix.limiter = false;
+        mixer->publish(control);
+        std::vector<float> block(kVoiceChunkFrames * 2);
+        std::vector<float> out;
+        int refilled = 0;
+        while (refilled < 60) {
+            mixer->render(block.data(), kVoiceChunkFrames);
+            out.insert(out.end(), block.begin(), block.end());
+            const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+            while (!full(0) && std::chrono::steady_clock::now() < until) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
+            if (!full(0)) {
+                break;
+            }
+            ++refilled;
+        }
+        std::printf("a file that hangs in %s: the other sound was refilled %d of 60 times, %llu gaps\n", where, refilled, mixer->voice(0).underruns());
+        CHECK(refilled == 60);
+        CHECK(mixer->voice(0).underruns() == 0);
+        CHECK(std::fabs(zeroCrossingHz(out, 200, out.size() / 2, 48000.0) - 440.0) < 1.0);
+
+        const auto began = std::chrono::steady_clock::now();
+        std::thread patience([gate]() {
+            std::this_thread::sleep_for(std::chrono::seconds(4));
+            gate->release();
+        });
+        feeder.stop();
+        const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count();
+        CHECK(seconds < 3.0);
+        feeder.command(0, feedOf(4, "tone:48000:880:3600"));
+        feeder.command(1, feedOf(5, "tone:48000:220:3600"));
+        feeder.start();
+        CHECK(becomes([&]() { return feeder.status(0).open && feeder.status(1).open; }));
+        patience.join();
+        CHECK(gate->everyFileClosed());
+        CHECK(feeder.status(1).open && feeder.status(1).duration == 3600.0);
+        feeder.stop();
+    }
+}
+
+void testStateBelongsToTheNewestFile() {
+    const std::shared_ptr<Gate> gate = std::make_shared<Gate>();
+    std::unique_ptr<ClipAudioMixer> mixer = std::make_unique<ClipAudioMixer>();
+    ClipAudioFeeder feeder(*mixer);
+    feeder.setSourceFactory(slowFactory(gate, "open"));
+    feeder.start();
+    feeder.command(0, feedOf(1, "tone:48000:440:3"));
+    CHECK(becomes([&]() { return feeder.status(0).open; }));
+    CHECK(feeder.status(0).duration == 3.0);
+    feeder.command(0, feedOf(2, "slow"));
+    CHECK(gate->blocks());
+    CHECK(!feeder.status(0).open && feeder.status(0).duration == 0.0);
+    feeder.command(0, feedOf(3, "slow", 20.0));
+    feeder.command(0, feedOf(4, "slow", 30.0));
+    gate->release();
+    CHECK(becomes([&]() { return feeder.status(0).open && mixer->voice(0).chunksQueued() >= ClipAudioFeeder::kTargetChunks; }));
+    MixerControl control = activeControl({0});
+    mixer->publish(control);
+    std::vector<float> block(480 * 2);
+    mixer->render(block.data(), 480);
+    CHECK(std::fabs(mixer->voice(0).timeline() - 30.01) < 0.001);
+    CHECK(feeder.status(0).duration == 60.0);
+    CHECK(gate->opened == 1);
+    feeder.command(0, feedOf(5, std::string()));
+    CHECK(gate->everyFileClosed());
+    feeder.stop();
+}
+
 struct Sim {
     std::unique_ptr<ClipAudioDriver> driver = std::make_unique<ClipAudioDriver>();
     LayerAudioRequest request;
@@ -1566,6 +1746,8 @@ int main() {
     testMixer();
     testSource();
     testFeeder();
+    testSlowFilesLeaveTheOthersAlone();
+    testStateBelongsToTheNewestFile();
     testTransitionLane();
     testFollowSimulation();
     testFeedback();

@@ -11256,7 +11256,7 @@ You do not have to switch any of this on.
 
 - **No sleep during the show.** While an output window, a stream, a recording or an offline render runs, while this computer waits as a [hot standby](#sync/sync-failover), or while somebody receives your picture over NDI, OMT, SDI or the webcam, the computer does not go to sleep and the screen stays on. After that the normal settings of your system count again. With Spout NyrexVJ cannot see whether another program takes the picture. If Spout is your only way out, switch sleep and the screen saver off in Windows by hand.
 - **Slow receivers do not slow you down.** NDI, OMT, SDI and the webcam send on threads of their own. When a receiver is slow, only its picture jumps.
-- **Slow drives do not stop you.** A video on a USB stick or a network drive that stops answering keeps its last picture. You can change the clip or close the program as usual.
+- **Slow drives do not stop you.** A video on a USB stick or a network drive that stops answering keeps its last picture, and the sound of the other clips goes on. You can change the clip or close the program as usual.
 - **Everything is prepared.** Effects, shaders and transitions of the loaded show are built in the background, so a deck change does not wait for the graphics driver.
 - **An error does not end the show.** When NyrexVJ catches an internal error it saves the show, says An internal error was caught and the show was saved, and goes on. Please send the log then, see [Collecting a report](#troubleshooting/trouble-report).
 

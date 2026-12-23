@@ -101,7 +101,6 @@ public:
     bool scheduleFxAfter(int bus, AudioFxParam param, float unit, double seconds);
     ClipAudioMixer& mixer() { return mixer_; }
     ClipAudioFeeder& feeder() { return feeder_; }
-    double feederBusySeconds() const { return feeder_.busySeconds(); }
 
 private:
     struct OutputJob {

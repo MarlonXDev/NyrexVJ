@@ -4,13 +4,9 @@
 #include "audio/clip_audio_source.hpp"
 
 #include <array>
-#include <atomic>
-#include <condition_variable>
 #include <functional>
 #include <memory>
-#include <mutex>
 #include <string>
-#include <thread>
 
 namespace nvj {
 
@@ -25,6 +21,7 @@ struct FeedCommand {
 };
 
 struct FeedStatus {
+    std::string path;
     bool open = false;
     bool failed = false;
     bool ended = false;
@@ -43,9 +40,12 @@ using SourceFactory = std::function<std::unique_ptr<AudioFileSource>(const std::
 class ClipAudioFeeder {
 public:
     static constexpr size_t kTargetChunks = 18;
+    static constexpr double kLeaveSeconds = 0.1;
 
     explicit ClipAudioFeeder(ClipAudioMixer& mixer);
     ~ClipAudioFeeder();
+    ClipAudioFeeder(const ClipAudioFeeder&) = delete;
+    ClipAudioFeeder& operator=(const ClipAudioFeeder&) = delete;
 
     void setSourceFactory(SourceFactory factory);
     void start();
@@ -55,35 +55,16 @@ public:
     void command(int layer, const FeedCommand& command);
     FeedStatus status(int layer) const;
     bool pump();
-    double busySeconds() const { return busy_.load(std::memory_order_relaxed); }
 
 private:
-    struct Lane {
-        FeedCommand wanted;
-        FeedCommand applied;
-        bool hasApplied = false;
-        std::unique_ptr<AudioFileSource> source;
-        std::string openedPath;
-        FeedStatus status;
-        bool ended = false;
-        uint32_t generation = 0;
-    };
+    struct Lane;
 
-    bool serve(int layer);
-    bool apply(int layer, Lane& lane, const FeedCommand& command);
-    bool fill(int layer, Lane& lane);
-    void run();
+    void launch(const std::shared_ptr<Lane>& lane);
 
     ClipAudioMixer& mixer_;
     SourceFactory factory_;
-    mutable std::mutex mutex_;
-    std::array<Lane, kSoundLanes> lanes_;
-    std::condition_variable wake_;
-    std::thread thread_;
-    std::atomic<bool> stopFlag_{false};
+    std::array<std::shared_ptr<Lane>, kSoundLanes> lanes_;
     bool threaded_ = false;
-    std::atomic<double> busy_{0.0};
-    uint32_t generationCounter_ = 0;
 };
 
 }

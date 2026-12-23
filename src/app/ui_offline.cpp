@@ -559,7 +559,7 @@ void App::drawOfflineNewJob() {
             ImGui::TextColored(kBad, "%s", trMessage(check.problem).c_str());
         } else {
             const int64_t frames = offline::jobFrames(check.spec);
-            valueRow(tr("Frames"), std::to_string(frames));
+            valueRow(tr("Number of frames"), std::to_string(frames));
             valueRow(tr("File size about"), sizeText(offline::estimateFileBytes(check.spec)));
             std::string folder = check.spec.folder;
             if (!folder.empty()) {
@@ -690,7 +690,7 @@ void App::drawOfflineQueue() {
             ImGui::Indent();
             valueRow(tr("Format"), profileName(job.spec.profile));
             valueRow(tr("Size"), std::to_string(job.spec.width) + " x " + std::to_string(job.spec.height) + ", " + std::to_string(job.spec.fps) + " fps");
-            valueRow(tr("Frames"), std::to_string(job.done) + " / " + std::to_string(job.frames));
+            valueRow(tr("Number of frames"), std::to_string(job.done) + " / " + std::to_string(job.frames));
             if (!job.path.empty()) {
                 valueRow(tr("File"), job.path);
                 valueRow(tr("File size"), sizeText(job.bytes));

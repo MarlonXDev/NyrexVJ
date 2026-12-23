@@ -312,7 +312,7 @@
   "<span data-fact=\"languages\">#</span> interface languages, the manual in English and German": "<span data-fact=\"languages\">#</span> idiomas para la interfaz, el manual en inglés y alemán",
   "Price and licence": "Precio y licencia",
   "Free, MIT licence, source code on GitHub": "Gratis, licencia MIT, código fuente en GitHub",
-  "NyrexVJ is young and changes fast. Its automatic tests run without a graphics card, and no test on a real Windows or Mac computer is recorded in the project. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJ es joven y cambia rápido. Sus pruebas automáticas se ejecutan sin tarjeta gráfica y el proyecto no tiene registrada ninguna prueba en un ordenador real con Windows o Mac. <a href=\"events.html#tested\">Qué se ha probado y qué no</a>",
+  "NyrexVJ is young and changes fast. The automatic build starts the program on Windows and tests it there with software graphics. A run on a PC with a real graphics card, in VRChat and with real devices is not recorded yet. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJ es joven y cambia rápido. La compilación automática inicia el programa en Windows y lo prueba allí con gráficos por software. Aún no hay registrada ninguna prueba en un PC con una tarjeta gráfica real, en VRChat y con dispositivos reales. <a href=\"events.html#tested\">Qué se ha probado y qué no</a>",
   "Source code on GitHub": "Código fuente en GitHub",
   "Questions and answers": "Preguntas y respuestas",
   "One file for each system, free of charge and without an account. After the start the program keeps itself up to date.": "Un archivo para cada sistema, gratis y sin cuenta. Después de iniciarse, el programa se mantiene actualizado.",

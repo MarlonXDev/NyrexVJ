@@ -312,7 +312,7 @@
   "<span data-fact=\"languages\">#</span> interface languages, the manual in English and German": "<span data-fact=\"languages\">#</span> ngôn ngữ giao diện, hướng dẫn sử dụng bằng tiếng Anh và tiếng Đức",
   "Price and licence": "Giá và giấy phép",
   "Free, MIT licence, source code on GitHub": "Miễn phí, giấy phép MIT, mã nguồn trên GitHub",
-  "NyrexVJ is young and changes fast. Its automatic tests run without a graphics card, and no test on a real Windows or Mac computer is recorded in the project. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJ còn mới và thay đổi nhanh. Các bài kiểm thử tự động chạy không có card đồ họa, và dự án chưa ghi nhận lần thử nào trên máy Windows hay Mac thật. <a href=\"events.html#tested\">Những gì đã được thử và chưa được thử</a>",
+  "NyrexVJ is young and changes fast. The automatic build starts the program on Windows and tests it there with software graphics. A run on a PC with a real graphics card, in VRChat and with real devices is not recorded yet. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJ còn mới và thay đổi nhanh. Bản dựng tự động khởi chạy chương trình trên Windows và kiểm thử ở đó bằng đồ họa phần mềm. Chưa ghi nhận lần chạy nào trên PC có card đồ họa thật, trong VRChat và với thiết bị thật. <a href=\"events.html#tested\">Những gì đã được thử và chưa được thử</a>",
   "Source code on GitHub": "Mã nguồn trên GitHub",
   "Questions and answers": "Hỏi và đáp",
   "One file for each system, free of charge and without an account. After the start the program keeps itself up to date.": "Mỗi hệ điều hành một tệp, miễn phí và không cần tài khoản. Sau khi khởi động, chương trình tự cập nhật.",

@@ -312,7 +312,7 @@
   "<span data-fact=\"languages\">#</span> interface languages, the manual in English and German": "<span data-fact=\"languages\">#</span> de limbi pentru interfață, manualul în engleză și germană",
   "Price and licence": "Preț și licență",
   "Free, MIT licence, source code on GitHub": "Gratuit, licență MIT, cod sursă pe GitHub",
-  "NyrexVJ is young and changes fast. Its automatic tests run without a graphics card, and no test on a real Windows or Mac computer is recorded in the project. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJ este tânăr și se schimbă repede. Testele lui automate rulează fără placă grafică, iar în proiect nu este consemnat niciun test pe un calculator real cu Windows sau Mac. <a href=\"events.html#tested\">Ce a fost testat și ce nu</a>",
+  "NyrexVJ is young and changes fast. The automatic build starts the program on Windows and tests it there with software graphics. A run on a PC with a real graphics card, in VRChat and with real devices is not recorded yet. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJ este tânăr și se schimbă repede. Compilarea automată pornește programul pe Windows și îl testează acolo cu grafică software. O rulare pe un PC cu o placă grafică reală, în VRChat și cu dispozitive reale nu este încă consemnată. <a href=\"events.html#tested\">Ce a fost testat și ce nu</a>",
   "Source code on GitHub": "Codul sursă pe GitHub",
   "Questions and answers": "Întrebări și răspunsuri",
   "One file for each system, free of charge and without an account. After the start the program keeps itself up to date.": "Un fișier pentru fiecare sistem, gratuit și fără cont. După pornire, programul se ține singur la zi.",

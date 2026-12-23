@@ -312,7 +312,7 @@
   "<span data-fact=\"languages\">#</span> interface languages, the manual in English and German": "<span data-fact=\"languages\">#</span> kasutajaliidese keelt, juhend inglise ja saksa keeles",
   "Price and licence": "Hind ja litsents",
   "Free, MIT licence, source code on GitHub": "Tasuta, MIT-litsents, lähtekood GitHubis",
-  "NyrexVJ is young and changes fast. Its automatic tests run without a graphics card, and no test on a real Windows or Mac computer is recorded in the project. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJ on noor ja muutub kiiresti. Selle automaatsed testid töötavad ilma graafikakaardita ja projektis pole kirjas ühtegi testi päris Windowsi või Maci arvutil. <a href=\"events.html#tested\">Mida on testitud ja mida mitte</a>",
+  "NyrexVJ is young and changes fast. The automatic build starts the program on Windows and tests it there with software graphics. A run on a PC with a real graphics card, in VRChat and with real devices is not recorded yet. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJ on noor ja muutub kiiresti. Automaatne ehitus käivitab programmi Windowsis ja testib seda seal tarkvaralise graafikaga. Käivitust päris graafikakaardiga arvutis, VRChatis ja päris seadmetega ei ole veel kirja pandud. <a href=\"events.html#tested\">Mida on testitud ja mida mitte</a>",
   "Source code on GitHub": "Lähtekood GitHubis",
   "Questions and answers": "Küsimused ja vastused",
   "One file for each system, free of charge and without an account. After the start the program keeps itself up to date.": "Üks fail igale süsteemile, tasuta ja kontota. Pärast käivitamist hoiab programm end ise ajakohasena.",

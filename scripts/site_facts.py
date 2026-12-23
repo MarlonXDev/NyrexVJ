@@ -4,10 +4,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "docs" / "EFFECT_CATALOG.md"
 README = ROOT / "README.md"
+GL_TRANSITIONS = ROOT / "third_party" / "gl-transitions" / "transitions"
 
 README_FACTS = {
     "looks": r"and (\d+) ready-made looks",
-    "transitions": r"one of (\d+) transitions",
+    "builtin": r"one of (\d+) (?:built-in )?transitions",
     "languages": r"(\d+) fully translated interface languages",
     "themes": r"(\d+) colour themes",
 }
@@ -34,7 +35,9 @@ def load(problems, chapters):
         found = re.search(pattern, readme)
         if found:
             facts[name] = found.group(1)
-    for name in ("clips", "effects", *README_FACTS):
+    facts["gltransitions"] = str(sum(1 for _ in GL_TRANSITIONS.glob("*.glsl")))
+    facts["transitions"] = str(int(facts.get("builtin", 0)) + int(facts["gltransitions"]))
+    for name in ("clips", "effects", "gltransitions", *README_FACTS):
         if facts.get(name, "0") == "0":
             problems.add(f"site_facts.py: the number of {name} was not found in the documents")
     return facts

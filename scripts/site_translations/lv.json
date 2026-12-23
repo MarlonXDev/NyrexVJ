@@ -312,7 +312,7 @@
   "<span data-fact=\"languages\">#</span> interface languages, the manual in English and German": "Saskarnes valodas: <span data-fact=\"languages\">#</span>, rokasgrāmata angļu un vācu valodā",
   "Price and licence": "Cena un licence",
   "Free, MIT licence, source code on GitHub": "Bez maksas, MIT licence, pirmkods GitHub vietnē",
-  "NyrexVJ is young and changes fast. Its automatic tests run without a graphics card, and no test on a real Windows or Mac computer is recorded in the project. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJ ir jauns un ātri mainās. Tā automātiskie testi darbojas bez grafikas kartes, un projektā nav reģistrēts neviens tests īstā Windows vai Mac datorā. <a href=\"events.html#tested\">Kas ir pārbaudīts un kas nav</a>",
+  "NyrexVJ is young and changes fast. The automatic build starts the program on Windows and tests it there with software graphics. A run on a PC with a real graphics card, in VRChat and with real devices is not recorded yet. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJ ir jauns un ātri mainās. Automātiskā būvēšana palaiž programmu sistēmā Windows un tur to pārbauda ar programmatūras grafiku. Darbība datorā ar īstu grafikas karti, VRChat un ar īstām ierīcēm vēl nav reģistrēta. <a href=\"events.html#tested\">Kas ir pārbaudīts un kas nav</a>",
   "Source code on GitHub": "Pirmkods GitHub",
   "Questions and answers": "Jautājumi un atbildes",
   "One file for each system, free of charge and without an account. After the start the program keeps itself up to date.": "Viens fails katrai sistēmai, bez maksas un bez konta. Pēc palaišanas programma pati sevi atjaunina.",

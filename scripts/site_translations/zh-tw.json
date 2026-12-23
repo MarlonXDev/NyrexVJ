@@ -312,7 +312,7 @@
   "<span data-fact=\"languages\">#</span> interface languages, the manual in English and German": "<span data-fact=\"languages\">#</span> 種介面語言，手冊有英文和德文",
   "Price and licence": "價格和授權",
   "Free, MIT licence, source code on GitHub": "免費，MIT 授權，原始碼在 GitHub",
-  "NyrexVJ is young and changes fast. Its automatic tests run without a graphics card, and no test on a real Windows or Mac computer is recorded in the project. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJ 還很年輕，變化很快。它的自動測試在沒有顯示卡的環境下執行，專案中還沒有在真實 Windows 或 Mac 電腦上測試的紀錄。<a href=\"events.html#tested\">哪些測試過，哪些沒有</a>",
+  "NyrexVJ is young and changes fast. The automatic build starts the program on Windows and tests it there with software graphics. A run on a PC with a real graphics card, in VRChat and with real devices is not recorded yet. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJ 還很年輕，變化很快。自動建置會在 Windows 上啟動程式，並以軟體繪圖測試。在配備真實顯示卡的電腦上、在 VRChat 中以及搭配真實裝置的執行，目前還沒有紀錄。<a href=\"events.html#tested\">哪些測試過，哪些沒有</a>",
   "Source code on GitHub": "GitHub 上的原始碼",
   "Questions and answers": "常見問題",
   "One file for each system, free of charge and without an account. After the start the program keeps itself up to date.": "每個系統一個檔案，免費，無需帳號。啟動後程式會自行保持最新。",

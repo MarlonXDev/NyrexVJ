@@ -312,7 +312,7 @@
   "<span data-fact=\"languages\">#</span> interface languages, the manual in English and German": "<span data-fact=\"languages\">#</span> tungumál í viðmótinu, handbókin á ensku og þýsku",
   "Price and licence": "Verð og leyfi",
   "Free, MIT licence, source code on GitHub": "Ókeypis, MIT-leyfi, frumkóði á GitHub",
-  "NyrexVJ is young and changes fast. Its automatic tests run without a graphics card, and no test on a real Windows or Mac computer is recorded in the project. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJ er ungt og breytist hratt. Sjálfvirku prófin keyra án skjákorts og í verkefninu er ekkert skráð próf á raunverulegri Windows- eða Mac-tölvu. <a href=\"events.html#tested\">Hvað hefur verið prófað og hvað ekki</a>",
+  "NyrexVJ is young and changes fast. The automatic build starts the program on Windows and tests it there with software graphics. A run on a PC with a real graphics card, in VRChat and with real devices is not recorded yet. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJ er ungt og breytist hratt. Sjálfvirka smíðin ræsir forritið á Windows og prófar það þar með hugbúnaðargrafík. Keyrsla á tölvu með alvöru skjákorti, í VRChat og með alvöru tækjum hefur ekki enn verið skráð. <a href=\"events.html#tested\">Hvað hefur verið prófað og hvað ekki</a>",
   "Source code on GitHub": "Frumkóði á GitHub",
   "Questions and answers": "Spurningar og svör",
   "One file for each system, free of charge and without an account. After the start the program keeps itself up to date.": "Ein skrá fyrir hvert kerfi, ókeypis og án reiknings. Eftir ræsingu heldur forritið sér sjálft við.",

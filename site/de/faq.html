@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NyrexVJ - Fragen und Antworten</title>
-<meta name="description" content="Antworten auf häufige Fragen zu NyrexVJ: der Ton eines Programms, macOS, Streams an mehrere Orte, Upload, Abstürze, VRChat auf demselben PC, Updates, Lizenz und Hilfe.">
+<meta name="description" content="Antworten auf häufige Fragen zu NyrexVJ: der Ton eines Programms, Streams an mehrere Orte, der Wechsel von DJ zu DJ, Abstürze, VRChat auf demselben PC, Updates, Lizenz und Hilfe.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#1f1f1e">
@@ -56,7 +56,7 @@
 <section class="qa" id="sound">
 <h2>Ton</h2>
 <div class="faq">
-<details><summary>Kann es nur auf YouTube Music oder nur auf den Browser hören?</summary><p>Ja. Starte die Musik, öffne den Tab Audio, Audioquelle, und wähl den Browser unter Ein Programm. Anrufe, Spiele und Töne von Nachrichten bewegen das Bild dann nicht. Es braucht Windows 10 ab Version 2004 oder Linux mit PulseAudio oder PipeWire. Ausprobiert wurde es unter Linux, ein festgehaltener Test unter Windows fehlt noch. <a href="handbuch/one-program-sound.html">Nur den Ton eines Programms</a></p></details>
+<details><summary>Kann es nur auf YouTube Music oder nur auf den Browser hören?</summary><p>Ja. Starte die Musik, öffne den Tab Audio, klick auf die Liste Quelle und wähl den Browser unter Ein Programm. Anrufe, Spiele und Töne von Nachrichten bewegen das Bild dann nicht. Es braucht Windows 10 ab Version 2004 oder Linux mit PulseAudio oder PipeWire. Ausprobiert wurde es unter Linux, ein festgehaltener Test unter Windows fehlt noch. <a href="handbuch/one-program-sound.html">Nur den Ton eines Programms</a></p></details>
 <details><summary>Kann es auf einen einzelnen Tab hören?</summary><p>Nein, ein Browser wird als Ganzes gehört. Nimm einen zweiten Browser nur für die Musik, zum Beispiel Edge für die Musik und Chrome für alles andere. YouTube Music, das du aus dem Menü eines Browsers als App installierst, gehört weiter zu diesem Browser.</p></details>
 <details><summary>Geht das auf dem Mac?</summary><p>Nein. Unter macOS schickst du das Programm an ein virtuelles Gerät wie BlackHole und wählst dieses Gerät in NyrexVJ. Auch der ganze Systemton braucht dort diesen Weg.</p></details>
 <details><summary>Ich habe den Browser geschlossen. Muss ich ihn neu wählen?</summary><p>Nein. NyrexVJ merkt sich das Programm unter seinem Namen, wartet und verbindet sich von selbst, wenn es wieder spielt. Bis dahin folgen die Visuals der Beat-Uhr.</p></details>
@@ -77,12 +77,17 @@
 <section class="qa" id="show">
 <h2>Während der Show</h2>
 <div class="faq">
+<details><summary>Wie wechsle ich von einem DJ zum nächsten?</summary><p>Schreib den Abend unter Zeitleiste, Line-up auf, dann wechselt Nächster DJ oder Strg+Bild ab Deck, Name, Logo und Farben mit einem Druck. Vorher kannst du das nächste Deck ungesehen vorbereiten. <a href="events.html#lineup">Das Line-up</a></p></details>
+<details><summary>Auf der Leinwand ist etwas kaputt. Was drücke ich?</summary><p>Strg+Umschalt+E. Das legt das Notfallbild über alles, aus jedem Fenster, und der zweite Druck geht zurück zur Show. Wähl das Bild vor dem Event unter Einstellungen, Ausgabe. <a href="events.html#cover">Standbild und Notfallbild</a></p></details>
+<details><summary>Kann ich eine andere Show laden, ohne dass es schwarz wird?</summary><p>Ja. Das letzte Bild bleibt, bis die ersten Clips der neuen Show bereit sind, höchstens vier Sekunden, dann läuft der Übergang. Wenn es länger dauert, drück vorher Standbild, Strg+Umschalt+F. <a href="handbuch/master.html#still-picture">Standbild</a></p></details>
+<details><summary>Ist Blitzlicht begrenzt?</summary><p>Ein neuer Strobe blitzt höchstens dreimal pro Sekunde, und das kannst du ändern. Die Grenze gilt für einen Strobe. Zwei davon oder ein Strobe über einem blitzenden Video können öfter blitzen, warn deine Gäste also am Eingang. <a href="handbuch/effects.html#strobe">Blitzlicht</a></p></details>
 <details><summary>Läuft es neben VRChat auf einem PC?</summary><p>Dafür ist es gedacht, aber beide wollen die Grafikkarte. Setz eine Bildratenbegrenzung und halt Grafikspeicher für VRChat frei, dann probier es mit der Welt und dem Headset aus, die du benutzt. Eine Messung neben VRChat ist nicht festgehalten. <a href="vrchat.html#same-pc">Ein PC für alles</a></p></details>
 <details><summary>Was passiert nach einem Absturz?</summary><p>Der nächste Start zeigt die gespeicherten Stände mit Uhrzeit, und du wählst einen. Die Show wird nach einer Änderung alle 30 Sekunden gespeichert, es geht also höchstens die letzte halbe Minute verloren. Unter Einstellungen, Allgemein kannst du das Programm von selbst neu starten und den letzten Stand laden lassen. <a href="handbuch/interface.html#crash-recovery">Nach einem Absturz</a></p></details>
 <details><summary>Es ruckelt. Was hilft?</summary><p>Setz eine Bildratenbegrenzung, stell die Ebenen-Auflösung auf Ausgewogen und schau auf der Seite Leistung, welcher Clip oder Effekt die Zeit braucht. <a href="handbuch/stutter.html">Wenn es ruckelt</a></p></details>
 <details><summary>Warum spielt mein Video nicht?</summary><p>Unter Windows und Linux sind die FFmpeg-Bibliotheken nicht dabei. Unter Einstellungen, Video gibt es einen Knopf, der sie holt. Unter macOS stecken sie in der App. <a href="handbuch/troubleshooting.html#video-no-play">Ein Video spielt nicht</a></p></details>
 <details><summary>Ich habe aus Versehen etwas geändert. Kann ich es zurücknehmen?</summary><p>Strg+Z nimmt bis zu 64 Änderungen an der Show zurück: Clips, Effekte, Ebenen, Gruppen und Decks. Gelöschte Presets liegen in einem Papierkorb. Einstellungen gehören nicht dazu. <a href="handbuch/presets.html#undo">Rückgängig und Wiederholen</a></p></details>
 <details><summary>Kann ich meine Resolume-Clips und Shows benutzen?</summary><p>Videos ja, auch DXV, am besten in HAP umgewandelt. Eine Komposition wird zum Teil übernommen. <a href="compare.html">NyrexVJ und Resolume Arena</a></p></details>
+<details><summary>Kann ich Übergänge von gl-transitions.com benutzen?</summary><p><span data-fact="gltransitions">215</span> davon sind im Programm dabei, mit dem Namen des Autors und unter den Lizenzen MIT und BSD. Andere Dateien in diesem Format ziehst du auf das Fenster. Ein Übergang, der ein drittes Bild braucht, geht nicht. <a href="handbuch/decks.html#transition-window">Das Fenster Übergänge</a></p></details>
 <details><summary>Darf ich die eingebauten Clips im Stream oder in einem Video benutzen?</summary><p>Ja. Sie gehören zum Programm und seiner MIT-Lizenz und werden von eigenen Shadern gezeichnet. Deine eigenen Medien und Pakete von anderen haben ihre eigenen Rechte.</p></details>
 </div>
 </section>

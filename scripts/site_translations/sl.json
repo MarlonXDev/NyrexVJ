@@ -312,7 +312,7 @@
   "<span data-fact=\"languages\">#</span> interface languages, the manual in English and German": "<span data-fact=\"languages\">#</span> jezikov vmesnika, priročnik v angleščini in nemščini",
   "Price and licence": "Cena in licenca",
   "Free, MIT licence, source code on GitHub": "Brezplačno, licenca MIT, izvorna koda na GitHubu",
-  "NyrexVJ is young and changes fast. Its automatic tests run without a graphics card, and no test on a real Windows or Mac computer is recorded in the project. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJ je mlad in se hitro spreminja. Samodejni testi tečejo brez grafične kartice, v projektu pa ni zabeležen noben preizkus na pravem računalniku z Windows ali Macu. <a href=\"events.html#tested\">Kaj je preizkušeno in kaj ne</a>",
+  "NyrexVJ is young and changes fast. The automatic build starts the program on Windows and tests it there with software graphics. A run on a PC with a real graphics card, in VRChat and with real devices is not recorded yet. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJ je mlad in se hitro spreminja. Samodejna gradnja program v sistemu Windows zažene in ga tam preizkusi s programsko grafiko. Delovanje na računalniku s pravo grafično kartico, v VRChatu in s pravimi napravami še ni zabeleženo. <a href=\"events.html#tested\">Kaj je preizkušeno in kaj ne</a>",
   "Source code on GitHub": "Izvorna koda na GitHubu",
   "Questions and answers": "Vprašanja in odgovori",
   "One file for each system, free of charge and without an account. After the start the program keeps itself up to date.": "Ena datoteka za vsak sistem, brezplačno in brez računa. Po zagonu program sam skrbi za posodobitve.",

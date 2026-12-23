@@ -312,7 +312,7 @@
   "<span data-fact=\"languages\">#</span> interface languages, the manual in English and German": "<span data-fact=\"languages\">#</span> felületi nyelv, a kézikönyv angolul és németül",
   "Price and licence": "Ár és licenc",
   "Free, MIT licence, source code on GitHub": "Ingyenes, MIT licenc, forráskód a GitHubon",
-  "NyrexVJ is young and changes fast. Its automatic tests run without a graphics card, and no test on a real Windows or Mac computer is recorded in the project. <a href=\"events.html#tested\">What has been tested and what has not</a>": "A NyrexVJ fiatal és gyorsan változik. Az automatikus tesztjei videokártya nélkül futnak, és a projektben nincs feljegyzett teszt valódi windowsos vagy Mac gépen. <a href=\"events.html#tested\">Mit teszteltek és mit nem</a>",
+  "NyrexVJ is young and changes fast. The automatic build starts the program on Windows and tests it there with software graphics. A run on a PC with a real graphics card, in VRChat and with real devices is not recorded yet. <a href=\"events.html#tested\">What has been tested and what has not</a>": "A NyrexVJ fiatal és gyorsan változik. Az automatikus build Windowson elindítja a programot, és ott szoftveres grafikával teszteli. Valódi videokártyás gépen, VRChatben és valódi eszközökkel végzett futás még nincs feljegyezve. <a href=\"events.html#tested\">Mit teszteltek és mit nem</a>",
   "Source code on GitHub": "Forráskód a GitHubon",
   "Questions and answers": "Kérdések és válaszok",
   "One file for each system, free of charge and without an account. After the start the program keeps itself up to date.": "Rendszerenként egy fájl, ingyen és fiók nélkül. Indítás után a program magától naprakész marad.",

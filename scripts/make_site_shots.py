@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import ctypes
 import json
 import os
 import shutil
@@ -51,6 +52,8 @@ RUNS = {
     "nodes": ["--node-editor", "Wavy Rainbow"],
     "timeline": ["--timeline"],
     "manual": ["--manual", "first-show"],
+    "lineup": ["--preset", "Club Evening"],
+    "search": ["--settings", "0"],
     **{name: ["--settings", str(page)] for name, page in PAGES.items()},
 }
 EXTRA = {"stage": ("dmx",), "stream": ("streamOut",)}
@@ -58,8 +61,22 @@ SETTINGS_FILES = {"dmx": "dmx.json", "streamOut": "stream.json"}
 STAGE_UNIVERSES = 2
 STREAM_KEY = "example"
 
+EVENING = [
+    ("21:00", "Opening", "Warm-up", (0.12, 0.78, 1.0), (0.55, 0.3, 1.0)),
+    ("22:00", "DJ Anna", "Deep", (0.95, 0.25, 0.6), (0.15, 0.6, 0.95)),
+    ("23:00", "DJ Ben b2b DJ Cleo", "Peak", (1.0, 0.45, 0.1), (0.95, 0.15, 0.3)),
+    ("00:30", "DJ Dario", "Hard", (0.35, 0.95, 0.45), (0.1, 0.55, 0.9)),
+    ("02:00", "Closing", "Calm", (0.6, 0.4, 1.0), (0.2, 0.85, 0.85)),
+]
+EVENING_NOTE = {"en": "Starts with a slow intro", "de": "Fängt mit einem langsamen Intro an"}
+EVENING_CLOCK = (21, 46)
+EVENING_SINCE = 46 * 60 + 20
+KEYS = {"lineup": [("Control_L", "Shift_L", "l")], "search": [("Control_L", "f"), ("Control_L", "f")]}
+SEARCH = {"en": "projector", "de": "bildschirm"}
+FRAMES = {"lineup": 120, "search": 300}
+
 LARGE = 1.15
-SCALES = {**{name: LARGE for name in PAGES}, "stream": 1.0, "manual": 1.0}
+SCALES = {**{name: LARGE for name in PAGES}, "stream": 1.0, "manual": 1.0, "lineup": LARGE, "search": 1.0}
 
 SCREENS = [
     ("main-window", "main", (0, 0, 1600, 880)),
@@ -69,21 +86,25 @@ SCREENS = [
     ("creator", "creator", (239, 118, 1122, 658)),
     ("nodes", "nodes", (273, 127, 1054, 645)),
     ("timeline", "timeline", (239, 294, 1122, 524)),
-    ("outputs", "output", 2),
-    ("control", "control", 8),
-    ("stage", "stage", 3),
-    ("sync", "sync", 1),
-    ("performance", "performance", 3),
-    ("stream", "stream", 2),
+    ("outputs", "output", (0, 3)),
+    ("cover", "output", (1, 2)),
+    ("control", "control", (0, 8)),
+    ("stage", "stage", (0, 3)),
+    ("sync", "sync", (0, 1)),
+    ("performance", "performance", (0, 3)),
+    ("stream", "stream", (0, 2)),
     ("manual-window", "manual", (280, 100, 1040, 700)),
+    ("lineup", "lineup", (350, 100, 900, 412)),
+    ("settings-search", "search", (30, 20, 560, 279)),
 ]
 SETTINGS_WINDOW = (30, 20, 744, 870)
+SEARCH_WINDOW = (30, 20, 1000, 640)
 BAR_COLOUR = (40, 50)
 
 CHECKS = {
     "preshow": ("round4", "round4-pre-show-check.png", (60, 60, 460, 92)),
-    "audio-program": ("audio", "audio-source-list.png", (1150, 440, 436, 203)),
-    "settings-search": ("settings", "settings-search-results.png", (604, 278, 560, 296)),
+    "audio-program": ("audio", "audio-source-list.png", (1130, 440, 456, 203)),
+    "transitions": ("visual", "visual-transitions.png", (334, 76, 524, 475)),
 }
 EXAMPLES = {"audio-program": (1520, 583, 66, 17)}
 EXAMPLE_TEXT = 100
@@ -96,11 +117,58 @@ def secret_file(targets):
 
 
 def settings_window(key):
+    if key == "search":
+        return SEARCH_WINDOW
     x, y, w, h = SETTINGS_WINDOW
     return x, y, round(w * SCALES[key] / LARGE), h
 
 
-def show_folder(work, extra=(), key=""):
+def evening_show(folder, lang):
+    show = json.loads((folder / "Club Night.json").read_text(encoding="utf-8"))
+    show["name"] = "Club Evening"
+    for layer in show["layers"]:
+        layer["active"] = -1
+        layer["cells"] = [None] * len(layer["cells"])
+    show["layers"][0]["active"] = 0
+    show["layers"][0]["cells"][0] = "Plasma"
+    show["decks"]["slots"] = [{"slot": 0, "name": EVENING[0][2]}]
+    show["decks"]["slots"] += [{"slot": slot, "name": dj[2], "master": show["master"], "layers": show["layers"]} for slot, dj in enumerate(EVENING) if slot]
+    djs = [{"id": number, "name": name, "time": start, "deck": number, "column": 1, "colors": [a, b]} for number, (start, name, _, a, b) in enumerate(EVENING, 1)]
+    djs[1]["note"] = EVENING_NOTE[lang]
+    show["lineup"] = {"djs": djs, "playing": 1, "since": int(time.time()) - EVENING_SINCE}
+    (folder / "Club Evening.json").write_text(json.dumps(show), encoding="utf-8")
+
+
+def evening_zone():
+    now = time.gmtime()
+    west = (now.tm_hour * 60 + now.tm_min - EVENING_CLOCK[0] * 60 - EVENING_CLOCK[1] + 720) % 1440 - 720
+    return f"SHOW{'-' if west < 0 else ''}{abs(west) // 60}:{abs(west) % 60:02}"
+
+
+def press_keys(display, chords):
+    x11 = ctypes.CDLL("libX11.so.6")
+    xtst = ctypes.CDLL("libXtst.so.6")
+    x11.XOpenDisplay.restype = ctypes.c_void_p
+    x11.XStringToKeysym.restype = ctypes.c_ulong
+    handle = ctypes.c_void_p(x11.XOpenDisplay(display.encode()))
+    focus = ctypes.c_ulong()
+    revert = ctypes.c_int()
+    limit = time.monotonic() + 600
+    while focus.value <= 1 and time.monotonic() < limit:
+        time.sleep(0.3)
+        x11.XGetInputFocus(handle, ctypes.byref(focus), ctypes.byref(revert))
+    time.sleep(1.5)
+    for chord in chords:
+        codes = [x11.XKeysymToKeycode(handle, ctypes.c_ulong(x11.XStringToKeysym(name.encode()))) for name in ([chord] if isinstance(chord, str) else chord)]
+        for code, down in [(code, 1) for code in codes] + [(code, 0) for code in reversed(codes)]:
+            xtst.XTestFakeKeyEvent(handle, code, down, ctypes.c_ulong(0))
+            x11.XFlush(handle)
+            time.sleep(0.05)
+        time.sleep(1 if len(chord) > 1 else 0.1)
+    x11.XCloseDisplay(handle)
+
+
+def show_folder(work, extra=(), key="", lang="en"):
     data = work / "data"
     if data.exists():
         shutil.rmtree(data)
@@ -118,9 +186,11 @@ def show_folder(work, extra=(), key=""):
         secrets.chmod(0o600)
     if key == "timeline":
         settings["timelineEnabled"] = True
+    if key == "lineup":
+        evening_show(data / "presets", lang)
     if key in SCALES:
         settings["uiScale"] = SCALES[key]
-    if key in PAGES:
+    if key in PAGES or key == "search":
         layout = data / LAYOUT
         size = "Size={},{}".format(*SETTINGS_WINDOW[2:])
         text = layout.read_text(encoding="utf-8")
@@ -139,12 +209,20 @@ def environment(data):
     return env
 
 
-def run(binary, data, arguments, target):
-    command = [str(binary), *COMMON, *arguments]
-    result = subprocess.run(command, env=environment(data), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=900)
-    if result.returncode != 0 or not target.is_file():
-        print(result.stdout.decode(errors="replace")[-600:], file=sys.stderr)
-        raise SystemExit(f"{target.name}: the program did not write a picture")
+def run(binary, data, arguments, target, key="", keys=()):
+    env = environment(data)
+    if key == "lineup":
+        env["TZ"] = evening_zone()
+    process = subprocess.Popen([str(binary), *COMMON, *arguments], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if keys:
+        press_keys(env.get("DISPLAY", ":0"), keys)
+    try:
+        written = process.communicate(timeout=900)[0]
+    finally:
+        process.kill()
+    if process.returncode != 0 or not target.is_file():
+        print(written.decode(errors="replace")[-600:], file=sys.stderr)
+        raise SystemExit(f"{target.name}: the program did not write a picture and ended with {process.returncode}")
     used = sorted(path.name for path in data.glob("layout_v*.ini"))
     if used != [LAYOUT]:
         raise SystemExit(f"the program uses another layout file than {LAYOUT}: {', '.join(used)}. Arrange the panels again and save the new file as scripts/site_shots/{LAYOUT_SOURCE}")
@@ -192,10 +270,12 @@ def section_tops(image, window):
 def settings_area(image, name, key, sections):
     window = settings_window(key)
     tops = section_tops(image, window)
-    if len(tops) <= sections:
-        raise SystemExit(f"{name}: the page shows {len(tops)} sections, the picture needs {sections} and the start of the next one")
+    first, last = sections
+    if len(tops) <= last:
+        raise SystemExit(f"{name}: the page shows {len(tops)} sections, the picture needs {last} and the start of the next one")
     x, y, w, _ = window
-    return x, y, w, tops[sections] - 2 - y
+    top = tops[first] if first else y
+    return x, top, w, tops[last] - 2 - top
 
 
 def cut(image, area):
@@ -234,8 +314,9 @@ def make_screens(binary, out, lang, wanted, work):
             continue
         if key not in shots:
             target = work / f"{lang}-{key}.png"
-            arguments = ["--lang", lang, *RUNS[key], "--frames", "40", "--screenshot", str(target)]
-            shots[key] = run(binary, show_folder(work, EXTRA.get(key, ()), key), arguments, target)
+            arguments = ["--lang", lang, *RUNS[key], "--frames", str(FRAMES.get(key, 40)), "--screenshot", str(target)]
+            keys = [*KEYS.get(key, ()), *(SEARCH[lang] if key == "search" else "")]
+            shots[key] = run(binary, show_folder(work, EXTRA.get(key, ()), key, lang), arguments, target, key, keys)
             if shots[key].size != WINDOW:
                 raise SystemExit(f"{lang}/{key}: unexpected picture size {shots[key].size}")
         if key in PAGES:

@@ -312,7 +312,7 @@
   "<span data-fact=\"languages\">#</span> interface languages, the manual in English and German": "Мови інтерфейсу: <span data-fact=\"languages\">#</span>, посібник англійською та німецькою",
   "Price and licence": "Ціна й ліцензія",
   "Free, MIT licence, source code on GitHub": "Безкоштовно, ліцензія MIT, вихідний код на GitHub",
-  "NyrexVJ is young and changes fast. Its automatic tests run without a graphics card, and no test on a real Windows or Mac computer is recorded in the project. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJ молодий і швидко змінюється. Його автоматичні тести працюють без відеокарти, а в проєкті не записано жодної перевірки на справжньому комп'ютері з Windows або Mac. <a href=\"events.html#tested\">Що перевірено, а що ні</a>",
+  "NyrexVJ is young and changes fast. The automatic build starts the program on Windows and tests it there with software graphics. A run on a PC with a real graphics card, in VRChat and with real devices is not recorded yet. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJ молодий і швидко змінюється. Автоматична збірка запускає програму у Windows і перевіряє її там із програмною графікою. Роботу на ПК зі справжньою відеокартою, у VRChat і зі справжніми пристроями ще не записано. <a href=\"events.html#tested\">Що перевірено, а що ні</a>",
   "Source code on GitHub": "Вихідний код на GitHub",
   "Questions and answers": "Запитання й відповіді",
   "One file for each system, free of charge and without an account. After the start the program keeps itself up to date.": "Один файл для кожної системи, безкоштовно й без облікового запису. Після запуску програма сама стежить за оновленнями.",

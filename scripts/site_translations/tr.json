@@ -312,7 +312,7 @@
   "<span data-fact=\"languages\">#</span> interface languages, the manual in English and German": "<span data-fact=\"languages\">#</span> arayüz dili, İngilizce ve Almanca kılavuz",
   "Price and licence": "Fiyat ve lisans",
   "Free, MIT licence, source code on GitHub": "Ücretsiz, MIT lisansı, kaynak kodu GitHub'da",
-  "NyrexVJ is young and changes fast. Its automatic tests run without a graphics card, and no test on a real Windows or Mac computer is recorded in the project. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJ genç bir program ve hızlı değişiyor. Otomatik testleri ekran kartı olmadan çalışır ve projede gerçek bir Windows ya da Mac bilgisayarda kayıtlı bir test yok. <a href=\"events.html#tested\">Neler test edildi, neler edilmedi</a>",
+  "NyrexVJ is young and changes fast. The automatic build starts the program on Windows and tests it there with software graphics. A run on a PC with a real graphics card, in VRChat and with real devices is not recorded yet. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJ genç bir program ve hızlı değişiyor. Otomatik derleme, programı Windows'ta başlatır ve orada yazılımsal grafikle test eder. Gerçek ekran kartlı bir bilgisayarda, VRChat'te ve gerçek cihazlarla bir çalıştırma henüz kayıtlı değil. <a href=\"events.html#tested\">Neler test edildi, neler edilmedi</a>",
   "Source code on GitHub": "GitHub'da kaynak kodu",
   "Questions and answers": "Sorular ve yanıtlar",
   "One file for each system, free of charge and without an account. After the start the program keeps itself up to date.": "Her sistem için tek dosya, ücretsiz ve hesapsız. Program başladıktan sonra kendini güncel tutar.",

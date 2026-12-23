@@ -312,7 +312,7 @@
   "<span data-fact=\"languages\">#</span> interface languages, the manual in English and German": "<span data-fact=\"languages\">#</span> bahasa antara muka, manual dalam bahasa Inggeris dan Jerman",
   "Price and licence": "Harga dan lesen",
   "Free, MIT licence, source code on GitHub": "Percuma, lesen MIT, kod sumber di GitHub",
-  "NyrexVJ is young and changes fast. Its automatic tests run without a graphics card, and no test on a real Windows or Mac computer is recorded in the project. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJ masih muda dan cepat berubah. Ujian automatiknya berjalan tanpa kad grafik, dan projek ini tiada ujian yang direkodkan pada komputer Windows atau Mac sebenar. <a href=\"events.html#tested\">Apa yang telah diuji dan apa yang belum</a>",
+  "NyrexVJ is young and changes fast. The automatic build starts the program on Windows and tests it there with software graphics. A run on a PC with a real graphics card, in VRChat and with real devices is not recorded yet. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJ masih muda dan cepat berubah. Binaan automatik memulakan program pada Windows dan mengujinya di sana dengan grafik perisian. Ujian pada PC dengan kad grafik sebenar, dalam VRChat dan dengan peranti sebenar belum direkodkan. <a href=\"events.html#tested\">Apa yang telah diuji dan apa yang belum</a>",
   "Source code on GitHub": "Kod sumber di GitHub",
   "Questions and answers": "Soalan dan jawapan",
   "One file for each system, free of charge and without an account. After the start the program keeps itself up to date.": "Satu fail untuk setiap sistem, percuma dan tanpa akaun. Selepas dimulakan, program mengemas kini dirinya sendiri.",

@@ -312,7 +312,7 @@
   "<span data-fact=\"languages\">#</span> interface languages, the manual in English and German": "<span data-fact=\"languages\">#</span>の表示言語、マニュアルは英語とドイツ語",
   "Price and licence": "価格とライセンス",
   "Free, MIT licence, source code on GitHub": "無料、MITライセンス、ソースコードはGitHubで公開",
-  "NyrexVJ is young and changes fast. Its automatic tests run without a graphics card, and no test on a real Windows or Mac computer is recorded in the project. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJはまだ若く、変化の速いソフトです。自動テストはグラフィックカードなしで実行され、実際のWindowsやMacのパソコンでのテスト記録はまだありません。<a href=\"events.html#tested\">テスト済みのこと、まだのこと</a>",
+  "NyrexVJ is young and changes fast. The automatic build starts the program on Windows and tests it there with software graphics. A run on a PC with a real graphics card, in VRChat and with real devices is not recorded yet. <a href=\"events.html#tested\">What has been tested and what has not</a>": "NyrexVJはまだ若く、変化の速いソフトです。自動ビルドがWindowsでプログラムを起動し、ソフトウェア描画でテストしています。本物のグラフィックカードを積んだパソコン、VRChat、実際の機器での動作記録はまだありません。<a href=\"events.html#tested\">テスト済みのこと、まだのこと</a>",
   "Source code on GitHub": "GitHubでソースコードを見る",
   "Questions and answers": "よくある質問",
   "One file for each system, free of charge and without an account. After the start the program keeps itself up to date.": "システムごとにファイルは1つ。無料で、アカウントは不要です。起動した後は、プログラムが自分で最新の状態を保ちます。",

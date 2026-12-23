@@ -312,7 +312,7 @@
   "<span data-fact=\"languages\">#</span> interface languages, the manual in English and German": "<span data-fact=\"languages\">#</span> idiomas para a interface, o manual em inglês e alemão",
   "Price and licence": "Preço e licença",
   "Free, MIT licence, source code on GitHub": "Gratuito, licença MIT, código-fonte no GitHub",
-  "NyrexVJ is young and changes fast. Its automatic tests run without a graphics card, and no test on a real Windows or Mac computer is recorded in the project. <a href=\"events.html#tested\">What has been tested and what has not</a>": "O NyrexVJ é jovem e muda rápido. Seus testes automáticos rodam sem placa de vídeo, e o projeto não tem registro de nenhum teste em um computador real com Windows ou Mac. <a href=\"events.html#tested\">O que foi testado e o que não foi</a>",
+  "NyrexVJ is young and changes fast. The automatic build starts the program on Windows and tests it there with software graphics. A run on a PC with a real graphics card, in VRChat and with real devices is not recorded yet. <a href=\"events.html#tested\">What has been tested and what has not</a>": "O NyrexVJ é jovem e muda rápido. A compilação automática inicia o programa no Windows e o testa ali com gráficos por software. Uma execução em um PC com placa de vídeo real, no VRChat e com dispositivos reais ainda não foi registrada. <a href=\"events.html#tested\">O que foi testado e o que não foi</a>",
   "Source code on GitHub": "Código-fonte no GitHub",
   "Questions and answers": "Perguntas e respostas",
   "One file for each system, free of charge and without an account. After the start the program keeps itself up to date.": "Um arquivo para cada sistema, gratuito e sem conta. Depois de iniciado, o programa se mantém atualizado sozinho.",

@@ -72,6 +72,11 @@ Pos=30,20
 Size=744,870
 Collapsed=0
 
+[Window][lineUpWindow]
+Pos=350,100
+Size=900,480
+Collapsed=0
+
 [Docking][Data]
 DockSpace         ID=0x08BD597D Window=0x1BBC0F80 Pos=0,16 Size=1600,862 Split=Y
   DockNode        ID=0x00000001 Parent=0x08BD597D SizeRef=1600,421 NoTabBar=1 Selected=0xFE30E671

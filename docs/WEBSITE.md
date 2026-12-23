@@ -9,7 +9,7 @@ The folder `site/` holds the static website of NyrexVJ: plain HTML and CSS, no s
 | `site/index.html` | Start page: what the program is, the main window, eight built-in clips, a tour with pictures, what has been tested, download |
 | `site/features.html` | Every feature in thirteen groups. The heading of an entry leads to its place in the manual |
 | `site/vrchat.html` | A club night in a VRChat world from the sound of the DJ to the last check, where the stream goes, several screens in one picture, light over the VRSL strip, avatar parameters, one PC for everything, the limits |
-| `site/events.html` | Setting up a night with the places in the program, checklists to tick off, what happens when something fails, warnings, a second PC, the line-up, what has been tested |
+| `site/events.html` | Setting up a night with the places in the program, the line-up from DJ to DJ, still picture and emergency picture, checklists to tick off, what happens when something fails, warnings, a second PC, what has been tested |
 | `site/compare.html` | NyrexVJ and Resolume Arena side by side with the day of the check and the names of the sources, when Arena is the better choice, bringing in a composition, the trademark note |
 | `site/getting-started.html` | Three steps from the download to the first picture, then the next things to try |
 | `site/faq.html` | Questions and answers in six groups: sound, streaming, during the show, installing, licence and privacy, help |
@@ -45,11 +45,11 @@ An element with `translate="no"` is not offered for translation, for example the
 
 ## Numbers
 
-Numbers that change with the program are not typed. `<span data-fact="clips">162</span>` is filled by the script. `clips` and `effects` are counted in `docs/EFFECT_CATALOG.md`, `looks`, `transitions`, `languages` and `themes` are read from `README.md`, `chapters` from the manual (`scripts/site_facts.py`). In the translation tables the number is written as `#`.
+Numbers that change with the program are not typed. `<span data-fact="clips">162</span>` is filled by the script. `clips` and `effects` are counted in `docs/EFFECT_CATALOG.md`, `looks`, `builtin` (the built-in transitions), `languages` and `themes` are read from `README.md`, `gltransitions` is the number of files in `third_party/gl-transitions/transitions`, `transitions` is the sum of both, and `chapters` comes from the manual (`scripts/site_facts.py`). In the translation tables the number is written as `#`.
 
 ## Pictures
 
-`python3 scripts/make_site_shots.py --binary <NyrexVJ>` starts the program with the show in `scripts/site_shots/`, takes the pictures and writes them as WebP. It needs a display larger than 1600 x 900 (for example `Xvfb :98 -screen 0 2560x1440x24`) and Pillow. `--only outputs sync` makes single pictures again, `--langs en` only one language, and `--out FOLDER` writes them somewhere else to look at them first. The regions are listed at the top of the script. A settings page has a number of sections there instead of a height, and its picture ends above the next section, in every language. Look at the pictures after a change of the interface, because a moved window, a new section or a new order of the settings pages changes what a picture shows.
+`python3 scripts/make_site_shots.py --binary <NyrexVJ>` starts the program with the show in `scripts/site_shots/`, takes the pictures and writes them as WebP. It needs a display larger than 1600 x 900 (for example `Xvfb :98 -screen 0 2560x1440x24`) and Pillow. `--only outputs sync` makes single pictures again, `--langs en` only one language, and `--out FOLDER` writes them somewhere else to look at them first. The regions are listed at the top of the script. A settings page has the first and the last section there instead of a height, and its picture ends above the next section, in every language. `(0, 3)` is the page down to the end of its third section, `(1, 2)` is the second section alone. Look at the pictures after a change of the interface, because a moved window, a new section or a new order of the settings pages changes what a picture shows.
 
 | Part of `scripts/site_shots/` | What it is for |
 | --- | --- |
@@ -57,11 +57,12 @@ Numbers that change with the program are not typed. `<span data-fact="clips">162
 | `layout.txt` | The arrangement of the panels, copied into the data folder as `layout_v9.ini`. It also gives the settings window a fixed place and a narrow shape, and it puts the panel Status outside the window: the program shows the panel that it draws last, and that would cover the library. |
 | `presets/Club Night.json` | The show of the pictures |
 | `presets/Stage Walls.json` | A clip on layer 1 and the 3D stage with its LED walls on layer 2 |
+| `layout.txt`, `[Window][lineUpWindow]` | Place and size of the window Line-up |
 | `dmx.json`, `stream.json` | Light channels and stream targets. The addresses end in `example.org`, and the script makes up the stream keys. |
 
 The pictures come from a software renderer on a computer without a graphics card, and the frame rate that the program shows there says nothing about a real computer. The number is kept out of the pictures by the arrangement and not by painting: the status bar is switched off, the panel Output lies at the lower edge of the window, and the picture ends above its last line, where the number is. The picture of the page Performance ends above the section with the measured values. When the program reads a newer layout file, the script stops and says so, because the number would be visible again.
 
-Nothing in the pictures is changed. The version number does not show, so a picture stays valid after a release. `preshow`, `audio-program` and `settings-search` come from the interface test of the program. The programs in the sound list (`audio-program`) are the examples of that test. On a very busy computer the real devices can replace them for a moment, then the script takes the picture again and stops after three tries.
+Nothing in the pictures is changed. The version number does not show, so a picture stays valid after a release. `preshow`, `audio-program` and `transitions` come from the interface test of the program. For `lineup` the script writes a show with five example DJs, sets the clock of the program to 21:46 with the variable `TZ` and opens the window with its key. For `settings-search` it types a word into the search field. Both need `libXtst`. The programs in the sound list (`audio-program`) are the examples of that test. On a very busy computer the real devices can replace them for a moment, then the script takes the picture again and stops after three tries.
 
 A picture of the interface is a link to its file, so it can be opened in full size on a phone.
 

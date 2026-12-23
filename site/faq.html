@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NyrexVJ questions and answers</title>
-<meta name="description" content="Answers to common questions about NyrexVJ: the sound of one program, macOS, streaming to several places, upload speed, crashes, VRChat on the same PC, updates, licence and help.">
+<meta name="description" content="Answers to common questions about NyrexVJ: the sound of one program, streaming to several places, changing from DJ to DJ, crashes, VRChat on the same PC, updates, licence and help.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#1f1f1e">
@@ -56,7 +56,7 @@
 <section class="qa" id="sound">
 <h2>Sound</h2>
 <div class="faq">
-<details><summary>Can it listen to only YouTube Music or only the browser?</summary><p>Yes. Start the music, open the tab Audio, Audio source, and choose the browser under One program. Calls, games and message sounds then do not move the picture. It needs Windows 10 version 2004 or newer, or Linux with PulseAudio or PipeWire. It was tried on Linux, a recorded test on Windows is still missing. <a href="manual/one-program-sound.html">Only the sound of one program</a></p></details>
+<details><summary>Can it listen to only YouTube Music or only the browser?</summary><p>Yes. Start the music, open the tab Audio, click the list Source, and choose the browser under One program. Calls, games and message sounds then do not move the picture. It needs Windows 10 version 2004 or newer, or Linux with PulseAudio or PipeWire. It was tried on Linux, a recorded test on Windows is still missing. <a href="manual/one-program-sound.html">Only the sound of one program</a></p></details>
 <details><summary>Can it listen to a single tab?</summary><p>No, a browser is heard as a whole. Use a second browser only for the music, for example Edge for the music and Chrome for everything else. YouTube Music installed as an app from the menu of a browser still belongs to that browser.</p></details>
 <details><summary>Does that work on a Mac?</summary><p>No. On macOS you send the program to a virtual device such as BlackHole and choose that device in NyrexVJ. The whole system sound needs the same way there.</p></details>
 <details><summary>I closed the browser. Do I have to choose it again?</summary><p>No. NyrexVJ remembers the program by its name, waits and connects again by itself when it plays. Until then the visuals follow the beat clock.</p></details>
@@ -77,12 +77,17 @@
 <section class="qa" id="show">
 <h2>During the show</h2>
 <div class="faq">
+<details><summary>How do I change from one DJ to the next?</summary><p>Write the evening into Timeline, Line-up, then Next DJ or Ctrl+Page Down changes the deck, the name, the logo and the colours with one press. Before that you can prepare the next deck unseen. <a href="events.html#lineup">The line-up</a></p></details>
+<details><summary>Something on the screen is broken. What do I press?</summary><p>Ctrl+Shift+E. It lays the emergency picture over everything, in every window, and the second press goes back to the show. Choose that picture before the event in Settings, Output. <a href="events.html#cover">Still picture and emergency picture</a></p></details>
+<details><summary>Can I load another show without a black screen in between?</summary><p>Yes. The last picture stays until the first clips of the new show are ready, at most four seconds, then the transition runs. For longer work press Still picture first, Ctrl+Shift+F. <a href="manual/master.html#still-picture">Still picture</a></p></details>
+<details><summary>Is flashing light limited?</summary><p>A new Strobe flashes at most three times per second, and you can change that. The limit counts for one Strobe. Two of them, or a Strobe over a flashing video, can flash more often, so warn your guests at the entrance. <a href="manual/effects.html#strobe">Flashing light</a></p></details>
 <details><summary>Does it run beside VRChat on one PC?</summary><p>It is made for that, but both want the graphics card. Set a frame rate limit and keep graphics memory free for VRChat, then try it with the world and the headset that you will use. No measurement next to VRChat is recorded. <a href="vrchat.html#same-pc">One PC for everything</a></p></details>
 <details><summary>What happens after a crash?</summary><p>The next start shows the saved states with their time, and you pick one. The show is saved every 30 seconds after a change, so at most the last half minute is lost. In Settings, General you can let the program start again by itself and load the last state. <a href="manual/interface.html#crash-recovery">After a crash</a></p></details>
 <details><summary>It stutters. What helps?</summary><p>Set a frame rate limit, set Layer resolution to Balanced, and look on the Performance page at which clip or effect takes the time. <a href="manual/stutter.html">When it stutters</a></p></details>
 <details><summary>Why does my video not play?</summary><p>On Windows and Linux the FFmpeg libraries are not included. Settings, Video has a button that fetches them. On macOS they are inside the app. <a href="manual/troubleshooting.html#video-no-play">A video does not play</a></p></details>
 <details><summary>I changed something by mistake. Can I take it back?</summary><p>Ctrl+Z takes back up to 64 changes to the show: clips, effects, layers, groups and decks. Deleted presets lie in a trash. Settings are not part of it. <a href="manual/presets.html#undo">Undo and redo</a></p></details>
 <details><summary>Can I use my Resolume clips and shows?</summary><p>Videos yes, also DXV, best converted to HAP. A composition is taken over in part. <a href="compare.html">NyrexVJ and Resolume Arena</a></p></details>
+<details><summary>Can I use transitions from gl-transitions.com?</summary><p><span data-fact="gltransitions">215</span> of them come with the program, with the name of the author and under the licences MIT and BSD. Drop other files in this format onto the window. A transition that needs a third picture does not work. <a href="manual/decks.html#transition-window">The window Transitions</a></p></details>
 <details><summary>May I use the built-in clips on stream or in a video?</summary><p>Yes. They are part of the program and its MIT licence, and they are drawn by its own shaders. Your own media and packages from others have their own rights.</p></details>
 </div>
 </section>
